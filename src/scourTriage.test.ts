@@ -37,18 +37,18 @@ describe('scour fix triage', () => {
     expect(plan.batches.map((b: { defects: unknown[] }) => b.defects.length)).toEqual([1, 1, 1, 1]);
     const two = fixPlanFor(ledgerOf(Array.from({ length: 5 }, (_, i) => d(`D${i + 1}`, `src/a.ts:${i + 1}`))), { size: 2 });
     expect(two.batches.map((b: { defects: unknown[] }) => b.defects.length)).toEqual([2, 2, 1]);
-    expect(fixSizeOf(undefined)).toBe(8);
+    expect(fixSizeOf(undefined)).toBe(16);
     expect(fixSizeOf('3')).toBe(3);
     expect(fixSizeOf('16')).toBe(16);
     expect(() => fixSizeOf('17')).toThrow('--size wants a whole number of defects from 1 to 16, not 17');
     expect(() => fixSizeOf('0')).toThrow('--size');
   });
 
-  it('splits a group past eight in file and line order, and flags what most passes find', () => {
-    const many = Array.from({ length: 11 }, (_, i) => d(`D${i + 1}`, `src/a.ts:${100 - i}`, {}, i === 0 ? 6 : 1));
+  it('splits a group past sixteen in file and line order, and flags what most passes find', () => {
+    const many = Array.from({ length: 19 }, (_, i) => d(`D${i + 1}`, `src/a.ts:${100 - i}`, {}, i === 0 ? 6 : 1));
     const plan = fixPlanFor(ledgerOf(many));
-    expect(plan.batches.map((b: { defects: unknown[] }) => b.defects.length)).toEqual([6, 5]);
-    expect(plan.batches[0]!.defects[0]!.id).toBe('D11');
+    expect(plan.batches.map((b: { defects: unknown[] }) => b.defects.length)).toEqual([10, 9]);
+    expect(plan.batches[0]!.defects[0]!.id).toBe('D19');
     expect(plan.batches.flatMap((b: { defects: { id: string, recurrent: boolean }[] }) => b.defects).filter((x: { recurrent: boolean }) => x.recurrent).map((x: { id: string }) => x.id)).toEqual(['D1']);
   });
 

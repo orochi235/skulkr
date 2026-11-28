@@ -94,7 +94,7 @@ their verify and checks on the fleet (`runner: 'local'`, so `checksOnFleet` hold
   batch when they share a file a fix would touch or a stated cause, a group past eight split in file and line order
   (2026-11-26). A reviewer's file mention is resolved against the ledger's files and the full paths other defects
   name; prose in it is dropped.
-- **Batch size** (2026-11-27): `--size N` (1 to 16; 8 unless given) caps how many defects a batch holds, and the run's record keeps it
+- **Batch size** (2026-11-27): `--size N` (1 to 16; 16 unless given, 8 before 2026-11-28) caps how many defects a batch holds, and the run's record keeps it
   as `size`. With `--size`, `--defects` names the defects to plan at that size rather than one batch to send.
   `skulkr scour batches [--json]` lists every fix run's batches from `<state>/scour/fix-*/record.json` (its cap,
   defects, files, fixes, dollars, minutes, repairs), then dollars, minutes and the share fixed per defect at each
@@ -120,8 +120,8 @@ their verify and checks on the fleet (`runner: 'local'`, so `checksOnFleet` hold
 
   Over all 97 batches of fixes 1–31 (`scripts/fixBatchFit.mjs`), a batch costs about $0.14 + $0.31 per defect
   (90% bootstrap for the overhead −$0.01 to $0.28) and 3.5 + 2.6 minutes per defect (2.2 to 4.7). A defect alone
-  costs about $0.45; at 16 it costs $0.32. The default cap is still 8; raising it to 16 is untested beyond these
-  two areas.
+  costs about $0.45; at 16 it costs $0.32. On that, the default cap went from 8 to 16 (Mike, 2026-11-28); fix runs from then on show
+  whether it holds beyond these two areas.
 - **A recurrent defect is flagged, nothing more**: one seen in a quarter of its ledger's passes and at least five
   times (`saturate.recurrent`) is marked in `ls --json`, the defects table and the plan, and may later go straight
   to fix (2026-11-26).

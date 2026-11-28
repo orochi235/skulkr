@@ -5,7 +5,7 @@
 import { isRecurrent } from './triageFields.mjs';
 
 /** The most defects one fixer is handed unless `--size` says otherwise. */
-export const BATCH_MAX = 8;
+export const BATCH_MAX = 16;
 
 /** The largest `--size`: past 8 only for measuring what batch size costs (docs/scour.md "Whether batching saves"). */
 export const SIZE_LIMIT = 16;
