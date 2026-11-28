@@ -21,6 +21,13 @@ Open work on skulkr. Each entry says when it closes.
   (checked 2026-11-28 at weasel `a97ff2a622`). Rewriting the registry after correcting fix 30's verdicts changed
   nothing. The Scour page hides it by reading fix records itself (`fixShelfOf`), but anything reading the registry
   (`skulkr q`, `registryFixedIn` in later fix plans) sees them open.
+- [ ] (P2) Build scour's **ask** stage (docs/scour.md "Stages", the `ask` row): a fix run's `question` verdicts and
+  design-sized defects go to an agent that rules each one fix it (back to triage) or not a defect (closed); what needs
+  a person leaves the pipeline, logged, and the Scour page lists it under "needs you". Until it exists nothing rules
+  on a delve's questions: only `scour flag` by hand, and fixers' strict calls logged in weasel's `docs/unruled.md`.
+  Held at Mike's ask (2026-11-28): written up, not to be built yet. Closes when a fix run's questions reach a ruling
+  with no one reading `fix.md`.
+
 - [ ] (P2) The dashboard runs on unreleased weasel (`dashboard/README.md`): `Tooltip`'s `anchorRect` (41906fd420, only on
   weasel's `batch/2026-11-27-scour`) and `LiveQuantity` (2e6a59c4be, on weasel `main`). Until a weasel release carries
   both: the hover cards draw at the window's top-left whenever the linked `~/src/weasel` dist lacks 41906fd420; the
