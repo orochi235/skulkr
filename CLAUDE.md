@@ -174,6 +174,8 @@ weasel cutover.
     it fails, unless the fixer's `checks:gate` passed at that commit (2026-11-27).
   - a landing whose `main` moved during its gate by only `gate.untested` paths (weasel: `HANDOFF.md`, `.skulkr/`)
     merging it in without gating again, its `batch:` line saying so (2026-11-27).
+  - weasel's registry closing a scour ledger's defects by its committed fix records and rulings (docs/scour.md
+    "Close", 2026-11-28), and the index's `resolved_fix` and `resolved_ruling`.
   Everything else stays at parity.
 - Never run a real round from here against a project without being asked: a run spends money and fast-forwards
   that project's `main`.

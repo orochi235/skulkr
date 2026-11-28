@@ -13,14 +13,14 @@ import { readRegistry } from './registry.mjs';
 import { landedLedgersUnder } from './scourPaths.mjs';
 
 /** Bumped when the tables change, so an index built by an older skulkr is built again. */
-const SCHEMA = 1;
+const SCHEMA = 2;
 
 const TABLES = `
 create table meta (key text primary key, value text);
 create table areas (id text primary key, files integer);
 create table files (path text primary key, area text);
 create table defects (id text primary key, area text, claim text, "where" text, severity text, status text,
-  verdict text, resolved_round integer, resolved_area text, resolved_sha text,
+  verdict text, resolved_round integer, resolved_fix integer, resolved_ruling text, resolved_area text, resolved_sha text,
   first_round integer, first_ledger text, first_commit text, first_date text);
 create table defect_files (defect text, path text);
 create table sightings (defect text, round integer, area text, reviewer text, ledger text, ledger_defect text,
@@ -98,7 +98,7 @@ const fill = (cfg, root, db) => {
   for (const d of readRegistry(cfg, root)) {
     insert('defects', {
       id: d.id, area: d.area, claim: d.claim, where: d.where, severity: d.severity, status: d.status, verdict: d.resolved?.verdict,
-      resolved_round: d.resolved?.round, resolved_area: d.resolved?.area, resolved_sha: d.resolved?.sha,
+      resolved_round: d.resolved?.round, resolved_fix: d.resolved?.fix, resolved_ruling: d.resolved?.ruling, resolved_area: d.resolved?.area, resolved_sha: d.resolved?.sha,
       first_round: d.first?.round, first_ledger: d.first?.ledger, first_commit: d.first?.commit, first_date: d.first?.date,
     });
     for (const path of d.files ?? []) insert('defect_files', { defect: d.id, path });

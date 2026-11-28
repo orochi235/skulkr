@@ -10,6 +10,7 @@ import { join } from 'node:path';
 import { recordsIn } from './carryRecords.mjs';
 import { defectGraphOf } from './defectGraph.mjs';
 import { diskRecords } from './recordFiles.mjs';
+import { fixWordsUnder, STATUS, withFixWord } from './registryFixes.mjs';
 import { landedLedgersUnder } from './scourPaths.mjs';
 
 /** The registry's directory, relative to the project's root. */
@@ -17,9 +18,6 @@ export const registryDirOf = (cfg) => `${cfg.record.dir}/defects`;
 
 /** A defect's id from the key of its first sighting: stable, and given out with no counter to collide on. */
 const idFor = (key) => `d-${createHash('sha1').update(key).digest('hex').slice(0, 10)}`;
-
-/** A fixer's verdict as a status. */
-const STATUS = { fixed: 'fixed', 'not a defect': 'dismissed', duplicate: 'duplicate', question: 'question', 'not fixed': 'declined' };
 
 /** A defect of the graph as a registry line. */
 export const entryOf = (o) => ({
@@ -72,7 +70,8 @@ export const registryOf = (cfg, git, root) => {
   const partition = join(root, cfg.partition.path);
   const areas = existsSync(partition) ? JSON.parse(readFileSync(partition, 'utf8')) : undefined;
   const ledgers = landedLedgersIn(cfg, git, root, records);
-  return defectGraphOf(records, { cited: cfg.citedRe, areas, ledgers }).map(entryOf).sort((x, y) => (x.id < y.id ? -1 : 1));
+  const words = fixWordsUnder(cfg, root);
+  return defectGraphOf(records, { cited: cfg.citedRe, areas, ledgers }).map((o) => withFixWord(entryOf(o), words)).sort((x, y) => (x.id < y.id ? -1 : 1));
 };
 
 /**

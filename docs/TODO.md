@@ -21,11 +21,6 @@ Open work on skulkr. Each entry says when it closes.
   is reported as timed out, its cost is read from its transcript, and its verdicts are read from its commits or
   marked unread with that reason.
 
-- [ ] (P1) The defect registry (`.skulkr/defects/`, `src/registry.mjs`) reads no scour fix record, so a defect a fix
-  run fixed stays `open` there: weasel's `rig.jsonl` reads 11 open and 2 fixed after fix 23 fixed 9 of its 11
-  (checked 2026-11-28 at weasel `a97ff2a622`). Rewriting the registry after correcting fix 30's verdicts changed
-  nothing. The Scour page hides it by reading fix records itself (`fixShelfOf`), but anything reading the registry
-  (`skulkr q`, `registryFixedIn` in later fix plans) sees them open.
 - [ ] (P1) Check the new "Be complete" section of `briefs/scourTriage.md` (2026-11-28) on real delves: findings per
   pass on 4k+ areas, files read, and whether fixers' `not a defect` share rises. Ledgers that mix passes from before
   and after the change are inconsistent for Chao2; prefer fresh delves. Closes when the numbers are in docs/scour.md.

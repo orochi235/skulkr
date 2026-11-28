@@ -379,8 +379,8 @@ writes it in the checkout, uncommitted. A line:
 |---|---|
 | `id` | `d-` and 10 hex of a hash of its first sighting, so it never changes and parallel branches never collide |
 | `area`, `claim`, `where`, `files`, `severity` | as its first sighting gave them; `files` the paths `where` cites |
-| `status` | `open`, or what the fixer who last acted on it said: `fixed`, `dismissed` (not a defect), `duplicate`, `question`, `declined` (not fixed), or `closed` when no verdict line matches |
-| `resolved` | `{ round, area, verdict, sha }`: that fixer's round and area, and the commit its verdict names |
+| `status` | `open`, or what the fixer who last acted on it said: `fixed`, `dismissed` (not a defect), `duplicate`, `question`, `declined` (not fixed), or `closed` when no verdict line matches; or a scour ruling's `dismissed` or `filed` (docs/scour.md "Close") |
+| `resolved` | `{ round, area, verdict, sha }`: that fixer's round and area, and the commit its verdict names; `{ fix, area, verdict, sha }` for a scour fix run's, `{ ruling, date, why, in }` for a ruling's |
 | `first` | `{ round, commit, date }`, or `{ ledger, commit }` for one only a ledger found |
 | `sightings` | each round that reported it (the first with its area and reviewer), and each ledger defect that is it: `{ ledger: '<area>@<commit>', defect, occasions, sources }` |
 
@@ -398,7 +398,7 @@ it; `saturate ls` reads each landed ledger's defects' registry lines from it. `m
 | Table | A row per |
 |---|---|
 | `areas`, `files` | area of the partition, and each of its files |
-| `defects`, `defect_files` | registry line (`status`, `verdict`, `resolved_round`, `resolved_sha`, `first_round`, `first_ledger`, …), and each path it cites |
+| `defects`, `defect_files` | registry line (`status`, `verdict`, `resolved_round`, `resolved_fix`, `resolved_ruling`, `resolved_sha`, `first_round`, `first_ledger`, …), and each path it cites |
 | `sightings` | report of a defect: a round's (`round`, `area`, `reviewer`) or a ledger's (`ledger`, `ledger_defect`, `occasions`, `sources`) |
 | `passes` | round's area record: its counts, Chapman's estimate, `cost_usd`, `commit`, `date` |
 | `jobs` | job in a round's `usage.jsonl` |

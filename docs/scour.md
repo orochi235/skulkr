@@ -49,7 +49,7 @@ project's `.skulkr/`, never from one machine's state directory.
 | **triage** | the registry's open saturation defects | a fix plan: groups similar defects and decides how/whether to assign them to fixers | Selects, batches, and prepares defects for fixing | The fix queue on the Scour page: what the next fix run takes, in what batches, with a way to hold a defect back | Implicit | no |
 | **fix** | a fix plan | fixer commits, landed by the verify, batch, gate and merge that rounds also use | Writes, commits, and tests fixes. The kernel of the use case | | Implicit | `--fix-only` rounds fix open round findings; they do not take saturation defects |
 | **ask** | `question` verdicts and declined defects | an agent's ruling on each: fix it (back to triage) or not a defect (to close); what needs a person leaves the pipeline, logged | Happens automatically; deferred questions are logged and diverted from the pipeline for now | Updates: progress bar and frequent log events/status updates; a "needs you" list on the Scour page of what left the pipeline | Implicit | by hand only: `skulkr scour rule` records a person's or a session's ruling ("Rulings"); no agent rules yet, and rounds leave theirs in `fix.md` |
-| **close** | the landed fix | each defect's registry status, against its ledger id | Database changes and state updates visible on site | | Implicit | partly: the record commit rewrites the registry, but a fixer's verdicts are not yet tied to saturation defects |
+| **close** | the landed fix | each defect's registry status, against its ledger id | Database changes and state updates visible on site | | Implicit | yes: the landing's record commit rewrites the registry from the committed fix records and rulings (`src/registryFixes.mjs`, 2026-11-28) |
 | **compare** | landed ledgers and the rounds' estimates | how far each round's Chapman estimate, and each calibration factor, was from the saturated total for the same area | Update analytics in database | Charts and readouts in the app | Passive: always on the page, nothing to act on | no |
 
 ## What each hand-off holds
@@ -147,8 +147,10 @@ lands nothing and records the branch as `ready`, for the repository's own batchi
 - **Landing again.** `skulkr scour fix <area> --land` lands the area's newest fix branch with no fixing, for a run
   whose landing crashed, was stopped or went red: it reopens the run that made the branch (its number, directory and
   record, marked `relanded`) and lands as that run would have.
-- **Not built: close.** The fixers' verdicts still live only in the run records; nothing yet writes them to the
-  registry as statuses.
+- **Close** (2026-11-28): the registry reads every committed fix record and the rulings file. Each defect takes the
+  last word on its newest ledger sighting: the latest run's verdict (a `fixed` only from a batch whose verify passed),
+  or a ruling made after that run started. A defect a later ledger found again is not closed by a fix of an earlier
+  one, and one a round's fixer recorded fixed stays so. A ruling reaches the registry at its next rewrite.
 
 ### Fix queue
 
@@ -186,7 +188,7 @@ fix|dismiss|filed --why "…" [--in <where>]` records it.
 
 Each ruling is a line in the project's `.skulkr/scour/rulings.jsonl` (area, the ledger's frozen commit, defect id,
 ruling, `why`, `in`, date), committed alone on the branch the project's checkout has out. The last line on a defect
-stands, and a fix run started after it outranks it. The registry does not read rulings, as it reads no fix record yet.
+stands, and a fix run started after it outranks it. The registry reads them too ("Close" above).
 
 ## Per-pass capacity
 
