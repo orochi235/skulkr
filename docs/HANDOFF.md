@@ -1,6 +1,6 @@
 # Handoff
 
-For the next session in skulkr. Updated 2026-11-28 ~14:35 local. Check each claim against the tree.
+For the next session in skulkr. Updated 2026-11-28 ~15:00 local. Check each claim against the tree.
 
 ## State
 
@@ -17,6 +17,24 @@ Commit each verified change on `main` without asking (Mike, 2026-11-27).
   moment `labkit.clock`'s `scour.log` says `report at`, so `select` never starts. Afterwards remove the
   `weasel/.worktrees/audit-saturate-labkit.clock` worktree if the kill left it (`git -C ~/src/weasel worktree list`).
   The other 28 redo areas wait for Mike (list in "Earlier" below).
+
+- **Fix run 35 on `cursor`** (Mike's ask, ~14:50): 10 defects, one batch, local, log
+  `~/.local/state/weasel-skulkr/scour/fix-cursor.log`. It lands itself; check it did.
+- **Per-pass capacity experiment** (Mike: "run the experiment"), `.playwright-mcp/scourExp/run.sh`, detached: four
+  setups on `core.canvas.part1` at weasel `ce42565de6`, 3 Claude passes each, each in its own scratch state
+  (`scourExp/<setup>/state`), logs `scourExp/<setup>/delve.log`, `scourExp/done.log` gets `all done`. Setups:
+  `base` (old brief, medium effort), `high` (high effort), `complete` (new brief), `split1`/`split2` (the area's 39
+  files in halves, as `core.canvas`). The configs come from `scourExp/setup.mjs`. When done, finish per the docs/TODO.md
+  P1 entry: compare, write into docs/scour.md, delete the scratch.
+
+## Decided in conversation (2026-11-28 ~14:50–15:00)
+
+- Reviewers plateau at about 3 findings a pass whatever the area size (2.3 under 1k lines, 3.2 at 4k+; 0 of 737
+  passes near the $8 budget; weasel reviews at **medium** effort). Mike: ask reviewers to do more per pass, "to at
+  least a certain point": done as the "Be complete" section of `briefs/scourTriage.md` (`49e7922`), completeness and
+  no quota, since a quota invites padding. Scour-only, so nightly rounds keep parity.
+- Fixes bias Chao2 high (a fixed defect stays a singleton). Recommended fix: a removal model with known exposure,
+  backtested first. Filed, not built. Mike's round "seeds" idea filed too (docs/TODO.md).
 
 ## Next up
 
