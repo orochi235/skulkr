@@ -1,0 +1,93 @@
+import type { SaturationLedger, SaturationPass } from './saturation.types';
+import s from './GateChart.module.css';
+
+/** A stop gate, read per pass as how far it stands from stopping: its figure over its threshold, oriented so that
+ *  under 1 is where that gate stops the delve. */
+export interface Gate {
+  readonly key: 'unseen' | 'nextNew' | 'price';
+  readonly label: string;
+  readonly className: string;
+  readonly ratioOf: (p: SaturationPass) => number | null;
+  readonly textOf: (p: SaturationPass) => string;
+}
+
+const ratio = (value: number | null, stop: number | null | undefined): number | null =>
+  value === null || !stop || !Number.isFinite(value) ? null : value / stop;
+
+/** The gates `l`'s stop rule holds it to: unseen defects per thousand lines (or unseen, where its lines are not known),
+ *  the next pass's chance of a new finding, and the next defect's price against today's limit. */
+export const gatesOf = (l: SaturationLedger): Gate[] => {
+  const stops = l.stops;
+  const perKloc = l.lines !== null && stops?.unseenPerKloc != null;
+  const gates: Gate[] = [
+    perKloc
+      ? { key: 'unseen', label: 'unseen/kloc', className: s.unseen!, ratioOf: (p) => ratio(p.unseenPerKloc, stops!.unseenPerKloc),
+        textOf: (p) => `unseen ${p.unseenPerKloc?.toFixed(2) ?? '–'}/kloc (stops under ${stops!.unseenPerKloc})` }
+      : { key: 'unseen', label: 'unseen', className: s.unseen!, ratioOf: (p) => ratio(p.unseen, 1),
+        textOf: (p) => `unseen ${p.unseen?.toFixed(1) ?? '–'} (stops under 1)` },
+  ];
+  if (stops?.nextNew != null) {
+    gates.push({ key: 'nextNew', label: 'next new', className: s.nextNew!, ratioOf: (p) => ratio(p.nextNew, stops.nextNew),
+      textOf: (p) => `next new ${p.nextNew === null ? '–' : `${(p.nextNew * 100).toFixed(0)}%`} (stops under ${Math.round(stops.nextNew! * 100)}%)` });
+  }
+  gates.push({ key: 'price', label: 'limit/next $', className: s.price!,
+    ratioOf: (p) => (p.nextUsd ? l.limit.usd / p.nextUsd : null),
+    textOf: (p) => `next defect $${p.nextUsd?.toFixed(2) ?? '–'} (stops over $${l.limit.usd.toFixed(2)}, today's limit)` });
+  return gates;
+};
+
+const W = 240;
+const H = 84;
+const PAD_L = 22;
+const PAD_B = 12;
+/** The y axis, log₂ of the ratio: a quarter of the way to stopping at the bottom, 16 times past it at the top. */
+const LO = -2;
+const HI = 4;
+const TICKS = [{ at: -2, text: '¼' }, { at: 0, text: '1' }, { at: 2, text: '4' }, { at: 4, text: '16' }];
+
+const yOf = (r: number) => {
+  const v = Math.min(HI, Math.max(LO, Math.log2(Math.max(r, 2 ** LO))));
+  return ((HI - v) / (HI - LO)) * (H - PAD_B);
+};
+
+/** Each stop gate's figure per pass, over its own threshold on one log axis, so a line under the `stop` rule at 1 is a
+ *  gate that would stop the delve there; passes before the rule's first are shaded. Nothing under two passes. */
+export function GateChart({ ledger }: { ledger: SaturationLedger }) {
+  const passes = ledger.passes.filter((p) => p.n >= 2);
+  if (passes.length < 1) return null;
+  const last = Math.max(ledger.passes.at(-1)!.n, 2);
+  const xOf = (n: number) => PAD_L + ((n - 1) / Math.max(1, last - 1)) * (W - PAD_L - 4);
+  const gates = gatesOf(ledger);
+  const minPasses = ledger.stops?.minPasses ?? 0;
+  return (
+    <section className={s.box} aria-label="Stop gates per pass">
+      <h3 className={s.title}>Stop gates</h3>
+      <svg className={s.chart} viewBox={`0 0 ${W} ${H}`} width={W} height={H} role="img" aria-label="Each stop gate's figure per pass, over its threshold">
+        {minPasses > 1 && <rect className={s.early} x={PAD_L} y={0} width={Math.max(0, xOf(Math.min(minPasses, last)) - PAD_L)} height={H - PAD_B}><title>{`No gate stops a delve before pass ${minPasses}`}</title></rect>}
+        <rect className={s.stopBand} x={PAD_L} y={yOf(1)} width={W - PAD_L} height={H - PAD_B - yOf(1)} />
+        {TICKS.map((t) => (
+          <g key={t.at}>
+            <line className={t.at === 0 ? s.stop : s.grid} x1={PAD_L} x2={W} y1={yOf(2 ** t.at)} y2={yOf(2 ** t.at)} />
+            <text className={s.tick} x={PAD_L - 3} y={yOf(2 ** t.at) + 3}>{t.text}</text>
+          </g>
+        ))}
+        <text className={s.passTick} x={xOf(1)} y={H - 1}>1</text>
+        <text className={s.passTick} x={xOf(last)} y={H - 1}>{last}</text>
+        {gates.map((g) => {
+          const points = passes.map((p) => ({ p, r: g.ratioOf(p) })).filter((d): d is { p: SaturationPass; r: number } => d.r !== null);
+          return (
+            <g key={g.key} className={g.className}>
+              <polyline className={s.line} points={points.map(({ p, r }) => `${xOf(p.n)},${yOf(r)}`).join(' ')} />
+              {points.map(({ p, r }) => (
+                <circle key={p.n} className={s.dot} cx={xOf(p.n)} cy={yOf(r)} r={1.8}><title>{`pass ${p.n} · ${g.textOf(p)}`}</title></circle>
+              ))}
+            </g>
+          );
+        })}
+      </svg>
+      <span className={s.key}>
+        {gates.map((g) => <span key={g.key} className={g.className}><span className={s.swatch} />{g.label}</span>)}
+      </span>
+    </section>
+  );
+}

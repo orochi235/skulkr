@@ -1,0 +1,35 @@
+import { describe, expect, it } from 'vitest';
+import { render } from '@testing-library/react';
+import { GateChart, gatesOf } from './GateChart';
+import type { SaturationLedger, SaturationPass } from './saturation.types';
+
+const pass = (n: number, f: Partial<SaturationPass>): SaturationPass => ({
+  n, source: 'claude', findings: 1, new: 0, distinct: 3, unseen: null, nextNew: null, costUsd: 1, spentUsd: n, usdPerDefect: null,
+  nextUsd: null, defectsPerKloc: null, unseenPerKloc: null, costPerKloc: null, at: null, ...f,
+});
+
+const ledger = (lines: number | null, passes: SaturationPass[]) => ({
+  lines, passes, limit: { usd: 2, times: 4, goingUsd: 0.5, text: '' }, stops: { nextNew: 0.2, unseenPerKloc: 1, max: 40, minPasses: 5 },
+}) as unknown as SaturationLedger;
+
+describe('gatesOf', () => {
+  it('reads each gate as its figure over its threshold, under 1 where it stops the delve', () => {
+    const p = pass(6, { unseenPerKloc: 0.5, unseen: 3, nextNew: 0.4, nextUsd: 4 });
+    expect(gatesOf(ledger(800, [p])).map((g) => [g.key, g.ratioOf(p)])).toEqual([['unseen', 0.5], ['nextNew', 2], ['price', 0.5]]);
+  });
+  it('holds unseen defects to one where the lines are not known, and skips a gate with no figure', () => {
+    const p = pass(2, { unseen: 3 });
+    const gates = gatesOf(ledger(null, [p]));
+    expect(gates[0]!.label).toBe('unseen');
+    expect(gates.map((g) => g.ratioOf(p))).toEqual([3, null, null]);
+  });
+});
+
+describe('GateChart', () => {
+  it('draws a line per gate from pass 2, and nothing for one pass', () => {
+    const passes = [pass(1, {}), pass(2, { unseen: 2, nextNew: 0.5, nextUsd: 1 }), pass(3, { unseen: 1, nextNew: 0.3, nextUsd: 1.5 })];
+    const { container } = render(<GateChart ledger={ledger(null, passes)} />);
+    expect([...container.querySelectorAll('polyline')].map((p) => p.getAttribute('points')!.split(' ').length)).toEqual([2, 2, 2]);
+    expect(render(<GateChart ledger={ledger(null, [pass(1, {})])} />).container.innerHTML).toBe('');
+  });
+});

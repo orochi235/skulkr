@@ -1,0 +1,61 @@
+.box {
+  composes: box from './box.module.css';
+  display: flex;
+  flex-direction: column;
+  gap: var(--wzl-space-1);
+  padding: var(--wzl-space-3) var(--wzl-space-5);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--wzl-font-size-2xs);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--wzl-fg-muted);
+}
+
+.chart { display: block; overflow: visible; }
+
+.grid { stroke: var(--wzl-border); stroke-width: 0.5; }
+
+.stop { stroke: var(--wzl-fg-muted); stroke-width: 1; stroke-dasharray: 3 2; }
+
+/* Under 1, where a gate stops the delve. */
+.stopBand { fill: color-mix(in srgb, var(--wzl-success, var(--wzl-accent)) 8%, transparent); }
+
+/* Passes before the stop rule applies. */
+.early { fill: color-mix(in srgb, var(--wzl-fg) 6%, transparent); }
+
+.tick,
+.passTick {
+  composes: numeric from '@weasel-js/theme/numeric.module.css';
+  font-size: 9px;
+  fill: var(--wzl-fg-muted);
+}
+
+.tick { text-anchor: end; }
+
+.passTick { text-anchor: middle; }
+
+.unseen { --gate: var(--wzl-accent); }
+
+.nextNew { --gate: var(--sk-estimate); }
+
+.price { --gate: var(--wzl-warning); }
+
+.line { fill: none; stroke: var(--gate); stroke-width: 1.5; stroke-linejoin: round; }
+
+.dot { fill: var(--gate); }
+
+.key {
+  display: flex;
+  gap: var(--wzl-space-4);
+  font-size: var(--wzl-font-size-2xs);
+  color: var(--wzl-fg-muted);
+  white-space: nowrap;
+}
+
+.key > span { display: inline-flex; align-items: center; gap: var(--wzl-space-1); }
+
+.swatch { width: 10px; height: 2px; background: var(--gate); }
