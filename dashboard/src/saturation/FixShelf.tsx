@@ -27,16 +27,17 @@ export const shelfStatusOf = (entry: FixStatusEntry | undefined): ShelfStatus =>
 export const isFixSettled = (entry: FixStatusEntry | undefined, registry: { readonly status: string } | null = null): boolean =>
   (entry?.status === 'fixed' && entry.branch !== null && entry.verified === true) || registry?.status === 'fixed';
 
-/** Whether a defect waits on a person's decision rather than a fixer: set aside to ask (design-sized), or answered
- *  with a question. */
+/** Whether a defect waits on a person's decision rather than a fixer: set aside to ask (design-sized) with no ruling
+ *  yet, or answered with a question. */
 export const isDefectHeld = (fix: { readonly ask: readonly string[]; readonly statuses: Readonly<Record<string, FixStatusEntry>> } | null | undefined, id: string): boolean =>
-  Boolean(fix && (fix.ask.includes(id) || fix.statuses[id]?.status === 'question'));
+  Boolean(fix && ((fix.ask.includes(id) && !fix.statuses[id]?.ruled) || fix.statuses[id]?.status === 'question'));
 
-/** Whether a defect is closed: its fix settled, a verified run calling it no defect or a duplicate, or its registry
- *  line past `open`. */
+/** Whether a defect is closed: its fix settled, a verified run (or a ruling) calling it no defect or a duplicate, a
+ *  ruling filing it elsewhere, or its registry line past `open`. */
 export const isDefectClosed = (entry: FixStatusEntry | undefined, registry: { readonly status: string } | null = null): boolean =>
   isFixSettled(entry, registry)
   || (entry?.verified === true && (entry.status === 'not a defect' || entry.status === 'duplicate'))
+  || entry?.status === 'filed'
   || (registry !== null && registry.status !== 'open');
 
 const STAGE: Readonly<Record<FixStage | 'fixing', string>> = {
@@ -45,13 +46,13 @@ const STAGE: Readonly<Record<FixStage | 'fixing', string>> = {
 
 const CLASS: Readonly<Record<ShelfStatus, string>> = {
   ...STAGE, waiting: s.waiting!, fixed: s.fixed!, 'not a defect': s.notDefect!, question: s.question!,
-  'not fixed': s.notFixed!, duplicate: s.duplicate!, unread: s.unread!, 'flagged': s.flagged!,
+  'not fixed': s.notFixed!, duplicate: s.duplicate!, unread: s.unread!, 'flagged': s.flagged!, filed: s.filed!,
 };
 
 /** The class that sets a status's tile color as `--tile`, for anything else that wears it. */
 export const tileClassOf = (status: ShelfStatus): string => CLASS[status];
 
-const KEY: readonly ShelfStatus[] = ['waiting', 'analyzing', 'writing', 'written', 'checking', 'repairing', 'fixed', 'not a defect', 'flagged', 'question', 'not fixed', 'duplicate', 'unread'];
+const KEY: readonly ShelfStatus[] = ['waiting', 'analyzing', 'writing', 'written', 'checking', 'repairing', 'fixed', 'not a defect', 'filed', 'flagged', 'question', 'not fixed', 'duplicate', 'unread'];
 
 /** How many of the shelf's tiles stand at each status, in the key's order, leaving out a status no tile has. */
 export const shelfCountsOf = (shelf: FixShelfData): [ShelfStatus, number][] => {

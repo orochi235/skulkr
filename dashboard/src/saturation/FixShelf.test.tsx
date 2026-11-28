@@ -1,6 +1,6 @@
 import { fireEvent, render } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { FixShelf, isDefectClosed, isFixSettled, shelfLayoutOf, shelfStatusOf } from './FixShelf';
+import { FixShelf, isDefectClosed, isDefectHeld, isFixSettled, shelfLayoutOf, shelfStatusOf } from './FixShelf';
 import type { FixShelf as FixShelfData } from './saturation.types';
 
 const shelf: FixShelfData = {
@@ -40,6 +40,10 @@ describe('FixShelf', () => {
     expect(isFixSettled(undefined, { status: 'fixed' })).toBe(true);
     expect(isDefectClosed({ status: 'not a defect', run: 1, branch: 'b', verified: true })).toBe(true);
     expect(isDefectClosed({ status: 'question', run: 1, branch: 'b', verified: true }, { status: 'open' })).toBe(false);
+    const filed = { status: 'filed' as const, run: 1, branch: null, ruled: { ruling: 'filed' as const, date: '2026-11-28', in: 'docs/TODO.md' } };
+    expect(isDefectClosed(filed, { status: 'open' })).toBe(true);
+    expect(isDefectHeld({ ask: ['D1', 'D2'], statuses: { D1: filed } }, 'D1')).toBe(false);
+    expect(isDefectHeld({ ask: ['D1', 'D2'], statuses: { D1: filed } }, 'D2')).toBe(true);
   });
 
   it('gathers done batches into one group at the end, and by status dissolves the batches into one run', () => {

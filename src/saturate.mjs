@@ -16,6 +16,8 @@
  *   skulkr scour rm <area>
  */
 import { flagDefects } from './scourFlags.mjs';
+import { heldLinesOf, ruleDefects, rulingsOn, rulingsUnder } from './scourRulings.mjs';
+import { fixShelfOf } from './scourFixStatus.mjs';
 import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { addWorktree, gitIn, removeWorktree } from './batch.mjs';
@@ -40,7 +42,7 @@ import { foldPending, stageReport } from './scourFold.mjs';
 import { nextLines, scourNext } from './scourSession.mjs';
 import { fixBatchesCommand } from './fixBatchStats.mjs';
 
-export const SATURATE_USAGE = 'usage: skulkr scour next <area> [--agent <id>] [--metered] [--release] [--max N] [--per-defect $] [--price-by defect|kloc] [--at <sha>] | [delve] <area> [--fleet] [--account <config dir>] [--metered] [--sources claude,codex] [--max N] [--per-defect $] [--price-by defect|kloc] [--usd $] [--at <sha>] [--fresh] | run [areas…] [--fleet] [--account <config dir>] [--metered] [--by finish|cheapest|spread] [--usd $] [--passes N] [--per-defect $] [--price-by defect|kloc] | fold <area> | ingest <area> <report.md> --source <name> [--at <sha>] | import <area> <dir> --at <sha> [--fresh] | fix <area> [--dry] [--batch k,…] [--defects D1,…] [--size N] [--on <ref>] [--ready] | batches [--json] | fix <area> --land | fix --queue [--lanes N] [--ready] | queue add|drop <area>… | queue ls | flag <area> <ids…> [--clear] | land <area>… | land --all | ls [--json] | ls --source <name> --ids | report <area> | rm <area>';
+export const SATURATE_USAGE = 'usage: skulkr scour next <area> [--agent <id>] [--metered] [--release] [--max N] [--per-defect $] [--price-by defect|kloc] [--at <sha>] | [delve] <area> [--fleet] [--account <config dir>] [--metered] [--sources claude,codex] [--max N] [--per-defect $] [--price-by defect|kloc] [--usd $] [--at <sha>] [--fresh] | run [areas…] [--fleet] [--account <config dir>] [--metered] [--by finish|cheapest|spread] [--usd $] [--passes N] [--per-defect $] [--price-by defect|kloc] | fold <area> | ingest <area> <report.md> --source <name> [--at <sha>] | import <area> <dir> --at <sha> [--fresh] | fix <area> [--dry] [--batch k,…] [--defects D1,…] [--size N] [--on <ref>] [--ready] | batches [--json] | fix <area> --land | fix --queue [--lanes N] [--ready] | queue add|drop <area>… | queue ls | flag <area> <ids…> [--clear] | rule <area> [<ids…> fix|dismiss|filed --why "…" [--in <where filed>]] | land <area>… | land --all | ls [--json] | ls --source <name> --ids | report <area> | rm <area>';
 
 /** `argv`'s positional words and flags. */
 export const saturateArgsOf = (cfg, argv) => {
@@ -64,7 +66,7 @@ export const saturateArgsOf = (cfg, argv) => {
   const passes = flags.passes === undefined ? undefined : Number(flags.passes);
   if (passes !== undefined && (!Number.isInteger(passes) || passes < 1)) throw new Error(`--passes wants a whole number, not ${flags.passes}`);
   return {
-    words, max, sources, fresh: Boolean(flags.fresh), all: Boolean(flags.all), json: Boolean(flags.json), ids: Boolean(flags.ids), source: flags.source, at: flags.at, agent: flags.agent, metered: Boolean(flags.metered), release: Boolean(flags.release), account: flags.account, dry: Boolean(flags.dry), clear: Boolean(flags.clear), batch: flags.batch, defects: flags.defects, size: flags.size, on: flags.on, queue: Boolean(flags.queue), land: Boolean(flags.land), ready: Boolean(flags.ready), lanes: flags.lanes,
+    words, max, sources, fresh: Boolean(flags.fresh), all: Boolean(flags.all), json: Boolean(flags.json), ids: Boolean(flags.ids), source: flags.source, at: flags.at, why: flags.why, in: flags.in, agent: flags.agent, metered: Boolean(flags.metered), release: Boolean(flags.release), account: flags.account, dry: Boolean(flags.dry), clear: Boolean(flags.clear), batch: flags.batch, defects: flags.defects, size: flags.size, on: flags.on, queue: Boolean(flags.queue), land: Boolean(flags.land), ready: Boolean(flags.ready), lanes: flags.lanes,
     usd: dollars('usd'), perDefect: flags['per-defect'] === undefined ? undefined : (limitSpecOf(flags['per-defect']), flags['per-defect']), passes, by: flags.by,
     priceBy: flags['price-by'] === undefined ? undefined : priceByOf(flags['price-by']),
   };
@@ -244,7 +246,7 @@ export const saturateCommand = async (cfg0, runner, root, argv, say = (line) => 
       if (missing.length) throw new Error(`no scour ledger for ${missing.join(', ')}`);
       writeFixQueue(cfg, verb === 'add' ? withQueued(fixQueueOf(cfg), ids) : withDropped(fixQueueOf(cfg), ids));
     } else if (verb !== 'ls' && verb !== undefined) throw new Error(SATURATE_USAGE);
-    const rows = fixQueueIn(cfg, withJobProgress(ledgerListOf(cfg, root), progressNow(runner)));
+    const rows = fixQueueIn(cfg, withJobProgress(ledgerListOf(cfg, root), progressNow(runner)), undefined, rulingsUnder(cfg, root));
     for (const line of fixQueueLines(rows)) say(line);
     return rows;
   }
@@ -260,6 +262,20 @@ export const saturateCommand = async (cfg0, runner, root, argv, say = (line) => 
     if (!id || !ids.length) throw new Error(SATURATE_USAGE);
     if (!ledger) throw new Error(`${id} has no scour ledger`);
     return flagDefects(cfg, ledger, ids, args.clear, say);
+  }
+  if (first === 'rule') {
+    const [id, ...words] = rest;
+    const ruling = words.at(-1);
+    const ids = words.slice(0, -1);
+    const ledger = id ? ledgerOf(cfg, id) : null;
+    if (!id) throw new Error(SATURATE_USAGE);
+    if (!ledger) throw new Error(`${id} has no scour ledger`);
+    if (!words.length) {
+      for (const line of heldLinesOf(ledger, fixShelfOf(cfg, ledger, undefined, undefined, undefined, null, rulingsOn(ledger, rulingsUnder(cfg, root))))) say(line);
+      return undefined;
+    }
+    if (!ids.length) throw new Error(SATURATE_USAGE);
+    return ruleDefects(cfg, root, ledger, ids, ruling, { why: args.why, where: args.in }, say);
   }
   if (first === 'land') {
     let ids = args.all ? landableIdsOf(cfg) : rest;
@@ -280,7 +296,7 @@ export const saturateCommand = async (cfg0, runner, root, argv, say = (line) => 
   if (first === 'ls') {
     const read = ledgerListOf(cfg, root);
     const list = args.json ? withJobProgress(read, read.some((l) => l.running?.jobs.length) ? progressNow(runner) : new Map()) : read;
-    if (args.json) say(JSON.stringify({ ledgers: list, queue: scourQueueIn(cfg, root, list), fixQueue: fixQueueIn(cfg, list), asOf: new Date().toISOString() }));
+    if (args.json) say(JSON.stringify({ ledgers: list, queue: scourQueueIn(cfg, root, list), fixQueue: fixQueueIn(cfg, list, undefined, rulingsUnder(cfg, root)), asOf: new Date().toISOString() }));
     else for (const line of ledgerListLines(list)) say(line);
     return list;
   }

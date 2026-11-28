@@ -11,6 +11,7 @@ import { liveScourOf } from './delveLive.mjs';
 import { ledgerOf } from './ledger.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
 import { fixRunsIn, fixStatusesFor, registryFixedIn, registryLinesIn } from './scourFixStatus.mjs';
+import { rulingsOn } from './scourRulings.mjs';
 import { fixPlanFor } from './scourTriage.mjs';
 
 const BIN = fileURLToPath(new URL('../bin/skulkr.mjs', import.meta.url));
@@ -43,13 +44,14 @@ export const withQueued = (queue, ids) => [...queue, ...ids.filter((id, i) => !q
 export const withDropped = (queue, ids) => queue.filter((id) => !ids.includes(id));
 
 /** What a fix run on ledger `id` would take on now: its defects no fix run has settled and the registry does not record
- *  fixed (`fixedElsewhere`, `registryFixedIn`'s), and the batches triage makes of
- *  them; null with no ledger. */
-export const fixWorkOf = (cfg, id, runs = fixRunsIn(cfg), fixedElsewhere = new Set()) => {
+ *  fixed (`fixedElsewhere`, `registryFixedIn`'s), less those `rulings` (`rulingsUnder`'s) dismiss or file and plus those
+ *  they send back to fix, and the batches triage makes of them; null with no ledger. */
+export const fixWorkOf = (cfg, id, runs = fixRunsIn(cfg), fixedElsewhere = new Set(), rulings = []) => {
   const ledger = ledgerOf(cfg, id);
   if (!ledger) return null;
   const statuses = fixStatusesFor(ledger, runs);
-  const open = (d) => !fixedElsewhere.has(d.id) && !SETTLED.has(statuses[d.id]?.status);
+  const ruled = rulingsOn(ledger, rulings);
+  const open = (d) => !fixedElsewhere.has(d.id) && (ruled[d.id] ? ruled[d.id].ruling === 'fix' : !SETTLED.has(statuses[d.id]?.status));
   const plan = fixPlanFor(ledger, { open, recurrent: cfg.saturate.recurrent });
   return { open: plan.batches.reduce((n, b) => n + b.defects.length, 0) + plan.ask.length, batches: plan.batches.length };
 };
@@ -59,9 +61,9 @@ export const phaseOf = (step) => (!step ? 'starting' : step.startsWith('verify')
 
 /**
  * The fix queue as the Scour page shows it: each area a live fix run holds first (`running`, with its batches done of
- * its `max`, and its batch's `phase` and that step's `progress`, or `landing` once every batch is back), then the queued ones with `fixWorkOf`'s counts. `list` is `ledgerListOf`'s.
+ * its `max`, and its batch's `phase` and that step's `progress`, or `landing` once every batch is back), then the queued ones with `fixWorkOf`'s counts. `list` is `ledgerListOf`'s, `rulings` `rulingsUnder`'s.
  */
-export const fixQueueIn = (cfg, list, runs = fixRunsIn(cfg)) => {
+export const fixQueueIn = (cfg, list, runs = fixRunsIn(cfg), rulings = []) => {
   const running = list.filter((l) => l.id === l.area && l.running?.does === 'fix').map((l) => {
     const run = runs.find((r) => r.n === l.fix?.lastRun?.n);
     const job = l.running.jobs[0];
@@ -73,7 +75,7 @@ export const fixQueueIn = (cfg, list, runs = fixRunsIn(cfg)) => {
   });
   const live = new Set(running.map((r) => r.area));
   const elsewhere = (id) => registryFixedIn(registryLinesIn(list.find((l) => l.id === id)?.defects ?? []));
-  const queued = fixQueueOf(cfg).filter((id) => !live.has(id)).map((id) => ({ area: id, running: false, done: 0, ...(fixWorkOf(cfg, id, runs, elsewhere(id)) ?? { open: null, batches: null }) }));
+  const queued = fixQueueOf(cfg).filter((id) => !live.has(id)).map((id) => ({ area: id, running: false, done: 0, ...(fixWorkOf(cfg, id, runs, elsewhere(id), rulings) ?? { open: null, batches: null }) }));
   return [...running, ...queued];
 };
 

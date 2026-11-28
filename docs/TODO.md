@@ -23,10 +23,10 @@ Open work on skulkr. Each entry says when it closes.
   (`skulkr q`, `registryFixedIn` in later fix plans) sees them open.
 - [ ] (P2) Build scour's **ask** stage (docs/scour.md "Stages", the `ask` row): a fix run's `question` verdicts and
   design-sized defects go to an agent that rules each one fix it (back to triage) or not a defect (closed); what needs
-  a person leaves the pipeline, logged, and the Scour page lists it under "needs you". Until it exists nothing rules
-  on a delve's questions: only `scour flag` by hand, and fixers' strict calls logged in weasel's `docs/unruled.md`.
+  a person leaves the pipeline, logged, and the Scour page lists it under "needs you". Rulings by hand exist
+  (`skulkr scour rule`, docs/scour.md "Rulings", the `skulkr-rule` skill); the agent would write the same records.
   Held at Mike's ask (2026-11-28): written up, not to be built yet. Closes when a fix run's questions reach a ruling
-  with no one reading `fix.md`.
+  with no one asking for one.
 
 - [ ] (P2) The dashboard runs on unreleased weasel (`dashboard/README.md`): `Tooltip`'s `anchorRect` (41906fd420, only on
   weasel's `batch/2026-11-27-scour`) and `LiveQuantity` (2e6a59c4be, on weasel `main`). Until a weasel release carries

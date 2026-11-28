@@ -88,7 +88,7 @@ export interface SaturationLedger {
 }
 
 /** What a fix run said of a defect, or that its batch is out now. */
-export type FixStatus = 'fixing' | 'fixed' | 'not a defect' | 'question' | 'not fixed' | 'duplicate' | 'unread' | 'flagged';
+export type FixStatus = 'fixing' | 'fixed' | 'not a defect' | 'question' | 'not fixed' | 'duplicate' | 'unread' | 'flagged' | 'filed';
 
 /** Where a defect being fixed stands in its batch's job (`src/scourFixStage.mjs`). */
 export type FixStage = 'analyzing' | 'writing' | 'written' | 'checking' | 'repairing';
@@ -110,6 +110,8 @@ export interface FixStatusEntry {
   /** Fixed in the registry, outside skulkr's fix runs (`run` null), at `sha`. */
   readonly registry?: boolean;
   readonly sha?: string | null;
+  /** Set by a ruling (`skulkr scour rule`) standing over the fix run's verdict: which, when, and where a filed one is tracked. */
+  readonly ruled?: { readonly ruling: 'fix' | 'dismiss' | 'filed'; readonly date: string; readonly in?: string };
 }
 
 /** A ledger's fix plan, for the shelf: batches of defects in order, what goes to ask, and each touched defect's status. */

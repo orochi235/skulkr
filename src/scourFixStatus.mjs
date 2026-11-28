@@ -8,6 +8,7 @@ import { scourStateDirOf } from './scourPaths.mjs';
 import { FLAGGED, scourFlagsOf } from './scourFlags.mjs';
 import { fixStagesIn } from './scourFixStage.mjs';
 import { fixPlanFor } from './scourTriage.mjs';
+import { rulingStatusOf } from './scourRulings.mjs';
 
 export const VERDICTS = ['not a defect', 'not fixed', 'duplicate', 'question', 'fixed'];
 
@@ -105,10 +106,11 @@ export const lastFixRunOf = (ledger, runs) => {
 
 /** A ledger's shelf: its plan's batches, less `fixedElsewhere` (`registryFixedIn`'s) as a fix run plans them (ids in order, with each one's size and whether it recurs), what goes to ask,
  *  and each defect's fix status, with its `stage` (`fixStagesIn`) while its batch is out, and `flagged` (with
- *  the `verdict` it overrides) where a person flagged it (`scourFlags.mjs`). A batch out is read by `live`, the running
+ *  the `verdict` it overrides) where a person flagged it (`scourFlags.mjs`), and a ruling's status (`rulingStatusOf`)
+ *  where `rulings` (`rulingsOn`'s) holds one no later fix run outranks. A batch out is read by `live`, the running
  *  run's own batches (`liveScourOf`'s), where given: a run with `--size` or `--defects` numbers its batches its own way.
  *  @param {readonly { n: number, ids: string[] }[] | null} [live] */
-export const fixShelfOf = (cfg, ledger, runs = fixRunsIn(cfg), flags = scourFlagsOf(cfg), fixedElsewhere = new Set(), live = null) => {
+export const fixShelfOf = (cfg, ledger, runs = fixRunsIn(cfg), flags = scourFlagsOf(cfg), fixedElsewhere = new Set(), live = null, rulings = {}) => {
   if (ledger.defects.length === 0) return null;
   const plan = fixPlanFor(ledger, { open: (d) => !fixedElsewhere.has(d.id), recurrent: cfg.saturate.recurrent });
   const statuses = fixStatusesFor(ledger, runs);
@@ -127,6 +129,12 @@ export const fixShelfOf = (cfg, ledger, runs = fixRunsIn(cfg), flags = scourFlag
   for (const id of flags[ledger.area] ?? []) {
     const was = statuses[id];
     statuses[id] = { status: FLAGGED, run: was?.run ?? null, branch: was?.branch ?? null, verdict: was?.status ?? null, ...(was?.why ? { why: was.why } : {}) };
+  }
+  const startedOf = (n) => runs.find((r) => r.n === n)?.record?.started ?? null;
+  for (const r of Object.values(rulings)) {
+    const was = statuses[r.id];
+    if (was?.status === 'fixing' || (was?.run != null && (startedOf(was.run) ?? '') > r.date)) continue;
+    statuses[r.id] = rulingStatusOf(r, was);
   }
   return {
     lastRun: lastFixRunOf(ledger, runs),

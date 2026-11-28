@@ -41,6 +41,9 @@
 
 .question { --tile: var(--wzl-warning); }
 
+/* Ruled out of the pipeline and tracked elsewhere. */
+.filed { --tile: var(--wzl-info); }
+
 .notFixed { --tile: var(--wzl-danger); }
 
 .duplicate { --tile: color-mix(in srgb, var(--wzl-fg) 55%, var(--wzl-surface)); }

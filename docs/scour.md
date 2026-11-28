@@ -2,7 +2,8 @@
 
 **Status: designed 2026-11-25, part built.** Built: the `scour/` paths, `delve` and `fold` as separate commands, the
 triage fields, the Scour page's tree, triage and fix up to verified branches (`skulkr scour fix`, 2026-11-26), and fix runs landing their
-branches through the rounds' landing (2026-11-27). Unbuilt: ask and close, then the page's "needs you" list;
+branches through the rounds' landing (2026-11-27), and rulings by hand (`skulkr scour rule`, 2026-11-28; "Rulings"
+below). Unbuilt: ask's agent and close, then the page's "needs you" list;
 "Building the fix stage" below says what is built of it. What runs today is the README's "Saturation" section: one
 `skulkr scour` command that delves and folds in a loop, plus `ingest`, `import`, `land` and `ls`. This document is
 the plan for splitting it into stages that run on their own. The table under "Stages" says which parts exist.
@@ -47,7 +48,7 @@ project's `.skulkr/`, never from one machine's state directory.
 | **land** | a stopped ledger | `.skulkr/scour/<area>/<commit>/` and the registry lines it adds, committed to `main` | Saves results from recent scans to the database | | Automatic | `scour land`, run by hand |
 | **triage** | the registry's open saturation defects | a fix plan: groups similar defects and decides how/whether to assign them to fixers | Selects, batches, and prepares defects for fixing | The fix queue on the Scour page: what the next fix run takes, in what batches, with a way to hold a defect back | Implicit | no |
 | **fix** | a fix plan | fixer commits, landed by the verify, batch, gate and merge that rounds also use | Writes, commits, and tests fixes. The kernel of the use case | | Implicit | `--fix-only` rounds fix open round findings; they do not take saturation defects |
-| **ask** | `question` verdicts and declined defects | an agent's ruling on each: fix it (back to triage) or not a defect (to close); what needs a person leaves the pipeline, logged | Happens automatically; deferred questions are logged and diverted from the pipeline for now | Updates: progress bar and frequent log events/status updates; a "needs you" list on the Scour page of what left the pipeline | Implicit | no; rounds leave these in `fix.md` |
+| **ask** | `question` verdicts and declined defects | an agent's ruling on each: fix it (back to triage) or not a defect (to close); what needs a person leaves the pipeline, logged | Happens automatically; deferred questions are logged and diverted from the pipeline for now | Updates: progress bar and frequent log events/status updates; a "needs you" list on the Scour page of what left the pipeline | Implicit | by hand only: `skulkr scour rule` records a person's or a session's ruling ("Rulings"); no agent rules yet, and rounds leave theirs in `fix.md` |
 | **close** | the landed fix | each defect's registry status, against its ledger id | Database changes and state updates visible on site | | Implicit | partly: the record commit rewrites the registry, but a fixer's verdicts are not yet tied to saturation defects |
 | **compare** | landed ledgers and the rounds' estimates | how far each round's Chapman estimate, and each calibration factor, was from the saturated total for the same area | Update analytics in database | Charts and readouts in the app | Passive: always on the page, nothing to act on | no |
 
@@ -158,6 +159,22 @@ drains it: whenever fewer than N fix runs are live, counting runs started by han
 starts `scour fix <area>` as a detached process logging to `<state>/scour/fix-<area>.log`, and it ends once the queue
 is empty and its runs have ended. Each run claims its own `fix-<N>` directory, so lanes started together never share a
 number. The Scour page's queue pane switches between Delve and Fix; Fix shows the same rows, read-only (2026-11-27).
+
+### Rulings
+
+A ruling answers a fix run's `question` verdict or a design-sized defect triage set aside to ask (`src/scourRulings.mjs`,
+2026-11-28). `skulkr scour rule <area>` lists what on the area awaits one; `skulkr scour rule <area> <ids…>
+fix|dismiss|filed --why "…" [--in <where>]` records it.
+
+| Ruling | Shelf shows | Fix plan |
+|---|---|---|
+| `fix` | `flagged`, with the verdict it overrides | taken again |
+| `dismiss` | `not a defect`, verified, so closed | left out |
+| `filed` (needs `--in`, where it is tracked) | `filed`, closed | left out |
+
+Each ruling is a line in the project's `.skulkr/scour/rulings.jsonl` (area, the ledger's frozen commit, defect id,
+ruling, `why`, `in`, date), committed alone on the branch the project's checkout has out. The last line on a defect
+stands, and a fix run started after it outranks it. The registry does not read rulings, as it reads no fix record yet.
 
 ## Decided
 

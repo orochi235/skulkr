@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { writeLedger } from './ledger.mjs';
 import { fixWorkOf } from './scourFixQueue.mjs';
 import { fixShelfOf, registryFixedIn, registryLinesIn, withRegistryFixes } from './scourFixStatus.mjs';
+import { BATCH_MAX, fixPlanFor } from './scourTriage.mjs';
 import { project } from './scourTestKit.ts';
 
 describe('withRegistryFixes', () => {
@@ -19,12 +20,14 @@ describe("a running run's batches", () => {
   it('mark what the run itself sent as fixing, not the default plan\'s batch of the same number', () => {
     const { cfg, git } = project();
     const defect = (k: number) => ({ id: `D${k}`, claim: `claim ${k}`, where: `src/f.ts:${k}`, sightings: [1] });
-    const ledger = { area: 'src', commit: git('rev-parse', 'main'), files: ['src/f.ts'], occasions: Array.from({ length: 10 }, () => ({})), defects: Array.from({ length: 9 }, (_, k) => defect(k + 1)) };
+    const ledger = { area: 'src', commit: git('rev-parse', 'main'), files: ['src/f.ts'], occasions: Array.from({ length: 10 }, () => ({})), defects: Array.from({ length: BATCH_MAX + 2 }, (_, k) => defect(k + 1)) };
     writeLedger(cfg, ledger);
     const runs = [{ n: 1, dir: '/nowhere', jobs: ['src~b2'], record: null }];
+    const second = fixPlanFor(ledger).batches[1]!.defects.map((d: { id: string }) => d.id);
+    expect(second.length).toBeGreaterThan(1);
     const fixing = (shelf: { statuses: Record<string, { status: string }> } | null) => Object.keys(shelf?.statuses ?? {}).filter((id) => shelf?.statuses[id].status === 'fixing');
     expect(fixing(fixShelfOf(cfg, ledger, runs, {}, new Set(), [{ n: 1, ids: ['D4'] }, { n: 2, ids: ['D7'] }]))).toEqual(['D7']);
-    expect(fixing(fixShelfOf(cfg, ledger, runs, {}))).toEqual(['D6', 'D7', 'D8', 'D9']);
+    expect(fixing(fixShelfOf(cfg, ledger, runs, {}))).toEqual(second);
   });
 });
 

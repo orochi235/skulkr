@@ -1,0 +1,62 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { writeLedger } from './ledger.mjs';
+import { fixWorkOf } from './scourFixQueue.mjs';
+import { fixShelfOf } from './scourFixStatus.mjs';
+import { ruleDefects, rulingsFileOf, rulingsOn, rulingsUnder } from './scourRulings.mjs';
+import { project } from './scourTestKit.ts';
+
+beforeAll(() => {
+  Object.assign(process.env, { GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' });
+});
+
+const setUp = () => {
+  const { cfg, git, root } = project();
+  const defect = (k: number) => ({ id: `D${k}`, claim: `claim ${k}`, where: `src/f.ts:${k}`, sightings: [1] });
+  const ledger = { area: 'src', commit: git('rev-parse', 'main'), files: ['src/f.ts'], occasions: Array.from({ length: 10 }, () => ({})), defects: Array.from({ length: 4 }, (_, k) => defect(k + 1)) };
+  writeLedger(cfg, ledger);
+  // Fix run 1 answered every defect with a question.
+  const run = (n: number, started: string) => ({ n, dir: '/nowhere', jobs: [], record: { area: 'src', ledgerCommit: ledger.commit, started, finished: started, batches: [{ n: 1, commits: 0, verdicts: ledger.defects.map((d) => ({ id: d.id, verdict: 'question', line: `${d.id} (scour): question — which way?` })) }] } });
+  return { cfg, git, root, ledger, run };
+};
+
+describe('scour rule', () => {
+  it('commits each ruling to the record, and the shelf and the fix queue read it over the fix run\'s question', () => {
+    const { cfg, git, root, ledger, run } = setUp();
+    const runs = [run(1, '2026-01-01T00:00:00.000Z')];
+    ruleDefects(cfg, root, ledger, ['D1'], 'dismiss', { why: 'by design', where: undefined }, () => {});
+    ruleDefects(cfg, root, ledger, ['D2'], 'filed', { why: 'needs a design', where: 'docs/TODO.md' }, () => {});
+    ruleDefects(cfg, root, ledger, ['D3'], 'fix', { why: 'do it the CSS way', where: undefined }, () => {});
+    expect(git('log', '--format=%s')).toMatch(/^rule fix on scour src D3\nrule filed on scour src D2\nrule dismiss on scour src D1\n/);
+    expect(git('status', '--porcelain')).toBe('');
+    expect(readFileSync(join(root, rulingsFileOf(cfg)), 'utf8').trim().split('\n')).toHaveLength(3);
+
+    const shelf = fixShelfOf(cfg, ledger, runs, {}, new Set(), null, rulingsOn(ledger, rulingsUnder(cfg, root)));
+    expect(shelf?.statuses.D1).toMatchObject({ status: 'not a defect', verified: true, verdict: 'question', why: 'by design', run: 1 });
+    expect(shelf?.statuses.D2).toMatchObject({ status: 'filed', why: 'needs a design (filed in docs/TODO.md)', ruled: { ruling: 'filed', in: 'docs/TODO.md' } });
+    expect(shelf?.statuses.D3).toMatchObject({ status: 'flagged', verdict: 'question' });
+    expect(shelf?.statuses.D4).toMatchObject({ status: 'question' });
+    // D3 back to fix and D4 still a question are open; dismissed D1 and filed D2 are not.
+    expect(fixWorkOf(cfg, 'src', runs, new Set(), rulingsUnder(cfg, root))?.open).toBe(2);
+  });
+
+  it('gives way to a fix run started after it, and the last ruling on a defect stands', () => {
+    const { cfg, root, ledger, run } = setUp();
+    ruleDefects(cfg, root, ledger, ['D1'], 'dismiss', { why: 'first', where: undefined }, () => {});
+    ruleDefects(cfg, root, ledger, ['D1'], 'fix', { why: 'second', where: undefined }, () => {});
+    const rulings = rulingsOn(ledger, rulingsUnder(cfg, root));
+    expect(rulings.D1).toMatchObject({ ruling: 'fix', why: 'second' });
+    const later = fixShelfOf(cfg, ledger, [run(2, '2999-01-01T00:00:00.000Z')], {}, new Set(), null, rulings);
+    expect(later?.statuses.D1).toMatchObject({ status: 'question', run: 2 });
+  });
+
+  it('refuses an unknown defect, an unknown ruling, no reason, and a filing with nowhere', () => {
+    const { cfg, root, ledger } = setUp();
+    expect(() => ruleDefects(cfg, root, ledger, ['D9'], 'fix', { why: 'x', where: undefined }, () => {})).toThrow(/no defect D9/);
+    expect(() => ruleDefects(cfg, root, ledger, ['D1'], 'close', { why: 'x', where: undefined }, () => {})).toThrow(/one of fix, dismiss, filed/);
+    expect(() => ruleDefects(cfg, root, ledger, ['D1'], 'fix', { why: undefined, where: undefined }, () => {})).toThrow(/--why/);
+    expect(() => ruleDefects(cfg, root, ledger, ['D1'], 'filed', { why: 'x', where: undefined }, () => {})).toThrow(/--in/);
+    expect(rulingsUnder(cfg, root)).toEqual([]);
+  });
+});

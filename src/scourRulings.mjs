@@ -1,0 +1,83 @@
+/**
+ * Rulings on scour defects: a person's (or an agent's) answer to a fix run's `question` or a design-sized defect, kept
+ * in the project's record as `<record.dir>/scour/rulings.jsonl`, one line per ruling, the last line on a defect
+ * standing. `fix` sends it back to a fixer, `dismiss` closes it as no defect, `filed` takes it out of the pipeline to
+ * where it is tracked (`in`). `skulkr scour rule` writes them and commits the file; the Scour page and the fix plan read
+ * them. A fix run that starts after a ruling outranks it.
+ */
+import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { gitIn } from './batch.mjs';
+
+export const RULINGS = ['fix', 'dismiss', 'filed'];
+
+/** The rulings file, relative to the project's root. */
+export const rulingsFileOf = (cfg) => `${cfg.record.dir}/scour/rulings.jsonl`;
+
+/** Every ruling under `root`, oldest first; none without a root or a file. */
+export const rulingsUnder = (cfg, root) => {
+  const path = root ? join(root, rulingsFileOf(cfg)) : null;
+  if (!path || !existsSync(path)) return [];
+  return readFileSync(path, 'utf8').split('\n').filter((l) => l.trim()).map((l) => JSON.parse(l));
+};
+
+/** The standing ruling on each of `ledger`'s defects, by id: the last of `rulings` on its area and frozen commit. */
+export const rulingsOn = (ledger, rulings) => {
+  const out = /** @type {Record<string, any>} */ ({});
+  for (const r of rulings) if (r.area === ledger.area && (!r.commit || !ledger.commit || r.commit === ledger.commit)) out[r.id] = r;
+  return out;
+};
+
+/** The ids `rulings` (`rulingsOn`'s) take out of the fix plan: dismissed or filed. */
+export const ruledOutIn = (rulings) => new Set(Object.values(rulings).filter((r) => r.ruling !== 'fix').map((r) => r.id));
+
+/** A ruling as a shelf status: `fix` reads as `flagged` (back to a fixer), `dismiss` as a verified `not a defect`,
+ *  `filed` as `filed`; `verdict` the fix run's it overrides. */
+export const rulingStatusOf = (r, was) => ({
+  status: r.ruling === 'fix' ? 'flagged' : r.ruling === 'dismiss' ? 'not a defect' : 'filed',
+  run: was?.run ?? null,
+  branch: was?.branch ?? null,
+  verdict: was?.status ?? null,
+  ...(r.ruling === 'dismiss' ? { verified: true } : {}),
+  why: r.in ? `${r.why} (filed in ${r.in})` : r.why,
+  ruled: { ruling: r.ruling, date: r.date, ...(r.in ? { in: r.in } : {}) },
+});
+
+/**
+ * What on `ledger` awaits a ruling, from its `shelf` (`fixShelfOf`'s, rulings applied): each fix run's `question`, and
+ * each design-sized defect triage set aside to ask with no ruling yet, as lines: id, why it waits, claim, where, and the
+ * fixer's reason.
+ */
+export const heldLinesOf = (ledger, shelf) => {
+  const held = ledger.defects.flatMap((d) => {
+    const at = shelf?.statuses[d.id];
+    const why = at?.status === 'question' ? `question (fix run ${at.run})` : shelf?.ask.includes(d.id) && !at?.ruled ? 'design-sized' : null;
+    return why ? [[`${d.id}  ${why}: ${d.claim}`, `    where: ${d.where}`, ...(at?.why ? [`    fixer: ${at.why}`] : [])]] : [];
+  });
+  return held.length ? held.flat() : [`${ledger.area}: nothing awaits a ruling`];
+};
+
+/**
+ * `skulkr scour rule <area> <ids…> fix|dismiss|filed --why "…" [--in <where>]`: appends a ruling per id to `root`'s
+ * rulings file and commits that file alone on the branch `root` has out. Answers the rulings.
+ */
+export const ruleDefects = (cfg, root, ledger, ids, ruling, { why, where }, say) => {
+  if (!RULINGS.includes(ruling)) throw new Error(`a ruling is one of ${RULINGS.join(', ')}, not ${ruling}`);
+  if (!why || !String(why).trim()) throw new Error('a ruling needs --why "<the reason>"');
+  if (ruling === 'filed' && !where) throw new Error('a filed ruling needs --in "<where it is tracked>"');
+  const known = new Set(ledger.defects.map((d) => d.id));
+  const unknown = ids.filter((id) => !known.has(id));
+  if (unknown.length) throw new Error(`${ledger.area} has no defect ${unknown.join(', ')}`);
+  const date = new Date().toISOString();
+  const rulings = ids.map((id) => ({ area: ledger.area, commit: ledger.commit, id, ruling, why: String(why).trim(), ...(where ? { in: where } : {}), date }));
+  const file = rulingsFileOf(cfg);
+  const path = join(root, file);
+  mkdirSync(dirname(path), { recursive: true });
+  appendFileSync(path, rulings.map((r) => `${JSON.stringify(r)}\n`).join(''));
+  const git = gitIn(root);
+  git('add', '--', file);
+  git('commit', '--quiet', '--only', '-m', `rule ${ruling} on scour ${ledger.area} ${ids.join(' ')}`, '--', file);
+  const sha = git('rev-parse', '--short=10', 'HEAD').trim();
+  say(`${ledger.area}: ${ids.join(' ')} ruled ${ruling}; committed ${file} at ${sha} on ${git('branch', '--show-current').trim() || 'a detached HEAD'}`);
+  return rulings;
+};
