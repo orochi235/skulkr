@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { estimate, linesText, sourcesText, usd, usdOrDash } from './format';
+import { agoText, estimate, linesText, sourcesText, usd, usdOrDash } from './format';
 import { startedText } from '@dash/audits/runData';
 import { heroCountsOf } from './LedgerHero';
 import type { SaturationLedger } from './saturation.types';
@@ -13,8 +13,9 @@ type Fact = readonly [label: string, value: ReactNode, estimated?: boolean];
 export const scopeFactsOf = (ledger: SaturationLedger): readonly Fact[] => [
   ['files', ledger.files],
   ['lines', linesText(ledger.lines)],
-  ['commit', <code key="c">{ledger.commit.slice(0, 10)}</code>],
+  ['last commit', agoText(ledger.lastCommit, Date.now())],
   ['passes', ledger.occasions],
+  ['last pass', agoText(ledger.updated, Date.now())],
   ['by', sourcesText(ledger.sources)],
   ['last flush', lastFlushText(ledger.fix?.lastRun ?? null, Date.now())],
 ];

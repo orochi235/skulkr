@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { agoText } from './format';
 import { lastFlushText, yieldGridOf } from './LedgerFacts';
 import type { SaturationLedger } from './saturation.types';
 
@@ -28,5 +29,16 @@ describe("a ledger's last flush", () => {
     expect(lastFlushText({ finished: null }, 0)).toBe('running');
     const now = Date.parse('2026-11-26T22:00:00');
     expect(lastFlushText({ finished: '2026-11-26T21:17:45' }, now)).toMatch(/9:17/);
+  });
+});
+
+describe('agoText', () => {
+  it('says how long ago in its largest whole unit', () => {
+    const now = Date.parse('2026-11-28T12:00:00Z');
+    expect(agoText(null, now)).toBe('–');
+    expect(agoText('2026-11-28T11:59:30Z', now)).toBe('just now');
+    expect(agoText('2026-11-28T11:48:00Z', now)).toBe('12m ago');
+    expect(agoText('2026-11-28T09:00:00Z', now)).toBe('3h ago');
+    expect(agoText('2026-11-24T09:00:00Z', now)).toBe('4d ago');
   });
 });

@@ -45,6 +45,8 @@ export interface SaturationLedger {
   readonly id: string;
   readonly area: string;
   readonly commit: string;
+  /** When a commit on `main` last touched the ledger's files; null where none did, absent from an older snapshot. */
+  readonly lastCommit?: string | null;
   readonly files: number;
   /** Its lines at the frozen commit; null where they could not be counted. */
   readonly lines: number | null;

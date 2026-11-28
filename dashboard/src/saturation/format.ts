@@ -22,3 +22,14 @@ export const sourcesText = (sources: Readonly<Record<string, number>>): string =
 /** Lines of code compactly: thousands to one decimal (`11.2k`), fewer as they are, or a dash where there is no count. */
 export const linesText = (n: number | null | undefined): string =>
   (n == null ? '–' : n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n));
+
+/** How long before `now` an ISO time was, in its largest whole unit: `just now`, `12m ago`, `3h ago`, `4d ago`; a dash
+ *  for none. */
+export const agoText = (iso: string | null | undefined, now: number): string => {
+  if (!iso) return '–';
+  const minutes = Math.floor((now - Date.parse(iso)) / 60_000);
+  if (!(minutes >= 1)) return 'just now';
+  if (minutes < 60) return `${minutes}m ago`;
+  const hours = Math.floor(minutes / 60);
+  return hours < 24 ? `${hours}h ago` : `${Math.floor(hours / 24)}d ago`;
+};

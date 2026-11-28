@@ -3,6 +3,7 @@
  * saturation page (`--json`) or a terminal.
  */
 import { existsSync, readdirSync } from 'node:fs';
+import { lastCommitsFor } from './areaLastCommit.mjs';
 import { gitIn } from './batch.mjs';
 import { liveScourOf } from './delveLive.mjs';
 import { ledgerOf } from './ledger.mjs';
@@ -99,11 +100,12 @@ export const ledgerListOf = (cfg, root) => {
   const rule = scourRuleOf(cfg, root, {}, ledgers.map(([, ledger]) => ledger));
   const runs = fixRunsIn(cfg);
   const rulings = rulingsUnder(cfg, root);
+  const lastCommits = lastCommitsFor(cfg, root, ledgers.map(([id, ledger]) => ({ id, files: ledger.files })));
   return ledgers.map(([id, ledger]) => {
     const summary = ledgerSummaryOf(cfg, id, ledger, registered, rule);
     const running = liveScourOf(cfg, id);
     const shelf = id === ledger.area ? fixShelfOf(cfg, ledger, runs, undefined, registryFixedIn(registryLinesIn(summary.defects)), running?.batches, rulingsOn(ledger, rulings)) : null;
-    return { ...summary, running, fix: withRegistryFixes(shelf, summary.defects) };
+    return { ...summary, lastCommit: lastCommits[id] ?? null, running, fix: withRegistryFixes(shelf, summary.defects) };
   });
 };
 
