@@ -15,7 +15,12 @@ Started with `nohup`. First thing: `pgrep -fl "skulkr.mjs scour"`.
 - **Fix queue** drain (`skulkr scour fix --queue --tenant weasel`, one lane; log `.playwright-mcp/logs/fix-queue-2.log`,
   per-area `<state>/scour/fix-<area>.log`). Restarted at 13:35 on new code: it now takes the queued area with the
   **most open defects first** (Mike, 2026-11-28; `5f7b1fb`), queued order only breaking ties. `export` (started by the
-  old drain) holds the lane now; `scour queue ls` shows the order. If the drain is gone, start it again the same way.
+  old drain) holds the lane now. Then Mike's "within that": areas whose delve is complete (stopped on a stop-rule gate)
+  go first (`e0bd405`); the drain takes `scour queue ls`'s top row, so that list is the order. Restarted again at ~13:55
+  on that code. If the drain is gone, start it again the same way.
+- **Delve order** (`6189fdd`, Mike): `scour run` with no named areas, and the Scour page's delve queue, take incomplete
+  delves (a pass or more, not stopped) ahead of areas never delved. The redo waiter below names its areas, so it keeps
+  its own order.
 - **core.animation fix 32: done** (Mike's ask), batches 8/8/6.
 - **Delves:** the running one (pid 38212) is on `tiles`, its last area. Behind it, the 29 redo delves wait in
   `.playwright-mcp/delve-redo-ready.sh` (nohup, log `.playwright-mcp/logs/delve-redo-ready.log`), **labkit.clock
