@@ -15,7 +15,8 @@ Started with `nohup` (they survived the last `/clear`). First thing: `pgrep -fl 
 - **core.animation fix** (fix 32, Mike's ask; dropped from the queue so it isn't fixed twice; log
   `.playwright-mcp/logs/fix-core-animation.log`). It started at the old cap of 8.
 - **Delves** `clock icons core.core.pages tiles` (log `.playwright-mcp/logs/delve-clock-icons-pages-tiles.log`), then
-  the 29 redo delves queued behind them (see "Decisions from conversation").
+  the 29 redo delves queued behind them (see "Decisions from conversation"), labkit.clock first at Mike's ask: waiter
+  `.playwright-mcp/delve-redo-ready.sh` (nohup, log `.playwright-mcp/logs/delve-redo-ready.log`).
 - **Batch-size split: finished.** Result in docs/scour.md "Batching saves"; the default cap is now 16 (`aab0fe3`,
   Mike's "let's try 16"). Fix 31's unread-verdict correction is weasel commit `e3b4177d72` on weasel's `main`,
   unpushed.
