@@ -47,9 +47,9 @@ Mike, 2026-11-28 ~15:45–15:55:
   12.6% more per turn. A turn is a median 17.6 calls (23.4k of context), not the 7.7k the first pass used; a parent
   spends a median 17 calls' worth writing the handoff; a successor needs no catch-up beyond its 110k start. Whether to
   move the cutoff is Mike's call.
-- **The handoff nudge starts at 250k** on this account only (`HANDOFF_CONTEXT_THRESHOLD` in
-  `~/.claude-pw/settings.json`; chezmoi-pw `865374a`, not pushed). The personal account still nudges at 200k. Mike,
-  2026-11-28: nudge two turns before the cutoff at most, maybe one; two turns before 300k is 253k, so 250k holds.
+- **Handoff nudges, every harness** (claude-handoff 0.4.0, `e69b727`, 2026-11-28): once past 175k, a gentle offer at
+  the first stopping point the agent judges; at 250k the nudge; past 300k the press. Mike asked for both the gentle
+  offer and keeping the 250k nudge, which falls about two turns before 300k.
 - Calculator artifact "Handoff Point": https://claude.ai/artifact/Hps8AgRL2uDN1uDZmQ7uBQ. Its source and the
   measuring scripts are in `~/src/claude-handoff/tools/cutoff/` (README there says which script sets which default).
 
