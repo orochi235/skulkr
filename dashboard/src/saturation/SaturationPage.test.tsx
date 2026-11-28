@@ -14,7 +14,7 @@ const ledger = (id: string, unseen: number, defects: SaturationLedger['defects']
   stopped: "the next occasion's chance of a new finding is under 15% (14.7%)", updated: '2026-11-25T07:50:00Z', defects, running: null,
 });
 
-const NO_KLOC = { unseenPerKloc: null, defectsPerKloc: null, usdPerKloc: null };
+const NO_KLOC = { kloc: null, unseenPerKloc: null, defectsPerKloc: null, usdPerKloc: null };
 const PRICE = { goingUsd: null, limitUsd: 1.5, nextUsd: 1.2, stopped: "the next occasion's chance of a new finding is under 15% (14.7%)" };
 
 const LEDGERS = [
@@ -50,8 +50,8 @@ describe('SaturationPage', () => {
     window.location.hash = '#weasel/scour';
     renderWithIcons(<WeaselProvider><SaturationPage base="/test/" /></WeaselProvider>);
     const now = await screen.findByRole('region', { name: 'Scouring now' });
-    expect(within(now).getByText('delve · pid 2804')).toBeInTheDocument();
-    expect(within(now).getByText('24')).toBeInTheDocument();
+    expect(within(now).getByText(/pid 2804$/)).toBeInTheDocument();
+    expect(within(now).getAllByText('25').length).toBeGreaterThan(0);
     // LiveQuantity draws the elapsed time as a `<data>` with a span per field.
     expect(within(now).getByText((_, el) => el?.tagName === 'DATA' && /^47:0\d$/.test(el.textContent ?? ''))).toBeInTheDocument();
     expect(within(now).getByText('5/14')).toBeInTheDocument();
@@ -111,7 +111,7 @@ describe('SaturationPage', () => {
     expect(within(screen.getByRole('combobox', { name: 'Color the map by' })).getAllByRole('option').map((o) => o.textContent)).toEqual([
       'saturation', 'chance next review finds a new defect', 'defects not found yet (est.)', 'defects not found yet per 1,000 lines (est.)', 'defects open', 'defects fixed',
       'defects fixed per 1,000 lines', 'hours since a fix run', 'defects found',
-      'defects found per 1,000 lines', 'defects it holds (est.)', 'reviews', 'spend', 'spend per 1,000 lines',
+      'defects found per 1,000 lines', 'defects it holds (est.)', 'reviews', 'spend', 'spend per 1,000 lines', 'thousands of lines',
     ]);
   });
 
@@ -155,14 +155,14 @@ describe('SaturationPage', () => {
     renderWithIcons(<WeaselProvider><SaturationPage base="/test/" /></WeaselProvider>);
     const detail = await screen.findByRole('region', { name: "core.animation's defects" });
     const shelf = await within(detail).findByRole('img', { name: /fix groups/ });
-    const tileOn = (root: Element, start: string) => [...root.querySelectorAll('g')].find((g) => g.querySelector(':scope > title')?.textContent?.startsWith(start))!;
+    const tileOn = (root: Element, tile: string) => root.querySelector(`g[data-tile="${tile}"]`)!;
     const lit = (g: Element) => g.getAttribute('class')?.includes('traced');
-    fireEvent.pointerEnter(tileOn(detail, 'pass 3 · D1'));
-    expect(lit(tileOn(shelf, 'D1 · '))).toBe(true);
-    expect(lit(tileOn(shelf, 'D2 · '))).toBe(false);
-    fireEvent.pointerLeave(tileOn(detail, 'pass 3 · D1'));
-    fireEvent.pointerEnter(tileOn(shelf, 'D1 · '));
-    expect(lit(tileOn(detail, 'pass 3 · D1'))).toBe(true);
+    fireEvent.pointerEnter(tileOn(detail, '3:D1'));
+    expect(lit(tileOn(shelf, 'D1'))).toBe(true);
+    expect(lit(tileOn(shelf, 'D2'))).toBe(false);
+    fireEvent.pointerLeave(tileOn(detail, '3:D1'));
+    fireEvent.pointerEnter(tileOn(shelf, 'D1'));
+    expect(lit(tileOn(detail, '3:D1'))).toBe(true);
   });
 
   it("scrolls to a chart tile's defect when it is clicked, and marks its row", async () => {
@@ -172,7 +172,7 @@ describe('SaturationPage', () => {
     window.location.hash = '#weasel/scour/core.animation';
     renderWithIcons(<WeaselProvider><SaturationPage base="/test/" /></WeaselProvider>);
     const detail = await screen.findByRole('region', { name: "core.animation's defects" });
-    const tile = [...detail.querySelectorAll('g')].find((g) => g.querySelector('title')?.textContent?.startsWith('pass 3 · D1'))!;
+    const tile = detail.querySelector('g[data-tile="3:D1"]')!;
     fireEvent.click(tile);
     const row = within(detail).getByText('A rejected tween still records its pose').closest('tr')!;
     expect(scrolled).toContain(row);

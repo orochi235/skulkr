@@ -37,11 +37,11 @@ export const spanOf = (done: number, max: number | null, live: boolean): number 
 export const tileTitleOf = (d: SaturationDefect, pass: number, novelty: Novelty): string =>
   `pass ${pass} · ${d.id}, ${LABEL[novelty]}${novelty === 'again' ? ` in pass ${d.firstOccasion}` : ''} · ${d.claim}`;
 
-type TileProps = { x: number; y: number; className: string; title: string | null; onEnter: () => void; onLeave: () => void; onPick?: (() => void) | undefined };
+type TileProps = { tile: string; x: number; y: number; className: string; title: string | null; onEnter: () => void; onLeave: () => void; onPick?: (() => void) | undefined };
 
-function Tile({ x, y, className, title, onEnter, onLeave, onPick }: TileProps) {
+function Tile({ tile, x, y, className, title, onEnter, onLeave, onPick }: TileProps) {
   return (
-    <g className={onPick ? `${className} ${s.pickable}` : className} onPointerEnter={onEnter} onPointerLeave={onLeave} onClick={onPick}>
+    <g data-tile={tile} className={onPick ? `${className} ${s.pickable}` : className} onPointerEnter={onEnter} onPointerLeave={onLeave} onClick={onPick}>
       {title !== null && <title>{title}</title>}
       <rect className={s.front} x={x} y={y} width={TILE_W} height={TILE_H} />
       <polygon className={s.top} points={`${x},${y} ${x + DEPTH},${y - DEPTH} ${x + TILE_W + DEPTH},${y - DEPTH} ${x + TILE_W},${y}`} />
@@ -95,7 +95,7 @@ export function DelveChart({ ledger, max = null, live = false, onPickDefect, tra
         </polygon>
       )))}
       {shown.map((pass, k) => stacks[pass - 1]!.map(({ defect, novelty }, j) => (
-        <Tile key={`${pass}-${defect.id}`} x={colX(k)} y={base - (j + 1) * TILE_H}
+        <Tile key={`${pass}-${defect.id}`} tile={`${pass}:${defect.id}`} x={colX(k)} y={base - (j + 1) * TILE_H}
           className={[s[novelty], defect.id === traced ? s.traced : '', ledger.passes[pass - 1]?.source === 'codex' ? s.codex : '',
             settled(defect) ? s.settled : '', held(defect) ? (novelty === 'again' ? s.heldAgain : s.held) : ''].filter(Boolean).join(' ')}
           title={onTrace ? null : tileTitleOf(defect, pass, novelty)}
