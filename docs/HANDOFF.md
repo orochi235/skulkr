@@ -1,6 +1,6 @@
 # Handoff
 
-For the next session in skulkr. Updated 2026-11-28 ~13:10 local. Check each claim against the tree.
+For the next session in skulkr. Updated 2026-11-28 ~13:40 local. Check each claim against the tree.
 
 ## State
 
@@ -8,29 +8,33 @@ On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. Live jobs: `pgrep -
 step times `node scripts/fixRunStats.mjs`; cost per defect by batch size `skulkr scour batches`.
 Commit each verified change on `main` without asking (Mike, 2026-11-27).
 
-## Running now (2026-11-28 ~13:10 local)
+## Running now (2026-11-28 ~13:40 local)
 
-Started with `nohup` (they survived the last `/clear`). First thing: `pgrep -fl "skulkr.mjs scour"`.
+Started with `nohup`. First thing: `pgrep -fl "skulkr.mjs scour"`.
 
-- **core.animation fix** (fix 32, Mike's ask; dropped from the queue so it isn't fixed twice; log
-  `.playwright-mcp/logs/fix-core-animation.log`). It started at the old cap of 8.
-- **Delves** `clock icons core.core.pages tiles` (log `.playwright-mcp/logs/delve-clock-icons-pages-tiles.log`), then
-  the 29 redo delves queued behind them (see "Decisions from conversation"), labkit.clock first at Mike's ask: waiter
-  `.playwright-mcp/delve-redo-ready.sh` (nohup, log `.playwright-mcp/logs/delve-redo-ready.log`).
-- **Batch-size split: finished.** Result in docs/scour.md "Batching saves"; the default cap is now 16 (`aab0fe3`,
-  Mike's "let's try 16"). Fix 31's unread-verdict correction is weasel commit `e3b4177d72` on weasel's `main`,
-  unpushed.
+- **Fix queue** drain (`skulkr scour fix --queue --tenant weasel`, one lane; log `.playwright-mcp/logs/fix-queue-2.log`,
+  per-area `<state>/scour/fix-<area>.log`). Restarted at 13:35 on new code: it now takes the queued area with the
+  **most open defects first** (Mike, 2026-11-28; `5f7b1fb`), queued order only breaking ties. `export` (started by the
+  old drain) holds the lane now; `scour queue ls` shows the order. If the drain is gone, start it again the same way.
+- **core.animation fix 32: done** (Mike's ask), batches 8/8/6.
+- **Delves:** the running one (pid 38212) is on `tiles`, its last area. Behind it, the 29 redo delves wait in
+  `.playwright-mcp/delve-redo-ready.sh` (nohup, log `.playwright-mcp/logs/delve-redo-ready.log`), **labkit.clock
+  first** at Mike's ask. To reorder, stop that waiter by pid and start an edited copy; `scour run` takes areas in the
+  order given.
 
-**Next, offered and not yet answered:** build scour's **ask** stage (docs/scour.md: `question` verdicts and
-design-sized defects ruled on by an agent, back to triage or closed, a "needs you" list). Mike asked whether
-there is a sanctioned way to resolve delve questions; there isn't, beyond `scour flag` and fixers recording strict
-calls in weasel's `docs/unruled.md`.
+## Built this session (2026-11-28 afternoon)
 
-- **Fix queue** (`skulkr scour fix --queue --tenant weasel`, one lane, each run landing; log
-  `.playwright-mcp/logs/fix-queue-2.log`, per-area `<state>/scour/fix-<area>.log`). Holds the ready-to-fix areas never
-  fixed, smallest first, then `prefs-editor`, `simulation`, `labkit.clock`, `core.core.layers`, `core.core.geometry`
-  (added without asking, on "fix the ready areas"). `scour queue ls` shows what's left. If the queue process is
-  gone, start it again with the same command; it takes the next queued area.
+- **`skulkr scour rule`** (`d6fa987`; docs/scour.md "Rulings"; skill `skills/skulkr-rule`, linked into
+  `~/.claude-pw/skills/`): Mike wants rulings he makes himself in an agent session recorded properly. `scour rule
+  <area>` lists what awaits a ruling; with ids and `fix|dismiss|filed` it appends to the project's
+  `.skulkr/scour/rulings.jsonl` and commits that file. Backfilled diagram-formats D23, D24, D50, D53 as `filed`
+  (four weasel commits on `main`, unpushed; leave pushing weasel to the session that owns its other unpushed commits).
+- **Ask stage's agent: held** at Mike's ask, written up in docs/TODO.md; don't build it until he says.
+- Shelf grouped by a live run's own batches (`352f929`), the defects table at `md` size (`fa8f215`).
+
+**Open question to Mike:** three rulings in weasel `81d32d7217` (premultiplied gradient stops, straight WebGPU uploads,
+unsettable PlotDataPanel fields) match no scour defect waiting on a ruling (nearest: pdf D2). Which defects were
+they, or leave them unrecorded? 24 design-sized defects across other ledgers still await rulings (`scour rule <area>`).
 
 ## This session (2026-11-28)
 
