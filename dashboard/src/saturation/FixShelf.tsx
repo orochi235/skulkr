@@ -127,7 +127,7 @@ export function FixShelf({ shelf, order = 'batch', onPickDefect, traced = null, 
                 onClick={onPickDefect ? () => onPickDefect(b.id) : undefined}
                 onPointerEnter={onTrace ? () => onTrace(b.id) : undefined} onPointerLeave={onTrace ? () => onTrace(null) : undefined}
               >
-                <title>{title}</title>
+                {!onTrace && <title>{title}</title>}
                 <rect className={s.front} x={b.x} y={top} width={BOOK_W} height={b.h} />
                 <polygon className={s.top} points={`${b.x},${top} ${b.x + DEPTH},${top - DEPTH} ${b.x + BOOK_W + DEPTH},${top - DEPTH} ${b.x + BOOK_W},${top}`} />
                 <polygon className={s.side} points={`${b.x + BOOK_W},${top} ${b.x + BOOK_W + DEPTH},${top - DEPTH} ${b.x + BOOK_W + DEPTH},${base - DEPTH} ${b.x + BOOK_W},${base}`} />

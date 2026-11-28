@@ -37,12 +37,12 @@ export const spanOf = (done: number, max: number | null, live: boolean): number 
 export const tileTitleOf = (d: SaturationDefect, pass: number, novelty: Novelty): string =>
   `pass ${pass} · ${d.id}, ${LABEL[novelty]}${novelty === 'again' ? ` in pass ${d.firstOccasion}` : ''} · ${d.claim}`;
 
-type TileProps = { x: number; y: number; className: string; title: string; onEnter: () => void; onLeave: () => void; onPick?: (() => void) | undefined };
+type TileProps = { x: number; y: number; className: string; title: string | null; onEnter: () => void; onLeave: () => void; onPick?: (() => void) | undefined };
 
 function Tile({ x, y, className, title, onEnter, onLeave, onPick }: TileProps) {
   return (
     <g className={onPick ? `${className} ${s.pickable}` : className} onPointerEnter={onEnter} onPointerLeave={onLeave} onClick={onPick}>
-      <title>{title}</title>
+      {title !== null && <title>{title}</title>}
       <rect className={s.front} x={x} y={y} width={TILE_W} height={TILE_H} />
       <polygon className={s.top} points={`${x},${y} ${x + DEPTH},${y - DEPTH} ${x + TILE_W + DEPTH},${y - DEPTH} ${x + TILE_W},${y}`} />
       <polygon className={s.side} points={`${x + TILE_W},${y} ${x + TILE_W + DEPTH},${y - DEPTH} ${x + TILE_W + DEPTH},${y + TILE_H - DEPTH} ${x + TILE_W},${y + TILE_H}`} />
@@ -57,7 +57,7 @@ export function DelveChart({ ledger, max = null, live = false, onPickDefect, tra
   /** Called with a tile's defect when it is clicked; without it, tiles only trace on hover. */
   onPickDefect?: (id: string) => void;
   /** The defect traced, and what hears a hover change it, when the page shares the trace with another chart (the fix
-   *  shelf); without them the chart keeps its own. */
+   *  shelf), whose callout stands in for its tiles' native tooltips; without them the chart keeps its own. */
   traced?: string | null;
   onTrace?: (id: string | null) => void;
   /** Collapse each pass whose defects are all resolved (`isDefectClosed`), labeling every pass still shown with its number. */
@@ -98,7 +98,7 @@ export function DelveChart({ ledger, max = null, live = false, onPickDefect, tra
         <Tile key={`${pass}-${defect.id}`} x={colX(k)} y={base - (j + 1) * TILE_H}
           className={[s[novelty], defect.id === traced ? s.traced : '', ledger.passes[pass - 1]?.source === 'codex' ? s.codex : '',
             settled(defect) ? s.settled : '', held(defect) ? (novelty === 'again' ? s.heldAgain : s.held) : ''].filter(Boolean).join(' ')}
-          title={tileTitleOf(defect, pass, novelty)}
+          title={onTrace ? null : tileTitleOf(defect, pass, novelty)}
           onEnter={() => setTraced(defect.id)} onLeave={() => setTraced(null)}
           onPick={onPickDefect ? () => onPickDefect(defect.id) : undefined} />
       )))}
