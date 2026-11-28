@@ -528,7 +528,7 @@ until capture–recapture says further reviews would find little new. Nothing it
 calibration, the queue, or the map.
 
     skulkr scour next <area> [--agent <id>] [--metered] [--release] [--max 40] [--per-defect 4x|<$>] [--at <sha>]
-    skulkr scour [delve] <area> [--fleet] [--account <config dir>] [--metered] [--sources claude,codex] [--max 40] [--per-defect 4x|<$>] [--usd <n>] [--at <sha>] [--fresh] [--deep]
+    skulkr scour [delve] <area> [--fleet] [--account <config dir>] [--metered] [--sources claude,codex] [--max 40] [--per-defect 4x|<$>] [--usd <n>] [--at <sha>] [--fresh]
     skulkr scour run [areas…] [--fleet] [--account <config dir>] [--metered] [--by finish|cheapest|spread] [--usd <n>] [--passes 10] [--per-defect 4x|<$>]
     skulkr scour fold <area>
     skulkr scour ingest <area> <report.md> --source <name> [--at <sha>]
@@ -592,13 +592,9 @@ is new falls under `saturate.stopNextNew` (15%), the next defect would cost over
 (`saturate.stopUsdPerDefect`, 4× the going rate, below), another pass would take what this command has spent past `--usd`, or `--max`
 occasions (`saturate.max`, 40) are in the ledger. None of the estimates stops a ledger before `saturate.minPasses` (5) occasions: at two, forge.vite.part1 read as saturated with its next-new chance at 100% (2026-11-26).
 
-**Ready to fix.** Before any of those, once an area holds `saturate.fixAtKnownPerKloc` (5) known defects per thousand
-lines or more after `minPasses`, the delve stops with `ready to fix: …`. Past that point each review spends more on
-defects already known, and the cheaper course is to fix them and delve a fresh ledger on the fixed commit, which finds
-what this one missed and tests its estimate (2026-11-26). Of the ledgers then, `core.canvas.nodeShapes`, `cursor`,
-`forge.vite.part2` and `diagram-formats` crossed 5 by their fifth pass, and areas holding 2–4 per thousand lines never
-did. Nothing fixes them yet: the stop marks the area for the fix stage (`docs/scour.md`). `null` turns the trigger off, and `--deep` turns it off for one delve
-(2026-11-27).
+A delve no longer stops as `ready to fix` once an area holds 5 known defects per thousand lines: that cut dense areas
+off at their fifth pass while each pass still found new defects, so it was removed (2026-11-28). Ledgers stopped that
+way before still say so.
 
 **Per thousand lines.** Areas differ in size by five times and more, so the unseen estimate is held to a density,
 and `ls`, the report, the Scour page's ledger panel and Passes table, and its map lenses also give found, unseen and

@@ -1,8 +1,7 @@
 # Scour, in stages
 
 **Status: designed 2026-11-25, part built.** Built: the `scour/` paths, `delve` and `fold` as separate commands, the
-triage fields, the Scour page's tree, and the trigger that stops a delve as `ready to fix` (README "Ready to fix",
-2026-11-26), triage and fix up to verified branches (`skulkr scour fix`, 2026-11-26), and fix runs landing their
+triage fields, the Scour page's tree, triage and fix up to verified branches (`skulkr scour fix`, 2026-11-26), and fix runs landing their
 branches through the rounds' landing (2026-11-27). Unbuilt: ask and close, then the page's "needs you" list;
 "Building the fix stage" below says what is built of it. What runs today is the README's "Saturation" section: one
 `skulkr scour` command that delves and folds in a loop, plus `ingest`, `import`, `land` and `ls`. This document is
