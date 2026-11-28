@@ -27,6 +27,8 @@ export const landedDirOf = (cfg, ledger) => `${cfg.record.dir}/${NAME}/${ledger.
 /** Where a landing of `ledger` before the rename put it, relative to the project's root. */
 export const formerLandedDirOf = (cfg, ledger) => `${cfg.record.dir}/${FORMER}/${ledger.area}/${ledger.commit.slice(0, 10)}`;
 
+const dirsIn = (dir) => readdirSync(dir, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort();
+
 /**
  * Every landed ledger under `root`, as `{ area, short, file, ledger }`, the current directory's first; one landed under
  * both names is read from `scour/`.
@@ -36,7 +38,7 @@ export const landedLedgersUnder = (cfg, root) => {
   return [NAME, FORMER].flatMap((name) => {
     const dir = join(root, cfg.record.dir, name);
     if (!existsSync(dir)) return [];
-    return readdirSync(dir).sort().flatMap((area) => readdirSync(join(dir, area)).sort().flatMap((short) => {
+    return dirsIn(dir).flatMap((area) => dirsIn(join(dir, area)).flatMap((short) => {
       const file = join(dir, area, short, 'ledger.json');
       if (seen.has(`${area}@${short}`) || !existsSync(file)) return [];
       seen.add(`${area}@${short}`);
