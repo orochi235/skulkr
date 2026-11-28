@@ -35,6 +35,8 @@ import { limitSpecOf, nextPriceOf, priceByOf, scourRuleOf } from './scourPrice.m
 import { ledgerLinesOf } from './scourLines.mjs';
 import { scourRun } from './scourRun.mjs';
 import { scourFix } from './scourFix.mjs';
+import { delveEntryFor, recordDelve, scourHistoryIn } from './scourHistory.mjs';
+import { fixRunsIn } from './scourFixStatus.mjs';
 import { drainFixQueue, fixQueueIn, fixQueueLines, fixQueueOf, withDropped, withQueued, writeFixQueue } from './scourFixQueue.mjs';
 import { writeReport } from './saturationReport.mjs';
 import { createSaturateContext, occasionJobsOf, requireSources, runReview } from './saturateJobs.mjs';
@@ -123,35 +125,47 @@ export const saturateArea = async (cfg, runner, root, id, args, tell) => {
     const area = { id, files: ledger.files };
     ledger = await foldPending(ctx, ledger, ruleNow);
     const startUsd = spentOn(ledger);
-    for (let pass = 0; ; pass++) {
-      const rule = ruleNow();
-      const price = nextPriceOf(ledger, rule.factor, rule.priceBy);
-      const stop = stopReason(chao2(ledger.occasions, ledger.defects), rule, { price, spentUsd: spentOn(ledger) - startUsd, lines: ledger.lines });
-      if (stop) {
-        say(`saturate ${id}: stopped, ${stop}`);
-        break;
-      }
-      if (args.passes !== undefined && pass >= args.passes) break;
-      const batch = args.sources.slice(0, rule.max - ledger.occasions.length);
-      const at = ledger.occasions.length;
-      const keys = batch.map((source, i) => `${pad(at + 1 + i)}-${source}`);
-      const reviews = await Promise.all(batch.map((source, i) => runReview(ctx, area, keys[i], source)));
-      let finished = 0;
-      for (const [i, r] of reviews.entries()) {
-        if (!r.finished) {
-          keepReview(cfg, id, `unfinished-${keys[i]}-${Date.now()}`, batch[i], r.text);
-          rmSync(occasionJobsOf(cfg, id, keys[i]), { recursive: true, force: true });
-          say(`saturate ${id}: the ${batch[i]} review ${keys[i]} never finished; not counted`);
-          continue;
+    const began = { started: new Date().toISOString(), from: ledger.occasions.length, why: null };
+    try {
+      for (let pass = 0; ; pass++) {
+        const rule = ruleNow();
+        const price = nextPriceOf(ledger, rule.factor, rule.priceBy);
+        const stop = stopReason(chao2(ledger.occasions, ledger.defects), rule, { price, spentUsd: spentOn(ledger) - startUsd, lines: ledger.lines });
+        if (stop) {
+          say(`saturate ${id}: stopped, ${stop}`);
+          began.why = stop;
+          break;
         }
-        ledger = stageReport(cfg, ledger, { key: keys[i], source: batch[i], kind: 'review', text: r.text, findings: r.findings, costUsd: r.costUsd, minutes: r.minutes });
-        finished += 1;
+        if (args.passes !== undefined && pass >= args.passes) {
+          began.why = `ran the ${args.passes} passes asked`;
+          break;
+        }
+        const batch = args.sources.slice(0, rule.max - ledger.occasions.length);
+        const at = ledger.occasions.length;
+        const keys = batch.map((source, i) => `${pad(at + 1 + i)}-${source}`);
+        const reviews = await Promise.all(batch.map((source, i) => runReview(ctx, area, keys[i], source)));
+        let finished = 0;
+        for (const [i, r] of reviews.entries()) {
+          if (!r.finished) {
+            keepReview(cfg, id, `unfinished-${keys[i]}-${Date.now()}`, batch[i], r.text);
+            rmSync(occasionJobsOf(cfg, id, keys[i]), { recursive: true, force: true });
+            say(`saturate ${id}: the ${batch[i]} review ${keys[i]} never finished; not counted`);
+            continue;
+          }
+          ledger = stageReport(cfg, ledger, { key: keys[i], source: batch[i], kind: 'review', text: r.text, findings: r.findings, costUsd: r.costUsd, minutes: r.minutes });
+          finished += 1;
+        }
+        ledger = await foldPending(ctx, ledger, ruleNow);
+        if (ctx.metered) {
+          throw new Error(`saturate ${id}: a job wrote only five-minute cache, the sign of usage overage, which is metered; stopping (--metered runs anyway)`);
+        }
+        if (finished === 0) throw new Error(`saturate ${id}: no review of this iteration finished; stopping`);
       }
-      ledger = await foldPending(ctx, ledger, ruleNow);
-      if (ctx.metered) {
-        throw new Error(`saturate ${id}: a job wrote only five-minute cache, the sign of usage overage, which is metered; stopping (--metered runs anyway)`);
-      }
-      if (finished === 0) throw new Error(`saturate ${id}: no review of this iteration finished; stopping`);
+    } catch (e) {
+      began.why = `failed: ${e.message.replace(/^saturate \S+: /, '')}`;
+      throw e;
+    } finally {
+      if (ledger.occasions.length > began.from) recordDelve(cfg, delveEntryFor(id, ledger, began));
     }
     say(`saturate ${id}: report at ${writeReport(cfg, id, ledger, ruleNow())}`);
     return ledger;
@@ -297,7 +311,7 @@ export const saturateCommand = async (cfg0, runner, root, argv, say = (line) => 
   if (first === 'ls') {
     const read = ledgerListOf(cfg, root);
     const list = args.json ? withJobProgress(read, read.some((l) => l.running?.jobs.length) ? progressNow(runner) : new Map()) : read;
-    if (args.json) say(JSON.stringify({ ledgers: list, queue: scourQueueIn(cfg, root, list), fixQueue: fixQueueIn(cfg, list, undefined, rulingsUnder(cfg, root)), asOf: new Date().toISOString() }));
+    if (args.json) say(JSON.stringify({ ledgers: list, queue: scourQueueIn(cfg, root, list), fixQueue: fixQueueIn(cfg, list, undefined, rulingsUnder(cfg, root)), history: scourHistoryIn(cfg, list, fixRunsIn(cfg), ledgerOf), asOf: new Date().toISOString() }));
     else for (const line of ledgerListLines(list)) say(line);
     return list;
   }

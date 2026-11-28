@@ -1,0 +1,40 @@
+/* The queue's list, its head and rows, with columns for a run: when, delve or fix, area, outcome, spend. */
+.scroll { composes: scroll from './ScourQueue.module.css'; }
+.list { composes: list from './ScourQueue.module.css'; }
+.columns { composes: columns from './ScourQueue.module.css'; }
+.row { composes: row from './ScourQueue.module.css'; }
+.picked { composes: picked from './ScourQueue.module.css'; }
+.pick { composes: pick from './ScourQueue.module.css'; }
+.num { composes: num from './ScourQueue.module.css'; }
+.area { composes: area from './ScourQueue.module.css'; }
+.empty { composes: empty from './ScourQueue.module.css'; }
+
+.cells { composes: cells from './ScourQueue.module.css'; }
+
+/* Under the scroll, to outrank the composed queue grid's columns, which load after these. */
+.scroll .cells {
+  grid-template-columns: calc(2.7 * var(--queue-size)) auto minmax(0, 1fr) auto calc(3.2 * var(--queue-size));
+}
+
+.when,
+.spent { color: var(--wzl-fg-muted); }
+
+.live { color: var(--wzl-accent); }
+
+/* Delve or fix, as the live runs' tags read, smaller. */
+.kind {
+  align-self: center;
+  padding: 0 4px;
+  border-radius: 3px;
+  background: var(--does);
+  color: #000;
+  font-size: var(--wzl-font-size-2xs);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.5;
+  text-transform: uppercase;
+}
+
+.delve { --does: color-mix(in srgb, var(--wzl-accent) 45%, white); }
+
+.fix { --does: var(--wzl-success); }

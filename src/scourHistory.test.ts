@@ -1,0 +1,49 @@
+import { describe, expect, it } from 'vitest';
+import { delveEntryFor, derivedDelvesOf, fixEntryOf, loggedDelveOf, scourHistoryOf } from './scourHistory.mjs';
+
+const at = (min: number) => new Date(Date.UTC(2026, 10, 28, 12, 0) + min * 60_000).toISOString();
+const occ = (n: number, min: number, source = 'claude') => ({ n, at: at(min), source, costUsd: 1, minutes: 3 });
+
+describe('derivedDelvesOf', () => {
+  const ledger = {
+    area: 'tiles',
+    occasions: [occ(1, -3000, 'codex'), occ(2, 0), occ(3, 3), occ(4, 6), occ(5, 9), occ(6, 12), occ(7, 15)],
+    defects: [{ firstOccasion: 1 }, { firstOccasion: 3 }, { firstOccasion: 6 }, { firstOccasion: 7 }],
+  };
+  it('splits passes an hour apart, and where the log says its delve began, giving that delve its stop reason', () => {
+    const runs = derivedDelvesOf('tiles', ledger, () => false, { from: 5, why: 'next new under 20%' });
+    expect(runs.map((r) => [r.from, r.to, r.found, r.usd, r.why])).toEqual([
+      [1, 1, 1, 1, null], [2, 5, 1, 4, null], [6, 7, 2, 2, 'next new under 20%'],
+    ]);
+    expect(runs[1]!.started).toBe(at(-3));
+  });
+  it('leaves out passes a recorded delve covers', () => {
+    expect(derivedDelvesOf('tiles', ledger, (n: number) => n >= 2, null).map((r) => [r.from, r.to])).toEqual([[1, 1]]);
+  });
+});
+
+describe('loggedDelveOf', () => {
+  it("reads where a scour.log's delve began and why it stopped", () => {
+    const log = 'T saturate tiles at 568f19b0a5: 5 files, 1 occasions so far, sources claude\nT 2/40 claude: …\nT saturate tiles: stopped, the next occasion\'s chance is low\n';
+    expect(loggedDelveOf(log)).toEqual({ from: 1, why: "the next occasion's chance is low" });
+    expect(loggedDelveOf('')).toBeNull();
+  });
+});
+
+describe('delveEntryFor', () => {
+  it('counts the passes, new defects and spend since the delve began', () => {
+    const ledger = { area: 'a', occasions: [occ(1, 0), occ(2, 3), occ(3, 6)], defects: [{ firstOccasion: 1 }, { firstOccasion: 3 }] };
+    expect(delveEntryFor('a', ledger, { started: at(0), from: 1, why: 'done' })).toMatchObject({ from: 2, to: 3, found: 1, usd: 2, sources: ['claude'], why: 'done' });
+  });
+});
+
+describe('fixEntryOf and scourHistoryOf', () => {
+  it('sums a fix run and puts running runs first, then the newest', () => {
+    const fix = fixEntryOf({ n: 3, record: { area: 'x', started: at(0), finished: at(30), batches: [
+      { defects: [1, 2], costUsd: 1, verdicts: [{ verdict: 'fixed' }, { verdict: 'question' }] }, { defects: [3], costUsd: 0.5, verdicts: [{ verdict: 'fixed' }] },
+    ] } });
+    expect(fix).toMatchObject({ run: 3, batches: 2, defects: 3, fixed: 2, usd: 1.5, ended: at(30) });
+    const rows = scourHistoryOf([{ kind: 'delve', started: at(0), ended: at(60) }, { kind: 'delve', started: at(5), ended: null, running: true }], [fix]);
+    expect(rows.map((r) => r.ended)).toEqual([null, at(60), at(30)]);
+  });
+});

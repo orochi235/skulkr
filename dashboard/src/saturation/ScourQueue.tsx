@@ -1,14 +1,15 @@
 import { SegmentedBar } from '@weasel-js/ui/components/Segmented';
 import { linesText, usd } from './format';
-import type { FixQueueRow, SaturationLedger } from './saturation.types';
+import { HistoryList } from './HistoryList';
+import type { FixQueueRow, SaturationLedger, ScourHistoryRow } from './saturation.types';
 import s from './ScourQueue.module.css';
 
-export type QueueMode = 'delve' | 'fix';
+export type QueueMode = 'delve' | 'fix' | 'history';
 
-const MODES = [{ value: 'delve', label: 'Delve' }, { value: 'fix', label: 'Fix' }] as const satisfies readonly { value: QueueMode; label: string }[];
+const MODES = [{ value: 'delve', label: 'Delve' }, { value: 'fix', label: 'Fix' }, { value: 'history', label: 'History' }] as const satisfies readonly { value: QueueMode; label: string }[];
 
 /** A stored queue mode, when it is one. */
-export const readQueueMode = (stored: string): QueueMode | undefined => (stored === 'delve' || stored === 'fix' ? stored : undefined);
+export const readQueueMode = (stored: string): QueueMode | undefined => (stored === 'delve' || stored === 'fix' || stored === 'history' ? stored : undefined);
 
 /** A queued area's row's hover text: its next defect's price where its ledger has one, else that it is ranked at the
  *  project's opening price. */
@@ -27,29 +28,29 @@ const DIGITS = [s.digits1!, s.digits2!, s.digits3!, s.digits4!];
 /** The class sizing a list's place column for its widest place number, `count`. */
 const placeClassFor = (count: number): string => DIGITS[Math.min(String(Math.max(count, 1)).length, DIGITS.length) - 1]!;
 
-/** The areas a mode's queue lists, in its order: for the map's numbers and for picking. */
+/** The areas a mode's queue lists, in its order: for the map's numbers and for picking. History numbers none. */
 export const queueIdsFor = (mode: QueueMode, queue: readonly string[], fixQueue: readonly FixQueueRow[]): readonly string[] =>
-  mode === 'fix' ? fixQueue.map((r) => r.area) : queue;
+  mode === 'fix' ? fixQueue.map((r) => r.area) : mode === 'history' ? [] : queue;
 
 /**
- * Two queues, one shown at a time by the switch in its head: Delve, the areas `scour run` would delve, in its order,
- * each with its lines and defects already known; and Fix, the fix queue (`skulkr scour queue`), its live runs first.
- * Read-only; a row picks its area. Its column heads scroll with its rows, pinned at the top, so the two share one width.
+ * Two queues and a history, one shown at a time by the switch in its head: Delve, the areas `scour run` would delve, in
+ * its order, each with its lines and defects already known; Fix, the fix queue (`skulkr scour queue`), its live runs
+ * first; and History, the delves and fix runs done, newest first. Read-only; a row picks its area. Its column heads scroll with its rows, pinned at the top, so the two share one width.
  */
-export function ScourQueue({ mode, onMode, queue, fixQueue, ledgers, picked, onPick }: {
+export function ScourQueue({ mode, onMode, queue, fixQueue, history = [], ledgers, picked, onPick }: {
   mode: QueueMode; onMode: (mode: QueueMode) => void;
-  queue: readonly string[]; fixQueue: readonly FixQueueRow[]; ledgers: readonly SaturationLedger[];
+  queue: readonly string[]; fixQueue: readonly FixQueueRow[]; history?: readonly ScourHistoryRow[]; ledgers: readonly SaturationLedger[];
   picked: string | null; onPick: (id: string) => void;
 }) {
-  const count = mode === 'fix' ? fixQueue.length : queue.length;
+  const count = mode === 'fix' ? fixQueue.length : mode === 'history' ? history.length : queue.length;
   return (
     <section className={s.pane} aria-label="Scour queue">
       <header className={s.head}>
         <h2 className={s.title}>Queue</h2>
         <SegmentedBar aria-label="Queue mode" size="sm" items={MODES} value={mode} onChange={(v) => v && onMode(v)} />
-        <span className={s.count}>{count.toLocaleString('en-US')} areas</span>
+        <span className={s.count}>{count.toLocaleString('en-US')} {mode === 'history' ? 'runs' : 'areas'}</span>
       </header>
-      {mode === 'fix'
+      {mode === 'history' ? <HistoryList rows={history} picked={picked} onPick={onPick} /> : mode === 'fix'
         ? <FixList rows={fixQueue} picked={picked} onPick={onPick} />
         : <DelveList queue={queue} ledgers={ledgers} picked={picked} onPick={onPick} />}
     </section>

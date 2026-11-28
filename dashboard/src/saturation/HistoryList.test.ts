@@ -1,0 +1,17 @@
+import { describe, expect, it } from 'vitest';
+import { resultText, whenText } from './HistoryList';
+import type { ScourHistoryRow } from './saturation.types';
+
+describe('whenText and resultText', () => {
+  it("gives today's runs a time and an earlier day's its date too", () => {
+    const now = new Date(2026, 10, 28, 15, 0);
+    expect(whenText(new Date(2026, 10, 28, 14, 11).toISOString(), now)).toBe('14:11');
+    expect(whenText(new Date(2026, 10, 27, 9, 5).toISOString(), now)).toBe('11-27 09:05');
+    expect(whenText(null, now)).toBe('–');
+  });
+  it("reads a delve's passes and new defects, and a fix run's fixed of its defects", () => {
+    expect(resultText({ kind: 'delve', from: 2, to: 20, found: 13 } as ScourHistoryRow)).toBe('19 passes · 13 new');
+    expect(resultText({ kind: 'delve', from: 6, to: 6, found: 0 } as ScourHistoryRow)).toBe('1 pass · 0 new');
+    expect(resultText({ kind: 'fix', fixed: 21, defects: 22 } as ScourHistoryRow)).toBe('21/22 fixed');
+  });
+});

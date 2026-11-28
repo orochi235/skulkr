@@ -1,0 +1,61 @@
+import { usd } from './format';
+import type { ScourHistoryRow } from './saturation.types';
+import s from './HistoryList.module.css';
+
+const pad = (n: number) => String(n).padStart(2, '0');
+
+/** When a run ended (or started, while it runs) in local time: `14:11` today, `11-27 21:50` on an earlier day. */
+export const whenText = (iso: string | null, now: Date = new Date()): string => {
+  if (!iso) return '–';
+  const d = new Date(iso);
+  const time = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  return d.toDateString() === now.toDateString() ? time : `${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${time}`;
+};
+
+/** A run's outcome in a few words: a delve's passes and the defects it found first, a fix run's fixed of its defects. */
+export const resultText = (r: ScourHistoryRow): string => {
+  if (r.kind === 'fix') return `${r.fixed ?? 0}/${r.defects ?? 0} fixed`;
+  const passes = (r.to ?? 0) - (r.from ?? 0) + 1;
+  return `${passes} ${passes === 1 ? 'pass' : 'passes'} · ${r.found ?? 0} new`;
+};
+
+/** A row's hover text: the run, its passes or batches, its span, what it spent, and why it ended. */
+export const historyTitleOf = (r: ScourHistoryRow): string => {
+  const what = r.kind === 'fix'
+    ? `fix run ${r.run} on ${r.area}: ${r.batches} ${r.batches === 1 ? 'batch' : 'batches'}, ${r.fixed}/${r.defects} fixed`
+    : `delve on ${r.ledger}: passes ${r.from}–${r.to} (${(r.sources ?? []).join(', ')}), ${r.found} new`;
+  const span = `${r.started ? new Date(r.started).toLocaleString() : '?'} → ${r.running ? 'running' : r.ended ? new Date(r.ended).toLocaleString() : 'never finished'}`;
+  const why = r.why ? `\nstopped: ${r.why}` : '';
+  const derived = r.derived ? '\n(read back from its ledger\'s pass times)' : '';
+  return `${what}\n${span} · ${usd(r.usd)}${why}${derived}`;
+};
+
+/** The runs scour has done, those running first, then newest first: when, delve or fix, the area, the outcome and the
+ *  spend. A row picks its ledger. */
+export function HistoryList({ rows, picked, onPick }: { rows: readonly ScourHistoryRow[]; picked: string | null; onPick: (id: string) => void }) {
+  if (rows.length === 0) return <p className={s.empty}>No delve or fix run yet.</p>;
+  const now = new Date();
+  return (
+    <div className={s.scroll}>
+      <div className={`${s.cells} ${s.columns}`} aria-hidden="true">
+        <span className={s.num}>When</span><span /><span>Area</span><span className={s.num}>Result</span><span className={s.num}>Spent</span>
+      </div>
+      <ol className={s.list}>
+        {rows.map((r) => {
+          const id = r.ledger ?? r.area ?? '';
+          return (
+            <li key={`${r.kind}-${r.run ?? ''}-${id}-${r.from ?? ''}`} className={id === picked ? `${s.row} ${s.picked}` : s.row}>
+              <button type="button" className={`${s.cells} ${s.pick}`} title={historyTitleOf(r)} onClick={() => id && onPick(id)}>
+                <span className={`${s.num} ${s.when}`}>{r.running ? 'now' : whenText(r.ended ?? r.started, now)}</span>
+                <span className={`${s.kind} ${r.kind === 'fix' ? s.fix : s.delve}`}>{r.kind}</span>
+                <span className={s.area}>{id}</span>
+                <span className={`${s.num} ${r.running ? s.live : ''}`}>{resultText(r)}</span>
+                <span className={`${s.num} ${s.spent}`}>{usd(r.usd)}</span>
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+}

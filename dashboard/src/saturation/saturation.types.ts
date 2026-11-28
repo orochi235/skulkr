@@ -161,6 +161,29 @@ export interface ScourLive {
   readonly log: readonly string[];
 }
 
+/** One run in the Scour page's History (`scourHistory.mjs`): a delve, passes `from` to `to` on one ledger, with the
+ *  defects it found first and why it stopped; or fix run `run`, with its defects and how many it fixed. `ended` is null
+ *  for one still `running` or one that never finished; `derived` marks a delve read back from its ledger's pass times. */
+export interface ScourHistoryRow {
+  readonly kind: 'delve' | 'fix';
+  readonly ledger: string | null;
+  readonly area: string | null;
+  readonly started: string | null;
+  readonly ended: string | null;
+  readonly usd: number;
+  readonly running?: boolean;
+  readonly from?: number;
+  readonly to?: number;
+  readonly found?: number;
+  readonly sources?: readonly string[];
+  readonly why?: string | null;
+  readonly derived?: boolean;
+  readonly run?: number;
+  readonly batches?: number;
+  readonly defects?: number;
+  readonly fixed?: number;
+}
+
 /** One row of the fix queue (`skulkr scour queue ls`): an area a live fix run holds (`running`, `done` of its `batches`),
  *  or one waiting, with its defects no fix run has settled (`open`) and the batches triage makes of them. */
 export interface FixQueueRow {
