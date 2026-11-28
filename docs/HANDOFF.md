@@ -9,23 +9,23 @@ Commit each verified change on `main` without asking (Mike, 2026-11-27).
 
 ## Running now: winding down (Mike, 2026-11-28 ~14:30: "finish the current fix and delve jobs but don't start any further")
 
-- The **fix-queue drain is stopped** (pid 2065 killed). Its last fix, `core.canvas.SceneCanvas.part1` (fix run 34,
-  pid 65868, its own process group), runs to the end. **Do not restart the drain** until Mike says.
-- The **redo delve run** (pid 99522, `scour run labkit.clock select parallax …`) is on `labkit.clock`. A watcher,
-  `.playwright-mcp/stop-after-clock.sh` (log `.playwright-mcp/logs/stop-after-clock.log`), kills 99522 the moment
-  `labkit.clock`'s `scour.log` says `report at`, so `select` never starts a pass. Afterwards, check for a leftover
-  `weasel-saturate-select` worktree in `~/src/weasel` (`git worktree list`) and remove it if the kill left one. The
-  other 28 redo areas are still to do whenever Mike restarts delves (list in "Earlier" below).
+- The **fix-queue drain is stopped**. **Do not restart it** until Mike says. Fix run 34
+  (`core.canvas.SceneCanvas.part1`, 17 fixed) landed at weasel `ce42565de6` after a re-land: its first landing
+  crashed on `rulings.jsonl` (fixed in `eb7d4d1`).
+- The **redo delve run** (pid 99522) is on `labkit.clock`, past pass 16 of 40 and still finding new (≈45 unseen). A
+  watcher, `.playwright-mcp/stop-after-clock.sh` (log `.playwright-mcp/logs/stop-after-clock.log`), kills 99522 the
+  moment `labkit.clock`'s `scour.log` says `report at`, so `select` never starts. Afterwards remove the
+  `weasel/.worktrees/audit-saturate-labkit.clock` worktree if the kill left it (`git -C ~/src/weasel worktree list`).
+  The other 28 redo areas wait for Mike (list in "Earlier" below).
 
 ## Next up
 
-- **Scour and Fix buttons next to the area title in the area's detail panel** (Mike's ask, 2026-11-28, not started):
-  each bumps the area to the top of its queue. Fix: `skulkr scour queue add` exists; bumping wants a move-to-front
-  (`src/scourFixQueue.mjs`, `withQueued`); the drain takes `scour queue ls`'s top row. Delve: the delve queue is
-  computed (`scourQueueIn` in `src/saturationList.mjs`), so a bump wants a pin-like front list it reads first. The
-  dashboard writes nothing today; the button needs a write path through the dev server's middleware (see how
-  `dashboard/` fetches `scour ls --json`).
 - P1 filed: a reusable topbar control for remote jobs (docs/TODO.md).
+
+## Built 2026-11-28 ~14:35–14:45
+
+- **Scour and Fix buttons** beside the area title on the Scour page (`0874d8c`; docs/scour.md "Bumps"): `skulkr scour
+  bump <area> [--fix] [--clear]`. Checked live on the dashboard; the test bump was cleared.
 
 ## Built this session (2026-11-28 ~13:45–14:35)
 
