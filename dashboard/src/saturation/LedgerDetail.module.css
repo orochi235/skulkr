@@ -52,6 +52,12 @@
   overflow: auto;
 }
 
+/* A size up from DataGrid's own `sm`: the claims are the page's main reading. */
+.scroll table {
+  font-size: var(--wzl-font-size-md);
+  --wzl-select-font-size: var(--wzl-font-size-md);
+}
+
 /* Rows read from their top line, however many lines a claim or path wraps to. */
 .scroll table td { vertical-align: top; }
 
