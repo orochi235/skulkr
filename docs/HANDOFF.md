@@ -45,6 +45,12 @@ Mike, 2026-11-28 ~15:45–15:55:
   offer and keeping the 250k nudge, which falls about two turns before 300k.
 - Calculator artifact "Handoff Point": https://claude.ai/artifact/Hps8AgRL2uDN1uDZmQ7uBQ. Its source and the
   measuring scripts are in `~/src/claude-handoff/tools/cutoff/` (README there says which script sets which default).
+  Edit that file, republish the artifact from it, and commit it there; scratchpad copies are dead.
+- **Open, Mike's call:** claude-handoff is unpushed (`git -C ~/src/claude-handoff log --oneline @{u}..HEAD`). Its
+  remote is personal and `tools/cutoff/README.md` carries totals from work transcripts; ask whether to push as is or
+  cut the findings first. Also open: whether to move the 300k cutoff toward 175k.
+- Why a turn is 17.6 calls (`tools/cutoff/callMix.mjs`): 76% of calls are a single Bash step and only 11.5% batch
+  tools; hooks add about 2% of calls, background-task wake-ups 6.4%. Batching is the lever, not hooks.
 
 ## Next up
 
