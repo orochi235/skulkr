@@ -46,8 +46,6 @@
 
 .line { fill: none; stroke: var(--gate); stroke-width: 1.5; stroke-linejoin: round; }
 
-.dot { fill: var(--gate); }
-
 .key {
   display: flex;
   gap: var(--wzl-space-4);

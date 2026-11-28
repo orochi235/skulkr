@@ -8,7 +8,6 @@ export interface Gate {
   readonly label: string;
   readonly className: string;
   readonly ratioOf: (p: SaturationPass) => number | null;
-  readonly textOf: (p: SaturationPass) => string;
 }
 
 const ratio = (value: number | null, stop: number | null | undefined): number | null =>
@@ -21,18 +20,14 @@ export const gatesOf = (l: SaturationLedger): Gate[] => {
   const perKloc = l.lines !== null && stops?.unseenPerKloc != null;
   const gates: Gate[] = [
     perKloc
-      ? { key: 'unseen', label: 'unseen/kloc', className: s.unseen!, ratioOf: (p) => ratio(p.unseenPerKloc, stops!.unseenPerKloc),
-        textOf: (p) => `unseen ${p.unseenPerKloc?.toFixed(2) ?? '–'}/kloc (stops under ${stops!.unseenPerKloc})` }
-      : { key: 'unseen', label: 'unseen', className: s.unseen!, ratioOf: (p) => ratio(p.unseen, 1),
-        textOf: (p) => `unseen ${p.unseen?.toFixed(1) ?? '–'} (stops under 1)` },
+      ? { key: 'unseen', label: 'unseen/kloc', className: s.unseen!, ratioOf: (p) => ratio(p.unseenPerKloc, stops!.unseenPerKloc) }
+      : { key: 'unseen', label: 'unseen', className: s.unseen!, ratioOf: (p) => ratio(p.unseen, 1) },
   ];
   if (stops?.nextNew != null) {
-    gates.push({ key: 'nextNew', label: 'next new', className: s.nextNew!, ratioOf: (p) => ratio(p.nextNew, stops.nextNew),
-      textOf: (p) => `next new ${p.nextNew === null ? '–' : `${(p.nextNew * 100).toFixed(0)}%`} (stops under ${Math.round(stops.nextNew! * 100)}%)` });
+    gates.push({ key: 'nextNew', label: 'next new', className: s.nextNew!, ratioOf: (p) => ratio(p.nextNew, stops.nextNew) });
   }
   gates.push({ key: 'price', label: 'limit/next $', className: s.price!,
-    ratioOf: (p) => (p.nextUsd ? l.limit.usd / p.nextUsd : null),
-    textOf: (p) => `next defect $${p.nextUsd?.toFixed(2) ?? '–'} (stops over $${l.limit.usd.toFixed(2)}, today's limit)` });
+    ratioOf: (p) => (p.nextUsd ? l.limit.usd / p.nextUsd : null) });
   return gates;
 };
 
@@ -78,9 +73,6 @@ export function GateChart({ ledger }: { ledger: SaturationLedger }) {
           return (
             <g key={g.key} className={g.className}>
               <polyline className={s.line} points={points.map(({ p, r }) => `${xOf(p.n)},${yOf(r)}`).join(' ')} />
-              {points.map(({ p, r }) => (
-                <circle key={p.n} className={s.dot} cx={xOf(p.n)} cy={yOf(r)} r={1.8}><title>{`pass ${p.n} · ${g.textOf(p)}`}</title></circle>
-              ))}
             </g>
           );
         })}

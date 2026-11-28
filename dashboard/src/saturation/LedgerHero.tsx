@@ -42,7 +42,8 @@ export const nextDefectStatOf = (ledger: SaturationLedger, tone: string): Stat =
     return [word, usd(ledger.openingUsd), `${tone} ${s.opening}`, kloc ? `${OPENING_TIP} ${PER_KLOC_TIP}` : OPENING_TIP];
   }
   const over = ledger.nextUsd !== null && ledger.nextUsd > ledger.limit.usd;
-  return [word, usdOrDash(ledger.nextUsd), over ? `${tone} ${s.over}` : tone, kloc ? PER_KLOC_TIP : undefined];
+  const what = `The estimated cost of finding the next new defect: the last five passes' average cost over the new defects the next pass should find. A delve stops once this is over its limit, ${usd(ledger.limit.usd)}.`;
+  return [word, usdOrDash(ledger.nextUsd), over ? `${tone} ${s.over}` : tone, kloc ? `${what} ${PER_KLOC_TIP}` : what];
 };
 
 /** `tone`, in amber where `past` says the figure has crossed the threshold a delve stops at. */
@@ -53,7 +54,8 @@ const toneAt = (tone: string | undefined, past: boolean): string | undefined => 
 export const leftStatOf = (ledger: SaturationLedger): Stat => {
   const stop = ledger.stops?.unseenPerKloc;
   const past = ledger.unseenPerKloc !== null && stop != null ? ledger.unseenPerKloc < stop : ledger.unseen !== null && ledger.unseen < 1;
-  const tip = stop != null ? `A delve stops once under ${stop} per thousand lines is left unseen.` : undefined;
+  const what = 'The estimated number of defects in the area that no pass has found yet.';
+  const tip = stop != null ? `${what} A delve stops once under ${stop} per thousand lines is left unseen.` : what;
   return ['left (est.)', ledger.unseen === null ? '–' : String(Math.round(ledger.unseen)), toneAt(s.estimate, past), tip];
 };
 
@@ -68,12 +70,14 @@ export const nextNewStatOf = (ledger: SaturationLedger, tone: string): Stat => {
 /** The pass under way in a live delve, amber at the last one its `max` allows. */
 export const passStatOf = (ledger: SaturationLedger, max: number | null): Stat => {
   const cap = max ?? ledger.stops?.max ?? null;
-  return ['pass', String(ledger.occasions + 1), toneAt(undefined, cap !== null && ledger.occasions + 1 >= cap), cap ? `up to ${cap}` : undefined];
+  return ['pass', String(ledger.occasions + 1), toneAt(undefined, cap !== null && ledger.occasions + 1 >= cap), cap ? `The pass under way. A delve stops after pass ${cap}.` : 'The pass under way.'];
 };
 
 /** The per-defect limit a ledger's delve stops at, in tone `tone`, its unit named as `nextDefectStatOf` names it. */
 export const limitStatOf = (ledger: SaturationLedger, tone?: string): Stat =>
-  ledger.priceBy === 'kloc' ? ['limit/kloc', usd(ledger.limit.usd), tone, PER_KLOC_TIP] : ['limit', usd(ledger.limit.usd), tone];
+  ledger.priceBy === 'kloc' ? ['limit/kloc', usd(ledger.limit.usd), tone, `${LIMIT_TIP} ${PER_KLOC_TIP}`] : ['limit', usd(ledger.limit.usd), tone, LIMIT_TIP];
+
+const LIMIT_TIP = 'The most a new defect may cost: a delve stops once its next defect is estimated to cost more.';
 
 /** A row of headline figures, each big over its word. An estimate is set apart by its type (`.estimate`), not a sign
  *  before it. */

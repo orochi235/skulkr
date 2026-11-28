@@ -70,6 +70,6 @@ describe("the hero's price figures", () => {
     const [, value, tone, tip] = nextDefectStatOf(fresh(1), 'x');
     expect([value, tip]).toEqual(['$0.40', expect.stringMatching(/opening price/)]);
     expect(tone).toMatch(/^x \S/);
-    expect(nextDefectStatOf(fresh(2), 'x').slice(1, 4)).toEqual(['–', 'x', undefined]);
+    expect(nextDefectStatOf(fresh(2), 'x').slice(1, 4)).toEqual(['–', 'x', expect.stringMatching(/next new defect.*over its limit, \$0.10/)]);
   });
 });
