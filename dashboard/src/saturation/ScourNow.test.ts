@@ -93,4 +93,23 @@ describe('fixStatsOf', () => {
     expect(batch(ledger('fixing'))).toBe('2/2');
     expect(batch(ledger('fixed'))).toBe('2/2');
   });
+
+  it("numbers the batch under way by its job's key, for a run that numbers its batches its own way", () => {
+    const l = { running: { jobs: [{ key: 'b13' }] }, fix: { lastRun: { n: 3, started: null, finished: null }, batches: [{ defects: [{ id: 'D1' }] }], ask: [], statuses: {
+      D1: { status: 'fixing', run: 3, branch: null, stage: 'checking' },
+    } } } as unknown as SaturationLedger;
+    expect(fixStatsOf(l, 19).find(([word]) => word === 'batch')?.[1]).toBe('13/19');
+  });
+
+  it("counts every fix run's verdicts, not just this run's, and no flag or registry fix outside a run", () => {
+    const statuses = {
+      D1: { status: 'fixed', run: 1, branch: 'a' }, D2: { status: 'not a defect', run: 2, branch: null },
+      D3: { status: 'fixed', run: 3, branch: 'b' }, D4: { status: 'fixing', run: 3, branch: null, stage: 'writing' },
+      D5: { status: 'fixed', run: null, branch: null, registry: true }, D6: { status: 'flagged', run: null, branch: null },
+    };
+    const l = { fix: { lastRun: { n: 3, started: null, finished: null }, batches: [], ask: [], statuses } } as unknown as SaturationLedger;
+    expect(Object.fromEntries(fixStatsOf(l, 4).map(([word, value]) => [word, value]))).toEqual({
+      batch: '1/4', writing: '1', fixed: '2', 'not a defect': '1',
+    });
+  });
 });

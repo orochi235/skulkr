@@ -79,19 +79,22 @@ export const liveStatsOf = (l: SaturationLedger, stamp: Stamp, span: ClockSpan =
   ];
 };
 
-/** A running fix run's tally from its own verdicts: the batch under way (the one after those back, an index, never past
- *  the last), and its defects by where they stand,
- *  those out in a batch by stage (`checking` reads as verifying); a count at 0 is left out. */
+/** A running fix run's tally: the batch under way in this run (the one after those back, an index, never past the
+ *  last), the defects out in it by stage (`checking` reads as verifying), and the verdicts of every fix run on the area,
+ *  so a fix split over several runs counts whole; a count at 0 is left out. */
 export const fixStatsOf = (l: SaturationLedger, max: number | null): Stat[] => {
   const shelf = l.fix;
   const run = shelf?.lastRun?.n;
   const mine = (id: string) => { const e = shelf?.statuses[id]; return e && e.run === run ? e : undefined; };
   const touched = shelf ? shelf.batches.filter((b) => b.defects.some((d) => mine(d.id))) : [];
   const back = touched.filter((b) => b.defects.every((d) => mine(d.id) && mine(d.id)!.status !== 'fixing')).length;
-  const count = (...of: string[]) => Object.keys(shelf?.statuses ?? {}).filter((id) => of.includes(mine(id)?.status ?? '')).length;
+  // A run with `--size` or `--defects` numbers its batches its own way, which its jobs' keys (`b13`) carry.
+  const out = Math.max(0, ...(l.running?.jobs ?? []).map((j) => Number(/^b(\d+)$/.exec(j.key)?.[1] ?? 0)));
+  const under = out || back + 1;
+  const count = (...of: string[]) => Object.values(shelf?.statuses ?? {}).filter((e) => e.run !== null && of.includes(e.status)).length;
   const at = (stage: string) => String(Object.keys(shelf?.statuses ?? {}).filter((id) => mine(id)?.status === 'fixing' && mine(id)?.stage === stage).length);
   const stats: Stat[] = [
-    ['batch', max ? `${Math.min(back + 1, max)}/${max}` : String(back + 1), STAT_TONE.light],
+    ['batch', max ? `${Math.min(under, max)}/${max}` : String(under), STAT_TONE.light],
     ['analyzing', at('analyzing'), shelfToneOf('analyzing')],
     ['writing', at('writing'), shelfToneOf('writing')],
     ['written', at('written'), shelfToneOf('written')],

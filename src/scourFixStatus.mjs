@@ -104,7 +104,8 @@ export const lastFixRunOf = (ledger, runs) => {
 /** A ledger's shelf: its plan's batches, less `fixedElsewhere` (`registryFixedIn`'s) as a fix run plans them (ids in order, with each one's size and whether it recurs), what goes to ask,
  *  and each defect's fix status, with its `stage` (`fixStagesIn`) while its batch is out, and `flagged` (with
  *  the `verdict` it overrides) where a person flagged it (`scourFlags.mjs`). A batch out is read by `live`, the running
- *  run's own batches (`liveScourOf`'s), where given: a run with `--size` or `--defects` numbers its batches its own way. */
+ *  run's own batches (`liveScourOf`'s), where given: a run with `--size` or `--defects` numbers its batches its own way.
+ *  @param {readonly { n: number, ids: string[] }[] | null} [live] */
 export const fixShelfOf = (cfg, ledger, runs = fixRunsIn(cfg), flags = scourFlagsOf(cfg), fixedElsewhere = new Set(), live = null) => {
   if (ledger.defects.length === 0) return null;
   const plan = fixPlanFor(ledger, { open: (d) => !fixedElsewhere.has(d.id), recurrent: cfg.saturate.recurrent });
