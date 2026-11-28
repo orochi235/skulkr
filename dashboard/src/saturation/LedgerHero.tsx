@@ -61,7 +61,8 @@ export const leftStatOf = (ledger: SaturationLedger): Stat => {
 export const nextNewStatOf = (ledger: SaturationLedger, tone: string): Stat => {
   const stop = ledger.stops?.nextNew;
   const past = ledger.nextNew !== null && stop != null && ledger.nextNew < stop;
-  return ['next new', percent(ledger.nextNew), toneAt(tone, past), stop != null ? `A delve stops once this is under ${percent(stop)}.` : undefined];
+  const what = 'The estimated chance that the next pass finds a defect no pass has found yet.';
+  return ['next new', percent(ledger.nextNew), toneAt(tone, past), stop != null ? `${what} A delve stops once this is under ${percent(stop)}.` : what];
 };
 
 /** The pass under way in a live delve, amber at the last one its `max` allows. */
