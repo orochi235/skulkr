@@ -54,8 +54,6 @@ Open work on skulkr. Each entry says when it closes.
   defect, and the 24 other design-sized defects across ledgers; and three rulings in weasel `81d32d7217`
   (premultiplied gradient stops, straight WebGPU uploads, unsettable PlotDataPanel fields) that match no waiting
   defect (nearest: pdf D2). Closes when each is ruled or dropped.
-- [ ] (P2) Correct fix run 31's unread verdicts the way fix 30's were (`scripts/fixUnreadVerdicts.mjs`, weasel
-  `a97ff2a622`). Closes when its record reads every verdict.
 - [ ] (P3) Ask Mike whether the legend may drop out for the "Stop gates" chart below ~2,050 px (`GateChart.tsx`).
   Closes on his answer.
 - [ ] (P2) Build scour's **ask** stage (docs/scour.md "Stages", the `ask` row): a fix run's `question` verdicts and

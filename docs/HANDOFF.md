@@ -88,7 +88,7 @@ they, or leave them unrecorded? 24 design-sized defects across other ledgers sti
   batch of the same number.
 - A woken fixer's tally-only reply no longer displaces its report, and a defect with no verdict line reads as fixed
   from an unreverted commit's `Defect:` trailer (`5c9b55d`). Fix 30's 13 unread verdicts corrected in weasel
-  `a97ff2a622` by `scripts/fixUnreadVerdicts.mjs`; fix 31's still to do.
+  `a97ff2a622` by `scripts/fixUnreadVerdicts.mjs`; fix 31's in `e3b4177d72`.
 - `--size` goes to 16 (`1024d62`; default 8). `scripts/fixBatchFit.mjs` fits batch cost on size: before the split,
   ≈ $0.20 a batch + $0.29 a defect.
 - Filed TODO P1: the defect registry reads no scour fix record, so fixed defects stay `open` there.
