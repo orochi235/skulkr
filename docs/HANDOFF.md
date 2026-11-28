@@ -1,31 +1,48 @@
 # Handoff
 
-For the next session in skulkr. Updated 2026-11-28 ~13:40 local. Check each claim against the tree.
+For the next session in skulkr. Updated 2026-11-28 ~14:35 local. Check each claim against the tree.
 
 ## State
 
-On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. Live jobs: `pgrep -fl "skulkr.mjs scour"`; per-run
-step times `node scripts/fixRunStats.mjs`; cost per defect by batch size `skulkr scour batches`.
+On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. Live jobs: `pgrep -fl "skulkr.mjs scour"`.
 Commit each verified change on `main` without asking (Mike, 2026-11-27).
 
-## Running now (2026-11-28 ~13:40 local)
+## Running now: winding down (Mike, 2026-11-28 ~14:30: "finish the current fix and delve jobs but don't start any further")
 
-Started with `nohup`. First thing: `pgrep -fl "skulkr.mjs scour"`.
+- The **fix-queue drain is stopped** (pid 2065 killed). Its last fix, `core.canvas.SceneCanvas.part1` (fix run 34,
+  pid 65868, its own process group), runs to the end. **Do not restart the drain** until Mike says.
+- The **redo delve run** (pid 99522, `scour run labkit.clock select parallax …`) is on `labkit.clock`. A watcher,
+  `.playwright-mcp/stop-after-clock.sh` (log `.playwright-mcp/logs/stop-after-clock.log`), kills 99522 the moment
+  `labkit.clock`'s `scour.log` says `report at`, so `select` never starts a pass. Afterwards, check for a leftover
+  `weasel-saturate-select` worktree in `~/src/weasel` (`git worktree list`) and remove it if the kill left one. The
+  other 28 redo areas are still to do whenever Mike restarts delves (list in "Earlier" below).
 
-- **Fix queue** drain (`skulkr scour fix --queue --tenant weasel`, one lane; log `.playwright-mcp/logs/fix-queue-2.log`,
-  per-area `<state>/scour/fix-<area>.log`). Restarted at 13:35 on new code: it now takes the queued area with the
-  **most open defects first** (Mike, 2026-11-28; `5f7b1fb`), queued order only breaking ties. `export` (started by the
-  old drain) holds the lane now. Then Mike's "within that": areas whose delve is complete (stopped on a stop-rule gate)
-  go first (`e0bd405`); the drain takes `scour queue ls`'s top row, so that list is the order. Restarted again at ~13:55
-  on that code. If the drain is gone, start it again the same way.
-- **Delve order** (`6189fdd`, Mike): `scour run` with no named areas, and the Scour page's delve queue, take incomplete
-  delves (a pass or more, not stopped) ahead of areas never delved. The redo waiter below names its areas, so it keeps
-  its own order.
-- **core.animation fix 32: done** (Mike's ask), batches 8/8/6.
-- **Delves:** the running one (pid 38212) is on `tiles`, its last area. Behind it, the 29 redo delves wait in
-  `.playwright-mcp/delve-redo-ready.sh` (nohup, log `.playwright-mcp/logs/delve-redo-ready.log`), **labkit.clock
-  first** at Mike's ask. To reorder, stop that waiter by pid and start an edited copy; `scour run` takes areas in the
-  order given.
+## Next up
+
+- **Scour and Fix buttons next to the area title in the area's detail panel** (Mike's ask, 2026-11-28, not started):
+  each bumps the area to the top of its queue. Fix: `skulkr scour queue add` exists; bumping wants a move-to-front
+  (`src/scourFixQueue.mjs`, `withQueued`); the drain takes `scour queue ls`'s top row. Delve: the delve queue is
+  computed (`scourQueueIn` in `src/saturationList.mjs`), so a bump wants a pin-like front list it reads first. The
+  dashboard writes nothing today; the button needs a write path through the dev server's middleware (see how
+  `dashboard/` fetches `scour ls --json`).
+- P1 filed: a reusable topbar control for remote jobs (docs/TODO.md).
+
+## Built this session (2026-11-28 ~13:45–14:35)
+
+- Fix readout: `commit x/y` ahead of `batch`, counting from 1 from the fixer's start (`f08f95e`, `c10f21d`, `d3d330e`;
+  `commitsIn` in `src/delveLive.mjs`).
+- **Delve next-new stop raised from 15% to 20%** (`27d2715`, Mike).
+- "Stop gates" chart beside the legend: each gate per pass over its threshold on one log axis (`84894d8`,
+  `GateChart.tsx`). At under ~2,050 px the legend drops out for it; Mike not yet asked whether that's fine.
+- **History tab** on the Scour queue (`d6c5a4e`, `src/scourHistory.mjs`, `HistoryList.tsx`): delves and fix runs,
+  running first, then newest. Delves now append to `<state>/scour/history.jsonl` (kept to 2,000 lines) as they end;
+  older ones are read back from pass times, split at an hour's gap or at the start `scour.log` names. Session-mode
+  delves (`scourSession.mjs`) don't write a line yet; they're read back.
+- Tiles with a callout drop their native `<title>` tooltips (`3c55b5a`); tests find tiles by `data-tile` (`503f33b`).
+- Batch cap at 24: answered with data (fixed overhead ≈ $0.12/batch, flat ≈ $0.30/defect past size 3; repairs rise
+  with size). Not raised; Mike didn't decide.
+- `rig` D7/D8 are held as design-sized questions (`scour fix rig --dry`'s "ask"), awaiting Mike's fix/dismiss/filed
+  ruling (`scour rule`).
 
 ## Built this session (2026-11-28 afternoon)
 
