@@ -219,6 +219,45 @@ Three passes per setup is a small sample, and with so little overlap the area is
 drew from a large pool. The split's lead is the one result large enough to act on. Every pass reported all its files
 read, because its prompt preloads them, so files read says nothing here.
 
+## Subareas
+
+**Not built yet** (planned 2026-11-28, Mike's go; docs/TODO.md tracks it). Scour cuts an area over a target size into
+subareas, and while the best target is unknown, each area's target comes from one of several arms, so ordinary delves
+measure the size that finds the most per dollar.
+
+**Scour only.** `scourAreasAt(cfg, root, commit)` runs `partitionAt`, then cuts each area over its target. Scour's
+callers of `partitionAt` (`requireAreaFilesAt` in `ledger.mjs`, `scourRun.mjs`, `saturationList.mjs`) switch to it.
+Rounds keep `partitionAt`, so the partition and weasel's parity are untouched.
+
+| | |
+|---|---|
+| Id | `core.canvas.part1~2`; its fix batches `core.canvas.part1~2~b1` |
+| Cut | the area's files in path order, filled greedily to the target line count, into the fewest pieces that fit |
+| Computed | at the ledger's frozen commit, the file list kept in the subarea's ledger; a later delve re-cuts at its own commit, and history already follows files |
+| Fix, landing | unchanged: a subarea is an area to both; landed under `.skulkr/scour/<subarea>/` |
+| Dashboard | the treemap draws subareas inside their parent's cell |
+
+**An already-delved area** splits its ledger: each subarea takes the defects whose `where` falls in its files, with
+their sightings, and the parent's passes as occasions marked `carried`. A carried pass spread its attention over the
+whole area, so the unseen estimate, the stop rule and the experiment's analysis count only the subarea's own passes.
+
+**The experiment.** Each area's arm comes from a hash of its id and is recorded as the ledger's `target`; an area under
+its arm's target is not cut. At the plan, the 238 scour areas had a median of 2.0k lines (25% under 1.2k, 25% over
+3.4k, 146 over 1.5k).
+
+| Arm | Target |
+|---|---|
+| A | 1,000 lines |
+| B | 1,600 lines |
+| C | 2,600 lines |
+| D | unsplit (control) |
+
+- Outcome per area, per 1,000 lines: distinct defects by the time the stop rule holds and dollars to get there, and,
+  for an early read, new defects in the first 3 passes.
+- Prior, at no model cost: fit findings per pass against area size over the recorded passes.
+- Ends when the arms' defects-per-dollar curves separate or each holds about 15 areas; the best arm becomes the
+  default target and arms stop being assigned.
+
 ## Decided
 
 - The workflow is called **scour**: it both searches an area thoroughly and scrubs it clean. `skulkr scour` is the
