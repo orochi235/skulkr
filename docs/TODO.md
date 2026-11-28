@@ -148,5 +148,3 @@ Open work on skulkr. Each entry says when it closes.
   job's result file coming home empty is fetched again or refused at fetch, not discovered on resume.
 - [ ] (P2) `skulkr scour` takes any `--flag` it does not know (`saturateArgsOf` in `src/saturate.mjs` keeps every
   `--x value`), and answers no `--help`: a misspelled `--szie 1` runs a fix at the default size.
-- [ ] (P3) Run the batch-size split (docs/scour.md "Whether batching saves"): it spends fixer time, so it waits for
-  Mike's go on which areas.

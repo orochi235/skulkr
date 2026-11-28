@@ -18,12 +18,6 @@ Started from this session as background shell jobs, so a `/clear` may kill them 
   fixed, smallest first, then `prefs-editor`, `simulation`, `labkit.clock`, `core.core.layers`, `core.core.geometry`
   (added without asking, on "fix the ready areas"). `scour queue ls` shows what's left. If the queue process is
   gone, start it again with the same command; it takes the next queued area.
-- **Batch-size split** (Mike's go 2026-11-28; docs/scour.md "Whether batching saves"). `labkit.loupe.lens` is done
-  (fixes 26, 29, 30: sizes 1, 8, 16). `diagram-formats` is on its last arm, fix 31 at size 1 (fixes 27, 28 were 16
-  and 8). Each arm's defects are in `.playwright-mcp/logs/split-<area>.log`. When fix 31 lands:
-  `node scripts/fixUnreadVerdicts.mjs 31` (its b1 D2 reads unread; see below), then `node scripts/fixBatchFit.mjs`,
-  rewrite that doc section with the result, retire TODO P3, settle kouhai t-666 and t-669. Minutes are inflated by
-  the fix queue running beside the split; cost is the cleaner measure.
 
 ## This session (2026-11-28)
 

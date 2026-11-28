@@ -99,17 +99,29 @@ their verify and checks on the fleet (`runner: 'local'`, so `checksOnFleet` hold
   `skulkr scour batches [--json]` lists every fix run's batches from `<state>/scour/fix-*/record.json` (its cap,
   defects, files, fixes, dollars, minutes, repairs), then dollars, minutes and the share fixed per defect at each
   batch size.
-- **Whether batching saves** is open, but the stakes look small. A least-squares fit over fix runs 1–24 (61
-  batches, `scripts/fixBatchFit.mjs`, 2026-11-28) puts a batch at about $0.20 + $0.29 per defect, and 4.9 + 2.4
-  minutes per defect. The bootstrap's 90% range for the per-batch overhead is −$0.14 to $0.50, and 2.1 to 7.6
-  minutes. At the point estimates, a defect costs $0.48 alone, $0.34 at size 4, $0.31 at 8 and $0.30 at 16: past
-  about 5, size barely moves cost. The fixed share was 93% at sizes 1–3, 95% at 4–6 and 88% at 7–8, too few
-  batches to tell apart. No batch has held more than 8, the default cap. Batch size here still follows the work: a
-  small batch is mostly unrelated leftovers packed at a plan's end, and only three batches held 1 or 2. The test
-  is a split: on two or three areas with 16 or more open defects, divide each area's open defects in half at random,
-  fix one half as usual (`scour fix <area> --defects <half> --size 8`) and the other one to a batch (`--defects
-  <other half> --size 1`), then compare `scour batches` by cap, counting each batch's verify. It has not been run,
-  since it spends fixer time (estimated $15–25 at the rates above).
+- **Batching saves, and costs nothing in fixes** (split run 2026-11-28, `scripts/fixSplitArms.mjs`). Two areas'
+  open defects were split three ways, and each third was fixed at a different batch cap: `labkit.loupe.lens` in
+  fixes 26, 29 and 30, `diagram-formats` in fixes 27, 28 and 31. Batch spend only; each arm holds different defects,
+  so the comparison is between arms, not within a defect.
+
+  | Area | Cap | Batches | Defects | Fixed | $/defect | Minutes/defect |
+  |---|--:|--:|--:|--:|--:|--:|
+  | labkit.loupe.lens | 1 | 8 | 8 | 8 | 0.51 | 7.0 |
+  | labkit.loupe.lens | 8 | 1 | 8 | 7 | 0.58 | 2.8 |
+  | labkit.loupe.lens | 16 | 2 | 16 | 16 | 0.41 | 2.5 |
+  | diagram-formats | 16 | 1 | 16 | 15 | 0.28 | 2.5 |
+  | diagram-formats | 8 | 2 | 16 | 15 | 0.40 | 3.5 |
+  | diagram-formats | 1 | 19 | 19 | 12 | 0.47 | 4.5 |
+
+  The cap-16 arm was the cheapest in both areas, 20–40% under the cap-1 arm, and took about half the minutes
+  per defect or less. Bigger batches fixed no smaller a share: 31 of 32 at cap 16. The lens cap-8 arm's cost is
+  its two repairs. Of the 7 diagram-formats cap-1 defects not fixed, 6 were called no defect, which says more about
+  that third than about the cap. Minutes are inflated, since the fix queue ran beside the split.
+
+  Over all 97 batches of fixes 1–31 (`scripts/fixBatchFit.mjs`), a batch costs about $0.14 + $0.31 per defect
+  (90% bootstrap for the overhead −$0.01 to $0.28) and 3.5 + 2.6 minutes per defect (2.2 to 4.7). A defect alone
+  costs about $0.45; at 16 it costs $0.32. The default cap is still 8; raising it to 16 is untested beyond these
+  two areas.
 - **A recurrent defect is flagged, nothing more**: one seen in a quarter of its ledger's passes and at least five
   times (`saturate.recurrent`) is marked in `ls --json`, the defects table and the plan, and may later go straight
   to fix (2026-11-26).
