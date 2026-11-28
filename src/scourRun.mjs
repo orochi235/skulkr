@@ -7,6 +7,7 @@ import { partitionAt } from './partition.mjs';
 import { saturateArea } from './saturate.mjs';
 import { pricingOf, scourRuleOf } from './scourPrice.mjs';
 import { priceUnitFor } from './saturation.mjs';
+import { bump, bumpsOf, withBumpsFirst } from './scourBumps.mjs';
 import { candidatePricesOf, scourQueueOf } from './scourQueue.mjs';
 
 export const STRATEGIES = ['finish', 'cheapest', 'spread'];
@@ -26,6 +27,7 @@ export const scourRun = async (cfg, runner, root, args, say) => {
   const left = () => budget - spent;
   const delve = async (id, passes) => {
     const before = spentOn(ledgerOf(cfg, id));
+    if (bumpsOf(cfg).delve.includes(id)) bump(cfg, 'delve', [id], true);
     try {
       await saturateArea(cfg, runner, root, id, { ...args, passes, usd: Number.isFinite(left()) ? left() : undefined }, say);
     } catch (error) {
@@ -37,7 +39,7 @@ export const scourRun = async (cfg, runner, root, args, say) => {
   };
   const byPrice = () => {
     const rule = scourRuleOf(cfg, root, args);
-    return scourQueueOf(candidatePricesOf(cfg, root, ids, rule, pricingOf(cfg, undefined, rule.priceBy)));
+    return withBumpsFirst(scourQueueOf(candidatePricesOf(cfg, root, ids, rule, pricingOf(cfg, undefined, rule.priceBy))), bumpsOf(cfg).delve, (c) => c.id);
   };
   say(`scour run by ${by}: ${ids.length} ${ids.length === 1 ? 'area' : 'areas'}, ${Number.isFinite(budget) ? `$${budget.toFixed(2)} to spend` : 'no budget'}`);
   if (by === 'cheapest') {

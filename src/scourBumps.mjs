@@ -1,0 +1,45 @@
+/**
+ * Bumps: areas put at the head of the delve queue or the fix queue by hand (`skulkr scour bump`, the Scour page's
+ * buttons), newest bump first, kept in `<state>/scour/bumps.json` as `{ delve: [ids], fix: [ids] }`. docs/scour.md,
+ * "Bumps", is its documentation.
+ */
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { scourStateDirOf } from './scourPaths.mjs';
+
+const fileOf = (cfg) => join(scourStateDirOf(cfg), 'bumps.json');
+
+const ids = (x) => (Array.isArray(x) ? x.filter((id) => typeof id === 'string') : []);
+
+/** The bumped ids of each queue, newest first; empty when the file is missing or garbled. */
+export const bumpsOf = (cfg) => {
+  try {
+    const raw = JSON.parse(readFileSync(fileOf(cfg), 'utf8'));
+    return { delve: ids(raw?.delve), fix: ids(raw?.fix) };
+  } catch { return { delve: [], fix: [] }; }
+};
+
+const writeBumps = (cfg, bumps) => {
+  mkdirSync(scourStateDirOf(cfg), { recursive: true });
+  const tmp = `${fileOf(cfg)}.${process.pid}`;
+  writeFileSync(tmp, `${JSON.stringify(bumps)}\n`);
+  renameSync(tmp, fileOf(cfg));
+};
+
+/** The bump list with `bumped` moved to its head, in the order given, or taken out of it when `clear`. */
+export const withBumped = (list, bumped, clear = false) => (clear ? list.filter((id) => !bumped.includes(id)) : [...new Set([...bumped, ...list])]);
+
+/** Bumps `bumped` in queue `which` ('delve' or 'fix'), or clears their bumps; answers the queue's bump list after. */
+export const bump = (cfg, which, bumped, clear = false) => {
+  const bumps = bumpsOf(cfg);
+  const next = { ...bumps, [which]: withBumped(bumps[which], bumped, clear) };
+  writeBumps(cfg, next);
+  return next[which];
+};
+
+/** `order` (ids, or rows with `idOf`) with those in `bumped` first, in bump order; the rest keep their order. */
+export const withBumpsFirst = (order, bumped, idOf = (x) => x) => {
+  const rank = new Map(bumped.map((id, i) => [id, i]));
+  const first = order.filter((x) => rank.has(idOf(x))).sort((a, b) => rank.get(idOf(a)) - rank.get(idOf(b)));
+  return [...first, ...order.filter((x) => !rank.has(idOf(x)))];
+};

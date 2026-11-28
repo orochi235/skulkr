@@ -17,8 +17,9 @@ export const SATURATION_POLL_MS = 30_000;
 /** How often while a scour process holds a ledger, so its jobs' lines keep up. */
 export const SATURATION_LIVE_POLL_MS = 5_000;
 
-/** Every saturation ledger of a tenant, read from `url` (null for none) and asked for again every `everyMs`. */
-export function useSaturation(url: string | null, everyMs: number = SATURATION_POLL_MS): SaturationState {
+/** Every saturation ledger of a tenant, read from `url` (null for none) and asked for again every `everyMs`, and at
+ *  once whenever `asked` changes. */
+export function useSaturation(url: string | null, everyMs: number = SATURATION_POLL_MS, asked = 0): SaturationState {
   const [state, setState] = useState<{ url: string | null; value: SaturationState }>({ url, value: { status: 'loading' } });
   useEffect(() => {
     if (!url) return undefined;
@@ -50,6 +51,6 @@ export function useSaturation(url: string | null, everyMs: number = SATURATION_P
       live = false;
       stop();
     };
-  }, [url, everyMs]);
+  }, [url, everyMs, asked]);
   return state.url === url ? state.value : { status: 'loading' };
 }

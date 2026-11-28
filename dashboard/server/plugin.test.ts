@@ -135,6 +135,17 @@ describe('createRoutes', () => {
     expect(await get('/api/t/weasel/map', 'POST')).toMatchObject({ status: 405 });
   });
 
+  it('bumps an area in the delve or fix queue by POST, any area the CLI knows', async () => {
+    const { cli, get } = routesOver(async (args) => (args[0] === 'tenants' ? tenants : args[0] === 'map' ? map : ''));
+    expect(await get('/api/t/weasel/bump?id=labkit.clock&queue=delve', 'POST')).toMatchObject({ status: 200, body: '{"ok":true}' });
+    expect(cli).toHaveBeenCalledWith(['saturate', '--tenant', 'weasel', 'bump', 'labkit.clock']);
+    expect(await get('/api/t/weasel/bump?id=labkit.clock&queue=fix', 'POST')).toMatchObject({ status: 200 });
+    expect(cli).toHaveBeenCalledWith(['saturate', '--tenant', 'weasel', 'bump', 'labkit.clock', '--fix']);
+    expect(await get('/api/t/weasel/bump?id=labkit.clock&queue=delve')).toMatchObject({ status: 405 });
+    expect(await get('/api/t/weasel/bump?id=labkit.clock&queue=other', 'POST')).toMatchObject({ status: 400 });
+    expect(await get('/api/t/weasel/bump?id=--all&queue=fix', 'POST')).toMatchObject({ status: 400 });
+  });
+
   it('shares one defects run among the requests for an area made while it runs', async () => {
     let finish: (json: string) => void = () => {};
     const { cli, get } = routesOver((args) => (args[0] === 'defects' ? new Promise((done) => { finish = done; }) : Promise.resolve(args[0] === 'tenants' ? tenants : map)));

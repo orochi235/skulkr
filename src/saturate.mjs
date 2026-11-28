@@ -10,11 +10,13 @@
  *   skulkr scour import <area> <dir> --at <sha> [--fresh]
  *   skulkr scour fix <area> [--dry] [--batch k,…] [--defects D1,…] [--on <ref>] [--ready] | <area> --land | --queue [--lanes N] [--ready]
  *   skulkr scour queue add|drop <area>… | ls
+ *   skulkr scour bump <area>… [--fix] [--clear]
  *   skulkr scour land <area>… | --all
  *   skulkr scour ls [--json]
  *   skulkr scour report <area>
  *   skulkr scour rm <area>
  */
+import { bumpCommand } from './scourBumpCommand.mjs';
 import { flagDefects } from './scourFlags.mjs';
 import { heldLinesOf, ruleDefects, rulingsOn, rulingsUnder } from './scourRulings.mjs';
 import { fixShelfOf } from './scourFixStatus.mjs';
@@ -44,7 +46,7 @@ import { foldPending, stageReport } from './scourFold.mjs';
 import { nextLines, scourNext } from './scourSession.mjs';
 import { fixBatchesCommand } from './fixBatchStats.mjs';
 
-export const SATURATE_USAGE = 'usage: skulkr scour next <area> [--agent <id>] [--metered] [--release] [--max N] [--per-defect $] [--price-by defect|kloc] [--at <sha>] | [delve] <area> [--fleet] [--account <config dir>] [--metered] [--sources claude,codex] [--max N] [--per-defect $] [--price-by defect|kloc] [--usd $] [--at <sha>] [--fresh] | run [areas…] [--fleet] [--account <config dir>] [--metered] [--by finish|cheapest|spread] [--usd $] [--passes N] [--per-defect $] [--price-by defect|kloc] | fold <area> | ingest <area> <report.md> --source <name> [--at <sha>] | import <area> <dir> --at <sha> [--fresh] | fix <area> [--dry] [--batch k,…] [--defects D1,…] [--size N] [--on <ref>] [--ready] | batches [--json] | fix <area> --land | fix --queue [--lanes N] [--ready] | queue add|drop <area>… | queue ls | flag <area> <ids…> [--clear] | rule <area> [<ids…> fix|dismiss|filed --why "…" [--in <where filed>]] | land <area>… | land --all | ls [--json] | ls --source <name> --ids | report <area> | rm <area>';
+export const SATURATE_USAGE = 'usage: skulkr scour next <area> [--agent <id>] [--metered] [--release] [--max N] [--per-defect $] [--price-by defect|kloc] [--at <sha>] | [delve] <area> [--fleet] [--account <config dir>] [--metered] [--sources claude,codex] [--max N] [--per-defect $] [--price-by defect|kloc] [--usd $] [--at <sha>] [--fresh] | run [areas…] [--fleet] [--account <config dir>] [--metered] [--by finish|cheapest|spread] [--usd $] [--passes N] [--per-defect $] [--price-by defect|kloc] | fold <area> | ingest <area> <report.md> --source <name> [--at <sha>] | import <area> <dir> --at <sha> [--fresh] | fix <area> [--dry] [--batch k,…] [--defects D1,…] [--size N] [--on <ref>] [--ready] | batches [--json] | fix <area> --land | fix --queue [--lanes N] [--ready] | queue add|drop <area>… | queue ls | bump <area>… [--fix] [--clear] | flag <area> <ids…> [--clear] | rule <area> [<ids…> fix|dismiss|filed --why "…" [--in <where filed>]] | land <area>… | land --all | ls [--json] | ls --source <name> --ids | report <area> | rm <area>';
 
 /** `argv`'s positional words and flags. */
 export const saturateArgsOf = (cfg, argv) => {
@@ -52,7 +54,7 @@ export const saturateArgsOf = (cfg, argv) => {
   const words = [];
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
-    if (a === '--fresh' || a === '--all' || a === '--json' || a === '--ids' || a === '--metered' || a === '--release' || a === '--dry' || a === '--clear' || a === '--queue' || a === '--land' || a === '--ready') flags[a.slice(2)] = true;
+    if (a === '--fresh' || a === '--all' || a === '--json' || a === '--ids' || a === '--metered' || a === '--release' || a === '--dry' || a === '--clear' || a === '--queue' || a === '--land' || a === '--ready' || a === '--fix') flags[a.slice(2)] = true;
     else if (a.startsWith('--')) flags[a.slice(2)] = argv[++i];
     else words.push(a);
   }
@@ -68,7 +70,7 @@ export const saturateArgsOf = (cfg, argv) => {
   const passes = flags.passes === undefined ? undefined : Number(flags.passes);
   if (passes !== undefined && (!Number.isInteger(passes) || passes < 1)) throw new Error(`--passes wants a whole number, not ${flags.passes}`);
   return {
-    words, max, sources, fresh: Boolean(flags.fresh), all: Boolean(flags.all), json: Boolean(flags.json), ids: Boolean(flags.ids), source: flags.source, at: flags.at, why: flags.why, in: flags.in, agent: flags.agent, metered: Boolean(flags.metered), release: Boolean(flags.release), account: flags.account, dry: Boolean(flags.dry), clear: Boolean(flags.clear), batch: flags.batch, defects: flags.defects, size: flags.size, on: flags.on, queue: Boolean(flags.queue), land: Boolean(flags.land), ready: Boolean(flags.ready), lanes: flags.lanes,
+    words, max, sources, fresh: Boolean(flags.fresh), all: Boolean(flags.all), json: Boolean(flags.json), ids: Boolean(flags.ids), source: flags.source, at: flags.at, why: flags.why, in: flags.in, agent: flags.agent, metered: Boolean(flags.metered), release: Boolean(flags.release), account: flags.account, dry: Boolean(flags.dry), clear: Boolean(flags.clear), batch: flags.batch, defects: flags.defects, size: flags.size, on: flags.on, queue: Boolean(flags.queue), land: Boolean(flags.land), ready: Boolean(flags.ready), fix: Boolean(flags.fix), lanes: flags.lanes,
     usd: dollars('usd'), perDefect: flags['per-defect'] === undefined ? undefined : (limitSpecOf(flags['per-defect']), flags['per-defect']), passes, by: flags.by,
     priceBy: flags['price-by'] === undefined ? undefined : priceByOf(flags['price-by']),
   };
@@ -265,6 +267,7 @@ export const saturateCommand = async (cfg0, runner, root, argv, say = (line) => 
     for (const line of fixQueueLines(rows)) say(line);
     return rows;
   }
+  if (first === 'bump') return bumpCommand(cfg, root, rest, args, say);
   if (first === 'fix') {
     if (!rest[0]) throw new Error(SATURATE_USAGE);
     // A local fix run is the local runner's: its verify and its fixers' checks go to the fleet (`checksOnFleet`).

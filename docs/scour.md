@@ -161,6 +161,17 @@ starts `scour fix <area>` as a detached process logging to `<state>/scour/fix-<a
 is empty and its runs have ended. Each run claims its own `fix-<N>` directory, so lanes started together never share a
 number. The Scour page's queue pane switches between Delve and Fix; Fix shows the same rows, read-only (2026-11-27).
 
+### Bumps
+
+`skulkr scour bump <area>…` puts areas at the head of the delve queue, and `--fix` at the head of the fix queue,
+queuing them there if they weren't; `--clear` takes a bump back (2026-11-28). Bumps live in `<state>/scour/bumps.json`
+(`src/scourBumps.mjs`), newest first, and each queue reads them before its own order, so the newest bump goes first.
+A delve bump clears when `scour run` starts that area, a fix bump when the drain starts its fix run. A delve bump on
+an area the stop rule has taken out of the queue does nothing. The Scour page's detail panel has a Scour and a Fix
+button beside the area's title, each a bump; a button is off while a run of its kind holds the area, while the area
+already heads that queue, or (Scour) while the stop rule holds it, its tooltip saying which. A `scour run` already
+under way keeps the order it started with.
+
 ### Rulings
 
 A ruling answers a fix run's `question` verdict or a design-sized defect triage set aside to ask (`src/scourRulings.mjs`,

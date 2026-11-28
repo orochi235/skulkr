@@ -2,13 +2,14 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { ResizeHandle } from '@weasel-js/ui/components/ResizeHandle';
 import { Shell } from '@dash/Shell';
 import { AppTitle } from '@dash/AppTitle';
-import { SNAPSHOT, mapUrl, saturationUrl, tenantsUrl } from '@dash/dataSource';
+import { SNAPSHOT, bumpUrlFor, mapUrl, saturationUrl, tenantsUrl } from '@dash/dataSource';
 import { useSkulkrMap } from '@dash/audits/useSkulkrMap';
 import { PageSwitch } from '@dash/pageView';
 import { TenantTitle } from '@dash/tenants/TenantTitle';
 import { useTenantChoice, useTenants } from '@dash/tenants/useTenants';
 import { titleFor } from '@dash/title';
 import { readSize, useViewerPref } from '@dash/audits/viewerPref';
+import { BumpButtons, type BumpArea } from './BumpButtons';
 import { usd } from './format';
 import { LedgerDetail, type DefectPick } from './LedgerDetail';
 import { LedgerList } from './LedgerList';
@@ -34,7 +35,17 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
   const names = tenants.status === 'ready' ? tenants.names : [];
   const [tenant, choose] = useTenantChoice(names);
   const [everyMs, setEveryMs] = useState(SATURATION_POLL_MS);
-  const state = useSaturation(tenant === null ? null : saturationUrl(base, tenant), everyMs);
+  // A bump asks for the queues again at once, so its button reads the new order.
+  const [asked, setAsked] = useState(0);
+  const state = useSaturation(tenant === null ? null : saturationUrl(base, tenant), everyMs, asked);
+  const bumpArea = useMemo((): BumpArea | null => {
+    const urlOf = tenant === null ? null : bumpUrlFor(base, tenant);
+    return urlOf && (async (id, queue) => {
+      const res = await fetch(urlOf(id, queue), { method: 'POST' });
+      if (!res.ok) throw new Error((await res.text()).slice(0, 200) || `${res.status}`);
+      setAsked((n) => n + 1);
+    });
+  }, [base, tenant]);
   const anyRunning = state.status === 'ready' && state.ledgers.some((l) => l.running);
   useEffect(() => setEveryMs(anyRunning ? SATURATION_LIVE_POLL_MS : SATURATION_POLL_MS), [anyRunning]);
   const [picked, pick] = useSaturationArea(tenant);
@@ -106,7 +117,7 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
                   onInput={setMapHeight} onChange={keepMapHeight} aria-label="Resize the map"
                 />
               )}
-              {ledger ? <LedgerDetail ledger={ledger} picked={defectPick} onPickDefect={pickDefect} />
+              {ledger ? <LedgerDetail ledger={ledger} picked={defectPick} onPickDefect={pickDefect} actions={bumpArea && <BumpButtons ledger={ledger} queue={queue} fixQueue={fixQueue} onBump={bumpArea} />} />
                 : <p className={s.note}>{picked ? `${picked} has no saturation ledger.` : 'Pick an area for its defects.'}</p>}
             </div>
           </div>

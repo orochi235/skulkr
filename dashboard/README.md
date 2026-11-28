@@ -4,7 +4,8 @@ A live page of each tenant's audit rounds: the areas as a treemap shaded by what
 running round's lanes, the rounds chart, the jobs coming back, the queue, and an area's defects. Its data comes from
 the pipeline's CLI (`../bin/skulkr.mjs tenants ls`, `map` and `defects <area>`), which a small Vite plugin
 (`server/plugin.ts`) runs on each request at `api/tenants`, `api/t/<name>/map` and `api/t/<name>/area?id=<area>`; the
-area panel's pin toggle POSTs to `api/t/<name>/pin?id=<area>&on=1|0`, which runs `pin` or `unpin`. The job-log callout
+area panel's pin toggle POSTs to `api/t/<name>/pin?id=<area>&on=1|0`, which runs `pin` or `unpin`, and the Scour page's Scour and Fix buttons POST to
+`api/t/<name>/bump?id=<area>&queue=delve|fix`, which runs `scour bump` (docs/scour.md "Bumps"). The job-log callout
 over a running round's lane reads `api/t/<name>/tail?id=<area>` every 3 seconds, which the plugin answers itself from the
 area's newest job log (`server/jobTail.ts`), adding `onto logs --tail` for a job it handed to the fleet; the log tab reads `api/t/<name>/log`, the end of the
 running round's `night.log`, the same way. `api/t/<name>/saturation` serves `skulkr scour ls --json`, every

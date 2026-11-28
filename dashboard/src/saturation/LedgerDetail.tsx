@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { Checkbox } from '@weasel-js/ui/components/Checkbox';
 import { useDashPref } from '@dash/audits/dashPrefs';
 import { DataGrid, type DataGridColumn } from '@weasel-js/ui/components/DataGrid';
@@ -74,9 +74,9 @@ function statusOf(d: SaturationDefect) {
 export type DefectPick = { area: string; id: string; n: number };
 
 /** One ledger: how far its reviews got, and its distinct defects; `picked`, a tile clicked on its chart or elsewhere,
- *  is the defect whose row it scrolls to and marks. */
-export function LedgerDetail({ ledger, picked: pick, onPickDefect }: {
-  ledger: SaturationLedger; picked: DefectPick | null; onPickDefect: (area: string, id: string) => void;
+ *  is the defect whose row it scrolls to and marks; `actions`, controls shown beside its title. */
+export function LedgerDetail({ ledger, picked: pick, onPickDefect, actions = null }: {
+  ledger: SaturationLedger; picked: DefectPick | null; onPickDefect: (area: string, id: string) => void; actions?: ReactNode;
 }) {
   const picked = pick?.area === ledger.id ? pick : null;
   const scroll = useRef<HTMLDivElement>(null);
@@ -103,7 +103,7 @@ export function LedgerDetail({ ledger, picked: pick, onPickDefect }: {
   return (
     <section className={s.detail} aria-label={`${ledger.area}'s defects`}>
       <header className={s.head} {...hostEvents}>
-        <div className={`${s.titleRow} ${s.summaryTitle}`}><h2 className={s.title}>{ledger.id}</h2><DelveAbout ledger={ledger} picks /></div>
+        <div className={`${s.titleRow} ${s.summaryTitle}`}><h2 className={s.title}>{ledger.id}</h2>{actions}<DelveAbout ledger={ledger} picks /></div>
         <div ref={summary} className={s.summary}>
           <LedgerHero ledger={ledger} />
           <LedgerFacts ledger={ledger} />

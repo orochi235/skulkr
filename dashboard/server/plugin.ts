@@ -182,14 +182,15 @@ export async function listTenants(run: SkulkrRunner): Promise<DashTenant[]> {
 }
 
 /** What a tenant route asks the CLI: its map (from the fleet listings `skulkr fetch` keeps), one area's defects, to pin
- *  or unpin one, or its saturation ledgers; null for a tenant there is none of. */
-export function tenantArgs(tenants: readonly DashTenant[], name: string, what: 'map' | 'area' | 'pin' | 'unpin' | 'saturation', area: string | null): string[] | null {
+ *  or unpin one, its saturation ledgers, or to bump an area in the delve or fix queue; null for a tenant there is none of. */
+export function tenantArgs(tenants: readonly DashTenant[], name: string, what: 'map' | 'area' | 'pin' | 'unpin' | 'saturation' | 'bump-delve' | 'bump-fix', area: string | null): string[] | null {
   const t = tenants.find((x) => x.name === name);
   if (!t) return null;
   // Options first, so an area id the CLI would read as a flag is never placed before them.
   const pick = t.registered ? ['--tenant', t.name] : [];
   if (what === 'map') return ['map', ...pick, '--cached-jobs'];
   if (what === 'saturation') return ['saturate', ...pick, 'ls', '--json'];
+  if (what === 'bump-delve' || what === 'bump-fix') return ['saturate', ...pick, 'bump', area ?? '', ...(what === 'bump-fix' ? ['--fix'] : [])];
   return [what === 'area' ? 'defects' : what, ...pick, area ?? ''];
 }
 
@@ -257,7 +258,7 @@ export function createRoutes(options: SkulkrRunnerOptions, cli: SkulkrRunner = c
     const route = parseTenantPath(path);
     const listing = path.endsWith(`/${TENANTS_PATH}`);
     if (!route && !listing) return next();
-    const method = route?.what === 'pin' ? 'POST' : 'GET';
+    const method = route?.what === 'pin' || route?.what === 'bump' ? 'POST' : 'GET';
     if (req.method !== method) {
       res.statusCode = 405;
       res.end(`${method} only`);
@@ -291,6 +292,14 @@ export function createRoutes(options: SkulkrRunnerOptions, cli: SkulkrRunner = c
       }
       const params = new URLSearchParams(query);
       const id = params.get('id') ?? '';
+      // A bump names any area of the partition, ledger or not; the CLI refuses one it does not know.
+      if (what === 'bump') {
+        const queue = params.get('queue');
+        if (queue !== 'delve' && queue !== 'fix') throw new Refusal(400, 'queue is delve or fix');
+        if (!id || id.startsWith('-')) throw new Refusal(400, `no area ${JSON.stringify(id)}`);
+        await run(tenantArgs(list, tenant, queue === 'fix' ? 'bump-fix' : 'bump-delve', id)!);
+        return JSON.stringify({ ok: true });
+      }
       if (id.startsWith('-') || !map.ids((await map.kept()).text).has(id)) throw new Refusal(400, `no area ${JSON.stringify(id)} in ${tenant}`);
       if (what === 'tail') {
         const { runs } = JSON.parse((await map.kept()).text) as { runs: { running?: boolean; nightDir?: string | null }[] };

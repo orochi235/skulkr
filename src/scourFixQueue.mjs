@@ -9,6 +9,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { liveScourOf } from './delveLive.mjs';
 import { ledgerOf } from './ledger.mjs';
+import { bump, bumpsOf, withBumpsFirst } from './scourBumps.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
 import { fixRunsIn, fixStatusesFor, registryFixedIn, registryLinesIn } from './scourFixStatus.mjs';
 import { rulingsOn } from './scourRulings.mjs';
@@ -66,7 +67,7 @@ export const phaseOf = (step) => (!step ? 'starting' : step.startsWith('verify')
 
 /**
  * The fix queue as the Scour page shows it: each area a live fix run holds first (`running`, with its batches done of
- * its `max`, and its batch's `phase` and that step's `progress`, or `landing` once every batch is back), then the queued ones with `fixWorkOf`'s counts and `complete`, its delve stopped by a gate, in `byFixFirst`'s order. `list` is `ledgerListOf`'s, `rulings` `rulingsUnder`'s.
+ * its `max`, and its batch's `phase` and that step's `progress`, or `landing` once every batch is back), then the queued ones with `fixWorkOf`'s counts and `complete`, its delve stopped by a gate, in `byFixFirst`'s order, bumped ones first. `list` is `ledgerListOf`'s, `rulings` `rulingsUnder`'s.
  */
 export const fixQueueIn = (cfg, list, runs = fixRunsIn(cfg), rulings = []) => {
   const running = list.filter((l) => l.id === l.area && l.running?.does === 'fix').map((l) => {
@@ -82,7 +83,7 @@ export const fixQueueIn = (cfg, list, runs = fixRunsIn(cfg), rulings = []) => {
   const elsewhere = (id) => registryFixedIn(registryLinesIn(list.find((l) => l.id === id)?.defects ?? []));
   const work = new Map(fixQueueOf(cfg).filter((id) => !live.has(id)).map((id) => [id, fixWorkOf(cfg, id, runs, elsewhere(id), rulings)]));
   const complete = (id) => Boolean(list.find((l) => l.id === id)?.stopped);
-  const queued = byFixFirst([...work.keys()], (id) => work.get(id) && { ...work.get(id), complete: complete(id) }).map((id) => ({ area: id, running: false, done: 0, complete: complete(id), ...(work.get(id) ?? { open: null, batches: null }) }));
+  const queued = withBumpsFirst(byFixFirst([...work.keys()], (id) => work.get(id) && { ...work.get(id), complete: complete(id) }), bumpsOf(cfg).fix).map((id) => ({ area: id, running: false, done: 0, complete: complete(id), ...(work.get(id) ?? { open: null, batches: null }) }));
   return [...running, ...queued];
 };
 
@@ -124,6 +125,7 @@ export const drainFixQueue = async (cfg, { lanes = 1, ready = false, liveFixes =
       const picked = next();
       const area = picked && queue.includes(picked) ? picked : queue[0];
       writeFixQueue(cfg, withDropped(fixQueueOf(cfg), [area]));
+      if (bumpsOf(cfg).fix.includes(area)) bump(cfg, 'fix', [area], true);
       if (live.includes(area)) { say(`fix queue: ${area} already has a live fix run; dropped`); continue; }
       const log = join(scourStateDirOf(cfg), `fix-${area}.log`);
       const out = openSync(log, 'w');

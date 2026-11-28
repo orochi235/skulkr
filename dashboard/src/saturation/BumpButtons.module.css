@@ -1,0 +1,10 @@
+.bumps {
+  display: flex;
+  align-items: center;
+  gap: var(--wzl-space-1);
+}
+
+.error {
+  font-size: var(--wzl-font-size-sm);
+  color: var(--audit-muted);
+}
