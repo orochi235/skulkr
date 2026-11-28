@@ -138,10 +138,25 @@ export const fixShelfOf = (cfg, ledger, runs = fixRunsIn(cfg), flags = scourFlag
   }
   return {
     lastRun: lastFixRunOf(ledger, runs),
-    batches: plan.batches.map((b) => ({ n: b.n, defects: b.defects.map((d) => ({ id: d.id, size: d.size ?? null, recurrent: d.recurrent })) })),
+    batches: shelfBatchesOf(plan, live),
     ask: plan.ask.map((d) => d.id),
     statuses,
   };
+};
+
+/** The shelf's batches: a live run's own, as it sent them (it may batch at another size than the plan does now), then
+ *  the plan's batches of whatever it left out, numbered after; else the plan's. */
+const shelfBatchesOf = (plan, live) => {
+  const tile = (d) => ({ id: d.id, size: d.size ?? null, recurrent: d.recurrent });
+  if (!live?.length) return plan.batches.map((b) => ({ n: b.n, defects: b.defects.map(tile) }));
+  const byId = new Map(plan.batches.flatMap((b) => b.defects).map((d) => [d.id, d]));
+  const sent = new Set(live.flatMap((b) => b.ids));
+  const rest = plan.batches.map((b) => b.defects.filter((d) => !sent.has(d.id))).filter((ds) => ds.length);
+  const last = Math.max(...live.map((b) => b.n));
+  return [
+    ...live.map((b) => ({ n: b.n, defects: b.ids.map((id) => tile(byId.get(id) ?? { id })) })),
+    ...rest.map((ds, k) => ({ n: last + k + 1, defects: ds.map(tile) })),
+  ];
 };
 
 /** The ids of the defects whose registry line (`lines`, by ledger defect id) records them fixed: closed outside a fix

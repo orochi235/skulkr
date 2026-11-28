@@ -29,6 +29,17 @@ describe("a running run's batches", () => {
     expect(fixing(fixShelfOf(cfg, ledger, runs, {}, new Set(), [{ n: 1, ids: ['D4'] }, { n: 2, ids: ['D7'] }]))).toEqual(['D7']);
     expect(fixing(fixShelfOf(cfg, ledger, runs, {}))).toEqual(second);
   });
+
+  it('group the shelf as the live run sent them, then the plan\'s batches of the rest', () => {
+    const { cfg, git } = project();
+    const defect = (k: number) => ({ id: `D${k}`, claim: `claim ${k}`, where: `src/f.ts:${k}`, sightings: [1] });
+    const ledger = { area: 'src', commit: git('rev-parse', 'main'), files: ['src/f.ts'], occasions: Array.from({ length: 10 }, () => ({})), defects: Array.from({ length: 6 }, (_, k) => defect(k + 1)) };
+    writeLedger(cfg, ledger);
+    // A run started at a smaller size than the plan's now: two batches of two, D5 and D6 left for later.
+    const live = [{ n: 1, ids: ['D3', 'D1'] }, { n: 2, ids: ['D2', 'D4'] }];
+    const shelf = fixShelfOf(cfg, ledger, [], {}, new Set(), live);
+    expect(shelf?.batches.map((b) => [b.n, b.defects.map((d) => d.id)])).toEqual([[1, ['D3', 'D1']], [2, ['D2', 'D4']], [3, ['D5', 'D6']]]);
+  });
 });
 
 describe('a fix plan beside the registry', () => {
