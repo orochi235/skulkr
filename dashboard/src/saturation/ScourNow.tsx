@@ -5,7 +5,7 @@ import { duration } from '@weasel-js/quantity';
 import { LiveQuantity } from '@weasel-js/ui/components/LiveQuantity';
 import { DefectCallout, useDefectCallout } from './DefectCallout';
 import { DelveAbout, DelveChart } from './DelveChart';
-import { FixShelf } from './FixShelf';
+import { FixShelf, shelfCountsOf } from './FixShelf';
 import { PassPill } from './PassPill';
 import { STAT_TONE, StatRow, leftStatOf, limitStatOf, nextDefectStatOf, shelfToneOf, type Stat } from './LedgerHero';
 import { percent, usd } from './format';
@@ -80,8 +80,8 @@ export const liveStatsOf = (l: SaturationLedger, stamp: Stamp, span: ClockSpan =
 };
 
 /** A running fix run's tally: the batch under way in this run (the one after those back, an index, never past the
- *  last), the defects out in it by stage (`checking` reads as verifying), and the verdicts of every fix run on the area,
- *  so a fix split over several runs counts whole; a count at 0 is left out. */
+ *  last), then a count for each status the fix shelf shows, in its key's order (`checking` reads as verifying), so a
+ *  fix split over several runs counts whole. */
 export const fixStatsOf = (l: SaturationLedger, max: number | null): Stat[] => {
   const shelf = l.fix;
   const run = shelf?.lastRun?.n;
@@ -91,20 +91,10 @@ export const fixStatsOf = (l: SaturationLedger, max: number | null): Stat[] => {
   // A run with `--size` or `--defects` numbers its batches its own way, which its jobs' keys (`b13`) carry.
   const out = Math.max(0, ...(l.running?.jobs ?? []).map((j) => Number(/^b(\d+)$/.exec(j.key)?.[1] ?? 0)));
   const under = out || back + 1;
-  const count = (...of: string[]) => Object.values(shelf?.statuses ?? {}).filter((e) => e.run !== null && of.includes(e.status)).length;
-  const at = (stage: string) => String(Object.keys(shelf?.statuses ?? {}).filter((id) => mine(id)?.status === 'fixing' && mine(id)?.stage === stage).length);
-  const stats: Stat[] = [
+  return [
     ['batch', max ? `${Math.min(under, max)}/${max}` : String(under), STAT_TONE.light],
-    ['analyzing', at('analyzing'), shelfToneOf('analyzing')],
-    ['writing', at('writing'), shelfToneOf('writing')],
-    ['written', at('written'), shelfToneOf('written')],
-    ['verifying', at('checking'), shelfToneOf('checking')],
-    ['repairing', at('repairing'), shelfToneOf('repairing')],
-    ['fixed', String(count('fixed')), shelfToneOf('fixed')],
-    ['not a defect', String(count('not a defect')), shelfToneOf('not a defect')],
-    ['other', String(count('question', 'not fixed', 'duplicate', 'unread', 'flagged'))],
+    ...(shelf ? shelfCountsOf(shelf) : []).map(([status, n]): Stat => [status === 'checking' ? 'verifying' : status, String(n), shelfToneOf(status)]),
   ];
-  return stats.filter(([word, value]) => word === 'batch' || value !== '0');
 };
 
 /** A job's step in words: a fix batch's `fixing`, `verifying` (on the fleet where it went there) or `repairing N`; any

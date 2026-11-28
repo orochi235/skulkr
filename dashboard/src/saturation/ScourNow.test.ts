@@ -72,16 +72,18 @@ describe('stepWordsOf and tallyText', () => {
 });
 
 describe('fixStatsOf', () => {
-  it('counts the defects out in a batch by stage, checking as verifying, leaving out a count at 0', () => {
+  it("counts each status the shelf shows, over every run, in its key's order, checking as verifying, leaving out one none has", () => {
     const statuses = {
-      D1: { status: 'fixing', run: 3, branch: null, stage: 'analyzing' }, D2: { status: 'fixing', run: 3, branch: null, stage: 'writing' },
-      D3: { status: 'fixing', run: 3, branch: null, stage: 'checking' }, D4: { status: 'fixing', run: 3, branch: null, stage: 'checking' },
-      D5: { status: 'fixed', run: 3, branch: 'b', verified: true },
+      D1: { status: 'fixing', run: 3, branch: null, stage: 'analyzing' }, D2: { status: 'fixing', run: 3, branch: null, stage: 'checking' },
+      D3: { status: 'fixing', run: 3, branch: null, stage: 'checking' }, D4: { status: 'fixed', run: 1, branch: 'a', verified: true },
+      D5: { status: 'not a defect', run: 2, branch: null }, D6: { status: 'unread', run: 3, branch: 'b' },
+      D7: { status: 'question', run: 2, branch: null }, D9: { status: 'fixed', run: 1, branch: 'c' },
     };
-    const l = { fix: { lastRun: { n: 3, started: null, finished: null }, batches: [], ask: [], statuses } } as unknown as SaturationLedger;
-    expect(Object.fromEntries(fixStatsOf(l, 4).map(([word, value]) => [word, value]))).toEqual({
-      batch: '1/4', analyzing: '1', writing: '1', verifying: '2', fixed: '1',
-    });
+    const batches = [{ n: 1, defects: ['D1', 'D2', 'D3', 'D8'].map((id) => ({ id })) }, { n: 2, defects: ['D4', 'D5', 'D6', 'D7'].map((id) => ({ id })) }];
+    const l = { fix: { lastRun: { n: 3, started: null, finished: null }, batches, ask: [], statuses } } as unknown as SaturationLedger;
+    expect(fixStatsOf(l, 4).map(([word, value]) => `${word} ${value}`)).toEqual([
+      'batch 1/4', 'waiting 1', 'analyzing 1', 'verifying 2', 'fixed 1', 'not a defect 1', 'question 1', 'unread 1',
+    ]);
   });
 
   it('numbers the batch under way, and stays on the last once every batch is back', () => {
@@ -99,17 +101,5 @@ describe('fixStatsOf', () => {
       D1: { status: 'fixing', run: 3, branch: null, stage: 'checking' },
     } } } as unknown as SaturationLedger;
     expect(fixStatsOf(l, 19).find(([word]) => word === 'batch')?.[1]).toBe('13/19');
-  });
-
-  it("counts every fix run's verdicts, not just this run's, and no flag or registry fix outside a run", () => {
-    const statuses = {
-      D1: { status: 'fixed', run: 1, branch: 'a' }, D2: { status: 'not a defect', run: 2, branch: null },
-      D3: { status: 'fixed', run: 3, branch: 'b' }, D4: { status: 'fixing', run: 3, branch: null, stage: 'writing' },
-      D5: { status: 'fixed', run: null, branch: null, registry: true }, D6: { status: 'flagged', run: null, branch: null },
-    };
-    const l = { fix: { lastRun: { n: 3, started: null, finished: null }, batches: [], ask: [], statuses } } as unknown as SaturationLedger;
-    expect(Object.fromEntries(fixStatsOf(l, 4).map(([word, value]) => [word, value]))).toEqual({
-      batch: '1/4', writing: '1', fixed: '2', 'not a defect': '1',
-    });
   });
 });

@@ -53,6 +53,12 @@ export const tileClassOf = (status: ShelfStatus): string => CLASS[status];
 
 const KEY: readonly ShelfStatus[] = ['waiting', 'analyzing', 'writing', 'written', 'checking', 'repairing', 'fixed', 'not a defect', 'flagged', 'question', 'not fixed', 'duplicate', 'unread'];
 
+/** How many of the shelf's tiles stand at each status, in the key's order, leaving out a status no tile has. */
+export const shelfCountsOf = (shelf: FixShelfData): [ShelfStatus, number][] => {
+  const statuses = shelf.batches.flatMap((b) => b.defects.map((d) => shelfStatusOf(shelf.statuses[d.id])));
+  return KEY.map((k) => [k, statuses.filter((st) => st === k).length] as [ShelfStatus, number]).filter(([, n]) => n > 0);
+};
+
 /** How the shelf orders tiles within a group: as triage batched them, or by status in the key's order. */
 export type ShelfOrder = 'batch' | 'status';
 
