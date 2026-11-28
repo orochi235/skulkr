@@ -77,8 +77,7 @@ export function DelveChart({ ledger, max = null, live = false, onPickDefect, tra
   const span = hideFixed ? Math.max(1, shown.length) : spanOf(done, max, live);
   const tallest = Math.max(1, ...shown.map((pass) => stacks[pass - 1]!.length));
   const base = DEPTH + tallest * TILE_H + 2;
-  const labelX = shown.length * PITCH + 6;
-  const width = Math.max(span * PITCH, ghosts ? labelX + 120 : 0);
+  const width = span * PITCH;
   const height = base + AXIS;
   // Collapsed, each pass keeps its own number; else ticks every five along the span.
   const ticks: [at: number, label: number][] = hideFixed ? shown.map((pass, k) => [k, pass])
@@ -103,7 +102,6 @@ export function DelveChart({ ledger, max = null, live = false, onPickDefect, tra
           onEnter={() => setTraced(defect.id)} onLeave={() => setTraced(null)}
           onPick={onPickDefect ? () => onPickDefect(defect.id) : undefined} />
       )))}
-      {ghosts > 0 && <text className={s.ghostLabel} x={labelX} y={base - 2}>≈ {ghosts} not found yet</text>}
     </svg>
   );
 }

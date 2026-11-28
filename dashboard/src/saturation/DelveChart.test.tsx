@@ -31,11 +31,11 @@ describe('DelveChart', () => {
     ]);
   });
 
-  it('draws a tile per finding, and outlines for the defects not found yet with their count', () => {
+  it('draws a tile per finding, and gives the defects not found yet only in its name', () => {
     const { container } = render(<DelveChart ledger={ledger} max={40} live />);
     expect(screen.getByRole('img')).toHaveAccessibleName('3 passes, 3 defects found, about 2 not found yet');
     expect(container.querySelectorAll('title')).toHaveLength(5);
-    expect(screen.getByText('≈ 2 not found yet')).toBeInTheDocument();
+    expect(screen.queryByText(/not found yet/)).toBeNull();
   });
 
   it("names a repeat sighting's first pass, and traces every sighting of a hovered defect", () => {

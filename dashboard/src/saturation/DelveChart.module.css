@@ -53,10 +53,6 @@
 
 .side { filter: brightness(0.7); }
 
-.ghostLabel {
-  font-size: 11px;
-  fill: var(--wzl-fg-muted);
-}
 
 .key {
   display: inline-flex;
