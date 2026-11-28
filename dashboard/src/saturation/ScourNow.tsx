@@ -7,8 +7,8 @@ import { DefectCallout, useDefectCallout } from './DefectCallout';
 import { DelveAbout, DelveChart } from './DelveChart';
 import { FixShelf, shelfCountsOf } from './FixShelf';
 import { PassPill } from './PassPill';
-import { STAT_TONE, StatRow, leftStatOf, limitStatOf, nextDefectStatOf, shelfToneOf, type Stat } from './LedgerHero';
-import { percent, usd } from './format';
+import { STAT_TONE, StatRow, leftStatOf, limitStatOf, nextDefectStatOf, nextNewStatOf, passStatOf, shelfToneOf, type Stat } from './LedgerHero';
+import { usd } from './format';
 import type { ScourJob, ScourLive, SaturationLedger, Tally } from './saturation.types';
 import s from './ScourNow.module.css';
 
@@ -68,11 +68,11 @@ export const liveStatsOf = (l: SaturationLedger, stamp: Stamp, span: ClockSpan =
   if (r.does === 'fix') { const [now, batch, ...rest] = fixStatsOf(l, r.max); return [now!, batch!, elapsed, ...rest]; }
   const light = STAT_TONE.light;
   return [
-    ['pass', String(l.occasions + 1), undefined, r.max ? `up to ${r.max}` : undefined],
+    passStatOf(l, r.max),
     elapsed,
     ['found', String(l.distinct)],
     leftStatOf(l),
-    ['next new', percent(l.nextNew), STAT_TONE.estimate],
+    nextNewStatOf(l, STAT_TONE.estimate),
     nextDefectStatOf(l, STAT_TONE.estimate),
     limitStatOf(l, light),
     ['spent', usd(l.costUsd), light],

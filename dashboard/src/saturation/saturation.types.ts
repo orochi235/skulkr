@@ -67,6 +67,9 @@ export interface SaturationLedger {
   readonly limit: { readonly usd: number; readonly times: number | null; readonly goingUsd: number | null; readonly text: string };
   /** The unit `nextUsd` and `limit` are in: dollars per defect, or per defect per thousand lines (`kloc`). */
   readonly priceBy?: 'defect' | 'kloc';
+  /** The stop rule's other thresholds: the next-new chance and unseen defects per thousand lines a delve stops under,
+   *  and its most passes. Absent from a snapshot written before 2026-11-28. */
+  readonly stops?: { readonly nextNew: number | null; readonly unseenPerKloc: number | null; readonly max: number | null };
   /** Defects found, estimated unseen, and dollars spent, each per thousand lines; null without `lines`. */
   readonly defectsPerKloc: number | null;
   readonly unseenPerKloc: number | null;

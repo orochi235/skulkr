@@ -45,9 +45,30 @@ export const nextDefectStatOf = (ledger: SaturationLedger, tone: string): Stat =
   return [word, usdOrDash(ledger.nextUsd), over ? `${tone} ${s.over}` : tone, kloc ? PER_KLOC_TIP : undefined];
 };
 
-/** The estimate of a ledger's defects no pass has found yet, rounded, in the estimate's tone. */
-export const leftStatOf = (ledger: SaturationLedger): Stat =>
-  ['left (est.)', ledger.unseen === null ? '–' : String(Math.round(ledger.unseen)), s.estimate];
+/** `tone`, in amber where `past` says the figure has crossed the threshold a delve stops at. */
+const toneAt = (tone: string | undefined, past: boolean): string | undefined => (past ? `${tone ?? ''} ${s.over}` : tone);
+
+/** The estimate of a ledger's defects no pass has found yet, rounded, in the estimate's tone; amber once the unseen
+ *  per thousand lines is under the stop rule's, or under one where the lines are unknown. */
+export const leftStatOf = (ledger: SaturationLedger): Stat => {
+  const stop = ledger.stops?.unseenPerKloc;
+  const past = ledger.unseenPerKloc !== null && stop != null ? ledger.unseenPerKloc < stop : ledger.unseen !== null && ledger.unseen < 1;
+  const tip = stop != null ? `A delve stops once under ${stop} per thousand lines is left unseen.` : undefined;
+  return ['left (est.)', ledger.unseen === null ? '–' : String(Math.round(ledger.unseen)), toneAt(s.estimate, past), tip];
+};
+
+/** The chance the next pass finds something new, in tone `tone`; amber once it is under the stop rule's. */
+export const nextNewStatOf = (ledger: SaturationLedger, tone: string): Stat => {
+  const stop = ledger.stops?.nextNew;
+  const past = ledger.nextNew !== null && stop != null && ledger.nextNew < stop;
+  return ['next new', percent(ledger.nextNew), toneAt(tone, past), stop != null ? `A delve stops once this is under ${percent(stop)}.` : undefined];
+};
+
+/** The pass under way in a live delve, amber at the last one its `max` allows. */
+export const passStatOf = (ledger: SaturationLedger, max: number | null): Stat => {
+  const cap = max ?? ledger.stops?.max ?? null;
+  return ['pass', String(ledger.occasions + 1), toneAt(undefined, cap !== null && ledger.occasions + 1 >= cap), cap ? `up to ${cap}` : undefined];
+};
 
 /** The per-defect limit a ledger's delve stops at, in tone `tone`, its unit named as `nextDefectStatOf` names it. */
 export const limitStatOf = (ledger: SaturationLedger, tone?: string): Stat =>
@@ -87,7 +108,7 @@ export function LedgerHero({ ledger }: { ledger: SaturationLedger }) {
     leftStatOf(ledger),
   ];
   const outlook: Stat[] = [
-    ['next new', percent(ledger.nextNew), s.estimate],
+    nextNewStatOf(ledger, s.estimate!),
     nextDefectStatOf(ledger, s.estimate!),
     limitStatOf(ledger),
   ];

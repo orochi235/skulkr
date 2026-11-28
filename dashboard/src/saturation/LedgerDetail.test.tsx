@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { defectGroupsOf } from './LedgerDetail';
-import { heroCountsOf, limitStatOf, nextDefectStatOf } from './LedgerHero';
+import { heroCountsOf, leftStatOf, limitStatOf, nextDefectStatOf, nextNewStatOf, passStatOf } from './LedgerHero';
 import type { SaturationLedger } from './saturation.types';
+import hero from './LedgerHero.module.css';
 
 const defect = (id: string, registry: { id: string; status: string; sha: null } | null = null) => ({
   id, claim: `claim ${id}`, where: 'x.ts:1', severity: '', sightings: 1, seenAt: [1], firstOccasion: 1, sources: ['claude'], onlyBy: null, registry,
@@ -33,6 +34,22 @@ describe("the defects table's groups", () => {
 
   it('shows one group while nothing is resolved', () => {
     expect(defectGroupsOf(ledgerWith([defect('D1')])).map((g) => g.label)).toEqual(['Unresolved']);
+  });
+});
+
+describe("the hero's thresholds", () => {
+  const at = (fields: object) => ({ occasions: 9, unseen: 3, unseenPerKloc: 1.5, nextNew: 0.2, stops: { nextNew: 0.15, unseenPerKloc: 1, max: 10 }, ...fields }) as unknown as SaturationLedger;
+  const amber = (tone: string | undefined) => (tone ?? '').split(' ').includes(hero.over!);
+
+  it('set next new, left and the pass in amber once each crosses the threshold a delve stops at, and not before', () => {
+    expect(amber(nextNewStatOf(at({}), 'x')[2])).toBe(false);
+    expect(amber(nextNewStatOf(at({ nextNew: 0.1 }), 'x')[2])).toBe(true);
+    expect(amber(leftStatOf(at({}))[2])).toBe(false);
+    expect(amber(leftStatOf(at({ unseenPerKloc: 0.5 }))[2])).toBe(true);
+    expect(amber(leftStatOf(at({ unseenPerKloc: null, unseen: 0.4 }))[2])).toBe(true);
+    expect(amber(passStatOf(at({ occasions: 8 }), null)[2])).toBe(false);
+    expect(amber(passStatOf(at({}), null)[2])).toBe(true);
+    expect(amber(nextNewStatOf(at({ nextNew: 0.1, stops: undefined }), 'x')[2])).toBe(false);
   });
 });
 
