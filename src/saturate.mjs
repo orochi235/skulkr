@@ -236,7 +236,8 @@ export const saturateCommand = async (cfg0, runner, root, argv, say = (line) => 
   if (first === 'fix' && args.queue) {
     const lanes = args.lanes === undefined ? 1 : Number(args.lanes);
     if (!Number.isInteger(lanes) || lanes < 1) throw new Error(`--lanes wants a whole number of fix runs, not ${args.lanes}`);
-    return drainFixQueue(cfg, { lanes, ready: args.ready, root, say });
+    const next = () => fixQueueIn(cfg, ledgerListOf(cfg, root), undefined, rulingsUnder(cfg, root)).find((r) => !r.running)?.area;
+    return drainFixQueue(cfg, { lanes, ready: args.ready, next, root, say });
   }
   if (first === 'queue') {
     const [verb, ...ids] = rest;

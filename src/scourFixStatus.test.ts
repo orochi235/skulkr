@@ -38,7 +38,7 @@ describe("a running run's batches", () => {
     // A run started at a smaller size than the plan's now: two batches of two, D5 and D6 left for later.
     const live = [{ n: 1, ids: ['D3', 'D1'] }, { n: 2, ids: ['D2', 'D4'] }];
     const shelf = fixShelfOf(cfg, ledger, [], {}, new Set(), live);
-    expect(shelf?.batches.map((b) => [b.n, b.defects.map((d) => d.id)])).toEqual([[1, ['D3', 'D1']], [2, ['D2', 'D4']], [3, ['D5', 'D6']]]);
+    expect(shelf?.batches.map((b: { n: number; defects: { id: string }[] }) => [b.n, b.defects.map((d) => d.id)])).toEqual([[1, ['D3', 'D1']], [2, ['D2', 'D4']], [3, ['D5', 'D6']]]);
   });
 });
 

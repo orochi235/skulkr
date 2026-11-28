@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { byMostOpen, fixQueueLines, fixQueueOf, withDropped, withQueued, writeFixQueue } from './scourFixQueue.mjs';
+import { byFixFirst, fixQueueLines, fixQueueOf, withDropped, withQueued, writeFixQueue } from './scourFixQueue.mjs';
 
 describe('the fix queue', () => {
   const dirs: string[] = [];
@@ -40,9 +40,12 @@ describe('the fix queue', () => {
   });
 });
 
-describe('byMostOpen', () => {
-  it('puts the area with the most open defects first, ties in queued order, uncounted last', () => {
-    const open: Record<string, number | null> = { a: 3, b: 9, c: 3, d: null, e: 12 };
-    expect(byMostOpen(['a', 'b', 'c', 'd', 'e'], (id: string) => open[id])).toEqual(['e', 'b', 'a', 'c', 'd']);
+describe('byFixFirst', () => {
+  it('puts complete delves first, then the most open defects, ties in queued order, uncounted last', () => {
+    const work: Record<string, { open: number | null; complete: boolean } | null> = {
+      a: { open: 3, complete: false }, b: { open: 9, complete: false }, c: { open: 3, complete: false }, d: null, e: { open: 12, complete: false },
+      f: { open: 2, complete: true }, g: { open: 5, complete: true },
+    };
+    expect(byFixFirst(['a', 'b', 'c', 'd', 'e', 'f', 'g'], (id: string) => work[id])).toEqual(['g', 'f', 'e', 'b', 'a', 'c', 'd']);
   });
 });
