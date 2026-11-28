@@ -104,6 +104,16 @@ describe("a fix shelf's statuses", () => {
       b1: { status: 'fixing', run: 2, branch: null },
     });
   });
+
+  it('counts a batch that made no commits as verified, since its verify never runs', () => {
+    const runs = [{ n: 1, jobs: [], record: { area: 'core', finished: 'x', batches: [
+      { n: 1, branch: null, commits: 0, verify: null, verdicts: [{ id: 'D6', verdict: 'not a defect' }] },
+      { n: 2, branch: 'scour1-core-b2', commits: 1, verify: null, verdicts: [{ id: 'D7', verdict: 'fixed' }] },
+    ] } }];
+    const statuses = fixStatusesFor({ area: 'core' }, runs);
+    expect(statuses.D6.verified).toBe(true);
+    expect(statuses.D7.verified).toBe(false);
+  });
 });
 
 describe("a fresh ledger's statuses", () => {

@@ -58,7 +58,8 @@ export const whyOf = ({ verdict, line }) => {
 /**
  * Each defect's fix status for `ledger` (its `area` and `commit`) from the `runs` (`fixRunsIn`): the latest run's verdict (`fixed`, `not a
  * defect`, `question`, `not fixed`, `duplicate`, or `unread` when its line could not be read), with the run, branch, and
- * whether the batch's verify passed, and `why`, the fixer's reason for any verdict but `fixed` where it gave one.
+ * whether the batch's verify passed (a batch that made no commits has nothing to verify, so it counts as passed), and
+ * `why`, the fixer's reason for any verdict but `fixed` where it gave one.
  * A batch with a job out in an unfinished run that has not recorded it is entered as `b<k>`, `fixing`. A defect no run
  * has touched has no entry. A run on an earlier ledger of the area counts for nothing: a fresh ledger numbers its
  * defects from D1 again.
@@ -71,9 +72,10 @@ export const fixStatusesFor = (ledger, runs) => {
     if (isRunOn(run.record, ledger)) {
       for (const b of run.record.batches ?? []) {
         done.add(b.n);
+        const verified = b.verify?.ok === true || (b.commits === 0 && !b.branch);
         for (const v of b.verdicts ?? []) {
           const why = whyOf(v);
-          out[v.id] = { status: v.verdict ?? 'unread', run: run.n, branch: b.branch ?? null, verified: b.verify?.ok === true, ...(why ? { why } : {}) };
+          out[v.id] = { status: v.verdict ?? 'unread', run: run.n, branch: b.branch ?? null, verified, ...(why ? { why } : {}) };
         }
       }
     }
