@@ -68,7 +68,14 @@ Decisions from conversation:
 - **The ready-to-fix stop is gone** (`9148ea3`, Mike 2026-11-28: "whatever trigger … remove it"); delves run to the
   saturation and cost stops. Every area it stopped at pass 5 (`select`, `parallax`, `ui.components.Field`, `scale`,
   `headless`, `rig`, `icons`, and the rest in the table below) is unsaturated. `clock`, `icons`, `core.core.pages`
-  and `tiles` are delving again (log `.playwright-mcp/logs/delve-clock-icons-pages-tiles.log`).
+  and `tiles` are delving again (log `.playwright-mcp/logs/delve-clock-icons-pages-tiles.log`, pid 38212). Mike's
+  "pick them all up in sequence": pid 12209 waits for 38212, then delves the 29 other areas any log or report shows
+  stopped ready to fix, one after another, uncapped (log `.playwright-mcp/logs/delve-redo-ready.log`). If it's gone,
+  rerun `skulkr scour run <areas> --tenant weasel`, dropping those the log shows done: `select parallax
+  ui.components.Field scale headless rig apps.theme-editor core.core.geometry core.core.layers labkit.clock
+  prefs-editor routing.interactions.dispatcher simulation animator.timeline apps.chart.src.pipeline
+  apps.draw.src.modality diagram-elk editing.actions.move export forge.timeline hud registry routing.interactions
+  routing.interactions.actions routing.tools text-dom ui.components.Timeline paint-kinds diagram-formats`.
 
 **Ledgers to land** (`skulkr scour land <area>`; Mike has approved each landing asked so far, but ask): 
 `routing.interactions.dispatcher` (t-657, free now that fix 17 ended), and the six areas delved this session once
