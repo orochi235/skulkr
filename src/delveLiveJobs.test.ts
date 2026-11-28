@@ -34,12 +34,14 @@ describe('withJobProgress', () => {
 });
 
 describe('commitsIn', () => {
-  it("reads a fixer's last counted commit from its fix.log, past fixups, and nothing before its first", () => {
+  it("reads a fixer's last counted commit from its fix.log, past fixups, none from its opening counter, and nothing before that", () => {
     const dir = mkdtempSync(join(tmpdir(), 'commits-'));
     try {
       expect(commitsIn(dir)).toBeNull();
       writeFileSync(join(dir, 'fix.log'), 'skulkr: says: reading\n');
       expect(commitsIn(dir)).toBeNull();
+      writeFileSync(join(dir, 'fix.log'), 'onto: progress 0/7\nonto: progress 21/21 tests\n');
+      expect(commitsIn(dir)).toEqual({ done: 0, of: 7 });
       writeFileSync(join(dir, 'fix.log'), 'skulkr: commit 1/7 for D7: warn\nskulkr: commit 2/7\nskulkr: fixup commit for D2\n');
       expect(commitsIn(dir)).toEqual({ done: 2, of: 7 });
     } finally {

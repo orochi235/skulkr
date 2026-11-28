@@ -134,7 +134,7 @@ export interface ScourJob {
   /** Its log's last few `skulkr:` lines, oldest first, the commands it runs left out. */
   readonly recent?: readonly string[];
   readonly progress: { readonly done: number; readonly of: number } | null;
-  /** A fix batch's commits so far of those its fixer is to make, from its `skulkr: commit N/M` lines; absent before one. */
+  /** A fix batch's commits so far of those its fixer is to make, from its `skulkr: commit N/M` lines (none, from its opening counter); absent before either. */
   readonly commits?: { readonly done: number; readonly of: number };
   /** A fix or repair job verifying its commits: the step it verifies, its step reading `verify`. */
   readonly of?: string;

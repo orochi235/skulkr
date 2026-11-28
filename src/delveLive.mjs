@@ -43,13 +43,18 @@ const lastLines = (path, n) => {
 const PROGRESS = /^onto: progress (\d+)\/(\d+)/;
 const COMMIT = /^skulkr: commit (\d+)\/(\d+)/gm;
 
+const OPENING = /^onto: progress 0\/(\d+)$/m;
+
 /** A fixer's commits so far of those it is to make, from the last `skulkr: commit N/M` line of `fix.log` in job
- *  directory `dir`; null before its first. Fixup commits past M are not counted. */
+ *  directory `dir`, or none of its opening `onto: progress 0/M`; null before either. Fixups past M are not counted. */
 export const commitsIn = (dir) => {
   const path = join(dir, 'fix.log');
   if (!existsSync(path)) return null;
-  const last = [...readFileSync(path, 'utf8').matchAll(COMMIT)].at(-1);
-  return last ? { done: Number(last[1]), of: Number(last[2]) } : null;
+  const text = readFileSync(path, 'utf8');
+  const last = [...text.matchAll(COMMIT)].at(-1);
+  if (last) return { done: Number(last[1]), of: Number(last[2]) };
+  const opening = OPENING.exec(text);
+  return opening ? { done: 0, of: Number(opening[1]) } : null;
 };
 
 /** A job log's `skulkr:` lines worth showing as it works (its commits, notes, findings, tests, hand-offs), the commands

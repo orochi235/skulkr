@@ -95,7 +95,7 @@ export const fixPhaseOf = (l: SaturationLedger): 'fixing' | 'landing' | 'waiting
 };
 
 /** A running fix run's tally: what it is doing now (`fixPhaseOf`), the batch under way in this run (the one after those back, an index, never past the
- *  last), the fixer's commits so far in that batch while it fixes, then a count for each status the fix shelf shows, in its key's order (`checking` reads as verifying), so a
+ *  last), the commit under way in that batch while it fixes (an index from 1, never past the last), then a count for each status the fix shelf shows, in its key's order (`checking` reads as verifying), so a
  *  fix split over several runs counts whole. */
 export const fixStatsOf = (l: SaturationLedger, max: number | null): Stat[] => {
   const shelf = l.fix;
@@ -111,7 +111,7 @@ export const fixStatsOf = (l: SaturationLedger, max: number | null): Stat[] => {
   return [
     ['now', phase, STAT_TONE.light],
     ['batch', max ? `${Math.min(under, max)}/${max}` : String(under), STAT_TONE.light],
-    ...(commits ? [['commit', `${commits.done}/${commits.of}`, STAT_TONE.light] satisfies Stat] : []),
+    ...(commits ? [['commit', `${Math.min(commits.done + 1, commits.of)}/${commits.of}`, STAT_TONE.light] satisfies Stat] : []),
     ...(shelf ? shelfCountsOf(shelf) : []).map(([status, n]): Stat => [status === 'checking' ? 'verifying' : status, String(n), shelfToneOf(status)]),
   ];
 };

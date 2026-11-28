@@ -108,7 +108,7 @@ describe('fixStatsOf', () => {
       running: { jobs: [{ key: 'b2', commits: { done: 3, of: 7 } }], log: [`2026-11-28T17:00:00.000Z ${last}`] },
       fix: { lastRun: { n: 3, started: null, finished: null }, batches: [], ask: [], statuses: {} },
     }) as unknown as SaturationLedger;
-    expect(fixStatsOf(ledger('batch 2: 7 defects'), 2).slice(1, 3).map(([word, value]) => `${word} ${value}`)).toEqual(['batch 2/2', 'commit 3/7']);
+    expect(fixStatsOf(ledger('batch 2: 7 defects'), 2).slice(1, 3).map(([word, value]) => `${word} ${value}`)).toEqual(['batch 2/2', 'commit 4/7']);
   });
 
   it('reads a run with no batch out as landing once its log reaches the landing, and its batch as the last', () => {
