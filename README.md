@@ -117,7 +117,7 @@ export default {
   schedule: { startAt: '23:00', stopAt: '07:00', continuous: false }, // the service's start; when a scheduled or continuous run stops dispatching
   state: undefined,                   // default ~/.local/state/skulkr/<name>
   sweep: null,                        // an extra check beside the reviews; see "A sweep"
-  saturate: { max: 40, sources: ['claude'], stopNextNew: 0.15 }, // `skulkr scour`; see "Scour"
+  saturate: { max: 40, sources: ['claude'], stopNextNew: 0.2 }, // `skulkr scour`; see "Scour"
   icons: null,                        // the map's area icons; see "Area icons"
 };
 ```
@@ -588,7 +588,7 @@ After each occasion skulkr prints a line, rewrites the report, and checks the st
 `$/defect` is everything spent so far over the defects found; `next` is what the next defect should cost (below).
 It stops once the combined estimate puts fewer than `saturate.stopUnseenPerKloc` (1) defects unseen per thousand
 lines (fewer than one, where the lines cannot be counted), the chance that the next occasion's finding
-is new falls under `saturate.stopNextNew` (15%), the next defect would cost over `--per-defect` dollars
+is new falls under `saturate.stopNextNew` (20%), the next defect would cost over `--per-defect` dollars
 (`saturate.stopUsdPerDefect`, 4× the going rate, below), another pass would take what this command has spent past `--usd`, or `--max`
 occasions (`saturate.max`, 40) are in the ledger. None of the estimates stops a ledger before `saturate.minPasses` (5) occasions: at two, forge.vite.part1 read as saturated with its next-new chance at 100% (2026-11-26).
 
