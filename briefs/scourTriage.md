@@ -1,3 +1,9 @@
+## Be complete
+
+Read every listed file end to end before you finish. Report every defect you would defend to the fixer, not the most
+important few: a short list from a large area means you stopped early. Don't add style notes or speculation to
+lengthen it.
+
 ## For triage
 
 This review is one of a scour's repeated reviews, and its findings go on to be fixed. Give every finding these lines
