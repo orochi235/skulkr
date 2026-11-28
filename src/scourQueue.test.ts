@@ -13,6 +13,16 @@ describe('scourQueueOf', () => {
     expect(scourQueueOf(candidates, (id) => id === 'e').map((c) => c.id)).toEqual(['b', 'a', 'c']);
   });
 
+  it('takes incomplete delves ahead of areas never delved, cheapest first within each', () => {
+    const candidates = [
+      { id: 'fresh', usd: 0.1, stopped: null, begun: false },
+      { id: 'dear', usd: 0.9, stopped: null, begun: true },
+      { id: 'cheap', usd: 0.3, stopped: null, begun: true },
+      { id: 'done', usd: 0.2, stopped: 'saturated', begun: true },
+    ];
+    expect(scourQueueOf(candidates).map((c) => c.id)).toEqual(['cheap', 'dear', 'fresh']);
+  });
+
   it('breaks a price tie by known defects per thousand lines, densest first', () => {
     const candidates = [
       { id: 'a', usd: 0.4, stopped: null, known: 1 },
