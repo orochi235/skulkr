@@ -64,8 +64,11 @@ Decisions from conversation:
 - Mike asked for fix runs on "the ready areas" (2026-11-28); I added each delve that later stopped ready to fix
   (`scale`, `headless`, `rig`) to the queue on that reading. He hasn't objected.
 - **`scale` wants another delve now that fix 21 landed:** at its ready-to-fix stop it was still finding 3 new per pass,
-  ≈16 unseen. The ready-to-fix stop fires at `minPasses` (5) regardless of how far from saturated an area is, and no
-  stop (cost or saturation) applies before pass 5 (`src/saturation.mjs`).
+  ≈16 unseen.
+- **The ready-to-fix stop is gone** (`9148ea3`, Mike 2026-11-28: "whatever trigger … remove it"); delves run to the
+  saturation and cost stops. Every area it stopped at pass 5 (`select`, `parallax`, `ui.components.Field`, `scale`,
+  `headless`, `rig`, `icons`, and the rest in the table below) is unsaturated. `clock`, `icons`, `core.core.pages`
+  and `tiles` are delving again (log `.playwright-mcp/logs/delve-clock-icons-pages-tiles.log`).
 
 **Ledgers to land** (`skulkr scour land <area>`; Mike has approved each landing asked so far, but ask): 
 `routing.interactions.dispatcher` (t-657, free now that fix 17 ended), and the six areas delved this session once
