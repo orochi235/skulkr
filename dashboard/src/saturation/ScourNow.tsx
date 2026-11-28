@@ -54,7 +54,7 @@ export const clockWordsOf = (span: ClockSpan, does: string | null): readonly [st
 
 /** A live delve's figures in one row: its clock (the whole run's, or with `span` `step` the pass or batch under way's,
  *  counting on from `stamp`; clicking it calls `onSpan`), its size in thousands of lines and files, the pass under way
- *  (its cap in a tooltip), found, the estimate of those left, what a next pass looks like, and the spend, dollars set light. A fix run's are its own. */
+ *  (its cap in a tooltip), found, the estimate of those left, what a next pass looks like, and the spend, dollars set light. A fix run's are its own, its commit count ahead of its batch. */
 export const liveStatsOf = (l: SaturationLedger, stamp: Stamp, span: ClockSpan = 'run', onSpan?: () => void): Stat[] => {
   const r = l.running!;
   const held = elapsedReading(span === 'run' ? r.since : stepSinceOf(r), null, true, stamp);
@@ -68,7 +68,7 @@ export const liveStatsOf = (l: SaturationLedger, stamp: Stamp, span: ClockSpan =
   if (r.does === 'fix') {
     const [now, batch, ...rest] = fixStatsOf(l, r.max);
     const commit = rest[0]?.[0] === 'commit' ? rest.splice(0, 1) : [];
-    return [now!, batch!, ...commit, elapsed, ...rest];
+    return [now!, ...commit, batch!, elapsed, ...rest];
   }
   const light = STAT_TONE.light;
   return [
