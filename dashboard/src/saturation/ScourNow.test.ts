@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clockWordsOf, fixStatsOf, jobLinesOf, stepSinceOf, stepWordsOf, tallyText, timedLines } from './ScourNow';
+import { clockWordsOf, fixPhaseOf, fixStatsOf, jobLinesOf, stepSinceOf, stepWordsOf, tallyText, timedLines } from './ScourNow';
 import type { SaturationLedger, ScourJob, ScourLive } from './saturation.types';
 import { passKeyParts } from './PassPill';
 
@@ -82,7 +82,7 @@ describe('fixStatsOf', () => {
     const batches = [{ n: 1, defects: ['D1', 'D2', 'D3', 'D8'].map((id) => ({ id })) }, { n: 2, defects: ['D4', 'D5', 'D6', 'D7'].map((id) => ({ id })) }];
     const l = { fix: { lastRun: { n: 3, started: null, finished: null }, batches, ask: [], statuses } } as unknown as SaturationLedger;
     expect(fixStatsOf(l, 4).map(([word, value]) => `${word} ${value}`)).toEqual([
-      'batch 1/4', 'waiting 1', 'analyzing 1', 'verifying 2', 'fixed 1', 'not a defect 1', 'question 1', 'unread 1',
+      'now fixing', 'batch 1/4', 'waiting 1', 'analyzing 1', 'verifying 2', 'fixed 1', 'not a defect 1', 'question 1', 'unread 1',
     ]);
   });
 
@@ -101,5 +101,17 @@ describe('fixStatsOf', () => {
       D1: { status: 'fixing', run: 3, branch: null, stage: 'checking' },
     } } } as unknown as SaturationLedger;
     expect(fixStatsOf(l, 19).find(([word]) => word === 'batch')?.[1]).toBe('13/19');
+  });
+
+  it('reads a run with no batch out as landing once its log reaches the landing, and its batch as the last', () => {
+    const ledger = (jobs: { key: string }[], last: string) => ({
+      running: { jobs, log: [`2026-11-28T17:00:00.000Z ${last}`] }, fix: { lastRun: { n: 31, started: null, finished: null }, batches: [], ask: [], statuses: {} },
+    }) as unknown as SaturationLedger;
+    expect(fixPhaseOf(ledger([{ key: 'b4' }], 'batch 4: 1 defects (D2) over 1 files'))).toBe('fixing');
+    expect(fixPhaseOf(ledger([], 'batch 4: 1 defects (D2) over 1 files'))).toBe('fixing');
+    expect(fixPhaseOf(ledger([], 'batch: waiting for the merge lock, held by round 29'))).toBe('waiting for lock');
+    expect(fixPhaseOf(ledger([{ key: 'gate' }], 'preflight: passed on 428b5301f9'))).toBe('landing');
+    const stats = fixStatsOf(ledger([{ key: 'gate' }], 'record: committed'), 19);
+    expect(stats.slice(0, 2).map(([word, value]) => `${word} ${value}`)).toEqual(['now landing', 'batch 19/19']);
   });
 });

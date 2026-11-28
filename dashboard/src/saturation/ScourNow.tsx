@@ -65,7 +65,7 @@ export const liveStatsOf = (l: SaturationLedger, stamp: Stamp, span: ClockSpan =
       onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSpan(); } }}>{clock}</span>
   ) : clock;
   const elapsed: Stat = [word, value, STAT_TONE.clock, tip];
-  if (r.does === 'fix') { const [batch, ...rest] = fixStatsOf(l, r.max); return [batch!, elapsed, ...rest]; }
+  if (r.does === 'fix') { const [now, batch, ...rest] = fixStatsOf(l, r.max); return [now!, batch!, elapsed, ...rest]; }
   const light = STAT_TONE.light;
   return [
     ['pass', String(l.occasions + 1), undefined, r.max ? `up to ${r.max}` : undefined],
@@ -79,7 +79,18 @@ export const liveStatsOf = (l: SaturationLedger, stamp: Stamp, span: ClockSpan =
   ];
 };
 
-/** A running fix run's tally: the batch under way in this run (the one after those back, an index, never past the
+/** What a running fix run is doing: `fixing` while any batch is out, else `landing` once its log has reached the
+ *  landing (`batch:`, `preflight:`, `gate:`, `record:`, `land:`) or a gate job is out, with `waiting for lock` while
+ *  another run holds the merge lock. */
+export const fixPhaseOf = (l: SaturationLedger): 'fixing' | 'landing' | 'waiting for lock' => {
+  const r = l.running;
+  if (!r || r.jobs.some((j) => /^b\d+$/.test(j.key))) return 'fixing';
+  const last = (r.log.at(-1) ?? '').replace(/^\S+ /, '');
+  if (/^batch: waiting for the merge lock/.test(last)) return 'waiting for lock';
+  return r.jobs.length > 0 || /^(batch|preflight|gate|record|land):/.test(last) ? 'landing' : 'fixing';
+};
+
+/** A running fix run's tally: what it is doing now (`fixPhaseOf`), the batch under way in this run (the one after those back, an index, never past the
  *  last), then a count for each status the fix shelf shows, in its key's order (`checking` reads as verifying), so a
  *  fix split over several runs counts whole. */
 export const fixStatsOf = (l: SaturationLedger, max: number | null): Stat[] => {
@@ -90,8 +101,10 @@ export const fixStatsOf = (l: SaturationLedger, max: number | null): Stat[] => {
   const back = touched.filter((b) => b.defects.every((d) => mine(d.id) && mine(d.id)!.status !== 'fixing')).length;
   // A run with `--size` or `--defects` numbers its batches its own way, which its jobs' keys (`b13`) carry.
   const out = Math.max(0, ...(l.running?.jobs ?? []).map((j) => Number(/^b(\d+)$/.exec(j.key)?.[1] ?? 0)));
-  const under = out || back + 1;
+  const phase = fixPhaseOf(l);
+  const under = phase !== 'fixing' && max ? max : out || back + 1;
   return [
+    ['now', phase, STAT_TONE.light],
     ['batch', max ? `${Math.min(under, max)}/${max}` : String(under), STAT_TONE.light],
     ...(shelf ? shelfCountsOf(shelf) : []).map(([status, n]): Stat => [status === 'checking' ? 'verifying' : status, String(n), shelfToneOf(status)]),
   ];
