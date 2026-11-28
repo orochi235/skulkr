@@ -103,6 +103,14 @@ describe('fixStatsOf', () => {
     expect(fixStatsOf(l, 19).find(([word]) => word === 'batch')?.[1]).toBe('13/19');
   });
 
+  it("shows the batch under way's commits after the batch while it fixes, and none while it lands", () => {
+    const ledger = (last: string) => ({
+      running: { jobs: [{ key: 'b2', commits: { done: 3, of: 7 } }], log: [`2026-11-28T17:00:00.000Z ${last}`] },
+      fix: { lastRun: { n: 3, started: null, finished: null }, batches: [], ask: [], statuses: {} },
+    }) as unknown as SaturationLedger;
+    expect(fixStatsOf(ledger('batch 2: 7 defects'), 2).slice(1, 3).map(([word, value]) => `${word} ${value}`)).toEqual(['batch 2/2', 'commit 3/7']);
+  });
+
   it('reads a run with no batch out as landing once its log reaches the landing, and its batch as the last', () => {
     const ledger = (jobs: { key: string }[], last: string) => ({
       running: { jobs, log: [`2026-11-28T17:00:00.000Z ${last}`] }, fix: { lastRun: { n: 31, started: null, finished: null }, batches: [], ask: [], statuses: {} },

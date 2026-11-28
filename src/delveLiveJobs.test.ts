@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { verifyingOf, withJobProgress } from './delveLive.mjs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { commitsIn, verifyingOf, withJobProgress } from './delveLive.mjs';
 
 const job = (step: string, line: string, progress: { done: number; of: number } | null = null) => ({ key: 'b1', step, at: null, line, progress });
 
@@ -27,5 +30,20 @@ describe('withJobProgress', () => {
     const progress = new Map([['weasel-auditscour fix 10-routing.tools~b1-fix', { done: 1, total: 8, tests: { done: 24, total: 24, failed: 1 }, checks: { done: 1, total: 2 } }]]);
     const [l] = withJobProgress([ledger([job('fix', 'skulkr: says: x', { done: 1, of: 8 })])], progress);
     expect(l.running.jobs[0]).toMatchObject({ progress: { done: 1, of: 8 }, tests: { done: 24, total: 24, failed: 1 }, checks: { done: 1, total: 2 } });
+  });
+});
+
+describe('commitsIn', () => {
+  it("reads a fixer's last counted commit from its fix.log, past fixups, and nothing before its first", () => {
+    const dir = mkdtempSync(join(tmpdir(), 'commits-'));
+    try {
+      expect(commitsIn(dir)).toBeNull();
+      writeFileSync(join(dir, 'fix.log'), 'skulkr: says: reading\n');
+      expect(commitsIn(dir)).toBeNull();
+      writeFileSync(join(dir, 'fix.log'), 'skulkr: commit 1/7 for D7: warn\nskulkr: commit 2/7\nskulkr: fixup commit for D2\n');
+      expect(commitsIn(dir)).toEqual({ done: 2, of: 7 });
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
