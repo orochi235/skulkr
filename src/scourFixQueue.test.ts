@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { fixQueueLines, fixQueueOf, withDropped, withQueued, writeFixQueue } from './scourFixQueue.mjs';
+import { byMostOpen, fixQueueLines, fixQueueOf, withDropped, withQueued, writeFixQueue } from './scourFixQueue.mjs';
 
 describe('the fix queue', () => {
   const dirs: string[] = [];
@@ -37,5 +37,12 @@ describe('the fix queue', () => {
     expect(fixQueueLines([{ area: 'animator.engine', running: true, done: 3, batches: 3, open: null, phase: 'landing' }])[1])
       .toBe('animator.engine      landing 3/3');
     expect(fixQueueLines([])).toEqual(['the fix queue is empty']);
+  });
+});
+
+describe('byMostOpen', () => {
+  it('puts the area with the most open defects first, ties in queued order, uncounted last', () => {
+    const open: Record<string, number | null> = { a: 3, b: 9, c: 3, d: null, e: 12 };
+    expect(byMostOpen(['a', 'b', 'c', 'd', 'e'], (id: string) => open[id])).toEqual(['e', 'b', 'a', 'c', 'd']);
   });
 });

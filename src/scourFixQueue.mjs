@@ -11,7 +11,7 @@ import { liveScourOf } from './delveLive.mjs';
 import { ledgerOf } from './ledger.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
 import { fixRunsIn, fixStatusesFor, registryFixedIn, registryLinesIn } from './scourFixStatus.mjs';
-import { rulingsOn } from './scourRulings.mjs';
+import { rulingsOn, rulingsUnder } from './scourRulings.mjs';
 import { fixPlanFor } from './scourTriage.mjs';
 
 const BIN = fileURLToPath(new URL('../bin/skulkr.mjs', import.meta.url));
@@ -37,6 +37,10 @@ export const writeFixQueue = (cfg, ids) => {
   renameSync(tmp, queueFileOf(cfg));
 };
 
+/** `ids` with the most open defects (`openOf`'s) first, ties in queued order; an area with no count goes last. */
+export const byMostOpen = (ids, openOf) => ids.map((id, i) => ({ id, i, open: openOf(id) ?? -1 }))
+  .sort((a, b) => b.open - a.open || a.i - b.i).map((x) => x.id);
+
 /** The queue with `ids` added at its end, those already queued left where they are. */
 export const withQueued = (queue, ids) => [...queue, ...ids.filter((id, i) => !queue.includes(id) && ids.indexOf(id) === i)];
 
@@ -61,7 +65,7 @@ export const phaseOf = (step) => (!step ? 'starting' : step.startsWith('verify')
 
 /**
  * The fix queue as the Scour page shows it: each area a live fix run holds first (`running`, with its batches done of
- * its `max`, and its batch's `phase` and that step's `progress`, or `landing` once every batch is back), then the queued ones with `fixWorkOf`'s counts. `list` is `ledgerListOf`'s, `rulings` `rulingsUnder`'s.
+ * its `max`, and its batch's `phase` and that step's `progress`, or `landing` once every batch is back), then the queued ones with `fixWorkOf`'s counts, most open defects first. `list` is `ledgerListOf`'s, `rulings` `rulingsUnder`'s.
  */
 export const fixQueueIn = (cfg, list, runs = fixRunsIn(cfg), rulings = []) => {
   const running = list.filter((l) => l.id === l.area && l.running?.does === 'fix').map((l) => {
@@ -75,7 +79,8 @@ export const fixQueueIn = (cfg, list, runs = fixRunsIn(cfg), rulings = []) => {
   });
   const live = new Set(running.map((r) => r.area));
   const elsewhere = (id) => registryFixedIn(registryLinesIn(list.find((l) => l.id === id)?.defects ?? []));
-  const queued = fixQueueOf(cfg).filter((id) => !live.has(id)).map((id) => ({ area: id, running: false, done: 0, ...(fixWorkOf(cfg, id, runs, elsewhere(id), rulings) ?? { open: null, batches: null }) }));
+  const work = new Map(fixQueueOf(cfg).filter((id) => !live.has(id)).map((id) => [id, fixWorkOf(cfg, id, runs, elsewhere(id), rulings)]));
+  const queued = byMostOpen([...work.keys()], (id) => work.get(id)?.open).map((id) => ({ area: id, running: false, done: 0, ...(work.get(id) ?? { open: null, batches: null }) }));
   return [...running, ...queued];
 };
 
@@ -100,7 +105,7 @@ export const fixQueueLines = (rows) => {
 
 /**
  * `skulkr scour fix --queue`: every 30 seconds, while fewer than `lanes` fix runs are live (as `liveFixes` counts them)
- * and the queue holds an area, takes the first off and starts `skulkr scour fix <area>` as its own process, detached,
+ * and the queue holds an area, takes the one with the most open defects off (`byMostOpen`) and starts `skulkr scour fix <area>` as its own process, detached,
  * its output in `<state>/scour/fix-<area>.log`. Ends once the queue is empty and the runs it started have ended.
  * @param {{ lanes?: number, ready?: boolean, liveFixes?: () => string[], root: string, say: (line: string) => void, pollMs?: number }} opts
  */
@@ -113,7 +118,9 @@ export const drainFixQueue = async (cfg, { lanes = 1, ready = false, liveFixes =
     const queue = fixQueueOf(cfg);
     if (queue.length === 0 && mine.size === 0) return;
     if (queue.length && live.length < lanes) {
-      const area = queue[0];
+      const runs = fixRunsIn(cfg);
+      const rulings = rulingsUnder(cfg, root);
+      const [area] = byMostOpen(queue, (id) => fixWorkOf(cfg, id, runs, new Set(), rulings)?.open);
       writeFixQueue(cfg, withDropped(fixQueueOf(cfg), [area]));
       if (live.includes(area)) { say(`fix queue: ${area} already has a live fix run; dropped`); continue; }
       const log = join(scourStateDirOf(cfg), `fix-${area}.log`);
