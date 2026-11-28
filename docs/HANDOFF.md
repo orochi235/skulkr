@@ -25,7 +25,11 @@ Commit each verified change on `main` without asking (Mike, 2026-11-27).
   (`scourExp/<setup>/state`), logs `scourExp/<setup>/delve.log`, `scourExp/done.log` gets `all done`. Setups:
   `base` (old brief, medium effort), `high` (high effort), `complete` (new brief), `split1`/`split2` (the area's 39
   files in halves, as `core.canvas`). The configs come from `scourExp/setup.mjs`. When done, finish per the docs/TODO.md
-  P1 entry: compare, write into docs/scour.md, delete the scratch.
+  P1 entry: compare, write into docs/scour.md, delete the scratch. Its first launch died about 4 minutes in with no
+  error and nothing in `done.log` (cause unknown; the nohup'd fix run survived); relaunched ~15:50 under `setsid`
+  (`perl -MPOSIX -e 'POSIX::setsid(); exec @ARGV' .playwright-mcp/scourExp/run.sh`, output `scourExp/run.out`).
+  Partial ledgers resume. If it dies again, note the time and look for a killer before relaunching.
+  `scourExp/compare.mjs` prints the comparison.
 
 ## Decided in conversation (2026-11-28 ~14:50–15:00)
 
@@ -35,6 +39,19 @@ Commit each verified change on `main` without asking (Mike, 2026-11-27).
   no quota, since a quota invites padding. Scour-only, so nightly rounds keep parity.
 - Fixes bias Chao2 high (a fixed defect stays a singleton). Recommended fix: a removal model with known exposure,
   backtested first. Filed, not built. Mike's round "seeds" idea filed too (docs/TODO.md).
+
+Mike, 2026-11-28 ~15:45–15:55:
+
+- **Session cutoff ≈ 300k tokens**, once his own cost of a context break is counted. Measured over 38 handoffs on
+  the PW account since 2026-10-01: a successor's start costs about 2 calls / 110k token-equivalents; the parent
+  spends about 12 calls at full context writing the handoff; a typical turn adds 7.7k of context (median; the mean,
+  21.6k, is pulled up by a few big turns). Per call, a 300k cutoff costs about 38% less than 700k. Scripts:
+  `.playwright-mcp/reorientCost.mjs`, `sessionCost*.mjs`, `turnGrowth.mjs` (gitignored scratch).
+- **The handoff nudge starts at 250k** on this account only (`HANDOFF_CONTEXT_THRESHOLD` in
+  `~/.claude-pw/settings.json`; chezmoi-pw `865374a`, not pushed). The personal account still nudges at 200k.
+- Calculator artifact "Handoff Point": https://claude.ai/artifact/Hps8AgRL2uDN1uDZmQ7uBQ. Its source is in a dead
+  session's scratchpad (`/private/tmp/claude-501/-Users-mike-src-skulkr/e572bca9-d887-452e-b5a1-bb90d12566a8/scratchpad/handoff-point.html`);
+  copy it somewhere durable if Mike wants to keep editing it.
 
 ## Next up
 
