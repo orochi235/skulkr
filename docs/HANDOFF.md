@@ -1,6 +1,6 @@
 # Handoff
 
-For the next session in skulkr. Updated 2026-11-28 ~12:00 local. Check each claim against the tree.
+For the next session in skulkr. Updated 2026-11-28 ~13:10 local. Check each claim against the tree.
 
 ## State
 
@@ -8,10 +8,22 @@ On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. Live jobs: `pgrep -
 step times `node scripts/fixRunStats.mjs`; cost per defect by batch size `skulkr scour batches`.
 Commit each verified change on `main` without asking (Mike, 2026-11-27).
 
-## Running now (2026-11-28 ~12:00 local)
+## Running now (2026-11-28 ~13:10 local)
 
-Started from this session as background shell jobs, so a `/clear` may kill them (the earlier monitor died with exit
-144 on one). First thing: `pgrep -fl "scour fix"`.
+Started with `nohup` (they survived the last `/clear`). First thing: `pgrep -fl "skulkr.mjs scour"`.
+
+- **core.animation fix** (fix 32, Mike's ask; dropped from the queue so it isn't fixed twice; log
+  `.playwright-mcp/logs/fix-core-animation.log`). It started at the old cap of 8.
+- **Delves** `clock icons core.core.pages tiles` (log `.playwright-mcp/logs/delve-clock-icons-pages-tiles.log`), then
+  the 29 redo delves queued behind them (see "Decisions from conversation").
+- **Batch-size split: finished.** Result in docs/scour.md "Batching saves"; the default cap is now 16 (`aab0fe3`,
+  Mike's "let's try 16"). Fix 31's unread-verdict correction is weasel commit `e3b4177d72` on weasel's `main`,
+  unpushed.
+
+**Next, offered and not yet answered:** build scour's **ask** stage (docs/scour.md: `question` verdicts and
+design-sized defects ruled on by an agent, back to triage or closed, a "needs you" list). Mike asked whether
+there is a sanctioned way to resolve delve questions; there isn't, beyond `scour flag` and fixers recording strict
+calls in weasel's `docs/unruled.md`.
 
 - **Fix queue** (`skulkr scour fix --queue --tenant weasel`, one lane, each run landing; log
   `.playwright-mcp/logs/fix-queue-2.log`, per-area `<state>/scour/fix-<area>.log`). Holds the ready-to-fix areas never
