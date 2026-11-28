@@ -2,6 +2,11 @@
 
 Open work on skulkr. Each entry says when it closes.
 
+- [ ] (P1) Design a topbar control for remote jobs (asked 2026-11-28): see what is running (delves, fix runs, the
+  fix-queue drain, waiters), and pause, drain (finish what is running, start nothing new) or stop each, from the
+  dashboard instead of `kill` by pid. Today `scour run` has no stop-after-this-area hook, so draining it meant a
+  watcher script. Build it as a component other apps that run jobs can reuse (weasel's labs, onto), with skulkr as
+  its first adapter. Closes when the design is written and skulkr's topbar uses it.
 - [ ] (P1) onto refuses a job when the controller is loaded: the client's `git rev-parse --show-toplevel` runs with a
   3-second timeout (onto `client.go` `localRepoAt` through `caps.go` `execRun`), and any error comes out as "<dir> is
   not inside a git repository". On 2026-11-26, at a load average of 400–570, that refused Timeline fix run 3's batch 4
