@@ -18,18 +18,11 @@ Commit each verified change on `main` without asking (Mike, 2026-11-27).
   `weasel/.worktrees/audit-saturate-labkit.clock` worktree if the kill left it (`git -C ~/src/weasel worktree list`).
   The other 28 redo areas wait for Mike (list in "Earlier" below).
 
-- **Fix run 35 on `cursor`** (Mike's ask, ~14:50): 10 defects, one batch, local, log
-  `~/.local/state/weasel-skulkr/scour/fix-cursor.log`. It lands itself; check it did.
-- **Per-pass capacity experiment** (Mike: "run the experiment"), `.playwright-mcp/scourExp/run.sh`, detached: four
-  setups on `core.canvas.part1` at weasel `ce42565de6`, 3 Claude passes each, each in its own scratch state
-  (`scourExp/<setup>/state`), logs `scourExp/<setup>/delve.log`, `scourExp/done.log` gets `all done`. Setups:
-  `base` (old brief, medium effort), `high` (high effort), `complete` (new brief), `split1`/`split2` (the area's 39
-  files in halves, as `core.canvas`). The configs come from `scourExp/setup.mjs`. When done, finish per the docs/TODO.md
-  P1 entry: compare, write into docs/scour.md, delete the scratch. Its first launch died about 4 minutes in with no
-  error and nothing in `done.log` (cause unknown; the nohup'd fix run survived); relaunched ~15:50 under `setsid`
-  (`perl -MPOSIX -e 'POSIX::setsid(); exec @ARGV' .playwright-mcp/scourExp/run.sh`, output `scourExp/run.out`).
-  Partial ledgers resume. If it dies again, note the time and look for a killer before relaunching.
-  `scourExp/compare.mjs` prints the comparison.
+- Fix run 35 on `cursor` landed (8 fixed, 2 not defects; weasel `main` → `302c763bd8`, pushed by its landing).
+- The **per-pass capacity experiment** is done and written up (docs/scour.md "Per-pass capacity"): halving the area
+  found 9 distinct against 5, high effort and the "Be complete" brief bought nothing. Sizing areas to 1–1.5k lines
+  waits on Mike (docs/TODO.md P2). Its first launch died ~4 minutes in, cause never found; the `setsid` relaunch ran
+  clean. Scratch states deleted; the scripts stay in `.playwright-mcp/scourExp/` (gitignored).
 
 ## Decided in conversation (2026-11-28 ~14:50–15:00)
 

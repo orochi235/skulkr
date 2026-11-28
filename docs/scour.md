@@ -188,6 +188,35 @@ Each ruling is a line in the project's `.skulkr/scour/rulings.jsonl` (area, the 
 ruling, `why`, `in`, date), committed alone on the branch the project's checkout has out. The last line on a defect
 stands, and a fix run started after it outranks it. The registry does not read rulings, as it reads no fix record yet.
 
+## Per-pass capacity
+
+A reviewer pass finds about 3 defects whatever the area's size: 2.3 under 1k lines, 3.2 at 4k+, so findings per
+line fall 6× while no pass comes near its $8 budget. To learn what sets that ceiling, one experiment (2026-11-28) gave
+`core.canvas.part1` (39 files, 5,199 lines, weasel `ce42565de6`) three Claude passes under each of five setups, each
+in its own state:
+
+| Setup | Lines | Findings per pass | Distinct | Cost | $ per defect |
+|---|--:|---|--:|--:|--:|
+| old brief, medium effort (baseline) | 5,199 | 3, 1, 2 | 5 | $5.00 | $1.00 |
+| old brief, high effort | 5,199 | 1, 2, 2 | 5 | $6.34 | $1.27 |
+| "Be complete" brief, medium effort | 5,199 | 1, 2, 2 | 4 | $4.42 | $1.10 |
+| first half of the files, as its own area | 2,607 | 1, 2, 2 | 4 | $3.44 | $0.86 |
+| second half | 2,592 | 1, 1, 4 | 5 | $2.89 | $0.58 |
+| both halves together | 5,199 | | **9** | $6.33 | $0.70 |
+
+Read by hand, the five ledgers hold 17 distinct defects, and only 5 were found by more than one setup. The halves
+found 9 against the baseline's 5 for 27% more money: 7 the baseline missed, while the baseline found 3 they missed.
+
+- 😇 **Halving the area found more defects per pass.** A pass found 1–4 defects over 2.6k lines and 1–3 over 5.2k,
+  so how much one pass can attend to, not its budget, sets the plateau.
+- 😈 **High effort bought nothing:** the same 5 distinct for 27% more, and passes twice as long.
+- 😈 **The "Be complete" brief bought nothing here:** 4 distinct, findings per pass unchanged. It is still to be
+  measured on real delves over 4k+-line areas (docs/TODO.md).
+
+Three passes per setup is a small sample, and with so little overlap the area is far from saturated, so each setup
+drew from a large pool. The split's lead is the one result large enough to act on. Every pass reported all its files
+read, because its prompt preloads them, so files read says nothing here.
+
 ## Decided
 
 - The workflow is called **scour**: it both searches an area thoroughly and scrubs it clean. `skulkr scour` is the

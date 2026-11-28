@@ -26,13 +26,6 @@ Open work on skulkr. Each entry says when it closes.
   (checked 2026-11-28 at weasel `a97ff2a622`). Rewriting the registry after correcting fix 30's verdicts changed
   nothing. The Scour page hides it by reading fix records itself (`fixShelfOf`), but anything reading the registry
   (`skulkr q`, `registryFixedIn` in later fix plans) sees them open.
-- [ ] (P1) Finish the per-pass capacity experiment (started 2026-11-28; `.playwright-mcp/scourExp/`, gitignored):
-  `core.canvas.part1` at weasel `ce42565de6`, 3 Claude passes for each of four setups, each in its own scratch
-  state: the old brief at medium effort (baseline), high effort, the new "Be complete" brief, and the area split in
-  halves. The question is why passes plateau at about 3 findings whatever an area's size (2.3 under 1k lines, 3.2
-  at 4k+, density falling 6×; no pass near its $8 budget). Compare distinct defects, findings per pass, files read
-  (`done:` lines) and $ per distinct defect across the setups, write the result into docs/scour.md, then delete the
-  scratch states. Closes when the result is in the doc and the scratch is gone.
 - [ ] (P1) Check the new "Be complete" section of `briefs/scourTriage.md` (2026-11-28) on real delves: findings per
   pass on 4k+ areas, files read, and whether fixers' `not a defect` share rises. Ledgers that mix passes from before
   and after the change are inconsistent for Chao2; prefer fresh delves. Closes when the numbers are in docs/scour.md.
@@ -47,9 +40,9 @@ Open work on skulkr. Each entry says when it closes.
   the most salient defects. Passes would no longer be identical, which Chao2 assumes; consider stratifying the
   estimate by seed, or treating seeds as sampling occasions with their own detection rates. Closes when decided,
   and built if kept.
-- [ ] (P3) Scour areas sized for a pass's capacity: if the experiment shows a pass's attention, not its budget, sets
-  the plateau, cut scour areas to about 1–1.5k lines (where a pass covers ≈3.6 defects per 1,000 lines against 0.63
-  at 4k+). Closes when decided after the experiment.
+- [ ] (P2) Scour areas sized for a pass's capacity: the experiment (docs/scour.md "Per-pass capacity") found halving
+  `core.canvas.part1` raised distinct defects from 5 to 9 for 27% more, so cut scour areas to about 1–1.5k lines
+  (where a pass covers ≈3.6 defects per 1,000 lines against 0.63 at 4k+). Waits on Mike's decision.
 - [ ] (P2) Rulings waiting on Mike (`skulkr scour rule <area>` lists each): `rig` D7 and D8, `cursor`'s design-sized
   defect, and the 24 other design-sized defects across ledgers; and three rulings in weasel `81d32d7217`
   (premultiplied gradient stops, straight WebGPU uploads, unsettable PlotDataPanel fields) that match no waiting
