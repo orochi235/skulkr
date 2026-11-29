@@ -190,6 +190,13 @@ export interface ScourHistoryRow {
   readonly fixed?: number;
 }
 
+/** A subarea of scour's (`skulkr scour ls --json`'s `subareas`): its id, the partition area it was cut from, and its file count. */
+export interface ScourSubarea {
+  readonly id: string;
+  readonly parent: string;
+  readonly files: number;
+}
+
 /** One row of the fix queue (`skulkr scour queue ls`): an area a live fix run holds (`running`, `done` of its `batches`),
  *  or one waiting, with its defects no fix run has settled (`open`) and the batches triage makes of them. */
 export interface FixQueueRow {

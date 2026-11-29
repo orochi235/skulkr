@@ -1,0 +1,50 @@
+import { describe, expect, it } from 'vitest';
+import { areaTree } from '@dash/audits/areaTree';
+import { labelIn } from '@dash/audits/areaData';
+import { layoutMap } from '@dash/audits/mapLayout';
+import type { AuditArea } from '@dash/audits/skulkrMap.types';
+import { ledgerTreeOf } from './ledgerTree';
+import type { SaturationLedger } from './saturation.types';
+import { queuePlacesOf, withSubareas } from './subareaMap';
+
+const area = (id: string, files: number) => ({ id, files, group: 'g', status: 'idle', queue: null, passes: [], stage: null }) as unknown as AuditArea;
+const ledger = (id: string, area = id) => ({ id, area, commit: 'abc1234567', distinct: 0, unseen: null, costUsd: 0 }) as unknown as SaturationLedger;
+const parts = [
+  { id: 'core.canvas_1', parent: 'core.canvas', files: 3 },
+  { id: 'core.canvas_2', parent: 'core.canvas', files: 4 },
+];
+
+describe('the Scour map cut into subareas', () => {
+  it('draws a split area as its parts, each with its own file count', () => {
+    const { areas } = withSubareas([area('core.canvas', 7), area('core.text', 2)], parts, []);
+    expect(areas.map((a) => [a.id, a.files])).toEqual([['core.canvas_1', 3], ['core.canvas_2', 4], ['core.text', 2]]);
+  });
+
+  it('keeps an area whole while its own ledger is live and no part has one, numbered by its first part', () => {
+    const { areas, shownAs } = withSubareas([area('core.canvas', 7)], parts, [ledger('core.canvas')]);
+    expect(areas.map((a) => a.id)).toEqual(['core.canvas']);
+    expect(queuePlacesOf(['x', 'core.canvas_2', 'core.canvas_1'], shownAs)).toEqual(new Map([['x', 1], ['core.canvas', 2]]));
+  });
+
+  it('draws the parts once one has a ledger, the parent set aside', () => {
+    const { areas } = withSubareas([area('core.canvas', 7)], parts, [ledger('core.canvas.abc1234567', 'core.canvas'), ledger('core.canvas_1')]);
+    expect(areas.map((a) => a.id)).toEqual(['core.canvas_1', 'core.canvas_2']);
+  });
+
+  it('nests the parts in a frame of their parent, each labeled by its number', () => {
+    const shown = [{ id: 'core.canvas_1', files: 3 }, { id: 'core.canvas_2', files: 4 }, { id: 'core.text', files: 2 }];
+    expect(areaTree(shown)).toEqual([{ kind: 'frame', name: 'core', files: 9, children: [
+      { kind: 'frame', name: 'core.canvas', files: 7, children: [{ kind: 'area', id: 'core.canvas_1', files: 3 }, { kind: 'area', id: 'core.canvas_2', files: 4 }] },
+      { kind: 'area', id: 'core.text', files: 2 },
+    ] }]);
+    const cell = layoutMap(shown, 400, 300).cells.find((c) => c.id === 'core.canvas_2')!;
+    expect(cell.parent).toBe('core.canvas');
+    expect(labelIn(cell.id, cell.parent)).toBe('part 2');
+  });
+
+  it('lists a part under its parent in the ledger tree', () => {
+    const [core] = ledgerTreeOf([ledger('core.canvas_1')], ['core.canvas', 'core.canvas_1', 'core.canvas_2', 'core.text']);
+    const canvas = core!.children.find((c) => c.id === 'core.canvas')!;
+    expect(canvas.children.map((c) => [c.id, c.label])).toEqual([['core.canvas_1', 'part 1'], ['core.canvas_2', 'part 2']]);
+  });
+});

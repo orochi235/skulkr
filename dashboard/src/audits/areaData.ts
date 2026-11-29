@@ -2,6 +2,7 @@
 import { lerp } from '@weasel-js/geom';
 import { warpScale } from '@weasel-js/scale';
 import { getOwn } from '@weasel-js/registry';
+import { segmentLabelOf } from './areaTree';
 import type { AreaEstimate, AreaStatus, AuditArea, AuditPass, AuditRun, SkulkrMap } from './skulkrMap.types';
 
 /** How an area is shaded: never read, settled, or by how many defects are estimated to be left in it. */
@@ -222,11 +223,13 @@ export function defectsVersionOf(map: Pick<SkulkrMap, 'areas' | 'runs'>, id: str
   return JSON.stringify([passes, lanes]);
 }
 
-/** What a name shows inside the frame `parent`: the rest of it past the frame's path, or its last segment where it is
- *  the frame's own name; all of it at the top. */
+/** What a name shows inside the frame `parent`: the rest of it past the frame's path, `part N` for a subarea of the
+ *  frame's area, or its last segment where it is the frame's own name; all of it at the top. */
 export function labelIn(name: string, parent: string | null): string {
   if (parent === null) return name;
   if (name.startsWith(`${parent}.`)) return name.slice(parent.length + 1);
+  const rest = name.slice(parent.length);
+  if (name.startsWith(parent) && /^_\d+$/.test(rest)) return segmentLabelOf(rest);
   return name.split('.').at(-1) ?? name;
 }
 

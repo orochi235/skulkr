@@ -229,8 +229,8 @@ read, because its prompt preloads them, so files read says nothing here.
 ## Subareas
 
 **Partly built** (planned 2026-11-28, Mike's go; docs/TODO.md tracks the rest). Built: the cut, the arms and scour's
-reading of them (`src/scourAreas.mjs`), and the ledger split (`src/scourSplit.mjs`); on for weasel since 2026-11-28.
-Not built: the dashboard's nested cells, the prior fit. Scour cuts an area over a target size into subareas, and while
+reading of them (`src/scourAreas.mjs`), the ledger split (`src/scourSplit.mjs`), on for weasel since 2026-11-28, and the
+dashboard's nested cells (2026-11-29). Not built: the prior fit. Scour cuts an area over a target size into subareas, and while
 the best target is unknown, each area's target comes from one of several arms, so ordinary delves measure the size
 that finds the most per dollar.
 
@@ -244,7 +244,7 @@ Rounds keep `partitionAt`, so the partition and weasel's parity are untouched.
 | Cut | the area's files in path order, into the fewest runs of at most about the target's lines, as even as the files allow (each file goes to the run its middle line falls in) |
 | Computed | at the ledger's frozen commit, the file list kept in the subarea's ledger; a later delve re-cuts at its own commit, and history already follows files |
 | Fix, landing | unchanged: a subarea is an area to both; landed under `.skulkr/scour/<subarea>/` |
-| Dashboard | the treemap draws subareas inside their parent's cell |
+| Dashboard | `scour ls --json` lists `subareas`; the Scour map draws a split area as a frame of its parts, labeled `part N` (`dashboard/src/saturation/subareaMap.ts`), except one whose own ledger is still live with no part's ledger yet, drawn whole and numbered by its first part's queue place. The ledger list nests parts under their parent |
 
 **An already-delved area** splits its ledger when the first of its parts starts one (`startScourLedger`): every part
 without a ledger takes the parent's open defects (no fix run settled them, no ruling closed them, the registry does not

@@ -14,6 +14,8 @@ import { usd } from './format';
 import { LedgerDetail, type DefectPick } from './LedgerDetail';
 import { LedgerList } from './LedgerList';
 import { SaturationMap } from './SaturationMap';
+import { withSubareas } from './subareaMap';
+import type { ScourSubarea } from './saturation.types';
 import { heroCountsOf } from './LedgerHero';
 import { ScourNow } from './ScourNow';
 import type { FixQueueRow } from './saturation.types';
@@ -29,6 +31,7 @@ const NOW = { min: 80, max: 1600, initial: 340 } as const;
 
 const NO_QUEUE: readonly string[] = [];
 const NO_FIX_QUEUE: readonly FixQueueRow[] = [];
+const NO_SUBAREAS: readonly ScourSubarea[] = [];
 
 /** Each saturation ledger of a tenant beside the picked one's distinct defects. */
 export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: { base?: string; dev?: boolean } = {}) {
@@ -75,7 +78,10 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
   const fixQueue = state.status === 'ready' ? state.fixQueue : NO_FIX_QUEUE;
   const mapQueue = useMemo(() => queueIdsFor(queueMode, queue, fixQueue), [queueMode, queue, fixQueue]);
   const ledger = ledgers.find((l) => l.id === picked) ?? null;
-  const areaIds = useMemo(() => (map.status === 'ready' ? map.map.areas.map((a) => a.id) : []), [map]);
+  const subareas = state.status === 'ready' ? state.subareas : NO_SUBAREAS;
+  // Every area of the partition and every subarea gets a list row; the map draws what tracks each (`withSubareas`).
+  const areaIds = useMemo(() => (map.status === 'ready' ? [...map.map.areas.map((a) => a.id), ...subareas.map((p) => p.id)] : []), [map, subareas]);
+  const shown = useMemo(() => (map.status === 'ready' ? withSubareas(map.map.areas, subareas, ledgers) : null), [map, subareas, ledgers]);
   const totals = useMemo(() => ({
     open: ledgers.reduce((n, l) => n + heroCountsOf(l).open, 0),
     fixed: ledgers.reduce((n, l) => n + heroCountsOf(l).fixed, 0),
@@ -119,7 +125,7 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
             </div>
             <ResizeHandle value={listWidth} min={LIST.min} max={LIST.max} onInput={setListWidth} onChange={keepListWidth} aria-label="Resize the ledger list" />
             <div className={s.right}>
-              {map.status === 'ready' && <SaturationMap areas={map.map.areas} icons={map.map.icons} ledgers={ledgers} queue={mapQueue} picked={picked} onPick={pick} />}
+              {map.status === 'ready' && shown && <SaturationMap areas={shown.areas} shownAs={shown.shownAs} icons={map.map.icons} ledgers={ledgers} queue={mapQueue} picked={picked} onPick={pick} />}
               {map.status === 'ready' && (
                 <ResizeHandle
                   orientation="horizontal" value={mapHeight} min={MAP.min} max={MAP.max}

@@ -73,3 +73,7 @@ export const emptyScourLedgerAt = (cfg, root, id, commit) => {
   const area = requireScourAreaAt(cfg, root, id, commit);
   return { ...emptyLedger(id, commit, area.files), ...('target' in area ? { target: area.target } : {}), ...(area.parent ? { parent: area.parent } : {}) };
 };
+
+/** The subareas among scour's areas at `ref`, each `{ id, parent, files }` with its file count, for the dashboard's map. */
+export const subareasAt = (cfg, root, ref = 'HEAD') => scourAreasAt(cfg, root, ref)
+  .flatMap((a) => (a.parent ? [{ id: a.id, parent: a.parent, files: a.files.length }] : []));

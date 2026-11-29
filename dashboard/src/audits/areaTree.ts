@@ -11,6 +11,19 @@ interface Trie {
   readonly children: Map<string, Trie>;
 }
 
+/** An area id's path segments: its dotted parts, and a subarea's part number (`core.canvas_2`) as a last segment `_2`,
+ *  so a subarea nests under the area it was cut from. */
+export function segmentsOf(id: string): string[] {
+  const part = /^(.*)_(\d+)$/.exec(id);
+  return part ? [...part[1]!.split('.'), `_${part[2]}`] : id.split('.');
+}
+
+/** The id `path` and one more segment make: dotted, or for a part number, joined straight on. */
+export const joinSegment = (path: string, seg: string) => (!path ? seg : seg.startsWith('_') ? `${path}${seg}` : `${path}.${seg}`);
+
+/** A segment as a row or cell names it: `part 2` for a part number, else itself. */
+export const segmentLabelOf = (seg: string) => (seg.startsWith('_') ? `part ${seg.slice(1)}` : seg);
+
 const filesOf = (nodes: readonly AreaTreeNode[]) => nodes.reduce((n, c) => n + c.files, 0);
 
 /** A trie node as the tree draws it: a frame holding its own area beside the areas under it, or the area alone. A
@@ -24,13 +37,13 @@ function nodeOf(trie: Trie): AreaTreeNode {
   return { kind: 'frame', name: trie.name, files: filesOf(children), children };
 }
 
-/** Every area under the frames its dot-separated id's prefixes make, top-level packages first. */
+/** Every area under the frames its id's prefixes make (`segmentsOf`), top-level packages first. */
 export function areaTree(areas: readonly { id: string; files: number }[]): AreaTreeNode[] {
   const root: Trie = { name: '', children: new Map() };
   for (const a of areas) {
     let at = root;
-    for (const seg of a.id.split('.')) {
-      const name = at.name ? `${at.name}.${seg}` : seg;
+    for (const seg of segmentsOf(a.id)) {
+      const name = joinSegment(at.name, seg);
       let next = at.children.get(seg);
       if (!next) at.children.set(seg, (next = { name, children: new Map() }));
       at = next;

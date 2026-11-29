@@ -1,3 +1,4 @@
+import { joinSegment, segmentLabelOf, segmentsOf } from '@dash/audits/areaTree';
 import type { SaturationLedger } from './saturation.types';
 
 /** One row of the ledger tree: a run of an area id's dotted parts, the ledgers there, and the totals beneath it. */
@@ -33,7 +34,7 @@ const draft = (): Draft => ({ ledger: null, area: false, kids: new Map(), aside:
 const addUnseen = (a: number | null, b: number | null) => (a === null ? b : b === null ? a : a + b);
 
 const finish = (path: string, label: string, d: Draft): LedgerTreeNode => {
-  const kids = [...d.kids].sort(([a], [b]) => a.localeCompare(b)).map(([part, k]) => finish(path ? `${path}.${part}` : part, part, k));
+  const kids = [...d.kids].sort(([a], [b]) => a.localeCompare(b)).map(([part, k]) => finish(joinSegment(path, part), segmentLabelOf(part), k));
   const aside = d.aside.map((l): LedgerTreeNode => ({
     id: l.id, label: `@${l.commit.slice(0, 10)}`, ledger: l, area: false, ledgers: 1, within: 0, children: [], defects: l.distinct, unseen: l.unseen, costUsd: l.costUsd,
   }));
@@ -61,7 +62,7 @@ export function ledgerTreeOf(ledgers: readonly SaturationLedger[], areas: readon
   const root = draft();
   const reach = (area: string) => {
     let at = root;
-    for (const part of area.split('.')) {
+    for (const part of segmentsOf(area)) {
       if (!at.kids.has(part)) at.kids.set(part, draft());
       at = at.kids.get(part)!;
     }

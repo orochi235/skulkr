@@ -11,7 +11,10 @@ import type { AuditPhase } from '@dash/audits/phases';
 import palette from '@dash/audits/palette.module.css';
 import { heroCountsOf } from './LedgerHero';
 import type { SaturationLedger } from './saturation.types';
+import { queuePlacesOf } from './subareaMap';
 import s from './SaturationMap.module.css';
+
+const NO_ALIASES: ReadonlyMap<string, string> = new Map();
 
 /** Hours since fix run `run` ended at `now`: 0 while it runs, null with no run. */
 export const fixHoursOf = (run: { readonly finished: string | null } | null | undefined, now: number): number | null => {
@@ -50,10 +53,11 @@ export const scourPhasesOf = (ledgers: readonly SaturationLedger[]): ReadonlyMap
 );
 
 /** The map's areas as the Scour page shows them: each with its own ledger's figures, its place in `queue` (the rounds'
- *  place dropped), and outlined as live (`tonight`) where a live scour holds it. */
-export const mapAreasFor = (areas: readonly AuditArea[], ledgers: readonly SaturationLedger[], queue: readonly string[], phases: ReadonlyMap<string, AuditPhase>): AuditArea[] => {
+ *  place dropped; a part folded into its whole parent, per `shownAs`, numbers the parent), and outlined as live
+ *  (`tonight`) where a live scour holds it. */
+export const mapAreasFor = (areas: readonly AuditArea[], ledgers: readonly SaturationLedger[], queue: readonly string[], phases: ReadonlyMap<string, AuditPhase>, shownAs: ReadonlyMap<string, string> = NO_ALIASES): AuditArea[] => {
   const by = saturationByArea(ledgers);
-  const place = new Map(queue.map((id, i) => [id, i + 1]));
+  const place = queuePlacesOf(queue, shownAs);
   return areas.map((a) => {
     const shown = { ...a, queue: place.get(a.id) ?? null, ...(by.has(a.id) ? { saturation: by.get(a.id)! } : {}) };
     return phases.has(a.id) ? { ...shown, status: 'tonight' as const } : shown;
@@ -73,8 +77,8 @@ export const risesFor = (areas: readonly AuditArea[], metric: HeightMetric): Rea
 
 /** The audit map's treemap, shaded by what each area's saturation ledger says and numbered by `queue`, the order
  *  `scour run` would delve them in (not the rounds' queue); picking an area picks its ledger. */
-export function SaturationMap({ areas, icons, ledgers, queue, picked, onPick }: {
-  areas: readonly AuditArea[]; icons?: Readonly<Record<string, string>>; ledgers: readonly SaturationLedger[]; queue: readonly string[];
+export function SaturationMap({ areas, shownAs = NO_ALIASES, icons, ledgers, queue, picked, onPick }: {
+  areas: readonly AuditArea[]; shownAs?: ReadonlyMap<string, string>; icons?: Readonly<Record<string, string>>; ledgers: readonly SaturationLedger[]; queue: readonly string[];
   picked: string | null; onPick: (id: string | null) => void;
 }) {
   const [scene] = useState(createAuditScene);
@@ -82,7 +86,7 @@ export function SaturationMap({ areas, icons, ledgers, queue, picked, onPick }: 
   const { probes, palette: colors } = useAuditPalette();
   const phases = useMemo(() => scourPhasesOf(ledgers), [ledgers]);
   // The treemap outlines the areas a live run holds; here a live scour holds them.
-  const shaded = useMemo(() => mapAreasFor(areas, ledgers, queue, phases), [areas, ledgers, queue, phases]);
+  const shaded = useMemo(() => mapAreasFor(areas, ledgers, queue, phases, shownAs), [areas, ledgers, queue, phases, shownAs]);
   const [heightBy, setHeightBy] = useDashPref('saturation.heightBy');
   const rises = useMemo(() => risesFor(shaded, heightBy), [heightBy, shaded]);
   const selected = selection.current[0] ?? null;
