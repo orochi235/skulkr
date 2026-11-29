@@ -38,6 +38,11 @@ Open work on skulkr. Each entry says when it closes.
   conditional likelihood. Backtest first on pre-fix ledgers that got a fresh delve (`scale`, `select`, `parallax`,
   `ui.components.Field`, `headless`, `rig`), no model spend. Also unmodeled: fixes that add defects, and fixers
   removing unseen ones in passing. Closes when the backtest is done and the estimator kept or dropped.
+  The delve, fix, delve cycle is removal sampling (fisheries' depletion method; software's reliability growth models),
+  and every landed fix run is a test of Chao2: the delve after it measures what the one before called unseen.
+  `scripts/removalPairs.mjs` pairs them. Two pairs so far (2026-11-29), both running high: `paint-kinds` predicted
+  32.4 unseen (14.4 bias-corrected), and 11 passes after its fix found 4 new; `scale` predicted 16.2 (9.6), and its
+  fresh delve found at most 5. 26 more areas have a landed fix and no delve since; delving them would fill the test.
 - [ ] (P2) Consider a rotating set of round "seeds": each pass gets one of several focus prompts (error paths,
   lifecycle and cleanup, concurrency, numeric edges, API contracts…) so passes spread attention instead of re-finding
   the most salient defects. Passes would no longer be identical, which Chao2 assumes; consider stratifying the
