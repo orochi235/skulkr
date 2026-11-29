@@ -231,10 +231,10 @@ Rounds keep `partitionAt`, so the partition and weasel's parity are untouched.
 
 | | |
 |---|---|
-| Id | `core.canvas.part1_2`, part 2 of that area (Mike, 2026-11-28: `_`, safe in paths, refs and URLs, and in no area id, so it always means a part); its fix batches `core.canvas.part1_2~b1`, its branches `scour36-core.canvas.part1_2-b1` |
+| Id | `core.canvas.part1_2`, part 2 of that area (Mike, 2026-11-28: `_`, safe in paths, refs and URLs, and in no area id, so it always means a part); its fix batches `core.canvas.part1_2.b1`, its branches `scour36-core.canvas.part1_2-b1` |
 | Cut | the area's files in path order, filled greedily to the target line count, into the fewest pieces that fit |
 | Computed | at the ledger's frozen commit, the file list kept in the subarea's ledger; a later delve re-cuts at its own commit, and history already follows files |
-| Fix, landing | unchanged: a subarea is an area to both; landed under `.skulkr/scour/<subarea>/` |
+| Fix, landing | unchanged: a subarea is an area to both; landed under `.skulkr/scour/<subarea>/`. Every area's fix batches become `<area>.b<n>` (was `<area>~b<n>`; Mike, 2026-11-28), with `~b` still read in recorded runs |
 | Dashboard | the treemap draws subareas inside their parent's cell |
 
 **An already-delved area** splits its ledger: each subarea takes the defects whose `where` falls in its files, with
