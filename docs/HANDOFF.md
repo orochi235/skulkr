@@ -14,7 +14,7 @@ Commit each verified change on `main` without asking (Mike, 2026-11-27).
   `geom.constraints` (`delve-lane-b.log`); and `paint-kinds`, `text-shaping`, `guides.grid`, `editing.actions.insert`,
   one process each (`delve-<area>.log`). Check with `pgrep -fl "scour run"`. Kouhai t-676 settles when the lanes end.
 - **Fix-queue drain running** (Mike, 2026-11-28 ~21:25: "let's run some fix rounds"): `scour fix --queue --lanes 2`,
-  pid 57167 (restarted on the fixFirstMin order), log `.playwright-mcp/logs/fix-drain.log`; first lanes fix 39 `apps.theme-editor`, fix 40
+  pid 80244 (restarted on the cycled order), log `.playwright-mcp/logs/fix-drain.log`; first lanes fix 39 `apps.theme-editor`, fix 40
   `core.core.geometry`, both cut at weasel `cc40cf25b8` (the unpushed `QuantityText` commit), so their landing pushes it.
 - **Subareas are on for weasel** (`a5363a4`); see "Subareas" below. The running delves predate it and delve whole areas.
 - **Open with Mike:** whether the map's breath is smooth now (`de2657d`: the 1600 ms frame leg's seam fell at one
