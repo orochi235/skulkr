@@ -1,4 +1,6 @@
 import type { ReactNode } from 'react';
+import { percent as percentDisplay } from '@weasel-js/quantity';
+import { QuantityText } from '@weasel-js/ui/components/QuantityText';
 import { Focusable, Tooltip, TooltipTrigger } from '@weasel-js/ui/components/Tooltip';
 import { isDefectClosed, isFixSettled, tileClassOf } from './FixShelf';
 import { percent, usd, usdOrDash } from './format';
@@ -59,12 +61,17 @@ export const leftStatOf = (ledger: SaturationLedger): Stat => {
   return ['left (est.)', ledger.unseen === null ? '–' : String(Math.round(ledger.unseen)), toneAt(s.estimate, past), tip];
 };
 
+const HERO_PERCENT = percentDisplay({ places: 1, fixed: true });
+
+/** A chance as a hero figure: to one decimal, its `%` hung out of flow so the digits alone take the cell. */
+const heroPercentOf = (n: number | null): ReactNode => (n === null ? '–' : <QuantityText value={n} display={HERO_PERCENT} hang />);
+
 /** The chance the next pass finds something new, in tone `tone`; amber once it is under the stop rule's. */
 export const nextNewStatOf = (ledger: SaturationLedger, tone: string): Stat => {
   const stop = ledger.stops?.nextNew;
   const past = ledger.nextNew !== null && stop != null && ledger.nextNew < stop;
   const what = 'The estimated chance that the next pass finds a defect no pass has found yet.';
-  return ['next new', percent(ledger.nextNew), toneAt(tone, past), stop != null ? `${what} A delve stops once this is under ${percent(stop)}.` : what];
+  return ['next new', heroPercentOf(ledger.nextNew), toneAt(tone, past), stop != null ? `${what} A delve stops once this is under ${percent(stop)}.` : what];
 };
 
 /** The pass under way in a live delve, amber at the last one its `max` allows. */

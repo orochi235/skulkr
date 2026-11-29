@@ -44,6 +44,16 @@
 /* An estimated count: set in sky blue, apart from the counted ones. */
 .estimate .value { color: var(--sk-estimate); }
 
+/* A hung `%` (`heroPercentOf`) is set small, its top level with the digits' tops. In the hero face at line-height 1, a
+ * glyph's top sits 0.1375em below its box's (measured in Chrome, 2026-11-28), so at 55% the box drops by
+ * 0.1375 × 0.45 of the digits' em, 0.1125 of its own. */
+.value [data-part='percentSign'] {
+  font-size: 55%;
+  line-height: 1;
+  inset-block-start: 0.1125em;
+  margin-inline-start: 0.08em;
+}
+
 /* A next defect priced past the limit a delve stops at. */
 .over .value { color: var(--wzl-warning); }
 
