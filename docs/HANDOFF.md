@@ -14,6 +14,8 @@ Commit each verified change on `main` without asking (Mike, 2026-11-27).
   defect, 1600 6.62 at $0.73, 2600 4.93 at $0.70. At 47 of 60 Mike read 1,600 as the sweet spot; with all in, 1,600 wins
   on neither measure. Open with Mike: pick the default target by defects per kloc (1000) or $ per defect (2600, about
   tied with 1600). Whole-arm ledgers lack `target`, so only `skulkr scour arms --tenant weasel` (all ledgers) shows them.
+- **2,600 second round: queued, not started** (Mike, 2026-11-29): the arm's 15 parts are on the fix queue, which
+  isn't draining; then `scripts/secondRound2600.sh`. docs/TODO.md "Delve the 2,600 arm again after its fixes".
 - **Removal test tranche: written, not started** (Mike: "queue those up"): `scripts/removalTranche.sh` delves 8
   cycled areas `--fresh`; start it only when Mike says. Why fresh, and what to read: docs/TODO.md "Delve 8 cycled
   areas again". A ledger stays at its commit, so a non-fresh delve after a fix reads pre-fix code.
