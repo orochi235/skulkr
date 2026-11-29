@@ -2,6 +2,8 @@ import { Focusable, Tooltip, TooltipTrigger } from '@weasel-js/ui/components/Too
 import { SegmentedBar } from '@weasel-js/ui/components/Segmented';
 import { AboutButton } from '@dash/AboutButton';
 import type { FixShelf as FixShelfData, FixStage, FixStatus, FixStatusEntry } from './saturation.types';
+import { useRef } from 'react';
+import { useSharedBreath } from '@dash/audits/breath';
 import s from './FixShelf.module.css';
 
 /** A tile is a delve tile stood on end, the same size for every defect: only its color says anything. */
@@ -111,8 +113,10 @@ export function FixShelf({ shelf, order = 'batch', onPickDefect, traced = null, 
   const base = DOT + DEPTH + BOOK_H;
   const total = groups.reduce((n, g) => n + g.books.length, 0);
   const tracing = traced !== null && groups.some((g) => g.books.some((b) => b.id === traced));
+  const svg = useRef<SVGSVGElement>(null);
+  useSharedBreath(svg);
   return (
-    <svg className={tracing ? `${s.shelf} ${s.tracing}` : s.shelf} viewBox={`0 0 ${width} ${base + LABEL}`} width={width} role="img"
+    <svg ref={svg} className={tracing ? `${s.shelf} ${s.tracing}` : s.shelf} viewBox={`0 0 ${width} ${base + LABEL}`} width={width} role="img"
       aria-label={`${total} defects in ${groups.length} fix groups`}>
       <line className={s.board} x1={0} x2={width} y1={base} y2={base} />
       {groups.map((g) => (
