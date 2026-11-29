@@ -3,7 +3,7 @@ import { percent as percentDisplay } from '@weasel-js/quantity';
 import { QuantityText } from '@weasel-js/ui/components/QuantityText';
 import { Focusable, Tooltip, TooltipTrigger } from '@weasel-js/ui/components/Tooltip';
 import { isDefectClosed, isFixSettled, tileClassOf } from './FixShelf';
-import { percent, usd, usdOrDash } from './format';
+import { percent, usd } from './format';
 import type { SaturationLedger } from './saturation.types';
 import s from './LedgerHero.module.css';
 
@@ -41,11 +41,11 @@ export const nextDefectStatOf = (ledger: SaturationLedger, tone: string): Stat =
   const kloc = ledger.priceBy === 'kloc';
   const word = kloc ? 'next defect/kloc' : 'next defect';
   if (ledger.occasions < 2 && ledger.openingUsd != null) {
-    return [word, usd(ledger.openingUsd), `${tone} ${s.opening}`, kloc ? `${OPENING_TIP} ${PER_KLOC_TIP}` : OPENING_TIP];
+    return [word, heroUsdOf(ledger.openingUsd), `${tone} ${s.opening}`, kloc ? `${OPENING_TIP} ${PER_KLOC_TIP}` : OPENING_TIP];
   }
   const over = ledger.nextUsd !== null && ledger.nextUsd > ledger.limit.usd;
   const what = `The estimated cost of finding the next new defect: the last five passes' average cost over the new defects the next pass should find. A delve stops once this is over its limit, ${usd(ledger.limit.usd)}.`;
-  return [word, usdOrDash(ledger.nextUsd), over ? `${tone} ${s.over}` : tone, kloc ? `${what} ${PER_KLOC_TIP}` : what];
+  return [word, heroUsdOf(ledger.nextUsd), over ? `${tone} ${s.over}` : tone, kloc ? `${what} ${PER_KLOC_TIP}` : what];
 };
 
 /** `tone`, in amber where `past` says the figure has crossed the threshold a delve stops at. */
@@ -60,6 +60,11 @@ export const leftStatOf = (ledger: SaturationLedger): Stat => {
   const tip = stop != null ? `${what} A delve stops once under ${stop} per thousand lines is left unseen.` : what;
   return ['left (est.)', ledger.unseen === null ? '–' : String(Math.round(ledger.unseen)), toneAt(s.estimate, past), tip];
 };
+
+/** A dollar figure as a hero figure: to the cent, its `$` hung out of flow before the digits, as `heroPercentOf` hangs
+ *  a `%` after them. */
+export const heroUsdOf = (n: number | null): ReactNode =>
+  n === null ? '–' : <span className={s.usd} aria-label={usd(n)}><span data-part="currencySign" aria-hidden>$</span>{n.toFixed(2)}</span>;
 
 const HERO_PERCENT = percentDisplay({ places: 1, fixed: true });
 
@@ -82,7 +87,7 @@ export const passStatOf = (ledger: SaturationLedger, max: number | null): Stat =
 
 /** The per-defect limit a ledger's delve stops at, in tone `tone`, its unit named as `nextDefectStatOf` names it. */
 export const limitStatOf = (ledger: SaturationLedger, tone?: string): Stat =>
-  ledger.priceBy === 'kloc' ? ['limit/kloc', usd(ledger.limit.usd), tone, `${LIMIT_TIP} ${PER_KLOC_TIP}`] : ['limit', usd(ledger.limit.usd), tone, LIMIT_TIP];
+  ledger.priceBy === 'kloc' ? ['limit/kloc', heroUsdOf(ledger.limit.usd), tone, `${LIMIT_TIP} ${PER_KLOC_TIP}`] : ['limit', heroUsdOf(ledger.limit.usd), tone, LIMIT_TIP];
 
 const LIMIT_TIP = 'The most a new defect may cost: a delve stops once its next defect is estimated to cost more.';
 

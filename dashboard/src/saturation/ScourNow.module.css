@@ -58,6 +58,11 @@
   color: var(--wzl-fg-muted);
 }
 
+/* The area's size: its kloc pill, then its file count with the page icon. */
+.kloc { margin-inline-end: 0.5em; }
+.files { white-space: nowrap; }
+.page { vertical-align: -1px; margin-inline-start: 2px; }
+
 .jobs {
   list-style: none;
   margin: var(--wzl-space-1) 0 0;

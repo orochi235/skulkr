@@ -2,13 +2,15 @@ import { useDashPref } from '@dash/audits/dashPrefs';
 import { minutesText } from '@dash/audits/runData';
 import { elapsedReading, type Stamp } from '@dash/audits/liveTime';
 import { duration } from '@weasel-js/quantity';
+import { Badge } from '@weasel-js/ui/components/Badge';
+import { Icon } from '@weasel-js/ui/components/Icon';
 import { LiveQuantity } from '@weasel-js/ui/components/LiveQuantity';
+import { icon } from '@dash/icons.gen';
 import { DefectCallout, useDefectCallout } from './DefectCallout';
 import { DelveAbout, DelveChart } from './DelveChart';
 import { FixShelf, shelfCountsOf } from './FixShelf';
 import { PassPill } from './PassPill';
-import { STAT_TONE, StatRow, leftStatOf, limitStatOf, nextDefectStatOf, nextNewStatOf, passStatOf, shelfToneOf, type Stat } from './LedgerHero';
-import { usd } from './format';
+import { STAT_TONE, StatRow, heroUsdOf, leftStatOf, limitStatOf, nextDefectStatOf, nextNewStatOf, passStatOf, shelfToneOf, type Stat } from './LedgerHero';
 import type { ScourJob, ScourLive, SaturationLedger, Tally } from './saturation.types';
 import s from './ScourNow.module.css';
 
@@ -79,7 +81,7 @@ export const liveStatsOf = (l: SaturationLedger, stamp: Stamp, span: ClockSpan =
     nextNewStatOf(l, STAT_TONE.estimate),
     nextDefectStatOf(l, STAT_TONE.estimate),
     limitStatOf(l, light),
-    ['spent', usd(l.costUsd), light],
+    ['spent', heroUsdOf(l.costUsd), light],
   ];
 };
 
@@ -160,7 +162,7 @@ function LiveRun({ ledger: l, onPick, onPickDefect, stamp }: {
         <span className={`${s.does} ${DOES[r.does ?? 'held'] ?? s.held}`}>{r.does ?? 'held'}</span>
         <span className={s.area} role="button" tabIndex={0} onClick={() => onPick(l.id)} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onPick(l.id)}>{l.id}</span>
         {r.jobs.map((j) => <PassPill key={j.key} jobKey={j.key} />)}
-        <span className={s.facts}>{r.does === 'fix' ? '' : `${sizeOf(l)} · `}pid {r.pid}</span>
+        <span className={s.facts}>{r.does !== 'fix' && <AreaSize ledger={l} />}pid {r.pid}</span>
         <span className={s.about}><DelveAbout ledger={l} /></span>
       </header>
       <div className={s.figures}>
@@ -188,6 +190,14 @@ export function ScourNow({ ledgers, stamp, onPick, onPickDefect }: {
   );
 }
 
-/** An area's size, as a delve's header gives it before its pid: `12.3 kloc · 40 files`. */
-const sizeOf = (l: SaturationLedger): string =>
-  `${l.lines === null ? '–' : (l.lines / 1000).toFixed(1)} kloc · ${l.files} files`;
+/** An area's size, as a delve's header gives it before its pid: its kloc in a pill, then its file count and the page
+ *  icon the Audits page counts files with. */
+function AreaSize({ ledger: l }: { ledger: SaturationLedger }) {
+  return (
+    <>
+      <Badge shape="pill" size="xs" variant="outline" className={s.kloc}>{l.lines === null ? '–' : (l.lines / 1000).toFixed(1)} kloc</Badge>
+      <span className={s.files} aria-label={`${l.files} files`}>{l.files}<Icon name={icon('ui:page')} size={11} className={s.page} /></span>
+      {' · '}
+    </>
+  );
+}
