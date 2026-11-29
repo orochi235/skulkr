@@ -59,7 +59,9 @@
 }
 
 /* The area's size: its kloc pill, then its file count with the page icon. */
-.kloc { margin-inline-end: 0.5em; font-weight: 700; }
+.kloc { margin-inline-end: 0.5em; }
+/* Doubled to outrank the badge's own solid weight, which the theme sets at 400. */
+.kloc.kloc[data-variant] { font-weight: 700; }
 .files { white-space: nowrap; }
 .page { vertical-align: -1px; margin-inline-start: 2px; }
 
