@@ -250,8 +250,11 @@ Rounds keep `partitionAt`, so the partition and weasel's parity are untouched.
 without a ledger takes the parent's open defects (no fix run settled them, no ruling closed them, the registry does not
 hold them fixed) whose `where` names one of its files, or the first part when it names none of theirs. Each is
 numbered afresh with no sightings, its parent's id and sightings under `carried`, and the parent's passes are kept as
-the ledger's `carried.occasions`. A carried pass spread its attention over the whole area, so the unseen estimate, the
-stop rule and pricing count only the part's own passes; a carried defect counts once one of them sees it. The parent's
+the ledger's `carried.occasions`. The unseen estimate, the stop rule's gates and the chance a pass finds something
+new read the carried passes ahead of the part's own, each carried defect sighted where the parent saw it
+(`withInherited` in `saturation.mjs`); the stop rule's pass limits (`minPasses`, `max`), the cost of a pass, and
+`scour arms` count the part's own passes alone (Mike, 2026-11-29). The dashboard shows a carried defect as "seen in 2
+of 16 passes (2 before the split)". The parent's
 place in the fix queue goes to the parts carrying its defects, and its ledger is set aside to `<area>.<commit>`, so
 nothing fixes or delves it again. The registry reads a part's ledger as its partition area's.
 

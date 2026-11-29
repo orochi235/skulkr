@@ -34,7 +34,7 @@ import { importLedger } from './saturateImport.mjs';
 import { heldLedgerIdsOf, landableIdsOf, landLedgers } from './saturateLand.mjs';
 import { ledgerListLines, ledgerListOf, scourQueueIn, scouredAreasOf } from './saturationList.mjs';
 import { moveFormerScourState } from './scourPaths.mjs';
-import { chao2, stopReason } from './saturation.mjs';
+import { estimateOf, stopReason } from './saturation.mjs';
 import { limitSpecOf, nextPriceOf, priceByOf, scourRuleOf } from './scourPrice.mjs';
 import { ledgerLinesOf } from './scourLines.mjs';
 import { scourRun } from './scourRun.mjs';
@@ -143,7 +143,7 @@ export const saturateArea = async (cfg, runner, root, id, args, tell) => {
       for (let pass = 0; ; pass++) {
         const rule = ruleNow();
         const price = nextPriceOf(ledger, rule.factor, rule.priceBy);
-        const stop = stopReason(chao2(ledger.occasions, ledger.defects), rule, { price, spentUsd: spentOn(ledger) - startUsd, lines: ledger.lines });
+        const stop = stopReason(estimateOf(ledger), rule, { price, spentUsd: spentOn(ledger) - startUsd, lines: ledger.lines });
         if (stop) {
           say(`saturate ${id}: stopped, ${stop}`);
           began.why = stop;

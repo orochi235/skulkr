@@ -19,7 +19,7 @@ import { startScourLedger } from './scourSplit.mjs';
 import { cacheTierOf, sessionTranscriptAt, transcriptAt, transcriptCostOf } from './agentCost.mjs';
 import { preloadedFiles } from './area.mjs';
 import { recentlyChanged, reviewFileList } from './reviewFiles.mjs';
-import { chao2, stopReason } from './saturation.mjs';
+import { estimateOf, stopReason } from './saturation.mjs';
 import { occasionJobsOf, sourceConfigOf } from './saturateJobs.mjs';
 import { foldsUnmatched, foldWith, stageReport, tellOccasion, unfoldedTextOf, unmatched } from './scourFold.mjs';
 import { ledgerLinesOf } from './scourLines.mjs';
@@ -251,7 +251,7 @@ export const scourNext = async (cfg, root, id, args, tell, env = process.env) =>
         continue;
       }
       const rule = ruleNow();
-      const stop = stopReason(chao2(ledger.occasions, ledger.defects), rule, { price: nextPriceOf(ledger, rule.factor, rule.priceBy), lines: ledger.lines });
+      const stop = stopReason(estimateOf(ledger), rule, { price: nextPriceOf(ledger, rule.factor, rule.priceBy), lines: ledger.lines });
       if (!stop) return give(reviewTask(cfg, root, ledger, say));
       say(`saturate ${id}: stopped, ${stop}`);
       say(`saturate ${id}: report at ${writeReport(cfg, id, ledger, rule)}`);

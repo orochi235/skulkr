@@ -8,7 +8,7 @@ import { gitIn } from './batch.mjs';
 import { liveScourOf } from './delveLive.mjs';
 import { ledgerOf } from './ledger.mjs';
 import { queryIndex } from './recordIndex.mjs';
-import { chao2, limitText, sourcesOf, stopReason } from './saturation.mjs';
+import { estimateOf, limitText, sourcesOf, stopReason } from './saturation.mjs';
 import { scourAreasAt } from './scourAreas.mjs';
 import { nextPriceOf, passRowsOf, pricingOf, scourRuleOf } from './scourPrice.mjs';
 import { bumpsOf, withBumpsFirst } from './scourBumps.mjs';
@@ -27,9 +27,10 @@ import { rulingsOn, rulingsUnder } from './scourRulings.mjs';
  */
 export const ledgerSummaryOf = (cfg, id, ledger, registered = () => new Map(), rule = scourRuleOf(cfg, undefined)) => {
   const inRegistry = registryLinesOf(ledger, registered);
-  const stats = chao2(ledger.occasions, ledger.defects);
+  const stats = estimateOf(ledger);
   const price = nextPriceOf(ledger, rule.factor, rule.priceBy);
   const costUsd = ledger.occasions.reduce((sum, o) => sum + (o.costUsd ?? 0), 0);
+  const inheritedPasses = ledger.carried?.occasions?.length ?? 0;
   return {
     id,
     area: ledger.area,
@@ -37,6 +38,7 @@ export const ledgerSummaryOf = (cfg, id, ledger, registered = () => new Map(), r
     files: ledger.files.length,
     lines: ledger.lines ?? null,
     occasions: ledger.occasions.length,
+    ...(inheritedPasses ? { inheritedPasses } : {}),
     sources: Object.fromEntries(sourcesOf(ledger).map((s) => [s, ledger.occasions.filter((o) => o.source === s).length])),
     costUsd,
     distinct: ledger.defects.length,
@@ -59,16 +61,20 @@ export const ledgerSummaryOf = (cfg, id, ledger, registered = () => new Map(), r
       claim: d.claim,
       where: d.where,
       severity: d.severity ?? '',
-      sightings: d.sightings.length,
-      recurrent: isRecurrent(d.sightings.length, ledger.occasions.length, cfg.saturate.recurrent),
+      sightings: d.sightings.length + inheritedOf(d),
+      ...(inheritedOf(d) ? { inherited: inheritedOf(d) } : {}),
+      recurrent: isRecurrent(d.sightings.length + inheritedOf(d), ledger.occasions.length + inheritedPasses, cfg.saturate.recurrent),
       seenAt: [...d.sightings],
       firstOccasion: d.firstOccasion ?? null,
       sources: Object.keys(d.sources ?? {}).filter((s) => d.sources[s].length),
-      onlyBy: d.sightings.length ? null : d.source ?? null,
+      onlyBy: d.sightings.length + inheritedOf(d) ? null : d.source ?? null,
       registry: inRegistry.get(d.id) ?? null,
     })),
   };
 };
+
+/** The sightings a part's defect carries from its parent's passes (`withInherited`). */
+const inheritedOf = (d) => d.carried?.sightings?.length ?? 0;
 
 /** A landed ledger's registry lines by defect id, from `registered` (`registeredIn`'s). */
 export const registryLinesOf = (ledger, registered) => registered(`${ledger.area}@${ledger.commit.slice(0, 10)}`);

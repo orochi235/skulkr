@@ -4,8 +4,10 @@ export interface SaturationDefect {
   readonly claim: string;
   readonly where: string;
   readonly severity: string;
-  /** How many occasions reported it. */
+  /** How many occasions reported it, its parent's passes included for a part's carried defect. */
   readonly sightings: number;
+  /** Of those, the parent's passes that saw it before the split (absent from older servers). */
+  readonly inherited?: number;
   /** Seen in so many of its ledger's passes (`saturate.recurrent`) that it may one day go straight to fix. */
   readonly recurrent?: boolean;
   /** The occasions that reported it, by number. */
@@ -51,6 +53,8 @@ export interface SaturationLedger {
   /** Its lines at the frozen commit; null where they could not be counted. */
   readonly lines: number | null;
   readonly occasions: number;
+  /** A part's passes carried from its parent's ledger, ahead of its own (absent from older servers). */
+  readonly inheritedPasses?: number;
   /** Occasions by source. */
   readonly sources: Readonly<Record<string, number>>;
   readonly costUsd: number;

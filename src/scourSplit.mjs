@@ -1,7 +1,7 @@
 /**
  * Splitting an already-delved area's ledger among its subareas (docs/scour.md "Subareas"). Each part takes the parent's
  * open defects whose `where` falls in its files, numbered afresh with no sightings of its own, and keeps the parent's
- * passes as `carried`, for the record: they spread their attention over the whole area, so no estimate counts them.
+ * passes as `carried`; estimates read them through `withInherited` (`saturation.mjs`), pass limits do not.
  */
 import { renameSync, existsSync } from 'node:fs';
 import { ledgerDirOf, ledgerOf, withLedgerHeld, writeLedger } from './ledger.mjs';

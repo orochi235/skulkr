@@ -28,11 +28,38 @@ export const chao2 = (occasions, defects) => {
   return { m, S, Q1, Q2, U, f0, total: S + f0, coverage, nextNew: 1 - coverage };
 };
 
+/**
+ * `ledger` as its estimates read it: a part split from a delved parent (`scourSplit.mjs`) holds its parent's passes
+ * first, numbered from `-k` to `-1` ahead of its own, each marked `inherited`, and each defect it carries sighted on
+ * them where the parent saw it. Any other ledger as it is.
+ */
+export const withInherited = (ledger) => {
+  const passes = ledger.carried?.occasions ?? [];
+  if (!passes.length) return ledger;
+  const k = Math.max(...passes.map((o) => o.n));
+  const at = (n) => n - k - 1;
+  return {
+    ...ledger,
+    occasions: [...passes.map((o) => ({ ...o, n: at(o.n), inherited: true })), ...ledger.occasions],
+    defects: ledger.defects.map((d) => (d.carried?.sightings?.length ? { ...d, sightings: [...d.carried.sightings.map(at), ...d.sightings] } : d)),
+  };
+};
+
+/** Chao2 over `ledger` with its inherited passes (`withInherited`), and `own`, the passes of its own, which the stop
+ *  rule's pass limits count. */
+export const estimateOf = (ledger) => {
+  const all = withInherited(ledger);
+  return { ...chao2(all.occasions, all.defects), own: ledger.occasions.length };
+};
+
 /** The sources a ledger's occasions came from, in the order each first appears. */
 export const sourcesOf = (ledger) => [...new Set(ledger.occasions.map((o) => o.source))];
 
 /** Chao2 per source, over that source's occasions alone: `{ source: stats }`. */
-export const perSource = (ledger) => Object.fromEntries(sourcesOf(ledger).map((s) => [s, chao2(ledger.occasions.filter((o) => o.source === s), ledger.defects)]));
+export const perSource = (ledger) => {
+  const all = withInherited(ledger);
+  return Object.fromEntries(sourcesOf(all).map((s) => [s, chao2(all.occasions.filter((o) => o.source === s), all.defects)]));
+};
 
 /**
  * Chapman between each pair of sources, each source's union of defects one list: `{ a, b, n1, n2, overlap, total }`.
@@ -49,7 +76,7 @@ export const chapmanPairs = (ledger) => {
 };
 
 /** Every estimate over the whole ledger: `combined` Chao2, `perSource`, and `chapman` between sources. */
-export const estimatesOf = (ledger) => ({ combined: chao2(ledger.occasions, ledger.defects), perSource: perSource(ledger), chapman: chapmanPairs(ledger) });
+export const estimatesOf = (ledger) => ({ combined: estimateOf(ledger), perSource: perSource(ledger), chapman: chapmanPairs(ledger) });
 
 /**
  * The yield table: one row per occasion, in order, with what it found (`findings`, `new`), the combined estimate over
@@ -100,11 +127,13 @@ export const limitText = ({ stopUsdPerDefect, limit, priceBy }) => (limit?.times
  * Why saturation should stop, given the combined estimate `stats`, the rule (`stopRuleOf`), the next defect's `price`
  * (`nextPriceOf`, in the rule's unit), `spentUsd`, what this command has spent, and `lines`, the area's lines; null to
  * go on. Unseen defects are held to `stopUnseenPerKloc` per thousand lines, or under one where the lines are not known.
+ * `max` and `minPasses` count the ledger's own passes (`stats.own`, from `estimateOf`), not inherited ones.
  */
 export const stopReason = (stats, rule, { price, spentUsd, lines } = {}) => {
   const { max, minPasses = 0, stopNextNew, stopUnseenPerKloc, stopUsdPerDefect, usd } = rule;
-  if (stats.m >= max) return `reached the limit of ${max} occasions`;
-  if (stats.m >= minPasses) {
+  const own = stats.own ?? stats.m;
+  if (own >= max) return `reached the limit of ${max} occasions`;
+  if (own >= minPasses) {
     if (stats.f0 !== undefined && lines && stopUnseenPerKloc !== undefined) {
       const density = (stats.f0 * 1000) / lines;
       if (density < stopUnseenPerKloc) return `fewer than ${stopUnseenPerKloc} ${stopUnseenPerKloc === 1 ? 'defect' : 'defects'} per thousand lines estimated unseen (${density.toFixed(2)})`;

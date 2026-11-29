@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chao2, chapmanPairs, estimatesOf, perSource, stopReason, yieldRows } from './saturation.mjs';
+import { chao2, chapmanPairs, estimateOf, estimatesOf, perSource, stopReason, withInherited, yieldRows } from './saturation.mjs';
 
 /** Incidence by occasion: occ1 {A,B,C,D}, occ2 {D,B,E,F,G,H,I}, occ3 {J,A,K,H}, occ4 {A,D}, occ5 {H,L,A,C,M}. */
 const SEEN = [['A', 'B', 'C', 'D'], ['D', 'B', 'E', 'F', 'G', 'H', 'I'], ['J', 'A', 'K', 'H'], ['A', 'D'], ['H', 'L', 'A', 'C', 'M']];
@@ -137,5 +137,35 @@ describe('stopReason', () => {
   it('names the unit of the price and limit under kloc', () => {
     const kloc = { ...rule, stopUsdPerDefect: 1.5, priceBy: 'kloc' };
     expect(stopReason({ m: 6, f0: 3, nextNew: 0.3 }, kloc, { price: { usd: 2.4 } })).toBe('the next defect would cost about $2.40 per defect/kloc, over the limit of $1.50 per defect/kloc');
+  });
+});
+
+describe("a part's inherited passes", () => {
+  const part = {
+    occasions: [{ n: 1 }, { n: 2 }],
+    carried: { area: 'src', commit: 'c', occasions: [{ n: 1 }, { n: 2 }, { n: 3 }] },
+    defects: [
+      { id: 'D1', sightings: [2], carried: { area: 'src', commit: 'c', id: 'D4', sightings: [1, 3] } },
+      { id: 'D2', sightings: [], carried: { area: 'src', commit: 'c', id: 'D7', sightings: [2] } },
+      { id: 'D3', sightings: [1] },
+    ],
+  };
+
+  it("numbers the parent's passes ahead of the part's own, and sights its carried defects on them", () => {
+    const all = withInherited(part);
+    expect(all.occasions.map((o: { n: number; inherited?: boolean }) => [o.n, Boolean(o.inherited)])).toEqual([[-3, true], [-2, true], [-1, true], [1, false], [2, false]]);
+    expect(all.defects.map((d: { sightings: number[] }) => d.sightings)).toEqual([[-3, -1, 2], [-2], [1]]);
+  });
+
+  it('estimates over every pass, but counts only its own toward the pass limits', () => {
+    const stats = estimateOf(part);
+    expect([stats.m, stats.S, stats.Q1, stats.Q2, stats.own]).toEqual([5, 3, 2, 0, 2]);
+    expect(stopReason(stats, { max: 5, minPasses: 3, stopNextNew: 1 })).toBeNull();
+    expect(stopReason(stats, { max: 2, minPasses: 0, stopNextNew: 0 })).toMatch(/limit of 2/);
+  });
+
+  it('leaves a ledger with nothing inherited as it is', () => {
+    const plain = { occasions: [{ n: 1 }], defects: [] };
+    expect(withInherited(plain)).toBe(plain);
   });
 });

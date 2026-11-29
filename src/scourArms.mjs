@@ -65,7 +65,8 @@ export const armsReadOf = (ledgers, arms, cut, source = 'claude') => {
     row.lines.push(l.lines ?? 0);
     row.passes += l.occasions.length;
     row.usd += l.occasions.reduce((s, o) => s + (o.costUsd ?? 0), 0);
-    row.distinct += l.defects.length;
+    // Own sightings only: a defect a part carries from its parent counts once one of the part's passes sees it.
+    row.distinct += l.defects.filter((d) => !d.carried || d.sightings.length).length;
     row.earlyNew += l.defects.filter((d) => firstThree.has(d.firstOccasion)).length;
   }
   const findingsFit = powerFitOf(points.map((p) => [p.lines, p.findings]));

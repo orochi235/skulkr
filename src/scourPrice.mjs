@@ -5,7 +5,7 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { ledgerOf } from './ledger.mjs';
 import { scourAreasAt } from './scourAreas.mjs';
-import { chao2, stopRuleOf, yieldRows } from './saturation.mjs';
+import { chao2, estimateOf, stopRuleOf, yieldRows } from './saturation.mjs';
 import { ledgerLinesOf, perKloc } from './scourLines.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
 
@@ -164,7 +164,10 @@ export const nextPriceOf = (ledger, factor = 1, priceBy = 'defect') => {
   const occasions = inOrder(ledger);
   const last = occasions.slice(-WINDOW);
   const passUsd = last.length ? costOf(last) / last.length : undefined;
-  const e = expectedNewOf(chao2(occasions, ledger.defects));
+  // The chance a finding is new reads the inherited passes too; the sightings a pass makes, only the ledger's own.
+  const own = chao2(occasions, ledger.defects);
+  const all = estimateOf(ledger);
+  const e = own.nextNew === undefined || all.nextNew === undefined ? undefined : (all.nextNew * own.U) / own.m;
   if (e === undefined || passUsd === undefined) return { usd: undefined, expectedNew: undefined, passUsd };
   const expectedNew = e * factor;
   const usd = expectedNew > 0 ? passUsd / expectedNew : Infinity;

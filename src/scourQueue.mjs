@@ -3,7 +3,7 @@
  * README "Scour", "Choosing the next pass".
  */
 import { ledgerOf } from './ledger.mjs';
-import { chao2, stopReason } from './saturation.mjs';
+import { estimateOf, stopReason } from './saturation.mjs';
 import { ledgerLinesOf } from './scourLines.mjs';
 import { nextPriceOf } from './scourPrice.mjs';
 import { cycledIn } from './scourCycles.mjs';
@@ -31,7 +31,7 @@ const candidateOf = (cfg, root, id, ledger, rule, pricing) => {
   const known = lines ? ledger.defects.length / (lines / 1000) : 0;
   if (ledger.occasions.length < 2) return { id, usd: pricing.openingUsd, stopped: null, known, begun };
   const price = nextPriceOf({ ...ledger, lines }, pricing.factor, pricing.priceBy);
-  return { id, usd: price.usd, stopped: stopReason(chao2(ledger.occasions, ledger.defects), rule, { price, lines }), known, begun };
+  return { id, usd: price.usd, stopped: stopReason(estimateOf(ledger), rule, { price, lines }), known, begun };
 };
 
 /**

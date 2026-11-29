@@ -38,7 +38,7 @@ export function DefectCallout({ ledger, id, at }: {
       <p className={s.claim}><InlineMarkdown text={d.claim} /></p>
       <p className={s.where}><InlineMarkdown text={d.where} /></p>
       {entry?.why && <p className={s.why}><InlineMarkdown text={entry.why} /></p>}
-      <p className={s.seen}>seen in {d.sightings} of {ledger.occasions} passes{d.recurrent ? ' · recurrent' : ''}</p>
+      <p className={s.seen}>seen in {d.sightings} of {ledger.occasions + (ledger.inheritedPasses ?? 0)} passes{d.inherited ? ` (${d.inherited} before the split)` : ''}{d.recurrent ? ' · recurrent' : ''}</p>
     </Tooltip>
   );
 }
