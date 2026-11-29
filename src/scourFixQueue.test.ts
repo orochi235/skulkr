@@ -56,3 +56,12 @@ describe('byFixFirst', () => {
     expect(byFixFirst(['a', 'f', 'g'], (id: string) => work[id], 3)).toEqual(['g', 'a', 'f']);
   });
 });
+
+describe('byFixFirst and cycled areas', () => {
+  it('puts every cycled area after those on their first cycle', () => {
+    const work: Record<string, { open: number; complete: boolean; cycled?: boolean }> = {
+      a: { open: 2, complete: false }, b: { open: 30, complete: true, cycled: true }, c: { open: 9, complete: false },
+    };
+    expect(byFixFirst(['a', 'b', 'c'], (id: string) => work[id])).toEqual(['c', 'a', 'b']);
+  });
+});

@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { liveScourOf } from './delveLive.mjs';
 import { ledgerOf } from './ledger.mjs';
 import { bump, bumpsOf, withBumpsFirst } from './scourBumps.mjs';
+import { cycledIn } from './scourCycles.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
 import { fixRunsIn, fixStatusesFor, registryFixedIn, registryLinesIn } from './scourFixStatus.mjs';
 import { rulingsOn } from './scourRulings.mjs';
@@ -38,14 +39,14 @@ export const writeFixQueue = (cfg, ids) => {
   renameSync(tmp, queueFileOf(cfg));
 };
 
-/** `ids` in the order the queue takes them: areas whose delve is complete (`workOf(id).complete`, it tripped a stop
- *  gate) and with at least `min` open defects first, then the most open defects, then queued order; an area with no
- *  count goes last among its kind. */
+/** `ids` in the order the queue takes them: every cycled area (`workOf(id).cycled`, `cycledIn`) after the rest; then
+ *  areas whose delve is complete (`complete`, it tripped a stop gate) and with at least `min` open defects first, then
+ *  the most open defects, then queued order; an area with no count goes last among its kind. */
 export const byFixFirst = (ids, workOf, min = 0) => ids.map((id, i) => {
   const w = workOf(id);
-  return { id, i, complete: w?.complete && (w.open ?? 0) >= min ? 1 : 0, open: w?.open ?? -1 };
+  return { id, i, cycled: w?.cycled ? 1 : 0, complete: w?.complete && (w.open ?? 0) >= min ? 1 : 0, open: w?.open ?? -1 };
 })
-  .sort((a, b) => b.complete - a.complete || b.open - a.open || a.i - b.i).map((x) => x.id);
+  .sort((a, b) => a.cycled - b.cycled || b.complete - a.complete || b.open - a.open || a.i - b.i).map((x) => x.id);
 
 /** The queue with `ids` added at its end, those already queued left where they are. */
 export const withQueued = (queue, ids) => [...queue, ...ids.filter((id, i) => !queue.includes(id) && ids.indexOf(id) === i)];
@@ -93,7 +94,9 @@ export const fixQueueIn = (cfg, list, runs = fixRunsIn(cfg), rulings = []) => {
   const elsewhere = (id) => registryFixedIn(registryLinesIn(list.find((l) => l.id === id)?.defects ?? []));
   const work = new Map(fixQueueOf(cfg).filter((id) => !live.has(id)).map((id) => [id, fixWorkOf(cfg, id, runs, elsewhere(id), rulings)]));
   const complete = (id) => Boolean(list.find((l) => l.id === id)?.stopped);
-  const queued = withBumpsFirst(byFixFirst([...work.keys()], (id) => work.get(id) && { ...work.get(id), complete: complete(id) }, cfg.saturate.fixFirstMin), bumpsOf(cfg).fix).map((id) => ({ area: id, running: false, done: 0, complete: complete(id), ...(work.get(id) ?? { open: null, batches: null }) }));
+  const cycled = cycledIn(runs);
+  const queued = withBumpsFirst(byFixFirst([...work.keys()], (id) => work.get(id) && { ...work.get(id), complete: complete(id), cycled: cycled.has(id) }, cfg.saturate.fixFirstMin), bumpsOf(cfg).fix)
+    .map((id) => ({ area: id, running: false, done: 0, complete: complete(id), cycled: cycled.has(id), ...(work.get(id) ?? { open: null, batches: null }) }));
   return [...running, ...queued];
 };
 

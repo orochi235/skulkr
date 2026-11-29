@@ -13,6 +13,14 @@ describe('scourQueueOf', () => {
     expect(scourQueueOf(candidates, (id) => id === 'e').map((c) => c.id)).toEqual(['b', 'a', 'c']);
   });
 
+  it('takes every cycled area after those on their first cycle, even a cheaper one', () => {
+    const candidates = [
+      { id: 'cycled', usd: 0.1, stopped: null, begun: true, cycled: true },
+      { id: 'fresh', usd: 2, stopped: null, begun: false },
+    ];
+    expect(scourQueueOf(candidates).map((c) => c.id)).toEqual(['fresh', 'cycled']);
+  });
+
   it('takes every low-tier area after the rest, even a begun one', () => {
     const candidates = [
       { id: 'low', usd: 0.1, stopped: null, begun: true, tier: 'low' },

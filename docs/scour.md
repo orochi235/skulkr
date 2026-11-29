@@ -164,6 +164,12 @@ starts `scour fix <area>` as a detached process logging to `<state>/scour/fix-<a
 is empty and its runs have ended. Each run claims its own `fix-<N>` directory, so lanes started together never share a
 number. The Scour page's queue pane switches between Delve and Fix; Fix shows the same rows, read-only (2026-11-27).
 
+### Cycles
+
+An area is cycled once a fix run has landed for it (`src/scourCycles.mjs`): its first delve and fix cycle is done. Both
+queues take every cycled area after those still on their first cycle, the delve queue after its `low` tier, the fix
+queue before everything else it sorts by (Mike, 2026-11-28, until a repeat cycle is smoothed).
+
 ### Bumps
 
 `skulkr scour bump <area>…` puts areas at the head of the delve queue, and `--fix` at the head of the fix queue,
