@@ -148,7 +148,11 @@ export const scourFix = async (cfg, runner, root, id, args, say) => {
   const wanted = args.batch === undefined ? null : new Set(String(args.batch).split(',').map(Number));
   const batches = args.defects !== undefined && !named ? [defectsBatchOf(plan, defectIdsOf(args.defects))]
     : wanted ? plan.batches.filter((b) => wanted.has(b.n)) : plan.batches;
-  if (batches.length === 0) throw new Error(`${id} has no batch ${args.batch}`);
+  if (batches.length === 0 && wanted) throw new Error(`${id} has no batch ${args.batch}`);
+  if (batches.length === 0) {
+    say(`${id}: nothing to fix${plan.ask.length ? `; ${plan.ask.length} design-sized defect${plan.ask.length === 1 ? '' : 's'} to ask (${plan.ask.map((d) => d.id).join(', ')}), for \`skulkr scour rule\`` : ''}`);
+    return { plan };
+  }
   const { n, runDir } = claimFixRunIn(cfg);
   // Held as a delve holds it, so the Scour page shows the run live and no delve starts on the ledger meanwhile.
   return withLedgerHeld(cfg, id, { about: { does: 'fix', max: batches.length, jobs: `fix-${n}`, batches: batches.map((b) => ({ n: b.n, ids: b.defects.map((d) => d.id) })) } }, () => fixBatches(cfg, runner, root, id, ledger, batches, n, runDir, args, loggingSay(cfg, id, say)));

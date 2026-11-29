@@ -35,7 +35,7 @@ describe('stacking scour fix batches', () => {
     const { root, cfg, git } = project();
     const main = git('rev-parse', 'main');
     const defect = (k: number) => ({ id: `D${k}`, claim: `claim ${k}`, where: `src/f.ts:${k}`, sightings: [1] });
-    writeLedger(cfg, { area: 'src', commit: main, files: ['src/f.ts'], occasions: Array.from({ length: 10 }, () => ({})), defects: Array.from({ length: 9 }, (_, k) => defect(k + 1)) });
+    writeLedger(cfg, { area: 'src', commit: main, files: ['src/f.ts'], occasions: Array.from({ length: 10 }, () => ({})), defects: Array.from({ length: 17 }, (_, k) => defect(k + 1)) });
     const said: string[] = [];
     const first = fixingRunner();
     const record = await scourFix(cfg, first.runner, root, 'src', { ready: true }, (l: string) => said.push(l));
@@ -50,5 +50,17 @@ describe('stacking scour fix batches', () => {
     expect(fixRunsIn(cfg).length).toBe(2);
     expect(second.seen).toEqual([git('rev-parse', 'scour1-src-b2')]);
     expect(said[0]).toContain("the tip of `scour1-src-b2`, the area's newest fix branch");
+  });
+
+  it('runs no fixer when every open defect is design-sized, and says which to ask', async () => {
+    const { root, cfg, git } = project();
+    writeLedger(cfg, { area: 'src', commit: git('rev-parse', 'main'), files: ['src/f.ts'], occasions: [{}], defects: [{ id: 'D5', claim: 'c', where: 'src/f.ts:1', size: 'design', sightings: [1] }] });
+    const said: string[] = [];
+    const fixing = fixingRunner();
+    const out = await scourFix(cfg, fixing.runner, root, 'src', { ready: true }, (l: string) => said.push(l));
+    expect(out.plan.ask.map((d: { id: string }) => d.id)).toEqual(['D5']);
+    expect(fixing.seen).toEqual([]);
+    expect(fixRunsIn(cfg)).toEqual([]);
+    expect(said).toEqual(['src: nothing to fix; 1 design-sized defect to ask (D5), for `skulkr scour rule`']);
   });
 });
