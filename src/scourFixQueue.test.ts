@@ -48,4 +48,11 @@ describe('byFixFirst', () => {
     };
     expect(byFixFirst(['a', 'b', 'c', 'd', 'e', 'f', 'g'], (id: string) => work[id])).toEqual(['g', 'f', 'e', 'b', 'a', 'c', 'd']);
   });
+
+  it('puts a complete delve first only with at least `min` open defects', () => {
+    const work: Record<string, { open: number; complete: boolean }> = {
+      a: { open: 9, complete: false }, f: { open: 2, complete: true }, g: { open: 5, complete: true },
+    };
+    expect(byFixFirst(['a', 'f', 'g'], (id: string) => work[id], 3)).toEqual(['g', 'a', 'f']);
+  });
 });

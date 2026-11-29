@@ -157,7 +157,8 @@ lands nothing and records the branch as `ready`, for the repository's own batchi
 Areas waiting for a fix run, in order, in `<state>/scour/fix-queue.json` (`src/scourFixQueue.mjs`). `skulkr scour queue
 add|drop <area>…` edits it and `queue ls` prints it: the areas a live fix run holds first, by batch, then each queued
 area's defects no fix run has settled and the batches triage makes of them: areas whose delve is complete (it stopped on a gate of
-the stop rule) first, then the most open defects, then queued order (2026-11-28). `skulkr scour fix --queue [--lanes N]`
+the stop rule) and with at least `saturate.fixFirstMin` open defects (3) first, then the most open defects, then queued
+order (2026-11-28; the minimum, so a finished area's leftovers wait behind big ones, from 2026-11-28 ~21:35). `skulkr scour fix --queue [--lanes N]`
 drains it: whenever fewer than N fix runs are live, counting runs started by hand, it takes the first queued area in that order off and
 starts `scour fix <area>` as a detached process logging to `<state>/scour/fix-<area>.log`, and it ends once the queue
 is empty and its runs have ended. Each run claims its own `fix-<N>` directory, so lanes started together never share a

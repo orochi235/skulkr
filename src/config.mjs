@@ -147,7 +147,7 @@ export const DEFAULTS = {
    * prices the next defect per `defect` or per defect per thousand lines (`kloc`). `subareas.arms` cuts each area past
    * its arm's target lines into parts, an arm a line count or null for whole (docs/scour.md "Subareas"); empty, none are cut.
    */
-  saturate: { max: 40, minPasses: 5, recurrent: { share: 0.25, min: 5 }, sources: ['claude'], stopNextNew: 0.2, stopUnseenPerKloc: 1, stopUsdPerDefect: { times: 4 }, openingUsdPerDefect: 0.4, priceBy: 'defect', subareas: { arms: [] } },
+  saturate: { max: 40, minPasses: 5, recurrent: { share: 0.25, min: 5 }, sources: ['claude'], stopNextNew: 0.2, stopUnseenPerKloc: 1, stopUsdPerDefect: { times: 4 }, openingUsdPerDefect: 0.4, priceBy: 'defect', subareas: { arms: [] }, fixFirstMin: 3 },
 
   /**
    * How a batch is tested. `{ref}` in the command is the batch branch; `cwd` is `root` or `batch` (its worktree).
