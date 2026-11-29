@@ -231,7 +231,7 @@ Rounds keep `partitionAt`, so the partition and weasel's parity are untouched.
 
 | | |
 |---|---|
-| Id | `core.canvas.part1:2`, part 2 of that area; its fix batches `core.canvas.part1:2~b1`. Git refuses `:` in a ref, so branch names write it `_` (`scour36-core.canvas.part1_2-b1`) |
+| Id | `core.canvas.part1-2`, part 2 of that area (Mike, 2026-11-28: a hyphen, safe in paths, refs and URLs; nothing parses the number back out); its fix batches `core.canvas.part1-2~b1`, its branches `scour36-core.canvas.part1-2-b1` |
 | Cut | the area's files in path order, filled greedily to the target line count, into the fewest pieces that fit |
 | Computed | at the ledger's frozen commit, the file list kept in the subarea's ledger; a later delve re-cuts at its own commit, and history already follows files |
 | Fix, landing | unchanged: a subarea is an area to both; landed under `.skulkr/scour/<subarea>/` |
