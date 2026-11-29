@@ -189,12 +189,27 @@ git: on disk, and on batches `main` has not merged, less those of a round abando
 `abandoned` file); the rounds chart marks a round read from a batch `pending: 'unmerged'`. An area a live run holds, or an unmerged `audit<N>-<area>` branch, is skipped, and the map's queue numbers skip it
 too.
 
-**Pins.** `skulkr pin <area>` forces an area into every round until it settles, and `skulkr unpin <area>` stops that
-(2026-11-24). Pinned areas are picked first, ahead of never-audited ones and within `--areas`, in the order above among
-themselves; one a live run or an unmerged branch holds waits as any other does. The pins are a list of area ids in
-`<state>/pins.json`, beside `limits.json`, so pinning commits nothing. A real round's plan unpins each pinned area that
-has settled and says so (`unpinned <id>: settled`); a dry plan only marks the pinned picks `(pinned)`. The map gives a
-pinned area `pinned: true`, and the dashboard draws a pin in its cell's bottom-right corner, at the queue number's size and left of it, and a toggle in its area panel.
+**Tiers.** `skulkr tier <prefix> <level>` sets how much of the budget an area gets, and `skulkr tier` lists the rules
+(2026-11-28). A prefix covers itself and every id under it at a dot (`diagram-formats` covers `diagram-formats.drawXml`,
+not `diagram-formatsx`), so a rule outlives a recut partition; the longest covering prefix wins, and `normal` stays as a
+rule only where it overrides a shorter one. The levels:
+
+| Level | Rounds | `scour run` over the partition |
+|---|---|---|
+| `pin` | picked first, until it settles | as normal |
+| `normal` | in the order below | in `--by`'s order |
+| `low` | only once every normal area due is picked | after every normal area, and a delve stops at `saturate.minPasses` passes |
+| `off` | never | never |
+
+Areas named on `scour run`'s command line, and `scour delve <area>`, ignore tiers. The rules live in
+`<state>/tiers.json` as `{ prefix: level }`, beside `limits.json`, so setting one commits nothing; a `pins.json` from
+before tiers is read as `pin` rules until the first write. `skulkr pin <area>` and `skulkr unpin <area>` are
+`tier <area> pin` and `tier <area> normal`. Pinned areas are picked within `--areas`, in the order below among
+themselves; one a live run or an unmerged branch holds waits as any other does. A real round's plan unpins each pinned
+area that has settled and says so (`unpinned <id>: settled`); a dry plan marks the pinned picks `(pinned)` and the low
+ones `(low)`. The map gives a pinned area `pinned: true` and a low or off one `tier`; the dashboard draws a pin in a
+pinned cell's bottom-right corner, at the queue number's size and left of it, washes a low cell half to gray and an off
+one nearly all the way, and gives the area panel a pin toggle and a line naming a low or off tier.
 
 **History follows files.** A pass belongs to the files it read (its `files.txt`, also `files` in its `area.json`),
 not to its area's name, so a recut partition keeps what was learned. An area inherits every pass that read any of
@@ -848,7 +863,7 @@ have not been matched in yet by each reviewer's findings so far, `reviewing`: a 
 its log's finding lines. `api/t/<name>/events` pushes the map to the page after each build that changes it, built with `skulkr map --cached-jobs`
 (the fleet listings as `skulkr fetch`, run by the server while a page watches, last kept them), and the ids
 of areas whose files a running round wrote, so an open defects list asks again (2026-11-25). A POST to `api/t/<name>/pin?id=<area>&on=1`
-(or `on=0`) runs `skulkr pin` (or `unpin`) and answers once the map is built again (see "Pins"). The page's title is a menu of the tenants; the one shown is in the URL hash
+(or `on=0`) runs `skulkr pin` (or `unpin`) and answers once the map is built again (see "Tiers"). The page's title is a menu of the tenants; the one shown is in the URL hash
 (`#weasel`), and each viewer's last choice is remembered. A slider above the treemap shows the areas as they stood after
 an earlier round, from each area's `lastByRound` (see "History follows files"), the round after an `@` in the hash
 (`#weasel@41`). `dashboard/README.md` says how to start it.

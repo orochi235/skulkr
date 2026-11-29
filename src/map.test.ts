@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { pin } from './pins.mjs';
+import { setTier } from './tiers.mjs';
 import { buildMap, fleetOf,fleetProgressOf, gateFailuresOf, gateNodesOf, gateOutcomesOf, gateRunsOf, mergedIn, nightRoundOf, nightsOf, readRuns, rerunOf, withFleet, withPasses } from './map.mjs';
 import { gitIn } from './batch.mjs';
 import { progressOfTop } from './runner/onto.mjs';
@@ -248,7 +248,7 @@ describe('buildMap', () => {
       run('add', '-A');
       run('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'c');
       const cfg = weaselConfig(state);
-      pin(cfg, 'ui');
+      setTier(cfg, 'ui', 'pin');
       const map = buildMap(cfg, root, { jobs: () => [] });
       expect(map.areas.map((a: any) => [a.id, a.queue, a.pinned])).toEqual([['core', 2, undefined], ['ui', 1, true]]);
     } finally {

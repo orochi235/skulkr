@@ -7,7 +7,7 @@ weasel cutover.
 
 ## Layout
 
-- `bin/skulkr.mjs` — the one command (`init`, `night`, `partition`, `map`, `defects`, `pin`, `unpin`, `saturate` or
+- `bin/skulkr.mjs` — the one command (`init`, `night`, `partition`, `map`, `defects`, `tier`, `pin`, `unpin`, `saturate` or
   `sat`, `service`, `config`, `tenants`).
 - `src/defectGraph.mjs` — which findings are one defect, over rounds and landed saturation ledgers; `registry.mjs`
   writes it as `.skulkr/defects/`, `recordIndex.mjs` builds the SQLite index `skulkr q` reads.
@@ -135,9 +135,10 @@ weasel cutover.
     minutes over a resumed round's `on earlier` replay of it (2026-11-24).
   - a run waiting for a place asking the area limit again every 30 seconds, so a raised `limits.json` reaches it
     before an area finishes (2026-11-24).
-  - pins (README "Pins", 2026-11-24): an area `skulkr pin` names is picked first until it settles, then unpinned by the
-    next real round's plan; the plan marks it `(pinned)` and the map gives it `pinned: true`. With no pins, nothing
-    changes.
+  - tiers (README "Tiers", 2026-11-28; pins 2026-11-24): `skulkr tier <prefix> pin|normal|low|off`, longest prefix
+    winning. A pinned area is picked first until it settles, then unpinned by the next real round's plan; a low one
+    after every normal one, its scour delves capped at `saturate.minPasses`; an off one never, unless named. With no
+    rules, nothing changes.
   - a fixer's `skulkr: says: …` lines in its log, a fleet hand-off's `skulkr: on the fleet as <task>` line in its job's
     log, and the heartbeat's `now` cut to 100 characters (README "Watching a run", 2026-11-24).
   - a fixer's report read with a summary ahead of its first finding that names no reviewer left out, so it no longer

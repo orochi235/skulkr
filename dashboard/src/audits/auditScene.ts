@@ -97,6 +97,9 @@ function textWidth(s: string, font: string, size: number, weight = 400): number 
   measurer.font = `${weight} ${size}px ${font}`;
   return measurer.measureText(s).width;
 }
+/** How far a cell below the normal tier is washed to gray, so the areas that take the budget stand out. */
+const TIER_GRAY: Readonly<Record<string, number>> = { low: 0.5, off: 0.85 };
+
 /** A label line's height. */
 const LINE = 15;
 
@@ -198,7 +201,7 @@ export function auditNodeSpecs(
     if (!area) continue;
     const parent = rises || c.parent === null ? undefined : frameBox.get(c.parent);
     const data = cellData(area, c, palette, heat, phases.get(area.id), area.id === lit, upcoming, estimates.get(area.id),
-      area.icon !== undefined && Object.hasOwn(glyphs, area.icon) ? glyphs[area.icon] : undefined, inColor !== null && !inColor.has(area.id) ? grayAmount : 0,
+      area.icon !== undefined && Object.hasOwn(glyphs, area.icon) ? glyphs[area.icon] : undefined, Math.max(inColor !== null && !inColor.has(area.id) ? grayAmount : 0, TIER_GRAY[area.tier ?? 'normal'] ?? 0),
       values ? values.get(area.id) ?? null : undefined, bare);
     const rise = rises?.get(area.id) ?? 0;
     out.push({

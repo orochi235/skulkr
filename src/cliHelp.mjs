@@ -6,7 +6,7 @@ import { SATURATE_USAGE } from './saturate.mjs';
 
 const CONFIG = '[--config <file> | --tenant <name>] [--root <dir>]';
 
-export const USAGE = `usage: skulkr <init|night|partition|map|fetch|defects|registry|q|pin|unpin|scour|trial|service|config|tenants|menu> ${CONFIG} [--local] …
+export const USAGE = `usage: skulkr <init|night|partition|map|fetch|defects|registry|q|tier|pin|unpin|scour|trial|service|config|tenants|menu> ${CONFIG} [--local] …
        skulkr <command> --help`;
 
 const COMMANDS = {
@@ -18,6 +18,7 @@ const COMMANDS = {
   defects: `usage: skulkr defects <area> ${CONFIG} — an area's defects as JSON`,
   registry: `usage: skulkr registry ${CONFIG} — write .skulkr/defects/ from the rounds and landed ledgers`,
   q: `usage: skulkr q <sql> [--json] ${CONFIG} — query the record's SQLite index`,
+  tier: `usage: skulkr tier [ls | <area or prefix> <pin|normal|low|off>] ${CONFIG} — how much of the budget an area gets`,
   pin: `usage: skulkr pin <area> ${CONFIG} — pick the area first until it settles`,
   unpin: `usage: skulkr unpin <area> ${CONFIG}`,
   scour: SATURATE_USAGE,

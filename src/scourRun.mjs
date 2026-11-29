@@ -9,6 +9,7 @@ import { pricingOf, scourRuleOf } from './scourPrice.mjs';
 import { priceUnitFor } from './saturation.mjs';
 import { bump, bumpsOf, withBumpsFirst } from './scourBumps.mjs';
 import { candidatePricesOf, scourQueueOf } from './scourQueue.mjs';
+import { allNormal, tierFor } from './tiers.mjs';
 
 export const STRATEGIES = ['finish', 'cheapest', 'spread'];
 const SPREAD_PASSES = 10;
@@ -21,6 +22,9 @@ export const scourRun = async (cfg, runner, root, args, say) => {
   if (!STRATEGIES.includes(by)) throw new Error(`--by wants one of ${STRATEGIES.join(', ')}, not ${by}`);
   if (args.words.length === 0 && args.usd === undefined) throw new Error('scour run over every area wants --usd <budget>');
   const ids = args.words.length ? args.words : scourAreasAt(cfg, root, cfg.git.main).map((a) => a.id);
+  // Areas named on the command line are delved as named, whatever their tier.
+  const tier = args.words.length ? allNormal : tierFor(cfg);
+  const maxFor = (id) => (tier(id) === 'low' ? Math.min(args.max, cfg.saturate.minPasses) : args.max);
   const budget = args.usd ?? Infinity;
   const unit = priceUnitFor(args.priceBy ?? cfg.saturate.priceBy);
   let spent = 0;
@@ -29,7 +33,7 @@ export const scourRun = async (cfg, runner, root, args, say) => {
     const before = spentOn(ledgerOf(cfg, id));
     if (bumpsOf(cfg).delve.includes(id)) bump(cfg, 'delve', [id], true);
     try {
-      await saturateArea(cfg, runner, root, id, { ...args, passes, usd: Number.isFinite(left()) ? left() : undefined }, say);
+      await saturateArea(cfg, runner, root, id, { ...args, passes, max: maxFor(id), usd: Number.isFinite(left()) ? left() : undefined }, say);
     } catch (error) {
       // Another run (a second lane, a session) holding an area is no reason to drop the rest of this run's areas.
       if (!/another skulkr scour is working on/.test(error.message)) throw error;
@@ -39,7 +43,7 @@ export const scourRun = async (cfg, runner, root, args, say) => {
   };
   const byPrice = () => {
     const rule = scourRuleOf(cfg, root, args);
-    return withBumpsFirst(scourQueueOf(candidatePricesOf(cfg, root, ids, rule, pricingOf(cfg, undefined, rule.priceBy))), bumpsOf(cfg).delve, (c) => c.id);
+    return withBumpsFirst(scourQueueOf(candidatePricesOf(cfg, root, ids, rule, pricingOf(cfg, undefined, rule.priceBy), tier)), bumpsOf(cfg).delve, (c) => c.id);
   };
   say(`scour run by ${by}: ${ids.length} ${ids.length === 1 ? 'area' : 'areas'}, ${Number.isFinite(budget) ? `$${budget.toFixed(2)} to spend` : 'no budget'}`);
   if (by === 'cheapest') {

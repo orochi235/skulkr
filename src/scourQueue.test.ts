@@ -13,6 +13,15 @@ describe('scourQueueOf', () => {
     expect(scourQueueOf(candidates, (id) => id === 'e').map((c) => c.id)).toEqual(['b', 'a', 'c']);
   });
 
+  it('takes every low-tier area after the rest, even a begun one', () => {
+    const candidates = [
+      { id: 'low', usd: 0.1, stopped: null, begun: true, tier: 'low' },
+      { id: 'fresh', usd: 0.5, stopped: null, begun: false, tier: 'normal' },
+      { id: 'pinned', usd: 0.9, stopped: null, begun: true, tier: 'pin' },
+    ];
+    expect(scourQueueOf(candidates).map((c) => c.id)).toEqual(['pinned', 'fresh', 'low']);
+  });
+
   it('takes incomplete delves ahead of areas never delved, cheapest first within each', () => {
     const candidates = [
       { id: 'fresh', usd: 0.1, stopped: null, begun: false },

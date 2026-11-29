@@ -6,14 +6,23 @@ import { ledgerOf } from './ledger.mjs';
 import { chao2, stopReason } from './saturation.mjs';
 import { ledgerLinesOf } from './scourLines.mjs';
 import { nextPriceOf } from './scourPrice.mjs';
+import { TIER_ORDER, allNormal } from './tiers.mjs';
 
 /**
  * Each candidate's next defect: its ledger's price from two passes on, the pooled opening price before, in
  * `pricing.priceBy`'s unit; `stopped` where its own stop rule already holds; `known`, its defects found per thousand lines;
- * `begun`, whether its ledger holds a pass.
+ * `begun`, whether its ledger holds a pass; `tier`, its level from `tier` (an area id's, `tiers.mjs`). An `off` area is
+ * stopped, and so is a `low` one whose ledger holds `saturate.minPasses` passes.
  */
-export const candidatePricesOf = (cfg, root, ids, rule, pricing) => ids.map((id) => {
+export const candidatePricesOf = (cfg, root, ids, rule, pricing, tier = allNormal) => ids.map((id) => {
+  const level = tier(id);
+  if (level === 'off') return { id, usd: undefined, stopped: 'tier off', known: 0, begun: false, tier: level };
   const ledger = ledgerOf(cfg, id);
+  const low = level === 'low' && (ledger?.occasions.length ?? 0) >= (cfg.saturate.minPasses ?? 0) ? `tier low: ${ledger.occasions.length} passes` : null;
+  return { ...candidateOf(cfg, root, id, ledger, rule, pricing), tier: level, ...(low ? { stopped: low } : {}) };
+});
+
+const candidateOf = (cfg, root, id, ledger, rule, pricing) => {
   if (!ledger) return { id, usd: pricing.openingUsd, stopped: null, known: 0, begun: false };
   const begun = ledger.occasions.length > 0;
   const lines = ledgerLinesOf(cfg, root, ledger, id);
@@ -21,21 +30,23 @@ export const candidatePricesOf = (cfg, root, ids, rule, pricing) => ids.map((id)
   if (ledger.occasions.length < 2) return { id, usd: pricing.openingUsd, stopped: null, known, begun };
   const price = nextPriceOf({ ...ledger, lines }, pricing.factor, pricing.priceBy);
   return { id, usd: price.usd, stopped: stopReason(chao2(ledger.occasions, ledger.defects), rule, { price, lines }), known, begun };
-});
+};
 
 /**
- * The order `scour run` takes candidates in: incomplete delves (`begun` and not stopped) ahead of areas never delved
+ * The order `scour run` takes candidates in: every `low` area after the rest (`tier`, 2026-11-28), then incomplete delves (`begun` and not stopped) ahead of areas never delved
  * (2026-11-28), then within each, cheapest next defect first, ties by `known` defects per thousand lines,
  * densest first (most areas sit at the opening price after one pass), then in the order given; those whose stop rule
  * holds or that `held` names (a live process has them) left out, and one with no price (its lines unknown, under
  * `kloc`) last.
- * @template {{ id: string, usd: number | undefined, stopped: string | null, known?: number, begun?: boolean }} C
+ * @template {{ id: string, usd: number | undefined, stopped: string | null, known?: number, begun?: boolean, tier?: string }} C
  * @param {readonly C[]} candidates
  * @param {(id: string) => boolean} [held]
  * @returns {C[]}
  */
 export const scourQueueOf = (candidates, held = () => false) =>
   candidates.filter((c) => !c.stopped && !held(c.id)).sort((a, b) => {
+    const tiers = (TIER_ORDER[a.tier] ?? 1) - (TIER_ORDER[b.tier] ?? 1);
+    if (tiers !== 0 && (a.tier === 'low' || b.tier === 'low')) return tiers;
     if (Boolean(a.begun) !== Boolean(b.begun)) return a.begun ? -1 : 1;
     const [x, y] = [a.usd ?? Infinity, b.usd ?? Infinity];
     return x === y ? (b.known ?? 0) - (a.known ?? 0) : x - y;

@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { weaselConfig } from '../test/weaselConfig.ts';
-import { pin, pinsOf } from './pins.mjs';
+import { setTier, tierRulesOf } from './tiers.mjs';
 import { printPlan, unpinSettled } from './plan.mjs';
 
 const dirs: string[] = [];
@@ -20,7 +20,7 @@ const planOf = (extra = {}) => ({
 describe('printPlan', () => {
   it('marks pinned picks and lists the pins a real round took off as settled', () => {
     const lines: string[] = [];
-    printPlan(weaselConfig(), planOf({ pins: new Set(['core.b']), unpinned: ['core.z'] }), args, (l: string) => lines.push(l));
+    printPlan(weaselConfig(), planOf({ tier: (id: string) => (id === 'core.b' ? 'pin' : 'normal'), unpinned: ['core.z'] }), args, (l: string) => lines.push(l));
     expect(lines).toContain('unpinned core.z: settled');
     expect(lines).toContain('  core.a: 1 files, never audited');
     expect(lines).toContain('  core.b (pinned): 2 files, never audited');
@@ -32,10 +32,10 @@ describe('unpinSettled', () => {
     const state = mkdtempSync(join(tmpdir(), 'skulkr-plan-'));
     dirs.push(state);
     const cfg = weaselConfig(state);
-    pin(cfg, 'core.z');
-    pin(cfg, 'core.b');
+    setTier(cfg, 'core.z', 'pin');
+    setTier(cfg, 'core.b', 'pin');
     const p = unpinSettled(cfg, planOf({ settledPins: ['core.z', 'core.y'] }));
     expect(p.unpinned).toEqual(['core.z']);
-    expect([...pinsOf(cfg)]).toEqual(['core.b']);
+    expect([...tierRulesOf(cfg)]).toEqual([['core.b', 'pin']]);
   });
 });

@@ -12,7 +12,7 @@ import { nodesAt } from './config.mjs';
 import { planFixOnly } from './fixOnly.mjs';
 import { waitForLease } from './lease.mjs';
 import { partitionAt } from './partition.mjs';
-import { pinsOf, unpin } from './pins.mjs';
+import { setTier, tierFor } from './tiers.mjs';
 import { recordsFor } from './recordFiles.mjs';
 import { areaStats, areasInFlightFor, lastPassIn, nextRound, passesIn, pickAreas, scaledOf } from './rounds.mjs';
 import { claimRound, claimedRounds, liveRuns, planLock, writeStatus } from './runs.mjs';
@@ -52,15 +52,18 @@ export const plan = (cfg, root, args) => {
     if (missing.length > 0) throw new Error(`no area named ${missing.join(', ')}; see ${cfg.partition.path}`);
     return { commit, round, picked: picked.map((id) => byId.get(id)), passes, staleLines, running, open, skipped };
   }
-  const pins = pinsOf(cfg);
+  const tier = tierFor(cfg);
   const { picked, unpin: settledPins } = args.only
     ? { picked: args.only.slice(0, args.areas), unpin: [] }
     : pickAreas({
       areas, passes, covered, staleLines, depletion: depletion.byArea, count: args.areas,
-      inFlight: new Set([...inFlight, ...held]), pinned: pins,
+      inFlight: new Set([...inFlight, ...held]), tier,
     });
-  return { commit, round, picked: picked.map((id) => byId.get(id)), passes, staleLines, running, open, pins, settledPins };
+  return { commit, round, picked: picked.map((id) => byId.get(id)), passes, staleLines, running, open, tier, settledPins };
 };
+
+/** How a plan line marks an area's tier: `(pinned)`, `(low)`, or nothing. */
+const tierNote = (level) => (level === 'pin' ? ' (pinned)' : level === 'low' ? ' (low)' : '');
 
 /** Where a run's jobs go, for its first line. */
 export const nodesLine = (cfg, args) => (args.places && !args.nodes
@@ -84,7 +87,7 @@ export const printPlan = (cfg, p, args, say) => {
     const last = lastPassIn(p.passes.get(area.id));
     const stale = p.staleLines?.get(area.id) ?? 0;
     const left = last && Math.round(scaledOf(last).unfound * 10) / 10;
-    say(`  ${area.id}${p.pins?.has(area.id) ? ' (pinned)' : ''}: ${area.files.length} files${last ? `, last pass round ${last.round} (${last.distinct} distinct, ~${left} left${stale ? `; ${stale} lines changed since` : ''})` : ', never audited'}`);
+    say(`  ${area.id}${tierNote(p.tier?.(area.id))}: ${area.files.length} files${last ? `, last pass round ${last.round} (${last.distinct} distinct, ~${left} left${stale ? `; ${stale} lines changed since` : ''})` : ', never audited'}`);
     const open = p.open?.get(area.id)?.length;
     if (open) say(`    carries ${plural(open, 'open finding')} from earlier rounds`);
     say(`    ${area.files.slice(0, 4).join(' ')}${area.files.length > 4 ? ' …' : ''}`);
@@ -96,7 +99,7 @@ export const printPlan = (cfg, p, args, say) => {
 
 /** Unpins the plan's pinned areas that have settled, and lists them on it as `unpinned`, for `printPlan`. */
 export const unpinSettled = (cfg, p) => {
-  p.unpinned = (p.settledPins ?? []).filter((id) => unpin(cfg, id));
+  p.unpinned = (p.settledPins ?? []).filter((id) => setTier(cfg, id, 'normal'));
   return p;
 };
 

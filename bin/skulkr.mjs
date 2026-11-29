@@ -12,6 +12,7 @@
  *   skulkr map [--out FILE] [--cached-jobs]   the dashboard's JSON
  *   skulkr fetch [--every S]    keeps the fleet listings `map --cached-jobs` reads fresh, until stdin closes
  *   skulkr defects <area>       one area's defects, every round's, as JSON
+ *   skulkr tier [<prefix> <level>] sets how much of the budget the areas under a prefix get, or lists the tiers
  *   skulkr pin|unpin <area>     forces an area into every round until it settles, or stops
  *   skulkr scour <area> …    repeated blind reviews of one area into a ledger, until saturated (alias `sat`)
  *   skulkr trial                the preload trials' digest (`night --trial preload` runs one)
@@ -34,7 +35,7 @@ import { queryIndex, rowsText } from '../src/recordIndex.mjs';
 import { mapCommand } from '../src/map.mjs';
 import { runNight } from '../src/night.mjs';
 import { partitionAt, partitionCommand } from '../src/partition.mjs';
-import { pin, pinsOf, unpin } from '../src/pins.mjs';
+import { LEVELS, setTier, tierIn, tierRulesOf } from '../src/tiers.mjs';
 import { loadRunner } from '../src/runner/index.mjs';
 import { createLocalRunner } from '../src/runner/local.mjs';
 import { saturateCommand } from '../src/saturate.mjs';
@@ -91,13 +92,37 @@ const tenantsCommand = async ([verb, ...args]) => {
   throw new Error('usage: skulkr tenants <ls|add|rm>');
 };
 
-/** `skulkr pin|unpin <area>`. An id no longer in the partition can still be unpinned. */
+/**
+ * `skulkr tier [ls]` lists each rule and how many areas it sets; `skulkr tier <prefix> <level>` sets one. A prefix must
+ * cover an area of the partition, unless it already has a rule, so one whose areas were recut away can still be cleared.
+ */
+const tierCommand = (cfg, root, words) => {
+  const ids = partitionAt(cfg, root, cfg.git.main).map((a) => a.id);
+  const rules = tierRulesOf(cfg);
+  if (words.length === 0 || (words.length === 1 && words[0] === 'ls')) {
+    if (rules.size === 0) console.log('every area is normal');
+    for (const [prefix, level] of rules) {
+      const n = ids.filter((id) => tierIn(rules, id) === level && (id === prefix || id.startsWith(`${prefix}.`))).length;
+      console.log(`${level.padEnd(6)} ${prefix} (${n} ${n === 1 ? 'area' : 'areas'})`);
+    }
+    return;
+  }
+  const [prefix, level] = words;
+  if (words.length !== 2 || !LEVELS.includes(level)) throw new Error(`usage: skulkr tier [<prefix> <${LEVELS.join('|')}>]`);
+  setLevel(cfg, ids, rules, prefix, level);
+};
+
+const setLevel = (cfg, ids, rules, prefix, level) => {
+  const covered = ids.filter((id) => id === prefix || id.startsWith(`${prefix}.`));
+  if (covered.length === 0 && !rules.has(prefix)) throw new Error(`no area named ${prefix} or under it; see ${cfg.partition.path}`);
+  const changed = setTier(cfg, prefix, level);
+  console.log(changed ? `${prefix}: ${level} (${covered.length} ${covered.length === 1 ? 'area' : 'areas'})` : `${prefix} was already ${level}`);
+};
+
+/** `skulkr pin|unpin <area>`: `skulkr tier <area> pin|normal`. */
 const pinCommand = (cfg, root, verb, id) => {
   if (!id) throw new Error(`usage: skulkr ${verb} <area>`);
-  const known = verb === 'unpin' && pinsOf(cfg).has(id) || partitionAt(cfg, root, cfg.git.main).some((a) => a.id === id);
-  if (!known) throw new Error(`no area named ${id}; see ${cfg.partition.path}`);
-  const changed = verb === 'pin' ? pin(cfg, id) : unpin(cfg, id);
-  console.log(changed ? `${verb}ned ${id}` : `${id} was ${verb === 'pin' ? 'already' : 'not'} pinned`);
+  setLevel(cfg, partitionAt(cfg, root, cfg.git.main).map((a) => a.id), tierRulesOf(cfg), id, verb === 'pin' ? 'pin' : 'normal');
 };
 
 /** Whether `skulkr service` hosts the registry: no config named and at least one tenant registered. */
@@ -170,6 +195,9 @@ const main = async () => {
       else for (const line of rowsText(rows)) console.log(line);
       return 0;
     }
+    case 'tier':
+      tierCommand(cfg, root(), rest);
+      return 0;
     case 'pin':
     case 'unpin':
       pinCommand(cfg, root(), command, rest[0]);

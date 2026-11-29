@@ -13,6 +13,7 @@ import { scourAreasAt } from './scourAreas.mjs';
 import { nextPriceOf, passRowsOf, pricingOf, scourRuleOf } from './scourPrice.mjs';
 import { bumpsOf, withBumpsFirst } from './scourBumps.mjs';
 import { candidatePricesOf, scourQueueOf } from './scourQueue.mjs';
+import { tierFor } from './tiers.mjs';
 import { ledgerLinesOf, perKloc } from './scourLines.mjs';
 import { landedLedgersUnder, scourStateDirOf } from './scourPaths.mjs';
 import { isRecurrent } from './triageFields.mjs';
@@ -110,13 +111,13 @@ export const ledgerListOf = (cfg, root) => {
 };
 
 /**
- * Every area of the partition at `main`'s tip that `scour run` would delve, in the order it would take them (bumped first); `list` is
+ * Every area of the partition at `main`'s tip that `scour run` would delve, in the order it would take them (bumped first, `low` tiers last, none `off`); `list` is
  * `ledgerListOf`'s, whose `running` ledgers are left out.
  */
 export const scourQueueIn = (cfg, root, list) => {
   const held = new Set(list.filter((l) => l.running).map((l) => l.area));
   const ids = scourAreasAt(cfg, root, cfg.git.main).map((a) => a.id);
-  return withBumpsFirst(scourQueueOf(candidatePricesOf(cfg, root, ids, scourRuleOf(cfg, root), pricingOf(cfg)), (id) => held.has(id)).map((c) => c.id), bumpsOf(cfg).delve);
+  return withBumpsFirst(scourQueueOf(candidatePricesOf(cfg, root, ids, scourRuleOf(cfg, root), pricingOf(cfg), tierFor(cfg)), (id) => held.has(id)).map((c) => c.id), bumpsOf(cfg).delve);
 };
 
 const fixed = (n, digits) => (n === null ? '–' : n.toFixed(digits));
