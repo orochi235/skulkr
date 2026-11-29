@@ -144,9 +144,10 @@ export const DEFAULTS = {
    * `skulkr scour` (README "Scour"): `max` occasions at most, one review per source in `sources` (agent names)
    * each iteration, stopping once the chance of a new finding falls under `stopNextNew`. A defect seen in
    * `recurrent.share` of a ledger's passes or more, and at least `recurrent.min` times, is flagged recurrent. `priceBy`
-   * prices the next defect per `defect` or per defect per thousand lines (`kloc`).
+   * prices the next defect per `defect` or per defect per thousand lines (`kloc`). `subareas.arms` cuts each area past
+   * its arm's target lines into parts, an arm a line count or null for whole (docs/scour.md "Subareas"); empty, none are cut.
    */
-  saturate: { max: 40, minPasses: 5, recurrent: { share: 0.25, min: 5 }, sources: ['claude'], stopNextNew: 0.2, stopUnseenPerKloc: 1, stopUsdPerDefect: { times: 4 }, openingUsdPerDefect: 0.4, priceBy: 'defect' },
+  saturate: { max: 40, minPasses: 5, recurrent: { share: 0.25, min: 5 }, sources: ['claude'], stopNextNew: 0.2, stopUnseenPerKloc: 1, stopUsdPerDefect: { times: 4 }, openingUsdPerDefect: 0.4, priceBy: 'defect', subareas: { arms: [] } },
 
   /**
    * How a batch is tested. `{ref}` in the command is the batch branch; `cwd` is `root` or `batch` (its worktree).

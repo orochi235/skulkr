@@ -1,6 +1,6 @@
 /** `skulkr scour bump <area>… [--fix] [--clear]`: puts areas at the head of the delve queue, or the fix queue with `--fix`. */
 import { ledgerOf } from './ledger.mjs';
-import { partitionAt } from './partition.mjs';
+import { scourAreasAt } from './scourAreas.mjs';
 import { bump } from './scourBumps.mjs';
 import { fixQueueOf, withQueued, writeFixQueue } from './scourFixQueue.mjs';
 
@@ -15,9 +15,9 @@ export const bumpCommand = (cfg, root, ids, args, say) => {
     // A fix bump queues the area too; clearing one leaves it queued in its usual place.
     if (!args.clear) writeFixQueue(cfg, withQueued(fixQueueOf(cfg), ids));
   } else {
-    const known = new Set(partitionAt(cfg, root, cfg.git.main).map((a) => a.id));
+    const known = new Set(scourAreasAt(cfg, root, cfg.git.main).map((a) => a.id));
     const missing = ids.filter((id) => !known.has(id));
-    if (missing.length) throw new Error(`no area ${missing.join(', ')} in the partition at ${cfg.git.main}`);
+    if (missing.length) throw new Error(`no area ${missing.join(', ')} among scour's areas at ${cfg.git.main}`);
   }
   const list = bump(cfg, which, ids, args.clear);
   say(list.length ? `${which} queue bumps, first first: ${list.join(', ')}` : `no ${which} queue bumps`);

@@ -1,0 +1,71 @@
+/**
+ * Scour's areas: the partition's, each cut into subareas past its target size (docs/scour.md "Subareas"). Rounds read
+ * the partition alone. With `saturate.subareas.arms` unset, scour's areas are the partition's.
+ */
+import { createHash } from 'node:crypto';
+import { gitIn } from './batch.mjs';
+import { emptyLedger } from './ledger.mjs';
+import { partitionAt } from './partition.mjs';
+import { linesByFileAt } from './scourLines.mjs';
+
+/** The arm `id` falls in, from a hash of its id: a target line count, or null for an area left whole. */
+export const armOf = (id, arms) => arms[createHash('sha1').update(id).digest().readUInt32BE(0) % arms.length];
+
+/**
+ * `files` (in path order) cut into the fewest contiguous runs of at most about `target` lines, as even as the files
+ * allow: each file goes to the run its middle line falls in. One run when the whole fits, or with no target.
+ */
+export const cutOf = (files, linesOfFile, target) => {
+  const total = files.reduce((sum, f) => sum + (linesOfFile.get(f) ?? 0), 0);
+  const n = target ? Math.ceil(total / target) : 1;
+  if (n <= 1) return [files];
+  const runs = Array.from({ length: n }, () => []);
+  let before = 0;
+  for (const f of files) {
+    const lines = linesOfFile.get(f) ?? 0;
+    runs[Math.min(n - 1, Math.floor(((before + lines / 2) * n) / total))].push(f);
+    before += lines;
+  }
+  return runs.filter((r) => r.length);
+};
+
+/** The subarea id of part `n` (from 1) of the area `id`. */
+export const subareaIdOf = (id, n) => `${id}_${n}`;
+
+const cache = new Map();
+
+/**
+ * Scour's areas at `ref`, sorted by id: `{ id, files }`, and with arms set, the area's `target` (null for a control),
+ * and on a subarea its `parent`.
+ */
+export const scourAreasAt = (cfg, root, ref = 'HEAD') => {
+  const areas = partitionAt(cfg, root, ref);
+  const arms = cfg.saturate?.subareas?.arms;
+  if (!arms?.length) return areas;
+  const commit = gitIn(root)('rev-parse', '--verify', `${ref}^{commit}`);
+  const key = `${root}\0${commit}\0${JSON.stringify(arms)}`;
+  if (cache.has(key)) return cache.get(key);
+  const lines = linesByFileAt(root, commit, areas.flatMap((a) => a.files));
+  const out = areas.flatMap((a) => {
+    const target = armOf(a.id, arms);
+    const runs = cutOf(a.files, lines, target);
+    if (runs.length === 1) return [{ ...a, target }];
+    return runs.map((files, i) => ({ id: subareaIdOf(a.id, i + 1), files, target, parent: a.id }));
+  }).sort((a, b) => (a.id < b.id ? -1 : 1));
+  if (cache.size >= 8) cache.delete(cache.keys().next().value);
+  cache.set(key, out);
+  return out;
+};
+
+/** The scour area `id` at `commit`; throws when it has no area there. */
+export const requireScourAreaAt = (cfg, root, id, commit) => {
+  const found = scourAreasAt(cfg, root, commit).find((a) => a.id === id);
+  if (!found) throw new Error(`no scour area named ${id} at ${commit.slice(0, 10)}; see ${cfg.partition.path}`);
+  return found;
+};
+
+/** A new, empty ledger for the scour area `id` at `commit`, carrying its arm's `target` and its `parent` where it has them. */
+export const emptyScourLedgerAt = (cfg, root, id, commit) => {
+  const area = requireScourAreaAt(cfg, root, id, commit);
+  return { ...emptyLedger(id, commit, area.files), ...('target' in area ? { target: area.target } : {}), ...(area.parent ? { parent: area.parent } : {}) };
+};

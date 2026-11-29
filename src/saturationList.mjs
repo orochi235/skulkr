@@ -9,7 +9,7 @@ import { liveScourOf } from './delveLive.mjs';
 import { ledgerOf } from './ledger.mjs';
 import { queryIndex } from './recordIndex.mjs';
 import { chao2, limitText, sourcesOf, stopReason } from './saturation.mjs';
-import { partitionAt } from './partition.mjs';
+import { scourAreasAt } from './scourAreas.mjs';
 import { nextPriceOf, passRowsOf, pricingOf, scourRuleOf } from './scourPrice.mjs';
 import { bumpsOf, withBumpsFirst } from './scourBumps.mjs';
 import { candidatePricesOf, scourQueueOf } from './scourQueue.mjs';
@@ -115,7 +115,7 @@ export const ledgerListOf = (cfg, root) => {
  */
 export const scourQueueIn = (cfg, root, list) => {
   const held = new Set(list.filter((l) => l.running).map((l) => l.area));
-  const ids = partitionAt(cfg, root, cfg.git.main).map((a) => a.id);
+  const ids = scourAreasAt(cfg, root, cfg.git.main).map((a) => a.id);
   return withBumpsFirst(scourQueueOf(candidatePricesOf(cfg, root, ids, scourRuleOf(cfg, root), pricingOf(cfg)), (id) => held.has(id)).map((c) => c.id), bumpsOf(cfg).delve);
 };
 

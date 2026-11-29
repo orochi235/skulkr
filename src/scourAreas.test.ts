@@ -1,0 +1,55 @@
+import { writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { armOf, cutOf, emptyScourLedgerAt, scourAreasAt } from './scourAreas.mjs';
+import { project } from './scourTestKit.ts';
+
+const lines = (n: number) => 'x\n'.repeat(n);
+
+describe('cutOf', () => {
+  const sizes = new Map([['a', 300], ['b', 300], ['c', 300], ['d', 300], ['e', 300]]);
+  const files = [...sizes.keys()];
+  it('leaves files whole when they fit the target, or with no target', () => {
+    expect(cutOf(files, sizes, 2000)).toEqual([files]);
+    expect(cutOf(files, sizes, null)).toEqual([files]);
+  });
+  it('cuts into the fewest contiguous runs under the target, as even as the files allow', () => {
+    expect(cutOf(files, sizes, 1000)).toEqual([['a', 'b'], ['c', 'd', 'e']]);
+    expect(cutOf(files, sizes, 600)).toEqual([['a', 'b'], ['c'], ['d', 'e']]);
+  });
+  it('keeps a file bigger than the target whole, in one run', () => {
+    expect(cutOf(['big', 'small'], new Map([['big', 5000], ['small', 10]]), 1000).flat()).toEqual(['big', 'small']);
+  });
+});
+
+describe('armOf', () => {
+  it('gives an id the same arm every time, and spreads ids over the arms', () => {
+    const arms = [1000, 1600, 2600, null];
+    expect(armOf('core.canvas.part1', arms)).toBe(armOf('core.canvas.part1', arms));
+    const seen = new Set(Array.from({ length: 200 }, (_, i) => armOf(`area${i}`, arms)));
+    expect(seen).toEqual(new Set(arms));
+  });
+});
+
+describe('scourAreasAt', () => {
+  it("is the partition's areas when no arms are set", () => {
+    const { root, cfg } = project();
+    expect(scourAreasAt(cfg, root)).toEqual([{ id: 'src', files: ['src/x.ts'] }]);
+  });
+  it("cuts an area past its arm's target into parts named <area>_<n>, each with its target and parent", () => {
+    const { root, cfg, git } = project();
+    for (const f of ['a', 'b', 'c', 'd']) writeFileSync(join(root, `src/${f}.ts`), lines(450));
+    git('add', '.');
+    git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'more');
+    const split = { ...cfg, saturate: { ...cfg.saturate, subareas: { arms: [1000] } } };
+    expect(scourAreasAt(split, root)).toEqual([
+      { id: 'src_1', files: ['src/a.ts', 'src/b.ts'], target: 1000, parent: 'src' },
+      { id: 'src_2', files: ['src/c.ts', 'src/d.ts', 'src/x.ts'], target: 1000, parent: 'src' },
+    ]);
+    const whole = { ...cfg, saturate: { ...cfg.saturate, subareas: { arms: [null] } } };
+    expect(scourAreasAt(whole, root)).toEqual([{ id: 'src', files: ['src/a.ts', 'src/b.ts', 'src/c.ts', 'src/d.ts', 'src/x.ts'], target: null }]);
+    const commit = git('rev-parse', 'HEAD');
+    expect(emptyScourLedgerAt(split, root, 'src_2', commit)).toMatchObject({ area: 'src_2', commit, target: 1000, parent: 'src', files: ['src/c.ts', 'src/d.ts', 'src/x.ts'] });
+    expect(() => emptyScourLedgerAt(split, root, 'src', commit)).toThrow(/no scour area named src/);
+  });
+});

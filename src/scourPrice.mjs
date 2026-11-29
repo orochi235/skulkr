@@ -4,7 +4,7 @@
  */
 import { existsSync, readdirSync } from 'node:fs';
 import { ledgerOf } from './ledger.mjs';
-import { partitionAt } from './partition.mjs';
+import { scourAreasAt } from './scourAreas.mjs';
 import { chao2, stopRuleOf, yieldRows } from './saturation.mjs';
 import { ledgerLinesOf, perKloc } from './scourLines.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
@@ -128,7 +128,7 @@ export const goingRateOf = (cfg, root, { factor, openingUsd, priceBy = 'defect' 
   if (root) {
     try {
       const delved = new Set(deep.map((l) => l.area));
-      fresh = partitionAt(cfg, root, cfg.git.main).some((a) => !delved.has(a.id));
+      fresh = scourAreasAt(cfg, root, cfg.git.main).some((a) => !delved.has(a.id));
     } catch { /* no partition to read: assumed fresh */ }
   }
   const prices = deep.map((l) => nextPriceOf(l, factor, priceBy).usd).filter((p) => p !== undefined && Number.isFinite(p));

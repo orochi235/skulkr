@@ -24,8 +24,9 @@ import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { addWorktree, gitIn, removeWorktree } from './batch.mjs';
 import {
-  emptyLedger, freezeCommitOf, keepReview, ledgerDirOf, ledgerOf, removeLedger, requireAreaFilesAt, requireSameCommit, withLedgerHeld, writeLedger,
+  freezeCommitOf, keepReview, ledgerDirOf, ledgerOf, removeLedger, requireSameCommit, withLedgerHeld, writeLedger,
 } from './ledger.mjs';
+import { emptyScourLedgerAt } from './scourAreas.mjs';
 import { loggingSay, withJobProgress } from './delveLive.mjs';
 import { takeLease } from './lease.mjs';
 import { importLedger } from './saturateImport.mjs';
@@ -43,6 +44,7 @@ import { drainFixQueue, fixQueueIn, fixQueueLines, fixQueueOf, withDropped, with
 import { writeReport } from './saturationReport.mjs';
 import { createSaturateContext, occasionJobsOf, requireSources, runReview } from './saturateJobs.mjs';
 import { foldPending, stageReport } from './scourFold.mjs';
+import { onStopSignal, pruneJobs } from './scourTeardown.mjs';
 import { nextLines, scourNext } from './scourSession.mjs';
 import { fixBatchesCommand } from './fixBatchStats.mjs';
 
@@ -80,7 +82,7 @@ const pad = (n) => String(n).padStart(2, '0');
 
 /**
  * The area's ledger and a frozen worktree of its commit, held by this process alone, then `work` run with them; the
- * worktree and the hold are let go however it ends. An existing ledger resumes at its own commit, wherever `main` has
+ * worktree and the hold are let go however it ends, a stop signal included (`scourTeardown.mjs`). An existing ledger resumes at its own commit, wherever `main` has
  * gone since, unless `at` names another commit, which is refused; with `fresh`, it is moved aside to `<area>.<commit>`.
  * A new ledger freezes at `at`, else `main`'s tip. `about` goes on the hold's lease, and `work`'s `say` also writes the
  * ledger's `scour.log`.
@@ -93,11 +95,16 @@ const withFrozen = async (cfg, root, id, { fresh, at, about, say }, work) => wit
   let ledger = held;
   if (!ledger) {
     const commit = wanted ?? freezeCommitOf(cfg, root);
-    ledger = emptyLedger(id, commit, requireAreaFilesAt(cfg, root, id, commit));
+    ledger = emptyScourLedgerAt(cfg, root, id, commit);
   }
   if (ledger.lines === undefined) ledger = { ...ledger, lines: ledgerLinesOf(cfg, root, ledger, id) };
   const { commit } = ledger;
+  pruneJobs(cfg, id);
   const frozen = addWorktree(root, `${cfg.naming.prefix}-saturate-${id}`, commit);
+  const offSignal = onStopSignal(() => {
+    removeWorktree(root, frozen);
+    pruneJobs(cfg, id);
+  });
   try {
     let base = commit;
     try {
@@ -105,7 +112,9 @@ const withFrozen = async (cfg, root, id, { fresh, at, about, say }, work) => wit
     } catch { /* no remote: the commit is its own base */ }
     return await work({ ledger, frozen, base, commit, say: logged });
   } finally {
+    offSignal();
     removeWorktree(root, frozen);
+    pruneJobs(cfg, id);
   }
 });
 

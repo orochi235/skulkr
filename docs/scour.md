@@ -221,7 +221,9 @@ read, because its prompt preloads them, so files read says nothing here.
 
 ## Subareas
 
-**Not built yet** (planned 2026-11-28, Mike's go; docs/TODO.md tracks it). Scour cuts an area over a target size into
+**Partly built** (planned 2026-11-28, Mike's go; docs/TODO.md tracks the rest). Built: the cut, the arms and scour's
+reading of them (`src/scourAreas.mjs`), off until `saturate.subareas.arms` is set. Not built: splitting an existing
+ledger, `carried` passes, the dashboard, the prior fit. Scour cuts an area over a target size into
 subareas, and while the best target is unknown, each area's target comes from one of several arms, so ordinary delves
 measure the size that finds the most per dollar.
 
@@ -232,7 +234,7 @@ Rounds keep `partitionAt`, so the partition and weasel's parity are untouched.
 | | |
 |---|---|
 | Id | `core.canvas.part1_2`, part 2 of that area (Mike, 2026-11-28: `_`, safe in paths, refs and URLs, and in no area id, so it always means a part); its fix batches `core.canvas.part1_2~b1`, its branches `scour36-core.canvas.part1_2-b1` |
-| Cut | the area's files in path order, filled greedily to the target line count, into the fewest pieces that fit |
+| Cut | the area's files in path order, into the fewest runs of at most about the target's lines, as even as the files allow (each file goes to the run its middle line falls in) |
 | Computed | at the ledger's frozen commit, the file list kept in the subarea's ledger; a later delve re-cuts at its own commit, and history already follows files |
 | Fix, landing | unchanged: a subarea is an area to both; landed under `.skulkr/scour/<subarea>/` |
 | Dashboard | the treemap draws subareas inside their parent's cell |

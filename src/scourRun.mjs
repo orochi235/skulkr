@@ -3,7 +3,7 @@
  * "Choosing the next pass".
  */
 import { ledgerOf } from './ledger.mjs';
-import { partitionAt } from './partition.mjs';
+import { scourAreasAt } from './scourAreas.mjs';
 import { saturateArea } from './saturate.mjs';
 import { pricingOf, scourRuleOf } from './scourPrice.mjs';
 import { priceUnitFor } from './saturation.mjs';
@@ -20,7 +20,7 @@ export const scourRun = async (cfg, runner, root, args, say) => {
   const by = args.by ?? 'finish';
   if (!STRATEGIES.includes(by)) throw new Error(`--by wants one of ${STRATEGIES.join(', ')}, not ${by}`);
   if (args.words.length === 0 && args.usd === undefined) throw new Error('scour run over every area wants --usd <budget>');
-  const ids = args.words.length ? args.words : partitionAt(cfg, root, cfg.git.main).map((a) => a.id);
+  const ids = args.words.length ? args.words : scourAreasAt(cfg, root, cfg.git.main).map((a) => a.id);
   const budget = args.usd ?? Infinity;
   const unit = priceUnitFor(args.priceBy ?? cfg.saturate.priceBy);
   let spent = 0;

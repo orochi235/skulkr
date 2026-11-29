@@ -4,15 +4,15 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ledgerDirOf } from './ledger.mjs';
 
-/** The lines of `files` at `commit` in the repository at `root`, read in one `git cat-file --batch`. */
-export const linesAt = (root, commit, files) => {
-  if (!files.length) return 0;
+/** Each of `files`' lines at `commit` in the repository at `root`, read in one `git cat-file --batch`; a missing file is left out. */
+export const linesByFileAt = (root, commit, files) => {
+  const counts = new Map();
+  if (!files.length) return counts;
   const out = execFileSync('git', ['cat-file', '--batch'], {
     cwd: root, input: files.map((f) => `${commit}:${f}\n`).join(''), maxBuffer: 1 << 30,
   });
-  let lines = 0;
   let at = 0;
-  while (at < out.length) {
+  for (const file of files) {
     const eol = out.indexOf(10, at);
     const header = out.subarray(at, eol).toString();
     at = eol + 1;
@@ -22,11 +22,16 @@ export const linesAt = (root, commit, files) => {
     const body = out.subarray(at, at + size);
     at += size + 1;
     if (type !== 'blob') continue;
+    let lines = 0;
     for (let i = 0; i < body.length; i++) if (body[i] === 10) lines += 1;
     if (size > 0 && body[size - 1] !== 10) lines += 1;
+    counts.set(file, lines);
   }
-  return lines;
+  return counts;
 };
+
+/** The lines of `files` at `commit` in the repository at `root`. */
+export const linesAt = (root, commit, files) => [...linesByFileAt(root, commit, files).values()].reduce((a, b) => a + b, 0);
 
 /**
  * The lines `ledger`'s area holds at its commit: the ledger's own `lines`, else the count kept beside it in
