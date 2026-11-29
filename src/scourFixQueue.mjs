@@ -49,15 +49,21 @@ export const withQueued = (queue, ids) => [...queue, ...ids.filter((id, i) => !q
 /** The queue less `ids`. */
 export const withDropped = (queue, ids) => queue.filter((id) => !ids.includes(id));
 
+/** Whether a defect of `ledger` is still open: no fix run (`runs`) settled it and the registry does not record it fixed
+ *  (`fixedElsewhere`), unless `rulings` (`rulingsUnder`'s) send it back to fix; a ruling to dismiss or file closes it. */
+export const openTestFor = (ledger, runs, fixedElsewhere = new Set(), rulings = []) => {
+  const statuses = fixStatusesFor(ledger, runs);
+  const ruled = rulingsOn(ledger, rulings);
+  return (d) => !fixedElsewhere.has(d.id) && (ruled[d.id] ? ruled[d.id].ruling === 'fix' : !SETTLED.has(statuses[d.id]?.status));
+};
+
 /** What a fix run on ledger `id` would take on now: its defects no fix run has settled and the registry does not record
  *  fixed (`fixedElsewhere`, `registryFixedIn`'s), less those `rulings` (`rulingsUnder`'s) dismiss or file and plus those
  *  they send back to fix, and the batches triage makes of them; null with no ledger. */
 export const fixWorkOf = (cfg, id, runs = fixRunsIn(cfg), fixedElsewhere = new Set(), rulings = []) => {
   const ledger = ledgerOf(cfg, id);
   if (!ledger) return null;
-  const statuses = fixStatusesFor(ledger, runs);
-  const ruled = rulingsOn(ledger, rulings);
-  const open = (d) => !fixedElsewhere.has(d.id) && (ruled[d.id] ? ruled[d.id].ruling === 'fix' : !SETTLED.has(statuses[d.id]?.status));
+  const open = openTestFor(ledger, runs, fixedElsewhere, rulings);
   const plan = fixPlanFor(ledger, { open, recurrent: cfg.saturate.recurrent });
   return { open: plan.batches.reduce((n, b) => n + b.defects.length, 0) + plan.ask.length, batches: plan.batches.length };
 };

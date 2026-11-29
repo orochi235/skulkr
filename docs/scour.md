@@ -222,10 +222,10 @@ read, because its prompt preloads them, so files read says nothing here.
 ## Subareas
 
 **Partly built** (planned 2026-11-28, Mike's go; docs/TODO.md tracks the rest). Built: the cut, the arms and scour's
-reading of them (`src/scourAreas.mjs`), off until `saturate.subareas.arms` is set. Not built: splitting an existing
-ledger, `carried` passes, the dashboard, the prior fit. Scour cuts an area over a target size into
-subareas, and while the best target is unknown, each area's target comes from one of several arms, so ordinary delves
-measure the size that finds the most per dollar.
+reading of them (`src/scourAreas.mjs`), and the ledger split (`src/scourSplit.mjs`); on for weasel since 2026-11-28.
+Not built: the dashboard's nested cells, the prior fit. Scour cuts an area over a target size into subareas, and while
+the best target is unknown, each area's target comes from one of several arms, so ordinary delves measure the size
+that finds the most per dollar.
 
 **Scour only.** `scourAreasAt(cfg, root, commit)` runs `partitionAt`, then cuts each area over its target. Scour's
 callers of `partitionAt` (`requireAreaFilesAt` in `ledger.mjs`, `scourRun.mjs`, `saturationList.mjs`) switch to it.
@@ -239,9 +239,14 @@ Rounds keep `partitionAt`, so the partition and weasel's parity are untouched.
 | Fix, landing | unchanged: a subarea is an area to both; landed under `.skulkr/scour/<subarea>/` |
 | Dashboard | the treemap draws subareas inside their parent's cell |
 
-**An already-delved area** splits its ledger: each subarea takes the defects whose `where` falls in its files, with
-their sightings, and the parent's passes as occasions marked `carried`. A carried pass spread its attention over the
-whole area, so the unseen estimate, the stop rule and the experiment's analysis count only the subarea's own passes.
+**An already-delved area** splits its ledger when the first of its parts starts one (`startScourLedger`): every part
+without a ledger takes the parent's open defects (no fix run settled them, no ruling closed them, the registry does not
+hold them fixed) whose `where` names one of its files, or the first part when it names none of theirs. Each is
+numbered afresh with no sightings, its parent's id and sightings under `carried`, and the parent's passes are kept as
+the ledger's `carried.occasions`. A carried pass spread its attention over the whole area, so the unseen estimate, the
+stop rule and pricing count only the part's own passes; a carried defect counts once one of them sees it. The parent's
+place in the fix queue goes to the parts carrying its defects, and its ledger is set aside to `<area>.<commit>`, so
+nothing fixes or delves it again. The registry reads a part's ledger as its partition area's.
 
 **The experiment.** Each area's arm comes from a hash of its id and is recorded as the ledger's `target`; an area under
 its arm's target is not cut. At the plan, the 238 scour areas had a median of 2.0k lines (25% under 1.2k, 25% over

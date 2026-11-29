@@ -8,6 +8,7 @@
 import { SAME_LIKENESS, VERDICT_LIKENESS, fixOf, givenIn, likeness, pathsOf } from './carry.mjs';
 import { parseSections, severityOf } from './findings.mjs';
 import { triageFieldsOf } from './triageFields.mjs';
+import { partitionAreaOf } from './scourAreas.mjs';
 
 const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 /** Whether `text` names `id`: a bare `r56-2` only where no area qualifies it, as `x/r56-2` does. */
@@ -99,10 +100,12 @@ export const defectGraphOf = (records, { cited, areas, ledgers = /** @type {any[
   const readLedgers = (upTo) => {
     while (pending.length && pending[0].before <= upTo) {
       const ledger = pending.shift();
+      // A subarea's ledger (`<area>_<n>`) holds its partition area's defects, a split parent's among them.
+      const home = partitionAreaOf(ledger.area);
       for (const d of ledger.defects) {
         const sighting = { ledger: ledger.key, defect: d.id, occasions: d.sightings, sources: Object.keys(d.sources ?? {}).filter((s) => d.sources[s].length) };
         // Within its own area only: a ledger's `where` may name a bare file, which shares a path with anything.
-        const known = all.find((o) => !o.acted && (o.area === ledger.area || o.to === ledger.area) && sameDefect(o, d, cited));
+        const known = all.find((o) => !o.acted && (o.area === home || o.to === home) && sameDefect(o, d, cited));
         if (known) {
           known.saturation.push(sighting);
           known.triage ??= triageFieldsOf(d);
@@ -110,7 +113,7 @@ export const defectGraphOf = (records, { cited, areas, ledgers = /** @type {any[
         }
         const paths = pathsOf(d.where, cited);
         unclaimed.push({
-          id: `${ledger.key}/${d.id}`, area: ledger.area, to: holder?.(paths) ?? ledger.area, claim: d.claim, where: d.where, from: 'saturation',
+          id: `${ledger.key}/${d.id}`, area: home, to: holder?.(paths) ?? home, claim: d.claim, where: d.where, from: 'saturation',
           severity: d.severity ?? '', round: null, rounds: [], paths, acted: false, resolved: null,
           first: { ledger: ledger.key, commit: ledger.commit }, saturation: [sighting], triage: triageFieldsOf(d),
         });

@@ -15,7 +15,7 @@ import { heldAlive, leaseAt, takeLease } from './lease.mjs';
 import {
   freezeCommitOf, keepReview, ledgerDirOf, ledgerMatchPrompt, ledgerOf, matchOf, requireSameCommit, writeLedger,
 } from './ledger.mjs';
-import { emptyScourLedgerAt } from './scourAreas.mjs';
+import { startScourLedger } from './scourSplit.mjs';
 import { cacheTierOf, sessionTranscriptAt, transcriptAt, transcriptCostOf } from './agentCost.mjs';
 import { preloadedFiles } from './area.mjs';
 import { recentlyChanged, reviewFileList } from './reviewFiles.mjs';
@@ -223,7 +223,7 @@ export const scourNext = async (cfg, root, id, args, tell, env = process.env) =>
     requireSameCommit(ledger, args.at, wanted);
     if (!ledger) {
       const commit = wanted ?? freezeCommitOf(cfg, root);
-      ledger = emptyScourLedgerAt(cfg, root, id, commit);
+      ledger = await startScourLedger(cfg, root, id, commit);
     }
     if (ledger.lines === undefined) ledger = { ...ledger, lines: ledgerLinesOf(cfg, root, ledger, id) };
     writeLedger(cfg, ledger);

@@ -59,4 +59,10 @@ describe('defectGraphOf', () => {
     expect(graph).toHaveLength(1);
     expect(graph[0].sightings.map((x: any) => x.round ?? x.ledger)).toEqual([56, 'x@c0ffee0000']);
   });
+  it("reads a subarea's ledger as its partition area's, so a split parent's defect and its carried copy are one", () => {
+    const part = { ...ledger(Infinity, [LEAK]), key: 'x_2@c0ffee0000', area: 'x_2' };
+    const graph = defectGraphOf([reported(56, [LEAK])], { ledgers: [part] }).map(entryOf);
+    expect(graph).toHaveLength(1);
+    expect(graph[0].sightings.map((x: any) => x.round ?? x.ledger)).toEqual([56, 'x_2@c0ffee0000']);
+  });
 });

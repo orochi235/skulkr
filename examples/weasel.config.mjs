@@ -208,6 +208,10 @@ const config = {
   // Local mode: the brief runs the whole gate through {{onFleet}}; run bare, several fixers' gates pegged this machine.
   local: { fleetOnly: ['npm run checks:gate'] },
 
+  // Scour cuts each area past its arm's target into parts; the arms measure which size finds the most per dollar
+  // (docs/scour.md "Subareas", Mike 2026-11-28). Rounds read the partition alone.
+  saturate: { subareas: { arms: [1000, 1600, 2600, null] } },
+
   sweep,
   icons,
 };

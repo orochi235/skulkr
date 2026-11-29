@@ -13,7 +13,7 @@ weasel cutover.
   writes it as `.skulkr/defects/`, `recordIndex.mjs` builds the SQLite index `skulkr q` reads.
 - `src/saturate.mjs` — `skulkr scour` (README "Scour"): the fix queue in `scourFixQueue.mjs`, rulings in `scourRulings.mjs`, session mode's `next` in `scourSession.mjs` (a subagent's cost in
   `agentCost.mjs`), folding in `scourFold.mjs`, `run` in `scourRun.mjs`, prices in `scourPrice.mjs`, fleet mode's jobs in `saturateJobs.mjs`, `import` in
-  `saturateImport.mjs`, `land` in `saturateLand.mjs`, `ls` in `saturationList.mjs`, the ledger in `ledger.mjs`, the statistics in `saturation.mjs`, the report in `saturationReport.mjs`. Nothing in rounds reads them.
+  `saturateImport.mjs`, `land` in `saturateLand.mjs`, `ls` in `saturationList.mjs`, the ledger in `ledger.mjs`, subareas in `scourAreas.mjs` and their ledger split in `scourSplit.mjs`, the statistics in `saturation.mjs`, the report in `saturationReport.mjs`. Nothing in rounds reads them.
 - `src/` — the pipeline, plain Node ESM `.mjs` with no build. `config.mjs` holds every default and derives the
   names and regexes the rest reads; no other file may hold a project-specific value.
 - `src/runner/` — the runner interface (documented in `onto.mjs`): `local.mjs`, the default, runs every job on this
@@ -176,6 +176,8 @@ weasel cutover.
     merging it in without gating again, its `batch:` line saying so (2026-11-27).
   - weasel's registry closing a scour ledger's defects by its committed fix records and rulings (docs/scour.md
     "Close", 2026-11-28), and the index's `resolved_fix` and `resolved_ruling`.
+  - weasel's scour areas cut into subareas by `saturate.subareas.arms`, a delved parent's ledger split among its parts,
+    and the registry reading a part's ledger as its partition area's (docs/scour.md "Subareas", 2026-11-28).
   Everything else stays at parity.
 - Never run a real round from here against a project without being asked: a run spends money and fast-forwards
   that project's `main`.

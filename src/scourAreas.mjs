@@ -32,6 +32,10 @@ export const cutOf = (files, linesOfFile, target) => {
 /** The subarea id of part `n` (from 1) of the area `id`. */
 export const subareaIdOf = (id, n) => `${id}_${n}`;
 
+/** The partition area a scour area id belongs to: its parent for a subarea (`core.canvas_2`), else itself. No area id
+ *  holds `_`, so the suffix always means a part. */
+export const partitionAreaOf = (id) => id.replace(/_\d+$/, '');
+
 const cache = new Map();
 
 /**

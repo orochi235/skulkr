@@ -26,7 +26,7 @@ import { addWorktree, gitIn, removeWorktree } from './batch.mjs';
 import {
   freezeCommitOf, keepReview, ledgerDirOf, ledgerOf, removeLedger, requireSameCommit, withLedgerHeld, writeLedger,
 } from './ledger.mjs';
-import { emptyScourLedgerAt } from './scourAreas.mjs';
+import { startScourLedger } from './scourSplit.mjs';
 import { loggingSay, withJobProgress } from './delveLive.mjs';
 import { takeLease } from './lease.mjs';
 import { importLedger } from './saturateImport.mjs';
@@ -95,7 +95,7 @@ const withFrozen = async (cfg, root, id, { fresh, at, about, say }, work) => wit
   let ledger = held;
   if (!ledger) {
     const commit = wanted ?? freezeCommitOf(cfg, root);
-    ledger = emptyScourLedgerAt(cfg, root, id, commit);
+    ledger = await startScourLedger(cfg, root, id, commit);
   }
   if (ledger.lines === undefined) ledger = { ...ledger, lines: ledgerLinesOf(cfg, root, ledger, id) };
   const { commit } = ledger;
