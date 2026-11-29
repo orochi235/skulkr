@@ -9,13 +9,11 @@ Commit each verified change on `main` without asking (Mike, 2026-11-27).
 
 ## Running now (updated 2026-11-29 ~13:30)
 
-- **Subarea experiment delves** (Mike, 2026-11-29 ~07:55: delve parts first): 15 per arm (1000, 1600, and 2600-line
-  parts, and whole areas over 1,600 lines) in four mixed lanes, `.playwright-mcp/arm-lanes.txt`, pids 65480–65483
-  (lane 4 done), logs `.playwright-mcp/logs/delve-arms-<n>.log`; count finished with `grep -c ': stopped'` on each.
-  Read with `skulkr scour arms --tenant weasel`. Mike's read at 47 of 60 (2026-11-29): 1,600 looks like the sweet
-  spot. Counting only this experiment's ledgers (those with `target`), 1600 gave 7.21 distinct per kloc at $0.66 per
-  defect against 1000's 6.62 at $0.91 and 2600's 5.36 at $0.62. When the lanes end, read it again and, if the ranking
-  holds, propose 1,600 as the default target (docs/TODO.md P1 "Run the subarea size experiment").
+- **Subarea experiment: finished 2026-11-29, ranking flipped.** All 60 delves done (lanes in
+  `.playwright-mcp/arm-lanes.txt`). Counting only ledgers with `target`: 1000 gave 7.51 distinct per kloc at $0.84 per
+  defect, 1600 6.62 at $0.73, 2600 4.93 at $0.70. At 47 of 60 Mike read 1,600 as the sweet spot; with all in, 1,600 wins
+  on neither measure. Open with Mike: pick the default target by defects per kloc (1000) or $ per defect (2600, about
+  tied with 1600). Whole-arm ledgers lack `target`, so only `skulkr scour arms --tenant weasel` (all ledgers) shows them.
 - **Removal test tranche: written, not started** (Mike: "queue those up"): `scripts/removalTranche.sh` delves 8
   cycled areas `--fresh`; start it only when Mike says. Why fresh, and what to read: docs/TODO.md "Delve 8 cycled
   areas again". A ledger stays at its commit, so a non-fresh delve after a fix reads pre-fix code.
