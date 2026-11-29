@@ -1,32 +1,27 @@
 # Handoff
 
-For the next session in skulkr. Updated 2026-11-29 ~00:35 local. Check each claim against the tree.
+For the next session in skulkr. Updated 2026-11-29 ~13:30 local. Check each claim against the tree.
 
 ## State
 
 On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. Live jobs: `pgrep -fl "skulkr.mjs scour"`.
 Commit each verified change on `main` without asking (Mike, 2026-11-27).
 
-## Running now (updated 2026-11-29 ~08:00)
+## Running now (updated 2026-11-29 ~13:30)
 
-- **Subarea experiment delves** (Mike, 2026-11-29 ~07:55: delve parts first, superseding lanes E and F): 15 per arm
-  (1000, 1600, and 2600-line parts, and whole areas over 1,600 lines), dealt into four mixed lanes,
-  `.playwright-mcp/arm-lanes.txt`; pids 65480–65483, logs `.playwright-mcp/logs/delve-arms-<n>.log`. `core.animation`'s
-  parts were left out while fix run 32 lands. Read the result with `skulkr scour arms --tenant weasel`.
-  `ui.components.GradientEditor` and `forge.story` each got a pass or so from the stopped lanes E and F.
-- The overnight lanes C and D and the fix drain have all ended.
+- **Subarea experiment delves** (Mike, 2026-11-29 ~07:55: delve parts first): 15 per arm (1000, 1600, and 2600-line
+  parts, and whole areas over 1,600 lines) in four mixed lanes, `.playwright-mcp/arm-lanes.txt`, pids 65480–65483
+  (lane 4 done), logs `.playwright-mcp/logs/delve-arms-<n>.log`; count finished with `grep -c ': stopped'` on each.
+  Read with `skulkr scour arms --tenant weasel`. Mike's read at 47 of 60 (2026-11-29): 1,600 looks like the sweet
+  spot. Counting only this experiment's ledgers (those with `target`), 1600 gave 7.21 distinct per kloc at $0.66 per
+  defect against 1000's 6.62 at $0.91 and 2600's 5.36 at $0.62. When the lanes end, read it again and, if the ranking
+  holds, propose 1,600 as the default target (docs/TODO.md P1 "Run the subarea size experiment").
+- **Removal test tranche: written, not started** (Mike: "queue those up"): `scripts/removalTranche.sh` delves 8
+  cycled areas `--fresh`; start it only when Mike says. Why fresh, and what to read: docs/TODO.md "Delve 8 cycled
+  areas again". A ledger stays at its commit, so a non-fresh delve after a fix reads pre-fix code.
+- Lexicon (chezmoi source, uncommitted there): removal sampling, reliability growth model, nohup.
+- Chezmoi `c7a0be7` (status line turn counter) is unpushed; Mike said push for skulkr only.
 
-- **Overnight 2026-11-29** (Mike: "do another 10 fix rounds and 10 delves overnight"): delve lanes C
-  (`devtools.page labkit.surface diagram.outlines editing.actions.resize labkit.scene`, pid 57329,
-  `.playwright-mcp/logs/delve-lane-c.log`) and D (`renderer.gpu storage icons-plugin modes dither`, pid 57330,
-  `delve-lane-d.log`). Then held (Mike, ~00:25–00:40: "don't start the queued items until they've been split and
-  support is working"; coordinate with skulkr-2a): each lane finishes its first area only, SIGTERMed at its second by
-  `.playwright-mcp/stop-lane-after-first.sh` (watchers 14905, 14907; log `lane-stop.log`), leaving `labkit.surface
-  diagram.outlines editing.actions.resize labkit.scene storage icons-plugin modes dither` undelved. The fix queue is
-  empty, so the drain (pid 80244) ends after fix 40 (`core.core.geometry`) and 41 (`diagram-formats.mermaid.part1`).
-  Held off it: cut into parts, unsplit (no `<area>_<n>` ledger yet) `text-dom forge.vite.part1 editing.actions.move
-  renderer.part2 diagram.effect.part1 routing.interactions.actions hud labkit.clock core.core.layers`; whole at
-  `main` `diagram-elk forge.timeline prefs-editor apps.chart.src.pipeline apps.draw.src.modality simulation cursor`.
 - Fix runs 32 (`core.animation`) and 33 (`export`) are being landed by hand on weasel's
   `batch/2026-11-29-scour32-33`.
 
