@@ -18,8 +18,10 @@ Commit each verified change on `main` without asking (Mike, 2026-11-27).
   `weasel/.worktrees/audit-saturate-labkit.clock` worktree if the kill left it (`git -C ~/src/weasel worktree list`).
   The other 28 redo areas wait for Mike (list in "Earlier" below).
 
-- **Delves `routing.keymaps` and `menu`** (Mike, 2026-11-28 ~18:55: "run a couple of delves"; next two in the queue,
-  uncapped): pid 71530, log `.playwright-mcp/logs/delve-keymaps-menu.log`.
+- **Delves `routing.keymaps` and `menu`** (Mike, 2026-11-28 ~18:55) ended; $12.71 between them.
+- **Fix runs 36 `labkit.clock` (3 batches) and 37 `core.core.layers` (1)** (Mike, 2026-11-28 ~19:15: "a couple of fix
+  rounds", the fix queue's top two): pids 77519 and 77520, logs `.playwright-mcp/logs/fix-<area>.log`. Each lands
+  itself and pushes weasel's `main`.
 - Fix run 35 on `cursor` landed (8 fixed, 2 not defects; weasel `main` → `302c763bd8`, pushed by its landing).
 - The **per-pass capacity experiment** is done and written up (docs/scour.md "Per-pass capacity"): halving the area
   found 9 distinct against 5, high effort and the "Be complete" brief bought nothing. Mike chose subareas plus a
