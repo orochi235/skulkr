@@ -17,6 +17,7 @@ Commit each verified change on `main` without asking (Mike, 2026-11-27).
   queue's top two, run by hand with `scour fix <area>`, not the drain. The drain stays stopped until Mike says.
 - **Six delves, two lanes** (Mike 2026-11-28, "six more … two at a time"; the queue's top six, uncapped): lane A `audio.graph`, `ui.components.NumberField`, `hud.menu` (log `.playwright-mcp/logs/delve-lane-a.log`); lane B `d3`, `devtools`, `geom.constraints` (log `delve-lane-b.log`). Each lane is one `scour run`, areas in sequence.
 - Breath hiccup: Mike saw it better but "a little choppy mid-fade one way"; `de2657d` moves the map's breath to hour-long frame legs on the frame's time (the 1600 ms leg's seam fell at one phase every breath). Not yet confirmed by Mike.
+- **Four more delves** (Mike 2026-11-28, "four in parallel"), one process each, logs `.playwright-mcp/logs/delve-<area>.log`: `paint-kinds`, `text-shaping`, `guides.grid`, `editing.actions.insert`.
 - No experiments running; the subarea size experiment is built and off (docs/TODO.md P1).
 
 Built this session (all on `main`): a killed delve or fix run cleans up its worktree and unreused job dirs
