@@ -56,6 +56,9 @@
   margin-inline-start: -0.05em;
 }
 
+/* The hung `%` takes no width, so its figure keeps room for it from the next one: 0.2 of the value's em. */
+.stat:has(.value [data-part='percentSign']) { margin-inline-end: calc(var(--wzl-font-size-xl) * 1.1 * 0.2); }
+
 /* A next defect priced past the limit a delve stops at. */
 .over .value { color: var(--wzl-warning); }
 
