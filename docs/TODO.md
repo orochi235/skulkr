@@ -2,10 +2,6 @@
 
 Open work on skulkr. Each entry says when it closes.
 
-- [ ] (P1) `src/scourFixBase.test.ts` ("fixes each batch on the last one's branch…") and two of `src/scourLand.test.ts`
-  fail at `da0e909` and every commit since (seen 2026-11-28): the fake run makes `scour1-src-b1` but never
-  `scour1-src-b2`, so `git show main:src/b2.ts` fails. Real runs still land second batches (fix 34's). Closes when
-  both files pass.
 - [ ] (P2) An area icon still darkens where its glyph's shapes overlap in two cases `e1582fa`'s solid stencil misses
   (read from `dashboard/src/audits/auditPainter.ts`, not seen on screen): a fill that is not a plain color falls back
   to faded ink, and a raised cell's lid is drawn inside the `RAISED_ALPHA` group, whose alpha applies to each shape

@@ -22,7 +22,7 @@ const fixable = (gate: string[]) => {
   Object.assign(p.cfg.gate, { command: gate, cwd: 'root' });
   p.cfg.git.push = false;
   const defect = (k: number) => ({ id: `D${k}`, claim: `claim ${k}`, where: `src/f.ts:${k}`, sightings: [1] });
-  writeLedger(p.cfg, { area: 'src', commit: p.git('rev-parse', 'main'), files: ['src/f.ts'], occasions: Array.from({ length: 10 }, () => ({})), defects: Array.from({ length: 9 }, (_, k) => defect(k + 1)) });
+  writeLedger(p.cfg, { area: 'src', commit: p.git('rev-parse', 'main'), files: ['src/f.ts'], occasions: Array.from({ length: 10 }, () => ({})), defects: Array.from({ length: 17 }, (_, k) => defect(k + 1)) });
   return p;
 };
 

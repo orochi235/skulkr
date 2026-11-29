@@ -20,8 +20,7 @@ Commit each verified change on `main` without asking (Mike, 2026-11-27).
 - Lexicon (chezmoi source, uncommitted there): removal sampling, reliability growth model, nohup.
 - Chezmoi `c7a0be7` (status line turn counter) is unpushed; Mike said push for skulkr only.
 
-- Fix runs 32 (`core.animation`) and 33 (`export`) are being landed by hand on weasel's
-  `batch/2026-11-29-scour32-33`.
+- Fix runs 32 (`core.animation`) and 33 (`export`) are landed on weasel `main` (through `4645815d5e`), unpushed.
 
 **Decided with Mike, 2026-11-28 ~21:30–00:30** (built, on `main`):
 - **Cycled areas queue last** (Mike: treat areas that have had a delve and fix cycle "as a different class … until we
@@ -72,9 +71,6 @@ refresh reset is the suspected cause, **not yet confirmed by Mike watching it**.
 Traps:
 - A cleanup loop over `<state>/scour/*` must skip `fix-<N>` dirs: on 2026-11-28 one pruned landed fix runs' step dirs
   with no `exit` (verify output); records and logs survived.
-- Fix 32 (`core.animation`) and 33 (`export`) finished with no landing; `batch/2026-11-28-scour32`/`33` and their
-  worktrees are still in weasel, not in `main`. Unfiled; ask Mike.
-- `scourFixBase.test.ts` and `scourLand.test.ts` fail at least since `da0e909` (docs/TODO.md P1).
 - `ea92ceb` (another session's commit) carries an import whose module only lands in `adb2be0`.
 
 - Fix run 35 on `cursor` landed (8 fixed, 2 not defects; weasel `main` → `302c763bd8`, pushed by its landing).
