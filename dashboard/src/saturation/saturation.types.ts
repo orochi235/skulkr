@@ -87,6 +87,8 @@ export interface SaturationLedger {
   readonly running: ScourLive | null;
   /** Where its defects stand in `skulkr scour fix`: the plan's batches and each defect's status; null without defects. */
   readonly fix?: FixShelf | null;
+  /** What fix runs on this ledger spent (fixers and repairs, not the fleet's gate) and the defects they fixed. */
+  readonly fixSpend?: { readonly usd: number; readonly fixed: number } | null;
 }
 
 /** What a fix run said of a defect, or that its batch is out now. */

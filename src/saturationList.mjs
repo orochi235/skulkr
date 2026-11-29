@@ -17,6 +17,7 @@ import { tierFor } from './tiers.mjs';
 import { ledgerLinesOf, perKloc } from './scourLines.mjs';
 import { landedLedgersUnder, scourStateDirOf } from './scourPaths.mjs';
 import { isRecurrent } from './triageFields.mjs';
+import { fixSpendOf } from './fixSpend.mjs';
 import { fixRunsIn, fixShelfOf, registryFixedIn, registryLinesIn, withRegistryFixes } from './scourFixStatus.mjs';
 import { rulingsOn, rulingsUnder } from './scourRulings.mjs';
 
@@ -106,7 +107,7 @@ export const ledgerListOf = (cfg, root) => {
     const summary = ledgerSummaryOf(cfg, id, ledger, registered, rule);
     const running = liveScourOf(cfg, id);
     const shelf = id === ledger.area ? fixShelfOf(cfg, ledger, runs, undefined, registryFixedIn(registryLinesIn(summary.defects)), running?.batches, rulingsOn(ledger, rulings)) : null;
-    return { ...summary, lastCommit: lastCommits[id] ?? null, running, fix: withRegistryFixes(shelf, summary.defects) };
+    return { ...summary, lastCommit: lastCommits[id] ?? null, running, fix: withRegistryFixes(shelf, summary.defects), fixSpend: fixSpendOf(runs, id) };
   });
 };
 

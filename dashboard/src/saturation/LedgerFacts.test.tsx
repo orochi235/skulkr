@@ -10,16 +10,19 @@ const ledger = {
 } as unknown as SaturationLedger;
 
 describe('the yield grid', () => {
-  it('gives found, left and spent for the area, per thousand lines and per pass, left having no per-pass figure', () => {
-    const { cols, rows } = yieldGridOf(ledger);
-    expect(cols).toEqual(['area', '/ kloc', '/ pass']);
+  it('gives found, left, and what finding and fixing spent, per thousand lines, per pass and per defect', () => {
+    const { cols, rows } = yieldGridOf({ ...ledger, fixSpend: { usd: 3, fixed: 2 } });
+    expect(cols).toEqual(['area', '/ kloc', '/ pass', '/ defect']);
     expect(rows.map((r) => [r.label, ...r.cells])).toEqual([
-      ['found', '6', '3.0', '1.5'], ['fixed', '2', '1.0', '–'], ['left', '3', '1.7', '–'], ['spent', '$8.00', '$4.00', '$2.00'],
+      ['found', '6', '3.0', '1.5', '–'], ['fixed', '2', '1.0', '–', '–'], ['left', '3', '1.7', '–', '–'],
+      ['finding', '$8.00', '$4.00', '$2.00', '$1.33'], ['fixing', '$3.00', '$1.50', '–', '$1.50'],
     ]);
   });
 
-  it('drops the per-thousand-lines column where lines are unknown', () => {
-    expect(yieldGridOf({ ...ledger, lines: null }).cols).toEqual(['area', '/ pass']);
+  it('drops the per-thousand-lines column where lines are unknown, and a fixing figure per defect before any fix', () => {
+    const grid = yieldGridOf({ ...ledger, lines: null });
+    expect(grid.cols).toEqual(['area', '/ pass', '/ defect']);
+    expect(grid.rows.at(-1)!.cells).toEqual(['$0.00', '–', '–']);
   });
 });
 
