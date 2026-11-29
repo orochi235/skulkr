@@ -12,13 +12,14 @@ Commit each verified change on `main` without asking (Mike, 2026-11-27).
 - **Overnight 2026-11-29** (Mike: "do another 10 fix rounds and 10 delves overnight"): delve lanes C
   (`devtools.page labkit.surface diagram.outlines editing.actions.resize labkit.scene`, pid 57329,
   `.playwright-mcp/logs/delve-lane-c.log`) and D (`renderer.gpu storage icons-plugin modes dither`, pid 57330,
-  `delve-lane-d.log`). Then canceled (Mike, ~00:25: "cancel all of the queued items we haven't started yet"): each
-  lane finishes its first area only, stopped at its second by `.playwright-mcp/stop-lane-after-first.sh` (log
-  `lane-stop.log`); the other eight areas were never delved. The fix queue was emptied, so the drain (pid 80244)
-  ends after fix runs 40 (`core.core.geometry`) and 41 (`diagram-formats.mermaid.part1`). Dropped from it, for
-  `scour queue add` later: `text-dom forge.vite.part1 editing.actions.move renderer.part2 diagram.effect.part1
-  routing.interactions.actions hud diagram-elk forge.timeline prefs-editor apps.chart.src.pipeline
-  apps.draw.src.modality simulation labkit.clock cursor core.core.layers`.
+  `delve-lane-d.log`). Then held (Mike, ~00:25–00:40: "don't start the queued items until they've been split and
+  support is working"; coordinate with skulkr-2a): each lane finishes its first area only, SIGTERMed at its second by
+  `.playwright-mcp/stop-lane-after-first.sh` (watchers 14905, 14907; log `lane-stop.log`), leaving `labkit.surface
+  diagram.outlines editing.actions.resize labkit.scene storage icons-plugin modes dither` undelved. The fix queue is
+  empty, so the drain (pid 80244) ends after fix 40 (`core.core.geometry`) and 41 (`diagram-formats.mermaid.part1`).
+  Held off it: cut into parts, unsplit (no `<area>_<n>` ledger yet) `text-dom forge.vite.part1 editing.actions.move
+  renderer.part2 diagram.effect.part1 routing.interactions.actions hud labkit.clock core.core.layers`; whole at
+  `main` `diagram-elk forge.timeline prefs-editor apps.chart.src.pipeline apps.draw.src.modality simulation cursor`.
 - Fix runs 32 (`core.animation`) and 33 (`export`) are being landed by hand on weasel's
   `batch/2026-11-29-scour32-33`.
 
