@@ -19,8 +19,6 @@ Commit each verified change on `main` without asking (Mike, 2026-11-27).
 - **Open with Mike:** whether the map's breath is smooth now (`de2657d`: the 1600 ms frame leg's seam fell at one
   phase every breath; legs are now an hour, on the frame's time). He said it was "a little choppy mid-fade one way"
   before that fix.
-- **Next (t-681, Mike's ask):** on the Scour page's live delve header (`0.9 kloc · 18 files · pid …`), put the kloc in a
-  pill and replace the word "files" with the files-count icon "the other mode" uses (find it on the Audits page).
 - The weasel commit `QuantityText` `hang` + `percent({ fixed })` (weasel, unpushed, after `7eda9c865a`) is what the
   hero's hung `%` needs; the dashboard reads it through the alpo link (`.alpo.local.json` lists it). weasel's dist was
   built on the fleet and unpacked into `~/src/weasel/packages/*/dist`; rebuild the same way after weasel changes
