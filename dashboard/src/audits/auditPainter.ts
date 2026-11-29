@@ -3,7 +3,7 @@ import { resolvePaintPattern, textCommandFromRuns, type DrawCommand, type NodeSh
 import { circlePath, pathFromD, type Path } from '@weasel-js/geom';
 import { glyphCommands, type GlyphPath } from './glyph';
 import { mixOf, shadeOf } from './heat';
-import { framePadOf, iconBoxIn, squarify } from './mapLayout';
+import { framePadOf, iconBoxIn } from './mapLayout';
 import { LOCK_WIDTH, PIN_WIDTH, padlockShapeAt, pinShapeAt } from './markShapes';
 import { outlineOpacityAt, surfaceMixAt } from './breath';
 
@@ -59,8 +59,6 @@ export interface AuditCellData {
   readonly recut?: { readonly color: string; readonly opacity: number };
   /** The live cell's breath, 1 at full and 0 at rest (`breath.ts`), which the page drives. */
   readonly pulse: number;
-  /** The file counts of the parts it is cut into while it is still tracked whole: their seams drawn faintly across it. */
-  readonly parts?: readonly number[];
   /** How high the cell stands off the map, in pixels: its lid drawn up and to the right of its footprint (`riseOffsetOf`),
    *  joined to it by its left and bottom walls. */
   readonly rise?: number;
@@ -161,25 +159,6 @@ const prismOf = (p: RectPose, rise: number): Path => {
   return pathFromD(`M ${p.x} ${y1} L ${x1} ${y1} L ${x1 + dx} ${y1 + dy} L ${x1 + dx} ${p.y + dy} L ${p.x + dx} ${p.y + dy} L ${p.x} ${p.y} Z`);
 };
 
-/** How strongly the seams between a whole cell's parts show. */
-export const SEAM_OPACITY = 0.7;
-
-/** The boxes `parts` (file counts) take in `p`, laid out as the map would nest them. */
-const partBoxesIn = (parts: readonly number[], p: RectPose) => squarify(parts.map((files, i) => ({ item: i, value: files })), p);
-
-/** A seam's stroke in edge color `edge`. */
-const seamOf = (path: Path, edge: string): DrawCommand => ({ kind: 'path', path, stroke: { paint: { color: edge, opacity: SEAM_OPACITY }, width: 1 } });
-
-/** The seams a raised cell's parts carry down its walls: across the left wall where a seam meets the left edge, and
- *  across the bottom wall where one meets the bottom. */
-function wallSeams(parts: readonly number[], p: RectPose, dx: number, dy: number, edge: string): DrawCommand[] {
-  const y1 = p.y + p.height, x1 = p.x + p.width, near = (a: number, b: number) => Math.abs(a - b) < 0.5;
-  return partBoxesIn(parts, p).flatMap((b) => [
-    ...(near(b.x, p.x) && b.y > p.y + 0.5 ? [seamOf(pathFromD(`M ${p.x} ${b.y} L ${p.x + dx} ${b.y + dy}`), edge)] : []),
-    ...(near(b.y + b.height, y1) && b.x > p.x + 0.5 && b.x < x1 - 0.5 ? [seamOf(pathFromD(`M ${b.x} ${y1} L ${b.x + dx} ${y1 + dy}`), edge)] : []),
-  ]);
-}
-
 /** How opaque a raised cell is, so the cells behind it show through. */
 const RAISED_ALPHA = 0.8;
 
@@ -205,7 +184,6 @@ function paintRaised(d: AuditCellData, p: RectPose, rise: number): DrawCommand[]
   return [{ kind: 'group', alpha: RAISED_ALPHA, children: [
     ...filled(pathFromD(`M ${p.x} ${p.y} L ${p.x + dx} ${p.y + dy} L ${p.x + dx} ${y1 + dy} L ${p.x} ${y1} Z`), wall(0.45)),
     ...filled(pathFromD(`M ${p.x} ${y1} L ${p.x + dx} ${y1 + dy} L ${x1 + dx} ${y1 + dy} L ${x1} ${y1} Z`), wall(0.25)),
-    ...(d.parts ? wallSeams(d.parts, p, dx, dy, d.edge) : []),
     { kind: 'path', path: prismOf(p, rise), stroke: { paint: { color: d.edge }, width: 0.5 } },
     { kind: 'group', transform: new Float32Array([1, 0, 0, 0, 1, 0, dx, dy, 1]), children: paintFlat(lid, p) },
   ] }];
@@ -221,7 +199,6 @@ function paintFlat(d: AuditCellData, p: RectPose): DrawCommand[] {
     ...(d.over ? filled(rect(p), d.over) : []),
     { kind: 'path', path: rect(p), stroke: { paint: { color: d.edge }, width: 0.5 } },
   ];
-  if (d.parts) out.push(...partBoxesIn(d.parts, p).map((b) => seamOf(rect(b), d.edge)));
   const iconBox = d.icon ? iconBoxIn(p) : null;
   if (d.icon && iconBox) {
     // Solid ink mixed into the fill, as a stencil: faded ink would darken wherever the glyph's own shapes overlap.

@@ -5,7 +5,7 @@ import { layoutMap } from '@dash/audits/mapLayout';
 import type { AuditArea } from '@dash/audits/skulkrMap.types';
 import { ledgerTreeOf } from './ledgerTree';
 import type { SaturationLedger } from './saturation.types';
-import { queuePlacesOf, withSubareas } from './subareaMap';
+import { cellOf, queuePlacesOf, trackerOf, withSubareas } from './subareaMap';
 
 const area = (id: string, files: number) => ({ id, files, group: 'g', status: 'idle', queue: null, passes: [], stage: null }) as unknown as AuditArea;
 const ledger = (id: string, area = id) => ({ id, area, commit: 'abc1234567', distinct: 0, unseen: null, costUsd: 0 }) as unknown as SaturationLedger;
@@ -20,10 +20,12 @@ describe('the Scour map cut into subareas', () => {
     expect(areas.map((a) => [a.id, a.files])).toEqual([['core.canvas_1', 3], ['core.canvas_2', 4], ['core.text', 2]]);
   });
 
-  it('keeps an area whole while its own ledger is live and no part has one, numbered by its first part', () => {
+  it('draws a whole parent as its parts too, each showing its ledger, the first numbered by its first queue place', () => {
     const { areas, shownAs } = withSubareas([area('core.canvas', 7)], parts, [ledger('core.canvas')]);
-    expect(areas.map((a) => [a.id, a.parts])).toEqual([['core.canvas', [3, 4]]]);
-    expect(queuePlacesOf(['x', 'core.canvas_2', 'core.canvas_1'], shownAs)).toEqual(new Map([['x', 1], ['core.canvas', 2]]));
+    expect(areas.map((a) => a.id)).toEqual(['core.canvas_1', 'core.canvas_2']);
+    expect(areas.map((a) => trackerOf(a.id, shownAs))).toEqual(['core.canvas', 'core.canvas']);
+    expect(cellOf('core.canvas', areas.map((a) => a.id), shownAs)).toBe('core.canvas_1');
+    expect(queuePlacesOf(['x', 'core.canvas_2', 'core.canvas_1'], shownAs, ['x', ...areas.map((a) => a.id)])).toEqual(new Map([['x', 1], ['core.canvas_1', 2]]));
   });
 
   it('draws the parts once one has a ledger, the parent set aside', () => {

@@ -42,8 +42,8 @@ Commit each verified change on `main` without asking (Mike, 2026-11-27).
 - **Unseen dips are Chao2, not fixes** (measured on `labkit.clock`): with f2 at 3–5, one re-sighting turning a
   singleton into a doubleton drops the classic estimate by about a quarter. Offered Mike a backtest of bias-corrected
   Chao2, f1(f1−1) / 2(f2+1); he hasn't answered. It would move every area's unseen and its stop.
-- **Nested cells built** (`ff39840`, 2026-11-29): the Scour map draws a split area as a frame of `part N` cells; one whose
-  own ledger is still live stays whole until its first part's delve splits it.
+- **Nested cells built** (`ff39840`, 2026-11-29): the Scour map draws a split area as a frame of `part N` cells, each its own
+  box; while the parent's own ledger is still live, every part shows that ledger (2026-11-29, Mike: "make them individual boxes").
 - **Subarea experiment readable** (`skulkr scour arms`, 2026-11-29): the prior favors 1,000-line parts (2.83 findings
   per dollar against 2.25 at 2,600); old whole ledgers now count for their area's arm, so the control has data.
   Status line shows the session's user turns (`↩N`, chezmoi `c7a0be7`).

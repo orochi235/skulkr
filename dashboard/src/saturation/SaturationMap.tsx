@@ -11,7 +11,7 @@ import type { AuditPhase } from '@dash/audits/phases';
 import palette from '@dash/audits/palette.module.css';
 import { heroCountsOf } from './LedgerHero';
 import type { SaturationLedger } from './saturation.types';
-import { queuePlacesOf } from './subareaMap';
+import { cellOf, queuePlacesOf, trackerOf } from './subareaMap';
 import s from './SaturationMap.module.css';
 
 const NO_ALIASES: ReadonlyMap<string, string> = new Map();
@@ -52,17 +52,22 @@ export const scourPhasesOf = (ledgers: readonly SaturationLedger[]): ReadonlyMap
   ledgers.filter((l) => l.id === l.area && l.running).map((l) => [l.area, l.running!.does === 'fix' ? 'fix' : l.running!.jobs.some((j) => j.step?.startsWith('match')) ? 'match' : 'review']),
 );
 
-/** The map's areas as the Scour page shows them: each with its own ledger's figures, its place in `queue` (the rounds'
- *  place dropped; a part folded into its whole parent, per `shownAs`, numbers the parent), and outlined as live
- *  (`tonight`) where a live scour holds it. */
+/** The map's areas as the Scour page shows them: each with the figures of the ledger that tracks it (a part folded
+ *  into its whole parent, per `shownAs`, shows the parent's), its place in `queue` (the rounds' place dropped), and
+ *  outlined as live (`tonight`) where a live scour holds it. */
 export const mapAreasFor = (areas: readonly AuditArea[], ledgers: readonly SaturationLedger[], queue: readonly string[], phases: ReadonlyMap<string, AuditPhase>, shownAs: ReadonlyMap<string, string> = NO_ALIASES): AuditArea[] => {
   const by = saturationByArea(ledgers);
-  const place = queuePlacesOf(queue, shownAs);
+  const place = queuePlacesOf(queue, shownAs, areas.map((a) => a.id));
   return areas.map((a) => {
-    const shown = { ...a, queue: place.get(a.id) ?? null, ...(by.has(a.id) ? { saturation: by.get(a.id)! } : {}) };
-    return phases.has(a.id) ? { ...shown, status: 'tonight' as const } : shown;
+    const tracker = trackerOf(a.id, shownAs);
+    const shown = { ...a, queue: place.get(a.id) ?? null, ...(by.has(tracker) ? { saturation: by.get(tracker)! } : {}) };
+    return phases.has(tracker) ? { ...shown, status: 'tonight' as const } : shown;
   });
 };
+
+/** `phases` by shown cell: each part folded into a whole parent, per `shownAs`, in its parent's phase. */
+export const cellPhasesOf = (phases: ReadonlyMap<string, AuditPhase>, ids: readonly string[], shownAs: ReadonlyMap<string, string>): ReadonlyMap<string, AuditPhase> =>
+  new Map(ids.flatMap((id) => { const phase = phases.get(trackerOf(id, shownAs)); return phase ? [[id, phase] as const] : []; }));
 
 /** The most pixels a cell stands off the map: the area highest on the metric stands this high. */
 const MAX_RISE = 28;
@@ -87,29 +92,33 @@ export function SaturationMap({ areas, shownAs = NO_ALIASES, icons, ledgers, que
   const phases = useMemo(() => scourPhasesOf(ledgers), [ledgers]);
   // The treemap outlines the areas a live run holds; here a live scour holds them.
   const shaded = useMemo(() => mapAreasFor(areas, ledgers, queue, phases, shownAs), [areas, ledgers, queue, phases, shownAs]);
+  const cellPhases = useMemo(() => cellPhasesOf(phases, areas.map((a) => a.id), shownAs), [phases, areas, shownAs]);
   const [heightBy, setHeightBy] = useDashPref('saturation.heightBy');
   const rises = useMemo(() => risesFor(shaded, heightBy), [heightBy, shaded]);
   const selected = selection.current[0] ?? null;
-  // The page's pick and the map's selection follow each other. A change the map's own clicks make picks (or unpicks);
-  // one this component makes to follow the pick is noted first, so it never picks back.
+  // The page's pick and the map's selection follow each other. A change the map's own clicks make picks (or unpicks)
+  // the ledger tracking the cell; one this component makes to follow the pick is noted first, so it never picks back.
   const lastSelected = useRef<string | null>(selected);
   useEffect(() => {
     if (selected === lastSelected.current) return;
     lastSelected.current = selected;
-    if (selected !== picked) onPick(selected);
-  }, [selected, picked, onPick]);
+    const tracker = selected && trackerOf(selected, shownAs);
+    if (tracker !== picked) onPick(tracker);
+  }, [selected, picked, onPick, shownAs]);
   useEffect(() => {
-    const target = picked && shaded.some((a) => a.id === picked) ? picked : null;
+    const current = selection.get()[0] ?? null;
+    if (picked && current && trackerOf(current, shownAs) === picked) return;
+    const target = picked ? cellOf(picked, shaded.map((a) => a.id), shownAs) : null;
     if (target === (selection.get()[0] ?? null)) return;
     lastSelected.current = target;
     if (target) selection.set([asNodeId(target)]);
     else selection.clear();
-  }, [picked, selection, shaded]);
+  }, [picked, selection, shaded, shownAs]);
   return (
     <div className={`${palette.palette} ${s.map}`}>
       {probes}
       <Treemap
-        scene={scene} selection={selection} areas={shaded} palette={colors} phases={phases} onHover={() => {}}
+        scene={scene} selection={selection} areas={shaded} palette={colors} phases={cellPhases} onHover={() => {}}
         colorByPref="saturation.colorBy" metrics={SATURATION_METRICS} bare numbered byOnes rises={rises} {...(icons ? { glyphs: icons } : {})}
         legendExtra={(
           <select className={s.heightBy} aria-label="Raise the map by" value={heightBy} onChange={(e) => setHeightBy(e.currentTarget.value as HeightMetric)}>

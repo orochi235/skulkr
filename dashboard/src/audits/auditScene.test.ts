@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { asNodeId } from '@weasel-js/core';
 import { auditNodeSpecs, backToFront, createAuditScene, frameIdOf, syncAuditScene, type AuditPalette } from './auditScene';
-import { AUDIT_PAINTER, SEAM_OPACITY, outline, pipCountOf, pipsPerRowIn, type AuditCellData } from './auditPainter';
+import { AUDIT_PAINTER, outline, pipCountOf, pipsPerRowIn, type AuditCellData } from './auditPainter';
 import { ICON, layoutMap } from './mapLayout';
 import { phasesOf } from './phases';
 import { rampAt } from './heat';
@@ -99,26 +99,6 @@ describe('rampAt', () => {
     expect(cellOf(scene, due.id).over).toBeUndefined();
     const unaudited = map.areas.find((a) => a.status === 'unaudited')!;
     expect(cellOf(scene, unaudited.id).over).toMatchObject({ kind: 'hatch' });
-  });
-});
-
-/** How many seam strokes `commands` hold, at any depth. */
-const countSeams = (commands: readonly unknown[]): number => commands.reduce<number>((n, c) => {
-  const cmd = c as { kind: string; children?: unknown[]; stroke?: { paint: { opacity?: number } } };
-  return n + (cmd.children ? countSeams(cmd.children) : cmd.kind === 'path' && cmd.stroke?.paint.opacity === SEAM_OPACITY ? 1 : 0);
-}, 0);
-
-describe("a whole cell's parts", () => {
-  it('draws a seam round each part, and none on a cell with no parts', () => {
-    const scene = createAuditScene();
-    const areas = map.areas.map((a) => (a.id === 'geom' ? { ...a, parts: [3, 4] } : a));
-    syncAuditScene(scene, auditNodeSpecs(areas, layoutMap(areas, 900, 400), PALETTE, new Map(), null, Infinity, new Map()));
-    expect(cellOf(scene, 'geom').parts).toEqual([3, 4]);
-    const seams = (data: AuditCellData) => countSeams(AUDIT_PAINTER.paint({ data } as Parameters<typeof AUDIT_PAINTER.paint>[0], { x: 0, y: 0, width: 70, height: 40 }));
-    expect(seams(cellOf(scene, 'geom'))).toBe(2);
-    expect(seams(cellOf(scene, map.areas.find((a) => a.id !== 'geom')!.id))).toBe(0);
-    // Raised, the two parts sit side by side or stacked, so one seam runs down one wall.
-    expect(seams({ ...cellOf(scene, 'geom'), rise: 20 })).toBe(3);
   });
 });
 

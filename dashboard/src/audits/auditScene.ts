@@ -151,7 +151,6 @@ function cellData(
     ...(!bare && area.locked !== undefined ? { locked: true } : {}),
     ...(area.pinned ? { pinned: true } : {}),
     ...(lit ? { glow: palette.live } : {}),
-    ...(area.parts ? { parts: area.parts } : {}),
     pulse: 1,
   };
 }

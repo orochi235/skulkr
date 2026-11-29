@@ -69,9 +69,6 @@ export interface AuditArea {
   readonly openFindings?: number;
   /** Those findings, oldest first, each with the round that first reported it. */
   readonly open?: readonly OpenFinding[];
-  /** The file counts of the subareas it is cut into while its own ledger still tracks it whole, set by the Scour page
-   *  alone (`withSubareas`). */
-  readonly parts?: readonly number[];
   /** What its saturation ledger says, set by the saturation page alone (never by `skulkr map`): its defects no fixer
    *  has resolved, and the estimate of those no review found yet (null under two occasions). */
   readonly saturation?: { readonly open: number; readonly fixed?: number; readonly fixedPerKloc?: number | null; readonly kloc?: number | null; readonly fixHours?: number | null; readonly unseen: number | null; readonly distinct: number; readonly occasions: number; readonly nextNew: number | null;

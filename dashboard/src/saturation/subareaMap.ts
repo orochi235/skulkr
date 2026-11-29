@@ -3,10 +3,9 @@ import type { AuditArea } from '@dash/audits/skulkrMap.types';
 import type { SaturationLedger, ScourSubarea } from './saturation.types';
 
 /**
- * `areas` with each area `subareas` cut drawn as its parts, each a copy of it with the part's id and file count; except
- * an area whose own ledger is still the live one and none of whose parts has a ledger yet, which stays whole, its parts'
- * file counts as `parts` (drawn as seams), since that ledger is what tracks it until its first part's delve splits it. `shownAs` names, for each part folded into its
- * whole parent, the parent its queue place goes to.
+ * `areas` with each area `subareas` cut drawn as its parts, each a copy of it with the part's id and file count. An
+ * area whose own ledger is still the live one, none of whose parts has a ledger yet, is still tracked by that ledger
+ * until its first part's delve splits it: `shownAs` maps each of its parts to it, so they show its figures.
  */
 export function withSubareas(areas: readonly AuditArea[], subareas: readonly ScourSubarea[], ledgers: readonly SaturationLedger[]): { areas: AuditArea[]; shownAs: ReadonlyMap<string, string> } {
   const live = new Set(ledgers.filter((l) => l.id === l.area).map((l) => l.area));
@@ -16,21 +15,31 @@ export function withSubareas(areas: readonly AuditArea[], subareas: readonly Sco
   const out = areas.flatMap((a) => {
     const parts = partsOf.get(a.id);
     if (!parts) return [a];
-    if (live.has(a.id) && !parts.some((p) => live.has(p.id))) {
-      for (const p of parts) shownAs.set(p.id, a.id);
-      return [{ ...a, parts: parts.map((p) => p.files) }];
-    }
+    if (live.has(a.id) && !parts.some((p) => live.has(p.id))) for (const p of parts) shownAs.set(p.id, a.id);
     return parts.map((p) => ({ ...a, id: p.id, files: p.files }));
   });
   return { areas: out, shownAs };
 }
 
-/** Each shown area's place in `queue`, counted from 1: a whole parent takes the first place among its parts. */
-export function queuePlacesOf(queue: readonly string[], shownAs: ReadonlyMap<string, string>): Map<string, number> {
+/** The area that tracks shown cell `id`: its whole parent, per `shownAs`, or itself. */
+export const trackerOf = (id: string, shownAs: ReadonlyMap<string, string>): string => shownAs.get(id) ?? id;
+
+/** The cell that shows tracked area `id` among `shown` (ids): itself, or the first of its parts `shownAs` folds into it. */
+export const cellOf = (id: string, shown: readonly string[], shownAs: ReadonlyMap<string, string>): string | null =>
+  shown.includes(id) ? id : shown.find((s) => shownAs.get(s) === id) ?? null;
+
+/**
+ * Each shown cell's place in `queue`, counted from 1. The parts of a whole parent share its ledger and so one place:
+ * the first of them in the queue numbers the first of them among `shown`, and the rest go unnumbered.
+ */
+export function queuePlacesOf(queue: readonly string[], shownAs: ReadonlyMap<string, string>, shown: readonly string[] = []): Map<string, number> {
   const place = new Map<string, number>();
+  const taken = new Set<string>();
   queue.forEach((id, i) => {
-    const shown = shownAs.get(id) ?? id;
-    if (!place.has(shown)) place.set(shown, i + 1);
+    const tracker = trackerOf(id, shownAs);
+    if (taken.has(tracker)) return;
+    taken.add(tracker);
+    place.set(tracker === id ? id : cellOf(tracker, shown, shownAs) ?? id, i + 1);
   });
   return place;
 }
