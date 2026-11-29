@@ -2,8 +2,8 @@
 /**
  * The removal test of Chao2 (docs/TODO.md "Account for fixes in the unseen estimate"): for each area delved, fixed, and
  * delved again, the unseen count Chao2 gave before the fix landed against the new defects the delve after it found.
- * Pairs come from a ledger that kept delving past its landing, or a set-aside `<area>.<commit>` ledger and the area's
- * fresh one. Usage: skulkr scour ls --json --tenant weasel > ls.json; node scripts/removalPairs.mjs ls.json [--state <state>/scour]
+ * Only a set-aside `<area>.<commit>` ledger and the area's fresh one pair across a fix: a ledger stays at its commit, so
+ * one that kept delving past its landing kept reading the code from before it, and its row tests Chao2 with nothing removed. Usage: skulkr scour ls --json --tenant weasel > ls.json; node scripts/removalPairs.mjs ls.json [--state <state>/scour]
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -30,7 +30,7 @@ for (const l of live.values()) {
   const pre = led.occasions.filter((o) => o.n <= after), post = led.occasions.filter((o) => o.n > after);
   if (!post.length) continue;
   const fresh = led.defects.filter((d) => d.sightings.length && Math.min(...d.sightings) > after);
-  rows.push({ id: l.id, how: 'same ledger', pre: chao2(pre, led.defects), post: post.length, found: fresh.length, again: led.defects.filter((d) => d.sightings.some((n) => n <= after) && d.sightings.some((n) => n > after)).length, est: post.length >= 2 ? chao2(post, fresh).total : null });
+  rows.push({ id: l.id, how: 'no removal', pre: chao2(pre, led.defects), post: post.length, found: fresh.length, again: led.defects.filter((d) => d.sightings.some((n) => n <= after) && d.sightings.some((n) => n > after)).length, est: post.length >= 2 ? chao2(post, fresh).total : null });
 }
 for (const old of ls.ledgers.filter((l) => l.id !== l.area && live.has(l.area))) {
   const now = live.get(old.area);
