@@ -195,7 +195,7 @@ export function ScourNow({ ledgers, stamp, onPick, onPickDefect }: {
 function AreaSize({ ledger: l }: { ledger: SaturationLedger }) {
   return (
     <>
-      <Badge shape="pill" size="xs" variant="outline" className={s.kloc}>{l.lines === null ? '–' : (l.lines / 1000).toFixed(1)} kloc</Badge>
+      <Badge shape="pill" size="xs" variant="solid" className={s.kloc}>{l.lines === null ? '–' : (l.lines / 1000).toFixed(1)} kloc</Badge>
       <span className={s.files} aria-label={`${l.files} files`}>{l.files}<Icon name={icon('ui:page')} size={11} className={s.page} /></span>
       {' · '}
     </>

@@ -59,7 +59,7 @@
 }
 
 /* The area's size: its kloc pill, then its file count with the page icon. */
-.kloc { margin-inline-end: 0.5em; }
+.kloc { margin-inline-end: 0.5em; font-weight: 700; }
 .files { white-space: nowrap; }
 .page { vertical-align: -1px; margin-inline-start: 2px; }
 
