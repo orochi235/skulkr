@@ -21,7 +21,10 @@ export const scourRun = async (cfg, runner, root, args, say) => {
   const by = args.by ?? 'finish';
   if (!STRATEGIES.includes(by)) throw new Error(`--by wants one of ${STRATEGIES.join(', ')}, not ${by}`);
   if (args.words.length === 0 && args.usd === undefined) throw new Error('scour run over every area wants --usd <budget>');
-  const ids = args.words.length ? args.words : scourAreasAt(cfg, root, cfg.git.main).map((a) => a.id);
+  const known = scourAreasAt(cfg, root, cfg.git.main).map((a) => a.id);
+  const unknown = args.words.filter((w) => !known.includes(w));
+  if (unknown.length) throw new Error(`scour run: no area ${unknown.map((w) => JSON.stringify(w)).join(', ')} at ${cfg.git.main}`);
+  const ids = args.words.length ? args.words : known;
   // Areas named on the command line are delved as named, whatever their tier.
   const tier = args.words.length ? allNormal : tierFor(cfg);
   const maxFor = (id) => (tier(id) === 'low' ? Math.min(args.max, cfg.saturate.minPasses) : args.max);

@@ -31,6 +31,13 @@ describe('a delve\'s cost cutoffs', () => {
 });
 
 describe('skulkr scour run', () => {
+  it('refuses an area the partition does not have, before delving any', async () => {
+    const { root, cfg } = project(['lib', 'src']);
+    const runner = fakeRunner([['A']]);
+    await expect(saturateCommand(cfg, runner, root, ['run', 'lib', 'lib src'], () => {})).rejects.toThrow('no area "lib src"');
+    expect(runner.tasks).toEqual([]);
+  });
+
   it('finishes each named area in turn by default', async () => {
     const { root, cfg } = project(['lib', 'src']);
     const runner = fakeRunner([['A'], ['B'], ['C'], ['D']]);

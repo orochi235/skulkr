@@ -7,7 +7,14 @@ For the next session in skulkr. Updated 2026-11-29 ~00:35 local. Check each clai
 On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. Live jobs: `pgrep -fl "skulkr.mjs scour"`.
 Commit each verified change on `main` without asking (Mike, 2026-11-27).
 
-## Running now (updated 2026-11-29 ~00:20)
+## Running now (updated 2026-11-29 ~08:00)
+
+- **Subarea experiment delves** (Mike, 2026-11-29 ~07:55: delve parts first, superseding lanes E and F): 15 per arm
+  (1000, 1600, and 2600-line parts, and whole areas over 1,600 lines), dealt into four mixed lanes,
+  `.playwright-mcp/arm-lanes.txt`; pids 65480–65483, logs `.playwright-mcp/logs/delve-arms-<n>.log`. `core.animation`'s
+  parts were left out while fix run 32 lands. Read the result with `skulkr scour arms --tenant weasel`.
+  `ui.components.GradientEditor` and `forge.story` each got a pass or so from the stopped lanes E and F.
+- The overnight lanes C and D and the fix drain have all ended.
 
 - **Overnight 2026-11-29** (Mike: "do another 10 fix rounds and 10 delves overnight"): delve lanes C
   (`devtools.page labkit.surface diagram.outlines editing.actions.resize labkit.scene`, pid 57329,
