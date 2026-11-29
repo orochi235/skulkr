@@ -1,5 +1,6 @@
 import { existsSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { pinnedCutsOf } from './scourCuts.mjs';
 import { describe, expect, it } from 'vitest';
 import { ledgerDirOf, ledgerOf, writeLedger } from './ledger.mjs';
 import { chao2 } from './saturation.mjs';
@@ -57,6 +58,7 @@ describe('startScourLedger', () => {
     const { root, cfg, git } = split();
     const commit = git('rev-parse', 'HEAD');
     expect(await startScourLedger(cfg, root, 'src_1', commit)).toMatchObject({ area: 'src_1', parent: 'src', occasions: [], defects: [] });
+    expect(pinnedCutsOf(cfg)).toEqual({ src: [['src/a.ts', 'src/b.ts'], ['src/c.ts', 'src/d.ts', 'src/x.ts']] });
   });
 
   it("splits the parent's ledger among every part, hands its fix-queue place over, and sets it aside", async () => {

@@ -6,6 +6,7 @@ import { createHash } from 'node:crypto';
 import { gitIn } from './batch.mjs';
 import { emptyLedger } from './ledger.mjs';
 import { partitionAt } from './partition.mjs';
+import { pinnedCutsOf, pinnedRunsOf } from './scourCuts.mjs';
 import { linesByFileAt } from './scourLines.mjs';
 
 /** The arm `id` falls in, from a hash of its id: a target line count, or null for an area left whole. */
@@ -40,19 +41,20 @@ const cache = new Map();
 
 /**
  * Scour's areas at `ref`, sorted by id: `{ id, files }`, and with arms set, the area's `target` (null for a control),
- * and on a subarea its `parent`.
+ * and on a subarea its `parent`. An area whose cut is pinned (`scourCuts.mjs`) keeps it; the rest are cut at `ref`.
  */
 export const scourAreasAt = (cfg, root, ref = 'HEAD') => {
   const areas = partitionAt(cfg, root, ref);
   const arms = cfg.saturate?.subareas?.arms;
   if (!arms?.length) return areas;
   const commit = gitIn(root)('rev-parse', '--verify', `${ref}^{commit}`);
-  const key = `${root}\0${commit}\0${JSON.stringify(arms)}`;
+  const pins = pinnedCutsOf(cfg);
+  const key = `${root}\0${commit}\0${JSON.stringify(arms)}\0${JSON.stringify(pins)}`;
   if (cache.has(key)) return cache.get(key);
   const lines = linesByFileAt(root, commit, areas.flatMap((a) => a.files));
   const out = areas.flatMap((a) => {
     const target = armOf(a.id, arms);
-    const runs = cutOf(a.files, lines, target);
+    const runs = pins[a.id] ? pinnedRunsOf(a.files, pins[a.id]) : cutOf(a.files, lines, target);
     if (runs.length === 1) return [{ ...a, target }];
     return runs.map((files, i) => ({ id: subareaIdOf(a.id, i + 1), files, target, parent: a.id }));
   }).sort((a, b) => (a.id < b.id ? -1 : 1));

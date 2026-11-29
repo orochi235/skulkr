@@ -6,6 +6,7 @@
 import { renameSync, existsSync } from 'node:fs';
 import { ledgerDirOf, ledgerOf, withLedgerHeld, writeLedger } from './ledger.mjs';
 import { emptyScourLedgerAt, requireScourAreaAt, scourAreasAt } from './scourAreas.mjs';
+import { pinCut } from './scourCuts.mjs';
 import { fixQueueOf, openTestFor, writeFixQueue } from './scourFixQueue.mjs';
 import { fixRunsIn, registryFixedIn } from './scourFixStatus.mjs';
 import { registeredIn, registryLinesOf } from './saturationList.mjs';
@@ -40,10 +41,12 @@ export const queueAfterSplit = (queue, parent, carrying) => queue.flatMap((id) =
  * The new ledger for scour area `id` at `commit`. A subarea whose parent has a ledger splits it: every part without a
  * ledger gets its share written, the parent's place in the fix queue goes to the parts carrying its defects, and the
  * parent's ledger is set aside to `<parent>.<its commit>`, so nothing fixes or delves it again. Otherwise it is empty.
+ * A part's first ledger pins its parent's cut, so no later commit moves files between the parts.
  */
 export const startScourLedger = async (cfg, root, id, commit) => {
   const empty = emptyScourLedgerAt(cfg, root, id, commit);
   const { parent } = requireScourAreaAt(cfg, root, id, commit);
+  if (parent) pinCut(cfg, parent, scourAreasAt(cfg, root, commit).filter((a) => a.parent === parent).map((a) => a.files));
   if (!parent || !ledgerOf(cfg, parent)) return empty;
   const mine = await withLedgerHeld(cfg, parent, { about: { does: 'split' } }, async (held) => {
     if (!held) return empty;

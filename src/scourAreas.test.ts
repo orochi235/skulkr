@@ -2,6 +2,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { areaLinesAt, armOf, cutOf, emptyScourLedgerAt, scourAreasAt } from './scourAreas.mjs';
+import { pinCut } from './scourCuts.mjs';
 import { project } from './scourTestKit.ts';
 
 const lines = (n: number) => 'x\n'.repeat(n);
@@ -54,4 +55,21 @@ describe('scourAreasAt', () => {
     expect(emptyScourLedgerAt(split, root, 'src_2', commit)).toMatchObject({ area: 'src_2', commit, target: 1000, parent: 'src', files: ['src/c.ts', 'src/d.ts', 'src/x.ts'] });
     expect(() => emptyScourLedgerAt(split, root, 'src', commit)).toThrow(/no scour area named src/);
   });
+
+  it('keeps a pinned cut as files grow and arrive, a new file joining the part before it', () => {
+    const { root, cfg, git } = project();
+    const commit = (m: string) => { git('add', '.'); git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', m); };
+    for (const f of ['a', 'b', 'c', 'd']) writeFileSync(join(root, `src/${f}.ts`), lines(450));
+    commit('more');
+    const split = { ...cfg, saturate: { ...cfg.saturate, subareas: { arms: [1000] } } };
+    pinCut(split, 'src', scourAreasAt(split, root).map((a) => a.files));
+    writeFileSync(join(root, 'src/a.ts'), lines(1800));
+    writeFileSync(join(root, 'src/bb.ts'), lines(10));
+    commit('grow');
+    expect(scourAreasAt(split, root).map((a) => [a.id, a.files])).toEqual([
+      ['src_1', ['src/a.ts', 'src/b.ts', 'src/bb.ts']],
+      ['src_2', ['src/c.ts', 'src/d.ts', 'src/x.ts']],
+    ]);
+  });
 });
+

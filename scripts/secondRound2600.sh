@@ -14,7 +14,6 @@ done
 n=0
 for p in "${parts[@]}"; do
   n=$((n + 1))
-  # A fix can move a part's lines enough to recut its parent; a part gone from main's cut fails its delve, and the rest go on.
   echo "$n/${#parts[@]} $p"
   node bin/skulkr.mjs scour delve "$p" --fresh --tenant weasel
 done
