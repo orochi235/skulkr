@@ -35,8 +35,11 @@ Commit each verified change on `main` without asking (Mike, 2026-11-27).
 - **Unseen dips are Chao2, not fixes** (measured on `labkit.clock`): with f2 at 3–5, one re-sighting turning a
   singleton into a doubleton drops the classic estimate by about a quarter. Offered Mike a backtest of bias-corrected
   Chao2, f1(f1−1) / 2(f2+1); he hasn't answered. It would move every area's unseen and its stop.
-- **Next asked about:** the map's nested cells for subareas (docs/TODO.md P1), unbuilt; Mike asked whether the map was
-  subdivided and was told no.
+- **Nested cells built** (`ff39840`, 2026-11-29): the Scour map draws a split area as a frame of `part N` cells; one whose
+  own ledger is still live stays whole until its first part's delve splits it.
+- **Held queue (weasel-07, Mike's rule):** nothing queued starts until its area is split and subarea support works.
+  Everything but the prior fit is built. The nine cut fix-queue areas split only when a part delves; the eight unstarted
+  delves are whole areas. Re-queuing waits on Mike.
 - The hero's `%` and `$` now hang at the digits' ink top in their color, measured to 0.3 px; the live delve header
   shows its kloc in a pill and its file count by the page icon (kouhai t-681 done).
 
@@ -81,7 +84,7 @@ Traps:
 
 On for weasel (`examples/weasel.config.mjs` `saturate.subareas.arms`): 259 areas become 500 scour areas, 132 split
 into 370 parts. The ledger split is built (`src/scourSplit.mjs`, docs/scour.md "Subareas"). Left (docs/TODO.md P1):
-the dashboard's nested cells and the prior fit. Delves already running when it went on (the two lanes) delve whole
+the prior fit. Delves already running when it went on (the two lanes) delve whole
 areas; a part's first delve splits that ledger afterward. `src/scourTeardown.mjs` is committed now.
 
 ## Decided in conversation (2026-11-28 ~14:50–15:00)
