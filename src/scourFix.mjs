@@ -10,6 +10,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 
 import { join } from 'node:path';
 import { fixInto, stageIn } from './area.mjs';
 import { addWorktree, gitIn, removeWorktree } from './batch.mjs';
+import { onStopSignal } from './scourTeardown.mjs';
 import { JOB_IN } from './config.mjs';
 import { freezeCommitOf, ledgerOf, withLedgerHeld } from './ledger.mjs';
 import { loggingSay } from './delveLive.mjs';
@@ -185,11 +186,15 @@ const fixBatches = async (cfg, runner, root, id, ledger, batches, n, runDir, arg
   const frozen = addWorktree(root, `${cfg.naming.prefix}-scour-fix${n}`, commit);
   const record = seed ? { ...seed, relanded: new Date().toISOString() }
     : { run: n, area: id, commit, on, ledgerCommit: ledger.commit, size: fixSizeOf(args.size), started: new Date().toISOString(), batches: [] };
-  const keep = () => writeFileSync(join(runDir, 'record.json'), `${JSON.stringify(record, null, 1)}\n`);
+  const keep = (r = record) => writeFileSync(join(runDir, 'record.json'), `${JSON.stringify(r, null, 1)}\n`);
   const baseOf = (tip) => {
     try { return git('merge-base', tip, `${cfg.git.remote}/${cfg.git.main}`); } catch { return tip; /* no remote */ }
   };
   const tipOf = (ref) => (ref === cfg.git.main ? `\`${ref}\`'s tip` : `the tip of \`${ref}\``);
+  const offSignal = onStopSignal(() => {
+    removeWorktree(root, frozen);
+    keep({ ...record, finished: new Date().toISOString(), stopped: true });
+  });
   try {
     const ctx = {
       ...createSaturateContext({ cfg, runner, frozen, base: baseOf(commit), commit, area: id, say }),
@@ -245,6 +250,7 @@ const fixBatches = async (cfg, runner, root, id, ledger, batches, n, runDir, arg
       record.landing = await landFixBranch({ ctx, cfg, root, area: id, branch: newest, runs: fixRunsIn(cfg), say });
     }
   } finally {
+    offSignal();
     removeWorktree(root, frozen);
     record.finished = new Date().toISOString();
     keep();

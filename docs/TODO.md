@@ -2,6 +2,10 @@
 
 Open work on skulkr. Each entry says when it closes.
 
+- [ ] (P1) `src/scourFixBase.test.ts` ("fixes each batch on the last one's branch…") and two of `src/scourLand.test.ts`
+  fail at `da0e909` and every commit since (seen 2026-11-28): the fake run makes `scour1-src-b1` but never
+  `scour1-src-b2`, so `git show main:src/b2.ts` fails. Real runs still land second batches (fix 34's). Closes when
+  both files pass.
 - [ ] (P1) Design a topbar control for remote jobs (asked 2026-11-28): see what is running (delves, fix runs, the
   fix-queue drain, waiters), and pause, drain (finish what is running, start nothing new) or stop each, from the
   dashboard instead of `kill` by pid. Today `scour run` has no stop-after-this-area hook, so draining it meant a
