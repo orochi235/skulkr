@@ -7,22 +7,30 @@ For the next session in skulkr. Updated 2026-11-28 ~19:10 local. Check each clai
 On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. Live jobs: `pgrep -fl "skulkr.mjs scour"`.
 Commit each verified change on `main` without asking (Mike, 2026-11-27).
 
-## Running now: winding down (Mike, 2026-11-28 ~14:30: "finish the current fix and delve jobs but don't start any further")
+## Running now (updated 2026-11-28 ~20:00)
 
-- The **fix-queue drain is stopped**. **Do not restart it** until Mike says. Fix run 34
-  (`core.canvas.SceneCanvas.part1`, 17 fixed) landed at weasel `ce42565de6` after a re-land: its first landing
-  crashed on `rulings.jsonl` (fixed in `eb7d4d1`).
-- The **redo delve run** (pid 99522) is on `labkit.clock`, past pass 16 of 40 and still finding new (≈45 unseen). A
-  watcher, `.playwright-mcp/stop-after-clock.sh` (log `.playwright-mcp/logs/stop-after-clock.log`), kills 99522 the
-  moment `labkit.clock`'s `scour.log` says `report at`, so `select` never starts. Afterwards remove the
-  `weasel/.worktrees/audit-saturate-labkit.clock` worktree if the kill left it (`git -C ~/src/weasel worktree list`).
-  The other 28 redo areas wait for Mike (list in "Earlier" below).
+- **Fix 38 on `labkit.clock`** (pid 97601, log `.playwright-mcp/logs/fix-labkit.clock.log`): batch 1 fixed 8, now on
+  batch 2 of 3; lands itself and pushes weasel `main`. Fix 36 on the same area was stopped by hand (Mike: "finish the
+  delve first"); its delve was already at its stop (28 passes, next new 20.0%), so 38 reruns it.
+- **Fix 37 on `core.core.layers`** landed: weasel `main` → `3f5da84837`, pushed.
+- Delves `routing.keymaps` and `menu` ended ($12.71). Mike's "a couple of fix rounds" (2026-11-28) meant the fix
+  queue's top two, run by hand with `scour fix <area>`, not the drain. The drain stays stopped until Mike says.
+- No experiments running; the subarea size experiment is built and off (docs/TODO.md P1).
 
-- **Delves `routing.keymaps` and `menu`** (Mike, 2026-11-28 ~18:55) ended; $12.71 between them.
-- **Fix 36 on `labkit.clock` was stopped** (Mike: finish its delve first); the delve was already at its stop (28 passes,
-  next new 20.0%), so **fix 38** reruns it (pid 97601). **Fix runs 36 → 38 `labkit.clock` (3 batches) and 37 `core.core.layers` (1)** (Mike, 2026-11-28 ~19:15: "a couple of fix
-  rounds", the fix queue's top two): pids 97601 and 77520, logs `.playwright-mcp/logs/fix-<area>.log`. Each lands
-  itself and pushes weasel's `main`.
+Built this session (all on `main`): a killed delve or fix run cleans up its worktree and unreused job dirs
+(`src/scourTeardown.mjs`); the gate chart's x axis starts at pass 2; on the 3D map a raised cell flashes its lid and
+walls instead of outlines; live cells breathe on the fix shelf's clock (`dashboard/src/audits/breath.ts`), and a
+refresh no longer resets the breath. Mike said the flash was a mess and had a hiccup ramping up from rest; the
+refresh reset is the suspected cause, **not yet confirmed by Mike watching it**.
+
+Traps:
+- A cleanup loop over `<state>/scour/*` must skip `fix-<N>` dirs: on 2026-11-28 one pruned landed fix runs' step dirs
+  with no `exit` (verify output); records and logs survived.
+- Fix 32 (`core.animation`) and 33 (`export`) finished with no landing; `batch/2026-11-28-scour32`/`33` and their
+  worktrees are still in weasel, not in `main`. Unfiled; ask Mike.
+- `scourFixBase.test.ts` and `scourLand.test.ts` fail at least since `da0e909` (docs/TODO.md P1).
+- `ea92ceb` (another session's commit) carries an import whose module only lands in `adb2be0`.
+
 - Fix run 35 on `cursor` landed (8 fixed, 2 not defects; weasel `main` → `302c763bd8`, pushed by its landing).
 - The **per-pass capacity experiment** is done and written up (docs/scour.md "Per-pass capacity"): halving the area
   found 9 distinct against 5, high effort and the "Be complete" brief bought nothing. Mike chose subareas plus a
