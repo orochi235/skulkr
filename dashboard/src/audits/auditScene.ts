@@ -285,7 +285,7 @@ export function flashRecut(scene: AuditScene, ids: readonly NodeId[], color: str
   });
 }
 
-/** Set the live outline's opacity on every cell a live run holds. */
+/** Set the breath (`breath.ts`) on every cell a live run holds. */
 export function breathe(scene: AuditScene, ids: readonly NodeId[], pulse: number): void {
   scene.untracked(() => {
     for (const id of ids) {

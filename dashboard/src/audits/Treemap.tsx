@@ -7,6 +7,7 @@ import { usePrefersReducedMotion, watchResize } from '@weasel-js/react';
 import * as presets from '@weasel-js/editing/presets';
 import { auditNodeSpecs, breathe, flashRecut, syncAuditScene, type AuditPalette, type AuditScene } from './auditScene';
 import { layoutMap } from './mapLayout';
+import { BREATH_MS, breathAt } from './breath';
 import { heatScaleOf, type HeatScale } from './areaData';
 import { HeatLegend } from './HeatLegend';
 import { LockMark } from './Marks';
@@ -151,14 +152,17 @@ export function Treemap({ scene, selection, areas, palette, phases, estimates, o
     return () => releases.forEach((release) => release());
   }, [palette.font.ui, palette.font.numeric]);
 
-  const liveIds = useMemo(() => areas.filter((a) => a.status === 'tonight').map((a) => asNodeId(a.id)), [areas]);
+  // Keyed by the ids themselves, so a map refresh that leaves the same cells live does not restart the breath.
+  const liveKey = areas.filter((a) => a.status === 'tonight').map((a) => a.id).join('\n');
+  const liveIds = useMemo(() => (liveKey ? liveKey.split('\n').map(asNodeId) : []), [liveKey]);
   const animator = useAnimator();
   const still = usePrefersReducedMotion();
   useEffect(() => {
     if (still || liveIds.length === 0) return;
+    // The tween only ticks the frames; the breath reads the clock, so it has no seam between legs or across restarts.
     const pulse = animator.tweenLoop({
-      from: 1, to: 0.35, ms: 1100, direction: 'alternate', easing: 'easeInOutCubic',
-      onTick: (v: number) => breathe(scene, liveIds, v),
+      from: 0, to: 1, ms: BREATH_MS, direction: 'restart', easing: 'linear',
+      onTick: () => breathe(scene, liveIds, breathAt(performance.now())),
     });
     return () => {
       pulse.cancel();

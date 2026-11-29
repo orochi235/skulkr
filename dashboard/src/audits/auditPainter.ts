@@ -5,6 +5,7 @@ import { glyphCommands, type GlyphPath } from './glyph';
 import { mixOf, shadeOf } from './heat';
 import { framePadOf, iconBoxIn } from './mapLayout';
 import { LOCK_WIDTH, PIN_WIDTH, padlockShapeAt, pinShapeAt } from './markShapes';
+import { outlineOpacityAt, surfaceMixAt } from './breath';
 
 /** The room one pip (a pass dot, the open circle) takes along a cell's top edge, and between rows. */
 const PIP = 6;
@@ -56,7 +57,7 @@ export interface AuditCellData {
   readonly glow?: string;
   /** The outline flashed on an area a round's recut made or split, fading as the page sets its opacity. */
   readonly recut?: { readonly color: string; readonly opacity: number };
-  /** The live outline's opacity, which the page breathes. */
+  /** The live cell's breath, 1 at full and 0 at rest (`breath.ts`), which the page drives. */
   readonly pulse: number;
   /** How high the cell stands off the map, in pixels: its lid drawn up and to the right of its footprint (`riseOffsetOf`),
    *  joined to it by its left and bottom walls. */
@@ -173,7 +174,7 @@ function paintRaised(d: AuditCellData, p: RectPose, rise: number): DrawCommand[]
   const flashed = (own: string, shade: number): string => {
     const tint = (color: string) => (shade === 0 ? color : shadeOf(color, shade * 0.6) ?? color);
     let at = own;
-    if (d.live) at = mixOf(at, tint(d.live), d.pulse) ?? tint(d.live);
+    if (d.live) at = mixOf(at, tint(d.live), surfaceMixAt(d.pulse)) ?? tint(d.live);
     if (d.recut) at = mixOf(at, tint(d.recut.color), d.recut.opacity) ?? at;
     return at;
   };
@@ -210,7 +211,7 @@ function paintFlat(d: AuditCellData, p: RectPose): DrawCommand[] {
     const x = p.x, y = p.y + p.height;
     out.push(...filled(pathFromD(`M ${x} ${y} L ${x} ${y - cut} L ${x + cut} ${y} Z`), { color: d.edge }));
   }
-  if (d.live) out.push({ kind: 'path', path: outline(p, 5, cut), stroke: { paint: { color: d.live, opacity: d.pulse }, width: 9.5 } });
+  if (d.live) out.push({ kind: 'path', path: outline(p, 5, cut), stroke: { paint: { color: d.live, opacity: outlineOpacityAt(d.pulse) }, width: 9.5 } });
   if (d.recut) out.push({ kind: 'path', path: outline(p, 2, cut), stroke: { paint: { color: d.recut.color, opacity: d.recut.opacity }, width: 4 } });
   // Drawn inward, since a neighbor paints over anything outside the cell.
   if (d.glow) for (const [by, opacity] of GLOW) out.push({ kind: 'path', path: outline(p, by, cut), stroke: { paint: { color: d.glow, opacity }, width: 3 } });
