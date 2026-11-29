@@ -35,9 +35,9 @@ describe('the Scour map cut into subareas', () => {
 
   it('nests the parts in a frame of their parent, each labeled by its number', () => {
     const shown = [{ id: 'core.canvas_1', files: 3 }, { id: 'core.canvas_2', files: 4 }, { id: 'core.text', files: 2 }];
-    expect(areaTree(shown)).toEqual([{ kind: 'frame', name: 'core', files: 9, children: [
-      { kind: 'frame', name: 'core.canvas', files: 7, children: [{ kind: 'area', id: 'core.canvas_1', files: 3 }, { kind: 'area', id: 'core.canvas_2', files: 4 }] },
-      { kind: 'area', id: 'core.text', files: 2 },
+    expect(areaTree(shown)).toEqual([{ kind: 'frame', name: 'core', files: 9, size: 9, children: [
+      { kind: 'frame', name: 'core.canvas', files: 7, size: 7, children: [{ kind: 'area', id: 'core.canvas_1', files: 3, size: 3 }, { kind: 'area', id: 'core.canvas_2', files: 4, size: 4 }] },
+      { kind: 'area', id: 'core.text', files: 2, size: 2 },
     ] }]);
     const cell = layoutMap(shown, 400, 300).cells.find((c) => c.id === 'core.canvas_2')!;
     expect(cell.parent).toBe('core.canvas');

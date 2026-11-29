@@ -43,6 +43,8 @@ export interface AuditArea {
   readonly id: string;
   readonly group: string;
   readonly files: number;
+  /** What its map cell is sized by in place of `files`, set by the Scour page alone: its lines, when the map is sized by lines. */
+  readonly size?: number;
   readonly status: AreaStatus;
   readonly queue: number | null;
   readonly passes: readonly AuditPass[];

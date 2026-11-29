@@ -15,6 +15,7 @@ import { cellOf, queuePlacesOf, trackerOf } from './subareaMap';
 import s from './SaturationMap.module.css';
 
 const NO_ALIASES: ReadonlyMap<string, string> = new Map();
+const NO_LINES: Readonly<Record<string, number>> = {};
 
 /** Hours since fix run `run` ended at `now`: 0 while it runs, null with no run. */
 export const fixHoursOf = (run: { readonly finished: string | null } | null | undefined, now: number): number | null => {
@@ -69,6 +70,11 @@ export const mapAreasFor = (areas: readonly AuditArea[], ledgers: readonly Satur
 export const cellPhasesOf = (phases: ReadonlyMap<string, AuditPhase>, ids: readonly string[], shownAs: ReadonlyMap<string, string>): ReadonlyMap<string, AuditPhase> =>
   new Map(ids.flatMap((id) => { const phase = phases.get(trackerOf(id, shownAs)); return phase ? [[id, phase] as const] : []; }));
 
+/** `areas` sized by `by`: as they are by files, or by their `lines` (an area with no count left out of room it can't
+ *  claim, at one line); by files while no line counts came. */
+export const sizedBy = (areas: readonly AuditArea[], lines: Readonly<Record<string, number>>, by: 'files' | 'lines'): readonly AuditArea[] =>
+  by === 'files' || Object.keys(lines).length === 0 ? areas : areas.map((a) => ({ ...a, size: Math.max(1, lines[a.id] ?? 0) }));
+
 /** The most pixels a cell stands off the map: the area highest on the metric stands this high. */
 const MAX_RISE = 28;
 
@@ -82,8 +88,8 @@ export const risesFor = (areas: readonly AuditArea[], metric: HeightMetric): Rea
 
 /** The audit map's treemap, shaded by what each area's saturation ledger says and numbered by `queue`, the order
  *  `scour run` would delve them in (not the rounds' queue); picking an area picks its ledger. */
-export function SaturationMap({ areas, shownAs = NO_ALIASES, icons, ledgers, queue, picked, onPick }: {
-  areas: readonly AuditArea[]; shownAs?: ReadonlyMap<string, string>; icons?: Readonly<Record<string, string>>; ledgers: readonly SaturationLedger[]; queue: readonly string[];
+export function SaturationMap({ areas, shownAs = NO_ALIASES, lines = NO_LINES, icons, ledgers, queue, picked, onPick }: {
+  areas: readonly AuditArea[]; shownAs?: ReadonlyMap<string, string>; lines?: Readonly<Record<string, number>>; icons?: Readonly<Record<string, string>>; ledgers: readonly SaturationLedger[]; queue: readonly string[];
   picked: string | null; onPick: (id: string | null) => void;
 }) {
   const [scene] = useState(createAuditScene);
@@ -94,6 +100,8 @@ export function SaturationMap({ areas, shownAs = NO_ALIASES, icons, ledgers, que
   const shaded = useMemo(() => mapAreasFor(areas, ledgers, queue, phases, shownAs), [areas, ledgers, queue, phases, shownAs]);
   const cellPhases = useMemo(() => cellPhasesOf(phases, areas.map((a) => a.id), shownAs), [phases, areas, shownAs]);
   const [heightBy, setHeightBy] = useDashPref('saturation.heightBy');
+  const [sizeBy, setSizeBy] = useDashPref('saturation.sizeBy');
+  const sized = useMemo(() => sizedBy(shaded, lines, sizeBy), [shaded, lines, sizeBy]);
   const rises = useMemo(() => risesFor(shaded, heightBy), [heightBy, shaded]);
   const selected = selection.current[0] ?? null;
   // The page's pick and the map's selection follow each other. A change the map's own clicks make picks (or unpicks)
@@ -118,14 +126,18 @@ export function SaturationMap({ areas, shownAs = NO_ALIASES, icons, ledgers, que
     <div className={`${palette.palette} ${s.map}`}>
       {probes}
       <Treemap
-        scene={scene} selection={selection} areas={shaded} palette={colors} phases={cellPhases} onHover={() => {}}
+        scene={scene} selection={selection} areas={sized} palette={colors} phases={cellPhases} onHover={() => {}}
         colorByPref="saturation.colorBy" metrics={SATURATION_METRICS} bare numbered byOnes rises={rises} {...(icons ? { glyphs: icons } : {})}
-        legendExtra={(
-          <select className={s.heightBy} aria-label="Raise the map by" value={heightBy} onChange={(e) => setHeightBy(e.currentTarget.value as HeightMetric)}>
+        legendExtra={(<>
+          <select className={s.legendSelect} aria-label="Size the map by" value={sizeBy} onChange={(e) => setSizeBy(e.currentTarget.value as 'files' | 'lines')}>
+            <option value="files">size: files</option>
+            <option value="lines">size: lines</option>
+          </select>
+          <select className={s.legendSelect} aria-label="Raise the map by" value={heightBy} onChange={(e) => setHeightBy(e.currentTarget.value as HeightMetric)}>
             <option value="flat">flat</option>
             {SATURATION_METRICS.map((m) => <option key={m} value={m}>height: {HEAT_METRIC_SPECS[m].name}</option>)}
           </select>
-        )}
+        </>)}
       />
     </div>
   );

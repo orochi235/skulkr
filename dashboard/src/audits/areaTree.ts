@@ -2,12 +2,15 @@
 
 /** A frame grouping areas that share a path, or one area. An area is always exactly one leaf. */
 export type AreaTreeNode =
-  | { readonly kind: 'frame'; readonly name: string; readonly files: number; readonly children: readonly AreaTreeNode[] }
-  | { readonly kind: 'area'; readonly id: string; readonly files: number };
+  | { readonly kind: 'frame'; readonly name: string; readonly files: number; readonly size: number; readonly children: readonly AreaTreeNode[] }
+  | { readonly kind: 'area'; readonly id: string; readonly files: number; readonly size: number };
+
+/** An area as the tree takes it: `size`, what its box is sized by, defaults to its `files`. */
+export interface TreeArea { readonly id: string; readonly files: number; readonly size?: number }
 
 interface Trie {
   readonly name: string;
-  area?: { id: string; files: number };
+  area?: { id: string; files: number; size: number };
   readonly children: Map<string, Trie>;
 }
 
@@ -24,21 +27,21 @@ export const joinSegment = (path: string, seg: string) => (!path ? seg : seg.sta
 /** A segment as a row or cell names it: `part 2` for a part number, else itself. */
 export const segmentLabelOf = (seg: string) => (seg.startsWith('_') ? `part ${seg.slice(1)}` : seg);
 
-const filesOf = (nodes: readonly AreaTreeNode[]) => nodes.reduce((n, c) => n + c.files, 0);
+const sumOf = (nodes: readonly AreaTreeNode[], key: 'files' | 'size') => nodes.reduce((n, c) => n + c[key], 0);
 
 /** A trie node as the tree draws it: a frame holding its own area beside the areas under it, or the area alone. A
  *  frame left with one child is that child, so no chain of one-child boxes forms. */
 function nodeOf(trie: Trie): AreaTreeNode {
   const children: AreaTreeNode[] = [
-    ...(trie.area ? [{ kind: 'area' as const, id: trie.area.id, files: trie.area.files }] : []),
+    ...(trie.area ? [{ kind: 'area' as const, ...trie.area }] : []),
     ...[...trie.children.values()].map(nodeOf),
   ];
   if (children.length === 1) return children[0]!;
-  return { kind: 'frame', name: trie.name, files: filesOf(children), children };
+  return { kind: 'frame', name: trie.name, files: sumOf(children, 'files'), size: sumOf(children, 'size'), children };
 }
 
 /** Every area under the frames its id's prefixes make (`segmentsOf`), top-level packages first. */
-export function areaTree(areas: readonly { id: string; files: number }[]): AreaTreeNode[] {
+export function areaTree(areas: readonly TreeArea[]): AreaTreeNode[] {
   const root: Trie = { name: '', children: new Map() };
   for (const a of areas) {
     let at = root;
@@ -48,7 +51,7 @@ export function areaTree(areas: readonly { id: string; files: number }[]): AreaT
       if (!next) at.children.set(seg, (next = { name, children: new Map() }));
       at = next;
     }
-    at.area = { id: a.id, files: a.files };
+    at.area = { id: a.id, files: a.files, size: a.size ?? a.files };
   }
   return [...root.children.values()].map(nodeOf);
 }

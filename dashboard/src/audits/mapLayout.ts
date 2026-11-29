@@ -1,5 +1,5 @@
 /** The audit map's layout: a squarified treemap of the areas nested by their paths, sized by source files. */
-import { areaTree, type AreaTreeNode } from './areaTree';
+import { areaTree, type AreaTreeNode, type TreeArea } from './areaTree';
 
 export interface Box {
   readonly x: number;
@@ -116,16 +116,17 @@ export const framePadOf = (depth: number) => (depth === 0
 
 const titledAt = (b: Box, depth: number) => (depth === 0 ? b.width > 40 && b.height > 40 : b.width > 40 && b.height > 36);
 
-/** Every frame the areas' paths make and every area as one cell, nested, in a `width` × `height` box. */
+/** Every frame the areas' paths make and every area as one cell, nested, in a `width` × `height` box, each sized by its
+ *  `size`, else its files. */
 export function layoutMap(
-  areas: readonly { id: string; files: number }[],
+  areas: readonly TreeArea[],
   width: number,
   height: number,
 ): { frames: MapFrame[]; cells: MapCell[] } {
   const frames: MapFrame[] = [];
   const cells: MapCell[] = [];
   const place = (nodes: readonly AreaTreeNode[], box: Box, depth: number, parent: string | null) => {
-    for (const placed of squarify(nodes.map((n) => ({ item: n, value: n.files })), box)) {
+    for (const placed of squarify(nodes.map((n) => ({ item: n, value: n.size })), box)) {
       const node = placed.item;
       if (node.kind === 'area') {
         cells.push({ id: node.id, parent, ...snapped(inset(placed, MAP_PADDING.inner / 2)) });

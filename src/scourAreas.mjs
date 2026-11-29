@@ -74,6 +74,20 @@ export const emptyScourLedgerAt = (cfg, root, id, commit) => {
   return { ...emptyLedger(id, commit, area.files), ...('target' in area ? { target: area.target } : {}), ...(area.parent ? { parent: area.parent } : {}) };
 };
 
+/** Each of scour's areas at `ref` (subareas included) by id, with the lines its files hold there, for the dashboard's
+ *  map to size by. Counted once per commit. */
+export const areaLinesAt = (cfg, root, ref = 'HEAD') => {
+  const commit = gitIn(root)('rev-parse', '--verify', `${ref}^{commit}`);
+  const key = `lines\0${root}\0${commit}\0${JSON.stringify(cfg.saturate?.subareas?.arms ?? null)}`;
+  if (cache.has(key)) return cache.get(key);
+  const areas = scourAreasAt(cfg, root, commit);
+  const lines = linesByFileAt(root, commit, areas.flatMap((a) => a.files));
+  const out = Object.fromEntries(areas.map((a) => [a.id, a.files.reduce((n, f) => n + (lines.get(f) ?? 0), 0)]));
+  if (cache.size >= 8) cache.delete(cache.keys().next().value);
+  cache.set(key, out);
+  return out;
+};
+
 /** The subareas among scour's areas at `ref`, each `{ id, parent, files }` with its file count, for the dashboard's map. */
 export const subareasAt = (cfg, root, ref = 'HEAD') => scourAreasAt(cfg, root, ref)
   .flatMap((a) => (a.parent ? [{ id: a.id, parent: a.parent, files: a.files.length }] : []));

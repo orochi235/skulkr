@@ -63,6 +63,9 @@ export const DASH_PREFS = pref.group('Dashboard', {
     heightBy: pref.enum<HeightMetric>('Height by', 'saturationOpen', ['flat', ...SATURATION_METRICS], {
       description: "What each area of the Scour page's map stands as high as, or flat; the legend under the map switches it too.",
     }),
+    sizeBy: pref.enum<'files' | 'lines'>('Size by', 'files', ['files', 'lines'], {
+      description: "Whether each area of the Scour page's map takes room by its source files or its lines; the legend under the map switches it too.",
+    }),
     shelfOrder: pref.enum<'batch' | 'status'>('Order the fix shelf by', 'batch', ['batch', 'status'], {
       description: "Whether an area's fix shelf groups its defects by batch or runs them in one row by status; the switch at the shelf's edge switches it too.",
     }),

@@ -27,7 +27,7 @@ import {
   freezeCommitOf, keepReview, ledgerDirOf, ledgerOf, removeLedger, requireSameCommit, withLedgerHeld, writeLedger,
 } from './ledger.mjs';
 import { startScourLedger } from './scourSplit.mjs';
-import { subareasAt } from './scourAreas.mjs';
+import { areaLinesAt, subareasAt } from './scourAreas.mjs';
 import { loggingSay, withJobProgress } from './delveLive.mjs';
 import { takeLease } from './lease.mjs';
 import { importLedger } from './saturateImport.mjs';
@@ -326,7 +326,7 @@ export const saturateCommand = async (cfg0, runner, root, argv, say = (line) => 
   if (first === 'ls') {
     const read = ledgerListOf(cfg, root);
     const list = args.json ? withJobProgress(read, read.some((l) => l.running?.jobs.length) ? progressNow(runner) : new Map()) : read;
-    if (args.json) say(JSON.stringify({ ledgers: list, queue: scourQueueIn(cfg, root, list), subareas: subareasAt(cfg, root, cfg.git.main), fixQueue: fixQueueIn(cfg, list, undefined, rulingsUnder(cfg, root)), history: scourHistoryIn(cfg, list, fixRunsIn(cfg), ledgerOf), asOf: new Date().toISOString() }));
+    if (args.json) say(JSON.stringify({ ledgers: list, queue: scourQueueIn(cfg, root, list), subareas: subareasAt(cfg, root, cfg.git.main), areaLines: areaLinesAt(cfg, root, cfg.git.main), fixQueue: fixQueueIn(cfg, list, undefined, rulingsUnder(cfg, root)), history: scourHistoryIn(cfg, list, fixRunsIn(cfg), ledgerOf), asOf: new Date().toISOString() }));
     else for (const line of ledgerListLines(list)) say(line);
     return list;
   }

@@ -4,9 +4,10 @@ import { WeaselProvider } from '@weasel-js/core';
 import { renderWithIcons } from '@dash/test/icons';
 import { SaturationPage } from './SaturationPage';
 import type { FixQueueRow, SaturationLedger } from './saturation.types';
-import { fixHoursOf, mapAreasFor, saturationByArea, scourPhasesOf } from './SaturationMap';
+import { fixHoursOf, mapAreasFor, saturationByArea, scourPhasesOf, sizedBy } from './SaturationMap';
 import type { AuditArea } from '@dash/audits/skulkrMap.types';
 import fixture from '@dash/audits/fixture.map.json';
+import { layoutMap } from '@dash/audits/mapLayout';
 
 const ledger = (id: string, unseen: number, defects: SaturationLedger['defects']): SaturationLedger => ({
   id, area: id, commit: '9c4522d63555ec5f264441bcef4cd6a1917eac02', files: 26, occasions: 24, sources: { codex: 1, claude: 23 },
@@ -192,5 +193,23 @@ describe('SaturationPage', () => {
     const areas = (fixture as unknown as { areas: AuditArea[] }).areas;
     const shown = mapAreasFor(areas, [], ['core.debug', 'core.ops'], new Map());
     expect(shown.filter((a) => a.queue !== null).map((a) => [a.id, a.queue])).toEqual([['core.ops', 2], ['core.debug', 1]]);
+  });
+
+  it("draws a whole parent's parts as their own cells, each with its ledger's figures and live outline", () => {
+    const base = (fixture as unknown as { areas: AuditArea[] }).areas[0]!;
+    const areas = [{ ...base, id: 'core.animation_1', files: 3 }, { ...base, id: 'core.animation_2', files: 4 }];
+    const shownAs = new Map([['core.animation_1', 'core.animation'], ['core.animation_2', 'core.animation']]);
+    const shown = mapAreasFor(areas, LEDGERS, ['core.animation_2', 'core.animation_1'], new Map([['core.animation', 'review' as const]]), shownAs);
+    expect(shown.map((a) => [a.id, a.queue, a.saturation?.unseen, a.status])).toEqual([['core.animation_1', 1, 9.6, 'tonight'], ['core.animation_2', null, 9.6, 'tonight']]);
+  });
+
+  it('sizes the map by lines when asked, and by files while no line counts came', () => {
+    const base = (fixture as unknown as { areas: AuditArea[] }).areas[0]!;
+    const areas = [{ ...base, id: 'a', files: 1 }, { ...base, id: 'b', files: 3 }];
+    expect(sizedBy(areas, { a: 3000, b: 1000 }, 'files')).toBe(areas);
+    expect(sizedBy(areas, {}, 'lines')).toBe(areas);
+    const cells = layoutMap(sizedBy(areas, { a: 3000, b: 1000 }, 'lines'), 400, 200).cells;
+    const room = (id: string) => { const c = cells.find((x) => x.id === id)!; return c.width * c.height; };
+    expect(room('a')).toBeGreaterThan(2 * room('b'));
   });
 });

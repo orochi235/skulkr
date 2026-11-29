@@ -5,10 +5,10 @@ import { stampOf, type Stamp } from '@dash/audits/liveTime';
 
 export type SaturationState =
   | { readonly status: 'loading' }
-  /** `queue`: the areas `scour run` would delve, in its order; `fixQueue`, the fix queue's rows; `history`, the runs scour has done, newest first; `subareas`, scour's subareas (none from a service older than them). `error`: why the last ask failed, the list the one before
+  /** `queue`: the areas `scour run` would delve, in its order; `fixQueue`, the fix queue's rows; `history`, the runs scour has done, newest first; `subareas`, scour's subareas (none from a service older than them); `areaLines`, each scour area's lines (empty from an older service). `error`: why the last ask failed, the list the one before
    *  it read still shown. `stamp`: the service's time when it listed them and when they reached the page, which a live
    *  scour's time counts from. */
-  | { readonly status: 'ready'; readonly ledgers: readonly SaturationLedger[]; readonly queue: readonly string[]; readonly fixQueue: readonly FixQueueRow[]; readonly history: readonly ScourHistoryRow[]; readonly subareas: readonly ScourSubarea[]; readonly stamp: Stamp; readonly error?: string }
+  | { readonly status: 'ready'; readonly ledgers: readonly SaturationLedger[]; readonly queue: readonly string[]; readonly fixQueue: readonly FixQueueRow[]; readonly history: readonly ScourHistoryRow[]; readonly subareas: readonly ScourSubarea[]; readonly areaLines: Readonly<Record<string, number>>; readonly stamp: Stamp; readonly error?: string }
   | { readonly status: 'failed'; readonly error: string };
 
 /** How often the ledgers are asked for again, so a saturation running meanwhile shows its occasions. */
@@ -29,14 +29,15 @@ export function useSaturation(url: string | null, everyMs: number = SATURATION_P
       try {
         const res = await fetch(url, { cache: 'no-store' });
         if (!res.ok) throw new Error(`${res.status} ${(await res.text()).slice(0, 200)}`);
-        const body = await res.json() as { ledgers?: unknown; queue?: unknown; fixQueue?: unknown; history?: unknown; subareas?: unknown; asOf?: unknown } | null;
+        const body = await res.json() as { ledgers?: unknown; queue?: unknown; fixQueue?: unknown; history?: unknown; subareas?: unknown; areaLines?: unknown; asOf?: unknown } | null;
         if (!Array.isArray(body?.ledgers) || !Array.isArray(body.queue)) throw new Error('the server answered something other than ledgers and a queue');
         // A service older than `asOf` is read as of now, on this page's clock.
         const stamp = stampOf(typeof body.asOf === 'string' ? body.asOf : new Date().toISOString());
         const fixQueue = Array.isArray(body.fixQueue) ? body.fixQueue as FixQueueRow[] : [];
         const history = Array.isArray(body.history) ? body.history as ScourHistoryRow[] : [];
         const subareas = Array.isArray(body.subareas) ? body.subareas as ScourSubarea[] : [];
-        if (live) setState({ url, value: { status: 'ready', ledgers: body.ledgers as SaturationLedger[], queue: body.queue as string[], fixQueue, history, subareas, stamp } });
+        const areaLines = body.areaLines && typeof body.areaLines === 'object' ? body.areaLines as Record<string, number> : {};
+        if (live) setState({ url, value: { status: 'ready', ledgers: body.ledgers as SaturationLedger[], queue: body.queue as string[], fixQueue, history, subareas, areaLines, stamp } });
       } catch (e) {
         const error = (e as Error).message;
         if (live) setState((was) => ({ url, value: was.url === url && was.value.status === 'ready' ? { ...was.value, error } : { status: 'failed', error } }));
