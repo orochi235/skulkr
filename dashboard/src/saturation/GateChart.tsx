@@ -40,6 +40,9 @@ const LO = -2;
 const HI = 4;
 const TICKS = [{ at: -2, text: '¼' }, { at: 0, text: '1' }, { at: 2, text: '4' }, { at: 4, text: '16' }];
 
+/** The first pass a gate has a figure for, where the x axis starts. */
+const FIRST = 2;
+
 const yOf = (r: number) => {
   const v = Math.min(HI, Math.max(LO, Math.log2(Math.max(r, 2 ** LO))));
   return ((HI - v) / (HI - LO)) * (H - PAD_B);
@@ -48,17 +51,17 @@ const yOf = (r: number) => {
 /** Each stop gate's figure per pass, over its own threshold on one log axis, so a line under the `stop` rule at 1 is a
  *  gate that would stop the delve there; passes before the rule's first are shaded. Nothing under two passes. */
 export function GateChart({ ledger }: { ledger: SaturationLedger }) {
-  const passes = ledger.passes.filter((p) => p.n >= 2);
+  const passes = ledger.passes.filter((p) => p.n >= FIRST);
   if (passes.length < 1) return null;
-  const last = Math.max(ledger.passes.at(-1)!.n, 2);
-  const xOf = (n: number) => PAD_L + ((n - 1) / Math.max(1, last - 1)) * (W - PAD_L - 4);
+  const last = Math.max(ledger.passes.at(-1)!.n, FIRST);
+  const xOf = (n: number) => PAD_L + ((n - FIRST) / Math.max(1, last - FIRST)) * (W - PAD_L - 4);
   const gates = gatesOf(ledger);
   const minPasses = ledger.stops?.minPasses ?? 0;
   return (
     <section className={s.box} aria-label="Stop gates per pass">
       <h3 className={s.title}>Stop gates</h3>
       <svg className={s.chart} viewBox={`0 0 ${W} ${H}`} width={W} height={H} role="img" aria-label="Each stop gate's figure per pass, over its threshold">
-        {minPasses > 1 && <rect className={s.early} x={PAD_L} y={0} width={Math.max(0, xOf(Math.min(minPasses, last)) - PAD_L)} height={H - PAD_B}><title>{`No gate stops a delve before pass ${minPasses}`}</title></rect>}
+        {minPasses > FIRST && <rect className={s.early} x={PAD_L} y={0} width={Math.max(0, xOf(Math.min(minPasses, last)) - PAD_L)} height={H - PAD_B}><title>{`No gate stops a delve before pass ${minPasses}`}</title></rect>}
         <rect className={s.stopBand} x={PAD_L} y={yOf(1)} width={W - PAD_L} height={H - PAD_B - yOf(1)} />
         {TICKS.map((t) => (
           <g key={t.at}>
@@ -66,7 +69,7 @@ export function GateChart({ ledger }: { ledger: SaturationLedger }) {
             <text className={s.tick} x={PAD_L - 3} y={yOf(2 ** t.at) + 3}>{t.text}</text>
           </g>
         ))}
-        <text className={s.passTick} x={xOf(1)} y={H - 1}>1</text>
+        <text className={s.passTick} x={xOf(FIRST)} y={H - 1}>{FIRST}</text>
         <text className={s.passTick} x={xOf(last)} y={H - 1}>{last}</text>
         {gates.map((g) => {
           const points = passes.map((p) => ({ p, r: g.ratioOf(p) })).filter((d): d is { p: SaturationPass; r: number } => d.r !== null);
