@@ -1,24 +1,31 @@
 # Handoff
 
-For the next session in skulkr. Updated 2026-11-28 ~19:10 local. Check each claim against the tree.
+For the next session in skulkr. Updated 2026-11-28 ~21:15 local. Check each claim against the tree.
 
 ## State
 
 On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. Live jobs: `pgrep -fl "skulkr.mjs scour"`.
 Commit each verified change on `main` without asking (Mike, 2026-11-27).
 
-## Running now (updated 2026-11-28 ~20:00)
+## Running now (updated 2026-11-28 ~21:15)
 
-- **Fix 38 on `labkit.clock`** (pid 97601, log `.playwright-mcp/logs/fix-labkit.clock.log`): batch 1 fixed 8, now on
-  batch 2 of 3; lands itself and pushes weasel `main`. Fix 36 on the same area was stopped by hand (Mike: "finish the
-  delve first"); its delve was already at its stop (28 passes, next new 20.0%), so 38 reruns it.
-- **Fix 37 on `core.core.layers`** landed: weasel `main` → `3f5da84837`, pushed.
-- Delves `routing.keymaps` and `menu` ended ($12.71). Mike's "a couple of fix rounds" (2026-11-28) meant the fix
-  queue's top two, run by hand with `scour fix <area>`, not the drain. The drain stays stopped until Mike says.
-- **Six delves, two lanes** (Mike 2026-11-28, "six more … two at a time"; the queue's top six, uncapped): lane A `audio.graph`, `ui.components.NumberField`, `hud.menu` (log `.playwright-mcp/logs/delve-lane-a.log`); lane B `d3`, `devtools`, `geom.constraints` (log `delve-lane-b.log`). Each lane is one `scour run`, areas in sequence.
-- Breath hiccup: Mike saw it better but "a little choppy mid-fade one way"; `de2657d` moves the map's breath to hour-long frame legs on the frame's time (the 1600 ms leg's seam fell at one phase every breath). Not yet confirmed by Mike.
-- **Four more delves** (Mike 2026-11-28, "four in parallel"), one process each, logs `.playwright-mcp/logs/delve-<area>.log`: `paint-kinds`, `text-shaping`, `guides.grid`, `editing.actions.insert`.
-- No experiments running; the subarea size experiment is built and off (docs/TODO.md P1).
+- **Delves** (no cap; Mike asked for six "two at a time" and then four "in parallel"): lane A `audio.graph` →
+  `ui.components.NumberField` → `hud.menu` (log `.playwright-mcp/logs/delve-lane-a.log`), lane B `d3` → `devtools` →
+  `geom.constraints` (`delve-lane-b.log`); and `paint-kinds`, `text-shaping`, `guides.grid`, `editing.actions.insert`,
+  one process each (`delve-<area>.log`). Check with `pgrep -fl "scour run"`. Kouhai t-676 settles when the lanes end.
+- **Fix 38 on `labkit.clock` landed**: weasel `main` → `7eda9c865a`, pushed by its landing. The fix-queue drain stays
+  stopped until Mike says.
+- **Subareas are on for weasel** (`a5363a4`); see "Subareas" below. The running delves predate it and delve whole areas.
+- **Open with Mike:** whether the map's breath is smooth now (`de2657d`: the 1600 ms frame leg's seam fell at one
+  phase every breath; legs are now an hour, on the frame's time). He said it was "a little choppy mid-fade one way"
+  before that fix.
+- **Next (t-681, Mike's ask):** on the Scour page's live delve header (`0.9 kloc · 18 files · pid …`), put the kloc in a
+  pill and replace the word "files" with the files-count icon "the other mode" uses (find it on the Audits page).
+- The weasel commit `QuantityText` `hang` + `percent({ fixed })` (weasel, unpushed, after `7eda9c865a`) is what the
+  hero's hung `%` needs; the dashboard reads it through the alpo link (`.alpo.local.json` lists it). weasel's dist was
+  built on the fleet and unpacked into `~/src/weasel/packages/*/dist`; rebuild the same way after weasel changes
+  (`onto do --kind build … --out .onto-out -- sh -c 'npm run build && tar czf .onto-out/dist.tgz packages/*/dist'`).
+  Never run `npx biome` in weasel: it has no biome config and rewrites files with tabs; weasel lints with eslint.
 
 Built this session (all on `main`): a killed delve or fix run cleans up its worktree and unreused job dirs
 (`src/scourTeardown.mjs`); the gate chart's x axis starts at pass 2; on the 3D map a raised cell flashes its lid and
