@@ -25,6 +25,7 @@ import s from './SaturationPage.module.css';
 const LIST = { min: 280, max: 900, initial: 460 } as const;
 const MAP = { min: 160, max: 1200, initial: 360 } as const;
 const QUEUE = { min: 80, max: 600, initial: 160 } as const;
+const NOW = { min: 80, max: 1600, initial: 340 } as const;
 
 const NO_QUEUE: readonly string[] = [];
 const NO_FIX_QUEUE: readonly FixQueueRow[] = [];
@@ -59,13 +60,15 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
   const [listWidth, setListWidth, keepListWidth] = useViewerPref('saturation.list', LIST.initial, readSize);
   const [mapHeight, setMapHeight, keepMapHeight] = useViewerPref('saturation.map', MAP.initial, readSize);
   const [queueHeight, setQueueHeight, keepQueueHeight] = useViewerPref('saturation.queue', QUEUE.initial, readSize);
+  const [nowHeight, setNowHeight, keepNowHeight] = useViewerPref('saturation.now', NOW.initial, readSize);
   const [queueMode, setQueueMode, keepQueueMode] = useViewerPref<QueueMode>('saturation.queueMode', 'delve', readQueueMode);
   const root = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     root.current?.style.setProperty('--saturation-list-width', `${listWidth}px`);
     root.current?.style.setProperty('--saturation-map-height', `${mapHeight}px`);
     root.current?.style.setProperty('--saturation-queue-height', `${queueHeight}px`);
-  }, [listWidth, mapHeight, queueHeight]);
+    root.current?.style.setProperty('--saturation-now-height', `${nowHeight}px`);
+  }, [listWidth, mapHeight, queueHeight, nowHeight]);
 
   const ledgers = state.status === 'ready' ? state.ledgers : [];
   const queue = state.status === 'ready' ? state.queue : NO_QUEUE;
@@ -95,6 +98,12 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
           <p className={s.note}>No saturation ledger yet. <code>skulkr saturate &lt;area&gt;</code> starts one.</p>
         )}
         {state.status === 'ready' && <ScourNow ledgers={ledgers} stamp={state.stamp} onPick={pick} onPickDefect={pickDefect} />}
+        {anyRunning && (
+          <ResizeHandle
+            orientation="horizontal" value={nowHeight} min={NOW.min} max={NOW.max}
+            onInput={setNowHeight} onChange={keepNowHeight} aria-label="Resize what is running now"
+          />
+        )}
         {state.status === 'ready' && ledgers.length > 0 && (
           <div className={s.main}>
             <div className={s.left}>

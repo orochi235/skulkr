@@ -5,7 +5,9 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, max(44rem, calc(25% - var(--wzl-space-2) * 3 / 4))), 1fr));
   align-content: start;
   gap: var(--wzl-space-2);
-  max-height: 40%;
+  /* The seam under it sets its height; it never grows past its runs, nor takes more than 70% from the panes below. */
+  height: min(var(--saturation-now-height, 340px), 70%);
+  max-height: max-content;
   overflow: auto;
 }
 
