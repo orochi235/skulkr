@@ -54,6 +54,16 @@ Open work on skulkr. Each entry says when it closes.
   telling classic from bias-corrected Chao2 apart (about 1.7×) needs about 15, the rest from `headless`
   on down the list `removalPairs.mjs` prints, or cut areas paired through the registry. Closes when the 8 are read
   and the verdict is on the entry above.
+- [ ] (P2) Delve the 2,600 arm again after its fixes, to test whether two cheap rounds at 2,600 lines match one at
+  1,000 (Mike, 2026-11-29: "whether defect density matters, or whether we can just run another round at lower cost").
+  The 15 parts of the 2,600 arm are on the fix queue (151 open defects, 20 batches); the queue isn't draining, so
+  starting `scour fix --queue` is Mike's go. Once they land, `scripts/secondRound2600.sh` delves each `--fresh` (it
+  refuses while any is still queued). Same areas both rounds, so the arms' different-history confound drops out. Read
+  with `scripts/removalPairs.mjs`. Two cheap rounds match one dense round if the second finds at least about 2.8 own
+  defects per kloc for under about $2.85 per kloc (from the first round's own-defect rates: 1,000 at 7.07 per kloc
+  and $6.28 per kloc, 2,600 at 4.31 and $3.43). Little found while Chao2 had put 1.55 unseen per kloc at the first stop
+  means 2,600 stops overconfident; then a fresh 1,000 delve on a few of these areas measures what both rounds missed.
+  A fix can recut a parent, so a part gone from main's cut fails its delve and the rest go on.
 - [ ] (P2) Consider a rotating set of round "seeds": each pass gets one of several focus prompts (error paths,
   lifecycle and cleanup, concurrency, numeric edges, API contracts…) so passes spread attention instead of re-finding
   the most salient defects. Passes would no longer be identical, which Chao2 assumes; consider stratifying the

@@ -34,7 +34,7 @@ for (const l of live.values()) {
 }
 for (const old of ls.ledgers.filter((l) => l.id !== l.area && live.has(l.area))) {
   const now = live.get(old.area);
-  if (/_\d+$/.test(now.id) || !now.occasions || now.commit === old.commit) continue;
+  if (!now.occasions || now.commit === old.commit) continue;
   const before = ledgerAt(old.id), after = ledgerAt(now.id);
   // A fresh ledger can't tell an unfixed old defect from a new one, so `found` is an upper bound here.
   rows.push({ id: now.id, how: 'fresh ledger', pre: chao2(before.occasions, before.defects), post: after.occasions.length, found: after.defects.length, again: null, est: chao2(after.occasions, after.defects).total ?? null });
