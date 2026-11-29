@@ -37,9 +37,9 @@ Commit each verified change on `main` without asking (Mike, 2026-11-27).
   Chao2, f1(f1−1) / 2(f2+1); he hasn't answered. It would move every area's unseen and its stop.
 - **Nested cells built** (`ff39840`, 2026-11-29): the Scour map draws a split area as a frame of `part N` cells; one whose
   own ledger is still live stays whole until its first part's delve splits it.
-- **Held queue (weasel-07, Mike's rule):** nothing queued starts until its area is split and subarea support works.
-  Everything but the prior fit is built. The nine cut fix-queue areas split only when a part delves; the eight unstarted
-  delves are whole areas. Re-queuing waits on Mike.
+- **Queue restored** (Mike, 2026-11-29 after the nested cells): the 16 dropped fix areas are back on the fix queue, which
+  the drain (pid 80244) works through; lane D's stop watcher was killed so it delves all five of its areas; lane C's
+  last four (`labkit.surface diagram.outlines editing.actions.resize labkit.scene`) run as pid 7321, same log.
 - The hero's `%` and `$` now hang at the digits' ink top in their color, measured to 0.3 px; the live delve header
   shows its kloc in a pill and its file count by the page icon (kouhai t-681 done).
 
