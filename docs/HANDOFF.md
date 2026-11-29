@@ -16,7 +16,7 @@ Commit each verified change on `main` without asking (Mike, 2026-11-27).
   tied with 1600). Whole-arm ledgers lack `target`, so only `skulkr scour arms --tenant weasel` (all ledgers) shows them.
 - **2,600 second round, fixes draining** (Mike, 2026-11-29 ~17:40, "push first"): weasel `main` pushed through
   `4645815d5e`, then `scour fix --queue --lanes 2` started on the arm's 15 parts (pid 276, log
-  `.playwright-mcp/logs/fix-drain-2600.log`); landings push. Once the queue is empty, `scripts/secondRound2600.sh`.
+  `.playwright-mcp/logs/fix-drain-2600.log`); landings push. Once the queue is empty, `scripts/secondRound2600.sh` (now one `scour run … --fresh`, so the Scour page shows its parts as planned; a failed delve ends it, where the old loop went on).
   docs/TODO.md "Delve the 2,600 arm again after its fixes".
 - **Removal test tranche: written, not started** (Mike: "queue those up"): `scripts/removalTranche.sh` delves 8
   cycled areas `--fresh`; start it only when Mike says. Why fresh, and what to read: docs/TODO.md "Delve 8 cycled

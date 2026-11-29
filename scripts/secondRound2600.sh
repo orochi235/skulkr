@@ -11,9 +11,5 @@ queued=$(node bin/skulkr.mjs scour queue ls --tenant weasel)
 for p in "${parts[@]}"; do
   if grep -q "^$p " <<<"$queued"; then echo "refusing: $p is still on the fix queue, so a fresh delve would read unfixed code"; exit 1; fi
 done
-n=0
-for p in "${parts[@]}"; do
-  n=$((n + 1))
-  echo "$n/${#parts[@]} $p"
-  node bin/skulkr.mjs scour delve "$p" --fresh --tenant weasel
-done
+# One `scour run`, so the Scour page's queue shows the parts it has left as planned.
+node bin/skulkr.mjs scour run "${parts[@]}" --fresh --tenant weasel

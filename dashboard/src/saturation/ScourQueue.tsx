@@ -34,12 +34,13 @@ export const queueIdsFor = (mode: QueueMode, queue: readonly string[], fixQueue:
 
 /**
  * Two queues and a history, one shown at a time by the switch in its head: Delve, the areas `scour run` would delve, in
- * its order, each with its lines and defects already known; Fix, the fix queue (`skulkr scour queue`), its live runs
+ * its order, each with its lines and defects already known, a rule under the `planned` first ones a live `scour run` has
+ * still to delve; Fix, the fix queue (`skulkr scour queue`), its live runs
  * first; and History, the delves and fix runs done, newest first. Read-only; a row picks its area. Its column heads scroll with its rows, pinned at the top, so the two share one width.
  */
-export function ScourQueue({ mode, onMode, queue, fixQueue, history = [], ledgers, picked, onPick }: {
+export function ScourQueue({ mode, onMode, queue, planned = 0, fixQueue, history = [], ledgers, picked, onPick }: {
   mode: QueueMode; onMode: (mode: QueueMode) => void;
-  queue: readonly string[]; fixQueue: readonly FixQueueRow[]; history?: readonly ScourHistoryRow[]; ledgers: readonly SaturationLedger[];
+  queue: readonly string[]; planned?: number; fixQueue: readonly FixQueueRow[]; history?: readonly ScourHistoryRow[]; ledgers: readonly SaturationLedger[];
   picked: string | null; onPick: (id: string) => void;
 }) {
   const count = mode === 'fix' ? fixQueue.length : mode === 'history' ? history.length : queue.length;
@@ -52,13 +53,17 @@ export function ScourQueue({ mode, onMode, queue, fixQueue, history = [], ledger
       </header>
       {mode === 'history' ? <HistoryList rows={history} picked={picked} onPick={onPick} /> : mode === 'fix'
         ? <FixList rows={fixQueue} picked={picked} onPick={onPick} />
-        : <DelveList queue={queue} ledgers={ledgers} picked={picked} onPick={onPick} />}
+        : <DelveList queue={queue} planned={planned} ledgers={ledgers} picked={picked} onPick={onPick} />}
     </section>
   );
 }
 
-function DelveList({ queue, ledgers, picked, onPick }: {
-  queue: readonly string[]; ledgers: readonly SaturationLedger[]; picked: string | null; onPick: (id: string) => void;
+/** A delve queue row's classes: picked, and the last planned one, ruled under, when rows follow it. */
+export const delveRowClassFor = (i: number, planned: number, count: number, picked: boolean): string =>
+  [s.row, picked && s.picked, planned > 0 && i === planned - 1 && planned < count && s.lastPlanned].filter(Boolean).join(' ');
+
+function DelveList({ queue, planned, ledgers, picked, onPick }: {
+  queue: readonly string[]; planned: number; ledgers: readonly SaturationLedger[]; picked: string | null; onPick: (id: string) => void;
 }) {
   if (queue.length === 0) return <p className={s.empty}>Nothing to delve: every area has stopped or is held.</p>;
   const byArea = new Map(ledgers.filter((l) => l.id === l.area).map((l) => [l.area, l]));
@@ -71,8 +76,8 @@ function DelveList({ queue, ledgers, picked, onPick }: {
         {queue.map((id, i) => {
           const ledger = byArea.get(id);
           return (
-            <li key={id} className={id === picked ? `${s.row} ${s.picked}` : s.row}>
-              <button type="button" className={`${s.cells} ${s.pick}`} title={queueTitleOf(id, ledger)} onClick={() => onPick(id)}>
+            <li key={id} className={delveRowClassFor(i, planned, queue.length, id === picked)}>
+              <button type="button" className={`${s.cells} ${s.pick}`} title={i < planned ? `${queueTitleOf(id, ledger)}; planned by a live scour run` : queueTitleOf(id, ledger)} onClick={() => onPick(id)}>
                 <span className={`${s.num} ${s.place}`}>{i + 1}</span>
                 <span className={s.area}>{id}</span>
                 <span className={s.num}>{linesText(ledger?.lines)}</span>

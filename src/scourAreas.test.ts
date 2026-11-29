@@ -62,11 +62,11 @@ describe('scourAreasAt', () => {
     for (const f of ['a', 'b', 'c', 'd']) writeFileSync(join(root, `src/${f}.ts`), lines(450));
     commit('more');
     const split = { ...cfg, saturate: { ...cfg.saturate, subareas: { arms: [1000] } } };
-    pinCut(split, 'src', scourAreasAt(split, root).map((a) => a.files));
+    pinCut(split, 'src', scourAreasAt(split, root).map((a: { files: string[] }) => a.files));
     writeFileSync(join(root, 'src/a.ts'), lines(1800));
     writeFileSync(join(root, 'src/bb.ts'), lines(10));
     commit('grow');
-    expect(scourAreasAt(split, root).map((a) => [a.id, a.files])).toEqual([
+    expect(scourAreasAt(split, root).map((a: { id: string; files: string[] }) => [a.id, a.files])).toEqual([
       ['src_1', ['src/a.ts', 'src/b.ts', 'src/bb.ts']],
       ['src_2', ['src/c.ts', 'src/d.ts', 'src/x.ts']],
     ]);

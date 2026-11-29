@@ -77,6 +77,14 @@
 
 .row:hover { background: color-mix(in srgb, var(--wzl-fg) 6%, transparent); }
 
+/* The last area a live `scour run` has planned: a rule under it, the ranked rest below. */
+.lastPlanned {
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+  border-block-end: 1px solid var(--wzl-border);
+  margin-block-end: var(--wzl-space-1);
+}
+
 .picked,
 .picked:hover { background: color-mix(in srgb, var(--wzl-accent) 18%, transparent); }
 

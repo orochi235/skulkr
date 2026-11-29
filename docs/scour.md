@@ -164,6 +164,14 @@ starts `scour fix <area>` as a detached process logging to `<state>/scour/fix-<a
 is empty and its runs have ended. Each run claims its own `fix-<N>` directory, so lanes started together never share a
 number. The Scour page's queue pane switches between Delve and Fix; Fix shows the same rows, read-only (2026-11-27).
 
+### Planned delves
+
+A `scour run` over named areas keeps the ones it has still to delve in `<state>/scour/plans/<pid>.json`
+(`src/scourPlans.mjs`), rewritten before each delve and deleted when it ends; a plan whose process died is ignored and
+deleted by the next run's write. The Scour page's Delve queue lists planned areas first, oldest plan first, then a rule,
+then the ranked rest (2026-11-29). A lone `scour delve` plans nothing beyond its own area, so a batch of delves meant to
+show as planned goes through one `scour run <areas…>`, `--fresh` included.
+
 ### Cycles
 
 An area is cycled once a fix run has landed for it (`src/scourCycles.mjs`): its first delve and fix cycle is done. Both

@@ -12,6 +12,7 @@ import { estimateOf, limitText, sourcesOf, stopReason } from './saturation.mjs';
 import { scourAreasAt } from './scourAreas.mjs';
 import { nextPriceOf, passRowsOf, pricingOf, scourRuleOf } from './scourPrice.mjs';
 import { bumpsOf, withBumpsFirst } from './scourBumps.mjs';
+import { plannedIn } from './scourPlans.mjs';
 import { candidatePricesOf, scourQueueOf } from './scourQueue.mjs';
 import { tierFor } from './tiers.mjs';
 import { ledgerLinesOf, perKloc } from './scourLines.mjs';
@@ -118,13 +119,17 @@ export const ledgerListOf = (cfg, root) => {
 };
 
 /**
- * Every area of the partition at `main`'s tip that `scour run` would delve, in the order it would take them (bumped first, `low` tiers last, none `off`); `list` is
- * `ledgerListOf`'s, whose `running` ledgers are left out.
+ * The Scour page's delve queue: `planned`, the areas live `scour run`s have still to delve (`plannedIn`), and `ids`,
+ * those first and then every other area of the partition at `main`'s tip that `scour run` would delve, in the order it
+ * would take them (bumped first, `low` tiers last, none `off`); `list` is `ledgerListOf`'s, whose `running` ledgers are
+ * left out of both.
  */
 export const scourQueueIn = (cfg, root, list) => {
   const held = new Set(list.filter((l) => l.running).map((l) => l.area));
-  const ids = scourAreasAt(cfg, root, cfg.git.main).map((a) => a.id);
-  return withBumpsFirst(scourQueueOf(candidatePricesOf(cfg, root, ids, scourRuleOf(cfg, root), pricingOf(cfg), tierFor(cfg)), (id) => held.has(id)).map((c) => c.id), bumpsOf(cfg).delve);
+  const known = scourAreasAt(cfg, root, cfg.git.main).map((a) => a.id);
+  const planned = plannedIn(cfg).filter((id) => !held.has(id) && known.includes(id));
+  const ranked = withBumpsFirst(scourQueueOf(candidatePricesOf(cfg, root, known, scourRuleOf(cfg, root), pricingOf(cfg), tierFor(cfg)), (id) => held.has(id)).map((c) => c.id), bumpsOf(cfg).delve);
+  return { planned, ids: [...planned, ...ranked.filter((id) => !planned.includes(id))] };
 };
 
 const fixed = (n, digits) => (n === null ? '–' : n.toFixed(digits));

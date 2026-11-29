@@ -9,6 +9,7 @@ import { pricingOf, scourRuleOf } from './scourPrice.mjs';
 import { priceUnitFor } from './saturation.mjs';
 import { bump, bumpsOf, withBumpsFirst } from './scourBumps.mjs';
 import { candidatePricesOf, scourQueueOf } from './scourQueue.mjs';
+import { dropPlan, writePlan } from './scourPlans.mjs';
 import { allNormal, tierFor } from './tiers.mjs';
 
 export const STRATEGIES = ['finish', 'cheapest', 'spread'];
@@ -16,8 +17,20 @@ const SPREAD_PASSES = 10;
 
 const spentOn = (ledger) => (ledger?.occasions ?? []).reduce((sum, o) => sum + (o.costUsd ?? 0), 0);
 
-/** `skulkr scour run [areas…] --by finish|cheapest|spread [--usd N] [--passes N] [--price-by defect|kloc]`, each line to `say`. */
+/** `skulkr scour run [areas…] --by finish|cheapest|spread [--usd N] [--passes N] [--price-by defect|kloc]`, each line to
+ *  `say`. A run over named areas keeps the ones it has still to delve as its plan (`scourPlans.mjs`) while it runs. */
 export const scourRun = async (cfg, runner, root, args, say) => {
+  if (args.words.length === 0) return runAreas(cfg, runner, root, args, say, () => {});
+  const at = new Date().toISOString();
+  try {
+    return await runAreas(cfg, runner, root, args, say, (areas) => writePlan(cfg, areas, at));
+  } finally {
+    dropPlan(cfg);
+  }
+};
+
+/** `scourRun`'s work, telling `plan` the areas left before each delve. */
+const runAreas = async (cfg, runner, root, args, say, plan) => {
   const by = args.by ?? 'finish';
   if (!STRATEGIES.includes(by)) throw new Error(`--by wants one of ${STRATEGIES.join(', ')}, not ${by}`);
   if (args.words.length === 0 && args.usd === undefined) throw new Error('scour run over every area wants --usd <budget>');
@@ -52,20 +65,23 @@ export const scourRun = async (cfg, runner, root, args, say) => {
   if (by === 'cheapest') {
     for (;;) {
       if (left() <= 0) break;
-      const [best] = byPrice();
+      const ranked = byPrice();
+      const [best] = ranked;
       if (!best) {
         say('scour run: every area has stopped');
         break;
       }
       say(`scour run: ${best.id} next, its next defect ≈ ${best.usd === undefined ? 'unpriced, lines unknown' : `$${best.usd.toFixed(2)}${unit}`}`);
+      plan(ranked.slice(1).map((c) => c.id));
       const before = spent;
       await delve(best.id, 1);
       if (spent === before) break;
     }
   } else {
     const order = args.words.length ? ids : byPrice().map((c) => c.id);
-    for (const id of order) {
+    for (const [i, id] of order.entries()) {
       if (left() <= 0) break;
+      plan(order.slice(i + 1));
       const passes = by === 'spread' ? (args.passes ?? SPREAD_PASSES) - (ledgerOf(cfg, id)?.occasions.length ?? 0) : undefined;
       if (passes !== undefined && passes <= 0) continue;
       await delve(id, passes);
