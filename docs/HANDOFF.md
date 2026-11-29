@@ -1,6 +1,6 @@
 # Handoff
 
-For the next session in skulkr. Updated 2026-11-28 ~15:00 local. Check each claim against the tree.
+For the next session in skulkr. Updated 2026-11-28 ~19:10 local. Check each claim against the tree.
 
 ## State
 
@@ -22,9 +22,30 @@ Commit each verified change on `main` without asking (Mike, 2026-11-27).
   uncapped): pid 71530, log `.playwright-mcp/logs/delve-keymaps-menu.log`.
 - Fix run 35 on `cursor` landed (8 fixed, 2 not defects; weasel `main` → `302c763bd8`, pushed by its landing).
 - The **per-pass capacity experiment** is done and written up (docs/scour.md "Per-pass capacity"): halving the area
-  found 9 distinct against 5, high effort and the "Be complete" brief bought nothing. Sizing areas to 1–1.5k lines
-  waits on Mike (docs/TODO.md P2). Its first launch died ~4 minutes in, cause never found; the `setsid` relaunch ran
+  found 9 distinct against 5, high effort and the "Be complete" brief bought nothing. Mike chose subareas plus a
+  size experiment over remapping (see "Subareas, half built" below). Its first launch died ~4 minutes in, cause never found; the `setsid` relaunch ran
   clean. Scratch states deleted; the scripts stay in `.playwright-mcp/scourExp/` (gitignored).
+
+## Subareas, half built (skulkr-4d, 2026-11-28 ~16:30–19:10)
+
+docs/scour.md "Subareas" is the design; docs/TODO.md's P1 "Finish scour subareas" lists what is left. Built and
+committed, **off**: `src/scourAreas.mjs` (`ea92ceb`) cuts each area past its arm's target into `<area>_<n>` parts, and
+scour's delve, session mode, queue, bumps, pricing and list read it; rounds and `saturateImport` (Codex reviews cover
+whole partition areas) stay on `partitionAt`. Do not set `saturate.subareas.arms` in weasel's config until the ledger
+split lands, or every split area's parts start with empty ledgers.
+
+Next, in order: split an existing parent ledger when a part's first delve finds none of its own (in `withFrozen`,
+`src/saturate.mjs`, and `scourSession.mjs`'s twin): defects whose `where` falls in the part's files, with sightings, and
+the parent's occasions marked `carried`; then make the estimate, stop rule and next-price (`src/saturation.mjs`) count
+only uncarried occasions; then turn on `arms: [1000, 1600, 2600, null]` for weasel; then the dashboard's nested cells
+and the prior fit (findings per pass against area lines over recorded passes, no model spend).
+
+Decided with Mike (2026-11-28): split, don't remap; arms 1,000 / 1,600 / 2,600 / unsplit by a hash of the area id;
+carried passes count for the record only; part ids `<area>_<n>` (`:` and `/` break git refs or paths, `-` reads as
+part of hyphenated names); fix batches stay `<area>~b<n>`. Tested one file at a time (`scourAreas`, `saturate`,
+`scourSession`, `scourRun`, `saturationList`, `scourPrice`, `scourBumps`); full suite and typecheck not run (fleet).
+
+`src/scourTeardown.mjs` and its test, untracked, are another session's (skulkr-0b's, most likely); leave them.
 
 ## Decided in conversation (2026-11-28 ~14:50–15:00)
 
