@@ -43,12 +43,9 @@ Open work on skulkr. Each entry says when it closes.
   the most salient defects. Passes would no longer be identical, which Chao2 assumes; consider stratifying the
   estimate by seed, or treating seeds as sampling occasions with their own detection rates. Closes when decided,
   and built if kept.
-- [ ] (P1) Finish scour subareas and their size experiment (docs/scour.md "Subareas", Mike's go 2026-11-28). Built
-  and on for weasel (2026-11-28): the cut, the arms, the ledger split, and the Scour map's nested cells (2026-11-29).
-  Left: the prior fit over recorded passes. Gap (found 2026-11-29): only a fresh ledger records its arm's `target`,
-  and no ledger in weasel's state holds one yet; every whole area already has a ledger from before the arms, so the
-  control arm (unsplit) gains no data unless its areas' arms are read from `armOf` on their old ledgers. Halving `core.canvas.part1` found 9 distinct against 5 ("Per-pass capacity"). Closes when
-  built; the experiment's own close is in the doc.
+- [ ] (P1) Run the subarea size experiment to its close (docs/scour.md "Subareas", "The experiment"): `skulkr scour
+  arms` reads it; it closes when the arms' defects-per-dollar curves separate or each holds about 15 areas delved to
+  the stop rule, and the best arm becomes the default target.
 - [ ] (P2) Rulings waiting on Mike (`skulkr scour rule <area>` lists each): `rig` D7 and D8, `cursor`'s design-sized
   defect, and the 24 other design-sized defects across ledgers; and three rulings in weasel `81d32d7217`
   (premultiplied gradient stops, straight WebGPU uploads, unsettable PlotDataPanel fields) that match no waiting

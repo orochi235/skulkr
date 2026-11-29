@@ -37,6 +37,9 @@ Commit each verified change on `main` without asking (Mike, 2026-11-27).
   Chao2, f1(f1−1) / 2(f2+1); he hasn't answered. It would move every area's unseen and its stop.
 - **Nested cells built** (`ff39840`, 2026-11-29): the Scour map draws a split area as a frame of `part N` cells; one whose
   own ledger is still live stays whole until its first part's delve splits it.
+- **Subarea experiment readable** (`skulkr scour arms`, 2026-11-29): the prior favors 1,000-line parts (2.83 findings
+  per dollar against 2.25 at 2,600); old whole ledgers now count for their area's arm, so the control has data.
+  Status line shows the session's user turns (`↩N`, chezmoi `c7a0be7`).
 - **Queue restored** (Mike, 2026-11-29 after the nested cells): the 16 dropped fix areas are back on the fix queue, which
   the drain (pid 80244) works through; lane D's stop watcher was killed so it delves all five of its areas; lane C's
   last four (`labkit.surface diagram.outlines editing.actions.resize labkit.scene`) run as pid 7321, same log.

@@ -228,9 +228,9 @@ read, because its prompt preloads them, so files read says nothing here.
 
 ## Subareas
 
-**Partly built** (planned 2026-11-28, Mike's go; docs/TODO.md tracks the rest). Built: the cut, the arms and scour's
+**Built** (planned 2026-11-28, Mike's go): the cut, the arms and scour's
 reading of them (`src/scourAreas.mjs`), the ledger split (`src/scourSplit.mjs`), on for weasel since 2026-11-28, and the
-dashboard's nested cells (2026-11-29). Not built: the prior fit. Scour cuts an area over a target size into subareas, and while
+dashboard's nested cells and `scour arms`, the experiment's read and prior (2026-11-29). Scour cuts an area over a target size into subareas, and while
 the best target is unknown, each area's target comes from one of several arms, so ordinary delves measure the size
 that finds the most per dollar.
 
@@ -268,7 +268,14 @@ its arm's target is not cut. At the plan, the 238 scour areas had a median of 2.
 
 - Outcome per area, per 1,000 lines: distinct defects by the time the stop rule holds and dollars to get there, and,
   for an early read, new defects in the first 3 passes.
-- Prior, at no model cost: fit findings per pass against area size over the recorded passes.
+- Prior, at no model cost: findings and dollars per pass fitted on area lines (`a · lines^b`) over the first three
+  Claude passes of every ledger, predicted at each arm's target and at the control's median size.
+- `skulkr scour arms [--json]` prints both. A ledger counts for the arm its `target` names; one from before the arms
+  counts for its area's arm (`armOf`) while that area is still whole, so the control fills from old ledgers too.
+- **First read (2026-11-29, 251 passes):** findings per pass barely grow with size (`1.44 · lines^0.08`: 2.6 at 1,000
+  lines, 2.8 at 2,600) while a pass's cost does (`0.097 · lines^0.32`: $0.91 against $1.24), so the prior favors
+  1,000 lines: 2.83 findings per dollar against 2.25 at 2,600. It counts findings, not distinct defects; a small area
+  runs out of defects sooner, which only the arms' delves to the stop rule measure.
 - Ends when the arms' defects-per-dollar curves separate or each holds about 15 areas; the best arm becomes the
   default target and arms stop being assigned.
 
