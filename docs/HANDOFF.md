@@ -14,15 +14,17 @@ Commit each verified change on `main` without asking (Mike, 2026-11-27).
   defect, 1600 6.62 at $0.73, 2600 4.93 at $0.70. At 47 of 60 Mike read 1,600 as the sweet spot; with all in, 1,600 wins
   on neither measure. Open with Mike: pick the default target by defects per kloc (1000) or $ per defect (2600, about
   tied with 1600). Whole-arm ledgers lack `target`, so only `skulkr scour arms --tenant weasel` (all ledgers) shows them.
-- **2,600 second round: queued, not started** (Mike, 2026-11-29): the arm's 15 parts are on the fix queue, which
-  isn't draining; then `scripts/secondRound2600.sh`. docs/TODO.md "Delve the 2,600 arm again after its fixes".
+- **2,600 second round, fixes draining** (Mike, 2026-11-29 ~17:40, "push first"): weasel `main` pushed through
+  `4645815d5e`, then `scour fix --queue --lanes 2` started on the arm's 15 parts (pid 276, log
+  `.playwright-mcp/logs/fix-drain-2600.log`); landings push. Once the queue is empty, `scripts/secondRound2600.sh`.
+  docs/TODO.md "Delve the 2,600 arm again after its fixes".
 - **Removal test tranche: written, not started** (Mike: "queue those up"): `scripts/removalTranche.sh` delves 8
   cycled areas `--fresh`; start it only when Mike says. Why fresh, and what to read: docs/TODO.md "Delve 8 cycled
   areas again". A ledger stays at its commit, so a non-fresh delve after a fix reads pre-fix code.
 - Lexicon (chezmoi source, uncommitted there): removal sampling, reliability growth model, nohup.
 - Chezmoi `c7a0be7` (status line turn counter) is unpushed; Mike said push for skulkr only.
 
-- Fix runs 32 (`core.animation`) and 33 (`export`) are landed on weasel `main` (through `4645815d5e`), unpushed.
+- Fix runs 32 (`core.animation`) and 33 (`export`) are landed and pushed (weasel `4645815d5e`).
 
 **Decided with Mike, 2026-11-28 ~21:30–00:30** (built, on `main`):
 - **Cycled areas queue last** (Mike: treat areas that have had a delve and fix cycle "as a different class … until we

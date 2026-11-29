@@ -60,8 +60,8 @@ Open work on skulkr. Each entry says when it closes.
   part's fixes have landed and before its next `--fresh` delve, setting the old part ledgers aside. Nothing does now.
 - [ ] (P2) Delve the 2,600 arm again after its fixes, to test whether two cheap rounds at 2,600 lines match one at
   1,000 (Mike, 2026-11-29: "whether defect density matters, or whether we can just run another round at lower cost").
-  The 15 parts of the 2,600 arm are on the fix queue (151 open defects, 20 batches); the queue isn't draining, so
-  starting `scour fix --queue` is Mike's go. Once they land, `scripts/secondRound2600.sh` delves each `--fresh` (it
+  The 15 parts of the 2,600 arm are on the fix queue (151 open defects, 20 batches), draining since 2026-11-29.
+  Once they land, `scripts/secondRound2600.sh` delves each `--fresh` (it
   refuses while any is still queued). Same areas both rounds, so the arms' different-history confound drops out. Read
   with `scripts/removalPairs.mjs`. Two cheap rounds match one dense round if the second finds at least about 2.8 own
   defects per kloc for under about $2.85 per kloc (from the first round's own-defect rates: 1,000 at 7.07 per kloc
