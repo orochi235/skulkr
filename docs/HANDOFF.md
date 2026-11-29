@@ -1,6 +1,6 @@
 # Handoff
 
-For the next session in skulkr. Updated 2026-11-28 ~21:15 local. Check each claim against the tree.
+For the next session in skulkr. Updated 2026-11-29 ~00:35 local. Check each claim against the tree.
 
 ## State
 
@@ -12,11 +12,32 @@ Commit each verified change on `main` without asking (Mike, 2026-11-27).
 - **Overnight 2026-11-29** (Mike: "do another 10 fix rounds and 10 delves overnight"): delve lanes C
   (`devtools.page labkit.surface diagram.outlines editing.actions.resize labkit.scene`, pid 57329,
   `.playwright-mcp/logs/delve-lane-c.log`) and D (`renderer.gpu storage icons-plugin modes dither`, pid 57330,
-  `delve-lane-d.log`), the delve queue's top ten. The fix drain (pid 80244) was capped at ten more runs by dropping
-  `apps.chart.src.pipeline apps.draw.src.modality simulation labkit.clock cursor core.core.layers` from the fix queue;
-  `scour queue add` them back after.
+  `delve-lane-d.log`). Then canceled (Mike, ~00:25: "cancel all of the queued items we haven't started yet"): each
+  lane finishes its first area only, stopped at its second by `.playwright-mcp/stop-lane-after-first.sh` (log
+  `lane-stop.log`); the other eight areas were never delved. The fix queue was emptied, so the drain (pid 80244)
+  ends after fix runs 40 (`core.core.geometry`) and 41 (`diagram-formats.mermaid.part1`). Dropped from it, for
+  `scour queue add` later: `text-dom forge.vite.part1 editing.actions.move renderer.part2 diagram.effect.part1
+  routing.interactions.actions hud diagram-elk forge.timeline prefs-editor apps.chart.src.pipeline
+  apps.draw.src.modality simulation labkit.clock cursor core.core.layers`.
 - Fix runs 32 (`core.animation`) and 33 (`export`) are being landed by hand on weasel's
   `batch/2026-11-29-scour32-33`.
+
+**Decided with Mike, 2026-11-28 ~21:30–00:30** (built, on `main`):
+- **Cycled areas queue last** (Mike: treat areas that have had a delve and fix cycle "as a different class … until we
+  figure out how to smooth out that transition to repeated cycles"): an area with a landed fix run goes after
+  first-cycle areas in both queues (`src/scourCycles.mjs`, docs/scour.md "Cycles"). Smoothing repeat cycles is open.
+- A finished delve heads the fix queue only with at least `saturate.fixFirstMin` (3) open defects.
+- **Finding costs about twice fixing per defect**: $0.69 per distinct defect found vs $0.36 per defect fixed, over the
+  28 areas with fix runs (measured 2026-11-29; fixing counts fixer and repair dollars, not fleet gate time). The
+  Yield table on an area's detail now has "finding" and "fixing" rows and a "/ defect" column; the stop gates chart
+  draws each landed fix run as a dotted green line.
+- **Unseen dips are Chao2, not fixes** (measured on `labkit.clock`): with f2 at 3–5, one re-sighting turning a
+  singleton into a doubleton drops the classic estimate by about a quarter. Offered Mike a backtest of bias-corrected
+  Chao2, f1(f1−1) / 2(f2+1); he hasn't answered. It would move every area's unseen and its stop.
+- **Next asked about:** the map's nested cells for subareas (docs/TODO.md P1), unbuilt; Mike asked whether the map was
+  subdivided and was told no.
+- The hero's `%` and `$` now hang at the digits' ink top in their color, measured to 0.3 px; the live delve header
+  shows its kloc in a pill and its file count by the page icon (kouhai t-681 done).
 
 - **Delves** (no cap; Mike asked for six "two at a time" and then four "in parallel"): lane A `audio.graph` →
   `ui.components.NumberField` → `hud.menu` (log `.playwright-mcp/logs/delve-lane-a.log`), lane B `d3` → `devtools` →
