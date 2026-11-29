@@ -42,7 +42,19 @@ Open work on skulkr. Each entry says when it closes.
   and every landed fix run is a test of Chao2: the delve after it measures what the one before called unseen.
   `scripts/removalPairs.mjs` pairs them. Two pairs so far (2026-11-29), both running high: `paint-kinds` predicted
   32.4 unseen (14.4 bias-corrected), and 11 passes after its fix found 4 new; `scale` predicted 16.2 (9.6), and its
-  fresh delve found at most 5. 26 more areas have a landed fix and no delve since; delving them would fill the test.
+  fresh delve found at most 5. The next tranche is the entry below.
+- [ ] (P2) Delve 8 cycled areas again to test Chao2's unseen count (the removal test above; Mike asked for it written
+  up, not started, 2026-11-29). Take the uncut areas with a landed fix and no delve since, highest pre-fix unseen
+  first: `diagram-elk` (32.4), `apps.chart.src.pipeline` (14.4), `simulation`, `prefs-editor`,
+  `apps.draw.src.modality` (7.2 each), `forge.timeline` (6.5), `ui.components.Field`, and `rig` (3.6 each). Uncut,
+  because a cut area's next delve starts fresh part ledgers, and only the same ledger lets the matcher tell a new
+  defect from an old one the fix left. Run each to the stop rule, not a fixed number of passes, so what it finds is
+  close to everything left and the test doesn't grade Chao2 by Chao2. All are 500–950 lines; at last night's rates
+  about $60. Mark which new defects sit in the fix run's own diff: those are fixes adding defects, not ones Chao2
+  missed. Read with `scripts/removalPairs.mjs`. Eight is enough to see a 2× bias, the size the first two pairs show;
+  telling classic from bias-corrected Chao2 apart (about 1.7×) needs about 15, the rest from `ui.components.Field`
+  on down the list `removalPairs.mjs` prints, or cut areas paired through the registry. Closes when the 8 are read
+  and the verdict is on the entry above.
 - [ ] (P2) Consider a rotating set of round "seeds": each pass gets one of several focus prompts (error paths,
   lifecycle and cleanup, concurrency, numeric edges, API contracts…) so passes spread attention instead of re-finding
   the most salient defects. Passes would no longer be identical, which Chao2 assumes; consider stratifying the
