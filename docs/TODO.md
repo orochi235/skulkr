@@ -88,13 +88,6 @@ Open work on skulkr. Each entry says when it closes.
   was reviewed again by hand in a worktree at its ledger's commit. Closes when the skill learns an existing ledger's
   commit and file list without reading the ledger (say, `scour ls --ids --at`), and reviews a worktree at that commit.
 
-- [ ] (P2) A killed `delve` (local or fleet mode) leaves its frozen worktree (`.worktrees/audit-saturate-<area>`) in the project and
-  its `jobs/<NN>-<source>/` beside the ledger; only a normal stop removes them (`withFrozen`'s `finally`), and SIGTERM
-  skips it. On 2026-11-26 the user stopped two `scour run` lanes at 15:21Z, and two more were stopped at 16:30Z,
-  because their `claude -p` jobs ran as the account weasel's config names (`claude.configDir`), not the one that started them; each
-  time the worktrees were removed by hand. Session mode (`scour next`) reuses its worktree, so this is `delve`'s
-  alone. Closes when a delve removes them on SIGTERM/SIGINT and the next delve of the area clears any a SIGKILL left.
-
 - [ ] (P1) Build saturation as stages, `docs/scour.md` (designed 2026-11-25, mostly unbuilt). Closes when its
   stages run on their own and the doc is folded into the README and deleted.
 - [ ] (P2) Scour ledgers' defects reach no fixer: landed ledgers under `<record.dir>/scour/` are read by no fixer
