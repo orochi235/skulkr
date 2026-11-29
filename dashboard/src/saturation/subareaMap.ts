@@ -4,8 +4,8 @@ import type { SaturationLedger, ScourSubarea } from './saturation.types';
 
 /**
  * `areas` with each area `subareas` cut drawn as its parts, each a copy of it with the part's id and file count; except
- * an area whose own ledger is still the live one and none of whose parts has a ledger yet, which stays whole, since
- * that ledger is what tracks it until its first part's delve splits it. `shownAs` names, for each part folded into its
+ * an area whose own ledger is still the live one and none of whose parts has a ledger yet, which stays whole, its parts'
+ * file counts as `parts` (drawn as seams), since that ledger is what tracks it until its first part's delve splits it. `shownAs` names, for each part folded into its
  * whole parent, the parent its queue place goes to.
  */
 export function withSubareas(areas: readonly AuditArea[], subareas: readonly ScourSubarea[], ledgers: readonly SaturationLedger[]): { areas: AuditArea[]; shownAs: ReadonlyMap<string, string> } {
@@ -18,7 +18,7 @@ export function withSubareas(areas: readonly AuditArea[], subareas: readonly Sco
     if (!parts) return [a];
     if (live.has(a.id) && !parts.some((p) => live.has(p.id))) {
       for (const p of parts) shownAs.set(p.id, a.id);
-      return [a];
+      return [{ ...a, parts: parts.map((p) => p.files) }];
     }
     return parts.map((p) => ({ ...a, id: p.id, files: p.files }));
   });

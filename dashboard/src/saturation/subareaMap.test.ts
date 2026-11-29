@@ -22,7 +22,7 @@ describe('the Scour map cut into subareas', () => {
 
   it('keeps an area whole while its own ledger is live and no part has one, numbered by its first part', () => {
     const { areas, shownAs } = withSubareas([area('core.canvas', 7)], parts, [ledger('core.canvas')]);
-    expect(areas.map((a) => a.id)).toEqual(['core.canvas']);
+    expect(areas.map((a) => [a.id, a.parts])).toEqual([['core.canvas', [3, 4]]]);
     expect(queuePlacesOf(['x', 'core.canvas_2', 'core.canvas_1'], shownAs)).toEqual(new Map([['x', 1], ['core.canvas', 2]]));
   });
 
