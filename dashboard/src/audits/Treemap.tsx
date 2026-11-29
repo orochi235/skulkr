@@ -7,7 +7,7 @@ import { usePrefersReducedMotion, watchResize } from '@weasel-js/react';
 import * as presets from '@weasel-js/editing/presets';
 import { auditNodeSpecs, breathe, flashRecut, syncAuditScene, type AuditPalette, type AuditScene } from './auditScene';
 import { layoutMap } from './mapLayout';
-import { BREATH_MS, breathAt } from './breath';
+import { breathAt, clockNow } from './breath';
 import { heatScaleOf, type HeatScale } from './areaData';
 import { HeatLegend } from './HeatLegend';
 import { LockMark } from './Marks';
@@ -74,6 +74,7 @@ export interface TreemapProps {
 const NO_GLYPHS: Readonly<Record<string, string>> = {};
 /** How long a recut area's outline takes to fade, from the moment it shows. */
 const RECUT_FADE_MS = 1800;
+const FRAME_LEG_MS = 3_600_000;
 const HALF_STOPS = Array.from({ length: MAX_HALVES + 1 }, (_, i) => i);
 
 export function Treemap({ scene, selection, areas, palette, phases, estimates, onHover, lit = null, areasPerRound = 16, glyphs = NO_GLYPHS, asOf = null, inColor = null, heat: heatGiven, recut = null, header, thermal, colorByPref = 'map.colorBy', metrics = HEAT_METRICS, bare = false, numbered = !bare, byOnes = false, rises = null, legendExtra = null }: TreemapProps) {
@@ -159,10 +160,11 @@ export function Treemap({ scene, selection, areas, palette, phases, estimates, o
   const still = usePrefersReducedMotion();
   useEffect(() => {
     if (still || liveIds.length === 0) return;
-    // The tween only ticks the frames; the breath reads the clock, so it has no seam between legs or across restarts.
+    // The tween only ticks the frames, in hour-long legs: a leg's seam landed at one point in every breath and stuttered
+    // it. The breath reads the frame's time, the clock the fix shelf's CSS animation runs on, not when the tick ran.
     const pulse = animator.tweenLoop({
-      from: 0, to: 1, ms: BREATH_MS, direction: 'restart', easing: 'linear',
-      onTick: () => breathe(scene, liveIds, breathAt(performance.now())),
+      from: 0, to: 1, ms: FRAME_LEG_MS, direction: 'restart', easing: 'linear',
+      onTick: () => breathe(scene, liveIds, breathAt(clockNow())),
     });
     return () => {
       pulse.cancel();

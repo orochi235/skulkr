@@ -7,6 +7,12 @@ import { useLayoutEffect, type RefObject } from 'react';
 /** How long one breath takes, in and out; `breathe`'s duration in `FixShelf.module.css`. */
 export const BREATH_MS = 1600;
 
+/** The clock's time this frame: the document timeline, the same for every tick in a frame, as CSS animations read it. */
+export const clockNow = (): number => {
+  const t = document.timeline?.currentTime;
+  return typeof t === 'number' ? t : performance.now();
+};
+
 /** CSS's `ease-in-out`, `cubic-bezier(0.42, 0, 0.58, 1)`, at `x`. */
 const easeInOut = (x: number): number => {
   const bez = (t: number, a: number, b: number) => 3 * (1 - t) * (1 - t) * t * a + 3 * (1 - t) * t * t * b + t * t * t;
