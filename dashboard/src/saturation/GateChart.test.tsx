@@ -32,4 +32,11 @@ describe('GateChart', () => {
     expect([...container.querySelectorAll('polyline')].map((p) => p.getAttribute('points')!.split(' ').length)).toEqual([2, 2, 2]);
     expect(render(<GateChart ledger={ledger(null, [pass(1, {})])} />).container.innerHTML).toBe('');
   });
+
+  it('marks a fix run that landed between two charted passes, and none past the last', () => {
+    const passes = [2, 3, 4].map((n) => pass(n, { unseen: 2, nextNew: 0.5, nextUsd: 1 }));
+    const fixLandings = [{ run: 38, after: 3 }, { run: 40, after: 4 }];
+    const { container } = render(<GateChart ledger={{ ...ledger(null, passes), fixLandings }} />);
+    expect([...container.querySelectorAll('line title')].map((t) => t.textContent)).toEqual(['Fix run 38 landed after pass 3']);
+  });
 });

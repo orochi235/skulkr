@@ -21,6 +21,10 @@
 
 .stop { stroke: var(--wzl-fg-muted); stroke-width: 1; stroke-dasharray: 3 2; }
 
+/* A landed fix run, between the passes it fell between, in the fix shelf's fixed color. */
+.fix { stroke: var(--wzl-success); stroke-width: 1; stroke-dasharray: 1 2; }
+.fixKey { color: var(--wzl-success); }
+
 /* Under 1, where a gate stops the delve. */
 .stopBand { fill: color-mix(in srgb, var(--wzl-success, var(--wzl-accent)) 8%, transparent); }
 

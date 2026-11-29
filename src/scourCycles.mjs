@@ -4,7 +4,7 @@
  */
 
 /** Whether a fix run's `landing` (`landFixBranch`'s report) says it reached `main`. */
-const landed = (landing) => typeof landing === 'string' && /^main (fast-forwarded|merged)/.test(landing);
+export const landed = (landing) => typeof landing === 'string' && /^main (fast-forwarded|merged)/.test(landing);
 
 /** The area ids with a landed fix run among `runs` (`fixRunsIn`'s). */
 export const cycledIn = (runs) => new Set(runs.filter((r) => landed(r.record?.landing)).map((r) => r.record.area));

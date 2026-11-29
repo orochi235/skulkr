@@ -89,6 +89,8 @@ export interface SaturationLedger {
   readonly fix?: FixShelf | null;
   /** What fix runs on this ledger spent (fixers and repairs, not the fleet's gate) and the defects they fixed. */
   readonly fixSpend?: { readonly usd: number; readonly fixed: number } | null;
+  /** Each fix run that landed for this ledger, and the pass it landed after. */
+  readonly fixLandings?: readonly { readonly run: number; readonly after: number }[];
 }
 
 /** What a fix run said of a defect, or that its batch is out now. */

@@ -49,7 +49,8 @@ const yOf = (r: number) => {
 };
 
 /** Each stop gate's figure per pass, over its own threshold on one log axis, so a line under the `stop` rule at 1 is a
- *  gate that would stop the delve there; passes before the rule's first are shaded. Nothing under two passes. */
+ *  gate that would stop the delve there; passes before the rule's first are shaded, and each landed fix run is a
+ *  dashed line between the passes it fell between. Nothing under two passes. */
 export function GateChart({ ledger }: { ledger: SaturationLedger }) {
   const passes = ledger.passes.filter((p) => p.n >= FIRST);
   if (passes.length < 1) return null;
@@ -69,6 +70,9 @@ export function GateChart({ ledger }: { ledger: SaturationLedger }) {
             <text className={s.tick} x={PAD_L - 3} y={yOf(2 ** t.at) + 3}>{t.text}</text>
           </g>
         ))}
+        {(ledger.fixLandings ?? []).filter((f) => f.after >= FIRST && f.after < last).map((f) => (
+          <line key={f.run} className={s.fix} x1={xOf(f.after + 0.5)} x2={xOf(f.after + 0.5)} y1={0} y2={H - PAD_B}><title>{`Fix run ${f.run} landed after pass ${f.after}`}</title></line>
+        ))}
         <text className={s.passTick} x={xOf(FIRST)} y={H - 1}>{FIRST}</text>
         <text className={s.passTick} x={xOf(last)} y={H - 1}>{last}</text>
         {gates.map((g) => {
@@ -82,6 +86,7 @@ export function GateChart({ ledger }: { ledger: SaturationLedger }) {
       </svg>
       <span className={s.key}>
         {gates.map((g) => <span key={g.key} className={g.className}><span className={s.swatch} />{g.label}</span>)}
+        {(ledger.fixLandings ?? []).some((f) => f.after >= FIRST && f.after < last) && <span className={s.fixKey}>┊ fix landed</span>}
       </span>
     </section>
   );

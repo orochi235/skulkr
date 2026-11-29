@@ -104,3 +104,16 @@ describe('a live fix run', () => {
     }
   });
 });
+
+describe('fixLandingsOf', () => {
+  it('gives each landed fix run on the area the last pass done by its finish', async () => {
+    const { fixLandingsOf } = await import('./fixSpend.mjs');
+    const runs = [
+      { n: 5, record: { area: 'a', finished: '2026-11-28T12:00:00Z', landing: 'main fast-forwarded to abc and pushed to origin' } },
+      { n: 6, record: { area: 'a', finished: '2026-11-28T14:00:00Z', landing: 'gate red' } },
+      { n: 7, record: { area: 'b', finished: '2026-11-28T12:00:00Z', landing: 'main fast-forwarded to def' } },
+    ];
+    const occasions = [{ n: 1, at: '2026-11-28T10:00:00Z' }, { n: 2, at: '2026-11-28T11:00:00Z' }, { n: 3, at: '2026-11-28T13:00:00Z' }];
+    expect(fixLandingsOf(runs, 'a', occasions)).toEqual([{ run: 5, after: 2 }]);
+  });
+});
