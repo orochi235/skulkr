@@ -7,7 +7,16 @@ For the next session in skulkr. Updated 2026-11-28 ~21:15 local. Check each clai
 On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. Live jobs: `pgrep -fl "skulkr.mjs scour"`.
 Commit each verified change on `main` without asking (Mike, 2026-11-27).
 
-## Running now (updated 2026-11-28 ~21:15)
+## Running now (updated 2026-11-29 ~00:20)
+
+- **Overnight 2026-11-29** (Mike: "do another 10 fix rounds and 10 delves overnight"): delve lanes C
+  (`devtools.page labkit.surface diagram.outlines editing.actions.resize labkit.scene`, pid 57329,
+  `.playwright-mcp/logs/delve-lane-c.log`) and D (`renderer.gpu storage icons-plugin modes dither`, pid 57330,
+  `delve-lane-d.log`), the delve queue's top ten. The fix drain (pid 80244) was capped at ten more runs by dropping
+  `apps.chart.src.pipeline apps.draw.src.modality simulation labkit.clock cursor core.core.layers` from the fix queue;
+  `scour queue add` them back after.
+- Fix runs 32 (`core.animation`) and 33 (`export`) are being landed by hand on weasel's
+  `batch/2026-11-29-scour32-33`.
 
 - **Delves** (no cap; Mike asked for six "two at a time" and then four "in parallel"): lane A `audio.graph` →
   `ui.components.NumberField` → `hud.menu` (log `.playwright-mcp/logs/delve-lane-a.log`), lane B `d3` → `devtools` →
