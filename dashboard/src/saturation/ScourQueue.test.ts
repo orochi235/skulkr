@@ -9,6 +9,11 @@ describe('fixingText', () => {
     expect(fixingText({ ...row, done: 3 })).toBe('verifying 3/3');
   });
 
+  it("counts the run's defects across batches over the step's own count", () => {
+    expect(fixingText({ ...row, done: 1, progress: { done: 3, of: 8 }, defects: { done: 16, of: 21 } })).toBe('verifying 2/3 · 16/21');
+    expect(fixingText({ ...row, done: 1, progress: { done: 3, of: 8 } })).toBe('verifying 2/3 · 3/8');
+  });
+
   it('counts on from the batches done when the total is unknown', () => {
     expect(fixingText({ ...row, batches: null, done: 1 })).toBe('verifying 2/?');
   });

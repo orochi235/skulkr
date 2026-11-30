@@ -213,4 +213,6 @@ export interface FixQueueRow {
    *  every batch is back. */
   readonly phase?: string;
   readonly progress?: { readonly done: number; readonly of: number } | null;
+  /** A running row's defects worked through across every batch of its run (none from an older service). */
+  readonly defects?: { readonly done: number; readonly of: number } | null;
 }

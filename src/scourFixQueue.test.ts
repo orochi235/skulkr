@@ -2,7 +2,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { byFixFirst, fixQueueLines, fixQueueOf, withDropped, withQueued, writeFixQueue } from './scourFixQueue.mjs';
+import { byFixFirst, fixQueueLines, fixQueueOf, runDefectsOf, withDropped, withQueued, writeFixQueue } from './scourFixQueue.mjs';
 
 describe('the fix queue', () => {
   const dirs: string[] = [];
@@ -63,5 +63,20 @@ describe('byFixFirst and cycled areas', () => {
       a: { open: 2, complete: false }, b: { open: 30, complete: true, cycled: true }, c: { open: 9, complete: false },
     };
     expect(byFixFirst(['a', 'b', 'c'], (id: string) => work[id])).toEqual(['c', 'a', 'b']);
+  });
+});
+
+describe('runDefectsOf', () => {
+  const batches = [{ n: 1, ids: ['D1', 'D2', 'D3'] }, { n: 2, ids: ['D4', 'D5'] }, { n: 3, ids: ['D6'] }];
+
+  it("counts finished batches whole and the fixing batch by its commits, over the run's defects", () => {
+    expect(runDefectsOf(batches, 1, 'fixing', { done: 1, of: 2 })).toEqual({ done: 4, of: 6 });
+    expect(runDefectsOf(batches, 1, 'verifying', { done: 900, of: 18000 })).toEqual({ done: 5, of: 6 });
+    expect(runDefectsOf(batches, 0, 'starting', null)).toEqual({ done: 0, of: 6 });
+    expect(runDefectsOf(batches, 3, 'landing', null)).toEqual({ done: 6, of: 6 });
+  });
+
+  it('is null for a lease that lists no batches', () => {
+    expect(runDefectsOf(null, 0, 'fixing', null)).toBeNull();
   });
 });

@@ -76,6 +76,26 @@ export const fixWorkOf = (cfg, id, runs = fixRunsIn(cfg), fixedElsewhere = new S
 /** What a fix batch's job is doing, from its step: `fixing`, `verifying`, `repairing`, or `starting` before its first log. */
 export const phaseOf = (step) => (!step ? 'starting' : step.startsWith('verify') ? 'verifying' : step.startsWith('repair') ? 'repairing' : 'fixing');
 
+/** How far a live fix run is through its defects (`batches`, its lease's `{ ids }` per batch): every defect of its `done`
+ *  batches, then the current batch's while it fixes, by the fixer's commits (`progress`), and whole once its fixer is
+ *  done; null when its lease lists no batches. */
+export const runDefectsOf = (batches, done, phase, progress) => {
+  if (!Array.isArray(batches) || batches.length === 0) return null;
+  const sizes = batches.map((b) => b.ids?.length ?? 0);
+  const of = sizes.reduce((a, b) => a + b, 0);
+  const finished = sizes.slice(0, done).reduce((a, b) => a + b, 0);
+  const current = sizes[done] ?? 0;
+  const inBatch = phase === 'landing' ? 0 : phase === 'fixing' ? Math.min(progress?.done ?? 0, current) : phase === 'starting' ? 0 : current;
+  return { done: Math.min(of, finished + inBatch), of };
+};
+
+/** A live fix row's readout: its batch's phase, which batch (an index, never past the last: a run landing has every
+ *  batch done), and the run's defects worked through, else its step's own count. */
+export const fixingTextOf = (row) => {
+  const count = row.defects ?? row.progress;
+  return `${row.phase ?? 'fixing'} ${row.batches ? Math.min(row.done + 1, row.batches) : row.done + 1}/${row.batches ?? '?'}${count ? ` · ${count.done.toLocaleString('en-US')}/${(count.of).toLocaleString('en-US')}` : ''}`;
+};
+
 /**
  * The fix queue as the Scour page shows it: each area a live fix run holds first (`running`, with its batches done of
  * its `max`, and its batch's `phase` and that step's `progress`, or `landing` once every batch is back), then the queued ones with `fixWorkOf`'s counts and `complete`, its delve stopped by a gate, in `byFixFirst`'s order, bumped ones first. `list` is `ledgerListOf`'s, `rulings` `rulingsUnder`'s.
@@ -88,7 +108,8 @@ export const fixQueueIn = (cfg, list, runs = fixRunsIn(cfg), rulings = []) => {
     const max = l.running.max ?? null;
     // Every batch back: the run is landing them (stack, preflight, gate), which no batch job reports.
     const landing = max !== null && done >= max;
-    return { area: l.area, running: true, done, batches: max, open: null, phase: landing ? 'landing' : phaseOf(job?.step), progress: landing ? null : job?.progress ?? null };
+    const phase = landing ? 'landing' : phaseOf(job?.step);
+    return { area: l.area, running: true, done, batches: max, open: null, phase, progress: landing ? null : job?.progress ?? null, defects: runDefectsOf(l.running.batches, done, phase, job?.progress) };
   });
   const live = new Set(running.map((r) => r.area));
   const elsewhere = (id) => registryFixedIn(registryLinesIn(list.find((l) => l.id === id)?.defects ?? []));
@@ -115,7 +136,7 @@ export const fixQueueLines = (rows) => {
   const n = (x, w) => String(x ?? '–').padStart(w);
   return [
     `${'area'.padEnd(width)}  ${'open'.padStart(6)}  ${'batches'.padStart(7)}`,
-    ...rows.map((r) => `${r.area.padEnd(width)}  ${r.running ? `${r.phase ?? 'fixing'} ${r.batches ? Math.min(r.done + 1, r.batches) : r.done + 1}/${r.batches ?? '?'}${r.progress ? ` · ${r.progress.done}/${r.progress.of}` : ''}`.padStart(15) : `${n(r.open, 6)}  ${n(r.batches, 7)}`}`),
+    ...rows.map((r) => `${r.area.padEnd(width)}  ${r.running ? fixingTextOf(r).padStart(15) : `${n(r.open, 6)}  ${n(r.batches, 7)}`}`),
   ];
 };
 

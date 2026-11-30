@@ -19,9 +19,13 @@ export const queueTitleOf = (id: string, ledger: SaturationLedger | undefined): 
     : `${id}: under two passes, ranked at the opening price`;
 
 /** What a fix queue row says in its figure columns' place while its run is live: its batch's phase, which batch, and
- *  that step's count. The batch is an index, never past the last: a run landing has every batch done. */
-export const fixingText = (row: FixQueueRow): string =>
-  `${row.phase ?? 'fixing'} ${row.batches ? Math.min(row.done + 1, row.batches) : row.done + 1}/${row.batches ?? '?'}${row.progress ? ` · ${row.progress.done.toLocaleString('en-US')}/${row.progress.of.toLocaleString('en-US')}` : ''}`;
+ *  the run's defects worked through across every batch, else that step's count from a service older than that. The batch
+ *  is an index, never past the last: a run landing has every batch done. `fixingTextOf` in `src/scourFixQueue.mjs`
+ *  formats `queue ls` the same way. */
+export const fixingText = (row: FixQueueRow): string => {
+  const count = row.defects ?? row.progress;
+  return `${row.phase ?? 'fixing'} ${row.batches ? Math.min(row.done + 1, row.batches) : row.done + 1}/${row.batches ?? '?'}${count ? ` · ${count.done.toLocaleString('en-US')}/${count.of.toLocaleString('en-US')}` : ''}`;
+};
 
 const DIGITS = [s.digits1!, s.digits2!, s.digits3!, s.digits4!];
 
