@@ -43,6 +43,10 @@ it pauses, even before `minPasses`, for a spot fix of that defect alone, so it s
 
 ### Spot fixes
 
+**Off for weasel since 2026-11-30** (`saturate.stopSeen: 0` in its config): Mike chose hand-fixed batches of 12
+(HANDOFF.md "Inline spot-fix experiment") over spot fixes, which cost $0.72 and 48 wall minutes per fixed defect
+against a whole-area fix's $0.34 and 6.
+
 Built 2026-11-30 (`src/scourSpot.mjs`). A paused delve ends like any other, so its lane takes the next queued area,
 and starts `skulkr scour fix <area> --defects <id> --spot` as its own process, logging to `<state>/scour/spot-<area>.log`.
 It counts against a fix drain's `--lanes` like a run started by hand, and holds the ledger, so no delve takes the area
