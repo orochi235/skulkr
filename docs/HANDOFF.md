@@ -7,6 +7,25 @@ For the next session in skulkr. Updated 2026-11-30 ~17:50 local. Check each clai
 On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. Live jobs: `pgrep -fl "skulkr.mjs scour"`.
 Commit each verified change on `main` without asking (Mike, 2026-11-27).
 
+## Next: delve cards fold resolved and pre-fix passes (kouhai t-773, t-774; 2026-11-30 ~18:00)
+
+Mike's asks, relayed by skulkr-79; unstarted. Build both in one change to the Scour page's delve cards:
+
+- **t-773 #collapse-resolved-passes:** collapse every pass whose findings are all resolved (fixed, ruled, or settled
+  as a spot fix), and keep collapsed passes expandable. Fold it into the existing pref `saturation.collapseResolved`
+  ("Collapse resolved passes", `dashboard/src/audits/dashPrefs.ts`, read in `saturation/LedgerDetail.tsx`); no second
+  mechanism. Find what that pref misses: spot-fix settlement, its off default, and that it hides passes rather than
+  collapsing them. Examples on the live page: headless (5 old passes, all resolved), forge.vite.part1 (19 passes, none
+  open).
+- **t-774 #reset-cards-after-fix:** once a fix on an area has landed, its card starts over from that fix: passes from
+  before the area's last landed fix are collapsed or out of the stack, still reachable. Spot and hand fixes: the
+  ledger's `spotFixes[]` (`{ id, after, from, to }`) and `reviewAt`. Whole-area fix runs:
+  `<state>/scour/fix-<N>/record.json` (`area`, `landing`, `landedAt`).
+- A ledger keeps every pass on purpose (the stop rule's estimate needs them all), so this is display only.
+- Also check that the radio icon still shows on fix queue rows whose spot fix is held for a fix by hand
+  (`saturate.spotFix: 'hand'`, 4fdf049; the row still carries `spot: true`).
+- Check the result on the live dashboard yourself (http://localhost:5214), and settle t-773 and t-774 when done.
+
 ## Inline spot-fix experiment (2026-11-30 ~14:50, skulkr-f4; kouhai t-763)
 
 Mike's experiment: fix the scour fix queue's open defects by hand, as plain weasel bugfixes, from the
