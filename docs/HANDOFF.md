@@ -35,6 +35,10 @@ Commit each verified change on `main` without asking (Mike, 2026-11-27).
     The fix queue's order is computed (`byFixFirst`, then bumps), so a dragged order needs a rule for how it sits with
     that: settle this with Mike. Writing the order needs a dashboard server route; today the server only does pin,
     bump, and tier.
+  - t-749 #account-badge-on-cards (Mike): a small PW or MSB badge in each live delve or fix card's header line, naming
+    which Claude account runs the job. Today's drain runs under the work account (`~/.claude-pw`), and run 76 under the
+    personal one (`~/.claude-msb`). The run's lease or record has to carry the account (its `CLAUDE_CONFIG_DIR`)
+    before the card can show it.
 - The fleet can't typecheck the dashboard (its nodes lack the alpo-linked weasel), so check dashboard changes in the
   browser and with single test files run locally.
 
