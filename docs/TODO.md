@@ -58,34 +58,28 @@ Open work on skulkr. Each entry says when it closes.
   bias-corrected), and its fresh delve after the fix found at most 5. A ledger stays at its commit, so `paint-kinds`'
   11 passes after its fix landed still read the pre-fix code: a test with nothing removed, where 5 passes predicted
   32.4 unseen (14.4) and 11 more found 4 new (2026-11-29). Both run high. The next tranche is the entry below.
-- [ ] (P2) Delve 8 cycled areas again to test Chao2's unseen count (the removal test above; Mike asked for it written
-  up, not started, 2026-11-29). Take the uncut areas with a landed fix and no delve since, highest pre-fix unseen
-  first: `diagram-elk` (32.4), `apps.chart.src.pipeline` (14.4), `simulation`, `prefs-editor`,
-  `apps.draw.src.modality` (7.2 each), `forge.timeline` (6.5), `ui.components.Field`, and `rig` (3.6 each). Each
-  with `skulkr scour delve <area> --fresh`, since a ledger stays at its commit and only a fresh one reads the fixed
-  code; neither the queue nor `scour run` passes `--fresh`, so `scripts/removalTranche.sh` runs them, one at
-  a time. A fresh ledger runs its stop rule over post-fix passes alone, so it ends close to everything left and the
-  test doesn't grade Chao2 by Chao2. Tell a new defect from an old one the fix left by matching the fresh ledger
-  against the set-aside one (the registry does on landing). Uncut, so the fresh delve is one ledger, not parts. All
-  are 500–950 lines; at last night's rates about $60. Mark which new defects sit in the fix run's own diff: those are fixes adding defects, not ones Chao2
-  missed. Read with `scripts/removalPairs.mjs`. Eight is enough to see a 2× bias, the size the first two pairs show;
-  telling classic from bias-corrected Chao2 apart (about 1.7×) needs about 15, the rest from `headless`
-  on down the list `removalPairs.mjs` prints, or cut areas paired through the registry. Closes when the 8 are read
-  and the verdict is on the entry above.
+- [ ] (P2) Read out (2026-11-30): the removal test's 8 cycled areas, delved fresh after their fixes ($37.85, 5.7 kloc).
+  The fresh ledgers held 59 defects. A model judge, reading each one beside its 4 likeliest pre-fix defects, called 7 the
+  same as an old one: 6 the fix marked fixed but left open on another path, and 1 ruled not a defect. That leaves 52
+  new. `git blame` puts 17 of those on lines the fix run wrote, which leaves 35 that Chao2 should have counted. Before
+  the fixes, Chao2 had put 53.3 unseen across the 8 (bias-corrected, 40.2). The fresh delves' own estimates leave about
+  13 more, so roughly 48 in all. That is between the two estimates, and no 2× bias shows. Per area the estimate tells
+  nothing: `ui.components.Field` was rated 1.2 and had 9 new defects off the fix's own lines; `apps.chart.src.pipeline`
+  was rated 6.0 and had 1. Eight areas cannot tell classic from bias-corrected Chao2; that needs about 15. Open: extend
+  the test, or close it as "no gross bias". The judge's verdicts were scratch and are gone; rerunning the judge
+  reproduces them.
 - [ ] (P3) Decide where a recut goes, if anywhere. A part's cut is pinned once it has a ledger (Mike, 2026-11-29: no
   recutting during fixes; "if anything that belongs later in the pipeline"), so a pinned area keeps its parts even if
   its arm's target changes or its parts drift far from it. One candidate: recut between delve cycles, once every
   part's fixes have landed and before its next `--fresh` delve, setting the old part ledgers aside. Nothing does now.
-- [ ] (P2) Delve the 2,600 arm again after its fixes, to test whether two cheap rounds at 2,600 lines match one at
-  1,000 (Mike, 2026-11-29: "whether defect density matters, or whether we can just run another round at lower cost").
-  The 15 parts of the 2,600 arm are on the fix queue (151 open defects, 20 batches), draining since 2026-11-29.
-  Once they land, `scripts/secondRound2600.sh` delves each `--fresh` (it
-  refuses while any is still queued). Same areas both rounds, so the arms' different-history confound drops out. Read
-  with `scripts/removalPairs.mjs`. Two cheap rounds match one dense round if the second finds at least about 2.8 own
-  defects per kloc for under about $2.85 per kloc (from the first round's own-defect rates: 1,000 at 7.07 per kloc
-  and $6.28 per kloc, 2,600 at 4.31 and $3.43). Little found while Chao2 had put 1.55 unseen per kloc at the first stop
-  means 2,600 stops overconfident; then a fresh 1,000 delve on a few of these areas measures what both rounds missed.
-  Cuts are pinned (docs/scour.md "Subareas"), so both rounds read the same parts.
+- [ ] (P2) Read out (2026-11-30): the 2,600 arm's second round, its 15 parts delved fresh after their fixes ($119.23,
+  31.1 kloc, $3.83 per kloc). The same judge called 8 of 118 the same as an old defect and 110 new: 3.53 per kloc, or
+  2.76 per kloc leaving out the 24 on lines the fix run wrote. The bar was 2.8 per kloc for under $2.85 per kloc, so
+  two cheap rounds do not match one at 1,000 lines: yield sits at the bar and cost is over it. The new defects bunch up:
+  `apps.draw.src.dev_2` had 28, `core.canvas.part1_1` 27, and `core.canvas.SceneCanvas.part2_1` 15. After the first
+  round, Chao2 had rated those three 5.1, 6.2, and 1.4. `core.canvas.part1_1` ran to the 40-pass cap ($28.62) still
+  estimating 53.7 unseen. Open: pick the default target (TODO "Run the subarea size experiment to its close"), and
+  find what makes those three parts so much denser than their first round showed.
 - [ ] (P2) Consider a rotating set of round "seeds": each pass gets one of several focus prompts (error paths,
   lifecycle and cleanup, concurrency, numeric edges, API contracts…) so passes spread attention instead of re-finding
   the most salient defects. Passes would no longer be identical, which Chao2 assumes; consider stratifying the
