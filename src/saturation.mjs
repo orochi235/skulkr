@@ -26,7 +26,9 @@ export const chao2 = (occasions, defects) => {
   // Bias-corrected while one defect or none is seen twice: scripts/chao2Backtest.mjs found classic over-predicts there
   // and corrected runs low from two up (2026-11-29).
   const f0 = Q2 > 1 ? k * Q1 * Q1 / (2 * Q2) : k * Q1 * Math.max(0, Q1 - 1) / (2 * (Q2 + 1));
-  const coverage = Q1 === 0 ? 1 : 1 - (Q1 / U) * (((m - 1) * Q1) / ((m - 1) * Q1 + 2 * Q2));
+  // With no doubletons, Chao and Jost's Q2 = 0 form (as iNEXT has it), so one singleton alone, like f0, says nothing unseen.
+  const share = Q2 > 0 ? ((m - 1) * Q1) / ((m - 1) * Q1 + 2 * Q2) : ((m - 1) * (Q1 - 1)) / ((m - 1) * (Q1 - 1) + 2);
+  const coverage = Q1 === 0 ? 1 : 1 - (Q1 / U) * share;
   return { m, S, Q1, Q2, U, f0, total: S + f0, coverage, nextNew: 1 - coverage };
 };
 

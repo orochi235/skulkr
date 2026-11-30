@@ -38,7 +38,12 @@ describe('chao2', () => {
     const s = chao2(l.occasions, l.defects);
     expect(s).toMatchObject({ Q1: 4, Q2: 0 });
     expect(s.f0).toBeCloseTo(0.5 * 4 * 3 / 2, 10);
-    expect(s.coverage).toBeCloseTo(0, 10);
+    expect(s.coverage).toBeCloseTo(1 - (1 * 3) / (1 * 3 + 2), 10);
+  });
+
+  it('agrees with f0 that one defect seen once leaves nothing unseen', () => {
+    const l = ledgerOf([[], ['A'], []]);
+    expect(chao2(l.occasions, l.defects)).toMatchObject({ Q1: 1, Q2: 0, f0: 0, coverage: 1, nextNew: 0 });
   });
 
   it('leaves every estimate undefined for one occasion, and full coverage once nothing is a singleton', () => {
