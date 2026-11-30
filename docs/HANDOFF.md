@@ -1,38 +1,37 @@
 # Handoff
 
-For the next session in skulkr. Updated 2026-11-30 ~01:40 local. Check each claim against the tree.
+For the next session in skulkr. Updated 2026-11-30 ~00:15 local. Check each claim against the tree.
 
 ## State
 
 On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. Live jobs: `pgrep -fl "skulkr.mjs scour"`.
 Commit each verified change on `main` without asking (Mike, 2026-11-27).
 
-## Latest (2026-11-30 ~01:40)
+## Latest (2026-11-30 ~00:15)
 
-- **Landed** (Mike OK'd the push, 2026-11-30): fix 73 `diagram-elk` and fix 72 `apps.chart.src.pipeline` in one train
-  batch, weasel `main` fast-forwarded to `bb518c2c74` and pushed, carrying the 6 other sessions' commits that were
-  waiting. The rider then hit the train race (docs/TODO.md P1 "A landing train's rider lands alone") and ran a second,
-  empty landing of `apps.chart.src.pipeline`, left to finish (its log `~/.local/state/weasel-skulkr/scour/land-apps.chart.src.pipeline.log`;
-  check it pushed cleanly or failed harmlessly). Fix that race first.
-- **The fix queue drain has ended**: its queue emptied (a drain exits then). Mike asked (2026-11-30) for drains to run
-  without `--ready` from now on, so each fix lands as it finishes: `skulkr scour fix --queue --tenant weasel`. Fix 74
-  `apps.draw.src.dev_1` (3 fixed) finished under the old `--ready` drain and waits as `ready`; Mike was asked whether to
-  land it. The weasel landing session (`pgrep -fl "Land everything pending"`) may still be live.
-- **Next:** t-739 the train race (above); t-738, Mike: "when a fix job joins another's batch, the joining one can hide
-  its widget, since the one it's joining should resolve both of them together, unless there's a reason not to" (a
-  rider's live card hidden while its leader's lists it; it reappears if it falls back to landing alone); then t-723
-  prefs modal/schema cleanup.
-- **Ask Mike** (open in kouhai): t-736, `scour39-apps.theme-editor-b1` (7 fixes, not `--ready`) unlanded since
-  2026-11-29 05:09, land or drop; t-733, in bidi the ID swatch wears the fix status while the delve tiles wear novelty.
-- **Built this session** (all on `main`, unit-tested, none seen in a browser: the shared headless Chrome times out on
-  the dashboard): the landing panel under the queue (`LandingPanel.tsx`, server `src/scourLanding.mjs`); the Ignore
-  checkbox (tier off, and the fix queue now skips off areas); a live card's clock in its header before the ⓘ, worded
-  `run`/`batch`/`delve`/`pass`; a LAND pill in light red once a fix run lands, a train rider included, and no "now"
-  figure; kloc as plain text in its rarity tier's color, lifted toward white in dark mode, common in gray; a live
-  delve's pass under way as a pulsing gray patch on the ground, its chart ending there (no room-to-grow); every live
-  delve figure light but found, pass first; All cycles listing set-aside ledgers' defects; the stop gates chart
-  filling its row; a `merging` shelf stage (verified fix, run not landed, which includes a `--ready` branch waiting).
-- Pulses share `useSharedBreath` (1.6 s): the shelf, the Audits map's live cells, the delve patch.
+- **Nothing landing.** Fix 74 `apps.draw.src.dev_1` and fix 39 `apps.theme-editor` both landed and pushed (weasel
+  `main` `fb21e432a3`). Fix 39 had sat unlanded because a landing that cannot fast-forward a dirty main checkout just
+  stops (docs/TODO.md P1, filed). The rider's redundant second landing of fix 72 finished harmlessly.
+- **Drains run without `--ready`** (Mike, 2026-11-30): `skulkr scour fix --queue --tenant weasel`, so each fix lands
+  as it finishes.
+- **`--land` runs now share a train** (`1a0d98b`, Mike: "fix the train so --land runs can share a batch"): a leader
+  waits for a live `--land` run until its log reaches its landing, and `scour fix a b --land` starts each area's landing
+  at once (logs `<state>/scour/land-<area>.log`). Unit-tested; no real pair has landed through it yet. Two `--land`
+  runs started separately, 20 s apart, still miss each other: the first reaches its landing ~6 s after starting.
+- **Dashboard, decided with Mike this session** (all committed; seen in the browser only where noted):
+  - A landing fix run keeps its live card, showing only its console lines: no figures, chart, or job pills (Mike
+    first had it hidden, then: "put it back but get rid of its hero readout"). The Landing panel carries the rest.
+    t-738 (hide a rider's card) dropped for this.
+  - Live cards order delve, fix, land, then held.
+  - `RunTag` (`dashboard/src/saturation/RunTag.tsx`): a fix run's number, white on black in a white outline, left end
+    tapered at 45° and cut flat (Mike iterated: price-tag shape, no hole, inverted, outlined). On the live card, fix
+    queue, Landing panel, History, and Cycles; seen in the Landing panel. Its `delve` variant shows a delve's number
+    within its area (Mike: "just show the delve's index per-area"; delves have no global id), in the delve pill's
+    color, on live delve cards and History; seen on a live card.
+  - A live run's step clock never starts before the run; a landing's counts from its newest log line, worded `step`.
+- **Next:** t-739, the train race (docs/TODO.md P1 "A landing train's rider lands alone"); the P1 stranded-batch
+  entry; then t-723 prefs modal/schema cleanup. Ask Mike (kouhai t-733): in bidi the ID swatch wears the fix status
+  while the delve tiles wear novelty.
 - Dotfiles: do not run a bare `chezmoi apply` (prompts on settings files changed on both sides).
 
 ## Earlier (2026-11-29 ~22:20)
