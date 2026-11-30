@@ -1,6 +1,6 @@
 # Handoff
 
-For the next session in skulkr. Updated 2026-11-30 ~16:35 local. Check each claim against the tree.
+For the next session in skulkr. Updated 2026-11-30 ~17:05 local. Check each claim against the tree.
 
 ## State
 
@@ -31,8 +31,8 @@ Mike's experiment: fix the scour fix queue's open defects by hand, as plain weas
   script) and above all cache reads of a long context (~$4.18 of $7.44), so it is an upper bound. Report it at the end.
 
 **Batch 1 landed (2026-11-30 16:23):** weasel `38a0f22e70` merges its 12 fixes, and each is ruled `fixed` at its own
-commit (rulings pushed to weasel `main`, branch and worktree deleted). Still unruled: core.canvas.part1_2 D4 and
-paint-kinds D12, found already fixed on `main` but with no commit naming them; find the fixing commit, then rule them.
+commit (rulings pushed to weasel `main`, branch and worktree deleted). core.canvas.part1_2 D4 and paint-kinds D12 were
+never defects (the code each asks for predates the scour) and are ruled `dismiss` (2026-11-30).
 The last three fleet failures: `buildSceneTree` trimmed to 120 lines; svgClipBinder's three tests now resume the
 timeline before reading the committed end, since D11 holds a paused timeline at its end until it plays (**Mike has
 not ruled on that choice** — if a paused timeline at its end should still commit, D11 needs another fix); the
@@ -46,11 +46,32 @@ run instead of fixing it or passing the baton; idle 15:38–16:08 because Mike a
 batch, 14:14:55 to merged: 2h09m on the clock, about 53 min active (25.5 min fixing, 27 landing). **For batch 2: on a red fleet run, fix it; never
 hand the merge off waiting on a `/clear`.**
 
-Next: **the verify pool first** (Mike, 2026-11-30 ~16:05: land batch 1, then build the pool; design under "Latest" below). **Batch 2 belongs to another agent Mike started (2026-11-30 ~16:30): leave it alone.** For reference, the queue from the bottom: forge.timeline D3–D8 (D4–D6, D8 function-sized), then the areas above it in
-the queue (prefs-editor, core.canvas.SceneCanvas.part2_1, …). List an area's open defects with `skulkr scour fix
+**Batch 2 landed (2026-11-30 17:04, skulkr session "Radio icon for spot fixes"):** weasel `a07e4645c3` merges 11
+fixes, each ruled `fixed` at its own commit, pushed; branch `inline-spot-fixes-2` and its worktree deleted.
+Fixed: apps.draw.src.modality D1–D4, forge.timeline D3 D5 D6 D8, prefs-editor D1 D6 D9. **forge.timeline D7 was
+fixed, broke `timeline.test.tsx` "leaves the clock alone when the hash holds none" (deliberate since bf914a10ef),
+so it was reverted and filed as a `[human]` question under weasel `docs/TODO.md` "forge"** — Mike's rule
+(2026-11-30 ~16:30): **a defect that needs a design call is skipped and filed with weasel, not fixed.** Batch 2 also
+retired batch 1's TODO entry claiming modality D1–D4 needed `@weasel-js/history` to expose entry ops; they didn't.
+forge.timeline D4 was missed (not skipped): take it first in batch 3. Notes: modality D1's ledger scenario was
+wrong (`entries().redo` lists the next redo first) but its cause was real; batch 2 also changed one storyClock
+test that encoded D6's bug. Run a forge test from the repo root, not the package (jsdom env). Never rule by looping
+over `Defect:` trailers without excluding reverted commits (D7 got ruled `fixed` that way and was un-ruled by
+hand, a4d421bd6b).
+
+**Batch 2's time, all active, no idle:** start 16:25:53; 12th commit 16:42:39 (16m46s fixing, incl. the two
+dismissals); fleet run 16:43–16:53 red on D7; revert and file 16:53–16:58; fleet run green 16:58–17:03 (6.4 min);
+merged 17:03:59; ruled and pushed 17:04:35. Whole batch: **38m42s**, of which ~16 min waiting on two fleet runs.
+
+Next: **batch 3** (Mike, 2026-11-30 ~16:40: pass the baton after each batch; keep extra work to a minimum so the
+batches serve as a metric). Fresh weasel branch `inline-spot-fixes-3` in `~/src/weasel/.worktrees/`, `npm ci`
+there. Order: forge.timeline D4, then prefs-editor's rest (D2 D3 D4 D5 D8 D10 D12 in batch 1, D7 in batch 2; D11 is
+design-sized, leave it), then core.canvas.SceneCanvas.part2_1, apps.draw.src.dev_2 and up the queue. Same rules as
+batch 1–2 above; report each banked defect with the running total and elapsed time since the batch's start, and
+record the batch's whole time here. List an area's open defects with `skulkr scour fix
 <area> --dry --tenant weasel`; full text from `~/.local/state/weasel-skulkr/scour/<area>/ledger.json` (jq on
 `.defects[]`). The ledger is often stale: read the code before fixing. `skulkr` is not on PATH in Bash: use
-`node ~/src/skulkr/bin/skulkr.mjs` from `~/src/weasel`.
+`node ~/src/skulkr/bin/skulkr.mjs` from `~/src/weasel`. The verify pool is another session's work, not batch 3's.
 
 ## Latest (2026-11-30 ~16:35)
 
