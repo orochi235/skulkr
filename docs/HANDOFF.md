@@ -7,25 +7,29 @@ For the next session in skulkr. Updated 2026-11-29 ~13:30 local. Check each clai
 On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. Live jobs: `pgrep -fl "skulkr.mjs scour"`.
 Commit each verified change on `main` without asking (Mike, 2026-11-27).
 
-## Latest (2026-11-29 ~19:20)
+## Latest (2026-11-29 ~20:30)
 
 - **Fix drain on the 2,600 arm running** (pid 276, `.playwright-mcp/logs/fix-drain-2600.log`, two lanes; landings push
-  weasel). Landed: fix 58 (`core.canvas.part1_1`), 59 (`apps.site_1`). Fix 57 (`core.canvas.part1_2`) holds the merge lock
-  and is gating weasel `ff047efeb4`, not stuck. When `scour queue ls` is empty, run `scripts/secondRound2600.sh`, but
-  only once Mike says go.
-- **weasel `main` carries `96c2df25e7`** (`outline.mask.hidden`, with a changeset), unpushed; the next landing pushes it.
-  weasel's dist was rebuilt on the fleet with it and unpacked into `~/src/weasel/packages/*/dist`.
-- **Built this session** (skulkr `main`, pushed through `7163fa7`; `be4f892` after it is unpushed): the planned rule in the Delve queue
-  (docs/scour.md "Planned delves"); the two staged scripts are one `scour run … --fresh` each now (a failed delve ends
-  the run, where the old loop went on); live cells breathe their whole fill, with no outline anywhere (Mike: "get rid
-  of the border effect in general"); the fix readout counts the run's defects over all batches; the selection outline
-  shows at 0.35 through covering cells; a live fix run's number is badged in its widget's title. None of these were seen
-  in a browser: the shared headless Chrome timed out on the dashboard. Ask Mike how they look.
-- Open with Mike: the selection outline's 0.35; the default subarea target (below).
-- **Both P2s fixed** (`54fd7de`, `03b1bdb`): the lock label was a weasel session's hand-written lease, now shown with
-  its pid; and a fix landing now lands its area's ledger too. The drain (pid 276) started before `03b1bdb`, so the
-  parts it lands still lack ledgers. Fixes 57–59's three were landed at weasel `6cdfd0d4e0` (Mike: "yes land them");
-  once the drain ends, `skulkr scour land <the rest> --tenant weasel` closes the others' defects.
+  weasel); `skulkr scour queue ls --tenant weasel` shows what is left. When it ends: (1) `skulkr scour land <every part
+  it landed after fix 59> --tenant weasel` — the drain predates `03b1bdb` (a fix landing lands its ledger), so its
+  later parts' defects read "not landed" until then; fixes 57–59's three were landed at weasel `6cdfd0d4e0` (Mike: "yes
+  land them"). (2) `scripts/secondRound2600.sh`, only once Mike says go.
+- **Decided with Mike this session** (all built, on `main`):
+  - Chao2 is bias-corrected while Q2 ≤ 1, classic from 2 up (Mike: "yes", after `scripts/chao2Backtest.mjs`: with
+    Q2 = 1 at the 5-pass cut classic predicted 417.8 new where 334 were found, corrected 324.2; with Q2 ≥ 2 corrected
+    ran low, 161.9 against 263). Moves every Q2 = 1 area's unseen and stop; `routing.interactions.actions` 162.5 → ≈77.
+  - A defect counts open until resolved: out in a batch, or fixed on a branch whose run has not landed, is open
+    (`fixLandings`); "fixing" is a subset of open in the hero.
+  - Hero's first row: left, found, open, fixing, fixed. The Scour map hides rounds' pins (a tier pin moves rounds only).
+  - The header's spend total includes fix spend, with a finding/fixing breakdown on hover (`SpendTally.tsx`).
+  - Fixer progress counts defects its commits' `Defect:` trailers name, a commit naming none after one did being a fixup.
+  - Map fix-queue numbers skip live runs, as the list does. Dollar figures group thousands.
+- **Not seen in a browser** (the shared headless Chrome timed out on the dashboard): everything above, the selection
+  outline at 0.35 through covering cells, and the live fix run's number badge. Ask Mike how they look.
+- Open with Mike: the default subarea target (below).
+- Mike asked for smaller shell calls: no giant heredoc edits; use the editor tool.
+- Dashboard typecheck on the fleet fails on weasel APIs only the local checkout has (alpo link); the hook blocks it
+  locally, so it is unconfirmed against the checkout.
 
 ## Running now (updated 2026-11-29 ~13:30)
 
