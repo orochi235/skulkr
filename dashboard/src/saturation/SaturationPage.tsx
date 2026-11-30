@@ -111,6 +111,8 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
   const totals = useMemo(() => ({
     open: ledgers.reduce((n, l) => n + l.counts.open, 0),
     fixed: ledgers.reduce((n, l) => n + l.counts.fixed, 0),
+    // A listing from before the count's field reads none.
+    questions: ledgers.reduce((n, l) => n + (l.counts.questions ?? 0), 0),
   }), [ledgers]);
 
   const heading = tenant !== null ? <TenantTitle names={names} current={tenant} onChoose={choose} /> : <AppTitle />;
@@ -120,7 +122,7 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
   const spots = state.status === 'ready' ? state.fixQueue.filter((r) => r.spot).length : 0;
   const header = state.status === 'ready' ? (
     <span className={s.stamp}>
-      <span title="Areas with a ledger of their own, not counting the earlier ledgers set aside when an area was delved again or split">{scoured.toLocaleString()} {scoured === 1 ? 'area' : 'areas'} scoured</span> · {totals.open.toLocaleString()} {totals.open === 1 ? 'defect' : 'defects'} open · {totals.fixed.toLocaleString()} fixed · {spots > 0 && <>{spots.toLocaleString()} spot {spots === 1 ? 'fix' : 'fixes'} open · </>}{going && <><span title="The average a delve now pays to find a defect; the limit is a multiple of it.">avg {going}</span> · </>}{limit && <><span title={limitTipOf(ledgers[0]!)}>limit {limit}</span> · </>}<SpendTally ledgers={ledgers} />
+      <span title="Areas with a ledger of their own, not counting the earlier ledgers set aside when an area was delved again or split">{scoured.toLocaleString()} {scoured === 1 ? 'area' : 'areas'} scoured</span> · {totals.open.toLocaleString()} {totals.open === 1 ? 'defect' : 'defects'} open · {totals.fixed.toLocaleString()} fixed · {totals.questions > 0 && <><span title="Open defects waiting on a person's answer: a fix run's question, or a design-sized defect set aside to ask, with no ruling yet (skulkr scour rule)">{totals.questions.toLocaleString()} open {totals.questions === 1 ? 'question' : 'questions'}</span> · </>}{spots > 0 && <>{spots.toLocaleString()} spot {spots === 1 ? 'fix' : 'fixes'} open · </>}{going && <><span title="The average a delve now pays to find a defect; the limit is a multiple of it.">avg {going}</span> · </>}{limit && <><span title={limitTipOf(ledgers[0]!)}>limit {limit}</span> · </>}<SpendTally ledgers={ledgers} />
     </span>
   ) : null;
   return (

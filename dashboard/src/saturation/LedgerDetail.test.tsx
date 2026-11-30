@@ -40,8 +40,18 @@ describe("the defects table's groups", () => {
       distinct: 4, unseen: 2.5, fixLandings: [{ run: 1, after: 3 }],
     } as unknown as SaturationLedger;
     // Open until resolved: D2, out in a fix batch, counts among the open.
-    expect(heroCountsOf(ledger)).toEqual({ found: 4, fixed: 1, fixing: 1, merging: 0, open: 2, ignored: 1, unseen: 2.5 });
+    expect(heroCountsOf(ledger)).toEqual({ found: 4, fixed: 1, fixing: 1, merging: 0, open: 2, ignored: 1, questions: 0, unseen: 2.5 });
     expect(heroCountsOf({ ...ledger, fixLandings: [] })).toMatchObject({ fixed: 0, merging: 1, open: 3 });
+  });
+
+  it('counts as open questions the defects set aside to ask with no ruling, or answered with a question, while open', () => {
+    const ledger = {
+      ...ledgerWith([defect('D1'), defect('D2'), defect('D3'), defect('D4')], {
+        D2: { status: 'question', run: 1, branch: null }, D3: { status: 'fixed', run: 1, branch: null, ruled: { ruling: 'fixed' } },
+      }),
+      distinct: 4, unseen: null,
+    } as unknown as SaturationLedger;
+    expect(heroCountsOf({ ...ledger, fix: { ...ledger.fix!, ask: ['D1', 'D3'] } }).questions).toBe(2);
   });
 
   it('shows one group while nothing is resolved', () => {

@@ -107,6 +107,7 @@ export interface HeroCounts {
   readonly merging: number;
   readonly open: number;
   readonly ignored: number;
+  readonly questions: number;
   readonly unseen: number | null;
 }
 

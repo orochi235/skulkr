@@ -41,21 +41,22 @@ export const isDefectClosed = (entry: FixStatusEntry | undefined, registry: { re
   || (registry !== null && registry.status !== 'open');
 
 /** A ledger's headline counts: defects found, fixed (settled), out in a fix batch now, fixed on a verified branch whose
- *  run has not landed (`merging`, still open), still open, closed without a fix (no defect, a duplicate), and the
- *  estimate of those no pass has found. */
+ *  run has not landed (`merging`, still open), still open, closed without a fix (no defect, a duplicate), open and
+ *  waiting on a person's answer (`questions`, `isDefectHeld`), and the estimate of those no pass has found. */
 export const heroCountsOf = (ledger: SaturationLedger): HeroCounts => {
   const statuses = ledger.fix?.statuses ?? {};
   const landed = landedRunsOf(ledger);
-  let fixed = 0, fixing = 0, merging = 0, ignored = 0;
+  let fixed = 0, fixing = 0, merging = 0, ignored = 0, questions = 0;
   for (const d of ledger.defects) {
     const at = statuses[d.id];
     if (isFixSettled(at, d.registry, landed)) fixed++;
     else if (isDefectClosed(at, d.registry, landed)) ignored++;
     else if (at?.status === 'fixing') fixing++;
     else if (isDefectMerging(at, d.registry, landed)) merging++;
+    if (!isDefectClosed(at, d.registry, landed) && isDefectHeld(ledger.fix, d.id)) questions++;
   }
   // Open until resolved: a defect out in a fix batch, or fixed on a branch not yet landed, is still open.
-  return { found: ledger.distinct, fixed, fixing, merging, open: ledger.defects.length - fixed - ignored, ignored, unseen: ledger.unseen };
+  return { found: ledger.distinct, fixed, fixing, merging, open: ledger.defects.length - fixed - ignored, ignored, questions, unseen: ledger.unseen };
 };
 
 /** Whether a defect's fix waits only on its run landing: fixed on a verified branch whose run is not on `main`. */
