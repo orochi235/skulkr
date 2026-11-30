@@ -1,6 +1,6 @@
 # Handoff
 
-For the next session in skulkr. Updated 2026-11-30 ~12:25 local. Check each claim against the tree.
+For the next session in skulkr. Updated 2026-11-30 ~12:35 local. Check each claim against the tree.
 
 ## State
 
@@ -16,6 +16,14 @@ Commit each verified change on `main` without asking (Mike, 2026-11-27).
 - **Landed:** 77 alone; 78 + 75 + 79 in one batch (main 302f6a14e1). 78's and 79's D4s settled by hand with
   `.playwright-mcp/settle-spot.mjs <area> <run> <defect> <tip>` (gitignored scratch), since their own processes were
   stopped: a stopped fix process rewrites its record, dropping a hand-added `spot`.
+- **The drain resumes delves (b6604c0 and the commit after it; docs/scour.md "Spot fixes"):** a landed spot fix marks its delve bump
+  `spot` in `bumps.json`; the drain starts `scour delve <area>` for it (log `<state>/scour/delve-<area>.log`, up to
+  `--lanes` at once) and takes the bump off. The Delve queue shows a radio button on those rows. Resumed so far:
+  `editing.actions`, `theme.part1`, `geom.paths.part2`. `.playwright-mcp/mark-spot.mjs <area>…` marks a bump made
+  before this existed.
+- **Top bar (29085a6, c43ee48):** "N spot fixes open" (fix queue rows that are spot fixes), "avg $X per defect" (the
+  going rate the 4x limit multiplies), and "N areas scoured" (ledgers whose id is their area; the old "307 ledgers"
+  counted 41 set-aside ledgers too). Not yet seen in the browser.
 - **Train results fix (adeb4eb):** a new train used to overwrite a closed one's file, so its riders read "leader
   died" and landed alone behind the batch already carrying them. Leaders now post to `landing-results-<pid>.json`.
   Runs started before adeb4eb still have the old bug: if one goes solo with a branch already in a batch, stop it once
