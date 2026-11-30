@@ -168,8 +168,8 @@ function LiveRun({ ledger: l, onPick, onPickDefect, stamp }: {
         <span className={s.area} role="button" tabIndex={0} onClick={() => onPick(l.id)} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onPick(l.id)}>{l.id}</span>
         {r.jobs.map((j) => <PassPill key={j.key} jobKey={j.key} />)}
         <span className={s.facts}>{r.does !== 'fix' && <AreaSize ledger={l} />}{r.run != null && <Badge shape="pill" size="xs" variant="soft" className={s.runNumber} aria-label={`fix run ${r.run}`}>{r.run}</Badge>}pid {r.pid}</span>
-        <span className={s.about}><DelveAbout ledger={l} /></span>
         <LiveClock run={r} stamp={stamp} span={span} onSpan={() => setSpan(span === 'run' ? 'step' : 'run')} />
+        <span><DelveAbout ledger={l} /></span>
       </header>
       <div className={s.figures}>
         <div className={s.liveBox}><StatRow label="This scour" stats={liveStatsOf(l)} /></div>
