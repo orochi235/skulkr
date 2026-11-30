@@ -197,8 +197,11 @@ export const drainFixQueue = async (cfg, { lanes = 1, ready = false, cap = () =>
     // A run past fixing gives up its lane: its landing waits on the merge lock, and runs finishing meanwhile land with it.
     const fixing = live.filter((area) => !landing(area));
     if (queue.length && fixing.length < lanes) {
+      // An area held for a spot fix by hand waits on its ruling, not a lane.
+      const open = cfg.saturate.spotFix === 'hand' ? queue.filter((id) => !spotDefectFor(cfg, id)) : queue;
       const picked = next();
-      const area = picked && queue.includes(picked) ? picked : queue[0];
+      const area = picked && open.includes(picked) ? picked : open[0];
+      if (area === undefined) { await new Promise((r) => setTimeout(r, pollMs)); continue; }
       dropFromFixQueue(cfg, [area]);
       if (live.includes(area)) { say(`fix queue: ${area} already has a live fix run; dropped`); continue; }
       const log = join(scourStateDirOf(cfg), `fix-${area}.log`);

@@ -36,7 +36,7 @@ import { heldLedgerIdsOf, landableIdsOf, landLedgers } from './saturateLand.mjs'
 import { ledgerListLines, ledgerListOf, scourQueueIn, scouredAreasOf } from './saturationList.mjs';
 import { moveFormerScourState } from './scourPaths.mjs';
 import { estimateOf, isSeenOut, spotDefectOf, stopReason } from './saturation.mjs';
-import { queueAreaToFix, settleRuledSpots, startSpotFix } from './scourSpot.mjs';
+import { holdForHandFix, queueAreaToFix, settleRuledSpots, startSpotFix } from './scourSpot.mjs';
 import { bumpsOf } from './scourBumps.mjs';
 import { limitSpecOf, nextPriceOf, priceByOf, scourRuleOf } from './scourPrice.mjs';
 import { ledgerLinesOf } from './scourLines.mjs';
@@ -195,6 +195,7 @@ export const saturateArea = async (cfg, runner, root, id, args, tell) => {
     return ledger;
   });
   if (spot === 'whole') queueAreaToFix(cfg, id, 'its spot fix was tried before', loggingSay(cfg, id, tell));
+  else if (spot && cfg.saturate.spotFix === 'hand') holdForHandFix(cfg, id, spot, loggingSay(cfg, id, tell));
   else if (spot) startSpotFix(cfg, root, id, spot, loggingSay(cfg, id, tell));
   return done;
 };

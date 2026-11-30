@@ -209,8 +209,8 @@ const config = {
 
   // Scour cuts each area past its arm's target into parts; the arms measure which size finds the most per dollar
   // (docs/scour.md "Subareas", Mike 2026-11-28). Rounds read the partition alone.
-  // No spot fixes (`stopSeen: 0`): a defect a delve keeps finding is fixed by hand in batches instead (Mike 2026-11-30).
-  saturate: { subareas: { arms: [1000, 1600, 2600, null] }, verifyPool: { hold: 600, lanes: 2 }, stopSeen: 0 },
+  // A defect a delve keeps finding holds its area for a fix by hand in batches, not a spot fix run (Mike 2026-11-30).
+  saturate: { subareas: { arms: [1000, 1600, 2600, null] }, verifyPool: { hold: 600, lanes: 2 }, spotFix: 'hand' },
 
   sweep,
   icons,

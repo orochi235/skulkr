@@ -38,6 +38,13 @@ export const queueAreaToFix = (cfg, area, why, say, defect = null) => {
   say(`${area}: ${why}; queued the whole area to fix first`);
 };
 
+/** Holds `area` on the fix queue for a fix of `defect` by hand (`saturate.spotFix: 'hand'`): the drain passes it by,
+ *  and a ruling closing the defect lets it go (`settleRuledSpots`). */
+export const holdForHandFix = (cfg, area, defect, say) => {
+  writeFixQueue(cfg, withQueued(fixQueueOf(cfg), [area]));
+  say(`saturate ${area}: paused for a spot fix of ${defect} by hand; held on the fix queue until a ruling closes it`);
+};
+
 /** Where a spot fix of `area` logs. */
 export const spotLogOf = (cfg, area) => join(scourStateDirOf(cfg), `spot-${area}.log`);
 

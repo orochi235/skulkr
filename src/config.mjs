@@ -147,11 +147,12 @@ export const DEFAULTS = {
    * prices the next defect per `defect` or per defect per thousand lines (`kloc`). `subareas.arms` cuts each area past
    * its arm's target lines into parts, an arm a line count or null for whole (docs/scour.md "Subareas"); empty, none are cut.
    * `stopSeen` pauses a delve once one defect has been found that many times, whatever `stopGates` says, for a spot fix
-   * of that defect alone, after which the delve resumes (docs/scour.md "Spot fixes"); 0 turns it off.
+   * of that defect alone, after which the delve resumes (docs/scour.md "Spot fixes"); 0 turns it off. `spotFix` says who
+   * makes that fix: `run`, a fix run of its own, or `hand`, which holds the area on the fix queue for a fix by hand.
    * `verifyPool` (`{ hold, lanes }`, or false for none) lets fix runs under the local runner share a verify, holding up
    * to `hold` seconds while another fixer is near done (docs/scour.md "Verify pool").
    */
-  saturate: { max: 40, minPasses: 5, stopGates: 1, stopSeen: 5, recurrent: { share: 0.25, min: 5 }, sources: ['claude'], stopNextNew: 0.2, stopUnseenPerKloc: 1, stopUsdPerDefect: { times: 4 }, openingUsdPerDefect: 0.4, priceBy: 'defect', subareas: { arms: [] }, fixFirstMin: 3, landWait: 180, landPreflight: false, boardWhileCombining: true, delves: 2, verifyPool: false },
+  saturate: { max: 40, minPasses: 5, stopGates: 1, stopSeen: 5, spotFix: 'run', recurrent: { share: 0.25, min: 5 }, sources: ['claude'], stopNextNew: 0.2, stopUnseenPerKloc: 1, stopUsdPerDefect: { times: 4 }, openingUsdPerDefect: 0.4, priceBy: 'defect', subareas: { arms: [] }, fixFirstMin: 3, landWait: 180, landPreflight: false, boardWhileCombining: true, delves: 2, verifyPool: false },
 
   /**
    * How a batch is tested. `{ref}` in the command is the batch branch; `cwd` is `root` or `batch` (its worktree).
