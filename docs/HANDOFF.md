@@ -1,37 +1,37 @@
 # Handoff
 
-For the next session in skulkr. Updated 2026-11-30 ~00:30 local. Check each claim against the tree.
+For the next session in skulkr. Updated 2026-11-30 ~01:40 local. Check each claim against the tree.
 
 ## State
 
 On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. Live jobs: `pgrep -fl "skulkr.mjs scour"`.
 Commit each verified change on `main` without asking (Mike, 2026-11-27).
 
-## Latest (2026-11-30 ~00:30)
+## Latest (2026-11-30 ~01:40)
 
-- **Fix queue still draining with `--ready`** (`scour fix --queue --ready --tenant weasel`, log
-  `~/.local/state/weasel-skulkr/scour/fix-queue-drain.log`): fixes run, nothing lands or pushes, because a landing
-  pushes weasel `main`, which carries other sessions' unpushed commits (the landing session, `pgrep -fl "Land everything
-  pending"`, was told not to push). Land a ready branch with `skulkr scour fix <area> --land` only once that session is
-  done and Mike OKs the push. Ready so far: fix 72 `apps.chart.src.pipeline`, fix 73 `diagram-elk` (9 fixed). The Scour
-  page's new landing panel lists what waits (`scour ls --json` `waiting`).
+- **Landed** (Mike OK'd the push, 2026-11-30): fix 73 `diagram-elk` and fix 72 `apps.chart.src.pipeline` in one train
+  batch, weasel `main` fast-forwarded to `bb518c2c74` and pushed, carrying the 6 other sessions' commits that were
+  waiting. The rider then hit the train race (docs/TODO.md P1 "A landing train's rider lands alone") and ran a second,
+  empty landing of `apps.chart.src.pipeline`, left to finish (its log `~/.local/state/weasel-skulkr/scour/land-apps.chart.src.pipeline.log`;
+  check it pushed cleanly or failed harmlessly). Fix that race first.
+- **The fix queue drain** (`scour fix --queue --ready --tenant weasel`, log `.../scour/fix-queue-drain.log`) still runs
+  with `--ready`, so new fixes wait as `ready` on the landing panel. Whether to restart it without `--ready` now that
+  pushing is OK'd is Mike's call; ask. The weasel landing session (`pgrep -fl "Land everything pending"`) may still be live.
+- **Next:** t-739 the train race (above); t-738, Mike: "when a fix job joins another's batch, the joining one can hide
+  its widget, since the one it's joining should resolve both of them together, unless there's a reason not to" (a
+  rider's live card hidden while its leader's lists it; it reappears if it falls back to landing alone); then t-723
+  prefs modal/schema cleanup.
 - **Ask Mike** (open in kouhai): t-736, `scour39-apps.theme-editor-b1` (7 fixes, not `--ready`) unlanded since
-  2026-11-29 05:09, land or drop; t-733, in bidi the ID column's swatch wears the fix status (gray `waiting`) while the
-  delve chart's tiles wear novelty, so which color should it take.
+  2026-11-29 05:09, land or drop; t-733, in bidi the ID swatch wears the fix status while the delve tiles wear novelty.
 - **Built this session** (all on `main`, unit-tested, none seen in a browser: the shared headless Chrome times out on
-  the dashboard, as before): the landing panel under the queue (`LandingPanel.tsx`, server `src/scourLanding.mjs`); a
-  live card's clock in its header before the ⓘ, worded `run`/`batch`/`delve`/`pass`; fix cards' kloc and files; kloc as plain
-  text in its rarity tier's color, common in the text's own gray (Mike's call; the pill tried first); a live delve's pass under way as a pulsing gray patch on
-  the ground, no tile (Mike: "a stack of zero"), on the shared breath clock; All cycles listing set-aside ledgers'
-  defects under their own heads (diagram-elk's cycle 1 is in `diagram-elk.e368628b30`).
-- **Next:** t-737, the stop gates chart stretching to fit its row with more room above it; then t-723 prefs
-  modal/schema cleanup, t-726 a thin "merging" shelf stage in its own color, t-727 the stack view only as wide as its
-  contents. Built since: the Ignore checkbox (t-735, `d14d789`; the fix queue now skips off areas too), a live delve's
-  figures light but found.
-- Pulses: the shelf, the Audits map's live cells and the delve patch share `useSharedBreath` (1.6 s); the Audits
-  page's run ping (1.8 s) and lane nodes (1.34 s) do not.
-- Landing: weasel `main` holds other sessions' commits not on origin (`git -C ~/src/weasel log origin/main..main`),
-  so a landing would push them; Mike was asked (2026-11-30) whether to push them and land the ready branches.
+  the dashboard): the landing panel under the queue (`LandingPanel.tsx`, server `src/scourLanding.mjs`); the Ignore
+  checkbox (tier off, and the fix queue now skips off areas); a live card's clock in its header before the ⓘ, worded
+  `run`/`batch`/`delve`/`pass`; a LAND pill in light red once a fix run lands, a train rider included, and no "now"
+  figure; kloc as plain text in its rarity tier's color, lifted toward white in dark mode, common in gray; a live
+  delve's pass under way as a pulsing gray patch on the ground, its chart ending there (no room-to-grow); every live
+  delve figure light but found, pass first; All cycles listing set-aside ledgers' defects; the stop gates chart
+  filling its row; a `merging` shelf stage (verified fix, run not landed, which includes a `--ready` branch waiting).
+- Pulses share `useSharedBreath` (1.6 s): the shelf, the Audits map's live cells, the delve patch.
 - Dotfiles: do not run a bare `chezmoi apply` (prompts on settings files changed on both sides).
 
 ## Earlier (2026-11-29 ~22:20)
