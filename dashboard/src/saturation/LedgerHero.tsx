@@ -60,7 +60,7 @@ export const leftStatOf = (ledger: SaturationLedger): Stat => {
   const past = ledger.unseenPerKloc !== null && stop != null ? ledger.unseenPerKloc < stop : ledger.unseen !== null && ledger.unseen < 1;
   const what = 'The estimated number of defects in the area that no pass has found yet.';
   const tip = stop != null ? `${what} A delve stops once under ${stop} per thousand lines is left unseen.` : what;
-  return ['left (est.)', ledger.unseen === null ? '–' : String(Math.round(ledger.unseen)), toneAt(s.estimate, past), tip];
+  return ['left', ledger.unseen === null ? '–' : String(Math.round(ledger.unseen)), toneAt(s.estimate, past), tip];
 };
 
 /** A dollar figure as a hero figure: to the cent, its `$` hung out of flow before the digits, as `heroPercentOf` hangs
