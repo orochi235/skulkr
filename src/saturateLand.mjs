@@ -37,7 +37,7 @@ export const landableIdsOf = (cfg) => {
 export const heldLedgerIdsOf = (cfg, ids) => ids.filter((id) => heldAlive(leaseAt(join(ledgerDirOf(cfg, id), 'lock'))));
 
 /** Writes `ledger`, its report, and the raw reports its occasions name into `to`, replacing an earlier landing. */
-const writeLanded = (cfg, root, id, ledger, to) => {
+export const writeLanded = (cfg, root, id, ledger, to) => {
   rmSync(to, { recursive: true, force: true });
   mkdirSync(join(to, 'reviews'), { recursive: true });
   const { unfolded: _, ...folded } = ledger;

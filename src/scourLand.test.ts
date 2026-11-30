@@ -44,6 +44,8 @@ describe('landing a scour fix run', () => {
     expect(git('show', 'main:src/b1.ts')).toContain('b1');
     expect(git('show', 'main:src/b2.ts')).toContain('b2');
     expect(git('show', 'main:.skulkr/scour/fix-1/record.json')).toContain('"area": "src"');
+    // The ledger lands with its fixes, so the registry holds its defects to close.
+    expect(git('ls-tree', '-r', '--name-only', 'main', '.skulkr/scour/src')).toContain('ledger.json');
     expect(git('branch', '--list', 'scour1-*')).toBe('');
     expect(said.some((l) => l.startsWith('land: scour1-src-b2, 2 commits from fix runs 1'))).toBe(true);
     expect(existsSync(join(cfg.state, 'left-out.json'))).toBe(false);

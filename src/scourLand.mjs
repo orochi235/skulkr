@@ -5,7 +5,7 @@
  * whose batches it carries, and rewrites the defect registry; it neither retries rounds' left-out branches nor leaves
  * its own for them, since a branch that does not land stays the area's newest and the next fix run stacks on it.
  */
-import { mkdirSync, writeFileSync, cpSync, existsSync } from 'node:fs';
+import { mkdirSync, writeFileSync, cpSync, existsSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { gitIn } from './batch.mjs';
 import { capstoneRepairer } from './capstone.mjs';
@@ -16,7 +16,9 @@ import { checksFor } from './preflight.mjs';
 import { writeRegistry } from './registry.mjs';
 import { gateBaseline } from './repair.mjs';
 import { fixBranchesOf } from './scourFixBase.mjs';
-import { fixRecordDirOf } from './scourPaths.mjs';
+import { fixRecordDirOf, formerLandedDirOf, landedDirOf } from './scourPaths.mjs';
+import { ledgerOf } from './ledger.mjs';
+import { writeLanded } from './saturateLand.mjs';
 import { verifyOf } from './verify.mjs';
 
 /** `cfg` with scour's names in place of the rounds': its branches, batches, trees and jobs all read `scour`. */
@@ -37,7 +39,11 @@ export const runsIn = (git, runs, area, branch, commit) => {
   }).map((b) => b.run))].sort((a, b) => a - b);
 };
 
-/** Commits on the batch at `tree` the records of `runs` (`fixRunsIn`'s) and the registry. Answers `{ tip, path }`. */
+/**
+ * Commits on the batch at `tree` the records of `runs` (`fixRunsIn`'s), `area`'s ledger as `scour land` would, and the
+ * registry. The ledger goes too because the registry closes only defects it holds: one never landed by hand would
+ * otherwise read as not landed after its fixes are on `main`. Answers `{ tip, path }`.
+ */
 export const commitFixRecord = (cfg, tree, { runs, area }) => {
   const git = gitIn(tree);
   const paths = runs.filter((r) => existsSync(join(r.dir, 'record.json'))).map((r) => {
@@ -46,6 +52,15 @@ export const commitFixRecord = (cfg, tree, { runs, area }) => {
     cpSync(join(r.dir, 'record.json'), join(tree, to, 'record.json'));
     return to;
   });
+  const ledger = ledgerOf(cfg, area);
+  if (ledger?.occasions.length) {
+    const dir = landedDirOf(cfg, ledger);
+    writeLanded(cfg, tree, area, ledger, join(tree, dir));
+    const former = formerLandedDirOf(cfg, ledger);
+    rmSync(join(tree, former), { recursive: true, force: true });
+    paths.push(dir);
+    if (git('ls-files', '--', former)) paths.push(former);
+  }
   paths.push(writeRegistry(cfg, git, tree));
   git('add', '-A', '--', ...paths);
   const trailer = cfg.record.trailer ? `\n\n${cfg.record.trailer}` : '';

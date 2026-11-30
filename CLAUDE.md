@@ -179,6 +179,8 @@ weasel cutover.
     "Close", 2026-11-28), and the index's `resolved_fix` and `resolved_ruling`.
   - weasel's scour areas cut into subareas by `saturate.subareas.arms`, a delved parent's ledger split among its parts,
     and the registry reading a part's ledger as its partition area's (docs/scour.md "Subareas", 2026-11-28).
+  - a scour fix run's landing committing its area's ledger under `.skulkr/scour/<area>/<commit>/` with its record, so
+    the registry closes its fixed defects (docs/scour.md "Landing", 2026-11-29).
   Everything else stays at parity.
 - Never run a real round from here against a project without being asked: a run spends money and fast-forwards
   that project's `main`.

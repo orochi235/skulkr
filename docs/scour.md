@@ -45,7 +45,7 @@ project's `.skulkr/`, never from one machine's state directory.
 | **delve** | a picked area | one raw report per occasion, unmatched, under the ledger's `reviews/` | We run the job | Updates: progress bar and frequent log events/status updates | Explicit | `scour next <area>` from a session (the `skulkr-scour` skill), or `scour delve <area> --fleet`; the Codex skill and `ingest` bring outside reports |
 | **fold** | reports not yet in the ledger | the ledger's distinct defects and sightings (the ledger matcher) | Job results binned in the ledger | Items in various results lists | Implicit? | `scour fold <area>`, run by every delve and ingest |
 | **judge** | the ledger | whether to scan again: the stop rule, and which source to add next from the per-source estimates | Flow control over scanning process | Prefs that govern batch flow control | Configured | inside the loop |
-| **land** | a stopped ledger | `.skulkr/scour/<area>/<commit>/` and the registry lines it adds, committed to `main` | Saves results from recent scans to the database | | Automatic | `scour land`, run by hand |
+| **land** | a stopped ledger | `.skulkr/scour/<area>/<commit>/` and the registry lines it adds, committed to `main` | Saves results from recent scans to the database | | Automatic | `scour land`, run by hand; a fix run's landing also lands its area's ledger (2026-11-29) |
 | **triage** | the registry's open saturation defects | a fix plan: groups similar defects and decides how/whether to assign them to fixers | Selects, batches, and prepares defects for fixing | The fix queue on the Scour page: what the next fix run takes, in what batches, with a way to hold a defect back | Implicit | no |
 | **fix** | a fix plan | fixer commits, landed by the verify, batch, gate and merge that rounds also use | Writes, commits, and tests fixes. The kernel of the use case | | Implicit | `--fix-only` rounds fix open round findings; they do not take saturation defects |
 | **ask** | `question` verdicts and declined defects | an agent's ruling on each: fix it (back to triage) or not a defect (to close); what needs a person leaves the pipeline, logged | Happens automatically; deferred questions are logged and diverted from the pipeline for now | Updates: progress bar and frequent log events/status updates; a "needs you" list on the Scour page of what left the pipeline | Implicit | by hand only: `skulkr scour rule` records a person's or a session's ruling ("Rulings"); no agent rules yet, and rounds leave theirs in `fix.md` |
@@ -140,7 +140,9 @@ lands nothing and records the branch as `ready`, for the repository's own batchi
   `scourCfgOf(cfg)`'s, prefix `scour`: the branch `scour<N>-<area>-b<k>`, the batch `batch/<date>-scour<N>`, `N` the
   branch's own run. Rounds' names are unchanged.
 - **What `batchAndTest` is told.** `record(tree)` commits the record of every fix run whose batches the branch holds
-  under `.skulkr/scour/fix-<N>/record.json`, and rewrites `.skulkr/defects/`; `leftOut: null`, so a landing neither
+  under `.skulkr/scour/fix-<N>/record.json`, lands the area's ledger as `scour land` would, and rewrites
+  `.skulkr/defects/`. The ledger goes too because the registry closes only defects it holds: the 2,600 arm's parts,
+  never landed by hand, read "not landed" after their fixes were on `main` (2026-11-29). `leftOut: null`, so a landing neither
   retries rounds' left-out branches nor records its own. A branch that does not land stays the area's newest, and the
   next fix run stacks on it.
 - **After it lands**, the area's fix branches `main` now holds are deleted, so the next run starts from `main`.
