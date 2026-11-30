@@ -1,6 +1,6 @@
 # Handoff
 
-For the next session in skulkr. Updated 2026-11-30 ~13:50 local. Check each claim against the tree.
+For the next session in skulkr. Updated 2026-11-30 ~14:45 local. Check each claim against the tree.
 
 ## State
 
@@ -38,6 +38,31 @@ List an area's open defects with `skulkr scour fix <area> --dry --tenant weasel`
 read the code before fixing.
 
 Skulkr fix made along the way: `scour fix` now plans from the queue's open test (`e8616ed`).
+
+## Landing speed (2026-11-30 ~14:45)
+
+- **Done:** a train leader stays boarding while another landing combines (43c12a1); a scour landing's first gate runs
+  with no preflight, repair cycles keep theirs (7154151); a conflict confined to Markdown merges by `git merge-file
+  --union` with no repair job, its merge commit carrying `Union-merged: <paths>` (702099f); Landing panel ramp flipped,
+  blue at boarding to warm at repairing (a102391, not looked at on the live page yet). Each is revertible:
+  `saturate.landPreflight: true`, `saturate.boardWhileCombining: false`; the union merge has no switch.
+- **Mike asked to watch each for cost and revert if needed.** `node scripts/landingWatch.mjs --state
+  ~/.local/state/weasel-skulkr/scour` reads `landings.jsonl` (one line per train landing: waits split lock / combining
+  / soon, landing minutes, red, switches) and `union-merges.jsonl`. Revert the preflight skip if red landings show gate
+  failures on checks; review union merges with an agent once several pile up (`git log --grep '^Union-merged:'` in
+  weasel). Both files were empty at 14:45: drain processes started before these commits run old code; each new
+  `scour fix` process picks them up.
+- **Spot fix throughput:** `scripts/spotFixRate.mjs` (d09ce3b). 16:10–19:17Z: 11 defects landed, 3.5/h, 85% of
+  non-stopped runs, median 49 min start to `main` (fix ~15, landing ~33), $0.89 per landed defect. Landing time is the
+  merge lock serializing ~14 min preflight+gate per landing; trains already share it (I wrongly called boarding during
+  the lock a missing lever).
+- **Still duplicated, not touched:** a conflict repair on code runs a full verify though the gate tests the same batch
+  next; it is kept because it lays blame on the right branch.
+- **onto:** studio sat idle at 40.8/40 GiB work quota (`drop-trees` only drops trees ≥14 d old); 11 stale trees dropped
+  by hand; filed in onto's `docs/TODO.md` (a59d0f5, onto repo, unpushed).
+- **Fixer tools:** a fixer's `claude -p` (`--strict-mcp-config --setting-sources project,local`) has every built-in
+  coding tool; it lacks only MCP servers, user plugins/skills and swift-lsp's `LSP`. Its slowness is fleet waits
+  (`checks:gate` on an oversubscribed fleet), inferred from one log with no timestamps.
 
 ## Latest (2026-11-30 ~14:00)
 
