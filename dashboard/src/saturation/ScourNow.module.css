@@ -61,11 +61,8 @@
   color: var(--wzl-fg-muted);
 }
 
-/* The area's size: its kloc in its tier's color, set as `--kloc-color` (none under 1k), then its file count with the
-   page icon. */
+/* The area's size: its kloc (`KlocTint`), then its file count with the page icon. */
 .kloc { margin-inline-end: 0.5em; }
-/* Lifted toward white in dark mode, where the ramp's own colors read dark on the page. */
-.kloc[data-tier] { color: light-dark(var(--kloc-color), color-mix(in srgb, var(--kloc-color) 60%, white)); }
 .files { white-space: nowrap; }
 .page { vertical-align: -1px; margin-inline-start: 2px; }
 

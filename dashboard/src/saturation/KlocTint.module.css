@@ -1,0 +1,2 @@
+/* Lifted toward white in dark mode, where the ramp's own colors read dark on the page. */
+.tint[data-tier] { color: light-dark(var(--kloc-color), color-mix(in srgb, var(--kloc-color) 60%, white)); }

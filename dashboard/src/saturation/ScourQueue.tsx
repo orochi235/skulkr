@@ -1,6 +1,7 @@
 import { SegmentedBar } from '@weasel-js/ui/components/Segmented';
 import { linesText, usd } from './format';
 import { HistoryList } from './HistoryList';
+import { KlocTint } from './KlocTint';
 import type { FixQueueRow, SaturationLedger, ScourHistoryRow } from './saturation.types';
 import s from './ScourQueue.module.css';
 import { RunTag } from './RunTag';
@@ -104,7 +105,7 @@ function DelveList({ queue, planned, delving, ledgers, picked, onPick }: {
               <button type="button" className={`${s.cells} ${s.pick}`} title={i < planned ? `${queueTitleOf(id, ledger)}; planned by a live scour run` : queueTitleOf(id, ledger)} onClick={() => onPick(id)}>
                 <span className={`${s.num} ${s.place}`}>{i + 1}</span>
                 <span className={s.area}>{id}</span>
-                <span className={s.num}>{linesText(ledger?.lines)}</span>
+                <KlocTint lines={ledger?.lines} className={s.num}>{linesText(ledger?.lines)}</KlocTint>
                 <span className={s.num}>{ledger ? ledger.distinct : '–'}</span>
               </button>
             </li>
