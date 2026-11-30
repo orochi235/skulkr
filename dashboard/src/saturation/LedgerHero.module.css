@@ -74,10 +74,10 @@
 /* A next defect priced past the limit a delve stops at. */
 .over .value { color: var(--wzl-warning); }
 
-/* The opening price standing in for an area's own, which needs two passes. */
+/* The opening price standing in for an area's own, which needs two passes: lighter, in the counts' color, not the estimate's. */
 .opening .value {
   font-weight: var(--wzl-font-weight-light, 300);
-  color: var(--wzl-fg-muted);
+  color: var(--wzl-fg);
 }
 
 /* A figure set lighter than the counts, such as a clock that keeps changing. */
