@@ -3,7 +3,7 @@ import { percent as percentDisplay } from '@weasel-js/quantity';
 import { QuantityText } from '@weasel-js/ui/components/QuantityText';
 import { Focusable, Tooltip, TooltipTrigger } from '@weasel-js/ui/components/Tooltip';
 import { isDefectClosed, isFixSettled, landedRunsOf, tileClassOf } from './FixShelf';
-import { percent, usd } from './format';
+import { percent, usd, usdDigits } from './format';
 import type { SaturationLedger } from './saturation.types';
 import s from './LedgerHero.module.css';
 
@@ -66,7 +66,7 @@ export const leftStatOf = (ledger: SaturationLedger): Stat => {
 /** A dollar figure as a hero figure: to the cent, its `$` hung out of flow before the digits, as `heroPercentOf` hangs
  *  a `%` after them. */
 export const heroUsdOf = (n: number | null): ReactNode =>
-  n === null ? '–' : <span className={s.usd} aria-label={usd(n)}><span data-part="currencySign" aria-hidden>$</span>{n.toFixed(2)}</span>;
+  n === null ? '–' : <span className={s.usd} aria-label={usd(n)}><span data-part="currencySign" aria-hidden>$</span>{usdDigits(n)}</span>;
 
 const HERO_PERCENT = percentDisplay({ places: 1, fixed: true });
 

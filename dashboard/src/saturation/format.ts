@@ -1,5 +1,8 @@
-/** Dollars to the cent. */
-export const usd = (n: number): string => `$${n.toFixed(2)}`;
+/** `n` to `places` decimals with thousands separators, without the dollar sign. */
+export const usdDigits = (n: number, places = 2): string => n.toLocaleString('en-US', { minimumFractionDigits: places, maximumFractionDigits: places });
+
+/** Dollars to the cent (or to `places`), with thousands separators. */
+export const usd = (n: number, places = 2): string => `$${usdDigits(n, places)}`;
 
 /** Dollars to the cent, or a dash where there is no figure. */
 export const usdOrDash = (n: number | null): string => (n === null ? '–' : usd(n));

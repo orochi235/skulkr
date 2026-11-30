@@ -1,5 +1,6 @@
 /** What the audit page says about runs: each one's headline, its lanes, and the jobs its log reports. */
 import { instant, present, tag } from '@weasel-js/quantity';
+import { usd } from '../saturation/format';
 import type { AuditContinuous, AuditLeftOut, AuditRun, LaneStep, LaneStepKey } from './skulkrMap.types';
 
 /** `m` minutes as a lane says them, `m:ss`, or `h:mm:ss` from an hour up. */
@@ -81,13 +82,13 @@ const CLOCK_TIME = { hour: 'numeric', minute: '2-digit' } as const;
 /** The lanes header's word on continuous mode: on, and the night's budget left; null while it is off. */
 export function continuousText(continuous: AuditContinuous | undefined): string | null {
   if (!continuous) return null;
-  return `continuous · $${Math.round(continuous.leftUsd)} of $${Math.round(continuous.nightUsd)} left tonight`;
+  return `continuous · ${usd(continuous.leftUsd, 0)} of ${usd(continuous.nightUsd, 0)} left tonight`;
 }
 
 export function spendOf(run: AuditRun): string {
-  const cost = `$${run.costUsd.toFixed(2)}`;
-  const spend = run.capUsd ? `${cost} of $${run.capUsd}` : cost;
-  return run.usdPerArea == null ? spend : `${spend} · $${run.usdPerArea.toFixed(2)}/area · $${(run.usdPerFile ?? 0).toFixed(3)}/file`;
+  const cost = usd(run.costUsd);
+  const spend = run.capUsd ? `${cost} of ${usd(run.capUsd, 0)}` : cost;
+  return run.usdPerArea == null ? spend : `${spend} · ${usd(run.usdPerArea)}/area · ${usd(run.usdPerFile ?? 0, 3)}/file`;
 }
 
 export function lastLineOf(run: AuditRun): string {
