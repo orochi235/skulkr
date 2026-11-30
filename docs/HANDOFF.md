@@ -14,9 +14,10 @@ Commit each verified change on `main` without asking (Mike, 2026-11-27).
   waiting. The rider then hit the train race (docs/TODO.md P1 "A landing train's rider lands alone") and ran a second,
   empty landing of `apps.chart.src.pipeline`, left to finish (its log `~/.local/state/weasel-skulkr/scour/land-apps.chart.src.pipeline.log`;
   check it pushed cleanly or failed harmlessly). Fix that race first.
-- **The fix queue drain** (`scour fix --queue --ready --tenant weasel`, log `.../scour/fix-queue-drain.log`) still runs
-  with `--ready`, so new fixes wait as `ready` on the landing panel. Whether to restart it without `--ready` now that
-  pushing is OK'd is Mike's call; ask. The weasel landing session (`pgrep -fl "Land everything pending"`) may still be live.
+- **The fix queue drain has ended**: its queue emptied (a drain exits then). Mike asked (2026-11-30) for drains to run
+  without `--ready` from now on, so each fix lands as it finishes: `skulkr scour fix --queue --tenant weasel`. Fix 74
+  `apps.draw.src.dev_1` (3 fixed) finished under the old `--ready` drain and waits as `ready`; Mike was asked whether to
+  land it. The weasel landing session (`pgrep -fl "Land everything pending"`) may still be live.
 - **Next:** t-739 the train race (above); t-738, Mike: "when a fix job joins another's batch, the joining one can hide
   its widget, since the one it's joining should resolve both of them together, unless there's a reason not to" (a
   rider's live card hidden while its leader's lists it; it reappears if it falls back to landing alone); then t-723
