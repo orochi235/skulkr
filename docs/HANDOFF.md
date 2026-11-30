@@ -18,6 +18,10 @@ Commit each verified change on `main` without asking (Mike, 2026-11-27).
   through them.
 - **`saturate.stopSeen` (5) built** (Mike, 2026-11-30): a delve stops once one defect is found 5 times, outside
   `stopGates` and before `minPasses`, and queues and bumps its area to fix (docs/scour.md, under the loop).
+- **Fixer commit counter fixed** (517c762): `src/progress.mjs` now counts a fixer's commits from the commits git
+  made, after each commit command returns. Run 76's fixer committed through a shell function (`Defect: $3`), so its
+  counter stuck at 8/15 although all 15 of batch 1 were committed (its report lists every sha). Runs started before
+  517c762 keep the old count; check the next fix job's log for `skulkr: commit` lines matching its commits.
 - **Built this session (2026-11-30, committed, tested by single test files, not yet seen in the browser, not
   typechecked: the fleet can't and the hook refuses a local `tsc`):** a badge on each live card naming the Claude
   account (`src/account.mjs`; a lease now records `configDir`, so runs started before 36aa5a8 show none); the Queue
