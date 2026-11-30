@@ -70,7 +70,7 @@ function LiveClock({ run: r, stamp, span, onSpan }: { run: ScourLive; stamp: Sta
   );
 }
 
-/** A live delve's figures in one row: found, the pass under way (its cap in a tooltip), the estimate of those left,
+/** A live delve's figures in one row: the pass under way (its cap in a tooltip), found, the estimate of those left,
  *  what a next pass looks like, and the spend, dollars set light. A fix run's are its own (`fixStatsOf`), its commit
  *  count ahead of its batch. Its clock is in its header (`LiveClock`). */
 export const liveStatsOf = (l: SaturationLedger): Stat[] => {
@@ -82,8 +82,8 @@ export const liveStatsOf = (l: SaturationLedger): Stat[] => {
   }
   const light = STAT_TONE.light;
   return [
-    ['found', String(l.distinct)],
     passStatOf(l, r.max),
+    ['found', String(l.distinct)],
     leftStatOf(l),
     nextNewStatOf(l, STAT_TONE.estimate),
     nextDefectStatOf(l, STAT_TONE.estimate),
