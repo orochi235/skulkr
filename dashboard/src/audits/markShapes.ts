@@ -22,3 +22,7 @@ export function padlockShapeAt(cx: number, top: number, size: number) {
     shackle: { d: `M ${cx - r} ${bodyTop} V ${top + r + thick / 2} A ${r} ${r} 0 0 1 ${cx + r} ${top + r + thick / 2} V ${bodyTop}`, width: thick },
   };
 }
+
+/** A wrench on the 20×20 glyph grid (`glyph.ts`), jaw up and right: an area waiting in the fix queue. No icon set the
+ *  dashboard draws from has one. */
+export const WRENCH_GLYPH = '<path d="M5.83 16.29 L10.55 11.57 L11.34 11.83 L12.17 11.94 L13.00 11.87 L13.80 11.65 L14.54 11.26 L15.19 10.74 L15.73 10.11 L16.13 9.38 L16.38 8.58 L16.46 7.75 L16.38 6.92 L16.14 6.12 L14.24 8.02 L11.98 5.76 L13.88 3.86 L13.08 3.62 L12.25 3.54 L11.42 3.62 L10.62 3.87 L9.89 4.27 L9.26 4.81 L8.74 5.46 L8.35 6.20 L8.13 7.00 L8.06 7.83 L8.17 8.66 L8.43 9.45 L3.71 14.17 Z"/>';

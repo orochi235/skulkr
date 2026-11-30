@@ -67,6 +67,8 @@ export interface AuditArea {
   readonly locked?: number;
   /** Pinned by the user (`skulkr pin`): picked ahead of every other area until it settles; absent when not. */
   readonly pinned?: boolean;
+  /** Waiting in the scour fix queue; set only by the Scour page. */
+  readonly fixQueued?: boolean;
   /** Set below normal by the user (`skulkr tier`): `low` waits behind every normal area, `off` is never picked; absent when normal or pinned. */
   readonly tier?: 'low' | 'off';
   /** How many findings a round reported that no fixer has acted on since; absent when none. */

@@ -1,10 +1,10 @@
 /** How the audit map's nodes paint: an area's cell, and the frame of the package holding it. */
 import { resolvePaintPattern, textCommandFromRuns, type DrawCommand, type NodeShapeEntry, type PosedPaint, type RectPose } from '@weasel-js/core';
 import { circlePath, pathFromD, type Path } from '@weasel-js/geom';
-import { glyphCommands, type GlyphPath } from './glyph';
+import { glyphCommands, glyphPathsOf, type GlyphPath } from './glyph';
 import { mixOf, shadeOf } from './heat';
 import { framePadOf, iconBoxIn } from './mapLayout';
-import { LOCK_WIDTH, PIN_WIDTH, padlockShapeAt, pinShapeAt } from './markShapes';
+import { LOCK_WIDTH, PIN_WIDTH, WRENCH_GLYPH, padlockShapeAt, pinShapeAt } from './markShapes';
 import { surfaceMixAt } from './breath';
 
 /** The room one pip (a pass dot, the open circle) takes along a cell's top edge, and between rows. */
@@ -53,6 +53,8 @@ export interface AuditCellData {
   readonly locked?: boolean;
   /** Pinned into every round until it settles: a pin in the queue number's corner, at its size, left of it. */
   readonly pinned?: boolean;
+  /** Waiting in the fix queue: a wrench in the cell's bottom-left corner. */
+  readonly fixQueued?: boolean;
   /** A glow's color while something naming the area elsewhere on the page is hovered. */
   readonly glow?: string;
   /** The outline flashed on an area a round's recut made or split, fading as the page sets its opacity. */
@@ -261,6 +263,12 @@ function paintFlat(d: AuditCellData, p: RectPose): DrawCommand[] {
   if (d.queue !== undefined) texts.push(text(right - numberWidth, top, String(d.queue), d.ink, d.numericFont, corner, 700));
   if (d.pinned) texts.push(...pinAt(right - numberWidth - pinWidth * 0.6, top, corner, d.ink));
   if (d.locked) texts.push(...padlockAt(right - numberWidth - pinWidth - lockWidth * 0.55, top, corner, d.ink));
+  if (d.fixQueued) {
+    // The queue number's size where it has one, else its largest; inset past a worn cell's cut corner.
+    const size = Math.min(corner || 13, p.width - 2, p.height - 2);
+    const left = p.x + (d.worn ? CUT_PX * 0.6 : 0) + Math.min(4, (p.width - size) / 2);
+    if (size >= 6) texts.push(glyphCommands(glyphPathsOf(WRENCH_GLYPH), { x: left, y: p.y + p.height - size - Math.min(4, (p.height - size) / 2), size }, d.ink, 1));
+  }
   // The clip keeps a label inside its own cell where its width was only estimated.
   if (texts.length > 0) out.push({ kind: 'group', clip: rect(p, 1), children: texts });
   return out;

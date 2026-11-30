@@ -150,6 +150,7 @@ function cellData(
     dots: bare ? 0 : roundCountOf(area),
     ...(!bare && area.locked !== undefined ? { locked: true } : {}),
     ...(area.pinned ? { pinned: true } : {}),
+    ...(area.fixQueued ? { fixQueued: true } : {}),
     ...(lit ? { glow: palette.live } : {}),
     pulse: 1,
   };
