@@ -5,6 +5,9 @@ Open work on skulkr. Each entry says when it closes.
 - [ ] (P1) Let a delve stop only once N of its stop gates trip, default 1, today's behavior (Mike, 2026-11-29). A
   `saturate.stopGates` count beside the gates in `config.mjs`, read wherever the stop rule decides (`saturation.mjs`),
   shown on the stop gates chart. Closes when a delve with `stopGates: 2` runs on past one tripped gate.
+- [ ] (P2) With one defect seen once (Q1 = 1, Q2 = 0), `estimateOf` says unseen ≈ 0 (bias-corrected Chao2) but next-new
+  100% (coverage 1 − Q1/U = 0), so the next-new gate can never stop it there (`apps.chart.src.pipeline`, removal
+  tranche, passes 2–3, 2026-11-29). Closes when the two estimates agree on such a ledger.
 - [ ] (P3) The area detail's cycle dropdown grays out a cycle whose delve was a ledger a fresh delve set aside
   (`diagram-elk`'s cycle 1 is `diagram-elk.e368628b30`); picking it should show that ledger's defects, which
   `scour ls --json` already sends. Closes when picking such a cycle lists its ledger's defects.
