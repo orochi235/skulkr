@@ -93,3 +93,8 @@ export const areaLinesAt = (cfg, root, ref = 'HEAD') => {
 /** The subareas among scour's areas at `ref`, each `{ id, parent, files }` with its file count, for the dashboard's map. */
 export const subareasAt = (cfg, root, ref = 'HEAD') => scourAreasAt(cfg, root, ref)
   .flatMap((a) => (a.parent ? [{ id: a.id, parent: a.parent, files: a.files.length }] : []));
+
+/** Each of scour's areas at `ref` by id with its arm's target line count, null for a control left whole; empty with
+ *  arms unset. A subarea carries its parent's. */
+export const areaTargetsAt = (cfg, root, ref = 'HEAD') => Object.fromEntries(scourAreasAt(cfg, root, ref)
+  .flatMap((a) => ('target' in a ? [[a.id, a.target]] : [])));

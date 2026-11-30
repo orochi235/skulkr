@@ -1,0 +1,6 @@
+/* The status line above the fact boxes, spaced as the ledger detail's summary is. */
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wzl-space-4);
+}

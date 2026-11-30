@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { areaLinesAt, armOf, cutOf, emptyScourLedgerAt, scourAreasAt } from './scourAreas.mjs';
+import { areaLinesAt, areaTargetsAt, armOf, cutOf, emptyScourLedgerAt, scourAreasAt } from './scourAreas.mjs';
 import { pinCut } from './scourCuts.mjs';
 import { project } from './scourTestKit.ts';
 
@@ -49,7 +49,10 @@ describe('scourAreasAt', () => {
     ]);
     const xLines = readFileSync(join(root, 'src/x.ts'), 'utf8').split('\n').filter((l, i, all) => i < all.length - 1 || l).length;
     expect(areaLinesAt(split, root)).toEqual({ src_1: 900, src_2: 900 + xLines });
+    expect(areaTargetsAt(split, root)).toEqual({ src_1: 1000, src_2: 1000 });
     const whole = { ...cfg, saturate: { ...cfg.saturate, subareas: { arms: [null] } } };
+    expect(areaTargetsAt(whole, root)).toEqual({ src: null });
+    expect(areaTargetsAt(cfg, root)).toEqual({});
     expect(scourAreasAt(whole, root)).toEqual([{ id: 'src', files: ['src/a.ts', 'src/b.ts', 'src/c.ts', 'src/d.ts', 'src/x.ts'], target: null }]);
     const commit = git('rev-parse', 'HEAD');
     expect(emptyScourLedgerAt(split, root, 'src_2', commit)).toMatchObject({ area: 'src_2', commit, target: 1000, parent: 'src', files: ['src/c.ts', 'src/d.ts', 'src/x.ts'] });

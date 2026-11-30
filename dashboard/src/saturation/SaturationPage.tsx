@@ -22,6 +22,7 @@ import type { FixQueueRow } from './saturation.types';
 import { queueIdsFor, readQueueMode, ScourQueue, type QueueMode } from './ScourQueue';
 import { SATURATION_LIVE_POLL_MS, SATURATION_POLL_MS, useSaturation } from './useSaturation';
 import { useSaturationArea } from './useSaturationArea';
+import { UnscouredArea, unscouredInfoOf } from './UnscouredArea';
 import s from './SaturationPage.module.css';
 
 const LIST = { min: 280, max: 900, initial: 460 } as const;
@@ -82,6 +83,9 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
   // Every area of the partition and every subarea gets a list row; the map draws what tracks each (`withSubareas`).
   const areaIds = useMemo(() => (map.status === 'ready' ? [...map.map.areas.map((a) => a.id), ...subareas.map((p) => p.id)] : []), [map, subareas]);
   const shown = useMemo(() => (map.status === 'ready' ? withSubareas(map.map.areas, subareas, ledgers) : null), [map, subareas, ledgers]);
+  // A picked area no delve has read yet: what scour and rounds know of it, in place of a ledger's detail.
+  const unscoured = useMemo(() => (state.status !== 'ready' || !picked || ledger || !areaIds.includes(picked) ? null
+    : unscouredInfoOf(picked, subareas, state.areaLines, state.areaTargets, queue, state.planned, map.status === 'ready' ? map.map.areas : [])), [state, picked, ledger, areaIds, subareas, queue, map]);
   const totals = useMemo(() => ({
     open: ledgers.reduce((n, l) => n + heroCountsOf(l).open, 0),
     fixed: ledgers.reduce((n, l) => n + heroCountsOf(l).fixed, 0),
@@ -132,6 +136,7 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
                 />
               )}
               {ledger ? <LedgerDetail ledger={ledger} history={state.status === 'ready' ? state.history : []} picked={defectPick} onPickDefect={pickDefect} actions={bumpArea && <BumpButtons ledger={ledger} queue={queue} fixQueue={fixQueue} onBump={bumpArea} />} />
+                : unscoured ? <UnscouredArea info={unscoured} actions={bumpArea && <BumpButtons ledger={{ area: unscoured.id, running: null, stopped: null }} queue={queue} fixQueue={fixQueue} onBump={bumpArea} queues={['delve']} />} />
                 : <p className={s.note}>{picked ? `${picked} has no saturation ledger.` : 'Pick an area for its defects.'}</p>}
             </div>
           </div>

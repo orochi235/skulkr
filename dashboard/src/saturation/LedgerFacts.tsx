@@ -6,7 +6,7 @@ import type { SaturationLedger } from './saturation.types';
 import s from './LedgerFacts.module.css';
 
 /** A label, its value, and whether the value is an estimate (set in sky blue, as the hero's are). */
-type Fact = readonly [label: string, value: ReactNode, estimated?: boolean];
+export type Fact = readonly [label: string, value: ReactNode, estimated?: boolean];
 
 /** A ledger's single-valued facts: what the area is and what has run on it, its last flush included. What a next pass
  *  looks like is the hero's. */
@@ -48,7 +48,7 @@ export const yieldGridOf = (ledger: SaturationLedger) => {
   };
 };
 
-function FactList({ title, facts }: { title: string; facts: readonly Fact[] }) {
+export function FactList({ title, facts }: { title: string; facts: readonly Fact[] }) {
   return (
     <section className={s.box} aria-label={title}>
       <h3 className={s.title}>{title}</h3>
