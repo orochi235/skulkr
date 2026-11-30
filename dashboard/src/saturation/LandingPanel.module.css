@@ -24,9 +24,9 @@
   font-size: var(--wzl-font-size-sm);
 }
 
-/* A stage's badge: its place, in a darker cell, then its name, on its step of a red-to-violet ramp at one lightness. */
+/* A stage's badge: its place, in a darker cell, then its name, on its step of a violet-to-red ramp at one lightness. */
 .stage {
-  --hue: 25;
+  --hue: 270;
   display: inline-flex;
   align-items: stretch;
   overflow: hidden;
@@ -47,12 +47,12 @@
   font-variant-numeric: tabular-nums;
 }
 
-.open { --hue: 25; }
-.waiting { --hue: 60; }
-.combining { --hue: 95; }
-.preflight { --hue: 135; }
-.gate { --hue: 190; }
-.repairing { --hue: 270; }
+.open { --hue: 270; }
+.waiting { --hue: 190; }
+.combining { --hue: 135; }
+.preflight { --hue: 95; }
+.gate { --hue: 60; }
+.repairing { --hue: 25; }
 
 .batchName {
   overflow: hidden;
