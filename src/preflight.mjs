@@ -13,6 +13,7 @@ import { failedWhereIn, failLinesIn } from './gate.mjs';
 import { jobDir, treeLines } from './jobs.mjs';
 import { q, readIf } from './text.mjs';
 import { ON_FLEET, TIMED_OUT, checksOnFleet, isTestPath, onFleetLines } from './verify.mjs';
+import { landingEnv } from './runner/index.mjs';
 
 /** The config's preflight, or undefined when it names none. */
 export const preflightOf = (cfg) => (cfg.checks?.preflight?.command ? cfg.checks.preflight : undefined);
@@ -67,7 +68,7 @@ const runPart = async (ctx, { tree, commit, tests, label, gui }) => {
   try {
     await dispatch(job, { id: 'gate' }, 'verify', {
       kind: 'test', expect: 'none', gui, shell: preflightShell(cfg, { gui }), to, logPath: `${to}.log`,
-      env: { FROZEN_TREE: git('rev-parse', `${commit}^{tree}`), PREFLIGHT_TESTS: tests.join(' ') },
+      env: { FROZEN_TREE: git('rev-parse', `${commit}^{tree}`), PREFLIGHT_TESTS: tests.join(' '), ...landingEnv },
       task: cfg.names.task(ctx.round, 'gate', 'verify'), timeoutMin: (preflightOf(cfg).timeoutMin ?? 20) + 15,
       about: `Runs ${gui ? 'the browser tests the last red gate failed' : 'the checks'} on audit round ${ctx.round}'s batch, or ${cfg.git.main}'s tip, before the fleet gate.`,
     });

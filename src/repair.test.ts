@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { resolveConfig } from './config.mjs';
-import { baselineKey, verifyAndRepair } from './repair.mjs';
+import { atLandingPriority, baselineKey, verifyAndRepair } from './repair.mjs';
 
 const dirs: string[] = [];
 afterEach(() => {
@@ -208,5 +208,15 @@ describe('verifyAndRepair', () => {
     const got = await verifyAndRepair(h.ctx, h.area, { mbox: join(h.fixDir, 'fix.mbox') }, h.fixDir);
     expect(got.repairs).toHaveLength(1);
     expect(got.verify.baseline).toBeUndefined();
+  });
+});
+
+describe('a landing\'s jobs', () => {
+  it('go ahead of fixes\' on the fleet, sharing the frozen-tree answers of the context they came from', () => {
+    const ctx: { baseline?: Map<string, unknown>; round: number } = { round: 3 };
+    const landing = atLandingPriority(ctx);
+    expect(landing.jobEnv).toEqual({ ONTO_PRIORITY: '1' });
+    expect(landing.baseline).toBe(ctx.baseline);
+    expect(ctx).not.toHaveProperty('jobEnv');
   });
 });

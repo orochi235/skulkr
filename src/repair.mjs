@@ -12,6 +12,7 @@ import { JOB_IN } from './config.mjs';
 import { dispatch } from './dispatch.mjs';
 import { AREA_MBOX, baselineShell, jobDir, repairShell, stoppedBeforeModel, timeoutOf, verifyShell } from './jobs.mjs';
 import { GUI_OUT, failedTestsIn, failureExcerpt, needsGui, verdictIn, verdictText, verifyOf } from './verify.mjs';
+import { landingEnv } from './runner/index.mjs';
 
 export const MAX_REPAIRS = 2;
 
@@ -26,7 +27,13 @@ const stage = (ctx, id, mbox) => {
   return inDir;
 };
 
-const nodeEnv = (ctx, extra = []) => ({ FROZEN_TREE: ctx.frozenTree, ...ctx.identity, ...(extra.length ? { VERIFY_EXTRA: extra.join(' ') } : {}) });
+const nodeEnv = (ctx, extra = []) => ({ FROZEN_TREE: ctx.frozenTree, ...ctx.identity, ...ctx.jobEnv, ...(extra.length ? { VERIFY_EXTRA: extra.join(' ') } : {}) });
+
+/** `ctx` for a landing's jobs, which go ahead of fixes' on the fleet; it shares `ctx`'s frozen-tree answers. */
+export const atLandingPriority = (ctx) => {
+  ctx.baseline ??= new Map();
+  return { ...ctx, jobEnv: landingEnv };
+};
 
 /** The verify step alone on `mbox`, its GUI part with `gui`, in a job of its own. Answers its verdict. */
 const verifyJob = async (ctx, area, mbox, { gui, label, extra }) => {
@@ -198,7 +205,8 @@ export const summaryOf = (v) => ({
  * Which of `files`, test files a red gate named, fail on the frozen tree too: the verify step's plain and GUI parts at
  * once, each in a job of the round's `gate` lane.
  */
-export const gateBaseline = (ctx) => async (files) => {
+export const gateBaseline = (landing) => async (files) => {
+  const ctx = atLandingPriority(landing);
   const gate = { id: 'gate' };
   // A file runs in one part only, so the GUI part need not wait for the plain one's answer.
   const [plain, gui] = await Promise.all([

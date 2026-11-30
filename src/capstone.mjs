@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { attribute, changedBy, namedOwner, reachOf, workspacesIn } from './attribute.mjs';
 import { applyFix, gitIn } from './batch.mjs';
 import { failedWhereIn, testsFailingIn } from './gate.mjs';
-import { checkedIn, repairJob, summaryOf } from './repair.mjs';
+import { atLandingPriority, checkedIn, repairJob, summaryOf } from './repair.mjs';
 import { isTestPath, verdictText } from './verify.mjs';
 import { stripAnsi } from './ansi.mjs';
 import { usd } from './usage.mjs';
@@ -58,7 +58,8 @@ export const failureTextFor = (text, file) => {
  * answers the commits of a branch that is not an area's, the sweep's. Answers `{ ok, commits?, added?, verify }`, `added`
  * the commits the repair made.
  */
-export const capstoneRepairer = (ctx, { root, results, mboxOf = () => undefined }) => async (id, files, log, attempt = 1) => {
+export const capstoneRepairer = (landing, { root, results, mboxOf = () => undefined }) => async (id, files, log, attempt = 1) => {
+  const ctx = atLandingPriority(landing);
   // The first cycle's names are kept; a later cycle's job and verdict get their own.
   const label = attempt === 1 ? 'capstone' : `capstone-${attempt}`;
   const { cfg, nightDir, round, commit } = ctx;

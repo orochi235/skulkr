@@ -11,7 +11,7 @@ import { join } from 'node:path';
 import { addWorktree, gitIn, mergeIn, removeWorktree } from './batch.mjs';
 import { brief, fill, projectVars } from './brief.mjs';
 import { JOB_IN } from './config.mjs';
-import { checkedIn, repairJob, summaryOf } from './repair.mjs';
+import { atLandingPriority, checkedIn, repairJob, summaryOf } from './repair.mjs';
 import { verdictText, verifyOf } from './verify.mjs';
 
 const BOT = ['-c', 'user.name=skulkr', '-c', 'user.email=skulkr@localhost'];
@@ -121,7 +121,8 @@ export const mergeResolved = (tree, { branch, message, patch }) => {
  * a repair job on it from a scratch worktree at the batch's tip (that tip its frozen tree, and its baseline), and
  * verifies what it committed. Answers `{ ok, patch?, why?, verify? }`.
  */
-export const conflictRepairer = (ctx, { root }) => async (branch, { batch, label }) => {
+export const conflictRepairer = (landing, { root }) => async (branch, { batch, label }) => {
+  const ctx = atLandingPriority(landing);
   const { cfg, nightDir } = ctx;
   const id = cfg.names.idOf(branch);
   const area = { id };

@@ -453,6 +453,11 @@ noRoom }`, `unavailableNodes()`, `jobs(sinceIso)` (what the dashboard's lanes ar
 `progress()`, each running job's own count by task (a running step's fill). `src/runner/local.mjs` is the smallest
 complete one.
 
+A landing's jobs (its preflight, gate, frozen-tree checks and capstone and conflict repairs) carry `ONTO_PRIORITY=1`
+in their environment (`landingEnv`, `src/runner/index.mjs`), so every fleet call they make waits ahead of fixes' in
+onto's queue: a landing holds the merge lock, and every run waiting to land waits on it (2026-11-30). An onto without
+`--priority` ignores it.
+
 ### Watching a run
 
 While jobs run, the run prints a heartbeat line for each, every 2 minutes when it has moved and every 10 when it has not

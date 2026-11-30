@@ -5,6 +5,13 @@ import { createLocalRunner } from './local.mjs';
 import { CACHED_TTL_MS, createOntoRunner } from './onto.mjs';
 import { withLocal } from './withLocal.mjs';
 
+/** The env that sets a job's place in the fleet's queue for every fleet call it makes: higher goes first, a negative
+ *  number behind ordinary work. */
+export const priorityEnv = (n) => ({ ONTO_PRIORITY: String(n) });
+
+/** A landing's jobs go ahead of fixes': a landing holds the merge lock, and every run waiting to land waits on it. */
+export const landingEnv = priorityEnv(1);
+
 const METHODS = ['run', 'unavailableNodes', 'jobs'];
 
 const check = (runner, what) => {

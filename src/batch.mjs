@@ -10,6 +10,7 @@ import { configBaseOf } from './config.mjs';
 import { partitionAt, writePartition } from './partition.mjs';
 import { appendRecordRow, roundReadme } from './record.mjs';
 import { writeRegistry } from './registry.mjs';
+import { landingEnv } from './runner/index.mjs';
 
 export const gitIn = (cwd) => (...args) => execFileSync('git', args, { cwd, encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 
@@ -173,7 +174,7 @@ export const runGate = (cfg, { root, batch, logPath, extra = [] }) =>
   new Promise((done) => {
     const log = createWriteStream(logPath, { flags: 'a' });
     const [cmd, ...args] = [...cfg.gate.command.map((a) => a.replaceAll('{ref}', batch.name)), ...extra];
-    const child = spawn(cmd, args, { cwd: cfg.gate.cwd === 'root' ? root : batch.tree, stdio: ['ignore', 'pipe', 'pipe'] });
+    const child = spawn(cmd, args, { cwd: cfg.gate.cwd === 'root' ? root : batch.tree, env: { ...process.env, ...landingEnv }, stdio: ['ignore', 'pipe', 'pipe'] });
     child.stdout.pipe(log, { end: false });
     child.stderr.pipe(log, { end: false });
     child.on('error', () => log.end(() => done(1)));
