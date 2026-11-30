@@ -61,6 +61,10 @@
   composes: numeric from '@weasel-js/theme/numeric.module.css';
   font-size: var(--wzl-font-size-sm);
   color: var(--wzl-fg-muted);
+  /* Chips of different metrics (run tags, the account badge) center on one line rather than each on the baseline. */
+  display: inline-flex;
+  align-items: center;
+  white-space: pre;
 }
 
 /* The area's size: its kloc (`KlocTint`), then its file count with the page icon. */
