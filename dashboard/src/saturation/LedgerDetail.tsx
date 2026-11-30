@@ -1,3 +1,4 @@
+import { Cycles } from './Cycles';
 import { useCallback, useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { Checkbox } from '@weasel-js/ui/components/Checkbox';
 import { useDashPref } from '@dash/audits/dashPrefs';
@@ -12,7 +13,7 @@ import { severityRank } from './format';
 import { DefectCallout, useDefectCallout } from './DefectCallout';
 import { LedgerFacts, StopStatus } from './LedgerFacts';
 import { useFitsInRow } from './useFitsInRow';
-import type { FixShelf as FixShelfData, SaturationDefect, SaturationLedger } from './saturation.types';
+import type { FixShelf as FixShelfData, SaturationDefect, SaturationLedger, ScourHistoryRow } from './saturation.types';
 import s from './LedgerDetail.module.css';
 
 const COLUMNS: readonly DataGridColumn<SaturationDefect>[] = [
@@ -76,8 +77,9 @@ export type DefectPick = { area: string; id: string; n: number };
 
 /** One ledger: how far its reviews got, and its distinct defects; `picked`, a tile clicked on its chart or elsewhere,
  *  is the defect whose row it scrolls to and marks; `actions`, controls shown beside its title. */
-export function LedgerDetail({ ledger, picked: pick, onPickDefect, actions = null }: {
+export function LedgerDetail({ ledger, picked: pick, onPickDefect, actions = null, history = [] }: {
   ledger: SaturationLedger; picked: DefectPick | null; onPickDefect: (area: string, id: string) => void; actions?: ReactNode;
+  history?: readonly ScourHistoryRow[];
 }) {
   const picked = pick?.area === ledger.id ? pick : null;
   const scroll = useRef<HTMLDivElement>(null);
@@ -120,6 +122,7 @@ export function LedgerDetail({ ledger, picked: pick, onPickDefect, actions = nul
             )}
           </div>
           <GateChart ledger={ledger} />
+          <Cycles rows={history} area={ledger.id} />
           <section ref={legend} className={legendFits ? s.legend : `${s.legend} ${s.legendOut}`} aria-label="Legend" aria-hidden={!legendFits}>
             <div><h3 className={s.legendTitle}>Passes</h3><DelveKey codex={hasCodexPass(ledger)} held={hasHeldDefect(ledger)} /></div>
             {ledger.fix && ledger.fix.batches.length > 0 && <div className={s.legendFixes}><h3 className={s.legendTitle}>Fixes</h3><FixShelfKey /></div>}

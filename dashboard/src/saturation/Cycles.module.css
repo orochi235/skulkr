@@ -1,0 +1,27 @@
+/* An area's delve-and-fix cycles, a compact table under its stop gates chart. */
+.cycles { margin-block-start: var(--wzl-space-2); }
+
+.title {
+  margin: 0 0 var(--wzl-space-1);
+  font-size: var(--wzl-font-size-sm);
+  color: var(--wzl-fg-muted);
+}
+
+.table {
+  border-collapse: collapse;
+  font-size: var(--wzl-font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.table th,
+.table td {
+  padding: 1px var(--wzl-space-2) 1px 0;
+  text-align: start;
+  white-space: nowrap;
+}
+
+.table th { font-weight: normal; color: var(--wzl-fg-muted); }
+
+.table .num { text-align: end; }
+
+.live td { color: var(--wzl-accent); }

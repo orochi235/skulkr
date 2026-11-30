@@ -131,7 +131,7 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
                   onInput={setMapHeight} onChange={keepMapHeight} aria-label="Resize the map"
                 />
               )}
-              {ledger ? <LedgerDetail ledger={ledger} picked={defectPick} onPickDefect={pickDefect} actions={bumpArea && <BumpButtons ledger={ledger} queue={queue} fixQueue={fixQueue} onBump={bumpArea} />} />
+              {ledger ? <LedgerDetail ledger={ledger} history={state.status === 'ready' ? state.history : []} picked={defectPick} onPickDefect={pickDefect} actions={bumpArea && <BumpButtons ledger={ledger} queue={queue} fixQueue={fixQueue} onBump={bumpArea} />} />
                 : <p className={s.note}>{picked ? `${picked} has no saturation ledger.` : 'Pick an area for its defects.'}</p>}
             </div>
           </div>
