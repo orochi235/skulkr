@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { AboutButton } from '@dash/AboutButton';
 import { isDefectClosed, isDefectHeld, landedRunsOf } from './FixShelf';
 import type { SaturationDefect, SaturationLedger } from './saturation.types';
 import s from './DelveChart.module.css';
+import { useSharedBreath } from '@dash/audits/breath';
 
 const PITCH = 38;
 const TILE_W = 28;
@@ -71,6 +72,8 @@ export function DelveChart({ ledger, max = null, live = false, onPickDefect, tra
   hideFixed?: boolean;
 }) {
   const [own, setOwn] = useState<string | null>(null);
+  const chart = useRef<SVGSVGElement>(null);
+  useSharedBreath(chart);
   const traced = tracedGiven !== undefined ? tracedGiven : own;
   const setTraced = (id: string | null) => (onTrace ?? setOwn)(id);
   const done = ledger.occasions;
@@ -92,7 +95,7 @@ export function DelveChart({ ledger, max = null, live = false, onPickDefect, tra
     : [1, ...Array.from({ length: Math.floor(span / 5) }, (_, i) => (i + 1) * 5)].filter((t) => t <= span).map((t) => [t - 1, t]);
   const colX = (k: number) => k * PITCH;
   return (
-    <svg className={traced ? `${s.chart} ${s.tracing}` : s.chart} viewBox={`0 0 ${width} ${height}`} width={width} role="img"
+    <svg ref={chart} className={traced ? `${s.chart} ${s.tracing}` : s.chart} viewBox={`0 0 ${width} ${height}`} width={width} role="img"
       aria-label={`${done} passes, ${ledger.distinct} defects found, about ${ghosts} not found yet`}>
       <line className={s.base} x1={0} x2={span * PITCH} y1={base} y2={base} />
       {ticks.map(([k, label]) => <text key={label} className={s.tick} x={colX(k) + TILE_W / 2} y={height - 1}>{label}</text>)}

@@ -76,9 +76,10 @@
 
 /* The pass under way's spot on the ground, where its tiles will stack: an empty pass's patch, pulsing gray until the
    pass comes back. */
-.pending { fill: color-mix(in srgb, var(--wzl-fg) 45%, var(--wzl-surface)); animation: pending 1.6s ease-in-out infinite; }
+.pending { fill: color-mix(in srgb, var(--wzl-fg) 45%, var(--wzl-surface)); animation: breathe 1.6s ease-in-out infinite; }
 
-@keyframes pending {
+/* `breathe` as the fix shelf's, on its clock (`useSharedBreath`). */
+@keyframes breathe {
   50% { opacity: 0.25; }
 }
 
