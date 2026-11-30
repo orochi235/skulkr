@@ -1,22 +1,17 @@
 import type { ReactNode } from 'react';
-import type { ScourLanding, WaitingBranch } from './saturation.types';
+import { Button, DialogTrigger } from 'react-aria-components';
+import { Popover, PopoverDialog } from '@weasel-js/ui/components/Popover';
+import type { Stamp } from '@dash/audits/liveTime';
+import type { SaturationLedger, ScourLanding, WaitingBranch } from './saturation.types';
+import { LiveRun, ridersOf } from './ScourNow';
 import { RunTag } from './RunTag';
 import s from './LandingPanel.module.css';
 import { LANDING_STAGES } from './landingStages';
+import { StageBadge } from './StageBadge';
 
 /** `landings`, furthest along first (by `LANDING_STAGES`), the newest first within a stage. */
 export const landingsByStage = (landings: readonly ScourLanding[]): ScourLanding[] =>
   landings.toSorted((a, b) => LANDING_STAGES.indexOf(b.stage) - LANDING_STAGES.indexOf(a.stage) || b.since.localeCompare(a.since));
-
-/** A landing's stage as a badge: its place in `LANDING_STAGES`, then its name; the Landing panel's rows and a landing
- *  run's live card wear it. */
-export function StageBadge({ stage, conflict }: { stage: ScourLanding['stage']; conflict?: ScourLanding['conflict'] }) {
-  return (
-    <span className={`${s.stage} ${s[stage]}`} title={conflict ? `waiting on a conflict repair of ${conflict.area}'s branch, ${conflict.phase}` : undefined}>
-      <span className={s.stageIndex}>{LANDING_STAGES.indexOf(stage) + 1}</span>{stage}{conflict && ` · conflict ${conflict.phase}`}
-    </span>
-  );
-}
 
 /** A row that picks `area` when clicked or keyed. */
 function Pick({ area, onPick, className, children }: { area: string | null; onPick: (id: string) => void; className: string; children: ReactNode }) {
@@ -29,10 +24,32 @@ function Pick({ area, onPick, className, children }: { area: string | null; onPi
   );
 }
 
+/** A landing batch's head: its stage and name, and, where `run` is its live fix run's ledger, a button that opens
+ *  that run's card (`LiveRun`) as a callout, the top area drawing none for a landing. */
+function BatchHead({ landing: l, run, landings, stamp, onPick, onPickDefect }: {
+  landing: ScourLanding; run: SaturationLedger | undefined; landings: readonly ScourLanding[]; stamp: Stamp;
+  onPick: (id: string) => void; onPickDefect: (area: string, id: string) => void;
+}) {
+  const head = <><StageBadge stage={l.stage} conflict={l.conflict} /><span className={s.batchName}>{l.run !== null && <RunTag run={l.run} lead />}{l.batch}</span></>;
+  if (!run) return <div className={s.batchHead} title={l.line}>{head}</div>;
+  return (
+    <DialogTrigger>
+      <Button className={`${s.batchHead} ${s.opens}`} aria-label={`${l.area}'s landing: its jobs and log`}>{head}</Button>
+      <Popover placement="right top" offset={8}>
+        <PopoverDialog aria-label={`${l.area}'s landing`} className={s.callout}>
+          <LiveRun ledger={run} riders={ridersOf(landings).get(l.area)} onPick={onPick} onPickDefect={onPickDefect} stamp={stamp} />
+        </PopoverDialog>
+      </Popover>
+    </DialogTrigger>
+  );
+}
+
 /** The Scour page's landing panel: each landing batch live fix runs lead, its step and branches, then the fix branches
- *  waiting to land, oldest first; landings go furthest along first; a row picks its area. */
-export function LandingPanel({ landings, waiting, onPick }: {
-  landings: readonly ScourLanding[]; waiting: readonly WaitingBranch[]; onPick: (id: string) => void;
+ *  waiting to land, oldest first; landings go furthest along first; a row picks its area, and a batch's head opens its
+ *  run's card from `live`, the ledgers live scour processes hold. */
+export function LandingPanel({ landings, waiting, live = [], stamp, onPick, onPickDefect = () => {} }: {
+  landings: readonly ScourLanding[]; waiting: readonly WaitingBranch[]; live?: readonly SaturationLedger[]; stamp?: Stamp;
+  onPick: (id: string) => void; onPickDefect?: (area: string, id: string) => void;
 }) {
   return (
     <section className={s.pane} aria-label="Landing">
@@ -41,10 +58,7 @@ export function LandingPanel({ landings, waiting, onPick }: {
         {landings.length === 0 && <p className={s.empty}>No batch landing now.</p>}
         {landingsByStage(landings).map((l) => (
           <div key={l.pid} className={s.batch}>
-            <div className={s.batchHead} title={l.line}>
-              <StageBadge stage={l.stage} conflict={l.conflict} />
-              <span className={s.batchName}>{l.run !== null && <RunTag run={l.run} lead />}{l.batch}</span>
-            </div>
+            <BatchHead landing={l} run={stamp ? live.find((x) => x.id === l.area) : undefined} landings={landings} stamp={stamp!} onPick={onPick} onPickDefect={onPickDefect} />
             <ul className={s.list}>
               {l.lanes.map((x) => (
                 <Pick key={x.branch} area={x.area} onPick={onPick} className={s.row}>

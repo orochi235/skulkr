@@ -1,0 +1,32 @@
+/* A stage's badge: its place, in a darker cell, then its name, on its step of a color-temperature ramp: the sRGB color
+   of a black body, from deep blue at the first stage, through white, to 2,000 K at the last. */
+.stage {
+  --tone: #6f9bff;
+  display: inline-flex;
+  align-items: stretch;
+  overflow: hidden;
+  padding-inline-end: 6px;
+  border-radius: 3px;
+  background: var(--tone);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--tone) 80%, black);
+  color: #000;
+  font-size: var(--wzl-font-size-xs);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.stageIndex {
+  margin-inline-end: 5px;
+  padding: 0 4px;
+  background: color-mix(in oklab, var(--tone) 78%, black);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 6,500 K and below as a black body is; the hot end pushed past it, bluer and more saturated, to read apart. */
+.boarding { --tone: #6f9bff; }
+.waiting { --tone: #a9c3ff; }
+.combining { --tone: #fff9fd; }
+.preflight { --tone: #ffe4ce; }
+.gate { --tone: #ffc489; }
+.repairing { --tone: #ff8a12; }

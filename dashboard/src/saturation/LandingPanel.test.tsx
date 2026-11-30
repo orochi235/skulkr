@@ -1,7 +1,8 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { LandingPanel, landingsByStage } from './LandingPanel';
-import type { ScourLanding, WaitingBranch } from './saturation.types';
+import type { SaturationLedger, ScourLanding, WaitingBranch } from './saturation.types';
+import type { Stamp } from '@dash/audits/liveTime';
 
 const landing: ScourLanding = {
   area: 'a', run: 47, pid: 9, stage: 'preflight', line: 'preflight: passed on db17', since: '2026-11-29T10:00:00Z', batch: 'batch/2026-11-29-scour47',
@@ -26,6 +27,15 @@ describe('LandingPanel', () => {
     fireEvent.click(within(pane).getByText('b.c'));
     fireEvent.click(within(pane).getByText('apps.chart'));
     expect(onPick.mock.calls).toEqual([['b.c'], ['apps.chart']]);
+  });
+
+  it("opens its live run's card as a callout from the batch's head, where the run is live", async () => {
+    const run = { id: 'a', area: 'a', files: 3, lines: 900, defects: [], sources: {}, occasions: 0, running: { does: 'fix', landing: 'preflight', pid: 9, since: '2026-11-29T10:00:00Z', jobs: [], log: ['2026-11-29T10:00:00.000Z preflight: started'] } } as unknown as SaturationLedger;
+    render(<LandingPanel landings={[landing]} waiting={[]} live={[run]} stamp={{ asOf: Date.parse('2026-11-29T10:05:00Z'), arrived: 0 } satisfies Stamp} onPick={() => {}} />);
+    fireEvent.click(screen.getByRole('button', { name: "a's landing: its jobs and log" }));
+    const card = await screen.findByRole('dialog', { name: "a's landing" });
+    expect(card.textContent).toContain('pid 9');
+    expect(within(card).getByText(/preflight: started/)).toBeInTheDocument();
   });
 
   it('says when no batch is landing', () => {

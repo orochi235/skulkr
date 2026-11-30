@@ -18,7 +18,7 @@ import { SaturationMap, fixMarkOf } from './SaturationMap';
 import { withSubareas } from './subareaMap';
 import type { ScourSubarea } from './saturation.types';
 import { goingTextOf, limitsTextOf, limitTipOf } from './LedgerHero';
-import { ScourNow } from './ScourNow';
+import { cardedIn, liveInOrder, ScourNow } from './ScourNow';
 import { SpendTally } from './SpendTally';
 import type { FixQueueRow } from './saturation.types';
 import { queueIdsFor, readQueueMode, ScourQueue, type QueueMode } from './ScourQueue';
@@ -135,7 +135,7 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
           <p className={s.note}>No saturation ledger yet. <code>skulkr saturate &lt;area&gt;</code> starts one.</p>
         )}
         {state.status === 'ready' && <ScourNow ledgers={ledgers} history={state.history} landings={state.landings} stamp={state.stamp} onPick={pick} onPickDefect={pickDefect} />}
-        {anyRunning && (
+        {state.status === 'ready' && cardedIn(ledgers, state.landings).length > 0 && (
           <ResizeHandle
             orientation="horizontal" value={nowHeight} min={NOW.min} max={NOW.max}
             onInput={setNowHeight} onChange={keepNowHeight} aria-label="Resize what is running now"
@@ -153,7 +153,7 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
                 orientation="horizontal" value={queueHeight} min={QUEUE.min} max={QUEUE.max}
                 onInput={setQueueHeight} onChange={keepQueueHeight} aria-label="Resize the queue"
               />
-              <LandingPanel landings={state.landings} waiting={state.waiting} onPick={pick} />
+              <LandingPanel landings={state.landings} waiting={state.waiting} live={liveInOrder(ledgers)} stamp={state.stamp} onPick={pick} onPickDefect={pickDefect} />
               <ResizeHandle
                 orientation="horizontal" value={landingHeight} min={LANDING.min} max={LANDING.max}
                 onInput={setLandingHeight} onChange={keepLandingHeight} aria-label="Resize the landing panel"

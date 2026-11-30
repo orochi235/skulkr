@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clockWordsOf, fixPhaseOf, liveInOrder, pillOf, ridersOf, fixStatsOf, withSpotShelf, jobLinesOf, stepSinceOf, stepWordsOf, tallyText, timedLines } from './ScourNow';
+import { cardedIn, clockWordsOf, fixPhaseOf, liveInOrder, pillOf, ridersOf, fixStatsOf, withSpotShelf, jobLinesOf, stepSinceOf, stepWordsOf, tallyText, timedLines } from './ScourNow';
 import type { ListedLedger, SaturationLedger, ScourJob, ScourLive } from './saturation.types';
 import { passKeyParts } from './PassPill';
 
@@ -148,6 +148,13 @@ describe('fixStatsOf', () => {
     const run = (id: string, running: object) => ({ id, defects: [], running: { jobs: [], log: ['2026-11-28T17:00:00.000Z batch 1: 1 defects'], ...running } }) as unknown as ListedLedger;
     const ledgers = [run('gate', { does: 'fix', landing: 'gate' }), run('spot', { does: 'fix', spot: true }), run('open', { does: 'fix', spot: true, landing: 'open' }), run('fix', { does: 'fix' }), run('delve', { does: 'delve' })];
     expect(liveInOrder(ledgers).map((l) => l.id)).toEqual(['gate', 'open', 'spot', 'fix', 'delve']);
+  });
+
+  it('draws no card for a landing run, which the Landing panel holds, nor for one riding another\'s landing', () => {
+    const run = (id: string, running: object) => ({ id, defects: [], running: { jobs: [], log: ['2026-11-28T17:00:00.000Z batch 1: 1 defects'], ...running } }) as unknown as ListedLedger;
+    const ledgers = [run('gate', { does: 'fix', landing: 'gate' }), run('rider', { does: 'fix' }), run('fix', { does: 'fix' }), run('delve', { does: 'delve' })];
+    const landing = { area: 'gate', run: 1, pid: 9, stage: 'gate' as const, line: '', since: '', batch: null, lanes: [{ area: 'rider', branch: 'scour2-rider-b1', commits: 1 }] };
+    expect(cardedIn(ledgers, [landing]).map((l) => l.id)).toEqual(['fix', 'delve']);
   });
 
   it("cuts a live spot fix's plan to the defects its lease names, and leaves any other run's whole", () => {
