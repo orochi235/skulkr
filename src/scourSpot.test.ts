@@ -2,11 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { ledgerOf, reviewCommitOf, writeLedger } from './ledger.mjs';
 import { mostSeenOf, spotDefectOf } from './saturation.mjs';
 import { bumpsOf } from './scourBumps.mjs';
-import { fixQueueOf } from './scourFixQueue.mjs';
-import { settleSpotFix } from './scourSpot.mjs';
+import { fixQueueOf, writeFixQueue } from './scourFixQueue.mjs';
+import { rulingsFileOf } from './scourRulings.mjs';
+import { settleRuledSpots, settleSpotFix } from './scourSpot.mjs';
 import { project } from './scourTestKit.ts';
-import { writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 
 /** A project whose `src` ledger has found D1 at all five of its passes and D2 at one. */
 const pausedProject = () => {
@@ -83,5 +84,44 @@ describe('spot fixes', () => {
       expect(bumpsOf(p.cfg).fix).toEqual(['src']);
       expect(lines.join('\n')).toMatch(/queued the whole area/);
     }
+  });
+
+  /** Writes `rulings` to the project's rulings file. */
+  const writeRulings = (p: ReturnType<typeof pausedProject>, rulings: object[]) => {
+    const file = join(p.root, rulingsFileOf(p.cfg));
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, rulings.map((r) => `${JSON.stringify(r)}\n`).join(''));
+  };
+
+  it('settles a spot defect ruled fixed by hand once its commit is in main, taking the area off the fix queue', () => {
+    const p = pausedProject();
+    const tip = fixBranch(p, true);
+    writeFixQueue(p.cfg, ['src']);
+    writeRulings(p, [{ area: 'src', commit: p.commit, id: 'D1', ruling: 'fixed', why: 'by hand', in: `weasel ${tip.slice(0, 10)}` }]);
+    expect(settleRuledSpots(p.cfg, p.root, () => {})).toEqual(['src']);
+    const ledger = ledgerOf(p.cfg, 'src');
+    expect(ledger.spotFixes).toEqual([{ id: 'D1', run: null, verdict: 'fixed', after: 5, from: p.commit, to: tip }]);
+    expect(reviewCommitOf(ledger)).toBe(tip);
+    expect(bumpsOf(p.cfg).delve).toEqual(['src']);
+    expect(fixQueueOf(p.cfg)).toEqual([]);
+    // Settled once: a second check finds nothing past the gate.
+    expect(settleRuledSpots(p.cfg, p.root, () => {})).toEqual([]);
+  });
+
+  it('settles a spot defect ruled dismissed or filed, and leaves one ruled fixed outside main paused', () => {
+    for (const ruling of ['dismiss', 'filed']) {
+      const p = pausedProject();
+      writeRulings(p, [{ area: 'src', commit: p.commit, id: 'D1', ruling, why: 'w', in: 'docs/TODO.md' }]);
+      expect(settleRuledSpots(p.cfg, p.root, () => {})).toEqual(['src']);
+      expect(ledgerOf(p.cfg, 'src').reviewAt).toBeUndefined();
+    }
+    const p = pausedProject();
+    const tip = fixBranch(p, false);
+    writeRulings(p, [{ area: 'src', commit: p.commit, id: 'D1', ruling: 'fixed', why: 'w', in: tip }]);
+    const lines: string[] = [];
+    expect(settleRuledSpots(p.cfg, p.root, (l: string) => lines.push(l))).toEqual([]);
+    expect(ledgerOf(p.cfg, 'src').spotFixes).toBeUndefined();
+    expect(fixQueueOf(p.cfg)).toEqual([]);
+    expect(lines.join('\n')).toMatch(/not yet in main/);
   });
 });

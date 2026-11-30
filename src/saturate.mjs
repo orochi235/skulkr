@@ -36,7 +36,7 @@ import { heldLedgerIdsOf, landableIdsOf, landLedgers } from './saturateLand.mjs'
 import { ledgerListLines, ledgerListOf, scourQueueIn, scouredAreasOf } from './saturationList.mjs';
 import { moveFormerScourState } from './scourPaths.mjs';
 import { estimateOf, isSeenOut, spotDefectOf, stopReason } from './saturation.mjs';
-import { queueAreaToFix, startSpotFix } from './scourSpot.mjs';
+import { queueAreaToFix, settleRuledSpots, startSpotFix } from './scourSpot.mjs';
 import { bumpsOf } from './scourBumps.mjs';
 import { limitSpecOf, nextPriceOf, priceByOf, scourRuleOf } from './scourPrice.mjs';
 import { ledgerLinesOf } from './scourLines.mjs';
@@ -278,7 +278,7 @@ export const saturateCommand = async (cfg0, runner, root, argv, say = (line) => 
     const lanes = args.lanes === undefined ? 1 : Number(args.lanes);
     if (!Number.isInteger(lanes) || lanes < 1) throw new Error(`--lanes wants a whole number of fix runs, not ${args.lanes}`);
     const next = () => fixQueueIn(cfg, ledgerListOf(cfg, root), undefined, rulingsUnder(cfg, root)).find((r) => !r.running)?.area;
-    return drainFixQueue(cfg, { lanes, ready: args.ready, next, root, say });
+    return drainFixQueue(cfg, { lanes, ready: args.ready, next, settle: () => settleRuledSpots(cfg, root, say), root, say });
   }
   if (first === 'queue') {
     const [verb, ...ids] = rest;
@@ -329,7 +329,9 @@ export const saturateCommand = async (cfg0, runner, root, argv, say = (line) => 
       return undefined;
     }
     if (!ids.length) throw new Error(SATURATE_USAGE);
-    return ruleDefects(cfg, root, ledger, ids, ruling, { why: args.why, where: args.in }, say);
+    const ruled = ruleDefects(cfg, root, ledger, ids, ruling, { why: args.why, where: args.in }, say);
+    settleRuledSpots(cfg, root, say);
+    return ruled;
   }
   if (first === 'land') {
     let ids = args.all ? landableIdsOf(cfg) : rest;

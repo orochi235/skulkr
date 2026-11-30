@@ -165,11 +165,13 @@ export const fixQueueLines = (rows) => {
  * queue is empty and the runs and delves it started have ended.
  * @param {{ lanes?: number, ready?: boolean, cap?: () => number, liveDelves?: () => string[], liveFixes?: () => string[], landing?: (area: string) => boolean, resumable?: () => string[], next?: () => string | undefined, root: string, say: (line: string) => void, pollMs?: number }} opts
  */
-export const drainFixQueue = async (cfg, { lanes = 1, ready = false, cap = () => delveCapOf(cfg), liveDelves = () => liveScoursIn(cfg, 'delve'), liveFixes = () => liveFixesIn(cfg), landing = (area) => isLanding(cfg, area), resumable = () => bumpsOf(cfg).spot.filter((area) => !liveScourOf(cfg, area, 0)), next = () => undefined, root, say, pollMs = 30_000 }) => {
+export const drainFixQueue = async (cfg, { lanes = 1, ready = false, cap = () => delveCapOf(cfg), liveDelves = () => liveScoursIn(cfg, 'delve'), liveFixes = () => liveFixesIn(cfg), landing = (area) => isLanding(cfg, area), resumable = () => bumpsOf(cfg).spot.filter((area) => !liveScourOf(cfg, area, 0)), next = () => undefined, settle = () => undefined, root, say, pollMs = 30_000 }) => {
   if (!cfg.file) throw new Error('the fix queue starts its runs with --config, and this config has no file');
   const mine = new Map();
   const delves = new Map();
   for (;;) {
+    // A ruling made since the last check, a fix by hand among them, settles its area's spot defect first.
+    settle();
     const live = liveFixes();
     for (const [area, child] of mine) if (child.exitCode !== null && !live.includes(area)) mine.delete(area);
     for (const [area, child] of delves) if (child.exitCode !== null) delves.delete(area);

@@ -3,7 +3,8 @@
  * defect alone goes through a fix run of its own (`scour fix <area> --defects <id> --spot`). Once the fix lands, the
  * ledger's passes review `main`'s new tip, the defect's earlier sightings stop counting toward the gate, and the area heads
  * the delve queue, so its delve resumes there. A spot fix that does not settle its defect queues the whole area to fix
- * first, as the gate did before spot fixes.
+ * first, as the gate did before spot fixes. A ruling closing that defect, a fix by hand among them, settles it the same
+ * way (`settleRuledSpots`).
  */
 import { spawn } from 'node:child_process';
 import { openSync } from 'node:fs';
@@ -12,13 +13,19 @@ import { fileURLToPath } from 'node:url';
 import { gitIn } from './batch.mjs';
 import { freezeCommitOf, ledgerOf, reviewCommitOf, writeLedger } from './ledger.mjs';
 import { bump } from './scourBumps.mjs';
-import { fixQueueOf, withQueued, writeFixQueue } from './scourFixQueue.mjs';
+import { dropFromFixQueue, fixQueueOf, withQueued, writeFixQueue } from './scourFixQueue.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
+import { rulingsOn, rulingsUnder } from './scourRulings.mjs';
+import { mostSeenOf } from './saturation.mjs';
 
 const BIN = fileURLToPath(new URL('../bin/skulkr.mjs', import.meta.url));
 
-/** Verdicts that settle a spot fix's defect without its fix landing: there is nothing in the code to take out. */
-const SETTLED_UNFIXED = new Set(['not a defect', 'duplicate']);
+/** Verdicts that settle a spot fix's defect without its fix landing: there is nothing in the code to take out, or it is
+ *  tracked elsewhere (a `filed` ruling). */
+const SETTLED_UNFIXED = new Set(['not a defect', 'duplicate', 'filed']);
+
+/** A ruling as the verdict a spot fix of its defect would have reached. */
+const RULED_VERDICT = { fixed: 'fixed', dismiss: 'not a defect', filed: 'filed' };
 
 /** Queues `area` whole at the head of the fix queue, `why` the spot fix's failure; `defect`, the one it tried, goes on
  *  the ledger's `spotTried`, so the queue fixes the area whole rather than trying it again. */
@@ -86,4 +93,39 @@ export const settleSpotFix = (cfg, root, area, defect, { record, tip }, say) => 
   bump(cfg, 'delve', [area], false, { spot: true });
   say(`spot: ${defect} ${verdict}${moved ? `; the ledger moves to ${to.slice(0, 10)}` : ''}; ${area} heads the delve queue`);
   return next;
+};
+
+/**
+ * Settles each defect a standing ruling closes (`fixed`, `dismiss`, `filed`) while its sightings still pause its area's
+ * delve, as a spot fix reaching that verdict would (`settleSpotFix`, `run` null): a fix made by hand clears the
+ * blocker too. A `fixed` ruling's commit, the last sha in its `in`, must be in `main`; until then it waits. Answers the
+ * areas settled.
+ */
+export const settleRuledSpots = (cfg, root, say) => {
+  const stopSeen = cfg.saturate.stopSeen;
+  if (!stopSeen || !root) return [];
+  const all = rulingsUnder(cfg, root);
+  const settled = [];
+  for (const area of new Set(all.map((r) => r.area))) {
+    // One defect at a time: settling one can leave another past the gate.
+    for (;;) {
+      const ledger = ledgerOf(cfg, area);
+      if (!ledger) break;
+      const { id, count } = mostSeenOf(ledger);
+      const r = id && count >= stopSeen ? rulingsOn(ledger, all)[id] : null;
+      const verdict = r ? RULED_VERDICT[r.ruling] : null;
+      if (!verdict) break;
+      let tip = null;
+      if (verdict === 'fixed') {
+        const sha = String(r.in ?? '').match(/[0-9a-f]{7,40}/g)?.at(-1);
+        try { tip = sha ? gitIn(root)('rev-parse', '--verify', '--quiet', `${sha}^{commit}`).trim() : null; } catch { tip = null; }
+        if (!tip || !isIn(gitIn(root), tip, cfg.git.main)) { say(`spot: ${area} ${id} is ruled fixed in ${r.in ?? 'no commit'}, not yet in ${cfg.git.main}; its delve stays paused`); break; }
+      }
+      if (!settleSpotFix(cfg, root, area, id, { record: { run: null, batches: [{ verdicts: [{ id, verdict }] }] }, tip }, say)) break;
+      // Queued for that defect's spot fix: its delve resumes instead, and queues it again by its stop rule.
+      dropFromFixQueue(cfg, [area]);
+      settled.push(area);
+    }
+  }
+  return settled;
 };
