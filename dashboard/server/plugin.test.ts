@@ -146,6 +146,18 @@ describe('createRoutes', () => {
     expect(await get('/api/t/weasel/bump?id=--all&queue=fix', 'POST')).toMatchObject({ status: 400 });
   });
 
+  it("answers a tenant's saturation ledgers from the last build, and builds them again after a bump", async () => {
+    let n = 0;
+    const { cli, get } = routesOver(async (args) => (args[0] === 'tenants' ? tenants : args[0] === 'map' ? map : args[0] === 'saturate' && args.includes('ls') ? `{"n":${++n}}` : ''));
+    const ls = () => cli.mock.calls.filter(([args]) => args[0] === 'saturate' && args.includes('ls')).length;
+    expect(await get('/api/t/weasel/saturation')).toMatchObject({ status: 200, body: '{"n":1}' });
+    expect(await get('/api/t/weasel/saturation')).toMatchObject({ body: '{"n":1}' });
+    expect(ls()).toBe(1);
+    await get('/api/t/weasel/bump?id=labkit.clock&queue=delve', 'POST');
+    expect(await get('/api/t/weasel/saturation')).toMatchObject({ body: '{"n":2}' });
+    expect(ls()).toBe(2);
+  });
+
   it('shares one defects run among the requests for an area made while it runs', async () => {
     let finish: (json: string) => void = () => {};
     const { cli, get } = routesOver((args) => (args[0] === 'defects' ? new Promise((done) => { finish = done; }) : Promise.resolve(args[0] === 'tenants' ? tenants : map)));

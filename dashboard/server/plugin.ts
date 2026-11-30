@@ -104,8 +104,9 @@ export function createSharedRun(run: SkulkrRunner = createSkulkrRunner(), args: 
 /** How old a kept map may be before a request for it also starts a fresh build. */
 export const FRESH_MS = 5_000;
 
-/** Where a tenant's last good map is kept between server runs: one file per tenant, overwritten. */
-export const mapCachePath = (tenant: string, home = homedir()) => join(home, '.cache', 'skulkr', tenant.replace(/[^\w.-]+/g, '-'), 'map.json');
+/** Where a tenant's last good map (or `what` else, such as its saturation ledgers) is kept between server runs: one
+ *  file per tenant and kind, overwritten. */
+export const mapCachePath = (tenant: string, home = homedir(), what = 'map') => join(home, '.cache', 'skulkr', tenant.replace(/[^\w.-]+/g, '-'), `${what}.json`);
 
 /** A kept map, and why the builds since it failed: null once one succeeds. */
 export interface KeptAnswer {
@@ -239,6 +240,13 @@ export function createRoutes(options: SkulkrRunnerOptions, cli: SkulkrRunner = c
     }
     return maps.get(key)!;
   };
+  // The Scour page's ledgers, kept as the map is: `scour ls --json` takes seconds, so a reload answers the last one.
+  const saturations = new Map<string, KeptMap>();
+  const saturationOf = (tenant: string, args: readonly string[]) => {
+    const key = args.join('\n');
+    if (!saturations.has(key)) saturations.set(key, createKeptMap(createSharedRun(run, args), options.cache === false ? null : mapCachePath(tenant, undefined, 'saturation')));
+    return saturations.get(key)!;
+  };
   // One per area asked for, so viewers asking for one area at once share its run.
   const areaRuns = new Map<string, () => Promise<string>>();
   const keptTenants = createKeptMap(() => listTenants(run).then((list) => JSON.stringify(list)), null);
@@ -282,7 +290,7 @@ export function createRoutes(options: SkulkrRunnerOptions, cli: SkulkrRunner = c
     void json(res, tenants.then(async (list) => {
       const mapArgs = tenantArgs(list, tenant, 'map', null);
       if (!mapArgs) throw new Refusal(400, `no tenant ${tenant}; this dashboard reads ${list.map((t) => t.name).join(', ')}`);
-      if (what === 'saturation') return run(tenantArgs(list, tenant, 'saturation', null)!);
+      if (what === 'saturation') return saturationOf(tenant, tenantArgs(list, tenant, 'saturation', null)!)();
       const map = mapOf(tenant, mapArgs);
       if (what === 'map') return map.kept();
       if (what === 'log') {
@@ -298,6 +306,8 @@ export function createRoutes(options: SkulkrRunnerOptions, cli: SkulkrRunner = c
         if (queue !== 'delve' && queue !== 'fix') throw new Refusal(400, 'queue is delve or fix');
         if (!id || id.startsWith('-')) throw new Refusal(400, `no area ${JSON.stringify(id)}`);
         await run(tenantArgs(list, tenant, queue === 'fix' ? 'bump-fix' : 'bump-delve', id)!);
+        // The page asks again at once for the new order, so the kept ledgers are built again first.
+        await saturationOf(tenant, tenantArgs(list, tenant, 'saturation', null)!).rebuild();
         return JSON.stringify({ ok: true });
       }
       if (id.startsWith('-') || !map.ids((await map.kept()).text).has(id)) throw new Refusal(400, `no area ${JSON.stringify(id)} in ${tenant}`);
