@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { areaOfBranch, landingOfLog } from './scourLanding.mjs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { areaOfBranch, conflictRepairIn, landingOfLog } from './scourLanding.mjs';
 
 const at = (k: number) => `2026-11-29T10:${String(k).padStart(2, '0')}:00.000Z`;
 const log = (...texts: string[]) => texts.map((t, k) => `${at(k)} ${t}`);
@@ -38,5 +41,30 @@ describe('the landing a fix run leads', () => {
   it('names a fix branch\'s area', () => {
     expect(areaOfBranch('scour72-apps.chart.src.pipeline-b1')).toBe('apps.chart.src.pipeline');
     expect(areaOfBranch('main')).toBeNull();
+  });
+});
+
+describe('the conflict repair a combining landing waits on', () => {
+  const jobsWith = (text: string) => {
+    const jobs = mkdtempSync(join(tmpdir(), 'skulkr-conflict-'));
+    mkdirSync(join(jobs, 'a.b-b1'));
+    writeFileSync(join(jobs, 'a.b-b1', 'repair-conflict-faedab448e.log'), text);
+    return jobs;
+  };
+  const combining = { stage: 'combining' as const, line: 'land: scour9-a.b-b1, 2 commits from fix runs 9, onto main', since: '2000-01-01T00:00:00Z' };
+
+  it("names the area and whether its repair is still repairing or verifying, until the landing's line reports it done", () => {
+    const repairing = jobsWith('');
+    const verifying = jobsWith("skulkr: verifying the fixer's commits\n");
+    try {
+      expect(conflictRepairIn(repairing, combining)).toEqual({ area: 'a.b', phase: 'repairing' });
+      expect(conflictRepairIn(verifying, combining)).toEqual({ area: 'a.b', phase: 'verifying' });
+      expect(conflictRepairIn(verifying, { ...combining, line: 'batch: scour9-a.b-b1 merged after a conflict repair of x.ts' })).toBeNull();
+      expect(conflictRepairIn(verifying, { ...combining, stage: 'preflight' })).toBeNull();
+      expect(conflictRepairIn(verifying, { ...combining, since: '2999-01-01T00:00:00Z' })).toBeNull();
+    } finally {
+      rmSync(repairing, { recursive: true });
+      rmSync(verifying, { recursive: true });
+    }
   });
 });

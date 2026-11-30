@@ -193,7 +193,7 @@ function LiveRun({ ledger: l, delve, riders = [], onPick, onPickDefect, stamp }:
       <header className={s.head}>
         <span className={`${s.does} ${doesClass(pill)}`}>{pill}</span>
         <span className={s.area} role="button" tabIndex={0} onClick={() => onPick(l.id)} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onPick(l.id)}>{l.id}</span>
-        {pill !== 'land' ? r.jobs.map((j) => <PassPill key={j.key} jobKey={j.key} />) : r.landing && <StageBadge stage={r.landing} />}
+        {pill !== 'land' ? r.jobs.map((j) => <PassPill key={j.key} jobKey={j.key} />) : r.landing && <StageBadge stage={r.landing} conflict={r.landingConflict} />}
         <span className={s.facts}><AreaSize ledger={l} />{r.run != null && <RunTag run={r.run} lead />}{delve != null && <RunTag run={delve} delve lead />}<AccountBadge account={r.account} />pid {r.pid}</span>
         <LiveClock run={r} pill={pill} stamp={stamp} span={span} onSpan={() => setSpan(span === 'run' ? 'step' : 'run')} />
         <span><DelveAbout ledger={l} /></span>

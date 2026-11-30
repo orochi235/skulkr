@@ -3,8 +3,10 @@
  * merge, preflight and gate, read from their `scour.log`, and the fix branches waiting to land, whose runs ended without
  * landing them (`--ready`, or a landing that failed).
  */
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
 import { gitIn } from './batch.mjs';
+import { scourStateDirOf } from './scourPaths.mjs';
 import { scourLogOf } from './delveLive.mjs';
 import { fixBranchesOf } from './scourFixBase.mjs';
 import { runsIn } from './scourLand.mjs';
@@ -76,8 +78,32 @@ export const landingsIn = (cfg, list) => {
     for (const r of led) byBranch.set(r.branch, r.area);
     const lanes = landing.lanes.length ? landing.lanes
       : led.length ? led.map((r) => ({ branch: r.branch, commits: null })) : [];
-    return [{ ...landing, area: l.area, run: l.running.run ?? null, pid: l.running.pid, lanes: lanes.map((x) => ({ ...x, area: byBranch.get(x.branch) ?? areaOfBranch(x.branch) })) }];
+    const run = l.running.run ?? null;
+    const conflict = run === null ? null : conflictRepairIn(join(scourStateDirOf(cfg), `fix-${run}`, 'jobs'), landing);
+    return [{ ...landing, conflict, area: l.area, run, pid: l.running.pid, lanes:lanes.map((x) => ({ ...x, area: byBranch.get(x.branch) ?? areaOfBranch(x.branch) })) }];
   }).sort((a, b) => b.since.localeCompare(a.since));
+};
+
+const CONFLICT_LOG = /^repair-conflict-.*\.log$/;
+
+/**
+ * The conflict repair a combining landing waits on, read from its fix run's `jobs` directory: `{ area, phase }`, the
+ * area whose branch conflicted with the batch and `repairing` or, once its log says so, `verifying`. Null when the
+ * landing is not combining, or no conflict repair has started since its first landing line that the landing's newest
+ * line has not already reported done.
+ */
+export const conflictRepairIn = (jobsDir, landing) => {
+  if (landing.stage !== 'combining' || !existsSync(jobsDir)) return null;
+  const since = Date.parse(landing.since);
+  const logs = readdirSync(jobsDir).flatMap((id) => {
+    const dir = join(jobsDir, id);
+    if (!statSync(dir).isDirectory()) return [];
+    return readdirSync(dir).filter((f) => CONFLICT_LOG.test(f)).map((f) => ({ id, path: join(dir, f), at: statSync(join(dir, f)).mtimeMs }));
+  }).filter((l) => l.at >= since).sort((a, b) => b.at - a.at);
+  const live = logs.find((l) => !(/conflict repair/.test(landing.line) && landing.line.includes(l.id)));
+  if (!live) return null;
+  const phase = readFileSync(live.path, 'utf8').includes("skulkr: verifying the fixer's commits") ? 'verifying' : 'repairing';
+  return { area: live.id.replace(/-b\d+$/, ''), phase };
 };
 
 /** The area a scour fix branch (`scour<N>-<area>-b<k>`) is for. */

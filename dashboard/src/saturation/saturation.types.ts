@@ -192,6 +192,8 @@ export interface ScourLive {
   readonly spot?: boolean;
   /** The stage of the landing it leads (`scour ls --json`'s `landings`), none while it leads none. */
   readonly landing?: ScourLanding['stage'];
+  /** The conflict repair that landing waits on while combining, none otherwise. */
+  readonly landingConflict?: ScourLanding['conflict'];
   /** A fix run's batches, each its plan number and the defects it sends (null for a delve, or a run from before them). */
   readonly batches?: readonly { readonly n: number; readonly ids: readonly string[] }[] | null;
   readonly jobs: readonly ScourJob[];
@@ -258,6 +260,8 @@ export interface ScourLanding {
   readonly run: number | null;
   readonly pid: number;
   readonly stage: 'boarding' | 'waiting' | 'combining' | 'preflight' | 'gate' | 'repairing';
+  /** While combining, the conflict repair it waits on: the area whose branch conflicted, and its step; none from an older service. */
+  readonly conflict?: { readonly area: string; readonly phase: 'repairing' | 'verifying' } | null;
   readonly line: string;
   readonly since: string;
   readonly batch: string | null;
