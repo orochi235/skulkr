@@ -59,7 +59,7 @@
 /* One grid for the heads and every row; the figure columns' widths in the rows' font, as the tree's are. */
 .cells {
   display: grid;
-  grid-template-columns: var(--place-w) minmax(0, 1fr) calc(3.4 * var(--queue-size)) calc(4.2 * var(--queue-size));
+  grid-template-columns: var(--place-w) minmax(0, 1fr) var(--figure-columns, calc(3.4 * var(--queue-size)) calc(4.2 * var(--queue-size)));
   gap: var(--wzl-space-2);
   align-items: baseline;
   padding: 1px var(--wzl-space-2) 1px var(--wzl-space-1);
@@ -113,6 +113,28 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* Delve's one figure column: its size rides after the area's name instead. */
+.oneFigure { --figure-columns: calc(4.2 * var(--queue-size)); }
+
+/* An area with its size after it: the name gives way, the size never does. */
+.sized {
+  display: flex;
+  align-items: baseline;
+}
+
+.name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.size {
+  composes: numeric from '@weasel-js/theme/numeric.module.css';
+  flex: none;
+  margin-inline-start: 0.4em;
+  color: var(--wzl-fg-muted);
 }
 
 /* A live delve's or fix run's row: its status at its own width after the area, which gives way first. */

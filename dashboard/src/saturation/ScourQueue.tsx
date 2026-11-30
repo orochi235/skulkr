@@ -48,7 +48,7 @@ export const queueIdsFor = (mode: QueueMode, queue: readonly string[], fixQueue:
 
 /**
  * Two queues and a history, one shown at a time by the switch in its head: Delve, the areas `scour run` would delve, in
- * its order, each with its lines and defects already known, a rule under the `planned` first ones a live `scour run` has
+ * its order, each with its size in lines after its name and its defects already known, a rule under the `planned` first ones a live `scour run` has
  * still to delve; Fix, the fix queue (`skulkr scour queue`), its live runs
  * first; and History, the delves and fix runs done, newest first. A row picks its area. Its column heads scroll with its rows, pinned at the top, so the two share one width,
  * and sort the view by their column; with `onOrder` and no sort, dragging a queued row reorders its queue.
@@ -96,7 +96,7 @@ export const delvingText = (l: ListedLedger): string => `pass ${l.occasions + 1}
 /** Sort and drag, as each list takes them. */
 interface Ordering { sort: QueueSort; onSort: (sort: QueueSort) => void; onOrder: OrderQueue | undefined }
 
-const DELVE_COLUMNS = [{ id: 'area', label: 'Area' }, { id: 'lines', label: 'Lines', num: true }, { id: 'defects', label: 'Defects', num: true }];
+const DELVE_COLUMNS = [{ id: 'area', label: 'Area' }, { id: 'defects', label: 'Defects', num: true }];
 
 function DelveList({ queue, planned, delving, ledgers, bumped, spotted, picked, onPick, sort, onSort, onOrder }: {
   queue: readonly string[]; planned: number; delving: readonly ListedLedger[]; ledgers: readonly ListedLedger[]; bumped: readonly string[]; spotted: readonly string[]; picked: string | null; onPick: (id: string) => void;
@@ -104,9 +104,9 @@ function DelveList({ queue, planned, delving, ledgers, bumped, spotted, picked, 
   const drag = useQueueDrag(queue, sort !== null, onOrder, onPick);
   if (queue.length === 0 && delving.length === 0) return <p className={s.empty}>Nothing to delve: every area has stopped or is held.</p>;
   const byArea = new Map(ledgers.filter((l) => l.id === l.area).map((l) => [l.area, l]));
-  const shown = sortedRows(drag.order, sort, (id, c) => (c === 'area' ? id : c === 'lines' ? byArea.get(id)?.lines : byArea.get(id)?.distinct));
+  const shown = sortedRows(drag.order, sort, (id, c) => (c === 'area' ? id : byArea.get(id)?.distinct));
   return (
-    <div className={`${s.scroll} ${placeClassFor(queue.length)}`}>
+    <div className={`${s.scroll} ${s.oneFigure} ${placeClassFor(queue.length)}`}>
       <QueueHead columns={DELVE_COLUMNS} sort={sort} onSort={onSort} />
       {drag.error && <p className={s.error} role="alert">{drag.error}</p>}
       <ol className={s.list} ref={drag.listRef}>
@@ -127,8 +127,10 @@ function DelveList({ queue, planned, delving, ledgers, bumped, spotted, picked, 
             <li key={id} {...row.li}>
               <button type="button" className={`${s.cells} ${s.pick}`} title={i < planned ? `${queueTitleOf(id, ledger)}; planned by a live scour run` : queueTitleOf(id, ledger)} onClick={() => onPick(id)} {...row.button}>
                 <span className={`${s.num} ${s.place}`}>{i + 1}</span>
-                <span className={s.area}>{spotted.includes(id) ? <SpotMark /> : bumped.includes(id) && <BumpMark />}{id}</span>
-                <KlocTint lines={ledger?.lines} className={s.num}>{linesText(ledger?.lines)}</KlocTint>
+                <span className={`${s.area} ${s.sized}`}>
+                  {spotted.includes(id) ? <SpotMark /> : bumped.includes(id) && <BumpMark />}<span className={s.name}>{id}</span>
+                  {ledger?.lines != null && <KlocTint lines={ledger.lines} className={s.size}>({linesText(ledger.lines)})</KlocTint>}
+                </span>
                 <span className={s.num}>{ledger ? ledger.distinct : '–'}</span>
               </button>
             </li>

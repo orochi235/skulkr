@@ -129,12 +129,13 @@ describe('SaturationPage', () => {
     expect(await screen.findByRole('region', { name: "geom.booleans's defects" })).toBeInTheDocument();
   });
 
-  it("lists scour's queue in its own pane, each with its lines and known defects, and picks an area from it", async () => {
-    serve(LEDGERS, ['geom.booleans', 'ui.menu']);
+  it("lists scour's queue in its own pane, each with its size after its name and its known defects, and picks an area from it", async () => {
+    serve([LEDGERS[0]!, { ...LEDGERS[1]!, lines: 2400 }], ['geom.booleans', 'ui.menu']);
     window.location.hash = '#weasel/scour';
     renderWithIcons(<WeaselProvider><SaturationPage base="/test/" /></WeaselProvider>);
     const pane = await screen.findByRole('region', { name: 'Scour queue' });
-    expect(within(pane).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['1geom.booleans–0', '2ui.menu––']);
+    expect(within(pane).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['1geom.booleans(2.4k)0', '2ui.menu–']);
+    expect(within(pane).getAllByRole('button').map((b) => b.textContent)).not.toContain('Lines');
     expect(within(pane).getByText('geom.booleans').closest('button')).toHaveAttribute('title', 'geom.booleans: next defect ≈ $1.20');
     fireEvent.click(within(pane).getByText('geom.booleans'));
     expect(window.location.hash).toBe('#weasel/scour/geom.booleans');
