@@ -126,6 +126,10 @@ describe('fixStatsOf', () => {
     const fixing = (l: SaturationLedger) => ({ ...l, running: { ...l.running!, does: 'fix' } }) as SaturationLedger;
     expect(pillOf(fixing(ledger([{ key: 'gate' }], 'preflight: passed on 428b5301f9')))).toBe('land');
     expect(pillOf(fixing(ledger([{ key: 'b4' }], 'batch 4: 1 defects (D2) over 1 files')))).toBe('fix');
+    const spot = (l: SaturationLedger) => ({ ...l, running: { ...l.running!, does: 'fix', spot: true } }) as SaturationLedger;
+    expect(pillOf(spot(ledger([{ key: 'b4' }], 'batch 4: 1 defects (D2) over 1 files')))).toBe('spot');
+    expect(pillOf(spot(ledger([{ key: 'gate' }], 'preflight: passed on 428b5301f9')))).toBe('land');
+    expect(clockWordsOf('step', 'spot')[0]).toBe('batch');
     const stats = fixStatsOf(ledger([{ key: 'gate' }], 'record: committed'), 19);
     expect(stats.slice(0, 1).map(([word, value]) => `${word} ${value}`)).toEqual(['batch 19/19']);
     expect(pillOf(fixing(ledger([], "train: scour72-a-b1 joins b's landing (pid 9)")))).toBe('land');

@@ -55,7 +55,7 @@ export const stepSinceOf = (r: ScourLive, landing = false): string => {
 /** The clock's word, what it counts, and tooltip for `span` on a run whose pill (`pillOf`) is a delve, a fix or a
  *  landing: `run` or `batch` for a fix, `run` or `step` for a landing, `delve` or `pass` for a delve. */
 export const clockWordsOf = (span: ClockSpan, pill: string | null): readonly [string, string] => {
-  const [whole, step] = pill === 'fix' ? ['run', 'batch'] : pill === 'land' ? ['run', 'step'] : ['delve', 'pass'];
+  const [whole, step] = pill === 'fix' || pill === 'spot' ? ['run', 'batch'] : pill === 'land' ? ['run', 'step'] : ['delve', 'pass'];
   return span === 'run'
     ? [whole, `Since the ${whole} took the area. Click for this ${step}.`]
     : [step, `Since the newest ${step} out started. Click for the whole ${whole}.`];
@@ -154,14 +154,15 @@ function JobLine({ job }: { job: ScourJob }) {
   );
 }
 
-/** A live run's pill: what it does, `land` for a fix run once it reaches its landing (`fixPhaseOf`). */
+/** A live run's pill: what it does, `spot` for a spot fix, and `land` for a fix run once it reaches its landing (`fixPhaseOf`). */
 export const pillOf = (l: SaturationLedger): string => {
   const does = l.running?.does ?? 'held';
-  return does === 'fix' && fixPhaseOf(l) !== 'fixing' ? 'land' : does;
+  if (does === 'fix' && fixPhaseOf(l) !== 'fixing') return 'land';
+  return does === 'fix' && l.running?.spot ? 'spot' : does;
 };
 
 /** What a live scour process does, as its pill's color. */
-const DOES: Readonly<Record<string, string>> = { delve: s.delve!, fix: s.fix!, land: s.land!, held: s.held! };
+const DOES: Readonly<Record<string, string>> = { delve: s.delve!, fix: s.fix!, spot: s.spot!, land: s.land!, held: s.held! };
 
 /** One live scour process's ledger: what it does, for how long (counting on from `stamp`), its jobs out, its last log
  *  lines, and its figures and chart, a hovered tile's defect called out over it and a clicked one picked in the ledger's
@@ -198,7 +199,7 @@ function LiveRun({ ledger: l, history, onPick, onPickDefect, stamp }: {
 }
 
 /** The order live runs' cards go in, by their pill (`pillOf`): delves, then fixes, then landings, then anything else. */
-const PILL_ORDER: readonly string[] = ['delve', 'fix', 'land'];
+const PILL_ORDER: readonly string[] = ['delve', 'fix', 'spot', 'land'];
 const rankOf = (l: SaturationLedger) => { const i = PILL_ORDER.indexOf(pillOf(l)); return i < 0 ? PILL_ORDER.length : i; };
 
 /** The ledgers a live scour process holds, in `PILL_ORDER`, each pill's in the order given. */

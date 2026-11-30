@@ -188,6 +188,8 @@ export interface ScourLive {
   readonly max: number | null;
   /** A fix run's number, `59` for `scour59` (none from an older service, null for a delve). */
   readonly run?: number | null;
+  /** A spot fix: one defect its delve found again and again (docs/scour.md "Spot fixes"); none from an older service. */
+  readonly spot?: boolean;
   readonly jobs: readonly ScourJob[];
   /** The last lines of its `scour.log`, each led by its ISO time. */
   readonly log: readonly string[];
@@ -198,6 +200,8 @@ export interface ScourLive {
  *  for one still `running` or one that never finished; `derived` marks a delve read back from its ledger's pass times. */
 export interface ScourHistoryRow {
   readonly kind: 'delve' | 'fix';
+  /** A fix run that was a spot fix (docs/scour.md "Spot fixes"). */
+  readonly spot?: boolean;
   readonly ledger: string | null;
   readonly area: string | null;
   readonly started: string | null;

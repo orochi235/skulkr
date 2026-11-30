@@ -171,7 +171,7 @@ const fixArea = async (cfg, runner, root, id, args, say) => {
   // The run takes the area's open defects, so a queued place for it, from a drain or by hand, is spent.
   if (!args.spot) dropFromFixQueue(cfg, [id]);
   // Held as a delve holds it, so the Scour page shows the run live and no delve starts on the ledger meanwhile.
-  return withLedgerHeld(cfg, id, { about: { does: 'fix', max: batches.length, jobs: `fix-${n}`, batches: batches.map((b) => ({ n: b.n, ids: b.defects.map((d) => d.id) })) } }, () => fixBatches(cfg, runner, root, id, ledger, batches, n, runDir, args, loggingSay(cfg, id, say)));
+  return withLedgerHeld(cfg, id, { about: { does: 'fix', ...(args.spot ? { spot: true } : {}), max: batches.length, jobs: `fix-${n}`, batches: batches.map((b) => ({ n: b.n, ids: b.defects.map((d) => d.id) })) } }, () => fixBatches(cfg, runner, root, id, ledger, batches, n, runDir, args, loggingSay(cfg, id, say)));
 };
 
 /**
@@ -205,7 +205,7 @@ const fixBatches = async (cfg, runner, root, id, ledger, batches, n, runDir, arg
   const git = gitIn(root);
   const frozen = addWorktree(root, `${cfg.naming.prefix}-scour-fix${n}`, commit);
   const record = seed ? { ...seed, relanded: new Date().toISOString() }
-    : { run: n, area: id, commit, on, ledgerCommit: ledger.commit, size: fixSizeOf(args.size), started: new Date().toISOString(), batches: [] };
+    : { run: n, area: id, commit, on, ledgerCommit: ledger.commit, size: fixSizeOf(args.size), ...(args.spot ? { spot: true } : {}), started: new Date().toISOString(), batches: [] };
   const keep = (r = record) => writeFileSync(join(runDir, 'record.json'), `${JSON.stringify(r, null, 1)}\n`);
   const baseOf = (tip) => {
     try { return git('merge-base', tip, `${cfg.git.remote}/${cfg.git.main}`); } catch { return tip; /* no remote */ }

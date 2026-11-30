@@ -50,6 +50,9 @@
 
 .fix { --does: var(--wzl-success); }
 
+/* A spot fix, one defect its delve kept finding: amber, as a bumped row's bolt. */
+.spot { --does: var(--wzl-warning); }
+
 /* A fix run landing: light red. */
 .land { --does: color-mix(in srgb, var(--wzl-danger) 45%, white); }
 

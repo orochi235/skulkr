@@ -149,6 +149,7 @@ export const fixEntryOf = ({ n, record }, running = false) => {
   return {
     kind: 'fix',
     run: n,
+    spot: Boolean(record?.spot),
     ledger: record?.area ?? null,
     area: record?.area ?? null,
     started: record?.started ?? null,

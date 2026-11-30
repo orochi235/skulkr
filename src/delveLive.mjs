@@ -176,6 +176,8 @@ export const liveScourOf = (cfg, id, n = 8) => {
     max: lease.max ?? null,
     // A `scour fix --land` run, which goes straight to its landing.
     landing: Boolean(lease.landing),
+    // A spot fix (`scour fix --spot`): one defect its delve found again and again.
+    spot: Boolean(lease.spot),
     batches: lease.batches ?? null,
     // A fix run's lease names its run directory, `fix-<N>`; its branches are `<prefix><N>-…` (`scour59`).
     run: Number(/^fix-(\d+)$/.exec(lease.jobs ?? '')?.[1]) || null,
