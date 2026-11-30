@@ -3,7 +3,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--wzl-space-1);
-  padding: var(--wzl-space-3) var(--wzl-space-5);
+  padding: var(--wzl-space-4) var(--wzl-space-5) var(--wzl-space-3);
 }
 
 .title {
@@ -17,7 +17,10 @@
 
 .need { font-weight: 400; text-transform: none; letter-spacing: 0; }
 
-.chart { display: block; overflow: visible; }
+/* Takes the box's height left over its title and key, so the chart fills a row taller than it; the svg is drawn to it. */
+.fill { flex: 1 1 auto; min-width: 240px; min-height: 84px; position: relative; }
+
+.chart { position: absolute; inset-block-start: 0; display: block; overflow: visible; }
 
 .grid { stroke: var(--wzl-border); stroke-width: 0.5; }
 

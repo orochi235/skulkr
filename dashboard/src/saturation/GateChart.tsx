@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import type { SaturationLedger, SaturationPass } from './saturation.types';
 import s from './GateChart.module.css';
 
@@ -32,9 +33,12 @@ export const gatesOf = (l: SaturationLedger): Gate[] => {
 };
 
 const W = 240;
-const H = 84;
+/** The chart's least height; it grows to fill its box when the row it sits in is taller. */
+const MIN_H = 84;
 const PAD_L = 22;
 const PAD_B = 12;
+/** Room over the top gridline, so its tick and a line at the axis's top are not cut. */
+const PAD_T = 6;
 /** The y axis, log₂ of the ratio: a quarter of the way to stopping at the bottom, 16 times past it at the top. */
 const LO = -2;
 const HI = 4;
@@ -43,15 +47,32 @@ const TICKS = [{ at: -2, text: '¼' }, { at: 0, text: '1' }, { at: 2, text: '4' 
 /** The first pass a gate has a figure for, where the x axis starts. */
 const FIRST = 2;
 
-const yOf = (r: number) => {
+/** A ratio's y in a chart `h` tall. */
+const yIn = (h: number) => (r: number) => {
   const v = Math.min(HI, Math.max(LO, Math.log2(Math.max(r, 2 ** LO))));
-  return ((HI - v) / (HI - LO)) * (H - PAD_B);
+  return PAD_T + ((HI - v) / (HI - LO)) * (h - PAD_B - PAD_T);
+};
+
+/** The height the element at `ref` has to give, measured as it resizes; at least `min`. */
+const useFillHeight = (ref: RefObject<HTMLElement | null>, min: number): number => {
+  const [h, setH] = useState(min);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(([e]) => setH(Math.max(min, Math.floor(e!.contentRect.height))));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [ref, min]);
+  return h;
 };
 
 /** Each stop gate's figure per pass, over its own threshold on one log axis, so a line under the `stop` rule at 1 is a
  *  gate that would stop the delve there; passes before the rule's first are shaded, and each landed fix run is a
  *  dashed line between the passes it fell between. Nothing under two passes. */
 export function GateChart({ ledger }: { ledger: SaturationLedger }) {
+  const fill = useRef<HTMLDivElement>(null);
+  const H = useFillHeight(fill, MIN_H);
+  const yOf = yIn(H);
   const passes = ledger.passes.filter((p) => p.n >= FIRST);
   if (passes.length < 1) return null;
   const last = Math.max(ledger.passes.at(-1)!.n, FIRST);
@@ -62,8 +83,9 @@ export function GateChart({ ledger }: { ledger: SaturationLedger }) {
   return (
     <section className={s.box} aria-label="Stop gates per pass">
       <h3 className={s.title}>Stop gates{gatesToStop > 1 && <span className={s.need}> · {gatesToStop} at once stop it</span>}</h3>
+      <div ref={fill} className={s.fill}>
       <svg className={s.chart} viewBox={`0 0 ${W} ${H}`} width={W} height={H} role="img" aria-label="Each stop gate's figure per pass, over its threshold">
-        {minPasses > FIRST && <rect className={s.early} x={PAD_L} y={0} width={Math.max(0, xOf(Math.min(minPasses, last)) - PAD_L)} height={H - PAD_B}><title>{`No gate stops a delve before pass ${minPasses}`}</title></rect>}
+        {minPasses > FIRST && <rect className={s.early} x={PAD_L} y={PAD_T} width={Math.max(0, xOf(Math.min(minPasses, last)) - PAD_L)} height={H - PAD_B - PAD_T}><title>{`No gate stops a delve before pass ${minPasses}`}</title></rect>}
         <rect className={s.stopBand} x={PAD_L} y={yOf(1)} width={W - PAD_L} height={H - PAD_B - yOf(1)} />
         {TICKS.map((t) => (
           <g key={t.at}>
@@ -72,7 +94,7 @@ export function GateChart({ ledger }: { ledger: SaturationLedger }) {
           </g>
         ))}
         {(ledger.fixLandings ?? []).filter((f) => f.after >= FIRST && f.after < last).map((f) => (
-          <line key={f.run} className={s.fix} x1={xOf(f.after + 0.5)} x2={xOf(f.after + 0.5)} y1={0} y2={H - PAD_B}><title>{`Fix run ${f.run} landed after pass ${f.after}`}</title></line>
+          <line key={f.run} className={s.fix} x1={xOf(f.after + 0.5)} x2={xOf(f.after + 0.5)} y1={PAD_T} y2={H - PAD_B}><title>{`Fix run ${f.run} landed after pass ${f.after}`}</title></line>
         ))}
         <text className={s.passTick} x={xOf(FIRST)} y={H - 1}>{FIRST}</text>
         <text className={s.passTick} x={xOf(last)} y={H - 1}>{last}</text>
@@ -85,6 +107,7 @@ export function GateChart({ ledger }: { ledger: SaturationLedger }) {
           );
         })}
       </svg>
+      </div>
       <span className={s.key}>
         {gates.map((g) => <span key={g.key} className={g.className}><span className={s.swatch} />{g.label}</span>)}
         {(ledger.fixLandings ?? []).some((f) => f.after >= FIRST && f.after < last) && <span className={s.fixKey}>┊ fix landed</span>}
