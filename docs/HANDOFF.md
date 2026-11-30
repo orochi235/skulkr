@@ -20,7 +20,8 @@ Commit each verified change on `main` without asking (Mike, 2026-11-27).
   now carry `commit`); the cycles table set as the yield grid, row click picks a cycle, a set-aside cycle shows its
   own ledger; next new in whole percent; the limit in the page's top bar; found first in both hero readouts, left
   leading the ledger's Outlook row; `AreaEstimate` typed with `date`/`distinct`. Mike confirmed the 2px rule.
-- Open asks, in kouhai: t-723 prefs modal/schema cleanup, t-726 a thin "merging" shelf stage (final tests passed,
+- Next, asked last: the landing-batch panel in the left sidebar under the queue (docs/TODO.md "The Scour page
+  shows no landing batch"). Then the open asks, in kouhai: t-723 prefs modal/schema cleanup, t-726 a thin "merging" shelf stage (final tests passed,
   branch not yet merged) in its own color, t-727 the stack view only as wide as its contents, not to the next x tick.
 - Dotfiles: do not run a bare `chezmoi apply` (prompts on settings files changed on both sides).
 
