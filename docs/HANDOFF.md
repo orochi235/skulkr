@@ -21,8 +21,11 @@ Commit each verified change on `main` without asking (Mike, 2026-11-27).
   of the border effect in general"); the fix readout counts the run's defects over all batches; the selection outline
   shows at 0.35 through covering cells; a live fix run's number is badged in its widget's title. None of these were seen
   in a browser: the shared headless Chrome timed out on the dashboard. Ask Mike how they look.
-- Open with Mike: the selection outline's 0.35; the default subarea target (below); the two P2s at the top of
-  docs/TODO.md (merge-lock holder label, landed status not updating).
+- Open with Mike: the selection outline's 0.35; the default subarea target (below).
+- **Both P2s fixed** (`54fd7de`, `03b1bdb`): the lock label was a weasel session's hand-written lease, now shown with
+  its pid; and a fix landing now lands its area's ledger too. The drain (pid 276) started before `03b1bdb`, so the
+  parts it lands still lack ledgers: once it ends, `skulkr scour land <parts…> --tenant weasel` (pushes weasel `main`;
+  ask Mike) closes their defects.
 
 ## Running now (updated 2026-11-29 ~13:30)
 
