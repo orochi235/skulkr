@@ -148,14 +148,16 @@ lands nothing and records the branch as `ready`, for the repository's own batchi
 - **After it lands**, the area's fix branches `main` now holds are deleted, so the next run starts from `main`.
 - **Landing train** (2026-11-29, `src/scourTrain.mjs`: two fixes kept landing at once, each gated in turn). The
   first fix run to reach its landing opens `<state>/scour/landing-train.json` and waits while another live fix run is
-  verifying its last batch, up to `saturate.landWait` seconds (180; 0 turns trains off), then until the merge lock is
+  verifying its last batch or is a `--land` run on its way, up to `saturate.landWait` seconds (180; 0 turns trains off), then until the merge lock is
   free. A run reaching its landing while the train is open adds its branch and waits; the leader lands every branch in
   one batch, gated once, committing each area's record and ledger. A rider the batch left out, or whose leader went red
   or died, has its branch put back at its tip and lands alone. Gating takes about 5–7 minutes after a preflight
   (fix runs 60–68's logs), so a pair saves one gate for at most a 3-minute wait.
 - **Landing again.** `skulkr scour fix <area> --land` lands the area's newest fix branch with no fixing, for a run
   whose landing crashed, was stopped or went red: it reopens the run that made the branch (its number, directory and
-  record, marked `relanded`) and lands as that run would have.
+  record, marked `relanded`) and lands as that run would have. Naming several areas (`scour fix a b --land`) starts
+  each one's landing at once, its log in `<state>/scour/land-<area>.log`, and a `--land` run counts as landing soon to
+  a train's leader until its log reaches its landing, so they share one batch and gate (2026-11-30).
 - **Close** (2026-11-28): the registry reads every committed fix record and the rulings file. Each defect takes the
   last word on its newest ledger sighting: the latest run's verdict (a `fixed` only from a batch whose verify passed),
   or a ruling made after that run started. A defect a later ledger found again is not closed by a fix of an earlier

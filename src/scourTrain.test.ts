@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { awaitResult, closeTrain, dropTrain, gatherRiders, joinTrain, landsSoon, openTrain, postResults, trainOf } from './scourTrain.mjs';
+import { awaitResult, closeTrain, dropTrain, gatherRiders, joinTrain, landsSoon, openTrain, postResults, soonToLandIn, trainOf } from './scourTrain.mjs';
 
 describe('the landing train', () => {
   const dirs: string[] = [];
@@ -68,5 +68,18 @@ describe('the landing train', () => {
     await openTrain(cfg, { area: 'a', branch: 'scour1-a-b1' });
     expect(await gatherRiders(cfg, 'a', { waitMs: 60_000, pollMs: 5, say: () => {} })).toEqual([]);
     expect(trainOf(cfg).open).toBe(false);
+  });
+
+  it('counts a --land run as landing soon until its log reaches its landing', () => {
+    const cfg = cfgIn();
+    const dir = join(cfg.state, 'scour', 'b');
+    mkdirSync(dir, { recursive: true });
+    const at = new Date(Date.now() - 1000).toISOString();
+    writeFileSync(join(dir, 'lock'), JSON.stringify({ pid: process.pid, at, saturate: 'b', does: 'fix', max: 1, jobs: 'fix-74', landing: true }));
+    writeFileSync(join(dir, 'scour.log'), `${new Date().toISOString()} scour fix 74 on b at abc: landing only\n`);
+    expect(soonToLandIn(cfg, 'a')).toEqual(['b']);
+    expect(soonToLandIn(cfg, 'a', ['b'])).toEqual([]);
+    writeFileSync(join(dir, 'scour.log'), `${new Date().toISOString()} land: scour74-b-b1, 2 commits from fix runs 74, onto main\n`);
+    expect(soonToLandIn(cfg, 'a')).toEqual([]);
   });
 });

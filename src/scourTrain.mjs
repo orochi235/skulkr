@@ -1,7 +1,7 @@
 /**
  * The landing train (docs/scour.md "Landing train"): fix runs that reach their landing within minutes of each other land
  * in one batch, gated once. The first to land opens `<state>/scour/landing-train.json` and waits, up to
- * `saturate.landWait` seconds, while another live fix run is verifying its last batch, and then for the merge lock; a
+ * `saturate.landWait` seconds, while another live fix run is verifying its last batch or is a `--land` run on its way, and then for the merge lock; a
  * run that reaches its landing while the train is open adds its branch to it and waits for the leader's result.
  */
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
@@ -39,13 +39,15 @@ const withTrainLock = async (cfg, edit) => {
 /** Whether a live fix run will reach its landing soon: its last batch's job is verifying, every batch before it back. */
 export const landsSoon = ({ max, done, steps }) => Number.isInteger(max) && done === max - 1 && steps.includes('verify');
 
-/** The areas other than `self` and `riders` whose live fix run `landsSoon`. */
+/** The areas other than `self` and `riders` whose live fix run `landsSoon`, or is a `--land` run whose log has not yet
+ *  reached its landing (a `train:` or `land:` line), since it goes straight there. */
 export const soonToLandIn = (cfg, self, riders = []) => {
   const dir = scourStateDirOf(cfg);
   if (!existsSync(dir)) return [];
   return readdirSync(dir).filter((id) => id !== self && !riders.includes(id)).filter((id) => {
     const live = liveScourOf(cfg, id, 0);
     if (live?.does !== 'fix' || !live.run) return false;
+    if (live.landing) return !(liveScourOf(cfg, id, 50)?.log ?? []).some((l) => /^\S+ (train|land):/.test(l));
     let done = 0;
     try { done = JSON.parse(readFileSync(join(dir, `fix-${live.run}`, 'record.json'), 'utf8')).batches.length; } catch { /* none back */ }
     return landsSoon({ max: live.max, done, steps: live.jobs.map((j) => j.step ?? '') });
@@ -111,7 +113,7 @@ export const gatherRiders = async (cfg, area, { waitMs, pollMs = 15_000, say }) 
     const riders = (trainOf(cfg)?.riders ?? []).map((r) => r.area);
     const soon = soonToLandIn(cfg, area, riders);
     if (!soon.length || Date.now() >= until) break;
-    if (!told) say(`train: waiting up to ${Math.round(waitMs / 1000)}s for ${soon.join(', ')}, verifying ${soon.length === 1 ? 'its' : 'their'} last batch`);
+    if (!told) say(`train: waiting up to ${Math.round(waitMs / 1000)}s for ${soon.join(', ')} to reach ${soon.length === 1 ? 'its' : 'their'} landing`);
     told = true;
     await sleep(pollMs);
   }

@@ -170,7 +170,7 @@ const relandFix = (cfg, runner, root, id, ledger, args, say) => {
   const run = runs.find((r) => r.record?.batches.some((b) => b.branch === newest));
   if (!run) throw new Error(`no fix run on record made ${newest}`);
   const seed = JSON.parse(readFileSync(join(run.dir, 'record.json'), 'utf8'));
-  return withLedgerHeld(cfg, id, { about: { does: 'fix', max: seed.batches.length, jobs: `fix-${run.n}` } },
+  return withLedgerHeld(cfg, id, { about: { does: 'fix', max: seed.batches.length, jobs: `fix-${run.n}`, landing: true } },
     () => fixBatches(cfg, runner, root, id, ledger, [], run.n, run.dir, args, loggingSay(cfg, id, say), seed));
 };
 

@@ -8,10 +8,6 @@ Open work on skulkr. Each entry says when it closes.
   `main` already holds (`0 commits from fix runs`, a duplicate ledger record, a second preflight and gate). Seen on
   `apps.chart.src.pipeline` riding `diagram-elk` to weasel `bb518c2c74`. Closes when the leader keeps its results until
   every rider has read them, or a rider checks `main` for its tip before landing alone.
-- [ ] (P2) Two landing-only `scour fix <area> --land` runs cannot share a batch (2026-11-30): a train's leader waits
-  only for fix runs verifying their last batch (`scourTrain.mjs` `soonToLandIn`), so with the merge lock free it closes
-  its train at once and a second `--land` started 20 s later lands alone behind the lock (fixes 74 and 39). Closes
-  when `scour fix --land` takes several areas, or a leader waits `landWait` for other landing-only runs too.
 - [ ] (P1) A scour landing that gates but cannot fast-forward `main` strands its batch (2026-11-30): `batch.mjs`
   `fastForwardMain` refuses while the main checkout has tracked changes, and the landing ends with `land: not
   fast-forwarded: the main checkout has uncommitted changes` and nothing retries it. Fix 39 `apps.theme-editor` gated
