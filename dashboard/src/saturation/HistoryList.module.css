@@ -34,8 +34,3 @@
   text-transform: uppercase;
 }
 
-.delve { --does: color-mix(in srgb, var(--wzl-accent) 45%, white); }
-
-.fix { --does: var(--wzl-success); }
-
-.spot { --does: var(--wzl-warning); }

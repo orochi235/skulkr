@@ -7,7 +7,7 @@
   font-size: 0.85em;
   font-weight: 700;
   line-height: 1.3;
-  --tag: #fff;
+  --tag: color-mix(in srgb, var(--wzl-accent) 45%, white);
   color: var(--tag);
   background: var(--tag);
   /* A tag tapering to the left at 45°, its point cut off halfway along the taper (the tag is 1.4em tall). */
@@ -16,7 +16,7 @@
   white-space: nowrap;
 }
 
-/* White on black inside a white outline: the same shape, 1px in, laid under the number. A border would be clipped off
+/* The tag's color on black inside an outline of it: the same shape, 1px in, laid under the number. A border would be clipped off
    the tapered edges. */
 .tag::before {
   content: '';
@@ -27,6 +27,6 @@
   clip-path: polygon(0.35em 0, 100% 0, 100% 100%, 0.35em 100%, 0 calc(100% - 0.35em), 0 0.35em);
 }
 
-.delve { --tag: color-mix(in srgb, var(--wzl-accent) 45%, white); }
+.delve { --tag: #fff; }
 
 .lead { margin-inline-end: 0.4em; }

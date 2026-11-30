@@ -138,16 +138,16 @@ describe('fixStatsOf', () => {
     expect(pillOf(fixing(ledger([], "train: scour72-a-b1 joins b's landing (pid 9)")))).toBe('land');
   });
 
-  it('orders live runs delve, fix, land, then held, keeping each pill\'s order', () => {
+  it('orders live runs land, fix, delve, then held, keeping each pill\'s order', () => {
     const run = (id: string, does: string, last = 'batch 1: 1 defects') => ({ id, defects: [], running: { does, jobs: [], log: [`2026-11-28T17:00:00.000Z ${last}`] } }) as unknown as SaturationLedger;
     const ledgers = [run('a', 'fix', 'preflight: passed on 428b5301f9'), run('b', 'held'), run('c', 'fix'), run('d', 'delve'), run('e', 'delve'), { id: 'f' } as unknown as SaturationLedger] as unknown as ListedLedger[];
-    expect(liveInOrder(ledgers).map((l) => l.id)).toEqual(['d', 'e', 'c', 'a', 'b']);
+    expect(liveInOrder(ledgers).map((l) => l.id)).toEqual(['a', 'c', 'd', 'e', 'b']);
   });
 
-  it('ranks fixes and spot fixes alike, and landings by stage, the furthest along last', () => {
+  it('ranks landings by stage, the furthest along first, then spot fixes, fixes and delves', () => {
     const run = (id: string, running: object) => ({ id, defects: [], running: { jobs: [], log: ['2026-11-28T17:00:00.000Z batch 1: 1 defects'], ...running } }) as unknown as ListedLedger;
     const ledgers = [run('gate', { does: 'fix', landing: 'gate' }), run('spot', { does: 'fix', spot: true }), run('open', { does: 'fix', spot: true, landing: 'open' }), run('fix', { does: 'fix' }), run('delve', { does: 'delve' })];
-    expect(liveInOrder(ledgers).map((l) => l.id)).toEqual(['delve', 'spot', 'fix', 'open', 'gate']);
+    expect(liveInOrder(ledgers).map((l) => l.id)).toEqual(['gate', 'open', 'spot', 'fix', 'delve']);
   });
 
   it("cuts a live spot fix's plan to the defects its lease names, and leaves any other run's whole", () => {

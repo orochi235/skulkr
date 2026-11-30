@@ -17,6 +17,7 @@ import { PassPill } from './PassPill';
 import { STAT_TONE, StatRow, heroUsdOf, leftStatOf, nextDefectStatOf, nextNewStatOf, passStatOf, shelfToneOf, type Stat } from './LedgerHero';
 import { doesClass } from './does';
 import type { ListedLedger, ScourHistoryRow, ScourJob, ScourLanding, ScourLive, SaturationLedger, Tally } from './saturation.types';
+import { StageBadge } from './LandingPanel';
 import s from './ScourNow.module.css';
 import { LANDING_STAGES } from './landingStages';
 
@@ -192,7 +193,7 @@ function LiveRun({ ledger: l, delve, riders = [], onPick, onPickDefect, stamp }:
       <header className={s.head}>
         <span className={`${s.does} ${doesClass(pill)}`}>{pill}</span>
         <span className={s.area} role="button" tabIndex={0} onClick={() => onPick(l.id)} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onPick(l.id)}>{l.id}</span>
-        {pill !== 'land' && r.jobs.map((j) => <PassPill key={j.key} jobKey={j.key} />)}
+        {pill !== 'land' ? r.jobs.map((j) => <PassPill key={j.key} jobKey={j.key} />) : r.landing && <StageBadge stage={r.landing} />}
         <span className={s.facts}><AreaSize ledger={l} />{r.run != null && <RunTag run={r.run} lead />}{delve != null && <RunTag run={delve} delve lead />}<AccountBadge account={r.account} />pid {r.pid}</span>
         <LiveClock run={r} pill={pill} stamp={stamp} span={span} onSpan={() => setSpan(span === 'run' ? 'step' : 'run')} />
         <span><DelveAbout ledger={l} /></span>
@@ -224,11 +225,11 @@ export const ridersOf = (landings: readonly ScourLanding[]): ReadonlyMap<string,
   new Map(landings.map((g) => [g.area, g.lanes.filter((x) => x.area && x.area !== g.area)
     .map((x) => ({ area: x.area!, run: Number(/^scour(\d+)-/.exec(x.branch)?.[1]) || null, commits: x.commits }))]));
 
-/** The order live runs' cards go in, by how close each is to landing: delves, then fixes and spot fixes alike, then
- *  landings by their stage (`LANDING_STAGES`), the furthest along last; anything else after. */
-const PILL_RANK: Readonly<Record<string, number>> = { delve: 0, fix: 1, spot: 1, land: 2 };
+/** The order live runs' cards go in: landings first, the furthest along (`LANDING_STAGES`) first, then spot fixes,
+ *  fixes, delves, and anything else after. */
+const PILL_RANK: Readonly<Record<string, number>> = { land: 0, spot: 1, fix: 2, delve: 3 };
 const rankOf = (l: SaturationLedger) =>
-  (PILL_RANK[pillOf(l)] ?? 3) * 10 + (l.running?.landing ? LANDING_STAGES.indexOf(l.running.landing) + 1 : 0);
+  (PILL_RANK[pillOf(l)] ?? 4) * 10 + (l.running?.landing ? LANDING_STAGES.length - LANDING_STAGES.indexOf(l.running.landing) : 0);
 
 /** The ledgers a live scour process holds, by `rankOf`, those that tie in the order given. */
 export const liveInOrder = (ledgers: readonly ListedLedger[]): SaturationLedger[] =>

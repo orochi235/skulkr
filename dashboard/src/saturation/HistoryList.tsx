@@ -1,5 +1,6 @@
 import { usd } from './format';
 import type { ScourHistoryRow } from './saturation.types';
+import { doesClass } from './does';
 import s from './HistoryList.module.css';
 import { delveNumbersOf } from './delveNumbers';
 import { RunTag } from './RunTag';
@@ -53,7 +54,7 @@ export function HistoryList({ rows, picked, onPick }: { rows: readonly ScourHist
             <li key={`${r.kind}-${r.run ?? ''}-${id}-${r.from ?? ''}`} className={id === picked ? `${s.row} ${s.picked}` : s.row}>
               <button type="button" className={`${s.cells} ${s.pick}`} title={historyTitleOf(r)} onClick={() => id && onPick(id)}>
                 <span className={`${s.num} ${s.when}`}>{r.running ? 'now' : whenText(r.ended ?? r.started, now)}</span>
-                <span className={`${s.kind} ${r.kind === 'fix' ? (r.spot ? s.spot : s.fix) : s.delve}`}>{r.kind === 'fix' && r.spot ? 'spot' : r.kind}</span>
+                <span className={`${s.kind} ${doesClass(r.kind === 'fix' && r.spot ? 'spot' : r.kind)}`}>{r.kind === 'fix' && r.spot ? 'spot' : r.kind}</span>
                 <span className={s.area}>{r.kind === 'fix' ? r.run !== undefined && <RunTag run={r.run} lead /> : numbers.has(r) && <RunTag run={numbers.get(r)!} delve lead />}{id}</span>
                 <span className={`${s.num} ${r.running ? s.live : ''}`}>{resultText(r)}</span>
               </button>

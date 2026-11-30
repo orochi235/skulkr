@@ -8,8 +8,9 @@ import { LANDING_STAGES } from './landingStages';
 export const landingsByStage = (landings: readonly ScourLanding[]): ScourLanding[] =>
   landings.toSorted((a, b) => LANDING_STAGES.indexOf(b.stage) - LANDING_STAGES.indexOf(a.stage) || b.since.localeCompare(a.since));
 
-/** A landing's stage as a badge: its place in `LANDING_STAGES`, then its name. */
-function StageBadge({ stage }: { stage: ScourLanding['stage'] }) {
+/** A landing's stage as a badge: its place in `LANDING_STAGES`, then its name; the Landing panel's rows and a landing
+ *  run's live card wear it. */
+export function StageBadge({ stage }: { stage: ScourLanding['stage'] }) {
   return (
     <span className={`${s.stage} ${s[stage]}`}>
       <span className={s.stageIndex}>{LANDING_STAGES.indexOf(stage) + 1}</span>{stage}
