@@ -83,7 +83,7 @@ describe('fixStatsOf', () => {
     const batches = [{ n: 1, defects: ['D1', 'D2', 'D3', 'D8'].map((id) => ({ id })) }, { n: 2, defects: ['D4', 'D5', 'D6', 'D7'].map((id) => ({ id })) }];
     const l = { fix: { lastRun: { n: 3, started: null, finished: null }, batches, ask: [], statuses } } as unknown as SaturationLedger;
     expect(fixStatsOf(l, 4).map(([word, value]) => `${word} ${value}`)).toEqual([
-      'now fixing', 'batch 1/4', 'waiting 1', 'analyzing 1', 'verifying 2', 'fixed 1', 'not a defect 1', 'question 1', 'unread 1',
+      'batch 1/4', 'waiting 1', 'analyzing 1', 'verifying 2', 'fixed 1', 'not a defect 1', 'question 1', 'unread 1',
     ]);
   });
 
@@ -109,7 +109,7 @@ describe('fixStatsOf', () => {
       running: { jobs: [{ key: 'b2', commits: { done: 3, of: 7 } }], log: [`2026-11-28T17:00:00.000Z ${last}`] },
       fix: { lastRun: { n: 3, started: null, finished: null }, batches: [], ask: [], statuses: {} },
     }) as unknown as SaturationLedger;
-    expect(fixStatsOf(ledger('batch 2: 7 defects'), 2).slice(1, 3).map(([word, value]) => `${word} ${value}`)).toEqual(['batch 2/2', 'commit 4/7']);
+    expect(fixStatsOf(ledger('batch 2: 7 defects'), 2).slice(0, 2).map(([word, value]) => `${word} ${value}`)).toEqual(['batch 2/2', 'commit 4/7']);
   });
 
   it('reads a run with no batch out as landing once its log reaches the landing, and its batch as the last', () => {
@@ -124,6 +124,7 @@ describe('fixStatsOf', () => {
     expect(pillOf(fixing(ledger([{ key: 'gate' }], 'preflight: passed on 428b5301f9')))).toBe('land');
     expect(pillOf(fixing(ledger([{ key: 'b4' }], 'batch 4: 1 defects (D2) over 1 files')))).toBe('fix');
     const stats = fixStatsOf(ledger([{ key: 'gate' }], 'record: committed'), 19);
-    expect(stats.slice(0, 2).map(([word, value]) => `${word} ${value}`)).toEqual(['now landing', 'batch 19/19']);
+    expect(stats.slice(0, 1).map(([word, value]) => `${word} ${value}`)).toEqual(['batch 19/19']);
+    expect(pillOf(fixing(ledger([], "train: scour72-a-b1 joins b's landing (pid 9)")))).toBe('land');
   });
 });

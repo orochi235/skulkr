@@ -76,9 +76,9 @@ function LiveClock({ run: r, stamp, span, onSpan }: { run: ScourLive; stamp: Sta
 export const liveStatsOf = (l: SaturationLedger): Stat[] => {
   const r = l.running!;
   if (r.does === 'fix') {
-    const [now, batch, ...rest] = fixStatsOf(l, r.max);
+    const [batch, ...rest] = fixStatsOf(l, r.max);
     const commit = rest[0]?.[0] === 'commit' ? rest.splice(0, 1) : [];
-    return [now!, ...commit, batch!, ...rest];
+    return [...commit, batch!, ...rest];
   }
   // Every figure light but found, which the readout leans on.
   const lit = ([label, value, tone, tip]: Stat): Stat => [label, value, [tone, STAT_TONE.light].filter(Boolean).join(' '), tip];
@@ -93,17 +93,17 @@ export const liveStatsOf = (l: SaturationLedger): Stat[] => {
 };
 
 /** What a running fix run is doing: `fixing` while any batch is out, else `landing` once its log has reached the
- *  landing (`batch:`, `preflight:`, `gate:`, `record:`, `land:`) or a gate job is out, with `waiting for lock` while
+ *  landing (`batch:`, `preflight:`, `gate:`, `record:`, `land:`, or `train:`, riding another run's) or a gate job is out, with `waiting for lock` while
  *  another run holds the merge lock. */
 export const fixPhaseOf = (l: SaturationLedger): 'fixing' | 'landing' | 'waiting for lock' => {
   const r = l.running;
   if (!r || r.jobs.some((j) => /^b\d+$/.test(j.key))) return 'fixing';
   const last = (r.log.at(-1) ?? '').replace(/^\S+ /, '');
   if (/^batch: waiting for the merge lock/.test(last)) return 'waiting for lock';
-  return r.jobs.length > 0 || /^(batch|preflight|gate|record|land):/.test(last) ? 'landing' : 'fixing';
+  return r.jobs.length > 0 || /^(batch|preflight|gate|record|land|train):/.test(last) ? 'landing' : 'fixing';
 };
 
-/** A running fix run's tally: what it is doing now (`fixPhaseOf`), the batch under way in this run (the one after those back, an index, never past the
+/** A running fix run's tally (what it is doing, `fixPhaseOf`, its pill says): the batch under way in this run (the one after those back, an index, never past the
  *  last), the commit under way in that batch while it fixes (an index from 1, never past the last), then a count for each status the fix shelf shows, in its key's order (`checking` reads as verifying), so a
  *  fix split over several runs counts whole. */
 export const fixStatsOf = (l: SaturationLedger, max: number | null): Stat[] => {
@@ -118,7 +118,6 @@ export const fixStatsOf = (l: SaturationLedger, max: number | null): Stat[] => {
   const under = phase !== 'fixing' && max ? max : out || back + 1;
   const commits = phase === 'fixing' ? l.running?.jobs.find((j) => j.key === `b${out}`)?.commits : undefined;
   return [
-    ['now', phase, STAT_TONE.light],
     ['batch', max ? `${Math.min(under, max)}/${max}` : String(under), STAT_TONE.light],
     ...(commits ? [['commit', `${Math.min(commits.done + 1, commits.of)}/${commits.of}`, STAT_TONE.light] satisfies Stat] : []),
     ...(shelf ? shelfCountsOf(shelf) : []).map(([status, n]): Stat => [status === 'checking' ? 'verifying' : status, String(n), shelfToneOf(status)]),
