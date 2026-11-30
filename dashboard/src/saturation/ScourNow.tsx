@@ -192,11 +192,19 @@ function LiveRun({ ledger: l, onPick, onPickDefect, stamp }: {
   );
 }
 
+/** The order live runs' cards go in, by their pill (`pillOf`): delves, then fixes, then landings, then anything else. */
+const PILL_ORDER: readonly string[] = ['delve', 'fix', 'land'];
+const rankOf = (l: SaturationLedger) => { const i = PILL_ORDER.indexOf(pillOf(l)); return i < 0 ? PILL_ORDER.length : i; };
+
+/** The ledgers a live scour process holds, in `PILL_ORDER`, each pill's in the order given. */
+export const liveInOrder = (ledgers: readonly SaturationLedger[]): SaturationLedger[] =>
+  ledgers.filter((l) => l.running).sort((a, b) => rankOf(a) - rankOf(b));
+
 /** Each ledger a live scour process holds, as a `LiveRun`: `onPick` picks its area, `onPickDefect` one of its defects. */
 export function ScourNow({ ledgers, stamp, onPick, onPickDefect }: {
   ledgers: readonly SaturationLedger[]; stamp: Stamp; onPick: (id: string) => void; onPickDefect: (area: string, id: string) => void;
 }) {
-  const live = ledgers.filter((l) => l.running);
+  const live = liveInOrder(ledgers);
   if (!live.length) return null;
   return (
     <section className={s.now} aria-label="Scouring now">

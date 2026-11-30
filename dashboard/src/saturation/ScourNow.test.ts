@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clockWordsOf, fixPhaseOf, pillOf, fixStatsOf, jobLinesOf, stepSinceOf, stepWordsOf, tallyText, timedLines } from './ScourNow';
+import { clockWordsOf, fixPhaseOf, liveInOrder, pillOf, fixStatsOf, jobLinesOf, stepSinceOf, stepWordsOf, tallyText, timedLines } from './ScourNow';
 import type { SaturationLedger, ScourJob, ScourLive } from './saturation.types';
 import { passKeyParts } from './PassPill';
 
@@ -126,5 +126,11 @@ describe('fixStatsOf', () => {
     const stats = fixStatsOf(ledger([{ key: 'gate' }], 'record: committed'), 19);
     expect(stats.slice(0, 1).map(([word, value]) => `${word} ${value}`)).toEqual(['batch 19/19']);
     expect(pillOf(fixing(ledger([], "train: scour72-a-b1 joins b's landing (pid 9)")))).toBe('land');
+  });
+
+  it('orders live runs delve, fix, land, then held, keeping each pill\'s order', () => {
+    const run = (id: string, does: string, last = 'batch 1: 1 defects') => ({ id, running: { does, jobs: [], log: [`2026-11-28T17:00:00.000Z ${last}`] } }) as unknown as SaturationLedger;
+    const ledgers = [run('a', 'fix', 'preflight: passed on 428b5301f9'), run('b', 'held'), run('c', 'fix'), run('d', 'delve'), run('e', 'delve'), { id: 'f' } as SaturationLedger];
+    expect(liveInOrder(ledgers).map((l) => l.id)).toEqual(['d', 'e', 'c', 'a', 'b']);
   });
 });
