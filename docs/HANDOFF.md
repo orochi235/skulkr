@@ -1,13 +1,32 @@
 # Handoff
 
-For the next session in skulkr. Updated 2026-11-29 ~22:20 local. Check each claim against the tree.
+For the next session in skulkr. Updated 2026-11-29 ~22:45 local. Check each claim against the tree.
 
 ## State
 
 On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. Live jobs: `pgrep -fl "skulkr.mjs scour"`.
 Commit each verified change on `main` without asking (Mike, 2026-11-27).
 
-## Latest (2026-11-29 ~22:20)
+## Latest (2026-11-29 ~22:45)
+
+- **Fix queue holds `apps.chart.src.pipeline`, `diagram-elk`, `apps.draw.src.dev_1`** (Mike: "queue the three fixes"),
+  queued only: nothing drains it. Before starting `scour fix --queue`, check that the weasel session landing everything
+  pending onto `main` (a `claude` in `~/src/weasel`, `pgrep -fl "Land everything pending"`) has finished; fix runs
+  land on weasel `main` too. Mike asked to queue, not start: ask before draining.
+- Built and committed this session (each verified by its own test file; dashboard typecheck still unrun, see below):
+  the Scour page's ledgerless-area panel (`UnscouredArea.tsx`, `areaTargets` in `scour ls --json`); Chao and Jost's
+  Q2 = 0 coverage, so one singleton reads next-new 0 (8 of 289 weasel ledgers moved); live delves heading the Delve
+  list marked ▸; the planned rule at 2px; the opening price in white; a live delve's chart beside its figures (seen in
+  the browser at 771 px cards); and the dev server keeping `scour ls --json`'s last answer
+  (`~/.cache/skulkr/<tenant>/saturation.json`): reload 8.2 s → 0.1 s, measured.
+- Not seen by Mike yet: the panel, the ▸ rows, the thicker rule. He said he was "STILL waiting on that line in the
+  queue panel list"; the rule was there at 1px, so it was thickened. Ask whether that was the line he meant.
+- Dotfiles: chezmoi's lexicon commit pushed. Do not run a bare `chezmoi apply`: it runs every install script and
+  prompts on `.claude-msb/settings.json`, `.claude/settings.json` and `.codex/config.toml`, changed on both sides.
+  The status line scripts already match the source (turn counter in).
+- Still next: `saturate.stopGates` (P1 in docs/TODO.md). Experiments: see below.
+
+## Earlier (2026-11-29 ~22:20)
 
 - **Next: `saturate.stopGates`** (Mike asked; docs/TODO.md P1 entry): a delve stops once N of its stop gates trip,
   default 1 (today). Build it first.
