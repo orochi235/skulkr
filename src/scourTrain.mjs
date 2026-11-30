@@ -1,7 +1,7 @@
 /**
  * The landing train (docs/scour.md "Landing train"): fix runs that reach their landing within minutes of each other land
  * in one batch, gated once. The first to land opens `<state>/scour/landing-train.json` and waits, up to
- * `saturate.landWait` seconds, while another live fix run is verifying its last batch or is a `--land` run on its way, and then for the merge lock; a
+ * `saturate.landWait` seconds, while another live fix run is verifying its last batch and due within that (`etasOf`) or is a `--land` run on its way, and then for the merge lock; a
  * run that reaches its landing while the train is open adds its branch to it and waits for the leader's result.
  */
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -62,6 +62,31 @@ export const soonToLandIn = (cfg, self, riders = []) => {
     if (live.landing) return !(liveScourOf(cfg, id, 50)?.log ?? []).some((l) => /^\S+ (train|land):/.test(l));
     return landsSoon({ max: live.max, done: batchesBackOf(cfg, live.run), steps: live.jobs.map((j) => j.step ?? '') });
   });
+};
+
+/** The median seconds a finished verify took in `jobs` (a runner's `jobs()`: `{ task, state, started, finished? }`);
+ *  null with fewer than three. */
+export const verifySecondsIn = (jobs) => {
+  const s = jobs.filter((j) => /-verify-/.test(j.task ?? '') && j.finished && j.state !== 'running')
+    .map((j) => (Date.parse(j.finished) - Date.parse(j.started)) / 1000).filter((x) => Number.isFinite(x) && x > 0).sort((a, b) => a - b);
+  return s.length >= 3 ? s[Math.floor(s.length / 2)] : null;
+};
+
+/**
+ * Seconds until each of `areas` (`soonToLandIn`'s) reaches its landing, by area: 0 for a `--land` run; for one whose
+ * verify is on the fleet, the median finished verify in `jobs` less its time so far, at least 30; null where unknown (a
+ * verify off the fleet, or too few finished to go by).
+ */
+export const etasOf = (cfg, areas, jobs, now = Date.now()) => {
+  const median = verifySecondsIn(jobs);
+  return Object.fromEntries(areas.map((id) => {
+    const live = liveScourOf(cfg, id, 0);
+    if (live?.landing) return [id, 0];
+    const task = live?.jobs?.find((j) => j.step === 'verify' && /-verify-/.test(j.fleet ?? ''))?.fleet ?? null;
+    const job = task ? jobs.findLast((j) => j.task === task && j.state === 'running') : null;
+    if (!job || median === null) return [id, null];
+    return [id, Math.max(30, median - (now - Date.parse(job.started)) / 1000)];
+  }));
 };
 
 /**
@@ -126,19 +151,27 @@ export const awaitResult = async (cfg, area, leader, { pollMs = 15_000 } = {}) =
 };
 
 /**
- * As the train's leader: waits while another fix run lands soon (`soonToLandIn`), up to `waitMs`, then until the merge
+ * As the train's leader: waits while another fix run lands soon (`soonToLandIn`) and is due before `waitMs` is up
+ * (`etasOf` over `jobs()`, a runner's job listing; one with no estimate counts as due), then until the merge
  * lock is free and no other landing is combining (`combining`, answering those areas), and closes the train. Answers
  * the riders that joined.
  */
-export const gatherRiders = async (cfg, area, { waitMs, pollMs = 15_000, say, combining = () => /** @type {string[]} */ ([]), waited = { soon: 0, lock: 0, combining: 0 } }) => {
+export const gatherRiders = async (cfg, area, { waitMs, pollMs = 15_000, say, jobs = () => /** @type {any[]} */ ([]), combining = () => /** @type {string[]} */ ([]), waited = { soon: 0, lock: 0, combining: 0 } }) => {
   const until = Date.now() + waitMs;
-  let told = false;
+  let told = '';
   for (;;) {
     const riders = (trainOf(cfg)?.riders ?? []).map((r) => r.area);
-    const soon = soonToLandIn(cfg, area, riders);
-    if (!soon.length || Date.now() >= until) break;
-    if (!told) say(`train: waiting up to ${Math.round(waitMs / 1000)}s for ${soon.join(', ')} to reach ${soon.length === 1 ? 'its' : 'their'} landing`);
-    told = true;
+    const near = soonToLandIn(cfg, area, riders);
+    const etas = near.length ? etasOf(cfg, near, jobs()) : {};
+    const soon = near.filter((id) => etas[id] === null || Date.now() + etas[id] * 1000 <= until);
+    const late = near.filter((id) => !soon.includes(id));
+    if (!soon.length || Date.now() >= until) {
+      if (late.length) say(`train: not waiting for ${late.map((id) => `${id} (due in ~${Math.round(etas[id] / 60)} min)`).join(', ')}`);
+      break;
+    }
+    const line = `train: waiting up to ${Math.round((until - Date.now()) / 1000)}s for ${soon.map((id) => (etas[id] === null ? id : `${id} (due in ~${Math.round(etas[id])}s)`)).join(', ')} to reach ${soon.length === 1 ? 'its' : 'their'} landing`;
+    if (!told) say(line);
+    told = line;
     const t = Date.now();
     await sleep(pollMs);
     waited.soon += Date.now() - t;

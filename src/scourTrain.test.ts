@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { awaitResult, closeTrain, dropTrain, gatherRiders, isLanding, joinTrain, landsSoon, openTrain, postResults, soonToLandIn, trainOf } from './scourTrain.mjs';
+import { awaitResult, closeTrain, dropTrain, etasOf, gatherRiders, isLanding, joinTrain, landsSoon, openTrain, postResults, soonToLandIn, trainOf, verifySecondsIn } from './scourTrain.mjs';
 
 describe('the landing train', () => {
   const dirs: string[] = [];
@@ -93,6 +93,39 @@ describe('the landing train', () => {
     expect(polls).toBe(4);
     expect(said).toEqual(["train: waiting for b's landing to finish combining"]);
     expect(trainOf(cfg).open).toBe(false);
+  });
+
+  /** Area `b`'s fix run 74, its one batch verifying on the fleet as `weasel-verify-abc`. */
+  const verifyingRun = (cfg: { state: string }) => {
+    const dir = join(cfg.state, 'scour', 'b');
+    const job = join(cfg.state, 'scour', 'fix-74', 'jobs', 'b~b1');
+    mkdirSync(dir, { recursive: true });
+    mkdirSync(job, { recursive: true });
+    writeFileSync(join(dir, 'lock'), JSON.stringify({ pid: process.pid, at: new Date(Date.now() - 1000).toISOString(), saturate: 'b', does: 'fix', max: 1, jobs: 'fix-74' }));
+    writeFileSync(join(job, 'fix.log'), "skulkr: verifying the fixer's commits\nskulkr: on the fleet as weasel-verify-abc\n");
+  };
+  const at = (minAgo: number) => new Date(Date.now() - minAgo * 60_000).toISOString();
+  const done = (min: number) => ({ task: `weasel-verify-${min}`, state: 'exited', started: at(min + 1), finished: at(1) });
+
+  it('estimates a verifying run by the median finished verify less its time so far, and knows none with too few', () => {
+    const cfg = cfgIn();
+    verifyingRun(cfg);
+    expect(verifySecondsIn([done(4), done(5), done(6)])).toBe(300);
+    expect(verifySecondsIn([done(4), done(5)])).toBeNull();
+    const running = { task: 'weasel-verify-abc', state: 'running', started: at(2) };
+    expect(Math.round(etasOf(cfg, ['b'], [done(4), done(5), done(6), running]).b)).toBe(180);
+    expect(etasOf(cfg, ['b'], [done(4), done(5), running]).b).toBeNull();
+  });
+
+  it('as leader, does not wait for a run due after its wait is up, and says so', async () => {
+    const cfg = cfgIn();
+    verifyingRun(cfg);
+    const said: string[] = [];
+    const jobs = () => [done(10), done(11), done(12), { task: 'weasel-verify-abc', state: 'running', started: at(1) }];
+    const started = Date.now();
+    expect(await gatherRiders(cfg, 'a', { waitMs: 180_000, pollMs: 5, say: (l: string) => said.push(l), jobs })).toEqual([]);
+    expect(Date.now() - started).toBeLessThan(5_000);
+    expect(said.join('\n')).toMatch(/not waiting for b \(due in ~10 min\)/);
   });
 
   it('counts a --land run as landing soon until its log reaches its landing', () => {

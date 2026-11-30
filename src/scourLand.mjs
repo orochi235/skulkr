@@ -75,10 +75,11 @@ export const commitFixRecord = (cfg, tree, { runs, area }) => {
  * Lands `branch`, area `area`'s newest fix branch, from fix run `ctx` (its jobs, its frozen tree, its run directory as
  * `nightDir`). `runs` are the fix runs on record (`fixRunsIn`). Rides an open landing train when there is one
  * (`scourTrain.mjs`), else leads one, landing every rider's branch in the same batch; `train: false` lands alone.
- * `waitMs` is how long a leader waits for runs about to land (a spot fix's 0); it waits for the merge lock regardless.
+ * `waitMs` is how long a leader waits for runs about to land (a spot fix's 0), and only for those `runner`'s job
+ * listing says are due within it (`etasOf`); it waits for the merge lock regardless.
  * Answers the landing's report, as a round's batch step words it.
  */
-export const landFixBranch = async ({ ctx, cfg, root, area, branch, runs, say, train = true, waitMs = (cfg.saturate.landWait ?? 0) * 1000, pollMs }) => {
+export const landFixBranch = async ({ ctx, cfg, root, area, branch, runs, say, train = true, waitMs = (cfg.saturate.landWait ?? 0) * 1000, pollMs, runner = null }) => {
   const git = gitIn(root);
   const tip = git('rev-parse', `${branch}^{commit}`);
   if (!train || !cfg.saturate.landWait) return landBranches({ ctx, cfg, root, lanes: [{ area, branch }], runs, say });
@@ -96,7 +97,7 @@ export const landFixBranch = async ({ ctx, cfg, root, area, branch, runs, say, t
   try {
     const waited = { soon: 0, lock: 0, combining: 0 };
     const boarded = Date.now();
-    const riders = await gatherRiders(cfg, area, { waitMs, pollMs, say, waited, combining: () => (cfg.saturate.boardWhileCombining === false ? [] : combiningIn(cfg, area)) });
+    const riders = await gatherRiders(cfg, area, { waitMs, pollMs, say, waited, jobs: () => runner?.jobs?.(new Date(Date.now() - 86_400_000).toISOString()) ?? [], combining: () => (cfg.saturate.boardWhileCombining === false ? [] : combiningIn(cfg, area)) });
     const landStart = Date.now();
     if (riders.length) say(`train: landing ${riders.map((r) => r.area).join(', ')} in the same batch`);
     const report = await landBranches({ ctx, cfg, root, lanes: [{ area, branch }, ...riders], runs: riders.length ? fixRunsIn(cfg) : runs, say });
