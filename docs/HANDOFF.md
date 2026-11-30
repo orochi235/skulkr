@@ -1,13 +1,13 @@
 # Handoff
 
-For the next session in skulkr. Updated 2026-11-30 ~13:15 local. Check each claim against the tree.
+For the next session in skulkr. Updated 2026-11-30 ~13:25 local. Check each claim against the tree.
 
 ## State
 
 On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. Live jobs: `pgrep -fl "skulkr.mjs scour"`.
 Commit each verified change on `main` without asking (Mike, 2026-11-27).
 
-## Latest (2026-11-30 ~13:15)
+## Latest (2026-11-30 ~13:25)
 
 - **82 + 81 landed by hand (~13:15)** as weasel `e16ed8dc25`: its gate's three red dev-server file-watch tests
   (forge `plugin.test.ts`, `replacedFile.test.ts`, prefs `vite.test.ts`) passed on a rerun of the batch tip, so the
@@ -19,14 +19,10 @@ Commit each verified change on `main` without asking (Mike, 2026-11-27).
 - **Unexplained gate failure (kouhai t-758):** `Trial.loupe.test.tsx` "Unable to find role=button name Loupe" in
   fleet job `weasel-batch-2026-11-30-test-ledger-tests-rest-3d98` (studio). Not started by the drain; find its owner
   (`onto jobs`) and whether it is real.
-- **path-tools.part3 (83) stopped** by me to stop repairs burning on the flaky story below; its D5 is still open and
-  its repair-1 commit (which cleared a `presentation.browser.test.tsx` failure) lives only in
-  `<state>/scour/fix-83/jobs/`. Requeue it once the ResizeObserver fix lands.
-- **weasel ResizeObserver loop** in `packages/labkit/src/annotations/AnnotationOptions.stories.tsx > Text Tool`
-  fails verifies and gates (9 times since 11-29). A subagent of the old session was fixing it on branch
-  `fix-annotation-options-ro-loop` in a weasel worktree under `~/src/weasel/.claude/worktrees/`; it does not survive
-  the session. Check the branch: if it has a verified commit, land it into weasel `main` under the merge lock; if not,
-  take the work up. Observer trace: `~/.local/state/weasel-skulkr/trees/t2/.skulkr/out/gui/verify.log`.
+- **weasel ResizeObserver loop fixed** (weasel `e5499ed6ca`, landed ~13:20): `useElementWatch` and
+  `useLensRemeasure` start observing on the next task (`surface/observeLater.ts`), with a regression test
+  `loupe/lens/lensObservers.browser.test.tsx`. weasel's TODO keeps `Undockable Panels` open as possibly the same cause.
+- **path-tools.part3 D5 restarted** as fix run 93 (pid 70222, ~13:22) after the fix landed; the stopped run 83 is dead.
 - **Fleet priority (Mike, 2026-11-30):** onto has `--priority N` / `ONTO_PRIORITY=N`, signed, higher first, negative
   behind ordinary work (onto b49cb71, not pushed). skulkr runs a landing's preflight, gate, frozen-tree checks and
   capstone and conflict repairs at 1 (`landingEnv`, 27ce73d); only runs started after 27ce73d send it. onto's agent
