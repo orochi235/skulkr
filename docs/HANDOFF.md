@@ -7,6 +7,38 @@ For the next session in skulkr. Updated 2026-11-30 ~13:50 local. Check each clai
 On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. Live jobs: `pgrep -fl "skulkr.mjs scour"`.
 Commit each verified change on `main` without asking (Mike, 2026-11-27).
 
+## Inline spot-fix experiment (2026-11-30 ~14:35, skulkr-f6; kouhai t-763)
+
+Mike's experiment: fix the scour fix queue's open defects by hand, as plain weasel bugfixes, from the
+**bottom of the queue up**, and time it. Rules he set in conversation:
+
+- All fixes on one weasel branch, `inline-spot-fixes`, in the worktree
+  `~/src/weasel/.worktrees/inline-spot-fixes` (deps installed). One commit per defect, trailer
+  `Defect: <area> <Dn>`. Run only the tests next to each change (one file at a time; the hook refuses more).
+- **Cap 12 per batch.** At 12: run the tests on the fleet (`onto test`, no Claude), and once green merge the
+  branch to weasel `main`. Then record a ruling for each fixed defect so skulkr closes it
+  (`skulkr scour rule <area> <ids> … --tenant weasel`; check `rule --help` for the verdict that means
+  "fixed"; none exists yet → ask), and the already-fixed ones too. Then **pass the baton** and repeat with a
+  fresh branch, until no untouched defects remain.
+- **Skip** defects skulkr is working on (the queue's live rows: `skulkr scour queue ls --tenant weasel`) and
+  design-sized asks (unruled, 19 of them; Mike hasn't decided how to treat them — don't rule them).
+- Give Mike a one-line running total each time a defect is banked (committed).
+- **Record how long the whole process took** when it's over: started 14:14:55; 8 fixed by 14:29.
+
+Branch holds 8 fixes (`git -C ~/src/weasel/.worktrees/inline-spot-fixes log --oneline main..HEAD`):
+forge.vite.part1 D16, animator.timeline D11, apps.site.demos.part3_1 D1–D3, core.canvas.part1_2 D1–D3.
+
+Found stale, already fixed on `main` (rule them as fixed too): core.canvas.part1_2 D4, paint-kinds D12.
+Skipped: apps.draw.src.modality D1–D4 — one Discard rewrite that needs `@weasel-js/history` to expose an
+entry's ops (`entries()` has none), not a spot fix; tell Mike.
+
+Next: paint-kinds D14, D11 (renderer `paintKinds.ts` loader), then the areas above it in the queue.
+List an area's open defects with `skulkr scour fix <area> --dry --tenant weasel`; full text from
+`~/.local/state/weasel-skulkr/scour/<area>/ledger.json` (jq on `.defects[]`). The ledger is often stale:
+read the code before fixing.
+
+Skulkr fix made along the way: `scour fix` now plans from the queue's open test (`e8616ed`).
+
 ## Latest (2026-11-30 ~14:00)
 
 - **Done since 13:50:** dashboard tree committed (d5885d1, 73583b2); spot cells' gold left walls fixed (511b586, seen
