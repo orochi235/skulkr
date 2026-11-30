@@ -143,3 +143,9 @@
 
 /* A figure that flips what it counts when clicked, such as the clock between the run and its step. */
 .toggle { cursor: pointer; }
+
+/* A fix run's number, after its area. */
+.runNumber {
+  composes: numeric from '@weasel-js/theme/numeric.module.css';
+  flex: none;
+}

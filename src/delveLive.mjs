@@ -172,6 +172,8 @@ export const liveScourOf = (cfg, id, n = 8) => {
     does: lease.does ?? null,
     max: lease.max ?? null,
     batches: lease.batches ?? null,
+    // A fix run's lease names its run directory, `fix-<N>`; its branches are `<prefix><N>-…` (`scour59`).
+    run: Number(/^fix-(\d+)$/.exec(lease.jobs ?? '')?.[1]) || null,
     jobs,
     log: existsSync(log) && statSync(log).mtimeMs >= Date.parse(lease.at) ? lastLines(log, n) : [],
   };

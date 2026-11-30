@@ -166,6 +166,8 @@ export interface ScourLive {
   readonly does: string | null;
   /** The occasion cap a delve runs to. */
   readonly max: number | null;
+  /** A fix run's number, `59` for `scour59` (none from an older service, null for a delve). */
+  readonly run?: number | null;
   readonly jobs: readonly ScourJob[];
   /** The last lines of its `scour.log`, each led by its ISO time. */
   readonly log: readonly string[];
