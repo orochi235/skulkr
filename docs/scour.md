@@ -56,8 +56,9 @@ while it runs. After its landing:
 
 A spot fix's delve bump is marked `spot` in `bumps.json`, and the Delve queue shows a radio button before the area in
 place of the bolt. While a fix drain runs, it resumes each marked area's delve as `scour delve <area>` (subareas included), logging to
-`<state>/scour/delve-<area>.log`, up to `--lanes` delves at once besides its fix lanes, and takes the area's bump off
-as it starts (2026-11-30).
+`<state>/scour/delve-<area>.log`, and takes the area's bump off as it starts (2026-11-30). It starts one only while fewer
+delves are live than the delve cap, counting delves it did not start: `saturate.delves` (2), or `<state>/limits.json`'s
+`delves`, which `skulkr scour cap <n>` sets and a running drain reads at every check (2026-11-30).
 
 The fix queue's drain starts the same spot fix for a queued area whose most-seen defect has been found `stopSeen` times
 since any spot fix of it (`spotDefectOf`), and a whole-area fix otherwise. A spot fix that fails records its defect in

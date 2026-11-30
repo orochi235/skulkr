@@ -5,9 +5,10 @@
  */
 import { tierFor } from './tiers.mjs';
 import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync, openSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, openSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { delveCapOf, liveScoursIn } from './delveCap.mjs';
 import { liveScourOf } from './delveLive.mjs';
 import { ledgerOf } from './ledger.mjs';
 import { spotDefectOf } from './saturation.mjs';
@@ -140,12 +141,7 @@ export const fixQueueIn = (cfg, list, runs = fixRunsIn(cfg), rulings = []) => {
 };
 
 /** The areas a live fix run holds now. */
-export const liveFixesIn = (cfg) => {
-  const dir = scourStateDirOf(cfg);
-  if (!existsSync(dir)) return [];
-  return readdirSync(dir, { withFileTypes: true }).filter((e) => e.isDirectory() && !/^fix-\d+$/.test(e.name))
-    .map((e) => e.name).filter((id) => liveScourOf(cfg, id, 0)?.does === 'fix');
-};
+export const liveFixesIn = (cfg) => liveScoursIn(cfg, 'fix');
 
 /** The queue as terminal lines, the numbers right-aligned. */
 export const fixQueueLines = (rows) => {
@@ -164,11 +160,12 @@ export const fixQueueLines = (rows) => {
  * and the queue holds an area, takes the one `next` names (the first queued row of `fixQueueIn`, so `queue ls` shows
  * the order it takes them in), else the first queued, off and starts `skulkr scour fix <area>` as its own process, detached,
  * its output in `<state>/scour/fix-<area>.log`. It also resumes the delve of each area a landed spot fix bumped (`bumps.json`'s
- * `spot`), as `scour delve <area>` logging to `<state>/scour/delve-<area>.log`, up to `lanes` at once. Ends once the
+ * `spot`), as `scour delve <area>` logging to `<state>/scour/delve-<area>.log`, while fewer delves are live than `cap` allows
+ * (`delveCapOf`, read every time, so a change reaches a drain already going), counting delves it did not start. Ends once the
  * queue is empty and the runs and delves it started have ended.
- * @param {{ lanes?: number, ready?: boolean, liveFixes?: () => string[], landing?: (area: string) => boolean, resumable?: () => string[], next?: () => string | undefined, root: string, say: (line: string) => void, pollMs?: number }} opts
+ * @param {{ lanes?: number, ready?: boolean, cap?: () => number, liveDelves?: () => string[], liveFixes?: () => string[], landing?: (area: string) => boolean, resumable?: () => string[], next?: () => string | undefined, root: string, say: (line: string) => void, pollMs?: number }} opts
  */
-export const drainFixQueue = async (cfg, { lanes = 1, ready = false, liveFixes = () => liveFixesIn(cfg), landing = (area) => isLanding(cfg, area), resumable = () => bumpsOf(cfg).spot.filter((area) => !liveScourOf(cfg, area, 0)), next = () => undefined, root, say, pollMs = 30_000 }) => {
+export const drainFixQueue = async (cfg, { lanes = 1, ready = false, cap = () => delveCapOf(cfg), liveDelves = () => liveScoursIn(cfg, 'delve'), liveFixes = () => liveFixesIn(cfg), landing = (area) => isLanding(cfg, area), resumable = () => bumpsOf(cfg).spot.filter((area) => !liveScourOf(cfg, area, 0)), next = () => undefined, root, say, pollMs = 30_000 }) => {
   if (!cfg.file) throw new Error('the fix queue starts its runs with --config, and this config has no file');
   const mine = new Map();
   const delves = new Map();
@@ -176,10 +173,14 @@ export const drainFixQueue = async (cfg, { lanes = 1, ready = false, liveFixes =
     const live = liveFixes();
     for (const [area, child] of mine) if (child.exitCode !== null && !live.includes(area)) mine.delete(area);
     for (const [area, child] of delves) if (child.exitCode !== null) delves.delete(area);
-    // A landed spot fix's area resumes its delve, its own `scour run`, up to `lanes` of them at once.
+    // A landed spot fix's area resumes its delve, its own `scour run`, while the delve cap has room. A delve just
+    // started counts before its lease shows.
+    const delving = new Set([...liveDelves(), ...delves.keys()]);
+    const room = cap();
     for (const area of resumable()) {
-      if (delves.size >= lanes) break;
+      if (delving.size >= room) break;
       if (delves.has(area)) continue;
+      delving.add(area);
       const log = join(scourStateDirOf(cfg), `delve-${area}.log`);
       const out = openSync(log, 'w');
       const child = spawn(process.execPath, [BIN, 'scour', 'delve', area, '--config', cfg.file], { cwd: root, detached: true, stdio: ['ignore', out, out] });
