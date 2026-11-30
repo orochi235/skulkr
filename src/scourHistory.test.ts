@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { delveEntryFor, derivedDelvesOf, fixEntryOf, loggedDelveOf, scourHistoryOf } from './scourHistory.mjs';
+import { delveEntryFor, delveOwnerIn, derivedDelvesOf, fixEntryOf, loggedDelveOf, scourHistoryOf } from './scourHistory.mjs';
 
 const at = (min: number) => new Date(Date.UTC(2026, 10, 28, 12, 0) + min * 60_000).toISOString();
 const occ = (n: number, min: number, source = 'claude') => ({ n, at: at(min), source, costUsd: 1, minutes: 3 });
@@ -19,6 +19,19 @@ describe('derivedDelvesOf', () => {
   });
   it('leaves out passes a recorded delve covers', () => {
     expect(derivedDelvesOf('tiles', ledger, (n: number) => n >= 2, null).map((r) => [r.from, r.to])).toEqual([[1, 1]]);
+  });
+});
+
+describe('delveOwnerIn', () => {
+  // apps.draw.src.dev_2 (2026-11-29): passes 1–6 at c1f6644a67, set aside by a fresh delve that reused the id.
+  const old = { commit: 'c1f6644a67aa', occasions: [occ(5, 7), occ(6, 9)] };
+  const fresh = { commit: 'ae5848da64aa', occasions: [occ(5, 900), occ(6, 903)] };
+  const ledgers = [['dev_2.part1', old], ['dev_2', fresh], ['dev_2.c1f6644a67', old], ['other', old]] as const;
+  it('gives a line to the set-aside ledger whose passes it ran, by commit where it names one, else by time', () => {
+    expect(delveOwnerIn(ledgers, { ledger: 'dev_2', started: at(0), ended: at(9.5), from: 1, to: 6 })).toBe('dev_2.c1f6644a67');
+    expect(delveOwnerIn(ledgers, { ledger: 'dev_2', started: at(890), ended: at(904), from: 1, to: 6 })).toBe('dev_2');
+    expect(delveOwnerIn(ledgers, { ledger: 'dev_2', commit: 'ae5848da64aa', started: at(0), ended: at(9.5), to: 6 })).toBe('dev_2');
+    expect(delveOwnerIn(ledgers, { ledger: 'gone', started: at(0), ended: at(9), to: 6 })).toBe('gone');
   });
 });
 

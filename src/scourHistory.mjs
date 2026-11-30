@@ -13,6 +13,10 @@ import { scourStateDirOf } from './scourPaths.mjs';
 const KEEP = 2000;
 /** The quiet between two passes that splits a ledger's passes into two delves, where no recorded line covers them. */
 const GAP_MS = 60 * 60 * 1000;
+/** How far a pass's time may fall outside the delve line that claims it, for clocks read at slightly different moments. */
+const SLACK_MS = 60 * 1000;
+/** The suffix a fresh delve gives the ledger it sets aside: its commit's first ten hex digits. */
+const SET_ASIDE = /^\.[0-9a-f]{10}$/;
 
 export const historyPathOf = (cfg) => join(scourStateDirOf(cfg), 'history.jsonl');
 
@@ -29,7 +33,7 @@ export const recordedDelvesOf = (cfg) => {
   });
 };
 
-/** Appends delve `entry` (`ledger`, `area`, `started`, `ended`, `from`, `to`, `found`, `usd`, `sources`, `why`). */
+/** Appends delve `entry` (`ledger`, `area`, `commit`, `started`, `ended`, `from`, `to`, `found`, `usd`, `sources`, `why`). */
 export const recordDelve = (cfg, entry) => {
   const path = historyPathOf(cfg);
   appendFileSync(path, `${JSON.stringify({ kind: 'delve', ...entry })}\n`);
@@ -43,6 +47,7 @@ export const delveEntryFor = (id, ledger, { started, from, why }) => {
   return {
     ledger: id,
     area: ledger.area,
+    commit: ledger.commit,
     started,
     ended: new Date().toISOString(),
     from: from + 1,
@@ -106,9 +111,25 @@ const readLog = (cfg, id) => {
   }
 };
 
+/** The ledger recorded delve `r` delved, of `ledgers` (`[id, ledger]` pairs): of `r.ledger` and the copies a fresh delve set
+ *  it aside as (`<id>.<commit>`), the one at the commit `r` names, else the one whose pass `r.to` ended within `r`'s
+ *  minutes; `r.ledger` where none does. A line names the id its ledger had then, which a later fresh delve reuses. */
+export const delveOwnerIn = (ledgers, r) => {
+  const mine = ledgers.filter(([id]) => id === r.ledger || (id.startsWith(`${r.ledger}.`) && SET_ASIDE.test(id.slice(r.ledger.length))));
+  const byCommit = r.commit && mine.find(([, l]) => l.commit === r.commit);
+  if (byCommit) return byCommit[0];
+  const from = Date.parse(r.started ?? '');
+  const to = Date.parse(r.ended ?? '');
+  const ran = mine.find(([, l]) => {
+    const t = Date.parse(l.occasions.find((o) => o.n === r.to)?.at ?? '');
+    return t >= from - SLACK_MS && (!Number.isFinite(to) || t <= to + SLACK_MS);
+  });
+  return ran?.[0] ?? r.ledger;
+};
+
 /** Every delve over `ledgers` (`[id, ledger]` pairs), recorded or read back, one a live process holds as `running`. */
 export const delveHistoryOf = (cfg, ledgers, live = new Set()) => {
-  const recorded = recordedDelvesOf(cfg);
+  const recorded = recordedDelvesOf(cfg).map((r) => ({ ...r, ledger: delveOwnerIn(ledgers, r) }));
   return ledgers.flatMap(([id, ledger]) => {
     const own = recorded.filter((r) => r.ledger === id);
     const covered = (n) => own.some((r) => n >= r.from && n <= r.to);
