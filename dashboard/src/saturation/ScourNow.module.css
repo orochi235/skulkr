@@ -60,8 +60,11 @@
   color: var(--wzl-fg-muted);
 }
 
-/* The area's size: its kloc pill, then its file count with the page icon. */
-.kloc { margin-inline-end: 0.5em; }
+/* The area's size: its kloc pill, then its file count with the page icon. The pill's text a size up from xs's 2xs, on
+   the 14px line 2xs had (10px at the Shell's 1.4), so the pill grows no taller. */
+.kloc { margin-inline-end: 0.5em; line-height: 14px; }
+/* Doubled, with the attribute, to outrank the badge's own `[data-size='xs']` size. */
+.kloc.kloc[data-size] { --badge-font-size: var(--wzl-font-size-xs); }
 /* Doubled to outrank the badge's own solid weight, which the theme sets at 400. */
 .kloc.kloc[data-variant] { font-weight: 700; }
 .files { white-space: nowrap; }
