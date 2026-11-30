@@ -11,13 +11,17 @@ Commit each verified change on `main` without asking (Mike, 2026-11-27).
 
 - **Done since 13:50:** dashboard tree committed (d5885d1, 73583b2); spot cells' gold left walls fixed (511b586, seen
   on the live map in dark mode, light mode unchecked); landing stage `open` renamed `boarding` (e10ff48); clock (90)
-  and NumberField (89) landed on weasel's `main` at 6b18770bb0 riding core.canvas.part3's train.
+  and NumberField (89) landed on weasel's `main` at 6b18770bb0 riding core.canvas.part3's train. Then: History's
+  column reads Age in its largest unit (`ageText` in `format.ts`, 2daa041); a live card's run tags and account badge
+  center on one line (961f248).
 - **Verify pool, kouhai t-762 #pooled-scour-verify:** `scripts/verifyPoolSim.mjs` replays past verifies. With no hold
   a pool saves 1% (fixes rarely finish together); a 10-minute hold saves 32% of verify CPU for ~8 min more wait per
   fix. Recommended: hold only while another fixer is near done. Also unexplored: ~647 s CPU fixed cost per verify.
   **Mike said build both (2026-11-30 ~14:10); unbuilt.** Startup cost: a fleet probe timing each verify part
   (`.playwright-mcp/verify-phases.sh`, run as onto task `weasel-verify-phases` from `~/src/weasel`) was running; suspect
-  `check:unnameable -- --build`, which rebuilds `@weasel-js/core` with DTS on every verify. Pool design, scour only
+  `check:unnameable -- --build`, which rebuilds `@weasel-js/core` with DTS on every verify. Read its result with
+  `onto jobs --all | grep weasel-verify-phases`, then `onto logs <id>` (`PHASE <name>: <real> real <user> user <sys>
+  sys` lines). Pool design, scour only
   (rounds keep parity):
   - Under the local runner the verify runs inside the fixer's job (`jobs.mjs` `handBackLines` → `verifyLines` with
     `fleet`). With the pool on, skip it there (as `--local-fix` does), so `repair.mjs` `checkedIn` finds it unrun and
