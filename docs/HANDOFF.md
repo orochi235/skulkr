@@ -1,19 +1,34 @@
 # Handoff
 
-For the next session in skulkr. Updated 2026-11-30 ~11:30 local. Check each claim against the tree.
+For the next session in skulkr. Updated 2026-11-30 ~12:15 local. Check each claim against the tree.
 
 ## State
 
 On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. Live jobs: `pgrep -fl "skulkr.mjs scour"`.
 Commit each verified change on `main` without asking (Mike, 2026-11-27).
 
-## Latest (2026-11-30 ~11:30)
+## Latest (2026-11-30 ~12:15)
 
-- **Live:** a spot-fix drain, `scour fix --queue --lanes 3 --config examples/weasel.config.mjs` run from
-  `~/src/weasel`, log `.playwright-mcp/logs/fix-queue-spot.log`, working through the 71 queued areas (every one has a
-  defect found 5+ times). Fix run 75 (`core.canvas.part1_1`, a whole-area fix) was verifying batch 3/3 and lands
-  itself. Spot fixes 77 (`theme.part1` D6) and 78 (`editing.actions` D4) were verifying. Mike asked for each landing
-  to be watched: when a run goes red or stalls, fix it and land it (memory "Stranded rounds").
+- **Live, watch it:** the spot-fix drain, restarted on the new code: `scour fix --queue --lanes 3` from
+  `~/src/weasel`, log `.playwright-mcp/logs/fix-queue-spot.log`. Fix runs 78 (`editing.actions`, spot D4) and 75
+  (`core.canvas.part1_1`) are re-landing together via `scour fix editing.actions core.canvas.part1_1 --land` (log
+  `.playwright-mcp/logs/reland-78-75.log`, per-area `<state>/scour/land-<area>.log`); 78's train was waiting for spot
+  fixes `devtools.page` and `geom.paths.part2` to join. Mike wants every landing watched: red or stalled, fix and land
+  it (memory "Stranded rounds"). Their first attempt passed its gate, re-gated on a docs-only main move (old code), and
+  hit a flaky story; filed in weasel's docs/TODO.md ("Undockable Panels").
+- **Landing rules Mike set today (all built):** a landing never gates again because `main` moved; only a conflicting
+  merge rebuilds and re-gates (ff33daf; memory "no-reruns-for-docs": he is furious when this recurs). Spot fixes ride
+  the landing train with whatever is in line (combined into one batch), but a spot leader skips the 180s wait for
+  runs about to land (16af78c). A fix run gives up its drain lane once it reaches its landing, so fixing never waits
+  on landings (e0e1d2a). `--land` of a spot fix's branch settles its defect (eacba70). Speed over caution: he'd rather
+  untangle a rare conflict than pay a gate per main move.
+- **Spot fixes wear a radio button** on the Scour map in place of the wrench (small dot queued, big dot running);
+  queued fix-queue rows carry `spot` when the drain will spot-fix them (338e1b4).
+- **A change to landing code reaches only runs started after it.** Say which live processes still run old code, and
+  restart the drain (by its PID) when it matters; its fix runs are detached and survive.
+
+## Earlier (2026-11-30 ~11:30)
+
 - **Spot fixes built** (Mike: "pause the delve, fix the one issue, merge it, then resume"; "bump it to the head";
   docs/scour.md "Spot fixes"): the `stopSeen` gate pauses a delve and starts `scour fix <area> --defects <id> --spot`;
   once it lands, the ledger's `reviewAt` moves to `main`'s tip (`commit` stays its identity, since the registry,
@@ -25,8 +40,6 @@ Commit each verified change on `main` without asking (Mike, 2026-11-27).
   yet seen in the browser: the page timed out loading during the check); the fix queue captions a spot fix
   `spot-fixing`. Queue rows open their area on a press again (the drag swallowed it), and the Ignore checkbox takes
   `disabled`.
-- **Patch when they finish:** runs 77 and 78 started before records carried `spot`; add `"spot": true` to
-  `<state>/scour/fix-77/record.json` and `fix-78/record.json` so History shows them as SPOT.
 - **Also fixed:** weasel's GUI probe used vitest 5's removed `list --related`, so every verify ran the browser tests;
   it now uses `--changed {base}` (8152604). A fix run takes its area and its bump off the fix queue when it starts
   (`dropFromFixQueue`).
