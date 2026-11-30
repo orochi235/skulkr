@@ -1,23 +1,24 @@
 # Handoff
 
-For the next session in skulkr. Updated 2026-11-30 ~13:05 local. Check each claim against the tree.
+For the next session in skulkr. Updated 2026-11-30 ~13:15 local. Check each claim against the tree.
 
 ## State
 
 On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. Live jobs: `pgrep -fl "skulkr.mjs scour"`.
 Commit each verified change on `main` without asking (Mike, 2026-11-27).
 
-## Latest (2026-11-30 ~13:05)
+## Latest (2026-11-30 ~13:15)
 
-- **Watch these landings** (Mike: red or stalled, fix it and land it):
-  - **82** (core.canvas.part2 + icons-plugin 81, pid 10548, pre-adeb4eb code): gate red on three dev-server file-watch
-    tests (`forge/vite/plugin.test.ts`, `prefs/vite.test.ts`, `forge/vite/replacedFile.test.ts`), unrelated to its
-    areas; at ~13:00 it was running them on `main`'s tip to set aside what `main` fails too.
-  - **storage 84** (pid 87065, old code) leads the open train with riders theme.engine 85 and theme.part1 87; it waits
-    for 82's merge lock. Old code logs nothing while waiting; the panel reads the train file (5c6aa69).
-  - **icons-plugin 81 went solo** (old train bug) after 82's batch took its branch; I stopped it (pid 42101). Once 82
-    lands: delete `batch/2026-11-30-scour81` (branch and worktree) and settle D5 with
-    `.playwright-mcp/settle-spot.mjs icons-plugin 81 D5 <tip>` (kouhai t-755). If 82 dies red instead, `--land` 81.
+- **82 + 81 landed by hand (~13:15)** as weasel `e16ed8dc25`: its gate's three red dev-server file-watch tests
+  (forge `plugin.test.ts`, `replacedFile.test.ts`, prefs `vite.test.ts`) passed on a rerun of the batch tip, so the
+  capstone was chasing a flake; I stopped the run and merged the batch over a docs-only `main` commit. Spots settled,
+  bumps marked (devtools.page 80's too), branches deleted. Those file-watch tests flake under fleet load: worth a
+  weasel TODO if they recur.
+- **Watch storage's landing** (pid 87065, old code): its train closed with theme.engine, theme.part1,
+  editing.actions and geom.paths.part2 riding. Red or stalled: fix it and land it.
+- **Unexplained gate failure (kouhai t-758):** `Trial.loupe.test.tsx` "Unable to find role=button name Loupe" in
+  fleet job `weasel-batch-2026-11-30-test-ledger-tests-rest-3d98` (studio). Not started by the drain; find its owner
+  (`onto jobs`) and whether it is real.
 - **path-tools.part3 (83) stopped** by me to stop repairs burning on the flaky story below; its D5 is still open and
   its repair-1 commit (which cleared a `presentation.browser.test.tsx` failure) lives only in
   `<state>/scour/fix-83/jobs/`. Requeue it once the ResizeObserver fix lands.
