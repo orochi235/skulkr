@@ -82,4 +82,14 @@ describe('the landing train', () => {
     writeFileSync(join(dir, 'scour.log'), `${new Date().toISOString()} land: scour74-b-b1, 2 commits from fix runs 74, onto main\n`);
     expect(soonToLandIn(cfg, 'a')).toEqual([]);
   });
+
+  it('never waits for a spot fix, which lands alone', () => {
+    const cfg = cfgIn();
+    const dir = join(cfg.state, 'scour', 'b');
+    mkdirSync(dir, { recursive: true });
+    const at = new Date(Date.now() - 1000).toISOString();
+    writeFileSync(join(dir, 'lock'), JSON.stringify({ pid: process.pid, at, saturate: 'b', does: 'fix', max: 1, jobs: 'fix-74', landing: true, spot: true }));
+    writeFileSync(join(dir, 'scour.log'), `${new Date().toISOString()} scour fix 74 on b at abc: landing only\n`);
+    expect(soonToLandIn(cfg, 'a')).toEqual([]);
+  });
 });

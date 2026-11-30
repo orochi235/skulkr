@@ -39,14 +39,14 @@ const withTrainLock = async (cfg, edit) => {
 /** Whether a live fix run will reach its landing soon: its last batch's job is verifying, every batch before it back. */
 export const landsSoon = ({ max, done, steps }) => Number.isInteger(max) && done === max - 1 && steps.includes('verify');
 
-/** The areas other than `self` and `riders` whose live fix run `landsSoon`, or is a `--land` run whose log has not yet
+/** The areas other than `self` and `riders` whose live fix run, not a spot fix (it lands alone), `landsSoon`, or is a `--land` run whose log has not yet
  *  reached its landing (a `train:` or `land:` line), since it goes straight there. */
 export const soonToLandIn = (cfg, self, riders = []) => {
   const dir = scourStateDirOf(cfg);
   if (!existsSync(dir)) return [];
   return readdirSync(dir).filter((id) => id !== self && !riders.includes(id)).filter((id) => {
     const live = liveScourOf(cfg, id, 0);
-    if (live?.does !== 'fix' || !live.run) return false;
+    if (live?.does !== 'fix' || !live.run || live.spot) return false;
     if (live.landing) return !(liveScourOf(cfg, id, 50)?.log ?? []).some((l) => /^\S+ (train|land):/.test(l));
     let done = 0;
     try { done = JSON.parse(readFileSync(join(dir, `fix-${live.run}`, 'record.json'), 'utf8')).batches.length; } catch { /* none back */ }
