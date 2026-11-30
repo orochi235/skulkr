@@ -58,9 +58,10 @@ export function GateChart({ ledger }: { ledger: SaturationLedger }) {
   const xOf = (n: number) => PAD_L + ((n - FIRST) / Math.max(1, last - FIRST)) * (W - PAD_L - 4);
   const gates = gatesOf(ledger);
   const minPasses = ledger.stops?.minPasses ?? 0;
+  const gatesToStop = ledger.stops?.gates ?? 1;
   return (
     <section className={s.box} aria-label="Stop gates per pass">
-      <h3 className={s.title}>Stop gates</h3>
+      <h3 className={s.title}>Stop gates{gatesToStop > 1 && <span className={s.need}> · {gatesToStop} at once stop it</span>}</h3>
       <svg className={s.chart} viewBox={`0 0 ${W} ${H}`} width={W} height={H} role="img" aria-label="Each stop gate's figure per pass, over its threshold">
         {minPasses > FIRST && <rect className={s.early} x={PAD_L} y={0} width={Math.max(0, xOf(Math.min(minPasses, last)) - PAD_L)} height={H - PAD_B}><title>{`No gate stops a delve before pass ${minPasses}`}</title></rect>}
         <rect className={s.stopBand} x={PAD_L} y={yOf(1)} width={W - PAD_L} height={H - PAD_B - yOf(1)} />

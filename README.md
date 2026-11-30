@@ -605,7 +605,7 @@ It stops once the combined estimate puts fewer than `saturate.stopUnseenPerKloc`
 lines (fewer than one, where the lines cannot be counted), the chance that the next occasion's finding
 is new falls under `saturate.stopNextNew` (20%), the next defect would cost over `--per-defect` dollars
 (`saturate.stopUsdPerDefect`, 4× the going rate, below), another pass would take what this command has spent past `--usd`, or `--max`
-occasions (`saturate.max`, 40) are in the ledger. None of the estimates stops a ledger before `saturate.minPasses` (5) occasions: at two, forge.vite.part1 read as saturated with its next-new chance at 100% (2026-11-26).
+occasions (`saturate.max`, 40) are in the ledger. The estimates and the price are the stop gates: one tripping stops the delve, or `saturate.stopGates` of them at once where it is higher (2026-11-29); the limit of occasions and `--usd` stop it alone. None of the estimates stops a ledger before `saturate.minPasses` (5) occasions: at two, forge.vite.part1 read as saturated with its next-new chance at 100% (2026-11-26).
 
 A delve no longer stops as `ready to fix` once an area holds 5 known defects per thousand lines: that cut dense areas
 off at their fifth pass while each pass still found new defects, so it was removed (2026-11-28). Ledgers stopped that

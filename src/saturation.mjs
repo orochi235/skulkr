@@ -104,13 +104,14 @@ export const yieldRows = (ledger) => {
 };
 
 /**
- * The stop rule `stopReason` takes: `max` occasions, the config's `saturate.stopNextNew`, the most the next defect may
+ * The stop rule `stopReason` takes: `max` occasions, `stopGates`, how many of its gates must trip at once (1), the config's `saturate.stopNextNew`, the most the next defect may
  * cost (`perDefect`, else `saturate.stopUsdPerDefect`), `usd`, the most one command may spend, if any, and `factor`,
  * the pricing calibration (`scourPrice.mjs`), and `priceBy`, the unit the limit and prices are in.
  */
 export const stopRuleOf = (cfg, max, { perDefect, usd, factor = 1, priceBy = 'defect' } = {}) => ({
   max,
   minPasses: cfg.saturate.minPasses,
+  stopGates: cfg.saturate.stopGates,
   stopNextNew: cfg.saturate.stopNextNew,
   stopUnseenPerKloc: cfg.saturate.stopUnseenPerKloc,
   stopUsdPerDefect: perDefect ?? cfg.saturate.stopUsdPerDefect,
@@ -134,21 +135,32 @@ export const limitText = ({ stopUsdPerDefect, limit, priceBy }) => (limit?.times
  * `max` and `minPasses` count the ledger's own passes (`stats.own`, from `estimateOf`), not inherited ones.
  */
 export const stopReason = (stats, rule, { price, spentUsd, lines } = {}) => {
-  const { max, minPasses = 0, stopNextNew, stopUnseenPerKloc, stopUsdPerDefect, usd } = rule;
+  const { max, minPasses = 0, stopGates = 1, stopNextNew, stopUnseenPerKloc, stopUsdPerDefect, usd } = rule;
   const own = stats.own ?? stats.m;
   if (own >= max) return `reached the limit of ${max} occasions`;
   if (own >= minPasses) {
-    if (stats.f0 !== undefined && lines && stopUnseenPerKloc !== undefined) {
-      const density = (stats.f0 * 1000) / lines;
-      if (density < stopUnseenPerKloc) return `fewer than ${stopUnseenPerKloc} ${stopUnseenPerKloc === 1 ? 'defect' : 'defects'} per thousand lines estimated unseen (${density.toFixed(2)})`;
-    } else if (stats.f0 !== undefined && stats.f0 < 1) return `fewer than one defect estimated unseen (${stats.f0.toFixed(2)})`;
-    if (stats.nextNew !== undefined && stats.nextNew < stopNextNew) return `the next occasion's chance of a new finding is under ${Math.round(stopNextNew * 100)}% (${(stats.nextNew * 100).toFixed(1)}%)`;
-    if (stopUsdPerDefect !== undefined && price?.usd !== undefined && price.usd > stopUsdPerDefect) {
-      return `the next defect would cost about $${price.usd.toFixed(2)}${priceUnitFor(rule.priceBy)}, over the limit of ${limitText(rule)}`;
-    }
+    const tripped = trippedGatesOf(stats, rule, { price, lines });
+    const need = Math.max(1, stopGates);
+    if (tripped.length >= need) return tripped.slice(0, need).join('; ');
   }
   if (usd !== undefined && spentUsd !== undefined && spentUsd + (price?.passUsd ?? 0) > usd) {
     return `another pass would take spending past the $${usd.toFixed(2)} limit ($${spentUsd.toFixed(2)} spent)`;
   }
   return null;
+};
+
+/** Why each of the stop rule's gates would stop a delve, given what `stopReason` takes: unseen defects, the next-new
+ *  chance, and the next defect's price; empty where none would. `stopReason` stops once `saturate.stopGates` of them do. */
+export const trippedGatesOf = (stats, rule, { price, lines } = {}) => {
+  const { stopNextNew, stopUnseenPerKloc, stopUsdPerDefect } = rule;
+  const tripped = [];
+  if (stats.f0 !== undefined && lines && stopUnseenPerKloc !== undefined) {
+    const density = (stats.f0 * 1000) / lines;
+    if (density < stopUnseenPerKloc) tripped.push(`fewer than ${stopUnseenPerKloc} ${stopUnseenPerKloc === 1 ? 'defect' : 'defects'} per thousand lines estimated unseen (${density.toFixed(2)})`);
+  } else if (stats.f0 !== undefined && stats.f0 < 1) tripped.push(`fewer than one defect estimated unseen (${stats.f0.toFixed(2)})`);
+  if (stats.nextNew !== undefined && stats.nextNew < stopNextNew) tripped.push(`the next occasion's chance of a new finding is under ${Math.round(stopNextNew * 100)}% (${(stats.nextNew * 100).toFixed(1)}%)`);
+  if (stopUsdPerDefect !== undefined && price?.usd !== undefined && price.usd > stopUsdPerDefect) {
+    tripped.push(`the next defect would cost about $${price.usd.toFixed(2)}${priceUnitFor(rule.priceBy)}, over the limit of ${limitText(rule)}`);
+  }
+  return tripped;
 };

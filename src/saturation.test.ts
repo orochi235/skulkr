@@ -130,6 +130,13 @@ describe('stopReason', () => {
     expect(stopReason({ m: 6, f0: 0.4, nextNew: 0.5 }, dense)).toMatch(/fewer than one defect/);
   });
 
+  it('goes on past tripped gates until stopGates of them trip at once', () => {
+    const two = { ...rule, stopGates: 2, stopUsdPerDefect: 1.5 };
+    expect(stopReason({ m: 6, f0: 3, nextNew: 0.08 }, two, { price: { usd: 1 } })).toBeNull();
+    expect(stopReason({ m: 6, f0: 3, nextNew: 0.08 }, two, { price: { usd: 2 } })).toBe("the next occasion's chance of a new finding is under 10% (8.0%); the next defect would cost about $2.00, over the limit of $1.50");
+    expect(stopReason({ m: 40, f0: 3, nextNew: 0.5 }, two)).toMatch(/limit of 40/);
+  });
+
   it('stops when the next defect costs over the limit, or another pass would spend past the cap', () => {
     const priced = { ...rule, stopUsdPerDefect: 1.5, usd: 10 };
     const stats = { m: 6, f0: 3, nextNew: 0.3 };
