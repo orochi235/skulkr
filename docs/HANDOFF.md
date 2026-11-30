@@ -33,9 +33,20 @@ Mike's experiment: fix the scour fix queue's open defects by hand, as plain weas
 **Batch 1 is waiting to merge.** 12 fixes rebased on `main` at 0714f31dbf
 (`git -C ~/src/weasel/.worktrees/inline-spot-fixes log --oneline main..HEAD`): forge.vite.part1 D16,
 animator.timeline D11, apps.site.demos.part3_1 D1–D3, core.canvas.part1_2 D1–D3, paint-kinds D11 D14,
-forge.timeline D1 D2. Fleet run started 14:42, job `weasel-inline-spot-fixes-tests-rest-5cfd` on teitou plus a
-browser part (`onto jobs --all | grep inline`; log in the old session's scratchpad, likely gone). If it is red, fix
-and rerun; if `main` moved, rebase again (no rerun needed for that alone, memory "no-reruns-for-docs").
+forge.timeline D1 D2. **Its fleet run (14:42) came back red: 7 failures, all the branch's own; fix them before
+merging** (browser part green):
+- typecheck + lint: unused `now` at `packages/core/src/canvas/canvasBackend.noDevice.test.ts:25` (9b7fbe18b0,
+  core.canvas.part1_2's WebGPU lost-device fix).
+- lint: `apps/site/demos/Lines3dDemo.tsx:88` useEffect missing dep `loopRef` (9812ee7cc4).
+- check:size: `buildSceneTree.ts` longest function 121 > 120 (9109815624); `renderer/src/paintKinds.ts` 401 lines >
+  400 (973a4af82c, paint-kinds D14's 4 lines). Trim, don't raise the allowlist (`--update` never raises).
+- `packages/svg/src/smilBinder.test.tsx` "svgClipBinder": 3 tests read the rest value at `at(1000)` (clip end)
+  instead of the end value. Almost surely 89300b3620 (animator.timeline D11, "hold a paused timeline at its end until
+  it plays"): the binder's end state now differs. Decide whether the fix or the binder is wrong.
+- `apps/site/demos/__tests__/PinWarpSolverLabDemo.test.tsx` "swaps the shape and its pins": empty body, no branch
+  commit touches it; run it alone on `main` and the branch to tell flake from real.
+Then rerun `npm run test:fleet` from the worktree. If `main` moved, rebase again (no rerun for that alone, memory
+"no-reruns-for-docs").
 
 Also rule as fixed (already fixed on `main` before the experiment): core.canvas.part1_2 D4, paint-kinds D12.
 Skipped: apps.draw.src.modality D1–D4 — one Discard rewrite that needs `@weasel-js/history` to expose an entry's ops
