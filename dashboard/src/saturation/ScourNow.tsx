@@ -1,8 +1,9 @@
+import { useLayoutEffect, useRef } from 'react';
 import { useDashPref } from '@dash/audits/dashPrefs';
 import { minutesText } from '@dash/audits/runData';
 import { elapsedReading, type Stamp } from '@dash/audits/liveTime';
 import { duration } from '@weasel-js/quantity';
-import { klocTintOf } from './klocQuality';
+import { klocColorOf } from './klocQuality';
 import { Badge } from '@weasel-js/ui/components/Badge';
 import { Icon } from '@weasel-js/ui/components/Icon';
 import { LiveQuantity } from '@weasel-js/ui/components/LiveQuantity';
@@ -196,13 +197,18 @@ export function ScourNow({ ledgers, stamp, onPick, onPickDefect }: {
   );
 }
 
-/** An area's size, as a live run's header gives it before its run number and pid: its kloc in a pill, then its file count and the page
- *  icon the Audits page counts files with. */
+/** An area's size, as a live run's header gives it before its run number and pid: its kloc in its tier's color (the
+ *  text's own under 1k), then its file count and the page icon the Audits page counts files with. */
 function AreaSize({ ledger: l }: { ledger: SaturationLedger }) {
-  const tint = klocTintOf(l.lines);
+  const kloc = useRef<HTMLSpanElement>(null);
+  const color = klocColorOf(l.lines);
+  useLayoutEffect(() => {
+    if (color) kloc.current?.style.setProperty('--kloc-color', color);
+    else kloc.current?.style.removeProperty('--kloc-color');
+  }, [color]);
   return (
     <>
-      <Badge shape="pill" size="xs" variant="solid" className={s.kloc} {...(tint ? { tint } : {})}>{l.lines === null ? '–' : (l.lines / 1000).toFixed(1)} kloc</Badge>
+      <span ref={kloc} className={s.kloc}>{l.lines === null ? '–' : (l.lines / 1000).toFixed(1)} kloc</span>
       <span className={s.files} aria-label={`${l.files} files`}>{l.files}<Icon name={icon('ui:page')} size={11} className={s.page} /></span>
       {' · '}
     </>
