@@ -1,30 +1,28 @@
 # Handoff
 
-For the next session in skulkr. Updated 2026-11-29 ~22:45 local. Check each claim against the tree.
+For the next session in skulkr. Updated 2026-11-29 ~23:00 local. Check each claim against the tree.
 
 ## State
 
 On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. Live jobs: `pgrep -fl "skulkr.mjs scour"`.
 Commit each verified change on `main` without asking (Mike, 2026-11-27).
 
-## Latest (2026-11-29 ~22:45)
+## Latest (2026-11-29 ~23:00)
 
-- **Fix queue holds `apps.chart.src.pipeline`, `diagram-elk`, `apps.draw.src.dev_1`** (Mike: "queue the three fixes"),
-  queued only: nothing drains it. Before starting `scour fix --queue`, check that the weasel session landing everything
-  pending onto `main` (a `claude` in `~/src/weasel`, `pgrep -fl "Land everything pending"`) has finished; fix runs
-  land on weasel `main` too. Mike asked to queue, not start: ask before draining.
-- Built and committed this session (each verified by its own test file; dashboard typecheck still unrun, see below):
-  the Scour page's ledgerless-area panel (`UnscouredArea.tsx`, `areaTargets` in `scour ls --json`); Chao and Jost's
-  Q2 = 0 coverage, so one singleton reads next-new 0 (8 of 289 weasel ledgers moved); live delves heading the Delve
-  list marked ▸; the planned rule at 2px; the opening price in white; a live delve's chart beside its figures (seen in
-  the browser at 771 px cards); and the dev server keeping `scour ls --json`'s last answer
-  (`~/.cache/skulkr/<tenant>/saturation.json`): reload 8.2 s → 0.1 s, measured.
-- Not seen by Mike yet: the panel, the ▸ rows, the thicker rule. He said he was "STILL waiting on that line in the
-  queue panel list"; the rule was there at 1px, so it was thickened. Ask whether that was the line he meant.
-- Dotfiles: chezmoi's lexicon commit pushed. Do not run a bare `chezmoi apply`: it runs every install script and
-  prompts on `.claude-msb/settings.json`, `.claude/settings.json` and `.codex/config.toml`, changed on both sides.
-  The status line scripts already match the source (turn counter in).
-- Still next: `saturate.stopGates` (P1 in docs/TODO.md). Experiments: see below.
+- **Fix queue draining with `--ready`** (`scour fix --queue --ready --tenant weasel`, detached, log
+  `~/.local/state/weasel-skulkr/scour/fix-queue-drain.log`): fixes run, nothing lands or pushes. Mike chose this
+  (2026-11-29) because a landing pushes weasel `main`, which carried other sessions' unpushed commits the landing
+  session (`pgrep -fl "Land everything pending"`) was told not to push. Each area's branch waits as `ready`; land it
+  with `skulkr scour fix <area> --land` only once that session is done and Mike OKs the push. Fix 72
+  (`apps.chart.src.pipeline`) is ready; `diagram-elk` then `apps.draw.src.dev_1` follow. The queue reads the fresh
+  ledgers the `--fresh` experiments delved, not the set-aside ones the areas were queued from.
+- Built and committed: `saturate.stopGates`; recorded delves given to the ledger they delved (`delveOwnerIn`, lines
+  now carry `commit`); the cycles table set as the yield grid, row click picks a cycle, a set-aside cycle shows its
+  own ledger; next new in whole percent; the limit in the page's top bar; found first in both hero readouts, left
+  leading the ledger's Outlook row; `AreaEstimate` typed with `date`/`distinct`. Mike confirmed the 2px rule.
+- Open asks, in kouhai: t-723 prefs modal/schema cleanup, t-726 a thin "merging" shelf stage (final tests passed,
+  branch not yet merged) in its own color, t-727 the stack view only as wide as its contents, not to the next x tick.
+- Dotfiles: do not run a bare `chezmoi apply` (prompts on settings files changed on both sides).
 
 ## Earlier (2026-11-29 ~22:20)
 
