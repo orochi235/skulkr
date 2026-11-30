@@ -1,0 +1,111 @@
+/**
+ * The Scour page's landing panel (docs/scour.md "Landing"): the landing batches live fix runs are taking through their
+ * merge, preflight and gate, read from their `scour.log`, and the fix branches waiting to land, whose runs ended without
+ * landing them (`--ready`, or a landing that failed).
+ */
+import { existsSync, readFileSync } from 'node:fs';
+import { gitIn } from './batch.mjs';
+import { scourLogOf } from './delveLive.mjs';
+import { fixBranchesOf } from './scourFixBase.mjs';
+import { runsIn } from './scourLand.mjs';
+import { trainOf } from './scourTrain.mjs';
+
+const LANE = /^land: (\S+), (\d+) commits from fix runs [\d, ]+, onto /;
+const JOINS = /^train: (\S+) joins (\S+)'s landing/;
+const ALONE = /^train: .*; landing alone$/;
+const BATCH = /committed on (batch\/\S+) at /;
+
+/** Each landing line's stage, the first that matches. */
+const STAGES = /** @type {const} */ ([
+  ['waiting', /^train: waiting /],
+  ['waiting', /^batch: waiting for the merge lock/],
+  ['merging', LANE],
+  ['merging', /^batch: /],
+  ['recording', /^record: /],
+  ['preflight', /^preflight: /],
+  ['gate', /^gate: /],
+  ['repairing', /^capstone/],
+]);
+
+const stageOf = (text) => STAGES.find(([, re]) => re.test(text))?.[0] ?? null;
+
+/**
+ * The landing a fix run's log (`<iso> <text>` lines) shows it leading: `stage` and `line`, its newest landing line and
+ * that line's stage; `since`, when its first landing line was written; `batch`, the batch branch once its record says;
+ * `lanes`, each branch its `land:` lines merge (`{ branch, commits }`). Null while it has not reached its landing, or
+ * when it rides another run's (`train: … joins`) and has not fallen back to landing alone.
+ */
+export const landingOfLog = (lines) => {
+  const read = lines.map((l) => {
+    const sp = l.indexOf(' ');
+    return { at: l.slice(0, sp), text: l.slice(sp + 1) };
+  });
+  const alone = read.findLastIndex((l) => ALONE.test(l.text));
+  const joined = read.findLastIndex((l) => JOINS.test(l.text));
+  if (joined > alone) return null;
+  const from = Math.max(alone, read.findLastIndex((l) => /^scour fix \d+ on /.test(l.text)));
+  const tail = read.slice(from + 1).filter((l) => stageOf(l.text));
+  if (!tail.length) return null;
+  const last = tail.at(-1);
+  return {
+    stage: stageOf(last.text), line: last.text, since: tail[0].at,
+    batch: tail.map((l) => BATCH.exec(l.text)?.[1]).filter(Boolean).at(-1) ?? null,
+    lanes: tail.flatMap((l) => {
+      const m = LANE.exec(l.text);
+      return m ? [{ branch: m[1], commits: Number(m[2]) }] : [];
+    }),
+  };
+};
+
+/**
+ * Each landing a live fix run in `list` (`ledgerListOf`'s) leads, newest first: `landingOfLog`'s, with `area` and `run`
+ * (its fix run) and `pid`, and each lane's `area`. Before its `land:` lines, its lanes are its own branch and the
+ * riders that joined its train, their commit counts null.
+ */
+export const landingsIn = (cfg, list) => {
+  const train = trainOf(cfg);
+  const byBranch = new Map();
+  return list.filter((l) => l.running?.does === 'fix').flatMap((l) => {
+    const path = scourLogOf(cfg, l.id);
+    const landing = existsSync(path) ? landingOfLog(readFileSync(path, 'utf8').split('\n').filter(Boolean)) : null;
+    if (!landing) return [];
+    const led = train?.pid === l.running.pid ? [train.leader, ...train.riders] : [];
+    for (const r of led) byBranch.set(r.branch, r.area);
+    const lanes = landing.lanes.length ? landing.lanes
+      : led.length ? led.map((r) => ({ branch: r.branch, commits: null })) : [];
+    return [{ ...landing, area: l.area, run: l.running.run ?? null, pid: l.running.pid, lanes: lanes.map((x) => ({ ...x, area: byBranch.get(x.branch) ?? areaOfBranch(x.branch) })) }];
+  }).sort((a, b) => b.since.localeCompare(a.since));
+};
+
+/** The area a scour fix branch (`scour<N>-<area>-b<k>`) is for. */
+export const areaOfBranch = (branch) => /^scour\d+-(.+)-b\d+$/.exec(branch)?.[1] ?? null;
+
+/**
+ * Each area's newest verified fix branch that `main` does not hold, while no fix run on the area is live in `list`:
+ * `{ area, branch, run, commits, fixed, ready, at }`, `ready` when its run was told `--ready` (else its landing failed
+ * or was stopped), `fixed` the defects its carried runs' batches say they fixed, `at` when that run finished. Oldest
+ * first, the order they would land in.
+ */
+export const waitingBranchesIn = (cfg, root, list, runs) => {
+  const git = gitIn(root);
+  const main = cfg.git.main;
+  let unmerged;
+  try {
+    unmerged = new Set(git('for-each-ref', `--no-merged=${main}`, '--format=%(refname:short)', 'refs/heads/').split('\n').filter(Boolean));
+  } catch { return []; }
+  const live = new Set(list.filter((l) => l.running?.does === 'fix').map((l) => l.area));
+  const areas = [...new Set(runs.map((r) => r.record?.area).filter((a) => a && !live.has(a)))];
+  return areas.flatMap((area) => {
+    const newest = fixBranchesOf(area, runs).find((b) => b.ok);
+    if (!newest || !unmerged.has(newest.branch)) return [];
+    const base = git('merge-base', newest.branch, main);
+    const carried = new Set(runsIn(git, runs, area, newest.branch, base));
+    const record = runs.find((r) => r.n === newest.run)?.record;
+    const fixed = runs.filter((r) => carried.has(r.n)).reduce((n, r) => n + r.record.batches.filter((b) => b.branch)
+      .reduce((k, b) => k + (b.verdicts ?? []).filter((v) => v.verdict === 'fixed').length, 0), 0);
+    return [{
+      area, branch: newest.branch, run: newest.run, commits: Number(git('rev-list', '--count', `${base}..${newest.branch}`)), fixed,
+      ready: record?.ready === newest.branch, at: record?.finished ?? record?.started ?? null,
+    }];
+  }).sort((a, b) => (a.at ?? '').localeCompare(b.at ?? ''));
+};

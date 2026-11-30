@@ -41,6 +41,7 @@ import { scourRun } from './scourRun.mjs';
 import { scourFix } from './scourFix.mjs';
 import { delveEntryFor, recordDelve, scourHistoryIn } from './scourHistory.mjs';
 import { fixRunsIn } from './scourFixStatus.mjs';
+import { landingsIn, waitingBranchesIn } from './scourLanding.mjs';
 import { drainFixQueue, fixQueueIn, fixQueueLines, fixQueueOf, withDropped, withQueued, writeFixQueue } from './scourFixQueue.mjs';
 import { writeReport } from './saturationReport.mjs';
 import { createSaturateContext, occasionJobsOf, requireSources, runReview } from './saturateJobs.mjs';
@@ -328,7 +329,8 @@ export const saturateCommand = async (cfg0, runner, root, argv, say = (line) => 
     const list = args.json ? withJobProgress(read, read.some((l) => l.running?.jobs.length) ? progressNow(runner) : new Map()) : read;
     if (args.json) {
       const queue = scourQueueIn(cfg, root, list);
-      say(JSON.stringify({ ledgers: list, queue: queue.ids, planned: queue.planned, subareas: subareasAt(cfg, root, cfg.git.main), areaLines: areaLinesAt(cfg, root, cfg.git.main), areaTargets: areaTargetsAt(cfg, root, cfg.git.main), fixQueue: fixQueueIn(cfg, list, undefined, rulingsUnder(cfg, root)), history: scourHistoryIn(cfg, list, fixRunsIn(cfg), ledgerOf), asOf: new Date().toISOString() }));
+      const runs = fixRunsIn(cfg);
+      say(JSON.stringify({ ledgers: list, queue: queue.ids, planned: queue.planned, subareas: subareasAt(cfg, root, cfg.git.main), areaLines: areaLinesAt(cfg, root, cfg.git.main), areaTargets: areaTargetsAt(cfg, root, cfg.git.main), fixQueue: fixQueueIn(cfg, list, undefined, rulingsUnder(cfg, root)), history: scourHistoryIn(cfg, list, runs, ledgerOf), landings: landingsIn(cfg, list), waiting: waitingBranchesIn(cfg, root, list, runs), asOf: new Date().toISOString() }));
     } else for (const line of ledgerListLines(list)) say(line);
     return list;
   }
