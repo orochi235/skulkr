@@ -45,7 +45,7 @@ const COMMIT = /^skulkr: commit (\d+)\/(\d+)/gm;
 
 const OPENING = /^onto: progress 0\/(\d+)$/m;
 
-/** A fixer's commits so far of those it is to make, from the last `skulkr: commit N/M` line of `fix.log` in job
+/** A fixer's defects committed so far of those it was handed (its commits, where they name none), from the last `skulkr: commit N/M` line of `fix.log` in job
  *  directory `dir`, or none of its opening `onto: progress 0/M`; null before either. Fixups past M are not counted. */
 export const commitsIn = (dir) => {
   const path = join(dir, 'fix.log');

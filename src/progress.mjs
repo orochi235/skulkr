@@ -268,8 +268,8 @@ const assistantText = (event) => {
 };
 
 /**
- * As {@link createProgress}, for a fixer: a step each time it runs `git commit`, out of `findings`, the
- * distinct findings it was handed. One commit a finding is the fixer brief's rule; the commits past that are
+ * As {@link createProgress}, for a fixer: a step for each defect a commit's `Defect:` trailer names for the
+ * first time, or each commit where none names any, out of `findings`, the distinct findings it was handed. One commit a finding is the fixer brief's rule; the commits past that are
  * fixups for its own failing checks, so the count holds at the findings rather than raising the total, which
  * read as a full bar while the fixer was still working. Its result keeps the fixer's last report as `report`
  * where its final reply is not one.
@@ -277,6 +277,7 @@ const assistantText = (event) => {
 export const createCommitProgress = (findings, tally = null) => {
   const total = Math.max(1, findings);
   let made = 0;
+  const named = new Set();
   let report = '';
   const checks = tally ? createCheckTally(tally) : { see: () => [] };
   const start = `onto: progress 0/${total}`;
@@ -304,8 +305,13 @@ export const createCommitProgress = (findings, tally = null) => {
       // A scour fixer names each commit's defects in a trailer; a round's fixer names none, and its line is as before.
       const ids = trailerDefectsOf(command);
       const of = ids.length ? ` for ${ids.join(' ')}` : '';
-      if (made < total) {
-        made += 1;
+      // Named defects count once each, however many a commit covers; once any commit has named one, a commit naming
+      // none is a fixup. A fixer whose commits name none counts each commit, as before.
+      const fresh = ids.filter((id) => !named.has(id));
+      for (const id of fresh) named.add(id);
+      const step = ids.length ? fresh.length : named.size === 0 ? 1 : 0;
+      if (step > 0 && made < total) {
+        made = Math.min(total, made + step);
         counted = true;
         notes.push(`skulkr: commit ${made}/${total}${of}${subject ? `: ${subject}` : ''}`);
       } else notes.push(`skulkr: fixup commit${of}${subject ? `: ${subject}` : ''}`);

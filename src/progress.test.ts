@@ -249,7 +249,19 @@ describe('createCommitProgress checks', () => {
     const { feed } = createCommitProgress(2);
     const notes = [bash('c1', 'git commit -q -m "clamp the key" -m "Defect: D3, D7"'), bash('c2', 'git commit -m "lint"')]
       .flatMap((line) => (feed(line).progress ?? '').split('\n').filter((l) => l.startsWith('skulkr:')));
-    expect(notes).toEqual(['skulkr: commit 1/2 for D3 D7: clamp the key', 'skulkr: commit 2/2: lint']);
+    expect(notes).toEqual(['skulkr: commit 2/2 for D3 D7: clamp the key', 'skulkr: fixup commit: lint']);
+  });
+
+  it('counts each defect once, so a commit that covers several advances by each and a later one naming none is a fixup', () => {
+    const { feed } = createCommitProgress(5);
+    const notes = [
+      bash('c1', 'git commit -m "a" -m "Defect: D6, D11"'), bash('c2', 'git commit -m "b" -m "Defects: D3, D12"'),
+      bash('c3', 'git commit -m "c" -m "Defect: D9"'), bash('c4', 'git commit -m "lint"'), bash('c5', 'git commit -m "again" -m "Defect: D3"'),
+    ].flatMap((line) => (feed(line).progress ?? '').split('\n').filter((l) => /^(skulkr: (commit|fixup)|onto: progress)/.test(l)));
+    expect(notes).toEqual([
+      'skulkr: commit 2/5 for D6 D11: a', 'onto: progress 2/5', 'skulkr: commit 4/5 for D3 D12: b', 'onto: progress 4/5',
+      'skulkr: commit 5/5 for D9: c', 'onto: progress 5/5', 'skulkr: fixup commit: lint', 'skulkr: fixup commit for D3: again',
+    ]);
   });
 
   it('reads a commit subject from each way a message is quoted', () => {
