@@ -7,32 +7,18 @@ For the next session in skulkr. Updated 2026-11-30 ~13:50 local. Check each clai
 On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. Live jobs: `pgrep -fl "skulkr.mjs scour"`.
 Commit each verified change on `main` without asking (Mike, 2026-11-27).
 
-## Latest (2026-11-30 ~13:50)
+## Latest (2026-11-30 ~14:00)
 
-- **Dashboard tree is uncommitted and shared.** Subagent `a0c96e14c2c9e9973` of the old session (map glow in run
-  colors via `does.tsx`/`does.module.css`, Delve queue `(2.4k)` lines) may die with that session. Mixed into the same
-  files are this session's edits, all verified by their test file but not committed: delve/fix/spot/land colors
-  (delve amber `--wzl-warning`, spot green `--wzl-success`, fix the light accent, land danger 80%; run tags: fix tag
-  light accent, delve tag white; History and Cycles' spot mark read `does.module.css` instead of copies); the
-  landing card's stage badge (`StageBadge`, exported from `LandingPanel.tsx`, in the job pills' slot); live cards
-  ordered land (furthest stage first) → spot → fix → delve; the "Delves at once" pref (`audits/capStorage.ts` routes
-  `saturation.delves` to the tenant's `limits.json` through the new `cap` route in `server/plugin.ts`,
-  `shared/routes.ts`, `dataSource.ts capUrlFor`, `SaturationPage.tsx bindCap`). Note 708b56f swept in the agent's
-  half-done `ScourNow.tsx`, which imports the untracked `does.tsx`: HEAD does not build until `does.*` is committed.
-  **Next:** if the agent has not committed, run each touched test file, typecheck from `dashboard/` (`onto do --kind
-  typecheck … -- npx tsc --noEmit -p .`), and commit the lot.
-- **Open bug for the agent or you:** on the Scour map, the left walls (not the bottom) of green-glowing (spot)
-  volumes pulse gold (delve's color) instead of green.
+- **Done since 13:50:** dashboard tree committed (d5885d1, 73583b2); spot cells' gold left walls fixed (511b586, seen
+  on the live map in dark mode, light mode unchecked); landing stage `open` renamed `boarding` (e10ff48); clock (90)
+  and NumberField (89) landed on weasel's `main` at 6b18770bb0 riding core.canvas.part3's train.
+- **Verify pool, kouhai t-762 #pooled-scour-verify:** `scripts/verifyPoolSim.mjs` replays past verifies. With no hold
+  a pool saves 1% (fixes rarely finish together); a 10-minute hold saves 32% of verify CPU for ~8 min more wait per
+  fix. Recommended: hold only while another fixer is near done. Also unexplored: ~647 s CPU fixed cost per verify.
+  Mike has not yet said build.
 - **Delve cap (61c1914):** `saturate.delves` (2); `<state>/limits.json` `delves` overrides, set by `skulkr scour cap
   <n>`; the drain counts every live delve, its own or not, and reads the cap each check. Drain restarted on it at
   ~13:48 (pid 31662, same args, same log `.playwright-mcp/logs/fix-queue-spot.log`).
-- **89 (NumberField) and 90 (clock) "not landed"** were landing crashes, fixed in e3410e9: a green gate after a
-  preflight whose failures `main` shares read an undefined log (onMain now carries its log), and a record commit met
-  another git's `index.lock` (`gitIn` retries on a lock; `makeBatch` keeps `mergeIn`'s own retry). Their crash had
-  queued both areas whole; dropped from the fix queue, and `scour fix clock ui.components.NumberField --land` started
-  ~13:38 (logs `<state>/scour/land-clock.log`, `land-ui.components.NumberField.log`). Watch it to `main`.
-- **Live delves with no History row** now get distinct numbers in start order (708b56f). Wrench mark's notch
-  deepened (f837a39).
 - **Kouhai t-761 #second-spot-in-ui:** icons-plugin hit a second spot trigger; make the dashboard, especially the
   bottom panel, show a second spot fix on one area properly. Not started.
 - **Backfill (still unfinished):** the dry run of `.playwright-mcp/backfill-landed-at.mjs` was killed partway; its
