@@ -127,9 +127,10 @@ export const awaitResult = async (cfg, area, leader, { pollMs = 15_000 } = {}) =
 
 /**
  * As the train's leader: waits while another fix run lands soon (`soonToLandIn`), up to `waitMs`, then until the merge
- * lock is free, and closes the train. Answers the riders that joined.
+ * lock is free and no other landing is combining (`combining`, answering those areas), and closes the train. Answers
+ * the riders that joined.
  */
-export const gatherRiders = async (cfg, area, { waitMs, pollMs = 15_000, say }) => {
+export const gatherRiders = async (cfg, area, { waitMs, pollMs = 15_000, say, combining = () => /** @type {string[]} */ ([]) }) => {
   const until = Date.now() + waitMs;
   let told = false;
   for (;;) {
@@ -140,10 +141,14 @@ export const gatherRiders = async (cfg, area, { waitMs, pollMs = 15_000, say }) 
     told = true;
     await sleep(pollMs);
   }
-  for (let said = false; ; said = true) {
+  for (let said = ''; ;) {
     const lock = leaseAt(mergeLock(cfg.state));
-    if (!heldAlive(lock)) break;
-    if (!said) say(`train: waiting for the merge lock, held by ${lock.label ?? `pid ${lock.pid}`}`);
+    const others = combining();
+    const why = heldAlive(lock) ? `the merge lock, held by ${lock.label ?? `pid ${lock.pid}`}`
+      : others.length ? `${others.join(', ')}'s landing to finish combining` : '';
+    if (!why) break;
+    if (why !== said) say(`train: waiting for ${why}`);
+    said = why;
     await sleep(pollMs);
   }
   return closeTrain(cfg);

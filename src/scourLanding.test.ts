@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { areaOfBranch, conflictRepairIn, landingOfLog } from './scourLanding.mjs';
+import { areaOfBranch, combiningIn, conflictRepairIn, landingOfLog } from './scourLanding.mjs';
 
 const at = (k: number) => `2026-11-29T10:${String(k).padStart(2, '0')}:00.000Z`;
 const log = (...texts: string[]) => texts.map((t, k) => `${at(k)} ${t}`);
@@ -65,6 +65,28 @@ describe('the conflict repair a combining landing waits on', () => {
     } finally {
       rmSync(repairing, { recursive: true });
       rmSync(verifying, { recursive: true });
+    }
+  });
+});
+
+describe('the landings combining', () => {
+  it('names each other live fix run whose landing is combining, and none once it has the merge lock', () => {
+    const state = mkdtempSync(join(tmpdir(), 'skulkr-combining-'));
+    try {
+      const cfg = { state, saturate: {} };
+      const runOn = (area: string, ...texts: string[]) => {
+        const dir = join(state, 'scour', area);
+        mkdirSync(dir, { recursive: true });
+        writeFileSync(join(dir, 'lock'), JSON.stringify({ pid: process.pid, at: new Date().toISOString(), saturate: area, does: 'fix', max: 1, jobs: `fix-${area}` }));
+        writeFileSync(join(dir, 'scour.log'), `${log(...texts).join('\n')}\n`);
+      };
+      runOn('a', 'scour fix 1 on a at f5f5: 1 batches', 'train: waiting up to 180s for b');
+      runOn('b', 'scour fix 2 on b at f5f5: 1 batches', 'land: scour2-b-b1, 2 commits from fix runs 2, onto main');
+      runOn('c', 'scour fix 3 on c at f5f5: 1 batches', 'land: scour3-c-b1, 1 commits from fix runs 3, onto main', 'record: .skulkr/scour/c/ committed on batch/x at abc');
+      expect(combiningIn(cfg, 'a')).toEqual(['b']);
+      expect(combiningIn(cfg, 'b')).toEqual([]);
+    } finally {
+      rmSync(state, { recursive: true, force: true });
     }
   });
 });

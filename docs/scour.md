@@ -182,11 +182,12 @@ lands nothing and records the branch as `ready`, for the repository's own batchi
 - **After it lands**, the area's fix branches `main` now holds are deleted, so the next run starts from `main`.
 - **Landing train** (2026-11-29, `src/scourTrain.mjs`: two fixes kept landing at once, each gated in turn). The
   first fix run to reach its landing opens `<state>/scour/landing-train.json` and waits while another live fix run is
-  verifying its last batch or is a `--land` run on its way, up to `saturate.landWait` seconds (180; 0 turns trains off), then until the merge lock is
-  free. A run reaching its landing while the train is open adds its branch and waits; the leader lands every branch in
+  verifying its last batch or is a `--land` run on its way, up to `saturate.landWait` seconds (180; 0 turns trains off), then until the merge lock is free
+  and no other landing is combining its batch, which it does before taking the lock (2026-11-30). Until then it is
+  boarding: a run reaching its landing while the train is open adds its branch and waits; the leader lands every branch in
   one batch, gated once, committing each area's record and ledger. A rider the batch left out, or whose leader went red
   or died, has its branch put back at its tip and lands alone. A spot fix rides or leads a train like any fix run, so
-  whatever is in line lands in one batch, but as leader it waits only for the merge lock, not for runs about to land
+  whatever is in line lands in one batch, but as leader it waits only for the merge lock and combining landings, not for runs about to land
   (2026-11-30). Gating takes about 5–7 minutes after a preflight
   (fix runs 60–68's logs), so a pair saves one gate for at most a 3-minute wait.
 - **Landing again.** `skulkr scour fix <area> --land` lands the area's newest fix branch with no fixing, for a run

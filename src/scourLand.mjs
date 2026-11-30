@@ -19,6 +19,7 @@ import { fixBranchesOf } from './scourFixBase.mjs';
 import { fixRecordDirOf, formerLandedDirOf, landedDirOf } from './scourPaths.mjs';
 import { fixRunsIn } from './scourFixStatus.mjs';
 import { awaitResult, dropTrain, gatherRiders, joinTrain, openTrain, postResults, trainOf } from './scourTrain.mjs';
+import { combiningIn } from './scourLanding.mjs';
 import { ledgerOf } from './ledger.mjs';
 import { writeLanded } from './saturateLand.mjs';
 import { verifyOf } from './verify.mjs';
@@ -93,7 +94,7 @@ export const landFixBranch = async ({ ctx, cfg, root, area, branch, runs, say, t
   }
   if (!await openTrain(cfg, { area, branch })) return landBranches({ ctx, cfg, root, lanes: [{ area, branch }], runs, say });
   try {
-    const riders = await gatherRiders(cfg, area, { waitMs, pollMs, say });
+    const riders = await gatherRiders(cfg, area, { waitMs, pollMs, say, combining: () => combiningIn(cfg, area) });
     if (riders.length) say(`train: landing ${riders.map((r) => r.area).join(', ')} in the same batch`);
     const report = await landBranches({ ctx, cfg, root, lanes: [{ area, branch }, ...riders], runs: riders.length ? fixRunsIn(cfg) : runs, say });
     const mainTip = git('rev-parse', cfg.git.main);

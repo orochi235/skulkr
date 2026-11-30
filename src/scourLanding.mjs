@@ -7,7 +7,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { gitIn } from './batch.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
-import { scourLogOf } from './delveLive.mjs';
+import { liveScourOf, scourLogOf } from './delveLive.mjs';
 import { fixBranchesOf } from './scourFixBase.mjs';
 import { runsIn } from './scourLand.mjs';
 import { trainOf } from './scourTrain.mjs';
@@ -104,6 +104,18 @@ export const conflictRepairIn = (jobsDir, landing) => {
   if (!live) return null;
   const phase = readFileSync(live.path, 'utf8').includes("skulkr: verifying the fixer's commits") ? 'verifying' : 'repairing';
   return { area: live.id.replace(/-b\d+$/, ''), phase };
+};
+
+/** The areas other than `self` whose live fix run leads a landing that is combining its batch, before it takes the
+ *  merge lock. */
+export const combiningIn = (cfg, self) => {
+  const dir = scourStateDirOf(cfg);
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir).filter((id) => id !== self).filter((id) => {
+    if (liveScourOf(cfg, id, 0)?.does !== 'fix') return false;
+    const path = scourLogOf(cfg, id);
+    return existsSync(path) && landingOfLog(readFileSync(path, 'utf8').split('\n').filter(Boolean))?.stage === 'combining';
+  });
 };
 
 /** The area a scour fix branch (`scour<N>-<area>-b<k>`) is for. */

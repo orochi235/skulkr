@@ -17,11 +17,12 @@ Commit each verified change on `main` without asking (Mike, 2026-11-27).
 - **Verify pool, kouhai t-762 #pooled-scour-verify:** `scripts/verifyPoolSim.mjs` replays past verifies. With no hold
   a pool saves 1% (fixes rarely finish together); a 10-minute hold saves 32% of verify CPU for ~8 min more wait per
   fix. Recommended: hold only while another fixer is near done. Also unexplored: ~647 s CPU fixed cost per verify.
-  **Mike said build both (2026-11-30 ~14:10); unbuilt.** Startup cost: a fleet probe timing each verify part
-  (`.playwright-mcp/verify-phases.sh`, run as onto task `weasel-verify-phases` from `~/src/weasel`) was running; suspect
-  `check:unnameable -- --build`, which rebuilds `@weasel-js/core` with DTS on every verify. Read its result with
-  `onto jobs --all | grep weasel-verify-phases`, then `onto logs <id>` (`PHASE <name>: <real> real <user> user <sys>
-  sys` lines). Pool design, scour only
+  **Mike said build both (2026-11-30 ~14:10); unbuilt.** Startup cost, measured by fleet probe
+  (`.playwright-mcp/verify-phases.sh`, `PHASES="a b"` picks phases; run from `~/src/weasel` with `--in weasel-wt1`):
+  `check:size` 2.8 s, `check:unnameable --build` 5.7 s, the gate file 7.6 s, vitest `related` with nothing affected
+  47.5 s real / 80 s CPU (studio), and `related` on `lodWalk.ts` 327 s real / 1496 s CPU for 2147 of 5770 test files.
+  So the fixed cost is vitest's own startup, not unnameable; a pool shares it. A second `related` run hung at 0% CPU
+  for an hour (killed). Pool design, scour only
   (rounds keep parity):
   - Under the local runner the verify runs inside the fixer's job (`jobs.mjs` `handBackLines` → `verifyLines` with
     `fleet`). With the pool on, skip it there (as `--local-fix` does), so `repair.mjs` `checkedIn` finds it unrun and
