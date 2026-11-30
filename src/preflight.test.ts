@@ -56,7 +56,9 @@ describe('testChecked', () => {
     const shared = { tip: 'm', keys: ['gate s.gate.ts :: lint'], where: ['s.gate.ts'] };
     const { got, extras, said } = await run({ ok: false, unrun: false, log }, shared);
     expect(extras).toEqual([['--no-checks']]);
-    expect(got).toMatchObject({ tip: 'b', onMain: shared });
+    // A green gate has no log of its own, so main's failures carry the preflight's.
+    expect(got).toMatchObject({ tip: 'b', onMain: { ...shared, log } });
+    expect(got).not.toHaveProperty('log');
     expect(said).toContain("preflight: every failure fails on main's tip too; the gate runs the tests");
   });
 

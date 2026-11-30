@@ -188,7 +188,7 @@ export const batchAndTest = async ({ cfg, root, git, round, commit, date, nightD
         gate: (extra) => gateOnFleet({ cfg, root, batch, nightDir, merge, say, setStep, round, tip: recorded, rebuild: build, tag, extra }),
       });
       batch = tested.batch ?? batch;
-      if (tested.onMain?.keys.length) say(`main: ${mainRedText(cfg, root, tested.onMain, readFileSync(tested.log, 'utf8'))}`);
+      if (tested.onMain?.keys.length) say(`main: ${mainRedText(cfg, root, tested.onMain, readFileSync(tested.onMain.log, 'utf8'))}`);
       if (!tested.report) break;
       const own = tested.own ?? tested.log;
       rerun = testsToRerun(readFileSync(tested.log, 'utf8'), cfg);
@@ -223,7 +223,7 @@ export const batchAndTest = async ({ cfg, root, git, round, commit, date, nightD
     const retested = cycle && (cycle.repaired.length || cycle.dropped.length || cycle.skipped.length || cycle.unrepairable.length) ? !tested.report : undefined;
     let tried = earlier.size ? `; retried ${earlier.size} branches left out of earlier rounds, ${retried.merged} merged and ${retried.out} still left out` : '';
     if (cycle) tried += `; ${capstoneText(cycle, idOf, retested)}`;
-    if (tested.onMain?.keys.length) tried += `; ${mainRedText(cfg, root, tested.onMain, readFileSync(tested.log, 'utf8'))}`;
+    if (tested.onMain?.keys.length) tried += `; ${mainRedText(cfg, root, tested.onMain, readFileSync(tested.onMain.log, 'utf8'))}`;
     // With checks, what main fails too was set aside already, so a red result with nothing left of its own lands over
     // it; without, a red gate lands where every failure is a test file failing on the frozen commit too.
     const over = !tested.report ? null

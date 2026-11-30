@@ -165,8 +165,12 @@ export const mainRedText = (cfg, root, onMain, logText) => {
  * last red result's test files; then, unless it fails for the batch's own commits, the gate through `gate(extra)`,
  * told the checks ran where they passed (`gateArgs`). A red result's failures are checked on `main`'s tip. Answers the
  * gate's result, red with `{ report, log }`, plus `own`, the log less what `main` fails too, and `onMain`, what it
- * does; a preflight whose every failure `main` has goes on to the gate, and its `onMain` stays on the result.
+ * does with the `log` it was read from; a preflight whose every failure `main` has goes on to the gate, and its `onMain`
+ * stays on the result, green or red.
  */
+/** `main`'s failures found in `log`, carrying it. */
+const withLog = (onMain, log) => (onMain ? { ...onMain, log } : onMain);
+
 export const testChecked = async ({ cfg, checks, batch, tip, rerun = /** @type {{ plain: string[], gui: string[] }} */ ({ plain: [], gui: [] }), tag, gate, say }) => {
   if (!checks) return gate([]);
   const pre = await checks.preflight({ tree: batch.tree, commit: tip, tests: rerun, label: `preflight${tag}-${tip.slice(0, 10)}` });
@@ -177,7 +181,7 @@ export const testChecked = async ({ cfg, checks, batch, tip, rerun = /** @type {
     extra = checks.gateArgs;
   } else if (pre.unrun) say('preflight: gave no verdict, so the gate runs the checks');
   else {
-    const onMain = await checks.onMain(pre.log);
+    const onMain = withLog(await checks.onMain(pre.log), pre.log);
     const own = onMain?.keys.length ? withoutKeys(pre.log, onMain.keys, cfg.gate) : pre.log;
     if (failureKeysIn(readFileSync(own, 'utf8'), cfg.gate).length) {
       say(`preflight: failed on ${tip.slice(0, 10)}; its log is ${pre.log}`);
@@ -189,7 +193,7 @@ export const testChecked = async ({ cfg, checks, batch, tip, rerun = /** @type {
   }
   const tested = await gate(extra);
   if (!tested.report) return { ...tested, onMain: preMain };
-  const onMain = await checks.onMain(tested.log);
+  const onMain = withLog(await checks.onMain(tested.log), tested.log);
   return { ...tested, own: onMain?.keys.length ? withoutKeys(tested.log, onMain.keys, cfg.gate) : tested.log, onMain: onMain ?? preMain };
 };
 

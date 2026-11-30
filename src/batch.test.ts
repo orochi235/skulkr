@@ -1,3 +1,4 @@
+import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -293,5 +294,23 @@ describe('runGate', () => {
     expect(await runGate(echo('batch'), { root: '/', batch: { name: 'batch/x', tree: dir }, logPath: log })).toBe(0);
     expect(await runGate(resolveConfig({ gate: { command: ['false'] } }), { root: dir, batch: { name: 'b', tree: dir }, logPath: log })).toBe(1);
     expect(readFileSync(log, 'utf8')).toContain('batch/x');
+  });
+});
+
+describe('gitIn', () => {
+  it('runs a command again once another git lets go of the index lock', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'skulkr-lock-'));
+    try {
+      const git = gitIn(dir);
+      git('init', '-q', '-b', 'main');
+      writeFileSync(join(dir, 'a'), 'a');
+      const lock = join(dir, '.git', 'index.lock');
+      writeFileSync(lock, '');
+      spawn('sh', ['-c', `sleep 0.3; rm -f '${lock}'`], { detached: true, stdio: 'ignore' }).unref();
+      git('add', 'a');
+      expect(git('ls-files')).toBe('a');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });

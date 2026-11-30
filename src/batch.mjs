@@ -12,7 +12,26 @@ import { appendRecordRow, roundReadme } from './record.mjs';
 import { writeRegistry } from './registry.mjs';
 import { landingEnv } from './runner/index.mjs';
 
-export const gitIn = (cwd) => (...args) => execFileSync('git', args, { cwd, encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+/** How long a git command that met another git's lock waits before each retry. */
+export const LOCK_RETRY_MS = [500, 1000, 2000];
+const LOCKED = /\.lock'?: File exists/;
+/** @param {number} ms */
+const sleep = (ms) => {
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+};
+
+/** A git command in `cwd`, run again after each of `LOCK_RETRY_MS` while another git (a `status` refreshing the index)
+ *  holds a lock, which git refuses before doing anything. */
+export const gitIn = (cwd, { retryMs = LOCK_RETRY_MS, wait = sleep } = {}) => (...args) => {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return execFileSync('git', args, { cwd, encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+    } catch (e) {
+      if (!LOCKED.test(String(e.stderr ?? '')) || attempt >= retryMs.length) throw e;
+      wait(retryMs[attempt]);
+    }
+  }
+};
 
 /**
  * The checkout runs work from: the config's `root`, else the main worktree of the repository holding the config
@@ -70,13 +89,6 @@ export const applyFix = (cfg, root, { round, area, commit, mbox }) => {
   }
 };
 
-/** How long a merge that met another git's lock waits before each retry. */
-export const LOCK_RETRY_MS = [500, 1000, 2000];
-const LOCKED = /\.lock'?: File exists/;
-/** @param {number} ms */
-const sleep = (ms) => {
-  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
-};
 const firstLines = (text, n = 2) => text.split('\n').map((l) => l.trim()).filter(Boolean).slice(0, n).join(' ');
 const unmergedIn = (git) => {
   const run = tryGit(git, 'diff', '--name-only', '--diff-filter=U');
@@ -110,7 +122,8 @@ export const makeBatch = (cfg, root, { round, date, commit, branches, suffix = '
   const main = cfg.git.main;
   const base = tryGit(gitIn(root), 'merge-base', '--is-ancestor', commit, main).ok ? main : commit;
   const tree = addWorktree(root, `${cfg.names.batchTree(date, round)}${suffix}`, base, name);
-  const git = gitIn(tree);
+  // `mergeIn` waits out a lock itself, by `retryMs`.
+  const git = gitIn(tree, { retryMs: [] });
   const merged = [];
   const conflicted = [];
   const failed = [];
