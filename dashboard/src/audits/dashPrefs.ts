@@ -1,7 +1,7 @@
 /** The viewer's dashboard settings: one prefs store, kept in this browser, that the prefs dialog edits and the page reads. */
 import { pref, type PrefPath } from '@weasel-js/prefs';
 import { usePref, usePrefsStore } from '@weasel-js/prefs/react';
-import { localStorageAdapter } from '@weasel-js/storage';
+import { capStorage } from './capStorage';
 import { ALL_METRICS, HEAT_METRIC_SPECS, HEAT_METRICS, SATURATION_METRICS, type HeatMetric } from './heatMetrics';
 import { HEAT_SCHEMES, type HeatScheme } from './heatSchemes';
 
@@ -72,6 +72,10 @@ export const DASH_PREFS = pref.group('Dashboard', {
     clock: pref.enum<'run' | 'step'>('Live run clock', 'run', ['run', 'step'], {
       description: "What a live run's clock counts: the whole run, or the pass or batch under way; clicking any live run's clock switches it for all of them.",
     }),
+    delves: pref.number('Delves at once', 2, {
+      description: "How many delves may be live before the fix queue resumes another, for the tenant shown; it is the tenant's, not this browser's (`skulkr scour cap`).",
+      min: 0, max: 8, step: 1, control: 'slider',
+    }),
     collapseResolved: pref.boolean('Collapse resolved passes', false, {
       description: "Hide each pass of an area's delve chart whose defects are all fixed or closed; the checkbox under the chart switches it too.",
     }),
@@ -85,7 +89,7 @@ export const DASH_PREFS = pref.group('Dashboard', {
 export type DashPrefs = typeof DASH_PREFS;
 
 /** The page's one store over `DASH_PREFS`; every component naming it shares it. */
-export const useDashPrefs = () => usePrefsStore(DASH_PREFS, { storage: localStorageAdapter, prefix: 'skulkr.dashboard.prefs.' });
+export const useDashPrefs = () => usePrefsStore(DASH_PREFS, { storage: capStorage, prefix: 'skulkr.dashboard.prefs.' });
 
 /** One dashboard setting as React state. */
 export const useDashPref = <P extends PrefPath<DashPrefs>>(path: P) => usePref(useDashPrefs(), path);

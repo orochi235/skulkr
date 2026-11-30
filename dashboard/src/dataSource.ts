@@ -1,4 +1,4 @@
-import { TENANTS_PATH, tenantAreaPath, tenantLedgerPath, tenantSaturationPath, tenantEventsPath, tenantMapPath, tenantPinPath, tenantBumpPath, tenantTierPath, tenantTailPath, tenantLogPath } from '@shared/routes';
+import { TENANTS_PATH, tenantAreaPath, tenantLedgerPath, tenantSaturationPath, tenantEventsPath, tenantMapPath, tenantPinPath, tenantBumpPath, tenantTierPath, tenantCapPath, tenantTailPath, tenantLogPath } from '@shared/routes';
 
 /**
  * Whether this build reads a snapshot written by `scripts/snapshot.mjs` instead of the dev server: static files a
@@ -30,6 +30,10 @@ export const bumpUrlFor = (base: string, name: string): ((ids: readonly string[]
 /** Where a POST sets one area's tier in tenant `name`; null for a snapshot. */
 export const tierUrlFor = (base: string, name: string): ((id: string, tier: 'normal' | 'off') => string) | null =>
   SNAPSHOT ? null : (id, tier) => `${base}${tenantTierPath(name)}?id=${enc(id)}&tier=${tier}`;
+
+/** Where tenant `name`'s delve cap is read, or with `n` set by a POST; null for a snapshot. */
+export const capUrlFor = (base: string, name: string): ((n?: number) => string) | null =>
+  SNAPSHOT ? null : (n) => `${base}${tenantCapPath(name)}${n === undefined ? '' : `?n=${n}`}`;
 
 /** Where it reads the end of an area's newest job log in the running round; null for a snapshot, which has none. */
 export const tailUrlFor = (base: string, name: string): ((id: string) => string) | null =>
