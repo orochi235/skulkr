@@ -140,7 +140,12 @@ export const gatherRiders = async (cfg, area, { waitMs, pollMs = 15_000, say }) 
     told = true;
     await sleep(pollMs);
   }
-  while (heldAlive(leaseAt(mergeLock(cfg.state)))) await sleep(pollMs);
+  for (let said = false; ; said = true) {
+    const lock = leaseAt(mergeLock(cfg.state));
+    if (!heldAlive(lock)) break;
+    if (!said) say(`train: waiting for the merge lock, held by ${lock.label ?? `pid ${lock.pid}`}`);
+    await sleep(pollMs);
+  }
   return closeTrain(cfg);
 };
 

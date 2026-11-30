@@ -61,16 +61,18 @@ export const landingOfLog = (lines) => {
 /**
  * Each landing a live fix run in `list` (`ledgerListOf`'s) leads, newest first: `landingOfLog`'s, with `area` and `run`
  * (its fix run) and `pid`, and each lane's `area`. Before its `land:` lines, its lanes are its own branch and the
- * riders that joined its train, their commit counts null.
+ * riders that joined its train, their commit counts null. A run leading the open train whose log shows no landing yet
+ * (one started before leaders logged their wait for the merge lock) is `waiting` since the train opened.
  */
 export const landingsIn = (cfg, list) => {
   const train = trainOf(cfg);
   const byBranch = new Map();
   return list.filter((l) => l.running?.does === 'fix').flatMap((l) => {
     const path = scourLogOf(cfg, l.id);
-    const landing = existsSync(path) ? landingOfLog(readFileSync(path, 'utf8').split('\n').filter(Boolean)) : null;
-    if (!landing) return [];
     const led = train?.pid === l.running.pid ? [train.leader, ...train.riders] : [];
+    const landing = (existsSync(path) ? landingOfLog(readFileSync(path, 'utf8').split('\n').filter(Boolean)) : null)
+      ?? (led.length && train.open ? { stage: 'waiting', line: 'train: waiting for the merge lock', since: train.at, batch: null, lanes: [] } : null);
+    if (!landing) return [];
     for (const r of led) byBranch.set(r.branch, r.area);
     const lanes = landing.lanes.length ? landing.lanes
       : led.length ? led.map((r) => ({ branch: r.branch, commits: null })) : [];

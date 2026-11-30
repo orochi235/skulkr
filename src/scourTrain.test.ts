@@ -72,6 +72,17 @@ describe('the landing train', () => {
     expect(trainOf(cfg).open).toBe(false);
   });
 
+  it('as leader, says once that it waits for a held merge lock, naming its holder, and closes once it frees', async () => {
+    const cfg = cfgIn();
+    await openTrain(cfg, { area: 'a', branch: 'scour1-a-b1' });
+    const lock = join(cfg.state, 'merge.lock');
+    writeFileSync(lock, JSON.stringify({ pid: process.ppid, at: new Date().toISOString(), label: 'scour fix 9 on b' }));
+    const said: string[] = [];
+    const closing = gatherRiders(cfg, 'a', { waitMs: 0, pollMs: 5, say: (l: string) => { said.push(l); setTimeout(() => rmSync(lock, { force: true }), 20); } });
+    expect(await closing).toEqual([]);
+    expect(said).toEqual(['train: waiting for the merge lock, held by scour fix 9 on b']);
+  });
+
   it('counts a --land run as landing soon until its log reaches its landing', () => {
     const cfg = cfgIn();
     const dir = join(cfg.state, 'scour', 'b');
