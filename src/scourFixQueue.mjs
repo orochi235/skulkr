@@ -164,7 +164,7 @@ export const fixQueueLines = (rows) => {
  * and the queue holds an area, takes the one `next` names (the first queued row of `fixQueueIn`, so `queue ls` shows
  * the order it takes them in), else the first queued, off and starts `skulkr scour fix <area>` as its own process, detached,
  * its output in `<state>/scour/fix-<area>.log`. It also resumes the delve of each area a landed spot fix bumped (`bumps.json`'s
- * `spot`), as `scour run <area>` logging to `<state>/scour/delve-<area>.log`, up to `lanes` at once. Ends once the
+ * `spot`), as `scour delve <area>` logging to `<state>/scour/delve-<area>.log`, up to `lanes` at once. Ends once the
  * queue is empty and the runs and delves it started have ended.
  * @param {{ lanes?: number, ready?: boolean, liveFixes?: () => string[], landing?: (area: string) => boolean, resumable?: () => string[], next?: () => string | undefined, root: string, say: (line: string) => void, pollMs?: number }} opts
  */
@@ -182,11 +182,11 @@ export const drainFixQueue = async (cfg, { lanes = 1, ready = false, liveFixes =
       if (delves.has(area)) continue;
       const log = join(scourStateDirOf(cfg), `delve-${area}.log`);
       const out = openSync(log, 'w');
-      const child = spawn(process.execPath, [BIN, 'scour', 'run', area, '--config', cfg.file], { cwd: root, detached: true, stdio: ['ignore', out, out] });
+      const child = spawn(process.execPath, [BIN, 'scour', 'delve', area, '--config', cfg.file], { cwd: root, detached: true, stdio: ['ignore', out, out] });
       child.unref();
       delves.set(area, child);
-      // Unmarked once started, so a delve that ends early is not started again; its bump stays until `scour run` takes it.
-      bump(cfg, 'delve', [area]);
+      // Off the queue once started (`scour delve` takes any ledger, subareas too, but not the bump), so it starts once.
+      bump(cfg, 'delve', [area], true);
       say(`fix queue: resumed ${area}'s delve after its spot fix (pid ${child.pid}); log ${log}`);
     }
     const queue = fixQueueOf(cfg);

@@ -55,9 +55,9 @@ while it runs. After its landing:
 | anything else, or the run failed | unchanged | queued whole at the head of the fix queue |
 
 A spot fix's delve bump is marked `spot` in `bumps.json`, and the Delve queue shows a radio button before the area in
-place of the bolt. While a fix drain runs, it resumes each marked area's delve as `scour run <area>`, logging to
-`<state>/scour/delve-<area>.log`, up to `--lanes` delves at once besides its fix lanes, and unmarks the area as it
-starts; `scour run` takes the bump off when it reaches the area (2026-11-30).
+place of the bolt. While a fix drain runs, it resumes each marked area's delve as `scour delve <area>` (subareas included), logging to
+`<state>/scour/delve-<area>.log`, up to `--lanes` delves at once besides its fix lanes, and takes the area's bump off
+as it starts (2026-11-30).
 
 The fix queue's drain starts the same spot fix for a queued area whose most-seen defect has been found `stopSeen` times
 since any spot fix of it (`spotDefectOf`), and a whole-area fix otherwise. A spot fix that fails records its defect in
