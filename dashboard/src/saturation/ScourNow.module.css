@@ -66,7 +66,7 @@
 /* Doubled, with the attribute, to outrank the badge's own `[data-size='xs']` size. */
 .kloc.kloc[data-size] { --badge-font-size: var(--wzl-font-size-xs); }
 /* Doubled to outrank the badge's own solid weight, which the theme sets at 400. */
-.kloc.kloc[data-variant] { font-weight: 700; }
+.kloc.kloc[data-variant] { font-weight: 300; }
 .files { white-space: nowrap; }
 .page { vertical-align: -1px; margin-inline-start: 2px; }
 
