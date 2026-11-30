@@ -53,7 +53,7 @@ export const withInherited = (ledger) => {
  *  rule's pass limits count. */
 export const estimateOf = (ledger) => {
   const all = withInherited(ledger);
-  return { ...chao2(all.occasions, all.defects), own: ledger.occasions.length };
+  return { ...chao2(all.occasions, all.defects), own: ledger.occasions.length, mostSeen: Math.max(0, ...ledger.defects.map((d) => d.sightings?.length ?? 0)) };
 };
 
 /** The sources a ledger's occasions came from, in the order each first appears. */
@@ -112,6 +112,7 @@ export const stopRuleOf = (cfg, max, { perDefect, usd, factor = 1, priceBy = 'de
   max,
   minPasses: cfg.saturate.minPasses,
   stopGates: cfg.saturate.stopGates,
+  stopSeen: cfg.saturate.stopSeen,
   stopNextNew: cfg.saturate.stopNextNew,
   stopUnseenPerKloc: cfg.saturate.stopUnseenPerKloc,
   stopUsdPerDefect: perDefect ?? cfg.saturate.stopUsdPerDefect,
@@ -138,6 +139,7 @@ export const stopReason = (stats, rule, { price, spentUsd, lines } = {}) => {
   const { max, minPasses = 0, stopGates = 1, stopNextNew, stopUnseenPerKloc, stopUsdPerDefect, usd } = rule;
   const own = stats.own ?? stats.m;
   if (own >= max) return `reached the limit of ${max} occasions`;
+  if (isSeenOut(stats, rule)) return `a defect has been found ${stats.mostSeen} times, so it goes to a fix run first`;
   if (own >= minPasses) {
     const tripped = trippedGatesOf(stats, rule, { price, lines });
     const need = Math.max(1, stopGates);
@@ -148,6 +150,10 @@ export const stopReason = (stats, rule, { price, spentUsd, lines } = {}) => {
   }
   return null;
 };
+
+/** Whether a delve has found one defect `rule.stopSeen` times (`stats.mostSeen`, from `estimateOf`): a gate of its own,
+ *  outside `stopGates`, after which the area is fixed before it is delved again. */
+export const isSeenOut = (stats, rule) => Boolean(rule.stopSeen) && (stats.mostSeen ?? 0) >= rule.stopSeen;
 
 /** Why each of the stop rule's gates would stop a delve, given what `stopReason` takes: unseen defects, the next-new
  *  chance, and the next defect's price; empty where none would. `stopReason` stops once `saturate.stopGates` of them do. */

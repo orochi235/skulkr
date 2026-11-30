@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chao2, chapmanPairs, estimateOf, estimatesOf, perSource, stopReason, withInherited, yieldRows } from './saturation.mjs';
+import { chao2, chapmanPairs, estimateOf, estimatesOf, perSource, stopReason, isSeenOut, withInherited, yieldRows } from './saturation.mjs';
 
 /** Incidence by occasion: occ1 {A,B,C,D}, occ2 {D,B,E,F,G,H,I}, occ3 {J,A,K,H}, occ4 {A,D}, occ5 {H,L,A,C,M}. */
 const SEEN = [['A', 'B', 'C', 'D'], ['D', 'B', 'E', 'F', 'G', 'H', 'I'], ['J', 'A', 'K', 'H'], ['A', 'D'], ['H', 'L', 'A', 'C', 'M']];
@@ -106,6 +106,14 @@ describe('stopReason', () => {
     expect(stopReason({ m: 6, f0: 3, nextNew: 0.08 }, rule)).toMatch(/under 10%/);
     expect(stopReason({ m: 6, f0: 3, nextNew: 0.12 }, rule)).toBeNull();
     expect(stopReason({ m: 1, f0: undefined, nextNew: undefined }, rule)).toBeNull();
+  });
+
+  it('stops once one defect has been found stopSeen times, before minPasses and whatever stopGates asks', () => {
+    const seen = { ...rule, stopSeen: 5, minPasses: 10, stopGates: 3 };
+    expect(stopReason({ m: 5, f0: 9, nextNew: 0.9, mostSeen: 5 }, seen)).toMatch(/found 5 times/);
+    expect(isSeenOut({ mostSeen: 5 }, seen)).toBe(true);
+    expect(stopReason({ m: 5, f0: 9, nextNew: 0.9, mostSeen: 4 }, seen)).toBeNull();
+    expect(isSeenOut({ mostSeen: 9 }, { ...seen, stopSeen: 0 })).toBe(false);
   });
 
   it('goes on delving an area dense with known defects while its passes still find new ones', () => {

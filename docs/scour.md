@@ -37,6 +37,10 @@ pick → [delve → fold → judge]* → land → triage → fix (→ verify →
 Delve, fold and judge loop until the stop rule holds. Everything after `land` works from committed data in the
 project's `.skulkr/`, never from one machine's state directory.
 
+One gate stands apart from `saturate.stopGates`: once a delve has found a single defect `saturate.stopSeen` times (5),
+it stops, even before `minPasses`, and puts its area at the head of the fix queue. Further passes would only find that
+defect again, so the area is fixed before it is delved again (Mike, 2026-11-30). Set it to 0 to turn the gate off.
+
 ## Stages
 
 | Stage | Takes | Writes | Core action | UI expression(s) | User sees? | Exists today |

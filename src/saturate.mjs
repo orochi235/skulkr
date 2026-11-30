@@ -34,7 +34,8 @@ import { importLedger } from './saturateImport.mjs';
 import { heldLedgerIdsOf, landableIdsOf, landLedgers } from './saturateLand.mjs';
 import { ledgerListLines, ledgerListOf, scourQueueIn, scouredAreasOf } from './saturationList.mjs';
 import { moveFormerScourState } from './scourPaths.mjs';
-import { estimateOf, stopReason } from './saturation.mjs';
+import { estimateOf, isSeenOut, stopReason } from './saturation.mjs';
+import { bump } from './scourBumps.mjs';
 import { limitSpecOf, nextPriceOf, priceByOf, scourRuleOf } from './scourPrice.mjs';
 import { ledgerLinesOf } from './scourLines.mjs';
 import { scourRun } from './scourRun.mjs';
@@ -146,9 +147,15 @@ export const saturateArea = async (cfg, runner, root, id, args, tell) => {
       for (let pass = 0; ; pass++) {
         const rule = ruleNow();
         const price = nextPriceOf(ledger, rule.factor, rule.priceBy);
-        const stop = stopReason(estimateOf(ledger), rule, { price, spentUsd: spentOn(ledger) - startUsd, lines: ledger.lines });
+        const stats = estimateOf(ledger);
+        const stop = stopReason(stats, rule, { price, spentUsd: spentOn(ledger) - startUsd, lines: ledger.lines });
         if (stop) {
           say(`saturate ${id}: stopped, ${stop}`);
+          if (isSeenOut(stats, rule)) {
+            writeFixQueue(cfg, withQueued(fixQueueOf(cfg), [id]));
+            bump(cfg, 'fix', [id]);
+            say(`saturate ${id}: put at the head of the fix queue`);
+          }
           began.why = stop;
           break;
         }
