@@ -190,6 +190,8 @@ export interface ScourLive {
   readonly run?: number | null;
   /** A spot fix: one defect its delve found again and again (docs/scour.md "Spot fixes"); none from an older service. */
   readonly spot?: boolean;
+  /** The stage of the landing it leads (`scour ls --json`'s `landings`), none while it leads none. */
+  readonly landing?: ScourLanding['stage'];
   /** A fix run's batches, each its plan number and the defects it sends (null for a delve, or a run from before them). */
   readonly batches?: readonly { readonly n: number; readonly ids: readonly string[] }[] | null;
   readonly jobs: readonly ScourJob[];

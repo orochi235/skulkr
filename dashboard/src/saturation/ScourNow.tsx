@@ -108,10 +108,11 @@ export const withSpotShelf = (l: SaturationLedger): SaturationLedger => {
 
 /** What a running fix run is doing: `fixing` while any batch is out, else `landing` once its log has reached the
  *  landing (`batch:`, `preflight:`, `gate:`, `record:`, `land:`, or `train:`, riding another run's) or a gate job is out, with `waiting for lock` while
- *  another run holds the merge lock. */
+ *  another run holds the merge lock; a run leading a landing (`running.landing`) is landing whatever its log says. */
 export const fixPhaseOf = (l: SaturationLedger): 'fixing' | 'landing' | 'waiting for lock' => {
   const r = l.running;
   if (!r || r.jobs.some((j) => /^b\d+$/.test(j.key))) return 'fixing';
+  if (r.landing) return r.landing === 'waiting' ? 'waiting for lock' : 'landing';
   const last = (r.log.at(-1) ?? '').replace(/^\S+ /, '');
   if (/^batch: waiting for the merge lock/.test(last)) return 'waiting for lock';
   return r.jobs.length > 0 || /^(batch|preflight|gate|record|land|train):/.test(last) ? 'landing' : 'fixing';
