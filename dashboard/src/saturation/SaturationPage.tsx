@@ -16,7 +16,7 @@ import { LedgerList } from './LedgerList';
 import { SaturationMap, fixMarkOf } from './SaturationMap';
 import { withSubareas } from './subareaMap';
 import type { ScourSubarea } from './saturation.types';
-import { limitsTextOf, limitTipOf } from './LedgerHero';
+import { goingTextOf, limitsTextOf, limitTipOf } from './LedgerHero';
 import { ScourNow } from './ScourNow';
 import { SpendTally } from './SpendTally';
 import type { FixQueueRow } from './saturation.types';
@@ -112,9 +112,11 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
 
   const heading = tenant !== null ? <TenantTitle names={names} current={tenant} onChoose={choose} /> : <AppTitle />;
   const limit = limitsTextOf(ledgers);
+  const going = goingTextOf(ledgers);
+  const spots = state.status === 'ready' ? state.fixQueue.filter((r) => r.spot).length : 0;
   const header = state.status === 'ready' ? (
     <span className={s.stamp}>
-      {ledgers.length.toLocaleString()} ledgers · {totals.open.toLocaleString()} {totals.open === 1 ? 'defect' : 'defects'} open · {totals.fixed.toLocaleString()} fixed · {limit && <><span title={limitTipOf(ledgers[0]!)}>limit {limit}</span> · </>}<SpendTally ledgers={ledgers} />
+      {ledgers.length.toLocaleString()} ledgers · {totals.open.toLocaleString()} {totals.open === 1 ? 'defect' : 'defects'} open · {totals.fixed.toLocaleString()} fixed · {spots > 0 && <>{spots.toLocaleString()} spot {spots === 1 ? 'fix' : 'fixes'} open · </>}{going && <><span title="The average a delve now pays to find a defect; the limit is a multiple of it.">avg {going}</span> · </>}{limit && <><span title={limitTipOf(ledgers[0]!)}>limit {limit}</span> · </>}<SpendTally ledgers={ledgers} />
     </span>
   ) : null;
   return (
