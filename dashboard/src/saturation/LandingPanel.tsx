@@ -5,7 +5,7 @@ import s from './LandingPanel.module.css';
 
 /** What a landing's stage reads as. */
 const STAGE: Readonly<Record<ScourLanding['stage'], string>> = {
-  waiting: 'waiting', combining: 'combining', preflight: 'preflight', gate: 'gating', repairing: 'repairing',
+  waiting: 'waiting', combining: 'combining', preflight: 'preflight', gate: 'gate', repairing: 'repairing',
 };
 
 /** A row that picks `area` when clicked or keyed. */
