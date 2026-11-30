@@ -27,7 +27,6 @@
   display: flex;
   flex-direction: column-reverse;
   align-items: flex-end;
-  min-width: 4ch;
   padding-block-start: var(--wzl-space-1);
   border-block-start: 4px solid transparent;
 }
@@ -43,26 +42,25 @@
   line-height: 1;
 }
 
+/* A stat set at its start, label and figure both, where the rest end-align. */
+.start { align-items: flex-start; }
+
 /* An estimated count: set in sky blue, apart from the counted ones. */
 .estimate .value { color: var(--sk-estimate); }
 
-/* A hung `%` (`heroPercentOf`) is set small in the digits' own color, its top level with theirs. Its box hangs from
- * the digits' content box, whose top is 0.369em of theirs above their ink (Oswald, measured in Chrome 2026-11-28),
- * and its own ink starts 0.152em below its top at line-height 1: 0.369 / 0.55 − 0.152 = 0.52. The negative margin
- * takes back the last digit's side bearing. */
+/* A hung `%` (`heroPercentOf`), in the digits' own color, as tall in ink as the hung `$` and level with it. At weight
+ * 400 the `$`'s ink is 0.961 of its em and the `%`'s 0.821, so the `%` is set 55% × 1.17; at line-height 1 their
+ * baseline sits 0.95em below the box top (Chrome, 2026-11-29), which puts the `%`'s top 0.426em down. The negative
+ * margin takes back the last digit's side bearing. */
 .value [data-part='percentSign'] {
-  font-size: 55%;
+  font-size: 64.4%;
   line-height: 1;
   color: inherit;
-  inset-block-start: 0.52em;
+  inset-block-start: 0.426em;
   margin-inline-start: -0.05em;
 }
 
-/* The hung `%` takes no width, so its figure keeps room for it from the next one: 0.2 of the value's em. */
-.stat:has(.value [data-part='percentSign']) { margin-inline-end: calc(var(--wzl-font-size-xl) * 1.1 * 0.2); }
-
-/* A hung `$` (`heroUsdOf`), set as the hung `%` is, before the digits instead of after. Its stroke rises 0.07em of its
- * own past a `%`'s top, so it drops that much further to keep its top level with the digits'. */
+/* A hung `$` (`heroUsdOf`), before the digits, at 55% of them, its top 0.59em down so its ink starts level with theirs. */
 .usd { position: relative; }
 .usd [data-part='currencySign'] {
   position: absolute;

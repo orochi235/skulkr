@@ -73,12 +73,13 @@ const HERO_PERCENT = percentDisplay({ places: 0, fixed: true });
 /** A chance as a hero figure: in whole percent, its `%` hung out of flow so the digits alone take the cell. */
 const heroPercentOf = (n: number | null): ReactNode => (n === null ? '–' : <QuantityText value={n} display={HERO_PERCENT} hang />);
 
-/** The chance the next pass finds something new, in tone `tone`; amber once it is under the stop rule's. */
+/** The chance the next pass finds something new, in tone `tone`, label and figure set at its start; amber once it is
+ *  under the stop rule's. */
 export const nextNewStatOf = (ledger: SaturationLedger, tone: string): Stat => {
   const stop = ledger.stops?.nextNew;
   const past = ledger.nextNew !== null && stop != null && ledger.nextNew < stop;
   const what = 'The estimated chance that the next pass finds a defect no pass has found yet.';
-  return ['next new', heroPercentOf(ledger.nextNew), toneAt(tone, past), stop != null ? `${what} A delve stops once this is under ${percent(stop)}.` : what];
+  return ['next new', heroPercentOf(ledger.nextNew), `${toneAt(tone, past)} ${s.start}`, stop != null ? `${what} A delve stops once this is under ${percent(stop)}.` : what];
 };
 
 /** The pass under way in a live delve, amber at the last one its `max` allows. */
