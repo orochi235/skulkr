@@ -23,7 +23,7 @@ Commit each verified change on `main` without asking (Mike, 2026-11-27).
 - **Cycles built** (Mike: "ok build it", then a dropdown "next to the scour and fix buttons"): an area's detail has a
   Cycles table and an "All cycles" dropdown that cuts the defects table to one cycle's finds; seen working in the
   browser on `diagram-elk`. History is now sent whole (the History tab still lists 100), since the 100-row cap hid
-  diagram-elk's pre-fix delve. Set-aside cycles are greyed out in the dropdown (docs/TODO.md P3).
+  diagram-elk's pre-fix delve. Set-aside cycles are grayed out in the dropdown (docs/TODO.md P3).
 - The live pill's `held` meant a lease that named no `does`; `scour land`/`rm` now say `land`/`rm`.
 - **Dashboard alpo-linked to `~/src/weasel`** (Mike: "let's alpo weasel"; `alpo link weasel`, waiting on weasel
   `3a72b6d7e`). The checkout's `dist` was built 19:11, before the drain's landings; rebuild all of weasel's packages
