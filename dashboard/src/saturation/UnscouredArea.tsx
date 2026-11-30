@@ -75,8 +75,8 @@ export const unscouredRoundsOf = (area: AuditArea): readonly Fact[] => {
   const left = last ? last.leftCorrected ?? last.left : null;
   return [
     ['passes', area.passes.length],
-    ['last', last ? `round ${last.round}, ${last.date}` : 'never audited'],
-    ...(last ? [['found', estimate(last.distinct)] as Fact, ['left', estimate(left), true] as Fact] : []),
+    ['last', last ? `round ${last.round}${last.date ? `, ${last.date}` : ''}` : 'never audited'],
+    ...(last ? [...(last.distinct !== undefined ? [['found', estimate(last.distinct)] as Fact] : []), ['left', estimate(left), true] as Fact] : []),
     ['changed since', linesText(area.staleLines ?? 0)],
     ['open findings', area.openFindings ?? 0],
   ];

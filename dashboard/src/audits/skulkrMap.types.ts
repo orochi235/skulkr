@@ -23,9 +23,11 @@ export interface AuditPass {
   readonly provisional?: boolean;
 }
 
-/** What an area's estimate goes by: the round of the pass it comes from, and what that pass left. */
+/** What an area's estimate goes by: the pass it comes from (its round, date, and distinct defects), and what it left. */
 export interface AreaEstimate {
   readonly round: number;
+  readonly date: string;
+  readonly distinct: number;
   readonly left: number;
   readonly leftCorrected?: number;
 }
