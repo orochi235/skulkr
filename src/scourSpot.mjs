@@ -1,0 +1,86 @@
+/**
+ * Spot fixes (docs/scour.md "Spot fixes"): a delve that has found one defect `saturate.stopSeen` times pauses, and that
+ * defect alone goes through a fix run of its own (`scour fix <area> --defects <id> --spot`). Once the fix lands, the
+ * ledger's passes review `main`'s new tip, the defect's earlier sightings stop counting toward the gate, and the area heads
+ * the delve queue, so its delve resumes there. A spot fix that does not settle its defect queues the whole area to fix
+ * first, as the gate did before spot fixes.
+ */
+import { spawn } from 'node:child_process';
+import { openSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { gitIn } from './batch.mjs';
+import { freezeCommitOf, ledgerOf, reviewCommitOf, writeLedger } from './ledger.mjs';
+import { bump } from './scourBumps.mjs';
+import { fixQueueOf, withQueued, writeFixQueue } from './scourFixQueue.mjs';
+import { scourStateDirOf } from './scourPaths.mjs';
+
+const BIN = fileURLToPath(new URL('../bin/skulkr.mjs', import.meta.url));
+
+/** Verdicts that settle a spot fix's defect without its fix landing: there is nothing in the code to take out. */
+const SETTLED_UNFIXED = new Set(['not a defect', 'duplicate']);
+
+/** Queues `area` whole at the head of the fix queue, `why` the spot fix's failure. */
+export const queueAreaToFix = (cfg, area, why, say) => {
+  writeFixQueue(cfg, withQueued(fixQueueOf(cfg), [area]));
+  bump(cfg, 'fix', [area]);
+  say(`${area}: ${why}; queued the whole area to fix first`);
+};
+
+/** Where a spot fix of `area` logs. */
+export const spotLogOf = (cfg, area) => join(scourStateDirOf(cfg), `spot-${area}.log`);
+
+/**
+ * Starts the spot fix of `defect` in `area` as its own detached process, once the delve has let the ledger go.
+ * Without a config file to hand the process, queues the area whole instead. Answers the pid, or null.
+ */
+export const startSpotFix = (cfg, root, area, defect, say) => {
+  if (!cfg.file) {
+    queueAreaToFix(cfg, area, 'no config file to start a spot fix with', say);
+    return null;
+  }
+  const log = spotLogOf(cfg, area);
+  const child = spawn(process.execPath, [BIN, 'scour', 'fix', area, '--defects', defect, '--spot', '--config', cfg.file],
+    { cwd: root, detached: true, stdio: ['ignore', openSync(log, 'w'), openSync(log, 'a')] });
+  child.unref();
+  say(`saturate ${area}: paused for a spot fix of ${defect} (pid ${child.pid}); log ${log}`);
+  return child.pid;
+};
+
+/** Whether commit `sha` is in `ref`. */
+const isIn = (git, sha, ref) => {
+  try { git('merge-base', '--is-ancestor', sha, ref); return true; } catch { return false; }
+};
+
+/**
+ * Settles spot fix run `record` of `defect` in `area`, after its landing: `tip` is the fix branch's tip before the
+ * landing, null with no branch to land. A fixed defect whose branch reached `main`, or one ruled not a defect or a
+ * duplicate, is settled: the ledger records it in `spotFixes` (its sightings up to `after` no longer count toward the
+ * gate), its passes review `main`'s tip from then on where the branch landed (`reviewAt`; `commit` stays the ledger's
+ * identity), and it heads the delve queue.
+ * Anything else queues the area whole. Answers the ledger written, or null.
+ */
+export const settleSpotFix = (cfg, root, area, defect, { record, tip }, say) => {
+  const verdict = record.batches.flatMap((b) => b.verdicts).find((v) => v.id === defect)?.verdict ?? null;
+  const git = gitIn(root);
+  const landed = tip !== null && isIn(git, tip, cfg.git.main);
+  if (!(verdict === 'fixed' ? landed : SETTLED_UNFIXED.has(verdict))) {
+    const why = verdict === 'fixed' ? `the spot fix of ${defect} did not land` : `the spot fix of ${defect} ended ${verdict ?? 'with no verdict'}`;
+    queueAreaToFix(cfg, area, why, say);
+    return null;
+  }
+  const ledger = ledgerOf(cfg, area);
+  const after = Math.max(0, ...ledger.occasions.map((o) => o.n));
+  const from = reviewCommitOf(ledger);
+  const to = landed ? freezeCommitOf(cfg, root) : from;
+  const moved = to !== from;
+  const next = {
+    ...ledger,
+    spotFixes: [...(ledger.spotFixes ?? []), { id: defect, run: record.run, verdict, after, from, to }],
+    ...(moved ? { reviewAt: to } : {}),
+  };
+  writeLedger(cfg, next);
+  bump(cfg, 'delve', [area]);
+  say(`spot: ${defect} ${verdict}${moved ? `; the ledger moves to ${to.slice(0, 10)}` : ''}; ${area} heads the delve queue`);
+  return next;
+};

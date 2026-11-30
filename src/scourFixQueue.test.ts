@@ -4,7 +4,8 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { setTier } from './tiers.mjs';
 import { project } from './scourTestKit.ts';
-import { byFixFirst, fixQueueIn, fixQueueLines, fixQueueOf, runDefectsOf, withDropped, withQueued, writeFixQueue } from './scourFixQueue.mjs';
+import { byFixFirst, dropFromFixQueue, fixQueueIn, fixQueueLines, fixQueueOf, runDefectsOf, withDropped, withQueued, writeFixQueue } from './scourFixQueue.mjs';
+import { bump, bumpsOf } from './scourBumps.mjs';
 
 describe('the fix queue', () => {
   const dirs: string[] = [];
@@ -25,6 +26,15 @@ describe('the fix queue', () => {
     writeFixQueue(cfg, ['src', 'docs']);
     setTier(cfg, 'docs', 'off');
     expect(fixQueueIn(cfg, [], []).map((r: { area: string }) => r.area)).toEqual(['src']);
+  });
+
+  it('drops an area with its bump, leaving the rest queued and bumped', () => {
+    const cfg = cfgIn();
+    writeFixQueue(cfg, ['a', 'b', 'c']);
+    bump(cfg, 'fix', ['b', 'c']);
+    dropFromFixQueue(cfg, ['b']);
+    expect(fixQueueOf(cfg)).toEqual(['a', 'c']);
+    expect(bumpsOf(cfg).fix).toEqual(['c']);
   });
 
   it('reads back what it wrote, and an empty queue with no file', () => {

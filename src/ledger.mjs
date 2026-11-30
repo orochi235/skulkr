@@ -50,6 +50,10 @@ export const requireSameCommit = (ledger, at, commit) => {
   }
 };
 
+/** The commit a ledger's passes review: where a spot fix moved it (`reviewAt`, docs/scour.md "Spot fixes"), else the
+ *  commit it froze at, which stays its identity in the registry, rulings and fix records. */
+export const reviewCommitOf = (ledger) => ledger.reviewAt ?? ledger.commit;
+
 /** Writes `ledger` atomically. */
 export const writeLedger = (cfg, ledger) => writeJson(join(ledgerDirOf(cfg, ledger.area), 'ledger.json'), ledger, 1);
 

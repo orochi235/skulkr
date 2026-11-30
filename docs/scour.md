@@ -38,8 +38,28 @@ Delve, fold and judge loop until the stop rule holds. Everything after `land` wo
 project's `.skulkr/`, never from one machine's state directory.
 
 One gate stands apart from `saturate.stopGates`: once a delve has found a single defect `saturate.stopSeen` times (5),
-it stops, even before `minPasses`, and puts its area at the head of the fix queue. Further passes would only find that
-defect again, so the area is fixed before it is delved again (Mike, 2026-11-30). Set it to 0 to turn the gate off.
+it pauses, even before `minPasses`, for a spot fix of that defect alone, so it stops filling later passes (Mike,
+2026-11-30). Set it to 0 to turn the gate off.
+
+### Spot fixes
+
+Built 2026-11-30 (`src/scourSpot.mjs`). A paused delve ends like any other, so its lane takes the next queued area,
+and starts `skulkr scour fix <area> --defects <id> --spot` as its own process, logging to `<state>/scour/spot-<area>.log`.
+It counts against a fix drain's `--lanes` like a run started by hand, and holds the ledger, so no delve takes the area
+while it runs. After its landing:
+
+| The spot fix | The ledger | The area |
+|---|---|---|
+| fixed, and its branch reached `main` | `reviewAt`: `main`'s tip; a `spotFixes` entry | bumped to the head of the delve queue |
+| ruled `not a defect` or `duplicate` | a `spotFixes` entry | bumped to the head of the delve queue |
+| anything else, or the run failed | unchanged | queued whole at the head of the fix queue |
+
+A `spotFixes` entry records the defect, its run, its verdict, and `after`, the last pass before the fix: the gate counts
+that defect's sightings from later passes only (`mostSeenOf`). `reviewAt` is the commit the delve's passes review from
+then on; `commit` stays the ledger's identity, which the registry, rulings and fix records key it by (`area@commit`),
+and where it lands. A resumed ledger holds passes over two commits, which differ by the fix and whatever else landed in
+the area meanwhile; what that does to the estimate is unmeasured. Session mode's `scour next` stops on the gate but
+starts no spot fix.
 
 ## Stages
 
@@ -196,7 +216,9 @@ queue before everything else it sorts by (Mike, 2026-11-28, until a repeat cycle
 ### Bumps
 
 `skulkr scour bump <area>…` puts areas at the head of the delve queue, and `--fix` at the head of the fix queue,
-queuing them there if they weren't; `--clear` takes a bump back (2026-11-28). Bumps live in `<state>/scour/bumps.json`
+queuing them there if they weren't; `--clear` takes a bump back (2026-11-28). The Scour page's queue marks a bumped row with a bolt before its area
+(2026-11-30). A fix run takes its area off the fix queue and its bump when it starts, as `queue drop` does, so a run
+started by hand leaves no queued place behind. Bumps live in `<state>/scour/bumps.json`
 (`src/scourBumps.mjs`), newest first, and each queue reads them before its own order, so the newest bump goes first.
 A delve bump clears when `scour run` starts that area, a fix bump when the drain starts its fix run. A delve bump on
 an area the stop rule has taken out of the queue does nothing. The Scour page's detail panel has a Scour and a Fix

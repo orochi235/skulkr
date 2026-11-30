@@ -1,0 +1,77 @@
+import { describe, expect, it } from 'vitest';
+import { ledgerOf, reviewCommitOf, writeLedger } from './ledger.mjs';
+import { mostSeenOf } from './saturation.mjs';
+import { bumpsOf } from './scourBumps.mjs';
+import { fixQueueOf } from './scourFixQueue.mjs';
+import { settleSpotFix } from './scourSpot.mjs';
+import { project } from './scourTestKit.ts';
+import { writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+/** A project whose `src` ledger has found D1 at all five of its passes and D2 at one. */
+const pausedProject = () => {
+  const p = project();
+  const commit = p.git('rev-parse', 'HEAD');
+  writeLedger(p.cfg, {
+    area: 'src', commit, files: ['src/x.ts'],
+    occasions: [1, 2, 3, 4, 5].map((n) => ({ n, source: 'claude', kind: 'review' })),
+    defects: [{ id: 'D1', sightings: [1, 2, 3, 4, 5] }, { id: 'D2', sightings: [3] }],
+  });
+  return { ...p, commit };
+};
+
+/** A fix of D1 on a branch, its tip answered; with `land`, fast-forwarded onto `main`. */
+const fixBranch = (p: ReturnType<typeof pausedProject>, land: boolean) => {
+  p.git('checkout', '-q', '-b', 'scour9-src-b1');
+  writeFileSync(join(p.root, 'src', 'x.ts'), 'export const x = 2;\n');
+  p.git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qam', 'fix D1');
+  const tip = p.git('rev-parse', 'HEAD');
+  p.git('checkout', '-q', 'main');
+  if (land) p.git('merge', '-q', '--ff-only', tip);
+  return tip;
+};
+
+const runOf = (verdict: string) => ({ run: 9, batches: [{ verdicts: [{ id: 'D1', verdict }] }] });
+
+describe('spot fixes', () => {
+  it('counts a spot-fixed defect\'s sightings only after its fix', () => {
+    const ledger = { defects: [{ id: 'D1', sightings: [1, 2, 3, 4, 5, 7] }, { id: 'D2', sightings: [2, 6] }], spotFixes: [{ id: 'D1', after: 5 }] };
+    expect(mostSeenOf(ledger)).toEqual({ id: 'D2', count: 2 });
+    expect(mostSeenOf({ ...ledger, spotFixes: [] })).toEqual({ id: 'D1', count: 6 });
+  });
+
+  it('once the fix lands, reviews main\'s new tip, keeps the ledger\'s commit, and heads the delve queue', () => {
+    const p = pausedProject();
+    const tip = fixBranch(p, true);
+    settleSpotFix(p.cfg, p.root, 'src', 'D1', { record: runOf('fixed'), tip }, () => {});
+    const ledger = ledgerOf(p.cfg, 'src');
+    expect(ledger.commit).toBe(p.commit);
+    expect(reviewCommitOf(ledger)).toBe(tip);
+    expect(ledger.spotFixes).toEqual([{ id: 'D1', run: 9, verdict: 'fixed', after: 5, from: p.commit, to: tip }]);
+    expect(mostSeenOf(ledger)).toEqual({ id: 'D2', count: 1 });
+    expect(bumpsOf(p.cfg).delve).toEqual(['src']);
+    expect(fixQueueOf(p.cfg)).toEqual([]);
+  });
+
+  it('settles a defect ruled not one without moving the ledger', () => {
+    const p = pausedProject();
+    settleSpotFix(p.cfg, p.root, 'src', 'D1', { record: runOf('not a defect'), tip: null }, () => {});
+    const ledger = ledgerOf(p.cfg, 'src');
+    expect(ledger.reviewAt).toBeUndefined();
+    expect(ledger.spotFixes[0]).toMatchObject({ id: 'D1', verdict: 'not a defect', from: p.commit, to: p.commit });
+    expect(bumpsOf(p.cfg).delve).toEqual(['src']);
+  });
+
+  it('queues the whole area to fix when the fix did not land, or no verdict came back', () => {
+    for (const [verdict, land] of [['fixed', false], ['open', true]] as const) {
+      const p = pausedProject();
+      const tip = fixBranch(p, land);
+      const lines: string[] = [];
+      expect(settleSpotFix(p.cfg, p.root, 'src', 'D1', { record: runOf(verdict), tip }, (l: string) => lines.push(l))).toBeNull();
+      expect(ledgerOf(p.cfg, 'src').spotFixes).toBeUndefined();
+      expect(fixQueueOf(p.cfg)).toEqual(['src']);
+      expect(bumpsOf(p.cfg).fix).toEqual(['src']);
+      expect(lines.join('\n')).toMatch(/queued the whole area/);
+    }
+  });
+});

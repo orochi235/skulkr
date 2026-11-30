@@ -23,6 +23,8 @@ import { ruledOutIn, rulingsOn, rulingsUnder } from './scourRulings.mjs';
 import { VERDICTS, fixRunsIn, registryFixedIn, verdictIn } from './scourFixStatus.mjs';
 import { registeredIn, registryLinesOf } from './saturationList.mjs';
 import { landFixBranch } from './scourLand.mjs';
+import { queueAreaToFix, settleSpotFix } from './scourSpot.mjs';
+import { dropFromFixQueue } from './scourFixQueue.mjs';
 import { revertedDefectsOf, trailerFixesOf, withTrailersRead, withRevertsRead } from './scourReverts.mjs';
 import { BATCH_MAX, SIZE_LIMIT, fixPlanFor, fixPlanLines, filesOf } from './scourTriage.mjs';
 
@@ -124,6 +126,18 @@ const branchWith = (root, branch, commit, mbox) => {
  * Answers the run's record.
  */
 export const scourFix = async (cfg, runner, root, id, args, say) => {
+  if (!args.spot) return fixArea(cfg, runner, root, id, args, say);
+  if (args.defects === undefined || defectIdsOf(args.defects).length !== 1) throw new Error('--spot fixes one defect: give --defects D<n>');
+  try {
+    return await fixArea(cfg, runner, root, id, args, say);
+  } catch (e) {
+    queueAreaToFix(cfg, id, `the spot fix of ${args.defects} failed: ${e.message}`, say);
+    throw e;
+  }
+};
+
+/** {@link scourFix} itself; with `--spot`, its one defect settled after the landing (`scourSpot.mjs`). */
+const fixArea = async (cfg, runner, root, id, args, say) => {
   const ledger = ledgerOf(cfg, id);
   if (!ledger) throw new Error(`${id} has no scour ledger`);
   const fixedElsewhere = registryFixedIn(registryLinesOf(ledger, registeredIn(cfg, root)));
@@ -154,6 +168,8 @@ export const scourFix = async (cfg, runner, root, id, args, say) => {
     return { plan };
   }
   const { n, runDir } = claimFixRunIn(cfg);
+  // The run takes the area's open defects, so a queued place for it, from a drain or by hand, is spent.
+  if (!args.spot) dropFromFixQueue(cfg, [id]);
   // Held as a delve holds it, so the Scour page shows the run live and no delve starts on the ledger meanwhile.
   return withLedgerHeld(cfg, id, { about: { does: 'fix', max: batches.length, jobs: `fix-${n}`, batches: batches.map((b) => ({ n: b.n, ids: b.defects.map((d) => d.id) })) } }, () => fixBatches(cfg, runner, root, id, ledger, batches, n, runDir, args, loggingSay(cfg, id, say)));
 };
@@ -245,6 +261,7 @@ const fixBatches = async (cfg, runner, root, id, ledger, batches, n, runDir, arg
     }
     // The area's newest branch holds every unlanded fix, this run's and any it stacked on.
     const newest = stackBranchFor(cfg, root, id);
+    const tip = newest ? git('rev-parse', newest) : null;
     if (!newest) say('land: no verified fix branch to land');
     else if (args.ready) {
       record.ready = newest;
@@ -253,6 +270,7 @@ const fixBatches = async (cfg, runner, root, id, ledger, batches, n, runDir, arg
       keep();
       record.landing = await landFixBranch({ ctx, cfg, root, area: id, branch: newest, runs: fixRunsIn(cfg), say });
     }
+    if (args.spot) settleSpotFix(cfg, root, id, defectIdsOf(args.defects)[0], { record, tip: record.landing ? tip : null }, say);
   } finally {
     offSignal();
     removeWorktree(root, frozen);

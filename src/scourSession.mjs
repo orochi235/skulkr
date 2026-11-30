@@ -14,7 +14,7 @@ import { isFinished, parseFindings } from './findings.mjs';
 import { readJson, writeJson } from './json.mjs';
 import { heldAlive, leaseAt, takeLease } from './lease.mjs';
 import {
-  freezeCommitOf, keepReview, ledgerDirOf, ledgerMatchPrompt, ledgerOf, matchOf, requireSameCommit, writeLedger,
+  freezeCommitOf, keepReview, ledgerDirOf, ledgerMatchPrompt, ledgerOf, matchOf, requireSameCommit, reviewCommitOf, writeLedger,
 } from './ledger.mjs';
 import { startScourLedger } from './scourSplit.mjs';
 import { cacheTierOf, sessionTranscriptAt, transcriptAt, transcriptCostOf } from './agentCost.mjs';
@@ -146,7 +146,7 @@ const reviewTask = (cfg, root, ledger, say) => {
   mkdirSync(dir, { recursive: true });
   const tree = treeOf(cfg, root, id);
   const vars = {
-    ...projectVars(cfg, 'reviewer'), round: 'saturation', area: id, commit: ledger.commit, out: 'your final reply',
+    ...projectVars(cfg, 'reviewer'), round: 'saturation', area: id, commit: reviewCommitOf(ledger), out: 'your final reply',
     files: reviewFileList(tree, ledger.files, recentlyChanged(tree, ledger.files)),
   };
   const body = `${fill(brief(sourceConfigOf(cfg, SOURCE), 'reviewer'), vars)}\n\n${readIf(cfg.briefPath('scourTriage'))}`;
@@ -228,8 +228,8 @@ export const scourNext = async (cfg, root, id, args, tell, env = process.env) =>
     }
     if (ledger.lines === undefined) ledger = { ...ledger, lines: ledgerLinesOf(cfg, root, ledger, id) };
     writeLedger(cfg, ledger);
-    if (first) say(`saturate ${id} at ${ledger.commit.slice(0, 10)}: ${ledger.files.length} files, ${ledger.occasions.length} occasions so far, by this session's subagents`);
-    if (!existsSync(treeOf(cfg, root, id))) addWorktree(root, `${cfg.naming.prefix}-saturate-${id}`, ledger.commit);
+    if (first) say(`saturate ${id} at ${reviewCommitOf(ledger).slice(0, 10)}: ${ledger.files.length} files, ${ledger.occasions.length} occasions so far, by this session's subagents`);
+    if (!existsSync(treeOf(cfg, root, id))) addWorktree(root, `${cfg.naming.prefix}-saturate-${id}`, reviewCommitOf(ledger));
     const ruleNow = () => scourRuleOf(cfg, root, args);
     const paused = args.metered ? null : meteredWhy(env);
     // A task handed out while paused stays recorded, so the next call after the pause hands it out again.

@@ -53,7 +53,20 @@ export const withInherited = (ledger) => {
  *  rule's pass limits count. */
 export const estimateOf = (ledger) => {
   const all = withInherited(ledger);
-  return { ...chao2(all.occasions, all.defects), own: ledger.occasions.length, mostSeen: Math.max(0, ...ledger.defects.map((d) => d.sightings?.length ?? 0)) };
+  const most = mostSeenOf(ledger);
+  return { ...chao2(all.occasions, all.defects), own: ledger.occasions.length, mostSeen: most.count, mostSeenId: most.id };
+};
+
+/** The defect a ledger has found most often and how often, counting a spot-fixed defect's sightings only after its
+ *  fix (`ledger.spotFixes`, docs/scour.md "Spot fixes"): `{ id, count }`, `id` null with no sightings. */
+export const mostSeenOf = (ledger) => {
+  const after = new Map((ledger.spotFixes ?? []).map((f) => [f.id, f.after]));
+  let best = { id: null, count: 0 };
+  for (const d of ledger.defects) {
+    const count = (d.sightings ?? []).filter((n) => n > (after.get(d.id) ?? 0)).length;
+    if (count > best.count) best = { id: d.id, count };
+  }
+  return best;
 };
 
 /** The sources a ledger's occasions came from, in the order each first appears. */
@@ -139,7 +152,7 @@ export const stopReason = (stats, rule, { price, spentUsd, lines } = {}) => {
   const { max, minPasses = 0, stopGates = 1, stopNextNew, stopUnseenPerKloc, stopUsdPerDefect, usd } = rule;
   const own = stats.own ?? stats.m;
   if (own >= max) return `reached the limit of ${max} occasions`;
-  if (isSeenOut(stats, rule)) return `a defect has been found ${stats.mostSeen} times, so it goes to a fix run first`;
+  if (isSeenOut(stats, rule)) return `${stats.mostSeenId ?? 'a defect'} has been found ${stats.mostSeen} times, so it goes to a spot fix first`;
   if (own >= minPasses) {
     const tripped = trippedGatesOf(stats, rule, { price, lines });
     const need = Math.max(1, stopGates);
@@ -152,7 +165,7 @@ export const stopReason = (stats, rule, { price, spentUsd, lines } = {}) => {
 };
 
 /** Whether a delve has found one defect `rule.stopSeen` times (`stats.mostSeen`, from `estimateOf`): a gate of its own,
- *  outside `stopGates`, after which the area is fixed before it is delved again. */
+ *  outside `stopGates`, after which that defect is spot-fixed before the area is delved again. */
 export const isSeenOut = (stats, rule) => Boolean(rule.stopSeen) && (stats.mostSeen ?? 0) >= rule.stopSeen;
 
 /** Why each of the stop rule's gates would stop a delve, given what `stopReason` takes: unseen defects, the next-new

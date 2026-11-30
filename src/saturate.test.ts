@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { ledgerOf } from './ledger.mjs';
+import { ledgerOf, writeLedger } from './ledger.mjs';
 import { saturateCommand } from './saturate.mjs';
 import { chao2 } from './saturation.mjs';
 import { fakeRunner, project, scratch } from './scourTestKit.ts';
@@ -158,5 +158,30 @@ describe('skulkr saturate', () => {
     await saturateCommand(cfg, fakeRunner([]), root, ['rm', 'src'], (l) => lines.push(l));
     expect(lines).toEqual(["removed src's saturation ledger", 'src has no saturation ledger']);
     await expect(saturateCommand(cfg, fakeRunner([]), root, ['report', 'src'], () => {})).rejects.toThrow(/no saturation ledger/);
+  });
+
+  it('pauses a delve that has found one defect stopSeen times, and without a config file queues the area whole', async () => {
+    const { root, cfg } = project();
+    const lines: string[] = [];
+    await saturateCommand(cfg, fakeRunner([['A', 'B'], ['A'], ['A', 'C'], ['A'], ['A']]), root, ['src', '--max', '9'], (l) => lines.push(l));
+    expect(ledgerOf(cfg, 'src').occasions).toHaveLength(5);
+    expect(lines).toContain('saturate src: stopped, D1 has been found 5 times, so it goes to a spot fix first');
+    expect(lines).toContain('src: no config file to start a spot fix with; queued the whole area to fix first');
+  });
+
+  it("resumes a spot-fixed ledger at the commit its passes now review, its fixed defect's old sightings not counted", async () => {
+    const { root, cfg, git } = project();
+    await saturateCommand(cfg, fakeRunner([['A', 'B'], ['A'], ['A', 'C'], ['A'], ['A']]), root, ['src', '--max', '9'], () => {});
+    writeFileSync(join(root, 'src', 'x.ts'), 'export const x = 2;\n');
+    git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qam', 'fix D1');
+    const tip = git('rev-parse', 'HEAD');
+    const paused = ledgerOf(cfg, 'src');
+    writeLedger(cfg, { ...paused, reviewAt: tip, spotFixes: [{ id: 'D1', after: 5 }] });
+    const lines: string[] = [];
+    await saturateCommand(cfg, fakeRunner([['B']]), root, ['src', '--max', '6'], (l) => lines.push(l));
+    expect(lines[0]).toMatch(new RegExp(`^saturate src at ${tip.slice(0, 10)}: `));
+    expect(ledgerOf(cfg, 'src')).toMatchObject({ commit: paused.commit, reviewAt: tip });
+    // Stopped by the next-new gate, not the seen gate: D1's five sightings before its fix no longer count.
+    expect(lines.filter((l) => /stopped/.test(l))).toEqual(["saturate src: stopped, the next occasion's chance of a new finding is under 20% (19.0%)"]);
   });
 });

@@ -8,7 +8,7 @@
  *   skulkr scour fold <area>
  *   skulkr scour ingest <area> <report.md> --source <name> [--at <sha>]
  *   skulkr scour import <area> <dir> --at <sha> [--fresh]
- *   skulkr scour fix <area> [--dry] [--batch k,…] [--defects D1,…] [--on <ref>] [--ready] | <area> --land | --queue [--lanes N] [--ready]
+ *   skulkr scour fix <area> [--dry] [--batch k,…] [--defects D1,…] [--on <ref>] [--ready] [--spot] | <area> --land | --queue [--lanes N] [--ready]
  *   skulkr scour queue add|drop <area>… | ls
  *   skulkr scour bump <area>… [--fix] [--clear]
  *   skulkr scour land <area>… | --all
@@ -24,7 +24,7 @@ import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { addWorktree, gitIn, removeWorktree } from './batch.mjs';
 import {
-  freezeCommitOf, keepReview, ledgerDirOf, ledgerOf, removeLedger, requireSameCommit, withLedgerHeld, writeLedger,
+  freezeCommitOf, keepReview, ledgerDirOf, ledgerOf, removeLedger, requireSameCommit, reviewCommitOf, withLedgerHeld, writeLedger,
 } from './ledger.mjs';
 import { startScourLedger } from './scourSplit.mjs';
 import { areaLinesAt, areaTargetsAt, subareasAt } from './scourAreas.mjs';
@@ -35,7 +35,8 @@ import { heldLedgerIdsOf, landableIdsOf, landLedgers } from './saturateLand.mjs'
 import { ledgerListLines, ledgerListOf, scourQueueIn, scouredAreasOf } from './saturationList.mjs';
 import { moveFormerScourState } from './scourPaths.mjs';
 import { estimateOf, isSeenOut, stopReason } from './saturation.mjs';
-import { bump } from './scourBumps.mjs';
+import { startSpotFix } from './scourSpot.mjs';
+import { bumpsOf } from './scourBumps.mjs';
 import { limitSpecOf, nextPriceOf, priceByOf, scourRuleOf } from './scourPrice.mjs';
 import { ledgerLinesOf } from './scourLines.mjs';
 import { scourRun } from './scourRun.mjs';
@@ -44,7 +45,7 @@ import { delveEntryFor, recordDelve, scourHistoryIn } from './scourHistory.mjs';
 import { fixRunsIn } from './scourFixStatus.mjs';
 import { landingsIn, waitingBranchesIn } from './scourLanding.mjs';
 import { tieredIn, tierRulesOf } from './tiers.mjs';
-import { drainFixQueue, fixQueueIn, fixQueueLines, fixQueueOf, withDropped, withQueued, writeFixQueue } from './scourFixQueue.mjs';
+import { drainFixQueue, dropFromFixQueue, fixQueueIn, fixQueueLines, fixQueueOf, withQueued, writeFixQueue } from './scourFixQueue.mjs';
 import { landTogether } from './scourLandTogether.mjs';
 import { writeReport } from './saturationReport.mjs';
 import { createSaturateContext, occasionJobsOf, requireSources, runReview } from './saturateJobs.mjs';
@@ -54,7 +55,7 @@ import { nextLines, scourNext } from './scourSession.mjs';
 import { fixBatchesCommand } from './fixBatchStats.mjs';
 import { scourArmsCommand } from './scourArms.mjs';
 
-export const SATURATE_USAGE = 'usage: skulkr scour next <area> [--agent <id>] [--metered] [--release] [--max N] [--per-defect $] [--price-by defect|kloc] [--at <sha>] | [delve] <area> [--fleet] [--account <config dir>] [--metered] [--sources claude,codex] [--max N] [--per-defect $] [--price-by defect|kloc] [--usd $] [--at <sha>] [--fresh] | run [areas…] [--fleet] [--account <config dir>] [--metered] [--by finish|cheapest|spread] [--usd $] [--passes N] [--per-defect $] [--price-by defect|kloc] [--fresh] | fold <area> | ingest <area> <report.md> --source <name> [--at <sha>] | import <area> <dir> --at <sha> [--fresh] | fix <area> [--dry] [--batch k,…] [--defects D1,…] [--size N] [--on <ref>] [--ready] | batches [--json] | arms [--json] | fix <area>… --land | fix --queue [--lanes N] [--ready] | queue add|drop <area>… | queue ls | bump <area>… [--fix] [--clear] | flag <area> <ids…> [--clear] | rule <area> [<ids…> fix|dismiss|filed --why "…" [--in <where filed>]] | land <area>… | land --all | ls [--json] | ls --source <name> --ids | report <area> | rm <area>';
+export const SATURATE_USAGE = 'usage: skulkr scour next <area> [--agent <id>] [--metered] [--release] [--max N] [--per-defect $] [--price-by defect|kloc] [--at <sha>] | [delve] <area> [--fleet] [--account <config dir>] [--metered] [--sources claude,codex] [--max N] [--per-defect $] [--price-by defect|kloc] [--usd $] [--at <sha>] [--fresh] | run [areas…] [--fleet] [--account <config dir>] [--metered] [--by finish|cheapest|spread] [--usd $] [--passes N] [--per-defect $] [--price-by defect|kloc] [--fresh] | fold <area> | ingest <area> <report.md> --source <name> [--at <sha>] | import <area> <dir> --at <sha> [--fresh] | fix <area> [--dry] [--batch k,…] [--defects D1,…] [--size N] [--on <ref>] [--ready] [--spot] | batches [--json] | arms [--json] | fix <area>… --land | fix --queue [--lanes N] [--ready] | queue add|drop <area>… | queue ls | bump <area>… [--fix] [--clear] | flag <area> <ids…> [--clear] | rule <area> [<ids…> fix|dismiss|filed --why "…" [--in <where filed>]] | land <area>… | land --all | ls [--json] | ls --source <name> --ids | report <area> | rm <area>';
 
 /** `argv`'s positional words and flags. */
 export const saturateArgsOf = (cfg, argv) => {
@@ -62,7 +63,7 @@ export const saturateArgsOf = (cfg, argv) => {
   const words = [];
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
-    if (a === '--fresh' || a === '--all' || a === '--json' || a === '--ids' || a === '--metered' || a === '--release' || a === '--dry' || a === '--clear' || a === '--queue' || a === '--land' || a === '--ready' || a === '--fix') flags[a.slice(2)] = true;
+    if (a === '--fresh' || a === '--all' || a === '--json' || a === '--ids' || a === '--metered' || a === '--release' || a === '--dry' || a === '--clear' || a === '--queue' || a === '--land' || a === '--ready' || a === '--fix' || a === '--spot') flags[a.slice(2)] = true;
     else if (a.startsWith('--')) flags[a.slice(2)] = argv[++i];
     else words.push(a);
   }
@@ -78,7 +79,7 @@ export const saturateArgsOf = (cfg, argv) => {
   const passes = flags.passes === undefined ? undefined : Number(flags.passes);
   if (passes !== undefined && (!Number.isInteger(passes) || passes < 1)) throw new Error(`--passes wants a whole number, not ${flags.passes}`);
   return {
-    words, max, sources, fresh: Boolean(flags.fresh), all: Boolean(flags.all), json: Boolean(flags.json), ids: Boolean(flags.ids), source: flags.source, at: flags.at, why: flags.why, in: flags.in, agent: flags.agent, metered: Boolean(flags.metered), release: Boolean(flags.release), account: flags.account, dry: Boolean(flags.dry), clear: Boolean(flags.clear), batch: flags.batch, defects: flags.defects, size: flags.size, on: flags.on, queue: Boolean(flags.queue), land: Boolean(flags.land), ready: Boolean(flags.ready), fix: Boolean(flags.fix), lanes: flags.lanes,
+    words, max, sources, fresh: Boolean(flags.fresh), all: Boolean(flags.all), json: Boolean(flags.json), ids: Boolean(flags.ids), source: flags.source, at: flags.at, why: flags.why, in: flags.in, agent: flags.agent, metered: Boolean(flags.metered), release: Boolean(flags.release), account: flags.account, dry: Boolean(flags.dry), clear: Boolean(flags.clear), batch: flags.batch, defects: flags.defects, size: flags.size, on: flags.on, queue: Boolean(flags.queue), land: Boolean(flags.land), ready: Boolean(flags.ready), spot: Boolean(flags.spot), fix: Boolean(flags.fix), lanes: flags.lanes,
     usd: dollars('usd'), perDefect: flags['per-defect'] === undefined ? undefined : (limitSpecOf(flags['per-defect']), flags['per-defect']), passes, by: flags.by,
     priceBy: flags['price-by'] === undefined ? undefined : priceByOf(flags['price-by']),
   };
@@ -104,7 +105,7 @@ const withFrozen = async (cfg, root, id, { fresh, at, about, say }, work) => wit
     ledger = await startScourLedger(cfg, root, id, commit);
   }
   if (ledger.lines === undefined) ledger = { ...ledger, lines: ledgerLinesOf(cfg, root, ledger, id) };
-  const { commit } = ledger;
+  const commit = reviewCommitOf(ledger);
   pruneJobs(cfg, id);
   const frozen = addWorktree(root, `${cfg.naming.prefix}-saturate-${id}`, commit);
   const offSignal = onStopSignal(() => {
@@ -134,7 +135,9 @@ export const saturateArea = async (cfg, runner, root, id, args, tell) => {
   requireSources(cfg, args.sources);
   // The going rate moves as passes land, so the rule is priced again before each use.
   const ruleNow = () => scourRuleOf(cfg, root, args);
-  return withFrozen(cfg, root, id, { ...args, about: { does: 'delve', max: args.max }, say: tell }, async ({ ledger: start, frozen, base, commit, say }) => {
+  // The defect a tripped `stopSeen` gate names, spot-fixed once the ledger is let go (`scourSpot.mjs`).
+  let spot = null;
+  const done = await withFrozen(cfg, root, id, { ...args, about: { does: 'delve', max: args.max }, say: tell }, async ({ ledger: start, frozen, base, commit, say }) => {
     let ledger = start;
     writeLedger(cfg, ledger);
     say(`saturate ${id} at ${commit.slice(0, 10)}: ${ledger.files.length} files, ${ledger.occasions.length} occasions so far, sources ${args.sources.join(', ')}`);
@@ -151,11 +154,7 @@ export const saturateArea = async (cfg, runner, root, id, args, tell) => {
         const stop = stopReason(stats, rule, { price, spentUsd: spentOn(ledger) - startUsd, lines: ledger.lines });
         if (stop) {
           say(`saturate ${id}: stopped, ${stop}`);
-          if (isSeenOut(stats, rule)) {
-            writeFixQueue(cfg, withQueued(fixQueueOf(cfg), [id]));
-            bump(cfg, 'fix', [id]);
-            say(`saturate ${id}: put at the head of the fix queue`);
-          }
+          if (isSeenOut(stats, rule)) spot = stats.mostSeenId;
           began.why = stop;
           break;
         }
@@ -193,6 +192,8 @@ export const saturateArea = async (cfg, runner, root, id, args, tell) => {
     say(`saturate ${id}: report at ${writeReport(cfg, id, ledger, ruleNow())}`);
     return ledger;
   });
+  if (spot) startSpotFix(cfg, root, id, spot, loggingSay(cfg, id, tell));
+  return done;
 };
 
 /** Folds an externally written report into `id`'s ledger as one occasion. Answers the ledger. */
@@ -282,7 +283,8 @@ export const saturateCommand = async (cfg0, runner, root, argv, say = (line) => 
       if (ids.length === 0) throw new Error(SATURATE_USAGE);
       const missing = verb === 'add' ? ids.filter((id) => !ledgerOf(cfg, id)) : [];
       if (missing.length) throw new Error(`no scour ledger for ${missing.join(', ')}`);
-      writeFixQueue(cfg, verb === 'add' ? withQueued(fixQueueOf(cfg), ids) : withDropped(fixQueueOf(cfg), ids));
+      if (verb === 'add') writeFixQueue(cfg, withQueued(fixQueueOf(cfg), ids));
+      else dropFromFixQueue(cfg, ids);
     } else if (verb !== 'ls' && verb !== undefined) throw new Error(SATURATE_USAGE);
     const rows = fixQueueIn(cfg, withJobProgress(ledgerListOf(cfg, root), progressNow(runner)), undefined, rulingsUnder(cfg, root));
     for (const line of fixQueueLines(rows)) say(line);
@@ -343,7 +345,7 @@ export const saturateCommand = async (cfg0, runner, root, argv, say = (line) => 
       const runs = fixRunsIn(cfg);
       const areaLines = areaLinesAt(cfg, root, cfg.git.main);
       const tiers = Object.fromEntries(tieredIn(tierRulesOf(cfg), [...new Set([...Object.keys(areaLines), ...list.map((l) => l.id)])]));
-      say(JSON.stringify({ ledgers: list, queue: queue.ids, planned: queue.planned, subareas: subareasAt(cfg, root, cfg.git.main), areaLines, tiers, areaTargets: areaTargetsAt(cfg, root, cfg.git.main), fixQueue: fixQueueIn(cfg, list, undefined, rulingsUnder(cfg, root)), history: scourHistoryIn(cfg, list, runs, ledgerOf), landings: landingsIn(cfg, list), waiting: waitingBranchesIn(cfg, root, list, runs), asOf: new Date().toISOString() }));
+      say(JSON.stringify({ ledgers: list, queue: queue.ids, planned: queue.planned, subareas: subareasAt(cfg, root, cfg.git.main), areaLines, tiers, areaTargets: areaTargetsAt(cfg, root, cfg.git.main), fixQueue: fixQueueIn(cfg, list, undefined, rulingsUnder(cfg, root)), history: scourHistoryIn(cfg, list, runs, ledgerOf), landings: landingsIn(cfg, list), waiting: waitingBranchesIn(cfg, root, list, runs), bumps: bumpsOf(cfg), asOf: new Date().toISOString() }));
     } else for (const line of ledgerListLines(list)) say(line);
     return list;
   }

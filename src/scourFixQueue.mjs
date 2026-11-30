@@ -50,6 +50,13 @@ export const byFixFirst = (ids, workOf, min = 0) => ids.map((id, i) => {
   .sort((a, b) => a.cycled - b.cycled || b.complete - a.complete || b.open - a.open || a.i - b.i).map((x) => x.id);
 
 /** The queue with `ids` added at its end, those already queued left where they are. */
+/** Takes `ids` off the fix queue and its bumps: a run took them, or they were dropped by hand. */
+export const dropFromFixQueue = (cfg, ids) => {
+  writeFixQueue(cfg, withDropped(fixQueueOf(cfg), ids));
+  const bumped = ids.filter((id) => bumpsOf(cfg).fix.includes(id));
+  if (bumped.length) bump(cfg, 'fix', bumped, true);
+};
+
 export const withQueued = (queue, ids) => [...queue, ...ids.filter((id, i) => !queue.includes(id) && ids.indexOf(id) === i)];
 
 /** The queue less `ids`. */
@@ -161,8 +168,7 @@ export const drainFixQueue = async (cfg, { lanes = 1, ready = false, liveFixes =
     if (queue.length && live.length < lanes) {
       const picked = next();
       const area = picked && queue.includes(picked) ? picked : queue[0];
-      writeFixQueue(cfg, withDropped(fixQueueOf(cfg), [area]));
-      if (bumpsOf(cfg).fix.includes(area)) bump(cfg, 'fix', [area], true);
+      dropFromFixQueue(cfg, [area]);
       if (live.includes(area)) { say(`fix queue: ${area} already has a live fix run; dropped`); continue; }
       const log = join(scourStateDirOf(cfg), `fix-${area}.log`);
       const out = openSync(log, 'w');
