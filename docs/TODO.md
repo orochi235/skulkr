@@ -8,6 +8,11 @@ Open work on skulkr. Each entry says when it closes.
   `main` already holds (`0 commits from fix runs`, a duplicate ledger record, a second preflight and gate). Seen on
   `apps.chart.src.pipeline` riding `diagram-elk` to weasel `bb518c2c74`. Closes when the leader keeps its results until
   every rider has read them, or a rider checks `main` for its tip before landing alone.
+- [ ] (P1) A scour landing that gates but cannot fast-forward `main` strands its batch (2026-11-30): `batch.mjs`
+  `fastForwardMain` refuses while the main checkout has tracked changes, and the landing ends with `land: not
+  fast-forwarded: the main checkout has uncommitted changes` and nothing retries it. Fix 39 `apps.theme-editor` gated
+  on 2026-11-29 and has sat on `batch/2026-11-29-scour39` since. Closes when the landing waits and retries the
+  fast-forward (or a later landing picks such a batch up), and the dashboard says why the run has not landed.
 - [ ] (P3) The ledger hero and live readout draw their own `StatRow` (`dashboard/src/saturation/LedgerHero.tsx`), a copy
   of the one weasel's `ui` extracted from it (2026-11-27); a fix to one, like dropping the 4ch floor (2026-11-29), has
   to be made twice. Closes when the Scour page renders weasel's `StatRow`, its hung `$`/`%` and tones moved there.
