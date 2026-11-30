@@ -344,7 +344,7 @@ export const saturateCommand = async (cfg0, runner, root, argv, say = (line) => 
       say(`${rest[0]} has no saturation ledger`);
       return undefined;
     }
-    if (!takeLease(join(ledgerDirOf(cfg, rest[0]), 'lock'), {})) throw new Error(`another skulkr scour is working on ${rest[0]}`);
+    if (!takeLease(join(ledgerDirOf(cfg, rest[0]), 'lock'), { does: 'rm' })) throw new Error(`another skulkr scour is working on ${rest[0]}`);
     removeLedger(cfg, rest[0]);
     say(`removed ${rest[0]}'s saturation ledger`);
     return undefined;

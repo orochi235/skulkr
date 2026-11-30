@@ -48,7 +48,7 @@ export const writeLanded = (cfg, root, id, ledger, to) => {
 
 /** Runs `work` holding every ledger in `ids`. */
 const withLedgersHeld = (cfg, ids, work) =>
-  ids.length === 0 ? work() : withLedgerHeld(cfg, ids[0], {}, () => withLedgersHeld(cfg, ids.slice(1), work));
+  ids.length === 0 ? work() : withLedgerHeld(cfg, ids[0], { about: { does: 'land' } }, () => withLedgersHeld(cfg, ids.slice(1), work));
 
 /**
  * Commits the ledgers `ids` (areas, or set-aside `<area>.<commit>`s) in one commit on a `<prefix>-scour-<area>`

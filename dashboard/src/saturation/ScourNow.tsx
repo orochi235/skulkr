@@ -146,7 +146,7 @@ function JobLine({ job }: { job: ScourJob }) {
 }
 
 /** What a live scour process does, as its pill's color. */
-const DOES: Readonly<Record<string, string>> = { delve: s.delve!, fix: s.fix!, held: s.held! };
+const DOES: Readonly<Record<string, string>> = { delve: s.delve!, fix: s.fix!, land: s.land!, held: s.held! };
 
 /** One live scour process's ledger: what it does, for how long (counting on from `stamp`), its jobs out, its last log
  *  lines, and its chart, a hovered tile's defect called out over it and a clicked one picked in the ledger's own pane. */
