@@ -1,0 +1,24 @@
+.total {
+  text-decoration: underline dotted var(--wzl-fg-muted);
+  text-underline-offset: 3px;
+  cursor: default;
+}
+
+.breakdown {
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.breakdown th {
+  text-align: start;
+  font-weight: normal;
+  padding-inline-end: 1.5ch;
+}
+
+.breakdown td { text-align: end; }
+
+.sum > * {
+  border-top: 1px solid currentColor;
+  padding-top: 2px;
+  font-weight: var(--wzl-font-weight-bold);
+}

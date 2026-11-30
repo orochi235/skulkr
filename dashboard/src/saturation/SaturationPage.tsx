@@ -10,7 +10,6 @@ import { useTenantChoice, useTenants } from '@dash/tenants/useTenants';
 import { titleFor } from '@dash/title';
 import { readSize, useViewerPref } from '@dash/audits/viewerPref';
 import { BumpButtons, type BumpArea } from './BumpButtons';
-import { usd } from './format';
 import { LedgerDetail, type DefectPick } from './LedgerDetail';
 import { LedgerList } from './LedgerList';
 import { SaturationMap } from './SaturationMap';
@@ -18,6 +17,7 @@ import { withSubareas } from './subareaMap';
 import type { ScourSubarea } from './saturation.types';
 import { heroCountsOf } from './LedgerHero';
 import { ScourNow } from './ScourNow';
+import { SpendTally } from './SpendTally';
 import type { FixQueueRow } from './saturation.types';
 import { queueIdsFor, readQueueMode, ScourQueue, type QueueMode } from './ScourQueue';
 import { SATURATION_LIVE_POLL_MS, SATURATION_POLL_MS, useSaturation } from './useSaturation';
@@ -85,13 +85,12 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
   const totals = useMemo(() => ({
     open: ledgers.reduce((n, l) => n + heroCountsOf(l).open, 0),
     fixed: ledgers.reduce((n, l) => n + heroCountsOf(l).fixed, 0),
-    costUsd: ledgers.reduce((n, l) => n + l.costUsd, 0),
   }), [ledgers]);
 
   const heading = tenant !== null ? <TenantTitle names={names} current={tenant} onChoose={choose} /> : <AppTitle />;
   const header = state.status === 'ready' ? (
     <span className={s.stamp}>
-      {ledgers.length.toLocaleString()} ledgers · {totals.open.toLocaleString()} {totals.open === 1 ? 'defect' : 'defects'} open · {totals.fixed.toLocaleString()} fixed · {usd(totals.costUsd)}
+      {ledgers.length.toLocaleString()} ledgers · {totals.open.toLocaleString()} {totals.open === 1 ? 'defect' : 'defects'} open · {totals.fixed.toLocaleString()} fixed · <SpendTally ledgers={ledgers} />
     </span>
   ) : null;
   return (
