@@ -10,6 +10,10 @@ Open work on skulkr. Each entry says when it closes.
   holds keeps its detail inline for its card; set-aside ledgers (`<area>.<commit>`, 41, 275 KB) list as names and load
   the same way. Estimated (not measured) poll after: about 0.4 MB. Closes when the poll carries no idle ledger's
   defects or passes.
+- [ ] (P1) A hero stat with a color band draws it across only part of the stat (Mike, 2026-11-30): the figure sits
+  in two columns (its hung `$`/`%` apart from the digits, `StatRow` in `dashboard/src/saturation/LedgerHero.tsx`), and
+  the band's tone covers only the area before the figure. Closes when the band spans the whole stat, label and figure,
+  seen in the browser.
 - [ ] (P1) The dashboard served a saturation listing cut at exactly 2,097,152 bytes (2026-11-30), with
   `X-Skulkr-Build-Error: Command failed … saturate --tenant weasel ls --json` and no stderr; the page said
   `Unterminated string in JSON at position 2096534`. The same command run by hand, to a file and through `execFile`
