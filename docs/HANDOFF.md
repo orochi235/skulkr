@@ -7,6 +7,23 @@ For the next session in skulkr. Updated 2026-11-29 ~13:30 local. Check each clai
 On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. Live jobs: `pgrep -fl "skulkr.mjs scour"`.
 Commit each verified change on `main` without asking (Mike, 2026-11-27).
 
+## Latest (2026-11-29 ~19:20)
+
+- **Fix drain on the 2,600 arm running** (pid 276, `.playwright-mcp/logs/fix-drain-2600.log`, two lanes; landings push
+  weasel). Landed: fix 58 (`core.canvas.part1_1`), 59 (`apps.site_1`). Fix 57 (`core.canvas.part1_2`) holds the merge lock
+  and is gating weasel `ff047efeb4`, not stuck. When `scour queue ls` is empty, run `scripts/secondRound2600.sh`, but
+  only once Mike says go.
+- **weasel `main` carries `96c2df25e7`** (`outline.mask.hidden`, with a changeset), unpushed; the next landing pushes it.
+  weasel's dist was rebuilt on the fleet with it and unpacked into `~/src/weasel/packages/*/dist`.
+- **Built this session** (skulkr `main`, pushed through `7163fa7`; `be4f892` after it is unpushed): the planned rule in the Delve queue
+  (docs/scour.md "Planned delves"); the two staged scripts are one `scour run … --fresh` each now (a failed delve ends
+  the run, where the old loop went on); live cells breathe their whole fill, with no outline anywhere (Mike: "get rid
+  of the border effect in general"); the fix readout counts the run's defects over all batches; the selection outline
+  shows at 0.35 through covering cells; a live fix run's number is badged in its widget's title. None of these were seen
+  in a browser: the shared headless Chrome timed out on the dashboard. Ask Mike how they look.
+- Open with Mike: the selection outline's 0.35; the default subarea target (below); the two P2s at the top of
+  docs/TODO.md (merge-lock holder label, landed status not updating).
+
 ## Running now (updated 2026-11-29 ~13:30)
 
 - **Subarea experiment: finished 2026-11-29, ranking flipped.** All 60 delves done (lanes in

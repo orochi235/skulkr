@@ -2,6 +2,15 @@
 
 Open work on skulkr. Each entry says when it closes.
 
+- [ ] (P2) A fix run waiting on the merge lock named the wrong holder (2026-11-29 ~19:10): fix 57 logged `batch:
+  waiting for the merge lock, held by round scour32-33 (weasel-07, by hand)` while fix 59 was the one landing. The
+  label is the holder lease's `round` (`src/land.mjs` `onWait`); `scour32-33` appears in fix 32's and 33's
+  `record.json`, so something writes a stale label into the lock. Closes when the waiting line names the run actually
+  holding the lock.
+- [ ] (P2) Mike (2026-11-29 ~19:20): "the landed status in the table hasn't updated for the most recent fix rounds"
+  (fix 58 landed at weasel `17ade6fdfb`, fix 59 at `162295c686`). Which table is not confirmed; the History rows carry
+  no landed field, so likely an area's Yield or ledger table (`fixLandings`). Closes when a landed fix run shows
+  landed there on the next refresh.
 - [ ] (P2) An area icon still darkens where its glyph's shapes overlap in two cases `e1582fa`'s solid stencil misses
   (read from `dashboard/src/audits/auditPainter.ts`, not seen on screen): a fill that is not a plain color falls back
   to faded ink, and a raised cell's lid is drawn inside the `RAISED_ALPHA` group, whose alpha applies to each shape
