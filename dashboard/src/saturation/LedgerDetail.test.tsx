@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { defectGroupsOf } from './LedgerDetail';
+import { defectGroupsOf, tableGroupsOf } from './LedgerDetail';
 import { heroCountsOf, leftStatOf, limitStatOf, nextDefectStatOf, nextNewStatOf, passStatOf } from './LedgerHero';
 import type { SaturationLedger } from './saturation.types';
 import hero from './LedgerHero.module.css';
@@ -13,6 +13,15 @@ const ledgerWith = (defects: ReturnType<typeof defect>[], statuses = {}) => ({
 }) as unknown as SaturationLedger;
 
 describe("the defects table's groups", () => {
+  it('shows every cycle with none picked, a set-aside ledger\'s defects under their own heads', () => {
+    const area = { ...ledgerWith([defect('D1')]), id: 'a' } as SaturationLedger;
+    const aside = { ...ledgerWith([defect('D1'), defect('D2')]), id: 'a.e368628b30' } as SaturationLedger;
+    expect(tableGroupsOf(area, area, null, [aside]).map((g) => [g.label, g.of.id, g.rows.length])).toEqual([
+      ['Unresolved', 'a', 1], ['Unresolved, set aside in a.e368628b30', 'a.e368628b30', 2],
+    ]);
+    expect(tableGroupsOf(area, area, [1, 1], [aside]).map((g) => g.of.id)).toEqual(['a']);
+  });
+
   it('puts the unresolved first and the resolved after, by fix verdict or registry status', () => {
     const groups = defectGroupsOf(ledgerWith(
       [defect('D1'), defect('D2'), defect('D3', { id: 'R9', status: 'fixed', sha: null }), defect('D4')],

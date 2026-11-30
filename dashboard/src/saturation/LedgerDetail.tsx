@@ -57,6 +57,19 @@ export const defectGroupsOf = (ledger: SaturationLedger) => {
   ];
 };
 
+/** The table's groups, each with the ledger `of` it: `tabled`'s (the area's `ledger`, or a set-aside one a picked cycle
+ *  read), cut to `passes` when one cycle of `ledger` is picked; with none, then each `aside` ledger's under its own heads. */
+export const tableGroupsOf = (tabled: SaturationLedger, ledger: SaturationLedger, passes: readonly [number, number] | null, aside: readonly SaturationLedger[]) => {
+  const all = defectGroupsOf(tabled).map((g) => ({ ...g, of: tabled }));
+  if (!passes) {
+    const own = tabled === ledger ? all : all.filter((g) => g.rows.length > 0);
+    return [...own, ...aside.flatMap((l) => defectGroupsOf(l).filter((g) => g.rows.length > 0).map((g) => ({ ...g, label: `${g.label}, set aside in ${l.id}`, of: l })))];
+  }
+  const [from, to] = passes;
+  return all.map((g) => ({ ...g, rows: g.rows.filter((d) => d.firstOccasion !== null && d.firstOccasion >= from && d.firstOccasion <= to) }))
+    .filter((g) => g.rows.length > 0);
+};
+
 /** The shelf's caption: its batches, and how many of its defects a fix run has fixed or has out now. */
 export const fixFactsOf = (shelf: FixShelfData): string => {
   const total = shelf.batches.reduce((n, b) => n + b.defects.length, 0);
@@ -108,16 +121,13 @@ export function LedgerDetail({ ledger, picked: pick, onPickDefect, actions = nul
   const legend = useRef<HTMLElement>(null);
   const legendFits = useFitsInRow(summary, legend);
   useEffect(() => setTraced(null), [ledger.id, setTraced]);
-  const columns = useMemo(() => columnsFor(tabled.fix), [tabled.fix]);
   // A set-aside ledger shown whole: its cycle read all of it.
   const passes = tabled === ledger ? option?.passes ?? null : null;
-  const groups = useMemo(() => {
-    const all = defectGroupsOf(tabled);
-    if (!passes) return tabled === ledger ? all : all.filter((g) => g.rows.length > 0);
-    const [from, to] = passes;
-    return all.map((g) => ({ ...g, rows: g.rows.filter((d) => d.firstOccasion !== null && d.firstOccasion >= from && d.firstOccasion <= to) }))
-      .filter((g) => g.rows.length > 0);
-  }, [tabled, passes]);
+  // With no cycle picked, every cycle's: the area's ledger, then each ledger a fresh delve set aside, under its own heads.
+  const aside = useMemo(() => (cycle !== null ? [] : [...new Set(cycleOptions.map((o) => o.ledger))]
+    .flatMap((id) => (id && id !== ledger.id ? ledgers.filter((l) => l.id === id) : []))), [cycle, cycleOptions, ledger.id, ledgers]);
+  const groups = useMemo(() => tableGroupsOf(tabled, ledger, passes, aside), [tabled, passes, aside, ledger]);
+  const columnsOf = useMemo(() => new Map([...new Set(groups.map((g) => g.of))].map((l) => [l, columnsFor(l.fix)])), [groups]);
   const pickDefect = useCallback((id: string) => onPickDefect(ledger.id, id), [onPickDefect, ledger.id]);
   return (
     <section className={s.detail} aria-label={`${ledger.area}'s defects`}>
@@ -152,8 +162,8 @@ export function LedgerDetail({ ledger, picked: pick, onPickDefect, actions = nul
           <div key={g.label}>
             {groups.length > 1 && <h3 className={s.group}>{g.label} · <span className={s.num}>{g.rows.length}</span></h3>}
             <DataGrid
-              rows={g.rows} columns={columns} defaultSort={{ columnId: 'sightings', direction: 'desc' }} empty="No defects."
-              rowClassName={(d) => [d.id === picked?.id ? s.picked : '', g.closed ? s.closed : ''].filter(Boolean).join(' ') || undefined}
+              rows={g.rows} columns={columnsOf.get(g.of)!} defaultSort={{ columnId: 'sightings', direction: 'desc' }} empty="No defects."
+              rowClassName={(d) => [g.of === ledger && d.id === picked?.id ? s.picked : '', g.closed ? s.closed : ''].filter(Boolean).join(' ') || undefined}
             />
           </div>
         ))}
