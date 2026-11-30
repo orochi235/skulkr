@@ -9,12 +9,13 @@ import { icon } from '@dash/icons.gen';
 import { AccountBadge } from './AccountBadge';
 import { DefectCallout, useDefectCallout } from './DefectCallout';
 import { DelveAbout, DelveChart } from './DelveChart';
-import { liveDelveNumberOf } from './delveNumbers';
+import { liveDelveNumbersFor } from './delveNumbers';
 import { RunTag } from './RunTag';
 import { FixShelf, shelfCountsOf } from './FixShelf';
 import { isWhole, landedRunsOf } from './fixStatus';
 import { PassPill } from './PassPill';
 import { STAT_TONE, StatRow, heroUsdOf, leftStatOf, nextDefectStatOf, nextNewStatOf, passStatOf, shelfToneOf, type Stat } from './LedgerHero';
+import { doesClass, type Does } from './does';
 import type { ListedLedger, ScourHistoryRow, ScourJob, ScourLanding, ScourLive, SaturationLedger, Tally } from './saturation.types';
 import s from './ScourNow.module.css';
 import { LANDING_STAGES } from './landingStages';
@@ -110,7 +111,7 @@ export const withSpotShelf = (l: SaturationLedger): SaturationLedger => {
 /** What a running fix run is doing: `fixing` while any batch is out, else `landing` once its log has reached the
  *  landing (`batch:`, `preflight:`, `gate:`, `record:`, `land:`, or `train:`, riding another run's) or a gate job is out, with `waiting for lock` while
  *  another run holds the merge lock; a run leading a landing (`running.landing`) is landing whatever its log says. */
-export const fixPhaseOf = (l: SaturationLedger): 'fixing' | 'landing' | 'waiting for lock' => {
+export const fixPhaseOf = (l: Pick<SaturationLedger, 'running'>): 'fixing' | 'landing' | 'waiting for lock' => {
   const r = l.running;
   if (!r || r.jobs.some((j) => /^b\d+$/.test(j.key))) return 'fixing';
   if (r.landing) return r.landing === 'waiting' ? 'waiting for lock' : 'landing';
@@ -167,21 +168,18 @@ function JobLine({ job }: { job: ScourJob }) {
 }
 
 /** A live run's pill: what it does, `spot` for a spot fix, and `land` for a fix run once it reaches its landing (`fixPhaseOf`). */
-export const pillOf = (l: SaturationLedger): string => {
+export const pillOf = (l: Pick<SaturationLedger, 'running'>): Does => {
   const does = l.running?.does ?? 'held';
   if (does === 'fix' && fixPhaseOf(l) !== 'fixing') return 'land';
   return does === 'fix' && l.running?.spot ? 'spot' : does;
 };
 
-/** What a live scour process does, as its pill's color. */
-const DOES: Readonly<Record<string, string>> = { delve: s.delve!, fix: s.fix!, spot: s.spot!, land: s.land!, held: s.held! };
-
 /** One live scour process's ledger: what it does, for how long (counting on from `stamp`), its jobs out, its last log
  *  lines, and its figures and chart, a hovered tile's defect called out over it and a clicked one picked in the ledger's
  *  own pane; a landing fix run (`pillOf`'s `land`) shows no job pills, figures or chart, its job lines and the Landing
  *  panel standing in for them. */
-function LiveRun({ ledger: l, history, riders = [], onPick, onPickDefect, stamp }: {
-  ledger: SaturationLedger; history: readonly ScourHistoryRow[]; riders?: readonly Rider[]; onPick: (id: string) => void; onPickDefect: (area: string, id: string) => void; stamp: Stamp;
+function LiveRun({ ledger: l, delve, riders = [], onPick, onPickDefect, stamp }: {
+  ledger: SaturationLedger; delve?: number; riders?: readonly Rider[]; onPick: (id: string) => void; onPickDefect: (area: string, id: string) => void; stamp: Stamp;
 }) {
   const r = l.running!;
   const pill = pillOf(l);
@@ -192,10 +190,10 @@ function LiveRun({ ledger: l, history, riders = [], onPick, onPickDefect, stamp 
   return (
     <article className={s.run} {...hostEvents}>
       <header className={s.head}>
-        <span className={`${s.does} ${DOES[pill] ?? s.held}`}>{pill}</span>
+        <span className={`${s.does} ${doesClass(pill)}`}>{pill}</span>
         <span className={s.area} role="button" tabIndex={0} onClick={() => onPick(l.id)} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onPick(l.id)}>{l.id}</span>
         {pill !== 'land' && r.jobs.map((j) => <PassPill key={j.key} jobKey={j.key} />)}
-        <span className={s.facts}><AreaSize ledger={l} />{r.run != null && <RunTag run={r.run} lead />}{r.does === 'delve' && <RunTag run={liveDelveNumberOf(history, l.area)} delve lead />}<AccountBadge account={r.account} />pid {r.pid}</span>
+        <span className={s.facts}><AreaSize ledger={l} />{r.run != null && <RunTag run={r.run} lead />}{delve != null && <RunTag run={delve} delve lead />}<AccountBadge account={r.account} />pid {r.pid}</span>
         <LiveClock run={r} pill={pill} stamp={stamp} span={span} onSpan={() => setSpan(span === 'run' ? 'step' : 'run')} />
         <span><DelveAbout ledger={l} /></span>
         {riders.map((x) => (
@@ -246,9 +244,10 @@ export function ScourNow({ ledgers, history = [], landings = [], stamp, onPick, 
   const riding = new Set([...riders.values()].flat().map((x) => x.area));
   const live = liveInOrder(ledgers).filter((l) => !riding.has(l.id));
   if (!live.length) return null;
+  const delves = liveDelveNumbersFor(history, live.filter((l) => l.running!.does === 'delve').map((l) => ({ area: l.area, since: l.running!.since })));
   return (
     <section className={s.now} aria-label="Scouring now">
-      {live.map((l) => <LiveRun key={l.id} ledger={l} history={history} riders={riders.get(l.id)} onPick={onPick} onPickDefect={onPickDefect} stamp={stamp} />)}
+      {live.map((l) => <LiveRun key={l.id} ledger={l} delve={delves.get(l.area)} riders={riders.get(l.id)} onPick={onPick} onPickDefect={onPickDefect} stamp={stamp} />)}
     </section>
   );
 }
