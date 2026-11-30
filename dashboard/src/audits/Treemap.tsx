@@ -13,7 +13,7 @@ import { HeatLegend } from './HeatLegend';
 import { LockMark } from './Marks';
 import { HEAT_METRICS, HEAT_METRIC_SPECS, metricScaleOf, type HeatMetric } from './heatMetrics';
 import { heatStopsOf, type HeatScheme } from './heatSchemes';
-import { OFF_PIPELINE, PHASE_LABEL, SCOUR_PHASES, SWEEP, phaseClass, type AuditPhase } from './phases';
+import { OFF_PIPELINE, PHASE_LABEL, SWEEP, phaseClass, type AuditPhase } from './phases';
 import { Checkbox } from '@weasel-js/ui/components/Checkbox';
 import { Slider } from '@weasel-js/ui/components/Slider';
 import { MAX_COUNTED, MAX_HALVES, useDashPref } from './dashPrefs';
@@ -58,7 +58,7 @@ export interface TreemapProps {
   readonly colorByPref?: 'map.colorBy' | 'saturation.colorBy';
   readonly metrics?: readonly HeatMetric[];
   /** Leave out the audit history's marks (pass pips, changes since a pass, settling, unmerged locks) and their keys,
-   *  and the conflict and done keys. */
+   *  and the live run's keys, conflict and done among them. */
   readonly bare?: boolean;
   /** Number the head of whatever queue `areas` carry (by default all but a bare map), with the legend's slider. */
   readonly numbered?: boolean;
@@ -68,6 +68,8 @@ export interface TreemapProps {
   readonly rises?: ReadonlyMap<string, number> | null;
   /** A control the page adds to the legend, after the heat scale. */
   readonly legendExtra?: ReactNode;
+  /** Each live area's color where the page names one, over its phase's; such an area also glows in it. */
+  readonly liveColors?: ReadonlyMap<string, string> | null;
 }
 
 /** Every audit area as a cell of a treemap drawn on the scene graph: hover and click pick through the canvas's
@@ -78,7 +80,7 @@ const RECUT_FADE_MS = 1800;
 const FRAME_LEG_MS = 3_600_000;
 const HALF_STOPS = Array.from({ length: MAX_HALVES + 1 }, (_, i) => i);
 
-export function Treemap({ scene, selection, areas, palette, phases, estimates, onHover, lit = null, areasPerRound = 16, glyphs = NO_GLYPHS, asOf = null, inColor = null, heat: heatGiven, recut = null, header, thermal, colorByPref = 'map.colorBy', metrics = HEAT_METRICS, bare = false, numbered = !bare, byOnes = false, rises = null, legendExtra = null }: TreemapProps) {
+export function Treemap({ scene, selection, areas, palette, phases, estimates, onHover, lit = null, areasPerRound = 16, glyphs = NO_GLYPHS, asOf = null, inColor = null, heat: heatGiven, recut = null, header, thermal, colorByPref = 'map.colorBy', metrics = HEAT_METRICS, bare = false, numbered = !bare, byOnes = false, rises = null, legendExtra = null, liveColors = null }: TreemapProps) {
   // How much of the queue's head to number on the map, each in its area's corner: half rounds of it, or areas one by one.
   const [halves, setHalves] = useDashPref('map.upcoming');
   const [counted, setCounted] = useDashPref('saturation.upcoming');
@@ -143,8 +145,8 @@ export function Treemap({ scene, selection, areas, palette, phases, estimates, o
   const metric = HEAT_METRIC_SPECS[colorBy];
   const layout = useMemo(() => layoutMap(areas, size.width, size.height), [areas, size]);
   useLayoutEffect(() => {
-    syncAuditScene(scene, auditNodeSpecs(areas, layout, shades, phases, lit, places, estimates, glyphs, inColor, gray / 100, heat, values, bare, rises));
-  }, [scene, areas, layout, shades, phases, lit, places, estimates, glyphs, inColor, gray, heat, values, bare, rises]);
+    syncAuditScene(scene, auditNodeSpecs(areas, layout, shades, phases, lit, places, estimates, glyphs, inColor, gray / 100, heat, values, bare, rises, liveColors));
+  }, [scene, areas, layout, shades, phases, lit, places, estimates, glyphs, inColor, gray, heat, values, bare, rises, liveColors]);
 
   // The map's text is set in the theme's faces, which the canvas draws from the document's fonts once each loads.
   useEffect(() => {
@@ -259,12 +261,7 @@ function NowLegend({ upcoming, places, none, bare, numbered }: {
           </span>
         </>
       )}
-      {bare ? (
-        <span className={s.phases}>
-          in a live scour:
-          {SCOUR_PHASES.map((p) => <span key={p} className={phaseClass(p)}><i className={`${s.key} ${s.live}`} />{PHASE_LABEL[p]}</span>)}
-        </span>
-      ) : (
+      {!bare && (
         <span className={s.phases}>
           in a live run:
           <span className={s.phaseRamp}>

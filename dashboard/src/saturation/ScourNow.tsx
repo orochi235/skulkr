@@ -15,7 +15,7 @@ import { FixShelf, shelfCountsOf } from './FixShelf';
 import { isWhole, landedRunsOf } from './fixStatus';
 import { PassPill } from './PassPill';
 import { STAT_TONE, StatRow, heroUsdOf, leftStatOf, nextDefectStatOf, nextNewStatOf, passStatOf, shelfToneOf, type Stat } from './LedgerHero';
-import { doesClass, type Does } from './does';
+import { doesClass } from './does';
 import type { ListedLedger, ScourHistoryRow, ScourJob, ScourLanding, ScourLive, SaturationLedger, Tally } from './saturation.types';
 import s from './ScourNow.module.css';
 import { LANDING_STAGES } from './landingStages';
@@ -168,7 +168,7 @@ function JobLine({ job }: { job: ScourJob }) {
 }
 
 /** A live run's pill: what it does, `spot` for a spot fix, and `land` for a fix run once it reaches its landing (`fixPhaseOf`). */
-export const pillOf = (l: Pick<SaturationLedger, 'running'>): Does => {
+export const pillOf = (l: Pick<SaturationLedger, 'running'>): string => {
   const does = l.running?.does ?? 'held';
   if (does === 'fix' && fixPhaseOf(l) !== 'fixing') return 'land';
   return does === 'fix' && l.running?.spot ? 'spot' : does;

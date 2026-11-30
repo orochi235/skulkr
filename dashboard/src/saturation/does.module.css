@@ -1,0 +1,23 @@
+/* What a live scour run does, as `--does`: the color of its pill in Scouring now and of its glow on the map. */
+.delve { --does: var(--wzl-warning); }
+
+.fix { --does: color-mix(in srgb, var(--wzl-accent) 45%, white); }
+
+/* A spot fix, one defect its delve kept finding. */
+.spot { --does: var(--wzl-success); }
+
+/* A fix run landing: red. */
+.land { --does: color-mix(in srgb, var(--wzl-danger) 80%, white); }
+
+.held { --does: color-mix(in srgb, var(--wzl-fg) 30%, var(--wzl-surface)); }
+
+/* The map's probe of a color, computed in oklch, which the map's breath mixes in. */
+.probe { color: color-mix(in oklch, var(--does) 100%, transparent); }
+
+.probes {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+}

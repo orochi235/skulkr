@@ -117,7 +117,7 @@ function labelLines(area: AuditArea, cell: MapCell, font: string, pips: number):
 
 function cellData(
   area: AuditArea, cell: MapCell, palette: AuditPalette, heat: HeatScale, phase: AuditPhase | undefined, lit: boolean, upcoming: number,
-  estimate: number | undefined, glyph: string | undefined, gray = 0, value?: number | null, bare = false,
+  estimate: number | undefined, glyph: string | undefined, gray = 0, value?: number | null, bare = false, liveColor?: string,
 ): AuditCellData {
   // Shaded by another metric (`value` given), an area with none is drawn as never audited is, and every other by its value.
   const tone = value === undefined ? toneOf(area) : value === null ? 'unaudited' : { left: value };
@@ -141,7 +141,7 @@ function cellData(
     ink,
     ...(labeled ? { label: labelLines(area, cell, palette.font.ui, bare ? 0 : pipCountOf(roundCountOf(area))) } : {}),
     ...(glyph ? { icon: glyphPathsOf(glyph) } : {}),
-    ...(live ? { live: phase ? palette.phase[phase] : palette.live } : {}),
+    ...(live ? { live: liveColor ?? (phase ? palette.phase[phase] : palette.live) } : {}),
     ...(tone === 'unaudited' && labeled ? { backing: palette.uncharted } : {}),
     font: palette.font.ui,
     numericFont: palette.font.numeric,
@@ -151,7 +151,7 @@ function cellData(
     ...(!bare && area.locked !== undefined ? { locked: true } : {}),
     ...(area.pinned ? { pinned: true } : {}),
     ...(area.fix ? { fix: area.fix } : {}),
-    ...(lit ? { glow: palette.live } : {}),
+    ...(lit ? { glow: palette.live } : live && liveColor ? { glow: liveColor } : {}),
     pulse: 1,
   };
 }
@@ -183,6 +183,8 @@ export function auditNodeSpecs(
   /** How high each area stands, in pixels; given, every cell sits at the top level, drawn back to front (`backToFront`),
    *  so a tall one's lid covers the cells behind it whatever frame they are in. */
   rises: ReadonlyMap<string, number> | null = null,
+  /** A live area's color where the page names one, over its phase's: its cell breathes toward it and glows in it. */
+  liveColors: ReadonlyMap<string, string> | null = null,
 ): AuditNodeSpec[] {
   const byId = new Map(areas.map((a) => [a.id, a]));
   const frameBox = new Map(layout.frames.map((f) => [f.name, f]));
@@ -203,7 +205,7 @@ export function auditNodeSpecs(
     const parent = rises || c.parent === null ? undefined : frameBox.get(c.parent);
     const data = cellData(area, c, palette, heat, phases.get(area.id), area.id === lit, upcoming, estimates.get(area.id),
       area.icon !== undefined && Object.hasOwn(glyphs, area.icon) ? glyphs[area.icon] : undefined, Math.max(inColor !== null && !inColor.has(area.id) ? grayAmount : 0, TIER_GRAY[area.tier ?? 'normal'] ?? 0),
-      values ? values.get(area.id) ?? null : undefined, bare);
+      values ? values.get(area.id) ?? null : undefined, bare, liveColors?.get(area.id));
     const rise = rises?.get(area.id) ?? 0;
     out.push({
       id: asNodeId(c.id), parent: rises || c.parent === null ? null : frameIdOf(c.parent), pickable: true,

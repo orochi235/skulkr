@@ -50,6 +50,14 @@ describe('the audit scene', () => {
     expect(cellOf(scene, 'geom').live).toBeUndefined();
   });
 
+  it("breathes and glows a live area in the color its page names, over its phase's", () => {
+    const scene = createAuditScene();
+    const layout = layoutMap(map.areas, 900, 400);
+    syncAuditScene(scene, auditNodeSpecs(map.areas, layout, PALETTE, phasesOf(map.runs), null, Infinity, new Map(), {}, null, 1, undefined, null, true, null, new Map([['core.ops', '#00aa55']])));
+    expect(cellOf(scene, 'core.ops')).toMatchObject({ live: '#00aa55', glow: '#00aa55' });
+    expect(cellOf(scene, 'core.debug').glow).toBeUndefined();
+  });
+
   it('keeps each node through a refresh, so the selection on it survives', () => {
     const scene = createAuditScene();
     syncAuditScene(scene, auditNodeSpecs(map.areas, layoutMap(map.areas, 900, 400), PALETTE));

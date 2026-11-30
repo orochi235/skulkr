@@ -42,7 +42,7 @@
   cursor: pointer;
 }
 
-/* What the process does, black on its color, as a tag leading the row. */
+/* What the process does, black on its color (`does.module.css`), as a tag leading the row. */
 .does {
   align-self: center;
   padding: 0 6px;
@@ -56,18 +56,6 @@
   line-height: 1.6;
   text-transform: uppercase;
 }
-
-.delve { --does: color-mix(in srgb, var(--wzl-accent) 45%, white); }
-
-.fix { --does: var(--wzl-success); }
-
-/* A spot fix, one defect its delve kept finding: amber, as a bumped row's bolt. */
-.spot { --does: var(--wzl-warning); }
-
-/* A fix run landing: light red. */
-.land { --does: color-mix(in srgb, var(--wzl-danger) 45%, white); }
-
-.held { --does: color-mix(in srgb, var(--wzl-fg) 30%, var(--wzl-surface)); }
 
 .facts {
   composes: numeric from '@weasel-js/theme/numeric.module.css';

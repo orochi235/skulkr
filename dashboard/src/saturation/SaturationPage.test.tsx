@@ -5,7 +5,7 @@ import { renderWithIcons } from '@dash/test/icons';
 import { SaturationPage } from './SaturationPage';
 import type { FixQueueRow, SaturationLedger } from './saturation.types';
 import { listedLedgerOf } from './fixStatus';
-import { fixHoursOf, mapAreasFor, saturationByArea, scourPhasesOf, sizedBy } from './SaturationMap';
+import { byCellOf, fixHoursOf, mapAreasFor, saturationByArea, scourPillsOf, sizedBy } from './SaturationMap';
 import type { AuditArea } from '@dash/audits/skulkrMap.types';
 import fixture from '@dash/audits/fixture.map.json';
 import { layoutMap } from '@dash/audits/mapLayout';
@@ -186,14 +186,18 @@ describe('SaturationPage', () => {
     expect(scrolled).toContain(row);
     expect(row.className).toMatch(/picked/);
   });
-  it('lights each area a live scour holds on the map, in match while a matcher runs and in fix for a fix run', () => {
-    const live = (step: string) => ({ pid: 1, since: '2026-11-25T00:00:00Z', does: 'delve', max: 40, log: [], jobs: [{ key: '03-claude', step, at: null, line: null, progress: null }] });
-    expect([...scourPhasesOf([
-      { ...LEDGERS[0]!, running: live('review') },
-      { ...LEDGERS[1]!, running: live('match1') },
-      { ...LEDGERS[1]!, id: 'geom.booleans.9c4522d635', running: live('review') },
-    ].map(listedLedgerOf))]).toEqual([['core.animation', 'review'], ['geom.booleans', 'match']]);
-    expect([...scourPhasesOf([listedLedgerOf({ ...LEDGERS[0]!, running: { ...live('fix'), does: 'fix' } })])]).toEqual([['core.animation', 'fix']]);
+  it("lights each area a live scour holds on the map in its run's pill: delve, fix, spot or land", () => {
+    const live = (does: string, extra = {}) => ({ pid: 1, since: '2026-11-25T00:00:00Z', does, max: 40, log: [], jobs: [{ key: 'b1', step: 'fix', at: null, line: null, progress: null }], ...extra });
+    expect([...scourPillsOf([
+      { ...LEDGERS[0]!, running: live('delve') },
+      { ...LEDGERS[1]!, running: live('fix', { spot: true }) },
+      { ...LEDGERS[1]!, id: 'geom.booleans.9c4522d635', running: live('delve') },
+    ].map(listedLedgerOf))]).toEqual([['core.animation', 'delve'], ['geom.booleans', 'spot']]);
+    expect([...scourPillsOf([listedLedgerOf({ ...LEDGERS[0]!, running: live('fix', { jobs: [], log: ['12:00 gate: running'] }) })])]).toEqual([['core.animation', 'land']]);
+  });
+
+  it("names each shown cell's live run by its tracking ledger's, a folded part taking its parent's", () => {
+    expect([...byCellOf(new Map([['a', 'fix']]), ['a', 'a.x', 'b'], new Map([['a.x', 'a']]))]).toEqual([['a', 'fix'], ['a.x', 'fix']]);
   });
 
   it("numbers the map's areas by scour's queue, not the rounds'", () => {

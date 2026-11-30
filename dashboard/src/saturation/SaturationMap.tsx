@@ -11,11 +11,14 @@ import type { AuditPhase } from '@dash/audits/phases';
 import palette from '@dash/audits/palette.module.css';
 import type { FixQueueRow, ListedLedger } from './saturation.types';
 import { cellOf, queuePlacesOf, trackerOf } from './subareaMap';
+import { doesOf, useDoesColors } from './does';
+import { pillOf } from './ScourNow';
 import s from './SaturationMap.module.css';
 
 const NO_ALIASES: ReadonlyMap<string, string> = new Map();
 const NO_LINES: Readonly<Record<string, number>> = {};
 const NO_MARKS: ReadonlyMap<string, FixMark> = new Map();
+const NO_PHASES: ReadonlyMap<string, AuditPhase> = new Map();
 
 /** A fix-queue row's mark on the map: a wrench, or a spot fix's radio button, outlined waiting and filled while it runs. */
 export const fixMarkOf = (row: Pick<FixQueueRow, 'running' | 'spot'>): FixMark =>
@@ -51,28 +54,27 @@ export const saturationByArea = (ledgers: readonly ListedLedger[], now: number =
   stopped: l.stopped,
 }]));
 
-/** Each area a live scour process holds, in the phase its jobs are in: `fix` for a fix run, `match` while a ledger
- *  matcher runs, else `review`. */
-export const scourPhasesOf = (ledgers: readonly ListedLedger[]): ReadonlyMap<string, AuditPhase> => new Map(
-  ledgers.filter((l) => l.id === l.area && l.running).map((l) => [l.area, l.running!.does === 'fix' ? 'fix' : l.running!.jobs.some((j) => j.step?.startsWith('match')) ? 'match' : 'review']),
+/** Each area a live scour process holds, and what it does, as its pill in Scouring now names it (`pillOf`). */
+export const scourPillsOf = (ledgers: readonly ListedLedger[]): ReadonlyMap<string, string> => new Map(
+  ledgers.filter((l) => l.id === l.area && l.running).map((l) => [l.area, pillOf(l)]),
 );
 
 /** The map's areas as the Scour page shows them: each with the figures of the ledger that tracks it (a part folded
  *  into its whole parent, per `shownAs`, shows the parent's), its place in `queue` (the rounds' place and pin dropped: a tier's pin moves only rounds), and
- *  marked live (`tonight`) where a live scour holds it, and `fix` where its ledger is in the fix queue, as `fixMarks` marks it. */
-export const mapAreasFor = (areas: readonly AuditArea[], ledgers: readonly ListedLedger[], queue: readonly string[], phases: ReadonlyMap<string, AuditPhase>, shownAs: ReadonlyMap<string, string> = NO_ALIASES, fixMarks: ReadonlyMap<string, FixMark> = NO_MARKS): AuditArea[] => {
+ *  marked live (`tonight`) where a live scour holds it (a key of `live`), and `fix` where its ledger is in the fix queue, as `fixMarks` marks it. */
+export const mapAreasFor = (areas: readonly AuditArea[], ledgers: readonly ListedLedger[], queue: readonly string[], live: ReadonlyMap<string, unknown>, shownAs: ReadonlyMap<string, string> = NO_ALIASES, fixMarks: ReadonlyMap<string, FixMark> = NO_MARKS): AuditArea[] => {
   const by = saturationByArea(ledgers);
   const place = queuePlacesOf(queue, shownAs, areas.map((a) => a.id));
   return areas.map((a) => {
     const tracker = trackerOf(a.id, shownAs);
     const shown = { ...a, queue: place.get(a.id) ?? null, pinned: false, ...(fixMarks.has(tracker) ? { fix: fixMarks.get(tracker)! } : {}), ...(by.has(tracker) ? { saturation: by.get(tracker)! } : {}) };
-    return phases.has(tracker) ? { ...shown, status: 'tonight' as const } : shown;
+    return live.has(tracker) ? { ...shown, status: 'tonight' as const } : shown;
   });
 };
 
-/** `phases` by shown cell: each part folded into a whole parent, per `shownAs`, in its parent's phase. */
-export const cellPhasesOf = (phases: ReadonlyMap<string, AuditPhase>, ids: readonly string[], shownAs: ReadonlyMap<string, string>): ReadonlyMap<string, AuditPhase> =>
-  new Map(ids.flatMap((id) => { const phase = phases.get(trackerOf(id, shownAs)); return phase ? [[id, phase] as const] : []; }));
+/** `byArea` by shown cell: each part folded into a whole parent, per `shownAs`, taking its parent's. */
+export const byCellOf = <T,>(byArea: ReadonlyMap<string, T>, ids: readonly string[], shownAs: ReadonlyMap<string, string>): ReadonlyMap<string, T> =>
+  new Map(ids.flatMap((id) => { const tracker = trackerOf(id, shownAs); return byArea.has(tracker) ? [[id, byArea.get(tracker)!] as const] : []; }));
 
 /** `areas` sized by `by`: as they are by files, or by their `lines` (an area with no count left out of room it can't
  *  claim, at one line); by files while no line counts came. */
@@ -101,10 +103,11 @@ export function SaturationMap({ areas, shownAs = NO_ALIASES, lines = NO_LINES, i
   const [scene] = useState(createAuditScene);
   const selection = useSelection({ scene, mode: 'single' });
   const { probes, palette: colors } = useAuditPalette();
-  const phases = useMemo(() => scourPhasesOf(ledgers), [ledgers]);
-  // The treemap outlines the areas a live run holds; here a live scour holds them.
-  const shaded = useMemo(() => mapAreasFor(areas, ledgers, queue, phases, shownAs, fixMarks), [areas, ledgers, queue, phases, shownAs, fixMarks]);
-  const cellPhases = useMemo(() => cellPhasesOf(phases, areas.map((a) => a.id), shownAs), [phases, areas, shownAs]);
+  const { probes: doesProbes, colors: doesColors } = useDoesColors();
+  const pills = useMemo(() => scourPillsOf(ledgers), [ledgers]);
+  // The treemap breathes the areas a live run holds; here a live scour holds them, each in its pill's color.
+  const shaded = useMemo(() => mapAreasFor(areas, ledgers, queue, pills, shownAs, fixMarks), [areas, ledgers, queue, pills, shownAs, fixMarks]);
+  const liveColors = useMemo(() => new Map([...byCellOf(pills, areas.map((a) => a.id), shownAs)].map(([id, pill]) => [id, doesColors[doesOf(pill)]])), [pills, areas, shownAs, doesColors]);
   const [heightBy, setHeightBy] = useDashPref('saturation.heightBy');
   const [sizeBy, setSizeBy] = useDashPref('saturation.sizeBy');
   const sized = useMemo(() => sizedBy(shaded, lines, sizeBy), [shaded, lines, sizeBy]);
@@ -131,8 +134,9 @@ export function SaturationMap({ areas, shownAs = NO_ALIASES, lines = NO_LINES, i
   return (
     <div className={`${palette.palette} ${s.map}`}>
       {probes}
+      {doesProbes}
       <Treemap
-        scene={scene} selection={selection} areas={sized} palette={colors} phases={cellPhases} onHover={() => {}}
+        scene={scene} selection={selection} areas={sized} palette={colors} phases={NO_PHASES} liveColors={liveColors} onHover={() => {}}
         colorByPref="saturation.colorBy" metrics={SATURATION_METRICS} bare numbered byOnes rises={rises} {...(icons ? { glyphs: icons } : {})}
         legendExtra={(<>
           <select className={s.legendSelect} aria-label="Size the map by" value={sizeBy} onChange={(e) => setSizeBy(e.currentTarget.value as 'files' | 'lines')}>
