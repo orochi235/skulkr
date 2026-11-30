@@ -183,17 +183,19 @@ export async function listTenants(run: SkulkrRunner): Promise<DashTenant[]> {
 }
 
 /** What a tenant route asks the CLI: its map (from the fleet listings `skulkr fetch` keeps), one area's defects, to pin
- *  or unpin one, its saturation ledgers, or to bump an area in the delve or fix queue, or to set its tier to `level`; null for a tenant there is none of. */
-export function tenantArgs(tenants: readonly DashTenant[], name: string, what: 'map' | 'area' | 'pin' | 'unpin' | 'saturation' | 'bump-delve' | 'bump-fix' | 'tier', area: string | null, level?: string): string[] | null {
+ *  or unpin one, its saturation ledgers, or to bump areas (`area`, one or several in order) in the delve or fix queue,
+ *  or to set its tier to `level`; null for a tenant there is none of. */
+export function tenantArgs(tenants: readonly DashTenant[], name: string, what: 'map' | 'area' | 'pin' | 'unpin' | 'saturation' | 'bump-delve' | 'bump-fix' | 'tier', area: string | readonly string[] | null, level?: string): string[] | null {
   const t = tenants.find((x) => x.name === name);
   if (!t) return null;
   // Options first, so an area id the CLI would read as a flag is never placed before them.
   const pick = t.registered ? ['--tenant', t.name] : [];
   if (what === 'map') return ['map', ...pick, '--cached-jobs'];
   if (what === 'saturation') return ['saturate', ...pick, 'ls', '--json'];
-  if (what === 'bump-delve' || what === 'bump-fix') return ['saturate', ...pick, 'bump', area ?? '', ...(what === 'bump-fix' ? ['--fix'] : [])];
-  if (what === 'tier') return ['tier', ...pick, area ?? '', level ?? ''];
-  return [what === 'area' ? 'defects' : what, ...pick, area ?? ''];
+  if (what === 'bump-delve' || what === 'bump-fix') return ['saturate', ...pick, 'bump', ...[area ?? ''].flat(), ...(what === 'bump-fix' ? ['--fix'] : [])];
+  const one = typeof area === 'string' ? area : '';
+  if (what === 'tier') return ['tier', ...pick, one, level ?? ''];
+  return [what === 'area' ? 'defects' : what, ...pick, one];
 }
 
 /** A request the routes refuse, told to the client as it is. */
@@ -301,12 +303,15 @@ export function createRoutes(options: SkulkrRunnerOptions, cli: SkulkrRunner = c
       }
       const params = new URLSearchParams(query);
       const id = params.get('id') ?? '';
-      // A bump names any area of the partition, ledger or not; the CLI refuses one it does not know.
+      // A bump names any areas of the partition, ledger or not, first first (a drag sends the queue's new head); the
+      // CLI refuses one it does not know.
       if (what === 'bump') {
         const queue = params.get('queue');
         if (queue !== 'delve' && queue !== 'fix') throw new Refusal(400, 'queue is delve or fix');
-        if (!id || id.startsWith('-')) throw new Refusal(400, `no area ${JSON.stringify(id)}`);
-        await run(tenantArgs(list, tenant, queue === 'fix' ? 'bump-fix' : 'bump-delve', id)!);
+        const ids = params.getAll('id');
+        const bad = ids.length ? ids.find((x) => !x || x.startsWith('-')) : '';
+        if (bad !== undefined) throw new Refusal(400, `no area ${JSON.stringify(bad)}`);
+        await run(tenantArgs(list, tenant, queue === 'fix' ? 'bump-fix' : 'bump-delve', ids)!);
         // The page asks again at once for the new order, so the kept ledgers are built again first.
         await saturationOf(tenant, tenantArgs(list, tenant, 'saturation', null)!).rebuild();
         return JSON.stringify({ ok: true });

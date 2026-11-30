@@ -47,8 +47,8 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
   const state = useSaturation(tenant === null ? null : saturationUrl(base, tenant), everyMs, asked);
   const bumpArea = useMemo((): BumpArea | null => {
     const urlOf = tenant === null ? null : bumpUrlFor(base, tenant);
-    return urlOf && (async (id, queue) => {
-      const res = await fetch(urlOf(id, queue), { method: 'POST' });
+    return urlOf && (async (ids, queue) => {
+      const res = await fetch(urlOf(ids, queue), { method: 'POST' });
       if (!res.ok) throw new Error((await res.text()).slice(0, 200) || `${res.status}`);
       setAsked((n) => n + 1);
     });
@@ -133,6 +133,7 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
               <ScourQueue
                 mode={queueMode} onMode={(m) => { setQueueMode(m); keepQueueMode(m); }}
                 queue={queue} planned={state.status === 'ready' ? state.planned : 0} fixQueue={fixQueue} history={state.history} ledgers={ledgers} picked={picked} onPick={pick}
+                {...(bumpArea ? { onOrder: bumpArea } : {})}
               />
               <ResizeHandle
                 orientation="horizontal" value={queueHeight} min={QUEUE.min} max={QUEUE.max}

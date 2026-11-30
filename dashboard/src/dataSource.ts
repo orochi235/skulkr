@@ -23,9 +23,9 @@ export const areaUrlFor = (base: string, name: string) => (id: string): string =
 export const pinUrlFor = (base: string, name: string): ((id: string, on: boolean) => string) | null =>
   SNAPSHOT ? null : (id, on) => `${base}${tenantPinPath(name)}?id=${enc(id)}&on=${on ? 1 : 0}`;
 
-/** Where a POST bumps one area to the head of tenant `name`'s delve or fix queue; null for a snapshot. */
-export const bumpUrlFor = (base: string, name: string): ((id: string, queue: 'delve' | 'fix') => string) | null =>
-  SNAPSHOT ? null : (id, queue) => `${base}${tenantBumpPath(name)}?id=${enc(id)}&queue=${queue}`;
+/** Where a POST bumps areas, in order, to the head of tenant `name`'s delve or fix queue; null for a snapshot. */
+export const bumpUrlFor = (base: string, name: string): ((ids: readonly string[], queue: 'delve' | 'fix') => string) | null =>
+  SNAPSHOT ? null : (ids, queue) => `${base}${tenantBumpPath(name)}?${ids.map((id) => `id=${enc(id)}`).join('&')}&queue=${queue}`;
 
 /** Where a POST sets one area's tier in tenant `name`; null for a snapshot. */
 export const tierUrlFor = (base: string, name: string): ((id: string, tier: 'normal' | 'off') => string) | null =>

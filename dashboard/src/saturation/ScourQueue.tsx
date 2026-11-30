@@ -5,6 +5,9 @@ import { KlocTint } from './KlocTint';
 import type { FixQueueRow, SaturationLedger, ScourHistoryRow } from './saturation.types';
 import s from './ScourQueue.module.css';
 import { RunTag } from './RunTag';
+import { QueueHead, useQueueDrag, type OrderQueue } from './QueueRows';
+import { sortedRows, type QueueSort } from './queueOrder';
+import { useMemo, useState } from 'react';
 
 export type QueueMode = 'delve' | 'fix' | 'history';
 
@@ -43,13 +46,19 @@ export const queueIdsFor = (mode: QueueMode, queue: readonly string[], fixQueue:
  * Two queues and a history, one shown at a time by the switch in its head: Delve, the areas `scour run` would delve, in
  * its order, each with its lines and defects already known, a rule under the `planned` first ones a live `scour run` has
  * still to delve; Fix, the fix queue (`skulkr scour queue`), its live runs
- * first; and History, the delves and fix runs done, newest first. Read-only; a row picks its area. Its column heads scroll with its rows, pinned at the top, so the two share one width.
+ * first; and History, the delves and fix runs done, newest first. A row picks its area. Its column heads scroll with its rows, pinned at the top, so the two share one width,
+ * and sort the view by their column; with `onOrder` and no sort, dragging a queued row reorders its queue.
  */
-export function ScourQueue({ mode, onMode, queue, planned = 0, fixQueue, history = [], ledgers, picked, onPick }: {
+export function ScourQueue({ mode, onMode, queue, planned = 0, fixQueue, history = [], ledgers, picked, onPick, onOrder }: {
   mode: QueueMode; onMode: (mode: QueueMode) => void;
   queue: readonly string[]; planned?: number; fixQueue: readonly FixQueueRow[]; history?: readonly ScourHistoryRow[]; ledgers: readonly SaturationLedger[];
   picked: string | null; onPick: (id: string) => void;
+  /** Sets a queue's order from its head (`skulkr scour bump`); without it, rows don't drag. */
+  onOrder?: (head: readonly string[], queue: 'delve' | 'fix') => Promise<void>;
 }) {
+  const [sorts, setSorts] = useState<Readonly<Record<'delve' | 'fix', QueueSort>>>({ delve: null, fix: null });
+  const sortFor = (which: 'delve' | 'fix') => ({ sort: sorts[which], onSort: (sort: QueueSort) => setSorts((was) => ({ ...was, [which]: sort })) });
+  const orderFor = (which: 'delve' | 'fix'): OrderQueue | undefined => onOrder && ((head) => onOrder(head, which));
   const delving = liveDelvesOf(ledgers);
   const count = mode === 'fix' ? fixQueue.length : mode === 'history' ? history.length : delving.length + queue.length;
   return (
@@ -60,8 +69,8 @@ export function ScourQueue({ mode, onMode, queue, planned = 0, fixQueue, history
         <span className={s.count}>{count.toLocaleString('en-US')} {mode === 'history' ? 'runs' : 'areas'}</span>
       </header>
       {mode === 'history' ? <HistoryList rows={history} picked={picked} onPick={onPick} /> : mode === 'fix'
-        ? <FixList rows={fixQueue} runs={fixRunsOf(ledgers)} picked={picked} onPick={onPick} />
-        : <DelveList queue={queue} planned={planned} delving={delving} ledgers={ledgers} picked={picked} onPick={onPick} />}
+        ? <FixList rows={fixQueue} runs={fixRunsOf(ledgers)} picked={picked} onPick={onPick} onOrder={orderFor('fix')} {...sortFor('fix')} />
+        : <DelveList queue={queue} planned={planned} delving={delving} ledgers={ledgers} picked={picked} onPick={onPick} onOrder={orderFor('delve')} {...sortFor('delve')} />}
     </section>
   );
 }
@@ -78,17 +87,23 @@ export const liveDelvesOf = (ledgers: readonly SaturationLedger[]): readonly Sat
 /** A live delve's status: the pass under way of its most. */
 export const delvingText = (l: SaturationLedger): string => `pass ${l.occasions + 1}/${l.running?.max ?? '?'}`;
 
-function DelveList({ queue, planned, delving, ledgers, picked, onPick }: {
+/** Sort and drag, as each list takes them. */
+interface Ordering { sort: QueueSort; onSort: (sort: QueueSort) => void; onOrder: OrderQueue | undefined }
+
+const DELVE_COLUMNS = [{ id: 'area', label: 'Area' }, { id: 'lines', label: 'Lines', num: true }, { id: 'defects', label: 'Defects', num: true }];
+
+function DelveList({ queue, planned, delving, ledgers, picked, onPick, sort, onSort, onOrder }: {
   queue: readonly string[]; planned: number; delving: readonly SaturationLedger[]; ledgers: readonly SaturationLedger[]; picked: string | null; onPick: (id: string) => void;
-}) {
+} & Ordering) {
+  const drag = useQueueDrag(queue, sort !== null, onOrder);
   if (queue.length === 0 && delving.length === 0) return <p className={s.empty}>Nothing to delve: every area has stopped or is held.</p>;
   const byArea = new Map(ledgers.filter((l) => l.id === l.area).map((l) => [l.area, l]));
+  const shown = sortedRows(drag.order, sort, (id, c) => (c === 'area' ? id : c === 'lines' ? byArea.get(id)?.lines : byArea.get(id)?.distinct));
   return (
     <div className={`${s.scroll} ${placeClassFor(queue.length)}`}>
-      <div className={`${s.cells} ${s.columns}`} aria-hidden="true">
-        <span /><span>Area</span><span className={s.num}>Lines</span><span className={s.num}>Defects</span>
-      </div>
-      <ol className={s.list}>
+      <QueueHead columns={DELVE_COLUMNS} sort={sort} onSort={onSort} />
+      {drag.error && <p className={s.error} role="alert">{drag.error}</p>}
+      <ol className={s.list} ref={drag.listRef}>
         {delving.map((l) => (
           <li key={`live:${l.id}`} className={l.id === picked ? `${s.row} ${s.picked}` : s.row}>
             <button type="button" className={`${s.cells} ${s.pick} ${s.live}`} title={`${l.id}: delving now`} onClick={() => onPick(l.id)}>
@@ -98,11 +113,13 @@ function DelveList({ queue, planned, delving, ledgers, picked, onPick }: {
             </button>
           </li>
         ))}
-        {queue.map((id, i) => {
+        {shown.map((id) => {
           const ledger = byArea.get(id);
+          const i = drag.order.indexOf(id);
+          const row = drag.rowFor(id, i, sort ? rowClassFor(id === picked) : delveRowClassFor(i, planned, queue.length, id === picked));
           return (
-            <li key={id} className={delveRowClassFor(i, planned, queue.length, id === picked)}>
-              <button type="button" className={`${s.cells} ${s.pick}`} title={i < planned ? `${queueTitleOf(id, ledger)}; planned by a live scour run` : queueTitleOf(id, ledger)} onClick={() => onPick(id)}>
+            <li key={id} {...row.li}>
+              <button type="button" className={`${s.cells} ${s.pick}`} title={i < planned ? `${queueTitleOf(id, ledger)}; planned by a live scour run` : queueTitleOf(id, ledger)} onClick={() => onPick(id)} {...row.button}>
                 <span className={`${s.num} ${s.place}`}>{i + 1}</span>
                 <span className={s.area}>{id}</span>
                 <KlocTint lines={ledger?.lines} className={s.num}>{linesText(ledger?.lines)}</KlocTint>
@@ -120,26 +137,48 @@ function DelveList({ queue, planned, delving, ledgers, picked, onPick }: {
 const fixRunsOf = (ledgers: readonly SaturationLedger[]): ReadonlyMap<string, number> =>
   new Map(ledgers.flatMap((l) => (l.running?.does === 'fix' && l.running.run != null ? [[l.id, l.running.run] as const] : [])));
 
-function FixList({ rows, runs, picked, onPick }: { rows: readonly FixQueueRow[]; runs: ReadonlyMap<string, number>; picked: string | null; onPick: (id: string) => void }) {
+const FIX_COLUMNS = [{ id: 'area', label: 'Area' }, { id: 'open', label: 'Open', num: true }, { id: 'batches', label: 'Batches', num: true }];
+
+/** A row's classes, picked or not. */
+const rowClassFor = (picked: boolean): string => (picked ? `${s.row} ${s.picked}` : s.row!);
+
+function FixList({ rows, runs, picked, onPick, sort, onSort, onOrder }: {
+  rows: readonly FixQueueRow[]; runs: ReadonlyMap<string, number>; picked: string | null; onPick: (id: string) => void;
+} & Ordering) {
+  const live = rows.filter((r) => r.running);
+  const byArea = new Map(rows.map((r) => [r.area, r]));
+  const drag = useQueueDrag(useMemo(() => rows.filter((r) => !r.running).map((r) => r.area), [rows]), sort !== null, onOrder);
   if (rows.length === 0) return <p className={s.empty}>Nothing to fix: add areas with <code>skulkr scour queue add</code>.</p>;
-  const waiting = rows.filter((r) => !r.running);
+  const shown = sortedRows(drag.order, sort, (id, c) => (c === 'area' ? id : c === 'open' ? byArea.get(id)?.open : byArea.get(id)?.batches));
   return (
-    <div className={`${s.scroll} ${placeClassFor(waiting.length)}`}>
-      <div className={`${s.cells} ${s.columns}`} aria-hidden="true">
-        <span /><span>Area</span><span className={s.num}>Open</span><span className={s.num}>Batches</span>
-      </div>
-      <ol className={s.list}>
-        {rows.map((row) => (
-          <li key={row.area} className={row.area === picked ? `${s.row} ${s.picked}` : s.row}>
-            <button type="button" className={`${s.cells} ${s.pick}${row.running ? ` ${s.live}` : ''}`} onClick={() => onPick(row.area)}>
-              <span className={`${s.num} ${s.place}`}>{row.running ? '▸' : waiting.indexOf(row) + 1}</span>
+    <div className={`${s.scroll} ${placeClassFor(drag.order.length)}`}>
+      <QueueHead columns={FIX_COLUMNS} sort={sort} onSort={onSort} />
+      {drag.error && <p className={s.error} role="alert">{drag.error}</p>}
+      <ol className={s.list} ref={drag.listRef}>
+        {live.map((row) => (
+          <li key={row.area} className={rowClassFor(row.area === picked)}>
+            <button type="button" className={`${s.cells} ${s.pick} ${s.live}`} onClick={() => onPick(row.area)}>
+              <span className={`${s.num} ${s.place}`}>▸</span>
               <span className={s.area}>{runs.has(row.area) && <RunTag run={runs.get(row.area)!} lead />}{row.area}</span>
-              {row.running
-                ? <span className={`${s.num} ${s.fixing}`}>{fixingText(row)}</span>
-                : <><span className={s.num}>{row.open ?? '–'}</span><span className={s.num}>{row.batches ?? '–'}</span></>}
+              <span className={`${s.num} ${s.fixing}`}>{fixingText(row)}</span>
             </button>
           </li>
         ))}
+        {shown.flatMap((id) => {
+          const row = byArea.get(id);
+          if (!row) return [];
+          const i = drag.order.indexOf(id);
+          const d = drag.rowFor(id, i, rowClassFor(id === picked));
+          return [(
+            <li key={id} {...d.li}>
+              <button type="button" className={`${s.cells} ${s.pick}`} onClick={() => onPick(id)} {...d.button}>
+                <span className={`${s.num} ${s.place}`}>{i + 1}</span>
+                <span className={s.area}>{id}</span>
+                <span className={s.num}>{row.open ?? '–'}</span><span className={s.num}>{row.batches ?? '–'}</span>
+              </button>
+            </li>
+          )];
+        })}
       </ol>
     </div>
   );

@@ -6,8 +6,8 @@ import s from './BumpButtons.module.css';
 
 export type BumpQueue = 'delve' | 'fix';
 
-/** Puts an area at the head of a queue; rejects with the server's reason. */
-export type BumpArea = (id: string, queue: BumpQueue) => Promise<void>;
+/** Puts areas at the head of a queue, in the order given; rejects with the server's reason. */
+export type BumpArea = (ids: readonly string[], queue: BumpQueue) => Promise<void>;
 
 /** Sets an area's tier, `off` to ignore it, `normal` to take it back (README "Tiers"); rejects with the server's reason. */
 export type TierArea = (id: string, tier: 'normal' | 'off') => Promise<void>;
@@ -45,7 +45,7 @@ export function BumpButtons({ ledger, queue, fixQueue, onBump, queues = BOTH, ti
   const press = (which: BumpQueue) => {
     setBusy(which);
     setError(null);
-    onBump(ledger.area, which).catch((e: Error) => setError({ id: ledger.area, text: e.message })).finally(() => setBusy(null));
+    onBump([ledger.area], which).catch((e: Error) => setError({ id: ledger.area, text: e.message })).finally(() => setBusy(null));
   };
   const ignore = (on: boolean) => {
     setBusy('tier');

@@ -204,6 +204,11 @@ button beside the area's title, each a bump; a button is off while a run of its 
 already heads that queue, or (Scour) while the stop rule holds it, its tooltip saying which. A `scour run` already
 under way keeps the order it started with.
 
+The Scour page's Queue sets the order by dragging (2026-11-30). Dropping a row bumps the queue's new order from its head
+through that row, so every row above it stays above it, and earlier bumps keep their places after those. Alt+↑/↓ moves a
+focused row one place. A column head sorts the view (ascending, descending, then queue order) without touching the
+order, and rows don't drag while it does.
+
 ### Rulings
 
 A ruling answers a fix run's `question` verdict or a design-sized defect triage set aside to ask (`src/scourRulings.mjs`,

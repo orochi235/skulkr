@@ -144,6 +144,10 @@ describe('createRoutes', () => {
     expect(await get('/api/t/weasel/bump?id=labkit.clock&queue=delve')).toMatchObject({ status: 405 });
     expect(await get('/api/t/weasel/bump?id=labkit.clock&queue=other', 'POST')).toMatchObject({ status: 400 });
     expect(await get('/api/t/weasel/bump?id=--all&queue=fix', 'POST')).toMatchObject({ status: 400 });
+    expect(await get('/api/t/weasel/bump?id=b&id=a&queue=fix', 'POST')).toMatchObject({ status: 200 });
+    expect(cli).toHaveBeenCalledWith(['saturate', '--tenant', 'weasel', 'bump', 'b', 'a', '--fix']);
+    expect(await get('/api/t/weasel/bump?id=b&id=--all&queue=fix', 'POST')).toMatchObject({ status: 400 });
+    expect(await get('/api/t/weasel/bump?queue=fix', 'POST')).toMatchObject({ status: 400 });
   });
 
   it('sets an area\'s tier to normal or off by POST', async () => {
