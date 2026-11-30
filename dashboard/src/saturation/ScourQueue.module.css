@@ -81,8 +81,8 @@
 .lastPlanned {
   border-end-start-radius: 0;
   border-end-end-radius: 0;
-  border-block-end: 1px solid var(--wzl-border);
-  margin-block-end: var(--wzl-space-1);
+  border-block-end: 2px solid var(--wzl-fg-muted);
+  margin-block-end: var(--wzl-space-2);
 }
 
 .picked,
