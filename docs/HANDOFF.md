@@ -89,6 +89,14 @@ running at 17:59 hold the old config and may still start one spot fix each. Sent
 resolved passes on delve cards, reset an area's stacks once a fix round lands, and an open-question count in the
 topbar.
 
+**Batch 4 in progress (skulkr-5f, stopped at Mike's usage limit 18:28):** branch `inline-spot-fixes-4` in
+`~/src/weasel/.worktrees/inline-spot-fixes-4` (deps installed) holds 8 commits, not linted, not fleet-run, not merged:
+SceneCanvas.part2_1 D6 D7 D13 D3 D12 D11 D14 D5. Start 18:17:23; 8th commit 18:28:06 (10m43s fixing). **Not done:**
+D15 skipped as a design call (d35ead741d, 2026-11-29, deliberately gates a patch tool at a preset-own id, with a test,
+"says once that a preset's own tool is left out") and D4 (the one-microtask grace for late registrations; no right
+wait is evident) — both still to be filed in weasel `docs/TODO.md`. Then 4 more defects from apps.draw.src.dev_2,
+lint each changed file, land, rule, pass the baton.
+
 Next: **batch 4**, and **every batch after it: at 12, land, then pass the baton to a session for the next batch**
 (Mike, 2026-11-30 ~17:50). Fresh weasel branch `inline-spot-fixes-4` in `~/src/weasel/.worktrees/`, `npm ci` there.
 Order: core.canvas.SceneCanvas.part2_1's rest (D3 D4 D5 D6 D7 D11 D12 D13 D14 D15; D8 is design-sized), then
