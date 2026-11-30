@@ -72,8 +72,10 @@ export const tableGroupsOf = (tabled: SaturationLedger, ledger: SaturationLedger
 
 /** The shelf's caption: its batches, and how many of its defects a fix run has fixed or has out now. */
 export const fixFactsOf = (shelf: FixShelfData): string => {
-  const total = shelf.batches.reduce((n, b) => n + b.defects.length, 0);
-  const statuses = Object.values(shelf.statuses);
+  const planned = shelf.batches.flatMap((b) => b.defects.map((d) => d.id));
+  const total = planned.length;
+  // The plan's own defects: `statuses` also holds every earlier run's verdicts, on defects this plan leaves out.
+  const statuses = planned.flatMap((id) => (shelf.statuses[id] ? [shelf.statuses[id]] : []));
   const fixed = statuses.filter((v) => v.status === 'fixed').length;
   const fixing = statuses.filter((v) => v.status === 'fixing').length;
   return `Fix plan · ${shelf.batches.length} batches · ${fixed} of ${total} fixed${fixing ? `, ${fixing} fixing` : ''}${shelf.ask.length ? ` · ${shelf.ask.length} to ask` : ''}`;

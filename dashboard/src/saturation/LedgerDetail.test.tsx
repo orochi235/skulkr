@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { defectGroupsOf, tableGroupsOf } from './LedgerDetail';
+import { defectGroupsOf, fixFactsOf, tableGroupsOf } from './LedgerDetail';
 import { leftStatOf, limitStatOf, nextDefectStatOf, nextNewStatOf, passStatOf } from './LedgerHero';
 import { heroCountsOf } from './fixStatus';
 import type { SaturationLedger } from './saturation.types';
@@ -83,5 +83,14 @@ describe("the hero's price figures", () => {
     expect([(value as { props: Record<string, unknown> }).props['aria-label'], tip]).toEqual(['$0.40', expect.stringMatching(/opening price/)]);
     expect(tone).toMatch(/^x \S/);
     expect(nextDefectStatOf(fresh(2), 'x').slice(1, 4)).toEqual(['–', 'x', expect.stringMatching(/next new defect.*over its limit, \$0.10/)]);
+  });
+
+  it('counts the fix plan\'s fixed among its own defects, not earlier runs\' verdicts on defects it leaves out', () => {
+    const shelf = {
+      batches: [{ n: 1, defects: [{ id: 'D3', size: 'line', recurrent: false }, { id: 'D4', size: 'line', recurrent: false }] }],
+      ask: [],
+      statuses: { D1: { status: 'fixed', run: 1, branch: 'b' }, D2: { status: 'fixed', run: 1, branch: 'b' }, D3: { status: 'fixed', run: 2, branch: 'c' } },
+    } as const;
+    expect(fixFactsOf(shelf as never)).toBe('Fix plan · 1 batches · 1 of 2 fixed');
   });
 });
