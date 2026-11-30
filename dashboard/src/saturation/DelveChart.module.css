@@ -39,8 +39,10 @@
 .tracing .traced.held,
 .tracing .traced.again.heldAgain { --tile: var(--sk-held); }
 
-/* A defect whose fix is settled (`isFixSettled`) steps back unless it is the one traced. */
+/* A defect whose fix is settled (`isFixSettled`) steps back unless it is the one traced; one fixed on a branch waiting
+   to land (`isDefectMerging`) steps halfway. */
 .settled:not(.traced) { opacity: 0.3; }
+.merging:not(.traced) { opacity: 0.6; }
 
 .front,
 .top,

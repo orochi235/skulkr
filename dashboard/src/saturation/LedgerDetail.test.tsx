@@ -40,8 +40,8 @@ describe("the defects table's groups", () => {
       distinct: 4, unseen: 2.5, fixLandings: [{ run: 1, after: 3 }],
     } as unknown as SaturationLedger;
     // Open until resolved: D2, out in a fix batch, counts among the open.
-    expect(heroCountsOf(ledger)).toEqual({ found: 4, fixed: 1, fixing: 1, open: 2, ignored: 1, unseen: 2.5 });
-    expect(heroCountsOf({ ...ledger, fixLandings: [] })).toMatchObject({ fixed: 0, open: 3 });
+    expect(heroCountsOf(ledger)).toEqual({ found: 4, fixed: 1, fixing: 1, merging: 0, open: 2, ignored: 1, unseen: 2.5 });
+    expect(heroCountsOf({ ...ledger, fixLandings: [] })).toMatchObject({ fixed: 0, merging: 1, open: 3 });
   });
 
   it('shows one group while nothing is resolved', () => {

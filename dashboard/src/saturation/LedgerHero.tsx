@@ -119,6 +119,7 @@ export function LedgerHero({ ledger }: { ledger: SaturationLedger }) {
     ['found', String(c.found)],
     ['open', String(c.open), shelfToneOf('waiting')],
     ...(c.fixing ? [['fixing', String(c.fixing), shelfToneOf('fixing'), 'Of the open defects, those out in a live fix run.'] as Stat] : []),
+    ...(c.merging ? [['merging', String(c.merging), shelfToneOf('merging'), 'Of the open defects, those fixed on a verified branch whose run has not landed yet.'] as Stat] : []),
     ['fixed', String(c.fixed), shelfToneOf('fixed')],
     ...(c.ignored ? [['ignored', String(c.ignored)] as Stat] : []),
   ];

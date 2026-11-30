@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { AboutButton } from '@dash/AboutButton';
-import { isDefectClosed, isDefectHeld, landedRunsOf } from './fixStatus';
+import { isDefectClosed, isDefectHeld, isDefectMerging, landedRunsOf } from './fixStatus';
 import type { SaturationDefect, SaturationLedger } from './saturation.types';
 import s from './DelveChart.module.css';
 import { useSharedBreath } from '@dash/audits/breath';
@@ -81,6 +81,7 @@ export function DelveChart({ ledger, max = null, live = false, onPickDefect, tra
   const landed = landedRunsOf(ledger);
   const settled = (d: SaturationDefect) => isDefectClosed(ledger.fix?.statuses[d.id], d.registry, landed);
   const held = (d: SaturationDefect) => !settled(d) && isDefectHeld(ledger.fix, d.id);
+  const merging = (d: SaturationDefect) => isDefectMerging(ledger.fix?.statuses[d.id], d.registry, landed);
   // The passes drawn, by number: every one, or with `hideFixed` those holding a defect not yet fixed.
   const shown = stacks.map((_, i) => i + 1).filter((pass) => !hideFixed || stacks[pass - 1]!.some(({ defect }) => !settled(defect)));
   const ghosts = Math.max(0, Math.round(ledger.unseen ?? 0));
@@ -117,7 +118,7 @@ export function DelveChart({ ledger, max = null, live = false, onPickDefect, tra
       {shown.map((pass, k) => stacks[pass - 1]!.map(({ defect, novelty }, j) => (
         <Tile key={`${pass}-${defect.id}`} tile={`${pass}:${defect.id}`} x={colX(k)} y={base - (j + 1) * TILE_H}
           className={[s[novelty], defect.id === traced ? s.traced : '', ledger.passes[pass - 1]?.source === 'codex' ? s.codex : '',
-            settled(defect) ? s.settled : '', held(defect) ? (novelty === 'again' ? s.heldAgain : s.held) : ''].filter(Boolean).join(' ')}
+            settled(defect) ? s.settled : '', merging(defect) ? s.merging : '', held(defect) ? (novelty === 'again' ? s.heldAgain : s.held) : ''].filter(Boolean).join(' ')}
           title={onTrace ? null : tileTitleOf(defect, pass, novelty)}
           onEnter={() => setTraced(defect.id)} onLeave={() => setTraced(null)}
           onPick={onPickDefect ? () => onPickDefect(defect.id) : undefined} />

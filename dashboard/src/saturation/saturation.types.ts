@@ -102,6 +102,7 @@ export interface HeroCounts {
   readonly found: number;
   readonly fixed: number;
   readonly fixing: number;
+  readonly merging: number;
   readonly open: number;
   readonly ignored: number;
   readonly unseen: number | null;
