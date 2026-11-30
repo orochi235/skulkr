@@ -16,7 +16,7 @@ import { checksFor, firstGateUnchecked } from './preflight.mjs';
 import { writeRegistry } from './registry.mjs';
 import { gateBaseline } from './repair.mjs';
 import { fixBranchesOf } from './scourFixBase.mjs';
-import { fixRecordDirOf, formerLandedDirOf, landedDirOf } from './scourPaths.mjs';
+import { fixRecordDirOf, formerLandedDirOf, landedDirOf, scourStateDirOf } from './scourPaths.mjs';
 import { fixRunsIn } from './scourFixStatus.mjs';
 import { awaitResult, dropTrain, gatherRiders, joinTrain, openTrain, postResults, trainOf } from './scourTrain.mjs';
 import { combiningIn } from './scourLanding.mjs';
