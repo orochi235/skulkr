@@ -7,7 +7,38 @@ For the next session in skulkr. Updated 2026-11-30 ~00:15 local. Check each clai
 On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. Live jobs: `pgrep -fl "skulkr.mjs scour"`.
 Commit each verified change on `main` without asking (Mike, 2026-11-27).
 
-## Latest (2026-11-30 ~00:15)
+## Latest (2026-11-30 ~10:00)
+
+- **Live:** two fix runs, each landing itself when done. Run 75 (`core.canvas.part1_1`) belongs to a drain started from
+  Mike's work-account session (`scour fix --queue --lanes 1 --config examples/weasel.config.mjs`, run from
+  `~/src/weasel`). Run 76 (`svg.part1`, pid 5527) was started here, logging to
+  `.playwright-mcp/logs/fix-svg.part1.log`. Check with `pgrep -fl "skulkr.mjs scour"`. `scour fix <area> --land` only
+  relands an existing branch; a plain `scour fix <area>` lands itself.
+- **Fix queue loaded** (Mike: "queue the 71"): every ledger the new `stopSeen` gate stops is queued. The drain works
+  through them.
+- **`saturate.stopSeen` (5) built** (Mike, 2026-11-30): a delve stops once one defect is found 5 times, outside
+  `stopGates` and before `minPasses`, and queues and bumps its area to fix (docs/scour.md, under the loop).
+- **Dashboard (all committed, seen in the browser):** the delve queue's Lines colored by kloc tier (`KlocTint`); a
+  wrench on Scour map cells waiting in the fix queue, beside the queue number or in its place (Mike moved it there
+  from the bottom-left corner).
+- **State repaired:** fix runs 1–12 and 15, landed by hand before runs recorded a landing, now carry a backfilled
+  `landing` in their `record.json`, so nothing reads `merging` (filed: docs/TODO.md P3). Two dead ledger locks were
+  removed, and 28 dead "running" local-job records were closed as failed.
+- **Experiments read out**, verdicts in docs/TODO.md ("Read out (2026-11-30)" entries): the 2,600 arm's second round
+  fails its cost bar; the removal test shows no gross Chao2 bias at n=8.
+- **Next, both Mike's asks:**
+  - t-744 #fix-queue-run-cut: the fix queue gets weasel's list-cut divider as its run control. The divider sits at
+    index 0 when no drain runs, dragging it down runs the areas above it, and there is no Run button (Mike). It waits
+    on weasel's `ItemList` cut control, which another session is building now (weasel `HANDOFF.md` "list-cut"). The
+    dashboard reads weasel through `alpo link`, from weasel's built `dist`, so weasel needs a rebuild once it lands.
+  - t-747 #queue-sort-and-drag: sort the queue panel by clicking a column header, and drag rows to reorder the queue.
+    The fix queue's order is computed (`byFixFirst`, then bumps), so a dragged order needs a rule for how it sits with
+    that: settle this with Mike. Writing the order needs a dashboard server route; today the server only does pin,
+    bump, and tier.
+- The fleet can't typecheck the dashboard (its nodes lack the alpo-linked weasel), so check dashboard changes in the
+  browser and with single test files run locally.
+
+## Earlier (2026-11-30 ~00:15)
 
 - **Nothing landing.** Fix 74 `apps.draw.src.dev_1` and fix 39 `apps.theme-editor` both landed and pushed (weasel
   `main` `fb21e432a3`). Fix 39 had sat unlanded because a landing that cannot fast-forward a dirty main checkout just
