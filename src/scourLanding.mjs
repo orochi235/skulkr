@@ -82,12 +82,13 @@ export const landingsIn = (cfg, list) => {
 export const areaOfBranch = (branch) => /^scour\d+-(.+)-b\d+$/.exec(branch)?.[1] ?? null;
 
 /**
- * Each area's newest verified fix branch that `main` does not hold, while no fix run on the area is live in `list`:
+ * Each area's newest verified fix branch that `main` does not hold, while no fix run on the area is live in `list` and
+ * no live landing (`landings`, from `landingsIn`) carries it:
  * `{ area, branch, run, commits, fixed, ready, at }`, `ready` when its run was told `--ready` (else its landing failed
  * or was stopped), `fixed` the defects its carried runs' batches say they fixed, `at` when that run finished. Oldest
  * first, the order they would land in.
  */
-export const waitingBranchesIn = (cfg, root, list, runs) => {
+export const waitingBranchesIn = (cfg, root, list, runs, landings = []) => {
   const git = gitIn(root);
   const main = cfg.git.main;
   let unmerged;
@@ -95,10 +96,11 @@ export const waitingBranchesIn = (cfg, root, list, runs) => {
     unmerged = new Set(git('for-each-ref', `--no-merged=${main}`, '--format=%(refname:short)', 'refs/heads/').split('\n').filter(Boolean));
   } catch { return []; }
   const live = new Set(list.filter((l) => l.running?.does === 'fix').map((l) => l.area));
+  const landing = new Set(landings.flatMap((l) => l.lanes.map((x) => x.branch)));
   const areas = [...new Set(runs.map((r) => r.record?.area).filter((a) => a && !live.has(a)))];
   return areas.flatMap((area) => {
     const newest = fixBranchesOf(area, runs).find((b) => b.ok);
-    if (!newest || !unmerged.has(newest.branch)) return [];
+    if (!newest || !unmerged.has(newest.branch) || landing.has(newest.branch)) return [];
     const base = git('merge-base', newest.branch, main);
     const carried = new Set(runsIn(git, runs, area, newest.branch, base));
     const record = runs.find((r) => r.n === newest.run)?.record;
