@@ -95,7 +95,7 @@ const DELVE_COLUMNS = [{ id: 'area', label: 'Area' }, { id: 'lines', label: 'Lin
 function DelveList({ queue, planned, delving, ledgers, picked, onPick, sort, onSort, onOrder }: {
   queue: readonly string[]; planned: number; delving: readonly ListedLedger[]; ledgers: readonly ListedLedger[]; picked: string | null; onPick: (id: string) => void;
 } & Ordering) {
-  const drag = useQueueDrag(queue, sort !== null, onOrder);
+  const drag = useQueueDrag(queue, sort !== null, onOrder, onPick);
   if (queue.length === 0 && delving.length === 0) return <p className={s.empty}>Nothing to delve: every area has stopped or is held.</p>;
   const byArea = new Map(ledgers.filter((l) => l.id === l.area).map((l) => [l.area, l]));
   const shown = sortedRows(drag.order, sort, (id, c) => (c === 'area' ? id : c === 'lines' ? byArea.get(id)?.lines : byArea.get(id)?.distinct));
@@ -147,7 +147,7 @@ function FixList({ rows, runs, picked, onPick, sort, onSort, onOrder }: {
 } & Ordering) {
   const live = rows.filter((r) => r.running);
   const byArea = new Map(rows.map((r) => [r.area, r]));
-  const drag = useQueueDrag(useMemo(() => rows.filter((r) => !r.running).map((r) => r.area), [rows]), sort !== null, onOrder);
+  const drag = useQueueDrag(useMemo(() => rows.filter((r) => !r.running).map((r) => r.area), [rows]), sort !== null, onOrder, onPick);
   if (rows.length === 0) return <p className={s.empty}>Nothing to fix: add areas with <code>skulkr scour queue add</code>.</p>;
   const shown = sortedRows(drag.order, sort, (id, c) => (c === 'area' ? id : c === 'open' ? byArea.get(id)?.open : byArea.get(id)?.batches));
   return (

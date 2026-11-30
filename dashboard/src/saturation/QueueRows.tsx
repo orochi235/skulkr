@@ -38,9 +38,9 @@ export interface QueueRowDrag {
 /**
  * A queue's queued rows in the order to show, and what each takes to drag: `ids` in queue order, the order a drag just
  * set shown until the next `ids` arrive. Rows drag only with `onOrder` and no view sort; a press that never drags
- * still clicks the row's button, and Alt+↑/↓ on a focused row moves it one place.
+ * picks the row (`onPick`), and Alt+↑/↓ on a focused row moves it one place.
  */
-export function useQueueDrag(ids: readonly string[], sorted: boolean, onOrder: OrderQueue | undefined) {
+export function useQueueDrag(ids: readonly string[], sorted: boolean, onOrder: OrderQueue | undefined, onPick: (id: string) => void) {
   const [moved, setMoved] = useState<readonly string[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => setMoved(null), [ids]);
@@ -49,6 +49,8 @@ export function useQueueDrag(ids: readonly string[], sorted: boolean, onOrder: O
     items: order.map((id) => ({ id, label: id })),
     selectedIds: [],
     rowSelector: '[data-queued]',
+    // The drag captures the pointer on the list, so a press that never drags reaches the row only through here.
+    onPress: (id) => onPick(id),
     onReorder: (dragged, target) => {
       if (!onOrder) return;
       const head = headAfterDrag(order, dragged, target);

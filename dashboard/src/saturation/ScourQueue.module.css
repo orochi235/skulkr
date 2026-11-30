@@ -40,6 +40,8 @@
   flex: 1 1 0;
   min-height: 0;
   overflow: auto;
+  /* A row scrolled into view stops below the sticky column heads, not under them. */
+  scroll-padding-block-start: 1.5rem;
 }
 
 .list {

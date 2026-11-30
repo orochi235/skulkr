@@ -61,7 +61,7 @@ export function BumpButtons({ ledger, queue, fixQueue, onBump, queues = BOTH, ti
         </Button>
       ))}
       {onTier && (
-        <Checkbox isSelected={tier === 'off'} isDisabled={busy !== null} onChange={ignore}>
+        <Checkbox isSelected={tier === 'off'} disabled={busy !== null} onChange={ignore}>
           <span title="Tier off: no delve or fix queue takes it; a run named for it still does">Ignore</span>
         </Checkbox>
       )}
