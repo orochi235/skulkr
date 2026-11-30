@@ -120,8 +120,9 @@ describe('fixStatsOf', () => {
     expect(fixPhaseOf(ledger([], 'batch 4: 1 defects (D2) over 1 files'))).toBe('fixing');
     expect(fixPhaseOf(ledger([], 'batch: waiting for the merge lock, held by round 29'))).toBe('waiting for lock');
     expect(fixPhaseOf(ledger([{ key: 'gate' }], 'preflight: passed on 428b5301f9'))).toBe('landing');
-    expect(pillOf(ledger([{ key: 'gate' }], 'preflight: passed on 428b5301f9'))).toBe('land');
-    expect(pillOf(ledger([{ key: 'b4' }], 'batch 4: 1 defects (D2) over 1 files'))).toBe('fix');
+    const fixing = (l: SaturationLedger) => ({ ...l, running: { ...l.running!, does: 'fix' } }) as SaturationLedger;
+    expect(pillOf(fixing(ledger([{ key: 'gate' }], 'preflight: passed on 428b5301f9')))).toBe('land');
+    expect(pillOf(fixing(ledger([{ key: 'b4' }], 'batch 4: 1 defects (D2) over 1 files')))).toBe('fix');
     const stats = fixStatsOf(ledger([{ key: 'gate' }], 'record: committed'), 19);
     expect(stats.slice(0, 2).map(([word, value]) => `${word} ${value}`)).toEqual(['now landing', 'batch 19/19']);
   });

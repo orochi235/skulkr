@@ -24,11 +24,11 @@
   font-size: var(--wzl-font-size-sm);
 }
 
-/* The batch's step, as a live run's pill: black on the landing color. */
+/* The batch's step, as a live run's LAND pill (`ScourNow.module.css` `.land`): black on light red. */
 .stage {
   padding: 0 6px;
   border-radius: 3px;
-  background: color-mix(in srgb, var(--wzl-success) 45%, white);
+  background: color-mix(in srgb, var(--wzl-danger) 45%, white);
   color: #000;
   font-size: var(--wzl-font-size-xs);
   font-weight: 700;

@@ -50,7 +50,8 @@
 
 .fix { --does: var(--wzl-success); }
 
-.land { --does: color-mix(in srgb, var(--wzl-success) 45%, white); }
+/* A fix run landing: light red. */
+.land { --does: color-mix(in srgb, var(--wzl-danger) 45%, white); }
 
 .held { --does: color-mix(in srgb, var(--wzl-fg) 30%, var(--wzl-surface)); }
 
