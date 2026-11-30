@@ -45,7 +45,7 @@ export function HistoryList({ rows, picked, onPick }: { rows: readonly ScourHist
   return (
     <div className={s.scroll}>
       <div className={`${s.cells} ${s.columns}`} aria-hidden="true">
-        <span className={s.num}>When</span><span /><span>Area</span><span className={s.num}>Result</span>
+        <span className={s.num}>Age</span><span /><span>Area</span><span className={s.num}>Result</span>
       </div>
       <ol className={s.list}>
         {rows.slice(0, SHOWN).map((r) => {
