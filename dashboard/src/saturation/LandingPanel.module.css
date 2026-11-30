@@ -25,9 +25,9 @@
 }
 
 /* A stage's badge: its place, in a darker cell, then its name, on its step of a color-temperature ramp: the sRGB color
-   of a black body from 10,000 K at the first stage, through white, to 2,000 K at the last. */
+   of a black body, from deep blue at the first stage, through white, to 2,000 K at the last. */
 .stage {
-  --tone: #ccdbff;
+  --tone: #6f9bff;
   display: inline-flex;
   align-items: stretch;
   overflow: hidden;
@@ -49,9 +49,9 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* 10,000 K, 7,500 K, 6,500 K, 5,000 K, 3,500 K, 2,000 K. */
-.open { --tone: #ccdbff; }
-.waiting { --tone: #e3e9ff; }
+/* 6,500 K and below as a black body is; the hot end pushed past it, bluer and more saturated, to read apart. */
+.open { --tone: #6f9bff; }
+.waiting { --tone: #a9c3ff; }
 .combining { --tone: #fff9fd; }
 .preflight { --tone: #ffe4ce; }
 .gate { --tone: #ffc489; }
