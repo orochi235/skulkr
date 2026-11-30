@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { awaitResult, closeTrain, dropTrain, gatherRiders, joinTrain, landsSoon, openTrain, postResults, soonToLandIn, trainOf } from './scourTrain.mjs';
+import { awaitResult, closeTrain, dropTrain, gatherRiders, isLanding, joinTrain, landsSoon, openTrain, postResults, soonToLandIn, trainOf } from './scourTrain.mjs';
 
 describe('the landing train', () => {
   const dirs: string[] = [];
@@ -83,4 +83,21 @@ describe('the landing train', () => {
     expect(soonToLandIn(cfg, 'a')).toEqual([]);
   });
 
+  it('counts a fix run as landing once every batch is back, or as a --land run', () => {
+    const cfg = cfgIn();
+    const dir = join(cfg.state, 'scour', 'b');
+    mkdirSync(join(cfg.state, 'scour', 'fix-74'), { recursive: true });
+    mkdirSync(dir, { recursive: true });
+    const lock = (extra = {}) => writeFileSync(join(dir, 'lock'), JSON.stringify({ pid: process.pid, at: new Date(Date.now() - 1000).toISOString(), saturate: 'b', does: 'fix', max: 2, jobs: 'fix-74', ...extra }));
+    const record = (n: number) => writeFileSync(join(cfg.state, 'scour', 'fix-74', 'record.json'), JSON.stringify({ batches: Array.from({ length: n }, () => ({})) }));
+    lock();
+    record(1);
+    expect(isLanding(cfg, 'b')).toBe(false);
+    record(2);
+    expect(isLanding(cfg, 'b')).toBe(true);
+    record(0);
+    lock({ landing: true });
+    expect(isLanding(cfg, 'b')).toBe(true);
+    expect(isLanding(cfg, 'c')).toBe(false);
+  });
 });

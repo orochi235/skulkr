@@ -14,6 +14,7 @@ import { spotDefectOf } from './saturation.mjs';
 import { bump, bumpsOf, withBumpsFirst } from './scourBumps.mjs';
 import { cycledIn } from './scourCycles.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
+import { isLanding } from './scourTrain.mjs';
 import { fixRunsIn, fixStatusesFor, registryFixedIn, registryLinesIn } from './scourFixStatus.mjs';
 import { rulingsOn } from './scourRulings.mjs';
 import { fixPlanFor } from './scourTriage.mjs';
@@ -158,13 +159,14 @@ export const fixQueueLines = (rows) => {
 };
 
 /**
- * `skulkr scour fix --queue`: every 30 seconds, while fewer than `lanes` fix runs are live (as `liveFixes` counts them)
+ * `skulkr scour fix --queue`: every 30 seconds, while fewer than `lanes` fix runs are live and still fixing (as `liveFixes`
+ * counts them, less those `landing` says only land)
  * and the queue holds an area, takes the one `next` names (the first queued row of `fixQueueIn`, so `queue ls` shows
  * the order it takes them in), else the first queued, off and starts `skulkr scour fix <area>` as its own process, detached,
  * its output in `<state>/scour/fix-<area>.log`. Ends once the queue is empty and the runs it started have ended.
- * @param {{ lanes?: number, ready?: boolean, liveFixes?: () => string[], next?: () => string | undefined, root: string, say: (line: string) => void, pollMs?: number }} opts
+ * @param {{ lanes?: number, ready?: boolean, liveFixes?: () => string[], landing?: (area: string) => boolean, next?: () => string | undefined, root: string, say: (line: string) => void, pollMs?: number }} opts
  */
-export const drainFixQueue = async (cfg, { lanes = 1, ready = false, liveFixes = () => liveFixesIn(cfg), next = () => undefined, root, say, pollMs = 30_000 }) => {
+export const drainFixQueue = async (cfg, { lanes = 1, ready = false, liveFixes = () => liveFixesIn(cfg), landing = (area) => isLanding(cfg, area), next = () => undefined, root, say, pollMs = 30_000 }) => {
   if (!cfg.file) throw new Error('the fix queue starts its runs with --config, and this config has no file');
   const mine = new Map();
   for (;;) {
@@ -172,7 +174,9 @@ export const drainFixQueue = async (cfg, { lanes = 1, ready = false, liveFixes =
     for (const [area, child] of mine) if (child.exitCode !== null && !live.includes(area)) mine.delete(area);
     const queue = fixQueueOf(cfg);
     if (queue.length === 0 && mine.size === 0) return;
-    if (queue.length && live.length < lanes) {
+    // A run past fixing gives up its lane: its landing waits on the merge lock, and runs finishing meanwhile land with it.
+    const fixing = live.filter((area) => !landing(area));
+    if (queue.length && fixing.length < lanes) {
       const picked = next();
       const area = picked && queue.includes(picked) ? picked : queue[0];
       dropFromFixQueue(cfg, [area]);
@@ -184,7 +188,7 @@ export const drainFixQueue = async (cfg, { lanes = 1, ready = false, liveFixes =
       const child = spawn(process.execPath, [BIN, 'scour', 'fix', area, '--config', cfg.file, ...(spot ? ['--defects', spot, '--spot'] : []), ...(ready ? ['--ready'] : [])], { cwd: root, detached: true, stdio: ['ignore', out, out] });
       child.unref();
       mine.set(area, child);
-      say(`fix queue: started ${spot ? `a spot fix of ${spot} in ` : ''}${area} (pid ${child.pid}, ${live.length + 1} of ${lanes} lanes); log ${log}`);
+      say(`fix queue: started ${spot ? `a spot fix of ${spot} in ` : ''}${area} (pid ${child.pid}, ${fixing.length + 1} of ${lanes} lanes${live.length > fixing.length ? `, ${live.length - fixing.length} landing` : ''}); log ${log}`);
       // Its lease takes a moment; wait for it before counting lanes again.
       for (let i = 0; i < 20 && !liveFixes().includes(area) && child.exitCode === null; i++) await new Promise((r) => setTimeout(r, 1000));
       continue;

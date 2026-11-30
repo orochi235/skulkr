@@ -39,6 +39,18 @@ const withTrainLock = async (cfg, edit) => {
 /** Whether a live fix run will reach its landing soon: its last batch's job is verifying, every batch before it back. */
 export const landsSoon = ({ max, done, steps }) => Number.isInteger(max) && done === max - 1 && steps.includes('verify');
 
+/** How many batches fix run `run` has back, by its record. */
+const batchesBackOf = (cfg, run) => {
+  try { return JSON.parse(readFileSync(join(scourStateDirOf(cfg), `fix-${run}`, 'record.json'), 'utf8')).batches.length; } catch { return 0; }
+};
+
+/** Whether `area`'s live fix run is past fixing, every batch back or a `--land` run, so only its landing is left. */
+export const isLanding = (cfg, area) => {
+  const live = liveScourOf(cfg, area, 0);
+  if (live?.does !== 'fix' || !live.run) return false;
+  return live.landing || (Number.isInteger(live.max) && batchesBackOf(cfg, live.run) >= live.max);
+};
+
 /** The areas other than `self` and `riders` whose live fix run `landsSoon`, or is a `--land` run whose log has not yet
  *  reached its landing (a `train:` or `land:` line), since it goes straight there. */
 export const soonToLandIn = (cfg, self, riders = []) => {
@@ -48,9 +60,7 @@ export const soonToLandIn = (cfg, self, riders = []) => {
     const live = liveScourOf(cfg, id, 0);
     if (live?.does !== 'fix' || !live.run) return false;
     if (live.landing) return !(liveScourOf(cfg, id, 50)?.log ?? []).some((l) => /^\S+ (train|land):/.test(l));
-    let done = 0;
-    try { done = JSON.parse(readFileSync(join(dir, `fix-${live.run}`, 'record.json'), 'utf8')).batches.length; } catch { /* none back */ }
-    return landsSoon({ max: live.max, done, steps: live.jobs.map((j) => j.step ?? '') });
+    return landsSoon({ max: live.max, done: batchesBackOf(cfg, live.run), steps: live.jobs.map((j) => j.step ?? '') });
   });
 };
 
