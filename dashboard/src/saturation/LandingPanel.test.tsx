@@ -40,6 +40,6 @@ describe('the landings\' order', () => {
     const sorted = landingsByStage([at(1, 'waiting', '3'), at(2, 'gate', '1'), at(3, 'combining', '2'), at(4, 'gate', '2'), at(5, 'repairing', '1')]);
     expect(sorted.map((l) => l.pid)).toEqual([5, 4, 2, 3, 1]);
     render(<LandingPanel landings={[at(2, 'gate', '1')]} waiting={[]} onPick={() => {}} />);
-    expect(screen.getByText('gate').textContent).toBe('4gate');
+    expect(screen.getByText('gate').textContent).toBe('5gate');
   });
 });

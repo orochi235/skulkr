@@ -18,7 +18,7 @@ const BATCH = /committed on (batch\/\S+) at /;
 /** The stage running after each landing line, the first that matches: a step's line is written when it ends, so a
  *  `record:` line means the preflight is running, and a `preflight:` line the gate. */
 const STAGES = /** @type {const} */ ([
-  ['waiting', /^train: waiting /],
+  ['open', /^train: waiting /],
   ['waiting', /^batch: waiting for the merge lock/],
   ['combining', LANE],
   ['combining', /^batch: /],
@@ -71,7 +71,7 @@ export const landingsIn = (cfg, list) => {
     const path = scourLogOf(cfg, l.id);
     const led = train?.pid === l.running.pid ? [train.leader, ...train.riders] : [];
     const landing = (existsSync(path) ? landingOfLog(readFileSync(path, 'utf8').split('\n').filter(Boolean)) : null)
-      ?? (led.length && train.open ? { stage: 'waiting', line: 'train: waiting for the merge lock', since: train.at, batch: null, lanes: [] } : null);
+      ?? (led.length && train.open ? { stage: 'open', line: 'train: waiting for the merge lock', since: train.at, batch: null, lanes: [] } : null);
     if (!landing) return [];
     for (const r of led) byBranch.set(r.branch, r.area);
     const lanes = landing.lanes.length ? landing.lanes

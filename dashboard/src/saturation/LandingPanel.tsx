@@ -5,7 +5,7 @@ import s from './LandingPanel.module.css';
 
 /** A landing's stages in the order it passes them; a badge shows its stage's place, and its color is that place's step
  *  along a spectral ramp. `repairing` hands back to `gate` until a cycle passes. */
-export const LANDING_STAGES: readonly ScourLanding['stage'][] = ['waiting', 'combining', 'preflight', 'gate', 'repairing'];
+export const LANDING_STAGES: readonly ScourLanding['stage'][] = ['open', 'waiting', 'combining', 'preflight', 'gate', 'repairing'];
 
 /** `landings`, furthest along first (by `LANDING_STAGES`), the newest first within a stage. */
 export const landingsByStage = (landings: readonly ScourLanding[]): ScourLanding[] =>

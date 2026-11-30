@@ -47,11 +47,12 @@
   font-variant-numeric: tabular-nums;
 }
 
-.waiting { --hue: 25; }
-.combining { --hue: 70; }
-.preflight { --hue: 110; }
-.gate { --hue: 155; }
-.repairing { --hue: 265; }
+.open { --hue: 25; }
+.waiting { --hue: 60; }
+.combining { --hue: 95; }
+.preflight { --hue: 135; }
+.gate { --hue: 190; }
+.repairing { --hue: 270; }
 
 .batchName {
   overflow: hidden;
