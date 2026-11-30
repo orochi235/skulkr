@@ -2,6 +2,10 @@
 
 Open work on skulkr. Each entry says when it closes.
 
+- [ ] (P2) A round's fixed finding records a sha that is not in the project (2026-11-29): round 89's `fix.md` names
+  its fixer's commits (`cd67467986`, `b28dd89ba0`, `8108cae06d` for `routing.interactions.actions`), which the
+  batch's landing rewrote, so the registry's `resolved.sha` for those defects resolves to no object in weasel. Closes
+  when a landed round's resolved sha names the commit on `main` that carries the fix.
 - [ ] (P2) An area icon still darkens where its glyph's shapes overlap in two cases `e1582fa`'s solid stencil misses
   (read from `dashboard/src/audits/auditPainter.ts`, not seen on screen): a fill that is not a plain color falls back
   to faded ink, and a raised cell's lid is drawn inside the `RAISED_ALPHA` group, whose alpha applies to each shape
