@@ -19,8 +19,9 @@ const PROBE_SECONDS = 300;
 /** The config's verify step, or undefined when it names none. */
 export const verifyOf = (cfg) => (cfg.checks?.verify?.command ? cfg.checks.verify : undefined);
 
-/** `template` with `{files}` as the changed files and `{related}` as one `--related=<file>` each. */
-const filled = (template) => template.replaceAll('{files}', '$VERIFY_FILES').replaceAll('{related}', '$VERIFY_RELATED');
+/** `template` with `{files}` as the changed files, `{related}` as one `--related=<file>` each, and `{base}` as the
+ *  commit they changed since. */
+const filled = (template) => template.replaceAll('{files}', '$VERIFY_FILES').replaceAll('{related}', '$VERIFY_RELATED').replaceAll('{base}', '$VERIFY_BASE');
 
 /**
  * Shell lines that run `command` over the files changed since `$BASE` (and `$VERIFY_EXTRA`, files the caller adds),
@@ -36,7 +37,8 @@ export const verifyLines = (verify, { command = verify.command, probe = verify.g
   // The fixer's own final check passed at this very commit, with nothing left uncommitted (`progress.mjs --proof`):
   // a verify command may skip running it again.
   `VERIFY_PROVEN=$( [ -s ${JOB_OUT}/${CHECKS_PROOF} ] && [ ! -s ${JOB_OUT}/uncommitted.txt ] && [ "$(cat ${JOB_OUT}/${CHECKS_PROOF})" = "$(git rev-parse HEAD)" ] && echo 1 )`,
-  'export VERIFY_FILES VERIFY_RELATED VERIFY_PROVEN',
+  'VERIFY_BASE="$BASE"',
+  'export VERIFY_FILES VERIFY_RELATED VERIFY_PROVEN VERIFY_BASE',
   `echo "$VERIFY_FILES" > ${JOB_OUT}/verify.files`,
   'if [ -z "$VERIFY_FILES" ]; then',
   `  echo "no files changed" > ${JOB_OUT}/verify.log; echo 0 > ${JOB_OUT}/verify.exit`,
@@ -65,7 +67,7 @@ export const GUI_OUT = 'gui';
  */
 const guiAlongsideLines = (verify, fleet, probe) => {
   const out = `${JOB_OUT}/${GUI_OUT}`;
-  const needed = probe ? `[ "$(cat ${JOB_OUT}/gui.exit)" != 0 ] || grep -qE ${q(TEST_PATH_ERE)} ${JOB_OUT}/gui.txt` : 'true';
+  const needed = probe ? `[ "$(cat ${JOB_OUT}/gui.exit)" != 0 ] || grep -qE ${q(GUI_TEST_PATH_ERE)} ${JOB_OUT}/gui.txt` : 'true';
   return [
     '  GUI_PID=',
     `  if ${needed}; then`,
@@ -149,6 +151,9 @@ const fleetRun = (command, minutes, { gui = false, out = JOB_OUT } = {}) => {
 const TEST_PATH = /([\w@./-]+\.(?:test|spec)\.[cm]?[jt]sx?)\b/;
 /** {@link TEST_PATH} for `grep -E`, which the job's shell reads the probe's answer with. */
 const TEST_PATH_ERE = String.raw`[[:alnum:]_@./-]+\.(test|spec)\.[cm]?[jt]sx?`;
+/** A file the GUI probe lists: a test file, or a story file, which a stories project runs as its tests. */
+const GUI_TEST_PATH = /[\w@./-]+\.(?:test|spec|stories)\.[cm]?[jt]sx?\b/;
+const GUI_TEST_PATH_ERE = String.raw`[[:alnum:]_@./-]+\.(test|spec|stories)\.[cm]?[jt]sx?`;
 /** Whether `path` is a test file's path, rather than a step's name or another file. */
 export const isTestPath = (path) => TEST_PATH.exec(path)?.[1] === path;
 
@@ -240,7 +245,7 @@ export const needsGui = (verify, dir) => {
   if (!verify.gui.probe) return readIf(join(dir, 'verify.files')).trim() !== '';
   const exit = readIf(join(dir, 'gui.exit')).trim();
   if (exit === '') return readIf(join(dir, 'verify.files')).trim() !== '';
-  return exit !== '0' || readIf(join(dir, 'gui.txt')).split('\n').some((l) => TEST_PATH.test(l));
+  return exit !== '0' || readIf(join(dir, 'gui.txt')).split('\n').some((l) => GUI_TEST_PATH.test(l));
 };
 
 /** How many lines of a failing run's output a repair is given in its brief; the whole log is beside it. */

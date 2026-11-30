@@ -141,7 +141,8 @@ const config = {
       // `check:size` (5 s) goes first and fails the verify before any test runs (2026-11-27).
       command: `if [ -z "$VERIFY_PROVEN" ]; then npm run -s check:size || { echo "skulkr: check:size failed; tests not run"; exit 1; }; fi; ${VITEST} related --run --maxWorkers=4 ${['!gate', ...BROWSER_PROJECTS.map((p) => `!${p}`)].map((p) => `--project='${p}'`).join(' ')} {files}; s=$?; if [ -n "$VERIFY_PROVEN" ]; then echo "skulkr: checks:gate passed at this commit in the fixer's own run; not run again"; else ${CHECKS} || s=1; fi; npm run -s check:unnameable -- --build {files} || s=1; exit $s`,
       gui: {
-        probe: `npx vitest list --filesOnly ${BROWSER_PROJECTS.map((p) => `--project='${p}'`).join(' ')} {related}`,
+        // vitest 5's `list` has no `--related`; `--changed` takes the same files from git (2026-11-30).
+        probe: `npx vitest list --filesOnly ${BROWSER_PROJECTS.map((p) => `--project='${p}'`).join(' ')} --changed {base}`,
         // No --maxWorkers: weasel sizes its browser projects to the node, and a cap here overrides that. Capped at 2,
         // 436 files took 242 s on teitou; uncapped, 122 s at 6 cores and 24 GB (2026-11-27). onto places by both.
         command: `${VITEST} related --run ${BROWSER_PROJECTS.map((p) => `--project='${p}'`).join(' ')} {files}`,

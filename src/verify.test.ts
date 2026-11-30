@@ -110,6 +110,10 @@ describe('needsGui', () => {
     expect(needsGui(verify, jobOut({ 'verify.files': 'a.ts', 'gui.exit': '0', 'gui.txt': '\n' }))).toBe(false);
   });
 
+  it('counts a story file a stories project lists as a GUI test', () => {
+    expect(needsGui(verify, jobOut({ 'verify.files': 'a.ts', 'gui.exit': '0', 'gui.txt': '[forge-stories (chromium)] packages/ui/src/c.stories.tsx\n' }))).toBe(true);
+  });
+
   it('without a probe, dispatches it for any changed file; without a GUI command, never', () => {
     expect(needsGui({ ...verify, gui: { command: 'run-gui' } }, jobOut({ 'verify.files': 'a.ts' }))).toBe(true);
     expect(needsGui({ command: 'run' }, jobOut({ 'verify.files': 'a.ts', 'gui.exit': '1' }))).toBe(false);
@@ -123,6 +127,12 @@ describe('verifyLines', () => {
     expect(lines).toContain('git diff --name-only --diff-filter=d "$BASE..HEAD"');
     expect(lines).toContain(`alarm shift; exec @ARGV' 180 bash -c 'npx vitest related --run $VERIFY_FILES'`);
     expect(lines).toContain(`bash -c 'npx vitest list $VERIFY_RELATED' > .skulkr/out/gui.txt`);
+  });
+
+  it('exports the base commit for a probe that takes `{base}`', () => {
+    const lines = verifyLines({ command: 'x', gui: { probe: 'npx vitest list --changed {base}', command: 'y' }, timeoutMin: 3 }).join('\n');
+    expect(lines).toContain('export VERIFY_FILES VERIFY_RELATED VERIFY_PROVEN VERIFY_BASE');
+    expect(lines).toContain(`bash -c 'npx vitest list --changed $VERIFY_BASE' > .skulkr/out/gui.txt`);
   });
 });
 

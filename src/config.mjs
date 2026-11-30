@@ -109,7 +109,7 @@ export const DEFAULTS = {
     /**
      * The check skulkr runs itself over the files a fixer's commits changed, never trusting the fixer's report, or
      * null for none (README "Verify and repair"). `command` runs at the end of the fixer's own job; `{files}` in it
-     * is the changed files, `{related}` the same as `--related=<file>` each. `gui`, where some tests need a GUI
+     * is the changed files, `{related}` the same as `--related=<file>` each, `{base}` the commit they changed since. `gui`, where some tests need a GUI
      * node, is `{ command, probe }`: `probe` runs beside `command` and lists the test files the GUI part would
      * run, one a line; `command` then runs in a job of its own on a GUI node. `timeoutMin` bounds each run.
      */
