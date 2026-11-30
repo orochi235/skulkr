@@ -105,8 +105,7 @@ stale: read the code before fixing. `skulkr` is not on PATH in Bash: use `node ~
 - **Closed defects settle a paused delve** (0ffe30d, e4f9fb5, 1726f1b; docs/scour.md "Spot fixes"): `settleRuledSpots`
   settles an area's most-seen defect when a ruling closes it or a landed fix run fixed / verified it no defect, at `scour
   rule` and each drain check. A one-shot run settled ~20 areas (diagram-formats sat at 0/0 on the fix queue after
-  re-finding D15, fixed by run 28, on its frozen commit). **The drain running since 13:43 (pid 31662) is on old code:
-  restart it** for the per-check settle; Mike's call, not yet asked. Mike's view (2026-11-30): won't-fixes retire like
+  re-finding D15, fixed by run 28, on its frozen commit). The drain was restarted at 18:04 (pid 26766), after these commits, so it settles at each check. Mike's view (2026-11-30): won't-fixes retire like
   resolved defects; a spot fix exists to clear a delve's blocker, so its result must be kept.
 - **Train waits by ETA** (d4a5cac): a leader waits only for riders whose fleet verify is due within `landWait`. Mike
   called 180 s silly; raising it to ~420 (one gate) is undone because `src/config.mjs` holds another session's
