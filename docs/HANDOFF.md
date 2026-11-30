@@ -36,7 +36,7 @@ paint-kinds D12, found already fixed on `main` but with no commit naming them; f
 The last three fleet failures: `buildSceneTree` trimmed to 120 lines; svgClipBinder's three tests now resume the
 timeline before reading the committed end, since D11 holds a paused timeline at its end until it plays (**Mike has
 not ruled on that choice** — if a paused timeline at its end should still commit, D11 needs another fix); the
-PinWarpSolverLab test passed alone (load flake). A post-merge `onto test` on weasel `main` started at 16:24 and had **3 failed of 49,375 run at 16:35**, still running; its output is in `/private/tmp/claude-501/-Users-mike-src-skulkr/0da8d3e3-c4eb-4df9-99ae-1ccc6178c6c5/scratchpad/onto-test-postmerge.log` (the session scratchpad, which can vanish). Read its failures first and fix whatever the batch caused.
+PinWarpSolverLab test passed alone (load flake). The post-merge `onto test` (16:24) failed 11 of 51,780, none from batch 1: it synced weasel's main checkout with another session's untracked `packages/labkit/src/lab/presentation.roprobe.browser.test.tsx`, which fails its 4 browser runs and typecheck (unused `useContext`), and labkit's lint flags `src/canvas/CanvasStack.frame.browser.test.tsx:28` (`noNonNullAssertion`), a file batch 1 never touched. Nothing to fix for batch 1; the CanvasStack lint is whoever owns it.
 
 **Batch 1's merge time, idle gaps left out** (the merge step is what Mike wanted measured): from the 12th commit
 (14:40:27) to `main` (16:23:32) is 1h43m on the clock but about 27 min active: 14:40–14:48 (rebase, fleet run red, write
