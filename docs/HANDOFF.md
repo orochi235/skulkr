@@ -46,7 +46,7 @@ run instead of fixing it or passing the baton; idle 15:38–16:08 because Mike a
 batch, 14:14:55 to merged: 2h09m on the clock, about 53 min active (25.5 min fixing, 27 landing). **For batch 2: on a red fleet run, fix it; never
 hand the merge off waiting on a `/clear`.**
 
-Next: **the verify pool first** (Mike, 2026-11-30 ~16:05: land batch 1, then build the pool; design under "Latest" below), then batch 2 on a fresh branch: forge.timeline D3–D8 (D4–D6, D8 function-sized), then the areas above it in
+Next: **the verify pool first** (Mike, 2026-11-30 ~16:05: land batch 1, then build the pool; design under "Latest" below). **Batch 2 belongs to another agent Mike started (2026-11-30 ~16:30): leave it alone.** For reference, the queue from the bottom: forge.timeline D3–D8 (D4–D6, D8 function-sized), then the areas above it in
 the queue (prefs-editor, core.canvas.SceneCanvas.part2_1, …). List an area's open defects with `skulkr scour fix
 <area> --dry --tenant weasel`; full text from `~/.local/state/weasel-skulkr/scour/<area>/ledger.json` (jq on
 `.defects[]`). The ledger is often stale: read the code before fixing. `skulkr` is not on PATH in Bash: use
