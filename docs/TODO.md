@@ -13,6 +13,11 @@ Open work on skulkr. Each entry says when it closes.
   mid-way (it leaves 0 bytes or the whole file). A read torn by a concurrent write does tear the file, but at arbitrary
   sizes. Closes when the 2 MiB source is named, or the poll's smaller size makes the question moot.
 
+- [ ] (P2) A spot fix takes one defect when several are over `saturate.stopSeen` (2026-11-30): `spotDefectOf`
+  (`saturation.mjs`) answers only the most-seen, so the resumed delve trips again with no pass between and each defect
+  pays its own fix, landing and gate. ui.components.NumberField had five at its 11th pass (D4 7, D5 6, D1/D3/D6 5) and
+  ran five spot fixes back to back (fix runs 89, 101, 108, 112, 115) over about three hours. Closes when one spot fix takes every
+  defect at or over the limit, and settling records each.
 - [ ] (P1) A landing train's rider lands alone after riding a landing that took it (2026-11-30): the leader posts its
   results and drops `landing-train.json` in the same breath (`scourLand.mjs` `landFixBranch`'s `finally`), so a rider
   polling every 15 s (`awaitResult`) finds no file, reads it as the leader dying, and runs a second landing of a branch
