@@ -7,7 +7,24 @@ For the next session in skulkr. Updated 2026-11-30 ~00:15 local. Check each clai
 On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. Live jobs: `pgrep -fl "skulkr.mjs scour"`.
 Commit each verified change on `main` without asking (Mike, 2026-11-27).
 
-## Latest (2026-11-30 ~10:00)
+## Latest (2026-11-30 ~10:40)
+
+- **Live:** fix run 75 (`core.canvas.part1_1`, from the other account's queue drain) is repairing batch 1 after its
+  verify failed; its `commit N/16` counter predates 517c762, so its shelf undercounts commits (the fixer made all of
+  them). Run 76 (`svg.part1`, pid 5527) was landing at 10:35 (past `record:`). Check with `pgrep -fl "skulkr.mjs scour"`.
+- **Scour poll cut** (ffeb8e9, Mike: "build it"): the dev server keeps `scour ls --json` whole and serves the page
+  each ledger summed up (`listedLedgerOf` in `dashboard/src/saturation/fixStatus.ts`: `counts`, `fixLastRun`), a live
+  one whole; the picked ledger and its set-aside ledgers load from `api/t/<tenant>/ledger?id=` (`useWholeLedgers`).
+  2.14 MB to 510 KB, measured. Decided against the TODO's CLI route: a pick would re-run the CLI for seconds. The
+  kept listing is now JSON-checked and renamed into place; the 2 MiB cut's source is still unknown (docs/TODO.md P2).
+- **Merging shown** (9ce64d7, Mike: "build that"): "fixed" still means landed (Mike agreed); the hero adds `merging N`
+  and the delve chart sets merging tiles to 0.6 opacity (`isDefectMerging`). Seen in the browser on svg.part1.
+- **Next:** the hero stat's color band covering only part of the stat (docs/TODO.md P1); then the TODO's P1 landing bugs.
+- Dashboard typecheck runs on the fleet now: `onto do --kind typecheck ... -- sh -c 'cd dashboard && npx tsc --noEmit
+  -p tsconfig.json'`. Ignore TS2305/TS2307 and the weasel-API errors in `BumpButtons`, `DefectCallout`,
+  `LedgerHero`'s `QuantityText`, `klocQuality`, `audits/` (npm's weasel, not the alpo link); anything else is real.
+
+## Earlier (2026-11-30 ~10:00)
 
 - **Live:** two fix runs, each landing itself when done. Run 75 (`core.canvas.part1_1`) belongs to a drain started from
   another account's session (`scour fix --queue --lanes 1 --config examples/weasel.config.mjs`, run from
