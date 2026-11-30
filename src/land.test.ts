@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { gitIn } from './batch.mjs';
 import { resolveConfig } from './config.mjs';
 import { batchAndTest } from './land.mjs';
-import { disjointFrom, freshLog, untestedOnly } from './gateRun.mjs';
+import { freshLog } from './gateRun.mjs';
 import { leftOutIn } from './leftOut.mjs';
 
 const dirs: string[] = [];
@@ -72,19 +72,6 @@ const project = (gate = ['true'], gateExtra: object = {}) => {
   };
   return { cfg, root, git, remote, frozen, branch, night };
 };
-
-describe('untestedOnly', () => {
-  const untested = ['^HANDOFF\\.md$', '^\\.skulkr/'];
-  it('takes a change touching only untested paths', () => {
-    expect(untestedOnly(['HANDOFF.md', '.skulkr/defects/a.json'], untested)).toBe(true);
-  });
-  it('refuses a change touching any other path, an empty change, or no untested paths', () => {
-    expect(untestedOnly(['HANDOFF.md', 'src/a.ts'], untested)).toBe(false);
-    expect(untestedOnly(['docs/HANDOFF.md'], untested)).toBe(false);
-    expect(untestedOnly([], untested)).toBe(false);
-    expect(untestedOnly(['HANDOFF.md'], [])).toBe(false);
-  });
-});
 
 describe('batchAndTest', () => {
   it('names a conflict\'s paths, records the branch, and merges it in a later round once it merges cleanly', async () => {
@@ -250,21 +237,5 @@ describe('freshLog', () => {
     expect(freshLog(dir, 'batch-x', '.test.log')).toBe(join(dir, 'batch-x.r2.test.log'));
     writeFileSync(join(dir, 'batch-x.r2.test.log'), '');
     expect(freshLog(dir, 'batch-x', '.test.log')).toBe(join(dir, 'batch-x.r3.test.log'));
-  });
-});
-
-describe('disjointFrom', () => {
-  const untested = ['^HANDOFF\\.md$', '^\\.skulkr/'];
-  it('needs no second gate when main and the batch share no tested path', () => {
-    expect(disjointFrom(['scripts/a.mjs', 'packages/x/b.ts'], ['packages/y/c.ts'], untested)).toBe(true);
-  });
-  it('gates again when they share a tested path', () => {
-    expect(disjointFrom(['packages/y/c.ts'], ['packages/y/c.ts'], untested)).toBe(false);
-  });
-  it('ignores a shared untested path', () => {
-    expect(disjointFrom(['HANDOFF.md', 'scripts/a.mjs'], ['HANDOFF.md', 'packages/y/c.ts'], untested)).toBe(true);
-  });
-  it('never answers for an empty change from main', () => {
-    expect(disjointFrom([], ['packages/y/c.ts'], untested)).toBe(false);
   });
 });

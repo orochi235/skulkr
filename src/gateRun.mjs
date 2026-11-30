@@ -9,21 +9,8 @@ import { failedWhereIn } from './gate.mjs';
 import { fleetDir, waitForFleet } from './fleet.mjs';
 import { isTestPath } from './verify.mjs';
 
-/** How many times a green batch merges a moved main in and tests again before leaving the fast-forward to fail. */
+/** How many times a batch rebuilt on a moved main that conflicted is tested again before leaving the fast-forward to fail. */
 const MAIN_CATCH_UPS = 2;
-
-/** Whether every one of `paths` matches one of `untested` (regex sources, the config's `gate.untested`): a change the
- *  gate's suite never reads, so merging it in needs no second gate. An empty change never qualifies. */
-export const untestedOnly = (paths, untested = []) =>
-  paths.length > 0 && untested.length > 0 && paths.every((p) => untested.some((u) => new RegExp(u).test(p)));
-
-/** Whether `mainPaths`, what a moved `main` brought in, and `batchPaths`, what the batch changes against that `main`,
- *  share no path the gate tests: then each side passed a gate alone and merging them needs no second one. */
-export const disjointFrom = (mainPaths, batchPaths, untested = []) => {
-  const tested = (p) => !untested.some((u) => new RegExp(u).test(p));
-  const batch = new Set(batchPaths.filter(tested));
-  return mainPaths.length > 0 && !mainPaths.some((p) => tested(p) && batch.has(p));
-};
 
 /** `<dir>/<name><suffix>`, or with `.r2`, `.r3`… before `suffix` where an earlier run of the round (a resumed one's)
  *  left that file: the gate appends to its log, and progress read from a log holding two runs reads the first. */
@@ -61,24 +48,14 @@ const testBatch = async ({ cfg, root, batch, nightDir, merge, say, tip, rebuild,
   const logName = `${batch.name.replace(/\//g, '-')}${tag}`;
   const main = cfg.git.main;
   const gate = cfg.gate.name;
-  // Answers whether the batch needs gating again: false when main had not moved, or brought in only untested paths.
-  const catchUp = async () => {
-    const before = tip ?? gitIn(batch.tree)('rev-parse', 'HEAD');
+  // Answers whether the batch needs gating again: only when a moved main conflicted and the batch was rebuilt. A clean
+  // merge of main lands ungated; an interaction between the two is rare, and cheaper to untangle than a gate per move.
+  const catchUp = async (gated = true) => {
     const caught = catchUpWithMain(batch.tree, main, cfg.record.ledger ?? null);
     if (caught.moved) {
       tip = caught.tip;
-      const changed = gitIn(batch.tree)('diff', '--name-only', before, tip).split('\n').filter(Boolean);
-      if (untestedOnly(changed, cfg.gate.untested)) {
-        say(`batch: ${main} moved; merged it in at ${tip.slice(0, 10)}, changing only paths the gate does not test (${changed.join(', ')}), so not testing again`);
-        return false;
-      }
-      const own = gitIn(batch.tree)('diff', '--name-only', main, tip).split('\n').filter(Boolean);
-      if (disjointFrom(changed, own, cfg.gate.untested)) {
-        say(`batch: ${main} moved; merged it in at ${tip.slice(0, 10)}, sharing no tested path with the batch (${changed.length} from ${main}, ${own.length} of the batch's), so not testing again`);
-        return false;
-      }
-      say(`batch: ${main} moved; merged it in at ${tip.slice(0, 10)} and testing that`);
-      return true;
+      say(`batch: ${main} moved; merged it in at ${tip.slice(0, 10)}${gated ? ', not testing again' : ''}`);
+      return false;
     }
     if (!caught.conflict && !caught.failed) return false;
     ({ batch, tip } = await rebuild());
@@ -87,7 +64,7 @@ const testBatch = async ({ cfg, root, batch, nightDir, merge, say, tip, rebuild,
     return true;
   };
   // Another run may have landed while this one waited for the lock: test with its work in, not twice.
-  if (merge) await catchUp();
+  if (merge) await catchUp(false);
   for (let pass = 1; ; pass++) {
     const suffix = pass === 1 ? '' : `.${pass}`;
     let log = freshLog(nightDir, `${logName}${suffix}`, cfg.gate.logSuffix);

@@ -173,8 +173,8 @@ weasel cutover.
     preloaded reviewer shows progress before its findings (2026-11-27).
   - weasel's fixer brief running `check:size` before any test, and its verify running it first and stopping there when
     it fails, unless the fixer's `checks:gate` passed at that commit (2026-11-27).
-  - a landing whose `main` moved during its gate by only `gate.untested` paths (weasel: `HANDOFF.md`, `.skulkr/`)
-    merging it in without gating again, its `batch:` line saying so (2026-11-27).
+  - a landing whose `main` moved during its gate merging it in without gating again, unless the merge conflicts,
+    its `batch:` line saying so (README "merge" step, 2026-11-30).
   - weasel's registry closing a scour ledger's defects by its committed fix records and rulings (docs/scour.md
     "Close", 2026-11-28), and the index's `resolved_fix` and `resolved_ruling`.
   - weasel's scour areas cut into subareas by `saturate.subareas.arms`, a delved parent's ledger split among its parts,
@@ -187,8 +187,6 @@ weasel cutover.
     made through a shell function whose trailer is a variable (`Defect: $3`) counts its defects (2026-11-30).
   - weasel's GUI probe listing browser tests by `vitest list --changed {base}`, since vitest 5 rejects `--related` and
     the probe's failure ran the GUI part on every verify; a listed story file counts as a GUI test (2026-11-30).
-  - a gate whose `main` moved, by paths that share none the gate tests with the batch's own changes, merging it in
-    without gating again, its `batch:` line saying so (README "merge" step, 2026-11-30).
   Everything else stays at parity.
 - Never run a real round from here against a project without being asked: a run spends money and fast-forwards
   that project's `main`.
