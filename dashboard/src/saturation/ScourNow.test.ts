@@ -144,6 +144,12 @@ describe('fixStatsOf', () => {
     expect(liveInOrder(ledgers).map((l) => l.id)).toEqual(['d', 'e', 'c', 'a', 'b']);
   });
 
+  it('ranks fixes and spot fixes alike, and landings by stage, the furthest along last', () => {
+    const run = (id: string, running: object) => ({ id, defects: [], running: { jobs: [], log: ['2026-11-28T17:00:00.000Z batch 1: 1 defects'], ...running } }) as unknown as ListedLedger;
+    const ledgers = [run('gate', { does: 'fix', landing: 'gate' }), run('spot', { does: 'fix', spot: true }), run('open', { does: 'fix', spot: true, landing: 'open' }), run('fix', { does: 'fix' }), run('delve', { does: 'delve' })];
+    expect(liveInOrder(ledgers).map((l) => l.id)).toEqual(['delve', 'spot', 'fix', 'open', 'gate']);
+  });
+
   it("cuts a live spot fix's plan to the defects its lease names, and leaves any other run's whole", () => {
     const fix = { lastRun: null, batches: [{ n: 1, defects: [{ id: 'D1' }, { id: 'D2' }] }, { n: 2, defects: [{ id: 'D3' }, { id: 'D6' }] }], ask: [{ id: 'D9' }], statuses: {} };
     const ledger = (running: object) => ({ fix, running: { jobs: [], log: [], does: 'fix', batches: [{ n: 2, ids: ['D6'] }], ...running } }) as unknown as SaturationLedger;

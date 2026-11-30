@@ -17,6 +17,7 @@ import { PassPill } from './PassPill';
 import { STAT_TONE, StatRow, heroUsdOf, leftStatOf, nextDefectStatOf, nextNewStatOf, passStatOf, shelfToneOf, type Stat } from './LedgerHero';
 import type { ListedLedger, ScourHistoryRow, ScourJob, ScourLanding, ScourLive, SaturationLedger, Tally } from './saturation.types';
 import s from './ScourNow.module.css';
+import { LANDING_STAGES } from './landingStages';
 
 /** What each live job's log said last (`recent`), newest first, each led by the job's key: a run's log says nothing
  *  between batches or passes, so these show it working. Untimed, since a job's log lines carry no time. */
@@ -225,11 +226,13 @@ export const ridersOf = (landings: readonly ScourLanding[]): ReadonlyMap<string,
   new Map(landings.map((g) => [g.area, g.lanes.filter((x) => x.area && x.area !== g.area)
     .map((x) => ({ area: x.area!, run: Number(/^scour(\d+)-/.exec(x.branch)?.[1]) || null, commits: x.commits }))]));
 
-/** The order live runs' cards go in, by their pill (`pillOf`): delves, then fixes, then landings, then anything else. */
-const PILL_ORDER: readonly string[] = ['delve', 'fix', 'spot', 'land'];
-const rankOf = (l: SaturationLedger) => { const i = PILL_ORDER.indexOf(pillOf(l)); return i < 0 ? PILL_ORDER.length : i; };
+/** The order live runs' cards go in, by how close each is to landing: delves, then fixes and spot fixes alike, then
+ *  landings by their stage (`LANDING_STAGES`), the furthest along last; anything else after. */
+const PILL_RANK: Readonly<Record<string, number>> = { delve: 0, fix: 1, spot: 1, land: 2 };
+const rankOf = (l: SaturationLedger) =>
+  (PILL_RANK[pillOf(l)] ?? 3) * 10 + (l.running?.landing ? LANDING_STAGES.indexOf(l.running.landing) + 1 : 0);
 
-/** The ledgers a live scour process holds, in `PILL_ORDER`, each pill's in the order given. */
+/** The ledgers a live scour process holds, by `rankOf`, those that tie in the order given. */
 export const liveInOrder = (ledgers: readonly ListedLedger[]): SaturationLedger[] =>
   ledgers.filter((l): l is ListedLedger & SaturationLedger => Boolean(l.running) && isWhole(l)).sort((a, b) => rankOf(a) - rankOf(b));
 
