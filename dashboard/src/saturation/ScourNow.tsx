@@ -41,17 +41,19 @@ const HELD = duration();
 /** Which span a live run's clock counts: the whole run, or the pass or batch under way; the `saturation.clock` pref. */
 export type ClockSpan = 'run' | 'step';
 
-/** When the pass or batch under way started: the newest job out's start; with none out, the log's last line (a pass
- *  ending), else when the process took the ledger. */
-export const stepSinceOf = (r: ScourLive): string => {
-  const started = r.jobs.map((j) => j.started).filter((t): t is string => !!t).sort().at(-1);
-  return started ?? r.log.at(-1)?.slice(0, r.log.at(-1)!.indexOf(' ')) ?? r.since;
+/** When the pass, batch or landing step under way started: the newest job out's start, or with none out or while
+ *  `landing`, the log's last line; else when the process took the ledger, which it is never before (a `--land` run
+ *  reopens its fix run's jobs, started long before). */
+export const stepSinceOf = (r: ScourLive, landing = false): string => {
+  const started = landing ? undefined : r.jobs.map((j) => j.started).filter((t): t is string => !!t).sort().at(-1);
+  const at = started ?? r.log.at(-1)?.slice(0, r.log.at(-1)!.indexOf(' ')) ?? r.since;
+  return Date.parse(at) < Date.parse(r.since) ? r.since : at;
 };
 
-/** The clock's word, what it counts, and tooltip for `span` on a run that `does` a delve or a fix: `run` or `batch` for
- *  a fix, `delve` or `pass` for a delve. */
-export const clockWordsOf = (span: ClockSpan, does: string | null): readonly [string, string] => {
-  const [whole, step] = does === 'fix' ? ['run', 'batch'] : ['delve', 'pass'];
+/** The clock's word, what it counts, and tooltip for `span` on a run whose pill (`pillOf`) is a delve, a fix or a
+ *  landing: `run` or `batch` for a fix, `run` or `step` for a landing, `delve` or `pass` for a delve. */
+export const clockWordsOf = (span: ClockSpan, pill: string | null): readonly [string, string] => {
+  const [whole, step] = pill === 'fix' ? ['run', 'batch'] : pill === 'land' ? ['run', 'step'] : ['delve', 'pass'];
   return span === 'run'
     ? [whole, `Since the ${whole} took the area. Click for this ${step}.`]
     : [step, `Since the newest ${step} out started. Click for the whole ${whole}.`];
@@ -59,9 +61,9 @@ export const clockWordsOf = (span: ClockSpan, does: string | null): readonly [st
 
 /** A live run's clock, for its header's end: the whole run's, or with `span` `step` the pass or batch under way's,
  *  counting on from `stamp`; clicking it calls `onSpan`. */
-function LiveClock({ run: r, stamp, span, onSpan }: { run: ScourLive; stamp: Stamp; span: ClockSpan; onSpan: () => void }) {
-  const held = elapsedReading(span === 'run' ? r.since : stepSinceOf(r), null, true, stamp);
-  const [word, tip] = clockWordsOf(span, r.does);
+function LiveClock({ run: r, pill, stamp, span, onSpan }: { run: ScourLive; pill: string; stamp: Stamp; span: ClockSpan; onSpan: () => void }) {
+  const held = elapsedReading(span === 'run' ? r.since : stepSinceOf(r, pill === 'land'), null, true, stamp);
+  const [word, tip] = clockWordsOf(span, pill);
   return (
     <span className={s.clock} title={tip} role="button" tabIndex={0} onClick={onSpan}
       onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSpan(); } }}>
@@ -177,7 +179,7 @@ function LiveRun({ ledger: l, onPick, onPickDefect, stamp }: {
         <span className={s.area} role="button" tabIndex={0} onClick={() => onPick(l.id)} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onPick(l.id)}>{l.id}</span>
         {r.jobs.map((j) => <PassPill key={j.key} jobKey={j.key} />)}
         <span className={s.facts}><AreaSize ledger={l} />{r.run != null && <FixTag run={r.run} lead />}pid {r.pid}</span>
-        <LiveClock run={r} stamp={stamp} span={span} onSpan={() => setSpan(span === 'run' ? 'step' : 'run')} />
+        <LiveClock run={r} pill={pill} stamp={stamp} span={span} onSpan={() => setSpan(span === 'run' ? 'step' : 'run')} />
         <span><DelveAbout ledger={l} /></span>
       </header>
       {pill !== 'land' && <div className={s.figures}>

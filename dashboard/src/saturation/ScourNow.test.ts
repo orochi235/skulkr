@@ -20,6 +20,8 @@ describe('the clock span', () => {
     expect(stepSinceOf(live([{ started: '2026-11-26T10:00:00.000Z' }, { started: '2026-11-26T10:05:00.000Z' }, {}]))).toBe('2026-11-26T10:05:00.000Z');
     expect(stepSinceOf(live([], ['2026-11-26T09:30:00.000Z 1/40 claude: 2 findings']))).toBe('2026-11-26T09:30:00.000Z');
     expect(stepSinceOf(live([]))).toBe('2026-11-26T09:00:00.000Z');
+    expect(stepSinceOf(live([{ started: '2026-11-26T08:00:00.000Z' }]))).toBe('2026-11-26T09:00:00.000Z');
+    expect(stepSinceOf(live([{ started: '2026-11-26T10:05:00.000Z' }], ['2026-11-26T10:20:00.000Z gate: test:batch passed']), true)).toBe('2026-11-26T10:20:00.000Z');
   });
 
   it('names the clock for what it counts: a fix\'s run or batch, a delve or its pass', () => {
@@ -27,6 +29,7 @@ describe('the clock span', () => {
     expect(clockWordsOf('step', 'fix')[0]).toBe('batch');
     expect(clockWordsOf('run', 'delve')[0]).toBe('delve');
     expect(clockWordsOf('step', 'delve')[0]).toBe('pass');
+    expect(clockWordsOf('step', 'land')[0]).toBe('step');
   });
 });
 
