@@ -1,17 +1,37 @@
 # Handoff
 
-For the next session in skulkr. Updated 2026-11-30 ~00:15 local. Check each claim against the tree.
+For the next session in skulkr. Updated 2026-11-30 ~11:30 local. Check each claim against the tree.
 
 ## State
 
 On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. Live jobs: `pgrep -fl "skulkr.mjs scour"`.
 Commit each verified change on `main` without asking (Mike, 2026-11-27).
 
-## Latest (2026-11-30 ~10:40)
+## Latest (2026-11-30 ~11:30)
 
-- **Live:** fix run 75 (`core.canvas.part1_1`, from the other account's queue drain) is repairing batch 1 after its
-  verify failed; its `commit N/16` counter predates 517c762, so its shelf undercounts commits (the fixer made all of
-  them). Run 76 (`svg.part1`, pid 5527) was landing at 10:35 (past `record:`). Check with `pgrep -fl "skulkr.mjs scour"`.
+- **Live:** a spot-fix drain, `scour fix --queue --lanes 3 --config examples/weasel.config.mjs` run from
+  `~/src/weasel`, log `.playwright-mcp/logs/fix-queue-spot.log`, working through the 71 queued areas (every one has a
+  defect found 5+ times). Fix run 75 (`core.canvas.part1_1`, a whole-area fix) was verifying batch 3/3 and lands
+  itself. Spot fixes 77 (`theme.part1` D6) and 78 (`editing.actions` D4) were verifying. Mike asked for each landing
+  to be watched: when a run goes red or stalls, fix it and land it (memory "Stranded rounds").
+- **Spot fixes built** (Mike: "pause the delve, fix the one issue, merge it, then resume"; "bump it to the head";
+  docs/scour.md "Spot fixes"): the `stopSeen` gate pauses a delve and starts `scour fix <area> --defects <id> --spot`;
+  once it lands, the ledger's `reviewAt` moves to `main`'s tip (`commit` stays its identity, since the registry,
+  rulings and fix records key `area@commit`), and the area heads the delve queue. The drain spot-fixes a queued area
+  whose most-seen defect qualifies (`spotDefectOf`); a failed spot fix lists its defect in `spotTried` and the area
+  gets a whole fix next. The estimate across two commits is unmeasured.
+- **Dashboard, this session:** bumped queue rows wear a bolt (`ui:bolt`) before the area; spot fixes wear an amber
+  SPOT pill on the live card and in History; a live spot fix's card shows only its own defect (`withSpotShelf`, not
+  yet seen in the browser: the page timed out loading during the check); the fix queue captions a spot fix
+  `spot-fixing`. Queue rows open their area on a press again (the drag swallowed it), and the Ignore checkbox takes
+  `disabled`.
+- **Next, Mike's ask (not started):** a radio-button-style icon in place of the wrench for spot fixes, wherever the
+  wrench marks a queued or live fix (`SaturationMap.tsx`'s fix-queue cells; check the queue list too).
+- **Patch when they finish:** runs 77 and 78 started before records carried `spot`; add `"spot": true` to
+  `<state>/scour/fix-77/record.json` and `fix-78/record.json` so History shows them as SPOT.
+- **Also fixed:** weasel's GUI probe used vitest 5's removed `list --related`, so every verify ran the browser tests;
+  it now uses `--changed {base}` (8152604). A fix run takes its area and its bump off the fix queue when it starts
+  (`dropFromFixQueue`).
 - **Scour poll cut** (ffeb8e9, Mike: "build it"): the dev server keeps `scour ls --json` whole and serves the page
   each ledger summed up (`listedLedgerOf` in `dashboard/src/saturation/fixStatus.ts`: `counts`, `fixLastRun`), a live
   one whole; the picked ledger and its set-aside ledgers load from `api/t/<tenant>/ledger?id=` (`useWholeLedgers`).
