@@ -56,4 +56,16 @@ describe('a fix plan beside the registry', () => {
     expect(ids(fixShelfOf(cfg, ledger, [], {}))).toHaveLength(9);
     expect(fixWorkOf(cfg, 'src', [], elsewhere)?.open).toBe(4);
   });
+
+  it('leaves out the defects a fix run settled without fixing, on the shelf and in the queue alike', () => {
+    const { cfg, git } = project();
+    const defect = (k: number) => ({ id: `D${k}`, claim: `claim ${k}`, where: `src/f.ts:${k}`, sightings: [1] });
+    const ledger = { area: 'src', commit: git('rev-parse', 'main'), files: ['src/f.ts'], occasions: Array.from({ length: 10 }, () => ({})), defects: Array.from({ length: 4 }, (_, k) => defect(k + 1)) };
+    writeLedger(cfg, ledger);
+    const verdicts = [{ id: 'D1', verdict: 'not a defect' }, { id: 'D2', verdict: 'duplicate' }, { id: 'D3', verdict: 'not fixed' }];
+    const runs = [{ n: 1, dir: '/nowhere', jobs: [], record: { area: 'src', finished: 'now', batches: [{ n: 1, commits: 0, verdicts }] } }];
+    const ids = (shelf: { batches: { defects: { id: string }[] }[] } | null) => (shelf?.batches ?? []).flatMap((b) => b.defects.map((d) => d.id)).sort();
+    expect(ids(fixShelfOf(cfg, ledger, runs, {}))).toEqual(['D3', 'D4']);
+    expect(fixWorkOf(cfg, 'src', runs)?.open).toBe(2);
+  });
 });

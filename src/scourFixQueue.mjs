@@ -16,14 +16,12 @@ import { bump, bumpsOf, withBumpsFirst } from './scourBumps.mjs';
 import { cycledIn } from './scourCycles.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
 import { isLanding } from './scourTrain.mjs';
-import { fixRunsIn, fixStatusesFor, registryFixedIn, registryLinesIn } from './scourFixStatus.mjs';
-import { rulingsOn } from './scourRulings.mjs';
+import { fixRunsIn, openTestFor, registryFixedIn, registryLinesIn } from './scourFixStatus.mjs';
 import { fixPlanFor } from './scourTriage.mjs';
 
 const BIN = fileURLToPath(new URL('../bin/skulkr.mjs', import.meta.url));
 
 /** Verdicts that take a defect out of a later fix run's hands. */
-const SETTLED = new Set(['fixed', 'not a defect', 'duplicate']);
 
 const queueFileOf = (cfg) => join(scourStateDirOf(cfg), 'fix-queue.json');
 
@@ -60,18 +58,12 @@ export const dropFromFixQueue = (cfg, ids) => {
   if (bumped.length) bump(cfg, 'fix', bumped, true);
 };
 
+export { openTestFor };
+
 export const withQueued = (queue, ids) => [...queue, ...ids.filter((id, i) => !queue.includes(id) && ids.indexOf(id) === i)];
 
 /** The queue less `ids`. */
 export const withDropped = (queue, ids) => queue.filter((id) => !ids.includes(id));
-
-/** Whether a defect of `ledger` is still open: no fix run (`runs`) settled it and the registry does not record it fixed
- *  (`fixedElsewhere`), unless `rulings` (`rulingsUnder`'s) send it back to fix; a ruling to dismiss or file closes it. */
-export const openTestFor = (ledger, runs, fixedElsewhere = new Set(), rulings = []) => {
-  const statuses = fixStatusesFor(ledger, runs);
-  const ruled = rulingsOn(ledger, rulings);
-  return (d) => !fixedElsewhere.has(d.id) && (ruled[d.id] ? ruled[d.id].ruling === 'fix' : !SETTLED.has(statuses[d.id]?.status));
-};
 
 /** What a fix run on ledger `id` would take on now: its defects no fix run has settled and the registry does not record
  *  fixed (`fixedElsewhere`, `registryFixedIn`'s), less those `rulings` (`rulingsUnder`'s) dismiss or file and plus those

@@ -114,8 +114,8 @@ stale: read the code before fixing. `skulkr` is not on PATH in Bash: use `node ~
   counts on the next fix runs.
 - `spotFixRate.mjs --repo ~/src/weasel` counts runs whose fix reached main by a later landing (d0e7e3c): spot $0.75 per
   landed defect. Fix plan caption counted earlier runs' fixes over the plan's total (theme.part1 "27 of 3"), fixed.
-- **Open, Mike's ask not done:** theme.part1 "still shows the stale items from
-  the prior fix round" — not found yet: the served plan holds only D20 D22 D30; look at the page itself.
+- theme.part1's stale fix plan (D20 D22 D30, which run 113 had ruled not a defect): the shelf's plan dropped only
+  fixed defects; it now uses the queue's `openTestFor`, so it is empty.
 - `src/scourFixBase.test.ts` "fixes each batch on the last one's branch…" fails at 5037f7a too (`no batch holds D1`):
   predates this session, unowned.
 

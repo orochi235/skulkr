@@ -8,7 +8,7 @@ import { scourStateDirOf } from './scourPaths.mjs';
 import { FLAGGED, scourFlagsOf } from './scourFlags.mjs';
 import { fixStagesIn } from './scourFixStage.mjs';
 import { fixPlanFor } from './scourTriage.mjs';
-import { rulingStatusOf } from './scourRulings.mjs';
+import { rulingStatusOf, rulingsOn } from './scourRulings.mjs';
 
 export const VERDICTS = ['not a defect', 'not fixed', 'duplicate', 'question', 'fixed'];
 
@@ -104,7 +104,19 @@ export const lastFixRunOf = (ledger, runs) => {
   return { n: run.n, started: run.record?.started ?? null, finished: run.record?.finished ?? null };
 };
 
-/** A ledger's shelf: its plan's batches, less `fixedElsewhere` (`registryFixedIn`'s) as a fix run plans them (ids in order, with each one's size and whether it recurs), what goes to ask,
+const SETTLED = new Set(['fixed', 'not a defect', 'duplicate']);
+
+/** Whether a defect is still open, by its fix `statuses` (`fixStatusesFor`'s), `ruled` (`rulingsOn`'s) and
+ *  `fixedElsewhere`: a ruling to fix reopens it, one to dismiss or file closes it. */
+const openTestOn = (statuses, ruled, fixedElsewhere) =>
+  (d) => !fixedElsewhere.has(d.id) && (ruled[d.id] ? ruled[d.id].ruling === 'fix' : !SETTLED.has(statuses[d.id]?.status));
+
+/** Whether a defect of `ledger` is still open: no fix run (`runs`) settled it and the registry does not record it fixed
+ *  (`fixedElsewhere`), unless `rulings` (`rulingsUnder`'s) send it back to fix; a ruling to dismiss or file closes it. */
+export const openTestFor = (ledger, runs, fixedElsewhere = new Set(), rulings = []) =>
+  openTestOn(fixStatusesFor(ledger, runs), rulingsOn(ledger, rulings), fixedElsewhere);
+
+/** A ledger's shelf: its plan's batches of its open defects (`openTestFor`'s) as a fix run plans them (ids in order, with each one's size and whether it recurs), what goes to ask,
  *  and each defect's fix status, with its `stage` (`fixStagesIn`) while its batch is out, and `flagged` (with
  *  the `verdict` it overrides) where a person flagged it (`scourFlags.mjs`), and a ruling's status (`rulingStatusOf`)
  *  where `rulings` (`rulingsOn`'s) holds one no later fix run outranks. A batch out is read by `live`, the running
@@ -112,8 +124,8 @@ export const lastFixRunOf = (ledger, runs) => {
  *  @param {readonly { n: number, ids: string[] }[] | null} [live] */
 export const fixShelfOf = (cfg, ledger, runs = fixRunsIn(cfg), flags = scourFlagsOf(cfg), fixedElsewhere = new Set(), live = null, rulings = {}) => {
   if (ledger.defects.length === 0) return null;
-  const plan = fixPlanFor(ledger, { open: (d) => !fixedElsewhere.has(d.id), recurrent: cfg.saturate.recurrent });
   const statuses = fixStatusesFor(ledger, runs);
+  const plan = fixPlanFor(ledger, { open: openTestOn(statuses, rulings, fixedElsewhere), recurrent: cfg.saturate.recurrent });
   // A batch out with no record yet names no ids; the plan, computed the same way, says which they are, and its job
   // directory where each one stands.
   const outBatches = live ?? plan.batches.map((b) => ({ n: b.n, ids: b.defects.map((d) => d.id) }));
