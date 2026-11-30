@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ledgerOf, reviewCommitOf, writeLedger } from './ledger.mjs';
-import { mostSeenOf } from './saturation.mjs';
+import { mostSeenOf, spotDefectOf } from './saturation.mjs';
 import { bumpsOf } from './scourBumps.mjs';
 import { fixQueueOf } from './scourFixQueue.mjs';
 import { settleSpotFix } from './scourSpot.mjs';
@@ -40,6 +40,14 @@ describe('spot fixes', () => {
     expect(mostSeenOf({ ...ledger, spotFixes: [] })).toEqual({ id: 'D1', count: 6 });
   });
 
+  it('spot-fixes the most-seen defect at stopSeen sightings, unless a spot fix of it failed before', () => {
+    const ledger = { defects: [{ id: 'D1', sightings: [1, 2, 3, 4, 5] }, { id: 'D2', sightings: [1] }] };
+    expect(spotDefectOf(ledger, 5)).toBe('D1');
+    expect(spotDefectOf(ledger, 6)).toBeNull();
+    expect(spotDefectOf(ledger, 0)).toBeNull();
+    expect(spotDefectOf({ ...ledger, spotTried: ['D1'] }, 5)).toBeNull();
+  });
+
   it('once the fix lands, reviews main\'s new tip, keeps the ledger\'s commit, and heads the delve queue', () => {
     const p = pausedProject();
     const tip = fixBranch(p, true);
@@ -69,6 +77,8 @@ describe('spot fixes', () => {
       const lines: string[] = [];
       expect(settleSpotFix(p.cfg, p.root, 'src', 'D1', { record: runOf(verdict), tip }, (l: string) => lines.push(l))).toBeNull();
       expect(ledgerOf(p.cfg, 'src').spotFixes).toBeUndefined();
+      expect(ledgerOf(p.cfg, 'src').spotTried).toEqual(['D1']);
+      expect(spotDefectOf(ledgerOf(p.cfg, 'src'), 5)).toBeNull();
       expect(fixQueueOf(p.cfg)).toEqual(['src']);
       expect(bumpsOf(p.cfg).fix).toEqual(['src']);
       expect(lines.join('\n')).toMatch(/queued the whole area/);

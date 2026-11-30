@@ -54,6 +54,10 @@ while it runs. After its landing:
 | ruled `not a defect` or `duplicate` | a `spotFixes` entry | bumped to the head of the delve queue |
 | anything else, or the run failed | unchanged | queued whole at the head of the fix queue |
 
+The fix queue's drain starts the same spot fix for a queued area whose most-seen defect has been found `stopSeen` times
+since any spot fix of it (`spotDefectOf`), and a whole-area fix otherwise. A spot fix that fails records its defect in
+the ledger's `spotTried`, so the area's next turn in the queue fixes it whole rather than trying the spot fix again.
+
 A `spotFixes` entry records the defect, its run, its verdict, and `after`, the last pass before the fix: the gate counts
 that defect's sightings from later passes only (`mostSeenOf`). `reviewAt` is the commit the delve's passes review from
 then on; `commit` stays the ledger's identity, which the registry, rulings and fix records key it by (`area@commit`),

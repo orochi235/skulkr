@@ -20,8 +20,11 @@ const BIN = fileURLToPath(new URL('../bin/skulkr.mjs', import.meta.url));
 /** Verdicts that settle a spot fix's defect without its fix landing: there is nothing in the code to take out. */
 const SETTLED_UNFIXED = new Set(['not a defect', 'duplicate']);
 
-/** Queues `area` whole at the head of the fix queue, `why` the spot fix's failure. */
-export const queueAreaToFix = (cfg, area, why, say) => {
+/** Queues `area` whole at the head of the fix queue, `why` the spot fix's failure; `defect`, the one it tried, goes on
+ *  the ledger's `spotTried`, so the queue fixes the area whole rather than trying it again. */
+export const queueAreaToFix = (cfg, area, why, say, defect = null) => {
+  const ledger = defect ? ledgerOf(cfg, area) : null;
+  if (ledger && !(ledger.spotTried ?? []).includes(defect)) writeLedger(cfg, { ...ledger, spotTried: [...(ledger.spotTried ?? []), defect] });
   writeFixQueue(cfg, withQueued(fixQueueOf(cfg), [area]));
   bump(cfg, 'fix', [area]);
   say(`${area}: ${why}; queued the whole area to fix first`);
@@ -66,7 +69,7 @@ export const settleSpotFix = (cfg, root, area, defect, { record, tip }, say) => 
   const landed = tip !== null && isIn(git, tip, cfg.git.main);
   if (!(verdict === 'fixed' ? landed : SETTLED_UNFIXED.has(verdict))) {
     const why = verdict === 'fixed' ? `the spot fix of ${defect} did not land` : `the spot fix of ${defect} ended ${verdict ?? 'with no verdict'}`;
-    queueAreaToFix(cfg, area, why, say);
+    queueAreaToFix(cfg, area, why, say, defect);
     return null;
   }
   const ledger = ledgerOf(cfg, area);

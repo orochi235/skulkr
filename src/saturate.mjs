@@ -34,8 +34,8 @@ import { importLedger } from './saturateImport.mjs';
 import { heldLedgerIdsOf, landableIdsOf, landLedgers } from './saturateLand.mjs';
 import { ledgerListLines, ledgerListOf, scourQueueIn, scouredAreasOf } from './saturationList.mjs';
 import { moveFormerScourState } from './scourPaths.mjs';
-import { estimateOf, isSeenOut, stopReason } from './saturation.mjs';
-import { startSpotFix } from './scourSpot.mjs';
+import { estimateOf, isSeenOut, spotDefectOf, stopReason } from './saturation.mjs';
+import { queueAreaToFix, startSpotFix } from './scourSpot.mjs';
 import { bumpsOf } from './scourBumps.mjs';
 import { limitSpecOf, nextPriceOf, priceByOf, scourRuleOf } from './scourPrice.mjs';
 import { ledgerLinesOf } from './scourLines.mjs';
@@ -154,7 +154,7 @@ export const saturateArea = async (cfg, runner, root, id, args, tell) => {
         const stop = stopReason(stats, rule, { price, spentUsd: spentOn(ledger) - startUsd, lines: ledger.lines });
         if (stop) {
           say(`saturate ${id}: stopped, ${stop}`);
-          if (isSeenOut(stats, rule)) spot = stats.mostSeenId;
+          if (isSeenOut(stats, rule)) spot = spotDefectOf(ledger, rule.stopSeen) ?? 'whole';
           began.why = stop;
           break;
         }
@@ -192,7 +192,8 @@ export const saturateArea = async (cfg, runner, root, id, args, tell) => {
     say(`saturate ${id}: report at ${writeReport(cfg, id, ledger, ruleNow())}`);
     return ledger;
   });
-  if (spot) startSpotFix(cfg, root, id, spot, loggingSay(cfg, id, tell));
+  if (spot === 'whole') queueAreaToFix(cfg, id, 'its spot fix was tried before', loggingSay(cfg, id, tell));
+  else if (spot) startSpotFix(cfg, root, id, spot, loggingSay(cfg, id, tell));
   return done;
 };
 

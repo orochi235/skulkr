@@ -57,6 +57,13 @@ export const estimateOf = (ledger) => {
   return { ...chao2(all.occasions, all.defects), own: ledger.occasions.length, mostSeen: most.count, mostSeenId: most.id };
 };
 
+/** The defect to spot-fix in `ledger`: its most-seen one, found `stopSeen` times or more since any spot fix of it,
+ *  unless a spot fix of it was tried and failed (`spotTried`), when the area is fixed whole instead; else null. */
+export const spotDefectOf = (ledger, stopSeen) => {
+  const { id, count } = mostSeenOf(ledger);
+  return stopSeen && count >= stopSeen && !(ledger.spotTried ?? []).includes(id) ? id : null;
+};
+
 /** The defect a ledger has found most often and how often, counting a spot-fixed defect's sightings only after its
  *  fix (`ledger.spotFixes`, docs/scour.md "Spot fixes"): `{ id, count }`, `id` null with no sightings. */
 export const mostSeenOf = (ledger) => {

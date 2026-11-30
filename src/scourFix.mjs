@@ -131,7 +131,7 @@ export const scourFix = async (cfg, runner, root, id, args, say) => {
   try {
     return await fixArea(cfg, runner, root, id, args, say);
   } catch (e) {
-    queueAreaToFix(cfg, id, `the spot fix of ${args.defects} failed: ${e.message}`, say);
+    queueAreaToFix(cfg, id, `the spot fix of ${args.defects} failed: ${e.message}`, say, String(args.defects));
     throw e;
   }
 };

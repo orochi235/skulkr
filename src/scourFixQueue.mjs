@@ -10,6 +10,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { liveScourOf } from './delveLive.mjs';
 import { ledgerOf } from './ledger.mjs';
+import { spotDefectOf } from './saturation.mjs';
 import { bump, bumpsOf, withBumpsFirst } from './scourBumps.mjs';
 import { cycledIn } from './scourCycles.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
@@ -172,10 +173,12 @@ export const drainFixQueue = async (cfg, { lanes = 1, ready = false, liveFixes =
       if (live.includes(area)) { say(`fix queue: ${area} already has a live fix run; dropped`); continue; }
       const log = join(scourStateDirOf(cfg), `fix-${area}.log`);
       const out = openSync(log, 'w');
-      const child = spawn(process.execPath, [BIN, 'scour', 'fix', area, '--config', cfg.file, ...(ready ? ['--ready'] : [])], { cwd: root, detached: true, stdio: ['ignore', out, out] });
+      // An area its delve paused for one defect found again and again gets a spot fix of that defect alone.
+      const spot = spotDefectOf(ledgerOf(cfg, area) ?? { defects: [] }, cfg.saturate.stopSeen);
+      const child = spawn(process.execPath, [BIN, 'scour', 'fix', area, '--config', cfg.file, ...(spot ? ['--defects', spot, '--spot'] : []), ...(ready ? ['--ready'] : [])], { cwd: root, detached: true, stdio: ['ignore', out, out] });
       child.unref();
       mine.set(area, child);
-      say(`fix queue: started ${area} (pid ${child.pid}, ${live.length + 1} of ${lanes} lanes); log ${log}`);
+      say(`fix queue: started ${spot ? `a spot fix of ${spot} in ` : ''}${area} (pid ${child.pid}, ${live.length + 1} of ${lanes} lanes); log ${log}`);
       // Its lease takes a moment; wait for it before counting lanes again.
       for (let i = 0; i < 20 && !liveFixes().includes(area) && child.exitCode === null; i++) await new Promise((r) => setTimeout(r, 1000));
       continue;
