@@ -35,7 +35,8 @@ export function rampAt(stops: readonly string[], f: number): string {
 export function shadeOf(color: string, t: number): string | null {
   const c = oklchOf(color);
   if (!c) return null;
-  return mixOf(color, c[0] < 0.45 ? 'oklch(1 0 0)' : 'oklch(0 0 0)', t);
+  // White and black at the color's own hue: at hue 0 the mix would swing the hue toward red as it shades.
+  return mixOf(color, `oklch(${c[0] < 0.45 ? 1 : 0} 0 ${c[2]})`, t);
 }
 
 /** `a` and `b` mixed in oklch, `t` (0 to 1) of the way to `b`; null when either is not in oklch. */
