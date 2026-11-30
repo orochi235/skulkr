@@ -55,7 +55,7 @@ const sum = (rows: readonly ScourHistoryRow[], f: (r: ScourHistoryRow) => number
 const passesOf = (r: ScourHistoryRow) => (r.to ?? 0) - (r.from ?? 0) + 1;
 
 /** The area's cycles as a table, set as the yield grid is: each delve's passes, new defects and spend, then its fix run's
- *  fixed of planned and spend, a spot fix's run marked as the map marks one. A cycle with a delve is picked by clicking its row or its number, as the dropdown picks
+ *  fixed of planned and spend; a stretch a spot fix ended is marked as the map marks one, by its label. A cycle with a delve is picked by clicking its row or its number, as the dropdown picks
  *  it; `picked` is marked. */
 export function Cycles({ rows, area, picked = null, onPick }: {
   rows: readonly ScourHistoryRow[]; area: string; picked?: number | null; onPick?: (i: number | null) => void;
@@ -87,7 +87,7 @@ export function Cycles({ rows, area, picked = null, onPick }: {
             const cls = [live ? s.live : '', pickable ? s.pickable : '', picked === i ? s.picked : ''].filter(Boolean).join(' ') || undefined;
             return (
               <tr key={`${i}-${c.fix?.run ?? ''}`} className={cls} data-cycle={pickable ? i : undefined}>
-                <th scope="row">{pickable
+                <th scope="row">{c.fix?.spot && <span className={s.spot} title="A spot fix ended this stretch: it paused the delve, which went on after it" role="img" aria-label="spot fix"><SpotGlyph /></span>}{pickable
                   ? <button type="button" className={s.pick} aria-pressed={picked === i} aria-label={`Show cycle ${labels[i]}'s defects`} onClick={() => pick(i)}>{labels[i]}</button>
                   : labels[i]}</th>
                 <td className={s.when}>{last ? (last.running ? 'now' : whenText(last.ended ?? last.started, now)) : '–'}</td>
@@ -95,7 +95,7 @@ export function Cycles({ rows, area, picked = null, onPick }: {
                 <td>{c.delves.length ? sum(c.delves, (d) => d.found ?? 0) : '–'}</td>
                 <td>{c.delves.length ? usd(sum(c.delves, (d) => d.usd)) : '–'}</td>
                 <td className={s.when}>{c.fix ? (c.fix.running ? 'now' : whenText(c.fix.ended ?? c.fix.started, now)) : '–'}</td>
-                <td>{c.fix?.run != null ? <>{c.fix.spot && <span className={s.spot} title="A spot fix: it paused the delve, which went on after it" role="img" aria-label="spot fix"><SpotGlyph /></span>}<RunTag run={c.fix.run} /></> : '–'}</td>
+                <td>{c.fix?.run != null ? <RunTag run={c.fix.run} /> : '–'}</td>
                 <td>{c.fix ? `${c.fix.fixed ?? 0}/${c.fix.defects ?? 0}` : '–'}</td>
                 <td>{c.fix ? usd(c.fix.usd) : '–'}</td>
               </tr>
