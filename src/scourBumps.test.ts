@@ -11,7 +11,7 @@ describe('bumps', () => {
   const cfgIn = () => {
     const state = mkdtempSync(join(tmpdir(), 'skulkr-bumps-'));
     dirs.push(state);
-    return { state };
+    return { state, saturate: { fixFirstMin: 3 } };
   };
 
   it('moves a bumped area to the head, newest first, and clears it', () => {

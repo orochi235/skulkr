@@ -10,7 +10,7 @@ const numbersOf = (occasions) => new Set(occasions.map((o) => (typeof o === 'num
 /**
  * Chao2 over `occasions` (numbers or records) and `defects` (each with `sightings`, occasion numbers): `m` samples,
  * `S` defects seen, `Q1`/`Q2` those seen exactly once/twice, `U` all sightings, `f0` the unseen estimate (bias-corrected
- * when Q2 is 0), `total` S + f0, `coverage` the sample coverage, and `nextNew` the chance the next occasion's finding is
+ * when Q2 is 0 or 1), `total` S + f0, `coverage` the sample coverage, and `nextNew` the chance the next occasion's finding is
  * new. With fewer than two occasions, every estimate is undefined.
  */
 export const chao2 = (occasions, defects) => {
@@ -23,7 +23,9 @@ export const chao2 = (occasions, defects) => {
   const U = counts.reduce((s, y) => s + y, 0);
   if (m < 2) return { m, S, Q1, Q2, U, f0: undefined, total: undefined, coverage: undefined, nextNew: undefined };
   const k = (m - 1) / m;
-  const f0 = Q2 > 0 ? k * Q1 * Q1 / (2 * Q2) : k * Q1 * Math.max(0, Q1 - 1) / 2;
+  // Bias-corrected while one defect or none is seen twice: scripts/chao2Backtest.mjs found classic over-predicts there
+  // and corrected runs low from two up (2026-11-29).
+  const f0 = Q2 > 1 ? k * Q1 * Q1 / (2 * Q2) : k * Q1 * Math.max(0, Q1 - 1) / (2 * (Q2 + 1));
   const coverage = Q1 === 0 ? 1 : 1 - (Q1 / U) * (((m - 1) * Q1) / ((m - 1) * Q1 + 2 * Q2));
   return { m, S, Q1, Q2, U, f0, total: S + f0, coverage, nextNew: 1 - coverage };
 };

@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { fixBatchLines, fixBatchRowsIn, fixBatchSizesOf } from './fixBatchStats.mjs';
+import { BATCH_MAX } from './scourTriage.mjs';
 
 const dirs: string[] = [];
 afterEach(() => { for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true }); });
@@ -24,13 +25,13 @@ const batch = (n: number, ids: string[], fixed: number, usd: number | undefined,
 });
 
 describe('scour batches', () => {
-  it('reads every run\'s batches in order, its cap the record\'s size or eight, skipping a run with no record', () => {
+  it('reads every run\'s batches in order, its cap the record\'s size or the default, skipping a run with no record', () => {
     const dir = stateWith([
       { run: 2, area: 'b', size: 1, batches: [batch(1, ['D1'], 1, 0.5, 6)] },
       { run: 1, area: 'a', batches: [batch(2, ['D3', 'D4'], 1, 1.0, 8, 1), batch(1, ['D1', 'D2'], 2, 0.8, 6)] },
     ]);
     const rows = fixBatchRowsIn(dir);
-    expect(rows.map((r) => [r.run, r.batch, r.cap, r.defects, r.fixed, r.repairs])).toEqual([[1, 1, 8, 2, 2, 0], [1, 2, 8, 2, 1, 1], [2, 1, 1, 1, 1, 0]]);
+    expect(rows.map((r) => [r.run, r.batch, r.cap, r.defects, r.fixed, r.repairs])).toEqual([[1, 1, BATCH_MAX, 2, 2, 0], [1, 2, BATCH_MAX, 2, 1, 1], [2, 1, 1, 1, 1, 0]]);
     expect(fixBatchRowsIn(join(dir, 'none'))).toEqual([]);
   });
 
