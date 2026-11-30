@@ -58,6 +58,9 @@ Open work on skulkr. Each entry says when it closes.
   bias-corrected), and its fresh delve after the fix found at most 5. A ledger stays at its commit, so `paint-kinds`'
   11 passes after its fix landed still read the pre-fix code: a test with nothing removed, where 5 passes predicted
   32.4 unseen (14.4) and 11 more found 4 new (2026-11-29). Both run high. The next tranche is the entry below.
+- [ ] (P3) A fix run landed by hand stays `merging` on the dashboard forever, since only `record.landing` says a run
+  landed (`fixLandingsOf`). Runs 1–12 and 15 had to be backfilled from git on 2026-11-30. Either derive a landing from
+  `main`'s `scour<N>-` merges, or give hand landings a command that records them.
 - [ ] (P2) Read out (2026-11-30): the removal test's 8 cycled areas, delved fresh after their fixes ($37.85, 5.7 kloc).
   The fresh ledgers held 59 defects. A model judge, reading each one beside its 4 likeliest pre-fix defects, called 7 the
   same as an old one: 6 the fix marked fixed but left open on another path, and 1 ruled not a defect. That leaves 52
