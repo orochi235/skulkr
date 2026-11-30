@@ -44,7 +44,7 @@ export function HistoryList({ rows, picked, onPick }: { rows: readonly ScourHist
   return (
     <div className={s.scroll}>
       <div className={`${s.cells} ${s.columns}`} aria-hidden="true">
-        <span className={s.num}>When</span><span /><span>Area</span><span className={s.num}>Result</span><span className={s.num}>Spent</span>
+        <span className={s.num}>When</span><span /><span>Area</span><span className={s.num}>Result</span>
       </div>
       <ol className={s.list}>
         {rows.slice(0, SHOWN).map((r) => {
@@ -56,7 +56,6 @@ export function HistoryList({ rows, picked, onPick }: { rows: readonly ScourHist
                 <span className={`${s.kind} ${r.kind === 'fix' ? (r.spot ? s.spot : s.fix) : s.delve}`}>{r.kind === 'fix' && r.spot ? 'spot' : r.kind}</span>
                 <span className={s.area}>{r.kind === 'fix' ? r.run !== undefined && <RunTag run={r.run} lead /> : numbers.has(r) && <RunTag run={numbers.get(r)!} delve lead />}{id}</span>
                 <span className={`${s.num} ${r.running ? s.live : ''}`}>{resultText(r)}</span>
-                <span className={`${s.num} ${s.spent}`}>{usd(r.usd)}</span>
               </button>
             </li>
           );

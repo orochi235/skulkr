@@ -142,7 +142,8 @@ export const delveHistoryOf = (cfg, ledgers, live = new Set()) => {
 };
 
 /** A fix run (`fixRunsIn`'s) as a history row: its defects, how many it fixed, what it spent; `running` where its area's
- *  live fix process is this run. */
+ *  live fix process is this run. A landed run ends when `main` took it (`landedAt`), not when its process ended, which
+ *  for a run riding another's landing, or one stopped and landed by hand, can be earlier. */
 export const fixEntryOf = ({ n, record }, running = false) => {
   const batches = record?.batches ?? [];
   const verdicts = batches.flatMap((b) => b.verdicts ?? []);
@@ -153,7 +154,7 @@ export const fixEntryOf = ({ n, record }, running = false) => {
     ledger: record?.area ?? null,
     area: record?.area ?? null,
     started: record?.started ?? null,
-    ended: record?.finished ?? null,
+    ended: record?.landedAt ?? record?.finished ?? null,
     batches: batches.length,
     defects: batches.reduce((sum, b) => sum + (b.defects?.length ?? 0), 0),
     fixed: verdicts.filter((v) => v.verdict === 'fixed').length,

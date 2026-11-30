@@ -13,11 +13,10 @@
 
 /* Under the scroll, to outrank the composed queue grid's columns, which load after these. */
 .scroll .cells {
-  grid-template-columns: calc(2.7 * var(--queue-size)) auto minmax(0, 1fr) auto calc(3.2 * var(--queue-size));
+  grid-template-columns: calc(2.7 * var(--queue-size)) auto minmax(0, 1fr) auto;
 }
 
-.when,
-.spent { color: var(--wzl-fg-muted); }
+.when { color: var(--wzl-fg-muted); }
 
 .live { color: var(--wzl-accent); }
 

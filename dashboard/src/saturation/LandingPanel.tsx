@@ -42,7 +42,7 @@ export function LandingPanel({ landings, waiting, onPick }: {
           <div key={l.pid} className={s.batch}>
             <div className={s.batchHead} title={l.line}>
               <StageBadge stage={l.stage} />
-              <span className={s.batchName}>{l.run !== null && <RunTag run={l.run} lead />}{l.batch ?? 'its batch'}</span>
+              <span className={s.batchName}>{l.run !== null && <RunTag run={l.run} lead />}{l.batch}</span>
             </div>
             <ul className={s.list}>
               {l.lanes.map((x) => (
