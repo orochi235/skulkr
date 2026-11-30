@@ -169,8 +169,8 @@ function LiveRun({ ledger: l, onPick, onPickDefect, stamp }: {
       <div className={s.figures}>
         <div className={s.liveBox}><StatRow label="This scour" stats={liveStatsOf(l, stamp, span, () => setSpan(span === 'run' ? 'step' : 'run'))} /></div>
         {r.does === 'fix' && l.fix && <div className={s.chart}><FixShelf shelf={l.fix} onPickDefect={pickDefect} traced={traced} onTrace={setTraced} /></div>}
+        {r.does !== 'fix' && <div className={s.chart}><DelveChart ledger={l} max={r.max} live onPickDefect={pickDefect} traced={traced} onTrace={setTraced} /></div>}
       </div>
-      {r.does !== 'fix' && <div className={s.chart}><DelveChart ledger={l} max={r.max} live onPickDefect={pickDefect} traced={traced} onTrace={setTraced} /></div>}
       {r.jobs.length > 0 && <ul className={s.jobs}>{r.jobs.map((j) => <JobLine key={j.key} job={j} />)}</ul>}
       {(r.log.length > 0 || r.jobs.some((j) => j.recent?.length)) && <pre className={s.log}>{[...jobLinesOf(r.jobs), ...timedLines(r.log, r.since)].join('\n')}</pre>}
       <DefectCallout ledger={l} id={traced} at={at} />

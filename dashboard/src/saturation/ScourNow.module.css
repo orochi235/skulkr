@@ -143,6 +143,9 @@
   column-gap: var(--wzl-space-4);
 }
 
+/* A chart beside the figures takes the row's room left, wrapping under them once under 16rem is left. */
+.figures > .chart { flex: 1 1 16rem; min-width: 0; }
+
 /* A figure that flips what it counts when clicked, such as the clock between the run and its step. */
 .toggle { cursor: pointer; }
 
