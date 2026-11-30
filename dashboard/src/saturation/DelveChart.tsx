@@ -28,11 +28,10 @@ export const stacksOf = (defects: readonly SaturationDefect[], passes: number) =
     .map((d) => ({ defect: d, novelty: noveltyOf(d, i + 1) }))
     .sort((a, b) => ORDER[a.novelty] - ORDER[b.novelty] || Number(a.defect.id.slice(1)) - Number(b.defect.id.slice(1))));
 
-/** The passes the axis spans: a finished ledger's own, a live one's with room to grow, never past its cap. */
-export const spanOf = (done: number, max: number | null, live: boolean): number => {
-  const cap = max ?? Infinity;
-  return Math.max(2, live ? Math.min(cap, Math.max(10, done + Math.ceil(done / 4) + 2)) : done);
-};
+/** The passes the axis spans: a finished ledger's own; a live one's through `last`, the newest pass out, never past its
+ *  cap; so the chart is only as wide as what it draws. */
+export const spanOf = (done: number, max: number | null, live: boolean, last = done + 1): number =>
+  Math.max(2, live ? Math.min(max ?? Infinity, Math.max(done, last)) : done);
 
 /** The passes a live delve has out, by number: those its running jobs' keys (`25-claude`) name past the `done` ones,
  *  else the next one. */
@@ -85,7 +84,8 @@ export function DelveChart({ ledger, max = null, live = false, onPickDefect, tra
   // The passes drawn, by number: every one, or with `hideFixed` those holding a defect not yet fixed.
   const shown = stacks.map((_, i) => i + 1).filter((pass) => !hideFixed || stacks[pass - 1]!.some(({ defect }) => !settled(defect)));
   const ghosts = Math.max(0, Math.round(ledger.unseen ?? 0));
-  const span = hideFixed ? Math.max(1, shown.length) : spanOf(done, max, live);
+  const out = live ? passesOutOf(ledger, done) : [];
+  const span = hideFixed ? Math.max(1, shown.length) : spanOf(done, max, live, out.at(-1));
   const tallest = Math.max(1, ...shown.map((pass) => stacks[pass - 1]!.length));
   const base = DEPTH + tallest * TILE_H + 2;
   const width = span * PITCH;
@@ -105,7 +105,7 @@ export function DelveChart({ ledger, max = null, live = false, onPickDefect, tra
           <title>{`pass ${pass} · no findings`}</title>
         </polygon>
       )))}
-      {live && !hideFixed && passesOutOf(ledger, done).filter((pass) => pass <= span).map((pass) => {
+      {!hideFixed && out.filter((pass) => pass <= span).map((pass) => {
         const x = colX(pass - 1);
         return (
           <polygon key={`out-${pass}`} className={s.pending}

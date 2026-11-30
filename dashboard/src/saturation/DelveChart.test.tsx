@@ -82,10 +82,10 @@ describe('DelveChart', () => {
     expect([...container.querySelectorAll('title')].map((t) => t.textContent)).toContain('pass 4 · no findings');
   });
 
-  it('spans a finished ledger by its passes, and a live one with room to grow up to its cap', () => {
+  it('spans a finished ledger by its passes, and a live one through its newest pass out, up to its cap', () => {
     expect(spanOf(25, 40, false)).toBe(25);
-    expect(spanOf(6, 40, true)).toBe(10);
-    expect(spanOf(20, 40, true)).toBe(27);
-    expect(spanOf(38, 40, true)).toBe(40);
+    expect(spanOf(6, 40, true)).toBe(7);
+    expect(spanOf(20, 40, true, 22)).toBe(22);
+    expect(spanOf(40, 40, true)).toBe(40);
   });
 });
