@@ -15,7 +15,7 @@ Commit each verified change on `main` without asking (Mike, 2026-11-27).
   (2026-11-29 ~21:50). When the drain ends, `scripts/secondRound2600.sh`, only once Mike says go.
 - **Landing train built** (2026-11-29 ~21:55, docs/scour.md "Landing train"): fix runs landing within
   `saturate.landWait` (180 s) of each other share one batch and gate. Unit-tested only; the first real pair to land
-  is its first live test. Fix runs started before `this commit` land alone as before.
+  is its first live test. Fix runs started before `7359682` land alone as before.
 - **Decided with Mike this session** (all built, on `main`):
   - Chao2 is bias-corrected while Q2 ≤ 1, classic from 2 up (Mike: "yes", after `scripts/chao2Backtest.mjs`: with
     Q2 = 1 at the 5-pass cut classic predicted 417.8 new where 334 were found, corrected 324.2; with Q2 ≥ 2 corrected
