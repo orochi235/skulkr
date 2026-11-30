@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { delveRowClassFor, fixingText, queueIdsFor } from './ScourQueue';
+import { delveRowClassFor, delvingText, fixingText, liveDelvesOf, queueIdsFor } from './ScourQueue';
+import type { SaturationLedger } from './saturation.types';
 
 describe('fixingText', () => {
   const row = { area: 'a', running: true, batches: 3, open: null, phase: 'verifying' };
@@ -33,5 +34,18 @@ describe('queueIdsFor', () => {
     const row = (area: string, running: boolean) => ({ area, running, done: 0, batches: 1, open: 3 });
     expect(queueIdsFor('fix', ['d'], [row('a', true), row('b', false), row('c', true), row('e', false)])).toEqual(['b', 'e']);
     expect(queueIdsFor('delve', ['d'], [row('a', true)])).toEqual(['d']);
+  });
+});
+
+describe('the live delves the Delve list heads', () => {
+  const ledger = (id: string, does: string | null, area = id) => ({ id, area, occasions: 3, running: does === undefined ? null : { does, max: 40 } }) as unknown as SaturationLedger;
+
+  it('takes each area a live delve holds, not a fix run, a held lease, or a set-aside ledger', () => {
+    const ledgers = [ledger('a', 'delve'), ledger('b', 'fix'), ledger('c', null), ledger('d.9c4522d635', 'delve', 'd'), { ...ledger('e', 'delve'), running: null }];
+    expect(liveDelvesOf(ledgers).map((l) => l.id)).toEqual(['a']);
+  });
+
+  it('names the pass under way of the delve\'s most', () => {
+    expect(delvingText(ledger('a', 'delve'))).toBe('pass 4/40');
   });
 });

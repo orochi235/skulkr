@@ -48,7 +48,8 @@ export function ScourQueue({ mode, onMode, queue, planned = 0, fixQueue, history
   queue: readonly string[]; planned?: number; fixQueue: readonly FixQueueRow[]; history?: readonly ScourHistoryRow[]; ledgers: readonly SaturationLedger[];
   picked: string | null; onPick: (id: string) => void;
 }) {
-  const count = mode === 'fix' ? fixQueue.length : mode === 'history' ? history.length : queue.length;
+  const delving = liveDelvesOf(ledgers);
+  const count = mode === 'fix' ? fixQueue.length : mode === 'history' ? history.length : delving.length + queue.length;
   return (
     <section className={s.pane} aria-label="Scour queue">
       <header className={s.head}>
@@ -58,7 +59,7 @@ export function ScourQueue({ mode, onMode, queue, planned = 0, fixQueue, history
       </header>
       {mode === 'history' ? <HistoryList rows={history} picked={picked} onPick={onPick} /> : mode === 'fix'
         ? <FixList rows={fixQueue} picked={picked} onPick={onPick} />
-        : <DelveList queue={queue} planned={planned} ledgers={ledgers} picked={picked} onPick={onPick} />}
+        : <DelveList queue={queue} planned={planned} delving={delving} ledgers={ledgers} picked={picked} onPick={onPick} />}
     </section>
   );
 }
@@ -67,10 +68,18 @@ export function ScourQueue({ mode, onMode, queue, planned = 0, fixQueue, history
 export const delveRowClassFor = (i: number, planned: number, count: number, picked: boolean): string =>
   [s.row, picked && s.picked, planned > 0 && i === planned - 1 && planned < count && s.lastPlanned].filter(Boolean).join(' ');
 
-function DelveList({ queue, planned, ledgers, picked, onPick }: {
-  queue: readonly string[]; planned: number; ledgers: readonly SaturationLedger[]; picked: string | null; onPick: (id: string) => void;
+/** The ledgers a live delve holds, which the delve queue leaves out: the Delve list heads them, marked `▸`, as Fix does its
+ *  live runs, so an area stays under Delve until its delve ends. */
+export const liveDelvesOf = (ledgers: readonly SaturationLedger[]): readonly SaturationLedger[] =>
+  ledgers.filter((l) => l.id === l.area && l.running?.does === 'delve');
+
+/** A live delve's status: the pass under way of its most. */
+export const delvingText = (l: SaturationLedger): string => `pass ${l.occasions + 1}/${l.running?.max ?? '?'}`;
+
+function DelveList({ queue, planned, delving, ledgers, picked, onPick }: {
+  queue: readonly string[]; planned: number; delving: readonly SaturationLedger[]; ledgers: readonly SaturationLedger[]; picked: string | null; onPick: (id: string) => void;
 }) {
-  if (queue.length === 0) return <p className={s.empty}>Nothing to delve: every area has stopped or is held.</p>;
+  if (queue.length === 0 && delving.length === 0) return <p className={s.empty}>Nothing to delve: every area has stopped or is held.</p>;
   const byArea = new Map(ledgers.filter((l) => l.id === l.area).map((l) => [l.area, l]));
   return (
     <div className={`${s.scroll} ${placeClassFor(queue.length)}`}>
@@ -78,6 +87,15 @@ function DelveList({ queue, planned, ledgers, picked, onPick }: {
         <span /><span>Area</span><span className={s.num}>Lines</span><span className={s.num}>Defects</span>
       </div>
       <ol className={s.list}>
+        {delving.map((l) => (
+          <li key={`live:${l.id}`} className={l.id === picked ? `${s.row} ${s.picked}` : s.row}>
+            <button type="button" className={`${s.cells} ${s.pick} ${s.live}`} title={`${l.id}: delving now`} onClick={() => onPick(l.id)}>
+              <span className={`${s.num} ${s.place}`}>▸</span>
+              <span className={s.area}>{l.id}</span>
+              <span className={`${s.num} ${s.fixing}`}>{delvingText(l)}</span>
+            </button>
+          </li>
+        ))}
         {queue.map((id, i) => {
           const ledger = byArea.get(id);
           return (

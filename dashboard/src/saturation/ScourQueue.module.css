@@ -113,7 +113,7 @@
   white-space: nowrap;
 }
 
-/* A live fix run's row: its status at its own width after the area, which gives way first. */
+/* A live delve's or fix run's row: its status at its own width after the area, which gives way first. */
 .live { grid-template-columns: var(--place-w) minmax(0, 1fr) auto; }
 
 .fixing {
