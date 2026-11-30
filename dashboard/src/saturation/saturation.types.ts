@@ -218,3 +218,29 @@ export interface FixQueueRow {
   /** A running row's defects worked through across every batch of its run (none from an older service). */
   readonly defects?: { readonly done: number; readonly of: number } | null;
 }
+
+/** A landing batch a live fix run leads (`scour ls --json`'s `landings`): its `stage` and newest landing `line`, when it
+ *  reached its landing, its `batch/<date>-scour<N>` branch once recorded, and each branch it merges (`commits` null
+ *  until its `land:` line). */
+export interface ScourLanding {
+  readonly area: string;
+  readonly run: number | null;
+  readonly pid: number;
+  readonly stage: 'waiting' | 'merging' | 'recording' | 'preflight' | 'gate' | 'repairing';
+  readonly line: string;
+  readonly since: string;
+  readonly batch: string | null;
+  readonly lanes: readonly { readonly area: string | null; readonly branch: string; readonly commits: number | null }[];
+}
+
+/** An area's fix branch waiting to land (`scour ls --json`'s `waiting`): `ready` when its run was told `--ready`, else
+ *  its landing failed or stopped; `at`, when that run finished. */
+export interface WaitingBranch {
+  readonly area: string;
+  readonly branch: string;
+  readonly run: number;
+  readonly commits: number;
+  readonly fixed: number;
+  readonly ready: boolean;
+  readonly at: string | null;
+}

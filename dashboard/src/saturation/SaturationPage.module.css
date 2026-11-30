@@ -18,7 +18,7 @@
 
 .left {
   display: grid;
-  grid-template-rows: min(var(--saturation-queue-height, 160px), 70%) auto minmax(0, 1fr);
+  grid-template-rows: min(var(--saturation-queue-height, 160px), 45%) auto min(var(--saturation-landing-height, 140px), 35%) auto minmax(0, 1fr);
   gap: var(--wzl-space-2);
   min-height: 0;
   min-width: 0;

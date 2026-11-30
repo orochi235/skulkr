@@ -11,6 +11,7 @@ import { titleFor } from '@dash/title';
 import { readSize, useViewerPref } from '@dash/audits/viewerPref';
 import { BumpButtons, type BumpArea } from './BumpButtons';
 import { LedgerDetail, type DefectPick } from './LedgerDetail';
+import { LandingPanel } from './LandingPanel';
 import { LedgerList } from './LedgerList';
 import { SaturationMap } from './SaturationMap';
 import { withSubareas } from './subareaMap';
@@ -28,6 +29,7 @@ import s from './SaturationPage.module.css';
 const LIST = { min: 280, max: 900, initial: 460 } as const;
 const MAP = { min: 160, max: 1200, initial: 360 } as const;
 const QUEUE = { min: 80, max: 600, initial: 160 } as const;
+const LANDING = { min: 60, max: 600, initial: 140 } as const;
 const NOW = { min: 80, max: 1600, initial: 340 } as const;
 
 const NO_QUEUE: readonly string[] = [];
@@ -64,6 +66,7 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
   const [listWidth, setListWidth, keepListWidth] = useViewerPref('saturation.list', LIST.initial, readSize);
   const [mapHeight, setMapHeight, keepMapHeight] = useViewerPref('saturation.map', MAP.initial, readSize);
   const [queueHeight, setQueueHeight, keepQueueHeight] = useViewerPref('saturation.queue', QUEUE.initial, readSize);
+  const [landingHeight, setLandingHeight, keepLandingHeight] = useViewerPref('saturation.landing', LANDING.initial, readSize);
   const [nowHeight, setNowHeight, keepNowHeight] = useViewerPref('saturation.now', NOW.initial, readSize);
   const [queueMode, setQueueMode, keepQueueMode] = useViewerPref<QueueMode>('saturation.queueMode', 'delve', readQueueMode);
   const root = useRef<HTMLDivElement>(null);
@@ -71,8 +74,9 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
     root.current?.style.setProperty('--saturation-list-width', `${listWidth}px`);
     root.current?.style.setProperty('--saturation-map-height', `${mapHeight}px`);
     root.current?.style.setProperty('--saturation-queue-height', `${queueHeight}px`);
+    root.current?.style.setProperty('--saturation-landing-height', `${landingHeight}px`);
     root.current?.style.setProperty('--saturation-now-height', `${nowHeight}px`);
-  }, [listWidth, mapHeight, queueHeight, nowHeight]);
+  }, [listWidth, mapHeight, queueHeight, landingHeight, nowHeight]);
 
   const ledgers = state.status === 'ready' ? state.ledgers : [];
   const queue = state.status === 'ready' ? state.queue : NO_QUEUE;
@@ -124,6 +128,11 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
               <ResizeHandle
                 orientation="horizontal" value={queueHeight} min={QUEUE.min} max={QUEUE.max}
                 onInput={setQueueHeight} onChange={keepQueueHeight} aria-label="Resize the queue"
+              />
+              <LandingPanel landings={state.landings} waiting={state.waiting} onPick={pick} />
+              <ResizeHandle
+                orientation="horizontal" value={landingHeight} min={LANDING.min} max={LANDING.max}
+                onInput={setLandingHeight} onChange={keepLandingHeight} aria-label="Resize the landing panel"
               />
               <LedgerList ledgers={ledgers} areas={areaIds} picked={picked} onPick={(id) => pick(id === picked ? null : id)} />
             </div>

@@ -1,0 +1,92 @@
+.pane {
+  composes: pane from './ScourQueue.module.css';
+}
+
+.head { composes: head from './ScourQueue.module.css'; }
+.title { composes: title from './ScourQueue.module.css'; }
+.count { composes: count from './ScourQueue.module.css'; }
+.empty { composes: empty from './ScourQueue.module.css'; }
+.scroll { composes: scroll from './ScourQueue.module.css'; }
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.batch { margin-block-end: var(--wzl-space-2); }
+
+.batchHead {
+  display: flex;
+  align-items: baseline;
+  gap: var(--wzl-space-2);
+  padding-inline: var(--wzl-space-2);
+  font-size: var(--wzl-font-size-sm);
+}
+
+/* The batch's step, as a live run's pill: black on the landing color. */
+.stage {
+  padding: 0 6px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--wzl-success) 45%, white);
+  color: #000;
+  font-size: var(--wzl-font-size-xs);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.batchName {
+  overflow: hidden;
+  font-family: var(--wzl-font-mono);
+  color: var(--wzl-fg-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sub {
+  margin: var(--wzl-space-1) 0 0;
+  padding-inline: var(--wzl-space-2);
+  font-size: var(--wzl-font-size-sm);
+  font-weight: normal;
+  color: var(--wzl-fg-muted);
+}
+
+.row { border-radius: var(--wzl-radius-sm, 3px); }
+
+.pickable { cursor: pointer; }
+
+.pickable:hover { background: color-mix(in srgb, var(--wzl-fg) 6%, transparent); }
+
+/* The row's cells, on the `li`'s child so the list item keeps its role. */
+.fill,
+.row:not(.pickable) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 7ch;
+  gap: var(--wzl-space-2);
+  align-items: baseline;
+  padding: 1px var(--wzl-space-2);
+}
+
+.area {
+  overflow: hidden;
+  font-family: var(--wzl-font-mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.figure {
+  composes: numeric from '@weasel-js/theme/numeric.module.css';
+  grid-column: 3;
+  font-size: var(--wzl-font-size-sm);
+  color: var(--wzl-fg-muted);
+  text-align: end;
+  white-space: nowrap;
+}
+
+.ready,
+.stuck { font-size: var(--wzl-font-size-xs); }
+
+.ready { color: var(--wzl-success); }
+
+.stuck { color: var(--wzl-danger); }
