@@ -20,8 +20,8 @@ const BATCH = /committed on (batch\/\S+) at /;
 const STAGES = /** @type {const} */ ([
   ['waiting', /^train: waiting /],
   ['waiting', /^batch: waiting for the merge lock/],
-  ['merging', LANE],
-  ['merging', /^batch: /],
+  ['combining', LANE],
+  ['combining', /^batch: /],
   ['preflight', /^record: /],
   ['gate', /^preflight: /],
   ['gate', /^gate: /],

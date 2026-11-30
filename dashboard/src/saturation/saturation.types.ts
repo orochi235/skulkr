@@ -255,7 +255,7 @@ export interface ScourLanding {
   readonly area: string;
   readonly run: number | null;
   readonly pid: number;
-  readonly stage: 'waiting' | 'merging' | 'preflight' | 'gate' | 'repairing';
+  readonly stage: 'waiting' | 'combining' | 'preflight' | 'gate' | 'repairing';
   readonly line: string;
   readonly since: string;
   readonly batch: string | null;
