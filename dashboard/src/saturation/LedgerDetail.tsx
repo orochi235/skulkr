@@ -5,7 +5,7 @@ import { DataGrid, type DataGridColumn } from '@weasel-js/ui/components/DataGrid
 import { InlineMarkdown } from '@weasel-js/ui/components/InlineMarkdown';
 import { DelveAbout, DelveChart, DelveKey, hasCodexPass, hasHeldDefect } from './DelveChart';
 import { GateChart } from './GateChart';
-import { FixShelf, FixShelfAbout, FixShelfKey, FixStatusChip, FixSwatch, isDefectClosed, ShelfOrderSwitch, shelfStatusOf } from './FixShelf';
+import { FixShelf, FixShelfAbout, FixShelfKey, FixStatusChip, FixSwatch, isDefectClosed, landedRunsOf, ShelfOrderSwitch, shelfStatusOf } from './FixShelf';
 import { LedgerHero } from './LedgerHero';
 import { PassTableButton } from './PassTable';
 import { severityRank } from './format';
@@ -47,7 +47,8 @@ export const columnsFor = (shelf: FixShelfData | null | undefined): readonly Dat
 /** A ledger's defects split by whether each is closed (`isDefectClosed`), the unresolved first; the resolved group only
  *  where it has rows. Each is its own table, sorted on its own: weasel's DataGrid cannot group rows. */
 export const defectGroupsOf = (ledger: SaturationLedger) => {
-  const closed = ledger.defects.filter((d) => isDefectClosed(ledger.fix?.statuses[d.id], d.registry));
+  const landed = landedRunsOf(ledger);
+  const closed = ledger.defects.filter((d) => isDefectClosed(ledger.fix?.statuses[d.id], d.registry, landed));
   const open = ledger.defects.filter((d) => !closed.includes(d));
   return [
     { label: 'Unresolved', closed: false, rows: open },

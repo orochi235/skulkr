@@ -34,14 +34,16 @@ describe('FixShelf', () => {
     expect(shelfStatusOf({ status: 'fixing', run: 2, branch: null, stage: 'repairing' })).toBe('repairing');
     expect(shelfStatusOf({ status: 'fixing', run: 2, branch: null })).toBe('fixing');
     expect(shelfStatusOf(undefined)).toBe('waiting');
-    expect(isFixSettled({ status: 'fixed', run: 1, branch: 'b', verified: true })).toBe(true);
-    expect(isFixSettled({ status: 'fixed', run: 1, branch: 'b', verified: false })).toBe(false);
-    expect(isFixSettled({ status: 'not a defect', run: 1, branch: 'b', verified: true })).toBe(false);
-    expect(isFixSettled(undefined, { status: 'fixed' })).toBe(true);
-    expect(isDefectClosed({ status: 'not a defect', run: 1, branch: 'b', verified: true })).toBe(true);
-    expect(isDefectClosed({ status: 'question', run: 1, branch: 'b', verified: true }, { status: 'open' })).toBe(false);
+    expect(isFixSettled({ status: 'fixed', run: 1, branch: 'b', verified: true }, null, new Set([1]))).toBe(true);
+    // A verified fix whose run has not landed leaves its defect open.
+    expect(isFixSettled({ status: 'fixed', run: 1, branch: 'b', verified: true }, null, new Set())).toBe(false);
+    expect(isFixSettled({ status: 'fixed', run: 1, branch: 'b', verified: false }, null, new Set([1]))).toBe(false);
+    expect(isFixSettled({ status: 'not a defect', run: 1, branch: 'b', verified: true }, null, new Set([1]))).toBe(false);
+    expect(isFixSettled(undefined, { status: 'fixed' }, new Set([1]))).toBe(true);
+    expect(isDefectClosed({ status: 'not a defect', run: 1, branch: 'b', verified: true }, null, new Set([1]))).toBe(true);
+    expect(isDefectClosed({ status: 'question', run: 1, branch: 'b', verified: true }, { status: 'open' }, new Set([1]))).toBe(false);
     const filed = { status: 'filed' as const, run: 1, branch: null, ruled: { ruling: 'filed' as const, date: '2026-11-28', in: 'docs/TODO.md' } };
-    expect(isDefectClosed(filed, { status: 'open' })).toBe(true);
+    expect(isDefectClosed(filed, { status: 'open' }, new Set([1]))).toBe(true);
     expect(isDefectHeld({ ask: ['D1', 'D2'], statuses: { D1: filed } }, 'D1')).toBe(false);
     expect(isDefectHeld({ ask: ['D1', 'D2'], statuses: { D1: filed } }, 'D2')).toBe(true);
   });

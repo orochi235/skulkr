@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { percent as percentDisplay } from '@weasel-js/quantity';
 import { QuantityText } from '@weasel-js/ui/components/QuantityText';
 import { Focusable, Tooltip, TooltipTrigger } from '@weasel-js/ui/components/Tooltip';
-import { isDefectClosed, isFixSettled, tileClassOf } from './FixShelf';
+import { isDefectClosed, isFixSettled, landedRunsOf, tileClassOf } from './FixShelf';
 import { percent, usd } from './format';
 import type { SaturationLedger } from './saturation.types';
 import s from './LedgerHero.module.css';
@@ -11,14 +11,16 @@ import s from './LedgerHero.module.css';
  *  fix (no defect, a duplicate), and the estimate of those no pass has found. */
 export const heroCountsOf = (ledger: SaturationLedger) => {
   const statuses = ledger.fix?.statuses ?? {};
+  const landed = landedRunsOf(ledger);
   let fixed = 0, fixing = 0, ignored = 0;
   for (const d of ledger.defects) {
     const at = statuses[d.id];
-    if (isFixSettled(at, d.registry)) fixed++;
-    else if (isDefectClosed(at, d.registry)) ignored++;
+    if (isFixSettled(at, d.registry, landed)) fixed++;
+    else if (isDefectClosed(at, d.registry, landed)) ignored++;
     else if (at?.status === 'fixing') fixing++;
   }
-  return { found: ledger.distinct, fixed, fixing, open: ledger.defects.length - fixed - ignored - fixing, ignored, unseen: ledger.unseen };
+  // Open until resolved: a defect out in a fix batch, or fixed on a branch not yet landed, is still open.
+  return { found: ledger.distinct, fixed, fixing, open: ledger.defects.length - fixed - ignored, ignored, unseen: ledger.unseen };
 };
 
 /** A figure: its word, its value, a tone class, and a note shown in a tooltip over its word. */
@@ -119,8 +121,8 @@ export function LedgerHero({ ledger }: { ledger: SaturationLedger }) {
   const counts: Stat[] = [
     ['found', String(c.found)],
     ['fixed', String(c.fixed), shelfToneOf('fixed')],
-    ...(c.fixing ? [['fixing', String(c.fixing), shelfToneOf('fixing')] as Stat] : []),
     ['open', String(c.open), shelfToneOf('waiting')],
+    ...(c.fixing ? [['fixing', String(c.fixing), shelfToneOf('fixing'), 'Of the open defects, those out in a live fix run.'] as Stat] : []),
     ...(c.ignored ? [['ignored', String(c.ignored)] as Stat] : []),
     leftStatOf(ledger),
   ];

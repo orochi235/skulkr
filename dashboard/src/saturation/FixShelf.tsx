@@ -25,9 +25,14 @@ export type ShelfStatus = FixStatus | FixStage | 'waiting';
 export const shelfStatusOf = (entry: FixStatusEntry | undefined): ShelfStatus =>
   !entry ? 'waiting' : entry.status === 'fixing' ? entry.stage ?? 'fixing' : entry.status;
 
-/** Whether a defect's fix is done with: fixed on a branch whose verify passed, or fixed in the registry. */
-export const isFixSettled = (entry: FixStatusEntry | undefined, registry: { readonly status: string } | null = null): boolean =>
-  (entry?.status === 'fixed' && entry.branch !== null && entry.verified === true) || registry?.status === 'fixed';
+/** The fix runs that landed for a ledger, by number: a fix counts as done only once its run is on `main`. */
+export const landedRunsOf = (ledger: { readonly fixLandings?: readonly { readonly run: number }[] }): ReadonlySet<number> =>
+  new Set((ledger.fixLandings ?? []).map((f) => f.run));
+
+/** Whether a defect's fix is done with: fixed on a verified branch whose run has landed (`landed`, `landedRunsOf`'s), or
+ *  fixed in the registry. A fix waiting to land leaves its defect open. */
+export const isFixSettled = (entry: FixStatusEntry | undefined, registry: { readonly status: string } | null, landed: ReadonlySet<number>): boolean =>
+  (entry?.status === 'fixed' && entry.branch !== null && entry.verified === true && entry.run !== null && landed.has(entry.run)) || registry?.status === 'fixed';
 
 /** Whether a defect waits on a person's decision rather than a fixer: set aside to ask (design-sized) with no ruling
  *  yet, or answered with a question. */
@@ -36,8 +41,8 @@ export const isDefectHeld = (fix: { readonly ask: readonly string[]; readonly st
 
 /** Whether a defect is closed: its fix settled, a verified run (or a ruling) calling it no defect or a duplicate, a
  *  ruling filing it elsewhere, or its registry line past `open`. */
-export const isDefectClosed = (entry: FixStatusEntry | undefined, registry: { readonly status: string } | null = null): boolean =>
-  isFixSettled(entry, registry)
+export const isDefectClosed = (entry: FixStatusEntry | undefined, registry: { readonly status: string } | null, landed: ReadonlySet<number>): boolean =>
+  isFixSettled(entry, registry, landed)
   || (entry?.verified === true && (entry.status === 'not a defect' || entry.status === 'duplicate'))
   || entry?.status === 'filed'
   || (registry !== null && registry.status !== 'open');

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { AboutButton } from '@dash/AboutButton';
-import { isDefectClosed, isDefectHeld } from './FixShelf';
+import { isDefectClosed, isDefectHeld, landedRunsOf } from './FixShelf';
 import type { SaturationDefect, SaturationLedger } from './saturation.types';
 import s from './DelveChart.module.css';
 
@@ -69,7 +69,8 @@ export function DelveChart({ ledger, max = null, live = false, onPickDefect, tra
   const done = ledger.occasions;
   if (done === 0) return null;
   const stacks = stacksOf(ledger.defects, done);
-  const settled = (d: SaturationDefect) => isDefectClosed(ledger.fix?.statuses[d.id], d.registry);
+  const landed = landedRunsOf(ledger);
+  const settled = (d: SaturationDefect) => isDefectClosed(ledger.fix?.statuses[d.id], d.registry, landed);
   const held = (d: SaturationDefect) => !settled(d) && isDefectHeld(ledger.fix, d.id);
   // The passes drawn, by number: every one, or with `hideFixed` those holding a defect not yet fixed.
   const shown = stacks.map((_, i) => i + 1).filter((pass) => !hideFixed || stacks[pass - 1]!.some(({ defect }) => !settled(defect)));
@@ -135,8 +136,10 @@ export function DelveAbout({ ledger, picks = false }: { ledger: SaturationLedger
 }
 
 /** Whether a ledger has an open defect waiting on a decision, whose tiles the key then explains. */
-export const hasHeldDefect = (ledger: SaturationLedger): boolean =>
-  ledger.defects.some((d) => !isDefectClosed(ledger.fix?.statuses[d.id], d.registry) && isDefectHeld(ledger.fix, d.id));
+export const hasHeldDefect = (ledger: SaturationLedger): boolean => {
+  const landed = landedRunsOf(ledger);
+  return ledger.defects.some((d) => !isDefectClosed(ledger.fix?.statuses[d.id], d.registry, landed) && isDefectHeld(ledger.fix, d.id));
+};
 
 /** Whether a ledger has a Codex pass, whose tiles the key then explains. */
 export const hasCodexPass = (ledger: SaturationLedger): boolean => (ledger.sources.codex ?? 0) > 0;

@@ -89,10 +89,12 @@ describe('SaturationPage', () => {
     ]);
   });
 
-  it('counts a defect a verified fix run fixed as fixed on the map, not open, before it lands', () => {
+  it('counts a defect a verified fix run fixed as open on the map until its run lands, then fixed', () => {
     const l = LEDGERS[0]!;
     const open = l.defects.find((d) => (d.registry?.status ?? 'open') === 'open')!;
-    const fixed = { ...l, fix: { batches: [], ask: [], statuses: { [open.id]: { status: 'fixed' as const, run: 1, branch: 'scour1-b1', verified: true } } } };
+    const unlanded = { ...l, fix: { batches: [], ask: [], statuses: { [open.id]: { status: 'fixed' as const, run: 1, branch: 'scour1-b1', verified: true } } } };
+    expect(saturationByArea([unlanded]).get(l.area)).toMatchObject({ open: 1, fixed: 1 });
+    const fixed = { ...unlanded, fixLandings: [{ run: 1, after: 2 }] };
     expect(saturationByArea([fixed]).get(l.area)).toMatchObject({ open: 0, fixed: 2 });
     expect(saturationByArea([{ ...fixed, lines: 500 }]).get(l.area)!.fixedPerKloc).toBe(4);
   });

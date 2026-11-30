@@ -9,7 +9,7 @@ const defect = (id: string, registry: { id: string; status: string; sha: null } 
 });
 
 const ledgerWith = (defects: ReturnType<typeof defect>[], statuses = {}) => ({
-  defects, fix: { batches: [], ask: [], statuses },
+  defects, fix: { batches: [], ask: [], statuses }, fixLandings: [{ run: 1, after: 1 }],
 }) as unknown as SaturationLedger;
 
 describe("the defects table's groups", () => {
@@ -27,9 +27,11 @@ describe("the defects table's groups", () => {
         D1: { status: 'fixed', run: 1, branch: 'b', verified: true }, D2: { status: 'fixing', run: 2, branch: null, stage: 'writing' },
         D3: { status: 'not a defect', run: 1, branch: 'b', verified: true },
       }),
-      distinct: 4, unseen: 2.5,
+      distinct: 4, unseen: 2.5, fixLandings: [{ run: 1, after: 3 }],
     } as unknown as SaturationLedger;
-    expect(heroCountsOf(ledger)).toEqual({ found: 4, fixed: 1, fixing: 1, open: 1, ignored: 1, unseen: 2.5 });
+    // Open until resolved: D2, out in a fix batch, counts among the open.
+    expect(heroCountsOf(ledger)).toEqual({ found: 4, fixed: 1, fixing: 1, open: 2, ignored: 1, unseen: 2.5 });
+    expect(heroCountsOf({ ...ledger, fixLandings: [] })).toMatchObject({ fixed: 0, open: 3 });
   });
 
   it('shows one group while nothing is resolved', () => {

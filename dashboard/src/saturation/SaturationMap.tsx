@@ -25,7 +25,7 @@ export const fixHoursOf = (run: { readonly finished: string | null } | null | un
 };
 
 /** Each area's saturation figures from its own ledger (not one set aside): its defects open and fixed as its hero counts
- *  them (open: not fixed, fixing or closed by a fix run or the registry), its hours since a fix run, and its unseen estimate. */
+ *  them (open: not yet fixed or closed by a landed fix run or the registry), its hours since a fix run, and its unseen estimate. */
 export const saturationByArea = (ledgers: readonly SaturationLedger[], now: number = Date.now()) => new Map(ledgers.filter((l) => l.id === l.area).map((l) => [l, heroCountsOf(l)] as const).map(([l, counts]) => [l.area, {
   open: counts.open,
   fixed: counts.fixed,
