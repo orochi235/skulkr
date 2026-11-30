@@ -71,7 +71,7 @@ function LiveClock({ run: r, stamp, span, onSpan }: { run: ScourLive; stamp: Sta
 }
 
 /** A live delve's figures in one row: the pass under way (its cap in a tooltip), found, the estimate of those left,
- *  what a next pass looks like, and the spend, dollars set light. A fix run's are its own (`fixStatsOf`), its commit
+ *  what a next pass looks like, and the spend, every figure but found set light. A fix run's are its own (`fixStatsOf`), its commit
  *  count ahead of its batch. Its clock is in its header (`LiveClock`). */
 export const liveStatsOf = (l: SaturationLedger): Stat[] => {
   const r = l.running!;
@@ -80,14 +80,15 @@ export const liveStatsOf = (l: SaturationLedger): Stat[] => {
     const commit = rest[0]?.[0] === 'commit' ? rest.splice(0, 1) : [];
     return [now!, ...commit, batch!, ...rest];
   }
-  const light = STAT_TONE.light;
+  // Every figure light but found, which the readout leans on.
+  const lit = ([label, value, tone, tip]: Stat): Stat => [label, value, [tone, STAT_TONE.light].filter(Boolean).join(' '), tip];
   return [
-    passStatOf(l, r.max),
+    lit(passStatOf(l, r.max)),
     ['found', String(l.distinct)],
-    leftStatOf(l),
-    nextNewStatOf(l, STAT_TONE.estimate),
-    nextDefectStatOf(l, STAT_TONE.estimate),
-    ['spent', heroUsdOf(l.costUsd), light],
+    lit(leftStatOf(l)),
+    lit(nextNewStatOf(l, STAT_TONE.estimate)),
+    lit(nextDefectStatOf(l, STAT_TONE.estimate)),
+    lit(['spent', heroUsdOf(l.costUsd)]),
   ];
 };
 
