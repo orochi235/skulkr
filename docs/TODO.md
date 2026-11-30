@@ -7,6 +7,9 @@ Open work on skulkr. Each entry says when it closes.
   running, and a `--ready` run's branch shows nowhere once the run ends. Build it as a panel in the left sidebar
   under the queue, with its own resize seam (Mike, 2026-11-29). Closes when that panel lists the current landing
   batch's branches and step, and the ready branches waiting to land.
+- [ ] (P3) The ledger hero and live readout draw their own `StatRow` (`dashboard/src/saturation/LedgerHero.tsx`), a copy
+  of the one weasel's `ui` extracted from it (2026-11-27); a fix to one, like dropping the 4ch floor (2026-11-29), has
+  to be made twice. Closes when the Scour page renders weasel's `StatRow`, its hung `$`/`%` and tones moved there.
 - [ ] (P2) A round's fixed finding records a sha that is not in the project (2026-11-29): round 89's `fix.md` names
   its fixer's commits (`cd67467986`, `b28dd89ba0`, `8108cae06d` for `routing.interactions.actions`), which the
   batch's landing rewrote, so the registry's `resolved.sha` for those defects resolves to no object in weasel. Closes
