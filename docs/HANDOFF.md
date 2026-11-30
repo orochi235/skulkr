@@ -1,13 +1,45 @@
 # Handoff
 
-For the next session in skulkr. Updated 2026-11-30 ~13:45 local. Check each claim against the tree.
+For the next session in skulkr. Updated 2026-11-30 ~13:50 local. Check each claim against the tree.
 
 ## State
 
 On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. Live jobs: `pgrep -fl "skulkr.mjs scour"`.
 Commit each verified change on `main` without asking (Mike, 2026-11-27).
 
-## Latest (2026-11-30 ~13:45)
+## Latest (2026-11-30 ~13:50)
+
+- **Dashboard tree is uncommitted and shared.** Subagent `a0c96e14c2c9e9973` of the old session (map glow in run
+  colors via `does.tsx`/`does.module.css`, Delve queue `(2.4k)` lines) may die with that session. Mixed into the same
+  files are this session's edits, all verified by their test file but not committed: delve/fix/spot/land colors
+  (delve amber `--wzl-warning`, spot green `--wzl-success`, fix the light accent, land danger 80%; run tags: fix tag
+  light accent, delve tag white; History and Cycles' spot mark read `does.module.css` instead of copies); the
+  landing card's stage badge (`StageBadge`, exported from `LandingPanel.tsx`, in the job pills' slot); live cards
+  ordered land (furthest stage first) → spot → fix → delve; the "Delves at once" pref (`audits/capStorage.ts` routes
+  `saturation.delves` to the tenant's `limits.json` through the new `cap` route in `server/plugin.ts`,
+  `shared/routes.ts`, `dataSource.ts capUrlFor`, `SaturationPage.tsx bindCap`). Note 708b56f swept in the agent's
+  half-done `ScourNow.tsx`, which imports the untracked `does.tsx`: HEAD does not build until `does.*` is committed.
+  **Next:** if the agent has not committed, run each touched test file, typecheck from `dashboard/` (`onto do --kind
+  typecheck … -- npx tsc --noEmit -p .`), and commit the lot.
+- **Open bug for the agent or you:** on the Scour map, the left walls (not the bottom) of green-glowing (spot)
+  volumes pulse gold (delve's color) instead of green.
+- **Delve cap (61c1914):** `saturate.delves` (2); `<state>/limits.json` `delves` overrides, set by `skulkr scour cap
+  <n>`; the drain counts every live delve, its own or not, and reads the cap each check. Drain restarted on it at
+  ~13:48 (pid 31662, same args, same log `.playwright-mcp/logs/fix-queue-spot.log`).
+- **89 (NumberField) and 90 (clock) "not landed"** were landing crashes, fixed in e3410e9: a green gate after a
+  preflight whose failures `main` shares read an undefined log (onMain now carries its log), and a record commit met
+  another git's `index.lock` (`gitIn` retries on a lock; `makeBatch` keeps `mergeIn`'s own retry). Their crash had
+  queued both areas whole; dropped from the fix queue, and `scour fix clock ui.components.NumberField --land` started
+  ~13:38 (logs `<state>/scour/land-clock.log`, `land-ui.components.NumberField.log`). Watch it to `main`.
+- **Live delves with no History row** now get distinct numbers in start order (708b56f). Wrench mark's notch
+  deepened (f837a39).
+- **Kouhai t-761 #second-spot-in-ui:** icons-plugin hit a second spot trigger; make the dashboard, especially the
+  bottom panel, show a second spot fix on one area properly. Not started.
+- **Backfill (still unfinished):** the dry run of `.playwright-mcp/backfill-landed-at.mjs` was killed partway; its
+  partial output gave runs 32 and 33 a `landedAt` a day after they finished (2026-11-29T19:43 vs 11-28 18:33/18:52).
+  Check why before `--write`.
+
+## Earlier (2026-11-30 ~13:45)
 
 - **82 + 81 landed by hand (~13:15)** as weasel `e16ed8dc25`: its gate's three red dev-server file-watch tests
   (forge `plugin.test.ts`, `replacedFile.test.ts`, prefs `vite.test.ts`) passed on a rerun of the batch tip, so the
@@ -20,14 +52,10 @@ Commit each verified change on `main` without asking (Mike, 2026-11-27).
   reports landed; `landed()` now accepts a rider's `landed with <leader>: main …`, and riders and hand-landed runs
   (75, 79, 81, 82) had no `landing` at all. **Unfinished:** `.playwright-mcp/backfill-landed-at.mjs` fills both from
   weasel's `main` reflog for past runs; a dry run was started (~13:40, output in the old session's task file, lost) and
-  is slow (one `merge-base` per reflog entry per run). Rerun it dry, read it, then `--write`. Run it only while no fix
-  process is live for those runs: a live process rewrites its record.
+  is slow (one `merge-base` per reflog entry per run). Run it only while no fix process is live for those runs: a live
+  process rewrites its record.
 - **History's Spent column is gone** (fb4ef76); spend stays in the row's hover text. The Landing panel no longer prints
   "its batch" for a batch with no name yet.
-- **An agent of the old session is building** (it dies with the session; check `git log` for its commits): the Delve
-  queue's lines column as a colored `(2.4k)` after the area name (`KlocTint`), and the Scour map's legend losing its
-  bordered live-status items, map items glowing in their live run's pill color instead (one shared color definition with
-  `ScourNow.module.css`). If neither landed, redo them: Mike asked for both.
 - **Delve tags are numbered across all areas** (9573e89), like fix runs, at Mike's call (2026-11-30); a live delve with no row yet takes one past every delve so far.
 - **Unexplained gate failure (kouhai t-758):** `Trial.loupe.test.tsx` "Unable to find role=button name Loupe" in
   fleet job `weasel-batch-2026-11-30-test-ledger-tests-rest-3d98` (studio). Not started by the drain; find its owner
