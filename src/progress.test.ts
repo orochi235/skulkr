@@ -152,6 +152,21 @@ describe('createCommitProgress', () => {
     expect(counts(bash('git commit -m fixup'))).toEqual([]);
     expect(feed('{"type":"result","result":"ok"}').result).toBe('{"type":"result","result":"ok"}');
   });
+
+  it('counts a commit from the commits git made once its command comes back, where the trailer is a shell variable', () => {
+    const made: (string[] | null)[] = [['look deeper\n\nDefect: D13'], ['a\n\nDefect: D14', 'b\n\nDefects: D11, D9'], null];
+    const { feed } = createCommitProgress(5, null, () => made.shift()!);
+    const call = (id: string, command: string) => JSON.stringify({ type: 'assistant', message: { content: [{ type: 'tool_use', id, name: 'Bash', input: { command } }] } });
+    const back = (id: string) => JSON.stringify({ type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: id, content: '' }] } });
+    const shell = 'c(){ git commit -q -F - <<EOF\n$1\n\nDefect: $3\nEOF\n}\nc "look deeper" "" D13';
+    expect(feed(call('1', shell)).progress).toBeUndefined();
+    expect(feed(back('1')).progress).toBe('skulkr: commit 1/5 for D13: look deeper\nonto: progress 1/5');
+    feed(call('2', `${shell.split('\n}\n')[0]}\n}\nc a "" D14; c b "" "D11, D9"`));
+    expect(feed(back('2')).progress).toBe('skulkr: commit 2/5 for D14: a\nskulkr: commit 4/5 for D11 D9: b\nonto: progress 4/5');
+    // Where git can't say, the command's own text is read.
+    feed(call('3', 'git commit -m "e\n\nDefect: D2"'));
+    expect(feed(back('3')).progress).toBe('skulkr: commit 5/5 for D2: e\nonto: progress 5/5');
+  });
 });
 
 describe('createCommitProgress checks', () => {

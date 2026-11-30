@@ -120,14 +120,6 @@ export const createProgress = (files, root = process.cwd()) => {
   return { start, feed };
 };
 
-/** The commands the event's assistant message runs with the Bash tool. */
-const bashCommands = (event) => {
-  if (event?.type !== 'assistant' || !Array.isArray(event.message?.content)) return [];
-  return event.message.content
-    .filter((c) => c?.type === 'tool_use' && c.name === 'Bash' && typeof c.input?.command === 'string')
-    .map((c) => c.input.command);
-};
-
 const COMMITS = /\bgit\b(?:\s+-c\s+\S+)*\s+commit\b/;
 
 /** The subject a `git commit -m <message>` gives its commit, or '' where it gives none on the command line. */
@@ -273,14 +265,40 @@ const assistantText = (event) => {
  * fixups for its own failing checks, so the count holds at the findings rather than raising the total, which
  * read as a full bar while the fixer was still working. Its result keeps the fixer's last report as `report`
  * where its final reply is not one.
+ *
+ * With `madeSince`, which answers the messages of the commits made since it was last asked (null where git can't
+ * say), a commit command is counted when its result comes back, from the commits it made: a fixer that commits
+ * through a shell function (`c "subject" "body" D13`, its trailer `Defect: $3`) names no defect in the command's
+ * text. Without it, or where it answers null, the command's text is read when the command is sent.
+ * @param {number} findings
+ * @param {any} [tally]
+ * @param {(() => string[] | null) | null} [madeSince]
  */
-export const createCommitProgress = (findings, tally = null) => {
+export const createCommitProgress = (findings, tally = null, madeSince = null) => {
   const total = Math.max(1, findings);
   let made = 0;
   const named = new Set();
   let report = '';
   const checks = tally ? createCheckTally(tally) : { see: () => [] };
   const start = `onto: progress 0/${total}`;
+  /** Counts one commit naming `ids`, onto `notes`; answers whether it moved the count. */
+  const count = (ids, subject, notes) => {
+    const of = ids.length ? ` for ${ids.join(' ')}` : '';
+    // Named defects count once each, however many a commit covers; once any commit has named one, a commit naming
+    // none is a fixup. A fixer whose commits name none counts each commit, as before.
+    const fresh = ids.filter((id) => !named.has(id));
+    for (const id of fresh) named.add(id);
+    const step = ids.length ? fresh.length : named.size === 0 ? 1 : 0;
+    if (step > 0 && made < total) {
+      made = Math.min(total, made + step);
+      notes.push(`skulkr: commit ${made}/${total}${of}${subject ? `: ${subject}` : ''}`);
+      return true;
+    }
+    notes.push(`skulkr: fixup commit${of}${subject ? `: ${subject}` : ''}`);
+    return false;
+  };
+  // Commit commands sent and not yet back, by call id, to count from git when they are.
+  const sent = new Map();
   const feed = (line) => {
     let event;
     try {
@@ -296,31 +314,46 @@ export const createCommitProgress = (findings, tally = null) => {
     const lines = checks.see(event);
     const notes = text.trim() && !isReport(text) ? [`skulkr: says: ${clip(text, SAYS_CHARS)}`] : [];
     let counted = false;
-    for (const command of bashCommands(event)) {
+    for (const { id, command } of bashCalls(event)) {
       if (!COMMITS.test(command)) {
         notes.push(`skulkr: running: ${clip(command)}`);
         continue;
       }
-      const subject = commitSubject(command);
       // A scour fixer names each commit's defects in a trailer; a round's fixer names none, and its line is as before.
-      const ids = trailerDefectsOf(command);
-      const of = ids.length ? ` for ${ids.join(' ')}` : '';
-      // Named defects count once each, however many a commit covers; once any commit has named one, a commit naming
-      // none is a fixup. A fixer whose commits name none counts each commit, as before.
-      const fresh = ids.filter((id) => !named.has(id));
-      for (const id of fresh) named.add(id);
-      const step = ids.length ? fresh.length : named.size === 0 ? 1 : 0;
-      if (step > 0 && made < total) {
-        made = Math.min(total, made + step);
-        counted = true;
-        notes.push(`skulkr: commit ${made}/${total}${of}${subject ? `: ${subject}` : ''}`);
-      } else notes.push(`skulkr: fixup commit${of}${subject ? `: ${subject}` : ''}`);
+      if (madeSince) sent.set(id, command);
+      else counted = count(trailerDefectsOf(command), commitSubject(command), notes) || counted;
+    }
+    for (const { id } of toolResults(event)) {
+      const command = sent.get(id);
+      if (command === undefined) continue;
+      sent.delete(id);
+      const messages = madeSince();
+      if (messages === null) counted = count(trailerDefectsOf(command), commitSubject(command), notes) || counted;
+      else for (const m of messages) counted = count(trailerDefectsOf(m), clip(m.split('\n')[0], 72), notes) || counted;
     }
     if (counted) lines.unshift(`onto: progress ${made}/${total}`);
     lines.unshift(...notes);
     return lines.length ? { progress: lines.join('\n') } : {};
   };
   return { start, feed };
+};
+
+/** A `madeSince` for {@link createCommitProgress} reading this directory's git: the messages of the commits HEAD gained
+ *  since it was last asked, oldest first; null where git can't say, as outside a work tree. */
+const commitsMadeSince = () => {
+  const git = (...args) => execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+  const head = () => { try { return git('rev-parse', 'HEAD').trim(); } catch { return null; } };
+  let last = head();
+  return () => {
+    const now = head();
+    if (!now || !last) return null;
+    if (now === last) return [];
+    try {
+      const out = git('log', '--reverse', '--format=%B%x00', `${last}..${now}`);
+      last = now;
+      return out.split('\0').map((m) => m.trim()).filter(Boolean);
+    } catch { return null; }
+  };
 };
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
@@ -332,7 +365,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const proof = proofAt >= 0 ? argv[proofAt + 1] : null;
   const resultPath = argv.at(-1);
   const { start, feed } = commits
-    ? createCommitProgress(Number(argv[1]), tally)
+    ? createCommitProgress(Number(argv[1]), tally, commitsMadeSince())
     : createProgress(readFileSync(argv[0], 'utf8').split('\n').map((s) => s.trim()).filter(Boolean));
   // An empty file, like the redirect of a `--output-format json` run killed before it printed, until a result arrives.
   writeFileSync(resultPath, '');

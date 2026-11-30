@@ -183,6 +183,8 @@ weasel cutover.
     the registry closes its fixed defects (docs/scour.md "Landing", 2026-11-29).
   - scour fix runs that reach their landing within `saturate.landWait` of each other landing in one batch (docs/scour.md
     "Landing train", 2026-11-29).
+  - a fixer's `skulkr: commit` lines counted from the commits git made once each commit command returns, so a commit
+    made through a shell function whose trailer is a variable (`Defect: $3`) counts its defects (2026-11-30).
   Everything else stays at parity.
 - Never run a real round from here against a project without being asked: a run spends money and fast-forwards
   that project's `main`.
