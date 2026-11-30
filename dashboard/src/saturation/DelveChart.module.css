@@ -74,8 +74,9 @@
 
 .aboutPara { margin: 0 0 var(--wzl-space-2); }
 
-/* The pass under way's spot, where its tiles will stack: one gray tile, pulsing until the pass comes back. */
-.pending { --tile: color-mix(in srgb, var(--wzl-fg) 45%, var(--wzl-surface)); animation: pending 1.6s ease-in-out infinite; }
+/* The pass under way's spot on the ground, where its tiles will stack: an empty pass's patch, pulsing gray until the
+   pass comes back. */
+.pending { fill: color-mix(in srgb, var(--wzl-fg) 45%, var(--wzl-surface)); animation: pending 1.6s ease-in-out infinite; }
 
 @keyframes pending {
   50% { opacity: 0.25; }

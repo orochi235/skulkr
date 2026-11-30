@@ -104,14 +104,11 @@ export function DelveChart({ ledger, max = null, live = false, onPickDefect, tra
       )))}
       {live && !hideFixed && passesOutOf(ledger, done).filter((pass) => pass <= span).map((pass) => {
         const x = colX(pass - 1);
-        const y = base - TILE_H;
         return (
-          <g key={`out-${pass}`} className={s.pending}>
+          <polygon key={`out-${pass}`} className={s.pending}
+            points={`${x},${base} ${x + DEPTH},${base - DEPTH} ${x + TILE_W + DEPTH},${base - DEPTH} ${x + TILE_W},${base}`}>
             <title>{`pass ${pass} · under way`}</title>
-            <rect className={s.front} x={x} y={y} width={TILE_W} height={TILE_H} />
-            <polygon className={s.top} points={`${x},${y} ${x + DEPTH},${y - DEPTH} ${x + TILE_W + DEPTH},${y - DEPTH} ${x + TILE_W},${y}`} />
-            <polygon className={s.side} points={`${x + TILE_W},${y} ${x + TILE_W + DEPTH},${y - DEPTH} ${x + TILE_W + DEPTH},${y + TILE_H - DEPTH} ${x + TILE_W},${y + TILE_H}`} />
-          </g>
+          </polygon>
         );
       })}
       {shown.map((pass, k) => stacks[pass - 1]!.map(({ defect, novelty }, j) => (
