@@ -84,7 +84,7 @@ export const landFixBranch = async ({ ctx, cfg, root, area, branch, runs, say, t
   const leader = trainOf(cfg);
   if (leader && await joinTrain(cfg, { area, branch, tip })) {
     say(`train: ${branch} joins ${leader.leader.area}'s landing (pid ${leader.pid})`);
-    const result = await awaitResult(cfg, area, leader.pid, { pollMs });
+    const result = await awaitResult(cfg, area, leader, { pollMs });
     if (result?.landed) return `landed with ${leader.leader.area}: ${result.report}`;
     // The leader's batch left this branch out, went red, or died: land alone, from the branch as it was.
     say(`train: ${result ? `not landed with ${leader.leader.area} (${result.report})` : `${leader.leader.area}'s landing ended with no result`}; landing alone`);

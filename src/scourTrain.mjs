@@ -4,7 +4,7 @@
  * `saturate.landWait` seconds, while another live fix run is verifying its last batch or is a `--land` run on its way, and then for the merge lock; a
  * run that reaches its landing while the train is open adds its branch to it and waits for the leader's result.
  */
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { sleep } from './after.mjs';
 import { liveScourOf } from './delveLive.mjs';
@@ -87,11 +87,22 @@ export const closeTrain = (cfg) => withTrainLock(cfg, (train) => {
   return train.riders;
 });
 
-/** Records each rider's result (`{ [area]: { landed, report } }`) on this process's train, and ends it. */
-export const postResults = (cfg, results) => withTrainLock(cfg, (train) => {
-  if (train?.pid !== process.pid) return;
-  writeTrain(cfg, { ...train, open: false, results, done: new Date().toISOString() });
-});
+/** Where a leader posts its riders' results: a file of its own, which a later train cannot overwrite. */
+const resultsFileOf = (cfg, pid) => join(scourStateDirOf(cfg), `landing-results-${pid}.json`);
+
+/** Records each rider's result (`{ [area]: { landed, report } }`) for this process's riders, and ends its train. Results
+ *  files older than a day go, so they stay bounded. */
+export const postResults = (cfg, results) => {
+  const dir = scourStateDirOf(cfg);
+  for (const f of readdirSync(dir).filter((x) => /^landing-results-\d+\.json$/.test(x))) {
+    try { if (Date.now() - statSync(join(dir, f)).mtimeMs > 86_400_000) rmSync(join(dir, f), { force: true }); } catch { /* gone */ }
+  }
+  writeFileSync(resultsFileOf(cfg, process.pid), `${JSON.stringify({ results, done: new Date().toISOString() })}\n`);
+  return withTrainLock(cfg, (train) => {
+    if (train?.pid !== process.pid) return;
+    writeTrain(cfg, { ...train, open: false, results, done: new Date().toISOString() });
+  });
+};
 
 /** Takes down this process's train, if it is still on disk. */
 export const dropTrain = (cfg) => {
@@ -100,14 +111,16 @@ export const dropTrain = (cfg) => {
   } catch { /* none */ }
 };
 
-/** Waits for the result the leader posts for `area`; null when the leader dies or the train is replaced first. */
-export const awaitResult = async (cfg, area, leaderPid, { pollMs = 15_000 } = {}) => {
+/** Waits for the result `leader` (the train record it joined: `pid`, `at`) posts for `area`; null once the leader has
+ *  died without posting one. A train opened after the leader's closed does not end the wait. */
+export const awaitResult = async (cfg, area, leader, { pollMs = 15_000 } = {}) => {
+  const read = () => {
+    try { return JSON.parse(readFileSync(resultsFileOf(cfg, leader.pid), 'utf8')).results?.[area] ?? null; } catch { return null; }
+  };
   for (;;) {
-    let train = null;
-    try { train = JSON.parse(readFileSync(trainFileOf(cfg), 'utf8')); } catch { /* gone */ }
-    if (train?.pid !== leaderPid) return null;
-    if (train.results?.[area]) return train.results[area];
-    if (!heldAlive(train)) return null;
+    const result = read();
+    if (result) return result;
+    if (!heldAlive(leader)) return read();
     await sleep(pollMs);
   }
 };

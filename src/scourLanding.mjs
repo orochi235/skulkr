@@ -15,14 +15,15 @@ const JOINS = /^train: (\S+) joins (\S+)'s landing/;
 const ALONE = /^train: .*; landing alone$/;
 const BATCH = /committed on (batch\/\S+) at /;
 
-/** Each landing line's stage, the first that matches. */
+/** The stage running after each landing line, the first that matches: a step's line is written when it ends, so a
+ *  `record:` line means the preflight is running, and a `preflight:` line the gate. */
 const STAGES = /** @type {const} */ ([
   ['waiting', /^train: waiting /],
   ['waiting', /^batch: waiting for the merge lock/],
   ['merging', LANE],
   ['merging', /^batch: /],
-  ['recording', /^record: /],
-  ['preflight', /^preflight: /],
+  ['preflight', /^record: /],
+  ['gate', /^preflight: /],
   ['gate', /^gate: /],
   ['repairing', /^capstone/],
 ]);

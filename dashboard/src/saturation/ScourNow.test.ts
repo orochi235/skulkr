@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clockWordsOf, fixPhaseOf, liveInOrder, pillOf, fixStatsOf, withSpotShelf, jobLinesOf, stepSinceOf, stepWordsOf, tallyText, timedLines } from './ScourNow';
+import { clockWordsOf, fixPhaseOf, liveInOrder, pillOf, ridersOf, fixStatsOf, withSpotShelf, jobLinesOf, stepSinceOf, stepWordsOf, tallyText, timedLines } from './ScourNow';
 import type { ListedLedger, SaturationLedger, ScourJob, ScourLive } from './saturation.types';
 import { passKeyParts } from './PassPill';
 
@@ -146,5 +146,13 @@ describe('fixStatsOf', () => {
     const ledger = (running: object) => ({ fix, running: { jobs: [], log: [], does: 'fix', batches: [{ n: 2, ids: ['D6'] }], ...running } }) as unknown as SaturationLedger;
     expect(withSpotShelf(ledger({ spot: true })).fix).toMatchObject({ batches: [{ n: 2, defects: [{ id: 'D6' }] }], ask: [] });
     expect(withSpotShelf(ledger({})).fix).toBe(fix);
+  });
+});
+
+describe('ridersOf', () => {
+  it('lists the lanes that are another area\'s branch under the area leading the landing', () => {
+    const landing = { area: 'editing.actions', run: 78, pid: 1, stage: 'gate' as const, line: '', since: '', batch: null,
+      lanes: [{ area: 'editing.actions', branch: 'scour78-editing.actions-b3', commits: 1 }, { area: 'core.canvas.part1_1', branch: 'scour75-core.canvas.part1_1-b3', commits: null }] };
+    expect(ridersOf([landing]).get('editing.actions')).toEqual([{ area: 'core.canvas.part1_1', run: 75, commits: null }]);
   });
 });

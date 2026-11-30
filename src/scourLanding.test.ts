@@ -19,7 +19,7 @@ describe('the landing a fix run leads', () => {
       'preflight: passed on db17638c58',
     ));
     expect(landing).toEqual({
-      stage: 'preflight', line: 'preflight: passed on db17638c58', since: at(2), batch: 'batch/2026-11-29-scour47',
+      stage: 'gate', line: 'preflight: passed on db17638c58', since: at(2), batch: 'batch/2026-11-29-scour47',
       lanes: [{ branch: 'scour47-a-b1', commits: 22 }, { branch: 'scour46-b.c-b2', commits: 3 }],
     });
   });

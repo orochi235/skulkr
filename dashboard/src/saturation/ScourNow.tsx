@@ -15,7 +15,7 @@ import { FixShelf, shelfCountsOf } from './FixShelf';
 import { isWhole, landedRunsOf } from './fixStatus';
 import { PassPill } from './PassPill';
 import { STAT_TONE, StatRow, heroUsdOf, leftStatOf, nextDefectStatOf, nextNewStatOf, passStatOf, shelfToneOf, type Stat } from './LedgerHero';
-import type { ListedLedger, ScourHistoryRow, ScourJob, ScourLive, SaturationLedger, Tally } from './saturation.types';
+import type { ListedLedger, ScourHistoryRow, ScourJob, ScourLanding, ScourLive, SaturationLedger, Tally } from './saturation.types';
 import s from './ScourNow.module.css';
 
 /** What each live job's log said last (`recent`), newest first, each led by the job's key: a run's log says nothing
@@ -178,8 +178,8 @@ const DOES: Readonly<Record<string, string>> = { delve: s.delve!, fix: s.fix!, s
  *  lines, and its figures and chart, a hovered tile's defect called out over it and a clicked one picked in the ledger's
  *  own pane; a landing fix run (`pillOf`'s `land`) shows no job pills, figures or chart, its job lines and the Landing
  *  panel standing in for them. */
-function LiveRun({ ledger: l, history, onPick, onPickDefect, stamp }: {
-  ledger: SaturationLedger; history: readonly ScourHistoryRow[]; onPick: (id: string) => void; onPickDefect: (area: string, id: string) => void; stamp: Stamp;
+function LiveRun({ ledger: l, history, riders = [], onPick, onPickDefect, stamp }: {
+  ledger: SaturationLedger; history: readonly ScourHistoryRow[]; riders?: readonly Rider[]; onPick: (id: string) => void; onPickDefect: (area: string, id: string) => void; stamp: Stamp;
 }) {
   const r = l.running!;
   const pill = pillOf(l);
@@ -196,6 +196,13 @@ function LiveRun({ ledger: l, history, onPick, onPickDefect, stamp }: {
         <span className={s.facts}><AreaSize ledger={l} />{r.run != null && <RunTag run={r.run} lead />}{r.does === 'delve' && <RunTag run={liveDelveNumberOf(history, l.area)} delve lead />}<AccountBadge account={r.account} />pid {r.pid}</span>
         <LiveClock run={r} pill={pill} stamp={stamp} span={span} onSpan={() => setSpan(span === 'run' ? 'step' : 'run')} />
         <span><DelveAbout ledger={l} /></span>
+        {riders.map((x) => (
+          <span key={x.area} className={s.rider}>
+            <span className={s.joined}>with</span>
+            <span className={s.area} role="button" tabIndex={0} onClick={() => onPick(x.area)} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onPick(x.area)}>{x.area}</span>
+            <span className={s.facts}>{x.run != null && <RunTag run={x.run} lead />}{x.commits != null && `${x.commits} ${x.commits === 1 ? 'commit' : 'commits'}`}</span>
+          </span>
+        ))}
       </header>
       {pill !== 'land' && <div className={s.figures}>
         <div className={s.liveBox}><StatRow label="This scour" stats={liveStatsOf(run)} /></div>
@@ -209,6 +216,14 @@ function LiveRun({ ledger: l, history, onPick, onPickDefect, stamp }: {
   );
 }
 
+/** A branch that rides another run's landing: its area, its fix run (from `scour<N>-…`), and its commits once merged. */
+export interface Rider { readonly area: string; readonly run: number | null; readonly commits: number | null }
+
+/** Each landing's riders by the area leading it: the lanes that are another area's branch. */
+export const ridersOf = (landings: readonly ScourLanding[]): ReadonlyMap<string, readonly Rider[]> =>
+  new Map(landings.map((g) => [g.area, g.lanes.filter((x) => x.area && x.area !== g.area)
+    .map((x) => ({ area: x.area!, run: Number(/^scour(\d+)-/.exec(x.branch)?.[1]) || null, commits: x.commits }))]));
+
 /** The order live runs' cards go in, by their pill (`pillOf`): delves, then fixes, then landings, then anything else. */
 const PILL_ORDER: readonly string[] = ['delve', 'fix', 'spot', 'land'];
 const rankOf = (l: SaturationLedger) => { const i = PILL_ORDER.indexOf(pillOf(l)); return i < 0 ? PILL_ORDER.length : i; };
@@ -217,15 +232,19 @@ const rankOf = (l: SaturationLedger) => { const i = PILL_ORDER.indexOf(pillOf(l)
 export const liveInOrder = (ledgers: readonly ListedLedger[]): SaturationLedger[] =>
   ledgers.filter((l): l is ListedLedger & SaturationLedger => Boolean(l.running) && isWhole(l)).sort((a, b) => rankOf(a) - rankOf(b));
 
-/** Each ledger a live scour process holds, as a `LiveRun`: `onPick` picks its area, `onPickDefect` one of its defects. */
-export function ScourNow({ ledgers, history = [], stamp, onPick, onPickDefect }: {
-  ledgers: readonly ListedLedger[]; history?: readonly ScourHistoryRow[]; stamp: Stamp; onPick: (id: string) => void; onPickDefect: (area: string, id: string) => void;
+/** Each ledger a live scour process holds, as a `LiveRun`, but for one riding another's landing (`landings`), listed on
+ *  its leader's card: `onPick` picks its area, `onPickDefect` one of its defects. */
+export function ScourNow({ ledgers, history = [], landings = [], stamp, onPick, onPickDefect }: {
+  ledgers: readonly ListedLedger[]; history?: readonly ScourHistoryRow[]; landings?: readonly ScourLanding[]; stamp: Stamp; onPick: (id: string) => void; onPickDefect: (area: string, id: string) => void;
 }) {
-  const live = liveInOrder(ledgers);
+  // A run riding another's landing shows as a line on that run's card, not a card of its own.
+  const riders = ridersOf(landings);
+  const riding = new Set([...riders.values()].flat().map((x) => x.area));
+  const live = liveInOrder(ledgers).filter((l) => !riding.has(l.id));
   if (!live.length) return null;
   return (
     <section className={s.now} aria-label="Scouring now">
-      {live.map((l) => <LiveRun key={l.id} ledger={l} history={history} onPick={onPick} onPickDefect={onPickDefect} stamp={stamp} />)}
+      {live.map((l) => <LiveRun key={l.id} ledger={l} history={history} riders={riders.get(l.id)} onPick={onPick} onPickDefect={onPickDefect} stamp={stamp} />)}
     </section>
   );
 }

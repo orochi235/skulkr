@@ -21,9 +21,20 @@
 
 .head {
   display: flex;
+  flex-wrap: wrap;
+  gap: var(--wzl-space-1) var(--wzl-space-3);
+  align-items: baseline;
+}
+
+/* An area riding this run's landing, a line of its own under the title. */
+.rider {
+  flex-basis: 100%;
+  display: flex;
   gap: var(--wzl-space-3);
   align-items: baseline;
 }
+
+.joined { color: var(--wzl-fg-muted); }
 
 .area {
   font-family: var(--wzl-font-mono);

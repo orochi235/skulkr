@@ -55,12 +55,14 @@ describe('the landing train', () => {
     expect(trainOf(cfg)).toBeNull();
   });
 
-  it('hands a rider the result its leader posts, and null once the train is gone', async () => {
+  it('hands a rider the result its leader posts, though a newer train replaced the leader\'s, and null once the leader died without one', async () => {
     const cfg = cfgIn();
-    otherLeader(cfg, { results: { b: { landed: true, report: 'green' } } });
-    expect(await awaitResult(cfg, 'b', process.ppid, { pollMs: 5 })).toEqual({ landed: true, report: 'green' });
-    rmSync(trainFile(cfg));
-    expect(await awaitResult(cfg, 'b', process.ppid, { pollMs: 5 })).toBeNull();
+    mkdirSync(join(cfg.state, 'scour'), { recursive: true });
+    const alive = { pid: process.ppid, at: new Date().toISOString() };
+    writeFileSync(join(cfg.state, 'scour', `landing-results-${process.ppid}.json`), JSON.stringify({ results: { b: { landed: true, report: 'green' } } }));
+    otherLeader(cfg, { pid: 999_999_999 });
+    expect(await awaitResult(cfg, 'b', alive, { pollMs: 5 })).toEqual({ landed: true, report: 'green' });
+    expect(await awaitResult(cfg, 'c', { pid: 999_999_999, at: alive.at }, { pollMs: 5 })).toBeNull();
   });
 
   it('as leader, closes at once with no run landing soon and the merge lock free', async () => {
