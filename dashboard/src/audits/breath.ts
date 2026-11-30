@@ -31,10 +31,7 @@ export const breathAt = (ms: number): number => {
   return f < 0.5 ? 1 - easeInOut(f * 2) : easeInOut(f * 2 - 1);
 };
 
-/** A flat cell's live outline opacity at breath `b`: down to the shelf's 0.45 at rest, so the outline always reads. */
-export const outlineOpacityAt = (b: number): number => 0.45 + 0.55 * b;
-
-/** How far a raised cell's surfaces mix toward the live color at breath `b`: back to their own color at rest. */
+/** How far a live cell's surfaces mix toward the live color at breath `b`: back to their own color at rest. */
 export const surfaceMixAt = (b: number): number => 0.85 * b;
 
 /** Puts every `breathe` animation under `ref` on the shared clock. A tile's element is remade as its batch changes,

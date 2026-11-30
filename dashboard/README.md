@@ -31,7 +31,7 @@ picked ledger's panel, charts its passes: one stack of tiles per pass, a tile pe
 whether it was new and seen again since, new and seen by no other pass, or seen before, with the count estimated not
 found yet beside the last. The picked ledger's Passes button opens a table of its passes: what each found and cost, and the estimates, spend and next defect's price as they stood after it. The page asks every 5 seconds while one runs, else every 30. Its map shades areas by what their scour ledgers say (the
 chance the next review finds a new defect, defects not found yet, open, found, the estimated total, reviews, spend),
-kept apart from the audit map's choice, and draws only the queue numbers, pins, area icons and live outlines over
+kept apart from the audit map's choice, and draws only the queue numbers, pins, area icons and live cells (breathing toward their phase color) over
 them, none of the audit history's marks; picking an area on the map or in the list picks it in both. A slider above the treemap shows it as it stood
 after an earlier round, shaded only by what was left then (settling, changes and live runs are known only of now);
 the hash carries the round after an `@` (`#weasel@41`), so the view survives a reload and can be shared. Maps without

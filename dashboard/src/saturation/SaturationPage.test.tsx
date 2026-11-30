@@ -195,7 +195,7 @@ describe('SaturationPage', () => {
     expect(shown.filter((a) => a.queue !== null).map((a) => [a.id, a.queue])).toEqual([['core.ops', 2], ['core.debug', 1]]);
   });
 
-  it("draws a whole parent's parts as their own cells, each with its ledger's figures and live outline", () => {
+  it("draws a whole parent's parts as their own cells, each with its ledger's figures and live breath", () => {
     const base = (fixture as unknown as { areas: AuditArea[] }).areas[0]!;
     const areas = [{ ...base, id: 'core.animation_1', files: 3 }, { ...base, id: 'core.animation_2', files: 4 }];
     const shownAs = new Map([['core.animation_1', 'core.animation'], ['core.animation_2', 'core.animation']]);

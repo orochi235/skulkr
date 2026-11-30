@@ -5,7 +5,7 @@ import { glyphCommands, type GlyphPath } from './glyph';
 import { mixOf, shadeOf } from './heat';
 import { framePadOf, iconBoxIn } from './mapLayout';
 import { LOCK_WIDTH, PIN_WIDTH, padlockShapeAt, pinShapeAt } from './markShapes';
-import { outlineOpacityAt, surfaceMixAt } from './breath';
+import { surfaceMixAt } from './breath';
 
 /** The room one pip (a pass dot, the open circle) takes along a cell's top edge, and between rows. */
 const PIP = 6;
@@ -164,8 +164,8 @@ const RAISED_ALPHA = 0.8;
 
 /** A raised cell, at `RAISED_ALPHA`: its left and bottom walls shaded from its fill, then the flat cell's own drawing
  *  moved up onto its lid. Its footprint is left to the panel under the map, since a group's alpha applies to each
- *  thing it draws, and a fill under the walls would show through them. A raised cell draws no live or recut outline:
- *  its lid and walls take that color instead, the live one breathing with the page and the recut one fading. */
+ *  thing it draws, and a fill under the walls would show through them. A raised cell draws no recut outline: its lid
+ *  and walls take that color instead, fading, as they take the live color, breathing with the page. */
 function paintRaised(d: AuditCellData, p: RectPose, rise: number): DrawCommand[] {
   const { dx, dy } = riseOffsetOf(rise);
   const x1 = p.x + p.width, y1 = p.y + p.height;
@@ -193,9 +193,16 @@ function paintCell(d: AuditCellData, p: RectPose): DrawCommand[] {
   return d.rise ? paintRaised(d, p, d.rise) : paintFlat(d, p);
 }
 
+/** A live cell's fill, mixed toward its live color as it breathes; a fill not in oklch stays as it is. */
+const breathingFill = (d: AuditCellData): AuditCellData['fill'] => {
+  if (!d.live || !('color' in d.fill) || typeof d.fill.color !== 'string') return d.fill;
+  const mixed = mixOf(d.fill.color, d.live, surfaceMixAt(d.pulse));
+  return mixed ? { color: mixed } : d.fill;
+};
+
 function paintFlat(d: AuditCellData, p: RectPose): DrawCommand[] {
   const out: DrawCommand[] = [
-    ...filled(rect(p), d.fill),
+    ...filled(rect(p), breathingFill(d)),
     ...(d.over ? filled(rect(p), d.over) : []),
     { kind: 'path', path: rect(p), stroke: { paint: { color: d.edge }, width: 0.5 } },
   ];
@@ -211,7 +218,6 @@ function paintFlat(d: AuditCellData, p: RectPose): DrawCommand[] {
     const x = p.x, y = p.y + p.height;
     out.push(...filled(pathFromD(`M ${x} ${y} L ${x} ${y - cut} L ${x + cut} ${y} Z`), { color: d.edge }));
   }
-  if (d.live) out.push({ kind: 'path', path: outline(p, 5, cut), stroke: { paint: { color: d.live, opacity: outlineOpacityAt(d.pulse) }, width: 9.5 } });
   if (d.recut) out.push({ kind: 'path', path: outline(p, 2, cut), stroke: { paint: { color: d.recut.color, opacity: d.recut.opacity }, width: 4 } });
   // Drawn inward, since a neighbor paints over anything outside the cell.
   if (d.glow) for (const [by, opacity] of GLOW) out.push({ kind: 'path', path: outline(p, by, cut), stroke: { paint: { color: d.glow, opacity }, width: 3 } });

@@ -42,7 +42,7 @@ describe('the audit scene', () => {
     expect(cellOf(scene, 'ui.menu').fill).toEqual({ color: PALETTE.uncharted });
   });
 
-  it("outlines a live area's cell in its phase's color", () => {
+  it("marks a live area's cell in its phase's color", () => {
     const scene = createAuditScene();
     syncAuditScene(scene, auditNodeSpecs(map.areas, layoutMap(map.areas, 900, 400), PALETTE, phasesOf(map.runs)));
     expect(cellOf(scene, 'core.ops').live).toBe(PALETTE.phase.fix);
@@ -219,6 +219,16 @@ describe('a raised map', () => {
     const front = { id: 'front', x: 60, y: 140, width: 60, height: 40 };
     const rises = new Map([['box', 20], ['right', 20], ['front', 20]]);
     expect(backToFront([box, front, above, right], rises).map((c) => c.id)).toEqual(['above', 'right', 'box', 'front']);
+  });
+
+  it("breathes a live flat cell's whole fill toward its live color, with no outline", () => {
+    const cell = { kind: 'audit-cell', fill: { color: 'oklch(0.8 0.1 80)' }, edge: '#fff', ink: '#000', dots: 0, font: 'a', numericFont: 'a', live: 'oklch(0.5 0.2 280)' } as const;
+    const pose = { x: 0, y: 0, width: 30, height: 10 };
+    const fillAt = (pulse: number) => (AUDIT_PAINTER.paint({ data: { ...cell, pulse } } as never, pose) as unknown as { fill?: { paint: { color: string } } }[])[0]!.fill!.paint.color;
+    expect(fillAt(0)).toBe('oklch(0.8000 0.1000 80.00)');
+    expect(fillAt(1)).not.toBe(fillAt(0));
+    const strokes = (AUDIT_PAINTER.paint({ data: { ...cell, pulse: 1 } } as never, pose) as unknown as { stroke?: { paint: { color: string } } }[]).filter((c) => c.stroke?.paint.color === cell.live);
+    expect(strokes).toEqual([]);
   });
 
   it("draws a raised cell's walls and its lid above its footprint, and picks by the whole block", () => {

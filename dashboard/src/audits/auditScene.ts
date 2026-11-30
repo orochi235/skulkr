@@ -177,7 +177,7 @@ export function auditNodeSpecs(
   heat: HeatScale = heatScaleOf(areas),
   /** Each area's value on another metric to shade by, on `heat`; null shades by defects left. */
   values: ReadonlyMap<string, number | null> | null = null,
-  /** Draw only the shading, labels, queue numbers, pins and live outlines: none of the audit history's marks. */
+  /** Draw only the shading, labels, queue numbers, pins and live cells breathing: none of the audit history's marks. */
   bare = false,
   /** How high each area stands, in pixels; given, every cell sits at the top level, drawn back to front (`backToFront`),
    *  so a tall one's lid covers the cells behind it whatever frame they are in. */

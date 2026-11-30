@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { BREATH_MS, breathAt, outlineOpacityAt, surfaceMixAt } from './breath';
+import { BREATH_MS, breathAt, surfaceMixAt } from './breath';
 
 describe('breath', () => {
   it('runs full to rest and back over one period, with no seam at the loop', () => {
@@ -17,9 +17,7 @@ describe('breath', () => {
     expect(worst).toBeLessThan(0.04);
   });
 
-  it('keeps the outline lit at rest and returns a surface to its own color', () => {
-    expect(outlineOpacityAt(0)).toBeCloseTo(0.45);
-    expect(outlineOpacityAt(1)).toBeCloseTo(1);
+  it('returns a surface to its own color at rest', () => {
     expect(surfaceMixAt(0)).toBe(0);
   });
 
