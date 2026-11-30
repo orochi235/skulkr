@@ -17,6 +17,8 @@ import { writeRegistry } from './registry.mjs';
 import { gateBaseline } from './repair.mjs';
 import { fixBranchesOf } from './scourFixBase.mjs';
 import { fixRecordDirOf, formerLandedDirOf, landedDirOf } from './scourPaths.mjs';
+import { fixRunsIn } from './scourFixStatus.mjs';
+import { awaitResult, dropTrain, gatherRiders, joinTrain, openTrain, postResults, trainOf } from './scourTrain.mjs';
 import { ledgerOf } from './ledger.mjs';
 import { writeLanded } from './saturateLand.mjs';
 import { verifyOf } from './verify.mjs';
@@ -70,42 +72,90 @@ export const commitFixRecord = (cfg, tree, { runs, area }) => {
 
 /**
  * Lands `branch`, area `area`'s newest fix branch, from fix run `ctx` (its jobs, its frozen tree, its run directory as
- * `nightDir`). `runs` are the fix runs on record (`fixRunsIn`). Deletes the area's fix branches `main` then holds.
+ * `nightDir`). `runs` are the fix runs on record (`fixRunsIn`). Rides an open landing train when there is one
+ * (`scourTrain.mjs`), else leads one, landing every rider's branch in the same batch; `train: false` lands alone.
  * Answers the landing's report, as a round's batch step words it.
  */
-export const landFixBranch = async ({ ctx, cfg, root, area, branch, runs, say }) => {
+export const landFixBranch = async ({ ctx, cfg, root, area, branch, runs, say, train = true, waitMs = (cfg.saturate.landWait ?? 0) * 1000, pollMs }) => {
+  const git = gitIn(root);
+  const tip = git('rev-parse', `${branch}^{commit}`);
+  if (!train || waitMs <= 0) return landBranches({ ctx, cfg, root, lanes: [{ area, branch }], runs, say });
+  const leader = trainOf(cfg);
+  if (leader && await joinTrain(cfg, { area, branch, tip })) {
+    say(`train: ${branch} joins ${leader.leader.area}'s landing (pid ${leader.pid})`);
+    const result = await awaitResult(cfg, area, leader.pid, { pollMs });
+    if (result?.landed) return `landed with ${leader.leader.area}: ${result.report}`;
+    // The leader's batch left this branch out, went red, or died: land alone, from the branch as it was.
+    say(`train: ${result ? `not landed with ${leader.leader.area} (${result.report})` : `${leader.leader.area}'s landing ended with no result`}; landing alone`);
+    restoreBranch(git, branch, tip);
+    return landBranches({ ctx, cfg, root, lanes: [{ area, branch }], runs: fixRunsIn(cfg), say });
+  }
+  if (!await openTrain(cfg, { area, branch })) return landBranches({ ctx, cfg, root, lanes: [{ area, branch }], runs, say });
+  try {
+    const riders = await gatherRiders(cfg, area, { waitMs, pollMs, say });
+    if (riders.length) say(`train: landing ${riders.map((r) => r.area).join(', ')} in the same batch`);
+    const report = await landBranches({ ctx, cfg, root, lanes: [{ area, branch }, ...riders], runs: riders.length ? fixRunsIn(cfg) : runs, say });
+    const mainTip = git('rev-parse', cfg.git.main);
+    const landed = (sha) => {
+      try { git('merge-base', '--is-ancestor', sha, mainTip); return true; } catch { return false; }
+    };
+    await postResults(cfg, Object.fromEntries(riders.map((r) => [r.area, { landed: landed(r.tip), report }])));
+    return report;
+  } finally {
+    dropTrain(cfg);
+  }
+};
+
+/** Puts `branch` back at `tip` when a landing that did not take it deleted or moved it. */
+const restoreBranch = (git, branch, tip) => {
+  try { git('branch', '-f', branch, tip); } catch { /* checked out somewhere: leave it */ }
+};
+
+/**
+ * Lands `lanes` (`{ area, branch }`, each an area's newest fix branch; the first is `ctx`'s own) in one batch, then
+ * deletes each area's fix branches `main` then holds.
+ */
+const landBranches = async ({ ctx, cfg, root, lanes, runs, say }) => {
   const scour = scourCfgOf(cfg);
   const git = gitIn(root);
   const main = cfg.git.main;
-  const round = scour.names.branchOf(branch)?.round;
-  if (round === undefined) throw new Error(`${branch} is not a scour fix branch`);
-  const commit = git('merge-base', branch, main);
-  const id = scour.names.idOf(branch);
-  // A capstone repair rebuilds the branch from `commit` and this mbox, as it rebuilds a round's area branch.
-  mkdirSync(join(ctx.nightDir, 'areas', id), { recursive: true });
-  writeFileSync(join(ctx.nightDir, 'areas', id, 'fix.mbox'), `${git('format-patch', '--stdout', `${commit}..${branch}`)}\n`);
-  const fixCommits = git('rev-list', '--reverse', `${commit}..${branch}`).split('\n').filter(Boolean);
+  const [first] = lanes;
+  const round = scour.names.branchOf(first.branch)?.round;
+  if (round === undefined) throw new Error(`${first.branch} is not a scour fix branch`);
+  const commit = git('merge-base', first.branch, main);
+  const read = lanes.map(({ area, branch }) => {
+    const base = git('merge-base', branch, main);
+    const id = scour.names.idOf(branch);
+    // A capstone repair rebuilds the branch from `commit` and this mbox, as it rebuilds a round's area branch.
+    mkdirSync(join(ctx.nightDir, 'areas', id), { recursive: true });
+    writeFileSync(join(ctx.nightDir, 'areas', id, 'fix.mbox'), `${git('format-patch', '--stdout', `${base}..${branch}`)}\n`);
+    const fixCommits = git('rev-list', '--reverse', `${base}..${branch}`).split('\n').filter(Boolean);
+    return { area, branch, id, fixCommits, carried: runsIn(git, runs, area, branch, base) };
+  });
   gitIn(ctx.frozen)('checkout', '--quiet', '--detach', commit);
   const land = { ...ctx, cfg: scour, root, round, commit, frozenTree: gitIn(ctx.frozen)('rev-parse', 'HEAD^{tree}') };
-  const carried = runsIn(git, runs, area, branch, commit);
-  const results = [{ id, fixCommits }];
-  say(`land: ${branch}, ${fixCommits.length} commits from fix runs ${carried.join(', ')}, onto ${main}`);
+  const results = read.map(({ id, fixCommits }) => ({ id, fixCommits }));
+  for (const r of read) say(`land: ${r.branch}, ${r.fixCommits.length} commits from fix runs ${r.carried.join(', ')}, onto ${main}`);
+  const label = read.map((r) => `scour fix ${r.carried.join(', ')} on ${r.area}`).join('; ');
   const report = await batchAndTest({
     cfg: scour, root, git, round, commit, date: new Date().toISOString().slice(0, 10), nightDir: ctx.nightDir,
-    branches: [branch], results, sweep: undefined, outcomes: {}, merge: true, say, setStep: () => {},
+    branches: read.map((r) => r.branch), results, sweep: undefined, outcomes: {}, merge: true, say, setStep: () => {},
     repair: verifyOf(cfg) ? capstoneRepairer(land, { root, results }) : undefined,
     resolve: cfg.conflicts?.repair ? conflictRepairer(land, { root }) : undefined,
     baseline: verifyOf(cfg) ? gateBaseline(land) : undefined,
     checks: checksFor(land),
-    record: (tree) => commitFixRecord(cfg, tree, { runs: runs.filter((r) => carried.includes(r.n)), area }),
+    record: (tree) => read.map((r) => commitFixRecord(cfg, tree, { runs: runs.filter((x) => r.carried.includes(x.n)), area: r.area }))
+      .reduce((a, b) => ({ tip: b.tip, path: a.path ? `${a.path}, ${b.path}` : b.path }), { tip: '', path: '' }),
     leftOut: null,
-    lockLabel: `scour fix ${carried.join(', ')} on ${area}`,
+    lockLabel: label,
   });
-  for (const b of fixBranchesOf(area, runs)) {
-    try {
-      git('merge-base', '--is-ancestor', b.branch, main);
-      git('branch', '-D', b.branch);
-    } catch { /* gone already, or not landed */ }
+  for (const { area } of read) {
+    for (const b of fixBranchesOf(area, runs)) {
+      try {
+        git('merge-base', '--is-ancestor', b.branch, main);
+        git('branch', '-D', b.branch);
+      } catch { /* gone already, or not landed */ }
+    }
   }
   say(`land: ${report}`);
   return report;

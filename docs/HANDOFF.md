@@ -10,10 +10,12 @@ Commit each verified change on `main` without asking (Mike, 2026-11-27).
 ## Latest (2026-11-29 ~20:30)
 
 - **Fix drain on the 2,600 arm running** (pid 276, `.playwright-mcp/logs/fix-drain-2600.log`, two lanes; landings push
-  weasel); `skulkr scour queue ls --tenant weasel` shows what is left. When it ends: (1) `skulkr scour land <every part
-  it landed after fix 59> --tenant weasel` — the drain predates `03b1bdb` (a fix landing lands its ledger), so its
-  later parts' defects read "not landed" until then; fixes 57–59's three were landed at weasel `6cdfd0d4e0` (Mike: "yes
-  land them"). (2) `scripts/secondRound2600.sh`, only once Mike says go.
+  weasel); `skulkr scour queue ls --tenant weasel` shows what is left. Every ledger is landed: each fix run starts
+  fresh from disk, so runs 62 on land their own (`03b1bdb`), and 60–61's were landed by hand at weasel `4d0c3ef7a0`
+  (2026-11-29 ~21:50). When the drain ends, `scripts/secondRound2600.sh`, only once Mike says go.
+- **Landing train built** (2026-11-29 ~21:55, docs/scour.md "Landing train"): fix runs landing within
+  `saturate.landWait` (180 s) of each other share one batch and gate. Unit-tested only; the first real pair to land
+  is its first live test. Fix runs started before `this commit` land alone as before.
 - **Decided with Mike this session** (all built, on `main`):
   - Chao2 is bias-corrected while Q2 ≤ 1, classic from 2 up (Mike: "yes", after `scripts/chao2Backtest.mjs`: with
     Q2 = 1 at the 5-pass cut classic predicted 417.8 new where 334 were found, corrected 324.2; with Q2 ≥ 2 corrected

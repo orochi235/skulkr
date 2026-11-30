@@ -181,6 +181,8 @@ weasel cutover.
     and the registry reading a part's ledger as its partition area's (docs/scour.md "Subareas", 2026-11-28).
   - a scour fix run's landing committing its area's ledger under `.skulkr/scour/<area>/<commit>/` with its record, so
     the registry closes its fixed defects (docs/scour.md "Landing", 2026-11-29).
+  - scour fix runs that reach their landing within `saturate.landWait` of each other landing in one batch (docs/scour.md
+    "Landing train", 2026-11-29).
   Everything else stays at parity.
 - Never run a real round from here against a project without being asked: a run spends money and fast-forwards
   that project's `main`.
