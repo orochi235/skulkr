@@ -17,6 +17,14 @@ const MAIN_CATCH_UPS = 2;
 export const untestedOnly = (paths, untested = []) =>
   paths.length > 0 && untested.length > 0 && paths.every((p) => untested.some((u) => new RegExp(u).test(p)));
 
+/** Whether `mainPaths`, what a moved `main` brought in, and `batchPaths`, what the batch changes against that `main`,
+ *  share no path the gate tests: then each side passed a gate alone and merging them needs no second one. */
+export const disjointFrom = (mainPaths, batchPaths, untested = []) => {
+  const tested = (p) => !untested.some((u) => new RegExp(u).test(p));
+  const batch = new Set(batchPaths.filter(tested));
+  return mainPaths.length > 0 && !mainPaths.some((p) => tested(p) && batch.has(p));
+};
+
 /** `<dir>/<name><suffix>`, or with `.r2`, `.r3`… before `suffix` where an earlier run of the round (a resumed one's)
  *  left that file: the gate appends to its log, and progress read from a log holding two runs reads the first. */
 export const freshLog = (dir, name, suffix) => {
@@ -62,6 +70,11 @@ const testBatch = async ({ cfg, root, batch, nightDir, merge, say, tip, rebuild,
       const changed = gitIn(batch.tree)('diff', '--name-only', before, tip).split('\n').filter(Boolean);
       if (untestedOnly(changed, cfg.gate.untested)) {
         say(`batch: ${main} moved; merged it in at ${tip.slice(0, 10)}, changing only paths the gate does not test (${changed.join(', ')}), so not testing again`);
+        return false;
+      }
+      const own = gitIn(batch.tree)('diff', '--name-only', main, tip).split('\n').filter(Boolean);
+      if (disjointFrom(changed, own, cfg.gate.untested)) {
+        say(`batch: ${main} moved; merged it in at ${tip.slice(0, 10)}, sharing no tested path with the batch (${changed.length} from ${main}, ${own.length} of the batch's), so not testing again`);
         return false;
       }
       say(`batch: ${main} moved; merged it in at ${tip.slice(0, 10)} and testing that`);

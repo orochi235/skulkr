@@ -187,6 +187,8 @@ weasel cutover.
     made through a shell function whose trailer is a variable (`Defect: $3`) counts its defects (2026-11-30).
   - weasel's GUI probe listing browser tests by `vitest list --changed {base}`, since vitest 5 rejects `--related` and
     the probe's failure ran the GUI part on every verify; a listed story file counts as a GUI test (2026-11-30).
+  - a gate whose `main` moved, by paths that share none the gate tests with the batch's own changes, merging it in
+    without gating again, its `batch:` line saying so (README "merge" step, 2026-11-30).
   Everything else stays at parity.
 - Never run a real round from here against a project without being asked: a run spends money and fast-forwards
   that project's `main`.

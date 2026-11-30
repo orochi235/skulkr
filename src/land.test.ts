@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { gitIn } from './batch.mjs';
 import { resolveConfig } from './config.mjs';
 import { batchAndTest } from './land.mjs';
-import { freshLog, untestedOnly } from './gateRun.mjs';
+import { disjointFrom, freshLog, untestedOnly } from './gateRun.mjs';
 import { leftOutIn } from './leftOut.mjs';
 
 const dirs: string[] = [];
@@ -250,5 +250,21 @@ describe('freshLog', () => {
     expect(freshLog(dir, 'batch-x', '.test.log')).toBe(join(dir, 'batch-x.r2.test.log'));
     writeFileSync(join(dir, 'batch-x.r2.test.log'), '');
     expect(freshLog(dir, 'batch-x', '.test.log')).toBe(join(dir, 'batch-x.r3.test.log'));
+  });
+});
+
+describe('disjointFrom', () => {
+  const untested = ['^HANDOFF\\.md$', '^\\.skulkr/'];
+  it('needs no second gate when main and the batch share no tested path', () => {
+    expect(disjointFrom(['scripts/a.mjs', 'packages/x/b.ts'], ['packages/y/c.ts'], untested)).toBe(true);
+  });
+  it('gates again when they share a tested path', () => {
+    expect(disjointFrom(['packages/y/c.ts'], ['packages/y/c.ts'], untested)).toBe(false);
+  });
+  it('ignores a shared untested path', () => {
+    expect(disjointFrom(['HANDOFF.md', 'scripts/a.mjs'], ['HANDOFF.md', 'packages/y/c.ts'], untested)).toBe(true);
+  });
+  it('never answers for an empty change from main', () => {
+    expect(disjointFrom([], ['packages/y/c.ts'], untested)).toBe(false);
   });
 });
