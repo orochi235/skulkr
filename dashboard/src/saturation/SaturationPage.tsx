@@ -113,10 +113,11 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
   const heading = tenant !== null ? <TenantTitle names={names} current={tenant} onChoose={choose} /> : <AppTitle />;
   const limit = limitsTextOf(ledgers);
   const going = goingTextOf(ledgers);
+  const scoured = ledgers.filter((l) => l.id === l.area).length;
   const spots = state.status === 'ready' ? state.fixQueue.filter((r) => r.spot).length : 0;
   const header = state.status === 'ready' ? (
     <span className={s.stamp}>
-      {ledgers.length.toLocaleString()} ledgers · {totals.open.toLocaleString()} {totals.open === 1 ? 'defect' : 'defects'} open · {totals.fixed.toLocaleString()} fixed · {spots > 0 && <>{spots.toLocaleString()} spot {spots === 1 ? 'fix' : 'fixes'} open · </>}{going && <><span title="The average a delve now pays to find a defect; the limit is a multiple of it.">avg {going}</span> · </>}{limit && <><span title={limitTipOf(ledgers[0]!)}>limit {limit}</span> · </>}<SpendTally ledgers={ledgers} />
+      <span title="Areas with a ledger of their own, not counting the earlier ledgers set aside when an area was delved again or split">{scoured.toLocaleString()} {scoured === 1 ? 'area' : 'areas'} scoured</span> · {totals.open.toLocaleString()} {totals.open === 1 ? 'defect' : 'defects'} open · {totals.fixed.toLocaleString()} fixed · {spots > 0 && <>{spots.toLocaleString()} spot {spots === 1 ? 'fix' : 'fixes'} open · </>}{going && <><span title="The average a delve now pays to find a defect; the limit is a multiple of it.">avg {going}</span> · </>}{limit && <><span title={limitTipOf(ledgers[0]!)}>limit {limit}</span> · </>}<SpendTally ledgers={ledgers} />
     </span>
   ) : null;
   return (
