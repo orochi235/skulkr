@@ -2,11 +2,6 @@
 
 Open work on skulkr. Each entry says when it closes.
 
-- [ ] (P2) The Scour page shows no landing batch (2026-11-29): a fix run's card reads only `now: landing` and its log
-  while `batch/<date>-scour<N>` merges, preflights and gates, with no list of the branches in it or which step is
-  running, and a `--ready` run's branch shows nowhere once the run ends. Build it as a panel in the left sidebar
-  under the queue, with its own resize seam (Mike, 2026-11-29). Closes when that panel lists the current landing
-  batch's branches and step, and the ready branches waiting to land.
 - [ ] (P3) The ledger hero and live readout draw their own `StatRow` (`dashboard/src/saturation/LedgerHero.tsx`), a copy
   of the one weasel's `ui` extracted from it (2026-11-27); a fix to one, like dropping the 4ch floor (2026-11-29), has
   to be made twice. Closes when the Scour page renders weasel's `StatRow`, its hung `$`/`%` and tones moved there.
