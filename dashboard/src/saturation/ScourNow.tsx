@@ -167,7 +167,7 @@ function LiveRun({ ledger: l, onPick, onPickDefect, stamp }: {
         <span className={`${s.does} ${DOES[r.does ?? 'held'] ?? s.held}`}>{r.does ?? 'held'}</span>
         <span className={s.area} role="button" tabIndex={0} onClick={() => onPick(l.id)} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onPick(l.id)}>{l.id}</span>
         {r.jobs.map((j) => <PassPill key={j.key} jobKey={j.key} />)}
-        <span className={s.facts}>{r.does !== 'fix' && <AreaSize ledger={l} />}{r.run != null && <Badge shape="pill" size="xs" variant="soft" className={s.runNumber} aria-label={`fix run ${r.run}`}>{r.run}</Badge>}pid {r.pid}</span>
+        <span className={s.facts}><AreaSize ledger={l} />{r.run != null && <Badge shape="pill" size="xs" variant="soft" className={s.runNumber} aria-label={`fix run ${r.run}`}>{r.run}</Badge>}pid {r.pid}</span>
         <LiveClock run={r} stamp={stamp} span={span} onSpan={() => setSpan(span === 'run' ? 'step' : 'run')} />
         <span><DelveAbout ledger={l} /></span>
       </header>
@@ -196,7 +196,7 @@ export function ScourNow({ ledgers, stamp, onPick, onPickDefect }: {
   );
 }
 
-/** An area's size, as a delve's header gives it before its pid: its kloc in a pill, then its file count and the page
+/** An area's size, as a live run's header gives it before its run number and pid: its kloc in a pill, then its file count and the page
  *  icon the Audits page counts files with. */
 function AreaSize({ ledger: l }: { ledger: SaturationLedger }) {
   const tint = klocTintOf(l.lines);
