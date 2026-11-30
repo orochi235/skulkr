@@ -25,14 +25,14 @@ const STAGE: Readonly<Record<FixStage | 'fixing', string>> = {
 };
 
 const CLASS: Readonly<Record<ShelfStatus, string>> = {
-  ...STAGE, waiting: s.waiting!, merging: s.merging!, fixed: s.fixed!, 'not a defect': s.notDefect!, question: s.question!,
+  ...STAGE, waiting: s.waiting!, merging: s.merging!, fixed: s.fixed!, 'not a defect': s.notDefect!, stale: s.stale!, question: s.question!,
   'not fixed': s.notFixed!, duplicate: s.duplicate!, unread: s.unread!, 'flagged': s.flagged!, filed: s.filed!,
 };
 
 /** The class that sets a status's tile color as `--tile`, for anything else that wears it. */
 export const tileClassOf = (status: ShelfStatus): string => CLASS[status];
 
-const KEY: readonly ShelfStatus[] = ['waiting', 'analyzing', 'writing', 'written', 'checking', 'repairing', 'merging', 'fixed', 'not a defect', 'filed', 'flagged', 'question', 'not fixed', 'duplicate', 'unread'];
+const KEY: readonly ShelfStatus[] = ['waiting', 'analyzing', 'writing', 'written', 'checking', 'repairing', 'merging', 'fixed', 'not a defect', 'stale', 'filed', 'flagged', 'question', 'not fixed', 'duplicate', 'unread'];
 
 /** How many of the shelf's tiles stand at each status, in the key's order, leaving out a status no tile has. */
 export const shelfCountsOf = (shelf: FixShelfData, landed: ReadonlySet<number> = NO_RUNS): [ShelfStatus, number][] => {

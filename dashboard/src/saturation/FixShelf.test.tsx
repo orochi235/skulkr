@@ -40,6 +40,10 @@ describe('FixShelf', () => {
     expect(shelfStatusOf({ ...fixed, verified: false }, new Set())).toBe('fixed');
     expect(shelfStatusOf({ status: 'fixing', run: 2, branch: null })).toBe('fixing');
     expect(shelfStatusOf(undefined)).toBe('waiting');
+    const gone = { status: 'not a defect' as const, run: 2, branch: 'b', verified: true, why: '(no longer applies). Commit abc filters it.' };
+    expect(shelfStatusOf(gone)).toBe('stale');
+    expect(shelfStatusOf({ ...gone, why: 'Intended; documented.' })).toBe('not a defect');
+    expect(shelfStatusOf({ ...gone, ruled: { ruling: 'dismiss', date: '2026-11-30' } })).toBe('not a defect');
     expect(isFixSettled({ status: 'fixed', run: 1, branch: 'b', verified: true }, null, new Set([1]))).toBe(true);
     // A verified fix whose run has not landed leaves its defect open.
     expect(isFixSettled({ status: 'fixed', run: 1, branch: 'b', verified: true }, null, new Set())).toBe(false);

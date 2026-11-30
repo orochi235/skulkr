@@ -6,14 +6,15 @@ import type { FixStage, FixStatus, FixStatusEntry, HeroCounts, ListedLedger, Sat
 
 /** What a defect's tile is colored by: its fix status, its stage while its batch is out (`fixing` where none was
  *  read), `merging` once it is fixed on a verified branch whose run has not landed, `waiting` before any run has
- *  touched it. */
-export type ShelfStatus = FixStatus | FixStage | 'waiting' | 'merging';
+ *  touched it, `stale` for a fixer's `not a defect (no longer applies)` no ruling stands over. */
+export type ShelfStatus = FixStatus | FixStage | 'waiting' | 'merging' | 'stale';
 
 /** The one answer to what a defect's tile and chip show, from its shelf entry and the ledger's `landed` fix runs
  *  (`landedRunsOf`); with no `landed` given, a fix waiting to land reads `fixed`. */
 export const shelfStatusOf = (entry: FixStatusEntry | undefined, landed: ReadonlySet<number> | null = null): ShelfStatus =>
   !entry ? 'waiting' : entry.status === 'fixing' ? entry.stage ?? 'fixing'
     : landed && entry.status === 'fixed' && entry.verified === true && entry.run !== null && !landed.has(entry.run) ? 'merging'
+    : entry.status === 'not a defect' && !entry.ruled && entry.why?.startsWith('(no longer applies)') ? 'stale'
     : entry.status;
 
 /** The fix runs that landed for a ledger, by number: a fix counts as done only once its run is on `main`. */

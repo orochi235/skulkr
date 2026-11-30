@@ -39,6 +39,9 @@
 /* Translucent white by request, the one status mixed with alpha. */
 .notDefect { --tile: color-mix(in srgb, white 20%, transparent); }
 
+/* Gone by the time its fixer looked: the white of not a defect, warmed toward the warning hue like old paper. */
+.stale { --tile: color-mix(in srgb, var(--wzl-warning) 30%, color-mix(in srgb, white 25%, transparent)); }
+
 /* A verdict a person put in doubt: magenta, a hue no other status takes. */
 .flagged { --tile: #d63aaf; }
 
