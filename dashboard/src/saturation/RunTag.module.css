@@ -7,8 +7,9 @@
   font-size: 0.85em;
   font-weight: 700;
   line-height: 1.3;
-  color: #fff;
-  background: #fff;
+  --tag: #fff;
+  color: var(--tag);
+  background: var(--tag);
   /* A tag tapering to the left at 45°, its point cut off halfway along the taper (the tag is 1.4em tall). */
   clip-path: polygon(0.35em 0, 100% 0, 100% 100%, 0.35em 100%, 0 calc(100% - 0.35em), 0 0.35em);
   vertical-align: 0.05em;
@@ -25,5 +26,7 @@
   background: #000;
   clip-path: polygon(0.35em 0, 100% 0, 100% 100%, 0.35em 100%, 0 calc(100% - 0.35em), 0 0.35em);
 }
+
+.delve { --tag: color-mix(in srgb, var(--wzl-accent) 45%, white); }
 
 .lead { margin-inline-end: 0.4em; }

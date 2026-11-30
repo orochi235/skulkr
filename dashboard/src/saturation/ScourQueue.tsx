@@ -3,7 +3,7 @@ import { linesText, usd } from './format';
 import { HistoryList } from './HistoryList';
 import type { FixQueueRow, SaturationLedger, ScourHistoryRow } from './saturation.types';
 import s from './ScourQueue.module.css';
-import { FixTag } from './FixTag';
+import { RunTag } from './RunTag';
 
 export type QueueMode = 'delve' | 'fix' | 'history';
 
@@ -132,7 +132,7 @@ function FixList({ rows, runs, picked, onPick }: { rows: readonly FixQueueRow[];
           <li key={row.area} className={row.area === picked ? `${s.row} ${s.picked}` : s.row}>
             <button type="button" className={`${s.cells} ${s.pick}${row.running ? ` ${s.live}` : ''}`} onClick={() => onPick(row.area)}>
               <span className={`${s.num} ${s.place}`}>{row.running ? '▸' : waiting.indexOf(row) + 1}</span>
-              <span className={s.area}>{runs.has(row.area) && <FixTag run={runs.get(row.area)!} lead />}{row.area}</span>
+              <span className={s.area}>{runs.has(row.area) && <RunTag run={runs.get(row.area)!} lead />}{row.area}</span>
               {row.running
                 ? <span className={`${s.num} ${s.fixing}`}>{fixingText(row)}</span>
                 : <><span className={s.num}>{row.open ?? '–'}</span><span className={s.num}>{row.batches ?? '–'}</span></>}

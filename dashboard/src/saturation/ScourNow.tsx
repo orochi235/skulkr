@@ -9,11 +9,12 @@ import { LiveQuantity } from '@weasel-js/ui/components/LiveQuantity';
 import { icon } from '@dash/icons.gen';
 import { DefectCallout, useDefectCallout } from './DefectCallout';
 import { DelveAbout, DelveChart } from './DelveChart';
-import { FixTag } from './FixTag';
+import { liveDelveNumberOf } from './delveNumbers';
+import { RunTag } from './RunTag';
 import { FixShelf, landedRunsOf, shelfCountsOf } from './FixShelf';
 import { PassPill } from './PassPill';
 import { STAT_TONE, StatRow, heroUsdOf, leftStatOf, nextDefectStatOf, nextNewStatOf, passStatOf, shelfToneOf, type Stat } from './LedgerHero';
-import type { ScourJob, ScourLive, SaturationLedger, Tally } from './saturation.types';
+import type { ScourHistoryRow, ScourJob, ScourLive, SaturationLedger, Tally } from './saturation.types';
 import s from './ScourNow.module.css';
 
 /** What each live job's log said last (`recent`), newest first, each led by the job's key: a run's log says nothing
@@ -164,8 +165,8 @@ const DOES: Readonly<Record<string, string>> = { delve: s.delve!, fix: s.fix!, l
 /** One live scour process's ledger: what it does, for how long (counting on from `stamp`), its jobs out, its last log
  *  lines, and its figures and chart, a hovered tile's defect called out over it and a clicked one picked in the ledger's
  *  own pane; a landing fix run (`pillOf`'s `land`) shows no figures or chart, the Landing panel standing in for them. */
-function LiveRun({ ledger: l, onPick, onPickDefect, stamp }: {
-  ledger: SaturationLedger; onPick: (id: string) => void; onPickDefect: (area: string, id: string) => void; stamp: Stamp;
+function LiveRun({ ledger: l, history, onPick, onPickDefect, stamp }: {
+  ledger: SaturationLedger; history: readonly ScourHistoryRow[]; onPick: (id: string) => void; onPickDefect: (area: string, id: string) => void; stamp: Stamp;
 }) {
   const r = l.running!;
   const pill = pillOf(l);
@@ -178,7 +179,7 @@ function LiveRun({ ledger: l, onPick, onPickDefect, stamp }: {
         <span className={`${s.does} ${DOES[pill] ?? s.held}`}>{pill}</span>
         <span className={s.area} role="button" tabIndex={0} onClick={() => onPick(l.id)} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onPick(l.id)}>{l.id}</span>
         {r.jobs.map((j) => <PassPill key={j.key} jobKey={j.key} />)}
-        <span className={s.facts}><AreaSize ledger={l} />{r.run != null && <FixTag run={r.run} lead />}pid {r.pid}</span>
+        <span className={s.facts}><AreaSize ledger={l} />{r.run != null && <RunTag run={r.run} lead />}{r.does === 'delve' && <RunTag run={liveDelveNumberOf(history, l.area)} delve lead />}pid {r.pid}</span>
         <LiveClock run={r} pill={pill} stamp={stamp} span={span} onSpan={() => setSpan(span === 'run' ? 'step' : 'run')} />
         <span><DelveAbout ledger={l} /></span>
       </header>
@@ -203,14 +204,14 @@ export const liveInOrder = (ledgers: readonly SaturationLedger[]): SaturationLed
   ledgers.filter((l) => l.running).sort((a, b) => rankOf(a) - rankOf(b));
 
 /** Each ledger a live scour process holds, as a `LiveRun`: `onPick` picks its area, `onPickDefect` one of its defects. */
-export function ScourNow({ ledgers, stamp, onPick, onPickDefect }: {
-  ledgers: readonly SaturationLedger[]; stamp: Stamp; onPick: (id: string) => void; onPickDefect: (area: string, id: string) => void;
+export function ScourNow({ ledgers, history = [], stamp, onPick, onPickDefect }: {
+  ledgers: readonly SaturationLedger[]; history?: readonly ScourHistoryRow[]; stamp: Stamp; onPick: (id: string) => void; onPickDefect: (area: string, id: string) => void;
 }) {
   const live = liveInOrder(ledgers);
   if (!live.length) return null;
   return (
     <section className={s.now} aria-label="Scouring now">
-      {live.map((l) => <LiveRun key={l.id} ledger={l} onPick={onPick} onPickDefect={onPickDefect} stamp={stamp} />)}
+      {live.map((l) => <LiveRun key={l.id} ledger={l} history={history} onPick={onPick} onPickDefect={onPickDefect} stamp={stamp} />)}
     </section>
   );
 }

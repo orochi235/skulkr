@@ -2,7 +2,7 @@ import { whenText } from './HistoryList';
 import { usd } from './format';
 import type { ScourHistoryRow } from './saturation.types';
 import s from './Cycles.module.css';
-import { FixTag } from './FixTag';
+import { RunTag } from './RunTag';
 
 /** One delve-and-fix cycle of an area: its delves (several when one stopped and another went on before any fix), and the
  *  fix run that ended it, null while none has. */
@@ -73,7 +73,7 @@ export function Cycles({ rows, area, picked = null, onPick }: {
                 <td>{c.delves.length ? sum(c.delves, (d) => d.found ?? 0) : '–'}</td>
                 <td>{c.delves.length ? usd(sum(c.delves, (d) => d.usd)) : '–'}</td>
                 <td className={s.when}>{c.fix ? (c.fix.running ? 'now' : whenText(c.fix.ended ?? c.fix.started, now)) : '–'}</td>
-                <td>{c.fix?.run != null ? <FixTag run={c.fix.run} /> : '–'}</td>
+                <td>{c.fix?.run != null ? <RunTag run={c.fix.run} /> : '–'}</td>
                 <td>{c.fix ? `${c.fix.fixed ?? 0}/${c.fix.defects ?? 0}` : '–'}</td>
                 <td>{c.fix ? usd(c.fix.usd) : '–'}</td>
               </tr>

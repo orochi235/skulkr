@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { ScourLanding, WaitingBranch } from './saturation.types';
-import { FixTag } from './FixTag';
+import { RunTag } from './RunTag';
 import s from './LandingPanel.module.css';
 
 /** What a landing's stage reads as. */
@@ -33,7 +33,7 @@ export function LandingPanel({ landings, waiting, onPick }: {
           <div key={l.pid} className={s.batch}>
             <div className={s.batchHead} title={l.line}>
               <span className={s.stage}>{STAGE[l.stage]}</span>
-              <span className={s.batchName}>{l.run !== null && <FixTag run={l.run} lead />}{l.batch ?? 'its batch'}</span>
+              <span className={s.batchName}>{l.run !== null && <RunTag run={l.run} lead />}{l.batch ?? 'its batch'}</span>
             </div>
             <ul className={s.list}>
               {l.lanes.map((x) => (
@@ -51,7 +51,7 @@ export function LandingPanel({ landings, waiting, onPick }: {
             <ul className={s.list}>
               {waiting.map((w) => (
                 <Pick key={w.branch} area={w.area} onPick={onPick} className={s.row}>
-                  <span className={s.area} title={w.branch}><FixTag run={w.run} lead />{w.area}</span>
+                  <span className={s.area} title={w.branch}><RunTag run={w.run} lead />{w.area}</span>
                   <span className={w.ready ? s.ready : s.stuck} title={w.ready ? 'Fixed with --ready: lands with `skulkr scour fix <area> --land`' : 'Its run ended without landing it: the landing failed or was stopped'}>{w.ready ? 'ready' : 'not landed'}</span>
                   <span className={s.figure}>{w.fixed.toLocaleString()} fixed</span>
                 </Pick>

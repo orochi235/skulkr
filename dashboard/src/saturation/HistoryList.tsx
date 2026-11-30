@@ -1,7 +1,8 @@
 import { usd } from './format';
 import type { ScourHistoryRow } from './saturation.types';
 import s from './HistoryList.module.css';
-import { FixTag } from './FixTag';
+import { delveNumbersOf } from './delveNumbers';
+import { RunTag } from './RunTag';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -34,11 +35,12 @@ export const historyTitleOf = (r: ScourHistoryRow): string => {
 /** The most rows the History tab lists. */
 const SHOWN = 100;
 
-/** The runs scour has done, those running first, then the newest `SHOWN`: when, delve or fix, the area, the outcome
- *  and the spend. A row picks its ledger. */
+/** The runs scour has done, those running first, then the newest `SHOWN`: when, delve or fix, the area led by its
+ *  run's tag (a fix run's number, a delve's within its area), the outcome and the spend. A row picks its ledger. */
 export function HistoryList({ rows, picked, onPick }: { rows: readonly ScourHistoryRow[]; picked: string | null; onPick: (id: string) => void }) {
   if (rows.length === 0) return <p className={s.empty}>No delve or fix run yet.</p>;
   const now = new Date();
+  const numbers = delveNumbersOf(rows);
   return (
     <div className={s.scroll}>
       <div className={`${s.cells} ${s.columns}`} aria-hidden="true">
@@ -52,7 +54,7 @@ export function HistoryList({ rows, picked, onPick }: { rows: readonly ScourHist
               <button type="button" className={`${s.cells} ${s.pick}`} title={historyTitleOf(r)} onClick={() => id && onPick(id)}>
                 <span className={`${s.num} ${s.when}`}>{r.running ? 'now' : whenText(r.ended ?? r.started, now)}</span>
                 <span className={`${s.kind} ${r.kind === 'fix' ? s.fix : s.delve}`}>{r.kind}</span>
-                <span className={s.area}>{r.kind === 'fix' && r.run !== undefined && <FixTag run={r.run} lead />}{id}</span>
+                <span className={s.area}>{r.kind === 'fix' ? r.run !== undefined && <RunTag run={r.run} lead /> : numbers.has(r) && <RunTag run={numbers.get(r)!} delve lead />}{id}</span>
                 <span className={`${s.num} ${r.running ? s.live : ''}`}>{resultText(r)}</span>
                 <span className={`${s.num} ${s.spent}`}>{usd(r.usd)}</span>
               </button>

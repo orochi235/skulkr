@@ -119,7 +119,7 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
         {state.status === 'ready' && !ledgers.length && (
           <p className={s.note}>No saturation ledger yet. <code>skulkr saturate &lt;area&gt;</code> starts one.</p>
         )}
-        {state.status === 'ready' && <ScourNow ledgers={ledgers} stamp={state.stamp} onPick={pick} onPickDefect={pickDefect} />}
+        {state.status === 'ready' && <ScourNow ledgers={ledgers} history={state.history} stamp={state.stamp} onPick={pick} onPickDefect={pickDefect} />}
         {anyRunning && (
           <ResizeHandle
             orientation="horizontal" value={nowHeight} min={NOW.min} max={NOW.max}
