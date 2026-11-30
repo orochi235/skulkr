@@ -13,7 +13,7 @@ import { alreadyFailing, failuresIn, gateOnFleet } from './gateRun.mjs';
 import { mainRedText, testChecked, testsToRerun } from './preflight.mjs';
 import { leftOutIn, leftOutWhy, recordLeftOut, retryable } from './leftOut.mjs';
 import { waitForLease } from './lease.mjs';
-import { mergeLock } from './runs.mjs';
+import { lockHolderOf, mergeLock } from './runs.mjs';
 /** What an early landing's batch branch, worktree and gate logs end in (README "Early landings"). */
 export const EARLY = '-early';
 
@@ -107,7 +107,7 @@ const mergeCycles = (a, b) => {
  * `record(tree)`, which commits its own record on the batch and answers `{ tip, path }`, and `leftOut: null`, so it
  * neither retries rounds' left-out branches nor leaves its own for them.
  */
-export const batchAndTest = async ({ cfg, root, git, round, commit, date, nightDir, branches, results, sweep, outcomes, merge, say, setStep, repair, resolve = /** @type {any} */ (undefined), mayRepair = /** @type {(started: number) => string} */ (() => ''), baseline, checks = /** @type {any} */ (undefined), early = false, record = /** @type {((tree: string) => { tip: string, path: string }) | undefined} */ (undefined), leftOut = /** @type {string | null} */ (cfg.state), onLanded = /** @type {(landed: { tip: string, areas: string[] }) => void} */ (() => {}) }) => {
+export const batchAndTest = async ({ cfg, root, git, round, commit, date, nightDir, branches, results, sweep, outcomes, merge, say, setStep, repair, resolve = /** @type {any} */ (undefined), mayRepair = /** @type {(started: number) => string} */ (() => ''), baseline, checks = /** @type {any} */ (undefined), early = false, lockLabel = `round ${round}`, record = /** @type {((tree: string) => { tip: string, path: string }) | undefined} */ (undefined), leftOut = /** @type {string | null} */ (cfg.state), onLanded = /** @type {(landed: { tip: string, areas: string[] }) => void} */ (() => {}) }) => {
   const idOf = cfg.names.idOf;
   const fixCommits = new Map(results.map((a) => [a.id, a.fixCommits]));
   const main = cfg.git.main;
@@ -166,10 +166,11 @@ export const batchAndTest = async ({ cfg, root, git, round, commit, date, nightD
   let { batch, tip: recorded } = await build();
 
   setStep('merge-wait');
-  const release = await waitForLease(mergeLock(cfg.state), { round }, {
-    onWait: (holder) => {
-      say(`batch: waiting for the merge lock${holder?.round ? `, held by round ${holder.round}` : ''}`);
-      if (holder?.round) setStep('merge-wait', { behind: `round ${holder.round}` });
+  const release = await waitForLease(mergeLock(cfg.state), { round, label: lockLabel }, {
+    onWait: (lease) => {
+      const holder = lockHolderOf(lease);
+      say(`batch: waiting for the merge lock${holder ? `, held by ${holder.line}` : ''}`);
+      if (holder) setStep('merge-wait', { behind: holder.who });
     },
   });
   try {

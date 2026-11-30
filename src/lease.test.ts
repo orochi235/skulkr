@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { PLACED, createSlots } from './slots.mjs';
 import { heldAlive, leaseAt, pidAlive, takeLease, waitForLease } from './lease.mjs';
-import { mergeLock } from './runs.mjs';
+import { lockHolderOf, mergeLock } from './runs.mjs';
 import { weaselConfig } from '../test/weaselConfig.ts';
 
 const dirs: string[] = [];
@@ -104,6 +104,14 @@ describe('the merge lock', () => {
     await waiting;
     expect(leaseAt(path)).toMatchObject({ round: 2 });
     second!();
+  });
+
+  it('names its holder with its pid, a hand-written label as given', () => {
+    expect(lockHolderOf({ pid: 9, round: 51 })).toEqual({ who: 'round 51', line: 'round 51 (pid 9)' });
+    expect(lockHolderOf({ pid: 9, round: 57, label: 'scour fix 57 on site' })?.line).toBe('scour fix 57 on site (pid 9)');
+    expect(lockHolderOf({ pid: 4272, round: 'scour32-33 (weasel-07, by hand)' })?.line).toBe('round scour32-33 (weasel-07, by hand) (pid 4272)');
+    expect(lockHolderOf({ pid: 9, saturate: 'd3' })?.who).toBe('the landing of d3');
+    expect(lockHolderOf(undefined)).toBeUndefined();
   });
 });
 

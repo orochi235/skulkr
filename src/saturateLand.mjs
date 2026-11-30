@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { addWorktree, fastForwardMain, gitIn, pushMain, removeWorktree } from './batch.mjs';
 import { ledgerDirOf, ledgerOf, withLedgerHeld } from './ledger.mjs';
 import { heldAlive, leaseAt, waitForLease } from './lease.mjs';
-import { mergeLock } from './runs.mjs';
+import { lockHolderOf, mergeLock } from './runs.mjs';
 import { scourRuleOf } from './scourPrice.mjs';
 import { reportText } from './saturationReport.mjs';
 import { writeRegistry } from './registry.mjs';
@@ -68,7 +68,9 @@ export const landLedgers = async (cfg, root, ids, say = () => {}) => {
       return ledger;
     });
     const what = ids.length === 1 ? ids[0] : `${ids.length} ledgers`;
-    const release = await waitForLease(mergeLock(cfg.state), { saturate: what }, { onWait: () => say(`land ${what}: waiting for the merge lock`) });
+    const release = await waitForLease(mergeLock(cfg.state), { saturate: what }, {
+      onWait: (lease) => say(`land ${what}: waiting for the merge lock${lease ? `, held by ${lockHolderOf(lease).line}` : ''}`),
+    });
     const branch = `${cfg.naming.prefix}-scour${ids.length === 1 ? `-${ledgers[0].area}` : ''}`;
     const tree = addWorktree(root, branch, cfg.git.main, branch);
     let keep = false;

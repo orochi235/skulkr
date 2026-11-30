@@ -84,6 +84,7 @@ export const landFixBranch = async ({ ctx, cfg, root, area, branch, runs, say })
     checks: checksFor(land),
     record: (tree) => commitFixRecord(cfg, tree, { runs: runs.filter((r) => carried.includes(r.n)), area }),
     leftOut: null,
+    lockLabel: `scour fix ${carried.join(', ')} on ${area}`,
   });
   for (const b of fixBranchesOf(area, runs)) {
     try {

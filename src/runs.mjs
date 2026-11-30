@@ -12,6 +12,13 @@ export const runsDir = (state) => join(state, 'runs');
 export const runDir = (round, state) => join(runsDir(state), String(round));
 /** Held from the batch's gate run through `main`'s fast-forward, so two runs never land at once. */
 export const mergeLock = (state) => join(state, 'merge.lock');
+/** Who a merge lock's lease names, for a waiting line: its `label`, round or saturation landing, and its pid, so a lease
+ *  written by hand under a stale label can still be checked with `ps`. */
+export const lockHolderOf = (holder) => {
+  if (!holder) return undefined;
+  const who = holder.label ?? (holder.round !== undefined ? `round ${holder.round}` : holder.saturate ? `the landing of ${holder.saturate}` : 'a process');
+  return { who, line: Number.isInteger(holder.pid) ? `${who} (pid ${holder.pid})` : who };
+};
 /** Held from reading what other runs hold through writing this run's status, so two plans never pick one area. */
 export const planLock = (state) => join(state, 'plan.lock');
 
