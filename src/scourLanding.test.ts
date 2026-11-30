@@ -25,7 +25,7 @@ describe('the landing a fix run leads', () => {
   });
 
   it('waits on its train before its lanes are merged', () => {
-    expect(landingOfLog(log('scour fix 3 on a: 1 batches', 'train: waiting up to 180s for b, verifying its last batch'))?.stage).toBe('open');
+    expect(landingOfLog(log('scour fix 3 on a: 1 batches', 'train: waiting up to 180s for b, verifying its last batch'))?.stage).toBe('boarding');
   });
 
   it('is none while it rides another run\'s train, and its own once it lands alone', () => {
