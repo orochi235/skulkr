@@ -1,29 +1,60 @@
-/* An area's delve-and-fix cycles, a compact table under its stop gates chart. */
-.cycles { margin-block-start: var(--wzl-space-2); }
+/* An area's delve-and-fix cycles, a box set as the yield grid is (LedgerFacts.module.css), under its stop gates chart. */
+.box { composes: box from './box.module.css'; padding: var(--wzl-space-3) var(--wzl-space-5); }
 
-.title {
-  margin: 0 0 var(--wzl-space-1);
-  font-size: var(--wzl-font-size-sm);
-  color: var(--wzl-fg-muted);
-}
-
-.table {
+.grid {
   border-collapse: collapse;
   font-size: var(--wzl-font-size-sm);
   font-variant-numeric: tabular-nums;
 }
 
-.table th,
-.table td {
-  padding: 1px var(--wzl-space-2) 1px 0;
-  text-align: start;
+.grid th,
+.grid td {
+  padding: 0 0 0 var(--wzl-space-7);
+  line-height: 1.45;
+  text-align: end;
   white-space: nowrap;
 }
 
-.table th { font-weight: normal; color: var(--wzl-fg-muted); }
+.grid th:first-child { padding-inline-start: 0; text-align: start; }
 
-.table .num { text-align: end; }
+.grid thead th {
+  padding-block-end: var(--wzl-space-1);
+  font-size: var(--wzl-font-size-2xs);
+  font-weight: 600;
+  color: var(--wzl-fg-muted);
+}
+
+.grid thead .title {
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.grid tbody th { font-weight: inherit; color: var(--wzl-fg-muted); }
+
+.grid td { font-size: var(--wzl-font-size-md); }
+
+/* A date reads as a label, not a figure. */
+.grid .when { font-size: inherit; color: var(--wzl-fg-muted); }
 
 .live td { color: var(--wzl-accent); }
+
+.pickable { cursor: pointer; }
+
+.pickable:hover td,
+.pickable:hover th { background: var(--wzl-surface-hover, color-mix(in srgb, var(--wzl-fg) 6%, transparent)); }
+
+.picked td,
+.picked th { background: color-mix(in srgb, var(--wzl-accent) 14%, transparent); }
+
+.pick {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.pick:focus-visible { outline: 2px solid var(--wzl-focus-ring, var(--wzl-accent)); outline-offset: 1px; }
 
 .picker { font-size: var(--wzl-font-size-sm); }

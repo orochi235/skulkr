@@ -77,10 +77,18 @@ export type DefectPick = { area: string; id: string; n: number };
 
 /** One ledger: how far its reviews got, and its distinct defects; `picked`, a tile clicked on its chart or elsewhere,
  *  is the defect whose row it scrolls to and marks; `actions`, controls shown beside its title. */
-export function LedgerDetail({ ledger, picked: pick, onPickDefect, actions = null, history = [] }: {
+export function LedgerDetail({ ledger, picked: pick, onPickDefect, actions = null, history = [], ledgers = [] }: {
   ledger: SaturationLedger; picked: DefectPick | null; onPickDefect: (area: string, id: string) => void; actions?: ReactNode;
   history?: readonly ScourHistoryRow[];
+  /** Every ledger, for a picked cycle whose delves read one a fresh delve has since set aside. */
+  ledgers?: readonly SaturationLedger[];
 }) {
+  const cycleOptions = useMemo(() => cycleOptionsOf(cyclesOf(history, ledger.id), ledger.id), [history, ledger.id]);
+  const [cycle, setCycle] = useState<number | null>(null);
+  useEffect(() => setCycle(null), [ledger.id]);
+  const option = cycle === null ? null : cycleOptions[cycle] ?? null;
+  // A set-aside cycle's defects are its own ledger's; the rest of the detail stays the area's.
+  const tabled = option?.ledger && option.ledger !== ledger.id ? ledgers.find((l) => l.id === option.ledger) ?? ledger : ledger;
   const picked = pick?.area === ledger.id ? pick : null;
   const scroll = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -100,18 +108,16 @@ export function LedgerDetail({ ledger, picked: pick, onPickDefect, actions = nul
   const legend = useRef<HTMLElement>(null);
   const legendFits = useFitsInRow(summary, legend);
   useEffect(() => setTraced(null), [ledger.id, setTraced]);
-  const columns = useMemo(() => columnsFor(ledger.fix), [ledger.fix]);
-  const cycleOptions = useMemo(() => cycleOptionsOf(cyclesOf(history, ledger.id)), [history, ledger.id]);
-  const [cycle, setCycle] = useState<number | null>(null);
-  useEffect(() => setCycle(null), [ledger.id]);
-  const passes = cycle === null ? null : cycleOptions[cycle]?.passes ?? null;
+  const columns = useMemo(() => columnsFor(tabled.fix), [tabled.fix]);
+  // A set-aside ledger shown whole: its cycle read all of it.
+  const passes = tabled === ledger ? option?.passes ?? null : null;
   const groups = useMemo(() => {
-    const all = defectGroupsOf(ledger);
-    if (!passes) return all;
+    const all = defectGroupsOf(tabled);
+    if (!passes) return tabled === ledger ? all : all.filter((g) => g.rows.length > 0);
     const [from, to] = passes;
     return all.map((g) => ({ ...g, rows: g.rows.filter((d) => d.firstOccasion !== null && d.firstOccasion >= from && d.firstOccasion <= to) }))
       .filter((g) => g.rows.length > 0);
-  }, [ledger, passes]);
+  }, [tabled, passes]);
   const pickDefect = useCallback((id: string) => onPickDefect(ledger.id, id), [onPickDefect, ledger.id]);
   return (
     <section className={s.detail} aria-label={`${ledger.area}'s defects`}>
@@ -132,7 +138,7 @@ export function LedgerDetail({ ledger, picked: pick, onPickDefect, actions = nul
             )}
           </div>
           <GateChart ledger={ledger} />
-          <Cycles rows={history} area={ledger.id} />
+          <Cycles rows={history} area={ledger.id} picked={cycle} onPick={setCycle} />
           <section ref={legend} className={legendFits ? s.legend : `${s.legend} ${s.legendOut}`} aria-label="Legend" aria-hidden={!legendFits}>
             <div><h3 className={s.legendTitle}>Passes</h3><DelveKey codex={hasCodexPass(ledger)} held={hasHeldDefect(ledger)} /></div>
             {ledger.fix && ledger.fix.batches.length > 0 && <div className={s.legendFixes}><h3 className={s.legendTitle}>Fixes</h3><FixShelfKey /></div>}

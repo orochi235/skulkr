@@ -32,36 +32,49 @@ export const cyclesOf = (rows: readonly ScourHistoryRow[], area: string): Cycle[
 const sum = (rows: readonly ScourHistoryRow[], f: (r: ScourHistoryRow) => number) => rows.reduce((n, r) => n + f(r), 0);
 const passesOf = (r: ScourHistoryRow) => (r.to ?? 0) - (r.from ?? 0) + 1;
 
-/** The area's cycles as a table: each delve's passes, new defects and spend, then its fix run's fixed of planned and spend. */
-export function Cycles({ rows, area }: { rows: readonly ScourHistoryRow[]; area: string }) {
+/** The area's cycles as a table, set as the yield grid is: each delve's passes, new defects and spend, then its fix run's
+ *  fixed of planned and spend. A cycle with a delve is picked by clicking its row or its number, as the dropdown picks
+ *  it; `picked` is marked. */
+export function Cycles({ rows, area, picked = null, onPick }: {
+  rows: readonly ScourHistoryRow[]; area: string; picked?: number | null; onPick?: (i: number | null) => void;
+}) {
   const cycles = cyclesOf(rows, area);
   if (cycles.length === 0) return null;
   const now = new Date();
+  const options = cycleOptionsOf(cycles, area);
+  const pick = (i: number) => onPick?.(picked === i ? null : i);
   return (
-    <section className={s.cycles} aria-label="Cycles">
-      <h3 className={s.title}>Cycles</h3>
-      <table className={s.table}>
+    <section className={s.box} aria-label="Cycles">
+      <table className={s.grid}>
         <thead>
           <tr>
-            <th className={s.num}>#</th><th>Delved</th><th className={s.num}>Passes</th><th className={s.num}>New</th><th className={s.num}>Spent</th>
-            <th>Fixed</th><th className={s.num}>Run</th><th className={s.num}>Fixed</th><th className={s.num}>Spent</th>
+            <th scope="col" className={s.title}>Cycles</th><th scope="col">Delved</th><th scope="col">Passes</th><th scope="col">New</th><th scope="col">Spent</th>
+            <th scope="col">Fixed</th><th scope="col">Run</th><th scope="col">Fixed</th><th scope="col">Spent</th>
           </tr>
         </thead>
-        <tbody>
+        {/* A click anywhere on a row picks it; the row's number is the control a keyboard reaches. */}
+        <tbody onClick={(e) => {
+          const at = (e.target as HTMLElement).closest('tr')?.dataset.cycle;
+          if (at !== undefined && !(e.target as HTMLElement).closest('button')) pick(Number(at));
+        }}>
           {cycles.map((c, i) => {
             const last = c.delves.at(-1);
             const live = c.delves.some((d) => d.running) || c.fix?.running;
+            const pickable = Boolean(onPick && options[i]?.passes);
+            const cls = [live ? s.live : '', pickable ? s.pickable : '', picked === i ? s.picked : ''].filter(Boolean).join(' ') || undefined;
             return (
-              <tr key={`${i}-${c.fix?.run ?? ''}`} className={live ? s.live : undefined}>
-                <td className={s.num}>{i + 1}</td>
-                <td>{last ? (last.running ? 'now' : whenText(last.ended ?? last.started, now)) : '–'}</td>
-                <td className={s.num}>{c.delves.length ? sum(c.delves, passesOf) : '–'}</td>
-                <td className={s.num}>{c.delves.length ? sum(c.delves, (d) => d.found ?? 0) : '–'}</td>
-                <td className={s.num}>{c.delves.length ? usd(sum(c.delves, (d) => d.usd)) : '–'}</td>
-                <td>{c.fix ? (c.fix.running ? 'now' : whenText(c.fix.ended ?? c.fix.started, now)) : '–'}</td>
-                <td className={s.num}>{c.fix?.run ?? '–'}</td>
-                <td className={s.num}>{c.fix ? `${c.fix.fixed ?? 0}/${c.fix.defects ?? 0}` : '–'}</td>
-                <td className={s.num}>{c.fix ? usd(c.fix.usd) : '–'}</td>
+              <tr key={`${i}-${c.fix?.run ?? ''}`} className={cls} data-cycle={pickable ? i : undefined}>
+                <th scope="row">{pickable
+                  ? <button type="button" className={s.pick} aria-pressed={picked === i} aria-label={`Show cycle ${i + 1}'s defects`} onClick={() => pick(i)}>{i + 1}</button>
+                  : i + 1}</th>
+                <td className={s.when}>{last ? (last.running ? 'now' : whenText(last.ended ?? last.started, now)) : '–'}</td>
+                <td>{c.delves.length ? sum(c.delves, passesOf) : '–'}</td>
+                <td>{c.delves.length ? sum(c.delves, (d) => d.found ?? 0) : '–'}</td>
+                <td>{c.delves.length ? usd(sum(c.delves, (d) => d.usd)) : '–'}</td>
+                <td className={s.when}>{c.fix ? (c.fix.running ? 'now' : whenText(c.fix.ended ?? c.fix.started, now)) : '–'}</td>
+                <td>{c.fix?.run ?? '–'}</td>
+                <td>{c.fix ? `${c.fix.fixed ?? 0}/${c.fix.defects ?? 0}` : '–'}</td>
+                <td>{c.fix ? usd(c.fix.usd) : '–'}</td>
               </tr>
             );
           })}
@@ -71,23 +84,23 @@ export function Cycles({ rows, area }: { rows: readonly ScourHistoryRow[]; area:
   );
 }
 
-/** A cycle as the detail's dropdown offers it: its label, and the passes of the area's current ledger it delved, null
- *  for one that delved nothing or delved a ledger a fresh delve has since set aside. */
-export interface CycleOption { readonly label: string; readonly passes: readonly [number, number] | null }
+/** A cycle as the detail's dropdown offers it: its label, the ledger its delves read (the area's own, or one a fresh delve
+ *  has since set aside), and the passes of that ledger they delved; both null for a cycle that delved nothing. */
+export interface CycleOption {
+  readonly label: string;
+  readonly ledger: string | null;
+  readonly passes: readonly [number, number] | null;
+}
 
-/** `cycles` as dropdown options. A delve from pass 1 starts a fresh ledger, so only cycles from the last one on read the
- *  current ledger's passes. */
-export const cycleOptionsOf = (cycles: readonly Cycle[]): CycleOption[] => {
-  const fresh = cycles.findLastIndex((c) => c.delves.some((d) => d.from === 1));
-  return cycles.map((c, i) => {
-    const from = Math.min(...c.delves.map((d) => d.from ?? Infinity));
-    const to = Math.max(...c.delves.map((d) => d.to ?? -Infinity));
-    const delved = c.delves.length > 0 && Number.isFinite(from) && Number.isFinite(to);
-    const current = delved && i >= fresh;
-    const what = !delved ? 'no delve' : current ? `passes ${from}–${to}` : `passes ${from}–${to}, set-aside ledger`;
-    return { label: `Cycle ${i + 1}: ${what}${c.fix ? `, fix run ${c.fix.run}` : ''}`, passes: current ? [from, to] : null };
-  });
-};
+/** `cycles` of area `area` as dropdown options, each reading the ledger its last delve did. */
+export const cycleOptionsOf = (cycles: readonly Cycle[], area: string): CycleOption[] => cycles.map((c, i) => {
+  const from = Math.min(...c.delves.map((d) => d.from ?? Infinity));
+  const to = Math.max(...c.delves.map((d) => d.to ?? -Infinity));
+  const delved = c.delves.length > 0 && Number.isFinite(from) && Number.isFinite(to);
+  const ledger = delved ? c.delves.at(-1)!.ledger ?? area : null;
+  const what = !delved ? 'no delve' : ledger === area ? `passes ${from}–${to}` : `passes ${from}–${to}, set-aside ledger`;
+  return { label: `Cycle ${i + 1}: ${what}${c.fix ? `, fix run ${c.fix.run}` : ''}`, ledger, passes: delved ? [from, to] : null };
+});
 
 /** Picks a cycle whose defects the detail's table shows; empty for every cycle. */
 export function CyclePicker({ options, value, onChange }: {

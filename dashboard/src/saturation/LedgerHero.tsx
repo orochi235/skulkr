@@ -68,9 +68,9 @@ export const leftStatOf = (ledger: SaturationLedger): Stat => {
 export const heroUsdOf = (n: number | null): ReactNode =>
   n === null ? '–' : <span className={s.usd} aria-label={usd(n)}><span data-part="currencySign" aria-hidden>$</span>{usdDigits(n)}</span>;
 
-const HERO_PERCENT = percentDisplay({ places: 1, fixed: true });
+const HERO_PERCENT = percentDisplay({ places: 0, fixed: true });
 
-/** A chance as a hero figure: to one decimal, its `%` hung out of flow so the digits alone take the cell. */
+/** A chance as a hero figure: in whole percent, its `%` hung out of flow so the digits alone take the cell. */
 const heroPercentOf = (n: number | null): ReactNode => (n === null ? '–' : <QuantityText value={n} display={HERO_PERCENT} hang />);
 
 /** The chance the next pass finds something new, in tone `tone`; amber once it is under the stop rule's. */
@@ -89,7 +89,19 @@ export const passStatOf = (ledger: SaturationLedger, max: number | null): Stat =
 
 /** The per-defect limit a ledger's delve stops at, in tone `tone`, its unit named as `nextDefectStatOf` names it. */
 export const limitStatOf = (ledger: SaturationLedger, tone?: string): Stat =>
-  ledger.priceBy === 'kloc' ? ['limit/kloc', heroUsdOf(ledger.limit.usd), tone, `${LIMIT_TIP} ${PER_KLOC_TIP}`] : ['limit', heroUsdOf(ledger.limit.usd), tone, LIMIT_TIP];
+  [ledger.priceBy === 'kloc' ? 'limit/kloc' : 'limit', heroUsdOf(ledger.limit.usd), tone, limitTipOf(ledger)];
+
+/** The per-defect limit ledgers' delves stop at, as the page's top bar gives it: `$1.48 per defect`, `$2.50 per
+ *  defect/kloc`, or the range where they differ; null with none. */
+export const limitsTextOf = (ledgers: readonly SaturationLedger[]): string | null => {
+  const texts = [...new Set(ledgers.map((l) => `${usd(l.limit.usd)} per defect${l.priceBy === 'kloc' ? '/kloc' : ''}`))];
+  if (texts.length <= 1) return texts[0] ?? null;
+  const usds = ledgers.map((l) => l.limit.usd);
+  return `${usd(Math.min(...usds))}–${usd(Math.max(...usds))} per defect`;
+};
+
+/** What the per-defect limit is, for its tooltip. */
+export const limitTipOf = (ledger: SaturationLedger): string => (ledger.priceBy === 'kloc' ? `${LIMIT_TIP} ${PER_KLOC_TIP}` : LIMIT_TIP);
 
 const LIMIT_TIP = 'The most a new defect may cost: a delve stops once its next defect is estimated to cost more.';
 
@@ -119,7 +131,6 @@ export function StatRow({ label, stats }: { label: string; stats: readonly Stat[
 export function LedgerHero({ ledger }: { ledger: SaturationLedger }) {
   const c = heroCountsOf(ledger);
   const counts: Stat[] = [
-    leftStatOf(ledger),
     ['found', String(c.found)],
     ['open', String(c.open), shelfToneOf('waiting')],
     ...(c.fixing ? [['fixing', String(c.fixing), shelfToneOf('fixing'), 'Of the open defects, those out in a live fix run.'] as Stat] : []),
@@ -127,6 +138,7 @@ export function LedgerHero({ ledger }: { ledger: SaturationLedger }) {
     ...(c.ignored ? [['ignored', String(c.ignored)] as Stat] : []),
   ];
   const outlook: Stat[] = [
+    leftStatOf(ledger),
     nextNewStatOf(ledger, s.estimate!),
     nextDefectStatOf(ledger, s.estimate!),
     limitStatOf(ledger),

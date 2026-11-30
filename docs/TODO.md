@@ -2,10 +2,6 @@
 
 Open work on skulkr. Each entry says when it closes.
 
-- [ ] (P3) The area detail's cycle dropdown grays out a cycle whose delve was a ledger a fresh delve set aside
-  (`diagram-elk`'s cycle 1 is `diagram-elk.e368628b30`); picking it should show that ledger's defects, which
-  `scour ls --json` already sends. Closes when picking such a cycle lists its ledger's defects.
-
 - [ ] (P2) A round's fixed finding records a sha that is not in the project (2026-11-29): round 89's `fix.md` names
   its fixer's commits (`cd67467986`, `b28dd89ba0`, `8108cae06d` for `routing.interactions.actions`), which the
   batch's landing rewrote, so the registry's `resolved.sha` for those defects resolves to no object in weasel. Closes

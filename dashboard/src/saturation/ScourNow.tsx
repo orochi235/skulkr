@@ -11,7 +11,7 @@ import { DefectCallout, useDefectCallout } from './DefectCallout';
 import { DelveAbout, DelveChart } from './DelveChart';
 import { FixShelf, shelfCountsOf } from './FixShelf';
 import { PassPill } from './PassPill';
-import { STAT_TONE, StatRow, heroUsdOf, leftStatOf, limitStatOf, nextDefectStatOf, nextNewStatOf, passStatOf, shelfToneOf, type Stat } from './LedgerHero';
+import { STAT_TONE, StatRow, heroUsdOf, leftStatOf, nextDefectStatOf, nextNewStatOf, passStatOf, shelfToneOf, type Stat } from './LedgerHero';
 import type { ScourJob, ScourLive, SaturationLedger, Tally } from './saturation.types';
 import s from './ScourNow.module.css';
 
@@ -55,9 +55,10 @@ export const clockWordsOf = (span: ClockSpan, does: string | null): readonly [st
     : [`this ${step}`, `Since the newest ${step} out started. Click for the whole run.`];
 };
 
-/** A live delve's figures in one row: its clock (the whole run's, or with `span` `step` the pass or batch under way's,
- *  counting on from `stamp`; clicking it calls `onSpan`), its size in thousands of lines and files, the pass under way
- *  (its cap in a tooltip), found, the estimate of those left, what a next pass looks like, and the spend, dollars set light. A fix run's are its own, its commit count ahead of its batch. */
+/** A live delve's figures in one row: found, the pass under way (its cap in a tooltip), its clock (the whole run's, or
+ *  with `span` `step` the pass or batch under way's, counting on from `stamp`; clicking it calls `onSpan`), the estimate
+ *  of those left, what a next pass looks like, and the spend, dollars set light. A fix run's are its own, its commit
+ *  count ahead of its batch. */
 export const liveStatsOf = (l: SaturationLedger, stamp: Stamp, span: ClockSpan = 'run', onSpan?: () => void): Stat[] => {
   const r = l.running!;
   const held = elapsedReading(span === 'run' ? r.since : stepSinceOf(r), null, true, stamp);
@@ -75,13 +76,12 @@ export const liveStatsOf = (l: SaturationLedger, stamp: Stamp, span: ClockSpan =
   }
   const light = STAT_TONE.light;
   return [
+    ['found', String(l.distinct)],
     passStatOf(l, r.max),
     elapsed,
-    ['found', String(l.distinct)],
     leftStatOf(l),
     nextNewStatOf(l, STAT_TONE.estimate),
     nextDefectStatOf(l, STAT_TONE.estimate),
-    limitStatOf(l, light),
     ['spent', heroUsdOf(l.costUsd), light],
   ];
 };

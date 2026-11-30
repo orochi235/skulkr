@@ -15,7 +15,7 @@ import { LedgerList } from './LedgerList';
 import { SaturationMap } from './SaturationMap';
 import { withSubareas } from './subareaMap';
 import type { ScourSubarea } from './saturation.types';
-import { heroCountsOf } from './LedgerHero';
+import { heroCountsOf, limitsTextOf, limitTipOf } from './LedgerHero';
 import { ScourNow } from './ScourNow';
 import { SpendTally } from './SpendTally';
 import type { FixQueueRow } from './saturation.types';
@@ -92,9 +92,10 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
   }), [ledgers]);
 
   const heading = tenant !== null ? <TenantTitle names={names} current={tenant} onChoose={choose} /> : <AppTitle />;
+  const limit = limitsTextOf(ledgers);
   const header = state.status === 'ready' ? (
     <span className={s.stamp}>
-      {ledgers.length.toLocaleString()} ledgers · {totals.open.toLocaleString()} {totals.open === 1 ? 'defect' : 'defects'} open · {totals.fixed.toLocaleString()} fixed · <SpendTally ledgers={ledgers} />
+      {ledgers.length.toLocaleString()} ledgers · {totals.open.toLocaleString()} {totals.open === 1 ? 'defect' : 'defects'} open · {totals.fixed.toLocaleString()} fixed · {limit && <><span title={limitTipOf(ledgers[0]!)}>limit {limit}</span> · </>}<SpendTally ledgers={ledgers} />
     </span>
   ) : null;
   return (
@@ -135,7 +136,7 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
                   onInput={setMapHeight} onChange={keepMapHeight} aria-label="Resize the map"
                 />
               )}
-              {ledger ? <LedgerDetail ledger={ledger} history={state.status === 'ready' ? state.history : []} picked={defectPick} onPickDefect={pickDefect} actions={bumpArea && <BumpButtons ledger={ledger} queue={queue} fixQueue={fixQueue} onBump={bumpArea} />} />
+              {ledger ? <LedgerDetail ledger={ledger} ledgers={ledgers} history={state.status === 'ready' ? state.history : []} picked={defectPick} onPickDefect={pickDefect} actions={bumpArea && <BumpButtons ledger={ledger} queue={queue} fixQueue={fixQueue} onBump={bumpArea} />} />
                 : unscoured ? <UnscouredArea info={unscoured} actions={bumpArea && <BumpButtons ledger={{ area: unscoured.id, running: null, stopped: null }} queue={queue} fixQueue={fixQueue} onBump={bumpArea} queues={['delve']} />} />
                 : <p className={s.note}>{picked ? `${picked} has no saturation ledger.` : 'Pick an area for its defects.'}</p>}
             </div>
