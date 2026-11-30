@@ -53,7 +53,7 @@ export interface AuditCellData {
   readonly locked?: boolean;
   /** Pinned into every round until it settles: a pin in the queue number's corner, at its size, left of it. */
   readonly pinned?: boolean;
-  /** Waiting in the fix queue: a wrench in the cell's bottom-left corner. */
+  /** Waiting in the fix queue: a wrench left of the queue number, or in its place. */
   readonly fixQueued?: boolean;
   /** A glow's color while something naming the area elsewhere on the page is hovered. */
   readonly glow?: string;
@@ -252,23 +252,20 @@ function paintFlat(d: AuditCellData, p: RectPose): DrawCommand[] {
     if (d.backing) texts.push(...chip(p.x + 2, y - 1, line, 12, d.backing));
     texts.push(text(p.x + 4, y, line, d.ink, d.font, 12));
   });
-  // The queue number, the pin and the padlock share the cell's bottom-right corner and its size, right to left.
-  const corner = d.queue !== undefined || d.pinned || d.locked ? queueSizeIn(d.queue ?? 0, p) : 0;
+  // The queue number, the wrench, the pin and the padlock share the cell's bottom-right corner and its size, right to
+  // left; with no number shown, the wrench takes its place.
+  const corner = d.queue !== undefined || d.pinned || d.locked || d.fixQueued ? queueSizeIn(d.queue ?? 0, p) : 0;
   const numberWidth = d.queue !== undefined ? digitsWidth(d.queue, corner) : 0;
+  const wrenchWidth = d.fixQueued ? corner : 0;
   const pinWidth = d.pinned ? corner * PIN_WIDTH : 0;
   const lockWidth = d.locked ? corner * LOCK_WIDTH : 0;
-  const inset = Math.min(4, (p.width - numberWidth - pinWidth - lockWidth) / 2);
+  const inset = Math.min(4, (p.width - numberWidth - wrenchWidth - pinWidth - lockWidth) / 2);
   const top = p.y + p.height - corner - Math.min(4, (p.height - corner) / 2);
   const right = p.x + p.width - inset;
   if (d.queue !== undefined) texts.push(text(right - numberWidth, top, String(d.queue), d.ink, d.numericFont, corner, 700));
-  if (d.pinned) texts.push(...pinAt(right - numberWidth - pinWidth * 0.6, top, corner, d.ink));
-  if (d.locked) texts.push(...padlockAt(right - numberWidth - pinWidth - lockWidth * 0.55, top, corner, d.ink));
-  if (d.fixQueued) {
-    // The queue number's size where it has one, else its largest; inset past a worn cell's cut corner.
-    const size = Math.min(corner || 13, p.width - 2, p.height - 2);
-    const left = p.x + (d.worn ? CUT_PX * 0.6 : 0) + Math.min(4, (p.width - size) / 2);
-    if (size >= 6) texts.push(glyphCommands(glyphPathsOf(WRENCH_GLYPH), { x: left, y: p.y + p.height - size - Math.min(4, (p.height - size) / 2), size }, d.ink, 1));
-  }
+  if (d.fixQueued) texts.push(glyphCommands(glyphPathsOf(WRENCH_GLYPH), { x: right - numberWidth - wrenchWidth, y: top, size: corner }, d.ink, 1));
+  if (d.pinned) texts.push(...pinAt(right - numberWidth - wrenchWidth - pinWidth * 0.6, top, corner, d.ink));
+  if (d.locked) texts.push(...padlockAt(right - numberWidth - wrenchWidth - pinWidth - lockWidth * 0.55, top, corner, d.ink));
   // The clip keeps a label inside its own cell where its width was only estimated.
   if (texts.length > 0) out.push({ kind: 'group', clip: rect(p, 1), children: texts });
   return out;
