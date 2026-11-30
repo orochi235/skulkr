@@ -1,21 +1,28 @@
 # Handoff
 
-For the next session in skulkr. Updated 2026-11-30 ~12:15 local. Check each claim against the tree.
+For the next session in skulkr. Updated 2026-11-30 ~12:25 local. Check each claim against the tree.
 
 ## State
 
 On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. Live jobs: `pgrep -fl "skulkr.mjs scour"`.
 Commit each verified change on `main` without asking (Mike, 2026-11-27).
 
-## Latest (2026-11-30 ~12:15)
+## Latest (2026-11-30 ~12:25)
 
-- **Live, watch it:** the spot-fix drain, restarted on the new code: `scour fix --queue --lanes 3` from
-  `~/src/weasel`, log `.playwright-mcp/logs/fix-queue-spot.log`. Fix runs 78 (`editing.actions`, spot D4) and 75
-  (`core.canvas.part1_1`) are re-landing together via `scour fix editing.actions core.canvas.part1_1 --land` (log
-  `.playwright-mcp/logs/reland-78-75.log`, per-area `<state>/scour/land-<area>.log`); 78's train was waiting for spot
-  fixes `devtools.page` and `geom.paths.part2` to join. Mike wants every landing watched: red or stalled, fix and land
-  it (memory "Stranded rounds"). Their first attempt passed its gate, re-gated on a docs-only main move (old code), and
-  hit a flaky story; filed in weasel's docs/TODO.md ("Undockable Panels").
+- **Live, watch it:** the spot-fix drain (`scour fix --queue --lanes 3` from `~/src/weasel`, log
+  `.playwright-mcp/logs/fix-queue-spot.log`), on the newest code. Spot fixes started from about 12:00 local onward
+  (80 `devtools.page`, 81 `icons-plugin`, 82 `core.canvas.part2`, 83 `path-tools.part3`, and later ones) land
+  through the train. Mike wants every landing watched: red or stalled, fix it and land it (memory "Stranded rounds").
+- **Landed:** 77 alone; 78 + 75 + 79 in one batch (main 302f6a14e1). 78's and 79's D4s settled by hand with
+  `.playwright-mcp/settle-spot.mjs <area> <run> <defect> <tip>` (gitignored scratch), since their own processes were
+  stopped: a stopped fix process rewrites its record, dropping a hand-added `spot`.
+- **Train results fix (adeb4eb):** a new train used to overwrite a closed one's file, so its riders read "leader
+  died" and landed alone behind the batch already carrying them. Leaders now post to `landing-results-<pid>.json`.
+  Runs started before adeb4eb still have the old bug: if one goes solo with a branch already in a batch, stop it once
+  that batch lands, delete its `batch/…` worktree and branch, and settle its spot with the script.
+- **Dashboard (adeb4eb, not yet seen in the browser with a live combined landing):** a run riding another's landing
+  is a "with <area>" line in the leader's card title instead of its own card; a landing's stage names the step running
+  now (no more "recording", which was really the preflight).
 - **Landing rules Mike set today (all built):** a landing never gates again because `main` moved; only a conflicting
   merge rebuilds and re-gates (ff33daf; memory "no-reruns-for-docs": he is furious when this recurs). Spot fixes ride
   the landing train with whatever is in line (combined into one batch), but a spot leader skips the 180s wait for
