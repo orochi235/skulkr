@@ -32,9 +32,10 @@ const DIGITS = [s.digits1!, s.digits2!, s.digits3!, s.digits4!];
 /** The class sizing a list's place column for its widest place number, `count`. */
 const placeClassFor = (count: number): string => DIGITS[Math.min(String(Math.max(count, 1)).length, DIGITS.length) - 1]!;
 
-/** The areas a mode's queue lists, in its order: for the map's numbers and for picking. History numbers none. */
+/** The areas a mode's queue numbers, in its order, for the map's numbers. Fix leaves out its live runs, which its list
+ *  marks `▸` and numbers none, so the map and the list agree. History numbers none. */
 export const queueIdsFor = (mode: QueueMode, queue: readonly string[], fixQueue: readonly FixQueueRow[]): readonly string[] =>
-  mode === 'fix' ? fixQueue.map((r) => r.area) : mode === 'history' ? [] : queue;
+  mode === 'fix' ? fixQueue.filter((r) => !r.running).map((r) => r.area) : mode === 'history' ? [] : queue;
 
 /**
  * Two queues and a history, one shown at a time by the switch in its head: Delve, the areas `scour run` would delve, in

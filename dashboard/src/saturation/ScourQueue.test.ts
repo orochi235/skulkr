@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { delveRowClassFor, fixingText } from './ScourQueue';
+import { delveRowClassFor, fixingText, queueIdsFor } from './ScourQueue';
 
 describe('fixingText', () => {
   const row = { area: 'a', running: true, batches: 3, open: null, phase: 'verifying' };
@@ -25,5 +25,13 @@ describe('delveRowClassFor', () => {
     expect(delveRowClassFor(0, 2, 5, false)).not.toMatch(/lastPlanned/);
     expect(delveRowClassFor(1, 2, 2, false)).not.toMatch(/lastPlanned/);
     expect(delveRowClassFor(0, 0, 5, false)).not.toMatch(/lastPlanned/);
+  });
+});
+
+describe('queueIdsFor', () => {
+  it("numbers the fix queue's waiting areas only, as its list does", () => {
+    const row = (area: string, running: boolean) => ({ area, running, done: 0, batches: 1, open: 3 });
+    expect(queueIdsFor('fix', ['d'], [row('a', true), row('b', false), row('c', true), row('e', false)])).toEqual(['b', 'e']);
+    expect(queueIdsFor('delve', ['d'], [row('a', true)])).toEqual(['d']);
   });
 });
