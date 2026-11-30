@@ -163,17 +163,34 @@ export const fixQueueLines = (rows) => {
  * counts them, less those `landing` says only land)
  * and the queue holds an area, takes the one `next` names (the first queued row of `fixQueueIn`, so `queue ls` shows
  * the order it takes them in), else the first queued, off and starts `skulkr scour fix <area>` as its own process, detached,
- * its output in `<state>/scour/fix-<area>.log`. Ends once the queue is empty and the runs it started have ended.
- * @param {{ lanes?: number, ready?: boolean, liveFixes?: () => string[], landing?: (area: string) => boolean, next?: () => string | undefined, root: string, say: (line: string) => void, pollMs?: number }} opts
+ * its output in `<state>/scour/fix-<area>.log`. It also resumes the delve of each area a landed spot fix bumped (`bumps.json`'s
+ * `spot`), as `scour run <area>` logging to `<state>/scour/delve-<area>.log`, up to `lanes` at once. Ends once the
+ * queue is empty and the runs and delves it started have ended.
+ * @param {{ lanes?: number, ready?: boolean, liveFixes?: () => string[], landing?: (area: string) => boolean, resumable?: () => string[], next?: () => string | undefined, root: string, say: (line: string) => void, pollMs?: number }} opts
  */
-export const drainFixQueue = async (cfg, { lanes = 1, ready = false, liveFixes = () => liveFixesIn(cfg), landing = (area) => isLanding(cfg, area), next = () => undefined, root, say, pollMs = 30_000 }) => {
+export const drainFixQueue = async (cfg, { lanes = 1, ready = false, liveFixes = () => liveFixesIn(cfg), landing = (area) => isLanding(cfg, area), resumable = () => bumpsOf(cfg).spot.filter((area) => !liveScourOf(cfg, area, 0)), next = () => undefined, root, say, pollMs = 30_000 }) => {
   if (!cfg.file) throw new Error('the fix queue starts its runs with --config, and this config has no file');
   const mine = new Map();
+  const delves = new Map();
   for (;;) {
     const live = liveFixes();
     for (const [area, child] of mine) if (child.exitCode !== null && !live.includes(area)) mine.delete(area);
+    for (const [area, child] of delves) if (child.exitCode !== null) delves.delete(area);
+    // A landed spot fix's area resumes its delve, its own `scour run`, up to `lanes` of them at once.
+    for (const area of resumable()) {
+      if (delves.size >= lanes) break;
+      if (delves.has(area)) continue;
+      const log = join(scourStateDirOf(cfg), `delve-${area}.log`);
+      const out = openSync(log, 'w');
+      const child = spawn(process.execPath, [BIN, 'scour', 'run', area, '--config', cfg.file], { cwd: root, detached: true, stdio: ['ignore', out, out] });
+      child.unref();
+      delves.set(area, child);
+      // Unmarked once started, so a delve that ends early is not started again; its bump stays until `scour run` takes it.
+      bump(cfg, 'delve', [area]);
+      say(`fix queue: resumed ${area}'s delve after its spot fix (pid ${child.pid}); log ${log}`);
+    }
     const queue = fixQueueOf(cfg);
-    if (queue.length === 0 && mine.size === 0) return;
+    if (queue.length === 0 && mine.size === 0 && delves.size === 0 && resumable().length === 0) return;
     // A run past fixing gives up its lane: its landing waits on the merge lock, and runs finishing meanwhile land with it.
     const fixing = live.filter((area) => !landing(area));
     if (queue.length && fixing.length < lanes) {

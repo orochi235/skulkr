@@ -275,4 +275,9 @@ export interface WaitingBranch {
 }
 
 /** The areas `skulkr scour bump` put at the head of each queue, newest first (docs/scour.md "Bumps"). */
-export interface QueueBumps { readonly delve: readonly string[]; readonly fix: readonly string[] }
+export interface QueueBumps {
+  readonly delve: readonly string[];
+  readonly fix: readonly string[];
+  /** The delve bumps a landed spot fix made, whose delve the fix drain resumes; none from an older service. */
+  readonly spot?: readonly string[];
+}

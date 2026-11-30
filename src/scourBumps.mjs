@@ -1,6 +1,7 @@
 /**
  * Bumps: areas put at the head of the delve queue or the fix queue by hand (`skulkr scour bump`, the Scour page's
- * buttons), newest bump first, kept in `<state>/scour/bumps.json` as `{ delve: [ids], fix: [ids] }`. docs/scour.md,
+ * buttons), newest bump first, kept in `<state>/scour/bumps.json` as `{ delve: [ids], fix: [ids], spot: [ids] }`, `spot`
+ * marking the delve bumps a landed spot fix made, whose delve the fix drain resumes. docs/scour.md,
  * "Bumps", is its documentation.
  */
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
@@ -15,8 +16,9 @@ const ids = (x) => (Array.isArray(x) ? x.filter((id) => typeof id === 'string') 
 export const bumpsOf = (cfg) => {
   try {
     const raw = JSON.parse(readFileSync(fileOf(cfg), 'utf8'));
-    return { delve: ids(raw?.delve), fix: ids(raw?.fix) };
-  } catch { return { delve: [], fix: [] }; }
+    const delve = ids(raw?.delve);
+    return { delve, fix: ids(raw?.fix), spot: ids(raw?.spot).filter((id) => delve.includes(id)) };
+  } catch { return { delve: [], fix: [], spot: [] }; }
 };
 
 const writeBumps = (cfg, bumps) => {
@@ -29,10 +31,12 @@ const writeBumps = (cfg, bumps) => {
 /** The bump list with `bumped` moved to its head, in the order given, or taken out of it when `clear`. */
 export const withBumped = (list, bumped, clear = false) => (clear ? list.filter((id) => !bumped.includes(id)) : [...new Set([...bumped, ...list])]);
 
-/** Bumps `bumped` in queue `which` ('delve' or 'fix'), or clears their bumps; answers the queue's bump list after. */
-export const bump = (cfg, which, bumped, clear = false) => {
+/** Bumps `bumped` in queue `which` ('delve' or 'fix'), or clears their bumps; answers the queue's bump list after.
+ *  `spot` marks a delve bump as a landed spot fix's, for the fix drain to resume; any other bump of the area unmarks it. */
+export const bump = (cfg, which, bumped, clear = false, { spot = false } = {}) => {
   const bumps = bumpsOf(cfg);
-  const next = { ...bumps, [which]: withBumped(bumps[which], bumped, clear) };
+  const marked = which !== 'delve' ? bumps.spot : spot && !clear ? withBumped(bumps.spot, bumped) : withBumped(bumps.spot, bumped, true);
+  const next = { ...bumps, [which]: withBumped(bumps[which], bumped, clear), spot: marked };
   writeBumps(cfg, next);
   return next[which];
 };

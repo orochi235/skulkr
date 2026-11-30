@@ -83,7 +83,7 @@ export const settleSpotFix = (cfg, root, area, defect, { record, tip }, say) => 
     ...(moved ? { reviewAt: to } : {}),
   };
   writeLedger(cfg, next);
-  bump(cfg, 'delve', [area]);
+  bump(cfg, 'delve', [area], false, { spot: true });
   say(`spot: ${defect} ${verdict}${moved ? `; the ledger moves to ${to.slice(0, 10)}` : ''}; ${area} heads the delve queue`);
   return next;
 };

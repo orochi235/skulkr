@@ -75,7 +75,7 @@ export function ScourQueue({ mode, onMode, queue, planned = 0, fixQueue, history
       </header>
       {mode === 'history' ? <HistoryList rows={history} picked={picked} onPick={onPick} /> : mode === 'fix'
         ? <FixList rows={fixQueue} runs={fixRunsOf(ledgers)} bumped={bumps.fix} picked={picked} onPick={onPick} onOrder={orderFor('fix')} {...sortFor('fix')} />
-        : <DelveList queue={queue} planned={planned} delving={delving} ledgers={ledgers} bumped={bumps.delve} picked={picked} onPick={onPick} onOrder={orderFor('delve')} {...sortFor('delve')} />}
+        : <DelveList queue={queue} planned={planned} delving={delving} ledgers={ledgers} bumped={bumps.delve} spotted={bumps.spot ?? []} picked={picked} onPick={onPick} onOrder={orderFor('delve')} {...sortFor('delve')} />}
     </section>
   );
 }
@@ -97,8 +97,8 @@ interface Ordering { sort: QueueSort; onSort: (sort: QueueSort) => void; onOrder
 
 const DELVE_COLUMNS = [{ id: 'area', label: 'Area' }, { id: 'lines', label: 'Lines', num: true }, { id: 'defects', label: 'Defects', num: true }];
 
-function DelveList({ queue, planned, delving, ledgers, bumped, picked, onPick, sort, onSort, onOrder }: {
-  queue: readonly string[]; planned: number; delving: readonly ListedLedger[]; ledgers: readonly ListedLedger[]; bumped: readonly string[]; picked: string | null; onPick: (id: string) => void;
+function DelveList({ queue, planned, delving, ledgers, bumped, spotted, picked, onPick, sort, onSort, onOrder }: {
+  queue: readonly string[]; planned: number; delving: readonly ListedLedger[]; ledgers: readonly ListedLedger[]; bumped: readonly string[]; spotted: readonly string[]; picked: string | null; onPick: (id: string) => void;
 } & Ordering) {
   const drag = useQueueDrag(queue, sort !== null, onOrder, onPick);
   if (queue.length === 0 && delving.length === 0) return <p className={s.empty}>Nothing to delve: every area has stopped or is held.</p>;
@@ -126,7 +126,7 @@ function DelveList({ queue, planned, delving, ledgers, bumped, picked, onPick, s
             <li key={id} {...row.li}>
               <button type="button" className={`${s.cells} ${s.pick}`} title={i < planned ? `${queueTitleOf(id, ledger)}; planned by a live scour run` : queueTitleOf(id, ledger)} onClick={() => onPick(id)} {...row.button}>
                 <span className={`${s.num} ${s.place}`}>{i + 1}</span>
-                <span className={s.area}>{bumped.includes(id) && <BumpMark />}{id}</span>
+                <span className={s.area}>{spotted.includes(id) ? <SpotMark /> : bumped.includes(id) && <BumpMark />}{id}</span>
                 <KlocTint lines={ledger?.lines} className={s.num}>{linesText(ledger?.lines)}</KlocTint>
                 <span className={s.num}>{ledger ? ledger.distinct : '–'}</span>
               </button>
@@ -145,6 +145,18 @@ function BumpMark() {
   return (
     <span className={s.bumped} title="Bumped to the head of the queue" role="img" aria-label="bumped">
       <Icon name={icon('ui:bolt')} size={11} />
+    </span>
+  );
+}
+
+/** A row a landed spot fix bumped: a radio button, the map's spot-fix mark, before its area; the fix drain resumes its delve. */
+function SpotMark() {
+  return (
+    <span className={s.bumped} title="Bumped by a landed spot fix; the fix drain resumes its delve" role="img" aria-label="bumped by a spot fix">
+      <svg viewBox="0 0 20 20" width={11} height={11} aria-hidden="true">
+        <circle cx={10} cy={10} r={6.75} fill="none" stroke="currentColor" strokeWidth={1.5} />
+        <circle cx={10} cy={10} r={2.5} fill="currentColor" />
+      </svg>
     </span>
   );
 }
