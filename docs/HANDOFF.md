@@ -1,21 +1,33 @@
 # Handoff
 
-For the next session in skulkr. Updated 2026-11-30 ~13:25 local. Check each claim against the tree.
+For the next session in skulkr. Updated 2026-11-30 ~13:45 local. Check each claim against the tree.
 
 ## State
 
 On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. Live jobs: `pgrep -fl "skulkr.mjs scour"`.
 Commit each verified change on `main` without asking (Mike, 2026-11-27).
 
-## Latest (2026-11-30 ~13:25)
+## Latest (2026-11-30 ~13:45)
 
 - **82 + 81 landed by hand (~13:15)** as weasel `e16ed8dc25`: its gate's three red dev-server file-watch tests
   (forge `plugin.test.ts`, `replacedFile.test.ts`, prefs `vite.test.ts`) passed on a rerun of the batch tip, so the
   capstone was chasing a flake; I stopped the run and merged the batch over a docs-only `main` commit. Spots settled,
   bumps marked (devtools.page 80's too), branches deleted. Those file-watch tests flake under fleet load: worth a
   weasel TODO if they recur.
-- **Watch storage's landing** (pid 87065, old code): its train closed with theme.engine, theme.part1,
-  editing.actions and geom.paths.part2 riding. Red or stalled: fix it and land it.
+- **storage's train landed** (weasel `1725e5260d`, ~13:35) with theme.engine, theme.part1, editing.actions and
+  geom.paths.part2. Next live landing: clock's (pid 44927's train).
+- **Landing time in History (fb4ef76):** a landed run's row ends at `record.landedAt`, which a run stamps when its landing
+  reports landed; `landed()` now accepts a rider's `landed with <leader>: main …`, and riders and hand-landed runs
+  (75, 79, 81, 82) had no `landing` at all. **Unfinished:** `.playwright-mcp/backfill-landed-at.mjs` fills both from
+  weasel's `main` reflog for past runs; a dry run was started (~13:40, output in the old session's task file, lost) and
+  is slow (one `merge-base` per reflog entry per run). Rerun it dry, read it, then `--write`. Run it only while no fix
+  process is live for those runs: a live process rewrites its record.
+- **History's Spent column is gone** (fb4ef76); spend stays in the row's hover text. The Landing panel no longer prints
+  "its batch" for a batch with no name yet.
+- **An agent of the old session is building** (it dies with the session; check `git log` for its commits): the Delve
+  queue's lines column as a colored `(2.4k)` after the area name (`KlocTint`), and the Scour map's legend losing its
+  bordered live-status items, map items glowing in their live run's pill color instead (one shared color definition with
+  `ScourNow.module.css`). If neither landed, redo them: Mike asked for both.
 - **Unexplained gate failure (kouhai t-758):** `Trial.loupe.test.tsx` "Unable to find role=button name Loupe" in
   fleet job `weasel-batch-2026-11-30-test-ledger-tests-rest-3d98` (studio). Not started by the drain; find its owner
   (`onto jobs`) and whether it is real.
