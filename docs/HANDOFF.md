@@ -108,15 +108,13 @@ stale: read the code before fixing. `skulkr` is not on PATH in Bash: use `node ~
   re-finding D15, fixed by run 28, on its frozen commit). The drain was restarted at 18:04 (pid 26766), after these commits, so it settles at each check. Mike's view (2026-11-30): won't-fixes retire like
   resolved defects; a spot fix exists to clear a delve's blocker, so its result must be kept.
 - **Train waits by ETA** (d4a5cac): a leader waits only for riders whose fleet verify is due within `landWait`. Mike
-  called 180 s silly; raising it to ~420 (one gate) is undone because `src/config.mjs` holds another session's
-  uncommitted `verifyPool` edit on that line.
+  called 180 s silly; now 420 (about one gate). The drain started at 18:04 still runs on 180 until restarted.
 - **Fixer brief drops `checks:gate`** (4de8857): the transcript comparison (scratchpad `defects.jsonl`, gone after
   reboot) found spot fixers blocked a median 9.7 of 10.8 minutes on it, 23% of spend in cache re-writes. Watch repair
   counts on the next fix runs.
 - `spotFixRate.mjs --repo ~/src/weasel` counts runs whose fix reached main by a later landing (d0e7e3c): spot $0.75 per
   landed defect. Fix plan caption counted earlier runs' fixes over the plan's total (theme.part1 "27 of 3"), fixed.
-- **Open, Mike's asks not done:** (1) a spot toggle `saturate.spot: 'run' | 'shelf'` (kouhai t-769: shelf parks the
-  defect on a hand-fix list; a `fixed` ruling now already settles it); (2) theme.part1 "still shows the stale items from
+- **Open, Mike's ask not done:** theme.part1 "still shows the stale items from
   the prior fix round" — not found yet: the served plan holds only D20 D22 D30; look at the page itself.
 - `src/scourFixBase.test.ts` "fixes each batch on the last one's branch…" fails at 5037f7a too (`no batch holds D1`):
   predates this session, unowned.
