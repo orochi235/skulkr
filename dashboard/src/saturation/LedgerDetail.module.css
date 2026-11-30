@@ -120,8 +120,7 @@
   font-size: var(--wzl-font-size-xs);
 }
 
-/* The color legend, last in the top row and shown only while it fits there (`useFitsInRow`): out of the flow and
-   hidden otherwise, so it is measured at its own width and leaves no gap. */
+/* The color legend, last box in the top row. */
 .legend {
   composes: box from './box.module.css';
   display: flex;
@@ -134,12 +133,6 @@
 .legend span:has(> span) { display: grid; gap: 1px var(--wzl-space-5); }
 
 .legendFixes span:has(> span) { grid-template-rows: repeat(6, auto); grid-auto-flow: column; }
-
-.legendOut {
-  position: absolute;
-  visibility: hidden;
-  pointer-events: none;
-}
 
 .legendTitle {
   margin: 0;

@@ -13,7 +13,6 @@ import { PassTableButton } from './PassTable';
 import { severityRank } from './format';
 import { DefectCallout, useDefectCallout } from './DefectCallout';
 import { LedgerFacts, StopStatus } from './LedgerFacts';
-import { useFitsInRow } from './useFitsInRow';
 import type { FixShelf as FixShelfData, SaturationDefect, SaturationLedger, ScourHistoryRow } from './saturation.types';
 import s from './LedgerDetail.module.css';
 
@@ -117,10 +116,6 @@ export function LedgerDetail({ ledger, picked: pick, onPickDefect, actions = nul
   const hasFixPlan = Boolean(ledger.fix && ledger.fix.batches.length > 0);
   // Only a delve grows the chart toward its cap; a fix run's max counts batches, not passes.
   const delving = ledger.running !== null && ledger.running.does !== 'fix';
-  // The legend box shows only where it fits beside the others.
-  const summary = useRef<HTMLDivElement>(null);
-  const legend = useRef<HTMLElement>(null);
-  const legendFits = useFitsInRow(summary, legend);
   useEffect(() => setTraced(null), [ledger.id, setTraced]);
   // A set-aside ledger shown whole: its cycle read all of it.
   const passes = tabled === ledger ? option?.passes ?? null : null;
@@ -134,7 +129,7 @@ export function LedgerDetail({ ledger, picked: pick, onPickDefect, actions = nul
     <section className={s.detail} aria-label={`${ledger.area}'s defects`}>
       <header className={s.head} {...hostEvents}>
         <div className={`${s.titleRow} ${s.summaryTitle}`}><h2 className={s.title}>{ledger.id}</h2>{actions}<CyclePicker options={cycleOptions} value={cycle} onChange={setCycle} /><DelveAbout ledger={ledger} picks /></div>
-        <div ref={summary} className={s.summary}>
+        <div className={s.summary}>
           <LedgerHero ledger={ledger} />
           <LedgerFacts ledger={ledger} />
           <div className={s.stack}>
@@ -150,7 +145,7 @@ export function LedgerDetail({ ledger, picked: pick, onPickDefect, actions = nul
           </div>
           <GateChart ledger={ledger} />
           <Cycles rows={history} area={ledger.id} picked={cycle} onPick={setCycle} />
-          <section ref={legend} className={legendFits ? s.legend : `${s.legend} ${s.legendOut}`} aria-label="Legend" aria-hidden={!legendFits}>
+          <section className={s.legend} aria-label="Legend">
             <div><h3 className={s.legendTitle}>Passes</h3><DelveKey codex={hasCodexPass(ledger)} held={hasHeldDefect(ledger)} /></div>
             {ledger.fix && ledger.fix.batches.length > 0 && <div className={s.legendFixes}><h3 className={s.legendTitle}>Fixes</h3><FixShelfKey /></div>}
           </section>
