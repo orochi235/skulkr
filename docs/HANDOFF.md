@@ -7,37 +7,45 @@ For the next session in skulkr. Updated 2026-11-30 ~14:45 local. Check each clai
 On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. Live jobs: `pgrep -fl "skulkr.mjs scour"`.
 Commit each verified change on `main` without asking (Mike, 2026-11-27).
 
-## Inline spot-fix experiment (2026-11-30 ~14:35, skulkr-f6; kouhai t-763)
+## Inline spot-fix experiment (2026-11-30 ~14:50, skulkr-f4; kouhai t-763)
 
 Mike's experiment: fix the scour fix queue's open defects by hand, as plain weasel bugfixes, from the
 **bottom of the queue up**, and time it. Rules he set in conversation:
 
 - All fixes on one weasel branch, `inline-spot-fixes`, in the worktree
   `~/src/weasel/.worktrees/inline-spot-fixes` (deps installed). One commit per defect, trailer
-  `Defect: <area> <Dn>`. Run only the tests next to each change (one file at a time; the hook refuses more).
-- **Cap 12 per batch.** At 12: run the tests on the fleet (`onto test`, no Claude), and once green merge the
-  branch to weasel `main`. Then record a ruling for each fixed defect so skulkr closes it
-  (`skulkr scour rule <area> <ids> … --tenant weasel`; check `rule --help` for the verdict that means
-  "fixed"; none exists yet → ask), and the already-fixed ones too. Then **pass the baton** and repeat with a
-  fresh branch, until no untouched defects remain.
-- **Skip** defects skulkr is working on (the queue's live rows: `skulkr scour queue ls --tenant weasel`) and
-  design-sized asks (unruled, 19 of them; Mike hasn't decided how to treat them — don't rule them).
-- Give Mike a one-line running total each time a defect is banked (committed).
-- **Record how long the whole process took** when it's over: started 14:14:55; 8 fixed by 14:29.
+  `Defect: <area> <Dn>`. Run only the tests next to each change (one file per command; the hook refuses more, and
+  a `$var` path reads to it as a directory). Typechecks go to the fleet (`onto do --kind typecheck`).
+- **Cap 12 per batch.** At 12: rebase onto weasel `main` (a live drain lands there), run `npm run test:fleet` from
+  the worktree (tests the commit; on a branch only what it reaches), and once green merge to weasel `main`. Then rule
+  every fixed defect, and the stale ones, with `skulkr scour rule <area> <ids> fixed --in "weasel <sha>" --why "fixed
+  by hand in the inline spot-fix experiment" --tenant weasel` (the `fixed` ruling, a45c369, built at Mike's call
+  2026-11-30). Then **pass the baton** and repeat on a fresh branch, until no untouched defects remain.
+- **Skip** live areas (the top rows of `skulkr scour queue ls --tenant weasel`) and design-sized asks (unruled; Mike
+  hasn't decided how to treat them — don't rule them).
+- Each banked (committed) defect: one line to Mike with the running total **and elapsed time since 14:14:55**.
+- **Record how long the whole process took** when it's over.
+- **Token cost:** `CLAUDE_CONFIG_DIR=~/.claude-pw node .playwright-mcp/inline-vs-skulkr-cost.mjs <sinceISO>
+  <fixed> <session ids…>` prices the sessions' transcripts against skulkr fix runs' `costUsd` per fixed defect. At 10
+  fixed: $0.74/defect inline vs $0.34 skulkr; the inline figure includes chat, side work (the `fixed` ruling, the
+  script) and above all cache reads of a long context (~$4.18 of $7.44), so it is an upper bound. Report it at the end.
 
-Branch holds 8 fixes (`git -C ~/src/weasel/.worktrees/inline-spot-fixes log --oneline main..HEAD`):
-forge.vite.part1 D16, animator.timeline D11, apps.site.demos.part3_1 D1–D3, core.canvas.part1_2 D1–D3.
+**Batch 1 is waiting to merge.** 12 fixes rebased on `main` at 0714f31dbf
+(`git -C ~/src/weasel/.worktrees/inline-spot-fixes log --oneline main..HEAD`): forge.vite.part1 D16,
+animator.timeline D11, apps.site.demos.part3_1 D1–D3, core.canvas.part1_2 D1–D3, paint-kinds D11 D14,
+forge.timeline D1 D2. Fleet run started 14:42, job `weasel-inline-spot-fixes-tests-rest-5cfd` on teitou plus a
+browser part (`onto jobs --all | grep inline`; log in the old session's scratchpad, likely gone). If it is red, fix
+and rerun; if `main` moved, rebase again (no rerun needed for that alone, memory "no-reruns-for-docs").
 
-Found stale, already fixed on `main` (rule them as fixed too): core.canvas.part1_2 D4, paint-kinds D12.
-Skipped: apps.draw.src.modality D1–D4 — one Discard rewrite that needs `@weasel-js/history` to expose an
-entry's ops (`entries()` has none), not a spot fix; tell Mike.
+Also rule as fixed (already fixed on `main` before the experiment): core.canvas.part1_2 D4, paint-kinds D12.
+Skipped: apps.draw.src.modality D1–D4 — one Discard rewrite that needs `@weasel-js/history` to expose an entry's ops
+(`entries()` has none), not a spot fix; tell Mike.
 
-Next: paint-kinds D14, D11 (renderer `paintKinds.ts` loader), then the areas above it in the queue.
-List an area's open defects with `skulkr scour fix <area> --dry --tenant weasel`; full text from
-`~/.local/state/weasel-skulkr/scour/<area>/ledger.json` (jq on `.defects[]`). The ledger is often stale:
-read the code before fixing.
-
-Skulkr fix made along the way: `scour fix` now plans from the queue's open test (`e8616ed`).
+Next after the merge and rulings: forge.timeline D3–D8 (D4–D6, D8 function-sized), then the areas above it in
+the queue (prefs-editor, core.canvas.SceneCanvas.part2_1, …). List an area's open defects with `skulkr scour fix
+<area> --dry --tenant weasel`; full text from `~/.local/state/weasel-skulkr/scour/<area>/ledger.json` (jq on
+`.defects[]`). The ledger is often stale: read the code before fixing. `skulkr` is not on PATH in Bash: use
+`node ~/src/skulkr/bin/skulkr.mjs` from `~/src/weasel`.
 
 ## Landing speed (2026-11-30 ~14:45)
 
