@@ -30,8 +30,11 @@ export const historyTitleOf = (r: ScourHistoryRow): string => {
   return `${what}\n${span} · ${usd(r.usd)}${why}${derived}`;
 };
 
-/** The runs scour has done, those running first, then newest first: when, delve or fix, the area, the outcome and the
- *  spend. A row picks its ledger. */
+/** The most rows the History tab lists. */
+const SHOWN = 100;
+
+/** The runs scour has done, those running first, then the newest `SHOWN`: when, delve or fix, the area, the outcome
+ *  and the spend. A row picks its ledger. */
 export function HistoryList({ rows, picked, onPick }: { rows: readonly ScourHistoryRow[]; picked: string | null; onPick: (id: string) => void }) {
   if (rows.length === 0) return <p className={s.empty}>No delve or fix run yet.</p>;
   const now = new Date();
@@ -41,7 +44,7 @@ export function HistoryList({ rows, picked, onPick }: { rows: readonly ScourHist
         <span className={s.num}>When</span><span /><span>Area</span><span className={s.num}>Result</span><span className={s.num}>Spent</span>
       </div>
       <ol className={s.list}>
-        {rows.map((r) => {
+        {rows.slice(0, SHOWN).map((r) => {
           const id = r.ledger ?? r.area ?? '';
           return (
             <li key={`${r.kind}-${r.run ?? ''}-${id}-${r.from ?? ''}`} className={id === picked ? `${s.row} ${s.picked}` : s.row}>

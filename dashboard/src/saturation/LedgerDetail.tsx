@@ -1,5 +1,5 @@
-import { Cycles } from './Cycles';
-import { useCallback, useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { CyclePicker, Cycles, cycleOptionsOf, cyclesOf } from './Cycles';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Checkbox } from '@weasel-js/ui/components/Checkbox';
 import { useDashPref } from '@dash/audits/dashPrefs';
 import { DataGrid, type DataGridColumn } from '@weasel-js/ui/components/DataGrid';
@@ -101,12 +101,22 @@ export function LedgerDetail({ ledger, picked: pick, onPickDefect, actions = nul
   const legendFits = useFitsInRow(summary, legend);
   useEffect(() => setTraced(null), [ledger.id, setTraced]);
   const columns = useMemo(() => columnsFor(ledger.fix), [ledger.fix]);
-  const groups = useMemo(() => defectGroupsOf(ledger), [ledger]);
+  const cycleOptions = useMemo(() => cycleOptionsOf(cyclesOf(history, ledger.id)), [history, ledger.id]);
+  const [cycle, setCycle] = useState<number | null>(null);
+  useEffect(() => setCycle(null), [ledger.id]);
+  const passes = cycle === null ? null : cycleOptions[cycle]?.passes ?? null;
+  const groups = useMemo(() => {
+    const all = defectGroupsOf(ledger);
+    if (!passes) return all;
+    const [from, to] = passes;
+    return all.map((g) => ({ ...g, rows: g.rows.filter((d) => d.firstOccasion !== null && d.firstOccasion >= from && d.firstOccasion <= to) }))
+      .filter((g) => g.rows.length > 0);
+  }, [ledger, passes]);
   const pickDefect = useCallback((id: string) => onPickDefect(ledger.id, id), [onPickDefect, ledger.id]);
   return (
     <section className={s.detail} aria-label={`${ledger.area}'s defects`}>
       <header className={s.head} {...hostEvents}>
-        <div className={`${s.titleRow} ${s.summaryTitle}`}><h2 className={s.title}>{ledger.id}</h2>{actions}<DelveAbout ledger={ledger} picks /></div>
+        <div className={`${s.titleRow} ${s.summaryTitle}`}><h2 className={s.title}>{ledger.id}</h2>{actions}<CyclePicker options={cycleOptions} value={cycle} onChange={setCycle} /><DelveAbout ledger={ledger} picks /></div>
         <div ref={summary} className={s.summary}>
           <LedgerHero ledger={ledger} />
           <LedgerFacts ledger={ledger} />

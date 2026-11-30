@@ -25,3 +25,5 @@
 .table .num { text-align: end; }
 
 .live td { color: var(--wzl-accent); }
+
+.picker { font-size: var(--wzl-font-size-sm); }

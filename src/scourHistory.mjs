@@ -143,11 +143,10 @@ export const fixEntryOf = ({ n, record }, running = false) => {
 const keyOf = (r) => (r.running ? `~${r.started}` : r.ended ?? r.started);
 
 /** Delves and fix runs together, those running first, then newest first by when each ended (or started, for one that
- *  never did), at most `limit`. */
-export const scourHistoryOf = (delves, fixes, limit = 100) => [...delves, ...fixes]
+ *  never did). All of them: an area's Cycles read its oldest. */
+export const scourHistoryOf = (delves, fixes) => [...delves, ...fixes]
   .filter((r) => r.started || r.ended)
-  .sort((a, b) => (keyOf(a) < keyOf(b) ? 1 : keyOf(a) > keyOf(b) ? -1 : 0))
-  .slice(0, limit);
+  .sort((a, b) => (keyOf(a) < keyOf(b) ? 1 : keyOf(a) > keyOf(b) ? -1 : 0));
 
 /** The history `scour ls --json` carries, over `list` (`ledgerListOf`'s) and `runs` (`fixRunsIn`'s), its ledgers read
  *  with `ledgerOf`. */
