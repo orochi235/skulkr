@@ -20,8 +20,8 @@ Commit each verified change on `main` without asking (Mike, 2026-11-27).
   delve chart's tiles wear novelty, so which color should it take.
 - **Built this session** (all on `main`, unit-tested, none seen in a browser: the shared headless Chrome times out on
   the dashboard, as before): the landing panel under the queue (`LandingPanel.tsx`, server `src/scourLanding.mjs`); a
-  live card's clock in its header before the ⓘ, worded `run`/`batch`/`delve`/`pass`; fix cards' kloc and files; the kloc
-  pill at 12px on its old 14px line, weight 300 (Mike's call); a live delve's pass under way as a pulsing gray patch on
+  live card's clock in its header before the ⓘ, worded `run`/`batch`/`delve`/`pass`; fix cards' kloc and files; kloc as plain
+  text in its rarity tier's color, common in the text's own gray (Mike's call; the pill tried first); a live delve's pass under way as a pulsing gray patch on
   the ground, no tile (Mike: "a stack of zero"), on the shared breath clock; All cycles listing set-aside ledgers'
   defects under their own heads (diagram-elk's cycle 1 is in `diagram-elk.e368628b30`).
 - **Next:** the Ignore checkbox (t-735; design in the section below), then t-723 prefs modal/schema cleanup, t-726 a
