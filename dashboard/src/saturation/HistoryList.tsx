@@ -1,6 +1,7 @@
 import { usd } from './format';
 import type { ScourHistoryRow } from './saturation.types';
 import s from './HistoryList.module.css';
+import { FixTag } from './FixTag';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -51,7 +52,7 @@ export function HistoryList({ rows, picked, onPick }: { rows: readonly ScourHist
               <button type="button" className={`${s.cells} ${s.pick}`} title={historyTitleOf(r)} onClick={() => id && onPick(id)}>
                 <span className={`${s.num} ${s.when}`}>{r.running ? 'now' : whenText(r.ended ?? r.started, now)}</span>
                 <span className={`${s.kind} ${r.kind === 'fix' ? s.fix : s.delve}`}>{r.kind}</span>
-                <span className={s.area}>{id}</span>
+                <span className={s.area}>{r.kind === 'fix' && r.run !== undefined && <FixTag run={r.run} lead />}{id}</span>
                 <span className={`${s.num} ${r.running ? s.live : ''}`}>{resultText(r)}</span>
                 <span className={`${s.num} ${s.spent}`}>{usd(r.usd)}</span>
               </button>

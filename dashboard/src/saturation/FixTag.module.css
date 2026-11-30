@@ -1,0 +1,29 @@
+.tag {
+  composes: numeric from '@weasel-js/theme/numeric.module.css';
+  position: relative;
+  isolation: isolate;
+  display: inline-block;
+  padding: 0.05em 0.45em 0.05em 0.6em;
+  font-size: 0.85em;
+  font-weight: 700;
+  line-height: 1.3;
+  color: #fff;
+  background: #fff;
+  /* A tag tapering to the left at 45°, its point cut off halfway along the taper (the tag is 1.4em tall). */
+  clip-path: polygon(0.35em 0, 100% 0, 100% 100%, 0.35em 100%, 0 calc(100% - 0.35em), 0 0.35em);
+  vertical-align: 0.05em;
+  white-space: nowrap;
+}
+
+/* White on black inside a white outline: the same shape, 1px in, laid under the number. A border would be clipped off
+   the tapered edges. */
+.tag::before {
+  content: '';
+  position: absolute;
+  inset: 1px;
+  z-index: -1;
+  background: #000;
+  clip-path: polygon(0.35em 0, 100% 0, 100% 100%, 0.35em 100%, 0 calc(100% - 0.35em), 0 0.35em);
+}
+
+.lead { margin-inline-end: 0.4em; }

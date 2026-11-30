@@ -3,6 +3,7 @@ import { linesText, usd } from './format';
 import { HistoryList } from './HistoryList';
 import type { FixQueueRow, SaturationLedger, ScourHistoryRow } from './saturation.types';
 import s from './ScourQueue.module.css';
+import { FixTag } from './FixTag';
 
 export type QueueMode = 'delve' | 'fix' | 'history';
 
@@ -58,7 +59,7 @@ export function ScourQueue({ mode, onMode, queue, planned = 0, fixQueue, history
         <span className={s.count}>{count.toLocaleString('en-US')} {mode === 'history' ? 'runs' : 'areas'}</span>
       </header>
       {mode === 'history' ? <HistoryList rows={history} picked={picked} onPick={onPick} /> : mode === 'fix'
-        ? <FixList rows={fixQueue} picked={picked} onPick={onPick} />
+        ? <FixList rows={fixQueue} runs={fixRunsOf(ledgers)} picked={picked} onPick={onPick} />
         : <DelveList queue={queue} planned={planned} delving={delving} ledgers={ledgers} picked={picked} onPick={onPick} />}
     </section>
   );
@@ -114,7 +115,11 @@ function DelveList({ queue, planned, delving, ledgers, picked, onPick }: {
   );
 }
 
-function FixList({ rows, picked, onPick }: { rows: readonly FixQueueRow[]; picked: string | null; onPick: (id: string) => void }) {
+/** Each area's live fix run's number, by area. */
+const fixRunsOf = (ledgers: readonly SaturationLedger[]): ReadonlyMap<string, number> =>
+  new Map(ledgers.flatMap((l) => (l.running?.does === 'fix' && l.running.run != null ? [[l.id, l.running.run] as const] : [])));
+
+function FixList({ rows, runs, picked, onPick }: { rows: readonly FixQueueRow[]; runs: ReadonlyMap<string, number>; picked: string | null; onPick: (id: string) => void }) {
   if (rows.length === 0) return <p className={s.empty}>Nothing to fix: add areas with <code>skulkr scour queue add</code>.</p>;
   const waiting = rows.filter((r) => !r.running);
   return (
@@ -127,7 +132,7 @@ function FixList({ rows, picked, onPick }: { rows: readonly FixQueueRow[]; picke
           <li key={row.area} className={row.area === picked ? `${s.row} ${s.picked}` : s.row}>
             <button type="button" className={`${s.cells} ${s.pick}${row.running ? ` ${s.live}` : ''}`} onClick={() => onPick(row.area)}>
               <span className={`${s.num} ${s.place}`}>{row.running ? '▸' : waiting.indexOf(row) + 1}</span>
-              <span className={s.area}>{row.area}</span>
+              <span className={s.area}>{runs.has(row.area) && <FixTag run={runs.get(row.area)!} lead />}{row.area}</span>
               {row.running
                 ? <span className={`${s.num} ${s.fixing}`}>{fixingText(row)}</span>
                 : <><span className={s.num}>{row.open ?? '–'}</span><span className={s.num}>{row.batches ?? '–'}</span></>}

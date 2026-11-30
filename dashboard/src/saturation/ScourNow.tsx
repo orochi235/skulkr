@@ -4,12 +4,12 @@ import { minutesText } from '@dash/audits/runData';
 import { elapsedReading, type Stamp } from '@dash/audits/liveTime';
 import { duration } from '@weasel-js/quantity';
 import { klocColorOf } from './klocQuality';
-import { Badge } from '@weasel-js/ui/components/Badge';
 import { Icon } from '@weasel-js/ui/components/Icon';
 import { LiveQuantity } from '@weasel-js/ui/components/LiveQuantity';
 import { icon } from '@dash/icons.gen';
 import { DefectCallout, useDefectCallout } from './DefectCallout';
 import { DelveAbout, DelveChart } from './DelveChart';
+import { FixTag } from './FixTag';
 import { FixShelf, landedRunsOf, shelfCountsOf } from './FixShelf';
 import { PassPill } from './PassPill';
 import { STAT_TONE, StatRow, heroUsdOf, leftStatOf, nextDefectStatOf, nextNewStatOf, passStatOf, shelfToneOf, type Stat } from './LedgerHero';
@@ -176,7 +176,7 @@ function LiveRun({ ledger: l, onPick, onPickDefect, stamp }: {
         <span className={`${s.does} ${DOES[pill] ?? s.held}`}>{pill}</span>
         <span className={s.area} role="button" tabIndex={0} onClick={() => onPick(l.id)} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onPick(l.id)}>{l.id}</span>
         {r.jobs.map((j) => <PassPill key={j.key} jobKey={j.key} />)}
-        <span className={s.facts}><AreaSize ledger={l} />{r.run != null && <Badge shape="pill" size="xs" variant="soft" className={s.runNumber} aria-label={`fix run ${r.run}`}>{r.run}</Badge>}pid {r.pid}</span>
+        <span className={s.facts}><AreaSize ledger={l} />{r.run != null && <FixTag run={r.run} lead />}pid {r.pid}</span>
         <LiveClock run={r} stamp={stamp} span={span} onSpan={() => setSpan(span === 'run' ? 'step' : 'run')} />
         <span><DelveAbout ledger={l} /></span>
       </header>

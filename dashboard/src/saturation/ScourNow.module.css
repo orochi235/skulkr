@@ -159,7 +159,3 @@
 .clockValue { color: var(--wzl-fg); }
 
 /* A fix run's number, before its pid. */
-.runNumber {
-  composes: numeric from '@weasel-js/theme/numeric.module.css';
-  margin-inline-end: 0.5em;
-}
