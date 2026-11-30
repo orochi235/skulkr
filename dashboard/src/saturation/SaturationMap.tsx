@@ -54,14 +54,14 @@ export const scourPhasesOf = (ledgers: readonly SaturationLedger[]): ReadonlyMap
 );
 
 /** The map's areas as the Scour page shows them: each with the figures of the ledger that tracks it (a part folded
- *  into its whole parent, per `shownAs`, shows the parent's), its place in `queue` (the rounds' place dropped), and
+ *  into its whole parent, per `shownAs`, shows the parent's), its place in `queue` (the rounds' place and pin dropped: a tier's pin moves only rounds), and
  *  marked live (`tonight`) where a live scour holds it. */
 export const mapAreasFor = (areas: readonly AuditArea[], ledgers: readonly SaturationLedger[], queue: readonly string[], phases: ReadonlyMap<string, AuditPhase>, shownAs: ReadonlyMap<string, string> = NO_ALIASES): AuditArea[] => {
   const by = saturationByArea(ledgers);
   const place = queuePlacesOf(queue, shownAs, areas.map((a) => a.id));
   return areas.map((a) => {
     const tracker = trackerOf(a.id, shownAs);
-    const shown = { ...a, queue: place.get(a.id) ?? null, ...(by.has(tracker) ? { saturation: by.get(tracker)! } : {}) };
+    const shown = { ...a, queue: place.get(a.id) ?? null, pinned: false, ...(by.has(tracker) ? { saturation: by.get(tracker)! } : {}) };
     return phases.has(tracker) ? { ...shown, status: 'tonight' as const } : shown;
   });
 };

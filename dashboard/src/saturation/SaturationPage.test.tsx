@@ -195,6 +195,7 @@ describe('SaturationPage', () => {
     const areas = (fixture as unknown as { areas: AuditArea[] }).areas;
     const shown = mapAreasFor(areas, [], ['core.debug', 'core.ops'], new Map());
     expect(shown.filter((a) => a.queue !== null).map((a) => [a.id, a.queue])).toEqual([['core.ops', 2], ['core.debug', 1]]);
+    expect(mapAreasFor(areas.map((a) => ({ ...a, pinned: true })), [], [], new Map()).some((a) => a.pinned)).toBe(false);
   });
 
   it("draws a whole parent's parts as their own cells, each with its ledger's figures and live breath", () => {

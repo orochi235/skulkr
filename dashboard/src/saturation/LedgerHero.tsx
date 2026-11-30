@@ -119,12 +119,12 @@ export function StatRow({ label, stats }: { label: string; stats: readonly Stat[
 export function LedgerHero({ ledger }: { ledger: SaturationLedger }) {
   const c = heroCountsOf(ledger);
   const counts: Stat[] = [
+    leftStatOf(ledger),
     ['found', String(c.found)],
-    ['fixed', String(c.fixed), shelfToneOf('fixed')],
     ['open', String(c.open), shelfToneOf('waiting')],
     ...(c.fixing ? [['fixing', String(c.fixing), shelfToneOf('fixing'), 'Of the open defects, those out in a live fix run.'] as Stat] : []),
+    ['fixed', String(c.fixed), shelfToneOf('fixed')],
     ...(c.ignored ? [['ignored', String(c.ignored)] as Stat] : []),
-    leftStatOf(ledger),
   ];
   const outlook: Stat[] = [
     nextNewStatOf(ledger, s.estimate!),
