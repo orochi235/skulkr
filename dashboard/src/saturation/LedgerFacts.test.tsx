@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { agoText } from './format';
+import { ageText, agoText } from './format';
 import { lastFlushText, yieldGridOf } from './LedgerFacts';
 import type { SaturationLedger } from './saturation.types';
 
@@ -14,7 +14,7 @@ describe('the yield grid', () => {
     const { cols, rows } = yieldGridOf({ ...ledger, fixSpend: { usd: 3, fixed: 2 } });
     expect(cols).toEqual(['area', '/ kloc', '/ pass', '/ defect']);
     expect(rows.map((r) => [r.label, ...r.cells])).toEqual([
-      ['found', '6', '3.0', '1.5', '–'], ['fixed', '2', '1.0', '–', '–'], ['left', '3', '1.7', '–', '–'],
+      ['found', '6', '3.0', '1.5', '–'], ['fixed', '1', '0.5', '–', '–'], ['left', '3', '1.7', '–', '–'],
       ['finding', '$8.00', '$4.00', '$2.00', '$1.33'], ['fixing', '$3.00', '$1.50', '–', '$1.50'],
     ]);
   });
@@ -32,6 +32,16 @@ describe("a ledger's last flush", () => {
     expect(lastFlushText({ finished: null }, 0)).toBe('running');
     const now = Date.parse('2026-11-26T22:00:00');
     expect(lastFlushText({ finished: '2026-11-26T21:17:45' }, now)).toMatch(/9:17/);
+  });
+});
+
+describe('ageText', () => {
+  it('gives the largest whole unit alone', () => {
+    const now = Date.parse('2026-11-28T12:00:00Z');
+    expect(ageText('2026-11-28T11:59:20Z', now)).toBe('40s');
+    expect(ageText('2026-11-28T11:48:00Z', now)).toBe('12m');
+    expect(ageText('2026-11-26T09:00:00Z', now)).toBe('2d');
+    expect(ageText(null, now)).toBe('–');
   });
 });
 
