@@ -1,3 +1,6 @@
+/** Where an area stands in the scour fix queue, as the map marks it: an outlined wrench waiting, a filled one fixing. */
+export type FixMark = 'queued' | 'fixing';
+
 /** The JSON `skulkr map` prints, which `api/t/<tenant>/map` serves. */
 
 /** `tonight` is an area a live run holds. */
@@ -67,8 +70,8 @@ export interface AuditArea {
   readonly locked?: number;
   /** Pinned by the user (`skulkr pin`): picked ahead of every other area until it settles; absent when not. */
   readonly pinned?: boolean;
-  /** Waiting in the scour fix queue; set only by the Scour page. */
-  readonly fixQueued?: boolean;
+  /** In the scour fix queue: `queued` waiting, `fixing` while its fix run is live; set only by the Scour page. */
+  readonly fix?: FixMark;
   /** Set below normal by the user (`skulkr tier`): `low` waits behind every normal area, `off` is never picked; absent when normal or pinned. */
   readonly tier?: 'low' | 'off';
   /** How many findings a round reported that no fixer has acted on since; absent when none. */

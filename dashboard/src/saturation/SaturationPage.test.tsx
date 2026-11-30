@@ -199,6 +199,12 @@ describe('SaturationPage', () => {
     expect(mapAreasFor(areas.map((a) => ({ ...a, pinned: true })), [], [], new Map()).some((a) => a.pinned)).toBe(false);
   });
 
+  it('marks an area waiting in the fix queue `queued`, and one whose fix run is live `fixing`', () => {
+    const areas = (fixture as unknown as { areas: AuditArea[] }).areas;
+    const shown = mapAreasFor(areas, [], [], new Map(), undefined, new Map([['core.debug', 'queued' as const], ['core.ops', 'fixing' as const]]));
+    expect(shown.filter((a) => a.fix).map((a) => [a.id, a.fix])).toEqual([['core.ops', 'fixing'], ['core.debug', 'queued']]);
+  });
+
   it("draws a whole parent's parts as their own cells, each with its ledger's figures and live breath", () => {
     const base = (fixture as unknown as { areas: AuditArea[] }).areas[0]!;
     const areas = [{ ...base, id: 'core.animation_1', files: 3 }, { ...base, id: 'core.animation_2', files: 4 }];

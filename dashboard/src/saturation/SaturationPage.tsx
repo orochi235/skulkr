@@ -90,7 +90,7 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
   const queue = state.status === 'ready' ? state.queue : NO_QUEUE;
   const fixQueue = state.status === 'ready' ? state.fixQueue : NO_FIX_QUEUE;
   const mapQueue = useMemo(() => queueIdsFor(queueMode, queue, fixQueue), [queueMode, queue, fixQueue]);
-  const fixQueued = useMemo(() => new Set(fixQueue.filter((r) => !r.running).map((r) => r.area)), [fixQueue]);
+  const fixMarks = useMemo(() => new Map(fixQueue.map((r) => [r.area, r.running ? 'fixing' as const : 'queued' as const])), [fixQueue]);
   const ledger = ledgers.find((l) => l.id === picked) ?? null;
   const subareas = state.status === 'ready' ? state.subareas : NO_SUBAREAS;
   // Every area of the partition and every subarea gets a list row; the map draws what tracks each (`withSubareas`).
@@ -148,7 +148,7 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
             </div>
             <ResizeHandle value={listWidth} min={LIST.min} max={LIST.max} onInput={setListWidth} onChange={keepListWidth} aria-label="Resize the ledger list" />
             <div className={s.right}>
-              {map.status === 'ready' && shown && <SaturationMap areas={shown.areas} shownAs={shown.shownAs} lines={state.status === 'ready' ? state.areaLines : undefined} icons={map.map.icons} ledgers={ledgers} queue={mapQueue} fixQueued={fixQueued} picked={picked} onPick={pick} />}
+              {map.status === 'ready' && shown && <SaturationMap areas={shown.areas} shownAs={shown.shownAs} lines={state.status === 'ready' ? state.areaLines : undefined} icons={map.map.icons} ledgers={ledgers} queue={mapQueue} fixMarks={fixMarks} picked={picked} onPick={pick} />}
               {map.status === 'ready' && (
                 <ResizeHandle
                   orientation="horizontal" value={mapHeight} min={MAP.min} max={MAP.max}
