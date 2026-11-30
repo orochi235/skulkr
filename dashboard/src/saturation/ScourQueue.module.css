@@ -152,3 +152,11 @@
   font-size: var(--wzl-font-size-sm);
   color: var(--wzl-danger);
 }
+
+/* A bumped row's bolt, just before its area, in the warning tone a jump of the queue reads as. */
+.bumped {
+  display: inline-flex;
+  vertical-align: -1px;
+  margin-inline-end: var(--wzl-space-1);
+  color: var(--wzl-warning);
+}

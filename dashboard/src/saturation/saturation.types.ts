@@ -264,3 +264,6 @@ export interface WaitingBranch {
   readonly ready: boolean;
   readonly at: string | null;
 }
+
+/** The areas `skulkr scour bump` put at the head of each queue, newest first (docs/scour.md "Bumps"). */
+export interface QueueBumps { readonly delve: readonly string[]; readonly fix: readonly string[] }

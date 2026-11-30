@@ -1,17 +1,24 @@
 import { useEffect, useState } from 'react';
 import { after } from '@weasel-js/registry';
-import type { FixQueueRow, ListedLedger, ScourHistoryRow, ScourLanding, ScourSubarea, WaitingBranch } from './saturation.types';
+import type { FixQueueRow, ListedLedger, QueueBumps, ScourHistoryRow, ScourLanding, ScourSubarea, WaitingBranch } from './saturation.types';
 import { stampOf, type Stamp } from '@dash/audits/liveTime';
 
 export type SaturationState =
   | { readonly status: 'loading' }
-  /** `queue`: the areas `scour run` would delve, in its order, led by the `planned` count of them a live `scour run` has still to delve (none from an older service); `fixQueue`, the fix queue's rows; `history`, the runs scour has done, newest first; `subareas`, scour's subareas (none from a service older than them); `areaLines`, each scour area's lines (empty from an older service); `areaTargets`, each one's arm's target lines, null for a control (empty with no arms, or from an older service); `tiers`, each area not `normal` by its tier; `landings` and `waiting`, the landing batches live and the fix branches waiting to land (none from an older service). `error`: why the last ask failed, the list the one before
+  /** `queue`: the areas `scour run` would delve, in its order, led by the `planned` count of them a live `scour run` has still to delve (none from an older service); `fixQueue`, the fix queue's rows; `history`, the runs scour has done, newest first; `subareas`, scour's subareas (none from a service older than them); `areaLines`, each scour area's lines (empty from an older service); `areaTargets`, each one's arm's target lines, null for a control (empty with no arms, or from an older service); `tiers`, each area not `normal` by its tier; `landings` and `waiting`, the landing batches live and the fix branches waiting to land (none from an older service); `bumps`, the areas `scour bump` put at the head of each queue (none from an older service). `error`: why the last ask failed, the list the one before
    *  it read still shown. `stamp`: the service's time when it listed them and when they reached the page, which a live
    *  scour's time counts from. */
-  | { readonly status: 'ready'; readonly ledgers: readonly ListedLedger[]; readonly queue: readonly string[]; readonly planned: number; readonly fixQueue: readonly FixQueueRow[]; readonly history: readonly ScourHistoryRow[]; readonly subareas: readonly ScourSubarea[]; readonly areaLines: Readonly<Record<string, number>>; readonly areaTargets: Readonly<Record<string, number | null>>; readonly tiers: Readonly<Record<string, string>>; readonly landings: readonly ScourLanding[]; readonly waiting: readonly WaitingBranch[]; readonly stamp: Stamp; readonly error?: string }
+  | { readonly status: 'ready'; readonly ledgers: readonly ListedLedger[]; readonly queue: readonly string[]; readonly planned: number; readonly fixQueue: readonly FixQueueRow[]; readonly history: readonly ScourHistoryRow[]; readonly subareas: readonly ScourSubarea[]; readonly areaLines: Readonly<Record<string, number>>; readonly areaTargets: Readonly<Record<string, number | null>>; readonly tiers: Readonly<Record<string, string>>; readonly landings: readonly ScourLanding[]; readonly waiting: readonly WaitingBranch[]; readonly bumps: QueueBumps; readonly stamp: Stamp; readonly error?: string }
   | { readonly status: 'failed'; readonly error: string };
 
 /** How often the ledgers are asked for again, so a saturation running meanwhile shows its occasions. */
+/** The listing's `bumps`, each queue's bumped areas; none for a queue it leaves out. */
+const bumpsIn = (raw: unknown): QueueBumps => {
+  const ids = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
+  const b = (raw && typeof raw === 'object' ? raw : {}) as { delve?: unknown; fix?: unknown };
+  return { delve: ids(b.delve), fix: ids(b.fix) };
+};
+
 export const SATURATION_POLL_MS = 30_000;
 
 /** How often while a scour process holds a ledger, so its jobs' lines keep up. */
@@ -29,12 +36,13 @@ export function useSaturation(url: string | null, everyMs: number = SATURATION_P
       try {
         const res = await fetch(url, { cache: 'no-store' });
         if (!res.ok) throw new Error(`${res.status} ${(await res.text()).slice(0, 200)}`);
-        const body = await res.json() as { ledgers?: unknown; queue?: unknown; planned?: unknown; fixQueue?: unknown; history?: unknown; subareas?: unknown; areaLines?: unknown; areaTargets?: unknown; tiers?: unknown; landings?: unknown; waiting?: unknown; asOf?: unknown } | null;
+        const body = await res.json() as { ledgers?: unknown; queue?: unknown; planned?: unknown; fixQueue?: unknown; history?: unknown; subareas?: unknown; areaLines?: unknown; areaTargets?: unknown; tiers?: unknown; landings?: unknown; waiting?: unknown; bumps?: unknown; asOf?: unknown } | null;
         if (!Array.isArray(body?.ledgers) || !Array.isArray(body.queue)) throw new Error('the server answered something other than ledgers and a queue');
         // A service older than `asOf` is read as of now, on this page's clock.
         const stamp = stampOf(typeof body.asOf === 'string' ? body.asOf : new Date().toISOString());
         const planned = Array.isArray(body.planned) ? body.planned.length : 0;
         const fixQueue = Array.isArray(body.fixQueue) ? body.fixQueue as FixQueueRow[] : [];
+        const bumps = bumpsIn(body.bumps);
         const history = Array.isArray(body.history) ? body.history as ScourHistoryRow[] : [];
         const subareas = Array.isArray(body.subareas) ? body.subareas as ScourSubarea[] : [];
         const areaLines = body.areaLines && typeof body.areaLines === 'object' ? body.areaLines as Record<string, number> : {};
@@ -42,7 +50,7 @@ export function useSaturation(url: string | null, everyMs: number = SATURATION_P
         const tiers = body.tiers && typeof body.tiers === 'object' ? body.tiers as Record<string, string> : {};
         const landings = Array.isArray(body.landings) ? body.landings as ScourLanding[] : [];
         const waiting = Array.isArray(body.waiting) ? body.waiting as WaitingBranch[] : [];
-        if (live) setState({ url, value: { status: 'ready', ledgers: body.ledgers as ListedLedger[], queue: body.queue as string[], planned, fixQueue, history, subareas, areaLines, areaTargets, tiers, landings, waiting, stamp } });
+        if (live) setState({ url, value: { status: 'ready', ledgers: body.ledgers as ListedLedger[], queue: body.queue as string[], planned, fixQueue, history, subareas, areaLines, areaTargets, tiers, landings, waiting, bumps, stamp } });
       } catch (e) {
         const error = (e as Error).message;
         if (live) setState((was) => ({ url, value: was.url === url && was.value.status === 'ready' ? { ...was.value, error } : { status: 'failed', error } }));

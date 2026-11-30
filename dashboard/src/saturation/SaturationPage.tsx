@@ -138,7 +138,7 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
             <div className={s.left}>
               <ScourQueue
                 mode={queueMode} onMode={(m) => { setQueueMode(m); keepQueueMode(m); }}
-                queue={queue} planned={state.status === 'ready' ? state.planned : 0} fixQueue={fixQueue} history={state.history} ledgers={ledgers} picked={picked} onPick={pick}
+                queue={queue} planned={state.status === 'ready' ? state.planned : 0} fixQueue={fixQueue} history={state.history} ledgers={ledgers} bumps={state.bumps} picked={picked} onPick={pick}
                 {...(bumpArea ? { onOrder: bumpArea } : {})}
               />
               <ResizeHandle

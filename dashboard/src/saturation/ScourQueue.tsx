@@ -1,8 +1,10 @@
+import { Icon } from '@weasel-js/ui/components/Icon';
 import { SegmentedBar } from '@weasel-js/ui/components/Segmented';
+import { icon } from '@dash/icons.gen';
 import { linesText, usd } from './format';
 import { HistoryList } from './HistoryList';
 import { KlocTint } from './KlocTint';
-import type { FixQueueRow, ListedLedger, ScourHistoryRow } from './saturation.types';
+import type { FixQueueRow, ListedLedger, QueueBumps, ScourHistoryRow } from './saturation.types';
 import s from './ScourQueue.module.css';
 import { RunTag } from './RunTag';
 import { QueueHead, useQueueDrag, type OrderQueue } from './QueueRows';
@@ -49,9 +51,11 @@ export const queueIdsFor = (mode: QueueMode, queue: readonly string[], fixQueue:
  * first; and History, the delves and fix runs done, newest first. A row picks its area. Its column heads scroll with its rows, pinned at the top, so the two share one width,
  * and sort the view by their column; with `onOrder` and no sort, dragging a queued row reorders its queue.
  */
-export function ScourQueue({ mode, onMode, queue, planned = 0, fixQueue, history = [], ledgers, picked, onPick, onOrder }: {
+export function ScourQueue({ mode, onMode, queue, planned = 0, fixQueue, history = [], ledgers, bumps = NO_BUMPS, picked, onPick, onOrder }: {
   mode: QueueMode; onMode: (mode: QueueMode) => void;
   queue: readonly string[]; planned?: number; fixQueue: readonly FixQueueRow[]; history?: readonly ScourHistoryRow[]; ledgers: readonly ListedLedger[];
+  /** The areas `skulkr scour bump` put at each queue's head, each row marked with a bolt. */
+  bumps?: QueueBumps;
   picked: string | null; onPick: (id: string) => void;
   /** Sets a queue's order from its head (`skulkr scour bump`); without it, rows don't drag. */
   onOrder?: (head: readonly string[], queue: 'delve' | 'fix') => Promise<void>;
@@ -69,8 +73,8 @@ export function ScourQueue({ mode, onMode, queue, planned = 0, fixQueue, history
         <span className={s.count}>{count.toLocaleString('en-US')} {mode === 'history' ? 'runs' : 'areas'}</span>
       </header>
       {mode === 'history' ? <HistoryList rows={history} picked={picked} onPick={onPick} /> : mode === 'fix'
-        ? <FixList rows={fixQueue} runs={fixRunsOf(ledgers)} picked={picked} onPick={onPick} onOrder={orderFor('fix')} {...sortFor('fix')} />
-        : <DelveList queue={queue} planned={planned} delving={delving} ledgers={ledgers} picked={picked} onPick={onPick} onOrder={orderFor('delve')} {...sortFor('delve')} />}
+        ? <FixList rows={fixQueue} runs={fixRunsOf(ledgers)} bumped={bumps.fix} picked={picked} onPick={onPick} onOrder={orderFor('fix')} {...sortFor('fix')} />
+        : <DelveList queue={queue} planned={planned} delving={delving} ledgers={ledgers} bumped={bumps.delve} picked={picked} onPick={onPick} onOrder={orderFor('delve')} {...sortFor('delve')} />}
     </section>
   );
 }
@@ -92,8 +96,8 @@ interface Ordering { sort: QueueSort; onSort: (sort: QueueSort) => void; onOrder
 
 const DELVE_COLUMNS = [{ id: 'area', label: 'Area' }, { id: 'lines', label: 'Lines', num: true }, { id: 'defects', label: 'Defects', num: true }];
 
-function DelveList({ queue, planned, delving, ledgers, picked, onPick, sort, onSort, onOrder }: {
-  queue: readonly string[]; planned: number; delving: readonly ListedLedger[]; ledgers: readonly ListedLedger[]; picked: string | null; onPick: (id: string) => void;
+function DelveList({ queue, planned, delving, ledgers, bumped, picked, onPick, sort, onSort, onOrder }: {
+  queue: readonly string[]; planned: number; delving: readonly ListedLedger[]; ledgers: readonly ListedLedger[]; bumped: readonly string[]; picked: string | null; onPick: (id: string) => void;
 } & Ordering) {
   const drag = useQueueDrag(queue, sort !== null, onOrder, onPick);
   if (queue.length === 0 && delving.length === 0) return <p className={s.empty}>Nothing to delve: every area has stopped or is held.</p>;
@@ -121,7 +125,7 @@ function DelveList({ queue, planned, delving, ledgers, picked, onPick, sort, onS
             <li key={id} {...row.li}>
               <button type="button" className={`${s.cells} ${s.pick}`} title={i < planned ? `${queueTitleOf(id, ledger)}; planned by a live scour run` : queueTitleOf(id, ledger)} onClick={() => onPick(id)} {...row.button}>
                 <span className={`${s.num} ${s.place}`}>{i + 1}</span>
-                <span className={s.area}>{id}</span>
+                <span className={s.area}>{bumped.includes(id) && <BumpMark />}{id}</span>
                 <KlocTint lines={ledger?.lines} className={s.num}>{linesText(ledger?.lines)}</KlocTint>
                 <span className={s.num}>{ledger ? ledger.distinct : '–'}</span>
               </button>
@@ -130,6 +134,17 @@ function DelveList({ queue, planned, delving, ledgers, picked, onPick, sort, onS
         })}
       </ol>
     </div>
+  );
+}
+
+const NO_BUMPS: QueueBumps = { delve: [], fix: [] };
+
+/** A bumped row's mark: a bolt before its area, for an area put at the queue's head by hand or by a spot fix. */
+function BumpMark() {
+  return (
+    <span className={s.bumped} title="Bumped to the head of the queue" role="img" aria-label="bumped">
+      <Icon name={icon('ui:bolt')} size={11} />
+    </span>
   );
 }
 
@@ -142,8 +157,8 @@ const FIX_COLUMNS = [{ id: 'area', label: 'Area' }, { id: 'open', label: 'Open',
 /** A row's classes, picked or not. */
 const rowClassFor = (picked: boolean): string => (picked ? `${s.row} ${s.picked}` : s.row!);
 
-function FixList({ rows, runs, picked, onPick, sort, onSort, onOrder }: {
-  rows: readonly FixQueueRow[]; runs: ReadonlyMap<string, number>; picked: string | null; onPick: (id: string) => void;
+function FixList({ rows, runs, bumped, picked, onPick, sort, onSort, onOrder }: {
+  rows: readonly FixQueueRow[]; runs: ReadonlyMap<string, number>; bumped: readonly string[]; picked: string | null; onPick: (id: string) => void;
 } & Ordering) {
   const live = rows.filter((r) => r.running);
   const byArea = new Map(rows.map((r) => [r.area, r]));
@@ -173,7 +188,7 @@ function FixList({ rows, runs, picked, onPick, sort, onSort, onOrder }: {
             <li key={id} {...d.li}>
               <button type="button" className={`${s.cells} ${s.pick}`} onClick={() => onPick(id)} {...d.button}>
                 <span className={`${s.num} ${s.place}`}>{i + 1}</span>
-                <span className={s.area}>{id}</span>
+                <span className={s.area}>{bumped.includes(id) && <BumpMark />}{id}</span>
                 <span className={s.num}>{row.open ?? '–'}</span><span className={s.num}>{row.batches ?? '–'}</span>
               </button>
             </li>
