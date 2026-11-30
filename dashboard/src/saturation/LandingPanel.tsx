@@ -3,11 +3,6 @@ import type { ScourLanding, WaitingBranch } from './saturation.types';
 import { RunTag } from './RunTag';
 import s from './LandingPanel.module.css';
 
-/** What a landing's stage reads as. */
-const STAGE: Readonly<Record<ScourLanding['stage'], string>> = {
-  waiting: 'waiting', combining: 'combining', preflight: 'preflight', gate: 'gate', repairing: 'repairing',
-};
-
 /** A row that picks `area` when clicked or keyed. */
 function Pick({ area, onPick, className, children }: { area: string | null; onPick: (id: string) => void; className: string; children: ReactNode }) {
   if (!area) return <li className={className}>{children}</li>;
@@ -32,7 +27,7 @@ export function LandingPanel({ landings, waiting, onPick }: {
         {landings.map((l) => (
           <div key={l.pid} className={s.batch}>
             <div className={s.batchHead} title={l.line}>
-              <span className={s.stage}>{STAGE[l.stage]}</span>
+              <span className={s.stage}>{l.stage}</span>
               <span className={s.batchName}>{l.run !== null && <RunTag run={l.run} lead />}{l.batch ?? 'its batch'}</span>
             </div>
             <ul className={s.list}>
