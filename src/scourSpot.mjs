@@ -108,7 +108,7 @@ export const settleRuledSpots = (cfg, root, say) => {
   if (!stopSeen || !root) return [];
   const all = rulingsUnder(cfg, root);
   const runs = fixRunsIn(cfg);
-  const landedRuns = new Set(runs.filter((r) => r.record?.landedAt).map((r) => r.n));
+  const landedRuns = new Set(runs.filter((r) => r.record?.landedAt || /^(landed with \S+: )?main fast-forwarded/.test(r.record?.landing ?? '')).map((r) => r.n));
   const areas = new Set([...all.map((r) => r.area), ...runs.map((r) => r.record?.area).filter(Boolean)]);
   const settled = [];
   for (const area of areas) {
