@@ -15,7 +15,27 @@ Commit each verified change on `main` without asking (Mike, 2026-11-27).
 - **Verify pool, kouhai t-762 #pooled-scour-verify:** `scripts/verifyPoolSim.mjs` replays past verifies. With no hold
   a pool saves 1% (fixes rarely finish together); a 10-minute hold saves 32% of verify CPU for ~8 min more wait per
   fix. Recommended: hold only while another fixer is near done. Also unexplored: ~647 s CPU fixed cost per verify.
-  Mike has not yet said build.
+  **Mike said build both (2026-11-30 ~14:10); unbuilt.** Startup cost: a fleet probe timing each verify part
+  (`.playwright-mcp/verify-phases.sh`, run as onto task `weasel-verify-phases` from `~/src/weasel`) was running; suspect
+  `check:unnameable -- --build`, which rebuilds `@weasel-js/core` with DTS on every verify. Pool design, scour only
+  (rounds keep parity):
+  - Under the local runner the verify runs inside the fixer's job (`jobs.mjs` `handBackLines` → `verifyLines` with
+    `fleet`). With the pool on, skip it there (as `--local-fix` does), so `repair.mjs` `checkedIn` finds it unrun and
+    calls `verifyJob`; route that through a pool module (new `src/scourVerifyPool.mjs`) when `ctx.verifyPool` is set
+    (only `scourFix.mjs`'s ctx sets it).
+  - Cross-process queue in `<scour state>/verify-pool/<plain|gui>/`: a request file per verify (pid, area, commit, mbox
+    copy, extra files), a pid lock for the leader like `scourTrain.mjs`'s; a waiter whose leader died takes the lock.
+  - Leader holds while another live fix run's fixer log shows `skulkr: final:` with no hand-back yet, capped at 10 min
+    from the oldest request; then claims all queued requests.
+  - Pooled tree: each member's mbox `git am -3`'d on its own commit (detached), the tips merged into one worktree; a
+    member that conflicts verifies alone. Run `baselineShell` from that tree with `VERIFY_EXTRA` = union of changed
+    files (BASE is HEAD there, so only those count); add a `proven` option to `verifyLines` so all-proven pools skip
+    `checks:gate` as today.
+  - Green: every member passes (copy the verdict dir to each). Red: failing test files laid at members with
+    `attribute.mjs` (`attribute`, `reachOf`, `namedOwner`); blamed members rerun alone through today's `verifyJob`, so
+    their repair gets its own log and `judged`'s baseline check; unblamed pass. A non-test failure or an unattributed
+    file whose baseline check (`baselineFailures`) doesn't clear it sends every member to a solo run.
+  - GUI: members whose pooled plain run passed and `needsGui` answer yes request a GUI pool together.
 - **Delve cap (61c1914):** `saturate.delves` (2); `<state>/limits.json` `delves` overrides, set by `skulkr scour cap
   <n>`; the drain counts every live delve, its own or not, and reads the cap each check. Drain restarted on it at
   ~13:48 (pid 31662, same args, same log `.playwright-mcp/logs/fix-queue-spot.log`).
