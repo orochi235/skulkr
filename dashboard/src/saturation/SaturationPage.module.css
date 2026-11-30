@@ -43,7 +43,7 @@
 .stale { color: var(--wzl-fg); font-weight: var(--wzl-font-weight-bold); }
 
 .stamp {
+  composes: numeric from '@weasel-js/theme/numeric.module.css';
   font-size: var(--wzl-font-size-sm);
-  font-variant-numeric: tabular-nums;
   color: var(--wzl-fg-muted);
 }

@@ -3,4 +3,4 @@
   max-height: calc(100vh - 2 * var(--wzl-space-4));
 }
 
-.grid { font-variant-numeric: tabular-nums; }
+.grid { composes: numeric from '@weasel-js/theme/numeric.module.css'; }

@@ -25,7 +25,10 @@
   color: var(--wzl-fg-muted);
 }
 
-.list { margin: 0; }
+.list {
+  composes: numeric from '@weasel-js/theme/numeric.module.css';
+  margin: 0;
+}
 
 /* A label left, its value right-aligned against the column's edge, so figures line up down it. */
 .row {
@@ -40,13 +43,12 @@
 .row dd {
   margin: 0;
   text-align: end;
-  font-variant-numeric: tabular-nums;
 }
 
 /* The yield grid: figures right-aligned under their column heads, the row labels muted as the lists' are. */
 .grid {
+  composes: numeric from '@weasel-js/theme/numeric.module.css';
   border-collapse: collapse;
-  font-variant-numeric: tabular-nums;
 }
 
 .grid th,

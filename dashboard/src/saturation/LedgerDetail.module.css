@@ -21,7 +21,7 @@
   color: var(--wzl-fg-muted);
 }
 
-.num { font-variant-numeric: tabular-nums; }
+.num { composes: numeric from '@weasel-js/theme/numeric.module.css'; }
 
 /* The hero, the fact boxes and the fix plan in a row under the title, each box wrapping to the next line when the
    panel is too narrow for it. */

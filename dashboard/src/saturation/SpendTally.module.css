@@ -5,8 +5,8 @@
 }
 
 .breakdown {
+  composes: numeric from '@weasel-js/theme/numeric.module.css';
   border-collapse: collapse;
-  font-variant-numeric: tabular-nums;
 }
 
 .breakdown th {

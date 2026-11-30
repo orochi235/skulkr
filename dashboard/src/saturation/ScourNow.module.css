@@ -55,8 +55,8 @@
 .held { --does: color-mix(in srgb, var(--wzl-fg) 30%, var(--wzl-surface)); }
 
 .facts {
+  composes: numeric from '@weasel-js/theme/numeric.module.css';
   font-size: var(--wzl-font-size-sm);
-  font-variant-numeric: tabular-nums;
   color: var(--wzl-fg-muted);
 }
 
@@ -91,14 +91,14 @@
 }
 
 .progress {
+  composes: numeric from '@weasel-js/theme/numeric.module.css';
   text-align: end;
-  font-variant-numeric: tabular-nums;
 }
 
 .tallies {
+  composes: numeric from '@weasel-js/theme/numeric.module.css';
   margin-inline-end: var(--wzl-space-3);
   color: var(--wzl-fg-muted);
-  font-variant-numeric: tabular-nums;
 }
 
 .line {

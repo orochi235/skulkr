@@ -36,10 +36,10 @@
 .tiled { border-block-start-color: var(--tile); }
 
 .value {
+  composes: numeric from '@weasel-js/theme/numeric.module.css';
   margin: 0;
   font-size: calc(var(--wzl-font-size-xl) * 1.1);
   font-weight: var(--wzl-font-weight-bold);
-  font-variant-numeric: tabular-nums;
   line-height: 1;
 }
 

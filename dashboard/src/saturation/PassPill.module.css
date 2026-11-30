@@ -14,10 +14,10 @@
 
 /* The pass number, inverted on the border's own color. */
 .index {
+  composes: numeric from '@weasel-js/theme/numeric.module.css';
   padding-inline: 4px;
   background: var(--pill-edge);
   color: var(--wzl-surface);
-  font-variant-numeric: tabular-nums;
 }
 
 .name { padding-inline: 5px; }
