@@ -208,7 +208,7 @@ function AreaSize({ ledger: l }: { ledger: SaturationLedger }) {
   }, [color]);
   return (
     <>
-      <span ref={kloc} className={s.kloc}>{l.lines === null ? '–' : (l.lines / 1000).toFixed(1)} kloc</span>
+      <span ref={kloc} className={s.kloc} data-tier={color ? '' : undefined}>{l.lines === null ? '–' : (l.lines / 1000).toFixed(1)} kloc</span>
       <span className={s.files} aria-label={`${l.files} files`}>{l.files}<Icon name={icon('ui:page')} size={11} className={s.page} /></span>
       {' · '}
     </>
