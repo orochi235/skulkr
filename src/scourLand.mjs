@@ -5,14 +5,14 @@
  * whose batches it carries, and rewrites the defect registry; it neither retries rounds' left-out branches nor leaves
  * its own for them, since a branch that does not land stays the area's newest and the next fix run stacks on it.
  */
-import { mkdirSync, writeFileSync, cpSync, existsSync, rmSync } from 'node:fs';
+import { appendFileSync, mkdirSync, writeFileSync, cpSync, existsSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { gitIn } from './batch.mjs';
 import { capstoneRepairer } from './capstone.mjs';
 import { namesFor } from './config.mjs';
 import { conflictRepairer } from './conflict.mjs';
 import { batchAndTest } from './land.mjs';
-import { checksFor } from './preflight.mjs';
+import { checksFor, firstGateUnchecked } from './preflight.mjs';
 import { writeRegistry } from './registry.mjs';
 import { gateBaseline } from './repair.mjs';
 import { fixBranchesOf } from './scourFixBase.mjs';
@@ -94,7 +94,10 @@ export const landFixBranch = async ({ ctx, cfg, root, area, branch, runs, say, t
   }
   if (!await openTrain(cfg, { area, branch })) return landBranches({ ctx, cfg, root, lanes: [{ area, branch }], runs, say });
   try {
-    const riders = await gatherRiders(cfg, area, { waitMs, pollMs, say, combining: () => combiningIn(cfg, area) });
+    const waited = { soon: 0, lock: 0, combining: 0 };
+    const boarded = Date.now();
+    const riders = await gatherRiders(cfg, area, { waitMs, pollMs, say, waited, combining: () => (cfg.saturate.boardWhileCombining === false ? [] : combiningIn(cfg, area)) });
+    const landStart = Date.now();
     if (riders.length) say(`train: landing ${riders.map((r) => r.area).join(', ')} in the same batch`);
     const report = await landBranches({ ctx, cfg, root, lanes: [{ area, branch }, ...riders], runs: riders.length ? fixRunsIn(cfg) : runs, say });
     const mainTip = git('rev-parse', cfg.git.main);
@@ -102,10 +105,29 @@ export const landFixBranch = async ({ ctx, cfg, root, area, branch, runs, say, t
       try { git('merge-base', '--is-ancestor', sha, mainTip); return true; } catch { return false; }
     };
     await postResults(cfg, Object.fromEntries(riders.map((r) => [r.area, { landed: landed(r.tip), report }])));
+    noteLanding(cfg, {
+      at: new Date().toISOString(), area, riders: riders.map((r) => r.area), boardMin: (landStart - boarded) / 60_000,
+      waitedMin: Object.fromEntries(Object.entries(waited).map(([k, ms]) => [k, ms / 60_000])), landMin: (Date.now() - landStart) / 60_000,
+      landPreflight: cfg.saturate.landPreflight !== false, boardWhileCombining: cfg.saturate.boardWhileCombining !== false,
+      landed: landed(tip), report,
+    });
     return report;
   } finally {
     dropTrain(cfg);
   }
+};
+
+/** Appends a train leader's landing to `<state>/scour/landings.jsonl`, what `scripts/landingWatch.mjs` reads to judge
+ *  `saturate.landPreflight` and `boardWhileCombining`; past 1 MB it keeps its newer half. */
+const noteLanding = (cfg, entry) => {
+  const file = join(scourStateDirOf(cfg), 'landings.jsonl');
+  try {
+    if (existsSync(file) && statSync(file).size > 1_000_000) {
+      const lines = readFileSync(file, 'utf8').trim().split('\n');
+      writeFileSync(file, `${lines.slice(Math.floor(lines.length / 2)).join('\n')}\n`);
+    }
+    appendFileSync(file, `${JSON.stringify(entry)}\n`);
+  } catch { /* a note, never a reason to fail a landing */ }
 };
 
 /** Puts `branch` back at `tip` when a landing that did not take it deleted or moved it. */
@@ -145,7 +167,7 @@ const landBranches = async ({ ctx, cfg, root, lanes, runs, say }) => {
     repair: verifyOf(cfg) ? capstoneRepairer(land, { root, results }) : undefined,
     resolve: cfg.conflicts?.repair ? conflictRepairer(land, { root }) : undefined,
     baseline: verifyOf(cfg) ? gateBaseline(land) : undefined,
-    checks: checksFor(land),
+    checks: firstGateUnchecked(checksFor(land), cfg.saturate.landPreflight),
     record: (tree) => read.map((r) => commitFixRecord(cfg, tree, { runs: runs.filter((x) => r.carried.includes(x.n)), area: r.area }))
       .reduce((a, b) => ({ tip: b.tip, path: a.path ? `${a.path}, ${b.path}` : b.path }), { tip: '', path: '' }),
     leftOut: null,

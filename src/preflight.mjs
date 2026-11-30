@@ -179,7 +179,8 @@ export const testChecked = async ({ cfg, checks, batch, tip, rerun = /** @type {
   if (pre.ok) {
     say(`preflight: passed on ${tip.slice(0, 10)}${rerun.plain.length + rerun.gui.length ? `, with ${rerun.plain.length + rerun.gui.length} test files the last red result failed` : ''}`);
     extra = checks.gateArgs;
-  } else if (pre.unrun) say('preflight: gave no verdict, so the gate runs the checks');
+  } else if (pre.skipped) say('preflight: skipped on a first gate (saturate.landPreflight), so the gate runs the checks');
+  else if (pre.unrun) say('preflight: gave no verdict, so the gate runs the checks');
   else {
     const onMain = withLog(await checks.onMain(pre.log), pre.log);
     const own = onMain?.keys.length ? withoutKeys(pre.log, onMain.keys, cfg.gate) : pre.log;
@@ -197,6 +198,13 @@ export const testChecked = async ({ cfg, checks, batch, tip, rerun = /** @type {
   return { ...tested, own: onMain?.keys.length ? withoutKeys(tested.log, onMain.keys, cfg.gate) : tested.log, onMain: onMain ?? preMain };
 };
 
+
+/** `checks` with its preflight skipped while there are no failed test files to rerun first, so a first gate runs the
+ *  checks itself; a repair cycle's gate keeps its preflight. `checks` unchanged when `preflight` is not false. */
+export const firstGateUnchecked = (checks, preflight) => (checks && preflight === false ? {
+  ...checks,
+  preflight: (args) => (args.tests.plain.length + args.tests.gui.length ? checks.preflight(args) : Promise.resolve({ ok: false, unrun: true, skipped: true })),
+} : checks);
 
 /** The `checks` `testChecked` takes, for the round in `ctx`, or undefined where the config names no preflight. */
 export const checksFor = (ctx) => (preflightOf(ctx.cfg) ? {

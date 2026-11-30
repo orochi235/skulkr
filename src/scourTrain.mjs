@@ -130,7 +130,7 @@ export const awaitResult = async (cfg, area, leader, { pollMs = 15_000 } = {}) =
  * lock is free and no other landing is combining (`combining`, answering those areas), and closes the train. Answers
  * the riders that joined.
  */
-export const gatherRiders = async (cfg, area, { waitMs, pollMs = 15_000, say, combining = () => /** @type {string[]} */ ([]) }) => {
+export const gatherRiders = async (cfg, area, { waitMs, pollMs = 15_000, say, combining = () => /** @type {string[]} */ ([]), waited = { soon: 0, lock: 0, combining: 0 } }) => {
   const until = Date.now() + waitMs;
   let told = false;
   for (;;) {
@@ -139,7 +139,9 @@ export const gatherRiders = async (cfg, area, { waitMs, pollMs = 15_000, say, co
     if (!soon.length || Date.now() >= until) break;
     if (!told) say(`train: waiting up to ${Math.round(waitMs / 1000)}s for ${soon.join(', ')} to reach ${soon.length === 1 ? 'its' : 'their'} landing`);
     told = true;
+    const t = Date.now();
     await sleep(pollMs);
+    waited.soon += Date.now() - t;
   }
   for (let said = ''; ;) {
     const lock = leaseAt(mergeLock(cfg.state));
@@ -149,7 +151,9 @@ export const gatherRiders = async (cfg, area, { waitMs, pollMs = 15_000, say, co
     if (!why) break;
     if (why !== said) say(`train: waiting for ${why}`);
     said = why;
+    const t = Date.now();
     await sleep(pollMs);
+    waited[heldAlive(lock) ? 'lock' : 'combining'] += Date.now() - t;
   }
   return closeTrain(cfg);
 };

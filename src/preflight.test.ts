@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { gitIn } from './batch.mjs';
 import { resolveConfig } from './config.mjs';
-import { failureKeysIn, mainRedText, preflightShell, runPreflight, testChecked, testsToRerun, withoutKeys } from './preflight.mjs';
+import { failureKeysIn, firstGateUnchecked, mainRedText, preflightShell, runPreflight, testChecked, testsToRerun, withoutKeys } from './preflight.mjs';
 
 const dirs: string[] = [];
 afterEach(() => {
@@ -75,6 +75,22 @@ describe('testChecked', () => {
     const { got, extras } = await run({ ok: false, unrun: true, log }, { tip: 'm', keys: ['core a.test.ts :: t'], where: ['a.test.ts'] }, 'red: x');
     expect(extras).toEqual([[]]);
     expect(failureKeysIn(readFileSync(got.own, 'utf8'), cfg.gate)).toEqual([]);
+  });
+
+  it('skips a first gate\'s preflight with landPreflight false, and keeps a repair cycle\'s', async () => {
+    const ran: object[] = [];
+    const checks = { preflight: async (a: object) => (ran.push(a), { ok: true }), onMain: async () => null, gateArgs: ['--no-checks'] };
+    const off = firstGateUnchecked(checks, false);
+    expect(await off.preflight({ tests: { plain: [], gui: [] } })).toMatchObject({ unrun: true, skipped: true });
+    expect(ran).toEqual([]);
+    expect(await off.preflight({ tests: { plain: ['a.test.ts'], gui: [] } })).toEqual({ ok: true });
+    expect(firstGateUnchecked(checks, undefined)).toBe(checks);
+    const said: string[] = [];
+    const extras: string[][] = [];
+    await testChecked({ cfg, batch: { name: 'batch/x', tree: '/t' }, tip: 'a'.repeat(40), tag: '', say: (l: string) => said.push(l), checks: off,
+      gate: async (extra: string[]) => (extras.push(extra), { tip: 'b' }) });
+    expect(extras).toEqual([[]]);
+    expect(said).toEqual(['preflight: skipped on a first gate (saturate.landPreflight), so the gate runs the checks']);
   });
 });
 
