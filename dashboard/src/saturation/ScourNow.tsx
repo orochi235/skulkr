@@ -160,7 +160,8 @@ export const pillOf = (l: SaturationLedger): string => {
 const DOES: Readonly<Record<string, string>> = { delve: s.delve!, fix: s.fix!, land: s.land!, held: s.held! };
 
 /** One live scour process's ledger: what it does, for how long (counting on from `stamp`), its jobs out, its last log
- *  lines, and its chart, a hovered tile's defect called out over it and a clicked one picked in the ledger's own pane. */
+ *  lines, and its figures and chart, a hovered tile's defect called out over it and a clicked one picked in the ledger's
+ *  own pane; a landing fix run (`pillOf`'s `land`) shows no figures or chart, the Landing panel standing in for them. */
 function LiveRun({ ledger: l, onPick, onPickDefect, stamp }: {
   ledger: SaturationLedger; onPick: (id: string) => void; onPickDefect: (area: string, id: string) => void; stamp: Stamp;
 }) {
@@ -179,11 +180,11 @@ function LiveRun({ ledger: l, onPick, onPickDefect, stamp }: {
         <LiveClock run={r} stamp={stamp} span={span} onSpan={() => setSpan(span === 'run' ? 'step' : 'run')} />
         <span><DelveAbout ledger={l} /></span>
       </header>
-      <div className={s.figures}>
+      {pill !== 'land' && <div className={s.figures}>
         <div className={s.liveBox}><StatRow label="This scour" stats={liveStatsOf(l)} /></div>
         {r.does === 'fix' && l.fix && <div className={s.chart}><FixShelf shelf={l.fix} landed={landedRunsOf(l)} onPickDefect={pickDefect} traced={traced} onTrace={setTraced} /></div>}
         {r.does !== 'fix' && <div className={s.chart}><DelveChart ledger={l} max={r.max} live onPickDefect={pickDefect} traced={traced} onTrace={setTraced} /></div>}
-      </div>
+      </div>}
       {r.jobs.length > 0 && <ul className={s.jobs}>{r.jobs.map((j) => <JobLine key={j.key} job={j} />)}</ul>}
       {(r.log.length > 0 || r.jobs.some((j) => j.recent?.length)) && <pre className={s.log}>{[...jobLinesOf(r.jobs), ...timedLines(r.log, r.since)].join('\n')}</pre>}
       <DefectCallout ledger={l} id={traced} at={at} />
