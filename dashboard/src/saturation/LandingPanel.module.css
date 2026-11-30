@@ -24,17 +24,34 @@
   font-size: var(--wzl-font-size-sm);
 }
 
-/* The batch's step, as a live run's LAND pill (`ScourNow.module.css` `.land`): black on light red. */
+/* A stage's badge: its place, in a darker cell, then its name, on its step of a red-to-violet ramp at one lightness. */
 .stage {
-  padding: 0 6px;
+  --hue: 25;
+  display: inline-flex;
+  align-items: stretch;
+  overflow: hidden;
+  padding-inline-end: 6px;
   border-radius: 3px;
-  background: color-mix(in srgb, var(--wzl-danger) 45%, white);
+  background: oklch(0.82 0.12 var(--hue));
   color: #000;
   font-size: var(--wzl-font-size-xs);
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
+
+.stageIndex {
+  margin-inline-end: 5px;
+  padding: 0 4px;
+  background: oklch(0.68 0.14 var(--hue));
+  font-variant-numeric: tabular-nums;
+}
+
+.waiting { --hue: 25; }
+.combining { --hue: 70; }
+.preflight { --hue: 110; }
+.gate { --hue: 155; }
+.repairing { --hue: 265; }
 
 .batchName {
   overflow: hidden;

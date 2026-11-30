@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { LandingPanel } from './LandingPanel';
+import { LandingPanel, landingsByStage } from './LandingPanel';
 import type { ScourLanding, WaitingBranch } from './saturation.types';
 
 const landing: ScourLanding = {
@@ -31,5 +31,15 @@ describe('LandingPanel', () => {
   it('says when no batch is landing', () => {
     render(<LandingPanel landings={[]} waiting={[]} onPick={() => {}} />);
     expect(screen.getByText('No batch landing now.')).toBeInTheDocument();
+  });
+});
+
+describe('the landings\' order', () => {
+  it('puts the furthest along first, the newest first within a stage, and numbers each badge by its stage', () => {
+    const at = (pid: number, stage: ScourLanding['stage'], since: string): ScourLanding => ({ ...landing, pid, stage, since });
+    const sorted = landingsByStage([at(1, 'waiting', '3'), at(2, 'gate', '1'), at(3, 'combining', '2'), at(4, 'gate', '2'), at(5, 'repairing', '1')]);
+    expect(sorted.map((l) => l.pid)).toEqual([5, 4, 2, 3, 1]);
+    render(<LandingPanel landings={[at(2, 'gate', '1')]} waiting={[]} onPick={() => {}} />);
+    expect(screen.getByText('gate').textContent).toBe('4gate');
   });
 });
