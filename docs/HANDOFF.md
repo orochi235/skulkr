@@ -24,18 +24,15 @@ Commit each verified change on `main` without asking (Mike, 2026-11-27).
   text in its rarity tier's color, common in the text's own gray (Mike's call; the pill tried first); a live delve's pass under way as a pulsing gray patch on
   the ground, no tile (Mike: "a stack of zero"), on the shared breath clock; All cycles listing set-aside ledgers'
   defects under their own heads (diagram-elk's cycle 1 is in `diagram-elk.e368628b30`).
-- **Next:** the Ignore checkbox (t-735; design in the section below), then t-723 prefs modal/schema cleanup, t-726 a
-  thin "merging" shelf stage in its own color, t-727 the stack view only as wide as its contents.
+- **Next:** t-737, the stop gates chart stretching to fit its row with more room above it; then t-723 prefs
+  modal/schema cleanup, t-726 a thin "merging" shelf stage in its own color, t-727 the stack view only as wide as its
+  contents. Built since: the Ignore checkbox (t-735, `d14d789`; the fix queue now skips off areas too), a live delve's
+  figures light but found.
 - Pulses: the shelf, the Audits map's live cells and the delve patch share `useSharedBreath` (1.6 s); the Audits
   page's run ping (1.8 s) and lane nodes (1.34 s) do not.
+- Landing: weasel `main` holds other sessions' commits not on origin (`git -C ~/src/weasel log origin/main..main`),
+  so a landing would push them; Mike was asked (2026-11-30) whether to push them and land the ready branches.
 - Dotfiles: do not run a bare `chezmoi apply` (prompts on settings files changed on both sides).
-
-## The Ignore checkbox (asked 2026-11-29, unbuilt)
-
-An Ignore checkbox in each area's detail pane beside Scour and Fix (`BumpButtons.tsx`): checked = `skulkr tier <area>
-off`, unchecked = `normal` (README "Tiers"); `scour ls --json` sends each ledger's `tier`, and the dev server takes
-`POST /api/t/<t>/tier?id=&tier=` as it takes `bump` (`dashboard/server/plugin.test.ts`). Check that the fix queue skips
-an off area too; the delve queue already does (`scourQueue.mjs`).
 
 ## Earlier (2026-11-29 ~22:20)
 
