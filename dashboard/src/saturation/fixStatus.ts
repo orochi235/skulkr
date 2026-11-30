@@ -20,10 +20,11 @@ export const shelfStatusOf = (entry: FixStatusEntry | undefined, landed: Readonl
 export const landedRunsOf = (ledger: { readonly fixLandings?: readonly { readonly run: number }[] }): ReadonlySet<number> =>
   new Set((ledger.fixLandings ?? []).map((f) => f.run));
 
-/** Whether a defect's fix is done with: fixed on a verified branch whose run has landed (`landed`, `landedRunsOf`'s), or
- *  fixed in the registry. A fix waiting to land leaves its defect open. */
+/** Whether a defect's fix is done with: fixed on a verified branch whose run has landed (`landed`, `landedRunsOf`'s), ruled
+ *  fixed outside a fix run, or fixed in the registry. A fix waiting to land leaves its defect open. */
 export const isFixSettled = (entry: FixStatusEntry | undefined, registry: { readonly status: string } | null, landed: ReadonlySet<number>): boolean =>
-  (entry?.status === 'fixed' && entry.branch !== null && entry.verified === true && entry.run !== null && landed.has(entry.run)) || registry?.status === 'fixed';
+  (entry?.status === 'fixed' && entry.branch !== null && entry.verified === true && entry.run !== null && landed.has(entry.run))
+  || entry?.ruled?.ruling === 'fixed' || registry?.status === 'fixed';
 
 /** Whether a defect waits on a person's decision rather than a fixer: set aside to ask (design-sized) with no ruling
  *  yet, or answered with a question. */

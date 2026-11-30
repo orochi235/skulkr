@@ -2,14 +2,15 @@
  * Rulings on scour defects: a person's (or an agent's) answer to a fix run's `question` or a design-sized defect, kept
  * in the project's record as `<record.dir>/scour/rulings.jsonl`, one line per ruling, the last line on a defect
  * standing. `fix` sends it back to a fixer, `dismiss` closes it as no defect, `filed` takes it out of the pipeline to
- * where it is tracked (`in`). `skulkr scour rule` writes them and commits the file; the Scour page and the fix plan read
- * them. A fix run that starts after a ruling outranks it.
+ * where it is tracked (`in`), `fixed` closes it as fixed outside a fix run (`in`, the commit that fixed it). `skulkr
+ * scour rule` writes them and commits the file; the Scour page and the fix plan read them. A fix run that starts after
+ * a ruling outranks it.
  */
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { gitIn } from './batch.mjs';
 
-export const RULINGS = ['fix', 'dismiss', 'filed'];
+export const RULINGS = ['fix', 'dismiss', 'filed', 'fixed'];
 
 /** The rulings file, relative to the project's root. */
 export const rulingsFileOf = (cfg) => `${cfg.record.dir}/scour/rulings.jsonl`;
@@ -28,18 +29,18 @@ export const rulingsOn = (ledger, rulings) => {
   return out;
 };
 
-/** The ids `rulings` (`rulingsOn`'s) take out of the fix plan: dismissed or filed. */
+/** The ids `rulings` (`rulingsOn`'s) take out of the fix plan: dismissed, filed or fixed. */
 export const ruledOutIn = (rulings) => new Set(Object.values(rulings).filter((r) => r.ruling !== 'fix').map((r) => r.id));
 
 /** A ruling as a shelf status: `fix` reads as `flagged` (back to a fixer), `dismiss` as a verified `not a defect`,
- *  `filed` as `filed`; `verdict` the fix run's it overrides. */
+ *  `filed` as `filed`, `fixed` as a verified `fixed`; `verdict` the fix run's it overrides. */
 export const rulingStatusOf = (r, was) => ({
-  status: r.ruling === 'fix' ? 'flagged' : r.ruling === 'dismiss' ? 'not a defect' : 'filed',
+  status: r.ruling === 'fix' ? 'flagged' : r.ruling === 'dismiss' ? 'not a defect' : r.ruling,
   run: was?.run ?? null,
   branch: was?.branch ?? null,
   verdict: was?.status ?? null,
-  ...(r.ruling === 'dismiss' ? { verified: true } : {}),
-  why: r.in ? `${r.why} (filed in ${r.in})` : r.why,
+  ...(r.ruling === 'dismiss' || r.ruling === 'fixed' ? { verified: true } : {}),
+  why: r.in ? `${r.why} (${r.ruling === 'fixed' ? 'fixed' : 'filed'} in ${r.in})` : r.why,
   ruled: { ruling: r.ruling, date: r.date, ...(r.in ? { in: r.in } : {}) },
 });
 
@@ -58,13 +59,14 @@ export const heldLinesOf = (ledger, shelf) => {
 };
 
 /**
- * `skulkr scour rule <area> <ids…> fix|dismiss|filed --why "…" [--in <where>]`: appends a ruling per id to `root`'s
+ * `skulkr scour rule <area> <ids…> fix|dismiss|filed|fixed --why "…" [--in <where>]`: appends a ruling per id to `root`'s
  * rulings file and commits that file alone on the branch `root` has out. Answers the rulings.
  */
 export const ruleDefects = (cfg, root, ledger, ids, ruling, { why, where }, say) => {
   if (!RULINGS.includes(ruling)) throw new Error(`a ruling is one of ${RULINGS.join(', ')}, not ${ruling}`);
   if (!why || !String(why).trim()) throw new Error('a ruling needs --why "<the reason>"');
   if (ruling === 'filed' && !where) throw new Error('a filed ruling needs --in "<where it is tracked>"');
+  if (ruling === 'fixed' && !where) throw new Error('a fixed ruling needs --in "<the commit that fixed it>"');
   const known = new Set(ledger.defects.map((d) => d.id));
   const unknown = ids.filter((id) => !known.has(id));
   if (unknown.length) throw new Error(`${ledger.area} has no defect ${unknown.join(', ')}`);

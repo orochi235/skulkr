@@ -251,13 +251,14 @@ order, and rows don't drag while it does.
 
 A ruling answers a fix run's `question` verdict or a design-sized defect triage set aside to ask (`src/scourRulings.mjs`,
 2026-11-28). `skulkr scour rule <area>` lists what on the area awaits one; `skulkr scour rule <area> <ids…>
-fix|dismiss|filed --why "…" [--in <where>]` records it.
+fix|dismiss|filed|fixed --why "…" [--in <where>]` records it.
 
 | Ruling | Shelf shows | Fix plan |
 |---|---|---|
 | `fix` | `flagged`, with the verdict it overrides | taken again |
 | `dismiss` | `not a defect`, verified, so closed | left out |
 | `filed` (needs `--in`, where it is tracked) | `filed`, closed | left out |
+| `fixed` (needs `--in`, the commit that fixed it, as for a hand fix) | `fixed`, verified, so closed | left out |
 
 Each ruling is a line in the project's `.skulkr/scour/rulings.jsonl` (area, the ledger's frozen commit, defect id,
 ruling, `why`, `in`, date), committed alone on the branch the project's checkout has out. The last line on a defect

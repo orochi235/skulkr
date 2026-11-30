@@ -49,7 +49,7 @@ export const fixWordsUnder = (cfg, root) => {
 /** A fixer's verdict as a registry status. */
 export const STATUS = { fixed: 'fixed', 'not a defect': 'dismissed', duplicate: 'duplicate', question: 'question', 'not fixed': 'declined' };
 /** A ruling as a registry status: `fix` sends the defect back to a fixer. */
-const RULED = { fix: 'open', dismiss: 'dismissed', filed: 'filed' };
+const RULED = { fix: 'open', dismiss: 'dismissed', filed: 'filed', fixed: 'fixed' };
 
 /**
  * `entry` (a registry line) with the last word `words` (`fixWordsUnder`'s) holds on its newest ledger sighting: a

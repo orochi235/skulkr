@@ -41,6 +41,15 @@ describe('scour rule', () => {
     expect(fixWorkOf(cfg, 'src', runs, new Set(), rulingsUnder(cfg, root))?.open).toBe(2);
   });
 
+  it('closes a defect ruled fixed outside a fix run, naming the commit', () => {
+    const { cfg, root, ledger, run } = setUp();
+    const runs = [run(1, '2026-01-01T00:00:00.000Z')];
+    ruleDefects(cfg, root, ledger, ['D1', 'D2'], 'fixed', { why: 'fixed by hand', where: 'weasel abc1234' }, () => {});
+    const shelf = fixShelfOf(cfg, ledger, runs, {}, new Set(), null, rulingsOn(ledger, rulingsUnder(cfg, root)));
+    expect(shelf?.statuses.D1).toMatchObject({ status: 'fixed', verified: true, why: 'fixed by hand (fixed in weasel abc1234)', ruled: { ruling: 'fixed', in: 'weasel abc1234' } });
+    expect(fixWorkOf(cfg, 'src', runs, new Set(), rulingsUnder(cfg, root))?.open).toBe(2);
+  });
+
   it('gives way to a fix run started after it, and the last ruling on a defect stands', () => {
     const { cfg, root, ledger, run } = setUp();
     ruleDefects(cfg, root, ledger, ['D1'], 'dismiss', { why: 'first', where: undefined }, () => {});
@@ -54,9 +63,10 @@ describe('scour rule', () => {
   it('refuses an unknown defect, an unknown ruling, no reason, and a filing with nowhere', () => {
     const { cfg, root, ledger } = setUp();
     expect(() => ruleDefects(cfg, root, ledger, ['D9'], 'fix', { why: 'x', where: undefined }, () => {})).toThrow(/no defect D9/);
-    expect(() => ruleDefects(cfg, root, ledger, ['D1'], 'close', { why: 'x', where: undefined }, () => {})).toThrow(/one of fix, dismiss, filed/);
+    expect(() => ruleDefects(cfg, root, ledger, ['D1'], 'close', { why: 'x', where: undefined }, () => {})).toThrow(/one of fix, dismiss, filed, fixed/);
     expect(() => ruleDefects(cfg, root, ledger, ['D1'], 'fix', { why: undefined, where: undefined }, () => {})).toThrow(/--why/);
     expect(() => ruleDefects(cfg, root, ledger, ['D1'], 'filed', { why: 'x', where: undefined }, () => {})).toThrow(/--in/);
+    expect(() => ruleDefects(cfg, root, ledger, ['D1'], 'fixed', { why: 'x', where: undefined }, () => {})).toThrow(/--in/);
     expect(rulingsUnder(cfg, root)).toEqual([]);
   });
 });

@@ -139,7 +139,7 @@ export interface FixStatusEntry {
   readonly registry?: boolean;
   readonly sha?: string | null;
   /** Set by a ruling (`skulkr scour rule`) standing over the fix run's verdict: which, when, and where a filed one is tracked. */
-  readonly ruled?: { readonly ruling: 'fix' | 'dismiss' | 'filed'; readonly date: string; readonly in?: string };
+  readonly ruled?: { readonly ruling: 'fix' | 'dismiss' | 'filed' | 'fixed'; readonly date: string; readonly in?: string };
 }
 
 /** A ledger's fix plan, for the shelf: batches of defects in order, what goes to ask, and each touched defect's status. */

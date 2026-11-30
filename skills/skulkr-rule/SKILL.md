@@ -18,8 +18,10 @@ means `node ~/src/skulkr/bin/skulkr.mjs`.
    - `dismiss`: not a defect. `--why` says why.
    - `filed`: real, but too big or needs a design. File it where the project files work first (weasel: an entry in
      `docs/TODO.md`), then pass `--in` naming that place and the entry's first words.
+   - `fixed`: already fixed outside a fix run, by hand or by another change. `--in` names the commit that fixed it.
+   - `fixed`: already fixed outside a fix run, by hand or by another change. `--in` names the commit that fixed it.
    A call that is Mike's to make (a product or API decision) goes to him as a question before any ruling.
-3. **Record it:** `skulkr scour rule <area> <ids…> <fix|dismiss|filed> --why "<reason>" [--in "<where>"]`. Defects
+3. **Record it:** `skulkr scour rule <area> <ids…> <fix|dismiss|filed|fixed> --why "<reason>" [--in "<where>"]`. Defects
    sharing one ruling and reason go in one call. It appends to `.skulkr/scour/rulings.jsonl` and commits that file
    alone on the checkout's branch. Commit any TODO entry from step 2 yourself, by explicit path.
 4. **Check:** `skulkr scour rule <area>` no longer lists them.
