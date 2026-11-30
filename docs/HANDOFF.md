@@ -13,7 +13,7 @@ Commit each verified change on `main` without asking (Mike, 2026-11-27).
   on the live map in dark mode, light mode unchecked); landing stage `open` renamed `boarding` (e10ff48); clock (90)
   and NumberField (89) landed on weasel's `main` at 6b18770bb0 riding core.canvas.part3's train. Then: History's
   column reads Age in its largest unit (`ageText` in `format.ts`, 2daa041); a live card's run tags and account badge
-  center on one line (961f248).
+  center on one line (961f248); a combining landing's badge names its conflict repair, repairing or verifying (5c5164a).
 - **Verify pool, kouhai t-762 #pooled-scour-verify:** `scripts/verifyPoolSim.mjs` replays past verifies. With no hold
   a pool saves 1% (fixes rarely finish together); a 10-minute hold saves 32% of verify CPU for ~8 min more wait per
   fix. Recommended: hold only while another fixer is near done. Also unexplored: ~647 s CPU fixed cost per verify.
