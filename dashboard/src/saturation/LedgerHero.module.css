@@ -13,8 +13,10 @@
   margin: 0;
 }
 
+/* The ledger's hero spreads each row across the box; a live card's one row stays packed at its start. */
+.hero .row { justify-content: space-between; }
+
 .row + .row {
-  justify-content: space-between;
   margin-block-start: var(--wzl-space-3);
   padding-block-start: var(--wzl-space-3);
   border-block-start: var(--wzl-border-w) solid var(--wzl-border);
