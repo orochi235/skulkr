@@ -2,6 +2,21 @@
 
 Open work on skulkr. Each entry says when it closes.
 
+- [ ] (P1) Cut the Scour page's poll down to summaries (Mike, 2026-11-30: "we can't have that much live data"):
+  `scour ls --json` was 2.1 MB, its ledgers 1.95 MB, of which defects 0.90 MB, passes 0.62 MB, fix shelves 0.17 MB, and
+  the 118 stopped idle ledgers alone 1.19 MB (measured). Design, my calls: `ls --json` keeps each ledger's summary
+  (the figures the map, list and queue read); defects, passes and the fix shelf come from a per-ledger route
+  (`api/t/<tenant>/saturation/<id>`, `scour ls <id> --json`) fetched when an area is picked; a ledger a live run
+  holds keeps its detail inline for its card; set-aside ledgers (`<area>.<commit>`, 41, 275 KB) list as names and load
+  the same way. Estimated (not measured) poll after: about 0.4 MB. Closes when the poll carries no idle ledger's
+  defects or passes.
+- [ ] (P1) The dashboard served a saturation listing cut at exactly 2,097,152 bytes (2026-11-30), with
+  `X-Skulkr-Build-Error: Command failed … saturate --tenant weasel ls --json` and no stderr; the page said
+  `Unterminated string in JSON at position 2096534`. The same command run by hand, to a file and through `execFile`
+  with the server's options, exited 0 with all 2.1 MB. Something keeps or passes a 2 MiB prefix as the kept text, and
+  a build that fails (likely `MAP_TIMEOUT_MS` under load) serves it. Closes when a failed build serves the last whole
+  listing, never a cut one, and the 2 MiB cap is found.
+
 - [ ] (P1) A landing train's rider lands alone after riding a landing that took it (2026-11-30): the leader posts its
   results and drops `landing-train.json` in the same breath (`scourLand.mjs` `landFixBranch`'s `finally`), so a rider
   polling every 15 s (`awaitResult`) finds no file, reads it as the leader dying, and runs a second landing of a branch

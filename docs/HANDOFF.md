@@ -18,6 +18,8 @@ Commit each verified change on `main` without asking (Mike, 2026-11-27).
   through them.
 - **`saturate.stopSeen` (5) built** (Mike, 2026-11-30): a delve stops once one defect is found 5 times, outside
   `stopGates` and before `minPasses`, and queues and bumps its area to fix (docs/scour.md, under the loop).
+- **Next, first (Mike, 2026-11-30):** the Scour page broke on a 2 MiB-cut saturation listing, and Mike wants the poll's
+  live data cut down. Both are P1 entries at the top of docs/TODO.md, the design and measurements there; build it.
 - **Fixer commit counter fixed** (517c762): `src/progress.mjs` now counts a fixer's commits from the commits git
   made, after each commit command returns. Run 76's fixer committed through a shell function (`Defect: $3`), so its
   counter stuck at 8/15 although all 15 of batch 1 were committed (its report lists every sha). Runs started before
