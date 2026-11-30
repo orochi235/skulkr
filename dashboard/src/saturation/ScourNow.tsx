@@ -151,6 +151,12 @@ function JobLine({ job }: { job: ScourJob }) {
   );
 }
 
+/** A live run's pill: what it does, `land` for a fix run once it reaches its landing (`fixPhaseOf`). */
+export const pillOf = (l: SaturationLedger): string => {
+  const does = l.running?.does ?? 'held';
+  return does === 'fix' && fixPhaseOf(l) !== 'fixing' ? 'land' : does;
+};
+
 /** What a live scour process does, as its pill's color. */
 const DOES: Readonly<Record<string, string>> = { delve: s.delve!, fix: s.fix!, land: s.land!, held: s.held! };
 
@@ -160,13 +166,14 @@ function LiveRun({ ledger: l, onPick, onPickDefect, stamp }: {
   ledger: SaturationLedger; onPick: (id: string) => void; onPickDefect: (area: string, id: string) => void; stamp: Stamp;
 }) {
   const r = l.running!;
+  const pill = pillOf(l);
   const [span, setSpan] = useDashPref('saturation.clock');
   const { hostEvents, traced, setTraced, at } = useDefectCallout<HTMLElement>();
   const pickDefect = (id: string) => onPickDefect(l.id, id);
   return (
     <article className={s.run} {...hostEvents}>
       <header className={s.head}>
-        <span className={`${s.does} ${DOES[r.does ?? 'held'] ?? s.held}`}>{r.does ?? 'held'}</span>
+        <span className={`${s.does} ${DOES[pill] ?? s.held}`}>{pill}</span>
         <span className={s.area} role="button" tabIndex={0} onClick={() => onPick(l.id)} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onPick(l.id)}>{l.id}</span>
         {r.jobs.map((j) => <PassPill key={j.key} jobKey={j.key} />)}
         <span className={s.facts}><AreaSize ledger={l} />{r.run != null && <Badge shape="pill" size="xs" variant="soft" className={s.runNumber} aria-label={`fix run ${r.run}`}>{r.run}</Badge>}pid {r.pid}</span>
