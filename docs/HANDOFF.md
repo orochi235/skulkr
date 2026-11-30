@@ -1,13 +1,43 @@
 # Handoff
 
-For the next session in skulkr. Updated 2026-11-30 ~12:35 local. Check each claim against the tree.
+For the next session in skulkr. Updated 2026-11-30 ~13:05 local. Check each claim against the tree.
 
 ## State
 
 On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. Live jobs: `pgrep -fl "skulkr.mjs scour"`.
 Commit each verified change on `main` without asking (Mike, 2026-11-27).
 
-## Latest (2026-11-30 ~12:25)
+## Latest (2026-11-30 ~13:05)
+
+- **Watch these landings** (Mike: red or stalled, fix it and land it):
+  - **82** (core.canvas.part2 + icons-plugin 81, pid 10548, pre-adeb4eb code): gate red on three dev-server file-watch
+    tests (`forge/vite/plugin.test.ts`, `prefs/vite.test.ts`, `forge/vite/replacedFile.test.ts`), unrelated to its
+    areas; at ~13:00 it was running them on `main`'s tip to set aside what `main` fails too.
+  - **storage 84** (pid 87065, old code) leads the open train with riders theme.engine 85 and theme.part1 87; it waits
+    for 82's merge lock. Old code logs nothing while waiting; the panel reads the train file (5c6aa69).
+  - **icons-plugin 81 went solo** (old train bug) after 82's batch took its branch; I stopped it (pid 42101). Once 82
+    lands: delete `batch/2026-11-30-scour81` (branch and worktree) and settle D5 with
+    `.playwright-mcp/settle-spot.mjs icons-plugin 81 D5 <tip>` (kouhai t-755). If 82 dies red instead, `--land` 81.
+- **path-tools.part3 (83) stopped** by me to stop repairs burning on the flaky story below; its D5 is still open and
+  its repair-1 commit (which cleared a `presentation.browser.test.tsx` failure) lives only in
+  `<state>/scour/fix-83/jobs/`. Requeue it once the ResizeObserver fix lands.
+- **weasel ResizeObserver loop** in `packages/labkit/src/annotations/AnnotationOptions.stories.tsx > Text Tool`
+  fails verifies and gates (9 times since 11-29). A subagent of the old session was fixing it on branch
+  `fix-annotation-options-ro-loop` in a weasel worktree under `~/src/weasel/.claude/worktrees/`; it does not survive
+  the session. Check the branch: if it has a verified commit, land it into weasel `main` under the merge lock; if not,
+  take the work up. Observer trace: `~/.local/state/weasel-skulkr/trees/t2/.skulkr/out/gui/verify.log`.
+- **Fleet priority (Mike, 2026-11-30):** onto has `--priority N` / `ONTO_PRIORITY=N`, signed, higher first, negative
+  behind ordinary work (onto b49cb71, not pushed). skulkr runs a landing's preflight, gate, frozen-tree checks and
+  capstone and conflict repairs at 1 (`landingEnv`, 27ce73d); only runs started after 27ce73d send it. onto's agent
+  was restarted at 13:00 with `launchctl kickstart -k gui/$(id -u)/dev.onto.agent`, never `onto install`, which resets
+  this node's `-max-job-time 2h` to 30m.
+- **Landing panel (all built):** stages `open` (train still takes riders) → `waiting` (merge lock, train closed) →
+  `combining` → `preflight` → `gate` → `repairing`, each badge numbered and on a violet → red ramp, landings sorted
+  furthest along first; a branch a live landing carries is off "Waiting to land" (7c0fbaa). Mike named every stage.
+- **Cycles panel (fd37c1e):** a spot fix pauses a cycle rather than ending one: cycles are numbered by full fix runs,
+  stretches a spot fix ends lettered (`3a`, `3b`), a spot fix's run marked with the radio dot.
+
+## Earlier (2026-11-30 ~12:25)
 
 - **Live, watch it:** the spot-fix drain (`scour fix --queue --lanes 3` from `~/src/weasel`, log
   `.playwright-mcp/logs/fix-queue-spot.log`), on the newest code. Spot fixes started from about 12:00 local onward
