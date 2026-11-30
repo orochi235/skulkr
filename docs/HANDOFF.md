@@ -24,8 +24,8 @@ Commit each verified change on `main` without asking (Mike, 2026-11-27).
 - Open with Mike: the selection outline's 0.35; the default subarea target (below).
 - **Both P2s fixed** (`54fd7de`, `03b1bdb`): the lock label was a weasel session's hand-written lease, now shown with
   its pid; and a fix landing now lands its area's ledger too. The drain (pid 276) started before `03b1bdb`, so the
-  parts it lands still lack ledgers: once it ends, `skulkr scour land <parts…> --tenant weasel` (pushes weasel `main`;
-  ask Mike) closes their defects.
+  parts it lands still lack ledgers. Fixes 57–59's three were landed at weasel `6cdfd0d4e0` (Mike: "yes land them");
+  once the drain ends, `skulkr scour land <the rest> --tenant weasel` closes the others' defects.
 
 ## Running now (updated 2026-11-29 ~13:30)
 
