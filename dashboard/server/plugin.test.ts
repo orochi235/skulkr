@@ -146,6 +146,15 @@ describe('createRoutes', () => {
     expect(await get('/api/t/weasel/bump?id=--all&queue=fix', 'POST')).toMatchObject({ status: 400 });
   });
 
+  it('sets an area\'s tier to normal or off by POST', async () => {
+    const { cli, get } = routesOver(async (args) => (args[0] === 'tenants' ? tenants : args[0] === 'map' ? map : ''));
+    expect(await get('/api/t/weasel/tier?id=labkit.clock&tier=off', 'POST')).toMatchObject({ status: 200, body: '{"ok":true}' });
+    expect(cli).toHaveBeenCalledWith(['tier', '--tenant', 'weasel', 'labkit.clock', 'off']);
+    expect(await get('/api/t/weasel/tier?id=labkit.clock&tier=pin', 'POST')).toMatchObject({ status: 400 });
+    expect(await get('/api/t/weasel/tier?id=-x&tier=off', 'POST')).toMatchObject({ status: 400 });
+    expect(await get('/api/t/weasel/tier?id=labkit.clock&tier=off')).toMatchObject({ status: 405 });
+  });
+
   it("answers a tenant's saturation ledgers from the last build, and builds them again after a bump", async () => {
     let n = 0;
     const { cli, get } = routesOver(async (args) => (args[0] === 'tenants' ? tenants : args[0] === 'map' ? map : args[0] === 'saturate' && args.includes('ls') ? `{"n":${++n}}` : ''));

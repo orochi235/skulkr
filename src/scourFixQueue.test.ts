@@ -2,7 +2,9 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { byFixFirst, fixQueueLines, fixQueueOf, runDefectsOf, withDropped, withQueued, writeFixQueue } from './scourFixQueue.mjs';
+import { setTier } from './tiers.mjs';
+import { project } from './scourTestKit.ts';
+import { byFixFirst, fixQueueIn, fixQueueLines, fixQueueOf, runDefectsOf, withDropped, withQueued, writeFixQueue } from './scourFixQueue.mjs';
 
 describe('the fix queue', () => {
   const dirs: string[] = [];
@@ -16,6 +18,13 @@ describe('the fix queue', () => {
   it('adds at the end, leaving an area already queued where it is, and drops by id', () => {
     expect(withQueued(['a', 'b'], ['c', 'a', 'c'])).toEqual(['a', 'b', 'c']);
     expect(withDropped(['a', 'b', 'c'], ['b', 'x'])).toEqual(['a', 'c']);
+  });
+
+  it('never takes an area tiered off from the queue', () => {
+    const { cfg } = project();
+    writeFixQueue(cfg, ['src', 'docs']);
+    setTier(cfg, 'docs', 'off');
+    expect(fixQueueIn(cfg, [], []).map((r: { area: string }) => r.area)).toEqual(['src']);
   });
 
   it('reads back what it wrote, and an empty queue with no file', () => {

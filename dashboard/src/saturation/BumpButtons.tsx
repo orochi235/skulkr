@@ -1,4 +1,5 @@
 import { Button } from '@weasel-js/ui/components/Button';
+import { Checkbox } from '@weasel-js/ui/components/Checkbox';
 import { useState } from 'react';
 import type { FixQueueRow, SaturationLedger } from './saturation.types';
 import s from './BumpButtons.module.css';
@@ -7,6 +8,9 @@ export type BumpQueue = 'delve' | 'fix';
 
 /** Puts an area at the head of a queue; rejects with the server's reason. */
 export type BumpArea = (id: string, queue: BumpQueue) => Promise<void>;
+
+/** Sets an area's tier, `off` to ignore it, `normal` to take it back (README "Tiers"); rejects with the server's reason. */
+export type TierArea = (id: string, tier: 'normal' | 'off') => Promise<void>;
 
 /** What the buttons read of an area: its ledger, or for one with none yet its id alone. */
 export type BumpTarget = Pick<SaturationLedger, 'area' | 'running' | 'stopped'>;
@@ -30,16 +34,23 @@ const BOTH: readonly BumpQueue[] = ['delve', 'fix'];
 
 /** The detail panel's Scour and Fix buttons, each putting the area first in its queue; `queues` limits them (an area
  *  with no ledger has nothing to fix). */
-export function BumpButtons({ ledger, queue, fixQueue, onBump, queues = BOTH }: {
+export function BumpButtons({ ledger, queue, fixQueue, onBump, queues = BOTH, tier = 'normal', onTier }: {
   ledger: BumpTarget; queue: readonly string[]; fixQueue: readonly FixQueueRow[]; onBump: BumpArea; queues?: readonly BumpQueue[];
+  /** The area's tier, and what sets it, for the Ignore checkbox after the buttons; without `onTier`, no checkbox. */
+  tier?: string | undefined; onTier?: TierArea;
 }) {
-  const [busy, setBusy] = useState<BumpQueue | null>(null);
+  const [busy, setBusy] = useState<BumpQueue | 'tier' | null>(null);
   const [error, setError] = useState<{ id: string; text: string } | null>(null);
   const block = bumpBlockOf(ledger, queue, fixQueue);
   const press = (which: BumpQueue) => {
     setBusy(which);
     setError(null);
     onBump(ledger.area, which).catch((e: Error) => setError({ id: ledger.area, text: e.message })).finally(() => setBusy(null));
+  };
+  const ignore = (on: boolean) => {
+    setBusy('tier');
+    setError(null);
+    onTier!(ledger.area, on ? 'off' : 'normal').catch((e: Error) => setError({ id: ledger.area, text: e.message })).finally(() => setBusy(null));
   };
   return (
     <div className={s.bumps}>
@@ -49,6 +60,11 @@ export function BumpButtons({ ledger, queue, fixQueue, onBump, queues = BOTH }: 
           {LABEL[which]}
         </Button>
       ))}
+      {onTier && (
+        <Checkbox isSelected={tier === 'off'} isDisabled={busy !== null} onChange={ignore}>
+          <span title="Tier off: no delve or fix queue takes it; a run named for it still does">Ignore</span>
+        </Checkbox>
+      )}
       {error?.id === ledger.area && <span className={s.error} role="alert">{error.text}</span>}
     </div>
   );

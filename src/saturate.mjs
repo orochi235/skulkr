@@ -42,6 +42,7 @@ import { scourFix } from './scourFix.mjs';
 import { delveEntryFor, recordDelve, scourHistoryIn } from './scourHistory.mjs';
 import { fixRunsIn } from './scourFixStatus.mjs';
 import { landingsIn, waitingBranchesIn } from './scourLanding.mjs';
+import { tieredIn, tierRulesOf } from './tiers.mjs';
 import { drainFixQueue, fixQueueIn, fixQueueLines, fixQueueOf, withDropped, withQueued, writeFixQueue } from './scourFixQueue.mjs';
 import { writeReport } from './saturationReport.mjs';
 import { createSaturateContext, occasionJobsOf, requireSources, runReview } from './saturateJobs.mjs';
@@ -330,7 +331,9 @@ export const saturateCommand = async (cfg0, runner, root, argv, say = (line) => 
     if (args.json) {
       const queue = scourQueueIn(cfg, root, list);
       const runs = fixRunsIn(cfg);
-      say(JSON.stringify({ ledgers: list, queue: queue.ids, planned: queue.planned, subareas: subareasAt(cfg, root, cfg.git.main), areaLines: areaLinesAt(cfg, root, cfg.git.main), areaTargets: areaTargetsAt(cfg, root, cfg.git.main), fixQueue: fixQueueIn(cfg, list, undefined, rulingsUnder(cfg, root)), history: scourHistoryIn(cfg, list, runs, ledgerOf), landings: landingsIn(cfg, list), waiting: waitingBranchesIn(cfg, root, list, runs), asOf: new Date().toISOString() }));
+      const areaLines = areaLinesAt(cfg, root, cfg.git.main);
+      const tiers = Object.fromEntries(tieredIn(tierRulesOf(cfg), [...new Set([...Object.keys(areaLines), ...list.map((l) => l.id)])]));
+      say(JSON.stringify({ ledgers: list, queue: queue.ids, planned: queue.planned, subareas: subareasAt(cfg, root, cfg.git.main), areaLines, tiers, areaTargets: areaTargetsAt(cfg, root, cfg.git.main), fixQueue: fixQueueIn(cfg, list, undefined, rulingsUnder(cfg, root)), history: scourHistoryIn(cfg, list, runs, ledgerOf), landings: landingsIn(cfg, list), waiting: waitingBranchesIn(cfg, root, list, runs), asOf: new Date().toISOString() }));
     } else for (const line of ledgerListLines(list)) say(line);
     return list;
   }

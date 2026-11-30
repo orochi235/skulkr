@@ -2,14 +2,14 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { ResizeHandle } from '@weasel-js/ui/components/ResizeHandle';
 import { Shell } from '@dash/Shell';
 import { AppTitle } from '@dash/AppTitle';
-import { SNAPSHOT, bumpUrlFor, mapUrl, saturationUrl, tenantsUrl } from '@dash/dataSource';
+import { SNAPSHOT, bumpUrlFor, tierUrlFor, mapUrl, saturationUrl, tenantsUrl } from '@dash/dataSource';
 import { useSkulkrMap } from '@dash/audits/useSkulkrMap';
 import { PageSwitch } from '@dash/pageView';
 import { TenantTitle } from '@dash/tenants/TenantTitle';
 import { useTenantChoice, useTenants } from '@dash/tenants/useTenants';
 import { titleFor } from '@dash/title';
 import { readSize, useViewerPref } from '@dash/audits/viewerPref';
-import { BumpButtons, type BumpArea } from './BumpButtons';
+import { BumpButtons, type BumpArea, type TierArea } from './BumpButtons';
 import { LedgerDetail, type DefectPick } from './LedgerDetail';
 import { LandingPanel } from './LandingPanel';
 import { LedgerList } from './LedgerList';
@@ -49,6 +49,14 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
     const urlOf = tenant === null ? null : bumpUrlFor(base, tenant);
     return urlOf && (async (id, queue) => {
       const res = await fetch(urlOf(id, queue), { method: 'POST' });
+      if (!res.ok) throw new Error((await res.text()).slice(0, 200) || `${res.status}`);
+      setAsked((n) => n + 1);
+    });
+  }, [base, tenant]);
+  const tierArea = useMemo((): TierArea | null => {
+    const urlOf = tenant === null ? null : tierUrlFor(base, tenant);
+    return urlOf && (async (id, tier) => {
+      const res = await fetch(urlOf(id, tier), { method: 'POST' });
       if (!res.ok) throw new Error((await res.text()).slice(0, 200) || `${res.status}`);
       setAsked((n) => n + 1);
     });
@@ -145,8 +153,8 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
                   onInput={setMapHeight} onChange={keepMapHeight} aria-label="Resize the map"
                 />
               )}
-              {ledger ? <LedgerDetail ledger={ledger} ledgers={ledgers} history={state.status === 'ready' ? state.history : []} picked={defectPick} onPickDefect={pickDefect} actions={bumpArea && <BumpButtons ledger={ledger} queue={queue} fixQueue={fixQueue} onBump={bumpArea} />} />
-                : unscoured ? <UnscouredArea info={unscoured} actions={bumpArea && <BumpButtons ledger={{ area: unscoured.id, running: null, stopped: null }} queue={queue} fixQueue={fixQueue} onBump={bumpArea} queues={['delve']} />} />
+              {ledger ? <LedgerDetail ledger={ledger} ledgers={ledgers} history={state.status === 'ready' ? state.history : []} picked={defectPick} onPickDefect={pickDefect} actions={bumpArea && <BumpButtons ledger={ledger} queue={queue} fixQueue={fixQueue} onBump={bumpArea} tier={state.status === 'ready' ? state.tiers[ledger.area] : undefined} {...(tierArea ? { onTier: tierArea } : {})} />} />
+                : unscoured ? <UnscouredArea info={unscoured} actions={bumpArea && <BumpButtons ledger={{ area: unscoured.id, running: null, stopped: null }} queue={queue} fixQueue={fixQueue} onBump={bumpArea} queues={['delve']} tier={state.status === 'ready' ? state.tiers[unscoured.id] : undefined} {...(tierArea ? { onTier: tierArea } : {})} />} />
                 : <p className={s.note}>{picked ? `${picked} has no saturation ledger.` : 'Pick an area for its defects.'}</p>}
             </div>
           </div>

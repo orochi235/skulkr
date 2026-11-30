@@ -3,6 +3,7 @@
  * `<state>/scour/fix-queue.json`. `scour queue add|drop|ls` edits and prints it; `scour fix --queue [--lanes N]` drains
  * it, starting the first area whenever fewer than N fix runs are live, any fix run counting, queued or not.
  */
+import { tierFor } from './tiers.mjs';
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, openSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -113,7 +114,9 @@ export const fixQueueIn = (cfg, list, runs = fixRunsIn(cfg), rulings = []) => {
   });
   const live = new Set(running.map((r) => r.area));
   const elsewhere = (id) => registryFixedIn(registryLinesIn(list.find((l) => l.id === id)?.defects ?? []));
-  const work = new Map(fixQueueOf(cfg).filter((id) => !live.has(id)).map((id) => [id, fixWorkOf(cfg, id, runs, elsewhere(id), rulings)]));
+  // An area tiered off is never taken from the queue (README "Tiers"); `scour fix <area>` still fixes it, named.
+  const tier = tierFor(cfg);
+  const work = new Map(fixQueueOf(cfg).filter((id) => !live.has(id) && tier(id) !== 'off').map((id) => [id, fixWorkOf(cfg, id, runs, elsewhere(id), rulings)]));
   const complete = (id) => Boolean(list.find((l) => l.id === id)?.stopped);
   const cycled = cycledIn(runs);
   const queued = withBumpsFirst(byFixFirst([...work.keys()], (id) => work.get(id) && { ...work.get(id), complete: complete(id), cycled: cycled.has(id) }, cfg.saturate.fixFirstMin), bumpsOf(cfg).fix)
