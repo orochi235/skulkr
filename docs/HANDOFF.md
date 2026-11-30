@@ -1,6 +1,6 @@
 # Handoff
 
-For the next session in skulkr. Updated 2026-11-30 ~16:25 local. Check each claim against the tree.
+For the next session in skulkr. Updated 2026-11-30 ~16:35 local. Check each claim against the tree.
 
 ## State
 
@@ -36,7 +36,7 @@ paint-kinds D12, found already fixed on `main` but with no commit naming them; f
 The last three fleet failures: `buildSceneTree` trimmed to 120 lines; svgClipBinder's three tests now resume the
 timeline before reading the committed end, since D11 holds a paused timeline at its end until it plays (**Mike has
 not ruled on that choice** — if a paused timeline at its end should still commit, D11 needs another fix); the
-PinWarpSolverLab test passed alone (load flake). A post-merge `onto test` was started at 16:24; check `onto jobs`.
+PinWarpSolverLab test passed alone (load flake). A post-merge `onto test` on weasel `main` started at 16:24 and had **3 failed of 49,375 run at 16:35**, still running; its output is in `/private/tmp/claude-501/-Users-mike-src-skulkr/0da8d3e3-c4eb-4df9-99ae-1ccc6178c6c5/scratchpad/onto-test-postmerge.log` (the session scratchpad, which can vanish). Read its failures first and fix whatever the batch caused.
 
 **Batch 1's merge time, idle gaps left out** (the merge step is what Mike wanted measured): from the 12th commit
 (14:40:27) to `main` (16:23:32) is 1h43m on the clock but about 27 min active: 14:40–14:48 (rebase, fleet run red, write
@@ -51,6 +51,17 @@ the queue (prefs-editor, core.canvas.SceneCanvas.part2_1, …). List an area's o
 <area> --dry --tenant weasel`; full text from `~/.local/state/weasel-skulkr/scour/<area>/ledger.json` (jq on
 `.defects[]`). The ledger is often stale: read the code before fixing. `skulkr` is not on PATH in Bash: use
 `node ~/src/skulkr/bin/skulkr.mjs` from `~/src/weasel`.
+
+## Latest (2026-11-30 ~16:35)
+
+- **Landing crash fixed (c84f78a):** `scourLand.mjs` called `scourStateDirOf` unimported, so every train leader threw
+  after landing and `landings.jsonl` stayed empty. NumberField's D6 spot fix (run 115) had landed but read as failed;
+  I settled it by hand (`settleSpotFix`) and dropped the area from the fix queue, so its delve resumes.
+- **A spot fix takes one defect** even when several are over `stopSeen`; filed in `docs/TODO.md` (312bbcf).
+- **Shelf `stale` status** (247b8e2, restyled to f46f465; Mike approved the look): a fixer's `not a defect (no longer
+  applies)` with no ruling over it, translucent muted orange. Note the fixer's "no longer applies" is not always true:
+  editing.actions D20/D23's cited code existed when the reviews ran.
+- **Ledger legend always shown** in the summary row (c354c53, Mike's call); the fit hook is gone.
 
 ## Landing speed (2026-11-30 ~14:45)
 
