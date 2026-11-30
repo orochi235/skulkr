@@ -71,8 +71,8 @@ and where it lands. A resumed ledger holds passes over two commits, which differ
 the area meanwhile; what that does to the estimate is unmeasured. Session mode's `scour next` stops on the gate but
 starts no spot fix.
 
-A ruling that closes the defect a delve paused for (`fixed`, `dismiss` or `filed`) settles it as
-a spot fix with that verdict would, with `run` null: `scour rule` settles it at once, and a fix drain at each check
+A ruling that closes the defect a delve paused for (`fixed`, `dismiss` or `filed`), or a fix run that already settled it
+(`fixed` once the run landed, a verified `not a defect` or `duplicate`), settles it as a spot fix with that verdict would, with `run` null: `scour rule` settles it at once, and a fix drain at each check
 (`settleRuledSpots`, 2026-11-30). A `fixed` ruling waits until the commit its `--in` names is in `main`. So a defect
 fixed by hand clears its area's delve the same way.
 

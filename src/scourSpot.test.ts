@@ -124,4 +124,18 @@ describe('spot fixes', () => {
     expect(fixQueueOf(p.cfg)).toEqual([]);
     expect(lines.join('\n')).toMatch(/not yet in main/);
   });
+
+  it('settles a spot defect a landed fix run already fixed, so a delve stops re-finding it on its frozen commit', () => {
+    const p = pausedProject();
+    const run = (landedAt: string | null) => {
+      const dir = join(p.cfg.state, 'scour', 'fix-9');
+      mkdirSync(dir, { recursive: true });
+      writeFileSync(join(dir, 'record.json'), JSON.stringify({ run: 9, area: 'src', commit: p.commit, batches: [{ n: 1, branch: 'scour9-src-b1', verify: { ok: true }, verdicts: [{ id: 'D1', verdict: 'fixed', line: '[D1] x: fixed abc' }] }], ...(landedAt ? { landedAt } : {}) }));
+    };
+    run(null);
+    expect(settleRuledSpots(p.cfg, p.root, () => {})).toEqual([]);
+    run(new Date().toISOString());
+    expect(settleRuledSpots(p.cfg, p.root, () => {})).toEqual(['src']);
+    expect(ledgerOf(p.cfg, 'src').spotFixes).toEqual([expect.objectContaining({ id: 'D1', run: null, verdict: 'fixed', after: 5 })]);
+  });
 });

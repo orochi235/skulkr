@@ -16,6 +16,7 @@ import { bump } from './scourBumps.mjs';
 import { dropFromFixQueue, fixQueueOf, withQueued, writeFixQueue } from './scourFixQueue.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
 import { rulingsOn, rulingsUnder } from './scourRulings.mjs';
+import { fixRunsIn, fixStatusesFor } from './scourFixStatus.mjs';
 import { mostSeenOf } from './saturation.mjs';
 
 const BIN = fileURLToPath(new URL('../bin/skulkr.mjs', import.meta.url));
@@ -96,27 +97,35 @@ export const settleSpotFix = (cfg, root, area, defect, { record, tip }, say) => 
 };
 
 /**
- * Settles each defect a standing ruling closes (`fixed`, `dismiss`, `filed`) while its sightings still pause its area's
- * delve, as a spot fix reaching that verdict would (`settleSpotFix`, `run` null): a fix made by hand clears the
- * blocker too. A `fixed` ruling's commit, the last sha in its `in`, must be in `main`; until then it waits. Answers the
- * areas settled.
+ * Settles each defect already closed while its sightings still pause its area's delve, as a spot fix reaching that
+ * verdict would (`settleSpotFix`, `run` null): one a standing ruling closes (`fixed`, `dismiss`, `filed`; a fix by hand
+ * among them), or, with no ruling, one a fix run settled (`fixed` once that run landed, `not a defect`, `duplicate`).
+ * Otherwise a delve keeps re-finding, on its frozen commit, what a fix round already closed. A `fixed` ruling's commit,
+ * the last sha in its `in`, must be in `main`; until then it waits. Answers the areas settled.
  */
 export const settleRuledSpots = (cfg, root, say) => {
   const stopSeen = cfg.saturate.stopSeen;
   if (!stopSeen || !root) return [];
   const all = rulingsUnder(cfg, root);
+  const runs = fixRunsIn(cfg);
+  const landedRuns = new Set(runs.filter((r) => r.record?.landedAt).map((r) => r.n));
+  const areas = new Set([...all.map((r) => r.area), ...runs.map((r) => r.record?.area).filter(Boolean)]);
   const settled = [];
-  for (const area of new Set(all.map((r) => r.area))) {
+  for (const area of areas) {
     // One defect at a time: settling one can leave another past the gate.
     for (;;) {
       const ledger = ledgerOf(cfg, area);
       if (!ledger) break;
       const { id, count } = mostSeenOf(ledger);
-      const r = id && count >= stopSeen ? rulingsOn(ledger, all)[id] : null;
-      const verdict = r ? RULED_VERDICT[r.ruling] : null;
+      if (!id || count < stopSeen) break;
+      const r = rulingsOn(ledger, all)[id] ?? null;
+      const run = r ? null : fixStatusesFor(ledger, runs)[id];
+      const byRun = run && (run.status === 'fixed' ? landedRuns.has(run.run) : SETTLED_UNFIXED.has(run.status) && run.verified) ? run.status : null;
+      const verdict = r ? RULED_VERDICT[r.ruling] : byRun;
       if (!verdict) break;
       let tip = null;
-      if (verdict === 'fixed') {
+      if (byRun === 'fixed') tip = gitIn(root)('rev-parse', cfg.git.main).trim();
+      else if (verdict === 'fixed') {
         const sha = String(r.in ?? '').match(/[0-9a-f]{7,40}/g)?.at(-1);
         try { tip = sha ? gitIn(root)('rev-parse', '--verify', '--quiet', `${sha}^{commit}`).trim() : null; } catch { tip = null; }
         if (!tip || !isIn(gitIn(root), tip, cfg.git.main)) { say(`spot: ${area} ${id} is ruled fixed in ${r.in ?? 'no commit'}, not yet in ${cfg.git.main}; its delve stays paused`); break; }
