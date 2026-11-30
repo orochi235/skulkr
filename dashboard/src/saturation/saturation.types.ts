@@ -190,6 +190,8 @@ export interface ScourLive {
   readonly run?: number | null;
   /** A spot fix: one defect its delve found again and again (docs/scour.md "Spot fixes"); none from an older service. */
   readonly spot?: boolean;
+  /** A fix run's batches, each its plan number and the defects it sends (null for a delve, or a run from before them). */
+  readonly batches?: readonly { readonly n: number; readonly ids: readonly string[] }[] | null;
   readonly jobs: readonly ScourJob[];
   /** The last lines of its `scour.log`, each led by its ISO time. */
   readonly log: readonly string[];
@@ -232,6 +234,8 @@ export interface ScourSubarea {
 export interface FixQueueRow {
   readonly area: string;
   readonly running: boolean;
+  /** A live spot fix (docs/scour.md "Spot fixes"), its `fixing` captioned `spot-fixing`; none from an older service. */
+  readonly spot?: boolean;
   readonly done: number;
   readonly batches: number | null;
   readonly open: number | null;

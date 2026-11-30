@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clockWordsOf, fixPhaseOf, liveInOrder, pillOf, fixStatsOf, jobLinesOf, stepSinceOf, stepWordsOf, tallyText, timedLines } from './ScourNow';
+import { clockWordsOf, fixPhaseOf, liveInOrder, pillOf, fixStatsOf, withSpotShelf, jobLinesOf, stepSinceOf, stepWordsOf, tallyText, timedLines } from './ScourNow';
 import type { ListedLedger, SaturationLedger, ScourJob, ScourLive } from './saturation.types';
 import { passKeyParts } from './PassPill';
 
@@ -139,5 +139,12 @@ describe('fixStatsOf', () => {
     const run = (id: string, does: string, last = 'batch 1: 1 defects') => ({ id, defects: [], running: { does, jobs: [], log: [`2026-11-28T17:00:00.000Z ${last}`] } }) as unknown as SaturationLedger;
     const ledgers = [run('a', 'fix', 'preflight: passed on 428b5301f9'), run('b', 'held'), run('c', 'fix'), run('d', 'delve'), run('e', 'delve'), { id: 'f' } as unknown as SaturationLedger] as unknown as ListedLedger[];
     expect(liveInOrder(ledgers).map((l) => l.id)).toEqual(['d', 'e', 'c', 'a', 'b']);
+  });
+
+  it("cuts a live spot fix's plan to the defects its lease names, and leaves any other run's whole", () => {
+    const fix = { lastRun: null, batches: [{ n: 1, defects: [{ id: 'D1' }, { id: 'D2' }] }, { n: 2, defects: [{ id: 'D3' }, { id: 'D6' }] }], ask: [{ id: 'D9' }], statuses: {} };
+    const ledger = (running: object) => ({ fix, running: { jobs: [], log: [], does: 'fix', batches: [{ n: 2, ids: ['D6'] }], ...running } }) as unknown as SaturationLedger;
+    expect(withSpotShelf(ledger({ spot: true })).fix).toMatchObject({ batches: [{ n: 2, defects: [{ id: 'D6' }] }], ask: [] });
+    expect(withSpotShelf(ledger({})).fix).toBe(fix);
   });
 });

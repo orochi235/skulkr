@@ -44,6 +44,12 @@ describe('the fix queue', () => {
     expect(fixQueueOf(cfg)).toEqual(['routing.tools', 'core.canvas.part4']);
   });
 
+  it('captions a live spot fix spot-fixing while it fixes, and by its phase after', () => {
+    const row = { area: 'theme.part1', running: true, spot: true, done: 0, batches: 1, open: null };
+    expect(fixQueueLines([row])[1]).toMatch(/spot-fixing 1\/1/);
+    expect(fixQueueLines([{ ...row, phase: 'verifying' }])[1]).toMatch(/verifying 1\/1/);
+  });
+
   it('prints running areas by batch and queued ones by their open defects and batches', () => {
     expect(fixQueueLines([
       { area: 'forge.vite.part2', running: true, done: 2, batches: 8, open: null },

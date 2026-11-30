@@ -82,6 +82,9 @@ export const fixWorkOf = (cfg, id, runs = fixRunsIn(cfg), fixedElsewhere = new S
   return { open: plan.batches.reduce((n, b) => n + b.defects.length, 0) + plan.ask.length, batches: plan.batches.length };
 };
 
+/** A live row's phase as its caption says it: `spot-fixing` for a spot fix's `fixing`. */
+const phaseWordOf = (row) => { const phase = row.phase ?? 'fixing'; return row.spot && phase === 'fixing' ? 'spot-fixing' : phase; };
+
 /** What a fix batch's job is doing, from its step: `fixing`, `verifying`, `repairing`, or `starting` before its first log. */
 export const phaseOf = (step) => (!step ? 'starting' : step.startsWith('verify') ? 'verifying' : step.startsWith('repair') ? 'repairing' : 'fixing');
 
@@ -102,7 +105,7 @@ export const runDefectsOf = (batches, done, phase, progress) => {
  *  batch done), and the run's defects worked through, else its step's own count. */
 export const fixingTextOf = (row) => {
   const count = row.defects ?? row.progress;
-  return `${row.phase ?? 'fixing'} ${row.batches ? Math.min(row.done + 1, row.batches) : row.done + 1}/${row.batches ?? '?'}${count ? ` · ${count.done.toLocaleString('en-US')}/${(count.of).toLocaleString('en-US')}` : ''}`;
+  return `${phaseWordOf(row)} ${row.batches ? Math.min(row.done + 1, row.batches) : row.done + 1}/${row.batches ?? '?'}${count ? ` · ${count.done.toLocaleString('en-US')}/${(count.of).toLocaleString('en-US')}` : ''}`;
 };
 
 /**
@@ -118,7 +121,7 @@ export const fixQueueIn = (cfg, list, runs = fixRunsIn(cfg), rulings = []) => {
     // Every batch back: the run is landing them (stack, preflight, gate), which no batch job reports.
     const landing = max !== null && done >= max;
     const phase = landing ? 'landing' : phaseOf(job?.step);
-    return { area: l.area, running: true, done, batches: max, open: null, phase, progress: landing ? null : job?.progress ?? null, defects: runDefectsOf(l.running.batches, done, phase, job?.progress) };
+    return { area: l.area, running: true, spot: Boolean(l.running.spot), done, batches: max, open: null, phase, progress: landing ? null : job?.progress ?? null, defects: runDefectsOf(l.running.batches, done, phase, job?.progress) };
   });
   const live = new Set(running.map((r) => r.area));
   const elsewhere = (id) => registryFixedIn(registryLinesIn(list.find((l) => l.id === id)?.defects ?? []));

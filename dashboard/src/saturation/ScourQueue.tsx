@@ -31,7 +31,8 @@ export const queueTitleOf = (id: string, ledger: ListedLedger | undefined): stri
  *  formats `queue ls` the same way. */
 export const fixingText = (row: FixQueueRow): string => {
   const count = row.defects ?? row.progress;
-  return `${row.phase ?? 'fixing'} ${row.batches ? Math.min(row.done + 1, row.batches) : row.done + 1}/${row.batches ?? '?'}${count ? ` · ${count.done.toLocaleString('en-US')}/${count.of.toLocaleString('en-US')}` : ''}`;
+  const phase = row.phase ?? 'fixing';
+  return `${row.spot && phase === 'fixing' ? 'spot-fixing' : phase} ${row.batches ? Math.min(row.done + 1, row.batches) : row.done + 1}/${row.batches ?? '?'}${count ? ` · ${count.done.toLocaleString('en-US')}/${count.of.toLocaleString('en-US')}` : ''}`;
 };
 
 const DIGITS = [s.digits1!, s.digits2!, s.digits3!, s.digits4!];

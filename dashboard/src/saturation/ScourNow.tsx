@@ -96,6 +96,16 @@ export const liveStatsOf = (l: SaturationLedger): Stat[] => {
   ];
 };
 
+/** `l` with its fix plan cut to what a live spot fix works on, the defects its lease's batches name, since the plan's
+ *  other batches are no part of the run; any other ledger as it is. */
+export const withSpotShelf = (l: SaturationLedger): SaturationLedger => {
+  const r = l.running;
+  if (!r?.spot || !l.fix || !r.batches) return l;
+  const ids = new Set(r.batches.flatMap((b) => b.ids));
+  const batches = l.fix.batches.map((b) => ({ ...b, defects: b.defects.filter((d) => ids.has(d.id)) })).filter((b) => b.defects.length > 0);
+  return { ...l, fix: { ...l.fix, batches, ask: [] } };
+};
+
 /** What a running fix run is doing: `fixing` while any batch is out, else `landing` once its log has reached the
  *  landing (`batch:`, `preflight:`, `gate:`, `record:`, `land:`, or `train:`, riding another run's) or a gate job is out, with `waiting for lock` while
  *  another run holds the merge lock. */
@@ -173,6 +183,7 @@ function LiveRun({ ledger: l, history, onPick, onPickDefect, stamp }: {
 }) {
   const r = l.running!;
   const pill = pillOf(l);
+  const run = withSpotShelf(l);
   const [span, setSpan] = useDashPref('saturation.clock');
   const { hostEvents, traced, setTraced, at } = useDefectCallout<HTMLElement>();
   const pickDefect = (id: string) => onPickDefect(l.id, id);
@@ -187,8 +198,8 @@ function LiveRun({ ledger: l, history, onPick, onPickDefect, stamp }: {
         <span><DelveAbout ledger={l} /></span>
       </header>
       {pill !== 'land' && <div className={s.figures}>
-        <div className={s.liveBox}><StatRow label="This scour" stats={liveStatsOf(l)} /></div>
-        {r.does === 'fix' && l.fix && <div className={s.chart}><FixShelf shelf={l.fix} landed={landedRunsOf(l)} onPickDefect={pickDefect} traced={traced} onTrace={setTraced} /></div>}
+        <div className={s.liveBox}><StatRow label="This scour" stats={liveStatsOf(run)} /></div>
+        {r.does === 'fix' && run.fix && <div className={s.chart}><FixShelf shelf={run.fix} landed={landedRunsOf(l)} onPickDefect={pickDefect} traced={traced} onTrace={setTraced} /></div>}
         {r.does !== 'fix' && <div className={s.chart}><DelveChart ledger={l} max={r.max} live onPickDefect={pickDefect} traced={traced} onTrace={setTraced} /></div>}
       </div>}
       {r.jobs.length > 0 && <ul className={s.jobs}>{r.jobs.map((j) => <JobLine key={j.key} job={j} />)}</ul>}
