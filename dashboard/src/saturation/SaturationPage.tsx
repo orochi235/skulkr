@@ -13,7 +13,7 @@ import { BumpButtons, type BumpArea, type TierArea } from './BumpButtons';
 import { LedgerDetail, type DefectPick } from './LedgerDetail';
 import { LandingPanel } from './LandingPanel';
 import { LedgerList } from './LedgerList';
-import { SaturationMap } from './SaturationMap';
+import { SaturationMap, fixMarkOf } from './SaturationMap';
 import { withSubareas } from './subareaMap';
 import type { ScourSubarea } from './saturation.types';
 import { limitsTextOf, limitTipOf } from './LedgerHero';
@@ -91,7 +91,7 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
   const queue = state.status === 'ready' ? state.queue : NO_QUEUE;
   const fixQueue = state.status === 'ready' ? state.fixQueue : NO_FIX_QUEUE;
   const mapQueue = useMemo(() => queueIdsFor(queueMode, queue, fixQueue), [queueMode, queue, fixQueue]);
-  const fixMarks = useMemo(() => new Map(fixQueue.map((r) => [r.area, r.running ? 'fixing' as const : 'queued' as const])), [fixQueue]);
+  const fixMarks = useMemo(() => new Map(fixQueue.map((r) => [r.area, fixMarkOf(r)])), [fixQueue]);
   const ledger = ledgers.find((l) => l.id === picked) ?? null;
   // The listing sums each ledger up; the picked one's detail, and its set-aside ledgers' for its cycles, is asked for whole.
   const wholeIds = useMemo(() => (ledger ? [ledger.id, ...ledgers.filter((l) => l.area === ledger.area && l.id !== ledger.id).map((l) => l.id)] : []), [ledger, ledgers]);

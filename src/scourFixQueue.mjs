@@ -82,6 +82,9 @@ export const fixWorkOf = (cfg, id, runs = fixRunsIn(cfg), fixedElsewhere = new S
   return { open: plan.batches.reduce((n, b) => n + b.defects.length, 0) + plan.ask.length, batches: plan.batches.length };
 };
 
+/** The defect the drain would spot-fix in `area`, its delve having found it `saturate.stopSeen` times; else null. */
+const spotDefectFor = (cfg, area) => spotDefectOf(ledgerOf(cfg, area) ?? { defects: [] }, cfg.saturate.stopSeen);
+
 /** A live row's phase as its caption says it: `spot-fixing` for a spot fix's `fixing`. */
 const phaseWordOf = (row) => { const phase = row.phase ?? 'fixing'; return row.spot && phase === 'fixing' ? 'spot-fixing' : phase; };
 
@@ -131,7 +134,7 @@ export const fixQueueIn = (cfg, list, runs = fixRunsIn(cfg), rulings = []) => {
   const complete = (id) => Boolean(list.find((l) => l.id === id)?.stopped);
   const cycled = cycledIn(runs);
   const queued = withBumpsFirst(byFixFirst([...work.keys()], (id) => work.get(id) && { ...work.get(id), complete: complete(id), cycled: cycled.has(id) }, cfg.saturate.fixFirstMin), bumpsOf(cfg).fix)
-    .map((id) => ({ area: id, running: false, done: 0, complete: complete(id), cycled: cycled.has(id), ...(work.get(id) ?? { open: null, batches: null }) }));
+    .map((id) => ({ area: id, running: false, ...(spotDefectFor(cfg, id) ? { spot: true } : {}), done: 0, complete: complete(id), cycled: cycled.has(id), ...(work.get(id) ?? { open: null, batches: null }) }));
   return [...running, ...queued];
 };
 
@@ -177,7 +180,7 @@ export const drainFixQueue = async (cfg, { lanes = 1, ready = false, liveFixes =
       const log = join(scourStateDirOf(cfg), `fix-${area}.log`);
       const out = openSync(log, 'w');
       // An area its delve paused for one defect found again and again gets a spot fix of that defect alone.
-      const spot = spotDefectOf(ledgerOf(cfg, area) ?? { defects: [] }, cfg.saturate.stopSeen);
+      const spot = spotDefectFor(cfg, area);
       const child = spawn(process.execPath, [BIN, 'scour', 'fix', area, '--config', cfg.file, ...(spot ? ['--defects', spot, '--spot'] : []), ...(ready ? ['--ready'] : [])], { cwd: root, detached: true, stdio: ['ignore', out, out] });
       child.unref();
       mine.set(area, child);

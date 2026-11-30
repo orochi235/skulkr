@@ -9,13 +9,17 @@ import { useAuditPalette } from '@dash/audits/useAuditPalette';
 import type { AuditArea, FixMark } from '@dash/audits/skulkrMap.types';
 import type { AuditPhase } from '@dash/audits/phases';
 import palette from '@dash/audits/palette.module.css';
-import type { ListedLedger } from './saturation.types';
+import type { FixQueueRow, ListedLedger } from './saturation.types';
 import { cellOf, queuePlacesOf, trackerOf } from './subareaMap';
 import s from './SaturationMap.module.css';
 
 const NO_ALIASES: ReadonlyMap<string, string> = new Map();
 const NO_LINES: Readonly<Record<string, number>> = {};
 const NO_MARKS: ReadonlyMap<string, FixMark> = new Map();
+
+/** A fix-queue row's mark on the map: a wrench, or a spot fix's radio button, outlined waiting and filled while it runs. */
+export const fixMarkOf = (row: Pick<FixQueueRow, 'running' | 'spot'>): FixMark =>
+  row.spot ? (row.running ? 'spot-fixing' : 'spot-queued') : row.running ? 'fixing' : 'queued';
 
 /** Hours since fix run `run` ended at `now`: 0 while it runs, null with no run. */
 export const fixHoursOf = (run: { readonly finished: string | null } | null | undefined, now: number): number | null => {

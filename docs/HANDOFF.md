@@ -25,8 +25,6 @@ Commit each verified change on `main` without asking (Mike, 2026-11-27).
   yet seen in the browser: the page timed out loading during the check); the fix queue captions a spot fix
   `spot-fixing`. Queue rows open their area on a press again (the drag swallowed it), and the Ignore checkbox takes
   `disabled`.
-- **Next, Mike's ask (not started):** a radio-button-style icon in place of the wrench for spot fixes, wherever the
-  wrench marks a queued or live fix (`SaturationMap.tsx`'s fix-queue cells; check the queue list too).
 - **Patch when they finish:** runs 77 and 78 started before records carried `spot`; add `"spot": true` to
   `<state>/scour/fix-77/record.json` and `fix-78/record.json` so History shows them as SPOT.
 - **Also fixed:** weasel's GUI probe used vitest 5's removed `list --related`, so every verify ran the browser tests;

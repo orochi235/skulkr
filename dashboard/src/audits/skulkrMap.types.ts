@@ -1,5 +1,6 @@
-/** Where an area stands in the scour fix queue, as the map marks it: an outlined wrench waiting, a filled one fixing. */
-export type FixMark = 'queued' | 'fixing';
+/** Where an area stands in the scour fix queue, as the map marks it: an outlined wrench waiting, a filled one fixing, and
+ *  a radio button in place of the wrench for a spot fix. */
+export type FixMark = 'queued' | 'fixing' | 'spot-queued' | 'spot-fixing';
 
 /** The JSON `skulkr map` prints, which `api/t/<tenant>/map` serves. */
 

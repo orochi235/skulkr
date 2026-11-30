@@ -234,7 +234,8 @@ export interface ScourSubarea {
 export interface FixQueueRow {
   readonly area: string;
   readonly running: boolean;
-  /** A live spot fix (docs/scour.md "Spot fixes"), its `fixing` captioned `spot-fixing`; none from an older service. */
+  /** A spot fix (docs/scour.md "Spot fixes"): live, its `fixing` captioned `spot-fixing`, or queued, the one the drain
+   *  will spot-fix; none from an older service. */
   readonly spot?: boolean;
   readonly done: number;
   readonly batches: number | null;

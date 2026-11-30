@@ -29,3 +29,17 @@ export const WRENCH_GLYPH = '<path d="M5.83 16.29 L10.55 11.57 L11.34 11.83 L12.
 
 /** The wrench filled: an area whose fix run is live. */
 export const WRENCH_FILLED_GLYPH = '<path d="M5.83 16.29 L10.55 11.57 L11.34 11.83 L12.17 11.94 L13.00 11.87 L13.80 11.65 L14.54 11.26 L15.19 10.74 L15.73 10.11 L16.13 9.38 L16.38 8.58 L16.46 7.75 L16.38 6.92 L16.14 6.12 L14.24 8.02 L11.98 5.76 L13.88 3.86 L13.08 3.62 L12.25 3.54 L11.42 3.62 L10.62 3.87 L9.89 4.27 L9.26 4.81 L8.74 5.46 L8.35 6.20 L8.13 7.00 L8.06 7.83 L8.17 8.66 L8.43 9.45 L3.71 14.17 Z" fill="currentColor"/>';
+
+const RADIO_RING = '<path d="M3.25 10 A6.75 6.75 0 1 0 16.75 10 A6.75 6.75 0 1 0 3.25 10 Z"/>';
+const radioDot = (r: number) => `<path d="M${10 - r} 10 A${r} ${r} 0 1 0 ${10 + r} 10 A${r} ${r} 0 1 0 ${10 - r} 10 Z" fill="currentColor" stroke="none"/>`;
+
+/** A radio button on the glyph grid, in place of the wrench for a spot fix: a small dot waiting. */
+export const RADIO_GLYPH = RADIO_RING + radioDot(2.5);
+
+/** The radio button with its dot filling the ring: a spot fix whose run is live. */
+export const RADIO_FILLED_GLYPH = RADIO_RING + radioDot(4.5);
+
+/** The glyph each fix-queue mark draws. */
+export const FIX_GLYPHS: Readonly<Record<import('./skulkrMap.types').FixMark, string>> = {
+  queued: WRENCH_GLYPH, fixing: WRENCH_FILLED_GLYPH, 'spot-queued': RADIO_GLYPH, 'spot-fixing': RADIO_FILLED_GLYPH,
+};
