@@ -33,6 +33,13 @@ export const spanOf = (done: number, max: number | null, live: boolean): number 
   return Math.max(2, live ? Math.min(cap, Math.max(10, done + Math.ceil(done / 4) + 2)) : done);
 };
 
+/** The passes a live delve has out, by number: those its running jobs' keys (`25-claude`) name past the `done` ones,
+ *  else the next one. */
+export const passesOutOf = (ledger: SaturationLedger, done: number): number[] => {
+  const out = [...new Set((ledger.running?.jobs ?? []).map((j) => Number(/^(\d+)-/.exec(j.key)?.[1] ?? 0)).filter((n) => n > done))];
+  return out.length ? out.sort((a, b) => a - b) : [done + 1];
+};
+
 /** A tile's hover text: which pass, which defect, and for a repeat sighting, the pass that found it first. */
 export const tileTitleOf = (d: SaturationDefect, pass: number, novelty: Novelty): string =>
   `pass ${pass} · ${d.id}, ${LABEL[novelty]}${novelty === 'again' ? ` in pass ${d.firstOccasion}` : ''} · ${d.claim}`;
@@ -95,6 +102,18 @@ export function DelveChart({ ledger, max = null, live = false, onPickDefect, tra
           <title>{`pass ${pass} · no findings`}</title>
         </polygon>
       )))}
+      {live && !hideFixed && passesOutOf(ledger, done).filter((pass) => pass <= span).map((pass) => {
+        const x = colX(pass - 1);
+        const y = base - TILE_H;
+        return (
+          <g key={`out-${pass}`} className={s.pending}>
+            <title>{`pass ${pass} · under way`}</title>
+            <rect className={s.front} x={x} y={y} width={TILE_W} height={TILE_H} />
+            <polygon className={s.top} points={`${x},${y} ${x + DEPTH},${y - DEPTH} ${x + TILE_W + DEPTH},${y - DEPTH} ${x + TILE_W},${y}`} />
+            <polygon className={s.side} points={`${x + TILE_W},${y} ${x + TILE_W + DEPTH},${y - DEPTH} ${x + TILE_W + DEPTH},${y + TILE_H - DEPTH} ${x + TILE_W},${y + TILE_H}`} />
+          </g>
+        );
+      })}
       {shown.map((pass, k) => stacks[pass - 1]!.map(({ defect, novelty }, j) => (
         <Tile key={`${pass}-${defect.id}`} tile={`${pass}:${defect.id}`} x={colX(k)} y={base - (j + 1) * TILE_H}
           className={[s[novelty], defect.id === traced ? s.traced : '', ledger.passes[pass - 1]?.source === 'codex' ? s.codex : '',
