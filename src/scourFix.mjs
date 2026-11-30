@@ -270,7 +270,9 @@ const fixBatches = async (cfg, runner, root, id, ledger, batches, n, runDir, arg
       keep();
       record.landing = await landFixBranch({ ctx, cfg, root, area: id, branch: newest, runs: fixRunsIn(cfg), say, ...(args.spot ? { waitMs: 0 } : {}) });
     }
-    if (args.spot) settleSpotFix(cfg, root, id, defectIdsOf(args.defects)[0], { record, tip: record.landing ? tip : null }, say);
+    // A `--land` of a spot fix's branch settles its defect too, read off the run's record.
+    const spotDefect = args.spot ? defectIdsOf(args.defects)[0] : seed?.spot ? seed.batches[0]?.verdicts?.[0]?.id : null;
+    if (spotDefect) settleSpotFix(cfg, root, id, spotDefect, { record, tip: record.landing ? tip : null }, say);
   } finally {
     offSignal();
     removeWorktree(root, frozen);
