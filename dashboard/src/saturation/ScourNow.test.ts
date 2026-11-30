@@ -22,10 +22,11 @@ describe('the clock span', () => {
     expect(stepSinceOf(live([]))).toBe('2026-11-26T09:00:00.000Z');
   });
 
-  it('names a fix run\'s step a batch and a delve\'s a pass', () => {
-    expect(clockWordsOf('run', 'fix')[0]).toBe('elapsed');
-    expect(clockWordsOf('step', 'fix')[0]).toBe('this batch');
-    expect(clockWordsOf('step', 'delve')[0]).toBe('this pass');
+  it('names the clock for what it counts: a fix\'s run or batch, a delve or its pass', () => {
+    expect(clockWordsOf('run', 'fix')[0]).toBe('run');
+    expect(clockWordsOf('step', 'fix')[0]).toBe('batch');
+    expect(clockWordsOf('run', 'delve')[0]).toBe('delve');
+    expect(clockWordsOf('step', 'delve')[0]).toBe('pass');
   });
 });
 

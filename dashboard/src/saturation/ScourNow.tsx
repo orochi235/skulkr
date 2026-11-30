@@ -47,38 +47,42 @@ export const stepSinceOf = (r: ScourLive): string => {
   return started ?? r.log.at(-1)?.slice(0, r.log.at(-1)!.indexOf(' ')) ?? r.since;
 };
 
-/** The clock's word and tooltip for `span` on a run that `does` a delve or a fix. */
+/** The clock's word, what it counts, and tooltip for `span` on a run that `does` a delve or a fix: `run` or `batch` for
+ *  a fix, `delve` or `pass` for a delve. */
 export const clockWordsOf = (span: ClockSpan, does: string | null): readonly [string, string] => {
-  const step = does === 'fix' ? 'batch' : 'pass';
+  const [whole, step] = does === 'fix' ? ['run', 'batch'] : ['delve', 'pass'];
   return span === 'run'
-    ? ['elapsed', `Since the run took the area. Click for this ${step}.`]
-    : [`this ${step}`, `Since the newest ${step} out started. Click for the whole run.`];
+    ? [whole, `Since the ${whole} took the area. Click for this ${step}.`]
+    : [step, `Since the newest ${step} out started. Click for the whole ${whole}.`];
 };
 
-/** A live delve's figures in one row: found, the pass under way (its cap in a tooltip), its clock (the whole run's, or
- *  with `span` `step` the pass or batch under way's, counting on from `stamp`; clicking it calls `onSpan`), the estimate
- *  of those left, what a next pass looks like, and the spend, dollars set light. A fix run's are its own, its commit
- *  count ahead of its batch. */
-export const liveStatsOf = (l: SaturationLedger, stamp: Stamp, span: ClockSpan = 'run', onSpan?: () => void): Stat[] => {
-  const r = l.running!;
+/** A live run's clock, for its header's end: the whole run's, or with `span` `step` the pass or batch under way's,
+ *  counting on from `stamp`; clicking it calls `onSpan`. */
+function LiveClock({ run: r, stamp, span, onSpan }: { run: ScourLive; stamp: Stamp; span: ClockSpan; onSpan: () => void }) {
   const held = elapsedReading(span === 'run' ? r.since : stepSinceOf(r), null, true, stamp);
   const [word, tip] = clockWordsOf(span, r.does);
-  const clock = held ? <LiveQuantity reading={held} display={HELD} /> : '';
-  const value = onSpan ? (
-    <span className={s.toggle} role="button" tabIndex={0} onClick={onSpan}
-      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSpan(); } }}>{clock}</span>
-  ) : clock;
-  const elapsed: Stat = [word, value, STAT_TONE.clock, tip];
+  return (
+    <span className={s.clock} title={tip} role="button" tabIndex={0} onClick={onSpan}
+      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSpan(); } }}>
+      {word} <span className={s.clockValue}>{held ? <LiveQuantity reading={held} display={HELD} /> : '–'}</span>
+    </span>
+  );
+}
+
+/** A live delve's figures in one row: found, the pass under way (its cap in a tooltip), the estimate of those left,
+ *  what a next pass looks like, and the spend, dollars set light. A fix run's are its own (`fixStatsOf`), its commit
+ *  count ahead of its batch. Its clock is in its header (`LiveClock`). */
+export const liveStatsOf = (l: SaturationLedger): Stat[] => {
+  const r = l.running!;
   if (r.does === 'fix') {
     const [now, batch, ...rest] = fixStatsOf(l, r.max);
     const commit = rest[0]?.[0] === 'commit' ? rest.splice(0, 1) : [];
-    return [now!, ...commit, batch!, elapsed, ...rest];
+    return [now!, ...commit, batch!, ...rest];
   }
   const light = STAT_TONE.light;
   return [
     ['found', String(l.distinct)],
     passStatOf(l, r.max),
-    elapsed,
     leftStatOf(l),
     nextNewStatOf(l, STAT_TONE.estimate),
     nextDefectStatOf(l, STAT_TONE.estimate),
@@ -165,9 +169,10 @@ function LiveRun({ ledger: l, onPick, onPickDefect, stamp }: {
         {r.jobs.map((j) => <PassPill key={j.key} jobKey={j.key} />)}
         <span className={s.facts}>{r.does !== 'fix' && <AreaSize ledger={l} />}{r.run != null && <Badge shape="pill" size="xs" variant="soft" className={s.runNumber} aria-label={`fix run ${r.run}`}>{r.run}</Badge>}pid {r.pid}</span>
         <span className={s.about}><DelveAbout ledger={l} /></span>
+        <LiveClock run={r} stamp={stamp} span={span} onSpan={() => setSpan(span === 'run' ? 'step' : 'run')} />
       </header>
       <div className={s.figures}>
-        <div className={s.liveBox}><StatRow label="This scour" stats={liveStatsOf(l, stamp, span, () => setSpan(span === 'run' ? 'step' : 'run'))} /></div>
+        <div className={s.liveBox}><StatRow label="This scour" stats={liveStatsOf(l)} /></div>
         {r.does === 'fix' && l.fix && <div className={s.chart}><FixShelf shelf={l.fix} onPickDefect={pickDefect} traced={traced} onTrace={setTraced} /></div>}
         {r.does !== 'fix' && <div className={s.chart}><DelveChart ledger={l} max={r.max} live onPickDefect={pickDefect} traced={traced} onTrace={setTraced} /></div>}
       </div>

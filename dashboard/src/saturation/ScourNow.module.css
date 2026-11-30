@@ -146,8 +146,16 @@
 /* A chart beside the figures takes the row's room left, wrapping under them once under 16rem is left. */
 .figures > .chart { flex: 1 1 16rem; min-width: 0; }
 
-/* A figure that flips what it counts when clicked, such as the clock between the run and its step. */
-.toggle { cursor: pointer; }
+/* The run's clock, last in the header so its ticking moves nothing; a click flips it between the run and its step. */
+.clock {
+  composes: numeric from '@weasel-js/theme/numeric.module.css';
+  font-size: var(--wzl-font-size-sm);
+  color: var(--wzl-fg-muted);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.clockValue { color: var(--wzl-fg); }
 
 /* A fix run's number, before its pid. */
 .runNumber {
