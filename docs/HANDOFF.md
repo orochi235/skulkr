@@ -46,7 +46,7 @@ run instead of fixing it or passing the baton; idle 15:38–16:08 because Mike a
 batch, 14:14:55 to merged: 2h09m on the clock, about 53 min active (25.5 min fixing, 27 landing). **For batch 2: on a red fleet run, fix it; never
 hand the merge off waiting on a `/clear`.**
 
-**Batch 2 landed (2026-11-30 17:04, skulkr session "Radio icon for spot fixes"):** weasel `a07e4645c3` merges 11
+**Batch 2 landed (2026-11-30 17:04, skulkr-3b):** weasel `a07e4645c3` merges 11
 fixes, each ruled `fixed` at its own commit, pushed; branch `inline-spot-fixes-2` and its worktree deleted.
 Fixed: apps.draw.src.modality D1–D4, forge.timeline D3 D5 D6 D8, prefs-editor D1 D6 D9. **forge.timeline D7 was
 fixed, broke `timeline.test.tsx` "leaves the clock alone when the hash holds none" (deliberate since bf914a10ef),
