@@ -5,9 +5,9 @@
  * a patch from the marked state, which merges the branch into the batch, and into a rebuilt batch while it still applies.
  */
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { addWorktree, gitIn, mergeIn, removeWorktree } from './batch.mjs';
 import { brief, fill, projectVars } from './brief.mjs';
 import { JOB_IN } from './config.mjs';
@@ -80,6 +80,59 @@ export const resolutionIn = (tree, mbox, paths) => {
   return { patch: git('diff', '--binary', commits[0], 'HEAD') };
 };
 
+/** The paths each union resolution (by patch) settled, so a rebuilt batch reusing it keeps its trailer. */
+const unionMerged = new Map();
+
+/** `message` with a `Union-merged:` trailer naming `paths`, for review later (`git log --grep '^Union-merged:'`): a
+ *  union keeps both sides' lines, so a duplicated or contradictory line can survive it. */
+export const withUnionTrailer = (message, paths) => (paths?.length ? `${message}\n\nUnion-merged: ${paths.join(', ')}` : message);
+
+/** Appends a union merge to `<state>/scour/union-merges.jsonl`; past 1 MB it keeps its newer half. */
+const noteUnion = (cfg, entry) => {
+  const file = join(cfg.state, 'scour', 'union-merges.jsonl');
+  try {
+    mkdirSync(dirname(file), { recursive: true });
+    if (existsSync(file) && statSync(file).size > 1_000_000) {
+      const lines = readFileSync(file, 'utf8').trim().split('\n');
+      writeFileSync(file, `${lines.slice(Math.floor(lines.length / 2)).join('\n')}\n`);
+    }
+    appendFileSync(file, `${JSON.stringify(entry)}\n`);
+  } catch { /* a note, never a reason to fail a merge */ }
+};
+
+/** Prose a union merge can settle: a conflict confined to these keeps both sides' lines with no repair job. */
+const UNION = /\.md$/;
+
+/**
+ * The resolution of `marked`'s conflicts (`markConflicts`'s) as a patch from its marked state, each path's both sides
+ * kept by `git merge-file --union`, when every conflicted path is Markdown that both sides still hold; else null.
+ */
+export const unionResolution = (root, marked, branch) => {
+  if (!marked.paths.length || !marked.paths.every((p) => UNION.test(p))) return null;
+  const git = gitIn(marked.tree);
+  const base = gitIn(root)('merge-base', marked.tip, branch);
+  const blob = (rev, path) => tryGit(git, 'show', `${rev}:${path}`);
+  const dir = mkdtempSync(join(tmpdir(), 'skulkr-union-'));
+  try {
+    git('checkout', '-q', '--detach', marked.snapshot);
+    for (const path of marked.paths) {
+      const sides = [marked.tip, base, branch].map((rev) => blob(rev, path));
+      if (!sides.every((s) => s.ok)) return null;
+      const files = sides.map((s, k) => {
+        const f = join(dir, `${k}`);
+        writeFileSync(f, s.out.endsWith('\n') ? s.out : `${s.out}\n`);
+        return f;
+      });
+      writeFileSync(join(marked.tree, path), `${git('merge-file', '--union', '-p', ...files)}\n`);
+    }
+    git('add', '--', ...marked.paths);
+    return { patch: git('diff', '--cached', '--binary', marked.snapshot) };
+  } finally {
+    tryGit(git, 'reset', '-q', '--hard', marked.tip);
+    rmSync(dir, { recursive: true, force: true });
+  }
+};
+
 /** `patch` applied to the index and working tree of `git`'s checkout; an empty one changes nothing. */
 const applyPatch = (git, patch) => {
   if (!patch.trim()) return { ok: true };
@@ -131,6 +184,12 @@ export const conflictRepairer = (landing, { root }) => async (branch, { batch, l
   try {
     if (marked.error) return { ok: false, why: marked.error };
     if (marked.clean) return { ok: false, why: 'it merges cleanly now' };
+    const union = unionResolution(root, marked, branch);
+    if (union) {
+      ctx.say(`repair ${id} conflict: ${marked.paths.join(', ')} merged keeping both sides' lines, with no repair job`);
+      noteUnion(ctx.cfg, { at: new Date().toISOString(), branch, batch: batch.name, paths: marked.paths });
+      return { ok: true, patch: union.patch, union: marked.paths, verify: { conflict: true, union: true } };
+    }
     const git = gitIn(marked.tree);
     const sub = { ...ctx, frozen: marked.tree, frozenTree: git('rev-parse', `${marked.tip}^{tree}`), baseline: new Map() };
     const inDir = join(marked.tree, JOB_IN, id);
@@ -171,7 +230,7 @@ export const resolveConflicts = async ({ made, kept, resolve, mayRepair = () => 
     const { branch } = out;
     const message = mergeMessage(branch, made.name);
     const earlier = kept.get(branch);
-    if (earlier && mergeResolved(made.tree, { branch, message, patch: earlier }).ok) {
+    if (earlier && mergeResolved(made.tree, { branch, message: withUnionTrailer(message, unionMerged.get(earlier)), patch: earlier }).ok) {
       say(`batch: ${branch} merged with the resolution of its conflict kept from an earlier build`);
     } else {
       const why = mayRepair();
@@ -187,7 +246,8 @@ export const resolveConflicts = async ({ made, kept, resolve, mayRepair = () => 
       } catch (error) {
         got = { ok: false, why: `crashed: ${error.message ?? error}` };
       }
-      const into = got.ok ? mergeResolved(made.tree, { branch, message, patch: got.patch }) : { ok: false, why: got.why };
+      if (got.ok && got.union) unionMerged.set(got.patch, got.union);
+      const into = got.ok ? mergeResolved(made.tree, { branch, message: withUnionTrailer(message, got.union), patch: got.patch }) : { ok: false, why: got.why };
       if (!into.ok) {
         say(`batch: conflict repair of ${branch} failed: ${into.why}`);
         out.repair = 'failed';

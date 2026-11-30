@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { gitIn, makeBatch, removeWorktree } from './batch.mjs';
-import { conflictRepairer, markConflicts, mergeResolved, resolutionIn, resolveConflicts } from './conflict.mjs';
+import { conflictRepairer, markConflicts, mergeResolved, resolutionIn, resolveConflicts, unionResolution, withUnionTrailer } from './conflict.mjs';
 import { resolveConfig } from './config.mjs';
 import { batchAndTest } from './land.mjs';
 import { leftOutIn } from './leftOut.mjs';
@@ -195,5 +195,45 @@ describe('the batch with conflict repair', () => {
     expect(said).toContain('batch: conflict repair of audit5-part2 failed: its resolution failed verify');
     expect(outcomes.part2).toBe('`audit5-part2`, left out: merge conflict in src/api.test.ts; its conflict repair failed');
     expect(leftOutIn(state).map((e: { branch: string }) => e.branch)).toEqual(['audit5-part2']);
+  });
+});
+
+describe('a Markdown conflict', () => {
+  it('merges keeping both sides\' lines, with no repair job, and leaves code conflicts to one', () => {
+    const root = scratch();
+    const git = gitIn(root);
+    git('init', '-q', '-b', 'main');
+    git('config', 'user.email', 'skulkr@example.invalid');
+    git('config', 'user.name', 'skulkr');
+    writeFileSync(join(root, 'TODO.md'), '# TODO\n');
+    writeFileSync(join(root, 'a.ts'), 'one\n');
+    git('add', '-A');
+    git('commit', '-q', '-m', 'base');
+    const base = git('rev-parse', 'HEAD');
+    for (const id of ['p1', 'p2']) {
+      git('checkout', '-q', '-b', id, base);
+      writeFileSync(join(root, 'TODO.md'), `# TODO\n\n## ${id} entry\n`);
+      git('commit', '-qam', id);
+    }
+    git('checkout', '-q', '-b', 'p3', base);
+    writeFileSync(join(root, 'a.ts'), 'three\n');
+    writeFileSync(join(root, 'TODO.md'), '# TODO\n\n## p3 entry\n');
+    git('commit', '-qam', 'p3');
+    git('checkout', '-q', 'p1');
+    writeFileSync(join(root, 'a.ts'), 'p1\n');
+    git('commit', '-qam', 'p1 code');
+    git('checkout', '-q', '-b', 'batch', 'p1~1');
+    const night = scratch();
+    const marked = markConflicts(root, { batchTree: root, branch: 'p2', name: 'b', mboxPath: join(night, 'p2.mbox') });
+    const union = unionResolution(root, marked, 'p2');
+    removeWorktree(root, marked.tree);
+    expect(union).not.toBeNull();
+    expect(withUnionTrailer('merge p2', ['TODO.md'])).toBe('merge p2\n\nUnion-merged: TODO.md');
+    expect(mergeResolved(root, { branch: 'p2', message: 'merge p2', patch: union!.patch })).toEqual({ ok: true });
+    expect(readFileSync(join(root, 'TODO.md'), 'utf8')).toBe('# TODO\n\n## p1 entry\n## p2 entry\n');
+    git('checkout', '-q', 'p1');
+    const code = markConflicts(root, { batchTree: root, branch: 'p3', name: 'c', mboxPath: join(night, 'p3.mbox') });
+    expect(unionResolution(root, code, 'p3')).toBeNull();
+    removeWorktree(root, code.tree);
   });
 });
