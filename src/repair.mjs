@@ -32,11 +32,12 @@ const nodeEnv = (ctx, extra = []) => ({ FROZEN_TREE: ctx.frozenTree, ...ctx.iden
 /** `ctx` for a landing's jobs, which go ahead of fixes' on the fleet; it shares `ctx`'s frozen-tree answers. */
 export const atLandingPriority = (ctx) => {
   ctx.baseline ??= new Map();
-  return { ...ctx, jobEnv: landingEnv };
+  // A landing's verifies stay its own, ahead of fixes': none waits in the verify pool.
+  return { ...ctx, jobEnv: landingEnv, verifyPool: undefined };
 };
 
 /** The verify step alone on `mbox`, its GUI part with `gui`, in a job of its own. Answers its verdict. */
-const verifyJob = async (ctx, area, mbox, { gui, label, extra }) => {
+export const soloVerify = async (ctx, area, mbox, { gui, label, extra }) => {
   stage(ctx, area.id, mbox);
   const to = jobDir(ctx.nightDir, area.id, `verify-${label}${gui ? '-gui' : ''}`);
   await dispatch(ctx, area, 'verify', {
@@ -114,14 +115,16 @@ export const judged = async (ctx, area, verdict) => {
  */
 export const checkedIn = async (ctx, area, dir, mbox, label, extra = []) => {
   const verify = verifyOf(ctx.cfg);
+  // A scour fix run's verify waits in the verify pool (`scourVerifyPool.mjs`), which may run it with others'.
+  const verifyJob = (opts) => (ctx.verifyPool ? ctx.verifyPool.verify(ctx, area, mbox, opts) : soloVerify(ctx, area, mbox, opts));
   let plain = { ...verdictIn(dir), dir };
-  if (plain.unrun) plain = await verifyJob(ctx, area, mbox, { gui: false, label, extra });
+  if (plain.unrun) plain = await verifyJob({ gui: false, label, extra });
   plain = await judged(ctx, area, plain);
   if (!plain.ok || !needsGui(verify, plain.dir)) return plain;
   // The model job may have run the GUI part beside its own (`verifyLines`' `alongside`); a job of its own otherwise.
   const beside = join(plain.dir, GUI_OUT);
   let ran = { ...verdictIn(beside), dir: beside, gui: true };
-  if (ran.unrun) ran = await verifyJob(ctx, area, mbox, { gui: true, label, extra });
+  if (ran.unrun) ran = await verifyJob({ gui: true, label, extra });
   const gui = await judged(ctx, area, ran);
   const sum = (k) => (plain.counts?.[k] ?? 0) + (gui.counts?.[k] ?? 0);
   const counts = plain.counts || gui.counts ? { failed: sum('failed'), passed: sum('passed'), total: sum('total') } : undefined;
@@ -148,7 +151,7 @@ export const repairJob = async (ctx, area, { mbox, log, label, attempt, extra = 
   writeFileSync(join(inDir, 'repair.md'), prompt ?? fill(brief(ctx.cfg, 'repair'), vars));
   const to = jobDir(ctx.nightDir, area.id, `repair-${label}`);
   const run = await dispatch(ctx, area, 'repair', {
-    kind: 'fix', expect: 'none', shell: repairShell(ctx.cfg, area.id, ctx.budget.fix, ctx.localFix), to, env: nodeEnv(ctx, extra),
+    kind: 'fix', expect: 'none', shell: repairShell(ctx.cfg, area.id, ctx.budget.fix, ctx.localFix, { verify: !ctx.verifyPool }), to, env: nodeEnv(ctx, extra),
     task: ctx.cfg.names.task(ctx.round, area.id, 'repair'), logPath: join(to, '..', `repair-${label}.log`), timeoutMin: timeoutOf(ctx.cfg),
     about: about ?? `Repairs audit round ${ctx.round}'s fixes to area ${area.id}, whose tests fail, without weakening the tests.`,
   });

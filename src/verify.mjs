@@ -30,13 +30,13 @@ const filled = (template) => template.replaceAll('{files}', '$VERIFY_FILES').rep
  * is what the commits hold: a model job records them before. They expect `set +e`. With `fleet`, the project's name,
  * the command runs on the onto fleet ({@link fleetRunLines}), on a GUI node with `gui`, and here where it cannot.
  */
-export const verifyLines = (verify, { command = verify.command, probe = verify.gui?.probe, fleet = /** @type {string | false} */ (false), gui = false, alongside = false } = {}) => [
+export const verifyLines = (verify, { command = verify.command, probe = verify.gui?.probe, fleet = /** @type {string | false} */ (false), gui = false, alongside = false, proven = false } = {}) => [
   'git reset -q --hard HEAD && git clean -qfd -e .skulkr/',
   `VERIFY_FILES=$( { git diff --name-only --diff-filter=d "$BASE..HEAD"; for f in \${VERIFY_EXTRA:-}; do [ -e "$f" ] && echo "$f"; done; } | sort -u | tr '\\n' ' ' | sed 's/ *$//')`,
   'VERIFY_RELATED=$(for f in $VERIFY_FILES; do printf -- "--related=%s " "$f"; done)',
   // The fixer's own final check passed at this very commit, with nothing left uncommitted (`progress.mjs --proof`):
   // a verify command may skip running it again.
-  `VERIFY_PROVEN=$( [ -s ${JOB_OUT}/${CHECKS_PROOF} ] && [ ! -s ${JOB_OUT}/uncommitted.txt ] && [ "$(cat ${JOB_OUT}/${CHECKS_PROOF})" = "$(git rev-parse HEAD)" ] && echo 1 )`,
+  proven ? 'VERIFY_PROVEN=1' : `VERIFY_PROVEN=$( [ -s ${JOB_OUT}/${CHECKS_PROOF} ] && [ ! -s ${JOB_OUT}/uncommitted.txt ] && [ "$(cat ${JOB_OUT}/${CHECKS_PROOF})" = "$(git rev-parse HEAD)" ] && echo 1 )`,
   'VERIFY_BASE="$BASE"',
   'export VERIFY_FILES VERIFY_RELATED VERIFY_PROVEN VERIFY_BASE',
   `echo "$VERIFY_FILES" > ${JOB_OUT}/verify.files`,

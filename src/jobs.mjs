@@ -107,9 +107,9 @@ const localCfg = (cfg, local) => (local ? { ...cfg, claude: { ...cfg.claude, con
 
 
 /** A model job's hand-back: its commits since `BASE` as one mbox and what it left uncommitted, then the verify step
- *  unless the job runs locally. */
-const handBackLines = (cfg, local) => {
-  const verify = local ? null : verifyOf(cfg);
+ *  unless the job runs locally or `verify` is false (a verify pool's member, `scourVerifyPool.mjs`). */
+const handBackLines = (cfg, local, verifyHere = true) => {
+  const verify = local || !verifyHere ? null : verifyOf(cfg);
   const fleet = verifiesOnFleet(cfg);
   return [
     `git status --porcelain > ${JOB_OUT}/uncommitted.txt`,
@@ -125,24 +125,26 @@ const handBackLines = (cfg, local) => {
  * The fixer readies the tree, lets the model fix and commit, hands back its commits as one mbox, and runs the
  * config's verify step over the files they changed.
  * @param {{ account?: string } | null} [local] a local fixer's run (`localFixOf`), or null for the runner's
+ * @param {{ verify?: boolean }} [opts] `verify: false` leaves the verify step out of the job
  */
-export const fixShell = (cfg, area, budgetUsd, findings, local = null) =>
+export const fixShell = (cfg, area, budgetUsd, findings, local = null, { verify = true } = {}) =>
   [
     'set -e', ...prelude(cfg), fresh, ...treeLines(cfg), ...(verifiesOnFleet(cfg) ? onFleetLines(verifiesOnFleet(cfg)) : []), 'set +e',
     agentLine(localCfg(cfg, local), 'fix', `${JOB_IN}/${area}/fix.md`, budgetUsd, `--commits ${findings} --checks ${CHECKS_IN} --proof ${JOB_OUT}/${CHECKS_PROOF}`),
-    ...handBackLines(cfg, local),
+    ...handBackLines(cfg, local, verify),
   ].join('\n');
 
 /**
  * A repair: the area's commits applied, the model given `repair.md`, and every commit since the frozen tree handed
  * back and verified, as a fixer's are.
  * @param {{ account?: string } | null} [local] as {@link fixShell}'s
+ * @param {{ verify?: boolean }} [opts] as {@link fixShell}'s
  */
-export const repairShell = (cfg, area, budgetUsd, local = null) =>
+export const repairShell = (cfg, area, budgetUsd, local = null, { verify = true } = {}) =>
   [
     'set -e', ...prelude(cfg), fresh, ...treeLines(cfg), ...applyLines(area), 'set +e',
     agentLine(localCfg(cfg, local), 'fix', `${JOB_IN}/${area}/repair.md`, budgetUsd),
-    ...handBackLines(cfg, local),
+    ...handBackLines(cfg, local, verify),
   ].join('\n');
 
 /** The verify step alone on the area's commits: its GUI part with `gui`, else the part a model job runs itself. */

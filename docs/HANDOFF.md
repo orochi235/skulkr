@@ -118,33 +118,12 @@ record the batch's whole time here. List an area's open defects with `skulkr sco
   and NumberField (89) landed on weasel's `main` at 6b18770bb0 riding core.canvas.part3's train. Then: History's
   column reads Age in its largest unit (`ageText` in `format.ts`, 2daa041); a live card's run tags and account badge
   center on one line (961f248); a combining landing's badge names its conflict repair, repairing or verifying (5c5164a).
-- **Verify pool, kouhai t-762 #pooled-scour-verify:** `scripts/verifyPoolSim.mjs` replays past verifies. With no hold
-  a pool saves 1% (fixes rarely finish together); a 10-minute hold saves 32% of verify CPU for ~8 min more wait per
-  fix. Recommended: hold only while another fixer is near done. Also unexplored: ~647 s CPU fixed cost per verify.
-  **Mike said build both (2026-11-30 ~14:10); unbuilt.** Startup cost, measured by fleet probe
-  (`.playwright-mcp/verify-phases.sh`, `PHASES="a b"` picks phases; run from `~/src/weasel` with `--in weasel-wt1`):
-  `check:size` 2.8 s, `check:unnameable --build` 5.7 s, the gate file 7.6 s, vitest `related` with nothing affected
-  47.5 s real / 80 s CPU (studio), and `related` on `lodWalk.ts` 327 s real / 1496 s CPU for 2147 of 5770 test files.
-  So the fixed cost is vitest's own startup, not unnameable; a pool shares it. A second `related` run hung at 0% CPU
-  for an hour (killed). Pool design, scour only
-  (rounds keep parity):
-  - Under the local runner the verify runs inside the fixer's job (`jobs.mjs` `handBackLines` → `verifyLines` with
-    `fleet`). With the pool on, skip it there (as `--local-fix` does), so `repair.mjs` `checkedIn` finds it unrun and
-    calls `verifyJob`; route that through a pool module (new `src/scourVerifyPool.mjs`) when `ctx.verifyPool` is set
-    (only `scourFix.mjs`'s ctx sets it).
-  - Cross-process queue in `<scour state>/verify-pool/<plain|gui>/`: a request file per verify (pid, area, commit, mbox
-    copy, extra files), a pid lock for the leader like `scourTrain.mjs`'s; a waiter whose leader died takes the lock.
-  - Leader holds while another live fix run's fixer log shows `skulkr: final:` with no hand-back yet, capped at 10 min
-    from the oldest request; then claims all queued requests.
-  - Pooled tree: each member's mbox `git am -3`'d on its own commit (detached), the tips merged into one worktree; a
-    member that conflicts verifies alone. Run `baselineShell` from that tree with `VERIFY_EXTRA` = union of changed
-    files (BASE is HEAD there, so only those count); add a `proven` option to `verifyLines` so all-proven pools skip
-    `checks:gate` as today.
-  - Green: every member passes (copy the verdict dir to each). Red: failing test files laid at members with
-    `attribute.mjs` (`attribute`, `reachOf`, `namedOwner`); blamed members rerun alone through today's `verifyJob`, so
-    their repair gets its own log and `judged`'s baseline check; unblamed pass. A non-test failure or an unattributed
-    file whose baseline check (`baselineFailures`) doesn't clear it sends every member to a solo run.
-  - GUI: members whose pooled plain run passed and `needsGui` answer yes request a GUI pool together.
+- **Verify pool built (2026-11-30 ~17:30, docs/scour.md "Verify pool"), on for weasel** (`saturate.verifyPool:
+  { hold: 600, lanes: 2 }`; `false` turns it off). Each `scour fix` process started after the commit uses it; the
+  three live fix runs and the drain's already-running children don't. Watch the first pooled runs: `verify pool:`
+  lines in each fix run's log, and `<state>/scour/verify-pool/`. Not yet seen on a real run. Cost to
+  watch: a lone fix's GUI part now runs after its plain part instead of beside it, and a lone fix's verify is its own
+  job rather than the tail of its fixer's.
 - **Delve cap (61c1914):** `saturate.delves` (2); `<state>/limits.json` `delves` overrides, set by `skulkr scour cap
   <n>`; the drain counts every live delve, its own or not, and reads the cap each check. Drain restarted on it at
   ~13:48 (pid 31662, same args, same log `.playwright-mcp/logs/fix-queue-spot.log`).

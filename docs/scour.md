@@ -207,6 +207,34 @@ lands nothing and records the branch as `ready`, for the repository's own batchi
   or a ruling made after that run started. A defect a later ledger found again is not closed by a fix of an earlier
   one, and one a round's fixer recorded fixed stays so. A ruling reaches the registry at its next rewrite.
 
+### Verify pool
+
+Built 2026-11-30 (`src/scourVerifyPool.mjs`, `src/scourVerifyPoolRun.mjs`); on where `saturate.verifyPool` is
+`{ hold, lanes }` (weasel: 600 s, 2) and fix runs use the local runner with their verifies on the fleet. Every verify
+pays vitest's startup whatever it tests, so fixes that verify together pay it once. `scripts/verifyPoolSim.mjs` replays past verifies: with no hold a pool saves about 1% of
+verify CPU, since fixes seldom finish together; a 10-minute hold saves 32% for about 8 minutes more wait per fix.
+
+- **Requests.** With the pool on, a fixer's or repair's job hands back its commits with no verify in it, and the run
+  queues a request in `<state>/scour/verify-pool/<plain|gui>/requests/`: its mbox, frozen commit and where its verdict
+  goes. The run's log for that step is `verify-<label>-pool.log`.
+- **Leading.** A waiting run that takes a lane's lease (`lane-<k>.lock`, `lanes` of them) leads. It holds, writing
+  `hold.json` so no other lane leads meanwhile, while a live fix run outside the queue has a fixer or repair whose log
+  shows `skulkr: final:` and has not come home, up to `hold` seconds from the oldest request; then it claims every
+  request queued.
+- **The pooled verify.** Each member's mbox goes on its own commit by `git am -3`, the tips are merged into one
+  worktree, and the verify step runs once there over the union of their changed files; the GUI probe then runs once
+  per member on its own tip, so each member's GUI part is asked for only where its own changes need it. A member whose
+  commits don't apply or whose merge conflicts verifies alone. The checks are skipped where every member's own final
+  check passed at its tip (`VERIFY_PROVEN`).
+- **Dealing the verdict.** A passing pool passes every member. A red one lays each failing test file at the members
+  whose changes reach it (`attribute.mjs`); those verify again alone, through the usual `verifyJob`, so a repair gets
+  their own log and the frozen-tree check, and the rest pass. A failure no test file accounts for, a timeout, or a
+  file no member reaches sends every member to verify alone. A pool of one is verifying alone.
+- **GUI part.** Members whose plain part passed and whose probe asks for it queue in the `gui` pool the same way.
+- **Landings** never use the pool: a landing's conflict and capstone repairs verify alone, ahead of fixes on the fleet.
+- **Bounds.** A request goes with its run's answer; a pool run's directory is deleted after a day, and a pool worktree
+  whose process died is removed by the next leader.
+
 ### Fix queue
 
 Areas waiting for a fix run, in order, in `<state>/scour/fix-queue.json` (`src/scourFixQueue.mjs`). `skulkr scour queue

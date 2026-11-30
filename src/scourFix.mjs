@@ -270,7 +270,7 @@ const fixBatches = async (cfg, runner, root, id, ledger, batches, n, runDir, arg
       say(`ready: ${newest} holds the area's fixes; --ready, so ${cfg.git.main} is untouched`);
     } else {
       keep();
-      record.landing = await landFixBranch({ ctx, cfg, root, area: id, branch: newest, runs: fixRunsIn(cfg), say, ...(args.spot ? { waitMs: 0 } : {}) });
+      record.landing = await landFixBranch({ ctx, cfg, root, area: id, branch: newest, runs: fixRunsIn(cfg), say, runner, ...(args.spot ? { waitMs: 0 } : {}) });
       // When `main` took the branch: a leader's just now; a rider's within a poll of its leader posting the result.
       if (landed(record.landing)) record.landedAt = new Date().toISOString();
     }
