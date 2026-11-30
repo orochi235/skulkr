@@ -164,7 +164,8 @@ const DOES: Readonly<Record<string, string>> = { delve: s.delve!, fix: s.fix!, l
 
 /** One live scour process's ledger: what it does, for how long (counting on from `stamp`), its jobs out, its last log
  *  lines, and its figures and chart, a hovered tile's defect called out over it and a clicked one picked in the ledger's
- *  own pane; a landing fix run (`pillOf`'s `land`) shows no figures or chart, the Landing panel standing in for them. */
+ *  own pane; a landing fix run (`pillOf`'s `land`) shows no job pills, figures or chart, its job lines and the Landing
+ *  panel standing in for them. */
 function LiveRun({ ledger: l, history, onPick, onPickDefect, stamp }: {
   ledger: SaturationLedger; history: readonly ScourHistoryRow[]; onPick: (id: string) => void; onPickDefect: (area: string, id: string) => void; stamp: Stamp;
 }) {
@@ -178,7 +179,7 @@ function LiveRun({ ledger: l, history, onPick, onPickDefect, stamp }: {
       <header className={s.head}>
         <span className={`${s.does} ${DOES[pill] ?? s.held}`}>{pill}</span>
         <span className={s.area} role="button" tabIndex={0} onClick={() => onPick(l.id)} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onPick(l.id)}>{l.id}</span>
-        {r.jobs.map((j) => <PassPill key={j.key} jobKey={j.key} />)}
+        {pill !== 'land' && r.jobs.map((j) => <PassPill key={j.key} jobKey={j.key} />)}
         <span className={s.facts}><AreaSize ledger={l} />{r.run != null && <RunTag run={r.run} lead />}{r.does === 'delve' && <RunTag run={liveDelveNumberOf(history, l.area)} delve lead />}pid {r.pid}</span>
         <LiveClock run={r} pill={pill} stamp={stamp} span={span} onSpan={() => setSpan(span === 'run' ? 'step' : 'run')} />
         <span><DelveAbout ledger={l} /></span>
