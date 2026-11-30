@@ -1,10 +1,10 @@
 /* Weasel's Tooltip places it; this only dresses it. The attribute selector outranks the kit's own one-class rule. */
 .callout[role='tooltip'] {
   --wzl-border: var(--wzl-border-strong);
-  max-inline-size: 26rem;
+  max-inline-size: 30rem;
   padding: var(--wzl-space-4) var(--wzl-space-6);
   border-radius: var(--wzl-radius-md);
-  font-size: var(--wzl-font-size-sm);
+  font-size: var(--wzl-font-size-md);
   line-height: normal;
   pointer-events: none;
 }
@@ -35,13 +35,13 @@
 .where {
   margin: var(--wzl-space-2) 0 0;
   font-family: var(--wzl-font-mono);
-  font-size: var(--wzl-font-size-xs);
+  font-size: var(--wzl-font-size-sm);
   color: var(--wzl-fg-muted);
   overflow-wrap: anywhere;
 }
 
 .seen {
   margin: var(--wzl-space-2) 0 0;
-  font-size: var(--wzl-font-size-xs);
+  font-size: var(--wzl-font-size-sm);
   color: var(--wzl-fg-muted);
 }
