@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { ancestorIdsOf, ledgerTreeOf, type LedgerTreeNode } from './ledgerTree';
-import type { SaturationLedger } from './saturation.types';
+import { listedLedgerOf } from './fixStatus';
+import type { ListedLedger } from './saturation.types';
 
-const ledger = (id: string, distinct: number, unseen: number | null, area = id): SaturationLedger => ({
+const ledger = (id: string, distinct: number, unseen: number | null, area = id): ListedLedger => listedLedgerOf({
   id, area, commit: '9c4522d63555ec5f264441bcef4cd6a1917eac02', files: 1, occasions: 2, sources: { claude: 2 },
   costUsd: 1, distinct, total: null, unseen, nextNew: null, nextUsd: null, lines: null, defectsPerKloc: null, unseenPerKloc: null, limit: { usd: 1.5, times: null, goingUsd: null, text: '$1.50' }, usdPerKloc: null, passes: [], stopped: null, updated: null, defects: [], running: null,
 });

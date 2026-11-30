@@ -6,7 +6,8 @@ import { DataGrid, type DataGridColumn } from '@weasel-js/ui/components/DataGrid
 import { InlineMarkdown } from '@weasel-js/ui/components/InlineMarkdown';
 import { DelveAbout, DelveChart, DelveKey, hasCodexPass, hasHeldDefect } from './DelveChart';
 import { GateChart } from './GateChart';
-import { FixShelf, FixShelfAbout, FixShelfKey, FixStatusChip, FixSwatch, isDefectClosed, landedRunsOf, ShelfOrderSwitch, shelfStatusOf } from './FixShelf';
+import { FixShelf, FixShelfAbout, FixShelfKey, FixStatusChip, FixSwatch, ShelfOrderSwitch } from './FixShelf';
+import { isDefectClosed, landedRunsOf, shelfStatusOf } from './fixStatus';
 import { LedgerHero } from './LedgerHero';
 import { PassTableButton } from './PassTable';
 import { severityRank } from './format';

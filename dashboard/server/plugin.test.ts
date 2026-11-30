@@ -5,8 +5,8 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { SKULKR_BIN, createKeptMap, createSharedRun, createRoutes, createSkulkrRunner, listTenants, tenantArgs } from './plugin';
-import { parseTenantPath, tenantMapPath } from '../shared/routes';
+import { SKULKR_BIN, createKeptMap, createSharedRun, createRoutes, createSkulkrRunner, isWholeJson, listTenants, tenantArgs } from './plugin';
+import { STALE_HEADER, parseTenantPath, tenantMapPath } from '../shared/routes';
 
 describe('createSharedRun', () => {
   it('shares one build among the calls made while it runs, and starts afresh after', async () => {
@@ -136,7 +136,7 @@ describe('createRoutes', () => {
   });
 
   it('bumps an area in the delve or fix queue by POST, any area the CLI knows', async () => {
-    const { cli, get } = routesOver(async (args) => (args[0] === 'tenants' ? tenants : args[0] === 'map' ? map : ''));
+    const { cli, get } = routesOver(async (args) => (args[0] === 'tenants' ? tenants : args[0] === 'map' ? map : '{}'));
     expect(await get('/api/t/weasel/bump?id=labkit.clock&queue=delve', 'POST')).toMatchObject({ status: 200, body: '{"ok":true}' });
     expect(cli).toHaveBeenCalledWith(['saturate', '--tenant', 'weasel', 'bump', 'labkit.clock']);
     expect(await get('/api/t/weasel/bump?id=labkit.clock&queue=fix', 'POST')).toMatchObject({ status: 200 });
@@ -151,7 +151,7 @@ describe('createRoutes', () => {
   });
 
   it('sets an area\'s tier to normal or off by POST', async () => {
-    const { cli, get } = routesOver(async (args) => (args[0] === 'tenants' ? tenants : args[0] === 'map' ? map : ''));
+    const { cli, get } = routesOver(async (args) => (args[0] === 'tenants' ? tenants : args[0] === 'map' ? map : '{}'));
     expect(await get('/api/t/weasel/tier?id=labkit.clock&tier=off', 'POST')).toMatchObject({ status: 200, body: '{"ok":true}' });
     expect(cli).toHaveBeenCalledWith(['tier', '--tenant', 'weasel', 'labkit.clock', 'off']);
     expect(await get('/api/t/weasel/tier?id=labkit.clock&tier=pin', 'POST')).toMatchObject({ status: 400 });
@@ -169,6 +169,42 @@ describe('createRoutes', () => {
     await get('/api/t/weasel/bump?id=labkit.clock&queue=delve', 'POST');
     expect(await get('/api/t/weasel/saturation')).toMatchObject({ body: '{"n":2}' });
     expect(ls()).toBe(2);
+  });
+
+  it('lists idle ledgers summed up, serves them whole by id, and keeps a live one whole in the listing', async () => {
+    const whole = (id: string, running: unknown = null) => ({ id, area: id, distinct: 1, unseen: null, passes: [{ n: 1 }], fix: null, fixLandings: [], running,
+      defects: [{ id: 'D1', registry: { status: 'fixed' } }] });
+    const listing = JSON.stringify({ ledgers: [whole('a'), whole('b', { does: 'fix', jobs: [] })], queue: [] });
+    const { get } = routesOver(async (args) => (args[0] === 'tenants' ? tenants : args[0] === 'map' ? map : args.includes('ls') ? listing : '{}'));
+    const { ledgers } = JSON.parse((await get('/api/t/weasel/saturation')).body) as { ledgers: Record<string, unknown>[] };
+    expect(ledgers[0]).toMatchObject({ id: 'a', counts: { found: 1, fixed: 1, open: 0 }, fixLastRun: null });
+    expect(ledgers[0]).not.toHaveProperty('defects');
+    expect(ledgers[0]).not.toHaveProperty('passes');
+    expect(ledgers[1]).toMatchObject({ id: 'b', defects: [{ id: 'D1' }], counts: { fixed: 1 } });
+    expect(JSON.parse((await get('/api/t/weasel/ledger?id=b&id=nope&id=a')).body)).toMatchObject({ ledgers: [{ id: 'b' }, { id: 'a', passes: [{ n: 1 }] }] });
+  });
+
+  it('never keeps or serves a listing cut short, answering the last whole one with the failure beside it', async () => {
+    let cut = false;
+    const { get } = routesOver(async (args) => (args[0] === 'tenants' ? tenants : args[0] === 'map' ? map : args.includes('ls') ? (cut ? '{"ledgers":[{"id":"a' : '{"ledgers":[]}') : '{}'));
+    expect(await get('/api/t/weasel/saturation')).toMatchObject({ status: 200, body: '{"ledgers":[]}' });
+    cut = true;
+    expect(await get('/api/t/weasel/bump?id=a&queue=delve', 'POST')).toMatchObject({ status: 500 });
+    const after = await get('/api/t/weasel/saturation');
+    expect(after).toMatchObject({ status: 200, body: '{"ledgers":[]}' });
+    expect(after.headers[STALE_HEADER.toLowerCase()]).toMatch(/not%20whole%20JSON/);
+  });
+
+  it('skips a kept copy on disk that is not whole', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'skulkr-kept-'));
+    const file = join(dir, 'saturation.json');
+    writeFileSync(file, '{"ledgers":[{"id"');
+    let finish: (text: string) => void = () => {};
+    const kept = createKeptMap(() => new Promise<string>((done) => { finish = done; }), file, { whole: isWholeJson });
+    const answer = kept();
+    finish('{"ledgers":[]}');
+    expect((await answer).text).toBe('{"ledgers":[]}');
+    rmSync(dir, { recursive: true, force: true });
   });
 
   it('shares one defects run among the requests for an area made while it runs', async () => {

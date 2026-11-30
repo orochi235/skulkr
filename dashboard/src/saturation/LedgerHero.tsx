@@ -2,26 +2,11 @@ import type { ReactNode } from 'react';
 import { percent as percentDisplay } from '@weasel-js/quantity';
 import { QuantityText } from '@weasel-js/ui/components/QuantityText';
 import { Focusable, Tooltip, TooltipTrigger } from '@weasel-js/ui/components/Tooltip';
-import { isDefectClosed, isFixSettled, landedRunsOf, tileClassOf } from './FixShelf';
+import { tileClassOf } from './FixShelf';
+import { heroCountsOf } from './fixStatus';
 import { percent, usd, usdDigits } from './format';
 import type { SaturationLedger } from './saturation.types';
 import s from './LedgerHero.module.css';
-
-/** A ledger's headline counts: defects found, fixed (settled), out in a fix batch now, still open, closed without a
- *  fix (no defect, a duplicate), and the estimate of those no pass has found. */
-export const heroCountsOf = (ledger: SaturationLedger) => {
-  const statuses = ledger.fix?.statuses ?? {};
-  const landed = landedRunsOf(ledger);
-  let fixed = 0, fixing = 0, ignored = 0;
-  for (const d of ledger.defects) {
-    const at = statuses[d.id];
-    if (isFixSettled(at, d.registry, landed)) fixed++;
-    else if (isDefectClosed(at, d.registry, landed)) ignored++;
-    else if (at?.status === 'fixing') fixing++;
-  }
-  // Open until resolved: a defect out in a fix batch, or fixed on a branch not yet landed, is still open.
-  return { found: ledger.distinct, fixed, fixing, open: ledger.defects.length - fixed - ignored, ignored, unseen: ledger.unseen };
-};
 
 /** A figure: its word, its value, a tone class, and a note shown in a tooltip over its word. */
 export type Stat = readonly [label: string, value: ReactNode, tone?: string, tip?: string];
@@ -93,7 +78,7 @@ export const limitStatOf = (ledger: SaturationLedger, tone?: string): Stat =>
 
 /** The per-defect limit ledgers' delves stop at, as the page's top bar gives it: `$1.48 per defect`, `$2.50 per
  *  defect/kloc`, or the range where they differ; null with none. */
-export const limitsTextOf = (ledgers: readonly SaturationLedger[]): string | null => {
+export const limitsTextOf = (ledgers: readonly Pick<SaturationLedger, 'limit' | 'priceBy'>[]): string | null => {
   const texts = [...new Set(ledgers.map((l) => `${usd(l.limit.usd)} per defect${l.priceBy === 'kloc' ? '/kloc' : ''}`))];
   if (texts.length <= 1) return texts[0] ?? null;
   const usds = ledgers.map((l) => l.limit.usd);
@@ -101,7 +86,7 @@ export const limitsTextOf = (ledgers: readonly SaturationLedger[]): string | nul
 };
 
 /** What the per-defect limit is, for its tooltip. */
-export const limitTipOf = (ledger: SaturationLedger): string => (ledger.priceBy === 'kloc' ? `${LIMIT_TIP} ${PER_KLOC_TIP}` : LIMIT_TIP);
+export const limitTipOf = (ledger: Pick<SaturationLedger, 'priceBy'>): string => (ledger.priceBy === 'kloc' ? `${LIMIT_TIP} ${PER_KLOC_TIP}` : LIMIT_TIP);
 
 const LIMIT_TIP = 'The most a new defect may cost: a delve stops once its next defect is estimated to cost more.';
 

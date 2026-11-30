@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { AboutButton } from '@dash/AboutButton';
-import { isDefectClosed, isDefectHeld, landedRunsOf } from './FixShelf';
+import { isDefectClosed, isDefectHeld, landedRunsOf } from './fixStatus';
 import type { SaturationDefect, SaturationLedger } from './saturation.types';
 import s from './DelveChart.module.css';
 import { useSharedBreath } from '@dash/audits/breath';

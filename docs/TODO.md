@@ -2,24 +2,16 @@
 
 Open work on skulkr. Each entry says when it closes.
 
-- [ ] (P1) Cut the Scour page's poll down to summaries (Mike, 2026-11-30: "we can't have that much live data"):
-  `scour ls --json` was 2.1 MB, its ledgers 1.95 MB, of which defects 0.90 MB, passes 0.62 MB, fix shelves 0.17 MB, and
-  the 118 stopped idle ledgers alone 1.19 MB (measured). Design, my calls: `ls --json` keeps each ledger's summary
-  (the figures the map, list and queue read); defects, passes and the fix shelf come from a per-ledger route
-  (`api/t/<tenant>/saturation/<id>`, `scour ls <id> --json`) fetched when an area is picked; a ledger a live run
-  holds keeps its detail inline for its card; set-aside ledgers (`<area>.<commit>`, 41, 275 KB) list as names and load
-  the same way. Estimated (not measured) poll after: about 0.4 MB. Closes when the poll carries no idle ledger's
-  defects or passes.
 - [ ] (P1) A hero stat with a color band draws it across only part of the stat (Mike, 2026-11-30): the figure sits
   in two columns (its hung `$`/`%` apart from the digits, `StatRow` in `dashboard/src/saturation/LedgerHero.tsx`), and
   the band's tone covers only the area before the figure. Closes when the band spans the whole stat, label and figure,
   seen in the browser.
-- [ ] (P1) The dashboard served a saturation listing cut at exactly 2,097,152 bytes (2026-11-30), with
-  `X-Skulkr-Build-Error: Command failed … saturate --tenant weasel ls --json` and no stderr; the page said
-  `Unterminated string in JSON at position 2096534`. The same command run by hand, to a file and through `execFile`
-  with the server's options, exited 0 with all 2.1 MB. Something keeps or passes a 2 MiB prefix as the kept text, and
-  a build that fails (likely `MAP_TIMEOUT_MS` under load) serves it. Closes when a failed build serves the last whole
-  listing, never a cut one, and the 2 MiB cap is found.
+- [ ] (P2) Find what cut a saturation listing at exactly 2,097,152 bytes (2026-11-30): the page said `Unterminated
+  string in JSON at position 2096534` beside a failed build. The server now keeps a listing only when it parses and
+  writes its cache by rename, so a cut one is never served (tested). Ruled out by probe: the server's 32 MiB `maxBuffer`,
+  the CLI's exit (`exitAfterFlush`), a build killed at its timeout (all 2.1 MB arrived), and a cache write killed
+  mid-way (it leaves 0 bytes or the whole file). A read torn by a concurrent write does tear the file, but at arbitrary
+  sizes. Closes when the 2 MiB source is named, or the poll's smaller size makes the question moot.
 
 - [ ] (P1) A landing train's rider lands alone after riding a landing that took it (2026-11-30): the leader posts its
   results and drops `landing-train.json` in the same breath (`scourLand.mjs` `landFixBranch`'s `finally`), so a rider

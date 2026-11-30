@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { agoText, estimate, linesText, sourcesText, usd, usdOrDash } from './format';
 import { startedText } from '@dash/audits/runData';
-import { heroCountsOf } from './LedgerHero';
+import { heroCountsOf } from './fixStatus';
 import type { SaturationLedger } from './saturation.types';
 import s from './LedgerFacts.module.css';
 

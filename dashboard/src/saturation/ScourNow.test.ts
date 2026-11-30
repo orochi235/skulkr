@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { clockWordsOf, fixPhaseOf, liveInOrder, pillOf, fixStatsOf, jobLinesOf, stepSinceOf, stepWordsOf, tallyText, timedLines } from './ScourNow';
-import type { SaturationLedger, ScourJob, ScourLive } from './saturation.types';
+import type { ListedLedger, SaturationLedger, ScourJob, ScourLive } from './saturation.types';
 import { passKeyParts } from './PassPill';
 
 describe('jobLinesOf', () => {
@@ -132,8 +132,8 @@ describe('fixStatsOf', () => {
   });
 
   it('orders live runs delve, fix, land, then held, keeping each pill\'s order', () => {
-    const run = (id: string, does: string, last = 'batch 1: 1 defects') => ({ id, running: { does, jobs: [], log: [`2026-11-28T17:00:00.000Z ${last}`] } }) as unknown as SaturationLedger;
-    const ledgers = [run('a', 'fix', 'preflight: passed on 428b5301f9'), run('b', 'held'), run('c', 'fix'), run('d', 'delve'), run('e', 'delve'), { id: 'f' } as SaturationLedger];
+    const run = (id: string, does: string, last = 'batch 1: 1 defects') => ({ id, defects: [], running: { does, jobs: [], log: [`2026-11-28T17:00:00.000Z ${last}`] } }) as unknown as SaturationLedger;
+    const ledgers = [run('a', 'fix', 'preflight: passed on 428b5301f9'), run('b', 'held'), run('c', 'fix'), run('d', 'delve'), run('e', 'delve'), { id: 'f' } as unknown as SaturationLedger] as unknown as ListedLedger[];
     expect(liveInOrder(ledgers).map((l) => l.id)).toEqual(['d', 'e', 'c', 'a', 'b']);
   });
 });

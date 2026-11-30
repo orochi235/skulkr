@@ -1,17 +1,17 @@
 import { Focusable, Tooltip, TooltipTrigger } from '@weasel-js/ui/components/Tooltip';
 import { usd } from './format';
-import type { SaturationLedger } from './saturation.types';
+import type { ListedLedger } from './saturation.types';
 import s from './SpendTally.module.css';
 
 /** What every ledger cost: finding (its delves) and fixing (its fix runs' fixers and repairs), and the two summed. */
-export const spendOf = (ledgers: readonly SaturationLedger[]) => {
+export const spendOf = (ledgers: readonly ListedLedger[]) => {
   const finding = ledgers.reduce((n, l) => n + l.costUsd, 0);
   const fixing = ledgers.reduce((n, l) => n + (l.fixSpend?.usd ?? 0), 0);
   return { finding, fixing, total: finding + fixing };
 };
 
 /** The header's spend: the total, with a callout on hover or focus breaking it into finding and fixing. */
-export function SpendTally({ ledgers }: { ledgers: readonly SaturationLedger[] }) {
+export function SpendTally({ ledgers }: { ledgers: readonly ListedLedger[] }) {
   const spend = spendOf(ledgers);
   return (
     <TooltipTrigger>

@@ -4,6 +4,7 @@ import { WeaselProvider } from '@weasel-js/core';
 import { renderWithIcons } from '@dash/test/icons';
 import { SaturationPage } from './SaturationPage';
 import type { FixQueueRow, SaturationLedger } from './saturation.types';
+import { listedLedgerOf } from './fixStatus';
 import { fixHoursOf, mapAreasFor, saturationByArea, scourPhasesOf, sizedBy } from './SaturationMap';
 import type { AuditArea } from '@dash/audits/skulkrMap.types';
 import fixture from '@dash/audits/fixture.map.json';
@@ -31,7 +32,9 @@ function serve(ledgers: readonly SaturationLedger[] = LEDGERS, queue: readonly s
     ? new Response('[{"name":"weasel"}]', { status: 200 })
     : String(url).endsWith('/map')
       ? new Response(JSON.stringify(fixture), { status: 200 })
-      : new Response(JSON.stringify({ ledgers, queue, fixQueue }), { status: 200 }))));
+      : String(url).includes('/ledger?')
+        ? new Response(JSON.stringify({ ledgers: new URL(String(url), 'http://x').searchParams.getAll('id').flatMap((id) => ledgers.filter((l) => l.id === id)) }), { status: 200 })
+        : new Response(JSON.stringify({ ledgers: ledgers.map(listedLedgerOf), queue, fixQueue }), { status: 200 }))));
 }
 
 afterEach(() => {
@@ -75,7 +78,7 @@ describe('SaturationPage', () => {
 
     fireEvent.change(within(list).getByRole('searchbox'), { target: { value: 'core.animation' } });
     fireEvent.click(await within(list).findByText('animation'));
-    const detail = screen.getByRole('region', { name: "core.animation's defects" });
+    const detail = await screen.findByRole('region', { name: "core.animation's defects" });
     expect(within(detail).getByText('A rejected tween still records its pose')).toBeInTheDocument();
     expect(within(detail).getByText('codex only')).toBeInTheDocument();
     expect(within(detail).getByText('96c86df9c8')).toBeInTheDocument();
@@ -84,7 +87,7 @@ describe('SaturationPage', () => {
   });
 
   it('shades the map by each own ledger’s unresolved defects, by the registry where it has landed', () => {
-    expect([...saturationByArea([...LEDGERS, { ...LEDGERS[1]!, id: 'geom.booleans.9c4522d635' }])]).toEqual([
+    expect([...saturationByArea([...LEDGERS, { ...LEDGERS[1]!, id: 'geom.booleans.9c4522d635' }].map(listedLedgerOf))]).toEqual([
       ['core.animation', { open: 1, fixed: 1, fixedPerKloc: null, fixHours: null, unseen: 9.6, distinct: 2, occasions: 24, nextNew: 0.147, total: 11.6, costUsd: 23.28, ...NO_KLOC, ...PRICE }],
       ['geom.booleans', { open: 0, fixed: 0, fixedPerKloc: null, fixHours: null, unseen: 1.2, distinct: 0, occasions: 24, nextNew: 0.147, total: 1.2, costUsd: 23.28, ...NO_KLOC, ...PRICE }],
     ]);
@@ -94,10 +97,10 @@ describe('SaturationPage', () => {
     const l = LEDGERS[0]!;
     const open = l.defects.find((d) => (d.registry?.status ?? 'open') === 'open')!;
     const unlanded = { ...l, fix: { batches: [], ask: [], statuses: { [open.id]: { status: 'fixed' as const, run: 1, branch: 'scour1-b1', verified: true } } } };
-    expect(saturationByArea([unlanded]).get(l.area)).toMatchObject({ open: 1, fixed: 1 });
+    expect(saturationByArea([listedLedgerOf(unlanded)]).get(l.area)).toMatchObject({ open: 1, fixed: 1 });
     const fixed = { ...unlanded, fixLandings: [{ run: 1, after: 2 }] };
-    expect(saturationByArea([fixed]).get(l.area)).toMatchObject({ open: 0, fixed: 2 });
-    expect(saturationByArea([{ ...fixed, lines: 500 }]).get(l.area)!.fixedPerKloc).toBe(4);
+    expect(saturationByArea([listedLedgerOf(fixed)]).get(l.area)).toMatchObject({ open: 0, fixed: 2 });
+    expect(saturationByArea([listedLedgerOf({ ...fixed, lines: 500 })]).get(l.area)!.fixedPerKloc).toBe(4);
   });
 
   it('gives an area its hours since a fix run ended, 0 while one runs and null before any', () => {
@@ -188,8 +191,8 @@ describe('SaturationPage', () => {
       { ...LEDGERS[0]!, running: live('review') },
       { ...LEDGERS[1]!, running: live('match1') },
       { ...LEDGERS[1]!, id: 'geom.booleans.9c4522d635', running: live('review') },
-    ])]).toEqual([['core.animation', 'review'], ['geom.booleans', 'match']]);
-    expect([...scourPhasesOf([{ ...LEDGERS[0]!, running: { ...live('fix'), does: 'fix' } }])]).toEqual([['core.animation', 'fix']]);
+    ].map(listedLedgerOf))]).toEqual([['core.animation', 'review'], ['geom.booleans', 'match']]);
+    expect([...scourPhasesOf([listedLedgerOf({ ...LEDGERS[0]!, running: { ...live('fix'), does: 'fix' } })])]).toEqual([['core.animation', 'fix']]);
   });
 
   it("numbers the map's areas by scour's queue, not the rounds'", () => {
@@ -209,7 +212,7 @@ describe('SaturationPage', () => {
     const base = (fixture as unknown as { areas: AuditArea[] }).areas[0]!;
     const areas = [{ ...base, id: 'core.animation_1', files: 3 }, { ...base, id: 'core.animation_2', files: 4 }];
     const shownAs = new Map([['core.animation_1', 'core.animation'], ['core.animation_2', 'core.animation']]);
-    const shown = mapAreasFor(areas, LEDGERS, ['core.animation_2', 'core.animation_1'], new Map([['core.animation', 'review' as const]]), shownAs);
+    const shown = mapAreasFor(areas, LEDGERS.map(listedLedgerOf), ['core.animation_2', 'core.animation_1'], new Map([['core.animation', 'review' as const]]), shownAs);
     expect(shown.map((a) => [a.id, a.queue, a.saturation?.unseen, a.status])).toEqual([['core.animation_1', 1, 9.6, 'tonight'], ['core.animation_2', null, 9.6, 'tonight']]);
   });
 

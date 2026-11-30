@@ -4,11 +4,11 @@ import { labelIn } from '@dash/audits/areaData';
 import { layoutMap } from '@dash/audits/mapLayout';
 import type { AuditArea } from '@dash/audits/skulkrMap.types';
 import { ledgerTreeOf } from './ledgerTree';
-import type { SaturationLedger } from './saturation.types';
+import type { ListedLedger } from './saturation.types';
 import { cellOf, queuePlacesOf, trackerOf, withSubareas } from './subareaMap';
 
 const area = (id: string, files: number) => ({ id, files, group: 'g', status: 'idle', queue: null, passes: [], stage: null }) as unknown as AuditArea;
-const ledger = (id: string, area = id) => ({ id, area, commit: 'abc1234567', distinct: 0, unseen: null, costUsd: 0 }) as unknown as SaturationLedger;
+const ledger = (id: string, area = id) => ({ id, area, commit: 'abc1234567', distinct: 0, unseen: null, costUsd: 0 }) as unknown as ListedLedger;
 const parts = [
   { id: 'core.canvas_1', parent: 'core.canvas', files: 3 },
   { id: 'core.canvas_2', parent: 'core.canvas', files: 4 },

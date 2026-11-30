@@ -9,8 +9,7 @@ import { useAuditPalette } from '@dash/audits/useAuditPalette';
 import type { AuditArea, FixMark } from '@dash/audits/skulkrMap.types';
 import type { AuditPhase } from '@dash/audits/phases';
 import palette from '@dash/audits/palette.module.css';
-import { heroCountsOf } from './LedgerHero';
-import type { SaturationLedger } from './saturation.types';
+import type { ListedLedger } from './saturation.types';
 import { cellOf, queuePlacesOf, trackerOf } from './subareaMap';
 import s from './SaturationMap.module.css';
 
@@ -27,12 +26,12 @@ export const fixHoursOf = (run: { readonly finished: string | null } | null | un
 
 /** Each area's saturation figures from its own ledger (not one set aside): its defects open and fixed as its hero counts
  *  them (open: not yet fixed or closed by a landed fix run or the registry), its hours since a fix run, and its unseen estimate. */
-export const saturationByArea = (ledgers: readonly SaturationLedger[], now: number = Date.now()) => new Map(ledgers.filter((l) => l.id === l.area).map((l) => [l, heroCountsOf(l)] as const).map(([l, counts]) => [l.area, {
+export const saturationByArea = (ledgers: readonly ListedLedger[], now: number = Date.now()) => new Map(ledgers.filter((l) => l.id === l.area).map((l) => [l, l.counts] as const).map(([l, counts]) => [l.area, {
   open: counts.open,
   fixed: counts.fixed,
   fixedPerKloc: l.lines ? (1000 * counts.fixed) / l.lines : null,
   kloc: l.lines ? l.lines / 1000 : null,
-  fixHours: fixHoursOf(l.fix?.lastRun, now),
+  fixHours: fixHoursOf(l.fixLastRun, now),
   unseen: l.unseen,
   distinct: l.distinct,
   occasions: l.occasions,
@@ -50,14 +49,14 @@ export const saturationByArea = (ledgers: readonly SaturationLedger[], now: numb
 
 /** Each area a live scour process holds, in the phase its jobs are in: `fix` for a fix run, `match` while a ledger
  *  matcher runs, else `review`. */
-export const scourPhasesOf = (ledgers: readonly SaturationLedger[]): ReadonlyMap<string, AuditPhase> => new Map(
+export const scourPhasesOf = (ledgers: readonly ListedLedger[]): ReadonlyMap<string, AuditPhase> => new Map(
   ledgers.filter((l) => l.id === l.area && l.running).map((l) => [l.area, l.running!.does === 'fix' ? 'fix' : l.running!.jobs.some((j) => j.step?.startsWith('match')) ? 'match' : 'review']),
 );
 
 /** The map's areas as the Scour page shows them: each with the figures of the ledger that tracks it (a part folded
  *  into its whole parent, per `shownAs`, shows the parent's), its place in `queue` (the rounds' place and pin dropped: a tier's pin moves only rounds), and
  *  marked live (`tonight`) where a live scour holds it, and `fix` where its ledger is in the fix queue, as `fixMarks` marks it. */
-export const mapAreasFor = (areas: readonly AuditArea[], ledgers: readonly SaturationLedger[], queue: readonly string[], phases: ReadonlyMap<string, AuditPhase>, shownAs: ReadonlyMap<string, string> = NO_ALIASES, fixMarks: ReadonlyMap<string, FixMark> = NO_MARKS): AuditArea[] => {
+export const mapAreasFor = (areas: readonly AuditArea[], ledgers: readonly ListedLedger[], queue: readonly string[], phases: ReadonlyMap<string, AuditPhase>, shownAs: ReadonlyMap<string, string> = NO_ALIASES, fixMarks: ReadonlyMap<string, FixMark> = NO_MARKS): AuditArea[] => {
   const by = saturationByArea(ledgers);
   const place = queuePlacesOf(queue, shownAs, areas.map((a) => a.id));
   return areas.map((a) => {
@@ -90,7 +89,7 @@ export const risesFor = (areas: readonly AuditArea[], metric: HeightMetric): Rea
 /** The audit map's treemap, shaded by what each area's saturation ledger says and numbered by `queue`, the order
  *  `scour run` would delve them in (not the rounds' queue); picking an area picks its ledger. */
 export function SaturationMap({ areas, shownAs = NO_ALIASES, lines = NO_LINES, icons, ledgers, queue, fixMarks = NO_MARKS, picked, onPick }: {
-  areas: readonly AuditArea[]; shownAs?: ReadonlyMap<string, string>; lines?: Readonly<Record<string, number>>; icons?: Readonly<Record<string, string>>; ledgers: readonly SaturationLedger[]; queue: readonly string[];
+  areas: readonly AuditArea[]; shownAs?: ReadonlyMap<string, string>; lines?: Readonly<Record<string, number>>; icons?: Readonly<Record<string, string>>; ledgers: readonly ListedLedger[]; queue: readonly string[];
   /** The ledgers in the fix queue, each cell tracking one marked with a wrench, filled while its fix run is live. */
   fixMarks?: ReadonlyMap<string, FixMark>;
   picked: string | null; onPick: (id: string | null) => void;

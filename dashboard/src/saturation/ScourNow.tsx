@@ -11,10 +11,11 @@ import { DefectCallout, useDefectCallout } from './DefectCallout';
 import { DelveAbout, DelveChart } from './DelveChart';
 import { liveDelveNumberOf } from './delveNumbers';
 import { RunTag } from './RunTag';
-import { FixShelf, landedRunsOf, shelfCountsOf } from './FixShelf';
+import { FixShelf, shelfCountsOf } from './FixShelf';
+import { isWhole, landedRunsOf } from './fixStatus';
 import { PassPill } from './PassPill';
 import { STAT_TONE, StatRow, heroUsdOf, leftStatOf, nextDefectStatOf, nextNewStatOf, passStatOf, shelfToneOf, type Stat } from './LedgerHero';
-import type { ScourHistoryRow, ScourJob, ScourLive, SaturationLedger, Tally } from './saturation.types';
+import type { ListedLedger, ScourHistoryRow, ScourJob, ScourLive, SaturationLedger, Tally } from './saturation.types';
 import s from './ScourNow.module.css';
 
 /** What each live job's log said last (`recent`), newest first, each led by the job's key: a run's log says nothing
@@ -201,12 +202,12 @@ const PILL_ORDER: readonly string[] = ['delve', 'fix', 'land'];
 const rankOf = (l: SaturationLedger) => { const i = PILL_ORDER.indexOf(pillOf(l)); return i < 0 ? PILL_ORDER.length : i; };
 
 /** The ledgers a live scour process holds, in `PILL_ORDER`, each pill's in the order given. */
-export const liveInOrder = (ledgers: readonly SaturationLedger[]): SaturationLedger[] =>
-  ledgers.filter((l) => l.running).sort((a, b) => rankOf(a) - rankOf(b));
+export const liveInOrder = (ledgers: readonly ListedLedger[]): SaturationLedger[] =>
+  ledgers.filter((l): l is ListedLedger & SaturationLedger => Boolean(l.running) && isWhole(l)).sort((a, b) => rankOf(a) - rankOf(b));
 
 /** Each ledger a live scour process holds, as a `LiveRun`: `onPick` picks its area, `onPickDefect` one of its defects. */
 export function ScourNow({ ledgers, history = [], stamp, onPick, onPickDefect }: {
-  ledgers: readonly SaturationLedger[]; history?: readonly ScourHistoryRow[]; stamp: Stamp; onPick: (id: string) => void; onPickDefect: (area: string, id: string) => void;
+  ledgers: readonly ListedLedger[]; history?: readonly ScourHistoryRow[]; stamp: Stamp; onPick: (id: string) => void; onPickDefect: (area: string, id: string) => void;
 }) {
   const live = liveInOrder(ledgers);
   if (!live.length) return null;

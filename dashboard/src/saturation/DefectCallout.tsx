@@ -1,7 +1,8 @@
 import { useState, type PointerEvent } from 'react';
 import { InlineMarkdown } from '@weasel-js/ui/components/InlineMarkdown';
 import { Tooltip } from '@weasel-js/ui/components/Tooltip';
-import { FixStatusChip, landedRunsOf, shelfStatusOf } from './FixShelf';
+import { FixStatusChip } from './FixShelf';
+import { landedRunsOf, shelfStatusOf } from './fixStatus';
 import type { SaturationLedger } from './saturation.types';
 import s from './DefectCallout.module.css';
 

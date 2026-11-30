@@ -1,5 +1,5 @@
 import { joinSegment, segmentLabelOf, segmentsOf } from '@dash/audits/areaTree';
-import type { SaturationLedger } from './saturation.types';
+import type { ListedLedger } from './saturation.types';
 
 /** One row of the ledger tree: a run of an area id's dotted parts, the ledgers there, and the totals beneath it. */
 export interface LedgerTreeNode {
@@ -7,7 +7,7 @@ export interface LedgerTreeNode {
   readonly id: string;
   readonly label: string;
   /** The ledger this row stands for, if any. */
-  readonly ledger: SaturationLedger | null;
+  readonly ledger: ListedLedger | null;
   /** Whether this row is an area of the partition, with a ledger or without. */
   readonly area: boolean;
   /** How many ledgers this row and the rows beneath it hold. */
@@ -23,10 +23,10 @@ export interface LedgerTreeNode {
 }
 
 interface Draft {
-  ledger: SaturationLedger | null;
+  ledger: ListedLedger | null;
   area: boolean;
   kids: Map<string, Draft>;
-  aside: SaturationLedger[];
+  aside: ListedLedger[];
 }
 
 const draft = (): Draft => ({ ledger: null, area: false, kids: new Map(), aside: [] });
@@ -58,7 +58,7 @@ const finish = (path: string, label: string, d: Draft): LedgerTreeNode => {
  * The ledgers as a tree by their areas' dotted parts, a set-aside ledger under its area as `@<commit>`, with a row as
  * well for each of `areas` that has no ledger.
  */
-export function ledgerTreeOf(ledgers: readonly SaturationLedger[], areas: readonly string[] = []): readonly LedgerTreeNode[] {
+export function ledgerTreeOf(ledgers: readonly ListedLedger[], areas: readonly string[] = []): readonly LedgerTreeNode[] {
   const root = draft();
   const reach = (area: string) => {
     let at = root;

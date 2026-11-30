@@ -1,4 +1,4 @@
-import { TENANTS_PATH, tenantAreaPath, tenantSaturationPath, tenantEventsPath, tenantMapPath, tenantPinPath, tenantBumpPath, tenantTierPath, tenantTailPath, tenantLogPath } from '@shared/routes';
+import { TENANTS_PATH, tenantAreaPath, tenantLedgerPath, tenantSaturationPath, tenantEventsPath, tenantMapPath, tenantPinPath, tenantBumpPath, tenantTierPath, tenantTailPath, tenantLogPath } from '@shared/routes';
 
 /**
  * Whether this build reads a snapshot written by `scripts/snapshot.mjs` instead of the dev server: static files a
@@ -44,3 +44,7 @@ export const eventsUrlFor = (base: string, name: string): string | null => (SNAP
 /** Where it reads tenant `name`'s saturation ledgers. */
 export const saturationUrl = (base: string, name: string): string =>
   SNAPSHOT ? `${base}snapshot/${enc(name)}/saturation.json` : `${base}${tenantSaturationPath(name)}`;
+
+/** Where it reads ledgers of tenant `name` whole, by id; null for a snapshot, whose listing holds them whole already. */
+export const ledgerUrlFor = (base: string, name: string): ((ids: readonly string[]) => string) | null =>
+  SNAPSHOT ? null : (ids) => `${base}${tenantLedgerPath(name)}?${ids.map((id) => `id=${enc(id)}`).join('&')}`;

@@ -3,7 +3,7 @@ import { Input } from '@weasel-js/ui/components/Input';
 import { Tree, filterTree, treeBranchIds, type TreeNode } from '@weasel-js/ui/components/Tree';
 import { estimate, usd } from './format';
 import { ancestorIdsOf, ledgerTreeOf, type LedgerTreeNode } from './ledgerTree';
-import type { SaturationLedger } from './saturation.types';
+import type { ListedLedger } from './saturation.types';
 import s from './LedgerList.module.css';
 
 const treeNodeOf = (n: LedgerTreeNode): TreeNode => ({
@@ -25,7 +25,7 @@ const treeNodeOf = (n: LedgerTreeNode): TreeNode => ({
 
 /** Every area and ledger as a tree by area, filtered by name; picking one shows its defects. */
 export function LedgerList({ ledgers, areas, picked, onPick }: {
-  ledgers: readonly SaturationLedger[];
+  ledgers: readonly ListedLedger[];
   /** The partition's areas, each listed whether it has a ledger or not. */
   areas: readonly string[];
   picked: string | null;

@@ -2,7 +2,7 @@ import { SegmentedBar } from '@weasel-js/ui/components/Segmented';
 import { linesText, usd } from './format';
 import { HistoryList } from './HistoryList';
 import { KlocTint } from './KlocTint';
-import type { FixQueueRow, SaturationLedger, ScourHistoryRow } from './saturation.types';
+import type { FixQueueRow, ListedLedger, ScourHistoryRow } from './saturation.types';
 import s from './ScourQueue.module.css';
 import { RunTag } from './RunTag';
 import { QueueHead, useQueueDrag, type OrderQueue } from './QueueRows';
@@ -18,7 +18,7 @@ export const readQueueMode = (stored: string): QueueMode | undefined => (stored 
 
 /** A queued area's row's hover text: its next defect's price where its ledger has one, else that it is ranked at the
  *  project's opening price. */
-export const queueTitleOf = (id: string, ledger: SaturationLedger | undefined): string =>
+export const queueTitleOf = (id: string, ledger: ListedLedger | undefined): string =>
   ledger && ledger.occasions >= 2 && ledger.nextUsd !== null
     ? `${id}: next defect ≈ ${usd(ledger.nextUsd)}${ledger.priceBy === 'kloc' ? ' per defect/kloc' : ''}`
     : `${id}: under two passes, ranked at the opening price`;
@@ -51,7 +51,7 @@ export const queueIdsFor = (mode: QueueMode, queue: readonly string[], fixQueue:
  */
 export function ScourQueue({ mode, onMode, queue, planned = 0, fixQueue, history = [], ledgers, picked, onPick, onOrder }: {
   mode: QueueMode; onMode: (mode: QueueMode) => void;
-  queue: readonly string[]; planned?: number; fixQueue: readonly FixQueueRow[]; history?: readonly ScourHistoryRow[]; ledgers: readonly SaturationLedger[];
+  queue: readonly string[]; planned?: number; fixQueue: readonly FixQueueRow[]; history?: readonly ScourHistoryRow[]; ledgers: readonly ListedLedger[];
   picked: string | null; onPick: (id: string) => void;
   /** Sets a queue's order from its head (`skulkr scour bump`); without it, rows don't drag. */
   onOrder?: (head: readonly string[], queue: 'delve' | 'fix') => Promise<void>;
@@ -81,11 +81,11 @@ export const delveRowClassFor = (i: number, planned: number, count: number, pick
 
 /** The ledgers a live delve holds, which the delve queue leaves out: the Delve list heads them, marked `▸`, as Fix does its
  *  live runs, so an area stays under Delve until its delve ends. */
-export const liveDelvesOf = (ledgers: readonly SaturationLedger[]): readonly SaturationLedger[] =>
+export const liveDelvesOf = (ledgers: readonly ListedLedger[]): readonly ListedLedger[] =>
   ledgers.filter((l) => l.id === l.area && l.running?.does === 'delve');
 
 /** A live delve's status: the pass under way of its most. */
-export const delvingText = (l: SaturationLedger): string => `pass ${l.occasions + 1}/${l.running?.max ?? '?'}`;
+export const delvingText = (l: ListedLedger): string => `pass ${l.occasions + 1}/${l.running?.max ?? '?'}`;
 
 /** Sort and drag, as each list takes them. */
 interface Ordering { sort: QueueSort; onSort: (sort: QueueSort) => void; onOrder: OrderQueue | undefined }
@@ -93,7 +93,7 @@ interface Ordering { sort: QueueSort; onSort: (sort: QueueSort) => void; onOrder
 const DELVE_COLUMNS = [{ id: 'area', label: 'Area' }, { id: 'lines', label: 'Lines', num: true }, { id: 'defects', label: 'Defects', num: true }];
 
 function DelveList({ queue, planned, delving, ledgers, picked, onPick, sort, onSort, onOrder }: {
-  queue: readonly string[]; planned: number; delving: readonly SaturationLedger[]; ledgers: readonly SaturationLedger[]; picked: string | null; onPick: (id: string) => void;
+  queue: readonly string[]; planned: number; delving: readonly ListedLedger[]; ledgers: readonly ListedLedger[]; picked: string | null; onPick: (id: string) => void;
 } & Ordering) {
   const drag = useQueueDrag(queue, sort !== null, onOrder);
   if (queue.length === 0 && delving.length === 0) return <p className={s.empty}>Nothing to delve: every area has stopped or is held.</p>;
@@ -134,7 +134,7 @@ function DelveList({ queue, planned, delving, ledgers, picked, onPick, sort, onS
 }
 
 /** Each area's live fix run's number, by area. */
-const fixRunsOf = (ledgers: readonly SaturationLedger[]): ReadonlyMap<string, number> =>
+const fixRunsOf = (ledgers: readonly ListedLedger[]): ReadonlyMap<string, number> =>
   new Map(ledgers.flatMap((l) => (l.running?.does === 'fix' && l.running.run != null ? [[l.id, l.running.run] as const] : [])));
 
 const FIX_COLUMNS = [{ id: 'area', label: 'Area' }, { id: 'open', label: 'Open', num: true }, { id: 'batches', label: 'Batches', num: true }];

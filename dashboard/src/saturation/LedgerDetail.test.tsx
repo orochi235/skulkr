@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { defectGroupsOf, tableGroupsOf } from './LedgerDetail';
-import { heroCountsOf, leftStatOf, limitStatOf, nextDefectStatOf, nextNewStatOf, passStatOf } from './LedgerHero';
+import { leftStatOf, limitStatOf, nextDefectStatOf, nextNewStatOf, passStatOf } from './LedgerHero';
+import { heroCountsOf } from './fixStatus';
 import type { SaturationLedger } from './saturation.types';
 import hero from './LedgerHero.module.css';
 

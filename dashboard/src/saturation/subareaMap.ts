@@ -1,13 +1,13 @@
 /** The Scour page's map cut into subareas (docs/scour.md "Subareas"): each split area drawn as a frame of its parts. */
 import type { AuditArea } from '@dash/audits/skulkrMap.types';
-import type { SaturationLedger, ScourSubarea } from './saturation.types';
+import type { ListedLedger, ScourSubarea } from './saturation.types';
 
 /**
  * `areas` with each area `subareas` cut drawn as its parts, each a copy of it with the part's id and file count. An
  * area whose own ledger is still the live one, none of whose parts has a ledger yet, is still tracked by that ledger
  * until its first part's delve splits it: `shownAs` maps each of its parts to it, so they show its figures.
  */
-export function withSubareas(areas: readonly AuditArea[], subareas: readonly ScourSubarea[], ledgers: readonly SaturationLedger[]): { areas: AuditArea[]; shownAs: ReadonlyMap<string, string> } {
+export function withSubareas(areas: readonly AuditArea[], subareas: readonly ScourSubarea[], ledgers: readonly ListedLedger[]): { areas: AuditArea[]; shownAs: ReadonlyMap<string, string> } {
   const live = new Set(ledgers.filter((l) => l.id === l.area).map((l) => l.area));
   const partsOf = new Map<string, ScourSubarea[]>();
   for (const p of subareas) partsOf.set(p.parent, [...(partsOf.get(p.parent) ?? []), p]);

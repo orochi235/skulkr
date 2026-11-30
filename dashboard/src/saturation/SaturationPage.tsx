@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { ResizeHandle } from '@weasel-js/ui/components/ResizeHandle';
 import { Shell } from '@dash/Shell';
 import { AppTitle } from '@dash/AppTitle';
-import { SNAPSHOT, bumpUrlFor, tierUrlFor, mapUrl, saturationUrl, tenantsUrl } from '@dash/dataSource';
+import { SNAPSHOT, bumpUrlFor, ledgerUrlFor, tierUrlFor, mapUrl, saturationUrl, tenantsUrl } from '@dash/dataSource';
 import { useSkulkrMap } from '@dash/audits/useSkulkrMap';
 import { PageSwitch } from '@dash/pageView';
 import { TenantTitle } from '@dash/tenants/TenantTitle';
@@ -16,13 +16,14 @@ import { LedgerList } from './LedgerList';
 import { SaturationMap } from './SaturationMap';
 import { withSubareas } from './subareaMap';
 import type { ScourSubarea } from './saturation.types';
-import { heroCountsOf, limitsTextOf, limitTipOf } from './LedgerHero';
+import { limitsTextOf, limitTipOf } from './LedgerHero';
 import { ScourNow } from './ScourNow';
 import { SpendTally } from './SpendTally';
 import type { FixQueueRow } from './saturation.types';
 import { queueIdsFor, readQueueMode, ScourQueue, type QueueMode } from './ScourQueue';
 import { SATURATION_LIVE_POLL_MS, SATURATION_POLL_MS, useSaturation } from './useSaturation';
 import { useSaturationArea } from './useSaturationArea';
+import { useWholeLedgers } from './useWholeLedgers';
 import { UnscouredArea, unscouredInfoOf } from './UnscouredArea';
 import s from './SaturationPage.module.css';
 
@@ -92,6 +93,11 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
   const mapQueue = useMemo(() => queueIdsFor(queueMode, queue, fixQueue), [queueMode, queue, fixQueue]);
   const fixMarks = useMemo(() => new Map(fixQueue.map((r) => [r.area, r.running ? 'fixing' as const : 'queued' as const])), [fixQueue]);
   const ledger = ledgers.find((l) => l.id === picked) ?? null;
+  // The listing sums each ledger up; the picked one's detail, and its set-aside ledgers' for its cycles, is asked for whole.
+  const wholeIds = useMemo(() => (ledger ? [ledger.id, ...ledgers.filter((l) => l.area === ledger.area && l.id !== ledger.id).map((l) => l.id)] : []), [ledger, ledgers]);
+  const ledgerUrlOf = useMemo(() => (tenant === null ? null : ledgerUrlFor(base, tenant)), [base, tenant]);
+  const whole = useWholeLedgers(ledgerUrlOf, wholeIds, ledgers);
+  const wholeLedger = (ledger && whole?.find((l) => l.id === ledger.id)) ?? null;
   const subareas = state.status === 'ready' ? state.subareas : NO_SUBAREAS;
   // Every area of the partition and every subarea gets a list row; the map draws what tracks each (`withSubareas`).
   const areaIds = useMemo(() => (map.status === 'ready' ? [...map.map.areas.map((a) => a.id), ...subareas.map((p) => p.id)] : []), [map, subareas]);
@@ -100,8 +106,8 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
   const unscoured = useMemo(() => (state.status !== 'ready' || !picked || ledger || !areaIds.includes(picked) ? null
     : unscouredInfoOf(picked, subareas, state.areaLines, state.areaTargets, queue, state.planned, map.status === 'ready' ? map.map.areas : [])), [state, picked, ledger, areaIds, subareas, queue, map]);
   const totals = useMemo(() => ({
-    open: ledgers.reduce((n, l) => n + heroCountsOf(l).open, 0),
-    fixed: ledgers.reduce((n, l) => n + heroCountsOf(l).fixed, 0),
+    open: ledgers.reduce((n, l) => n + l.counts.open, 0),
+    fixed: ledgers.reduce((n, l) => n + l.counts.fixed, 0),
   }), [ledgers]);
 
   const heading = tenant !== null ? <TenantTitle names={names} current={tenant} onChoose={choose} /> : <AppTitle />;
@@ -155,7 +161,8 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
                   onInput={setMapHeight} onChange={keepMapHeight} aria-label="Resize the map"
                 />
               )}
-              {ledger ? <LedgerDetail ledger={ledger} ledgers={ledgers} history={state.status === 'ready' ? state.history : []} picked={defectPick} onPickDefect={pickDefect} actions={bumpArea && <BumpButtons ledger={ledger} queue={queue} fixQueue={fixQueue} onBump={bumpArea} tier={state.status === 'ready' ? state.tiers[ledger.area] : undefined} {...(tierArea ? { onTier: tierArea } : {})} />} />
+              {ledger && !wholeLedger ? <p className={s.note}>Reading {ledger.id}…</p>
+                : ledger && wholeLedger ? <LedgerDetail ledger={wholeLedger} ledgers={whole ?? []} history={state.status === 'ready' ? state.history : []} picked={defectPick} onPickDefect={pickDefect} actions={bumpArea && <BumpButtons ledger={ledger} queue={queue} fixQueue={fixQueue} onBump={bumpArea} tier={state.status === 'ready' ? state.tiers[ledger.area] : undefined} {...(tierArea ? { onTier: tierArea } : {})} />} />
                 : unscoured ? <UnscouredArea info={unscoured} actions={bumpArea && <BumpButtons ledger={{ area: unscoured.id, running: null, stopped: null }} queue={queue} fixQueue={fixQueue} onBump={bumpArea} queues={['delve']} tier={state.status === 'ready' ? state.tiers[unscoured.id] : undefined} {...(tierArea ? { onTier: tierArea } : {})} />} />
                 : <p className={s.note}>{picked ? `${picked} has no saturation ledger.` : 'Pick an area for its defects.'}</p>}
             </div>

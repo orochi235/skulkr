@@ -14,7 +14,7 @@
  */
 import { execFile, spawn, type ExecFileException } from 'node:child_process';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -22,6 +22,8 @@ import type { Plugin } from 'vite';
 import { STALE_HEADER, TENANTS_PATH, parseTenantPath } from '../shared/routes.ts';
 import { createFeed } from './feed.ts';
 import { jobTailOf, nightLogTailOf } from './jobTail.ts';
+import { listedLedgerOf } from '../src/saturation/fixStatus.ts';
+import type { SaturationLedger } from '../src/saturation/saturation.types.ts';
 
 /** The pipeline's CLI, beside the dashboard in its repository. */
 export const SKULKR_BIN = fileURLToPath(new URL('../../bin/skulkr.mjs', import.meta.url));
@@ -121,13 +123,15 @@ export type KeptMap = (() => Promise<KeptAnswer>) & { readonly rebuild: () => Pr
  * `build` with its last good answer kept: a request gets the kept map at once, and starts a build in the background
  * when that map is older than `freshMs`; only with nothing kept does a request wait for the build. `file` keeps the
  * map across server restarts. A failed build keeps the last good map, answered with the failure beside it until a
- * build succeeds, and fails a request only when there is none. `listen(fn)` hears each good build's map.
+ * build succeeds, and fails a request only when there is none. `listen(fn)` hears each good build's map. With `whole`,
+ * a build or kept file it refuses (cut short, say) counts as a failed build and is never kept or served.
  */
-export function createKeptMap(build: () => Promise<string>, file: string | null, { freshMs = FRESH_MS, now = Date.now } = {}): KeptMap {
+export function createKeptMap(build: () => Promise<string>, file: string | null, { freshMs = FRESH_MS, now = Date.now, whole = (_text: string): boolean => true } = {}): KeptMap {
   let kept: { text: string; at: number } | null = null;
   if (file) {
     try {
-      kept = { text: readFileSync(file, 'utf8'), at: statSync(file).mtimeMs };
+      const text = readFileSync(file, 'utf8');
+      kept = whole(text) ? { text, at: statSync(file).mtimeMs } : null;
     } catch {
       kept = null;
     }
@@ -137,13 +141,19 @@ export function createKeptMap(build: () => Promise<string>, file: string | null,
   const listeners: ((text: string) => void)[] = [];
   const refresh = () => {
     building ??= build().then((text) => {
+      if (!whole(text)) {
+        error = `the build printed ${text.length.toLocaleString()} characters that are not whole JSON`;
+        throw new Error(error);
+      }
       kept = { text, at: now() };
       error = null;
       for (const fn of listeners) fn(text);
       if (file) {
         try {
           mkdirSync(dirname(file), { recursive: true });
-          writeFileSync(file, text);
+          // Renamed into place, so a server starting meanwhile reads the old copy or the new, never part of one.
+          writeFileSync(`${file}.part`, text);
+          renameSync(`${file}.part`, file);
         } catch {
           // The kept copy is a convenience; a disk that refuses it costs only a slower first load after a restart.
         }
@@ -167,6 +177,16 @@ export function createKeptMap(build: () => Promise<string>, file: string | null,
   const rebuild = () => (building ?? Promise.resolve('')).catch(() => '').then(refresh);
   return Object.assign(read, { rebuild, listen: (fn: (text: string) => void) => void listeners.push(fn) });
 }
+
+/** Whether `text` parses as JSON: what a kept map, listing or registry must be to be kept. */
+export const isWholeJson = (text: string): boolean => {
+  try {
+    JSON.parse(text);
+    return true;
+  } catch {
+    return false;
+  }
+};
 
 /** One tenant the dashboard reads: its name, and whether the CLI names it with `--tenant` (a registered one). */
 export interface DashTenant {
@@ -220,6 +240,26 @@ function createAreaIds(): (text: string) => ReadonlySet<string> {
   };
 }
 
+/** The Scour page's poll from a kept `scour ls --json` listing, its ledgers summed up (`listedLedgerOf`), read once per
+ *  listing text: the whole listing ran past 2 MB, most of it idle ledgers' defects and passes. */
+export function createSummedListing(): (text: string) => string {
+  let last: { text: string; summed: string } | null = null;
+  return (text) => {
+    if (last?.text !== text) {
+      const listing = JSON.parse(text) as { ledgers?: unknown };
+      const summed = Array.isArray(listing.ledgers) ? { ...listing, ledgers: (listing.ledgers as SaturationLedger[]).map(listedLedgerOf) } : listing;
+      last = { text, summed: JSON.stringify(summed) };
+    }
+    return last.summed;
+  };
+}
+
+/** The ledgers named `ids` in a kept listing, whole, in the order asked; an id it holds no ledger for is left out. */
+export const ledgersIn = (text: string, ids: readonly string[]): SaturationLedger[] => {
+  const { ledgers = [] } = JSON.parse(text) as { ledgers?: SaturationLedger[] };
+  return ids.flatMap((id) => ledgers.filter((l) => l.id === id));
+};
+
 /** The data routes' handler, with its kept tenants and maps. Each CLI failure is logged here in full, and a viewer sees its summary. */
 export function createRoutes(options: SkulkrRunnerOptions, cli: SkulkrRunner = createSkulkrRunner(options), log: (text: string) => void = console.error, start: SkulkrStarter = createSkulkrStarter(options)) {
   const run: SkulkrRunner = (args) => cli(args).catch((e: Error) => {
@@ -230,7 +270,7 @@ export function createRoutes(options: SkulkrRunnerOptions, cli: SkulkrRunner = c
   const mapOf = (tenant: string, args: readonly string[]) => {
     const key = args.join('\n');
     if (!maps.has(key)) {
-      const kept = createKeptMap(createSharedRun(run, args), options.cache === false ? null : mapCachePath(tenant));
+      const kept = createKeptMap(createSharedRun(run, args), options.cache === false ? null : mapCachePath(tenant), { whole: isWholeJson });
       // While a page watches, `skulkr fetch` keeps the fleet listings fresh, so no build waits on the fleet.
       let fetching: { stop: () => void } | null = null;
       const onWatched = (on: boolean) => {
@@ -247,9 +287,10 @@ export function createRoutes(options: SkulkrRunnerOptions, cli: SkulkrRunner = c
   const saturations = new Map<string, KeptMap>();
   const saturationOf = (tenant: string, args: readonly string[]) => {
     const key = args.join('\n');
-    if (!saturations.has(key)) saturations.set(key, createKeptMap(createSharedRun(run, args), options.cache === false ? null : mapCachePath(tenant, undefined, 'saturation')));
+    if (!saturations.has(key)) saturations.set(key, createKeptMap(createSharedRun(run, args), options.cache === false ? null : mapCachePath(tenant, undefined, 'saturation'), { whole: isWholeJson }));
     return saturations.get(key)!;
   };
+  const summed = createSummedListing();
   // One per area asked for, so viewers asking for one area at once share its run.
   const areaRuns = new Map<string, () => Promise<string>>();
   const keptTenants = createKeptMap(() => listTenants(run).then((list) => JSON.stringify(list)), null);
@@ -293,7 +334,15 @@ export function createRoutes(options: SkulkrRunnerOptions, cli: SkulkrRunner = c
     void json(res, tenants.then(async (list) => {
       const mapArgs = tenantArgs(list, tenant, 'map', null);
       if (!mapArgs) throw new Refusal(400, `no tenant ${tenant}; this dashboard reads ${list.map((t) => t.name).join(', ')}`);
-      if (what === 'saturation') return saturationOf(tenant, tenantArgs(list, tenant, 'saturation', null)!)();
+      if (what === 'saturation') {
+        const answer = await saturationOf(tenant, tenantArgs(list, tenant, 'saturation', null)!)();
+        return { ...answer, text: summed(answer.text) };
+      }
+      // A picked ledger's defects, passes and fix shelf, which the listing leaves out, from the same kept listing.
+      if (what === 'ledger') {
+        const ids = new URLSearchParams(query).getAll('id');
+        return JSON.stringify({ ledgers: ledgersIn((await saturationOf(tenant, tenantArgs(list, tenant, 'saturation', null)!)()).text, ids) });
+      }
       const map = mapOf(tenant, mapArgs);
       if (what === 'map') return map.kept();
       if (what === 'log') {

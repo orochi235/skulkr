@@ -1,6 +1,7 @@
 import { fireEvent, render } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { FixShelf, isDefectClosed, isDefectHeld, isFixSettled, shelfLayoutOf, shelfStatusOf } from './FixShelf';
+import { FixShelf, shelfLayoutOf } from './FixShelf';
+import { isDefectClosed, isDefectHeld, isFixSettled, shelfStatusOf } from './fixStatus';
 import type { FixShelf as FixShelfData } from './saturation.types';
 
 const shelf: FixShelfData = {

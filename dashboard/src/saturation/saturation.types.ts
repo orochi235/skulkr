@@ -97,6 +97,23 @@ export interface SaturationLedger {
   readonly fixLandings?: readonly { readonly run: number; readonly after: number }[];
 }
 
+/** A ledger's headline counts (`heroCountsOf`). */
+export interface HeroCounts {
+  readonly found: number;
+  readonly fixed: number;
+  readonly fixing: number;
+  readonly open: number;
+  readonly ignored: number;
+  readonly unseen: number | null;
+}
+
+/** A ledger as the page's poll lists it (`listedLedgerOf`): its `counts` and its last fix run, and its defects, passes
+ *  and fix shelf only while a live scour process holds it; the rest come from its own route when it is picked. */
+export type ListedLedger = Omit<SaturationLedger, 'defects' | 'passes' | 'fix'> & Partial<Pick<SaturationLedger, 'defects' | 'passes' | 'fix'>> & {
+  readonly counts: HeroCounts;
+  readonly fixLastRun: FixShelf['lastRun'] | null;
+};
+
 /** What a fix run said of a defect, or that its batch is out now. */
 export type FixStatus = 'fixing' | 'fixed' | 'not a defect' | 'question' | 'not fixed' | 'duplicate' | 'unread' | 'flagged' | 'filed';
 
