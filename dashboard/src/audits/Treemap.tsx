@@ -22,8 +22,9 @@ import s from './Treemap.module.css';
 
 const FEATURES = [presets.pick];
 const SELECTION_OPTIONS = { mode: 'single' } as const;
-// The selection traces each cell's silhouette, so a raised one is outlined as the block it is drawn as, and cells drawn over it cover it.
-const LAYERS = { selectionOverlay: { outline: { follow: 'shape' as const, width: 2, mask: true } } };
+// The selection traces each cell's silhouette, so a raised one is outlined as the block it is drawn as; cells drawn over
+// it cover it, the covered part still showing faintly through them.
+const LAYERS = { selectionOverlay: { outline: { follow: 'shape' as const, width: 2, mask: { hidden: 0.35 } } } };
 
 export interface TreemapProps {
   readonly scene: AuditScene;
