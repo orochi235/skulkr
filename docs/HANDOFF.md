@@ -1,6 +1,6 @@
 # Handoff
 
-For the next session in skulkr. Updated 2026-11-30 ~14:45 local. Check each claim against the tree.
+For the next session in skulkr. Updated 2026-11-30 ~16:25 local. Check each claim against the tree.
 
 ## State
 
@@ -30,15 +30,23 @@ Mike's experiment: fix the scour fix queue's open defects by hand, as plain weas
   fixed: $0.74/defect inline vs $0.34 skulkr; the inline figure includes chat, side work (the `fixed` ruling, the
   script) and above all cache reads of a long context (~$4.18 of $7.44), so it is an upper bound. Report it at the end.
 
-**Batch 1 moved to weasel (2026-11-30): Mike picks it up there.** Its 12 fixes are on weasel branch
-`inline-spot-fixes` (forge.vite.part1 D16, animator.timeline D11, apps.site.demos.part3_1 D1–D3, core.canvas.part1_2
-D1–D3, paint-kinds D11 D14, forge.timeline D1 D2). 0693da16ba fixed the lint, typecheck and `paintKinds.ts` size
-failures; the branch's `docs/TODO.md` files the rest under "Release-gate & build hygiene" (the `buildSceneTree` size,
-the svgClipBinder tests, the PinWarpSolverLab test) and the modality Discard rewrite (apps.draw.src.modality D1–D4)
-under "Selection, actions & UI panels". Once it merges, rule its defects fixed here, plus core.canvas.part1_2 D4 and
-paint-kinds D12.
+**Batch 1 landed (2026-11-30 16:23):** weasel `38a0f22e70` merges its 12 fixes, and each is ruled `fixed` at its own
+commit (rulings pushed to weasel `main`, branch and worktree deleted). Still unruled: core.canvas.part1_2 D4 and
+paint-kinds D12, found already fixed on `main` but with no commit naming them; find the fixing commit, then rule them.
+The last three fleet failures: `buildSceneTree` trimmed to 120 lines; svgClipBinder's three tests now resume the
+timeline before reading the committed end, since D11 holds a paused timeline at its end until it plays (**Mike has
+not ruled on that choice** — if a paused timeline at its end should still commit, D11 needs another fix); the
+PinWarpSolverLab test passed alone (load flake). A post-merge `onto test` was started at 16:24; check `onto jobs`.
 
-Next after the merge and rulings: forge.timeline D3–D8 (D4–D6, D8 function-sized), then the areas above it in
+**Batch 1's merge time, idle gaps left out** (the merge step is what Mike wanted measured): from the 12th commit
+(14:40:27) to `main` (16:23:32) is 1h43m on the clock but about 27 min active: 14:40–14:48 (rebase, fleet run red, write
+up), 15:33–15:38 (4 failures fixed), 16:08–16:23 (rebase, 3 failures fixed, fleet run green ~9 min, merge, rules).
+Idle 14:48–15:33 because that session handed the merge to "the next session" at 178k context and stopped on the red
+run instead of fixing it or passing the baton; idle 15:38–16:08 because Mike asked to file the rest for weasel. Whole
+batch, 14:14:55 to merged: 2h09m on the clock, about 53 min active (25.5 min fixing, 27 landing). **For batch 2: on a red fleet run, fix it; never
+hand the merge off waiting on a `/clear`.**
+
+Next: **the verify pool first** (Mike, 2026-11-30 ~16:05: land batch 1, then build the pool; design under "Latest" below), then batch 2 on a fresh branch: forge.timeline D3–D8 (D4–D6, D8 function-sized), then the areas above it in
 the queue (prefs-editor, core.canvas.SceneCanvas.part2_1, …). List an area's open defects with `skulkr scour fix
 <area> --dry --tenant weasel`; full text from `~/.local/state/weasel-skulkr/scour/<area>/ledger.json` (jq on
 `.defects[]`). The ledger is often stale: read the code before fixing. `skulkr` is not on PATH in Bash: use
