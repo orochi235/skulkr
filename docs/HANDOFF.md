@@ -62,6 +62,8 @@ hand, a4d421bd6b).
 **Batch 2's time, all active, no idle:** start 16:25:53; 12th commit 16:42:39 (16m46s fixing, incl. the two
 dismissals); fleet run 16:43–16:53 red on D7; revert and file 16:53–16:58; fleet run green 16:58–17:03 (6.4 min);
 merged 17:03:59; ruled and pushed 17:04:35. Whole batch: **38m42s**, of which ~16 min waiting on two fleet runs.
+Batch 2 model cost: $5.65, $0.51 per landed defect (session 6ca46b69 from 16:25:53, so it includes the handoff;
+17.25M cache-read tokens are most of it), against $0.89 per landed spot fix and $0.35 per fixed defect over 111 skulkr fix runs.
 
 Next: **batch 3** (Mike, 2026-11-30 ~16:40: pass the baton after each batch; keep extra work to a minimum so the
 batches serve as a metric). Fresh weasel branch `inline-spot-fixes-3` in `~/src/weasel/.worktrees/`, `npm ci`
