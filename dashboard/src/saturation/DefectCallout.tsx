@@ -1,7 +1,7 @@
 import { useState, type PointerEvent } from 'react';
 import { InlineMarkdown } from '@weasel-js/ui/components/InlineMarkdown';
 import { Tooltip } from '@weasel-js/ui/components/Tooltip';
-import { FixStatusChip, shelfStatusOf } from './FixShelf';
+import { FixStatusChip, landedRunsOf, shelfStatusOf } from './FixShelf';
 import type { SaturationLedger } from './saturation.types';
 import s from './DefectCallout.module.css';
 
@@ -33,7 +33,7 @@ export function DefectCallout({ ledger, id, at }: {
       <div className={s.head}>
         <span className={s.id}>{d.id}</span>
         {d.severity && <span>{d.severity}</span>}
-        {ledger.fix && <FixStatusChip status={shelfStatusOf(entry)} />}
+        {ledger.fix && <FixStatusChip status={shelfStatusOf(entry, landedRunsOf(ledger))} />}
       </div>
       <p className={s.claim}><InlineMarkdown text={d.claim} /></p>
       <p className={s.where}><InlineMarkdown text={d.where} /></p>

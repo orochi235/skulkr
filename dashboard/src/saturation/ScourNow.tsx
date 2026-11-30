@@ -10,7 +10,7 @@ import { LiveQuantity } from '@weasel-js/ui/components/LiveQuantity';
 import { icon } from '@dash/icons.gen';
 import { DefectCallout, useDefectCallout } from './DefectCallout';
 import { DelveAbout, DelveChart } from './DelveChart';
-import { FixShelf, shelfCountsOf } from './FixShelf';
+import { FixShelf, landedRunsOf, shelfCountsOf } from './FixShelf';
 import { PassPill } from './PassPill';
 import { STAT_TONE, StatRow, heroUsdOf, leftStatOf, nextDefectStatOf, nextNewStatOf, passStatOf, shelfToneOf, type Stat } from './LedgerHero';
 import type { ScourJob, ScourLive, SaturationLedger, Tally } from './saturation.types';
@@ -120,7 +120,7 @@ export const fixStatsOf = (l: SaturationLedger, max: number | null): Stat[] => {
   return [
     ['batch', max ? `${Math.min(under, max)}/${max}` : String(under), STAT_TONE.light],
     ...(commits ? [['commit', `${Math.min(commits.done + 1, commits.of)}/${commits.of}`, STAT_TONE.light] satisfies Stat] : []),
-    ...(shelf ? shelfCountsOf(shelf) : []).map(([status, n]): Stat => [status === 'checking' ? 'verifying' : status, String(n), shelfToneOf(status)]),
+    ...(shelf ? shelfCountsOf(shelf, landedRunsOf(l)) : []).map(([status, n]): Stat => [status === 'checking' ? 'verifying' : status, String(n), shelfToneOf(status)]),
   ];
 };
 
@@ -181,7 +181,7 @@ function LiveRun({ ledger: l, onPick, onPickDefect, stamp }: {
       </header>
       <div className={s.figures}>
         <div className={s.liveBox}><StatRow label="This scour" stats={liveStatsOf(l)} /></div>
-        {r.does === 'fix' && l.fix && <div className={s.chart}><FixShelf shelf={l.fix} onPickDefect={pickDefect} traced={traced} onTrace={setTraced} /></div>}
+        {r.does === 'fix' && l.fix && <div className={s.chart}><FixShelf shelf={l.fix} landed={landedRunsOf(l)} onPickDefect={pickDefect} traced={traced} onTrace={setTraced} /></div>}
         {r.does !== 'fix' && <div className={s.chart}><DelveChart ledger={l} max={r.max} live onPickDefect={pickDefect} traced={traced} onTrace={setTraced} /></div>}
       </div>
       {r.jobs.length > 0 && <ul className={s.jobs}>{r.jobs.map((j) => <JobLine key={j.key} job={j} />)}</ul>}

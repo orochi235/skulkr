@@ -83,7 +83,7 @@ describe('fixStatsOf', () => {
     const batches = [{ n: 1, defects: ['D1', 'D2', 'D3', 'D8'].map((id) => ({ id })) }, { n: 2, defects: ['D4', 'D5', 'D6', 'D7'].map((id) => ({ id })) }];
     const l = { fix: { lastRun: { n: 3, started: null, finished: null }, batches, ask: [], statuses } } as unknown as SaturationLedger;
     expect(fixStatsOf(l, 4).map(([word, value]) => `${word} ${value}`)).toEqual([
-      'batch 1/4', 'waiting 1', 'analyzing 1', 'verifying 2', 'fixed 1', 'not a defect 1', 'question 1', 'unread 1',
+      'batch 1/4', 'waiting 1', 'analyzing 1', 'verifying 2', 'merging 1', 'not a defect 1', 'question 1', 'unread 1',
     ]);
   });
 

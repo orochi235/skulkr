@@ -28,18 +28,18 @@ const COLUMNS: readonly DataGridColumn<SaturationDefect>[] = [
 
 /** The table's columns, with a Fix column before Status where the ledger has a fix plan: each defect's fix-run status,
  *  the shelf's, which moves before the registry's does (that waits for a fix to land). */
-export const columnsFor = (shelf: FixShelfData | null | undefined): readonly DataGridColumn<SaturationDefect>[] => {
+export const columnsFor = (shelf: FixShelfData | null | undefined, landed: ReadonlySet<number> | null = null): readonly DataGridColumn<SaturationDefect>[] => {
   if (!shelf) return COLUMNS;
   // A row leads with its tile's color, so where its fix stands reads at the row's start.
   const id: DataGridColumn<SaturationDefect> = {
     ...COLUMNS[0]!,
-    render: (d) => <span data-defect={d.id}><FixSwatch status={shelfStatusOf(shelf.statuses[d.id])} />{d.id}</span>,
+    render: (d) => <span data-defect={d.id}><FixSwatch status={shelfStatusOf(shelf.statuses[d.id], landed)} />{d.id}</span>,
   };
   const fix: DataGridColumn<SaturationDefect> = {
     id: 'fix', header: 'Fix', accessor: (d) => shelf.statuses[d.id]?.status ?? '',
     render: (d) => {
       const at = shelf.statuses[d.id];
-      return at ? <FixStatusChip status={shelfStatusOf(at)} branch={at.status === 'fixed' ? at.branch : null} /> : '–';
+      return at ? <FixStatusChip status={shelfStatusOf(at, landed)} branch={at.status === 'fixed' ? at.branch : null} /> : '–';
     },
   };
   return [id, ...COLUMNS.slice(1, -1), fix, COLUMNS.at(-1)!];
@@ -127,7 +127,7 @@ export function LedgerDetail({ ledger, picked: pick, onPickDefect, actions = nul
   const aside = useMemo(() => (cycle !== null ? [] : [...new Set(cycleOptions.map((o) => o.ledger))]
     .flatMap((id) => (id && id !== ledger.id ? ledgers.filter((l) => l.id === id) : []))), [cycle, cycleOptions, ledger.id, ledgers]);
   const groups = useMemo(() => tableGroupsOf(tabled, ledger, passes, aside), [tabled, passes, aside, ledger]);
-  const columnsOf = useMemo(() => new Map([...new Set(groups.map((g) => g.of))].map((l) => [l, columnsFor(l.fix)])), [groups]);
+  const columnsOf = useMemo(() => new Map([...new Set(groups.map((g) => g.of))].map((l) => [l, columnsFor(l.fix, landedRunsOf(l))])), [groups]);
   const pickDefect = useCallback((id: string) => onPickDefect(ledger.id, id), [onPickDefect, ledger.id]);
   return (
     <section className={s.detail} aria-label={`${ledger.area}'s defects`}>
@@ -143,7 +143,7 @@ export function LedgerDetail({ ledger, picked: pick, onPickDefect, actions = nul
                 <div className={s.titleRow}>
                   <span className={s.facts}>{fixFactsOf(ledger.fix)}</span><FixShelfAbout /><span className={s.end}><ShelfOrderSwitch order={shelfOrder} onChange={setShelfOrder} /></span>
                 </div>
-                <FixShelf shelf={ledger.fix} order={shelfOrder} onPickDefect={pickDefect} traced={traced} onTrace={setTraced} />
+                <FixShelf shelf={ledger.fix} landed={landedRunsOf(ledger)} order={shelfOrder} onPickDefect={pickDefect} traced={traced} onTrace={setTraced} />
               </section>
             )}
           </div>

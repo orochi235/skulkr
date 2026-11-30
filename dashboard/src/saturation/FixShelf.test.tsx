@@ -32,6 +32,11 @@ describe('FixShelf', () => {
 
   it("shows a defect out now by its stage, and settles a fix only once it is verified on a branch or fixed in the registry", () => {
     expect(shelfStatusOf({ status: 'fixing', run: 2, branch: null, stage: 'repairing' })).toBe('repairing');
+    const fixed = { status: 'fixed' as const, run: 2, branch: 'b', verified: true };
+    expect(shelfStatusOf(fixed, new Set([1]))).toBe('merging');
+    expect(shelfStatusOf(fixed, new Set([2]))).toBe('fixed');
+    expect(shelfStatusOf(fixed)).toBe('fixed');
+    expect(shelfStatusOf({ ...fixed, verified: false }, new Set())).toBe('fixed');
     expect(shelfStatusOf({ status: 'fixing', run: 2, branch: null })).toBe('fixing');
     expect(shelfStatusOf(undefined)).toBe('waiting');
     expect(isFixSettled({ status: 'fixed', run: 1, branch: 'b', verified: true }, null, new Set([1]))).toBe(true);

@@ -33,6 +33,9 @@
 
 .fixed { --tile: var(--wzl-success); }
 
+/* Fixed and verified, its branch not yet merged: the success green mixed toward the check's cyan. */
+.merging { --tile: color-mix(in srgb, var(--wzl-success) 55%, #19b8cc); }
+
 /* Translucent white by request, the one status mixed with alpha. */
 .notDefect { --tile: color-mix(in srgb, white 20%, transparent); }
 
