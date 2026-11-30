@@ -7,6 +7,7 @@ import { KlocTint } from './KlocTint';
 import type { FixQueueRow, ListedLedger, QueueBumps, ScourHistoryRow } from './saturation.types';
 import s from './ScourQueue.module.css';
 import { RunTag } from './RunTag';
+import { SpotGlyph } from './SpotGlyph';
 import { QueueHead, useQueueDrag, type OrderQueue } from './QueueRows';
 import { sortedRows, type QueueSort } from './queueOrder';
 import { useMemo, useState } from 'react';
@@ -153,10 +154,7 @@ function BumpMark() {
 function SpotMark() {
   return (
     <span className={s.bumped} title="Bumped by a landed spot fix; the fix drain resumes its delve" role="img" aria-label="bumped by a spot fix">
-      <svg viewBox="0 0 20 20" width={11} height={11} aria-hidden="true">
-        <circle cx={10} cy={10} r={6.75} fill="none" stroke="currentColor" strokeWidth={1.5} />
-        <circle cx={10} cy={10} r={2.5} fill="currentColor" />
-      </svg>
+      <SpotGlyph />
     </span>
   );
 }

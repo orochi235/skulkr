@@ -58,3 +58,6 @@
 .pick:focus-visible { outline: 2px solid var(--wzl-focus-ring, var(--wzl-accent)); outline-offset: 1px; }
 
 .picker { font-size: var(--wzl-font-size-sm); }
+
+/* A spot fix's mark before its run, in the warning tone History gives a spot fix. */
+.spot { display: inline-flex; margin-inline-end: 0.35em; color: var(--wzl-warning); vertical-align: -0.1em; }

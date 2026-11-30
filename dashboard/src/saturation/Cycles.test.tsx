@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { cycleOptionsOf, Cycles, cyclesOf } from './Cycles';
+import { cycleLabelsOf, cycleOptionsOf, Cycles, cyclesOf } from './Cycles';
 import type { ScourHistoryRow } from './saturation.types';
 
 const row = (r: Partial<ScourHistoryRow>): ScourHistoryRow => ({ kind: 'delve', ledger: 'a', area: null, started: null, ended: null, usd: 1, ...r });
@@ -20,6 +20,25 @@ describe('an area\'s cycles', () => {
 
   it('makes a fix run with no delve before it a cycle of its own', () => {
     expect(cyclesOf([row({ kind: 'fix', ledger: null, area: 'a', run: 3 })], 'a')).toEqual([{ delves: [], fix: expect.objectContaining({ run: 3 }) }]);
+  });
+});
+
+describe('spot fixes', () => {
+  const rows = [
+    row({ started: '1', from: 1, to: 4 }), row({ started: '2', kind: 'fix', ledger: null, area: 'a', run: 4 }),
+    row({ started: '3', from: 1, to: 3 }), row({ started: '4', kind: 'fix', spot: true, ledger: null, area: 'a', run: 8 }),
+    row({ started: '5', from: 4, to: 6 }), row({ started: '6', kind: 'fix', ledger: null, area: 'a', run: 9 }),
+    row({ started: '7', from: 1, to: 2 }), row({ started: '8', kind: 'fix', spot: true, ledger: null, area: 'a', run: 11 }),
+    row({ started: '9', from: 3, to: 3, running: true }),
+  ];
+  it('letters the stretches a spot fix ends within the cycle the next full fix ends, numbering cycles by full fixes', () => {
+    expect(cycleLabelsOf(cyclesOf(rows, 'a'))).toEqual(['1', '2a', '2b', '3a', '3b']);
+  });
+
+  it('names a spot fix so in the dropdown and marks its run in the table', () => {
+    expect(cycleOptionsOf(cyclesOf(rows, 'a'), 'a')[1]!.label).toBe('Cycle 2a: passes 1–3, spot fix 8');
+    render(<Cycles rows={rows} area="a" />);
+    expect(screen.getAllByRole('img', { name: 'spot fix' })).toHaveLength(2);
   });
 });
 
