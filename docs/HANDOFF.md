@@ -1,21 +1,34 @@
 # Handoff
 
-For the next session in skulkr. Updated 2026-11-29 ~13:30 local. Check each claim against the tree.
+For the next session in skulkr. Updated 2026-11-29 ~22:20 local. Check each claim against the tree.
 
 ## State
 
 On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. Live jobs: `pgrep -fl "skulkr.mjs scour"`.
 Commit each verified change on `main` without asking (Mike, 2026-11-27).
 
-## Latest (2026-11-29 ~20:30)
+## Latest (2026-11-29 ~22:20)
 
-- **Fix drain on the 2,600 arm running** (pid 276, `.playwright-mcp/logs/fix-drain-2600.log`, two lanes; landings push
-  weasel); `skulkr scour queue ls --tenant weasel` shows what is left. Every ledger is landed: each fix run starts
-  fresh from disk, so runs 62 on land their own (`03b1bdb`), and 60–61's were landed by hand at weasel `4d0c3ef7a0`
-  (2026-11-29 ~21:50). When the drain ends, `scripts/secondRound2600.sh`, only once Mike says go.
-- **Landing train built** (2026-11-29 ~21:55, docs/scour.md "Landing train"): fix runs landing within
-  `saturate.landWait` (180 s) of each other share one batch and gate. Unit-tested only; the first real pair to land
-  is its first live test. Fix runs started before `7359682` land alone as before.
+- **Next: `saturate.stopGates`** (Mike asked; docs/TODO.md P1 entry): a delve stops once N of its stop gates trip,
+  default 1 (today). Build it first.
+- **Two experiments running, both no dollar cap** (Mike: "start the experiment", "do the removal"):
+  - 2,600 arm's second round, `scripts/secondRound2600.sh` → `scour run … --fresh` on its 15 parts, log
+    `.playwright-mcp/logs/second-round-2600.log`. Read with `scripts/removalPairs.mjs`; what counts as a match is in
+    docs/TODO.md "Delve the 2,600 arm again after its fixes".
+  - Removal test, `scripts/removalTranche.sh` on 8 cycled areas, log `.playwright-mcp/logs/removal-tranche.log`
+    (docs/TODO.md "Delve 8 cycled areas again"). Check both with `pgrep -fl "scour run"`.
+- The fix drain ended (weasel `main` `3a72b6d7e2`); every 2,600 part's ledger is landed (60–61's by hand, `4d0c3ef7a0`).
+- **Landing train built** (docs/scour.md "Landing train"): fix runs landing within `saturate.landWait` (180 s) share
+  one batch and gate. Unit-tested only; no real pair has landed through it yet.
+- **Cycles built** (Mike: "ok build it", then a dropdown "next to the scour and fix buttons"): an area's detail has a
+  Cycles table and an "All cycles" dropdown that cuts the defects table to one cycle's finds; seen working in the
+  browser on `diagram-elk`. History is now sent whole (the History tab still lists 100), since the 100-row cap hid
+  diagram-elk's pre-fix delve. Set-aside cycles are greyed out in the dropdown (docs/TODO.md P3).
+- The live pill's `held` meant a lease that named no `does`; `scour land`/`rm` now say `land`/`rm`.
+- **Dashboard alpo-linked to `~/src/weasel`** (Mike: "let's alpo weasel"; `alpo link weasel`, waiting on weasel
+  `3a72b6d7e`). The checkout's `dist` was built 19:11, before the drain's landings; rebuild all of weasel's packages
+  together (README "weasel") if the page needs anything newer — a full build, so ask or send it to the fleet.
+- Offered, not answered: a heavier planned-areas rule in the delve queue, and the same rule on the fix queue.
 - **Decided with Mike this session** (all built, on `main`):
   - Chao2 is bias-corrected while Q2 ≤ 1, classic from 2 up (Mike: "yes", after `scripts/chao2Backtest.mjs`: with
     Q2 = 1 at the 5-pass cut classic predicted 417.8 new where 334 were found, corrected 324.2; with Q2 ≥ 2 corrected
