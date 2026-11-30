@@ -65,15 +65,40 @@ merged 17:03:59; ruled and pushed 17:04:35. Whole batch: **38m42s**, of which ~1
 Batch 2 model cost: $5.65, $0.51 per landed defect (session 6ca46b69 from 16:25:53, so it includes the handoff;
 17.25M cache-read tokens are most of it), against $0.89 per landed spot fix and $0.35 per fixed defect over 111 skulkr fix runs.
 
-Next: **batch 3** (Mike, 2026-11-30 ~16:40: pass the baton after each batch; keep extra work to a minimum so the
-batches serve as a metric). Fresh weasel branch `inline-spot-fixes-3` in `~/src/weasel/.worktrees/`, `npm ci`
-there. Order: forge.timeline D4, then prefs-editor's rest (D2 D3 D4 D5 D8 D10 D12 in batch 1, D7 in batch 2; D11 is
-design-sized, leave it), then core.canvas.SceneCanvas.part2_1, apps.draw.src.dev_2 and up the queue. Same rules as
-batch 1–2 above; report each banked defect with the running total and elapsed time since the batch's start, and
-record the batch's whole time here. List an area's open defects with `skulkr scour fix
-<area> --dry --tenant weasel`; full text from `~/.local/state/weasel-skulkr/scour/<area>/ledger.json` (jq on
-`.defects[]`). The ledger is often stale: read the code before fixing. `skulkr` is not on PATH in Bash: use
-`node ~/src/skulkr/bin/skulkr.mjs` from `~/src/weasel`. The verify pool is another session's work, not batch 3's.
+**Batch 3 landed (2026-11-30 18:16, skulkr-79):** weasel `08176d16c4` merges 12 fixes, each ruled `fixed` at its
+own commit, pushed; branch `inline-spot-fixes-3` and its worktree deleted. Fixed: forge.timeline D4; prefs-editor D2
+D3 D4 D5 D7 D8 D10; core.canvas.SceneCanvas.part2_1 D1 D2 D9 D10. prefs-editor D12 ruled `dismiss`: the schema
+editor's entry form offers no `showIf` (`kindSchemas.ts` `entryAttrs`), so its scenario cannot happen. **Lint traps
+that cost three fleet runs:** weasel's lint forbids `setState` in an effect (react-hooks) and a ref written during
+render (`weasel/no-render-ref-write`), and the fleet's `npm run lint` is the only place they show — run `npx eslint
+<file>` and `npx biome lint <file>` on each changed file before the fleet run.
+
+**Batch 3's time:** start 17:05:24; 12th commit 17:27:49 (**22m25s fixing**); fleet runs 17:28–17:34 red (a
+typecheck from forge.timeline D4, a lint), 17:36 run stopped at Mike's ask, 17:50–18:03 red (one lint), 18:04–18:07
+red (one lint), 18:08–18:16 green; merged 18:15:48; ruled and pushed 18:16:18. Whole batch **1h10m54s**, inflated by
+side work Mike asked for mid-landing (the spot-fix changes below). The 17:36 run's 26 failures were all timeouts on
+`msb-uai`; none reproduced locally.
+
+**Spot fixes go by hand now (Mike, 2026-11-30 ~17:55; skulkr 4fdf049).** Weasel's config sets `saturate.spotFix:
+'hand'`: a delve that pauses at `stopSeen` (still 5) holds its area on the fix queue, drawn with the spot icon, and
+starts no spot fix run; the drain passes held areas by; a hand fix's `fixed` ruling settles the area
+(`settleRuledSpots`), taking it off the fix queue and heading the delve queue. Whole-area fix runs keep running
+(Mike judged them worth it, $0.34/defect against spot runs' $0.72). The fix drain was restarted on the new config
+(18:04, `scour fix --queue --lanes 3`, logging to `<state>/scour/fix-queue-drain.log`). The hud and headless delves
+running at 17:59 hold the old config and may still start one spot fix each. Sent to skulkr-6a (dashboard): collapse
+resolved passes on delve cards, reset an area's stacks once a fix round lands, and an open-question count in the
+topbar.
+
+Next: **batch 4**, and **every batch after it: at 12, land, then pass the baton to a session for the next batch**
+(Mike, 2026-11-30 ~17:50). Fresh weasel branch `inline-spot-fixes-4` in `~/src/weasel/.worktrees/`, `npm ci` there.
+Order: core.canvas.SceneCanvas.part2_1's rest (D3 D4 D5 D6 D7 D11 D12 D13 D14 D15; D8 is design-sized), then
+apps.draw.src.dev_2 and up the queue. **Skip any area a fix run holds** (`skulkr scour queue ls --tenant weasel`,
+top rows) — the drain takes areas from the top of the queue while the hand batches work up from the bottom. Same rules
+as batch 1–3 above; report each banked defect with the running total and elapsed time since the batch's start, and
+record the batch's whole time here. List an area's open defects with `skulkr scour fix <area> --dry --tenant weasel`;
+full text from `~/.local/state/weasel-skulkr/scour/<area>/ledger.json` (jq on `.defects[]`). The ledger is often
+stale: read the code before fixing. `skulkr` is not on PATH in Bash: use `node ~/src/skulkr/bin/skulkr.mjs` from
+`~/src/weasel`. The verify pool is another session's work, not the batches'.
 
 ## Latest (2026-11-30 ~17:50, session 14cf17a3)
 
