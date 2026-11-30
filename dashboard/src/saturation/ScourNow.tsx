@@ -162,9 +162,8 @@ function LiveRun({ ledger: l, onPick, onPickDefect, stamp }: {
       <header className={s.head}>
         <span className={`${s.does} ${DOES[r.does ?? 'held'] ?? s.held}`}>{r.does ?? 'held'}</span>
         <span className={s.area} role="button" tabIndex={0} onClick={() => onPick(l.id)} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onPick(l.id)}>{l.id}</span>
-        {r.run != null && <Badge shape="pill" size="xs" variant="soft" className={s.runNumber} aria-label={`fix run ${r.run}`}>{r.run}</Badge>}
         {r.jobs.map((j) => <PassPill key={j.key} jobKey={j.key} />)}
-        <span className={s.facts}>{r.does !== 'fix' && <AreaSize ledger={l} />}pid {r.pid}</span>
+        <span className={s.facts}>{r.does !== 'fix' && <AreaSize ledger={l} />}{r.run != null && <Badge shape="pill" size="xs" variant="soft" className={s.runNumber} aria-label={`fix run ${r.run}`}>{r.run}</Badge>}pid {r.pid}</span>
         <span className={s.about}><DelveAbout ledger={l} /></span>
       </header>
       <div className={s.figures}>
