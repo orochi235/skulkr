@@ -76,8 +76,8 @@ export const DASH_PREFS = pref.group('Dashboard', {
       description: "How many delves may be live before the fix queue resumes another, for the tenant shown; it is the tenant's, not this browser's (`skulkr scour cap`).",
       min: 0, max: 8, step: 1, control: 'slider',
     }),
-    collapseResolved: pref.boolean('Collapse resolved passes', false, {
-      description: "Hide each pass of an area's delve chart whose defects are all fixed or closed; the checkbox under the chart switches it too.",
+    collapseResolved: pref.boolean('Fold resolved and pre-fix passes', true, {
+      description: "Fold each run of an area's delve chart passes from before its last landed fix, or whose defects are all fixed or closed, into one column a click unfolds; the checkbox under an area's chart switches it too.",
     }),
   }),
   lanes: pref.group('Lanes', {

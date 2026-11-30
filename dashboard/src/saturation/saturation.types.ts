@@ -95,6 +95,8 @@ export interface SaturationLedger {
   readonly fixSpend?: { readonly usd: number; readonly fixed: number } | null;
   /** Each fix run that landed for this ledger, and the pass it landed after. */
   readonly fixLandings?: readonly { readonly run: number; readonly after: number }[];
+  /** Each settled spot or hand fix: its defect, its verdict, and the pass it settled after (docs/scour.md "Spot fixes"). */
+  readonly spotFixes?: readonly { readonly id: string; readonly verdict: string | null; readonly after: number }[];
 }
 
 /** A ledger's headline counts (`heroCountsOf`). */

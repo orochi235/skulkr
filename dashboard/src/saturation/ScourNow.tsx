@@ -186,6 +186,7 @@ function LiveRun({ ledger: l, delve, riders = [], onPick, onPickDefect, stamp }:
   const pill = pillOf(l);
   const run = withSpotShelf(l);
   const [span, setSpan] = useDashPref('saturation.clock');
+  const [fold] = useDashPref('saturation.collapseResolved');
   const { hostEvents, traced, setTraced, at } = useDefectCallout<HTMLElement>();
   const pickDefect = (id: string) => onPickDefect(l.id, id);
   return (
@@ -208,7 +209,7 @@ function LiveRun({ ledger: l, delve, riders = [], onPick, onPickDefect, stamp }:
       {pill !== 'land' && <div className={s.figures}>
         <div className={s.liveBox}><StatRow label="This scour" stats={liveStatsOf(run)} /></div>
         {r.does === 'fix' && run.fix && <div className={s.chart}><FixShelf shelf={run.fix} landed={landedRunsOf(l)} onPickDefect={pickDefect} traced={traced} onTrace={setTraced} /></div>}
-        {r.does !== 'fix' && <div className={s.chart}><DelveChart ledger={l} max={r.max} live onPickDefect={pickDefect} traced={traced} onTrace={setTraced} /></div>}
+        {r.does !== 'fix' && <div className={s.chart}><DelveChart ledger={l} max={r.max} live onPickDefect={pickDefect} traced={traced} onTrace={setTraced} fold={fold} /></div>}
       </div>}
       {r.jobs.length > 0 && <ul className={s.jobs}>{r.jobs.map((j) => <JobLine key={j.key} job={j} />)}</ul>}
       {(r.log.length > 0 || r.jobs.some((j) => j.recent?.length)) && <pre className={s.log}>{[...jobLinesOf(r.jobs), ...timedLines(r.log, r.since)].join('\n')}</pre>}

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AboutButton } from '@dash/AboutButton';
 import { isDefectClosed, isDefectHeld, isDefectMerging, landedRunsOf } from './fixStatus';
 import type { SaturationDefect, SaturationLedger } from './saturation.types';
@@ -57,9 +57,34 @@ function Tile({ tile, x, y, className, title, onEnter, onLeave, onPick }: TilePr
   );
 }
 
+/** The pass an area's card starts over after: the last its landed fixes landed after, a whole-area fix run's
+ *  (`fixLandings`) or a spot or hand fix's (`spotFixes`, verdict `fixed`); 0 with none. */
+export const resetAfterOf = (ledger: Pick<SaturationLedger, 'fixLandings' | 'spotFixes'>): number =>
+  Math.max(0, ...(ledger.fixLandings ?? []).map((f) => f.after), ...(ledger.spotFixes ?? []).filter((f) => f.verdict === 'fixed').map((f) => f.after));
+
+/** A column of the chart: one pass, or a fold of consecutive passes `from` through `to`. */
+export type Column = { pass: number; opened: number | null } | { from: number; to: number };
+
+/** The chart's columns over passes 1 to `span`: each run of passes that `folds` is one fold, unless `open` holds its
+ *  first pass, when its passes stand each in its own column, `opened` naming that first pass. */
+export const columnsOf = (span: number, folds: (pass: number) => boolean, open: ReadonlySet<number>): Column[] => {
+  const columns: Column[] = [];
+  for (let pass = 1; pass <= span; pass++) {
+    if (!folds(pass)) { columns.push({ pass, opened: null }); continue; }
+    let to = pass;
+    while (to < span && folds(to + 1)) to++;
+    if (open.has(pass)) for (let p = pass; p <= to; p++) columns.push({ pass: p, opened: pass });
+    else columns.push({ from: pass, to });
+    pass = to;
+  }
+  return columns;
+};
+
+const rangeOf = (from: number, to: number) => (from === to ? `${from}` : `${from}–${to}`);
+
 /** A ledger's passes along the axis, each a stack of tiles, one per defect it reported, by whether it was new, and the
  *  count of defects the ledger is estimated to hold that no pass has found. */
-export function DelveChart({ ledger, max = null, live = false, onPickDefect, traced: tracedGiven, onTrace, hideFixed = false }: {
+export function DelveChart({ ledger, max = null, live = false, onPickDefect, traced: tracedGiven, onTrace, fold = false }: {
   ledger: SaturationLedger; max?: number | null; live?: boolean;
   /** Called with a tile's defect when it is clicked; without it, tiles only trace on hover. */
   onPickDefect?: (id: string) => void;
@@ -67,10 +92,13 @@ export function DelveChart({ ledger, max = null, live = false, onPickDefect, tra
    *  shelf), whose callout stands in for its tiles' native tooltips; without them the chart keeps its own. */
   traced?: string | null;
   onTrace?: (id: string | null) => void;
-  /** Collapse each pass whose defects are all resolved (`isDefectClosed`), labeling every pass still shown with its number. */
-  hideFixed?: boolean;
+  /** Fold each run of passes from before the area's last landed fix (`resetAfterOf`), or whose findings are all
+   *  resolved, into one column a click unfolds. */
+  fold?: boolean;
 }) {
   const [own, setOwn] = useState<string | null>(null);
+  const [open, setOpen] = useState<ReadonlySet<number>>(new Set());
+  useEffect(() => setOpen(new Set()), [ledger.id]);
   const chart = useRef<SVGSVGElement>(null);
   useSharedBreath(chart);
   const traced = tracedGiven !== undefined ? tracedGiven : own;
@@ -80,49 +108,78 @@ export function DelveChart({ ledger, max = null, live = false, onPickDefect, tra
   const stacks = stacksOf(ledger.defects, done);
   const landed = landedRunsOf(ledger);
   const settled = (d: SaturationDefect) => isDefectClosed(ledger.fix?.statuses[d.id], d.registry, landed);
+  // A spot or hand fix settles its defect's sightings through the pass it settled after; a later one is a recurrence.
+  const spotAfter = new Map((ledger.spotFixes ?? []).map((f) => [f.id, f.after]));
+  const settledAt = (d: SaturationDefect, pass: number) => settled(d) || (spotAfter.get(d.id) ?? 0) >= pass;
   const held = (d: SaturationDefect) => !settled(d) && isDefectHeld(ledger.fix, d.id);
   const merging = (d: SaturationDefect) => isDefectMerging(ledger.fix?.statuses[d.id], d.registry, landed);
-  // The passes drawn, by number: every one, or with `hideFixed` those holding a defect not yet fixed.
-  const shown = stacks.map((_, i) => i + 1).filter((pass) => !hideFixed || stacks[pass - 1]!.some(({ defect }) => !settled(defect)));
+  const reset = resetAfterOf(ledger);
+  const folds = (pass: number) => fold && pass <= done
+    && (pass <= reset || (stacks[pass - 1]!.length > 0 && stacks[pass - 1]!.every(({ defect }) => settledAt(defect, pass))));
   const ghosts = Math.max(0, Math.round(ledger.unseen ?? 0));
   const out = live ? passesOutOf(ledger, done) : [];
-  const span = hideFixed ? Math.max(1, shown.length) : spanOf(done, max, live, out.at(-1));
-  const tallest = Math.max(1, ...shown.map((pass) => stacks[pass - 1]!.length));
+  const columns = columnsOf(spanOf(done, max, live, out.at(-1)), folds, open);
+  const folding = columns.some((c) => 'from' in c || c.opened !== null);
+  const passes = columns.flatMap((c) => ('pass' in c && c.pass <= done ? [c.pass] : []));
+  const tallest = Math.max(1, ...passes.map((pass) => stacks[pass - 1]!.length));
   const base = DEPTH + tallest * TILE_H + 2;
-  const width = span * PITCH;
+  const width = columns.length * PITCH;
   const height = base + AXIS;
-  // Collapsed, each pass keeps its own number; else ticks every five along the span.
-  const ticks: [at: number, label: number][] = hideFixed ? shown.map((pass, k) => [k, pass])
-    : [1, ...Array.from({ length: Math.floor(span / 5) }, (_, i) => (i + 1) * 5)].filter((t) => t <= span).map((t) => [t - 1, t]);
+  // Folding, each column keeps its own pass or range; else ticks every five along the span.
+  const ticks: [at: number, label: string][] = folding ? columns.map((c, k) => [k, 'from' in c ? rangeOf(c.from, c.to) : `${c.pass}`])
+    : [1, ...Array.from({ length: Math.floor(columns.length / 5) }, (_, i) => (i + 1) * 5)].filter((t) => t <= columns.length).map((t) => [t - 1, `${t}`]);
   const colX = (k: number) => k * PITCH;
+  const ground = (x: number, y = base) => `${x},${y} ${x + DEPTH},${y - DEPTH} ${x + TILE_W + DEPTH},${y - DEPTH} ${x + TILE_W},${y}`;
+  const toggle = (from: number) => setOpen((was) => { const next = new Set(was); if (!next.delete(from)) next.add(from); return next; });
+  const why = (to: number) => (to <= reset ? `before the fix that landed after pass ${reset}` : 'every finding resolved');
+  // Each unfolded run once, by its first pass, with the columns it spans, for the bar that folds it again.
+  const opened = [...new Set(columns.flatMap((c) => ('pass' in c && c.opened !== null ? [c.opened] : [])))]
+    .map((from) => ({ from, ks: columns.flatMap((c, k) => ('pass' in c && c.opened === from ? [k] : [])) }));
   return (
     <svg ref={chart} className={traced ? `${s.chart} ${s.tracing}` : s.chart} viewBox={`0 0 ${width} ${height}`} width={width} role="img"
       aria-label={`${done} passes, ${ledger.distinct} defects found, about ${ghosts} not found yet`}>
-      <line className={s.base} x1={0} x2={span * PITCH} y1={base} y2={base} />
-      {ticks.map(([k, label]) => <text key={label} className={s.tick} x={colX(k) + TILE_W / 2} y={height - 1}>{label}</text>)}
-      {shown.map((pass, k) => (stacks[pass - 1]!.length ? null : (
-        <polygon key={`empty-${pass}`} className={s.empty}
-          points={`${colX(k)},${base} ${colX(k) + DEPTH},${base - DEPTH} ${colX(k) + TILE_W + DEPTH},${base - DEPTH} ${colX(k) + TILE_W},${base}`}>
-          <title>{`pass ${pass} · no findings`}</title>
-        </polygon>
-      )))}
-      {!hideFixed && out.filter((pass) => pass <= span).map((pass) => {
-        const x = colX(pass - 1);
+      <line className={s.base} x1={0} x2={width} y1={base} y2={base} />
+      {ticks.map(([k, label]) => <text key={k} className={s.tick} x={colX(k) + TILE_W / 2} y={height - 1}>{label}</text>)}
+      {columns.map((c, k) => {
+        if (!('from' in c)) return null;
+        const n = c.to - c.from + 1;
+        const label = `passes ${rangeOf(c.from, c.to)} folded, ${why(c.to)} · click to unfold`;
         return (
-          <polygon key={`out-${pass}`} className={s.pending}
-            points={`${x},${base} ${x + DEPTH},${base - DEPTH} ${x + TILE_W + DEPTH},${base - DEPTH} ${x + TILE_W},${base}`}>
-            <title>{`pass ${pass} · under way`}</title>
-          </polygon>
+          <g key={`fold-${c.from}`} className={s.fold} role="button" tabIndex={0} aria-label={label} onClick={() => toggle(c.from)}
+            onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), toggle(c.from))}>
+            <title>{label}</title>
+            {Array.from({ length: Math.min(3, n) }, (_, i) => <polygon key={i} points={ground(colX(k), base - i * 3)} />)}
+          </g>
         );
       })}
-      {shown.map((pass, k) => stacks[pass - 1]!.map(({ defect, novelty }, j) => (
-        <Tile key={`${pass}-${defect.id}`} tile={`${pass}:${defect.id}`} x={colX(k)} y={base - (j + 1) * TILE_H}
-          className={[s[novelty], defect.id === traced ? s.traced : '', ledger.passes[pass - 1]?.source === 'codex' ? s.codex : '',
-            settled(defect) ? s.settled : '', merging(defect) ? s.merging : '', held(defect) ? (novelty === 'again' ? s.heldAgain : s.held) : ''].filter(Boolean).join(' ')}
-          title={onTrace ? null : tileTitleOf(defect, pass, novelty)}
+      {opened.map(({ from, ks }) => {
+        const label = `fold passes ${rangeOf(from, from + ks.length - 1)} again`;
+        return (
+          <rect key={`open-${from}`} className={s.unfold} x={colX(ks[0]!)} y={base + 1} width={colX(ks.at(-1)!) + TILE_W - colX(ks[0]!)} height={2}
+            role="button" tabIndex={0} aria-label={label} onClick={() => toggle(from)}
+            onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), toggle(from))}>
+            <title>{label}</title>
+          </rect>
+        );
+      })}
+      {columns.map((c, k) => ('pass' in c && c.pass <= done && !stacks[c.pass - 1]!.length ? (
+        <polygon key={`empty-${c.pass}`} className={s.empty} points={ground(colX(k))}>
+          <title>{`pass ${c.pass} · no findings`}</title>
+        </polygon>
+      ) : null))}
+      {columns.map((c, k) => ('pass' in c && out.includes(c.pass) ? (
+        <polygon key={`out-${c.pass}`} className={s.pending} points={ground(colX(k))}>
+          <title>{`pass ${c.pass} · under way`}</title>
+        </polygon>
+      ) : null))}
+      {columns.map((c, k) => ('pass' in c && c.pass <= done ? stacks[c.pass - 1]!.map(({ defect, novelty }, j) => (
+        <Tile key={`${c.pass}-${defect.id}`} tile={`${c.pass}:${defect.id}`} x={colX(k)} y={base - (j + 1) * TILE_H}
+          className={[s[novelty], defect.id === traced ? s.traced : '', ledger.passes[c.pass - 1]?.source === 'codex' ? s.codex : '',
+            settledAt(defect, c.pass) ? s.settled : '', merging(defect) ? s.merging : '', held(defect) ? (novelty === 'again' ? s.heldAgain : s.held) : ''].filter(Boolean).join(' ')}
+          title={onTrace ? null : tileTitleOf(defect, c.pass, novelty)}
           onEnter={() => setTraced(defect.id)} onLeave={() => setTraced(null)}
           onPick={onPickDefect ? () => onPickDefect(defect.id) : undefined} />
-      )))}
+      )) : null))}
     </svg>
   );
 }

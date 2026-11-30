@@ -55,6 +55,7 @@ export const ledgerSummaryOf = (cfg, id, ledger, registered = () => new Map(), r
     unseenPerKloc: perKloc(stats.f0, ledger.lines),
     usdPerKloc: perKloc(costUsd, ledger.lines),
     passes: passRowsOf(ledger, rule.factor),
+    spotFixes: (ledger.spotFixes ?? []).map((f) => ({ id: f.id, verdict: f.verdict ?? null, after: f.after })),
     stopped: ledger.occasions.length ? stopReason(stats, rule, { price, lines: ledger.lines }) : null,
     updated: ledger.occasions.at(-1)?.at ?? null,
     defects: ledger.defects.map((d) => ({

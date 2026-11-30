@@ -114,8 +114,7 @@ export function LedgerDetail({ ledger, picked: pick, onPickDefect, actions = nul
   // The defect hovered on either chart, traced on both, its callout over the header.
   const { hostEvents, traced, setTraced, at: pointer } = useDefectCallout<HTMLElement>();
   const [shelfOrder, setShelfOrder] = useDashPref('saturation.shelfOrder');
-  const [hideFixed, setHideFixed] = useDashPref('saturation.collapseResolved');
-  const hasFixPlan = Boolean(ledger.fix && ledger.fix.batches.length > 0);
+  const [fold, setFold] = useDashPref('saturation.collapseResolved');
   // Only a delve grows the chart toward its cap; a fix run's max counts batches, not passes.
   const delving = ledger.running !== null && ledger.running.does !== 'fix';
   useEffect(() => setTraced(null), [ledger.id, setTraced]);
@@ -152,7 +151,7 @@ export function LedgerDetail({ ledger, picked: pick, onPickDefect, actions = nul
             {ledger.fix && ledger.fix.batches.length > 0 && <div className={s.legendFixes}><h3 className={s.legendTitle}>Fixes</h3><FixShelfKey /></div>}
           </section>
         </div>
-        <div className={s.chart}><DelveChart ledger={ledger} max={delving ? ledger.running!.max : null} live={delving} onPickDefect={pickDefect} traced={traced} onTrace={setTraced} hideFixed={hideFixed && hasFixPlan} /><div className={s.chartFoot}><PassTableButton ledger={ledger} />{hasFixPlan && <Checkbox isSelected={hideFixed} onChange={setHideFixed}>Collapse resolved passes</Checkbox>}</div></div>
+        <div className={s.chart}><DelveChart ledger={ledger} max={delving ? ledger.running!.max : null} live={delving} onPickDefect={pickDefect} traced={traced} onTrace={setTraced} fold={fold} /><div className={s.chartFoot}><PassTableButton ledger={ledger} /><Checkbox isSelected={fold} onChange={setFold}>Fold resolved and pre-fix passes</Checkbox></div></div>
         <DefectCallout ledger={ledger} id={traced} at={pointer} />
       </header>
       <div ref={scroll} className={s.scroll}>

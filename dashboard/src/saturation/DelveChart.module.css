@@ -88,3 +88,13 @@
 @media (prefers-reduced-motion: reduce) {
   .pending { animation: none; }
 }
+
+/* A fold of passes from before the last landed fix, or all resolved: a short pile of their patches, a click unfolding it;
+   an unfolded run's bar under the axis folds it again. */
+.fold { cursor: pointer; }
+.fold polygon { fill: color-mix(in srgb, var(--wzl-fg) 30%, var(--wzl-surface)); stroke: var(--wzl-surface); stroke-width: 0.6; }
+.fold:hover polygon,
+.fold:focus-visible polygon { fill: color-mix(in srgb, var(--wzl-accent) 55%, var(--wzl-surface)); }
+.unfold { cursor: pointer; fill: color-mix(in srgb, var(--wzl-fg) 25%, var(--wzl-surface)); }
+.unfold:hover,
+.unfold:focus-visible { fill: var(--wzl-accent); }

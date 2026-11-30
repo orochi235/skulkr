@@ -67,14 +67,39 @@ describe('DelveChart', () => {
     expect(settled.filter((g) => g.querySelector('title')!.textContent!.includes(' · D1')).length).toBe(3);
   });
 
-  it('collapses a pass whose defects are all resolved, labeling each pass left with its own number', () => {
-    const fix = { batches: [], ask: [], statuses: { D3: { status: 'fixed' as const, run: 1, branch: 'b', verified: true } } };
-    const { container } = render(<DelveChart ledger={{ ...ledger, fix, fixLandings: [{ run: 1, after: 1 }] }} hideFixed />);
-    const passes = [...new Set([...container.querySelectorAll('title')].map((t) => t.textContent!.split(' ·')[0]))];
-    expect(passes).toEqual(['pass 1', 'pass 2', 'pass 3']);
-    const fixAll = { ...fix, statuses: { ...fix.statuses, D1: fix.statuses.D3, D2: { status: 'not a defect' as const, run: 1, branch: null, verified: true } } };
-    const collapsed = render(<DelveChart ledger={{ ...ledger, fix: fixAll, fixLandings: [{ run: 1, after: 1 }] }} hideFixed />).container;
-    expect(collapsed.querySelectorAll('title')).toHaveLength(0);
+  const tiledPasses = (root: Element) => [...new Set([...root.querySelectorAll('g[data-tile]')].map((g) => g.getAttribute('data-tile')!.split(':')[0]))];
+  const folds = (root: Element) => [...root.querySelectorAll('[role="button"]')].map((b) => b.getAttribute('aria-label'));
+
+  it('folds a run of passes whose findings are all resolved into one column a click unfolds and the bar under it folds again', () => {
+    const fix = { batches: [], ask: [], statuses: { D1: { status: 'fixed' as const, run: 1, branch: 'b', verified: true }, D3: { status: 'fixed' as const, run: 1, branch: 'b', verified: true } } };
+    const { container } = render(<DelveChart ledger={{ ...ledger, fix, fixLandings: [{ run: 1, after: 0 }] }} fold />);
+    expect(tiledPasses(container)).toEqual(['3']);
+    expect(folds(container)).toEqual(['passes 1–2 folded, every finding resolved · click to unfold']);
+    expect([...container.querySelectorAll('text')].map((t) => t.textContent)).toEqual(['1–2', '3']);
+    fireEvent.click(container.querySelector('[role="button"]')!);
+    expect(tiledPasses(container)).toEqual(['1', '2', '3']);
+    expect(folds(container)).toEqual(['fold passes 1–2 again']);
+    fireEvent.click(container.querySelector('[role="button"]')!);
+    expect(tiledPasses(container)).toEqual(['3']);
+  });
+
+  it('starts a card over after its last landed fix, folding every pass before it, open defects and all', () => {
+    const { container } = render(<DelveChart ledger={{ ...ledger, fixLandings: [{ run: 1, after: 2 }] }} fold />);
+    expect(tiledPasses(container)).toEqual(['3']);
+    expect(folds(container)).toEqual(['passes 1–2 folded, before the fix that landed after pass 2 · click to unfold']);
+    const spot = render(<DelveChart ledger={{ ...ledger, spotFixes: [{ id: 'D1', verdict: 'fixed', after: 1 }] }} fold />).container;
+    expect(tiledPasses(spot)).toEqual(['2', '3']);
+  });
+
+  it('settles a spot-fixed defect through the pass it settled after, a later sighting being a recurrence', () => {
+    const { container } = render(<DelveChart ledger={{ ...ledger, spotFixes: [{ id: 'D1', verdict: 'not a defect', after: 2 }] }} />);
+    const d1 = [...container.querySelectorAll('g[data-tile$=":D1"]')].map((g) => `${g.getAttribute('data-tile')}:${g.getAttribute('class')!.includes('settled')}`);
+    expect(d1).toEqual(['1:D1:true', '2:D1:true', '3:D1:false']);
+  });
+
+  it('draws every pass with folding off', () => {
+    const { container } = render(<DelveChart ledger={{ ...ledger, fixLandings: [{ run: 1, after: 2 }] }} />);
+    expect(tiledPasses(container)).toEqual(['1', '2', '3']);
   });
 
   it('marks a pass that found nothing with a patch on the ground', () => {
