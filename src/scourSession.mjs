@@ -6,6 +6,7 @@
  */
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { configDir } from './account.mjs';
 import { addWorktree, removeWorktree } from './batch.mjs';
 import { brief, fill, projectVars } from './brief.mjs';
 import { loggingSay } from './delveLive.mjs';
@@ -42,7 +43,7 @@ const withSessionHold = async (cfg, id, pid, about, work) => {
   const path = join(ledgerDirOf(cfg, id), 'lock');
   const held = leaseAt(path);
   if (held?.pid === pid && heldAlive(held)) return work(false, () => rmSync(path, { force: true }));
-  if (!takeLease(path, { saturate: id, does: 'delve', ...about, pid })) throw new Error(`another skulkr scour is working on ${id}`);
+  if (!takeLease(path, { saturate: id, does: 'delve', configDir: configDir(), ...about, pid })) throw new Error(`another skulkr scour is working on ${id}`);
   return work(true, () => rmSync(path, { force: true }));
 };
 

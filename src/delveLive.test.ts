@@ -17,4 +17,12 @@ describe('liveScourOf', () => {
     expect(liveScourOf(cfg, 'lib')?.run).toBe(59);
     expect(liveScourOf(cfg, 'src')?.run).toBeNull();
   });
+
+  it('badges the account its lease names, and none for a lease without one', () => {
+    const { cfg } = project(['lib', 'src']);
+    lease(cfg, 'lib', { does: 'fix', jobs: 'fix-59', configDir: '/u/.claude-abc' });
+    lease(cfg, 'src', { does: 'delve' });
+    expect(liveScourOf(cfg, 'lib')?.account).toBe('ABC');
+    expect(liveScourOf(cfg, 'src')?.account).toBeNull();
+  });
 });

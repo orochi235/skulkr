@@ -44,7 +44,7 @@ afterEach(() => {
 describe('SaturationPage', () => {
   it('shows what each live scour process is doing, and picks its area when its name is clicked', async () => {
     serve([{ ...LEDGERS[0]!, running: {
-      pid: 2804, since: new Date(Date.now() - 47 * 60_000).toISOString(), does: 'delve', max: 40,
+      pid: 2804, since: new Date(Date.now() - 47 * 60_000).toISOString(), account: 'ABC', does: 'delve', max: 40,
       jobs: [{ key: '25-claude', step: 'review', at: null, line: 'skulkr: finding {"claim":"x"}', progress: { done: 5, of: 14 } }],
       log: ['2026-11-25T23:00:00Z 24/40 claude: 3 findings, 0 new'],
     } }, LEDGERS[1]!]);
@@ -52,6 +52,7 @@ describe('SaturationPage', () => {
     renderWithIcons(<WeaselProvider><SaturationPage base="/test/" /></WeaselProvider>);
     const now = await screen.findByRole('region', { name: 'Scouring now' });
     expect(within(now).getByText(/pid 2804$/)).toBeInTheDocument();
+    expect(within(now).getByTitle('Claude account: ABC')).toHaveTextContent('ABC');
     expect(within(now).getAllByText('25').length).toBeGreaterThan(0);
     // LiveQuantity draws the elapsed time as a `<data>` with a span per field.
     expect(within(now).getByText((_, el) => el?.tagName === 'DATA' && /^47:0\d$/.test(el.textContent ?? ''))).toBeInTheDocument();

@@ -162,6 +162,8 @@ export interface Tally { readonly done: number; readonly total: number; readonly
 export interface ScourLive {
   readonly pid: number;
   readonly since: string;
+  /** The Claude account its jobs run under, as its card's badge; null for the default account (none from an older service). */
+  readonly account?: string | null;
   /** `delve`, `fix`, `fold` or `ingest`; null for a process that did not say. */
   readonly does: string | null;
   /** The occasion cap a delve runs to. */

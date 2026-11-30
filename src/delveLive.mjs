@@ -4,6 +4,7 @@
  */
 import { appendFileSync, closeSync, existsSync, openSync, readFileSync, readSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { accountLabelFor } from './account.mjs';
 import { heldAlive, leaseAt } from './lease.mjs';
 import { ledgerDirOf } from './ledger.mjs';
 import { lineTextOf } from './progress.mjs';
@@ -169,6 +170,8 @@ export const liveScourOf = (cfg, id, n = 8) => {
   return {
     pid: lease.pid,
     since: lease.at,
+    // The Claude account its jobs run under, as the card's badge; null for plain `.claude` or an older lease.
+    account: accountLabelFor(lease.configDir),
     does: lease.does ?? null,
     max: lease.max ?? null,
     // A `scour fix --land` run, which goes straight to its landing.

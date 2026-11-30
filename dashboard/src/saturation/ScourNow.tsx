@@ -6,6 +6,7 @@ import { KlocTint } from './KlocTint';
 import { Icon } from '@weasel-js/ui/components/Icon';
 import { LiveQuantity } from '@weasel-js/ui/components/LiveQuantity';
 import { icon } from '@dash/icons.gen';
+import { AccountBadge } from './AccountBadge';
 import { DefectCallout, useDefectCallout } from './DefectCallout';
 import { DelveAbout, DelveChart } from './DelveChart';
 import { liveDelveNumberOf } from './delveNumbers';
@@ -179,7 +180,7 @@ function LiveRun({ ledger: l, history, onPick, onPickDefect, stamp }: {
         <span className={`${s.does} ${DOES[pill] ?? s.held}`}>{pill}</span>
         <span className={s.area} role="button" tabIndex={0} onClick={() => onPick(l.id)} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onPick(l.id)}>{l.id}</span>
         {pill !== 'land' && r.jobs.map((j) => <PassPill key={j.key} jobKey={j.key} />)}
-        <span className={s.facts}><AreaSize ledger={l} />{r.run != null && <RunTag run={r.run} lead />}{r.does === 'delve' && <RunTag run={liveDelveNumberOf(history, l.area)} delve lead />}pid {r.pid}</span>
+        <span className={s.facts}><AreaSize ledger={l} />{r.run != null && <RunTag run={r.run} lead />}{r.does === 'delve' && <RunTag run={liveDelveNumberOf(history, l.area)} delve lead />}<AccountBadge account={r.account} />pid {r.pid}</span>
         <LiveClock run={r} pill={pill} stamp={stamp} span={span} onSpan={() => setSpan(span === 'run' ? 'step' : 'run')} />
         <span><DelveAbout ledger={l} /></span>
       </header>

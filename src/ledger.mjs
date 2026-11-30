@@ -5,6 +5,7 @@
  */
 import { existsSync, mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { configDir } from './account.mjs';
 import { gitIn } from './batch.mjs';
 import { firstJson, severityOf } from './findings.mjs';
 import { partitionAt } from './partition.mjs';
@@ -67,7 +68,7 @@ export const removeLedger = (cfg, area) => {
  */
 export const withLedgerHeld = async (cfg, area, { fresh = false, about = {} } = {}, work) => {
   const lock = () => {
-    const unlock = takeLease(join(ledgerDirOf(cfg, area), 'lock'), { saturate: area, ...about });
+    const unlock = takeLease(join(ledgerDirOf(cfg, area), 'lock'), { saturate: area, configDir: configDir(), ...about });
     if (!unlock) throw new Error(`another skulkr scour is working on ${area}`);
     return unlock;
   };
