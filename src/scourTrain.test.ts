@@ -83,13 +83,4 @@ describe('the landing train', () => {
     expect(soonToLandIn(cfg, 'a')).toEqual([]);
   });
 
-  it('never waits for a spot fix, which lands alone', () => {
-    const cfg = cfgIn();
-    const dir = join(cfg.state, 'scour', 'b');
-    mkdirSync(dir, { recursive: true });
-    const at = new Date(Date.now() - 1000).toISOString();
-    writeFileSync(join(dir, 'lock'), JSON.stringify({ pid: process.pid, at, saturate: 'b', does: 'fix', max: 1, jobs: 'fix-74', landing: true, spot: true }));
-    writeFileSync(join(dir, 'scour.log'), `${new Date().toISOString()} scour fix 74 on b at abc: landing only\n`);
-    expect(soonToLandIn(cfg, 'a')).toEqual([]);
-  });
 });

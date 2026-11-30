@@ -179,8 +179,9 @@ lands nothing and records the branch as `ready`, for the repository's own batchi
   verifying its last batch or is a `--land` run on its way, up to `saturate.landWait` seconds (180; 0 turns trains off), then until the merge lock is
   free. A run reaching its landing while the train is open adds its branch and waits; the leader lands every branch in
   one batch, gated once, committing each area's record and ledger. A rider the batch left out, or whose leader went red
-  or died, has its branch put back at its tip and lands alone. A spot fix never rides or leads a train, and no train
-  waits for one: it lands in its own batch (2026-11-30, Mike's call). Gating takes about 5–7 minutes after a preflight
+  or died, has its branch put back at its tip and lands alone. A spot fix rides or leads a train like any fix run, so
+  whatever is in line lands in one batch, but as leader it waits only for the merge lock, not for runs about to land
+  (2026-11-30). Gating takes about 5–7 minutes after a preflight
   (fix runs 60–68's logs), so a pair saves one gate for at most a 3-minute wait.
 - **Landing again.** `skulkr scour fix <area> --land` lands the area's newest fix branch with no fixing, for a run
   whose landing crashed, was stopped or went red: it reopens the run that made the branch (its number, directory and

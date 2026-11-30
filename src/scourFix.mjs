@@ -268,7 +268,7 @@ const fixBatches = async (cfg, runner, root, id, ledger, batches, n, runDir, arg
       say(`ready: ${newest} holds the area's fixes; --ready, so ${cfg.git.main} is untouched`);
     } else {
       keep();
-      record.landing = await landFixBranch({ ctx, cfg, root, area: id, branch: newest, runs: fixRunsIn(cfg), say, train: !args.spot });
+      record.landing = await landFixBranch({ ctx, cfg, root, area: id, branch: newest, runs: fixRunsIn(cfg), say, ...(args.spot ? { waitMs: 0 } : {}) });
     }
     if (args.spot) settleSpotFix(cfg, root, id, defectIdsOf(args.defects)[0], { record, tip: record.landing ? tip : null }, say);
   } finally {

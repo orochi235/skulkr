@@ -74,12 +74,13 @@ export const commitFixRecord = (cfg, tree, { runs, area }) => {
  * Lands `branch`, area `area`'s newest fix branch, from fix run `ctx` (its jobs, its frozen tree, its run directory as
  * `nightDir`). `runs` are the fix runs on record (`fixRunsIn`). Rides an open landing train when there is one
  * (`scourTrain.mjs`), else leads one, landing every rider's branch in the same batch; `train: false` lands alone.
+ * `waitMs` is how long a leader waits for runs about to land (a spot fix's 0); it waits for the merge lock regardless.
  * Answers the landing's report, as a round's batch step words it.
  */
 export const landFixBranch = async ({ ctx, cfg, root, area, branch, runs, say, train = true, waitMs = (cfg.saturate.landWait ?? 0) * 1000, pollMs }) => {
   const git = gitIn(root);
   const tip = git('rev-parse', `${branch}^{commit}`);
-  if (!train || waitMs <= 0) return landBranches({ ctx, cfg, root, lanes: [{ area, branch }], runs, say });
+  if (!train || !cfg.saturate.landWait) return landBranches({ ctx, cfg, root, lanes: [{ area, branch }], runs, say });
   const leader = trainOf(cfg);
   if (leader && await joinTrain(cfg, { area, branch, tip })) {
     say(`train: ${branch} joins ${leader.leader.area}'s landing (pid ${leader.pid})`);
