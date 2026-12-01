@@ -3,10 +3,9 @@
 **Status: designed 2026-11-25, part built.** Built: the `scour/` paths, `delve` and `fold` as separate commands, the
 triage fields, the Scour page's tree, triage and fix up to verified branches (`skulkr scour fix`, 2026-11-26), and fix runs landing their
 branches through the rounds' landing (2026-11-27), and rulings by hand (`skulkr scour rule`, 2026-11-28; "Rulings"
-below). Unbuilt: ask's agent and close, then the page's "needs you" list;
-"Building the fix stage" below says what is built of it. What runs today is the README's "Saturation" section: one
-`skulkr scour` command that delves and folds in a loop, plus `ingest`, `import`, `land` and `ls`. This document is
-the plan for splitting it into stages that run on their own. The table under "Stages" says which parts exist.
+below), and close, the registry closing defects from committed fix records and rulings (2026-11-28). Unbuilt: ask's
+agent, then the page's "needs you" list, and compare. The README's "Scour" section is how to use what is built; the
+table under "Stages" says which parts exist.
 
 It is for whoever builds the stages, and for deciding what each one owes the next. It answers how an area goes from
 "never reviewed hard" to "its defects fixed and the estimate checked".
@@ -105,8 +104,8 @@ earlier one.
 | **fold** | reports not yet in the ledger | the ledger's distinct defects and sightings (the ledger matcher) | Job results binned in the ledger | Items in various results lists | Implicit? | `scour fold <area>`, run by every delve and ingest |
 | **judge** | the ledger | whether to scan again: the stop rule, and which source to add next from the per-source estimates | Flow control over scanning process | Prefs that govern batch flow control | Configured | inside the loop |
 | **land** | a stopped ledger | `.skulkr/scour/<area>/<commit>/` and the registry lines it adds, committed to `main` | Saves results from recent scans to the database | | Automatic | `scour land`, run by hand; a fix run's landing also lands its area's ledger (2026-11-29) |
-| **triage** | the registry's open saturation defects | a fix plan: groups similar defects and decides how/whether to assign them to fixers | Selects, batches, and prepares defects for fixing | The fix queue on the Scour page: what the next fix run takes, in what batches, with a way to hold a defect back | Implicit | no |
-| **fix** | a fix plan | fixer commits, landed by the verify, batch, gate and merge that rounds also use | Writes, commits, and tests fixes. The kernel of the use case | | Implicit | `--fix-only` rounds fix open round findings; they do not take saturation defects |
+| **triage** | the registry's open saturation defects | a fix plan: groups similar defects and decides how/whether to assign them to fixers | Selects, batches, and prepares defects for fixing | The fix queue on the Scour page: what the next fix run takes, in what batches, with a way to hold a defect back | Implicit | yes: `scour fix` plans each run's batches (`src/scourTriage.mjs`, 2026-11-26), and the fix queue orders areas ("Fix queue") |
+| **fix** | a fix plan | fixer commits, landed by the verify, batch, gate and merge that rounds also use | Writes, commits, and tests fixes. The kernel of the use case | | Implicit | yes: `skulkr scour fix` (2026-11-26) and `scour fix --queue`; `--fix-only` rounds still take no scour defects |
 | **ask** | `question` verdicts and declined defects | an agent's ruling on each: fix it (back to triage) or not a defect (to close); what needs a person leaves the pipeline, logged | Happens automatically; deferred questions are logged and diverted from the pipeline for now | Updates: progress bar and frequent log events/status updates; a "needs you" list on the Scour page of what left the pipeline | Implicit | by hand only: `skulkr scour rule` records a person's or a session's ruling ("Rulings"); no agent rules yet, and rounds leave theirs in `fix.md` |
 | **close** | the landed fix | each defect's registry status, against its ledger id | Database changes and state updates visible on site | | Implicit | yes: the landing's record commit rewrites the registry from the committed fix records and rulings (`src/registryFixes.mjs`, 2026-11-28) |
 | **compare** | landed ledgers and the rounds' estimates | how far each round's Chapman estimate, and each calibration factor, was from the saturated total for the same area | Update analytics in database | Charts and readouts in the app | Passive: always on the page, nothing to act on | no |

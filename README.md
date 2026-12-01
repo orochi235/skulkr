@@ -539,24 +539,83 @@ Running one reviewer of each pair on each agent, `agent: { review: … }` aside,
 
 ## Scour
 
-Splitting this into stages (pick, delve, fold, judge, land, triage, fix) is designed, mostly unbuilt, in
-`docs/scour.md`.
-
 A round's two reviews estimate what an area holds from one overlap. `skulkr scour` (aliases `saturate`, `sat`) asks the
 question harder for one area: blind reviews of it, again and again, at one frozen commit with no fixes between them,
-until capture–recapture says further reviews would find little new. Nothing it records feeds a round: not history,
-calibration, the queue, or the map.
+until capture–recapture says further reviews would find little new; then it fixes what they found. Nothing it records
+feeds a round's history, calibration or queue; its landed defects and their fixes reach the registry ("The defect
+registry"). `docs/scour.md` holds the fix stage's design and detail.
 
-    skulkr scour next <area> [--agent <id>] [--metered] [--release] [--max 40] [--per-defect 4x|<$>] [--at <sha>]
-    skulkr scour [delve] <area> [--fleet] [--account <config dir>] [--metered] [--sources claude,codex] [--max 40] [--per-defect 4x|<$>] [--usd <n>] [--at <sha>] [--fresh]
-    skulkr scour run [areas…] [--fleet] [--account <config dir>] [--metered] [--by finish|cheapest|spread] [--usd <n>] [--passes 10] [--per-defect 4x|<$>] [--fresh]
+### How it works
+
+    delve ──► fold ──► stop rule ─┬─ goes on ──► delve
+                                  ├─ holds ────► fix queue ──► fix run ──► landing ──► registry
+                                  └─ one defect seen stopSeen times ──► spot fix ──► heads the delve queue
+                                         fix run's questions, design-sized defects ──► ruling ──► fix plan / registry
+
+| Stage | What happens | Kept in |
+|---|---|---|
+| delve | One blind review of the area per source in `--sources` (`saturate.sources`, `claude`), at the ledger's frozen commit | `<state>/scour/<area>/reviews/` |
+| fold | The **ledger matcher** says which of a review's findings are defects the ledger holds and which are new | the ledger's `occasions` and `defects` |
+| stop rule | After each pass: the estimates and the next defect's price against their limits, `--max`, `--usd` | the stop reason on `ls`, the report |
+| spot fix | A delve that has found one defect `saturate.stopSeen` times (5) pauses, even before `minPasses`, and that defect alone is fixed, by a fix run or by hand; the area then heads the delve queue | the ledger's `spotFixes` |
+| fix queue | Areas waiting for a fix run, ordered; a stopped delve does not queue its area, `queue add` or `bump --fix` does | `<state>/scour/fix-queue.json` |
+| fix run | Triage batches the area's open defects; each batch goes to a round's fixer job, verified and repaired as a round's is, on a branch `scour<N>-<area>-b<k>`; the run lands the area's newest branch through the rounds' batch, gate and merge | `<state>/scour/fix-<N>/record.json` |
+| ruling | A person's or a session's answer to a fix run's `question` verdict or a design-sized defect: `fix`, `dismiss`, `filed` or `fixed` | `<record.dir>/scour/rulings.jsonl`, committed |
+| landing | The ledger, and a fix run's record, committed to `main`; the registry rewritten from them, closing defects by fix verdicts and rulings | `<record.dir>/scour/<area>/<commit>/`, `<record.dir>/defects/` |
+
+### Using it
+
+    skulkr scour run <areas…> [--usd <n>]      # delve each area to its stop rule (or one: skulkr scour delve <area>)
+    skulkr scour ls                            # every ledger: estimates, cost, defects, stop reason
+    skulkr scour queue add <area>…             # queue stopped areas for fixing
+    skulkr scour fix --queue [--lanes N]       # drain the fix queue, N fix runs at once (1)
+    skulkr scour rule <area>                   # what awaits a ruling; then rule it:
+    skulkr scour rule <area> D7 dismiss --why "…"
+    skulkr scour land --all                    # commit every ledger to main
+
+The whole command line:
+
+    skulkr scour next <area> [--agent <id>] [--metered] [--release] [--max 40] [--per-defect 4x|<$>] [--price-by defect|kloc] [--at <sha>]
+    skulkr scour [delve] <area> [--fleet] [--account <config dir>] [--metered] [--sources claude,codex] [--max 40] [--per-defect 4x|<$>] [--price-by defect|kloc] [--usd <n>] [--at <sha>] [--fresh]
+    skulkr scour run [areas…] [--fleet] [--account <config dir>] [--metered] [--by finish|cheapest|spread] [--usd <n>] [--passes 10] [--per-defect 4x|<$>] [--price-by defect|kloc] [--fresh]
     skulkr scour fold <area>
     skulkr scour ingest <area> <report.md> --source <name> [--at <sha>]
     skulkr scour import <area> <dir> --at <sha> [--fresh]
+    skulkr scour fix <area> [--dry] [--batch k,…] [--defects D1,…] [--size 16] [--on <ref>] [--ready] [--spot]
+    skulkr scour fix <area>… --land
+    skulkr scour fix --queue [--lanes 1] [--ready]
+    skulkr scour queue add|drop <area>… | queue ls
+    skulkr scour bump <area>… [--fix] [--clear]
+    skulkr scour cap [n]
+    skulkr scour flag <area> <ids…> [--clear]
+    skulkr scour rule <area> [<ids…> fix|dismiss|filed|fixed --why "…" [--in <where filed, or the fixing commit>]]
+    skulkr scour batches [--json]
+    skulkr scour arms [--json]
     skulkr scour land <area>… | --all
     skulkr scour ls [--json] | ls --ids [--source <name>]
     skulkr scour report <area>
     skulkr scour rm <area>
+
+| Command | Does |
+|---|---|
+| `next` | Session mode's bookkeeping: prints the next task for a subagent (below) |
+| `delve` | Delves one area until its stop rule holds; `delve` may be left out |
+| `run` | Delves several areas within one budget ("Choosing the next pass") |
+| `fold` | Folds reports left unfolded, as after a matcher failure |
+| `ingest`, `import` | Bring in a report, or a whole experiment, made elsewhere |
+| `fix` | A fix run over the area's open defects; `--dry` prints the plan, `--batch` runs only those batches, `--defects` sends exactly those defects as one batch (with `--size`, plans them at that size), `--size` caps a batch (1 to 16), `--on` sets the base, `--ready` leaves the branch for the repository's own batching, `--spot` fixes one defect as a spot fix |
+| `fix … --land` | Lands an area's newest fix branch with no fixing, for a run whose landing crashed, stopped or went red; several areas start at once and ride one landing train |
+| `fix --queue` | Drains the fix queue: whenever fewer than `--lanes` fix runs are live and still fixing, starts the next queued area's as a detached process logging to `<state>/scour/fix-<area>.log`; ends once the queue is empty and its runs have ended |
+| `queue` | Adds, drops or lists the fix queue's areas, live runs first |
+| `bump` | Puts areas at the head of the delve queue, or the fix queue with `--fix` (queuing them); `--clear` takes the bump back |
+| `cap` | Prints or sets the delve cap, `<state>/limits.json`'s `delves`, else `saturate.delves` (2); the dashboard's "Delves at once" sets it too. Nothing starts delves by it since the fix drain stopped resuming them (2026-11-30) |
+| `flag` | Sends defects whose fix run verdict is in doubt back to a fixer, kept in `<state>/scour/flags.json` |
+| `rule` | Lists what on the area awaits a ruling, or records one ("Rulings") |
+| `batches` | Every fix run's batches, then cost, minutes and share fixed per defect at each batch size |
+| `arms` | The subarea experiment's read and prior (docs/scour.md "Subareas") |
+| `land`, `ls`, `report`, `rm` | Commit ledgers to `main`, list them, rewrite one's report, delete one |
+
+### Delving
 
 Each **occasion** is one report. Claude's occasions come one of three ways:
 
@@ -580,10 +639,12 @@ holds its ledger for the session (its lease names the session's Claude Code proc
 until the area stops or the session dies), then prints the next task: a review, or a ledger match, with the model to
 run it on and a prompt file. The prompt is the round reviewer's brief (or the ledger matcher's) under
 `briefs/scourSubagent.md`, which points the subagent at the frozen tree and has it answer in its final reply: Claude
-Code refuses a subagent's write of a report file (2026-11-26). Files are not preloaded: the subagent opens them
-itself. Once that subagent is done, `skulkr scour next <area> --agent <id>` reads that reply and prices it from its transcript (`<config dir>/projects/<project>/<session>/subagents/agent-<id>.jsonl`, each
+Code refuses a subagent's write of a report file (2026-11-26). A review's files are preloaded: their contents are
+written to part files beside the prompt, which the subagent reads whole in its first turn, since each later turn
+rereads everything before it (2026-11-26). Once that subagent is done, `skulkr scour next <area> --agent <id>` reads that reply and prices it from its transcript (`<config dir>/projects/<project>/<session>/subagents/agent-<id>.jsonl`, each
 message's usage at `claude.prices`), folds what it can, and prints the next task, or `stop <area>: <reason>` once the
-stop rule holds, when it removes the worktree and lets the ledger go. `next` without `--agent` while a task is out
+stop rule holds, when it removes the worktree and lets the ledger go. It stops at `stopSeen` like a delve, but starts
+no spot fix. `next` without `--agent` while a task is out
 prints that task again, which is how a restarted session picks up; `--release` lets go of the area instead, dropping a task still out (a review already taken in stays unfolded), so a local or fleet `delve` can take it. A match whose reply does not check out is handed
 out once more, then left unfolded for `scour fold`. The per-job dollar ceilings in `budget` do not apply to subagents.
 
@@ -594,13 +655,14 @@ other answer, a five-minute write or a transcript it cannot find, prints `pause 
 task waits recorded, and the next call once the session is back on plan usage hands it out. `--metered` starts passes
 regardless, for a run approved to spend metered usage (2026-11-26).
 
-**Fleet mode.** `skulkr scour delve <area> --fleet` (or `skulkr scour <area> --fleet`) freezes a detached worktree of the ledger's commit
-(`.worktrees/audit-saturate-<area>`, removed when it ends) and runs one review per source in `--sources` at once,
-each exactly the job a round's reviewer runs on that agent (`claude` or `codex`, see "Agents"): the same brief, its
-files preloaded where `review.preload` and the agent allow. Its jobs go through the configured runner, so each
-spends the account signed in on the node that takes it. Each finished report is kept beside the ledger
+**Fleet mode.** `skulkr scour delve <area> --fleet` (or `skulkr scour <area> --fleet`) sends its jobs through the
+configured runner, so each spends the account signed in on the node that takes it. In local and fleet mode alike, a
+delve freezes a detached worktree of the ledger's commit (`.worktrees/<prefix>-saturate-<area>`, removed when it ends)
+and runs one review per source in `--sources` at once, each exactly the job a round's reviewer runs on that agent
+(`claude` or `codex`, see "Agents"): the same brief, its files preloaded where `review.preload` and the agent allow.
+Each finished report is kept beside the ledger
 as `reviews/unfolded-<NN>-<source>.md` and listed in the ledger's `unfolded`; **fold** then takes them in the order
-they finished, each through the **ledger matcher**, which says which of its findings are defects the ledger already holds and which are new.
+they finished, each through the ledger matcher.
 After each occasion skulkr prints a line, rewrites the report, and checks the stop rule:
 
     7/40 claude: 3 findings, 1 new; distinct 19; unseen ≈ 6.1; next-new 18%; $0.62; $1.84/defect, next ≈ $1.12 (limit $1.48)
@@ -611,6 +673,9 @@ lines (fewer than one, where the lines cannot be counted), the chance that the n
 is new falls under `saturate.stopNextNew` (20%), the next defect would cost over `--per-defect` dollars
 (`saturate.stopUsdPerDefect`, 4× the going rate, below), another pass would take what this command has spent past `--usd`, or `--max`
 occasions (`saturate.max`, 40) are in the ledger. The estimates and the price are the stop gates: one tripping stops the delve, or `saturate.stopGates` of them at once where it is higher (2026-11-29); the limit of occasions and `--usd` stop it alone. None of the estimates stops a ledger before `saturate.minPasses` (5) occasions: at two, forge.vite.part1 read as saturated with its next-new chance at 100% (2026-11-26).
+
+One gate stands apart: once a delve has found a single defect `saturate.stopSeen` times (5), it stops, even before
+`minPasses`, so that defect is fixed before it fills later passes (2026-11-30); 0 turns it off. See "Spot fixes".
 
 A delve no longer stops as `ready to fix` once an area holds 5 known defects per thousand lines: that cut dense areas
 off at their fifth pass while each pass still found new defects, so it was removed (2026-11-28). Ledgers stopped that
@@ -657,16 +722,20 @@ page's "next defect/kloc" and "limit/kloc" name the unit (`$4.10 per defect/kloc
 `'defect'`, is the price above.
 
 **Choosing the next pass.** `skulkr scour run` delves several areas within one budget, `--usd`, sending each pass
-where `--by` says. The candidates are the areas named, else every area of the partition, which needs `--usd`. Each
-area still stops by its own rule.
+where `--by` says. The candidates are the areas named, else every area of scour's partition (its areas cut into
+subareas where `saturate.subareas.arms` says, docs/scour.md "Subareas"), which needs `--usd`. Each area still stops by
+its own rule. Wherever `run` orders areas by price, bumped areas go first, newest bump first. Over every area, tiers
+apply ("Tiers"): a `low` area goes last and stops at `saturate.minPasses` passes, an `off` one is left out.
 
 | `--by` | Each pass goes to |
 |---|---|
 | `finish` (default) | The areas in turn, each until its stop rule holds: the named ones in the order given, otherwise as `cheapest` orders them. |
-| `cheapest` | The area whose next defect costs least. An area with under two passes is priced at the opening price: what new defects cost over the first five passes of the project's ledgers pooled, else `saturate.openingUsdPerDefect` (0.40). An incomplete delve (a pass or more, its stop rule not yet holding) goes ahead of any area never delved, so a begun ledger finishes before new ones open (2026-11-28); within each, a tie goes to the area with the most defects known per thousand lines (2026-11-27). |
+| `cheapest` | The area whose next defect costs least. An area with under two passes is priced at the opening price: what new defects cost over the first five passes of the project's ledgers pooled, else `saturate.openingUsdPerDefect` (0.40). An area a fix run has landed for goes after every area still on its first cycle (2026-11-28); an incomplete delve (a pass or more, its stop rule not yet holding) goes ahead of any area never delved, so a begun ledger finishes before new ones open (2026-11-28); within each, a tie goes to the area with the most defects known per thousand lines (2026-11-27). |
 | `spread` | Each area until it has `--passes` (10), in the same order as `finish`; about 74% of what weasel's ledgers found came by pass 10. |
 
-A fresh area's first pass has no price of its own, so `--usd` can be overspent by that one pass.
+A fresh area's first pass has no price of its own, so `--usd` can be overspent by that one pass. A `run` over named
+areas keeps those still to delve as its plan, which the Scour page's Delve queue lists first; an area another process
+holds is skipped.
 
 Every line a delve, fold or ingest prints also goes to the ledger's `scour.log`, each led by its time, started over by
 the next process to take the ledger. `ls --json` gives each ledger a live process holds `running`: its pid, when it
@@ -682,17 +751,67 @@ hiding it (2026-11-30).
 **Which commit.** A new ledger freezes at `--at <sha>`, else at `main`'s tip. Give `--at` when reports already made
 elsewhere were made at a fixed commit: every occasion must review the same code for the cross-source estimates to
 mean anything. Run it again to go on from where it stopped: it resumes the ledger at its own commit, however far
-`main` has moved since, and refuses an `--at` naming another one. `--fresh` moves the ledger aside to
-`<state>/scour/<area>.<commit>` and starts a new one; `skulkr scour rm <area>.<commit>` deletes an old one.
-A review that never finishes is kept beside the ledger as `unfinished-…` and not counted.
+`main` has moved since, and refuses an `--at` naming another one. A settled spot fix that landed moves the commit its
+passes review to `main`'s tip then (the ledger's `reviewAt`), while its `commit` stays its identity. `--fresh` moves
+the ledger aside to `<state>/scour/<area>.<commit>` and starts a new one; `skulkr scour rm <area>.<commit>` deletes an
+old one. A review that never finishes is kept beside the ledger as `unfinished-…` and not counted.
+
+### Fixing
+
+**Fix runs.** `skulkr scour fix <area>` plans the area's open defects into batches (`src/scourTriage.mjs`): defects
+join one batch when they share a file a fix would touch or a stated cause, never by severity, up to `--size` (16).
+Open means no fix run has settled it, the registry does not record it fixed, and no ruling dismissed, filed or fixed
+it; a design-sized defect is set aside to ask unless a `fix` ruling cleared it. Each batch runs through a round's fixer
+job, its verify and up to two repairs, and stacks on the last batch that applied and verified, so the area's newest
+branch holds every fix and lands alone. Without `--fleet`, fixers run on this machine and their verify on the fleet. The run
+holds the ledger, so no delve takes the area meanwhile. Once its batches end it lands that branch through the rounds'
+batch with conflict repair, gate, capstone and fast-forward of `main`, committing its record, the area's ledger and the
+registry; runs that reach their landing within `saturate.landWait` seconds (420) of each other land in one batch,
+gated once. docs/scour.md "Building the fix stage", "Landing" and "Verify pool" have the rest.
+
+**The fix queue.** `queue ls` lists live fix runs first, by batch and defects worked through (`fixing 2/3 · 9/17`),
+then each queued area with its open defects, batches and blocking defects (those seen `stopSeen` times that no ruling
+has closed). Queued areas go in this order: bumped ones first; then areas no fix run has landed for; then areas whose
+delve stopped with at least `saturate.fixFirstMin` (3) open defects; then the most open defects; then queued order.
+An area tiered `off` is never taken from the queue. `fix --queue` drains it in that order, and a run past fixing that
+only waits to land gives up its lane (2026-11-30). A fix run started by hand takes its area off the queue.
+
+**Spot fixes.** A delve stopped by `stopSeen` starts `skulkr scour fix <area> --defects <id> --spot` as its own
+process, logging to `<state>/scour/spot-<area>.log`. Once it lands, or the defect is ruled not a defect or a duplicate,
+the ledger records it in `spotFixes`, that defect's earlier sightings stop counting toward the gate, and the area heads
+the delve queue; nothing starts that delve on its own. A spot fix that settles nothing queues the whole area at the head
+of the fix queue, and its defect is not spot-fixed again. With `saturate.spotFix: 'hand'` (`'run'` by default), no
+spot fix run starts: the area is held on the fix queue, which the drain passes by, until a ruling closes the defect. A
+standing ruling (`fixed` once its `--in` commit is in `main`, `dismiss` or `filed`), a fix run that settled the defect,
+or the registry recording it fixed settles a spot the same way, at once from `scour rule` and at each check of a fix
+drain. `saturate.handFixes` describes batches fixed by hand, spot fix rounds, for the Scour page. docs/scour.md "Spot
+fixes" and "Spot fix rounds".
+
+**Rulings.** `skulkr scour rule <area>` lists what on the area awaits a ruling: each fix run's `question` and each
+design-sized defect set aside to ask. `skulkr scour rule <area> <ids…> <ruling> --why "…"` records one per id as a line
+of `<record.dir>/scour/rulings.jsonl`, committed alone on the branch the project's checkout has out; the last line on a
+defect stands, and a fix run started after it outranks it.
+
+| Ruling | Means | Needs |
+|---|---|---|
+| `fix` | Back to a fixer; a design-sized one is batched, its `why` handed over as the direction | |
+| `dismiss` | Not a defect, closed | |
+| `filed` | Tracked elsewhere, closed | `--in <where it is tracked>` |
+| `fixed` | Fixed outside a fix run, closed | `--in <the commit that fixed it>` |
+
+The registry reads rulings and committed fix records at its next rewrite ("The defect registry"); a defect takes the
+last word on its newest ledger sighting.
+
+### Ledgers
 
 `ingest` folds in a report written elsewhere, in any Markdown shape, as one occasion (Codex's
 `skills/skulkr-review-saturation`, linked into `~/.codex/skills/`, ends each area this way): the matcher reads it whole and
 lists its findings itself. A multi-pass audit whose passes shared context counts as one occasion, not one per pass,
 since its passes were not independent. `ls` lists every ledger with its estimates, cost and defects (`--json` for the
-dashboard's saturation page, as `{ ledgers, queue }`, `queue` being every area `scour run` would delve in its order, numbered
-on the Scour page's map); `ls --ids` prints only the names of areas with a ledger, in the state directory or landed,
-holding an occasion from `--source` (any, without it), so a reviewer that must stay blind to the ledgers can skip areas already done; `report` rewrites the report file from the ledger; `rm` deletes the ledger.
+dashboard's Scour page: `ledgers`, `queue`, every area `scour run` would delve in its order, numbered on the page's map,
+`fixQueue`, `bumps`, `subareas` and more); `ls --ids` prints only the names of areas with a ledger, in the state
+directory or landed, holding an occasion from `--source` (any, without it), so a reviewer that must stay blind to the
+ledgers can skip areas already done; `report` rewrites the report file from the ledger; `rm` deletes the ledger.
 
 `import` builds a new ledger, at `--at`, from a saturation experiment run by hand, every occasion a Claude review.
 Its directory holds:
@@ -714,7 +833,7 @@ ledger unless `--fresh`.
 `scenario:` and `severity:`; the matcher takes the same from an ingested report where it states them. A ledger defect
 keeps them from its first report, and each later sighting merges in: the highest severity, the union of `fix` files,
 the largest size, the strongest confidence, and the first scenario and cause given. The registry carries them as a
-defect's `triage` (2026-11-25). Round reviewers are not asked for them.
+defect's `triage` (2026-11-25), and a fix run's triage batches by them. Round reviewers are not asked for them.
 
 **The ledger matcher** is a Claude job on `claude.models.ledgerMatch` (Opus by default), stopped at `budget.ledgerMatch` dollars (3), with
 its own brief, `briefs/ledgerMatch.md` (the config's `briefs.ledgerMatch` replaces it). Its rule: the same defect is
@@ -725,20 +844,22 @@ left unfolded and nothing recorded from it. `skulkr scour fold <area>` folds wha
 and ingest folds it first (2026-11-25). A landing leaves unfolded reports out. The first review of an empty
 ledger needs no matcher: all its findings are new.
 
-**The ledger** lives in `<state>/scour/<area>/` (`saturation/` before 2026-11-25, moved there by the first `skulkr scour` command run after): `ledger.json` (the commit, the area's files, each occasion's
-source, kind, findings, cost and minutes, and each distinct defect with the occasions and sources that saw it) and
-`reviews/<NN>-<source>.md`, each raw report as it came. Every figure is recomputed from these, never stored.
+**The ledger** lives in `<state>/scour/<area>/` (`saturation/` before 2026-11-25, moved there by the first `skulkr scour` command run after): `ledger.json` (the commit, the area's files and lines, each occasion's
+source, kind, findings, cost and minutes, each distinct defect with the occasions and sources that saw it, and its
+spot fixes) and `reviews/<NN>-<source>.md`, each raw report as it came. Every estimate is recomputed from these, never
+stored. A subarea's first ledger takes its parent's open defects (docs/scour.md "Subareas").
 
 **Landing a ledger.** The ledger lives in the state directory, on one machine. `skulkr scour land <area>` (or a
 set-aside `<area>.<commit>`) commits it to the project's `main` as `<record.dir>/scour/<area>/<commit>/`, holding
-`ledger.json`, `report.md`, and the raw reports its occasions name under `reviews/`, on a branch
-`<prefix>-scour-<area>` from `main` that `main` fast-forwards to under the merge lock, then pushed as `git.push`
-says. Several areas, or `--all` for every ledger with occasions, land in one commit on `<prefix>-scour`
-(2026-11-25); `--all` leaves out, and names, any ledger a running scour holds, such as a fix run's (2026-11-27). A ledger landed under `<record.dir>/saturation/`, as every one was before 2026-11-25, is still read there, and moves to
+`ledger.json`, `report.md`, and the raw reports its occasions name under `reviews/`, and rewrites `<record.dir>/defects/`,
+on a branch `<prefix>-scour-<area>` from `main` that `main` fast-forwards to under the merge lock, then pushed as
+`git.push` says. Several areas, or `--all` for every ledger with occasions, land in one commit on `<prefix>-scour`
+(2026-11-25); `--all` leaves out, and names, any ledger a running scour holds, such as a fix run's (2026-11-27). A
+fix run's landing lands its area's ledger too, since the registry closes only defects it holds (2026-11-29). A ledger landed under `<record.dir>/saturation/`, as every one was before 2026-11-25, is still read there, and moves to
 `scour/` in the commit that next lands it. Landing the same ledger again replaces that directory, so it can land part way and land again when it
 stops; a ledger already landed unchanged commits nothing. When `main` cannot fast-forward (the main checkout off
-`main`, or with uncommitted changes), the branch is kept and named. Nothing reads a landed ledger yet: rounds, the map
-and fix-only rounds see none of it (2026-11-25); its defects are to be fixed eventually, by a mechanism not yet chosen.
+`main`, or with uncommitted changes), the branch is kept and named. Rounds' history, calibration and queue read no
+landed ledger; the registry does.
 
 **The report**, `report.md` in the ledger's directory, holds the yield by occasion
 (findings, new, distinct, the running estimate, and the cost so far per distinct defect, `$/defect`), the estimates, and the merged defect table. Its three estimates
