@@ -242,7 +242,16 @@ Whole round **13m51s**. Model cost (measured, `inline-vs-skulkr-cost.mjs`, sessi
 $0.36 per fixed defect**, against $0.35 over skulkr's 121 fix runs; $4.69 ($0.39) counting the session's orientation.
 12.7M cache-read tokens are most of it.
 
-Next: **round 14 takes the last 2 spot areas' blocking defects**: animator_2 D2, animator.engine_3 D2. The batch 12 note and the order below are superseded. Then **every batch after it: at 12, land, then pass the baton to a session for the next batch**
+**Spot fix round 14 landed (2026-12-01 12:27, skulkr session ee8b74a6):** weasel `e71109f065` merges 3 blocking
+fixes, each ruled `fixed` at its own commit, pushed; branch and worktree deleted. Fixed: animator.engine_3 D2
+(`openHold`'s leave re-shows in a `finally`), animator_2 D2 (`toSkinPolygon` measures a far rect from `originFor`),
+animator.timeline D19 (event firing and booking clip to a nested timeline's `window`, out point excluded, through
+`windowSpan` in `booking.ts`). animator.timeline D19 came from that day's delves. **Spot fixes open: 3 → 0.** Time: start
+12:08:47; 3rd commit 12:21:24 (**12m37s fixing**, including side work on the dashboard); one fleet run 12:21–12:25
+green (5,320 tests); merged 12:26:03; ruled and pushed ~12:27. Whole round **~18 min**. The dashboard's map now
+breathes a live round's areas in spot's green (skulkr `05be897`).
+
+Next: no spot fixes are open. The batch 12 note and the order below are superseded. Then **every batch after it: at 12, land, then pass the baton to a session for the next batch**
 (Mike, 2026-11-30 ~17:50). Fresh weasel branch `inline-spot-fixes-10` in `~/src/weasel/.worktrees/`, `npm ci` there
 (niced, see above). Order: the bottom of the queue up — hud (its D12 ruled `fix`), prefs-editor.PrefSchemaEditor.part2
 D1, then up — and the ruled design-sized asks (list above; `scour fix <area> --dry` now shows ruled ones
