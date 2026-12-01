@@ -1,11 +1,35 @@
 # Handoff
 
-For the next session in skulkr. Updated 2026-12-01 ~16:55 local. Check each claim against the tree.
+For the next session in skulkr. Updated 2026-12-01 ~18:00 local. Check each claim against the tree.
 
 ## State
 
 On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. Live jobs: `pgrep -fl "skulkr.mjs scour"`.
 Commit each verified change on `main` without asking (Mike, 2026-11-27).
+
+## Next first: reset a delve's pass count after a fix (2026-12-01 ~18:00) — not started
+
+Mike, 17:5x: "also the pass count should effectively reset so it doesn't think the first pass of the next round is
+pass 10". GradientEditor: fix run 132 landed after pass 8 (`fixLandings: [{run: 132, after: 8}]`, and a `fixed` spot fix
+of D4 after 8); its delve is now on passes 9–10, which the card and the delve queue show as "pass 10/…".
+
+Design (mine, unconfirmed): a ledger's round starts after its latest fix landing or `fixed` spot fix (the dashboard's
+`resetAfterOf` in `DelveChart.tsx`; the service has no equivalent yet, `fixLandingsOf` in `fixSpend.mjs` has the
+`after`s). Count passes since then for the stop rule's `minPasses`/`max` (`stopReason`, `stats.own` in
+`saturation.mjs`), a delve's `--max`/`running.max`, `passStatOf` (`LedgerHero.tsx`) and `delvingText`
+(`DelveList.tsx`). Open: whether the estimates (unseen, next-new) should also read only the round's passes — ask.
+
+**Open question for Mike, not acted on:** GradientEditor's pass 9 re-found D5, which run 132 had fixed (landed after
+pass 8). The chart and the new found count treat a landed fix as settling every sighting, later ones included, and
+DelveChart.test.tsx asserts that on purpose; a spot fix settles only sightings up to its `after`. Should a landed
+run's fix count a later sighting as a recurrence, as a spot fix does? (A reverted attempt is in this session only.)
+
+**Also done since ~16:55:** delve card "found" counts defects with an unsettled sighting (`unsettledFoundOf`,
+db3b5fe); renderer.gpu's red landing (fix run 125, an unattributed EditorShell timeout) relanded by hand at ~17:35,
+log `~/.local/state/weasel-skulkr/scour/fix-renderer.gpu.reland.log` — check it landed. Collapsing resolved passes
+works with the pref on (headless shows `1–8`); Mike saw no fold, so his "Fold resolved and pre-fix passes" pref may be
+off — ask. Fleet typecheck's 23 errors: the node lacks the alpo-linked weasel (`.alpo.local.json` → `~/src/weasel`
+at 3dd7277aa9), so it checks against npm's 2.0.0; a real check needs the checkout there.
 
 ## Drain, set-asides and Scour page polish (2026-12-01 ~16:55)
 
