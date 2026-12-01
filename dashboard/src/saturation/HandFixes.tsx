@@ -2,14 +2,15 @@ import type { Stamp } from '@dash/audits/liveTime';
 import type { HandFixBatch, HandFixes as HandFixesData } from './saturation.types';
 import s from './HandFixes.module.css';
 
-/** Seconds as `9m05s`, or `1h09m24s` from an hour; a dash for none. */
+/** Seconds in their two most significant units, the second left out at zero: `9m05s`, `1h09m`, `2d03h`, `1d`; a
+ *  dash for none. */
 export const spanText = (seconds: number | null): string => {
   if (seconds === null || !Number.isFinite(seconds)) return '–';
   const t = Math.max(0, Math.round(seconds));
-  const h = Math.floor(t / 3600);
-  const m = Math.floor((t % 3600) / 60);
-  const sec = String(t % 60).padStart(2, '0');
-  return h ? `${h}h${String(m).padStart(2, '0')}m${sec}s` : `${m}m${sec}s`;
+  const parts = [[Math.floor(t / 86_400), 'd'], [Math.floor((t % 86_400) / 3600), 'h'], [Math.floor((t % 3600) / 60), 'm'], [t % 60, 's']] as const;
+  const lead = Math.max(0, parts.findIndex(([n]) => n > 0));
+  const next = parts[lead + 1];
+  return `${parts[lead]![0]}${parts[lead]![1]}${next && next[0] > 0 ? `${String(next[0]).padStart(2, '0')}${next[1]}` : ''}`;
 };
 
 /** Seconds from ISO `from` to `to`, null where either is missing. */
@@ -30,7 +31,7 @@ export const timesOf = (b: HandFixBatch) => ({
 export const headTextOf = (b: HandFixBatch, per: number | null, now: number): string => {
   const count = `${b.fixed.toLocaleString('en-US')}${per ? `/${per}` : ''}`;
   if (b.phase === 'landed') return `batch ${b.n} · ${count} · landed ${spanText(timesOf(b).total)}`;
-  const minutes = b.start ? `${Math.floor((now - Date.parse(b.start)) / 60_000)}m` : '–';
+  const minutes = b.start ? spanText(Math.floor((now - Date.parse(b.start)) / 60_000) * 60) : '–';
   return `batch ${b.n} · ${count} · ${minutes} · ${b.phase}`;
 };
 

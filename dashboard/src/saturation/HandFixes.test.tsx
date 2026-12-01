@@ -9,7 +9,9 @@ const live: HandFixBatch = { n: 8, phase: 'fixing', start: '2026-11-30T21:36:08-
 describe('hand-fix card', () => {
   it('spells spans to the second, hours only past an hour', () => {
     expect(spanText(545)).toBe('9m05s');
-    expect(spanText(4164)).toBe('1h09m24s');
+    expect(spanText(4164)).toBe('1h09m');
+    expect(spanText(2 * 86_400 + 3 * 3600 + 59 * 60)).toBe('2d03h');
+    expect(spanText(86_400 + 300)).toBe('1d');
     expect(spanText(null)).toBe('–');
   });
 
