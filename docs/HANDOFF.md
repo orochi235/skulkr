@@ -39,14 +39,12 @@ bottom of the queue up, so the topbar's spot count barely moved (16 of their 118
 "fixing items from skulkr's spot fix list from the bottom of the queue up inline as if they were just regular weasel
 bugfixes". The work list is the `blocking` column of `node ~/src/skulkr/bin/skulkr.mjs scour queue ls --tenant weasel`
 (dc99ae9); the number to move is the topbar's "spot fixes open", recorded before and after each batch.
-**Batch 11 merged, not pushed (2026-11-30 22:51, skulkr-3b):** weasel `d77a87fe50` merges 13 blocking fixes (plus
+**Batch 11 landed (2026-11-30 22:51, skulkr-3b; pushed 23:06 with the batch under it, at Mike's go):** weasel `d77a87fe50` merges 13 blocking fixes (plus
 hud D19 D26, not blocking), each ruled `fixed` at its own commit: routing.interactions.actions D23, diagram-formats D71,
 animator.timeline D18, apps.ui-lab_1 D2 D3, apps.site.demos.part6_2 D2, diagram.outlines D2, SceneCanvas.part1_2 D1,
 animator.engine_4 D1 D2, guides.grid D1, SceneCanvas.part1_1 D4. hud D15 (contradicts c8c694973d) filed under weasel
 `docs/TODO.md` "Selection, actions & UI panels" and ruled `filed`; tiles D7 ruled `filed`. **Spot fixes open: 29 → 18.**
-**Weasel `main` is unpushed:** under batch 11 sits `batch/2026-11-30-mine` (fast-forwarded 22:28: canvas-content-box,
-slider-readout-wrap), which no live session claims (weasel-7e: not its own); Mike decides whether it goes to origin.
-Branch `inline-spot-fixes-11` is kept until that push (its worktree is gone). Time: fixing 22:32:35–22:43:31
+Time: fixing 22:32:35–22:43:31
 (**10m56s**, 10 fixes); landing 22:43–22:52 (**~8 min**: lint, two fleet runs, the first red on one typecheck in a new
 test, the second green on 186 tests). Whole batch **19m19s**. A blocking
 defect skipped as a design question is filed in weasel's `docs/TODO.md` **and** ruled `filed` with `skulkr scour rule`,
@@ -56,6 +54,9 @@ or its area stays held. Rules he set in conversation:
   `~/src/weasel/.worktrees/inline-spot-fixes` (deps installed). One commit per defect, trailer
   `Defect: <area> <Dn>`. Run only the tests next to each change (one file per command; the hook refuses more, and
   a `$var` path reads to it as a directory). Typechecks go to the fleet (`onto do --kind typecheck`).
+- **Before every fleet run:** `node scripts/check-size.mjs` (5 s, local; a function past 120 lines or a file past 400
+  fails the gate), then `npx eslint` and `npx biome lint` on each changed file. `test:fleet` runs check:size inside
+  the gate beside the tests, so a size failure costs a whole fleet run (batch 12 lost one to it).
 - **Cap 12 per batch.** At 12: rebase onto weasel `main` (a live drain lands there), run `npm run test:fleet` from
   the worktree (tests the commit; on a branch only what it reaches), and once green merge to weasel `main`. Then rule
   every fixed defect, and the stale ones, with `skulkr scour rule <area> <ids> fixed --in "weasel <sha>" --why "fixed
@@ -216,12 +217,19 @@ Whole batch **8m45s**.
 
 Mike, 2026-11-30 ~22:35: "ok now can we actually do a batch of fixes on the fucking blockers?" The number each batch
 moves: `node ~/src/skulkr/bin/skulkr.mjs saturate --tenant weasel ls --json | jq '[.fixQueue[]|select(.spot)]|length'`
-from `~/src/weasel`, recorded before and after landing; a landing that doesn't move it stops and tells Mike why. Push
-weasel `main` only once Mike has ruled on the unclaimed batch above (`git log --oneline origin/main..main` shows it).
+from `~/src/weasel`, recorded before and after landing; a landing that doesn't move it stops and tells Mike why.
 
-Next: **batch 12 takes only blocking defects** (the `blocking` column of `scour queue ls`, bottom up from
-core.canvas.SceneCanvas.part1_1's neighbors: prefs-schema D5, ui.components.Prefs.part2 D2 D6, animator.engine_5 D2,
-font.outline D3, audio_4 D1, editing.actions.resize D6, …), and the order below is superseded. Then **every batch after it: at 12, land, then pass the baton to a session for the next batch**
+**Batch 12 landed (2026-11-30 23:35, skulkr-f9):** weasel `3995526d2a` merges 12 blocking fixes, each ruled `fixed`
+at its own commit, pushed; branch and worktree deleted. Fixed: ui.components.Prefs.part2 D2 D6, prefs-schema D5,
+animator.engine_5 D2, font.outline D3, ui.components.Bar D3 D5, editing.actions.resize D6, audio_4 D1, icons D2,
+apps.draw.src.part2_3 D7, hud.menu D4. **Spot fixes open: 18 → 8.** Time: start 23:06:45; 12th commit 23:23:26
+(**16m41s fixing**); fleet runs 23:23–23:27 red (a typecheck in a new test), 23:28–23:30 red (`check:size`: the
+animator table and audio voices functions past 120 lines, each split), 23:32–23:35 green; merged 23:34:52; ruled
+and pushed 23:35:35 (**12m09s landing**). Whole batch **28m50s**.
+
+Next: **batch 13 takes the last 8 spot areas' blocking defects**, bottom up: apps.site.demos.part6_3 D1 D2 D3,
+audio_3 D1 D6, geom.constraints D2 D4, devtools D1 D4, d3 D1 D4, core.interactions.actions.part2 D3, animator_2 D2,
+animator.engine_3 D2 (14, so cap at 12 and leave the top two). The batch 12 note and the order below are superseded. Then **every batch after it: at 12, land, then pass the baton to a session for the next batch**
 (Mike, 2026-11-30 ~17:50). Fresh weasel branch `inline-spot-fixes-10` in `~/src/weasel/.worktrees/`, `npm ci` there
 (niced, see above). Order: the bottom of the queue up — hud (its D12 ruled `fix`), prefs-editor.PrefSchemaEditor.part2
 D1, then up — and the ruled design-sized asks (list above; `scour fix <area> --dry` now shows ruled ones
