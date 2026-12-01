@@ -206,6 +206,7 @@ export const drainFixQueue = async (cfg, { lanes = () => 1, refill = () => true,
   if (!cfg.file) throw new Error('the fix queue starts its runs with --config, and this config has no file');
   const mine = new Map();
   let started = 0;
+  let held;
   const release = holdDrain(cfg);
   try {
     for (;;) {
@@ -240,7 +241,14 @@ export const drainFixQueue = async (cfg, { lanes = () => 1, refill = () => true,
         const open = cfg.saturate.spotFix === 'hand' ? queue.filter((id) => !spotDefectFor(cfg, id)) : queue;
         const picked = next();
         const area = picked && open.includes(picked) ? picked : open[0];
-        if (area === undefined) { await new Promise((r) => setTimeout(r, pollMs)); continue; }
+        if (area === undefined) {
+          const why = `fix queue: ${fixing.length} of ${lanes()} lanes busy, but every area above the cut waits on a hand spot fix's ruling: ${queue.join(', ')}`;
+          if (why !== held) say(why);
+          held = why;
+          await new Promise((r) => setTimeout(r, pollMs));
+          continue;
+        }
+        held = undefined;
         dropFromFixQueue(cfg, [area]);
         writeFixRun(cfg, fixRunOf(cfg).filter((id) => id !== area));
         if (live.includes(area)) { say(`fix queue: ${area} already has a live fix run; dropped`); continue; }

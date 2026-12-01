@@ -1,8 +1,9 @@
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { drainFixQueue, fixQueueLines, fixQueueOf, writeFixQueue } from './scourFixQueue.mjs';
+import { scourStateDirOf } from './scourPaths.mjs';
 import { fixRunOf, holdDrain, liveDrainOf, withRunFirst, writeFixRun } from './scourFixRun.mjs';
 
 describe("the fix queue's cut", () => {
@@ -60,5 +61,23 @@ describe("the fix queue's cut", () => {
     expect(fixRunOf(cfg)).toEqual([]);
     expect(said).toEqual([]);
     expect(liveDrainOf(cfg)).toBeNull();
+  });
+
+  it('says once why it starts nothing while every area above the cut waits on a hand spot fix', async () => {
+    const base = cfgIn();
+    const cfg = { ...base, saturate: { ...base.saturate, spotFix: 'hand' } };
+    for (const area of ['a', 'b']) {
+      mkdirSync(join(scourStateDirOf(cfg), area), { recursive: true });
+      writeFileSync(join(scourStateDirOf(cfg), area, 'ledger.json'), JSON.stringify({ area, occasions: [], defects: [{ id: 'D4', sightings: [1, 2, 3, 4, 5] }] }));
+    }
+    writeFixQueue(cfg, ['a', 'b']);
+    writeFixRun(cfg, ['a', 'b']);
+    const said: string[] = [];
+    let checks = 0;
+    const settle = () => { if (++checks > 3) throw new Error('enough'); return undefined; };
+    await expect(drainFixQueue(cfg, { lanes: () => 2, settle, liveFixes: () => [], landing: () => false, root: cfg.state, say: (l: string) => said.push(l), pollMs: 1 }))
+      .rejects.toThrow('enough');
+    expect(said).toEqual(["fix queue: 0 of 2 lanes busy, but every area above the cut waits on a hand spot fix's ruling: a, b"]);
+    expect(fixQueueOf(cfg)).toEqual(['a', 'b']);
   });
 });
