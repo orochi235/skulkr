@@ -4,10 +4,12 @@
  * back from its ledger's pass times, split where an hour passes between passes and where the ledger's `scour.log` says its
  * newest delve began, whose stop reason that log gives.
  */
-import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { scourLogOf } from './delveLive.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
+import { ledgerDirOf } from './ledger.mjs';
+import { splitHistoryOf } from './scourSplitHistory.mjs';
 
 /** The most lines `history.jsonl` keeps; older ones are dropped as a delve appends. */
 const KEEP = 2000;
@@ -20,8 +22,8 @@ const SET_ASIDE = /^\.[0-9a-f]{10}$/;
 
 export const historyPathOf = (cfg) => join(scourStateDirOf(cfg), 'history.jsonl');
 
-/** Each recorded delve, oldest first; malformed lines are skipped. */
-export const recordedDelvesOf = (cfg) => {
+/** Each recorded line, delves and splits, oldest first; malformed lines are skipped. */
+export const recordedLinesOf = (cfg) => {
   const path = historyPathOf(cfg);
   if (!existsSync(path)) return [];
   return readFileSync(path, 'utf8').split('\n').flatMap((line) => {
@@ -33,10 +35,17 @@ export const recordedDelvesOf = (cfg) => {
   });
 };
 
+/** Each recorded delve, oldest first. */
+export const recordedDelvesOf = (cfg) => recordedLinesOf(cfg).filter((r) => r.kind !== 'split');
+
 /** Appends delve `entry` (`ledger`, `area`, `commit`, `started`, `ended`, `from`, `to`, `found`, `usd`, `sources`, `why`). */
-export const recordDelve = (cfg, entry) => {
+export const recordDelve = (cfg, entry) => appendHistory(cfg, { kind: 'delve', ...entry });
+
+/** Appends `entry`, a delve's or a split's line (`kind`), keeping the newest `KEEP`. */
+export const appendHistory = (cfg, entry) => {
   const path = historyPathOf(cfg);
-  appendFileSync(path, `${JSON.stringify({ kind: 'delve', ...entry })}\n`);
+  mkdirSync(scourStateDirOf(cfg), { recursive: true });
+  appendFileSync(path, `${JSON.stringify(entry)}\n`);
   const lines = readFileSync(path, 'utf8').split('\n').filter(Boolean);
   if (lines.length > KEEP) writeFileSync(path, `${lines.slice(-KEEP).join('\n')}\n`);
 };
@@ -182,5 +191,8 @@ export const scourHistoryIn = (cfg, list, runs, ledgerOf) => {
     return ledger ? [[l.id, ledger]] : [];
   });
   const fixes = runs.filter((r) => r.record).map((r) => fixEntryOf(r, !r.record.finished && fixing.has(r.record.area) && newestRun.get(r.record.area) === r.n));
-  return scourHistoryOf(delveHistoryOf(cfg, ledgers, live('delve')), fixes);
+  const bornAt = (id) => {
+    try { return statSync(ledgerDirOf(cfg, id)).birthtime.toISOString(); } catch { return null; }
+  };
+  return scourHistoryOf([...delveHistoryOf(cfg, ledgers, live('delve')), ...splitHistoryOf(ledgers, recordedLinesOf(cfg), bornAt)], fixes);
 };

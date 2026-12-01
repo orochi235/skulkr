@@ -7,7 +7,7 @@
  *   skulkr scour run [areas…] [--fleet] [--account <dir>] [--metered] [--by finish|cheapest|spread] [--usd $] [--passes N] [--per-defect $] [--price-by defect|kloc] [--fresh]
  *   skulkr scour run --cut
  *   skulkr scour cut [areas…] [--clear]
- *   skulkr scour split [parents…]
+ *   skulkr scour split [parents…] | split ls | split cut <parents…>|--clear | split --queue
  *   skulkr scour fold <area>
  *   skulkr scour ingest <area> <report.md> --source <name> [--at <sha>]
  *   skulkr scour import <area> <dir> --at <sha> [--fresh]
@@ -30,7 +30,8 @@ import { addWorktree, gitIn, removeWorktree } from './batch.mjs';
 import {
   freezeCommitOf, keepReview, ledgerDirOf, ledgerOf, removeLedger, requireSameCommit, reviewCommitOf, withLedgerHeld, writeLedger,
 } from './ledger.mjs';
-import { splitPendingIn, startScourLedger } from './scourSplit.mjs';
+import { startScourLedger } from './scourSplit.mjs';
+import { liveSplitDrainOf, scourSplitCommand, splitQueueIn } from './scourSplitQueue.mjs';
 import { areaLinesAt, areaTargetsAt, subareasAt } from './scourAreas.mjs';
 import { loggingSay, withJobProgress } from './delveLive.mjs';
 import { takeLease } from './lease.mjs';
@@ -72,7 +73,7 @@ const setFixLanesFrom = (cfg, args) => {
   setLanes(cfg, { fixRuns: n });
 };
 
-export const SATURATE_USAGE = 'usage: skulkr scour next <area> [--agent <id>] [--metered] [--release] [--max N] [--per-defect $] [--price-by defect|kloc] [--at <sha>] | [delve] <area> [--fleet] [--account <config dir>] [--metered] [--sources claude,codex] [--max N] [--per-defect $] [--price-by defect|kloc] [--usd $] [--at <sha>] [--fresh] | run [areas…] [--fleet] [--account <config dir>] [--metered] [--by finish|cheapest|spread] [--usd $] [--passes N] [--per-defect $] [--price-by defect|kloc] [--fresh] | run --cut | cut [areas…] [--clear] | split [parents…] | fold <area> | ingest <area> <report.md> --source <name> [--at <sha>] | import <area> <dir> --at <sha> [--fresh] | fix <area> [--dry] [--batch k,…] [--defects D1,…] [--size N] [--on <ref>] [--ready] [--spot] | batches [--json] | arms [--json] | fix <area>… --land | fix --queue [--lanes N] [--ready] | queue add|drop <area>… | queue run [areas…] [--lanes N] | queue ls | lanes [--delves N] [--fix-runs N] [--delve-refill on|off] [--fix-refill on|off] [--json] | bump <area>… [--fix] [--clear] | flag <area> <ids…> [--clear] | rule <area> [<ids…> fix|dismiss|filed|fixed --why "…" [--in <where filed, or the fixing commit>]] | land <area>… | land --all | ls [--json] | ls --source <name> --ids | report <area> | rm <area>';
+export const SATURATE_USAGE = 'usage: skulkr scour next <area> [--agent <id>] [--metered] [--release] [--max N] [--per-defect $] [--price-by defect|kloc] [--at <sha>] | [delve] <area> [--fleet] [--account <config dir>] [--metered] [--sources claude,codex] [--max N] [--per-defect $] [--price-by defect|kloc] [--usd $] [--at <sha>] [--fresh] | run [areas…] [--fleet] [--account <config dir>] [--metered] [--by finish|cheapest|spread] [--usd $] [--passes N] [--per-defect $] [--price-by defect|kloc] [--fresh] | run --cut | cut [areas…] [--clear] | split [parents…] | split ls | split cut <parents…> | split cut --clear | split --queue | fold <area> | ingest <area> <report.md> --source <name> [--at <sha>] | import <area> <dir> --at <sha> [--fresh] | fix <area> [--dry] [--batch k,…] [--defects D1,…] [--size N] [--on <ref>] [--ready] [--spot] | batches [--json] | arms [--json] | fix <area>… --land | fix --queue [--lanes N] [--ready] | queue add|drop <area>… | queue run [areas…] [--lanes N] | queue ls | lanes [--delves N] [--fix-runs N] [--delve-refill on|off] [--fix-refill on|off] [--json] | bump <area>… [--fix] [--clear] | flag <area> <ids…> [--clear] | rule <area> [<ids…> fix|dismiss|filed|fixed --why "…" [--in <where filed, or the fixing commit>]] | land <area>… | land --all | ls [--json] | ls --source <name> --ids | report <area> | rm <area>';
 
 /** `argv`'s positional words and flags. */
 export const saturateArgsOf = (cfg, argv) => {
@@ -385,7 +386,7 @@ export const saturateCommand = async (cfg0, runner, root, argv, say = (line) => 
         if (leader) Object.assign(leader.running, { landing: g.stage, landingConflict: g.conflict });
       }
       const tiers = Object.fromEntries(tieredIn(tierRulesOf(cfg), [...new Set([...Object.keys(areaLines), ...list.map((l) => l.id)])]));
-      say(JSON.stringify({ ledgers: list, queue: queue.ids, planned: queue.planned, delveCut: queue.cut, subareas: subareasAt(cfg, root, cfg.git.main), areaLines, tiers, areaTargets: areaTargetsAt(cfg, root, cfg.git.main), fixQueue: fixQueueIn(cfg, list, undefined, rulingsUnder(cfg, root)), history: scourHistoryIn(cfg, list, runs, ledgerOf), landings, waiting: waitingBranchesIn(cfg, root, list, runs, landings), bumps: bumpsOf(cfg), handFixes: handFixesIn(cfg, root), fixDrain: liveDrainOf(cfg, 'fix'), delveDrain: liveDelveDrainOf(cfg), asOf: new Date().toISOString() }));
+      say(JSON.stringify({ ledgers: list, queue: queue.ids, planned: queue.planned, delveCut: queue.cut, subareas: subareasAt(cfg, root, cfg.git.main), areaLines, tiers, areaTargets: areaTargetsAt(cfg, root, cfg.git.main), fixQueue: fixQueueIn(cfg, list, undefined, rulingsUnder(cfg, root)), history: scourHistoryIn(cfg, list, runs, ledgerOf), landings, waiting: waitingBranchesIn(cfg, root, list, runs, landings), bumps: bumpsOf(cfg), handFixes: handFixesIn(cfg, root), fixDrain: liveDrainOf(cfg, 'fix'), delveDrain: liveDelveDrainOf(cfg), splitQueue: splitQueueIn(cfg, root), splitDrain: liveSplitDrainOf(cfg), asOf: new Date().toISOString() }));
     } else for (const line of ledgerListLines(list)) say(line);
     return list;
   }
@@ -412,13 +413,7 @@ export const saturateCommand = async (cfg0, runner, root, argv, say = (line) => 
   }
   if (first === 'run') return scourRun(cfg, runner, root, { ...args, words: rest }, say);
   if (first === 'cut') return scourCutCommand(cfg, root, rest, args, say);
-  if (first === 'split') {
-    const done = await splitPendingIn(cfg, root, rest);
-    for (const { parent, parts } of done.split) say(`split ${parent} into ${parts.join(', ')}`);
-    for (const { parent, why } of done.skipped) say(`skipped ${parent}: ${why}`);
-    if (!done.split.length && !done.skipped.length) say('no delved parent waits to split');
-    return done;
-  }
+  if (first === 'split') return scourSplitCommand(cfg, root, rest, args, say);
   if (first === 'fold') {
     if (!rest[0]) throw new Error(SATURATE_USAGE);
     return foldReports(cfg, runner, root, rest[0], args, say);

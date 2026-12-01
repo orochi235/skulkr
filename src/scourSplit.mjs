@@ -12,6 +12,7 @@ import { fixRunsIn, registryFixedIn } from './scourFixStatus.mjs';
 import { registeredIn, registryLinesOf } from './saturationList.mjs';
 import { rulingsUnder } from './scourRulings.mjs';
 import { resolvedFile } from './scourTriage.mjs';
+import { appendHistory } from './scourHistory.mjs';
 
 /**
  * Each part's share of `parent`'s ledger, by part id: `{ defects, carried }`. `parts` are `{ id, files }`; a defect goes
@@ -48,6 +49,7 @@ export const startScourLedger = async (cfg, root, id, commit) => {
   const { parent } = requireScourAreaAt(cfg, root, id, commit);
   if (parent) pinCut(cfg, parent, scourAreasAt(cfg, root, commit).filter((a) => a.parent === parent).map((a) => a.files));
   if (!parent || !ledgerOf(cfg, parent)) return empty;
+  const started = new Date().toISOString();
   const mine = await withLedgerHeld(cfg, parent, { about: { does: 'split' } }, async (held) => {
     if (!held) return empty;
     const parts = scourAreasAt(cfg, root, commit).filter((a) => a.parent === parent);
@@ -59,6 +61,10 @@ export const startScourLedger = async (cfg, root, id, commit) => {
     }
     const queue = fixQueueOf(cfg);
     if (queue.includes(parent)) writeFixQueue(cfg, queueAfterSplit(queue, parent, parts.filter((p) => shares.get(p.id).defects.length).map((p) => p.id)));
+    appendHistory(cfg, {
+      kind: 'split', ledger: parent, area: parent, commit: held.commit, parts: parts.map((p) => p.id),
+      defects: parts.reduce((n, p) => n + shares.get(p.id).defects.length, 0), started, ended: new Date().toISOString(), usd: 0,
+    });
     return { ...empty, ...shares.get(id) };
   });
   const was = ledgerOf(cfg, parent);
@@ -69,6 +75,13 @@ export const startScourLedger = async (cfg, root, id, commit) => {
   return mine;
 };
 
+/** The delved parents whose parts have no ledger yet, at `commit`, each `{ parent, parts }` (part ids in order). */
+export const pendingSplitsAt = (cfg, root, commit) => {
+  const byParent = new Map();
+  for (const a of scourAreasAt(cfg, root, commit)) if (a.parent) byParent.set(a.parent, [...(byParent.get(a.parent) ?? []), a.id]);
+  return [...byParent].filter(([parent, parts]) => ledgerOf(cfg, parent) && !parts.some((p) => ledgerOf(cfg, p))).map(([parent, parts]) => ({ parent, parts }));
+};
+
 /**
  * Splits every delved parent whose parts have no ledger yet (or only those of `only`), at `main`'s tip, so each part's
  * figures are its own before any part is delved (`skulkr scour split`). A parent another process holds is skipped.
@@ -77,15 +90,13 @@ export const startScourLedger = async (cfg, root, id, commit) => {
 export const splitPendingIn = async (cfg, root, only = []) => {
   if (!cfg.saturate?.subareas?.arms?.length && !only.length) return { split: [], skipped: [] };
   const commit = freezeCommitOf(cfg, root);
-  const byParent = new Map();
-  for (const a of scourAreasAt(cfg, root, commit)) if (a.parent) byParent.set(a.parent, [...(byParent.get(a.parent) ?? []), a.id]);
-  const unknown = only.filter((p) => !byParent.has(p));
+  const cutUp = new Set(scourAreasAt(cfg, root, commit).flatMap((a) => (a.parent ? [a.parent] : [])));
+  const unknown = only.filter((p) => !cutUp.has(p));
   if (unknown.length) throw new Error(`scour split: ${unknown.join(', ')} ${unknown.length > 1 ? 'are' : 'is'} not cut into parts at ${cfg.git.main}`);
   const split = [];
   const skipped = [];
-  for (const [parent, parts] of byParent) {
+  for (const { parent, parts } of pendingSplitsAt(cfg, root, commit)) {
     if (only.length && !only.includes(parent)) continue;
-    if (!ledgerOf(cfg, parent) || parts.some((p) => ledgerOf(cfg, p))) continue;
     try {
       writeLedger(cfg, await startScourLedger(cfg, root, parts[0], commit));
       split.push({ parent, parts });

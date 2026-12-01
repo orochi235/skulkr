@@ -1,0 +1,41 @@
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
+import { liveDrainOf } from './scourCut.mjs';
+import { splitHistoryOf } from './scourSplitHistory.mjs';
+import { drainSplitCut, splitQueueLines } from './scourSplitQueue.mjs';
+
+const part = (area: string, parent: string, commit: string, carried: number) =>
+  [area, { area, carried: { area: parent, commit }, defects: Array.from({ length: carried }, () => ({ carried: {} })) }] as [string, object];
+
+describe('the split queue', () => {
+  const dirs: string[] = [];
+  afterEach(() => { for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true }); });
+
+  it('reads a split back from its parts where no line records it, once per parent and commit', () => {
+    const ledgers = [part('p_2', 'p', 'c1', 1), part('p_1', 'p', 'c1', 2), part('q_1', 'q', 'c2', 0), ['p_1.abcdef0123', { area: 'p_1', carried: { area: 'p', commit: 'c1' }, defects: [] }] as [string, object]];
+    const recorded = [{ kind: 'delve', area: 'x' }, { kind: 'split', area: 'q', commit: 'c2', parts: ['q_1'], defects: 0 }];
+    const born: Record<string, string> = { p_1: '2026-12-01T10:00:00Z', p_2: '2026-12-01T09:00:00Z', q_1: '2026-12-01T08:00:00Z' };
+    const rows = splitHistoryOf(ledgers, recorded, (id) => born[id] ?? null);
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toMatchObject({ kind: 'split', area: 'q' });
+    expect(rows[1]).toMatchObject({ kind: 'split', area: 'p', parts: ['p_1', 'p_2'], defects: 3, started: '2026-12-01T09:00:00Z', derived: true });
+  });
+
+  it('draws the cut under the rows above it, at the top when there are none', () => {
+    const rows = [{ area: 'a', parts: ['a_1', 'a_2'], open: 3, held: null, run: true }, { area: 'b', parts: ['b_1'], open: 0, held: 'fix' }];
+    const lines = splitQueueLines(rows);
+    expect(lines.findIndex((l: string) => l.startsWith('── cut'))).toBe(2);
+    expect(lines.at(-1)).toMatch(/^b\s+1\s+0\s+fix$/);
+    expect(splitQueueLines(rows.slice(1)).findIndex((l: string) => l.startsWith('── cut'))).toBe(1);
+  });
+
+  it('ends at once with nothing above the cut, and lets its pid go', async () => {
+    const state = mkdtempSync(join(tmpdir(), 'skulkr-split-cut-'));
+    dirs.push(state);
+    const cfg = { state, git: { main: 'main' }, saturate: {} };
+    await drainSplitCut(cfg, { root: state, say: () => {}, pollMs: 1 });
+    expect(liveDrainOf(cfg, 'split')).toBeNull();
+  });
+});
