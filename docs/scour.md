@@ -269,7 +269,7 @@ also lists its blocking defects, those seen `saturate.stopSeen` times since thei
 most-seen first (`blocking` in the JSON, 2026-11-30): closing all of them is what clears the row's spot mark.
 
 A cut splits the queued rows (Mike, 2026-12-01): the drain runs the areas above it, and nothing takes those below.
-`skulkr scour queue run <area>…` queues any of them that left the queue and sets the areas above it, in `<state>/scour/fix-run.json` (`src/scourFixRun.mjs`), and
+`skulkr scour queue run <area>…` queues any of them that left the queue and sets the areas above it, in `<state>/scour/fix-run.json` (`src/scourCut.mjs`), and
 starts a drain, detached and logging to `<state>/scour/fix-drain.log`, unless one is live (`fix-drain.json` holds its
 pid); `queue run` with no areas puts the cut back at the top. Those areas list first, and `queue ls` draws the cut under
 them. `skulkr scour fix --queue [--lanes N]` is the drain: whenever fewer fix runs than its lanes ("Lanes") are

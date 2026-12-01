@@ -3,7 +3,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { saturateArgsOf } from './saturate.mjs';
-import { delveCutOf, drainDelveCut, liveDelveDrainOf, writeDelveCut } from './scourDelveCut.mjs';
+import { cutOf, writeCut } from './scourCut.mjs';
+import { drainDelveCut, liveDelveDrainOf } from './scourDelveCut.mjs';
+
+const delveCutOf = (cfg: object) => cutOf(cfg, 'delve');
+const writeDelveCut = (cfg: object, ids: string[]) => writeCut(cfg, 'delve', ids);
 
 describe("the delve queue's cut", () => {
   const dirs: string[] = [];

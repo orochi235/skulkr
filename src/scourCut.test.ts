@@ -4,7 +4,11 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { drainFixQueue, fixHoldsOf, fixQueueLines, fixQueueOf, requireFixable, setFixHold, writeFixQueue } from './scourFixQueue.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
-import { fixRunOf, holdDrain, liveDrainOf, withRunFirst, writeFixRun } from './scourFixRun.mjs';
+import { cutOf, holdDrain, liveDrainOf as liveDrainOfKind, withRunFirst, writeCut } from './scourCut.mjs';
+
+const fixRunOf = (cfg: object) => cutOf(cfg, 'fix');
+const writeFixRun = (cfg: object, ids: string[]) => writeCut(cfg, 'fix', ids);
+const liveDrainOf = (cfg: object) => liveDrainOfKind(cfg, 'fix');
 
 describe("the fix queue's cut", () => {
   const dirs: string[] = [];
@@ -33,7 +37,7 @@ describe("the fix queue's cut", () => {
   it('records the live drain and lets it go', () => {
     const cfg = cfgIn();
     expect(liveDrainOf(cfg)).toBeNull();
-    const release = holdDrain(cfg);
+    const release = holdDrain(cfg, 'fix');
     expect(liveDrainOf(cfg)).toBe(process.pid);
     release();
     expect(liveDrainOf(cfg)).toBeNull();

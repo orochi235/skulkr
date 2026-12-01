@@ -52,7 +52,7 @@ import { landingsIn, waitingBranchesIn } from './scourLanding.mjs';
 import { tieredIn, tierRulesOf } from './tiers.mjs';
 import { lanesOf, setLanes } from './lanes.mjs';
 import { lanesCommand } from './lanesCommand.mjs';
-import { liveDrainOf, startDrain, writeFixRun } from './scourFixRun.mjs';
+import { liveDrainOf, startDrainOf, writeCut } from './scourCut.mjs';
 import { drainDelveCut, liveDelveDrainOf, scourCutCommand } from './scourDelveCut.mjs';
 import { drainFixQueue, dropFromFixQueue, setFixHold, fixQueueIn, fixQueueLines, fixQueueOf, requireFixable, withQueued, writeFixQueue } from './scourFixQueue.mjs';
 import { landTogether } from './scourLandTogether.mjs';
@@ -311,10 +311,10 @@ export const saturateCommand = async (cfg0, runner, root, argv, say = (line) => 
       // A page a listing behind may name an area that left the queue since; run it all the same.
       requireFixable(cfg, ids);
       writeFixQueue(cfg, withQueued(fixQueueOf(cfg), ids));
-      writeFixRun(cfg, ids);
+      writeCut(cfg, 'fix', ids);
       if (ids.length) {
         setFixLanesFrom(cfg, args);
-        const drain = startDrain(cfg, root);
+        const drain = startDrainOf(cfg, root, 'fix', ['fix', '--queue']);
         say(drain.started ? `fix drain started (pid ${drain.pid})` : `fix drain live (pid ${drain.pid})`);
       }
     } else if (verb !== 'ls' && verb !== undefined) throw new Error(SATURATE_USAGE);
@@ -385,7 +385,7 @@ export const saturateCommand = async (cfg0, runner, root, argv, say = (line) => 
         if (leader) Object.assign(leader.running, { landing: g.stage, landingConflict: g.conflict });
       }
       const tiers = Object.fromEntries(tieredIn(tierRulesOf(cfg), [...new Set([...Object.keys(areaLines), ...list.map((l) => l.id)])]));
-      say(JSON.stringify({ ledgers: list, queue: queue.ids, planned: queue.planned, delveCut: queue.cut, subareas: subareasAt(cfg, root, cfg.git.main), areaLines, tiers, areaTargets: areaTargetsAt(cfg, root, cfg.git.main), fixQueue: fixQueueIn(cfg, list, undefined, rulingsUnder(cfg, root)), history: scourHistoryIn(cfg, list, runs, ledgerOf), landings, waiting: waitingBranchesIn(cfg, root, list, runs, landings), bumps: bumpsOf(cfg), handFixes: handFixesIn(cfg, root), fixDrain: liveDrainOf(cfg), delveDrain: liveDelveDrainOf(cfg), asOf: new Date().toISOString() }));
+      say(JSON.stringify({ ledgers: list, queue: queue.ids, planned: queue.planned, delveCut: queue.cut, subareas: subareasAt(cfg, root, cfg.git.main), areaLines, tiers, areaTargets: areaTargetsAt(cfg, root, cfg.git.main), fixQueue: fixQueueIn(cfg, list, undefined, rulingsUnder(cfg, root)), history: scourHistoryIn(cfg, list, runs, ledgerOf), landings, waiting: waitingBranchesIn(cfg, root, list, runs, landings), bumps: bumpsOf(cfg), handFixes: handFixesIn(cfg, root), fixDrain: liveDrainOf(cfg, 'fix'), delveDrain: liveDelveDrainOf(cfg), asOf: new Date().toISOString() }));
     } else for (const line of ledgerListLines(list)) say(line);
     return list;
   }

@@ -4,39 +4,16 @@
  * in `delve-drain.json`. As many delves run at once as its lanes say (`lanes.mjs`), read again at every check. Below the
  * cut, areas wait and nothing takes them.
  */
-import { splitPendingIn } from './scourSplit.mjs';
-import { spawn } from 'node:child_process';
-import { mkdirSync, openSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { lanesOf, liveScoursIn } from './lanes.mjs';
 import { scourAreasAt } from './scourAreas.mjs';
 import { bump, bumpsOf } from './scourBumps.mjs';
-import { holdDrain, liveDrainOf, startDrainOf, writeJson } from './scourFixRun.mjs';
+import { cutOf, drainCut, liveDrainOf, spawnScour, startDrainOf, writeCut } from './scourCut.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
-
-const BIN = fileURLToPath(new URL('../bin/skulkr.mjs', import.meta.url));
-
-const cutFileOf = (cfg) => join(scourStateDirOf(cfg), 'delve-run.json');
-
-/** The areas above the delve queue's cut, first to start first. */
-export const delveCutOf = (cfg) => {
-  try {
-    const ids = JSON.parse(readFileSync(cutFileOf(cfg), 'utf8'));
-    return Array.isArray(ids) ? ids.filter((x) => typeof x === 'string') : [];
-  } catch { return []; }
-};
-
-/** Sets the areas above the delve queue's cut. */
-export const writeDelveCut = (cfg, ids) => {
-  mkdirSync(scourStateDirOf(cfg), { recursive: true });
-  writeJson(cutFileOf(cfg), [...new Set(ids)]);
-};
+import { splitPendingIn } from './scourSplit.mjs';
 
 /** The live delve drain's pid, or null. */
 export const liveDelveDrainOf = (cfg) => liveDrainOf(cfg, 'delve');
-
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /**
  * `skulkr scour run --cut`, the delve drain: whenever fewer delves than `lanes()` are live, it takes the first area above
@@ -47,45 +24,23 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
  */
 export const drainDelveCut = async (cfg, { root, say, lanes = () => lanesOf(cfg).delves, refill = () => lanesOf(cfg).delveRefill, liveDelves = () => liveScoursIn(cfg, 'delve'), pollMs = 30_000 }) => {
   if (!cfg.file) throw new Error('the delve drain starts its delves with --config, and this config has no file');
-  const mine = new Map();
-  let started = 0;
-  const release = holdDrain(cfg, 'delve');
-  try {
-    for (;;) {
-      const live = liveDelves();
-      for (const [area, child] of mine) if (child.exitCode !== null && !live.includes(area)) mine.delete(area);
-      const cut = delveCutOf(cfg);
-      if (cut.length === 0 && mine.size === 0) return;
-      if (!refill() && started >= lanes()) {
-        if (mine.size === 0) return;
-        await sleep(pollMs);
-        continue;
-      }
-      const area = cut.find((id) => !live.includes(id));
-      if (area === undefined || live.length >= lanes()) {
-        await sleep(pollMs);
-        continue;
-      }
+  const logOf = (area) => join(scourStateDirOf(cfg), `delve-${area}.log`);
+  return drainCut(cfg, 'delve', {
+    label: 'delve cut', logOf, lanes, refill, say, pollMs,
+    live: liveDelves,
+    above: () => cutOf(cfg, 'delve'),
+    putBack: (area) => writeCut(cfg, 'delve', [area, ...cutOf(cfg, 'delve')]),
+    start: async (area) => {
+      const live = liveDelves().length;
       // A parent whose fix run held it at the last split (or newly cut) splits now, so its parts' figures are their own.
       await splitPendingIn(cfg, root).then(({ split }) => split.length && say(`delve cut: split ${split.map((x) => x.parent).join(', ')}`), (e) => say(`delve cut: split failed: ${e.message}`));
-      writeDelveCut(cfg, delveCutOf(cfg).filter((id) => id !== area));
+      writeCut(cfg, 'delve', cutOf(cfg, 'delve').filter((id) => id !== area));
       if (bumpsOf(cfg).delve.includes(area)) bump(cfg, 'delve', [area], true);
-      const log = join(scourStateDirOf(cfg), `delve-${area}.log`);
-      const out = openSync(log, 'w');
-      const child = spawn(process.execPath, [BIN, 'scour', 'delve', area, '--config', cfg.file], { cwd: root, detached: true, stdio: ['ignore', out, out] });
-      child.unref();
-      mine.set(area, child);
-      started += 1;
-      say(`delve cut: started ${area} (pid ${child.pid}, ${live.length + 1} of ${lanes()} at once); log ${log}`);
-      // Its lease takes a moment; wait for it before counting lanes again.
-      for (let i = 0; i < 20 && !liveDelves().includes(area) && child.exitCode === null; i++) await sleep(1000);
-      if (child.exitCode !== null && child.exitCode !== 0 && !liveDelves().includes(area)) {
-        writeDelveCut(cfg, [area, ...delveCutOf(cfg)]);
-        say(`delve cut: ${area}'s delve died before it started (exit ${child.exitCode}); put it back and stopped; see ${log}`);
-        throw new Error(`the delve of ${area} died before it started; see ${log}`);
-      }
-    }
-  } finally { release(); }
+      const child = spawnScour(cfg, root, ['delve', area], logOf(area));
+      say(`delve cut: started ${area} (pid ${child.pid}, ${live + 1} of ${lanes()} at once); log ${logOf(area)}`);
+      return child;
+    },
+  });
 };
 
 /** `skulkr scour cut [areas…] [--clear]`: sets the areas above the delve queue's cut and starts the drain if any are and
@@ -96,13 +51,13 @@ export const scourCutCommand = (cfg, root, ids, args, say) => {
     const known = new Set(scourAreasAt(cfg, root, cfg.git.main).map((a) => a.id));
     const unknown = ids.filter((id) => !known.has(id));
     if (unknown.length) throw new Error(`scour cut: no area ${unknown.map((w) => JSON.stringify(w)).join(', ')} at ${cfg.git.main}`);
-    writeDelveCut(cfg, ids);
+    writeCut(cfg, 'delve', ids);
     if (ids.length) {
       const drain = startDrainOf(cfg, root, 'delve', ['run', '--cut']);
       say(drain.started ? `delve drain started (pid ${drain.pid})` : `delve drain live (pid ${drain.pid})`);
     }
   }
-  const cut = delveCutOf(cfg);
+  const cut = cutOf(cfg, 'delve');
   say(cut.length ? `above the cut: ${cut.join(' ')}` : 'nothing above the cut');
   const lanes = lanesOf(cfg);
   say(`delves at once: ${lanes.delves}${lanes.delveRefill ? '' : ', none started as one ends'}`);
