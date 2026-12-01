@@ -1,11 +1,37 @@
 # Handoff
 
-For the next session in skulkr. Updated 2026-12-01 ~16:30 local. Check each claim against the tree.
+For the next session in skulkr. Updated 2026-12-01 ~16:55 local. Check each claim against the tree.
 
 ## State
 
 On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. Live jobs: `pgrep -fl "skulkr.mjs scour"`.
 Commit each verified change on `main` without asking (Mike, 2026-11-27).
+
+## Drain, set-asides and Scour page polish (2026-12-01 ~16:55)
+
+**The 16:30 queue below (ramp pref type, cost on the fix hero) is still next, untouched.**
+
+**Done this session (on `main`, unpushed):**
+- Mike: "i changed the concurrent fix runs option in prefs and closed the modal and it didn't spawn a new one". Cause:
+  the old drain predated live lanes; restarted. Then, Mike: "spot fixes are supposed to stop DELVES. there's no reason
+  not to run a full fix batch on something with a spot fix in its list" — the drain now fixes a hand-spot area whole and
+  lets its hold go (37e6a67).
+- Set-asides (`<area>.<commit>`: a split's or fresh delve's old ledger, `ledger.area !== id`). Mike: "yes, kill them and
+  keep set-asides off the queue". Killed fix runs 129/130 (both on set-asides); the fix queue reads past them and
+  `queue add`/`run`/`bump --fix` refuse them (b616f90); the area tree omits them (64dfd60). Kept on disk: pricing,
+  history and landing read them (decided 2026-12-01).
+- Queue status marks (7eff52b, 30d96bb): radio = delve paused on a spot defect, flag = a stop gate tripped (`tripped`
+  on `scour ls`). Area tree: no gray rows, bold group rows, Open/Fixed split of Defects, Unseen in `--sk-estimate`,
+  header inside the scroll pane (fixes the scrollbar misalignment), heads at 80% `--wzl-surface`, more v padding.
+- Delve chart: a defect with over 5 sightings draws bright red (0d6ff89). **Not seen on the page** (needs a ledger open).
+- P2 in docs/TODO.md: a dashboard job/progress manager (Mike asked).
+
+**Traps:**
+- The live fix drain (started 16:26 by `nohup`) predates b616f90; harmless since nothing is above the cut.
+- A shelf matches runs by `ledger.area`, so a run on a set-aside would show no shelf; moot while set-asides stay off.
+- weasel's checkout root has untracked build output (`chunk-*.js`, `capText.module.css`); not ours, untouched.
+- Asked Mike nothing open; "make sure any applicable fixes to that widget make it back into weasel": none applied (the
+  column heads are skulkr's own around weasel's `Tree`); a column-head feature in weasel would be new work, not offered.
 
 ## Next: ramp pref type in weasel, then cost on the fix hero (2026-12-01 ~16:30)
 
@@ -34,7 +60,6 @@ Commit each verified change on `main` without asking (Mike, 2026-11-27).
 - weasel `3dd7277aa9` and alpo pushed at Mike's "also push".
 
 **Traps:**
-- The running fix drain (pid 60153, from 15:30) predates c107f87: it ignores lanes/refill prefs until restarted.
 - The dashboard's fleet typecheck shows 23 errors, all from the node's stale weasel (no `LiveQuantity` etc.); none in
   files touched here. Compare counts, not zero.
 - `onto do` with several `--out` fetches only the last one, and `--to .` drops the files in the repo root. Not filed in onto.
