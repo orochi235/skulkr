@@ -1,48 +1,49 @@
 # Handoff
 
-For the next session in skulkr. Updated 2026-12-01 ~18:20 local. Check each claim against the tree.
+For the next session in skulkr. Updated 2026-12-01 ~18:45 local. Check each claim against the tree.
 
 ## State
 
 On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. Live jobs: `pgrep -fl "skulkr.mjs scour"`.
 Commit each verified change on `main` without asking (Mike, 2026-11-27).
 
-## Next first: a generic queue, with a split instance (2026-12-01 ~18:10) — not started
+## Next first (2026-12-01 ~18:45): faster job pickup, then weasel's modifier-click twisties
 
-Mike, ~18:05: "can we genericize queue to apply to any action, and then make a third instance of it for splits? we can
-hide the split queue when there's nothing in it". Then, ~18:07: "splits should go in history, too" (kouhai t-820,
-t-821). Today the Delve and Fix queues share only `useQueueCut.ts` (cut and drag); each has its own server file
-(`scourQueue.mjs`/`scourDelveCut.mjs`, `scourFixQueue.mjs`/`scourFixRun.mjs`), list (`DelveList`, `FixList`) and pane
-switch (`ScourQueue.tsx`). Pitch a design before building (where the generic queue lives, what a split queue holds).
-What it would hold: delved parents `scour split` skipped because a process held them (`splitPendingIn` in
-`src/scourSplit.mjs` returns them as `skipped`). A split runs under the ledger hold with `about: { does: 'split' }`, so
-it already shows as a live card (tennis-ball yellow, `does.module.css`). History reads fix runs and delves only
-(`scourHistoryIn`).
+**1. A started job should show at the top far sooner** (kouhai t-825). Mike, ~18:40: "it would be nice if we could get
+a job showing up at the top A LOT sooner when a change is made to queue state that starts one". Today a cut drag or
+`queue run` waits on the drain's first check, the child's lease (up to 20 s, `drainCut` in `src/scourCut.mjs`) and the
+page's next `scour ls --json` rebuild (the POST route rebuilds once, right after the CLI returns, before the drain has
+started anything). Measure the delay first (drag the fix cut, time until the live card shows), then pitch.
 
-**Done since ~18:00 (on `main`):** `skulkr scour split [parents…]` (a586545; docs/scour.md "Subareas"): 104 of
-weasel's delved parents split up front, core.core.layers skipped while fix run 133 held it; the delve drain splits
-any left before each delve it starts. Mike asked because `editing.actions.move`'s Scour button was disabled and its
-parts showed the whole parent's figures. Also: map cells draw the queues' bolt (bumped) and flag (tripped gate) beside
-the wrench (c6719ff); stop gates chart flush with its title, bigger ticks; History's kind pill matches the run tag's
-height; run tags smaller and lighter, no f/d letters (Mike: "let's kill the prefix letters"); the Landing panel hides
-while nothing lands or waits. Backups of weasel's `fix-queue.json` and `cuts.json` from before the split:
-`/private/tmp/claude-501/skulkr-delicate/backup/` (scratch, not durable).
+**2. weasel Tree modifier-click** (kouhai t-824). Mike: "can we make it a general rule in weasel that cmd-clicking a +
+twisty expands/collapses ALL of them at every level? if there's a better convention with a different modifier key, let
+me know". Told him Option-click (Finder, Xcode, DevTools) folds that branch at every level; plan, unconfirmed by him:
+Option-click = the branch, Cmd/Ctrl-click = every branch in the tree. Hook points: `TreeRowLead.tsx`'s `fold()` passes
+the event, `bindRowPointer` (`treeRowPointer.ts`) and `useTreeFold` (`treeUtils.ts`) take a reach and the tree's
+nodes. Work in a weasel worktree (a live fix drain lands on weasel `main`); then link with alpo for the dashboard.
+Mike paused it: "let's get the splits done before anything else" — they are.
+
+**Done this stretch (on `main`, unpushed):** the generic queue with a split instance (docs/scour.md "Queues"):
+`scourCut.mjs` runs the fix, delve and split drains; `scour split ls|cut|--queue`; the Split tab shows only while a
+parent waits; History lists splits as `1 → n` (115 read back from parts' ledgers). Mike ruled the split queue gets a
+cut "but it probably won't be used because i intend on just asking you to do them all" — so when he asks, run
+`skulkr scour split --tenant weasel` (free, no model). core.core.layers split at ~18:24; nothing waits now. Also:
+queue rows' marks wrap onto a second line; delve tags take the delve pill's color; History's tags at the pill's size
+on its baseline, Age column 2px smaller and narrowed; tags 1px more right padding; area tree bolds leaves, not groups;
+the area list fills the sidebar again (the hidden Landing panel had shifted the grid). P2 filed: renaming section
+keys (read as split parts' generated ids — confirm with Mike).
 
 **Open question to Mike (t-817):** "a lot of these items in the fix queue, e.g. NumberField, have zero open defects
 but still list like 13". The data says 13 open: its ledger (commit 568f19b0a5) has 18 defects, its five fix runs (89,
-101, 108, 112, 115) were one-defect spot fixes, and the registry holds D2 and D7–D18 open. Asked where he sees zero; no
-answer yet.
+101, 108, 112, 115) were one-defect spot fixes, and the registry holds D2 and D7–D18 open. Asked where he sees zero.
 
 **Then: the delicate-defect survey** (Mike, ~17:58: "look through the fix queue for issues that seem delicate enough
 that they'd benefit from being fixed in this session rather than by a blind fixer agent. let's start working through
 them"). Dump: `for a in <areas from scour queue ls --tenant weasel>; do skulkr scour fix $a --dry --tenant weasel; done`.
-Candidates so far: the 13 `design`-sized ones (theme.engine D4 D7 D17, storage D16, core.canvas.renderWorker D6 D10,
-paint-kinds D7 D13, clock D17, guides.grid D4, labkit.scene D1, cursor D12, devtools.page D14) and the ↻ blocking
-ones (animator.timeline D16 D21, storage D6 D9, loupe D5, measure D1, apps.forge D5, devtools.page D14 D6). Not
-started; none fixed. Spot-fix-round rules (HANDOFF "Inline spot-fix experiment") apply to fixing them in weasel.
-
-**Also changed elsewhere:** claude-handoff's gentle handoff offer moved from 175k to 225k (Mike: "tweak our guidance
-to not offer before 225k context"), committed there (064f20f, unpushed) and copied into every harness's plugin cache.
+Candidates: the `design`-sized ones (theme.engine D4 D7 D17, storage D16, core.canvas.renderWorker D6 D10, paint-kinds
+D7 D13, clock D17, guides.grid D4, labkit.scene D1, cursor D12, devtools.page D14) and the ↻ blocking ones
+(animator.timeline D16 D21, storage D6 D9, loupe D5, measure D1, apps.forge D5, devtools.page D14 D6). None fixed.
+Spot-fix-round rules ("Inline spot-fix experiment" below) apply to fixing them in weasel.
 
 ## Next first: reset a delve's pass count after a fix (2026-12-01 ~18:00) — not started
 
