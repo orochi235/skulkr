@@ -12,6 +12,11 @@ Open work on skulkr. Each entry says when it closes.
   the CLI's exit (`exitAfterFlush`), a build killed at its timeout (all 2.1 MB arrived), and a cache write killed
   mid-way (it leaves 0 bytes or the whole file). A read torn by a concurrent write does tear the file, but at arbitrary
   sizes. Closes when the 2 MiB source is named, or the poll's smaller size makes the question moot.
+- [ ] (P2) A Homebrew upgrade of node blanks the dashboard until it restarts (2026-12-01): the server runs the CLI as
+  `process.execPath` (`dashboard/server/plugin.ts`), the Cellar path of the node it started under, and once brew
+  replaced simdjson 37 with 38 that binary died in dyld, so every `/api` call 500'd and the Scour page sat on "Reading
+  the saturation ledgers…". Closes when the server survives a node upgrade (reruns under `node` from PATH when its
+  own binary fails to start, or restarts itself) or says why on the page.
 - [ ] (P3) The delve cap has no reader (2026-11-30): the fix drain was its only one and no longer starts delves
   (21cb244), yet `skulkr scour cap`, `limits.json`'s `delves`, `saturate.delves` and the dashboard's cap pref remain.
   weasel's is set to 0 as a guard until every drain running older code has been restarted. Closes when the cap is
