@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { drainFixQueue, fixHoldsOf, fixQueueLines, fixQueueOf, requireFixable, setFixHold, writeFixQueue } from './scourFixQueue.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
-import { cutOf, holdDrain, liveDrainOf as liveDrainOfKind, withRunFirst, writeCut } from './scourCut.mjs';
+import { cutOf, drainCut, holdDrain, liveDrainOf as liveDrainOfKind, withRunFirst, writeCut } from './scourCut.mjs';
 
 const fixRunOf = (cfg: object) => cutOf(cfg, 'fix');
 const writeFixRun = (cfg: object, ids: string[]) => writeCut(cfg, 'fix', ids);
@@ -32,6 +32,17 @@ describe("the fix queue's cut", () => {
     ];
     expect(fixQueueLines(rows).findIndex((l: string) => l.startsWith('── cut'))).toBe(3);
     expect(fixQueueLines(rows.slice(2)).findIndex((l: string) => l.startsWith('── cut'))).toBe(1);
+  });
+
+  it('counts a job a signal ended as done, so the drain ends after it', async () => {
+    const cfg = cfgIn();
+    let above = ['a'];
+    const child = { exitCode: null as number | null, signalCode: null as string | null, leased: false };
+    const done = drainCut(cfg, 'fix', {
+      above: () => above, live: () => (child.leased && !child.signalCode ? ['a'] : []), putBack: () => {}, lanes: () => 2, refill: () => false, say: () => {}, label: 'fix queue', logOf: (id: string) => id, pollMs: 1,
+      start: async () => { above = []; child.leased = true; setTimeout(() => { child.signalCode = 'SIGTERM'; }, 5); return child; },
+    });
+    await expect(done).resolves.toBeUndefined();
   });
 
   it('records the live drain and lets it go', () => {

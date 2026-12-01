@@ -90,10 +90,14 @@ export const spawnScour = (cfg, root, argv, log) => {
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+/** Whether a started job's process has ended. A job stopped by a signal re-raises it (`scourTeardown.mjs`), and Node
+ *  leaves `exitCode` null for a child a signal ended, so the signal counts too. */
+const endedOf = (child) => child.exitCode !== null || (child.signalCode ?? null) !== null;
+
 /**
  * Queue `kind`'s drain: whenever fewer than `lanes()` of its jobs are busy, it takes the item `pick` names of those above
  * the cut (`above()`, which may prune the cut first), and `start`s it, which takes it off the queue and answers its child
- * process (`{ exitCode }`, null while it runs). It waits for a started job's lease (`live()` naming it) before counting
+ * process (`{ exitCode, signalCode? }`, both null while it runs). It waits for a started job's lease (`live()` naming it) before counting
  * lanes again; one that exits failing before then goes back (`putBack`) and stops the drain. It ends once nothing is above
  * the cut and its own jobs are done. With `refill()` false it starts none past its first `lanes()`, and ends with its last.
  * @param {{ above: () => string[], live: () => string[], start: (id: string) => Promise<{ exitCode: number | null }>,
@@ -111,7 +115,7 @@ export const drainCut = async (cfg, kind, { above, live, start, putBack, pick = 
       tick();
       const now = live();
       for (const [id, child] of mine) {
-        if (child.exitCode === null || now.includes(id)) continue;
+        if (!endedOf(child) || now.includes(id)) continue;
         mine.delete(id);
         reap(id, child);
       }
@@ -133,13 +137,13 @@ export const drainCut = async (cfg, kind, { above, live, start, putBack, pick = 
       mine.set(id, child);
       started += 1;
       // Its lease takes a moment; wait for it before counting lanes again.
-      for (let i = 0; i < 20 && !live().includes(id) && child.exitCode === null; i++) await sleep(1000);
+      for (let i = 0; i < 20 && !live().includes(id) && !endedOf(child); i++) await sleep(1000);
       // Dead before its lease, the job never started: it goes back where it was, and the drain stops rather than
       // emptying the queue into a launcher that cannot run (a node binary an upgrade removed).
-      if (child.exitCode !== null && child.exitCode !== 0 && !live().includes(id)) {
+      if (endedOf(child) && child.exitCode !== 0 && !live().includes(id)) {
         mine.delete(id);
         putBack(id);
-        say(`${label}: ${id}'s job died before it started (exit ${child.exitCode}); put it back and stopped; see ${logOf(id)}`);
+        say(`${label}: ${id}'s job died before it started (exit ${child.exitCode ?? child.signalCode}); put it back and stopped; see ${logOf(id)}`);
         throw new Error(`the ${kind} job of ${id} died before it started; see ${logOf(id)}`);
       }
     }
