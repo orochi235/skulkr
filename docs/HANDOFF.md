@@ -9,11 +9,12 @@ Commit each verified change on `main` without asking (Mike, 2026-11-27).
 
 ## Next first (2026-12-01 ~18:45): faster job pickup, then weasel's modifier-click twisties
 
-**1. A started job should show at the top far sooner** (kouhai t-825). Mike, ~18:40: "it would be nice if we could get
-a job showing up at the top A LOT sooner when a change is made to queue state that starts one". Today a cut drag or
-`queue run` waits on the drain's first check, the child's lease (up to 20 s, `drainCut` in `src/scourCut.mjs`) and the
-page's next `scour ls --json` rebuild (the POST route rebuilds once, right after the CLI returns, before the drain has
-started anything). Measure the delay first (drag the fix cut, time until the live card shows), then pitch.
+**1. Faster job pickup: built** (003686d, a8728da, 1841e5c). Drains wake on a cut, queue, bumps or lanes change or a
+job's exit, and stamp their log lines; the dashboard pushes `changed` on `api/t/<name>/scour-events` when
+`<state>/scour/` moves. Measured: a same-content `bumps.json` rewrite pushed after 23.7 s, since the push's rebuild
+queues behind the open page's 5 s-poll builds (~10 s each). Open: time a real drag from the drain log's stamps; then
+Mike's call on pushing a lease's running row before the full rebuild. Fix drain pid 79595 (started 16:26) runs code
+from before all three: stop it once text.layout and routing.keymaps land; the next cut drag starts a fresh one.
 
 **2. weasel Tree modifier-click** (kouhai t-824). Mike: "can we make it a general rule in weasel that cmd-clicking a +
 twisty expands/collapses ALL of them at every level? if there's a better convention with a different modifier key, let
