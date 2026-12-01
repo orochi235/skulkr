@@ -138,4 +138,24 @@ describe('spot fixes', () => {
     expect(settleRuledSpots(p.cfg, p.root, () => {})).toEqual(['src']);
     expect(ledgerOf(p.cfg, 'src').spotFixes).toEqual([expect.objectContaining({ id: 'D1', run: null, verdict: 'fixed', after: 5 })]);
   });
+
+  it('settles a spot defect fixed by a run whose landing was backfilled as merged by hand', () => {
+    const p = pausedProject();
+    const dir = join(p.cfg.state, 'scour', 'fix-9');
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, 'record.json'), JSON.stringify({ run: 9, area: 'src', commit: p.commit, batches: [{ n: 1, branch: 'scour9-src-b1', verify: { ok: true }, verdicts: [{ id: 'D1', verdict: 'fixed', line: '[D1] x: fixed abc' }] }], landing: 'main merged e7e2699dc1 by hand (backfilled)' }));
+    writeFixQueue(p.cfg, ['src']);
+    expect(settleRuledSpots(p.cfg, p.root, () => {})).toEqual(['src']);
+    expect(fixQueueOf(p.cfg)).toEqual([]);
+  });
+
+  it('settles a queued spot defect the registry records fixed, at main, though its fixer commit is gone', () => {
+    const p = pausedProject();
+    const tip = fixBranch(p, true);
+    writeFixQueue(p.cfg, ['src']);
+    const registered = () => new Map([['D1', { id: 'd-1', status: 'fixed', sha: '8108cae06d' }]]);
+    expect(settleRuledSpots(p.cfg, p.root, () => {}, registered)).toEqual(['src']);
+    expect(ledgerOf(p.cfg, 'src').spotFixes).toEqual([expect.objectContaining({ id: 'D1', verdict: 'fixed', to: tip })]);
+    expect(fixQueueOf(p.cfg)).toEqual([]);
+  });
 });

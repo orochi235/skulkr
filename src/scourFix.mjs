@@ -19,7 +19,7 @@ import { createSaturateContext } from './saturateJobs.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
 import { stackBranchFor } from './scourFixBase.mjs';
 import { createRepairLayer } from './scourFixLay.mjs';
-import { rulingsUnder } from './scourRulings.mjs';
+import { clearedIn, rulingsOn, rulingsUnder } from './scourRulings.mjs';
 import { VERDICTS, fixRunsIn, registryFixedIn, verdictIn } from './scourFixStatus.mjs';
 import { registeredIn, registryLinesOf } from './saturationList.mjs';
 import { landFixBranch } from './scourLand.mjs';
@@ -56,6 +56,7 @@ export const scourFindingsMarkdown = (defects) => defects.map((d) => [
   ...(d.cause ? [`- cause: ${d.cause}`] : []),
   ...(d.fix?.length ? [`- a fix would touch: ${d.fix.join(', ')}`] : []),
   ...(d.size ? [`- size: ${d.size}`] : []),
+  ...(d.direction ? [`- cleared to fix, the ruling's direction: ${d.direction}`] : []),
   ...(d.confidence ? [`- confidence: ${d.confidence}`] : []),
   `- seen in ${d.sightings.length} review${d.sightings.length === 1 ? '' : 's'}${d.recurrent ? ' (recurrent: most reviews find it)' : ''}`,
   '',
@@ -144,12 +145,13 @@ const fixArea = async (cfg, runner, root, id, args, say) => {
   const fixedElsewhere = registryFixedIn(registryLinesOf(ledger, registeredIn(cfg, root)));
   // The queue's test: settled by a fix run, fixed in the registry, or dismissed or filed by a ruling, none goes to a
   // fixer again unless a later ruling sends it back.
-  const isOpen = openTestFor(ledger, fixRunsIn(cfg), fixedElsewhere, rulingsUnder(cfg, root));
+  const rulings = rulingsUnder(cfg, root);
+  const isOpen = openTestFor(ledger, fixRunsIn(cfg), fixedElsewhere, rulings);
   const size = fixSizeOf(args.size);
   // With `--size`, `--defects` names what to plan rather than one batch to send: half an area at one size.
   const named = args.size !== undefined && args.defects !== undefined ? defectIdsOf(args.defects) : null;
   const open = (d) => isOpen(d) && (!named || named.includes(d.id));
-  const plan = fixPlanFor(ledger, { open, recurrent: cfg.saturate.recurrent, size });
+  const plan = fixPlanFor(ledger, { open, recurrent: cfg.saturate.recurrent, size, cleared: clearedIn(rulingsOn(ledger, rulings)) });
   if (named) {
     const planned = new Set(plan.batches.flatMap((b) => b.defects.map((d) => d.id)));
     const missing = named.filter((d) => !planned.has(d));

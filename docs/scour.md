@@ -78,7 +78,8 @@ the area meanwhile; what that does to the estimate is unmeasured. Session mode's
 starts no spot fix.
 
 A ruling that closes the defect a delve paused for (`fixed`, `dismiss` or `filed`), or a fix run that already settled it
-(`fixed` once the run landed, a verified `not a defect` or `duplicate`), settles it as a spot fix with that verdict would, with `run` null: `scour rule` settles it at once, and a fix drain at each check
+(`fixed` once the run landed, a landing backfilled as `main merged <sha> by hand` included, a verified `not a defect`
+or `duplicate`), or a round's fixer that the registry records as fixing it, settles it as a spot fix with that verdict would, with `run` null: `scour rule` settles it at once, and a fix drain at each check
 (`settleRuledSpots`, 2026-11-30). A `fixed` ruling waits until the commit its `--in` names is in `main`. So a defect
 fixed by hand clears its area's delve the same way.
 
@@ -294,7 +295,7 @@ fix|dismiss|filed|fixed --why "…" [--in <where>]` records it.
 
 | Ruling | Shelf shows | Fix plan |
 |---|---|---|
-| `fix` | `flagged`, with the verdict it overrides | taken again |
+| `fix` | `flagged`, with the verdict it overrides | taken again; a design-sized one is batched, not asked, its `why` handed to the fixer as the direction (2026-11-30) |
 | `dismiss` | `not a defect`, verified, so closed | left out |
 | `filed` (needs `--in`, where it is tracked) | `filed`, closed | left out |
 | `fixed` (needs `--in`, the commit that fixed it, as for a hand fix) | `fixed`, verified, so closed | left out |

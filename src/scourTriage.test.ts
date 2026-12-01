@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { fixPlanFor, resolvedFile } from './scourTriage.mjs';
-import { defectsBatchOf, fixSizeOf, scourVerdictsOf } from './scourFix.mjs';
+import { defectsBatchOf, fixSizeOf, scourFindingsMarkdown, scourVerdictsOf } from './scourFix.mjs';
+import { clearedIn } from './scourRulings.mjs';
 import { fixStatusesFor, lastFixRunOf, whyOf } from './scourFixStatus.mjs';
 import { withFlags } from './scourFlags.mjs';
 import { isRecurrent } from './triageFields.mjs';
@@ -30,6 +31,15 @@ describe('scour fix triage', () => {
     const groups = plan.batches.map((b: { defects: { id: string }[] }) => b.defects.map((x: { id: string }) => x.id).sort());
     expect(groups).toContainEqual(expect.arrayContaining(['D1', 'D2']));
     expect(groups.find((g: string[]) => g.includes('D3'))).toContain('D4');
+  });
+
+  it('fixes a design-sized defect a fix ruling cleared, handing its fixer the ruling\'s direction', () => {
+    const plan = fixPlanFor(ledgerOf([d('D1', 'src/a.ts:1', { size: 'design' }), d('D2', 'src/b.ts:1', { size: 'design' })]),
+      { cleared: clearedIn({ D1: { id: 'D1', ruling: 'fix', why: 'clamp, do not throw' }, D2: { id: 'D2', ruling: 'dismiss', why: 'no' } }) });
+    expect(plan.ask.map((x: { id: string }) => x.id)).toEqual(['D2']);
+    const fixed = plan.batches.flatMap((b: { defects: { id: string }[] }) => b.defects);
+    expect(fixed).toEqual([expect.objectContaining({ id: 'D1', direction: 'clamp, do not throw' })]);
+    expect(scourFindingsMarkdown(fixed)).toMatch(/- cleared to fix, the ruling's direction: clamp, do not throw/);
   });
 
   it('caps batches at the size given, never packing small ones past it, and refuses a size outside 1 to 16', () => {

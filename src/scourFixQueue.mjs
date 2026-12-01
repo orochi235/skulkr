@@ -18,6 +18,7 @@ import { scourStateDirOf } from './scourPaths.mjs';
 import { isLanding } from './scourTrain.mjs';
 import { fixRunsIn, openTestFor, registryFixedIn, registryLinesIn } from './scourFixStatus.mjs';
 import { fixPlanFor } from './scourTriage.mjs';
+import { clearedIn, rulingsOn } from './scourRulings.mjs';
 
 const BIN = fileURLToPath(new URL('../bin/skulkr.mjs', import.meta.url));
 
@@ -72,7 +73,7 @@ export const fixWorkOf = (cfg, id, runs = fixRunsIn(cfg), fixedElsewhere = new S
   const ledger = ledgerOf(cfg, id);
   if (!ledger) return null;
   const open = openTestFor(ledger, runs, fixedElsewhere, rulings);
-  const plan = fixPlanFor(ledger, { open, recurrent: cfg.saturate.recurrent });
+  const plan = fixPlanFor(ledger, { open, recurrent: cfg.saturate.recurrent, cleared: clearedIn(rulingsOn(ledger, rulings)) });
   return { open: plan.batches.reduce((n, b) => n + b.defects.length, 0) + plan.ask.length, batches: plan.batches.length };
 };
 

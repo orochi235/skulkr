@@ -14,6 +14,8 @@ import { gitIn } from './batch.mjs';
 import { freezeCommitOf, ledgerOf, reviewCommitOf, writeLedger } from './ledger.mjs';
 import { bump } from './scourBumps.mjs';
 import { dropFromFixQueue, fixQueueOf, withQueued, writeFixQueue } from './scourFixQueue.mjs';
+import { landed } from './scourCycles.mjs';
+import { registeredIn, registryLinesOf } from './saturationList.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
 import { rulingsOn, rulingsUnder } from './scourRulings.mjs';
 import { fixRunsIn, fixStatusesFor } from './scourFixStatus.mjs';
@@ -106,17 +108,21 @@ export const settleSpotFix = (cfg, root, area, defect, { record, tip }, say) => 
 /**
  * Settles each defect already closed while its sightings still pause its area's delve, as a spot fix reaching that
  * verdict would (`settleSpotFix`, `run` null): one a standing ruling closes (`fixed`, `dismiss`, `filed`; a fix by hand
- * among them), or, with no ruling, one a fix run settled (`fixed` once that run landed, `not a defect`, `duplicate`).
- * Otherwise a delve keeps re-finding, on its frozen commit, what a fix round already closed. A `fixed` ruling's commit,
- * the last sha in its `in`, must be in `main`; until then it waits. Answers the areas settled.
+ * among them), or, with no ruling, one a fix run settled (`fixed` once that run landed, `not a defect`, `duplicate`),
+ * or, with neither, one the registry records fixed (a round's fixer closed it; the registry is `main`'s own record, so
+ * that fix is in it, though its sha may be a fixer commit the landing rewrote). Otherwise a delve keeps re-finding, on
+ * its frozen commit, what a fix round already closed. A `fixed` ruling's commit, the last sha in its `in`, must be in
+ * `main`; until then it waits. `registered` is `registeredIn`'s, read here when not given.
+ * Answers the areas settled.
  */
-export const settleRuledSpots = (cfg, root, say) => {
+/** @param {((key: string) => Map<string, any>) | null} [registered] */
+export const settleRuledSpots = (cfg, root, say, registered = null) => {
   const stopSeen = cfg.saturate.stopSeen;
   if (!stopSeen || !root) return [];
   const all = rulingsUnder(cfg, root);
   const runs = fixRunsIn(cfg);
-  const landedRuns = new Set(runs.filter((r) => r.record?.landedAt || /^(landed with \S+: )?main fast-forwarded/.test(r.record?.landing ?? '')).map((r) => r.n));
-  const areas = new Set([...all.map((r) => r.area), ...runs.map((r) => r.record?.area).filter(Boolean)]);
+  const landedRuns = new Set(runs.filter((r) => r.record?.landedAt || landed(r.record?.landing)).map((r) => r.n));
+  const areas = new Set([...all.map((r) => r.area), ...runs.map((r) => r.record?.area).filter(Boolean), ...fixQueueOf(cfg)]);
   const settled = [];
   for (const area of areas) {
     // One defect at a time: settling one can leave another past the gate.
@@ -128,10 +134,11 @@ export const settleRuledSpots = (cfg, root, say) => {
       const r = rulingsOn(ledger, all)[id] ?? null;
       const run = r ? null : fixStatusesFor(ledger, runs)[id];
       const byRun = run && (run.status === 'fixed' ? landedRuns.has(run.run) : SETTLED_UNFIXED.has(run.status) && run.verified) ? run.status : null;
-      const verdict = r ? RULED_VERDICT[r.ruling] : byRun;
+      const reg = r || byRun ? null : registryLinesOf(ledger, registered ??= registeredIn(cfg, root)).get(id);
+      const verdict = r ? RULED_VERDICT[r.ruling] : byRun ?? (reg?.status === 'fixed' ? 'fixed' : null);
       if (!verdict) break;
       let tip = null;
-      if (byRun === 'fixed') tip = gitIn(root)('rev-parse', cfg.git.main).trim();
+      if (!r && verdict === 'fixed') tip = gitIn(root)('rev-parse', cfg.git.main).trim();
       else if (verdict === 'fixed') {
         const sha = String(r.in ?? '').match(/[0-9a-f]{7,40}/g)?.at(-1);
         try { tip = sha ? gitIn(root)('rev-parse', '--verify', '--quiet', `${sha}^{commit}`).trim() : null; } catch { tip = null; }

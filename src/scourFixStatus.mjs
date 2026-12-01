@@ -8,7 +8,7 @@ import { scourStateDirOf } from './scourPaths.mjs';
 import { FLAGGED, scourFlagsOf } from './scourFlags.mjs';
 import { fixStagesIn } from './scourFixStage.mjs';
 import { fixPlanFor } from './scourTriage.mjs';
-import { rulingStatusOf, rulingsOn } from './scourRulings.mjs';
+import { clearedIn, rulingStatusOf, rulingsOn } from './scourRulings.mjs';
 
 export const VERDICTS = ['not a defect', 'not fixed', 'duplicate', 'question', 'fixed'];
 
@@ -125,7 +125,7 @@ export const openTestFor = (ledger, runs, fixedElsewhere = new Set(), rulings = 
 export const fixShelfOf = (cfg, ledger, runs = fixRunsIn(cfg), flags = scourFlagsOf(cfg), fixedElsewhere = new Set(), live = null, rulings = {}) => {
   if (ledger.defects.length === 0) return null;
   const statuses = fixStatusesFor(ledger, runs);
-  const plan = fixPlanFor(ledger, { open: openTestOn(statuses, rulings, fixedElsewhere), recurrent: cfg.saturate.recurrent });
+  const plan = fixPlanFor(ledger, { open: openTestOn(statuses, rulings, fixedElsewhere), recurrent: cfg.saturate.recurrent, cleared: clearedIn(rulings) });
   // A batch out with no record yet names no ids; the plan, computed the same way, says which they are, and its job
   // directory where each one stands.
   const outBatches = live ?? plan.batches.map((b) => ({ n: b.n, ids: b.defects.map((d) => d.id) }));

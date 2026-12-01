@@ -29,6 +29,10 @@ export const rulingsOn = (ledger, rulings) => {
   return out;
 };
 
+/** The ids `rulings` (`rulingsOn`'s) send back to fix, each to its ruling's `why`: a design-sized one among them is
+ *  fixed, not asked (`fixPlanFor`'s `cleared`). */
+export const clearedIn = (rulings) => new Map(Object.values(rulings).filter((r) => r.ruling === 'fix').map((r) => [r.id, r.why ?? '']));
+
 /** The ids `rulings` (`rulingsOn`'s) take out of the fix plan: dismissed, filed or fixed. */
 export const ruledOutIn = (rulings) => new Set(Object.values(rulings).filter((r) => r.ruling !== 'fix').map((r) => r.id));
 
