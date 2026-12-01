@@ -229,6 +229,14 @@ export const drainFixQueue = async (cfg, { lanes = 1, ready = false, liveFixes =
         say(`fix queue: started ${spot ? `a spot fix of ${spot} in ` : ''}${area} (pid ${child.pid}, ${fixing.length + 1} of ${lanes} lanes${live.length > fixing.length ? `, ${live.length - fixing.length} landing` : ''}); log ${log}`);
         // Its lease takes a moment; wait for it before counting lanes again.
         for (let i = 0; i < 20 && !liveFixes().includes(area) && child.exitCode === null; i++) await new Promise((r) => setTimeout(r, 1000));
+        // Dead before its lease, the run never started: the area goes back where it was, and the drain stops rather
+        // than emptying the queue into a launcher that cannot run (a node binary an upgrade removed).
+        if (child.exitCode !== null && child.exitCode !== 0 && !liveFixes().includes(area)) {
+          writeFixQueue(cfg, [area, ...withDropped(fixQueueOf(cfg), [area])]);
+          writeFixRun(cfg, [area, ...fixRunOf(cfg).filter((id) => id !== area)]);
+          say(`fix queue: ${area}'s fix run died before it started (exit ${child.exitCode}); put it back and stopped; see ${log}`);
+          throw new Error(`the fix run of ${area} died before it started; see ${log}`);
+        }
         continue;
       }
       await new Promise((r) => setTimeout(r, pollMs));

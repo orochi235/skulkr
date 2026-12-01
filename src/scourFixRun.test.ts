@@ -38,6 +38,18 @@ describe("the fix queue's cut", () => {
     expect(liveDrainOf(cfg)).toBeNull();
   });
 
+  it('puts an area back and stops when its fix run dies before it starts', async () => {
+    const cfg = { ...cfgIn(), file: '/nonexistent/config.mjs' };
+    writeFixQueue(cfg, ['a', 'b']);
+    writeFixRun(cfg, ['b']);
+    const said: string[] = [];
+    await expect(drainFixQueue(cfg, { liveFixes: () => [], landing: () => false, root: cfg.state, say: (l: string) => said.push(l), pollMs: 1 }))
+      .rejects.toThrow(/died before it started/);
+    expect(fixQueueOf(cfg)).toEqual(['b', 'a']);
+    expect(fixRunOf(cfg)).toEqual(['b']);
+    expect(liveDrainOf(cfg)).toBeNull();
+  });
+
   it('ends at once with nothing above the cut, leaving the queue, and prunes areas no longer queued', async () => {
     const cfg = cfgIn();
     writeFixQueue(cfg, ['a', 'b']);
