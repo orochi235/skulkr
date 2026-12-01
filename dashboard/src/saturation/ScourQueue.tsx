@@ -60,7 +60,7 @@ export function ScourQueue({ mode, onMode, queue, planned = 0, cut = [], fixQueu
         <span className={s.count}>{count.toLocaleString('en-US')} {mode === 'history' ? 'runs' : 'areas'}</span>
       </header>
       {mode === 'history' ? <HistoryList rows={history} picked={picked} onPick={onPick} /> : mode === 'fix'
-        ? <FixList rows={fixQueue} runs={fixRunsOf(ledgers)} bumped={bumps.fix} picked={picked} onPick={onPick} onOrder={orderFor('fix')} onRun={runFor('fix')} drain={drains.fix} {...sortFor('fix')} />
+        ? <FixList rows={fixQueue} ledgers={ledgers} runs={fixRunsOf(ledgers)} bumped={bumps.fix} picked={picked} onPick={onPick} onOrder={orderFor('fix')} onRun={runFor('fix')} drain={drains.fix} {...sortFor('fix')} />
         : <DelveList queue={queue} planned={planned} cut={cut} delving={delving} ledgers={ledgers} bumped={bumps.delve} spotted={bumps.spot ?? []} picked={picked} onPick={onPick} onOrder={orderFor('delve')} onRun={runFor('delve')} drain={drains.delve} {...sortFor('delve')} />}
     </section>
   );

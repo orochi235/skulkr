@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { linesText, usd } from './format';
 import { KlocTint } from './KlocTint';
 import { DRAIN_ROW, delveSidesOf } from './queueCut';
-import { BumpMark, placeClassFor } from './queueMarks';
+import { BumpMark, StatusMarks, placeClassFor } from './queueMarks';
 import { sortedRows, type QueueSort } from './queueOrder';
 import { QueueHead, type OrderQueue } from './QueueRows';
 import type { ListedLedger } from './saturation.types';
@@ -51,7 +51,7 @@ export function DelveList({ queue, planned, cut, delving, ledgers, bumped, spott
     const ledger = byArea.get(id);
     return (
       <span className={`${s.area} ${s.sized}`}>
-        {spotted.includes(id) ? <SpotMark /> : bumped.includes(id) && <BumpMark />}<span className={s.name}>{id}</span>
+        {spotted.includes(id) ? <SpotMark /> : bumped.includes(id) && <BumpMark />}<span className={s.name}>{id}</span><StatusMarks ledger={ledger} />
         {ledger?.lines != null && <KlocTint lines={ledger.lines} className={s.size}>({linesText(ledger.lines)})</KlocTint>}
       </span>
     );

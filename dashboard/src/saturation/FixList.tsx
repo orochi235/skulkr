@@ -4,8 +4,8 @@ import { DRAIN_ROW, fixSidesOf } from './queueCut';
 import { QueueHead, type OrderQueue } from './QueueRows';
 import { sortedRows, type QueueSort } from './queueOrder';
 import { RunTag } from './RunTag';
-import type { FixQueueRow } from './saturation.types';
-import { BumpMark, fixingText, placeClassFor } from './queueMarks';
+import type { FixQueueRow, ListedLedger } from './saturation.types';
+import { BumpMark, StatusMarks, fixingText, placeClassFor } from './queueMarks';
 import { useQueueCut, type RunAreas } from './useQueueCut';
 import s from './ScourQueue.module.css';
 import f from './QueueCut.module.css';
@@ -17,8 +17,8 @@ const FIX_COLUMNS = [{ id: 'area', label: 'Area' }, { id: 'open', label: 'Open',
  * the drain runs the areas above (docs/scour.md "Fix queue"). Dragging the cut down runs more, up fewer; a queued row
  * drags across it too. Sorted by a column, the list shows its rows in that order with no cut and no drag.
  */
-export function FixList({ rows, runs, bumped, picked, onPick, sort, onSort, onOrder, onRun, drain }: {
-  rows: readonly FixQueueRow[]; runs: ReadonlyMap<string, number>; bumped: readonly string[]; picked: string | null; onPick: (id: string) => void;
+export function FixList({ rows, ledgers, runs, bumped, picked, onPick, sort, onSort, onOrder, onRun, drain }: {
+  rows: readonly FixQueueRow[]; ledgers: readonly ListedLedger[]; runs: ReadonlyMap<string, number>; bumped: readonly string[]; picked: string | null; onPick: (id: string) => void;
   sort: QueueSort; onSort: (sort: QueueSort) => void; onOrder: OrderQueue | undefined; onRun: RunAreas | undefined;
   /** The live drain's pid, null when none runs. */
   drain: number | null;
@@ -27,6 +27,7 @@ export function FixList({ rows, runs, bumped, picked, onPick, sort, onSort, onOr
   const lead = [DRAIN_ROW, ...sides.live];
   const { queued, error, listProps, rowProps, dragging } = useQueueCut({ run: sides.run, rest: sides.rest, lead, onRun, onOrder, onPick, sort });
   const byArea = new Map(rows.map((r) => [r.area, r]));
+  const ledgerOf = new Map(ledgers.map((l) => [l.id, l]));
   if (rows.length === 0 && drain === null) return <p className={s.empty}>Nothing to fix: add areas with <code>skulkr scour queue add</code>.</p>;
   const shown = sortedRows(queued, sort, (id, c) => (c === 'area' ? id : c === 'open' ? byArea.get(id)?.open : byArea.get(id)?.batches));
   const cells = (place: ReactNode, area: ReactNode, figures: ReactNode, live = false) => (
@@ -48,7 +49,7 @@ export function FixList({ rows, runs, bumped, picked, onPick, sort, onSort, onOr
       const i = queued.indexOf(id);
       return {
         id, selected: id === picked, dragging: dragging(id),
-        label: cells(i + 1, <span className={s.area}>{bumped.includes(id) && <BumpMark />}{id}</span>, <><span className={s.num}>{row?.open ?? '–'}</span><span className={s.num}>{row?.batches ?? '–'}</span></>),
+        label: cells(i + 1, <span className={`${s.area} ${s.sized}`}>{bumped.includes(id) && <BumpMark />}<span className={s.name}>{id}</span><StatusMarks spot={row?.spotDefect} ledger={ledgerOf.get(id)} /></span>, <><span className={s.num}>{row?.open ?? '–'}</span><span className={s.num}>{row?.batches ?? '–'}</span></>),
         ...rowProps(id, i),
       };
     }),
