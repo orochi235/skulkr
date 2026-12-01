@@ -114,7 +114,7 @@ describe('AuditsPage', () => {
     fireEvent.keyDown(picker, { key: 'Home' });
     expect(picker).toHaveAttribute('aria-valuetext', 'after round 39');
     expect(screen.getByText('after round 39', { selector: 'output' })).toBeInTheDocument();
-    expect(window.location.hash).toBe('#example@39');
+    expect(window.location.hash).toBe('#example@39/audits');
     // What is known only of now keeps its place in the legend, so the map does not move, but is out of reach.
     expect(screen.getByText('settled').closest('[inert]')).not.toBeNull();
     const stats = screen.getByRole('region', { name: 'Headline stats' });
@@ -125,7 +125,7 @@ describe('AuditsPage', () => {
 
     fireEvent.keyDown(picker, { key: 'End' });
     expect(picker).toHaveAttribute('aria-valuetext', 'now');
-    expect(window.location.hash).toBe('#example');
+    expect(window.location.hash).toBe('#example/audits');
 
     cleanup();
     window.location.hash = '#example@40';

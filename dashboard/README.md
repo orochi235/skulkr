@@ -24,8 +24,9 @@ order, open findings, lines changed since a pass, rounds since a pass, rounds re
 the prefs (the defects-left ramp also colors the charts). Under the map, the jobs feed, the queue's head and the pinned
 areas (tabs), and the running round's `night.log`, raw, beside the issues (what the gate fails, failed steps, left-out
 branches, open findings; tabs) sit side by side, their seams dragged to resize them. A reload starts from the tenant list and map this browser read last.
-The title's menu switches tenants; the URL hash names the one shown. The switch beside it moves to the Scour page
-(`#weasel/scour`): every saturation ledger, sortable, beside the audit map and the picked one's distinct
+The title's menu switches tenants; the URL hash names the one shown. The Scour page opens by default
+(`#weasel/scour`, or a hash naming no page), and the switch beside the title moves between it and the audit map
+(`#weasel/audits`). The Scour page shows every saturation ledger, sortable, beside the audit map and the picked one's distinct
 defects, the area in the hash after it (`#weasel/scour/core.animation`). Above them, each ledger a live scour process holds shows what it does, for how long,
 its occasions against its `--max`, what it has cost and what the next defect should (README "The price of the next defect"), each job it has out with its newest log line, and the end of its `scour.log`, newest line first, each led by how long since the line before (how long that pass took), and the
 map breathes its area toward its pill's color and glows it in that color (`does.module.css`, one definition both read). A fix run that has reached its landing gets no box there: the Landing panel lists it, and clicking its batch's head there opens the run's box as a callout. Each such box, and a
@@ -36,7 +37,7 @@ chance the next review finds a new defect, defects not found yet, open, found, t
 kept apart from the audit map's choice, and draws only the queue numbers, pins, area icons and live cells (breathing toward, and glowing in, their run's pill color) over
 them, none of the audit history's marks; picking an area on the map or in the list picks it in both. A slider above the treemap shows it as it stood
 after an earlier round, shaded only by what was left then (settling, changes and live runs are known only of now);
-the hash carries the round after an `@` (`#weasel@41`), so the view survives a reload and can be shared. Maps without
+the hash carries the round after an `@` (`#weasel@41/audits`), so the view survives a reload and can be shared. Maps without
 `lastByRound`, the demo's among them, show no slider. Reaching a round whose record recut the partition (the map's
 `recuts`) flashes a lime outline, fading, on the areas it made or split; the prefs' "Flash recut areas" turns it off.
 

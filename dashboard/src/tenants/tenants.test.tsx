@@ -45,7 +45,7 @@ describe('useTenantChoice', () => {
     const { result } = renderHook(() => useTenantChoice(['weasel', 'demo']));
     act(() => result.current[1]('demo'));
     expect(result.current[0]).toBe('demo');
-    expect(window.location.hash).toBe('#demo');
+    expect(window.location.hash).toBe('#demo/scour');
     expect(localStorage.getItem('skulkr.dashboard.tenant')).toBe('demo');
     act(() => {
       window.location.hash = '#weasel';

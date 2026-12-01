@@ -12,7 +12,7 @@ export function useAsOfRound(tenant: string | null): [number | null, (round: num
   }, []);
   const choose = (next: number | null) => {
     setRound(next);
-    if (tenant !== null) window.history.replaceState(window.history.state, '', hashFor({ tenant, round: next }));
+    if (tenant !== null) window.history.replaceState(window.history.state, '', hashFor({ tenant, round: next, view: 'audits' }));
   };
   return [round, choose];
 }

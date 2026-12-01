@@ -874,9 +874,10 @@ its log's finding lines. `api/t/<name>/events` pushes the map to the page after 
 (the fleet listings as `skulkr fetch`, run by the server while a page watches, last kept them), and the ids
 of areas whose files a running round wrote, so an open defects list asks again (2026-11-25). A POST to `api/t/<name>/pin?id=<area>&on=1`
 (or `on=0`) runs `skulkr pin` (or `unpin`) and answers once the map is built again (see "Tiers"). The page's title is a menu of the tenants; the one shown is in the URL hash
-(`#weasel`), and each viewer's last choice is remembered. A slider above the treemap shows the areas as they stood after
+(`#weasel`), and each viewer's last choice is remembered. The Scour page is the default (`#weasel/scour`); the audit map
+is `#weasel/audits` (2026-12-01). A slider above the audit treemap shows the areas as they stood after
 an earlier round, from each area's `lastByRound` (see "History follows files"), the round after an `@` in the hash
-(`#weasel@41`). `dashboard/README.md` says how to start it.
+(`#weasel@41/audits`; `#weasel@41`, naming no page, still opens the audit map). `dashboard/README.md` says how to start it.
 
 A frozen copy of it, over weasel's audits, is at [michaelbaker.tech/skulkr](https://michaelbaker.tech/skulkr/).
 `skulkr map [--out <file>]` writes the same JSON for anything else that draws it.
