@@ -1,11 +1,48 @@
 # Handoff
 
-For the next session in skulkr. Updated 2026-12-01 ~18:00 local. Check each claim against the tree.
+For the next session in skulkr. Updated 2026-12-01 ~18:20 local. Check each claim against the tree.
 
 ## State
 
 On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. Live jobs: `pgrep -fl "skulkr.mjs scour"`.
 Commit each verified change on `main` without asking (Mike, 2026-11-27).
+
+## Next first: a generic queue, with a split instance (2026-12-01 ~18:10) — not started
+
+Mike, ~18:05: "can we genericize queue to apply to any action, and then make a third instance of it for splits? we can
+hide the split queue when there's nothing in it". Then, ~18:07: "splits should go in history, too" (kouhai t-820,
+t-821). Today the Delve and Fix queues share only `useQueueCut.ts` (cut and drag); each has its own server file
+(`scourQueue.mjs`/`scourDelveCut.mjs`, `scourFixQueue.mjs`/`scourFixRun.mjs`), list (`DelveList`, `FixList`) and pane
+switch (`ScourQueue.tsx`). Pitch a design before building (where the generic queue lives, what a split queue holds).
+What it would hold: delved parents `scour split` skipped because a process held them (`splitPendingIn` in
+`src/scourSplit.mjs` returns them as `skipped`). A split runs under the ledger hold with `about: { does: 'split' }`, so
+it already shows as a live card (tennis-ball yellow, `does.module.css`). History reads fix runs and delves only
+(`scourHistoryIn`).
+
+**Done since ~18:00 (on `main`):** `skulkr scour split [parents…]` (a586545; docs/scour.md "Subareas"): 104 of
+weasel's delved parents split up front, core.core.layers skipped while fix run 133 held it; the delve drain splits
+any left before each delve it starts. Mike asked because `editing.actions.move`'s Scour button was disabled and its
+parts showed the whole parent's figures. Also: map cells draw the queues' bolt (bumped) and flag (tripped gate) beside
+the wrench (c6719ff); stop gates chart flush with its title, bigger ticks; History's kind pill matches the run tag's
+height; run tags smaller and lighter, no f/d letters (Mike: "let's kill the prefix letters"); the Landing panel hides
+while nothing lands or waits. Backups of weasel's `fix-queue.json` and `cuts.json` from before the split:
+`/private/tmp/claude-501/skulkr-delicate/backup/` (scratch, not durable).
+
+**Open question to Mike (t-817):** "a lot of these items in the fix queue, e.g. NumberField, have zero open defects
+but still list like 13". The data says 13 open: its ledger (commit 568f19b0a5) has 18 defects, its five fix runs (89,
+101, 108, 112, 115) were one-defect spot fixes, and the registry holds D2 and D7–D18 open. Asked where he sees zero; no
+answer yet.
+
+**Then: the delicate-defect survey** (Mike, ~17:58: "look through the fix queue for issues that seem delicate enough
+that they'd benefit from being fixed in this session rather than by a blind fixer agent. let's start working through
+them"). Dump: `for a in <areas from scour queue ls --tenant weasel>; do skulkr scour fix $a --dry --tenant weasel; done`.
+Candidates so far: the 13 `design`-sized ones (theme.engine D4 D7 D17, storage D16, core.canvas.renderWorker D6 D10,
+paint-kinds D7 D13, clock D17, guides.grid D4, labkit.scene D1, cursor D12, devtools.page D14) and the ↻ blocking
+ones (animator.timeline D16 D21, storage D6 D9, loupe D5, measure D1, apps.forge D5, devtools.page D14 D6). Not
+started; none fixed. Spot-fix-round rules (HANDOFF "Inline spot-fix experiment") apply to fixing them in weasel.
+
+**Also changed elsewhere:** claude-handoff's gentle handoff offer moved from 175k to 225k (Mike: "tweak our guidance
+to not offer before 225k context"), committed there (064f20f, unpushed) and copied into every harness's plugin cache.
 
 ## Next first: reset a delve's pass count after a fix (2026-12-01 ~18:00) — not started
 
