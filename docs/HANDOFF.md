@@ -1,50 +1,45 @@
 # Handoff
 
-For the next session in skulkr. Updated 2026-12-01 ~15:55 local. Check each claim against the tree.
+For the next session in skulkr. Updated 2026-12-01 ~16:30 local. Check each claim against the tree.
 
 ## State
 
 On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. Live jobs: `pgrep -fl "skulkr.mjs scour"`.
 Commit each verified change on `main` without asking (Mike, 2026-11-27).
 
-## Next: the delve queue cut (2026-12-01 ~15:55)
+## Next: ramp pref type in weasel, then cost on the fix hero (2026-12-01 ~16:30)
 
-Mike, 15:08: "works great, let's add one to the delve queue as well" (the fix queue's cut, 54e3b01). **Not started.**
+**Queued, not started, in this order** (kouhai t-813, t-814):
 
-**Delve queue cut, the design carried from the last session.** Same shape as the fix queue's: the delve list
-(`DelveList` in `ScourQueue.tsx`, still a hand-rolled `<ol>` with `useQueueDrag`) moves onto weasel's `ItemList` with a
-cut; the areas above it are delved, those below wait. There is no delve drain today (the delve cap, `scour cap`, has no
-reader since 21cb244, and weasel's is held at 0 because Mike wants no delve he didn't ask for). A cut above which areas
-run is an explicit ask, so a `scour delve-run`-style list plus a `scour run <areas…>` started when it is set fits that
-rule; `scour run` over named areas already keeps a plan (`src/scourPlans.mjs`, the `planned` rule on the Delve list),
-which is the natural thing to replace with the cut. Reuse `fixCut.ts`'s arithmetic, `FixList`'s status-row trick (a
-cut on the first row draws nothing), and its `cutBusy`/hook styling below.
+1. Mike, 16:2x: "can we support color ramps as a basic type in weasel-ui, and create gradient thumbnails that we can put
+   in the dropdown handles in prefs?" A weasel change: a ramp kind (or an enum option carrying a gradient) whose
+   dropdown trigger and options draw a gradient swatch. Then skulkr's heat-ramp prefs (`map.scheme`, `map.schemes.*`
+   in `dashboard/src/audits/dashPrefs.ts`, ramps in `heatSchemes.ts`) use it. Link the dashboard to the weasel
+   checkout with alpo, as for `cutBusy`.
+2. Mike, 16:3x: "can we add cost to the fix job hero readout?" The live fix run card's `StatRow` hero on the Scour
+   page (`RunCard.tsx`/`RunRow.tsx`); a fix run's `costUsd` is on its record.
 
-**Done this session:**
-- Cut styling, Mike 15:09: "make it the secondary accent color. make the line thicker and the text bolder"; and 15:2x:
-  "can we put a little spinner next to the "run above" text while we're waiting for a drag to take effect?" ("build it
-  as a DOM child"). weasel `3dd7277aa9` (merged to weasel `main` locally, **not pushed**): `ItemList`'s `cutBusy`, a
-  `Spinner` component split out of `Button`, override hooks `--wzl-cut-color`/`-thickness`/`-weight`, changeset.
-  skulkr 2ecf529 sets them in `FixList.module.css` and spins while `moved` is set; bumps the dashboard's alpo
-  0.1.0 → 0.4.1 (0.1.0 ignored `alpo link --from`). The dashboard is linked to `~/src/weasel` needing `3dd7277aa9`;
-  its dist was built there on the fleet. Checked in the DOM: teal, 2px, weight 400 (this theme's bold).
-- Fix run 127 (diagram.part1) dropped 18 defects as `unread`: the drain was started from the dashboard, whose `npm run`
-  env carries `npm_config_prefix`; nvm in each job's login shell exits on it. 4e64bdc strips `npm_*` from local jobs'
-  env, and a fix run whose fixer never launches records nothing and exits 75, on which the drain puts the area back and
-  stops. 127's record was emptied (`notLaunched: 1`); diagram.part1 is back above the cut. Mike retriggers the drain.
-- alpo README says what alpo stands for (alpo 3e43120, unpushed).
-
-**Answered, no action:** diagram.part1 (5,392 lines) has a 1,600-line arm, so the map draws four parts, but its ledger
-predates the arms, so all four show that one ledger until a part is delved and the ledger splits (docs/scour.md
-"Subareas"). The weekend's experiment results were read out to Mike from docs/scour.md, docs/TODO.md and this file.
+**Done this session (pushed):**
+- Delve queue cut, 631a720 (docs/scour.md "Delve queue cut"): `skulkr scour cut <area>…` / dragging the Delve list's
+  cut starts `scour run --cut`, a drain delving the areas above it locally. Both lists share `useQueueCut.ts`.
+  Mike, 15:08: "works great, let's add one to the delve queue as well". **Never exercised for real**: moving the cut
+  starts paid delves, so it was checked in the DOM only.
+- Lanes and prefs, c107f87 (docs/scour.md "Lanes"). Mike, 16:0x: "let's add prefs to control concurrent delve/fix
+  numbers, and another pair that control whether we automatically replace running ones as they finish. actually the
+  prefs modal in general is a huge mess and the first tab in particular needs to be cleaned up". `skulkr scour lanes`
+  replaced `scour cap`; Prefs tabs are now Runs / Map colors / Audits page / Scour page, with migration
+  `DASH_MIGRATIONS`. Refill off = a drain starts none past its first lanes' worth and ends with its last.
+- c107f87 also fixed `saturateArgsOf` dropping `--cut` (it whitelists flags; an unknown flag is silently ignored,
+  which breaks the CLI `--help`/unknown-flag rule — not yet fixed, worth a pass).
+- weasel `3dd7277aa9` and alpo pushed at Mike's "also push".
 
 **Traps:**
-- `onto do` with several `--out` fetches only the last one, and `--to .` drops the files in the repo root. Fetch one
-  `--out` per call. Not yet filed in onto.
-- The bad settle bumped ~47 areas queued whole to the head of the delve queue as `spot` bumps. Asked Mike whether to
-  clear them; no answer yet.
-- A spot fix round 13 session (pid 74208) was still running in weasel's main checkout; an untracked `other-commit/`
-  sits there, not ours.
+- The running fix drain (pid 60153, from 15:30) predates c107f87: it ignores lanes/refill prefs until restarted.
+- The dashboard's fleet typecheck shows 23 errors, all from the node's stale weasel (no `LiveQuantity` etc.); none in
+  files touched here. Compare counts, not zero.
+- `onto do` with several `--out` fetches only the last one, and `--to .` drops the files in the repo root. Not filed in onto.
+- ~47 areas the bad settle queued whole sit at the delve queue's head as `spot` bumps; asked Mike whether to clear
+  them, no answer yet.
 
 ## Spot settling, hand-fix pane, tier answer (2026-11-30 ~22:10, skulkr-f9; kouhai t-781, t-782 done)
 
