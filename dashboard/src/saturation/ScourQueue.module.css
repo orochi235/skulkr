@@ -92,7 +92,7 @@
   z-index: 1;
   font-size: var(--wzl-font-size-sm);
   color: var(--wzl-fg-muted);
-  background: var(--wzl-surface);
+  background: color-mix(in srgb, var(--wzl-surface) 80%, transparent);
 }
 
 .num {
