@@ -55,7 +55,7 @@ export function HistoryList({ rows, picked, onPick }: { rows: readonly ScourHist
               <button type="button" className={`${s.cells} ${s.pick}`} title={historyTitleOf(r)} onClick={() => id && onPick(id)}>
                 <span className={`${s.num} ${s.when}`}>{r.running ? 'now' : ageText(r.ended ?? r.started, now.getTime())}</span>
                 <span className={`${s.kind} ${doesClass(r.kind === 'fix' && r.spot ? 'spot' : r.kind)}`}>{r.kind === 'fix' && r.spot ? 'spot' : r.kind}</span>
-                <span className={s.area}>{r.kind === 'fix' ? r.run !== undefined && <RunTag run={r.run} lead /> : numbers.has(r) && <RunTag run={numbers.get(r)!} delve lead />}{id}</span>
+                <span className={s.area}>{r.kind === 'fix' ? r.run !== undefined && <RunTag run={r.run} lead className={s.tag} /> : numbers.has(r) && <RunTag run={numbers.get(r)!} delve lead className={s.tag} />}{id}</span>
                 <span className={`${s.num} ${r.running ? s.live : ''}`}>{resultText(r)}</span>
               </button>
             </li>
