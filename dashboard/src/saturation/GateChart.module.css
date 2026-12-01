@@ -39,7 +39,7 @@
 .tick,
 .passTick {
   composes: numeric from '@weasel-js/theme/numeric.module.css';
-  font-size: 9px;
+  font-size: 11px;
   fill: var(--wzl-fg-muted);
 }
 
@@ -58,7 +58,7 @@
 .key {
   display: flex;
   gap: var(--wzl-space-4);
-  font-size: var(--wzl-font-size-2xs);
+  font-size: var(--wzl-font-size-xs);
   color: var(--wzl-fg-muted);
   white-space: nowrap;
 }

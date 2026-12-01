@@ -35,8 +35,9 @@ export const gatesOf = (l: SaturationLedger): Gate[] => {
 const W = 240;
 /** The chart's least height; it grows to fill its box when the row it sits in is taller. */
 const MIN_H = 84;
-const PAD_L = 22;
-const PAD_B = 12;
+/** The plot starts at the svg's left edge, under the title; the y ticks hang into the box's padding. */
+const PAD_L = 0;
+const PAD_B = 14;
 /** Room over the top gridline, so its tick and a line at the axis's top are not cut. */
 const PAD_T = 6;
 /** The y axis, log₂ of the ratio: a quarter of the way to stopping at the bottom, 16 times past it at the top. */
@@ -90,7 +91,7 @@ export function GateChart({ ledger }: { ledger: SaturationLedger }) {
         {TICKS.map((t) => (
           <g key={t.at}>
             <line className={t.at === 0 ? s.stop : s.grid} x1={PAD_L} x2={W} y1={yOf(2 ** t.at)} y2={yOf(2 ** t.at)} />
-            <text className={s.tick} x={PAD_L - 3} y={yOf(2 ** t.at) + 3}>{t.text}</text>
+            <text className={s.tick} x={PAD_L - 4} y={yOf(2 ** t.at) + 4}>{t.text}</text>
           </g>
         ))}
         {(ledger.fixLandings ?? []).filter((f) => f.after >= FIRST && f.after < last).map((f) => (
