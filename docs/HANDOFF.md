@@ -1,11 +1,49 @@
 # Handoff
 
-For the next session in skulkr. Updated 2026-11-30 ~17:50 local. Check each claim against the tree.
+For the next session in skulkr. Updated 2026-12-01 ~15:15 local. Check each claim against the tree.
 
 ## State
 
 On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. Live jobs: `pgrep -fl "skulkr.mjs scour"`.
 Commit each verified change on `main` without asking (Mike, 2026-11-27).
+
+## Next: two asks about the queue cut (2026-12-01 ~15:10, kouhai tasks filed this turn)
+
+The fix queue's cut landed (54e3b01; docs/scour.md "Fix queue"): the Scour page's Fix list is weasel's `ItemList`
+with `cuts`, the fix drain runs only the areas above the cut, `skulkr scour queue run <area>…` sets them. Mike tried it
+and asked, word for word:
+
+> "works great, let's add one to the delve queue as well" (15:08)
+> "also let's make it the secondary accent color. make the line thicker and the text bolder" (15:09)
+
+**Cut styling (do first).** weasel's `CutBar` (`packages/ui/src/components/ItemList/CutBar.module.css`) has no hook:
+color, line height (1px) and label weight are fixed, and its classes are hashed, so styling it from the dashboard is
+reaching into internals (forbidden: real public surface only). Plan: give `.cut`/`.line`/`.label` public custom
+properties with today's values as fallbacks (`--wzl-cut-color`, `--wzl-cut-thickness`, `--wzl-cut-weight`), document
+them on `ItemListCutProps`, add a changeset, build `packages/ui`, then set them in `dashboard/src/saturation/FixList.module.css`
+to `var(--wzl-secondary)`, a thicker line (2–3px) and bold. **Do it in a weasel worktree, not `~/src/weasel`**: a
+session was running spot fix round 13 in weasel's main checkout (pid 74208), and a dirty main checkout stalls landings
+(docs/TODO.md P1). Serve the dashboard from it with `alpo link weasel --from <worktree>` until it merges.
+
+**Delve queue cut.** Same shape as the fix queue's: the delve list (`DelveList` in `ScourQueue.tsx`, still a hand-rolled
+`<ol>` with `useQueueDrag`) moves onto `ItemList` with a cut; the areas above it are delved, those below wait.
+Backend to decide in the repo's terms: there is no delve drain today (the delve cap, `scour cap`, has no reader since
+21cb244, and weasel's is held at 0 because Mike wants no delve he didn't ask for). A cut above which areas run is an
+explicit ask, so a `scour delve-run`-style list plus a `scour run <areas…>` started when it is set fits that rule;
+`scour run` over named areas already keeps a plan (`src/scourPlans.mjs`, the `planned` rule on the Delve list), which
+is the natural thing to replace with the cut. Reuse `fixCut.ts`'s arithmetic and `FixList`'s status-row trick (a cut
+on the first row draws nothing).
+
+**Also from this session:**
+- The fix drain that ran 21h (pid 26766) was started under a node binary Homebrew removed: every run it launched died
+  at once, and it took each area off the queue first. Stopped it (Mike's earlier ask, read as an instruction to keep
+  the queue whole); 4eaa1ba makes a drain put such an area back and stop.
+- Spot holds (d46571d): a hand spot-fix pause records `<state>/scour/fix-holds.json`; only held areas leave the queue
+  when their defect settles. Holds were backfilled for animator.timeline, ui.components.GradientEditor, measure,
+  ui.components.MenuBar, apps.forge, loupe.
+- The bad settle bumped ~47 areas queued whole to the head of the delve queue as `spot` bumps. Asked Mike whether to
+  clear them; no answer yet.
+- Fix run 127 on diagram.part1 was live at 15:05 (started from the cut).
 
 ## Spot settling, hand-fix pane, tier answer (2026-11-30 ~22:10, skulkr-f9; kouhai t-781, t-782 done)
 
