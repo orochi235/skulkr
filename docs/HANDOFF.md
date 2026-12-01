@@ -186,7 +186,18 @@ D1 (async host acknowledgment) is its only open defect. One fleet run, green.
 batch **10m07s**. **The fix drain no longer resumes delves** (skulkr 21cb244, Mike 2026-11-30 ~22:10): every hand
 batch's rulings were setting off delves unasked. weasel's delve cap is 0 until the drain (pid 26766, older code) restarts.
 
-Next: **batch 10**, and **every batch after it: at 12, land, then pass the baton to a session for the next batch**
+**Batch 10 landed (2026-11-30 22:24, skulkr-21):** weasel `dbdef754fb` merges 12 fixes in 11 commits, each ruled
+`fixed` at its own commit, pushed; branch and worktree deleted. Fixed, all hud: D14 D16 D17 D18 D20 D21 D22 D23 D24 D25
+D27 D28 (D17/D21 one commit, the accessibility mirror). Choices the ledger left open: D14's `useHud` attaches on any
+later commit that finds the ref filled, and its doc now says a canvas mounted later attaches once the owner renders
+again; D16 drops focus from a hidden widget on the next frame; D18 types a declined printable key into the edit and
+`preventDefault`s it, so no shortcut runs. hud still holds D12 (ruled `fix`: cascade down the hit walk), D15, D19, D26.
+
+**Batch 10's time, no idle:** start 22:15:28; 12th commit 22:19:57 (**4m29s fixing**); `npm ci` done 22:20; lint,
+rebase, fleet run 22:21:03–22:23:26 green (2.4 min); merged 22:23:39; ruled and pushed 22:24:13 (**4m16s landing**).
+Whole batch **8m45s**.
+
+Next: **batch 11** — hud D12 D15 D19 D26 first — and **every batch after it: at 12, land, then pass the baton to a session for the next batch**
 (Mike, 2026-11-30 ~17:50). Fresh weasel branch `inline-spot-fixes-10` in `~/src/weasel/.worktrees/`, `npm ci` there
 (niced, see above). Order: the bottom of the queue up — hud (its D12 ruled `fix`), prefs-editor.PrefSchemaEditor.part2
 D1, then up — and the ruled design-sized asks (list above; `scour fix <area> --dry` now shows ruled ones
