@@ -103,10 +103,17 @@ lints with ESLint only.
 18:28–19:21 on Mike's usage limit; landing 19:26:47–19:36:59 (**10m12s**: lint, TODO entries, rebase, one 7.6-min
 fleet run, merge, rule, push). Whole batch **26m18s active**, 1h19m36s on the clock.
 
-Next: **batch 5**, and **every batch after it: at 12, land, then pass the baton to a session for the next batch**
-(Mike, 2026-11-30 ~17:50). Fresh weasel branch `inline-spot-fixes-5` in `~/src/weasel/.worktrees/`, `npm ci` there.
-Order: apps.draw.src.dev_2's rest (ActionsWidget's D10 D16 D24 D25 D27 first, then batch 1's and registryProbe's;
-D15 is design-sized), then up the queue. **Skip any area a fix run holds** (`skulkr scour queue ls --tenant weasel`,
+**Batch 5 landed (2026-11-30 19:56, skulkr-47):** weasel `1624e465a7` merges 12 fixes, each ruled `fixed` at its own
+commit, pushed; branch and worktree deleted. Fixed, all apps.draw.src.dev_2: D3 D4 D5 D7 D9 D22 D28, and ActionsWidget's
+D10 D16 D24 D25 D27 in one commit (`7440748da2`, interleaved in one function pair; each ruled at it). D10's
+doubleClick/contextMenu half was already fixed on `main`. One fleet run, green, 3.6 min.
+
+**Batch 5's time, no idle:** start 19:38:04; 12th commit 19:51:57 (**13m53s fixing**); fleet run 19:52–19:56 green;
+merged 19:56:05; ruled and pushed 19:56:36 (**4m39s landing**). Whole batch **18m32s**.
+
+Next: **batch 6**, and **every batch after it: at 12, land, then pass the baton to a session for the next batch**
+(Mike, 2026-11-30 ~17:50). Fresh weasel branch `inline-spot-fixes-6` in `~/src/weasel/.worktrees/`, `npm ci` there.
+Order: apps.draw.src.dev_2's rest (D1 D6 D12 D13 D14 D17 D18 D19 D20 D23 D26; D15 is design-sized), then up the queue. **Skip any area a fix run holds** (`skulkr scour queue ls --tenant weasel`,
 top rows) — the drain takes areas from the top of the queue while the hand batches work up from the bottom. Same rules
 as batch 1–3 above; report each banked defect with the running total and elapsed time since the batch's start, and
 record the batch's whole time here. List an area's open defects with `skulkr scour fix <area> --dry --tenant weasel`;
