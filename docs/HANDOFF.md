@@ -89,18 +89,24 @@ running at 17:59 hold the old config and may still start one spot fix each. Sent
 resolved passes on delve cards, reset an area's stacks once a fix round lands, and an open-question count in the
 topbar.
 
-**Batch 4 in progress (skulkr-5f, stopped at Mike's usage limit 18:28):** branch `inline-spot-fixes-4` in
-`~/src/weasel/.worktrees/inline-spot-fixes-4` (deps installed) holds 8 commits, not linted, not fleet-run, not merged:
-SceneCanvas.part2_1 D6 D7 D13 D3 D12 D11 D14 D5. Start 18:17:23; 8th commit 18:28:06 (10m43s fixing). **Not done:**
-D15 skipped as a design call (d35ead741d, 2026-11-29, deliberately gates a patch tool at a preset-own id, with a test,
-"says once that a preset's own tool is left out") and D4 (the one-microtask grace for late registrations; no right
-wait is evident) — both still to be filed in weasel `docs/TODO.md`. Then 4 more defects from apps.draw.src.dev_2,
-lint each changed file, land, rule, pass the baton.
+**Batch 4 landed (2026-11-30 19:37, skulkr-5f):** weasel `c2cbe7d500` merges 12 fixes, each ruled `fixed` at its own
+commit, pushed; branch and worktree deleted. Fixed: core.canvas.SceneCanvas.part2_1 D3 D5 D6 D7 D11 D12 D13 D14;
+apps.draw.src.dev_2 D2 D8 D21 D29, and dev_2 D11 ruled `fixed` at D29's commit (the same fix names doubleClick's and
+contextMenu's targets). SceneCanvas.part2_1 D4 and D15 need a design call and are filed as `[human]` questions under
+weasel `docs/TODO.md` "Tools & gestures" (D15 contradicts d35ead741d, which gates a patch tool on purpose); with D8
+they are the area's only open defects. Linting each file first worked: the one fleet run had no lint or typecheck
+failure, only an `EditorShell.test.tsx` timeout that passed alone (load flake), so it merged on that run. Biome flags
+`noComponentHookFactories` in the resolver tests and `noArrayIndexKey` in ActionsWidget on `main` too; the fleet
+lints with ESLint only.
 
-Next: **batch 4**, and **every batch after it: at 12, land, then pass the baton to a session for the next batch**
-(Mike, 2026-11-30 ~17:50). Fresh weasel branch `inline-spot-fixes-4` in `~/src/weasel/.worktrees/`, `npm ci` there.
-Order: core.canvas.SceneCanvas.part2_1's rest (D3 D4 D5 D6 D7 D11 D12 D13 D14 D15; D8 is design-sized), then
-apps.draw.src.dev_2 and up the queue. **Skip any area a fix run holds** (`skulkr scour queue ls --tenant weasel`,
+**Batch 4's time:** start 18:17:23; fixing 18:17–18:28 (8 fixes) and 19:21–19:26:47 (4 fixes), **16m06s**; idle
+18:28–19:21 on Mike's usage limit; landing 19:26:47–19:36:59 (**10m12s**: lint, TODO entries, rebase, one 7.6-min
+fleet run, merge, rule, push). Whole batch **26m18s active**, 1h19m36s on the clock.
+
+Next: **batch 5**, and **every batch after it: at 12, land, then pass the baton to a session for the next batch**
+(Mike, 2026-11-30 ~17:50). Fresh weasel branch `inline-spot-fixes-5` in `~/src/weasel/.worktrees/`, `npm ci` there.
+Order: apps.draw.src.dev_2's rest (ActionsWidget's D10 D16 D24 D25 D27 first, then batch 1's and registryProbe's;
+D15 is design-sized), then up the queue. **Skip any area a fix run holds** (`skulkr scour queue ls --tenant weasel`,
 top rows) — the drain takes areas from the top of the queue while the hand batches work up from the bottom. Same rules
 as batch 1–3 above; report each banked defect with the running total and elapsed time since the batch's start, and
 record the batch's whole time here. List an area's open defects with `skulkr scour fix <area> --dry --tenant weasel`;
