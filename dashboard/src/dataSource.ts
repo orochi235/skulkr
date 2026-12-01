@@ -1,4 +1,4 @@
-import { TENANTS_PATH, tenantAreaPath, tenantLedgerPath, tenantSaturationPath, tenantEventsPath, tenantMapPath, tenantPinPath, tenantBumpPath, tenantRunPath, tenantTierPath, tenantCapPath, tenantTailPath, tenantLogPath } from '@shared/routes';
+import { TENANTS_PATH, tenantAreaPath, tenantLedgerPath, tenantSaturationPath, tenantEventsPath, tenantMapPath, tenantPinPath, tenantBumpPath, tenantRunPath, tenantTierPath, tenantLanesPath, tenantTailPath, tenantLogPath } from '@shared/routes';
 
 /**
  * Whether this build reads a snapshot written by `scripts/snapshot.mjs` instead of the dev server: static files a
@@ -35,9 +35,9 @@ export const runUrlFor = (base: string, name: string): ((ids: readonly string[],
 export const tierUrlFor = (base: string, name: string): ((id: string, tier: 'normal' | 'off') => string) | null =>
   SNAPSHOT ? null : (id, tier) => `${base}${tenantTierPath(name)}?id=${enc(id)}&tier=${tier}`;
 
-/** Where tenant `name`'s delve cap is read, or with `n` set by a POST; null for a snapshot. */
-export const capUrlFor = (base: string, name: string): ((n?: number) => string) | null =>
-  SNAPSHOT ? null : (n) => `${base}${tenantCapPath(name)}${n === undefined ? '' : `?n=${n}`}`;
+/** Where tenant `name`'s drains' lanes are read, or with `set` set by a POST; null for a snapshot. */
+export const lanesUrlFor = (base: string, name: string): ((set?: Readonly<Record<string, number | boolean>>) => string) | null =>
+  SNAPSHOT ? null : (set) => `${base}${tenantLanesPath(name)}${set ? `?${Object.entries(set).map(([k, v]) => `${k}=${typeof v === 'boolean' ? (v ? 'on' : 'off') : v}`).join('&')}` : ''}`;
 
 /** Where it reads the end of an area's newest job log in the running round; null for a snapshot, which has none. */
 export const tailUrlFor = (base: string, name: string): ((id: string) => string) | null =>

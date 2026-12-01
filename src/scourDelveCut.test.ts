@@ -2,7 +2,8 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { delveCutOf, delveLanesOf, drainDelveCut, liveDelveDrainOf, writeDelveCut } from './scourDelveCut.mjs';
+import { saturateArgsOf } from './saturate.mjs';
+import { delveCutOf, drainDelveCut, liveDelveDrainOf, writeDelveCut } from './scourDelveCut.mjs';
 
 describe("the delve queue's cut", () => {
   const dirs: string[] = [];
@@ -13,9 +14,9 @@ describe("the delve queue's cut", () => {
     return { state, file: join(state, 'config.mjs'), saturate: { delves } };
   };
 
-  it('runs at least one delve at once, even with the cap at 0', () => {
-    expect(delveLanesOf(cfgIn(0))).toBe(1);
-    expect(delveLanesOf(cfgIn(3))).toBe(3);
+  it("hands `run --cut` and the lanes' flags to the command, which the parser keeps only by name", () => {
+    const args = saturateArgsOf({ saturate: { max: 40, sources: ['claude'] } }, ['run', '--cut', '--fix-runs', '3', '--delve-refill', 'off']);
+    expect(args).toMatchObject({ cut: true, 'fix-runs': '3', 'delve-refill': 'off' });
   });
 
   it('ends at once with nothing above the cut, and lets its pid go', async () => {
@@ -33,6 +34,16 @@ describe("the delve queue's cut", () => {
     expect(delveCutOf(cfg)).toEqual(['a', 'b']);
     expect(said[0]).toMatch(/^delve cut: started a /);
     expect(liveDelveDrainOf(cfg)).toBeNull();
+  });
+
+  it('starts none past its first lanes with refills off, ending with its last', async () => {
+    const cfg = { ...cfgIn(1), file: '/nonexistent/config.mjs' };
+    writeDelveCut(cfg, ['a']);
+    let checks = 0;
+    // No lane to start in and refills off: `a` waits above the cut, and the drain ends with nothing of its own live.
+    await drainDelveCut(cfg, { root: cfg.state, say: () => {}, pollMs: 1, refill: () => false, lanes: () => 0, liveDelves: () => { checks += 1; return []; } });
+    expect(delveCutOf(cfg)).toEqual(['a']);
+    expect(checks).toBe(1);
   });
 
   it('waits while every lane is taken, skipping an area another delve holds', async () => {

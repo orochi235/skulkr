@@ -141,7 +141,7 @@ function Chart({ map, stamp, areaUrl, eventsUrl = null, tailUrl = null, logUrl =
   const area = shown.find((a) => a.id === shownId);
   const pickedArea = picked ? areas.find((a) => a.id === picked) ?? null : null;
   const stats = useMemo(() => statsFor(shown, past, areas, map.runs), [shown, past, areas, map.runs]);
-  const [onlyRound, setOnlyRound] = useDashPref('map.grayOut');
+  const [onlyRound, setOnlyRound] = useDashPref('audits.grayOut');
   const [query, setQuery] = useState('');
   const matches = useMemo(() => {
     const ids = matchingIn(shown, query);

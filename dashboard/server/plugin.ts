@@ -204,15 +204,16 @@ export async function listTenants(run: SkulkrRunner): Promise<DashTenant[]> {
 
 /** What a tenant route asks the CLI: its map (from the fleet listings `skulkr fetch` keeps), one area's defects, to pin
  *  or unpin one, its saturation ledgers, or to bump areas (`area`, one or several in order) in the delve or fix queue, or to set those above the fix or delve queue's cut,
- *  or to set its tier to `level`, or to read its delve cap or set it to `level`; null for a tenant there is none of. */
-export function tenantArgs(tenants: readonly DashTenant[], name: string, what: 'map' | 'area' | 'pin' | 'unpin' | 'saturation' | 'bump-delve' | 'bump-fix' | 'run' | 'cut' | 'tier' | 'cap', area: string | readonly string[] | null, level?: string): string[] | null {
+ *  or to set its tier to `level`, or to read or set its drains' lanes (`area` the flags); null for a tenant there is none of. */
+export function tenantArgs(tenants: readonly DashTenant[], name: string, what: 'map' | 'area' | 'pin' | 'unpin' | 'saturation' | 'bump-delve' | 'bump-fix' | 'run' | 'cut' | 'tier' | 'lanes', area: string | readonly string[] | null, level?: string): string[] | null {
   const t = tenants.find((x) => x.name === name);
   if (!t) return null;
   // Options first, so an area id the CLI would read as a flag is never placed before them.
   const pick = t.registered ? ['--tenant', t.name] : [];
   if (what === 'map') return ['map', ...pick, '--cached-jobs'];
   if (what === 'saturation') return ['saturate', ...pick, 'ls', '--json'];
-  if (what === 'cap') return ['saturate', ...pick, 'cap', ...(level === undefined ? [] : [level])];
+  // `area` here is the flags setting lanes (`--delves 3`), none to read them.
+  if (what === 'lanes') return ['saturate', ...pick, 'lanes', ...[area ?? []].flat(), '--json'];
   if (what === 'run') return ['saturate', ...pick, 'queue', 'run', ...[area ?? []].flat()];
   if (what === 'cut') {
     const ids = [area ?? []].flat();
@@ -223,6 +224,20 @@ export function tenantArgs(tenants: readonly DashTenant[], name: string, what: '
   if (what === 'tier') return ['tier', ...pick, one, level ?? ''];
   return [what === 'area' ? 'defects' : what, ...pick, one];
 }
+
+/** Each lane setting's query key and the CLI flag that sets it. */
+const LANE_FLAGS: Readonly<Record<string, string>> = { delves: '--delves', fixRuns: '--fix-runs', delveRefill: '--delve-refill', fixRefill: '--fix-refill' };
+
+/** The `skulkr scour lanes` flags a POST's query asks for; refuses a key there is no lane setting for, or none. */
+export const lanesFlagsOf = (params: URLSearchParams): string[] => {
+  const flags = [...params].flatMap(([k, v]) => {
+    if (!LANE_FLAGS[k]) throw new Refusal(400, `no lane setting ${JSON.stringify(k)}`);
+    if (!/^(\d+|on|off)$/.test(v)) throw new Refusal(400, `${k} is a whole number, on or off`);
+    return [LANE_FLAGS[k]!, v];
+  });
+  if (flags.length === 0) throw new Refusal(400, `a POST names a lane setting: ${Object.keys(LANE_FLAGS).join(', ')}`);
+  return flags;
+};
 
 /** A request the routes refuse, told to the client as it is. */
 class Refusal extends Error {
@@ -317,7 +332,7 @@ export function createRoutes(options: SkulkrRunnerOptions, cli: SkulkrRunner = c
     const listing = path.endsWith(`/${TENANTS_PATH}`);
     if (!route && !listing) return next();
     const method = route?.what === 'pin' || route?.what === 'bump' || route?.what === 'run' || route?.what === 'tier' ? 'POST' : 'GET';
-    if (req.method !== method && !(route?.what === 'cap' && req.method === 'POST')) {
+    if (req.method !== method && !(route?.what === 'lanes' && req.method === 'POST')) {
       res.statusCode = 405;
       res.end(`${method} only`);
       return;
@@ -382,12 +397,11 @@ export function createRoutes(options: SkulkrRunnerOptions, cli: SkulkrRunner = c
         await saturationOf(tenant, tenantArgs(list, tenant, 'saturation', null)!).rebuild();
         return JSON.stringify({ ok: true });
       }
-      // The delve cap, read, or set by a POST with `n`; the CLI prints it either way.
-      if (what === 'cap') {
-        const n = req.method === 'POST' ? params.get('n') ?? '' : undefined;
-        if (n !== undefined && !/^\d+$/.test(n)) throw new Refusal(400, 'n is a whole number of delves');
-        const said = await run(tenantArgs(list, tenant, 'cap', null, n)!);
-        return JSON.stringify({ n: Number(/(\d+)\s*$/.exec(said)?.[1]) });
+      // The drains' lanes, read, or set by a POST naming any of them (`?delves=3&fixRefill=off`); the CLI prints them
+      // either way and checks the values.
+      if (what === 'lanes') {
+        const flags = req.method === 'POST' ? lanesFlagsOf(params) : [];
+        return (await run(tenantArgs(list, tenant, 'lanes', flags)!)).trim();
       }
       // A tier names any area or prefix the partition has; the CLI checks the level.
       if (what === 'tier') {

@@ -1,7 +1,7 @@
 /** The viewer's dashboard settings: one prefs store, kept in this browser, that the prefs dialog edits and the page reads. */
-import { pref, type PrefPath } from '@weasel-js/prefs';
+import { pref, type PrefPath, type PrefsMigration } from '@weasel-js/prefs';
 import { usePref, usePrefsStore } from '@weasel-js/prefs/react';
-import { capStorage } from './capStorage';
+import { PREFS_PREFIX, laneStorage } from './laneStorage';
 import { ALL_METRICS, HEAT_METRIC_SPECS, HEAT_METRICS, SATURATION_METRICS, type HeatMetric } from './heatMetrics';
 import { HEAT_SCHEMES, type HeatScheme } from './heatSchemes';
 
@@ -22,74 +22,113 @@ function schemePrefs() {
   })])) as Record<Exclude<HeatMetric, 'left'>, ReturnType<typeof pref.enum<HeatScheme>>>;
 }
 
+/** Metrics as an enum's options, each labeled with its name, its first letter raised. */
+const metricOptions = <M extends HeatMetric>(metrics: readonly M[]) =>
+  metrics.map((m) => ({ value: m, label: HEAT_METRIC_SPECS[m].name[0]!.toUpperCase() + HEAT_METRIC_SPECS[m].name.slice(1) }));
+
 export const DASH_PREFS = pref.group('Dashboard', {
-  map: pref.group('Map', {
-    colorBy: pref.enum<HeatMetric>('Color by', 'left', HEAT_METRICS, {
-      description: 'What the map shades its areas by; the legend under the map switches it too.',
+  runs: pref.group('Runs', {
+    delves: pref.number('Delves at once', 2, {
+      description: "How many delves the delve drain keeps going, for the tenant shown; it is the tenant's, not this browser's (`skulkr scour lanes`).",
+      min: 1, max: 8, step: 1, control: 'slider',
     }),
-    scheme: pref.enum<HeatScheme>('Heat colors: defects left', 'thermal', HEAT_SCHEMES, {
-      description: 'The ramp the map shades estimated defects left along, and the rounds and calibration charts with it.',
+    delveRefill: pref.boolean('Start the next delve as one ends', true, {
+      description: 'Off: the delve drain lets the delves it started finish and stops, leaving the rest above the cut.',
     }),
-    schemes: pref.group('Heat colors by metric', schemePrefs()),
+    fixRuns: pref.number('Fix runs at once', 1, {
+      description: "How many fix runs the fix drain keeps fixing, for the tenant shown; a run waiting to land gives up its place.",
+      min: 1, max: 8, step: 1, control: 'slider',
+    }),
+    fixRefill: pref.boolean('Start the next fix run as one ends', true, {
+      description: 'Off: the fix drain lets the runs it started finish and stops, leaving the rest above the cut.',
+    }),
+  }),
+  map: pref.group('Map colors', {
     invert: pref.boolean('Invert the ramp', false, {
-      description: "Run the map's heat ramp the other way, its legend with it, on both pages; the checkbox under the map switches it too.",
-    }),
-    grayOut: pref.boolean('Gray out areas the round shown skipped', false, {
-      description: 'The round picked on the slider, or the last round at now.',
+      description: "Run the maps' heat ramp the other way, its legend with it, on both pages; the checkbox under a map switches it too.",
     }),
     gray: pref.number('How gray', 100, {
-      description: 'How much color a skipped area loses: 100% is fully gray.',
+      description: 'How much color an area a map leaves out loses, by a search or the round shown: 100% is fully gray.',
       min: 0, max: 100, step: 5, control: 'slider', unit: { scale: 1, suffix: '%' },
     }),
     loupe: pref.boolean('Loupe', false, {
       description: 'A magnifier over the map, following the pointer; F2 toggles it.',
     }),
-    recut: pref.boolean('Flash recut areas', true, {
-      description: 'Outline in lime, fading, the areas a round made or split as the slider reaches it.',
+    scheme: pref.enum<HeatScheme>('Heat colors: defects left', 'thermal', HEAT_SCHEMES, {
+      description: 'The ramp the maps shade estimated defects left along, and the rounds and calibration charts with it.',
+    }),
+    schemes: pref.group('Heat colors by metric', schemePrefs()),
+  }),
+  audits: pref.group('Audits page', {
+    colorBy: pref.enum<HeatMetric>('Color by', 'left', metricOptions(HEAT_METRICS), {
+      description: 'What the map shades its areas by; the legend under the map switches it too.',
     }),
     upcoming: pref.number('Number the queue', 6, {
       description: 'How many half rounds of the queue to number on the map.',
       min: 0, max: MAX_HALVES, step: 1, control: 'slider',
     }),
+    grayOut: pref.boolean('Gray out areas the round shown skipped', false, {
+      description: 'The round picked on the slider, or the last round at now; Map colors sets how gray.',
+    }),
+    recut: pref.boolean('Flash recut areas', true, {
+      description: 'Outline in lime, fading, the areas a round made or split as the slider reaches it.',
+    }),
+    lanes: pref.group('Live run lanes', {
+      mode: pref.enum('View', 'steps', ['steps', 'clock'], { description: "As a grid of steps, or on the run's clock." }),
+      hideComplete: pref.boolean('Hide complete', false, { description: 'Hide a lane once its pass is done.' }),
+    }),
   }),
-  saturation: pref.group('Scour', {
-    colorBy: pref.enum<HeatMetric>('Color by', 'saturation', SATURATION_METRICS, {
-      description: "What the Scour page's map shades its areas by; the legend under the map switches it too.",
+  saturation: pref.group('Scour page', {
+    colorBy: pref.enum<HeatMetric>('Color by', 'saturation', metricOptions(SATURATION_METRICS), {
+      description: "What the map shades its areas by; the legend under the map switches it too.",
+    }),
+    heightBy: pref.enum<HeightMetric>('Height by', 'saturationOpen', [{ value: 'flat', label: 'Flat' }, ...metricOptions(SATURATION_METRICS)], {
+      description: 'What each area of the map stands as high as, or flat; the legend under the map switches it too.',
+    }),
+    sizeBy: pref.enum<'files' | 'lines'>('Size by', 'files', [{ value: 'files', label: 'Source files' }, { value: 'lines', label: 'Lines' }], {
+      description: 'Whether each area of the map takes room by its source files or its lines; the legend under the map switches it too.',
     }),
     upcoming: pref.number('Number the queue', 24, {
-      description: "How many areas of scour's queue to number on the Scour page's map.",
+      description: "How many areas of the shown queue to number on the map.",
       min: 0, max: MAX_COUNTED, step: 1, control: 'slider',
     }),
-    heightBy: pref.enum<HeightMetric>('Height by', 'saturationOpen', ['flat', ...SATURATION_METRICS], {
-      description: "What each area of the Scour page's map stands as high as, or flat; the legend under the map switches it too.",
-    }),
-    sizeBy: pref.enum<'files' | 'lines'>('Size by', 'files', ['files', 'lines'], {
-      description: "Whether each area of the Scour page's map takes room by its source files or its lines; the legend under the map switches it too.",
-    }),
-    shelfOrder: pref.enum<'batch' | 'status'>('Order the fix shelf by', 'batch', ['batch', 'status'], {
+    shelfOrder: pref.enum<'batch' | 'status'>('Order the fix shelf by', 'batch', [{ value: 'batch', label: 'Batch' }, { value: 'status', label: 'Status' }], {
       description: "Whether an area's fix shelf groups its defects by batch or runs them in one row by status; the switch at the shelf's edge switches it too.",
-    }),
-    clock: pref.enum<'run' | 'step'>('Live run clock', 'run', ['run', 'step'], {
-      description: "What a live run's clock counts: the whole run, or the pass or batch under way; clicking any live run's clock switches it for all of them.",
-    }),
-    delves: pref.number('Delves at once', 2, {
-      description: "How many delves may be live before the fix queue resumes another, for the tenant shown; it is the tenant's, not this browser's (`skulkr scour cap`).",
-      min: 0, max: 8, step: 1, control: 'slider',
     }),
     collapseResolved: pref.boolean('Fold resolved and pre-fix passes', true, {
       description: "Fold each run of an area's delve chart passes from before its last landed fix, or whose defects are all fixed or closed, into one column a click unfolds; the checkbox under an area's chart switches it too.",
     }),
+    clock: pref.enum<'run' | 'step'>('Live run clock', 'run', [{ value: 'run', label: 'Whole run' }, { value: 'step', label: 'Pass or batch' }], {
+      description: "What a live run's clock counts: the whole run, or the pass or batch under way; clicking any live run's clock switches it for all of them.",
+    }),
   }),
-  lanes: pref.group('Lanes', {
-    hideComplete: pref.boolean('Hide complete', false, { description: 'Hide a lane once its pass is done.' }),
-    mode: pref.enum('View', 'steps', ['steps', 'clock'], { description: "As a grid of steps, or on the run's clock." }),
-  }),
+});
+
+/** Each stored pref's path moved to another, by the version the move came in. */
+const MOVES: readonly Readonly<Record<string, string | null>>[] = [
+  // 2026-12-01: the Map tab split into Map colors and the Audits page, the Lanes tab folded into the Audits page, and the
+  // delve cap moved to the Runs tab, which reads it from the tenant.
+  {
+    'map.colorBy': 'audits.colorBy', 'map.upcoming': 'audits.upcoming', 'map.grayOut': 'audits.grayOut', 'map.recut': 'audits.recut',
+    'lanes.mode': 'audits.lanes.mode', 'lanes.hideComplete': 'audits.lanes.hideComplete', 'saturation.delves': null,
+  },
+];
+
+/** The store's migrations: each renames the paths its moves name, or drops those moved to null. */
+export const DASH_MIGRATIONS: readonly PrefsMigration[] = MOVES.map((moves) => (records, auto) => {
+  for (const [from, to] of Object.entries(moves)) {
+    if (records.has(from)) {
+      if (to) records.set(to, records.get(from));
+      records.delete(from);
+    }
+    if (auto?.delete(from) && to) auto.add(to);
+  }
 });
 
 export type DashPrefs = typeof DASH_PREFS;
 
 /** The page's one store over `DASH_PREFS`; every component naming it shares it. */
-export const useDashPrefs = () => usePrefsStore(DASH_PREFS, { storage: capStorage, prefix: 'skulkr.dashboard.prefs.' });
+export const useDashPrefs = () => usePrefsStore(DASH_PREFS, { storage: laneStorage, prefix: PREFS_PREFIX, migrations: DASH_MIGRATIONS });
 
 /** One dashboard setting as React state. */
 export const useDashPref = <P extends PrefPath<DashPrefs>>(path: P) => usePref(useDashPrefs(), path);

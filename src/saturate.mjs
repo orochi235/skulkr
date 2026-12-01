@@ -13,7 +13,7 @@
  *   skulkr scour fix <area> [--dry] [--batch k,…] [--defects D1,…] [--on <ref>] [--ready] [--spot] | <area> --land | --queue [--lanes N] [--ready]
  *   skulkr scour queue add|drop <area>… | run [areas…] [--lanes N] | ls
  *   skulkr scour bump <area>… [--fix] [--clear]
- *   skulkr scour cap [n]
+ *   skulkr scour lanes [--delves N] [--fix-runs N] [--delve-refill on|off] [--fix-refill on|off] [--json]
  *   skulkr scour land <area>… | --all
  *   skulkr scour ls [--json]
  *   skulkr scour report <area>
@@ -49,7 +49,8 @@ import { delveEntryFor, recordDelve, scourHistoryIn } from './scourHistory.mjs';
 import { fixRunsIn } from './scourFixStatus.mjs';
 import { landingsIn, waitingBranchesIn } from './scourLanding.mjs';
 import { tieredIn, tierRulesOf } from './tiers.mjs';
-import { delveCapOf, setDelveCap } from './delveCap.mjs';
+import { lanesOf, setLanes } from './lanes.mjs';
+import { lanesCommand } from './lanesCommand.mjs';
 import { liveDrainOf, startDrain, writeFixRun } from './scourFixRun.mjs';
 import { drainDelveCut, liveDelveDrainOf, scourCutCommand } from './scourDelveCut.mjs';
 import { drainFixQueue, dropFromFixQueue, setFixHold, fixQueueIn, fixQueueLines, fixQueueOf, withQueued, writeFixQueue } from './scourFixQueue.mjs';
@@ -62,14 +63,15 @@ import { nextLines, scourNext } from './scourSession.mjs';
 import { fixBatchesCommand } from './fixBatchStats.mjs';
 import { scourArmsCommand } from './scourArms.mjs';
 
-/** How many fix runs a drain keeps going: `--lanes`, else `saturate.fixLanes`. */
-const fixLanesFor = (cfg, args) => {
-  const lanes = args.lanes === undefined ? cfg.saturate.fixLanes : Number(args.lanes);
-  if (!Number.isInteger(lanes) || lanes < 1) throw new Error(`--lanes wants a whole number of fix runs, not ${args.lanes}`);
-  return lanes;
+/** `--lanes N`, given, sets how many fix runs a drain keeps going (`lanes.mjs`), a drain already live included. */
+const setFixLanesFrom = (cfg, args) => {
+  if (args.lanes === undefined) return;
+  const n = Number(args.lanes);
+  if (!Number.isInteger(n) || n < 1) throw new Error(`--lanes wants a whole number of fix runs, not ${args.lanes}`);
+  setLanes(cfg, { fixRuns: n });
 };
 
-export const SATURATE_USAGE = 'usage: skulkr scour next <area> [--agent <id>] [--metered] [--release] [--max N] [--per-defect $] [--price-by defect|kloc] [--at <sha>] | [delve] <area> [--fleet] [--account <config dir>] [--metered] [--sources claude,codex] [--max N] [--per-defect $] [--price-by defect|kloc] [--usd $] [--at <sha>] [--fresh] | run [areas…] [--fleet] [--account <config dir>] [--metered] [--by finish|cheapest|spread] [--usd $] [--passes N] [--per-defect $] [--price-by defect|kloc] [--fresh] | run --cut | cut [areas…] [--clear] | fold <area> | ingest <area> <report.md> --source <name> [--at <sha>] | import <area> <dir> --at <sha> [--fresh] | fix <area> [--dry] [--batch k,…] [--defects D1,…] [--size N] [--on <ref>] [--ready] [--spot] | batches [--json] | arms [--json] | fix <area>… --land | fix --queue [--lanes N] [--ready] | queue add|drop <area>… | queue run [areas…] [--lanes N] | queue ls | cap [n] | bump <area>… [--fix] [--clear] | flag <area> <ids…> [--clear] | rule <area> [<ids…> fix|dismiss|filed|fixed --why "…" [--in <where filed, or the fixing commit>]] | land <area>… | land --all | ls [--json] | ls --source <name> --ids | report <area> | rm <area>';
+export const SATURATE_USAGE = 'usage: skulkr scour next <area> [--agent <id>] [--metered] [--release] [--max N] [--per-defect $] [--price-by defect|kloc] [--at <sha>] | [delve] <area> [--fleet] [--account <config dir>] [--metered] [--sources claude,codex] [--max N] [--per-defect $] [--price-by defect|kloc] [--usd $] [--at <sha>] [--fresh] | run [areas…] [--fleet] [--account <config dir>] [--metered] [--by finish|cheapest|spread] [--usd $] [--passes N] [--per-defect $] [--price-by defect|kloc] [--fresh] | run --cut | cut [areas…] [--clear] | fold <area> | ingest <area> <report.md> --source <name> [--at <sha>] | import <area> <dir> --at <sha> [--fresh] | fix <area> [--dry] [--batch k,…] [--defects D1,…] [--size N] [--on <ref>] [--ready] [--spot] | batches [--json] | arms [--json] | fix <area>… --land | fix --queue [--lanes N] [--ready] | queue add|drop <area>… | queue run [areas…] [--lanes N] | queue ls | lanes [--delves N] [--fix-runs N] [--delve-refill on|off] [--fix-refill on|off] [--json] | bump <area>… [--fix] [--clear] | flag <area> <ids…> [--clear] | rule <area> [<ids…> fix|dismiss|filed|fixed --why "…" [--in <where filed, or the fixing commit>]] | land <area>… | land --all | ls [--json] | ls --source <name> --ids | report <area> | rm <area>';
 
 /** `argv`'s positional words and flags. */
 export const saturateArgsOf = (cfg, argv) => {
@@ -93,7 +95,7 @@ export const saturateArgsOf = (cfg, argv) => {
   const passes = flags.passes === undefined ? undefined : Number(flags.passes);
   if (passes !== undefined && (!Number.isInteger(passes) || passes < 1)) throw new Error(`--passes wants a whole number, not ${flags.passes}`);
   return {
-    words, max, sources, fresh: Boolean(flags.fresh), all: Boolean(flags.all), json: Boolean(flags.json), ids: Boolean(flags.ids), source: flags.source, at: flags.at, why: flags.why, in: flags.in, agent: flags.agent, metered: Boolean(flags.metered), release: Boolean(flags.release), account: flags.account, dry: Boolean(flags.dry), clear: Boolean(flags.clear), batch: flags.batch, defects: flags.defects, size: flags.size, on: flags.on, queue: Boolean(flags.queue), land: Boolean(flags.land), ready: Boolean(flags.ready), spot: Boolean(flags.spot), fix: Boolean(flags.fix), lanes: flags.lanes,
+    words, max, sources, fresh: Boolean(flags.fresh), all: Boolean(flags.all), json: Boolean(flags.json), ids: Boolean(flags.ids), source: flags.source, at: flags.at, why: flags.why, in: flags.in, agent: flags.agent, metered: Boolean(flags.metered), release: Boolean(flags.release), account: flags.account, dry: Boolean(flags.dry), clear: Boolean(flags.clear), batch: flags.batch, defects: flags.defects, size: flags.size, on: flags.on, queue: Boolean(flags.queue), land: Boolean(flags.land), ready: Boolean(flags.ready), spot: Boolean(flags.spot), fix: Boolean(flags.fix), cut: Boolean(flags.cut), lanes: flags.lanes, delves: flags.delves, 'fix-runs': flags['fix-runs'], 'delve-refill': flags['delve-refill'], 'fix-refill': flags['fix-refill'],
     usd: dollars('usd'), perDefect: flags['per-defect'] === undefined ? undefined : (limitSpecOf(flags['per-defect']), flags['per-defect']), passes, by: flags.by,
     priceBy: flags['price-by'] === undefined ? undefined : priceByOf(flags['price-by']),
   };
@@ -288,9 +290,11 @@ export const saturateCommand = async (cfg0, runner, root, argv, say = (line) => 
     return importLedger(cfg, root, id, dir, args, say);
   }
   if (first === 'fix' && args.queue) {
-    const lanes = fixLanesFor(cfg, args);
+    setFixLanesFrom(cfg, args);
+    const lanes = () => lanesOf(cfg).fixRuns;
+    const refill = () => lanesOf(cfg).fixRefill;
     const next = () => fixQueueIn(cfg, ledgerListOf(cfg, root), undefined, rulingsUnder(cfg, root)).find((r) => !r.running)?.area;
-    return drainFixQueue(cfg, { lanes, ready: args.ready, next, settle: () => settleRuledSpots(cfg, root, say), root, say });
+    return drainFixQueue(cfg, { lanes, refill, ready: args.ready, next, settle: () => settleRuledSpots(cfg, root, say), root, say });
   }
   if (first === 'queue') {
     const [verb, ...ids] = rest;
@@ -310,7 +314,8 @@ export const saturateCommand = async (cfg0, runner, root, argv, say = (line) => 
       writeFixQueue(cfg, withQueued(fixQueueOf(cfg), ids));
       writeFixRun(cfg, ids);
       if (ids.length) {
-        const drain = startDrain(cfg, root, fixLanesFor(cfg, args));
+        setFixLanesFrom(cfg, args);
+        const drain = startDrain(cfg, root);
         say(drain.started ? `fix drain started (pid ${drain.pid})` : `fix drain live (pid ${drain.pid})`);
       }
     } else if (verb !== 'ls' && verb !== undefined) throw new Error(SATURATE_USAGE);
@@ -318,13 +323,7 @@ export const saturateCommand = async (cfg0, runner, root, argv, say = (line) => 
     for (const line of fixQueueLines(rows)) say(line);
     return rows;
   }
-  if (first === 'cap') {
-    if (rest.length > 1) throw new Error(SATURATE_USAGE);
-    if (rest[0] !== undefined) setDelveCap(cfg, /^\d+$/.test(rest[0]) ? Number(rest[0]) : NaN);
-    const n = delveCapOf(cfg);
-    say(`delves at once: ${n}`);
-    return n;
-  }
+  if (first === 'lanes') return lanesCommand(cfg, rest, args, say);
   if (first === 'bump') return bumpCommand(cfg, root, rest, args, say);
   if (first === 'fix') {
     if (!rest[0]) throw new Error(SATURATE_USAGE);

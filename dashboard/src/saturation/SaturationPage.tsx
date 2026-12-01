@@ -2,12 +2,12 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { ResizeHandle } from '@weasel-js/ui/components/ResizeHandle';
 import { Shell } from '@dash/Shell';
 import { AppTitle } from '@dash/AppTitle';
-import { SNAPSHOT, bumpUrlFor, capUrlFor, runUrlFor, ledgerUrlFor, tierUrlFor, mapUrl, saturationUrl, tenantsUrl } from '@dash/dataSource';
+import { SNAPSHOT, bumpUrlFor, lanesUrlFor, runUrlFor, ledgerUrlFor, tierUrlFor, mapUrl, saturationUrl, tenantsUrl } from '@dash/dataSource';
 import { useSkulkrMap } from '@dash/audits/useSkulkrMap';
 import { PageSwitch } from '@dash/pageView';
 import { TenantTitle } from '@dash/tenants/TenantTitle';
 import { useTenantChoice, useTenants } from '@dash/tenants/useTenants';
-import { bindCap } from '@dash/audits/capStorage';
+import { bindLanes } from '@dash/audits/laneStorage';
 import { titleFor } from '@dash/title';
 import { readSize, useViewerPref } from '@dash/audits/viewerPref';
 import { BumpButtons, type BumpArea, type TierArea } from './BumpButtons';
@@ -49,8 +49,8 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
   // A bump asks for the queues again at once, so its button reads the new order.
   const [asked, setAsked] = useState(0);
   const state = useSaturation(tenant === null ? null : saturationUrl(base, tenant), everyMs, asked);
-  // The Prefs dialog's delve cap is the tenant shown's.
-  useEffect(() => { void bindCap(tenant === null ? null : capUrlFor(base, tenant)); }, [base, tenant]);
+  // The Prefs dialog's lanes are the tenant shown's.
+  useEffect(() => { void bindLanes(tenant === null ? null : lanesUrlFor(base, tenant)); }, [base, tenant]);
   const bumpArea = useMemo((): BumpArea | null => {
     const urlOf = tenant === null ? null : bumpUrlFor(base, tenant);
     return urlOf && (async (ids, queue) => {

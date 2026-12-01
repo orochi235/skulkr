@@ -145,8 +145,8 @@ export interface LaneSettings {
 
 /** The viewer's lane view, kept between visits, for the page to hand every round and its controls. */
 export function useLaneView(): LaneSettings {
-  const [mode, setMode] = useDashPref('lanes.mode');
-  const [hideComplete, setHideComplete] = useDashPref('lanes.hideComplete');
+  const [mode, setMode] = useDashPref('audits.lanes.mode');
+  const [hideComplete, setHideComplete] = useDashPref('audits.lanes.hideComplete');
   return { mode, hideComplete, setMode, setHideComplete };
 }
 

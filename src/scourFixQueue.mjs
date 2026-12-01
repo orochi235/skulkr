@@ -8,7 +8,7 @@ import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, openSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { liveScoursIn } from './delveCap.mjs';
+import { liveScoursIn } from './lanes.mjs';
 import { ledgerOf } from './ledger.mjs';
 import { blockingOf, spotDefectOf } from './saturation.mjs';
 import { bump, bumpsOf, withBumpsFirst } from './scourBumps.mjs';
@@ -192,18 +192,20 @@ export const fixQueueLines = (rows) => {
 };
 
 /**
- * `skulkr scour fix --queue`: every 30 seconds, while fewer than `lanes` fix runs are live and still fixing (as `liveFixes`
+ * `skulkr scour fix --queue`: every 30 seconds, while fewer than `lanes()` fix runs are live and still fixing (as `liveFixes`
  * counts them, less those `landing` says only land)
  * and an area above the cut (`fixRunOf`) is queued, takes the one `next` names (the first queued row of `fixQueueIn`, so
  * `queue ls` shows the order it takes them in), else the first above the cut, off the queue and the cut's list, and starts
  * `skulkr scour fix <area>` as its own process, detached, its output in `<state>/scour/fix-<area>.log`. It starts no
  * delve: a spot fix's bump leaves its area heading the delve queue for someone to start. Ends once nothing above the cut
- * is queued and the runs it started have ended, so the cut is back at the top.
- * @param {{ lanes?: number, ready?: boolean, liveFixes?: () => string[], landing?: (area: string) => boolean, next?: () => string | undefined, root: string, say: (line: string) => void, pollMs?: number }} opts
+ * is queued and the runs it started have ended, so the cut is back at the top. With `refill()` false it starts none past
+ * its first `lanes()`, and ends with its last.
+ * @param {{ lanes?: () => number, refill?: () => boolean, ready?: boolean, liveFixes?: () => string[], landing?: (area: string) => boolean, next?: () => string | undefined, root: string, say: (line: string) => void, pollMs?: number }} opts
  */
-export const drainFixQueue = async (cfg, { lanes = 1, ready = false, liveFixes = () => liveFixesIn(cfg), landing = (area) => isLanding(cfg, area), next = () => undefined, settle = () => undefined, root, say, pollMs = 30_000 }) => {
+export const drainFixQueue = async (cfg, { lanes = () => 1, refill = () => true, ready = false, liveFixes = () => liveFixesIn(cfg), landing = (area) => isLanding(cfg, area), next = () => undefined, settle = () => undefined, root, say, pollMs = 30_000 }) => {
   if (!cfg.file) throw new Error('the fix queue starts its runs with --config, and this config has no file');
   const mine = new Map();
+  let started = 0;
   const release = holdDrain(cfg);
   try {
     for (;;) {
@@ -225,9 +227,15 @@ export const drainFixQueue = async (cfg, { lanes = 1, ready = false, liveFixes =
       if (run.some((id) => !queued.includes(id))) writeFixRun(cfg, run.filter((id) => queued.includes(id)));
       const queue = run.filter((id) => queued.includes(id));
       if (queue.length === 0 && mine.size === 0) return;
+      // Refills off: past its first lanes it starts none, so a run that ends is not replaced, and it ends with its last.
+      if (!refill() && started >= lanes()) {
+        if (mine.size === 0) return;
+        await new Promise((r) => setTimeout(r, pollMs));
+        continue;
+      }
       // A run past fixing gives up its lane: its landing waits on the merge lock, and runs finishing meanwhile land with it.
       const fixing = live.filter((area) => !landing(area));
-      if (queue.length && fixing.length < lanes) {
+      if (queue.length && fixing.length < lanes()) {
         // An area held for a spot fix by hand waits on its ruling, not a lane.
         const open = cfg.saturate.spotFix === 'hand' ? queue.filter((id) => !spotDefectFor(cfg, id)) : queue;
         const picked = next();
@@ -243,7 +251,8 @@ export const drainFixQueue = async (cfg, { lanes = 1, ready = false, liveFixes =
         const child = spawn(process.execPath, [BIN, 'scour', 'fix', area, '--config', cfg.file, ...(spot ? ['--defects', spot, '--spot'] : []), ...(ready ? ['--ready'] : [])], { cwd: root, detached: true, stdio: ['ignore', out, out] });
         child.unref();
         mine.set(area, child);
-        say(`fix queue: started ${spot ? `a spot fix of ${spot} in ` : ''}${area} (pid ${child.pid}, ${fixing.length + 1} of ${lanes} lanes${live.length > fixing.length ? `, ${live.length - fixing.length} landing` : ''}); log ${log}`);
+        started += 1;
+        say(`fix queue: started ${spot ? `a spot fix of ${spot} in ` : ''}${area} (pid ${child.pid}, ${fixing.length + 1} of ${lanes()} lanes${live.length > fixing.length ? `, ${live.length - fixing.length} landing` : ''}); log ${log}`);
         // Its lease takes a moment; wait for it before counting lanes again.
         for (let i = 0; i < 20 && !liveFixes().includes(area) && child.exitCode === null; i++) await new Promise((r) => setTimeout(r, 1000));
         // Dead before its lease, the run never started: the area goes back where it was, and the drain stops rather

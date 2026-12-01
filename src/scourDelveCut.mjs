@@ -1,14 +1,14 @@
 /**
  * The delve queue's cut (docs/scour.md "Delve queue cut"): the areas above it, which the delve drain delves to their
  * stop rule, kept in `<state>/scour/delve-run.json`, and the drain `skulkr scour cut` starts when none is live, its pid
- * in `delve-drain.json`. At most the delve cap's delves run at once (`delveCap.mjs`), read again at every check, and at
- * least one: every area above the cut was asked for. Below the cut, areas wait and nothing takes them.
+ * in `delve-drain.json`. As many delves run at once as its lanes say (`lanes.mjs`), read again at every check. Below the
+ * cut, areas wait and nothing takes them.
  */
 import { spawn } from 'node:child_process';
 import { mkdirSync, openSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { delveCapOf, liveScoursIn } from './delveCap.mjs';
+import { lanesOf, liveScoursIn } from './lanes.mjs';
 import { scourAreasAt } from './scourAreas.mjs';
 import { bump, bumpsOf } from './scourBumps.mjs';
 import { holdDrain, liveDrainOf, startDrainOf, writeJson } from './scourFixRun.mjs';
@@ -35,19 +35,19 @@ export const writeDelveCut = (cfg, ids) => {
 /** The live delve drain's pid, or null. */
 export const liveDelveDrainOf = (cfg) => liveDrainOf(cfg, 'delve');
 
-/** How many delves the drain keeps going: the delve cap, at least one. */
-export const delveLanesOf = (cfg) => Math.max(1, delveCapOf(cfg));
-
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /**
  * `skulkr scour run --cut`, the delve drain: whenever fewer delves than `lanes()` are live, it takes the first area above
  * the cut no delve holds, drops it from the cut and its bump, and starts `skulkr scour delve <area>`; it ends once the
- * cut is empty and its delves are done. A delve that dies before taking its lease puts its area back and stops the drain.
+ * cut is empty and its delves are done. With `refill()` false it starts none past its first `lanes()`, so a delve that
+ * ends is not replaced, and it ends with its last. A delve that dies before taking its lease puts its area back and
+ * stops the drain.
  */
-export const drainDelveCut = async (cfg, { root, say, lanes = () => delveLanesOf(cfg), liveDelves = () => liveScoursIn(cfg, 'delve'), pollMs = 30_000 }) => {
+export const drainDelveCut = async (cfg, { root, say, lanes = () => lanesOf(cfg).delves, refill = () => lanesOf(cfg).delveRefill, liveDelves = () => liveScoursIn(cfg, 'delve'), pollMs = 30_000 }) => {
   if (!cfg.file) throw new Error('the delve drain starts its delves with --config, and this config has no file');
   const mine = new Map();
+  let started = 0;
   const release = holdDrain(cfg, 'delve');
   try {
     for (;;) {
@@ -55,6 +55,11 @@ export const drainDelveCut = async (cfg, { root, say, lanes = () => delveLanesOf
       for (const [area, child] of mine) if (child.exitCode !== null && !live.includes(area)) mine.delete(area);
       const cut = delveCutOf(cfg);
       if (cut.length === 0 && mine.size === 0) return;
+      if (!refill() && started >= lanes()) {
+        if (mine.size === 0) return;
+        await sleep(pollMs);
+        continue;
+      }
       const area = cut.find((id) => !live.includes(id));
       if (area === undefined || live.length >= lanes()) {
         await sleep(pollMs);
@@ -67,6 +72,7 @@ export const drainDelveCut = async (cfg, { root, say, lanes = () => delveLanesOf
       const child = spawn(process.execPath, [BIN, 'scour', 'delve', area, '--config', cfg.file], { cwd: root, detached: true, stdio: ['ignore', out, out] });
       child.unref();
       mine.set(area, child);
+      started += 1;
       say(`delve cut: started ${area} (pid ${child.pid}, ${live.length + 1} of ${lanes()} at once); log ${log}`);
       // Its lease takes a moment; wait for it before counting lanes again.
       for (let i = 0; i < 20 && !liveDelves().includes(area) && child.exitCode === null; i++) await sleep(1000);
@@ -95,6 +101,7 @@ export const scourCutCommand = (cfg, root, ids, args, say) => {
   }
   const cut = delveCutOf(cfg);
   say(cut.length ? `above the cut: ${cut.join(' ')}` : 'nothing above the cut');
-  say(`delves at once: ${delveLanesOf(cfg)}`);
+  const lanes = lanesOf(cfg);
+  say(`delves at once: ${lanes.delves}${lanes.delveRefill ? '' : ', none started as one ends'}`);
   return cut;
 };

@@ -67,7 +67,7 @@ export const holdDrain = (cfg, kind = 'fix') => {
 
 /** Starts `skulkr scour fix --queue` detached, logging to `<state>/scour/fix-drain.log`, unless a drain is live;
  *  answers its pid, or the live one's. */
-export const startDrain = (cfg, root, lanes) => startDrainOf(cfg, root, 'fix', ['fix', '--queue', ...(lanes ? ['--lanes', String(lanes)] : [])]);
+export const startDrain = (cfg, root) => startDrainOf(cfg, root, 'fix', ['fix', '--queue']);
 
 /** Starts `skulkr scour <argv…>` detached as the `kind` drain, logging to `<state>/scour/<kind>-drain.log`, unless one
  *  is live; answers its pid, or the live one's. */

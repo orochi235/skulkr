@@ -55,14 +55,14 @@ export interface TreemapProps {
   /** The theme's own ramp, for a metric whose scheme is `thermal`; by default `palette`'s. */
   readonly thermal?: AuditPalette['depth'];
   /** The pref holding what the map shades by, and the metrics its menu offers: each page keeps its own choice. */
-  readonly colorByPref?: 'map.colorBy' | 'saturation.colorBy';
+  readonly colorByPref?: 'audits.colorBy' | 'saturation.colorBy';
   readonly metrics?: readonly HeatMetric[];
   /** Leave out the audit history's marks (pass pips, changes since a pass, settling, unmerged locks) and their keys,
    *  and the live run's keys, conflict and done among them. */
   readonly bare?: boolean;
   /** Number the head of whatever queue `areas` carry (by default all but a bare map), with the legend's slider. */
   readonly numbered?: boolean;
-  /** Count the numbered places one area at a time (`saturation.upcoming`), not in half rounds (`map.upcoming`). */
+  /** Count the numbered places one area at a time (`saturation.upcoming`), not in half rounds (`audits.upcoming`). */
   readonly byOnes?: boolean;
   /** How high each area stands off the map, in pixels; null draws it flat. */
   readonly rises?: ReadonlyMap<string, number> | null;
@@ -80,9 +80,9 @@ const RECUT_FADE_MS = 1800;
 const FRAME_LEG_MS = 3_600_000;
 const HALF_STOPS = Array.from({ length: MAX_HALVES + 1 }, (_, i) => i);
 
-export function Treemap({ scene, selection, areas, palette, phases, estimates, onHover, lit = null, areasPerRound = 16, glyphs = NO_GLYPHS, asOf = null, inColor = null, heat: heatGiven, recut = null, header, thermal, colorByPref = 'map.colorBy', metrics = HEAT_METRICS, bare = false, numbered = !bare, byOnes = false, rises = null, legendExtra = null, liveColors = null }: TreemapProps) {
+export function Treemap({ scene, selection, areas, palette, phases, estimates, onHover, lit = null, areasPerRound = 16, glyphs = NO_GLYPHS, asOf = null, inColor = null, heat: heatGiven, recut = null, header, thermal, colorByPref = 'audits.colorBy', metrics = HEAT_METRICS, bare = false, numbered = !bare, byOnes = false, rises = null, legendExtra = null, liveColors = null }: TreemapProps) {
   // How much of the queue's head to number on the map, each in its area's corner: half rounds of it, or areas one by one.
-  const [halves, setHalves] = useDashPref('map.upcoming');
+  const [halves, setHalves] = useDashPref('audits.upcoming');
   const [counted, setCounted] = useDashPref('saturation.upcoming');
   const [gray] = useDashPref('map.gray');
   const upcoming: Upcoming = byOnes
@@ -175,7 +175,7 @@ export function Treemap({ scene, selection, areas, palette, phases, estimates, o
     };
   }, [animator, still, scene, liveIds]);
 
-  const [flashes] = useDashPref('map.recut');
+  const [flashes] = useDashPref('audits.recut');
   useEffect(() => {
     if (!flashes || !recut?.length) return;
     const ids = recut.map(asNodeId);

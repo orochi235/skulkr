@@ -161,14 +161,17 @@ describe('createRoutes', () => {
     expect(await get('/api/t/weasel/tier?id=labkit.clock&tier=off')).toMatchObject({ status: 405 });
   });
 
-  it("reads a tenant's delve cap, and sets it by POST", async () => {
-    const { cli, get } = routesOver(async (args) => (args[0] === 'tenants' ? tenants : args[0] === 'map' ? map : args.includes('cap') ? `delves at once: ${args.at(-1) === 'cap' ? 2 : args.at(-1)}` : '{}'));
-    expect(await get('/api/t/weasel/cap')).toMatchObject({ status: 200, body: '{"n":2}' });
-    expect(cli).toHaveBeenCalledWith(['saturate', '--tenant', 'weasel', 'cap']);
-    expect(await get('/api/t/weasel/cap?n=3', 'POST')).toMatchObject({ status: 200, body: '{"n":3}' });
-    expect(cli).toHaveBeenCalledWith(['saturate', '--tenant', 'weasel', 'cap', '3']);
-    expect(await get('/api/t/weasel/cap?n=-1', 'POST')).toMatchObject({ status: 400 });
-    expect(await get('/api/t/weasel/cap', 'PUT')).toMatchObject({ status: 405 });
+  it("reads a tenant's lanes, and sets them by POST", async () => {
+    const lanes = '{"delves":2,"fixRuns":1,"delveRefill":true,"fixRefill":true}';
+    const { cli, get } = routesOver(async (args) => (args[0] === 'tenants' ? tenants : args[0] === 'map' ? map : args.includes('lanes') ? `${lanes}\n` : '{}'));
+    expect(await get('/api/t/weasel/lanes')).toMatchObject({ status: 200, body: lanes });
+    expect(cli).toHaveBeenCalledWith(['saturate', '--tenant', 'weasel', 'lanes', '--json']);
+    expect(await get('/api/t/weasel/lanes?fixRuns=3&delveRefill=off', 'POST')).toMatchObject({ status: 200 });
+    expect(cli).toHaveBeenCalledWith(['saturate', '--tenant', 'weasel', 'lanes', '--fix-runs', '3', '--delve-refill', 'off', '--json']);
+    expect(await get('/api/t/weasel/lanes?fixRuns=-1', 'POST')).toMatchObject({ status: 400 });
+    expect(await get('/api/t/weasel/lanes?fix=2', 'POST')).toMatchObject({ status: 400 });
+    expect(await get('/api/t/weasel/lanes', 'POST')).toMatchObject({ status: 400 });
+    expect(await get('/api/t/weasel/lanes', 'PUT')).toMatchObject({ status: 405 });
   });
 
   it("answers a tenant's saturation ledgers from the last build, and builds them again after a bump", async () => {
