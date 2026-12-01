@@ -6,6 +6,10 @@ Open work on skulkr. Each entry says when it closes.
   in two columns (its hung `$`/`%` apart from the digits, `StatRow` in `dashboard/src/saturation/LedgerHero.tsx`), and
   the band's tone covers only the area before the figure. Closes when the band spans the whole stat, label and figure,
   seen in the browser.
+- [ ] (P2) A real job and progress manager in the dashboard (Mike, 2026-12-01): today a drain, a fix run or a delve is
+  stopped by killing its pid by hand, its fleet verifies run on after it, and what holds a lane shows only in
+  `fix-drain.log`. Wanted: every live job (drains, fix runs, delves, their model jobs and fleet tasks) listed with its
+  progress, and stop/restart from the page. Closes when a run can be seen and stopped from the dashboard alone.
 - [ ] (P2) Find what cut a saturation listing at exactly 2,097,152 bytes (2026-11-30): the page said `Unterminated
   string in JSON at position 2096534` beside a failed build. The server now keeps a listing only when it parses and
   writes its cache by rename, so a cut one is never served (tested). Ruled out by probe: the server's 32 MiB `maxBuffer`,

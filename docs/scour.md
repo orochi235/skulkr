@@ -422,7 +422,8 @@ new read the carried passes ahead of the part's own, each carried defect sighted
 `scour arms` count the part's own passes alone (Mike, 2026-11-29). The dashboard shows a carried defect as "seen in 2
 of 16 passes (2 before the split)". The parent's
 place in the fix queue goes to the parts carrying its defects, and its ledger is set aside to `<area>.<commit>`, so
-nothing fixes or delves it again. The registry reads a part's ledger as its partition area's.
+nothing fixes or delves it again: the fix queue reads past one and `queue add`, `queue run` and `bump --fix` refuse it
+(2026-12-01). It stays for pricing, delve history and landing. The registry reads a part's ledger as its partition area's.
 
 **The experiment.** Each area's arm comes from a hash of its id and is recorded as the ledger's `target`; an area under
 its arm's target is not cut. At the plan, the 238 scour areas had a median of 2.0k lines (25% under 1.2k, 25% over

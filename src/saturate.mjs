@@ -53,7 +53,7 @@ import { lanesOf, setLanes } from './lanes.mjs';
 import { lanesCommand } from './lanesCommand.mjs';
 import { liveDrainOf, startDrain, writeFixRun } from './scourFixRun.mjs';
 import { drainDelveCut, liveDelveDrainOf, scourCutCommand } from './scourDelveCut.mjs';
-import { drainFixQueue, dropFromFixQueue, setFixHold, fixQueueIn, fixQueueLines, fixQueueOf, withQueued, writeFixQueue } from './scourFixQueue.mjs';
+import { drainFixQueue, dropFromFixQueue, setFixHold, fixQueueIn, fixQueueLines, fixQueueOf, requireFixable, withQueued, writeFixQueue } from './scourFixQueue.mjs';
 import { landTogether } from './scourLandTogether.mjs';
 import { writeReport } from './saturationReport.mjs';
 import { createSaturateContext, occasionJobsOf, requireSources, runReview } from './saturateJobs.mjs';
@@ -300,8 +300,7 @@ export const saturateCommand = async (cfg0, runner, root, argv, say = (line) => 
     const [verb, ...ids] = rest;
     if (verb === 'add' || verb === 'drop') {
       if (ids.length === 0) throw new Error(SATURATE_USAGE);
-      const missing = verb === 'add' ? ids.filter((id) => !ledgerOf(cfg, id)) : [];
-      if (missing.length) throw new Error(`no scour ledger for ${missing.join(', ')}`);
+      if (verb === 'add') requireFixable(cfg, ids);
       if (verb === 'add') {
         writeFixQueue(cfg, withQueued(fixQueueOf(cfg), ids));
         for (const id of ids) setFixHold(cfg, id, null);
@@ -309,8 +308,7 @@ export const saturateCommand = async (cfg0, runner, root, argv, say = (line) => 
       else dropFromFixQueue(cfg, ids);
     } else if (verb === 'run') {
       // A page a listing behind may name an area that left the queue since; run it all the same.
-      const missing = ids.filter((id) => !ledgerOf(cfg, id));
-      if (missing.length) throw new Error(`no scour ledger for ${missing.join(', ')}`);
+      requireFixable(cfg, ids);
       writeFixQueue(cfg, withQueued(fixQueueOf(cfg), ids));
       writeFixRun(cfg, ids);
       if (ids.length) {

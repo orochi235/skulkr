@@ -9,7 +9,7 @@ import { existsSync, mkdirSync, openSync, readFileSync, renameSync, writeFileSyn
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { liveScoursIn } from './lanes.mjs';
-import { ledgerOf } from './ledger.mjs';
+import { isSetAside, ledgerOf } from './ledger.mjs';
 import { blockingOf, spotDefectOf } from './saturation.mjs';
 import { bump, bumpsOf, withBumpsFirst } from './scourBumps.mjs';
 import { cycledIn } from './scourCycles.mjs';
@@ -30,8 +30,17 @@ const queueFileOf = (cfg) => join(scourStateDirOf(cfg), 'fix-queue.json');
 export const fixQueueOf = (cfg) => {
   try {
     const ids = JSON.parse(readFileSync(queueFileOf(cfg), 'utf8'));
-    return Array.isArray(ids) ? ids.filter((x) => typeof x === 'string') : [];
+    // A set-aside ledger is never fixed; one queued before this rule reads as gone.
+    return Array.isArray(ids) ? ids.filter((x) => typeof x === 'string' && !isSetAside(cfg, x)) : [];
   } catch { return []; }
+};
+
+/** Refuses to queue `ids` to fix where one has no ledger or a set-aside one. */
+export const requireFixable = (cfg, ids) => {
+  const missing = ids.filter((id) => !ledgerOf(cfg, id));
+  if (missing.length) throw new Error(`no scour ledger for ${missing.join(', ')}`);
+  const aside = ids.filter((id) => isSetAside(cfg, id));
+  if (aside.length) throw new Error(`${aside.join(', ')} ${aside.length === 1 ? 'is a set-aside ledger' : 'are set-aside ledgers'}, never fixed: fix the areas that hold its defects now`);
 };
 
 /** Writes the queue whole, through a rename so a reader never sees half of it. */

@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { drainFixQueue, fixHoldsOf, fixQueueLines, fixQueueOf, setFixHold, writeFixQueue } from './scourFixQueue.mjs';
+import { drainFixQueue, fixHoldsOf, fixQueueLines, fixQueueOf, requireFixable, setFixHold, writeFixQueue } from './scourFixQueue.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
 import { fixRunOf, holdDrain, liveDrainOf, withRunFirst, writeFixRun } from './scourFixRun.mjs';
 
@@ -76,5 +76,17 @@ describe("the fix queue's cut", () => {
       .rejects.toThrow(/died before it started/);
     expect(said[0]).toMatch(/^fix queue: started a \(/);
     expect(fixHoldsOf(cfg)).toEqual({});
+  });
+
+  it('keeps set-aside ledgers off the fix queue', () => {
+    const cfg = cfgIn();
+    for (const [id, area] of [['a', 'a'], ['a.0123456789', 'a']]) {
+      mkdirSync(join(scourStateDirOf(cfg), id), { recursive: true });
+      writeFileSync(join(scourStateDirOf(cfg), id, 'ledger.json'), JSON.stringify({ area, occasions: [], defects: [] }));
+    }
+    writeFixQueue(cfg, ['a.0123456789', 'a']);
+    expect(fixQueueOf(cfg)).toEqual(['a']);
+    expect(() => requireFixable(cfg, ['a', 'a.0123456789'])).toThrow(/a\.0123456789 is a set-aside ledger/);
+    expect(() => requireFixable(cfg, ['a'])).not.toThrow();
   });
 });

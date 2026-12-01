@@ -20,6 +20,10 @@ export const ledgerDirOf = (cfg, area) => join(scourStateDirOf(cfg), area);
 /** `area`'s ledger, or undefined when it has none. */
 export const ledgerOf = (cfg, area) => readJson(join(ledgerDirOf(cfg, area), 'ledger.json'));
 
+/** Whether ledger `id` is set aside (`<area>.<commit>`, by a split or a fresh delve): its ledger's area is not its id.
+ *  Nothing fixes or delves it again; it stays for pricing, history and landing. */
+export const isSetAside = (cfg, id) => { const l = ledgerOf(cfg, id); return Boolean(l && l.area !== id); };
+
 /** An empty ledger for `area` at `commit` over `files`. */
 export const emptyLedger = (area, commit, files) => ({ area, commit, files, occasions: [], defects: [] });
 
