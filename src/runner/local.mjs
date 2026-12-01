@@ -18,6 +18,13 @@ const KEEP_JOBS_MS = 7 * 24 * 3_600_000;
 const git = (cwd, args) => execFileSync('git', ['-C', cwd, ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 
 /** A runner duration (`55m`, `90s`, `2h`) in milliseconds, or undefined. */
+/**
+ * `base` (this process's environment) less the npm variables a parent `npm run` left in it, with `env` over it. A job's
+ * login shell loads nvm, which exits on an inherited `npm_config_prefix`, so a run started from the dashboard's dev
+ * server launched no job at all.
+ */
+export const jobEnvOf = (base, env) => ({ ...Object.fromEntries(Object.entries(base).filter(([k]) => !/^npm_/i.test(k))), ...env });
+
 export const durationMs = (d) => {
   const m = /^(\d+(?:\.\d+)?)([smh])$/.exec(String(d ?? ''));
   return m ? Number(m[1]) * { s: 1_000, m: 60_000, h: 3_600_000 }[m[2]] : undefined;
@@ -95,7 +102,7 @@ const reapOnExit = () => {
 const runShell = (shell, { cwd, env, log, timeoutMs, graceMs = KILL_GRACE_MS, onSpawn, onProgress }) =>
   new Promise((done) => {
     reapOnExit();
-    const child = spawn('bash', ['-lc', shell], { cwd, env: { ...process.env, ...env }, stdio: ['ignore', 'pipe', 'pipe'], detached: true });
+    const child = spawn('bash', ['-lc', shell], { cwd, env: jobEnvOf(process.env, env), stdio: ['ignore', 'pipe', 'pipe'], detached: true });
     if (child.pid) {
       running.add(child.pid);
       onSpawn?.(child.pid);

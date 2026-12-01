@@ -83,6 +83,15 @@ export const dropFromFixQueue = (cfg, ids) => {
   if (bumped.length) bump(cfg, 'fix', bumped, true);
 };
 
+/** Puts `area` back at the head of the fix queue and above the cut, as it was before a run that never started took it. */
+export const putBackOnFixQueue = (cfg, area) => {
+  writeFixQueue(cfg, [area, ...withDropped(fixQueueOf(cfg), [area])]);
+  writeFixRun(cfg, [area, ...fixRunOf(cfg).filter((id) => id !== area)]);
+};
+
+/** A fix run's exit status when its fixer never launched; the drain stops on it, since its next run would fail the same way. */
+export const NOT_LAUNCHED_EXIT = 75;
+
 export { openTestFor };
 
 /** The queue with `ids` added at its end, those already queued left where they are. */
@@ -201,7 +210,15 @@ export const drainFixQueue = async (cfg, { lanes = 1, ready = false, liveFixes =
       // A ruling made since the last check, a fix by hand among them, settles its area's spot defect first.
       settle();
       const live = liveFixes();
-      for (const [area, child] of mine) if (child.exitCode !== null && !live.includes(area)) mine.delete(area);
+      for (const [area, child] of mine) {
+        if (child.exitCode === null || live.includes(area)) continue;
+        mine.delete(area);
+        if (child.exitCode === NOT_LAUNCHED_EXIT) {
+          putBackOnFixQueue(cfg, area);
+          say(`fix queue: ${area}'s fixer never launched; it is back on the queue and the drain stopped; see ${join(scourStateDirOf(cfg), `fix-${area}.log`)}`);
+          throw new Error(`the fixer of ${area} never launched`);
+        }
+      }
       const queued = fixQueueOf(cfg);
       // Areas no longer queued, taken by hand or dropped, leave the cut's list.
       const run = fixRunOf(cfg);
@@ -232,8 +249,7 @@ export const drainFixQueue = async (cfg, { lanes = 1, ready = false, liveFixes =
         // Dead before its lease, the run never started: the area goes back where it was, and the drain stops rather
         // than emptying the queue into a launcher that cannot run (a node binary an upgrade removed).
         if (child.exitCode !== null && child.exitCode !== 0 && !liveFixes().includes(area)) {
-          writeFixQueue(cfg, [area, ...withDropped(fixQueueOf(cfg), [area])]);
-          writeFixRun(cfg, [area, ...fixRunOf(cfg).filter((id) => id !== area)]);
+          putBackOnFixQueue(cfg, area);
           say(`fix queue: ${area}'s fix run died before it started (exit ${child.exitCode}); put it back and stopped; see ${log}`);
           throw new Error(`the fix run of ${area} died before it started; see ${log}`);
         }

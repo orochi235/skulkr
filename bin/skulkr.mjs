@@ -232,6 +232,6 @@ main().then(
   },
   (error) => {
     console.error(`skulkr: ${error.stack ?? error}`);
-    exitAfterFlush(1);
+    exitAfterFlush(error?.exitCode ?? 1);
   },
 );

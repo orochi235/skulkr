@@ -276,7 +276,9 @@ live and still fixing, counting runs started by hand but not one past fixing tha
 landings wait on the merge lock, and runs finishing meanwhile land with it), it takes the first area above the cut off
 the queue and the cut's list and starts `scour fix <area>` as a detached process logging to
 `<state>/scour/fix-<area>.log`. An area held for a spot fix by hand waits above the cut for its ruling. The drain ends
-once nothing above the cut is queued and its runs have ended, so the cut is back at the top. Each run claims its own
+once nothing above the cut is queued and its runs have ended, so the cut is back at the top. A run that dies before
+its lease, or whose fixer never launches (it stops there, recording no verdicts and exiting 75), puts its area back at
+the head of the queue and above the cut, and stops the drain, since its next run would fail the same way. Each run claims its own
 `fix-<N>` directory, so lanes started together never share a number.
 
 The Scour page's queue pane switches between Delve and Fix. Fix is weasel's `ItemList`: a status row for the drain

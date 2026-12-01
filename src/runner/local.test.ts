@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { resolveConfig } from '../config.mjs';
-import { createLocalRunner, createProgressReader, durationMs } from './local.mjs';
+import { createLocalRunner, createProgressReader, durationMs, jobEnvOf } from './local.mjs';
 
 const dirs: string[] = [];
 afterEach(() => {
@@ -42,6 +42,11 @@ const run = async (s: ReturnType<typeof setup>, shell: string, extra = {}) => {
 };
 
 describe('the local runner', () => {
+  it("leaves a parent npm run's variables out of a job's environment, keeping the job's own", () => {
+    const env = jobEnvOf({ PATH: '/bin', npm_config_prefix: '/x', npm_lifecycle_event: 'dev' }, { FROZEN_TREE: 't' });
+    expect(env).toEqual({ PATH: '/bin', FROZEN_TREE: 't' });
+  });
+
   it('runs a job in a clone holding the frozen tree and .skulkr/in, and brings .skulkr/out home', async () => {
     const s = setup();
     const r = await run(s, 'mkdir -p .skulkr/out && cat .skulkr/in/note a.txt > .skulkr/out/got && echo "$K" >> .skulkr/out/got && touch stray');

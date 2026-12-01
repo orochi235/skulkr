@@ -24,7 +24,7 @@ import { VERDICTS, fixRunsIn, registryFixedIn, verdictIn } from './scourFixStatu
 import { registeredIn, registryLinesOf } from './saturationList.mjs';
 import { landFixBranch } from './scourLand.mjs';
 import { queueAreaToFix, settleSpotFix } from './scourSpot.mjs';
-import { dropFromFixQueue, openTestFor } from './scourFixQueue.mjs';
+import { NOT_LAUNCHED_EXIT, dropFromFixQueue, openTestFor } from './scourFixQueue.mjs';
 import { revertedDefectsOf, trailerFixesOf, withTrailersRead, withRevertsRead } from './scourReverts.mjs';
 import { landed } from './scourCycles.mjs';
 import { BATCH_MAX, SIZE_LIMIT, fixPlanFor, fixPlanLines, filesOf } from './scourTriage.mjs';
@@ -246,6 +246,12 @@ const fixBatches = async (cfg, runner, root, id, ledger, batches, n, runDir, arg
       mkdirSync(dir, { recursive: true });
       say(`batch ${b.n}: ${b.defects.length} defects (${b.defects.map((d) => d.id).join(' ')}) over ${b.files.length} files, on ${tipOf(at)}`);
       const fixed = await fixInto(ctx, area, dir, b.defects.length, scourSource(area.id, ctx.commit, tipOf(at), ledger.commit, b.defects.length));
+      // A fixer that never launched read nothing: its defects stay as they were, not `unread`, and the run stops.
+      if (!fixed.launched) {
+        record.notLaunched = b.n;
+        say(`batch ${b.n}: the fixer never launched; the run stopped; see ${join(runDir, 'jobs', area.id, 'fix.log')}`);
+        throw Object.assign(new Error(`the fixer of ${area.id} never launched`), { exitCode: NOT_LAUNCHED_EXIT });
+      }
       const mbox = fixed.mbox && existsSync(fixed.mbox) ? readFileSync(fixed.mbox, 'utf8') : '';
       const verdicts = withRevertsRead(withTrailersRead(scourVerdictsOf(fixed.report, b.defects.map((d) => d.id)), trailerFixesOf(mbox)), revertedDefectsOf(mbox));
       const branch = `scour${n}-${id}-b${b.n}`;
