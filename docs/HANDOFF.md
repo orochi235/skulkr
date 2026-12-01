@@ -54,9 +54,9 @@ or its area stays held. Rules he set in conversation:
   `~/src/weasel/.worktrees/inline-spot-fixes` (deps installed). One commit per defect, trailer
   `Defect: <area> <Dn>`. Run only the tests next to each change (one file per command; the hook refuses more, and
   a `$var` path reads to it as a directory). Typechecks go to the fleet (`onto do --kind typecheck`).
-- **Before every fleet run:** `node scripts/check-size.mjs` (5 s, local; a function past 120 lines or a file past 400
-  fails the gate), then `npx eslint` and `npx biome lint` on each changed file. `test:fleet` runs check:size inside
-  the gate beside the tests, so a size failure costs a whole fleet run (batch 12 lost one to it).
+- **Before every fleet run:** `npx eslint` and `npx biome lint` on each changed file. `test:fleet` itself runs
+  check:size on the commit first and sends nothing if it fails (weasel 381ae4f19a, after batch 12 lost a fleet run
+  to it): split a function past 120 lines or a file past 400.
 - **Cap 12 per batch.** At 12: rebase onto weasel `main` (a live drain lands there), run `npm run test:fleet` from
   the worktree (tests the commit; on a branch only what it reaches), and once green merge to weasel `main`. Then rule
   every fixed defect, and the stale ones, with `skulkr scour rule <area> <ids> fixed --in "weasel <sha>" --why "fixed
