@@ -183,7 +183,7 @@ export const drainFixQueue = async (cfg, { lanes = 1, ready = false, cap = () =>
       delves.set(area, child);
       // Off the queue once started (`scour delve` takes any ledger, subareas too, but not the bump), so it starts once.
       bump(cfg, 'delve', [area], true);
-      say(`fix queue: resumed ${area}'s delve after its spot fix (pid ${child.pid}); log ${log}`);
+      say(`fix queue: resumed ${area}'s delve, its spot defect settled by a fix or a ruling (pid ${child.pid}); log ${log}`);
     }
     const queue = fixQueueOf(cfg);
     if (queue.length === 0 && mine.size === 0 && delves.size === 0 && resumable().length === 0) return;

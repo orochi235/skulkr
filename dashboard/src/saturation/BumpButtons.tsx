@@ -47,10 +47,14 @@ export function BumpButtons({ ledger, queue, fixQueue, onBump, queues = BOTH, ti
     setError(null);
     onBump([ledger.area], which).catch((e: Error) => setError({ id: ledger.area, text: e.message })).finally(() => setBusy(null));
   };
+  // The tier asked for, shown until the listing catches up with it (or the ask fails).
+  const [asked, setAsked] = useState<{ id: string; off: boolean } | null>(null);
+  const shownOff = asked?.id === ledger.area && asked.off !== (tier === 'off') ? asked.off : tier === 'off';
   const ignore = (on: boolean) => {
     setBusy('tier');
     setError(null);
-    onTier!(ledger.area, on ? 'off' : 'normal').catch((e: Error) => setError({ id: ledger.area, text: e.message })).finally(() => setBusy(null));
+    setAsked({ id: ledger.area, off: on });
+    onTier!(ledger.area, on ? 'off' : 'normal').catch((e: Error) => { setAsked(null); setError({ id: ledger.area, text: e.message }); }).finally(() => setBusy(null));
   };
   return (
     <div className={s.bumps}>
@@ -61,7 +65,7 @@ export function BumpButtons({ ledger, queue, fixQueue, onBump, queues = BOTH, ti
         </Button>
       ))}
       {onTier && (
-        <Checkbox isSelected={tier === 'off'} disabled={busy !== null} onChange={ignore}>
+        <Checkbox isSelected={shownOff} disabled={busy !== null} onChange={ignore}>
           <span title="Tier off: no delve or fix queue takes it; a run named for it still does">Ignore</span>
         </Checkbox>
       )}

@@ -379,7 +379,8 @@ export function createRoutes(options: SkulkrRunnerOptions, cli: SkulkrRunner = c
         if (level !== 'normal' && level !== 'off') throw new Refusal(400, 'tier is normal or off');
         if (!id || id.startsWith('-')) throw new Refusal(400, `no area ${JSON.stringify(id)}`);
         await run(tenantArgs(list, tenant, 'tier', id, level)!);
-        await saturationOf(tenant, tenantArgs(list, tenant, 'saturation', null)!).rebuild();
+        // Answered once the rule is written: the listing's rebuild waits on any build running and can take half a minute.
+        void saturationOf(tenant, tenantArgs(list, tenant, 'saturation', null)!).rebuild().catch(() => {});
         return JSON.stringify({ ok: true });
       }
       if (id.startsWith('-') || !map.ids((await map.kept()).text).has(id)) throw new Refusal(400, `no area ${JSON.stringify(id)} in ${tenant}`);
