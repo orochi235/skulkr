@@ -21,7 +21,9 @@ route answers once the rule is written instead of after a ~28s listing rebuild, 
 - **Next, owed (Mike, ~22:20, angry about placement):** give the hand-fix card a fix batch card's anatomy (`LiveRun` in
   `dashboard/src/saturation/ScourNow.tsx`): the pill `hand`, the branch as its title, the `LiveClock`, a `StatRow`
   (`fixed N/12`, fixing and landing times), a FixShelf-style tile row of the batch's defects colored by status, and its
-  commits as job/log lines; the earlier batches' times table below it or in a callout. `src/handFixes.mjs` must emit each
+  commits as job/log lines; the earlier batches' times table below it or in a callout. Mike's addendum: it is a fix
+  run's card whose shelf is `FixShelf` itself (no look-alike) showing ONE batch, the live hand batch's 12 defects, each
+  tile colored fixed (at its commit) or still to do. `src/handFixes.mjs` must emit each
   batch's defects (`{ area, id, sha, at }` from the `Defect:` lines, reverts excluded), not just counts. Check the page
   yourself before calling it done (the playwright MCP's screenshots time out on this page; read the DOM instead).
 - **Open offer to Mike:** the map grays an ignored area by cutting 85% of its chroma and keeping its lightness
