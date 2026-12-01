@@ -26,6 +26,11 @@ describe('ledgerTreeOf', () => {
     expect(ancestorIdsOf(tree, 'core.canvas.nodeShapes.9c4522d635')).toEqual([]);
   });
 
+  it('sums open and fixed defects up the tree', () => {
+    const tree = ledgerTreeOf([ledger('a.x', 3, null), ledger('a.y', 2, null)]);
+    expect([tree[0]!.open, tree[0]!.fixed]).toEqual([tree[0]!.children[0]!.open + tree[0]!.children[1]!.open, tree[0]!.children[0]!.fixed + tree[0]!.children[1]!.fixed]);
+  });
+
   it('gives every area a row, those with no ledger counting none', () => {
     const tree = ledgerTreeOf([ledger('core.canvas', 2, 1)], ['core.canvas', 'core.canvas.deps', 'geom.paths']);
     expect(tree.map((n) => [n.id, n.label, n.ledgers, n.area])).toEqual([['core.canvas', 'core.canvas', 1, true], ['geom.paths', 'geom.paths', 0, true]]);

@@ -29,7 +29,7 @@
   background: color-mix(in srgb, var(--wzl-surface) 80%, transparent);
   display: flex;
   justify-content: space-between;
-  padding-inline: var(--wzl-space-2);
+  padding: var(--wzl-space-2) var(--wzl-space-2) var(--wzl-space-3);
   color: var(--wzl-fg-muted);
   font-size: var(--wzl-font-size-sm);
 }
@@ -42,7 +42,8 @@
 .values { composes: numeric from '@weasel-js/theme/numeric.module.css'; }
 
 .within,
-.defects,
+.open,
+.fixed,
 .unseen {
   text-align: end;
 }
@@ -54,7 +55,9 @@
 /* Sized by the rows' font, so the smaller header's columns line up with theirs. */
 .within { inline-size: calc(3 * var(--ledger-size)); }
 
-.defects { inline-size: calc(4.2 * var(--ledger-size)); }
+.open { inline-size: calc(3.2 * var(--ledger-size)); }
+
+.fixed { inline-size: calc(3.2 * var(--ledger-size)); }
 
 .unseen { inline-size: calc(3.6 * var(--ledger-size)); }
 

@@ -17,6 +17,9 @@ export interface LedgerTreeNode {
   readonly children: readonly LedgerTreeNode[];
   /** Distinct defects in this row's ledger and every ledger beneath it. */
   readonly defects: number;
+  /** Of them, those still open and those fixed (`HeroCounts`), over the same ledgers. */
+  readonly open: number;
+  readonly fixed: number;
   /** Their estimated unseen defects, summed over those that have an estimate; null where none does. */
   readonly unseen: number | null;
   readonly costUsd: number;
@@ -45,6 +48,8 @@ const finish = (path: string, label: string, d: Draft): LedgerTreeNode => {
     ledgers: (d.ledger ? 1 : 0) + children.reduce((n, c) => n + c.ledgers, 0),
     within: children.reduce((n, c) => n + (c.area ? 1 : 0) + c.within, 0),
     defects: (d.ledger?.distinct ?? 0) + children.reduce((n, c) => n + c.defects, 0),
+    open: (d.ledger?.counts.open ?? 0) + children.reduce((n, c) => n + c.open, 0),
+    fixed: (d.ledger?.counts.fixed ?? 0) + children.reduce((n, c) => n + c.fixed, 0),
     unseen: children.reduce((n, c) => addUnseen(n, c.unseen), d.ledger?.unseen ?? null),
     costUsd: (d.ledger?.costUsd ?? 0) + children.reduce((n, c) => n + c.costUsd, 0),
   };

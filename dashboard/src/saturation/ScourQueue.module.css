@@ -41,7 +41,7 @@
   min-height: 0;
   overflow: auto;
   /* A row scrolled into view stops below the sticky column heads, not under them. */
-  scroll-padding-block-start: 1.5rem;
+  scroll-padding-block-start: 1.75rem;
 }
 
 .list {
@@ -90,6 +90,7 @@
   position: sticky;
   top: 0;
   z-index: 1;
+  padding-block: var(--wzl-space-2) var(--wzl-space-3);
   font-size: var(--wzl-font-size-sm);
   color: var(--wzl-fg-muted);
   background: color-mix(in srgb, var(--wzl-surface) 80%, transparent);

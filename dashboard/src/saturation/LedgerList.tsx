@@ -11,11 +11,12 @@ const treeNodeOf = (n: LedgerTreeNode): TreeNode => ({
   label: n.children.length ? <span className={s.group}>{n.label}</span> : n.label,
   textValue: n.label,
   tooltip: n.ledgers === 0 ? `${n.id}: no ledger yet${n.within ? `, nor any of the ${n.within} areas within it` : ''}`
-    : `${n.ledger ? n.id : `everything under ${n.id}`}: ${n.defects} defects, ${estimate(n.unseen)} unseen, ${usd(n.costUsd)}`,
+    : `${n.ledger ? n.id : `everything under ${n.id}`}: ${n.defects} defects (${n.open} open, ${n.fixed} fixed), ${estimate(n.unseen)} unseen, ${usd(n.costUsd)}`,
   trailing: (
     <span className={`${s.figures} ${s.values}${n.children.length ? ` ${s.group}` : ''}`}>
       <span className={s.within}>{n.within || ''}</span>
-      <span className={s.defects}>{n.ledgers === 0 ? '–' : n.defects}</span>
+      <span className={s.open}>{n.ledgers === 0 ? '–' : n.open}</span>
+      <span className={s.fixed}>{n.ledgers === 0 ? '–' : n.fixed}</span>
       <span className={s.unseen}>{estimate(n.unseen)}</span>
     </span>
   ),
@@ -58,7 +59,7 @@ export function LedgerList({ ledgers, areas, picked, onPick }: {
       <div ref={scroll} className={s.scroll}>
         <div className={s.head} aria-hidden="true">
           <span>Area</span>
-          <span className={s.figures}><span className={s.within}>Areas</span><span className={s.defects}>Defects</span><span className={s.unseen}>Unseen</span></span>
+          <span className={s.figures}><span className={s.within}>Areas</span><span className={s.open}>Open</span><span className={s.fixed}>Fixed</span><span className={s.unseen}>Unseen</span></span>
         </div>
         <Tree
           aria-label="Ledgers by area" className={s.tree} nodes={nodes} empty="No ledger matches." guides pressFolds={false}
