@@ -17,18 +17,16 @@ Design (mine, unconfirmed): a ledger's round starts after its latest fix landing
 `resetAfterOf` in `DelveChart.tsx`; the service has no equivalent yet, `fixLandingsOf` in `fixSpend.mjs` has the
 `after`s). Count passes since then for the stop rule's `minPasses`/`max` (`stopReason`, `stats.own` in
 `saturation.mjs`), a delve's `--max`/`running.max`, `passStatOf` (`LedgerHero.tsx`) and `delvingText`
-(`DelveList.tsx`). Open: whether the estimates (unseen, next-new) should also read only the round's passes — ask.
+(`DelveList.tsx`). Mike, 2026-12-01: "count only" — the estimates keep reading every pass.
 
-**Open question for Mike, not acted on:** GradientEditor's pass 9 re-found D5, which run 132 had fixed (landed after
-pass 8). The chart and the new found count treat a landed fix as settling every sighting, later ones included, and
-DelveChart.test.tsx asserts that on purpose; a spot fix settles only sightings up to its `after`. Should a landed
-run's fix count a later sighting as a recurrence, as a spot fix does? (A reverted attempt is in this session only.)
+**Decided, not to build (Mike, 2026-12-01):** a sighting after a landed fix is a recurrence in principle, but "it seems
+like a lot of effort for something that hopefully won't happen again, and we should have tests for them anyway after a
+fix". The chart keeps graying every sighting of a landed fix's defect.
 
 **Also done since ~16:55:** delve card "found" counts defects with an unsettled sighting (`unsettledFoundOf`,
 db3b5fe); renderer.gpu's red landing (fix run 125, an unattributed EditorShell timeout) relanded by hand at ~17:35,
 log `~/.local/state/weasel-skulkr/scour/fix-renderer.gpu.reland.log` — check it landed. Collapsing resolved passes
-works with the pref on (headless shows `1–8`); Mike saw no fold, so his "Fold resolved and pre-fix passes" pref may be
-off — ask. Fleet typecheck's 23 errors: the node lacks the alpo-linked weasel (`.alpo.local.json` → `~/src/weasel`
+works: Mike's "Fold resolved and pre-fix passes" pref was off; turning it on fixed it. Fleet typecheck's 23 errors: the node lacks the alpo-linked weasel (`.alpo.local.json` → `~/src/weasel`
 at 3dd7277aa9), so it checks against npm's 2.0.0; a real check needs the checkout there.
 
 ## Drain, set-asides and Scour page polish (2026-12-01 ~16:55)
