@@ -155,17 +155,24 @@ approved the list"), each with its direction in `why` (jq `.fix.statuses.<id>.ru
 them now: routing.tools D7, routing.interactions.dispatcher D54, core.canvas.nodeShapes D11, apps.draw.src.dev_2 D15,
 and the rest the JSON lists. Only an ask with no ruling stays skipped.
 
-**Owed skulkr work from batch 7 (kouhai, Mike said yes, not batch work):** t-779 — six zero-open areas
-(animator.timeline, core.canvas.part4, core.core.viewport, forge.vite.part2, routing.interactions.actions,
-ui.components.Timeline) stay on the fix queue as spots, inflating the topbar's "spot fixes open" (which counts fix-queue
-areas, not defects); `settleRuledSpots` didn't take them off. t-780 — a dashboard widget for hand-fix progress, derived
-from weasel's `inline-spot-fixes-<N>` branches (reflog start, `Defect:` commits, `--no-ff` merge) as a map `handFixes`
-block and a Scour-page card with the live batch and per-batch times.
+**Batch 8 landed (2026-11-30 22:02, skulkr-1d):** weasel `2010de09fa` merges 13 fixes in 12 commits, each ruled
+`fixed` at its own commit, pushed; branch and worktree deleted. Fixed: routing.interactions.dispatcher D54 (`cancelAll`
+takes `{ keepUi }`, which the input teardown passes), core.canvas.nodeShapes D11, tiles D1 D2 D3 D5 D6 D8 D11 D12 D13 D15
+(D6 and D15 one commit: the D6 change alone reproduced D15's evict-and-rebake loop). routing.tools D7 was already fixed
+by 32918d6c60 (Nov 25) and is ruled `fixed` there. tiles D5 gives a point the floor at level 0, my choice where the
+ledger said only "some chosen level". tiles D7 and D14 turn on whether a repeat null from `bake` is work (core's
+`tileSplit` does part of a tile on each call), so they are filed as one `[human]` question under weasel `docs/TODO.md`
+"Scale"; tiles is left with those two.
 
-Next: **batch 8**, and **every batch after it: at 12, land, then pass the baton to a session for the next batch**
-(Mike, 2026-11-30 ~17:50). Fresh weasel branch `inline-spot-fixes-8` in `~/src/weasel/.worktrees/`, `npm ci` there
-(niced, see above). Order: the bottom of the queue up — tiles, prefs-editor.PrefSchemaEditor.part2, hud — and the
-ruled design-sized asks. **Skip any area a fix run holds** (`skulkr scour queue ls --tenant weasel`,
+**Batch 8's time, no idle:** start 21:36:07; 12th commit 21:50:57 (**14m50s fixing**); fleet run 21:52–21:57 red on
+`check:size` (`createDispatcher` at 123 lines past 120; run `npm run check:size` beside the linters), fix and rerun
+21:58–22:02 green; merged 22:02:21; ruled and pushed 22:02:56 (**12m landing**). Whole batch **26m49s**.
+
+Next: **batch 9**, and **every batch after it: at 12, land, then pass the baton to a session for the next batch**
+(Mike, 2026-11-30 ~17:50). Fresh weasel branch `inline-spot-fixes-9` in `~/src/weasel/.worktrees/`, `npm ci` there
+(niced, see above). Order: the bottom of the queue up — prefs-editor.PrefSchemaEditor.part2 (14 open), hud (15, its
+D12 ruled `fix`), then up — and the ruled design-sized asks (list above; `scour fix <area> --dry` now shows ruled ones
+in batches). **Skip any area a fix run holds** (`skulkr scour queue ls --tenant weasel`,
 top rows) — the drain takes areas from the top of the queue while the hand batches work up from the bottom. Same rules
 as batch 1–3 above; report each banked defect with the running total and elapsed time since the batch's start, and
 record the batch's whole time here. List an area's open defects with `skulkr scour fix <area> --dry --tenant weasel`;
