@@ -67,14 +67,21 @@ export const spotDefectOf = (ledger, stopSeen) => {
 /** The defect a ledger has found most often and how often, counting a spot-fixed defect's sightings only after its
  *  fix (`ledger.spotFixes`, docs/scour.md "Spot fixes"): `{ id, count }`, `id` null with no sightings. */
 export const mostSeenOf = (ledger) => {
-  const after = new Map((ledger.spotFixes ?? []).map((f) => [f.id, f.after]));
   let best = { id: null, count: 0 };
-  for (const d of ledger.defects) {
-    const count = (d.sightings ?? []).filter((n) => n > (after.get(d.id) ?? 0)).length;
-    if (count > best.count) best = { id: d.id, count };
-  }
+  for (const s of seenCountsOf(ledger)) if (s.count > best.count) best = s;
   return best;
 };
+
+/** Each defect's sightings since its last spot fix, as `mostSeenOf` counts them: `[{ id, count }]` in ledger order. */
+const seenCountsOf = (ledger) => {
+  const after = new Map((ledger.spotFixes ?? []).map((f) => [f.id, f.after]));
+  return ledger.defects.map((d) => ({ id: d.id, count: (d.sightings ?? []).filter((n) => n > (after.get(d.id) ?? 0)).length }));
+};
+
+/** The defects holding a ledger's delve at `stopSeen` (docs/scour.md "Spot fixes"), most-seen first, less the ids in
+ *  `ruledOut` (`ruledOutIn`'s: a ruling has closed them): `[{ id, count }]`, empty with no `stopSeen`. */
+export const blockingOf = (ledger, stopSeen, ruledOut = new Set()) =>
+  stopSeen ? seenCountsOf(ledger).filter((s) => s.count >= stopSeen && !ruledOut.has(s.id)).sort((a, b) => b.count - a.count) : [];
 
 /** The sources a ledger's occasions came from, in the order each first appears. */
 export const sourcesOf = (ledger) => [...new Set(ledger.occasions.map((o) => o.source))];

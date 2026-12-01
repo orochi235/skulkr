@@ -54,10 +54,12 @@ describe('the fix queue', () => {
     expect(fixQueueLines([
       { area: 'forge.vite.part2', running: true, done: 2, batches: 8, open: null },
       { area: 'cursor', running: false, done: 0, open: 14, batches: 2 },
+      { area: 'tiles', running: false, done: 0, open: 3, batches: 1, blocking: ['D7', 'D2'] },
     ])).toEqual([
-      'area                open  batches',
+      'area                open  batches  blocking',
       'forge.vite.part2       fixing 3/8',
       'cursor                14        2',
+      'tiles                  3        1  D7 D2',
     ]);
     expect(fixQueueLines([{ area: 'animator.engine', running: true, done: 3, batches: 3, open: null, phase: 'landing' }])[1])
       .toBe('animator.engine      landing 3/3');

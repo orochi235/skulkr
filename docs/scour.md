@@ -261,7 +261,9 @@ Areas waiting for a fix run, in order, in `<state>/scour/fix-queue.json` (`src/s
 add|drop <area>…` edits it and `queue ls` prints it: the areas a live fix run holds first, by batch and the run's defects worked through across all its batches (`fixing 2/3 · 9/17`, 2026-11-29), then each queued
 area's defects no fix run has settled and the batches triage makes of them: areas whose delve is complete (it stopped on a gate of
 the stop rule) and with at least `saturate.fixFirstMin` open defects (3) first, then the most open defects, then queued
-order (2026-11-28; the minimum, so a finished area's leftovers wait behind big ones, from 2026-11-28 ~21:35). `skulkr scour fix --queue [--lanes N]`
+order (2026-11-28; the minimum, so a finished area's leftovers wait behind big ones, from 2026-11-28 ~21:35). Each queued row
+also lists its blocking defects, those seen `saturate.stopSeen` times since their last spot fix that no ruling has closed,
+most-seen first (`blocking` in the JSON, 2026-11-30): closing all of them is what clears the row's spot mark. `skulkr scour fix --queue [--lanes N]`
 drains it: whenever fewer than N fix runs are live and still fixing, counting runs started by hand but not one past
 fixing that only waits to land (2026-11-30: landings wait on the merge lock, and runs finishing meanwhile land with it), it takes the first queued area in that order off and
 starts `scour fix <area>` as a detached process logging to `<state>/scour/fix-<area>.log`, and it ends once the queue

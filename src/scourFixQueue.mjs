@@ -10,14 +10,14 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { liveScoursIn } from './delveCap.mjs';
 import { ledgerOf } from './ledger.mjs';
-import { spotDefectOf } from './saturation.mjs';
+import { blockingOf, spotDefectOf } from './saturation.mjs';
 import { bump, bumpsOf, withBumpsFirst } from './scourBumps.mjs';
 import { cycledIn } from './scourCycles.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
 import { isLanding } from './scourTrain.mjs';
 import { fixRunsIn, openTestFor, registryFixedIn, registryLinesIn } from './scourFixStatus.mjs';
 import { fixPlanFor } from './scourTriage.mjs';
-import { clearedIn, rulingsOn } from './scourRulings.mjs';
+import { clearedIn, ruledOutIn, rulingsOn } from './scourRulings.mjs';
 
 const BIN = fileURLToPath(new URL('../bin/skulkr.mjs', import.meta.url));
 
@@ -128,8 +128,15 @@ export const fixQueueIn = (cfg, list, runs = fixRunsIn(cfg), rulings = []) => {
   const complete = (id) => Boolean(list.find((l) => l.id === id)?.stopped);
   const cycled = cycledIn(runs);
   const queued = withBumpsFirst(byFixFirst([...work.keys()], (id) => work.get(id) && { ...work.get(id), complete: complete(id), cycled: cycled.has(id) }, cfg.saturate.fixFirstMin), bumpsOf(cfg).fix)
-    .map((id) => ({ area: id, running: false, ...(spotDefectFor(cfg, id) ? { spot: true } : {}), done: 0, complete: complete(id), cycled: cycled.has(id), ...(work.get(id) ?? { open: null, batches: null }) }));
+    .map((id) => ({ area: id, running: false, ...(spotDefectFor(cfg, id) ? { spot: true } : {}), blocking: blockingIn(cfg, id, rulings), done: 0, complete: complete(id), cycled: cycled.has(id), ...(work.get(id) ?? { open: null, batches: null }) }));
   return [...running, ...queued];
+};
+
+/** The ids of the defects holding `area` at `saturate.stopSeen` that no ruling in `rulings` has closed, most-seen first:
+ *  what clears its spot mark. */
+const blockingIn = (cfg, area, rulings) => {
+  const ledger = ledgerOf(cfg, area);
+  return ledger ? blockingOf(ledger, cfg.saturate.stopSeen, ruledOutIn(rulingsOn(ledger, rulings))).map((b) => b.id) : [];
 };
 
 /** The areas a live fix run holds now. */
@@ -141,8 +148,8 @@ export const fixQueueLines = (rows) => {
   const width = Math.max(4, ...rows.map((r) => r.area.length));
   const n = (x, w) => String(x ?? '–').padStart(w);
   return [
-    `${'area'.padEnd(width)}  ${'open'.padStart(6)}  ${'batches'.padStart(7)}`,
-    ...rows.map((r) => `${r.area.padEnd(width)}  ${r.running ? fixingTextOf(r).padStart(15) : `${n(r.open, 6)}  ${n(r.batches, 7)}`}`),
+    `${'area'.padEnd(width)}  ${'open'.padStart(6)}  ${'batches'.padStart(7)}  blocking`,
+    ...rows.map((r) => `${r.area.padEnd(width)}  ${r.running ? fixingTextOf(r).padStart(15) : `${n(r.open, 6)}  ${n(r.batches, 7)}  ${(r.blocking ?? []).join(' ')}`}`.trimEnd()),
   ];
 };
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ledgerOf, reviewCommitOf, writeLedger } from './ledger.mjs';
-import { mostSeenOf, spotDefectOf } from './saturation.mjs';
+import { blockingOf, mostSeenOf, spotDefectOf } from './saturation.mjs';
 import { bumpsOf } from './scourBumps.mjs';
 import { fixQueueOf, writeFixQueue } from './scourFixQueue.mjs';
 import { rulingsFileOf } from './scourRulings.mjs';
@@ -39,6 +39,13 @@ describe('spot fixes', () => {
     const ledger = { defects: [{ id: 'D1', sightings: [1, 2, 3, 4, 5, 7] }, { id: 'D2', sightings: [2, 6] }], spotFixes: [{ id: 'D1', after: 5 }] };
     expect(mostSeenOf(ledger)).toEqual({ id: 'D2', count: 2 });
     expect(mostSeenOf({ ...ledger, spotFixes: [] })).toEqual({ id: 'D1', count: 6 });
+  });
+
+  it('lists every defect at stopSeen since its last spot fix as blocking, most-seen first, less those ruled out', () => {
+    const ledger = { defects: [{ id: 'D1', sightings: [1, 2, 3, 4, 5, 7] }, { id: 'D2', sightings: [1, 2, 3, 4, 5, 6, 7] }, { id: 'D3', sightings: [1] }], spotFixes: [{ id: 'D1', after: 1 }] };
+    expect(blockingOf(ledger, 5)).toEqual([{ id: 'D2', count: 7 }, { id: 'D1', count: 5 }]);
+    expect(blockingOf(ledger, 5, new Set(['D2']))).toEqual([{ id: 'D1', count: 5 }]);
+    expect(blockingOf(ledger, 0)).toEqual([]);
   });
 
   it('spot-fixes the most-seen defect at stopSeen sightings, unless a spot fix of it failed before', () => {
