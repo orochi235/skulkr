@@ -25,6 +25,10 @@
 /* A defect waiting on a person's decision, not a fixer (`isDefectHeld`), at its first sighting; repeats stay gray. */
 .held { --tile: var(--sk-held); }
 
+/* A defect found over five times (`HOT`), in every pass that found it. */
+.hot,
+.tracing .traced.hot { --tile: #ff1f1f; }
+
 /* A Codex pass's tiles, a little off the Claude passes' hues; its gray ones, having no hue, take a touch of the accent. */
 .codex { filter: hue-rotate(25deg); }
 

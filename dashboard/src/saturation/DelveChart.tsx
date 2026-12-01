@@ -175,7 +175,7 @@ export function DelveChart({ ledger, max = null, live = false, onPickDefect, tra
       {columns.map((c, k) => ('pass' in c && c.pass <= done ? stacks[c.pass - 1]!.map(({ defect, novelty }, j) => (
         <Tile key={`${c.pass}-${defect.id}`} tile={`${c.pass}:${defect.id}`} x={colX(k)} y={base - (j + 1) * TILE_H}
           className={[s[novelty], defect.id === traced ? s.traced : '', ledger.passes[c.pass - 1]?.source === 'codex' ? s.codex : '',
-            settledAt(defect, c.pass) ? s.settled : '', merging(defect) ? s.merging : '', held(defect) ? (novelty === 'again' ? s.heldAgain : s.held) : ''].filter(Boolean).join(' ')}
+            settledAt(defect, c.pass) ? s.settled : '', merging(defect) ? s.merging : '', held(defect) ? (novelty === 'again' ? s.heldAgain : s.held) : '', defect.sightings > HOT ? s.hot : ''].filter(Boolean).join(' ')}
           title={onTrace ? null : tileTitleOf(defect, c.pass, novelty)}
           onEnter={() => setTraced(defect.id)} onLeave={() => setTraced(null)}
           onPick={onPickDefect ? () => onPickDefect(defect.id) : undefined} />
@@ -183,6 +183,9 @@ export function DelveChart({ ledger, max = null, live = false, onPickDefect, tra
     </svg>
   );
 }
+
+/** Past this many sightings, every tile of a defect is drawn hot: a delve keeps finding it, so it wants fixing first. */
+const HOT = 5;
 
 const NOVELTIES = ['again', 'new', 'lone'] as const;
 
@@ -192,6 +195,7 @@ export function DelveKey({ codex = false, held = false }: { codex?: boolean; hel
     <span className={s.key}>
       {NOVELTIES.map((n) => <span key={n}><i className={`${s.swatch} ${s[n]}`} />{LABEL[n]}</span>)}
       {held && <span><i className={`${s.swatch} ${s.held}`} />needs a decision</span>}
+      <span><i className={`${s.swatch} ${s.hot}`} />found over {HOT} times</span>
       {codex && <span>{NOVELTIES.map((n) => <i key={n} className={`${s.swatch} ${s[n]} ${s.codex}`} />)}codex pass</span>}
     </span>
   );
