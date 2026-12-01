@@ -25,7 +25,7 @@ describe('hand-fix card', () => {
 
   it('lists each earlier batch with its fixes and its fixing, landing and whole times', () => {
     render(<HandFixTimes data={{ per: 12, batches: [landed, live] }} stamp={{ asOf: Date.parse('2026-11-30T22:00:30-05:00'), arrived: performance.now() }} />);
-    expect(screen.getByLabelText('Hand-fix times').querySelector('header')!.textContent).toBe('Hand fixesbatch 8 · 5/12 · 24m · fixing');
+    expect(screen.getByLabelText('Spot fix round times').querySelector('header')!.textContent).toBe('Spot fix roundsbatch 8 · 5/12 · 24m · fixing');
     const cells = screen.getByRole('table').querySelectorAll('tr')[1]!.querySelectorAll('td');
     expect([...cells].map((c) => c.textContent)).toEqual(['5', '12', '14m', '4m', '18m']);
   });
@@ -34,7 +34,7 @@ describe('hand-fix card', () => {
 describe('HandFixes', () => {
   it('draws the newest batch as a live run: pill, branch, phase, hero and shelf', () => {
     render(<HandFixes data={{ per: 12, batches: [landed, live] }} stamp={{ asOf: Date.parse('2026-11-30T22:00:30-05:00'), arrived: performance.now() }} />);
-    const card = screen.getByLabelText('Hand fixes');
+    const card = screen.getByLabelText('Spot fix rounds');
     expect(card.querySelector('header')!.textContent).toMatch(/^spotinline-spot-fixes-8fixingbatch /);
     expect(card.textContent).toContain('avg. per fix');
     expect(card.textContent).not.toContain('running');
@@ -43,7 +43,7 @@ describe('HandFixes', () => {
 
   it('draws no card once the newest batch has landed', () => {
     render(<HandFixes data={{ per: 12, batches: [live, landed] }} stamp={{ asOf: Date.parse('2026-11-30T22:00:30-05:00'), arrived: performance.now() }} />);
-    expect(screen.queryByLabelText('Hand fixes')).toBeNull();
+    expect(screen.queryByLabelText('Spot fix rounds')).toBeNull();
   });
 });
 

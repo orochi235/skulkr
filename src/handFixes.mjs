@@ -1,5 +1,5 @@
 /**
- * Hand-fix batches (docs/scour.md "Hand fixes"): the scour fix queue's defects fixed by hand, a batch at a time, each on
+ * Hand-fix batches (docs/scour.md "Spot fix rounds"): the scour fix queue's defects fixed by hand, a batch at a time, each on
  * a branch `<branch>` (the first) or `<branch>-<N>`, one commit per defect carrying a `Defect: <area> <id>` line, landed
  * by a merge into `main` whose subject `merges` matches. Read from git alone, but for each batch's start: a branch's
  * creation lives only in its reflog, which goes with the branch once it lands, so each start seen is kept in

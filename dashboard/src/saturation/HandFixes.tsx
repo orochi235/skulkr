@@ -79,8 +79,8 @@ export const handStatsOf = (b: HandFixBatch, per: number | null, shelf: FixShelf
 export const handLogOf = (b: HandFixBatch): string[] =>
   (b.defects ?? []).map((d) => `${d.at} ${d.sha} ${d.area} ${d.id}${d.subject ? ` ${d.subject}` : ''}`);
 
-/** The Scour page's hand-fix card, first in the top row beside the live runs and drawn as one (docs/scour.md "Hand
- *  fixes"), while the newest batch is out: its pill, branch, phase and clock, its hero figures, its fix shelf of one
+/** The Scour page's spot fix round card, first in the top row beside the live runs and drawn as one (docs/scour.md
+ *  "Spot fix rounds"), while the newest batch is out: its pill, branch, phase and clock, its hero figures, its fix shelf of one
  *  batch, and its commits. Once the batch lands the card goes, the left column's pane keeping its times. */
 export function HandFixes({ data, stamp }: { data: HandFixesData; stamp: Stamp }) {
   const newest = data.batches.at(-1);
@@ -88,7 +88,7 @@ export function HandFixes({ data, stamp }: { data: HandFixesData; stamp: Stamp }
   const shelf = shelfOf(newest, data.per);
   return (
     <RunCard
-      label="Hand fixes" pill={newest.phase === 'landing' ? 'land' : 'spot'} title={`inline-spot-fixes-${newest.n}`} facts={newest.phase}
+      label="Spot fix rounds" pill={newest.phase === 'landing' ? 'land' : 'spot'} title={`inline-spot-fixes-${newest.n}`} facts={newest.phase}
       clock={<RunClock word="batch" tip="Since the batch branch was made." reading={elapsedReading(newest.start, null, true, stamp)} />}
       stats={{ label: 'This batch', stats: handStatsOf(newest, data.per, shelf) }}
       chart={<FixShelf shelf={shelf} landed={NO_LANDED} />}
@@ -104,8 +104,8 @@ export function HandFixTimes({ data, stamp }: { data: HandFixesData; stamp: Stam
   if (!newest) return null;
   const earlier = data.batches.slice(0, -1).toReversed();
   return (
-    <section className={s.pane} aria-label="Hand-fix times">
-      <header className={s.head}><h2 className={s.title}>Hand fixes</h2><span className={s.live}>{headTextOf(newest, data.per, nowOf(stamp))}</span></header>
+    <section className={s.pane} aria-label="Spot fix round times">
+      <header className={s.head}><h2 className={s.title}>Spot fix rounds</h2><span className={s.live}>{headTextOf(newest, data.per, nowOf(stamp))}</span></header>
       <div className={s.scroll}>
         <table className={s.table}>
           <thead>

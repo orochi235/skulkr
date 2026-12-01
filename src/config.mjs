@@ -152,7 +152,7 @@ export const DEFAULTS = {
    * `verifyPool` (`{ hold, lanes }`, or false for none) lets fix runs under the local runner share a verify, holding up
    * to `hold` seconds while another fixer is near done (docs/scour.md "Verify pool"). `handFixes` (`{ branch, merges,
    * per }`, or null for none) names the branches and merge subjects of batches fixed by hand, `per` fixes a batch
-   * (docs/scour.md "Hand fixes").
+   * (docs/scour.md "Spot fix rounds").
    */
   saturate: { max: 40, minPasses: 5, stopGates: 1, stopSeen: 5, spotFix: 'run', recurrent: { share: 0.25, min: 5 }, sources: ['claude'], stopNextNew: 0.2, stopUnseenPerKloc: 1, stopUsdPerDefect: { times: 4 }, openingUsdPerDefect: 0.4, priceBy: 'defect', subareas: { arms: [] }, fixFirstMin: 3, landWait: 420, landPreflight: false, boardWhileCombining: true, delves: 2, verifyPool: false, handFixes: null },
 

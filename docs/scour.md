@@ -81,9 +81,9 @@ or `duplicate`), or a round's fixer that the registry records as fixing it, sett
 (`settleRuledSpots`, 2026-11-30). A `fixed` ruling waits until the commit its `--in` names is in `main`. So a defect
 fixed by hand clears its area's delve the same way.
 
-### Hand fixes
+### Spot fix rounds
 
-A project can fix the fix queue's defects by hand, a batch at a time (weasel's inline spot-fix experiment, 2026-11-30).
+A project can fix the fix queue's defects by hand in spot fix rounds, a batch at a time (weasel's inline spot-fix experiment, 2026-11-30).
 `saturate.handFixes: { branch, merges, per }` describes the batches: each on a branch `<branch>` (the first) or
 `<branch>-<N>`, one commit per defect with a `Defect: <area> <id>` line, landed by a merge into `main` whose subject
 matches `merges`, `per` fixes a batch. `src/handFixes.mjs` reads them from git: a batch's fixes are its `Defect:` lines

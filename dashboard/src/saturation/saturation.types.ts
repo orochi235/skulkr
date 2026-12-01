@@ -283,7 +283,7 @@ export interface WaitingBranch {
   readonly at: string | null;
 }
 
-/** A batch of the fix queue's defects fixed by hand (docs/scour.md "Hand fixes"): its number, where it stands, when it
+/** A batch of the fix queue's defects fixed by hand (docs/scour.md "Spot fix rounds"): its number, where it stands, when it
  *  started (null where none was seen), its last fix and its landing, ISO, and how many defects it fixed. */
 export interface HandFixBatch {
   readonly n: number;
