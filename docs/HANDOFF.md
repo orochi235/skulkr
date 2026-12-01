@@ -35,8 +35,14 @@ route answers once the rule is written instead of after a ~28s listing rebuild, 
 Mike's experiment: clear the **blocking defects** by hand, as plain weasel bugfixes, and time it. A blocking defect is
 one a delve has found `stopSeen` (5) or more times; it holds its area on the fix queue as a spot fix until a ruling
 closes it. **Only those count** (Mike, 2026-11-30 ~22:30): batches 1–10 took every open defect area by area from the
-bottom of the queue up, so the topbar's spot count barely moved. The work list, live:
-`node .playwright-mcp/spotHolds.mjs examples/weasel.config.mjs ~/src/weasel` in skulkr (39 at 22:30). A blocking
+bottom of the queue up, so the topbar's spot count barely moved (16 of their 118 fixes were blocking). Mike, 14:14:
+"fixing items from skulkr's spot fix list from the bottom of the queue up inline as if they were just regular weasel
+bugfixes". The work list is the `blocking` column of `node ~/src/skulkr/bin/skulkr.mjs scour queue ls --tenant weasel`
+(dc99ae9); the number to move is the topbar's "spot fixes open", recorded before and after each batch.
+**Batch 11 stopped at Mike's call** (2026-11-30 ~22:30), nothing landed or ruled: branch `inline-spot-fixes-11`
+(worktree `~/src/weasel/.worktrees/inline-spot-fixes-11`) holds routing.interactions.actions D23, diagram-formats D71,
+hud D19+D26. hud D15 contradicts `openPresses.test.ts` "unwatching drops a sweep its release had queued" (c8c694973d):
+file it and rule it `filed`. A blocking
 defect skipped as a design question is filed in weasel's `docs/TODO.md` **and** ruled `filed` with `skulkr scour rule`,
 or its area stays held. Rules he set in conversation:
 
