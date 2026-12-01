@@ -1,4 +1,4 @@
-import { TENANTS_PATH, tenantAreaPath, tenantLedgerPath, tenantSaturationPath, tenantEventsPath, tenantMapPath, tenantPinPath, tenantBumpPath, tenantRunPath, tenantTierPath, tenantLanesPath, tenantTailPath, tenantLogPath } from '@shared/routes';
+import { TENANTS_PATH, tenantAreaPath, tenantLedgerPath, tenantSaturationPath, tenantEventsPath, tenantScourEventsPath, tenantMapPath, tenantPinPath, tenantBumpPath, tenantRunPath, tenantTierPath, tenantLanesPath, tenantTailPath, tenantLogPath } from '@shared/routes';
 import type { QueueKind } from './saturation/saturation.types';
 
 /**
@@ -49,6 +49,9 @@ export const logUrlFor = (base: string, name: string): string | null => (SNAPSHO
 
 /** Where the dev server pushes tenant `name`'s map as it changes; null for a snapshot, which never changes. */
 export const eventsUrlFor = (base: string, name: string): string | null => (SNAPSHOT ? null : `${base}${tenantEventsPath(name)}`);
+
+/** Where the dev server says tenant `name`'s scour listing changed; null for a snapshot, which never changes. */
+export const scourEventsUrlFor = (base: string, name: string): string | null => (SNAPSHOT ? null : `${base}${tenantScourEventsPath(name)}`);
 
 /** Where it reads tenant `name`'s saturation ledgers. */
 export const saturationUrl = (base: string, name: string): string =>

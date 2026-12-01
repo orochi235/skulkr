@@ -2,7 +2,8 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { ResizeHandle } from '@weasel-js/ui/components/ResizeHandle';
 import { Shell } from '@dash/Shell';
 import { AppTitle } from '@dash/AppTitle';
-import { SNAPSHOT, bumpUrlFor, lanesUrlFor, runUrlFor, ledgerUrlFor, tierUrlFor, mapUrl, saturationUrl, tenantsUrl } from '@dash/dataSource';
+import { SNAPSHOT, bumpUrlFor, lanesUrlFor, runUrlFor, ledgerUrlFor, tierUrlFor, mapUrl, saturationUrl, scourEventsUrlFor, tenantsUrl } from '@dash/dataSource';
+import { useScourPush } from './useScourPush';
 import { useSkulkrMap } from '@dash/audits/useSkulkrMap';
 import { PageSwitch } from '@dash/pageView';
 import { TenantTitle } from '@dash/tenants/TenantTitle';
@@ -50,6 +51,9 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
   // A bump asks for the queues again at once, so its button reads the new order.
   const [asked, setAsked] = useState(0);
   const state = useSaturation(tenant === null ? null : saturationUrl(base, tenant), everyMs, asked);
+  // A job started or ended, or a queue changed: the server built the listing again, so ask for it now.
+  const askAgain = useCallback(() => setAsked((n) => n + 1), []);
+  useScourPush(tenant === null ? null : scourEventsUrlFor(base, tenant), askAgain);
   // The Prefs dialog's lanes are the tenant shown's.
   useEffect(() => { void bindLanes(tenant === null ? null : lanesUrlFor(base, tenant)); }, [base, tenant]);
   const bumpArea = useMemo((): BumpArea | null => {

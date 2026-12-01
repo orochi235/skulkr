@@ -33,6 +33,9 @@ export const tenantLogPath = (name: string): string => `api/t/${encodeURICompone
 /** Where it pushes tenant `name`'s map, and the areas a running round touches, as server-sent events. */
 export const tenantEventsPath = (name: string): string => `api/t/${encodeURIComponent(name)}/events`;
 
+/** Where it pushes `changed` once tenant `name`'s scour listing changes, as server-sent events (`scourFeed.ts`). */
+export const tenantScourEventsPath = (name: string): string => `api/t/${encodeURIComponent(name)}/scour-events`;
+
 /** Where it serves tenant `name`'s saturation ledgers (`skulkr scour ls --json`), each summed up without its defects,
  *  passes and fix shelf unless a live scour holds it. */
 export const tenantSaturationPath = (name: string): string => `api/t/${encodeURIComponent(name)}/saturation`;
@@ -45,10 +48,10 @@ export const tenantLedgerPath = (name: string): string => `api/t/${encodeURIComp
 export const STALE_HEADER = 'X-Skulkr-Build-Error';
 
 /** What a tenant route serves. */
-export type TenantRoute = 'map' | 'area' | 'pin' | 'bump' | 'run' | 'tier' | 'lanes' | 'tail' | 'log' | 'events' | 'saturation' | 'ledger';
+export type TenantRoute = 'map' | 'area' | 'pin' | 'bump' | 'run' | 'tier' | 'lanes' | 'tail' | 'log' | 'events' | 'scour-events' | 'saturation' | 'ledger';
 
-/** A tenant route's parts: `{ tenant, what }` for `…/api/t/<name>/<map|area|pin|bump|run|tier|lanes|tail|log|events|saturation|ledger>`, else null. */
+/** A tenant route's parts: `{ tenant, what }` for `…/api/t/<name>/<map|area|pin|bump|run|tier|lanes|tail|log|events|scour-events|saturation|ledger>`, else null. */
 export function parseTenantPath(path: string): { readonly tenant: string; readonly what: TenantRoute } | null {
-  const m = /\/api\/t\/([^/]+)\/(map|area|pin|bump|run|tier|lanes|tail|log|events|saturation|ledger)$/.exec(path);
+  const m = /\/api\/t\/([^/]+)\/(map|area|pin|bump|run|tier|lanes|tail|log|events|scour-events|saturation|ledger)$/.exec(path);
   return m ? { tenant: decodeURIComponent(m[1]!), what: m[2] as TenantRoute } : null;
 }

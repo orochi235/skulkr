@@ -21,6 +21,7 @@ import { fileURLToPath } from 'node:url';
 import type { Plugin } from 'vite';
 import { STALE_HEADER, TENANTS_PATH, parseTenantPath } from '../shared/routes.ts';
 import { createFeed } from './feed.ts';
+import { createScourFeed } from './scourFeed.ts';
 import { jobTailOf, nightLogTailOf } from './jobTail.ts';
 import { listedLedgerOf } from '../src/saturation/fixStatus.ts';
 import type { SaturationLedger } from '../src/saturation/saturation.types.ts';
@@ -315,6 +316,16 @@ export function createRoutes(options: SkulkrRunnerOptions, cli: SkulkrRunner = c
     if (!saturations.has(key)) saturations.set(key, createKeptMap(createSharedRun(run, args), options.cache === false ? null : mapCachePath(tenant, undefined, 'saturation'), { whole: isWholeJson }));
     return saturations.get(key)!;
   };
+  // The Scour page's push: a change to the scour state builds the listing again and tells the page to ask.
+  const scourFeeds = new Map<string, ReturnType<typeof createScourFeed>>();
+  const scourFeedOf = (list: readonly DashTenant[], tenant: string) => {
+    if (!scourFeeds.has(tenant)) {
+      const pick = list.find((t) => t.name === tenant)?.registered ? ['--tenant', tenant] : [];
+      const dir = () => run(['config', ...pick]).then((text) => join((JSON.parse(text) as { state: string }).state, 'scour'), () => null);
+      scourFeeds.set(tenant, createScourFeed({ dir, rebuild: () => saturationOf(tenant, tenantArgs(list, tenant, 'saturation', null)!).rebuild() }));
+    }
+    return scourFeeds.get(tenant)!;
+  };
   const summed = createSummedListing();
   // One per area asked for, so viewers asking for one area at once share its run.
   const areaRuns = new Map<string, () => Promise<string>>();
@@ -345,6 +356,16 @@ export function createRoutes(options: SkulkrRunnerOptions, cli: SkulkrRunner = c
     const tenants = keptTenants().then(({ text }) => JSON.parse(text) as DashTenant[]);
     if (listing) return void json(res, tenants.then((list) => JSON.stringify(list.map(({ name }) => ({ name })))));
     const { tenant, what } = route!;
+    if (what === 'scour-events') {
+      tenants.then((list) => {
+        if (!tenantArgs(list, tenant, 'saturation', null)) throw new Refusal(400, `no tenant ${tenant}`);
+        scourFeedOf(list, tenant).subscribe(res, (fn) => req.on('close', fn));
+      }).catch((e: Error) => {
+        res.statusCode = e instanceof Refusal ? e.status : 500;
+        res.end(e instanceof Refusal ? e.message : summaryOf(e.message));
+      });
+      return;
+    }
     if (what === 'events') {
       tenants.then((list) => {
         const mapArgs = tenantArgs(list, tenant, 'map', null);
