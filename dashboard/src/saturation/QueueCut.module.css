@@ -8,6 +8,12 @@
   --wzl-cut-weight: var(--wzl-font-weight-bold);
 }
 
+/* ItemList fixes a row's height; a queue row grows when its area's marks wrap. */
+.list [role='option'] {
+  height: auto;
+  min-height: var(--wzl-control-h);
+}
+
 .cells {
   flex: 1 1 auto;
   min-width: 0;

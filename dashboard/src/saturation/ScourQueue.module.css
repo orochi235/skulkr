@@ -112,15 +112,19 @@
 /* Delve's one figure column: its size rides after the area's name instead. */
 .oneFigure { --figure-columns: calc(4.2 * var(--queue-size)); }
 
-/* An area with its size after it: the name gives way, the size never does. */
+/* An area with its marks and size after it: the name gives way, and what follows it wraps to a line of its own. */
 .sized {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
+  white-space: normal;
 }
 
 .name {
-  min-width: 0;
+  flex: none;
+  max-width: 100%;
   overflow: hidden;
+  white-space: nowrap;
   text-overflow: ellipsis;
 }
 
