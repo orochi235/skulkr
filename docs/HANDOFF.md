@@ -227,6 +227,9 @@ apps.draw.src.part2_3 D7, hud.menu D4. **Spot fixes open: 18 → 8.** Time: star
 animator table and audio voices functions past 120 lines, each split), 23:32–23:35 green; merged 23:34:52; ruled
 and pushed 23:35:35 (**12m09s landing**). Whole batch **28m50s**.
 
+Mike, 2026-11-30 ~23:40: "change "hand fixes" to "spot fix rounds"" — done on the Scour page card and in
+docs/scour.md (skulkr 9b0d301); code identifiers (`handFixes`) kept. Use "spot fix round" in chat and docs.
+
 Next: **batch 13 takes the last 8 spot areas' blocking defects**, bottom up: apps.site.demos.part6_3 D1 D2 D3,
 audio_3 D1 D6, geom.constraints D2 D4, devtools D1 D4, d3 D1 D4, core.interactions.actions.part2 D3, animator_2 D2,
 animator.engine_3 D2 (14, so cap at 12 and leave the top two). The batch 12 note and the order below are superseded. Then **every batch after it: at 12, land, then pass the baton to a session for the next batch**
