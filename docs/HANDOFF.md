@@ -111,9 +111,19 @@ doubleClick/contextMenu half was already fixed on `main`. One fleet run, green, 
 **Batch 5's time, no idle:** start 19:38:04; 12th commit 19:51:57 (**13m53s fixing**); fleet run 19:52–19:56 green;
 merged 19:56:05; ruled and pushed 19:56:36 (**4m39s landing**). Whole batch **18m32s**.
 
-Next: **batch 6**, and **every batch after it: at 12, land, then pass the baton to a session for the next batch**
-(Mike, 2026-11-30 ~17:50). Fresh weasel branch `inline-spot-fixes-6` in `~/src/weasel/.worktrees/`, `npm ci` there.
-Order: apps.draw.src.dev_2's rest (D1 D6 D12 D13 D14 D17 D18 D19 D20 D23 D26; D15 is design-sized), then up the queue. **Skip any area a fix run holds** (`skulkr scour queue ls --tenant weasel`,
+**Batch 6 landed (2026-11-30 20:12, skulkr-6c):** weasel `0988be0cd6` merges 12 fixes in 10 commits, each defect
+ruled `fixed` at its own commit, pushed; branch and worktree deleted. Fixed: apps.draw.src.dev_2 D1 D6 D12 D13 D14 D17
+D18 D19 D20 D23 D26 (D1/D17/D18 share one commit: the Conflicts panel now uses the scoped check through
+`reportRouteConflicts` with a silent warn, since `findScopedConflicts` isn't exported), and diagram-formats D56.
+dev_2's only open defect is D15 (design-sized). routing.tools D7, routing.interactions.dispatcher D54 and
+core.canvas.nodeShapes D11 are design-sized asks too, so diagram-formats is the next area up.
+
+**Batch 6's time, no idle:** start 19:57:21; 12th commit 20:07:59 (**10m38s fixing**); one fleet run 20:08–20:12 green
+(3.5 min); merged 20:12:12; ruled and pushed 20:12:38 (**4m39s landing**). Whole batch **15m17s**.
+
+Next: **batch 7**, and **every batch after it: at 12, land, then pass the baton to a session for the next batch**
+(Mike, 2026-11-30 ~17:50). Fresh weasel branch `inline-spot-fixes-7` in `~/src/weasel/.worktrees/`, `npm ci` there.
+Order: diagram-formats' rest (D57 D58 D59 D60 D61 D62 D63), then up the queue. **Skip any area a fix run holds** (`skulkr scour queue ls --tenant weasel`,
 top rows) — the drain takes areas from the top of the queue while the hand batches work up from the bottom. Same rules
 as batch 1–3 above; report each banked defect with the running total and elapsed time since the batch's start, and
 record the batch's whole time here. List an area's open defects with `skulkr scour fix <area> --dry --tenant weasel`;
