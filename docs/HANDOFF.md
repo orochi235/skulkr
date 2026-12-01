@@ -19,6 +19,11 @@ Design (mine, unconfirmed): a ledger's round starts after its latest fix landing
 `saturation.mjs`), a delve's `--max`/`running.max`, `passStatOf` (`LedgerHero.tsx`) and `delvingText`
 (`DelveList.tsx`). Mike, 2026-12-01: "count only" — the estimates keep reading every pass.
 
+**Then: dragging a row across a queue's cut does nothing** (Mike, 2026-12-01: "i should be able to drag list items
+above the cut threshold, not just drag the threshold over items"). It is meant to: `useQueueCut.ts` moves a row
+dropped above the cut into `run` (`afterQueueDrag`) and calls `onRun`, and both `FixList` and `DelveList` spread
+`rowProps` on queued rows. Reproduce with a real drag in the browser (the cut's own drag works) and find where it drops.
+
 **Decided, not to build (Mike, 2026-12-01):** a sighting after a landed fix is a recurrence in principle, but "it seems
 like a lot of effort for something that hopefully won't happen again, and we should have tests for them anyway after a
 fix". The chart keeps graying every sighting of a landed fix's defect.
