@@ -34,15 +34,16 @@ export const headTextOf = (b: HandFixBatch, per: number | null, now: number): st
   return `batch ${b.n} · ${count} · ${minutes} · ${b.phase}`;
 };
 
-/** The Scour page's hand-fix card (docs/scour.md "Hand fixes"): the newest batch in its head, then a row for each batch
+/** The Scour page's hand-fix pane (docs/scour.md "Hand fixes"): the newest batch in its head, then a row for each batch
  *  before it, newest first, with its fixes and its fixing, landing and whole times. */
 export function HandFixes({ data, stamp }: { data: HandFixesData; stamp: Stamp }) {
   const newest = data.batches.at(-1);
   if (!newest) return null;
   const earlier = data.batches.slice(0, -1).toReversed();
   return (
-    <section className={s.card} aria-label="Hand fixes">
-      <h3 className={s.head}>Hand fixes · <span className={s.live}>{headTextOf(newest, data.per, nowOf(stamp))}</span></h3>
+    <section className={s.pane} aria-label="Hand fixes">
+      <header className={s.head}><h2 className={s.title}>Hand fixes</h2><span className={s.live}>{headTextOf(newest, data.per, nowOf(stamp))}</span></header>
+      <div className={s.scroll}>
       {earlier.length > 0 && (
         <table className={s.table}>
           <thead>
@@ -64,6 +65,7 @@ export function HandFixes({ data, stamp }: { data: HandFixesData; stamp: Stamp }
           </tbody>
         </table>
       )}
+      </div>
     </section>
   );
 }

@@ -2,8 +2,7 @@ import type { ReactNode } from 'react';
 import { Button, DialogTrigger } from 'react-aria-components';
 import { Popover, PopoverDialog } from '@weasel-js/ui/components/Popover';
 import type { Stamp } from '@dash/audits/liveTime';
-import type { HandFixes as HandFixesData, SaturationLedger, ScourLanding, WaitingBranch } from './saturation.types';
-import { HandFixes } from './HandFixes';
+import type { SaturationLedger, ScourLanding, WaitingBranch } from './saturation.types';
 import { LiveRun, ridersOf } from './ScourNow';
 import { RunTag } from './RunTag';
 import s from './LandingPanel.module.css';
@@ -47,16 +46,15 @@ function BatchHead({ landing: l, run, landings, stamp, onPick, onPickDefect }: {
 
 /** The Scour page's landing panel: each landing batch live fix runs lead, its step and branches, then the fix branches
  *  waiting to land, oldest first; landings go furthest along first; a row picks its area, and a batch's head opens its
- *  run's card from `live`, the ledgers live scour processes hold; `handFixes`, the batches fixed by hand, lead it. */
-export function LandingPanel({ landings, waiting, live = [], stamp, handFixes = null, onPick, onPickDefect = () => {} }: {
-  landings: readonly ScourLanding[]; waiting: readonly WaitingBranch[]; live?: readonly SaturationLedger[]; stamp?: Stamp; handFixes?: HandFixesData | null;
+ *  run's card from `live`, the ledgers live scour processes hold. */
+export function LandingPanel({ landings, waiting, live = [], stamp, onPick, onPickDefect = () => {} }: {
+  landings: readonly ScourLanding[]; waiting: readonly WaitingBranch[]; live?: readonly SaturationLedger[]; stamp?: Stamp;
   onPick: (id: string) => void; onPickDefect?: (area: string, id: string) => void;
 }) {
   return (
     <section className={s.pane} aria-label="Landing">
       <header className={s.head}><h2 className={s.title}>Landing</h2><span className={s.count}>{waiting.length.toLocaleString()} waiting</span></header>
       <div className={s.scroll}>
-        {handFixes && stamp && <HandFixes data={handFixes} stamp={stamp} />}
         {landings.length === 0 && <p className={s.empty}>No batch landing now.</p>}
         {landingsByStage(landings).map((l) => (
           <div key={l.pid} className={s.batch}>

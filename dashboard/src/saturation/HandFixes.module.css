@@ -1,25 +1,22 @@
-.card {
-  margin-block-end: var(--wzl-space-2);
-  padding-inline: var(--wzl-space-2);
-  font-size: var(--wzl-font-size-sm);
-}
-
-.head {
-  margin: var(--wzl-space-1) 0;
-  font-size: var(--wzl-font-size-sm);
-  font-weight: normal;
-  color: var(--wzl-fg-muted);
-}
+.pane { composes: pane from './ScourQueue.module.css'; }
+.head { composes: head from './ScourQueue.module.css'; }
+.title { composes: title from './ScourQueue.module.css'; }
+.scroll { composes: scroll from './ScourQueue.module.css'; }
 
 /* The live readout changes length as it runs, so it ends the line. */
 .live {
   composes: numeric from '@weasel-js/theme/numeric.module.css';
-  color: var(--wzl-fg);
+  margin-inline-start: auto;
+  font-size: var(--wzl-font-size-sm);
+  text-align: end;
+  white-space: nowrap;
 }
 
 .table {
   composes: numeric from '@weasel-js/theme/numeric.module.css';
+  margin-inline: var(--wzl-space-2);
   border-collapse: collapse;
+  font-size: var(--wzl-font-size-sm);
   color: var(--wzl-fg-muted);
 }
 

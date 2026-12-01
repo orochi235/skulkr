@@ -22,7 +22,8 @@ describe('hand-fix card', () => {
 
   it('lists each earlier batch with its fixes and its fixing, landing and whole times', () => {
     render(<HandFixes data={{ per: 12, batches: [landed, live] }} stamp={{ asOf: Date.parse('2026-11-30T22:00:30-05:00'), arrived: performance.now() }} />);
-    expect(screen.getByRole('heading').textContent).toBe('Hand fixes · batch 8 · 5/12 · 24m · fixing');
+    expect(screen.getByRole('heading').textContent).toBe('Hand fixes');
+    expect(screen.getByLabelText('Hand fixes').querySelector('header')!.textContent).toBe('Hand fixesbatch 8 · 5/12 · 24m · fixing');
     const cells = screen.getAllByRole('row')[1]!.querySelectorAll('td');
     expect([...cells].map((c) => c.textContent)).toEqual(['5', '12', '13m53s', '4m05s', '17m58s']);
   });

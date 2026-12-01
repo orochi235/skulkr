@@ -44,6 +44,11 @@ afterEach(() => {
   window.location.hash = '';
 });
 
+/** Unfolds every run of passes the delve chart folded (a fixed defect's passes fold). */
+const unfoldAll = (root: Element) => {
+  for (const b of [...root.querySelectorAll('[role="button"][aria-label$="click to unfold"]')]) fireEvent.click(b);
+};
+
 describe('SaturationPage', () => {
   it('shows what each live scour process is doing, and picks its area when its name is clicked', async () => {
     serve([{ ...LEDGERS[0]!, running: {
@@ -163,6 +168,7 @@ describe('SaturationPage', () => {
     renderWithIcons(<WeaselProvider><SaturationPage base="/test/" /></WeaselProvider>);
     const detail = await screen.findByRole('region', { name: "core.animation's defects" });
     const shelf = await within(detail).findByRole('img', { name: /fix groups/ });
+    unfoldAll(detail);
     const tileOn = (root: Element, tile: string) => root.querySelector(`g[data-tile="${tile}"]`)!;
     const lit = (g: Element) => g.getAttribute('class')?.includes('traced');
     fireEvent.pointerEnter(tileOn(detail, '3:D1'));
@@ -180,6 +186,7 @@ describe('SaturationPage', () => {
     window.location.hash = '#weasel/scour/core.animation';
     renderWithIcons(<WeaselProvider><SaturationPage base="/test/" /></WeaselProvider>);
     const detail = await screen.findByRole('region', { name: "core.animation's defects" });
+    unfoldAll(detail);
     const tile = detail.querySelector('g[data-tile="3:D1"]')!;
     fireEvent.click(tile);
     const row = within(detail).getByText('A rejected tween still records its pose').closest('tr')!;
