@@ -7,6 +7,23 @@ For the next session in skulkr. Updated 2026-11-30 ~17:50 local. Check each clai
 On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. Live jobs: `pgrep -fl "skulkr.mjs scour"`.
 Commit each verified change on `main` without asking (Mike, 2026-11-27).
 
+## Spot settling, hand-fix pane, tier answer (2026-11-30 ~22:10, skulkr-f9; kouhai t-781, t-782 done)
+
+Landed on `main`: settleRuledSpots now takes run landings backfilled as `main merged … by hand` and registry fixes
+(dd7878f); design-sized asks with a `fix` ruling are batched, not asked (same commit); hand-fix batches read from git as
+`handFixes` (docs/scour.md "Hand fixes"), shown in their own resizable pane under Landing (96f621c, 6c0b4fc); the tier
+route answers once the rule is written instead of after a ~28s listing rebuild, and Ignore shows at once (3a646e9).
+
+- Batch starts live in `~/.local/state/weasel-skulkr/scour/hand-fixes.json`; batches 1–7 were seeded from this file's
+  times. Its times are wall-clock, idle included.
+- **The weasel fix drain (pid 26766, started 18:04) still runs code from before dd7878f**: it won't settle these cases or
+  batch cleared asks until restarted. Not restarted: no one asked.
+- **Open offer to Mike:** gray tiered-off/low areas on the Scour map as the Audits map already does
+  (`TIER_GRAY` in `dashboard/src/audits/auditScene.ts`). He asked whether ignoring grays an area; not yet decided.
+- Mike tiered diagram-formats off ("a black hole"); its delve is paused for a hand fix of D71.
+- The dashboard's fleet typecheck shows 22 errors, all in files untouched here, about missing `@weasel-js` exports
+  (`LiveQuantity`, `rarityTones`) on the node; unexplained.
+
 ## Inline spot-fix experiment (2026-11-30 ~14:50, skulkr-f4; kouhai t-763)
 
 Mike's experiment: fix the scour fix queue's open defects by hand, as plain weasel bugfixes, from the
