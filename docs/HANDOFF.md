@@ -11,15 +11,22 @@ Commit each verified change on `main` without asking (Mike, 2026-11-27).
 
 Landed on `main`: settleRuledSpots now takes run landings backfilled as `main merged … by hand` and registry fixes
 (dd7878f); design-sized asks with a `fix` ruling are batched, not asked (same commit); hand-fix batches read from git as
-`handFixes` (docs/scour.md "Hand fixes"), shown in their own resizable pane under Landing (96f621c, 6c0b4fc); the tier
+`handFixes` (docs/scour.md "Hand fixes"), now a card leading the Scour page's top row (skulkr-1d, 9f0d11b); the tier
 route answers once the rule is written instead of after a ~28s listing rebuild, and Ignore shows at once (3a646e9).
 
 - Batch starts live in `~/.local/state/weasel-skulkr/scour/hand-fixes.json`; batches 1–7 were seeded from this file's
   times. Its times are wall-clock, idle included.
 - **The weasel fix drain (pid 26766, started 18:04) still runs code from before dd7878f**: it won't settle these cases or
   batch cleared asks until restarted. Not restarted: no one asked.
-- **Open offer to Mike:** gray tiered-off/low areas on the Scour map as the Audits map already does
-  (`TIER_GRAY` in `dashboard/src/audits/auditScene.ts`). He asked whether ignoring grays an area; not yet decided.
+- **Next, owed (Mike, ~22:20, angry about placement):** give the hand-fix card a fix batch card's anatomy (`LiveRun` in
+  `dashboard/src/saturation/ScourNow.tsx`): the pill `hand`, the branch as its title, the `LiveClock`, a `StatRow`
+  (`fixed N/12`, fixing and landing times), a FixShelf-style tile row of the batch's defects colored by status, and its
+  commits as job/log lines; the earlier batches' times table below it or in a callout. `src/handFixes.mjs` must emit each
+  batch's defects (`{ area, id, sha, at }` from the `Defect:` lines, reverts excluded), not just counts. Check the page
+  yourself before calling it done (the playwright MCP's screenshots time out on this page; read the DOM instead).
+- **Open offer to Mike:** the map grays an ignored area by cutting 85% of its chroma and keeping its lightness
+  (`grayOf`, `dashboard/src/audits/heat.ts`; `TIER_GRAY` in `auditScene.ts`), so a near-black cell stays near-black and
+  doesn't read as ignored. Offered to also pull an `off` cell's lightness to one mid value; not yet decided.
 - Mike tiered diagram-formats off ("a black hole"); its delve is paused for a hand fix of D71.
 - The dashboard's fleet typecheck shows 22 errors, all in files untouched here, about missing `@weasel-js` exports
   (`LiveQuantity`, `rarityTones`) on the node; unexplained.
