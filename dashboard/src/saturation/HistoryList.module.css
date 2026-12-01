@@ -13,10 +13,12 @@
 
 /* Under the scroll, to outrank the composed queue grid's columns, which load after these. */
 .scroll .cells {
-  grid-template-columns: calc(2.7 * var(--queue-size)) auto minmax(0, 1fr) auto;
+  /* Age: its widest text (`59m`) at its own size, and a gap before the pill. */
+  grid-template-columns: calc(1.7 * (var(--queue-size) - 2px) + var(--wzl-space-3)) auto minmax(0, 1fr) auto;
 }
 
 .when {
+  padding-inline-end: var(--wzl-space-3);
   font-size: calc(1em - 2px);
   color: var(--wzl-fg-muted);
 }
