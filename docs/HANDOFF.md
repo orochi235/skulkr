@@ -471,11 +471,6 @@ stale: read the code before fixing. `skulkr` is not on PATH in Bash: use `node ~
   removed, and 28 dead "running" local-job records were closed as failed.
 - **Experiments read out**, verdicts in docs/TODO.md ("Read out (2026-11-30)" entries): the 2,600 arm's second round
   fails its cost bar; the removal test shows no gross Chao2 bias at n=8.
-- **Next, Mike's ask:**
-  - t-744 #fix-queue-run-cut: the fix queue gets weasel's list-cut divider as its run control. The divider sits at
-    index 0 when no drain runs, dragging it down runs the areas above it, and there is no Run button (Mike). It waits
-    on weasel's `ItemList` cut control, which another session is building now (weasel `HANDOFF.md` "list-cut"). The
-    dashboard reads weasel through `alpo link`, from weasel's built `dist`, so weasel needs a rebuild once it lands.
 - The fleet can't typecheck the dashboard (its nodes lack the alpo-linked weasel), so check dashboard changes in the
   browser and with single test files run locally.
 

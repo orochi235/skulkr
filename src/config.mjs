@@ -154,7 +154,7 @@ export const DEFAULTS = {
    * per }`, or null for none) names the branches and merge subjects of batches fixed by hand, `per` fixes a batch
    * (docs/scour.md "Spot fix rounds").
    */
-  saturate: { max: 40, minPasses: 5, stopGates: 1, stopSeen: 5, spotFix: 'run', recurrent: { share: 0.25, min: 5 }, sources: ['claude'], stopNextNew: 0.2, stopUnseenPerKloc: 1, stopUsdPerDefect: { times: 4 }, openingUsdPerDefect: 0.4, priceBy: 'defect', subareas: { arms: [] }, fixFirstMin: 3, landWait: 420, landPreflight: false, boardWhileCombining: true, delves: 2, verifyPool: false, handFixes: null },
+  saturate: { max: 40, minPasses: 5, stopGates: 1, stopSeen: 5, spotFix: 'run', recurrent: { share: 0.25, min: 5 }, sources: ['claude'], stopNextNew: 0.2, stopUnseenPerKloc: 1, stopUsdPerDefect: { times: 4 }, openingUsdPerDefect: 0.4, priceBy: 'defect', subareas: { arms: [] }, fixFirstMin: 3, fixLanes: 1, landWait: 420, landPreflight: false, boardWhileCombining: true, delves: 2, verifyPool: false, handFixes: null },
 
   /**
    * How a batch is tested. `{ref}` in the command is the batch branch; `cwd` is `root` or `batch` (its worktree).

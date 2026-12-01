@@ -244,6 +244,8 @@ export interface FixQueueRow {
   /** A spot fix (docs/scour.md "Spot fixes"): live, its `fixing` captioned `spot-fixing`, or queued, the one the drain
    *  will spot-fix; none from an older service. */
   readonly spot?: boolean;
+  /** Queued above the cut: the fix drain runs it (docs/scour.md "Fix queue"); none from an older service. */
+  readonly run?: boolean;
   readonly done: number;
   readonly batches: number | null;
   readonly open: number | null;

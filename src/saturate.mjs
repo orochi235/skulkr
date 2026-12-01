@@ -9,7 +9,7 @@
  *   skulkr scour ingest <area> <report.md> --source <name> [--at <sha>]
  *   skulkr scour import <area> <dir> --at <sha> [--fresh]
  *   skulkr scour fix <area> [--dry] [--batch k,…] [--defects D1,…] [--on <ref>] [--ready] [--spot] | <area> --land | --queue [--lanes N] [--ready]
- *   skulkr scour queue add|drop <area>… | ls
+ *   skulkr scour queue add|drop <area>… | run [areas…] [--lanes N] | ls
  *   skulkr scour bump <area>… [--fix] [--clear]
  *   skulkr scour cap [n]
  *   skulkr scour land <area>… | --all
@@ -48,6 +48,7 @@ import { fixRunsIn } from './scourFixStatus.mjs';
 import { landingsIn, waitingBranchesIn } from './scourLanding.mjs';
 import { tieredIn, tierRulesOf } from './tiers.mjs';
 import { delveCapOf, setDelveCap } from './delveCap.mjs';
+import { liveDrainOf, startDrain, writeFixRun } from './scourFixRun.mjs';
 import { drainFixQueue, dropFromFixQueue, fixQueueIn, fixQueueLines, fixQueueOf, withQueued, writeFixQueue } from './scourFixQueue.mjs';
 import { landTogether } from './scourLandTogether.mjs';
 import { writeReport } from './saturationReport.mjs';
@@ -58,7 +59,14 @@ import { nextLines, scourNext } from './scourSession.mjs';
 import { fixBatchesCommand } from './fixBatchStats.mjs';
 import { scourArmsCommand } from './scourArms.mjs';
 
-export const SATURATE_USAGE = 'usage: skulkr scour next <area> [--agent <id>] [--metered] [--release] [--max N] [--per-defect $] [--price-by defect|kloc] [--at <sha>] | [delve] <area> [--fleet] [--account <config dir>] [--metered] [--sources claude,codex] [--max N] [--per-defect $] [--price-by defect|kloc] [--usd $] [--at <sha>] [--fresh] | run [areas…] [--fleet] [--account <config dir>] [--metered] [--by finish|cheapest|spread] [--usd $] [--passes N] [--per-defect $] [--price-by defect|kloc] [--fresh] | fold <area> | ingest <area> <report.md> --source <name> [--at <sha>] | import <area> <dir> --at <sha> [--fresh] | fix <area> [--dry] [--batch k,…] [--defects D1,…] [--size N] [--on <ref>] [--ready] [--spot] | batches [--json] | arms [--json] | fix <area>… --land | fix --queue [--lanes N] [--ready] | queue add|drop <area>… | queue ls | cap [n] | bump <area>… [--fix] [--clear] | flag <area> <ids…> [--clear] | rule <area> [<ids…> fix|dismiss|filed|fixed --why "…" [--in <where filed, or the fixing commit>]] | land <area>… | land --all | ls [--json] | ls --source <name> --ids | report <area> | rm <area>';
+/** How many fix runs a drain keeps going: `--lanes`, else `saturate.fixLanes`. */
+const fixLanesFor = (cfg, args) => {
+  const lanes = args.lanes === undefined ? cfg.saturate.fixLanes : Number(args.lanes);
+  if (!Number.isInteger(lanes) || lanes < 1) throw new Error(`--lanes wants a whole number of fix runs, not ${args.lanes}`);
+  return lanes;
+};
+
+export const SATURATE_USAGE = 'usage: skulkr scour next <area> [--agent <id>] [--metered] [--release] [--max N] [--per-defect $] [--price-by defect|kloc] [--at <sha>] | [delve] <area> [--fleet] [--account <config dir>] [--metered] [--sources claude,codex] [--max N] [--per-defect $] [--price-by defect|kloc] [--usd $] [--at <sha>] [--fresh] | run [areas…] [--fleet] [--account <config dir>] [--metered] [--by finish|cheapest|spread] [--usd $] [--passes N] [--per-defect $] [--price-by defect|kloc] [--fresh] | fold <area> | ingest <area> <report.md> --source <name> [--at <sha>] | import <area> <dir> --at <sha> [--fresh] | fix <area> [--dry] [--batch k,…] [--defects D1,…] [--size N] [--on <ref>] [--ready] [--spot] | batches [--json] | arms [--json] | fix <area>… --land | fix --queue [--lanes N] [--ready] | queue add|drop <area>… | queue run [areas…] [--lanes N] | queue ls | cap [n] | bump <area>… [--fix] [--clear] | flag <area> <ids…> [--clear] | rule <area> [<ids…> fix|dismiss|filed|fixed --why "…" [--in <where filed, or the fixing commit>]] | land <area>… | land --all | ls [--json] | ls --source <name> --ids | report <area> | rm <area>';
 
 /** `argv`'s positional words and flags. */
 export const saturateArgsOf = (cfg, argv) => {
@@ -277,8 +285,7 @@ export const saturateCommand = async (cfg0, runner, root, argv, say = (line) => 
     return importLedger(cfg, root, id, dir, args, say);
   }
   if (first === 'fix' && args.queue) {
-    const lanes = args.lanes === undefined ? 1 : Number(args.lanes);
-    if (!Number.isInteger(lanes) || lanes < 1) throw new Error(`--lanes wants a whole number of fix runs, not ${args.lanes}`);
+    const lanes = fixLanesFor(cfg, args);
     const next = () => fixQueueIn(cfg, ledgerListOf(cfg, root), undefined, rulingsUnder(cfg, root)).find((r) => !r.running)?.area;
     return drainFixQueue(cfg, { lanes, ready: args.ready, next, settle: () => settleRuledSpots(cfg, root, say), root, say });
   }
@@ -290,6 +297,15 @@ export const saturateCommand = async (cfg0, runner, root, argv, say = (line) => 
       if (missing.length) throw new Error(`no scour ledger for ${missing.join(', ')}`);
       if (verb === 'add') writeFixQueue(cfg, withQueued(fixQueueOf(cfg), ids));
       else dropFromFixQueue(cfg, ids);
+    } else if (verb === 'run') {
+      const queued = fixQueueOf(cfg);
+      const missing = ids.filter((id) => !queued.includes(id));
+      if (missing.length) throw new Error(`not in the fix queue: ${missing.join(', ')}`);
+      writeFixRun(cfg, ids);
+      if (ids.length) {
+        const drain = startDrain(cfg, root, fixLanesFor(cfg, args));
+        say(drain.started ? `fix drain started (pid ${drain.pid})` : `fix drain live (pid ${drain.pid})`);
+      }
     } else if (verb !== 'ls' && verb !== undefined) throw new Error(SATURATE_USAGE);
     const rows = fixQueueIn(cfg, withJobProgress(ledgerListOf(cfg, root), progressNow(runner)), undefined, rulingsUnder(cfg, root));
     for (const line of fixQueueLines(rows)) say(line);
@@ -364,7 +380,7 @@ export const saturateCommand = async (cfg0, runner, root, argv, say = (line) => 
         if (leader) Object.assign(leader.running, { landing: g.stage, landingConflict: g.conflict });
       }
       const tiers = Object.fromEntries(tieredIn(tierRulesOf(cfg), [...new Set([...Object.keys(areaLines), ...list.map((l) => l.id)])]));
-      say(JSON.stringify({ ledgers: list, queue: queue.ids, planned: queue.planned, subareas: subareasAt(cfg, root, cfg.git.main), areaLines, tiers, areaTargets: areaTargetsAt(cfg, root, cfg.git.main), fixQueue: fixQueueIn(cfg, list, undefined, rulingsUnder(cfg, root)), history: scourHistoryIn(cfg, list, runs, ledgerOf), landings, waiting: waitingBranchesIn(cfg, root, list, runs, landings), bumps: bumpsOf(cfg), handFixes: handFixesIn(cfg, root), asOf: new Date().toISOString() }));
+      say(JSON.stringify({ ledgers: list, queue: queue.ids, planned: queue.planned, subareas: subareasAt(cfg, root, cfg.git.main), areaLines, tiers, areaTargets: areaTargetsAt(cfg, root, cfg.git.main), fixQueue: fixQueueIn(cfg, list, undefined, rulingsUnder(cfg, root)), history: scourHistoryIn(cfg, list, runs, ledgerOf), landings, waiting: waitingBranchesIn(cfg, root, list, runs, landings), bumps: bumpsOf(cfg), handFixes: handFixesIn(cfg, root), fixDrain: liveDrainOf(cfg), asOf: new Date().toISOString() }));
     } else for (const line of ledgerListLines(list)) say(line);
     return list;
   }

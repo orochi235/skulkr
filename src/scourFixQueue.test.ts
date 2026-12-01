@@ -58,6 +58,7 @@ describe('the fix queue', () => {
     ])).toEqual([
       'area                open  batches  blocking',
       'forge.vite.part2       fixing 3/8',
+      '── cut: the drain runs the areas above ',
       'cursor                14        2',
       'tiles                  3        1  D7 D2',
     ]);

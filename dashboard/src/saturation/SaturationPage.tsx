@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { ResizeHandle } from '@weasel-js/ui/components/ResizeHandle';
 import { Shell } from '@dash/Shell';
 import { AppTitle } from '@dash/AppTitle';
-import { SNAPSHOT, bumpUrlFor, capUrlFor, ledgerUrlFor, tierUrlFor, mapUrl, saturationUrl, tenantsUrl } from '@dash/dataSource';
+import { SNAPSHOT, bumpUrlFor, capUrlFor, runUrlFor, ledgerUrlFor, tierUrlFor, mapUrl, saturationUrl, tenantsUrl } from '@dash/dataSource';
 import { useSkulkrMap } from '@dash/audits/useSkulkrMap';
 import { PageSwitch } from '@dash/pageView';
 import { TenantTitle } from '@dash/tenants/TenantTitle';
@@ -55,6 +55,14 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
     const urlOf = tenant === null ? null : bumpUrlFor(base, tenant);
     return urlOf && (async (ids, queue) => {
       const res = await fetch(urlOf(ids, queue), { method: 'POST' });
+      if (!res.ok) throw new Error((await res.text()).slice(0, 200) || `${res.status}`);
+      setAsked((n) => n + 1);
+    });
+  }, [base, tenant]);
+  const runAreas = useMemo(() => {
+    const urlOf = tenant === null ? null : runUrlFor(base, tenant);
+    return urlOf && (async (ids: readonly string[]) => {
+      const res = await fetch(urlOf(ids), { method: 'POST' });
       if (!res.ok) throw new Error((await res.text()).slice(0, 200) || `${res.status}`);
       setAsked((n) => n + 1);
     });
@@ -154,7 +162,7 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
               <ScourQueue
                 mode={queueMode} onMode={(m) => { setQueueMode(m); keepQueueMode(m); }}
                 queue={queue} planned={state.status === 'ready' ? state.planned : 0} fixQueue={fixQueue} history={state.history} ledgers={ledgers} bumps={state.bumps} picked={picked} onPick={pick}
-                {...(bumpArea ? { onOrder: bumpArea } : {})}
+                {...(bumpArea ? { onOrder: bumpArea } : {})} {...(runAreas ? { onRun: runAreas } : {})} drain={state.status === 'ready' ? state.fixDrain ?? null : null}
               />
               <ResizeHandle
                 orientation="horizontal" value={queueHeight} min={QUEUE.min} max={QUEUE.max}

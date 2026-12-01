@@ -17,6 +17,7 @@ import { scourStateDirOf } from './scourPaths.mjs';
 import { isLanding } from './scourTrain.mjs';
 import { fixRunsIn, openTestFor, registryFixedIn, registryLinesIn } from './scourFixStatus.mjs';
 import { fixPlanFor } from './scourTriage.mjs';
+import { fixRunOf, holdDrain, withRunFirst, writeFixRun } from './scourFixRun.mjs';
 import { clearedIn, ruledOutIn, rulingsOn } from './scourRulings.mjs';
 
 const BIN = fileURLToPath(new URL('../bin/skulkr.mjs', import.meta.url));
@@ -107,7 +108,7 @@ export const fixingTextOf = (row) => {
 
 /**
  * The fix queue as the Scour page shows it: each area a live fix run holds first (`running`, with its batches done of
- * its `max`, and its batch's `phase` and that step's `progress`, or `landing` once every batch is back), then the queued ones with `fixWorkOf`'s counts and `complete`, its delve stopped by a gate, in `byFixFirst`'s order, bumped ones first. `list` is `ledgerListOf`'s, `rulings` `rulingsUnder`'s.
+ * its `max`, and its batch's `phase` and that step's `progress`, or `landing` once every batch is back), then the queued ones with `fixWorkOf`'s counts and `complete`, its delve stopped by a gate: those above the cut first, marked `run`, then the rest in `byFixFirst`'s order, bumped ones first. `list` is `ledgerListOf`'s, `rulings` `rulingsUnder`'s.
  */
 export const fixQueueIn = (cfg, list, runs = fixRunsIn(cfg), rulings = []) => {
   const running = list.filter((l) => l.id === l.area && l.running?.does === 'fix').map((l) => {
@@ -129,7 +130,7 @@ export const fixQueueIn = (cfg, list, runs = fixRunsIn(cfg), rulings = []) => {
   const cycled = cycledIn(runs);
   const queued = withBumpsFirst(byFixFirst([...work.keys()], (id) => work.get(id) && { ...work.get(id), complete: complete(id), cycled: cycled.has(id) }, cfg.saturate.fixFirstMin), bumpsOf(cfg).fix)
     .map((id) => ({ area: id, running: false, ...(spotDefectFor(cfg, id) ? { spot: true } : {}), blocking: blockingIn(cfg, id, rulings), done: 0, complete: complete(id), cycled: cycled.has(id), ...(work.get(id) ?? { open: null, batches: null }) }));
-  return [...running, ...queued];
+  return [...running, ...withRunFirst(queued, fixRunOf(cfg))];
 };
 
 /** The ids of the defects holding `area` at `saturate.stopSeen` that no ruling in `rulings` has closed, most-seen first:
@@ -149,52 +150,64 @@ export const fixQueueLines = (rows) => {
   const n = (x, w) => String(x ?? '–').padStart(w);
   return [
     `${'area'.padEnd(width)}  ${'open'.padStart(6)}  ${'batches'.padStart(7)}  blocking`,
-    ...rows.map((r) => `${r.area.padEnd(width)}  ${r.running ? fixingTextOf(r).padStart(15) : `${n(r.open, 6)}  ${n(r.batches, 7)}  ${(r.blocking ?? []).join(' ')}`}`.trimEnd()),
+    ...rows.flatMap((r, i) => [
+      ...(!r.running && !r.run && (i === 0 || rows[i - 1].running || rows[i - 1].run) ? [`${'── cut: the drain runs the areas above '.padEnd(width + 19, '─')}`] : []),
+      `${r.area.padEnd(width)}  ${r.running ? fixingTextOf(r).padStart(15) : `${n(r.open, 6)}  ${n(r.batches, 7)}  ${(r.blocking ?? []).join(' ')}`}`.trimEnd(),
+    ]),
   ];
 };
 
 /**
  * `skulkr scour fix --queue`: every 30 seconds, while fewer than `lanes` fix runs are live and still fixing (as `liveFixes`
  * counts them, less those `landing` says only land)
- * and the queue holds an area, takes the one `next` names (the first queued row of `fixQueueIn`, so `queue ls` shows
- * the order it takes them in), else the first queued, off and starts `skulkr scour fix <area>` as its own process, detached,
- * its output in `<state>/scour/fix-<area>.log`. It starts no delve: a spot fix's bump leaves its area heading the delve
- * queue for someone to start. Ends once the queue is empty and the runs it started have ended.
+ * and an area above the cut (`fixRunOf`) is queued, takes the one `next` names (the first queued row of `fixQueueIn`, so
+ * `queue ls` shows the order it takes them in), else the first above the cut, off the queue and the cut's list, and starts
+ * `skulkr scour fix <area>` as its own process, detached, its output in `<state>/scour/fix-<area>.log`. It starts no
+ * delve: a spot fix's bump leaves its area heading the delve queue for someone to start. Ends once nothing above the cut
+ * is queued and the runs it started have ended, so the cut is back at the top.
  * @param {{ lanes?: number, ready?: boolean, liveFixes?: () => string[], landing?: (area: string) => boolean, next?: () => string | undefined, root: string, say: (line: string) => void, pollMs?: number }} opts
  */
 export const drainFixQueue = async (cfg, { lanes = 1, ready = false, liveFixes = () => liveFixesIn(cfg), landing = (area) => isLanding(cfg, area), next = () => undefined, settle = () => undefined, root, say, pollMs = 30_000 }) => {
   if (!cfg.file) throw new Error('the fix queue starts its runs with --config, and this config has no file');
   const mine = new Map();
-  for (;;) {
-    // A ruling made since the last check, a fix by hand among them, settles its area's spot defect first.
-    settle();
-    const live = liveFixes();
-    for (const [area, child] of mine) if (child.exitCode !== null && !live.includes(area)) mine.delete(area);
-    const queue = fixQueueOf(cfg);
-    if (queue.length === 0 && mine.size === 0) return;
-    // A run past fixing gives up its lane: its landing waits on the merge lock, and runs finishing meanwhile land with it.
-    const fixing = live.filter((area) => !landing(area));
-    if (queue.length && fixing.length < lanes) {
-      // An area held for a spot fix by hand waits on its ruling, not a lane.
-      const open = cfg.saturate.spotFix === 'hand' ? queue.filter((id) => !spotDefectFor(cfg, id)) : queue;
-      const picked = next();
-      const area = picked && open.includes(picked) ? picked : open[0];
-      if (area === undefined) { await new Promise((r) => setTimeout(r, pollMs)); continue; }
-      dropFromFixQueue(cfg, [area]);
-      if (live.includes(area)) { say(`fix queue: ${area} already has a live fix run; dropped`); continue; }
-      const log = join(scourStateDirOf(cfg), `fix-${area}.log`);
-      const out = openSync(log, 'w');
-      // An area its delve paused for one defect found again and again gets a spot fix of that defect alone.
-      const spot = spotDefectFor(cfg, area);
-      const child = spawn(process.execPath, [BIN, 'scour', 'fix', area, '--config', cfg.file, ...(spot ? ['--defects', spot, '--spot'] : []), ...(ready ? ['--ready'] : [])], { cwd: root, detached: true, stdio: ['ignore', out, out] });
-      child.unref();
-      mine.set(area, child);
-      say(`fix queue: started ${spot ? `a spot fix of ${spot} in ` : ''}${area} (pid ${child.pid}, ${fixing.length + 1} of ${lanes} lanes${live.length > fixing.length ? `, ${live.length - fixing.length} landing` : ''}); log ${log}`);
-      // Its lease takes a moment; wait for it before counting lanes again.
-      for (let i = 0; i < 20 && !liveFixes().includes(area) && child.exitCode === null; i++) await new Promise((r) => setTimeout(r, 1000));
-      continue;
+  const release = holdDrain(cfg);
+  try {
+    for (;;) {
+      // A ruling made since the last check, a fix by hand among them, settles its area's spot defect first.
+      settle();
+      const live = liveFixes();
+      for (const [area, child] of mine) if (child.exitCode !== null && !live.includes(area)) mine.delete(area);
+      const queued = fixQueueOf(cfg);
+      // Areas no longer queued, taken by hand or dropped, leave the cut's list.
+      const run = fixRunOf(cfg);
+      if (run.some((id) => !queued.includes(id))) writeFixRun(cfg, run.filter((id) => queued.includes(id)));
+      const queue = run.filter((id) => queued.includes(id));
+      if (queue.length === 0 && mine.size === 0) return;
+      // A run past fixing gives up its lane: its landing waits on the merge lock, and runs finishing meanwhile land with it.
+      const fixing = live.filter((area) => !landing(area));
+      if (queue.length && fixing.length < lanes) {
+        // An area held for a spot fix by hand waits on its ruling, not a lane.
+        const open = cfg.saturate.spotFix === 'hand' ? queue.filter((id) => !spotDefectFor(cfg, id)) : queue;
+        const picked = next();
+        const area = picked && open.includes(picked) ? picked : open[0];
+        if (area === undefined) { await new Promise((r) => setTimeout(r, pollMs)); continue; }
+        dropFromFixQueue(cfg, [area]);
+        writeFixRun(cfg, fixRunOf(cfg).filter((id) => id !== area));
+        if (live.includes(area)) { say(`fix queue: ${area} already has a live fix run; dropped`); continue; }
+        const log = join(scourStateDirOf(cfg), `fix-${area}.log`);
+        const out = openSync(log, 'w');
+        // An area its delve paused for one defect found again and again gets a spot fix of that defect alone.
+        const spot = spotDefectFor(cfg, area);
+        const child = spawn(process.execPath, [BIN, 'scour', 'fix', area, '--config', cfg.file, ...(spot ? ['--defects', spot, '--spot'] : []), ...(ready ? ['--ready'] : [])], { cwd: root, detached: true, stdio: ['ignore', out, out] });
+        child.unref();
+        mine.set(area, child);
+        say(`fix queue: started ${spot ? `a spot fix of ${spot} in ` : ''}${area} (pid ${child.pid}, ${fixing.length + 1} of ${lanes} lanes${live.length > fixing.length ? `, ${live.length - fixing.length} landing` : ''}); log ${log}`);
+        // Its lease takes a moment; wait for it before counting lanes again.
+        for (let i = 0; i < 20 && !liveFixes().includes(area) && child.exitCode === null; i++) await new Promise((r) => setTimeout(r, 1000));
+        continue;
+      }
+      await new Promise((r) => setTimeout(r, pollMs));
     }
-    await new Promise((r) => setTimeout(r, pollMs));
-  }
+  } finally { release(); }
 };
 

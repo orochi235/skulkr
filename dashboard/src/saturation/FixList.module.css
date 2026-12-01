@@ -1,0 +1,13 @@
+/* The rows' cells fill ItemList's row, which brings its own inset, and keep the queue's font. */
+.list {
+  /* ItemList's rows stand a control tall; the queue's rows are a line of text, as the Delve list's are. */
+  --wzl-control-h: calc(1.45 * var(--queue-size));
+  font-size: var(--queue-size);
+}
+
+.cells {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 0;
+  font-size: var(--queue-size);
+}

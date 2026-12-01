@@ -262,12 +262,26 @@ area's defects no fix run has settled and the batches triage makes of them: area
 the stop rule) and with at least `saturate.fixFirstMin` open defects (3) first, then the most open defects, then queued
 order (2026-11-28; the minimum, so a finished area's leftovers wait behind big ones, from 2026-11-28 ~21:35). Each queued row
 also lists its blocking defects, those seen `saturate.stopSeen` times since their last spot fix that no ruling has closed,
-most-seen first (`blocking` in the JSON, 2026-11-30): closing all of them is what clears the row's spot mark. `skulkr scour fix --queue [--lanes N]`
-drains it: whenever fewer than N fix runs are live and still fixing, counting runs started by hand but not one past
-fixing that only waits to land (2026-11-30: landings wait on the merge lock, and runs finishing meanwhile land with it), it takes the first queued area in that order off and
-starts `scour fix <area>` as a detached process logging to `<state>/scour/fix-<area>.log`, and it ends once the queue
-is empty and its runs have ended. Each run claims its own `fix-<N>` directory, so lanes started together never share a
-number. The Scour page's queue pane switches between Delve and Fix; Fix shows the same rows, read-only (2026-11-27).
+most-seen first (`blocking` in the JSON, 2026-11-30): closing all of them is what clears the row's spot mark.
+
+A cut splits the queued rows (Mike, 2026-12-01): the drain runs the areas above it, and nothing takes those below.
+`skulkr scour queue run <area>…` sets the areas above it, in `<state>/scour/fix-run.json` (`src/scourFixRun.mjs`), and
+starts a drain, detached and logging to `<state>/scour/fix-drain.log`, unless one is live (`fix-drain.json` holds its
+pid); `queue run` with no areas puts the cut back at the top. Those areas list first, and `queue ls` draws the cut under
+them. `skulkr scour fix --queue [--lanes N]` is the drain: whenever fewer than N fix runs (`saturate.fixLanes`, 1) are
+live and still fixing, counting runs started by hand but not one past fixing that only waits to land (2026-11-30:
+landings wait on the merge lock, and runs finishing meanwhile land with it), it takes the first area above the cut off
+the queue and the cut's list and starts `scour fix <area>` as a detached process logging to
+`<state>/scour/fix-<area>.log`. An area held for a spot fix by hand waits above the cut for its ruling. The drain ends
+once nothing above the cut is queued and its runs have ended, so the cut is back at the top. Each run claims its own
+`fix-<N>` directory, so lanes started together never share a number.
+
+The Scour page's queue pane switches between Delve and Fix. Fix is weasel's `ItemList`: a status row for the drain
+(idle, or its pid), the live runs, then the queued rows with the cut, labeled `run above`, under the areas the drain
+runs. Dragging the cut, or moving it with the arrow keys once focused, sets them; a row dragged across it joins that
+side, and one dragged among those below bumps the order as before. The status row is there because a cut on a list's
+first row draws nothing, so the cut needs a row above it to sit under when nothing runs. A column sort shows the rows
+in that order with no cut and no drag.
 
 ### Planned delves
 

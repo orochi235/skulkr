@@ -13,6 +13,10 @@ export const tenantPinPath = (name: string): string => `api/t/${encodeURICompone
 /** Where a POST bumps an area to the head of the delve queue (`?id=<area>&queue=delve`) or the fix queue (`queue=fix`) in tenant `name`. */
 export const tenantBumpPath = (name: string): string => `api/t/${encodeURIComponent(name)}/bump`;
 
+/** Where a POST sets the areas above the fix queue's cut (`?id=<area>&id=…`, none for no area; `skulkr scour queue run`)
+ *  in tenant `name`, starting the fix drain if none runs. */
+export const tenantRunPath = (name: string): string => `api/t/${encodeURIComponent(name)}/run`;
+
 /** Where a POST sets an area's tier (`?id=<area>&tier=pin|normal|low|off`, `skulkr tier`) in tenant `name`. */
 export const tenantTierPath = (name: string): string => `api/t/${encodeURIComponent(name)}/tier`;
 
@@ -40,10 +44,10 @@ export const tenantLedgerPath = (name: string): string => `api/t/${encodeURIComp
 export const STALE_HEADER = 'X-Skulkr-Build-Error';
 
 /** What a tenant route serves. */
-export type TenantRoute = 'map' | 'area' | 'pin' | 'bump' | 'tier' | 'cap' | 'tail' | 'log' | 'events' | 'saturation' | 'ledger';
+export type TenantRoute = 'map' | 'area' | 'pin' | 'bump' | 'run' | 'tier' | 'cap' | 'tail' | 'log' | 'events' | 'saturation' | 'ledger';
 
-/** A tenant route's parts: `{ tenant, what }` for `…/api/t/<name>/<map|area|pin|bump|tier|cap|tail|log|events|saturation|ledger>`, else null. */
+/** A tenant route's parts: `{ tenant, what }` for `…/api/t/<name>/<map|area|pin|bump|run|tier|cap|tail|log|events|saturation|ledger>`, else null. */
 export function parseTenantPath(path: string): { readonly tenant: string; readonly what: TenantRoute } | null {
-  const m = /\/api\/t\/([^/]+)\/(map|area|pin|bump|tier|cap|tail|log|events|saturation|ledger)$/.exec(path);
+  const m = /\/api\/t\/([^/]+)\/(map|area|pin|bump|run|tier|cap|tail|log|events|saturation|ledger)$/.exec(path);
   return m ? { tenant: decodeURIComponent(m[1]!), what: m[2] as TenantRoute } : null;
 }

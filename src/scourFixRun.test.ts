@@ -1,0 +1,52 @@
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, describe, expect, it } from 'vitest';
+import { drainFixQueue, fixQueueLines, fixQueueOf, writeFixQueue } from './scourFixQueue.mjs';
+import { fixRunOf, holdDrain, liveDrainOf, withRunFirst, writeFixRun } from './scourFixRun.mjs';
+
+describe("the fix queue's cut", () => {
+  const dirs: string[] = [];
+  afterEach(() => { for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true }); });
+  const cfgIn = () => {
+    const state = mkdtempSync(join(tmpdir(), 'skulkr-cut-'));
+    dirs.push(state);
+    return { state, file: join(state, 'config.mjs'), saturate: { spotFix: 'run', stopSeen: 5 } };
+  };
+
+  it('puts the areas above the cut first, in its order, marked run', () => {
+    const rows = ['a', 'b', 'c', 'd'].map((area) => ({ area, running: false }));
+    expect(withRunFirst(rows, ['c', 'a']).map((r) => `${r.area}${'run' in r ? '*' : ''}`)).toEqual(['c*', 'a*', 'b', 'd']);
+  });
+
+  it('draws the cut under the live and run rows, at the top when there are none', () => {
+    const rows = [
+      { area: 'x', running: true, done: 0, batches: 1, open: null },
+      { area: 'a', running: false, run: true, open: 3, batches: 1 },
+      { area: 'b', running: false, open: 2, batches: 1 },
+    ];
+    expect(fixQueueLines(rows).findIndex((l: string) => l.startsWith('── cut'))).toBe(3);
+    expect(fixQueueLines(rows.slice(2)).findIndex((l: string) => l.startsWith('── cut'))).toBe(1);
+  });
+
+  it('records the live drain and lets it go', () => {
+    const cfg = cfgIn();
+    expect(liveDrainOf(cfg)).toBeNull();
+    const release = holdDrain(cfg);
+    expect(liveDrainOf(cfg)).toBe(process.pid);
+    release();
+    expect(liveDrainOf(cfg)).toBeNull();
+  });
+
+  it('ends at once with nothing above the cut, leaving the queue, and prunes areas no longer queued', async () => {
+    const cfg = cfgIn();
+    writeFixQueue(cfg, ['a', 'b']);
+    writeFixRun(cfg, ['gone']);
+    const said: string[] = [];
+    await drainFixQueue(cfg, { liveFixes: () => [], landing: () => false, root: cfg.state, say: (l: string) => said.push(l), pollMs: 1 });
+    expect(fixQueueOf(cfg)).toEqual(['a', 'b']);
+    expect(fixRunOf(cfg)).toEqual([]);
+    expect(said).toEqual([]);
+    expect(liveDrainOf(cfg)).toBeNull();
+  });
+});

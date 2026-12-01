@@ -1,0 +1,30 @@
+import { describe, expect, it } from 'vitest';
+import { DRAIN_ROW, afterQueueDrag, fixSidesOf, runAboveCut } from './fixCut';
+import type { FixQueueRow } from './saturation.types';
+
+const row = (area: string, more: Partial<FixQueueRow> = {}): FixQueueRow => ({ area, running: false, done: 0, batches: 1, open: 3, ...more });
+
+describe("the fix queue's cut", () => {
+  it('splits rows into live, above the cut and below, the cut on the first below', () => {
+    expect(fixSidesOf([row('x', { running: true }), row('a', { run: true }), row('b'), row('c')]))
+      .toEqual({ live: ['x'], run: ['a'], rest: ['b', 'c'], cut: 'b' });
+    expect(fixSidesOf([row('a', { run: true })]).cut).toBeNull();
+  });
+
+  it('runs the queued areas above a moved cut, never the status or live rows', () => {
+    const shown = [DRAIN_ROW, 'x', 'a', 'b', 'c'];
+    expect(runAboveCut(shown, 'c', ['x'])).toEqual(['a', 'b']);
+    expect(runAboveCut(shown, 'a', ['x'])).toEqual([]);
+    expect(runAboveCut(shown, 'x', ['x'])).toEqual([]);
+  });
+
+  it('keeps the cut in its gap for a drag on one side, and moves it for a row crossing it', () => {
+    // a b | c d e: c dragged to the top runs it; a dragged below stops running it.
+    expect(afterQueueDrag(['a', 'b'], ['c', 'd', 'e'], ['c'], 0)).toEqual({ run: ['c', 'a', 'b'], bump: null });
+    expect(afterQueueDrag(['a', 'b'], ['c', 'd', 'e'], ['a'], 4)).toEqual({ run: ['b'], bump: ['c', 'd', 'a'] });
+    // Within the rows below: the run is untouched, and the bump runs from the cut through the dragged row.
+    expect(afterQueueDrag(['a'], ['b', 'c', 'd'], ['d'], 2)).toEqual({ run: ['a'], bump: ['b', 'd'] });
+    // Within the rows above: their order changes, nothing is bumped.
+    expect(afterQueueDrag(['a', 'b'], ['c'], ['b'], 0)).toEqual({ run: ['b', 'a'], bump: null });
+  });
+});

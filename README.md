@@ -568,7 +568,8 @@ registry"). `docs/scour.md` holds the fix stage's design and detail.
     skulkr scour run <areas…> [--usd <n>]      # delve each area to its stop rule (or one: skulkr scour delve <area>)
     skulkr scour ls                            # every ledger: estimates, cost, defects, stop reason
     skulkr scour queue add <area>…             # queue stopped areas for fixing
-    skulkr scour fix --queue [--lanes N]       # drain the fix queue, N fix runs at once (1)
+    skulkr scour queue run <area>…             # run these areas: they go above the fix queue's cut, and a drain starts
+    skulkr scour fix --queue [--lanes N]       # the drain: runs the areas above the cut, N fix runs at once (1)
     skulkr scour rule <area>                   # what awaits a ruling; then rule it:
     skulkr scour rule <area> D7 dismiss --why "…"
     skulkr scour land --all                    # commit every ledger to main
@@ -584,7 +585,7 @@ The whole command line:
     skulkr scour fix <area> [--dry] [--batch k,…] [--defects D1,…] [--size 16] [--on <ref>] [--ready] [--spot]
     skulkr scour fix <area>… --land
     skulkr scour fix --queue [--lanes 1] [--ready]
-    skulkr scour queue add|drop <area>… | queue ls
+    skulkr scour queue add|drop <area>… | queue run [areas…] [--lanes N] | queue ls
     skulkr scour bump <area>… [--fix] [--clear]
     skulkr scour cap [n]
     skulkr scour flag <area> <ids…> [--clear]
@@ -605,7 +606,8 @@ The whole command line:
 | `ingest`, `import` | Bring in a report, or a whole experiment, made elsewhere |
 | `fix` | A fix run over the area's open defects; `--dry` prints the plan, `--batch` runs only those batches, `--defects` sends exactly those defects as one batch (with `--size`, plans them at that size), `--size` caps a batch (1 to 16), `--on` sets the base, `--ready` leaves the branch for the repository's own batching, `--spot` fixes one defect as a spot fix |
 | `fix … --land` | Lands an area's newest fix branch with no fixing, for a run whose landing crashed, stopped or went red; several areas start at once and ride one landing train |
-| `fix --queue` | Drains the fix queue: whenever fewer than `--lanes` fix runs are live and still fixing, starts the next queued area's as a detached process logging to `<state>/scour/fix-<area>.log`; ends once the queue is empty and its runs have ended |
+| `queue run [areas…]` | Sets the areas above the fix queue's cut, the ones the drain runs, and starts a drain if none is live; no areas puts the cut back at the top (docs/scour.md "Fix queue") |
+| `fix --queue` | The drain: whenever fewer than `--lanes` (`saturate.fixLanes`, 1) fix runs are live and still fixing, starts the next area above the cut as a detached process logging to `<state>/scour/fix-<area>.log`; ends once nothing above the cut is queued and its runs have ended |
 | `queue` | Adds, drops or lists the fix queue's areas, live runs first |
 | `bump` | Puts areas at the head of the delve queue, or the fix queue with `--fix` (queuing them); `--clear` takes the bump back |
 | `cap` | Prints or sets the delve cap, `<state>/limits.json`'s `delves`, else `saturate.delves` (2); the dashboard's "Delves at once" sets it too. Nothing starts delves by it since the fix drain stopped resuming them (2026-11-30) |

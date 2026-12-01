@@ -155,7 +155,10 @@ describe('SaturationPage', () => {
     renderWithIcons(<WeaselProvider><SaturationPage base="/test/" /></WeaselProvider>);
     const pane = await screen.findByRole('region', { name: 'Scour queue' });
     fireEvent.click(within(pane).getByRole('radio', { name: 'Fix' }));
-    expect(within(pane).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['▸core.animationverifying 3/8 · 208/1,812', '1geom.booleans51']);
+    const list = within(pane).getByRole('listbox', { name: 'Fix queue' });
+    expect(within(list).getAllByRole('option').map((li) => li.textContent)).toEqual(['fix drainidle', '▸core.animationverifying 3/8 · 208/1,812', '1geom.booleans51']);
+    // The cut sits under the live run, nothing above it to run.
+    expect(within(list).getByRole('separator', { name: 'run above' })).toBeInTheDocument();
     expect(within(pane).getByText('2 areas')).toBeInTheDocument();
     fireEvent.click(within(pane).getByText('core.animation'));
     expect(window.location.hash).toBe('#weasel/scour/core.animation');
