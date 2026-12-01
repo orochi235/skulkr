@@ -5,7 +5,7 @@
  */
 import { liveScourOf } from './delveLive.mjs';
 import { ledgerOf } from './ledger.mjs';
-import { cutOf, drainCut, liveDrainOf, startDrainOf, withRunFirst, writeCut } from './scourCut.mjs';
+import { cutOf, drainCut, liveDrainOf, startDrainOf, withRunFirst, withStamps, writeCut } from './scourCut.mjs';
 import { openTestFor } from './scourFixQueue.mjs';
 import { fixRunsIn, registryFixedIn } from './scourFixStatus.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
@@ -85,7 +85,7 @@ export const drainSplitCut = async (cfg, { root, say, pollMs = 30_000 }) => {
  * the queue, sets the parents above its cut (starting the drain when any are), or runs the drain.
  */
 export const scourSplitCommand = async (cfg, root, rest, args, say) => {
-  if (args.queue) return drainSplitCut(cfg, { root, say });
+  if (args.queue) return drainSplitCut(cfg, { root, say: withStamps(say) });
   const [verb, ...ids] = rest;
   if (verb === 'cut') {
     if (args.clear && ids.length) throw new Error('scour split cut takes parents or --clear, not both');

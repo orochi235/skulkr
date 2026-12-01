@@ -53,7 +53,7 @@ import { landingsIn, waitingBranchesIn } from './scourLanding.mjs';
 import { tieredIn, tierRulesOf } from './tiers.mjs';
 import { lanesOf, setLanes } from './lanes.mjs';
 import { lanesCommand } from './lanesCommand.mjs';
-import { liveDrainOf, startDrainOf, writeCut } from './scourCut.mjs';
+import { liveDrainOf, startDrainOf, withStamps, writeCut } from './scourCut.mjs';
 import { drainDelveCut, liveDelveDrainOf, scourCutCommand } from './scourDelveCut.mjs';
 import { drainFixQueue, dropFromFixQueue, setFixHold, fixQueueIn, fixQueueLines, fixQueueOf, requireFixable, withQueued, writeFixQueue } from './scourFixQueue.mjs';
 import { landTogether } from './scourLandTogether.mjs';
@@ -296,7 +296,8 @@ export const saturateCommand = async (cfg0, runner, root, argv, say = (line) => 
     const lanes = () => lanesOf(cfg).fixRuns;
     const refill = () => lanesOf(cfg).fixRefill;
     const next = () => fixQueueIn(cfg, ledgerListOf(cfg, root), undefined, rulingsUnder(cfg, root)).find((r) => !r.running)?.area;
-    return drainFixQueue(cfg, { lanes, refill, ready: args.ready, next, settle: () => settleRuledSpots(cfg, root, say), root, say });
+    const stamped = withStamps(say);
+    return drainFixQueue(cfg, { lanes, refill, ready: args.ready, next, settle: () => settleRuledSpots(cfg, root, stamped), root, say: stamped });
   }
   if (first === 'queue') {
     const [verb, ...ids] = rest;
@@ -409,7 +410,7 @@ export const saturateCommand = async (cfg0, runner, root, argv, say = (line) => 
   }
   if (first === 'run' && args.cut) {
     if (rest.length) throw new Error('scour run --cut takes no areas: it delves those above the delve queue\'s cut');
-    return drainDelveCut(cfg, { root, say });
+    return drainDelveCut(cfg, { root, say: withStamps(say) });
   }
   if (first === 'run') return scourRun(cfg, runner, root, { ...args, words: rest }, say);
   if (first === 'cut') return scourCutCommand(cfg, root, rest, args, say);
