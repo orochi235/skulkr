@@ -162,7 +162,7 @@ takes `{ keepUi }`, which the input teardown passes), core.canvas.nodeShapes D11
 by 32918d6c60 (Nov 25) and is ruled `fixed` there. tiles D5 gives a point the floor at level 0, my choice where the
 ledger said only "some chosen level". tiles D7 and D14 turn on whether a repeat null from `bake` is work (core's
 `tileSplit` does part of a tile on each call), so they are filed as one `[human]` question under weasel `docs/TODO.md`
-"Scale"; tiles is left with those two.
+"Scale". tiles still has D9 and D10 open, untouched (not design calls).
 
 **Batch 8's time, no idle:** start 21:36:07; 12th commit 21:50:57 (**14m50s fixing**); fleet run 21:52–21:57 red on
 `check:size` (`createDispatcher` at 123 lines past 120; run `npm run check:size` beside the linters), fix and rerun
@@ -170,7 +170,7 @@ ledger said only "some chosen level". tiles D7 and D14 turn on whether a repeat 
 
 Next: **batch 9**, and **every batch after it: at 12, land, then pass the baton to a session for the next batch**
 (Mike, 2026-11-30 ~17:50). Fresh weasel branch `inline-spot-fixes-9` in `~/src/weasel/.worktrees/`, `npm ci` there
-(niced, see above). Order: the bottom of the queue up — prefs-editor.PrefSchemaEditor.part2 (14 open), hud (15, its
+(niced, see above). Order: the bottom of the queue up — tiles D9 and D10, prefs-editor.PrefSchemaEditor.part2 (14 open), hud (15, its
 D12 ruled `fix`), then up — and the ruled design-sized asks (list above; `scour fix <area> --dry` now shows ruled ones
 in batches). **Skip any area a fix run holds** (`skulkr scour queue ls --tenant weasel`,
 top rows) — the drain takes areas from the top of the queue while the hand batches work up from the bottom. Same rules
