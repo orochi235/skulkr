@@ -24,11 +24,6 @@
   min-width: 0;
 }
 
-/* With hand-fix batches, their pane and its seam follow the landing panel's. */
-.left.withHand {
-  grid-template-rows: min(var(--saturation-queue-height, 160px), 40%) auto min(var(--saturation-landing-height, 140px), 30%) auto min(var(--saturation-hand-height, 200px), 30%) auto minmax(0, 1fr);
-}
-
 .right {
   display: grid;
   grid-template-rows: min(var(--saturation-map-height, 360px), 70%) auto minmax(0, 1fr);

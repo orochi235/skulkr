@@ -1,4 +1,11 @@
-.pane { composes: pane from './ScourQueue.module.css'; }
+/* A card in the top row, beside the live runs'. */
+.pane {
+  composes: run from './ScourNow.module.css';
+  display: flex;
+  flex-direction: column;
+  gap: var(--wzl-space-1);
+  max-height: 100%;
+}
 .head { composes: head from './ScourQueue.module.css'; }
 .title { composes: title from './ScourQueue.module.css'; }
 .scroll { composes: scroll from './ScourQueue.module.css'; }

@@ -35,7 +35,7 @@ export const headTextOf = (b: HandFixBatch, per: number | null, now: number): st
   return `batch ${b.n} · ${count} · ${minutes} · ${b.phase}`;
 };
 
-/** The Scour page's hand-fix pane (docs/scour.md "Hand fixes"): the newest batch in its head, then a row for each batch
+/** The Scour page's hand-fix card, first in the top row beside the live runs (docs/scour.md "Hand fixes"): the newest batch in its head, then a row for each batch
  *  before it, newest first, with its fixes and its fixing, landing and whole times. */
 export function HandFixes({ data, stamp }: { data: HandFixesData; stamp: Stamp }) {
   const newest = data.batches.at(-1);

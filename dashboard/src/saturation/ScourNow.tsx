@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useDashPref } from '@dash/audits/dashPrefs';
 import { minutesText } from '@dash/audits/runData';
 import { elapsedReading, type Stamp } from '@dash/audits/liveTime';
@@ -246,15 +247,18 @@ export const cardedIn = (ledgers: readonly ListedLedger[], landings: readonly Sc
 /** Each ledger a live scour process holds, as a `LiveRun`, but for one riding another's landing (`landings`), listed on
  *  its leader's card, and a landing run, which the Landing panel holds: `onPick` picks its area, `onPickDefect` one of
  *  its defects. */
-export function ScourNow({ ledgers, history = [], landings = [], stamp, onPick, onPickDefect }: {
+export function ScourNow({ ledgers, history = [], landings = [], stamp, onPick, onPickDefect, lead }: {
   ledgers: readonly ListedLedger[]; history?: readonly ScourHistoryRow[]; landings?: readonly ScourLanding[]; stamp: Stamp; onPick: (id: string) => void; onPickDefect: (area: string, id: string) => void;
+  /** A card drawn ahead of the runs': the hand-fix batches'. */
+  lead?: ReactNode;
 }) {
   const riders = ridersOf(landings);
   const live = cardedIn(ledgers, landings);
-  if (!live.length) return null;
+  if (!live.length && !lead) return null;
   const delves = liveDelveNumbersFor(history, live.filter((l) => l.running!.does === 'delve').map((l) => ({ area: l.area, since: l.running!.since })));
   return (
     <section className={s.now} aria-label="Scouring now">
+      {lead}
       {live.map((l) => <LiveRun key={l.id} ledger={l} delve={delves.get(l.area)} riders={riders.get(l.id)} onPick={onPick} onPickDefect={onPickDefect} stamp={stamp} />)}
     </section>
   );
