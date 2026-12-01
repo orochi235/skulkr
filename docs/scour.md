@@ -45,8 +45,9 @@ it pauses, even before `minPasses`, for a spot fix of that defect alone, so it s
 **By hand for weasel since 2026-11-30** (`saturate.spotFix: 'hand'`): Mike chose hand-fixed batches of 12 (HANDOFF.md
 "Inline spot-fix experiment") over spot fix runs, which cost $0.72 and 48 wall minutes per fixed defect against a
 whole-area fix's $0.34 and 6. The delve still pauses at `stopSeen`, and its area goes on the fix queue, drawn with the
-spot icon; the drain passes it by, and the `fixed` ruling of the hand fix settles it as below, taking it off the queue
-and heading the delve queue. The pause records a hold, the area and its defect, in `<state>/scour/fix-holds.json`, and
+spot icon. A spot defect holds back only the delve: the drain fixes an area above the cut whole, its spot defect
+among the rest, and lets its hold go (2026-12-01). Below the cut, the `fixed` ruling of the hand fix settles it as
+below, taking it off the queue and heading the delve queue. The pause records a hold, the area and its defect, in `<state>/scour/fix-holds.json`, and
 only a held area leaves the queue when its defect settles: one already queued to fix whole (`queue add`, a fix bump)
 keeps its place, its delve unbumped, since its other defects still wait for a fix (2026-12-01, after a ruling's settle
 took 47 areas queued whole off the queue). `stopSeen: 0` turns off the pause and the icon too.
@@ -275,7 +276,7 @@ them. `skulkr scour fix --queue [--lanes N]` is the drain: whenever fewer fix ru
 live and still fixing, counting runs started by hand but not one past fixing that only waits to land (2026-11-30:
 landings wait on the merge lock, and runs finishing meanwhile land with it), it takes the first area above the cut off
 the queue and the cut's list and starts `scour fix <area>` as a detached process logging to
-`<state>/scour/fix-<area>.log`. An area held for a spot fix by hand waits above the cut for its ruling. The drain ends
+`<state>/scour/fix-<area>.log`. The drain ends
 once nothing above the cut is queued and its runs have ended, so the cut is back at the top. A run that dies before
 its lease, or whose fixer never launches (it stops there, recording no verdicts and exiting 75), puts its area back at
 the head of the queue and above the cut, and stops the drain, since its next run would fail the same way. Each run claims its own

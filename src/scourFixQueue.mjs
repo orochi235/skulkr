@@ -163,8 +163,14 @@ export const fixQueueIn = (cfg, list, runs = fixRunsIn(cfg), rulings = []) => {
   const complete = (id) => Boolean(list.find((l) => l.id === id)?.stopped);
   const cycled = cycledIn(runs);
   const queued = withBumpsFirst(byFixFirst([...work.keys()], (id) => work.get(id) && { ...work.get(id), complete: complete(id), cycled: cycled.has(id) }, cfg.saturate.fixFirstMin), bumpsOf(cfg).fix)
-    .map((id) => ({ area: id, running: false, ...(spotDefectFor(cfg, id) ? { spot: true } : {}), blocking: blockingIn(cfg, id, rulings), done: 0, complete: complete(id), cycled: cycled.has(id), ...(work.get(id) ?? { open: null, batches: null }) }));
+    .map((id) => ({ area: id, running: false, ...spotFieldsFor(cfg, id), blocking: blockingIn(cfg, id, rulings), done: 0, complete: complete(id), cycled: cycled.has(id), ...(work.get(id) ?? { open: null, batches: null }) }));
   return [...running, ...withRunFirst(queued, fixRunOf(cfg))];
+};
+
+/** A queued area's spot fix fields, `spot` and `spotDefect`, when its delve paused for one defect. */
+const spotFieldsFor = (cfg, area) => {
+  const id = spotDefectFor(cfg, area);
+  return id ? { spot: true, spotDefect: id } : {};
 };
 
 /** The ids of the defects holding `area` at `saturate.stopSeen` that no ruling in `rulings` has closed, most-seen first:
@@ -206,7 +212,6 @@ export const drainFixQueue = async (cfg, { lanes = () => 1, refill = () => true,
   if (!cfg.file) throw new Error('the fix queue starts its runs with --config, and this config has no file');
   const mine = new Map();
   let started = 0;
-  let held;
   const release = holdDrain(cfg);
   try {
     for (;;) {
@@ -237,25 +242,18 @@ export const drainFixQueue = async (cfg, { lanes = () => 1, refill = () => true,
       // A run past fixing gives up its lane: its landing waits on the merge lock, and runs finishing meanwhile land with it.
       const fixing = live.filter((area) => !landing(area));
       if (queue.length && fixing.length < lanes()) {
-        // An area held for a spot fix by hand waits on its ruling, not a lane.
-        const open = cfg.saturate.spotFix === 'hand' ? queue.filter((id) => !spotDefectFor(cfg, id)) : queue;
         const picked = next();
-        const area = picked && open.includes(picked) ? picked : open[0];
-        if (area === undefined) {
-          const why = `fix queue: ${fixing.length} of ${lanes()} lanes busy, but every area above the cut waits on a hand spot fix's ruling: ${queue.join(', ')}`;
-          if (why !== held) say(why);
-          held = why;
-          await new Promise((r) => setTimeout(r, pollMs));
-          continue;
-        }
-        held = undefined;
+        const area = picked && queue.includes(picked) ? picked : queue[0];
         dropFromFixQueue(cfg, [area]);
         writeFixRun(cfg, fixRunOf(cfg).filter((id) => id !== area));
         if (live.includes(area)) { say(`fix queue: ${area} already has a live fix run; dropped`); continue; }
         const log = join(scourStateDirOf(cfg), `fix-${area}.log`);
         const out = openSync(log, 'w');
-        // An area its delve paused for one defect found again and again gets a spot fix of that defect alone.
-        const spot = spotDefectFor(cfg, area);
+        // An area its delve paused for one defect found again and again gets a spot fix of that defect alone, unless spot
+        // fixes are by hand: the pause holds back only its delve, so the area is fixed whole and its hold lets go.
+        const hand = cfg.saturate.spotFix === 'hand';
+        const spot = hand ? null : spotDefectFor(cfg, area);
+        if (hand) setFixHold(cfg, area, null);
         const child = spawn(process.execPath, [BIN, 'scour', 'fix', area, '--config', cfg.file, ...(spot ? ['--defects', spot, '--spot'] : []), ...(ready ? ['--ready'] : [])], { cwd: root, detached: true, stdio: ['ignore', out, out] });
         child.unref();
         mine.set(area, child);
