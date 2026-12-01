@@ -12,6 +12,10 @@ Open work on skulkr. Each entry says when it closes.
   the CLI's exit (`exitAfterFlush`), a build killed at its timeout (all 2.1 MB arrived), and a cache write killed
   mid-way (it leaves 0 bytes or the whole file). A read torn by a concurrent write does tear the file, but at arbitrary
   sizes. Closes when the 2 MiB source is named, or the poll's smaller size makes the question moot.
+- [ ] (P3) The delve cap has no reader (2026-11-30): the fix drain was its only one and no longer starts delves
+  (21cb244), yet `skulkr scour cap`, `limits.json`'s `delves`, `saturate.delves` and the dashboard's cap pref remain.
+  weasel's is set to 0 as a guard until every drain running older code has been restarted. Closes when the cap is
+  removed or given a reader Mike wants.
 
 - [ ] (P2) A spot fix takes one defect when several are over `saturate.stopSeen` (2026-11-30): `spotDefectOf`
   (`saturation.mjs`) answers only the most-seen, so the resumed delve trips again with no pass between and each defect
