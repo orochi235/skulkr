@@ -32,8 +32,13 @@ route answers once the rule is written instead of after a ~28s listing rebuild, 
 
 ## Inline spot-fix experiment (2026-11-30 ~14:50, skulkr-f4; kouhai t-763)
 
-Mike's experiment: fix the scour fix queue's open defects by hand, as plain weasel bugfixes, from the
-**bottom of the queue up**, and time it. Rules he set in conversation:
+Mike's experiment: clear the **blocking defects** by hand, as plain weasel bugfixes, and time it. A blocking defect is
+one a delve has found `stopSeen` (5) or more times; it holds its area on the fix queue as a spot fix until a ruling
+closes it. **Only those count** (Mike, 2026-11-30 ~22:30): batches 1–10 took every open defect area by area from the
+bottom of the queue up, so the topbar's spot count barely moved. The work list, live:
+`node .playwright-mcp/spotHolds.mjs examples/weasel.config.mjs ~/src/weasel` in skulkr (39 at 22:30). A blocking
+defect skipped as a design question is filed in weasel's `docs/TODO.md` **and** ruled `filed` with `skulkr scour rule`,
+or its area stays held. Rules he set in conversation:
 
 - All fixes on one weasel branch, `inline-spot-fixes`, in the worktree
   `~/src/weasel/.worktrees/inline-spot-fixes` (deps installed). One commit per defect, trailer
@@ -197,7 +202,8 @@ again; D16 drops focus from a hidden widget on the next frame; D18 types a decli
 rebase, fleet run 22:21:03–22:23:26 green (2.4 min); merged 22:23:39; ruled and pushed 22:24:13 (**4m16s landing**).
 Whole batch **8m45s**.
 
-Next: **batch 11** — hud D12 D15 D19 D26 first — and **every batch after it: at 12, land, then pass the baton to a session for the next batch**
+Next: **batch 11 takes only blocking defects** (the `spotHolds.mjs` list above, most-seen first; for hud that is D15
+alone), and the order below is superseded. Then **every batch after it: at 12, land, then pass the baton to a session for the next batch**
 (Mike, 2026-11-30 ~17:50). Fresh weasel branch `inline-spot-fixes-10` in `~/src/weasel/.worktrees/`, `npm ci` there
 (niced, see above). Order: the bottom of the queue up — hud (its D12 ruled `fix`), prefs-editor.PrefSchemaEditor.part2
 D1, then up — and the ruled design-sized asks (list above; `scour fix <area> --dry` now shows ruled ones
