@@ -39,10 +39,16 @@ bottom of the queue up, so the topbar's spot count barely moved (16 of their 118
 "fixing items from skulkr's spot fix list from the bottom of the queue up inline as if they were just regular weasel
 bugfixes". The work list is the `blocking` column of `node ~/src/skulkr/bin/skulkr.mjs scour queue ls --tenant weasel`
 (dc99ae9); the number to move is the topbar's "spot fixes open", recorded before and after each batch.
-**Batch 11 stopped at Mike's call** (2026-11-30 ~22:30), nothing landed or ruled: branch `inline-spot-fixes-11`
-(worktree `~/src/weasel/.worktrees/inline-spot-fixes-11`) holds routing.interactions.actions D23, diagram-formats D71,
-hud D19+D26. hud D15 contradicts `openPresses.test.ts` "unwatching drops a sweep its release had queued" (c8c694973d):
-file it and rule it `filed`. A blocking
+**Batch 11 merged, not pushed (2026-11-30 22:51, skulkr-3b):** weasel `d77a87fe50` merges 13 blocking fixes (plus
+hud D19 D26, not blocking), each ruled `fixed` at its own commit: routing.interactions.actions D23, diagram-formats D71,
+animator.timeline D18, apps.ui-lab_1 D2 D3, apps.site.demos.part6_2 D2, diagram.outlines D2, SceneCanvas.part1_2 D1,
+animator.engine_4 D1 D2, guides.grid D1, SceneCanvas.part1_1 D4. hud D15 (contradicts c8c694973d) filed under weasel
+`docs/TODO.md` "Selection, actions & UI panels" and ruled `filed`; tiles D7 ruled `filed`. **Spot fixes open: 29 → 18.**
+**Weasel `main` is unpushed:** under batch 11 sits `batch/2026-11-30-mine` (fast-forwarded 22:28: canvas-content-box,
+slider-readout-wrap), which no live session claims (weasel-7e: not its own); Mike decides whether it goes to origin.
+Branch `inline-spot-fixes-11` is kept until that push (its worktree is gone). Time: fixing 22:32:35–22:43:31
+(**10m56s**, 10 fixes); landing 22:43–22:52 (**~8 min**: lint, two fleet runs, the first red on one typecheck in a new
+test, the second green on 186 tests). Whole batch **19m19s**. A blocking
 defect skipped as a design question is filed in weasel's `docs/TODO.md` **and** ruled `filed` with `skulkr scour rule`,
 or its area stays held. Rules he set in conversation:
 
@@ -208,8 +214,9 @@ again; D16 drops focus from a hidden widget on the next frame; D18 types a decli
 rebase, fleet run 22:21:03–22:23:26 green (2.4 min); merged 22:23:39; ruled and pushed 22:24:13 (**4m16s landing**).
 Whole batch **8m45s**.
 
-Next: **batch 11 takes only blocking defects** (the `spotHolds.mjs` list above, most-seen first; for hud that is D15
-alone), and the order below is superseded. Then **every batch after it: at 12, land, then pass the baton to a session for the next batch**
+Next: **batch 12 takes only blocking defects** (the `blocking` column of `scour queue ls`, bottom up from
+core.canvas.SceneCanvas.part1_1's neighbors: prefs-schema D5, ui.components.Prefs.part2 D2 D6, animator.engine_5 D2,
+font.outline D3, audio_4 D1, editing.actions.resize D6, …), and the order below is superseded. Then **every batch after it: at 12, land, then pass the baton to a session for the next batch**
 (Mike, 2026-11-30 ~17:50). Fresh weasel branch `inline-spot-fixes-10` in `~/src/weasel/.worktrees/`, `npm ci` there
 (niced, see above). Order: the bottom of the queue up — hud (its D12 ruled `fix`), prefs-editor.PrefSchemaEditor.part2
 D1, then up — and the ruled design-sized asks (list above; `scour fix <area> --dry` now shows ruled ones
