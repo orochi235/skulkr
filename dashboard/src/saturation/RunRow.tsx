@@ -198,7 +198,7 @@ export function LiveRun({ ledger: l, delve, riders = [], onPick, onPickDefect, s
       stats={pill !== 'land' ? { label: 'This scour', stats: liveStatsOf(run) } : null}
       chart={r.does === 'fix'
         ? run.fix && <FixShelf shelf={run.fix} landed={landedRunsOf(l)} onPickDefect={pickDefect} traced={traced} onTrace={setTraced} />
-        : <DelveChart ledger={l} max={r.max} live onPickDefect={pickDefect} traced={traced} onTrace={setTraced} fold={fold} />}
+        : <DelveChart ledger={l} max={r.max} live={r.does === 'delve'} onPickDefect={pickDefect} traced={traced} onTrace={setTraced} fold={fold} />}
       jobs={r.jobs.length > 0 && <ul className={s.jobs}>{r.jobs.map((j) => <JobLine key={j.key} job={j} />)}</ul>}
       log={[...jobLinesOf(r.jobs), ...timedLines(r.log, r.since)]}
     >

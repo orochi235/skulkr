@@ -9,6 +9,9 @@
 /* A fix run landing: red. */
 .land { --does: color-mix(in srgb, var(--wzl-danger) 80%, white); }
 
+/* A delved parent's ledger splitting among its parts (`scour split`): tennis-ball yellow. */
+.split { --does: #dfff4f; }
+
 .held { --does: color-mix(in srgb, var(--wzl-fg) 30%, var(--wzl-surface)); }
 
 /* The map's probe of a color, computed in oklch, which the map's breath mixes in. */
