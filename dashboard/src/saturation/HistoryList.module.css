@@ -22,6 +22,7 @@
 
 /* Delve or fix, as the live runs' tags read, smaller. */
 .kind {
+  align-self: center;
   padding: 0 4px;
   border-radius: 3px;
   background: var(--does);
@@ -35,10 +36,11 @@
 }
 
 
-/* A run's number tag at its kind pill's text size and height, on the row's baseline as the pill is. */
+/* A run's number tag at its kind pill's text size and height. */
 .area > .tag {
   font-size: var(--wzl-font-size-2xs);
   line-height: calc(1.05 * var(--queue-size));
   padding-block: 0;
-  vertical-align: baseline;
+  /* Level with the pill, which centers in the row while the tag rides the name's baseline. */
+  vertical-align: 0.3em;
 }

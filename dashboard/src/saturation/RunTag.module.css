@@ -3,7 +3,7 @@
   position: relative;
   isolation: isolate;
   display: inline-block;
-  padding: 0.05em calc(0.12em + 1px) 0.05em 0.45em;
+  padding: 0.05em calc(0.12em + 2px) 0.05em 0.45em;
   font-size: 0.75em;
   font-weight: 400;
   line-height: 1.3;
