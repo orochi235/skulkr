@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { DelveChart, DelveKey, spanOf, stacksOf } from './DelveChart';
+import { unsettledFoundOf } from './fixStatus';
 import type { SaturationLedger } from './saturation.types';
 
 const defect = (id: string, seenAt: number[]) => ({
@@ -112,5 +113,13 @@ describe('DelveChart', () => {
     expect(spanOf(6, 40, true)).toBe(7);
     expect(spanOf(20, 40, true, 22)).toBe(22);
     expect(spanOf(40, 40, true)).toBe(40);
+  });
+
+  it("counts as found only the defects a fix has not settled every sighting of", () => {
+    expect(unsettledFoundOf(ledger)).toBe(3);
+    const fixed: SaturationLedger = { ...ledger, defects: defects.map((d) => ({ ...d, registry: { id: d.id, status: 'fixed', sha: null } })) };
+    expect(unsettledFoundOf(fixed)).toBe(0);
+    expect(unsettledFoundOf({ ...ledger, spotFixes: [{ id: 'D1', verdict: 'fixed', after: 2 }] })).toBe(3);
+    expect(unsettledFoundOf({ ...ledger, spotFixes: [{ id: 'D1', verdict: 'fixed', after: 3 }] })).toBe(2);
   });
 });

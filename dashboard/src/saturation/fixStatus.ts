@@ -77,3 +77,18 @@ export const listedLedgerOf = (ledger: SaturationLedger): ListedLedger => {
   delete summary.fix;
   return summary as ListedLedger;
 };
+
+/** Whether `d`'s sighting in `pass` is settled, as the delve chart grays it: its fix closed (`isDefectClosed`), or a spot
+ *  or hand fix settled it after that pass; a sighting after a spot fix is a recurrence. */
+export const settledAtFor = (ledger: SaturationLedger): ((d: SaturationLedger['defects'][number], pass: number) => boolean) => {
+  const landed = landedRunsOf(ledger);
+  const after = new Map((ledger.spotFixes ?? []).map((f) => [f.id, f.after]));
+  return (d, pass) => isDefectClosed(ledger.fix?.statuses[d.id], d.registry, landed) || (after.get(d.id) ?? 0) >= pass;
+};
+
+/** A delve's found count: the defects with a sighting no fix has settled, so a ledger whose every defect is fixed has
+ *  found none since. */
+export const unsettledFoundOf = (ledger: SaturationLedger): number => {
+  const settledAt = settledAtFor(ledger);
+  return ledger.defects.filter((d) => d.seenAt.some((pass) => !settledAt(d, pass))).length;
+};

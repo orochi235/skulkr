@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { AboutButton } from '@dash/AboutButton';
-import { isDefectClosed, isDefectHeld, isDefectMerging, landedRunsOf } from './fixStatus';
+import { isDefectClosed, isDefectHeld, isDefectMerging, landedRunsOf, settledAtFor } from './fixStatus';
 import type { SaturationDefect, SaturationLedger } from './saturation.types';
 import s from './DelveChart.module.css';
 import { useSharedBreath } from '@dash/audits/breath';
@@ -108,9 +108,7 @@ export function DelveChart({ ledger, max = null, live = false, onPickDefect, tra
   const stacks = stacksOf(ledger.defects, done);
   const landed = landedRunsOf(ledger);
   const settled = (d: SaturationDefect) => isDefectClosed(ledger.fix?.statuses[d.id], d.registry, landed);
-  // A spot or hand fix settles its defect's sightings through the pass it settled after; a later one is a recurrence.
-  const spotAfter = new Map((ledger.spotFixes ?? []).map((f) => [f.id, f.after]));
-  const settledAt = (d: SaturationDefect, pass: number) => settled(d) || (spotAfter.get(d.id) ?? 0) >= pass;
+  const settledAt = settledAtFor(ledger);
   const held = (d: SaturationDefect) => !settled(d) && isDefectHeld(ledger.fix, d.id);
   const merging = (d: SaturationDefect) => isDefectMerging(ledger.fix?.statuses[d.id], d.registry, landed);
   const reset = resetAfterOf(ledger);

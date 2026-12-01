@@ -11,7 +11,7 @@ import { DelveAbout, DelveChart } from './DelveChart';
 import { liveDelveNumbersFor } from './delveNumbers';
 import { RunTag } from './RunTag';
 import { FixShelf, shelfCountsOf } from './FixShelf';
-import { isWhole, landedRunsOf } from './fixStatus';
+import { isWhole, landedRunsOf, unsettledFoundOf } from './fixStatus';
 import { PassPill } from './PassPill';
 import { STAT_TONE, heroUsdOf, leftStatOf, nextDefectStatOf, nextNewStatOf, passStatOf, shelfToneOf, type Stat } from './LedgerHero';
 import type { ListedLedger, ScourHistoryRow, ScourJob, ScourLanding, ScourLive, SaturationLedger, Tally } from './saturation.types';
@@ -83,7 +83,7 @@ export const liveStatsOf = (l: SaturationLedger): Stat[] => {
   const lit = ([label, value, tone, tip]: Stat): Stat => [label, value, [tone, STAT_TONE.light].filter(Boolean).join(' '), tip];
   return [
     lit(passStatOf(l, r.max)),
-    ['found', String(l.distinct)],
+    ['found', String(unsettledFoundOf(l)), undefined, `Defects with a sighting no fix has settled; ${l.distinct} found in all.`],
     lit(leftStatOf(l)),
     lit(nextNewStatOf(l, STAT_TONE.estimate)),
     lit(nextDefectStatOf(l, STAT_TONE.estimate)),
