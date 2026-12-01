@@ -16,7 +16,10 @@
   grid-template-columns: calc(2.7 * var(--queue-size)) auto minmax(0, 1fr) auto;
 }
 
-.when { color: var(--wzl-fg-muted); }
+.when {
+  font-size: calc(1em - 2px);
+  color: var(--wzl-fg-muted);
+}
 
 .live { color: var(--wzl-accent); }
 
