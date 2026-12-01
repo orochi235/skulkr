@@ -9,7 +9,7 @@ import { useAuditPalette } from '@dash/audits/useAuditPalette';
 import type { AuditArea, FixMark } from '@dash/audits/skulkrMap.types';
 import type { AuditPhase } from '@dash/audits/phases';
 import palette from '@dash/audits/palette.module.css';
-import type { FixQueueRow, ListedLedger } from './saturation.types';
+import type { FixQueueRow, HandFixes, ListedLedger } from './saturation.types';
 import { cellOf, queuePlacesOf, trackerOf } from './subareaMap';
 import { doesOf, useDoesColors } from './does';
 import { pillOf } from './RunRow';
@@ -18,6 +18,7 @@ import s from './SaturationMap.module.css';
 const NO_ALIASES: ReadonlyMap<string, string> = new Map();
 const NO_LINES: Readonly<Record<string, number>> = {};
 const NO_MARKS: ReadonlyMap<string, FixMark> = new Map();
+const NO_PILLS: ReadonlyMap<string, string> = new Map();
 const NO_PHASES: ReadonlyMap<string, AuditPhase> = new Map();
 
 /** A fix-queue row's mark on the map: a wrench, or a spot fix's radio button, outlined waiting and filled while it runs. */
@@ -59,6 +60,15 @@ export const scourPillsOf = (ledgers: readonly ListedLedger[]): ReadonlyMap<stri
   ledgers.filter((l) => l.id === l.area && l.running).map((l) => [l.area, pillOf(l)]),
 );
 
+/** The areas a live spot fix round works on, each as a `spot` pill: those its commits name so far, and the areas held on
+ *  the fix queue for a spot fix, whose blocking defects a round takes. None while no round is live. */
+export const spotRoundPillsOf = (hand: HandFixes | null | undefined, fixQueue: readonly Pick<FixQueueRow, 'area' | 'spot'>[]): ReadonlyMap<string, string> => {
+  const live = hand?.batches.filter((b) => b.phase !== 'landed') ?? [];
+  if (live.length === 0) return new Map();
+  const areas = [...live.flatMap((b) => (b.defects ?? []).map((d) => d.area)), ...fixQueue.filter((r) => r.spot).map((r) => r.area)];
+  return new Map(areas.map((a) => [a, 'spot']));
+};
+
 /** The map's areas as the Scour page shows them: each with the figures of the ledger that tracks it (a part folded
  *  into its whole parent, per `shownAs`, shows the parent's), its place in `queue` (the rounds' place and pin dropped: a tier's pin moves only rounds), and
  *  marked live (`tonight`) where a live scour holds it (a key of `live`), and `fix` where its ledger is in the fix queue, as `fixMarks` marks it. */
@@ -94,18 +104,20 @@ export const risesFor = (areas: readonly AuditArea[], metric: HeightMetric): Rea
 
 /** The audit map's treemap, shaded by what each area's saturation ledger says and numbered by `queue`, the order
  *  `scour run` would delve them in (not the rounds' queue); picking an area picks its ledger. */
-export function SaturationMap({ areas, shownAs = NO_ALIASES, lines = NO_LINES, icons, ledgers, queue, fixMarks = NO_MARKS, picked, onPick }: {
+export function SaturationMap({ areas, shownAs = NO_ALIASES, lines = NO_LINES, icons, ledgers, queue, fixMarks = NO_MARKS, spotRound = NO_PILLS, picked, onPick }: {
   areas: readonly AuditArea[]; shownAs?: ReadonlyMap<string, string>; lines?: Readonly<Record<string, number>>; icons?: Readonly<Record<string, string>>; ledgers: readonly ListedLedger[]; queue: readonly string[];
   /** The ledgers in the fix queue, each cell tracking one marked with a wrench, filled while its fix run is live. */
   fixMarks?: ReadonlyMap<string, FixMark>;
+  /** The areas a live spot fix round works on (`spotRoundPillsOf`), breathing in spot's color where no scour holds them. */
+  spotRound?: ReadonlyMap<string, string>;
   picked: string | null; onPick: (id: string | null) => void;
 }) {
   const [scene] = useState(createAuditScene);
   const selection = useSelection({ scene, mode: 'single' });
   const { probes, palette: colors } = useAuditPalette();
   const { probes: doesProbes, colors: doesColors } = useDoesColors();
-  const pills = useMemo(() => scourPillsOf(ledgers), [ledgers]);
-  // The treemap breathes the areas a live run holds; here a live scour holds them, each in its pill's color.
+  const pills = useMemo(() => new Map([...spotRound, ...scourPillsOf(ledgers)]), [ledgers, spotRound]);
+  // The treemap breathes the areas a live run holds; here a live scour or spot fix round holds them, each in its pill's color.
   const shaded = useMemo(() => mapAreasFor(areas, ledgers, queue, pills, shownAs, fixMarks), [areas, ledgers, queue, pills, shownAs, fixMarks]);
   const liveColors = useMemo(() => new Map([...byCellOf(pills, areas.map((a) => a.id), shownAs)].map(([id, pill]) => [id, doesColors[doesOf(pill)]])), [pills, areas, shownAs, doesColors]);
   const [heightBy, setHeightBy] = useDashPref('saturation.heightBy');

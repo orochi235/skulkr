@@ -15,7 +15,7 @@ import { LedgerDetail, type DefectPick } from './LedgerDetail';
 import { LandingPanel } from './LandingPanel';
 import { HandFixes, HandFixTimes } from './HandFixes';
 import { LedgerList } from './LedgerList';
-import { SaturationMap, fixMarkOf } from './SaturationMap';
+import { SaturationMap, fixMarkOf, spotRoundPillsOf } from './SaturationMap';
 import { withSubareas } from './subareaMap';
 import type { ScourSubarea } from './saturation.types';
 import { goingTextOf, limitsTextOf, limitTipOf } from './LedgerHero';
@@ -99,6 +99,8 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
   const fixQueue = state.status === 'ready' ? state.fixQueue : NO_FIX_QUEUE;
   const mapQueue = useMemo(() => queueIdsFor(queueMode, queue, fixQueue), [queueMode, queue, fixQueue]);
   const fixMarks = useMemo(() => new Map(fixQueue.map((r) => [r.area, fixMarkOf(r)])), [fixQueue]);
+  const hand = state.status === 'ready' ? state.handFixes : null;
+  const spotRound = useMemo(() => spotRoundPillsOf(hand, fixQueue), [hand, fixQueue]);
   const ledger = ledgers.find((l) => l.id === picked) ?? null;
   // The listing sums each ledger up; the picked one's detail, and its set-aside ledgers' for its cycles, is asked for whole.
   const wholeIds = useMemo(() => (ledger ? [ledger.id, ...ledgers.filter((l) => l.area === ledger.area && l.id !== ledger.id).map((l) => l.id)] : []), [ledger, ledgers]);
@@ -176,7 +178,7 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
             </div>
             <ResizeHandle value={listWidth} min={LIST.min} max={LIST.max} onInput={setListWidth} onChange={keepListWidth} aria-label="Resize the ledger list" />
             <div className={s.right}>
-              {map.status === 'ready' && shown && <SaturationMap areas={shown.areas} shownAs={shown.shownAs} lines={state.status === 'ready' ? state.areaLines : undefined} icons={map.map.icons} ledgers={ledgers} queue={mapQueue} fixMarks={fixMarks} picked={picked} onPick={pick} />}
+              {map.status === 'ready' && shown && <SaturationMap areas={shown.areas} shownAs={shown.shownAs} lines={state.status === 'ready' ? state.areaLines : undefined} icons={map.map.icons} ledgers={ledgers} queue={mapQueue} fixMarks={fixMarks} spotRound={spotRound} picked={picked} onPick={pick} />}
               {map.status === 'ready' && (
                 <ResizeHandle
                   orientation="horizontal" value={mapHeight} min={MAP.min} max={MAP.max}
