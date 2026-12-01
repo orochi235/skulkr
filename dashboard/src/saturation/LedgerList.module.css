@@ -61,5 +61,5 @@
 
 .unseen { inline-size: calc(3.6 * var(--ledger-size)); }
 
-/* A row with rows beneath it. */
-.group { font-weight: 600; }
+/* A row with no rows beneath it: an area itself. */
+.leaf { font-weight: 600; }

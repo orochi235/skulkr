@@ -8,12 +8,12 @@ import s from './LedgerList.module.css';
 
 const treeNodeOf = (n: LedgerTreeNode): TreeNode => ({
   id: n.id,
-  label: n.children.length ? <span className={s.group}>{n.label}</span> : n.label,
+  label: n.children.length ? n.label : <span className={s.leaf}>{n.label}</span>,
   textValue: n.label,
   tooltip: n.ledgers === 0 ? `${n.id}: no ledger yet${n.within ? `, nor any of the ${n.within} areas within it` : ''}`
     : `${n.ledger ? n.id : `everything under ${n.id}`}: ${n.defects} defects (${n.open} open, ${n.fixed} fixed), ${estimate(n.unseen)} unseen, ${usd(n.costUsd)}`,
   trailing: (
-    <span className={`${s.figures} ${s.values}${n.children.length ? ` ${s.group}` : ''}`}>
+    <span className={`${s.figures} ${s.values}${n.children.length ? '' : ` ${s.leaf}`}`}>
       <span className={s.within}>{n.within || ''}</span>
       <span className={s.open}>{n.ledgers === 0 ? '–' : n.open}</span>
       <span className={s.fixed}>{n.ledgers === 0 ? '–' : n.fixed}</span>
