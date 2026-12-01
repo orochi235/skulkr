@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { HandFixes, headTextOf, spanText } from './HandFixes';
+import { HandFixes, HandFixTimes, headTextOf, shelfOf, spanText } from './HandFixes';
+import { shelfCountsOf } from './FixShelf';
 import type { HandFixBatch } from './saturation.types';
 
 const landed: HandFixBatch = { n: 5, phase: 'landed', start: '2026-11-30T19:38:04-05:00', fixedAt: '2026-11-30T19:51:57-05:00', landedAt: '2026-11-30T19:56:02-05:00', fixed: 12 };
@@ -23,10 +24,38 @@ describe('hand-fix card', () => {
   });
 
   it('lists each earlier batch with its fixes and its fixing, landing and whole times', () => {
-    render(<HandFixes data={{ per: 12, batches: [landed, live] }} stamp={{ asOf: Date.parse('2026-11-30T22:00:30-05:00'), arrived: performance.now() }} />);
-    expect(screen.getByRole('heading').textContent).toBe('Hand fixes');
-    expect(screen.getByLabelText('Hand fixes').querySelector('header')!.textContent).toBe('Hand fixesbatch 8 · 5/12 · 24m · fixing');
-    const cells = screen.getAllByRole('row')[1]!.querySelectorAll('td');
+    render(<HandFixTimes data={{ per: 12, batches: [landed, live] }} stamp={{ asOf: Date.parse('2026-11-30T22:00:30-05:00'), arrived: performance.now() }} />);
+    expect(screen.getByLabelText('Hand-fix times').querySelector('header')!.textContent).toBe('Hand fixesbatch 8 · 5/12 · 24m · fixing');
+    const cells = screen.getByRole('table').querySelectorAll('tr')[1]!.querySelectorAll('td');
     expect([...cells].map((c) => c.textContent)).toEqual(['5', '12', '13m53s', '4m05s', '17m58s']);
+  });
+});
+
+describe('HandFixes', () => {
+  it('draws the newest batch as a live run: pill, branch, phase, hero and shelf', () => {
+    render(<HandFixes data={{ per: 12, batches: [landed, live] }} stamp={{ asOf: Date.parse('2026-11-30T22:00:30-05:00'), arrived: performance.now() }} />);
+    const card = screen.getByLabelText('Hand fixes');
+    expect(card.querySelector('header')!.textContent).toBe('spotinline-spot-fixes-8fixing');
+    expect(card.textContent).toContain('fixed5/12');
+  });
+});
+
+describe('shelfOf', () => {
+  it('draws a batch as one shelf batch: its fixes merging until it lands, then waiting tiles up to per', () => {
+    const b = { n: 9, phase: 'landing' as const, start: null, fixedAt: null, landedAt: null, fixed: 2,
+      defects: [{ area: 'tiles', id: 'D9', sha: 'a', at: '' }, { area: 'hud', id: 'D1', sha: 'b', at: '' }] };
+    const shelf = shelfOf(b, 4);
+    expect(shelf.batches[0]!.defects.map((d) => d.id)).toEqual(['tiles D9', 'hud D1', 'to do 1', 'to do 2']);
+    expect(shelfCountsOf(shelf)).toEqual([['waiting', 2], ['merging', 2]]);
+    expect(shelfCountsOf(shelf, new Set([9]))).toEqual([['waiting', 2], ['fixed', 2]]);
+  });
+
+  it('marks the next fix fixing while the batch fixes, so its tile breathes', () => {
+    const b = { n: 9, phase: 'fixing' as const, start: null, fixedAt: null, landedAt: null, fixed: 1,
+      defects: [{ area: 'tiles', id: 'D9', sha: 'a', at: '' }] };
+    const shelf = shelfOf(b, 3);
+    expect(shelf.statuses['to do 1']?.status).toBe('fixing');
+    expect(shelf.statuses['to do 2']).toBeUndefined();
+    expect(shelfOf({ ...b, defects: [b.defects[0]!, { area: 'hud', id: 'D1', sha: 'b', at: '' }, { area: 'hud', id: 'D2', sha: 'c', at: '' }] }, 3).statuses['to do 1']).toBeUndefined();
   });
 });

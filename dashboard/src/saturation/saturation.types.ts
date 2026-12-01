@@ -292,6 +292,8 @@ export interface HandFixBatch {
   readonly fixedAt: string | null;
   readonly landedAt: string | null;
   readonly fixed: number;
+  /** Each defect fixed, by its commit's `Defect:` line; absent from an older service. */
+  readonly defects?: readonly { readonly area: string; readonly id: string; readonly sha: string; readonly at: string; readonly subject?: string }[];
 }
 
 /** The hand-fix batches, oldest first, and the fixes a batch holds (`per`, null for no cap). */

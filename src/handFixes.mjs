@@ -32,12 +32,13 @@ const END = '\x1e';
 /** The fixes among commits `range` names: each commit's `Defect:` lines, less a reverted commit's. A revert is git's
  *  (`This reverts commit <sha>`) or a commit whose subject opens with `revert`, taken to undo the latest fix before it
  *  that touched the same files. Answers `{ fixed, lastAt }`, `lastAt` the author time of the last commit counted, which
- *  a landing's rebase leaves alone. */
+ *  a landing's rebase leaves alone, and `named`, each `Defect: <area> <id>` line's `{ area, id, sha, at, subject }`. */
 export const fixesIn = (git, range) => {
   const commits = git('log', '--reverse', '--name-only', `--format=${END}%H${SEP}%aI${SEP}%B${SEP}`, range).split(END).filter((c) => c.trim())
     .map((c) => {
       const [sha, at, body, files] = c.split(SEP);
-      return { sha, at, body, files: files.split('\n').filter(Boolean).sort().join('\n'), defects: (body.match(/^Defect: .+$/gm) ?? []).length };
+      const named = [...body.matchAll(/^Defect: (\S+) (\S+)\s*$/gm)].map(([, area, id]) => ({ area, id, sha: sha.slice(0, 10), at, subject: body.split('\n')[0] }));
+      return { sha, at, body, files: files.split('\n').filter(Boolean).sort().join('\n'), defects: (body.match(/^Defect: .+$/gm) ?? []).length, named };
     });
   const undone = new Set();
   commits.forEach((c, i) => {
@@ -47,7 +48,7 @@ export const fixesIn = (git, range) => {
     if (target) undone.add(target.sha);
   });
   const counted = commits.filter((c) => c.defects > 0 && !undone.has(c.sha));
-  return { fixed: counted.reduce((n, c) => n + c.defects, 0), lastAt: counted.map((c) => c.at).sort().at(-1) ?? null };
+  return { fixed: counted.reduce((n, c) => n + c.defects, 0), lastAt: counted.map((c) => c.at).sort().at(-1) ?? null, named: counted.flatMap((c) => c.named) };
 };
 
 /** A live branch's creation time, from its reflog's oldest entry; null without one. */
@@ -65,7 +66,7 @@ const numberOf = (prefix, name) => (name === prefix ? 1 : Number(name.slice(pref
 
 /**
  * The hand-fix batches `saturate.handFixes` (`{ branch, merges, per }`) describes in `root`, oldest first, or null when
- * it is unset: each `{ n, phase, start, fixedAt, landedAt, fixed }`, `phase` `fixing`, `landing` (its fixes reached
+ * it is unset: each `{ n, phase, start, fixedAt, landedAt, fixed, defects }` (`defects` each `{ area, id, sha, at }`), `phase` `fixing`, `landing` (its fixes reached
  * `per` or its branch was rebased) or `landed`, the times ISO, `start` null where none was seen. Landed batches are
  * numbered in the order their merges were made (one may reach `main` as a later merge's second parent). Records a live batch's start (`recordHandFixStart`).
  */
@@ -91,15 +92,15 @@ export const handFixesIn = (cfg, root) => {
     if (!Number.isInteger(n) || batches.some((b) => b.n === n)) continue;
     const created = createdAt(git, branch);
     if (created) recordHandFixStart(cfg, n, created);
-    const { fixed, fixedAt } = fixesOf(git, `${main}..${branch}`);
+    const { fixed, fixedAt, defects } = fixesOf(git, `${main}..${branch}`);
     const phase = fixed >= (hf.per ?? Infinity) || rebasedIn(git, branch) ? 'landing' : 'fixing';
-    batches.push({ n, phase, start: starts[n] ?? created, fixed, fixedAt, landedAt: null });
+    batches.push({ n, phase, start: starts[n] ?? created, fixed, fixedAt, landedAt: null, defects });
   }
   return { per: hf.per ?? null, batches: batches.sort((a, b) => a.n - b.n) };
 };
 
 /** `fixesIn` as a batch's fields. */
 const fixesOf = (git, range) => {
-  const { fixed, lastAt } = fixesIn(git, range);
-  return { fixed, fixedAt: lastAt };
+  const { fixed, lastAt, named } = fixesIn(git, range);
+  return { fixed, fixedAt: lastAt, defects: named };
 };
