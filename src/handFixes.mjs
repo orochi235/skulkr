@@ -1,0 +1,105 @@
+/**
+ * Hand-fix batches (docs/scour.md "Hand fixes"): the scour fix queue's defects fixed by hand, a batch at a time, each on
+ * a branch `<branch>` (the first) or `<branch>-<N>`, one commit per defect carrying a `Defect: <area> <id>` line, landed
+ * by a merge into `main` whose subject `merges` matches. Read from git alone, but for each batch's start: a branch's
+ * creation lives only in its reflog, which goes with the branch once it lands, so each start seen is kept in
+ * `<state>/scour/hand-fixes.json` (`{ "<N>": "<iso>" }`, one line per batch ever started).
+ */
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { gitIn } from './batch.mjs';
+import { scourStateDirOf } from './scourPaths.mjs';
+
+const startsFileOf = (cfg) => join(scourStateDirOf(cfg), 'hand-fixes.json');
+
+/** Each batch's recorded start, by its number. */
+export const handFixStartsOf = (cfg) => {
+  try { return JSON.parse(readFileSync(startsFileOf(cfg), 'utf8')); } catch { return {}; }
+};
+
+/** Records batch `n`'s start, unless one is recorded already. */
+export const recordHandFixStart = (cfg, n, iso) => {
+  const starts = handFixStartsOf(cfg);
+  if (starts[n]) return;
+  const file = startsFileOf(cfg);
+  if (!existsSync(dirname(file))) mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, `${JSON.stringify({ ...starts, [n]: iso }, null, 1)}\n`);
+};
+
+const SEP = '\x1f';
+const END = '\x1e';
+
+/** The fixes among commits `range` names: each commit's `Defect:` lines, less a reverted commit's. A revert is git's
+ *  (`This reverts commit <sha>`) or a commit whose subject opens with `revert`, taken to undo the latest fix before it
+ *  that touched the same files. Answers `{ fixed, lastAt }`, `lastAt` the author time of the last commit counted, which
+ *  a landing's rebase leaves alone. */
+export const fixesIn = (git, range) => {
+  const commits = git('log', '--reverse', '--name-only', `--format=${END}%H${SEP}%aI${SEP}%B${SEP}`, range).split(END).filter((c) => c.trim())
+    .map((c) => {
+      const [sha, at, body, files] = c.split(SEP);
+      return { sha, at, body, files: files.split('\n').filter(Boolean).sort().join('\n'), defects: (body.match(/^Defect: .+$/gm) ?? []).length };
+    });
+  const undone = new Set();
+  commits.forEach((c, i) => {
+    const named = c.body.match(/This reverts commit ([0-9a-f]{7,40})/)?.[1];
+    const target = named ? commits.find((x) => x.sha.startsWith(named))
+      : /^revert\b/i.test(c.body) ? commits.slice(0, i).findLast((x) => x.defects > 0 && !undone.has(x.sha) && x.files === c.files) : null;
+    if (target) undone.add(target.sha);
+  });
+  const counted = commits.filter((c) => c.defects > 0 && !undone.has(c.sha));
+  return { fixed: counted.reduce((n, c) => n + c.defects, 0), lastAt: counted.map((c) => c.at).sort().at(-1) ?? null };
+};
+
+/** A live branch's creation time, from its reflog's oldest entry; null without one. */
+const createdAt = (git, branch) => {
+  try { return git('reflog', 'show', '--date=iso-strict', '--format=%gd', `refs/heads/${branch}`).split('\n').at(-1)?.match(/@\{(.+)\}$/)?.[1] ?? null; } catch { return null; }
+};
+
+/** Whether a live branch's reflog shows a rebase: its batch is landing. */
+const rebasedIn = (git, branch) => {
+  try { return /\brebase\b/.test(git('reflog', 'show', '--format=%gs', `refs/heads/${branch}`)); } catch { return false; }
+};
+
+/** The number a branch named `<branch>` or `<branch>-<N>` carries: 1 for the bare name. */
+const numberOf = (prefix, name) => (name === prefix ? 1 : Number(name.slice(prefix.length + 1)));
+
+/**
+ * The hand-fix batches `saturate.handFixes` (`{ branch, merges, per }`) describes in `root`, oldest first, or null when
+ * it is unset: each `{ n, phase, start, fixedAt, landedAt, fixed }`, `phase` `fixing`, `landing` (its fixes reached
+ * `per` or its branch was rebased) or `landed`, the times ISO, `start` null where none was seen. Landed batches are
+ * numbered in the order their merges were made (one may reach `main` as a later merge's second parent). Records a live batch's start (`recordHandFixStart`).
+ */
+export const handFixesIn = (cfg, root) => {
+  const hf = cfg.saturate.handFixes;
+  if (!hf?.branch || !root) return null;
+  const git = gitIn(root);
+  const main = cfg.git.main;
+  let merges = [];
+  try {
+    merges = git('log', main, '--merges', '-i', '-E', `--grep=${hf.merges}`, `--format=%H${SEP}%cI`)
+      .split('\n').filter(Boolean).map((l) => l.split(SEP)).reverse();
+  } catch { return null; }
+  const starts = handFixStartsOf(cfg);
+  const batches = merges.map(([sha, at], i) => {
+    const n = i + 1;
+    return { n, phase: 'landed', start: starts[n] ?? null, ...fixesOf(git, `${sha}^1..${sha}^2`), landedAt: at };
+  });
+  let live = [];
+  try { live = git('for-each-ref', '--format=%(refname:short)', `refs/heads/${hf.branch}`, `refs/heads/${hf.branch}-*`).split('\n').filter(Boolean); } catch { /* none */ }
+  for (const branch of live) {
+    const n = numberOf(hf.branch, branch);
+    if (!Number.isInteger(n) || batches.some((b) => b.n === n)) continue;
+    const created = createdAt(git, branch);
+    if (created) recordHandFixStart(cfg, n, created);
+    const { fixed, fixedAt } = fixesOf(git, `${main}..${branch}`);
+    const phase = fixed >= (hf.per ?? Infinity) || rebasedIn(git, branch) ? 'landing' : 'fixing';
+    batches.push({ n, phase, start: starts[n] ?? created, fixed, fixedAt, landedAt: null });
+  }
+  return { per: hf.per ?? null, batches: batches.sort((a, b) => a.n - b.n) };
+};
+
+/** `fixesIn` as a batch's fields. */
+const fixesOf = (git, range) => {
+  const { fixed, lastAt } = fixesIn(git, range);
+  return { fixed, fixedAt: lastAt };
+};

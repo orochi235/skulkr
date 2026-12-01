@@ -1,0 +1,38 @@
+.card {
+  margin-block-end: var(--wzl-space-2);
+  padding-inline: var(--wzl-space-2);
+  font-size: var(--wzl-font-size-sm);
+}
+
+.head {
+  margin: var(--wzl-space-1) 0;
+  font-size: var(--wzl-font-size-sm);
+  font-weight: normal;
+  color: var(--wzl-fg-muted);
+}
+
+/* The live readout changes length as it runs, so it ends the line. */
+.live {
+  composes: numeric from '@weasel-js/theme/numeric.module.css';
+  color: var(--wzl-fg);
+}
+
+.table {
+  composes: numeric from '@weasel-js/theme/numeric.module.css';
+  border-collapse: collapse;
+  color: var(--wzl-fg-muted);
+}
+
+.table th,
+.table td {
+  padding: 0 0 0 var(--wzl-space-3);
+  text-align: end;
+  white-space: nowrap;
+}
+
+.table th {
+  font-weight: normal;
+  font-size: var(--wzl-font-size-xs);
+}
+
+.table .name { padding-inline-start: 0; }

@@ -38,6 +38,7 @@ import { moveFormerScourState } from './scourPaths.mjs';
 import { estimateOf, isSeenOut, spotDefectOf, stopReason } from './saturation.mjs';
 import { holdForHandFix, queueAreaToFix, settleRuledSpots, startSpotFix } from './scourSpot.mjs';
 import { bumpsOf } from './scourBumps.mjs';
+import { handFixesIn } from './handFixes.mjs';
 import { limitSpecOf, nextPriceOf, priceByOf, scourRuleOf } from './scourPrice.mjs';
 import { ledgerLinesOf } from './scourLines.mjs';
 import { scourRun } from './scourRun.mjs';
@@ -363,7 +364,7 @@ export const saturateCommand = async (cfg0, runner, root, argv, say = (line) => 
         if (leader) Object.assign(leader.running, { landing: g.stage, landingConflict: g.conflict });
       }
       const tiers = Object.fromEntries(tieredIn(tierRulesOf(cfg), [...new Set([...Object.keys(areaLines), ...list.map((l) => l.id)])]));
-      say(JSON.stringify({ ledgers: list, queue: queue.ids, planned: queue.planned, subareas: subareasAt(cfg, root, cfg.git.main), areaLines, tiers, areaTargets: areaTargetsAt(cfg, root, cfg.git.main), fixQueue: fixQueueIn(cfg, list, undefined, rulingsUnder(cfg, root)), history: scourHistoryIn(cfg, list, runs, ledgerOf), landings, waiting: waitingBranchesIn(cfg, root, list, runs, landings), bumps: bumpsOf(cfg), asOf: new Date().toISOString() }));
+      say(JSON.stringify({ ledgers: list, queue: queue.ids, planned: queue.planned, subareas: subareasAt(cfg, root, cfg.git.main), areaLines, tiers, areaTargets: areaTargetsAt(cfg, root, cfg.git.main), fixQueue: fixQueueIn(cfg, list, undefined, rulingsUnder(cfg, root)), history: scourHistoryIn(cfg, list, runs, ledgerOf), landings, waiting: waitingBranchesIn(cfg, root, list, runs, landings), bumps: bumpsOf(cfg), handFixes: handFixesIn(cfg, root), asOf: new Date().toISOString() }));
     } else for (const line of ledgerListLines(list)) say(line);
     return list;
   }

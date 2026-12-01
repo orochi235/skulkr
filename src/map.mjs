@@ -22,6 +22,7 @@ import { continuousOf } from './continuousOf.mjs';
 import { readJson } from './json.mjs';
 import { lastFinished, liveRuns } from './runs.mjs';
 import { agentFor } from './agent/index.mjs';
+import { handFixesIn } from './handFixes.mjs';
 
 const NAMES = resolveConfig().names;
 
@@ -312,6 +313,7 @@ export const buildMap = (cfg, root, runner) => {
       .filter((e) => !merged(e.round, e.area)),
     calibration,
     depletionP: depletion.p,
+    handFixes: handFixesIn(cfg, root),
   };
 };
 

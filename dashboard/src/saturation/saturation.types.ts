@@ -283,6 +283,23 @@ export interface WaitingBranch {
   readonly at: string | null;
 }
 
+/** A batch of the fix queue's defects fixed by hand (docs/scour.md "Hand fixes"): its number, where it stands, when it
+ *  started (null where none was seen), its last fix and its landing, ISO, and how many defects it fixed. */
+export interface HandFixBatch {
+  readonly n: number;
+  readonly phase: 'fixing' | 'landing' | 'landed';
+  readonly start: string | null;
+  readonly fixedAt: string | null;
+  readonly landedAt: string | null;
+  readonly fixed: number;
+}
+
+/** The hand-fix batches, oldest first, and the fixes a batch holds (`per`, null for no cap). */
+export interface HandFixes {
+  readonly per: number | null;
+  readonly batches: readonly HandFixBatch[];
+}
+
 /** The areas `skulkr scour bump` put at the head of each queue, newest first (docs/scour.md "Bumps"). */
 export interface QueueBumps {
   readonly delve: readonly string[];

@@ -83,6 +83,21 @@ or `duplicate`), or a round's fixer that the registry records as fixing it, sett
 (`settleRuledSpots`, 2026-11-30). A `fixed` ruling waits until the commit its `--in` names is in `main`. So a defect
 fixed by hand clears its area's delve the same way.
 
+### Hand fixes
+
+A project can fix the fix queue's defects by hand, a batch at a time (weasel's inline spot-fix experiment, 2026-11-30).
+`saturate.handFixes: { branch, merges, per }` describes the batches: each on a branch `<branch>` (the first) or
+`<branch>-<N>`, one commit per defect with a `Defect: <area> <id>` line, landed by a merge into `main` whose subject
+matches `merges`, `per` fixes a batch. `src/handFixes.mjs` reads them from git: a batch's fixes are its `Defect:` lines
+less a reverted commit's (git's `This reverts commit`, or a commit whose subject opens with `revert`, matched to the
+latest fix touching the same files); its fixing time runs from its start to its last fix's author time (a landing's
+rebase leaves that alone), its landing time from there to the merge. A branch's start is its reflog's creation entry,
+lost when the branch is deleted, so each one seen is kept in `<state>/scour/hand-fixes.json`; weasel's batches 1–7 were
+seeded there from the handoff's times. The times are wall-clock: idle stretches inside a batch (a usage limit, a load
+spike) count. `saturate ls --json` and `skulkr map` carry them as `handFixes`, and the Scour page's landing panel heads
+with a card: the newest batch (`batch 8 · 5/12 · 24m · fixing`, then `landing`, then `landed 18m32s`) and a row for each
+earlier one.
+
 ## Stages
 
 | Stage | Takes | Writes | Core action | UI expression(s) | User sees? | Exists today |

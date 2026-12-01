@@ -150,9 +150,11 @@ export const DEFAULTS = {
    * of that defect alone, after which the delve resumes (docs/scour.md "Spot fixes"); 0 turns it off. `spotFix` says who
    * makes that fix: `run`, a fix run of its own, or `hand`, which holds the area on the fix queue for a fix by hand.
    * `verifyPool` (`{ hold, lanes }`, or false for none) lets fix runs under the local runner share a verify, holding up
-   * to `hold` seconds while another fixer is near done (docs/scour.md "Verify pool").
+   * to `hold` seconds while another fixer is near done (docs/scour.md "Verify pool"). `handFixes` (`{ branch, merges,
+   * per }`, or null for none) names the branches and merge subjects of batches fixed by hand, `per` fixes a batch
+   * (docs/scour.md "Hand fixes").
    */
-  saturate: { max: 40, minPasses: 5, stopGates: 1, stopSeen: 5, spotFix: 'run', recurrent: { share: 0.25, min: 5 }, sources: ['claude'], stopNextNew: 0.2, stopUnseenPerKloc: 1, stopUsdPerDefect: { times: 4 }, openingUsdPerDefect: 0.4, priceBy: 'defect', subareas: { arms: [] }, fixFirstMin: 3, landWait: 420, landPreflight: false, boardWhileCombining: true, delves: 2, verifyPool: false },
+  saturate: { max: 40, minPasses: 5, stopGates: 1, stopSeen: 5, spotFix: 'run', recurrent: { share: 0.25, min: 5 }, sources: ['claude'], stopNextNew: 0.2, stopUnseenPerKloc: 1, stopUsdPerDefect: { times: 4 }, openingUsdPerDefect: 0.4, priceBy: 'defect', subareas: { arms: [] }, fixFirstMin: 3, landWait: 420, landPreflight: false, boardWhileCombining: true, delves: 2, verifyPool: false, handFixes: null },
 
   /**
    * How a batch is tested. `{ref}` in the command is the batch branch; `cwd` is `root` or `batch` (its worktree).

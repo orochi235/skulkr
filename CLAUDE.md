@@ -193,6 +193,7 @@ weasel cutover.
     `Union-merged:` trailer (README "batch" step, 2026-11-30).
   - weasel's fixer brief no longer running `checks:gate`, its verify running the checks on the fleet instead: spot fixers
     spent most of their session blocked on it, often past the prompt cache's life (2026-11-30).
+  - the map's `handFixes`, weasel's batches fixed by hand, read from git (docs/scour.md "Hand fixes", 2026-11-30).
   Everything else stays at parity.
 - Never run a real round from here against a project without being asked: a run spends money and fast-forwards
   that project's `main`.
