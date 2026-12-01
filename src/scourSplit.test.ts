@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { ledgerDirOf, ledgerOf, writeLedger } from './ledger.mjs';
 import { chao2 } from './saturation.mjs';
 import { fixQueueOf, writeFixQueue } from './scourFixQueue.mjs';
-import { queueAfterSplit, splitLedgerOf, startScourLedger } from './scourSplit.mjs';
+import { queueAfterSplit, splitLedgerOf, splitPendingIn, startScourLedger } from './scourSplit.mjs';
 import { project } from './scourTestKit.ts';
 
 const defect = (id: string, where: string, sightings: number[]) => ({ id, claim: `claim ${id}`, where, severity: 'medium', firstOccasion: sightings[0], sightings, sources: { claude: sightings } });
@@ -73,5 +73,17 @@ describe('startScourLedger', () => {
     expect(fixQueueOf(cfg)).toEqual(['src_1', 'src_2']);
     expect(ledgerOf(cfg, 'src')).toBeUndefined();
     expect(existsSync(ledgerDirOf(cfg, `src.${commit.slice(0, 10)}`))).toBe(true);
+  });
+
+  it('splitPendingIn splits a delved parent with no part ledgers, leaves a split or held one, and refuses an uncut area', async () => {
+    const { root, cfg, git } = split();
+    const commit = git('rev-parse', 'HEAD');
+    writeLedger(cfg, { ...parent, commit, files: ['src/a.ts', 'src/b.ts', 'src/c.ts', 'src/d.ts', 'src/x.ts'], defects: [defect('D1', 'src/c.ts:1', [1])] });
+    await expect(splitPendingIn(cfg, root, ['nope'])).rejects.toThrow(/not cut into parts/);
+    expect(await splitPendingIn(cfg, root)).toEqual({ split: [{ parent: 'src', parts: ['src_1', 'src_2'] }], skipped: [] });
+    expect(ledgerOf(cfg, 'src_1')).toMatchObject({ area: 'src_1', defects: [], carried: { area: 'src' } });
+    expect(ledgerOf(cfg, 'src_2')!.defects.map((d: any) => d.carried.id)).toEqual(['D1']);
+    expect(ledgerOf(cfg, 'src')).toBeUndefined();
+    expect(await splitPendingIn(cfg, root)).toEqual({ split: [], skipped: [] });
   });
 });

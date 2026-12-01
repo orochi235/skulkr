@@ -4,7 +4,7 @@
  * passes as `carried`; estimates read them through `withInherited` (`saturation.mjs`), pass limits do not.
  */
 import { renameSync, existsSync } from 'node:fs';
-import { ledgerDirOf, ledgerOf, withLedgerHeld, writeLedger } from './ledger.mjs';
+import { freezeCommitOf, ledgerDirOf, ledgerOf, withLedgerHeld, writeLedger } from './ledger.mjs';
 import { emptyScourLedgerAt, requireScourAreaAt, scourAreasAt } from './scourAreas.mjs';
 import { pinCut } from './scourCuts.mjs';
 import { fixQueueOf, openTestFor, writeFixQueue } from './scourFixQueue.mjs';
@@ -67,4 +67,31 @@ export const startScourLedger = async (cfg, root, id, commit) => {
     renameSync(ledgerDirOf(cfg, parent), existsSync(aside) ? `${aside}-${Date.now()}` : aside);
   }
   return mine;
+};
+
+/**
+ * Splits every delved parent whose parts have no ledger yet (or only those of `only`), at `main`'s tip, so each part's
+ * figures are its own before any part is delved (`skulkr scour split`). A parent another process holds is skipped.
+ * Answers `{ split: [{ parent, parts }], skipped: [{ parent, why }] }`.
+ */
+export const splitPendingIn = async (cfg, root, only = []) => {
+  if (!cfg.saturate?.subareas?.arms?.length && !only.length) return { split: [], skipped: [] };
+  const commit = freezeCommitOf(cfg, root);
+  const byParent = new Map();
+  for (const a of scourAreasAt(cfg, root, commit)) if (a.parent) byParent.set(a.parent, [...(byParent.get(a.parent) ?? []), a.id]);
+  const unknown = only.filter((p) => !byParent.has(p));
+  if (unknown.length) throw new Error(`scour split: ${unknown.join(', ')} ${unknown.length > 1 ? 'are' : 'is'} not cut into parts at ${cfg.git.main}`);
+  const split = [];
+  const skipped = [];
+  for (const [parent, parts] of byParent) {
+    if (only.length && !only.includes(parent)) continue;
+    if (!ledgerOf(cfg, parent) || parts.some((p) => ledgerOf(cfg, p))) continue;
+    try {
+      writeLedger(cfg, await startScourLedger(cfg, root, parts[0], commit));
+      split.push({ parent, parts });
+    } catch (e) {
+      skipped.push({ parent, why: e.message });
+    }
+  }
+  return { split, skipped };
 };

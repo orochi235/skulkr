@@ -4,6 +4,7 @@
  * in `delve-drain.json`. As many delves run at once as its lanes say (`lanes.mjs`), read again at every check. Below the
  * cut, areas wait and nothing takes them.
  */
+import { splitPendingIn } from './scourSplit.mjs';
 import { spawn } from 'node:child_process';
 import { mkdirSync, openSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -65,6 +66,8 @@ export const drainDelveCut = async (cfg, { root, say, lanes = () => lanesOf(cfg)
         await sleep(pollMs);
         continue;
       }
+      // A parent whose fix run held it at the last split (or newly cut) splits now, so its parts' figures are their own.
+      await splitPendingIn(cfg, root).then(({ split }) => split.length && say(`delve cut: split ${split.map((x) => x.parent).join(', ')}`), (e) => say(`delve cut: split failed: ${e.message}`));
       writeDelveCut(cfg, delveCutOf(cfg).filter((id) => id !== area));
       if (bumpsOf(cfg).delve.includes(area)) bump(cfg, 'delve', [area], true);
       const log = join(scourStateDirOf(cfg), `delve-${area}.log`);
