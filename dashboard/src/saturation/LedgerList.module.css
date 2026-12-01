@@ -42,6 +42,9 @@
   text-align: end;
 }
 
+/* An estimate, in the sky blue the hero's estimates wear. */
+.values .unseen { color: var(--sk-estimate); }
+
 /* Sized by the rows' font, so the smaller header's columns line up with theirs. */
 .within { inline-size: calc(3 * var(--ledger-size)); }
 
