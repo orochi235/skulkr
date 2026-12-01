@@ -1,7 +1,7 @@
 /**
- * The fix queue's cut (docs/scour.md "Fix queue"): the fix drain runs the queued areas above it, and nothing takes
- * those below. The list draws it as an `ItemList` cut, named by the first row below it; a status row heads the list so
- * the cut has a gap to sit in when nothing is above it.
+ * A queue's cut (docs/scour.md "Fix queue" and "Delve queue cut"): a drain runs the queued areas above it, and nothing
+ * takes those below. The list draws it as an `ItemList` cut, named by the first row below it; a status row heads the
+ * list so the cut has a gap to sit in when nothing is above it.
  */
 import { movedOrder } from './queueOrder';
 import type { FixQueueRow } from './saturation.types';
@@ -18,10 +18,11 @@ export const fixSidesOf = (rows: readonly FixQueueRow[]) => {
   return { live, run, rest, cut: rest[0] ?? null };
 };
 
-/** The areas above a cut moved to `cut`, in `shown` (every row as the list draws it, status and live rows first). */
-export const runAboveCut = (shown: readonly string[], cut: string | undefined, live: readonly string[]): string[] => {
+/** The areas above a cut moved to `cut`, in `shown` (every row as the list draws it, the status row and `lead`, the rows
+ *  no cut takes, first). */
+export const runAboveCut = (shown: readonly string[], cut: string | undefined, lead: readonly string[]): string[] => {
   const at = cut === undefined ? shown.length : shown.indexOf(cut);
-  return shown.slice(0, at < 0 ? shown.length : at).filter((id) => id !== DRAIN_ROW && !live.includes(id));
+  return shown.slice(0, at < 0 ? shown.length : at).filter((id) => id !== DRAIN_ROW && !lead.includes(id));
 };
 
 /** What a drag of queued rows sets: the areas above the cut, keeping the cut in its gap unless a dragged row crosses
@@ -37,4 +38,11 @@ export const afterQueueDrag = (run: readonly string[], rest: readonly string[], 
   // As `headAfterDrag`: the rows below, from the cut through the last dragged one, rank by hand from then on.
   const below = order.slice(k);
   return { run: above, bump: below.slice(0, Math.max(...dragged.map((id) => below.indexOf(id))) + 1) };
+};
+
+/** The delve queue by side of its cut: `planned`, the areas live `scour run`s will delve, which no cut takes; those above
+ *  it (`run`); and the rest. `queue` leads with the planned areas, then those above the cut, as the listing sends it. */
+export const delveSidesOf = (queue: readonly string[], planned: number, cut: readonly string[]) => {
+  const run = queue.slice(planned).filter((id) => cut.includes(id));
+  return { planned: queue.slice(0, planned), run, rest: queue.slice(planned).filter((id) => !run.includes(id)) };
 };

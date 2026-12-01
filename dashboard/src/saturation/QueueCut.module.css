@@ -1,6 +1,6 @@
-/* The rows' cells fill ItemList's row, which brings its own inset, and keep the queue's font. */
+/* A queue split by a cut, on ItemList (FixList, DelveList): the rows' cells fill its row, which brings its own inset, and keep the queue's font. */
 .list {
-  /* ItemList's rows stand a control tall; the queue's rows are a line of text, as the Delve list's are. */
+  /* ItemList's rows stand a control tall; the queue's rows are a line of text. */
   --wzl-control-h: calc(1.45 * var(--queue-size));
   font-size: var(--queue-size);
   --wzl-cut-color: var(--wzl-secondary-fg);

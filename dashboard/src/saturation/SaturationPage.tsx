@@ -61,8 +61,8 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
   }, [base, tenant]);
   const runAreas = useMemo(() => {
     const urlOf = tenant === null ? null : runUrlFor(base, tenant);
-    return urlOf && (async (ids: readonly string[]) => {
-      const res = await fetch(urlOf(ids), { method: 'POST' });
+    return urlOf && (async (ids: readonly string[], queue: 'delve' | 'fix') => {
+      const res = await fetch(urlOf(ids, queue), { method: 'POST' });
       if (!res.ok) throw new Error((await res.text()).slice(0, 200) || `${res.status}`);
       setAsked((n) => n + 1);
     });
@@ -161,8 +161,8 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
             <div className={handFixes ? `${s.left} ${s.withHand}` : s.left}>
               <ScourQueue
                 mode={queueMode} onMode={(m) => { setQueueMode(m); keepQueueMode(m); }}
-                queue={queue} planned={state.status === 'ready' ? state.planned : 0} fixQueue={fixQueue} history={state.history} ledgers={ledgers} bumps={state.bumps} picked={picked} onPick={pick}
-                {...(bumpArea ? { onOrder: bumpArea } : {})} {...(runAreas ? { onRun: runAreas } : {})} drain={state.status === 'ready' ? state.fixDrain ?? null : null}
+                queue={queue} planned={state.status === 'ready' ? state.planned : 0} cut={state.status === 'ready' ? state.delveCut : []} fixQueue={fixQueue} history={state.history} ledgers={ledgers} bumps={state.bumps} picked={picked} onPick={pick}
+                {...(bumpArea ? { onOrder: bumpArea } : {})} {...(runAreas ? { onRun: runAreas } : {})} drains={{ fix: state.status === 'ready' ? state.fixDrain ?? null : null, delve: state.status === 'ready' ? state.delveDrain ?? null : null }}
               />
               <ResizeHandle
                 orientation="horizontal" value={queueHeight} min={QUEUE.min} max={QUEUE.max}

@@ -203,9 +203,9 @@ export async function listTenants(run: SkulkrRunner): Promise<DashTenant[]> {
 }
 
 /** What a tenant route asks the CLI: its map (from the fleet listings `skulkr fetch` keeps), one area's defects, to pin
- *  or unpin one, its saturation ledgers, or to bump areas (`area`, one or several in order) in the delve or fix queue, or to set those above the fix queue's cut,
+ *  or unpin one, its saturation ledgers, or to bump areas (`area`, one or several in order) in the delve or fix queue, or to set those above the fix or delve queue's cut,
  *  or to set its tier to `level`, or to read its delve cap or set it to `level`; null for a tenant there is none of. */
-export function tenantArgs(tenants: readonly DashTenant[], name: string, what: 'map' | 'area' | 'pin' | 'unpin' | 'saturation' | 'bump-delve' | 'bump-fix' | 'run' | 'tier' | 'cap', area: string | readonly string[] | null, level?: string): string[] | null {
+export function tenantArgs(tenants: readonly DashTenant[], name: string, what: 'map' | 'area' | 'pin' | 'unpin' | 'saturation' | 'bump-delve' | 'bump-fix' | 'run' | 'cut' | 'tier' | 'cap', area: string | readonly string[] | null, level?: string): string[] | null {
   const t = tenants.find((x) => x.name === name);
   if (!t) return null;
   // Options first, so an area id the CLI would read as a flag is never placed before them.
@@ -214,6 +214,10 @@ export function tenantArgs(tenants: readonly DashTenant[], name: string, what: '
   if (what === 'saturation') return ['saturate', ...pick, 'ls', '--json'];
   if (what === 'cap') return ['saturate', ...pick, 'cap', ...(level === undefined ? [] : [level])];
   if (what === 'run') return ['saturate', ...pick, 'queue', 'run', ...[area ?? []].flat()];
+  if (what === 'cut') {
+    const ids = [area ?? []].flat();
+    return ['saturate', ...pick, 'cut', ...(ids.length ? ids : ['--clear'])];
+  }
   if (what === 'bump-delve' || what === 'bump-fix') return ['saturate', ...pick, 'bump', ...[area ?? ''].flat(), ...(what === 'bump-fix' ? ['--fix'] : [])];
   const one = typeof area === 'string' ? area : '';
   if (what === 'tier') return ['tier', ...pick, one, level ?? ''];
@@ -367,12 +371,14 @@ export function createRoutes(options: SkulkrRunnerOptions, cli: SkulkrRunner = c
         await saturationOf(tenant, tenantArgs(list, tenant, 'saturation', null)!).rebuild();
         return JSON.stringify({ ok: true });
       }
-      // The areas above the fix queue's cut, none to stop taking any; the CLI refuses one not queued.
+      // The areas above the fix or delve queue's cut, none to stop taking any; the CLI refuses one it does not know.
       if (what === 'run') {
+        const queue = params.get('queue') ?? 'fix';
+        if (queue !== 'delve' && queue !== 'fix') throw new Refusal(400, 'queue is delve or fix');
         const ids = params.getAll('id');
         const bad = ids.find((x) => !x || x.startsWith('-'));
         if (bad !== undefined) throw new Refusal(400, `no area ${JSON.stringify(bad)}`);
-        await run(tenantArgs(list, tenant, 'run', ids)!);
+        await run(tenantArgs(list, tenant, queue === 'delve' ? 'cut' : 'run', ids)!);
         await saturationOf(tenant, tenantArgs(list, tenant, 'saturation', null)!).rebuild();
         return JSON.stringify({ ok: true });
       }

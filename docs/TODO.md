@@ -17,11 +17,6 @@ Open work on skulkr. Each entry says when it closes.
   replaced simdjson 37 with 38 that binary died in dyld, so every `/api` call 500'd and the Scour page sat on "Reading
   the saturation ledgers…". Closes when the server survives a node upgrade (reruns under `node` from PATH when its
   own binary fails to start, or restarts itself) or says why on the page.
-- [ ] (P3) The delve cap has no reader (2026-11-30): the fix drain was its only one and no longer starts delves
-  (21cb244), yet `skulkr scour cap`, `limits.json`'s `delves`, `saturate.delves` and the dashboard's cap pref remain.
-  weasel's is set to 0 as a guard until every drain running older code has been restarted. Closes when the cap is
-  removed or given a reader Mike wants.
-
 - [ ] (P2) A spot fix takes one defect when several are over `saturate.stopSeen` (2026-11-30): `spotDefectOf`
   (`saturation.mjs`) answers only the most-seen, so the resumed delve trips again with no pass between and each defect
   pays its own fix, landing and gate. ui.components.NumberField had five at its 11th pass (D4 7, D5 6, D1/D3/D6 5) and

@@ -1,7 +1,8 @@
 /**
  * The fix queue's cut (docs/scour.md "Fix queue"): the queued areas above it, which the fix drain runs, kept in
  * `<state>/scour/fix-run.json`, and the drain `skulkr scour queue run` starts when none is live, its pid in
- * `fix-drain.json`. Below the cut, areas wait and nothing takes them.
+ * `fix-drain.json`. Below the cut, areas wait and nothing takes them. The delve queue's cut keeps its drain's pid the same
+ * way, as kind `delve` (`scourDelveCut.mjs`).
  */
 import { spawn } from 'node:child_process';
 import { mkdirSync, openSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
@@ -12,9 +13,9 @@ import { scourStateDirOf } from './scourPaths.mjs';
 const BIN = fileURLToPath(new URL('../bin/skulkr.mjs', import.meta.url));
 
 const runFileOf = (cfg) => join(scourStateDirOf(cfg), 'fix-run.json');
-const drainFileOf = (cfg) => join(scourStateDirOf(cfg), 'fix-drain.json');
+const drainFileOf = (cfg, kind) => join(scourStateDirOf(cfg), `${kind}-drain.json`);
 
-const writeJson = (path, value) => {
+export const writeJson = (path, value) => {
   const tmp = `${path}.${process.pid}`;
   writeFileSync(tmp, `${JSON.stringify(value)}\n`);
   renameSync(tmp, path);
@@ -45,33 +46,37 @@ const alive = (pid) => {
   try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; }
 };
 
-/** The live drain's pid, or null. */
-export const liveDrainOf = (cfg) => {
+/** The live drain's pid, or null; `kind` is `fix` or `delve`. */
+export const liveDrainOf = (cfg, kind = 'fix') => {
   try {
-    const { pid } = JSON.parse(readFileSync(drainFileOf(cfg), 'utf8'));
+    const { pid } = JSON.parse(readFileSync(drainFileOf(cfg, kind), 'utf8'));
     return Number.isInteger(pid) && alive(pid) ? pid : null;
   } catch { return null; }
 };
 
 /** Records this process as the live drain; answers a release for its end. */
-export const holdDrain = (cfg) => {
+export const holdDrain = (cfg, kind = 'fix') => {
   mkdirSync(scourStateDirOf(cfg), { recursive: true });
-  writeJson(drainFileOf(cfg), { pid: process.pid, at: new Date().toISOString() });
+  writeJson(drainFileOf(cfg, kind), { pid: process.pid, at: new Date().toISOString() });
   return () => {
     try {
-      if (JSON.parse(readFileSync(drainFileOf(cfg), 'utf8')).pid === process.pid) rmSync(drainFileOf(cfg));
+      if (JSON.parse(readFileSync(drainFileOf(cfg, kind), 'utf8')).pid === process.pid) rmSync(drainFileOf(cfg, kind));
     } catch { /* already gone */ }
   };
 };
 
 /** Starts `skulkr scour fix --queue` detached, logging to `<state>/scour/fix-drain.log`, unless a drain is live;
  *  answers its pid, or the live one's. */
-export const startDrain = (cfg, root, lanes) => {
-  const live = liveDrainOf(cfg);
+export const startDrain = (cfg, root, lanes) => startDrainOf(cfg, root, 'fix', ['fix', '--queue', ...(lanes ? ['--lanes', String(lanes)] : [])]);
+
+/** Starts `skulkr scour <argv…>` detached as the `kind` drain, logging to `<state>/scour/<kind>-drain.log`, unless one
+ *  is live; answers its pid, or the live one's. */
+export const startDrainOf = (cfg, root, kind, argv) => {
+  const live = liveDrainOf(cfg, kind);
   if (live) return { pid: live, started: false };
-  if (!cfg.file) throw new Error('the fix drain starts with --config, and this config has no file');
-  const out = openSync(join(scourStateDirOf(cfg), 'fix-drain.log'), 'a');
-  const child = spawn(process.execPath, [BIN, 'scour', 'fix', '--queue', '--config', cfg.file, ...(lanes ? ['--lanes', String(lanes)] : [])], { cwd: root, detached: true, stdio: ['ignore', out, out] });
+  if (!cfg.file) throw new Error(`the ${kind} drain starts with --config, and this config has no file`);
+  const out = openSync(join(scourStateDirOf(cfg), `${kind}-drain.log`), 'a');
+  const child = spawn(process.execPath, [BIN, 'scour', ...argv, '--config', cfg.file], { cwd: root, detached: true, stdio: ['ignore', out, out] });
   child.unref();
   return { pid: child.pid, started: true };
 };

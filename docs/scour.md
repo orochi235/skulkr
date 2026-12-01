@@ -288,12 +288,29 @@ side, and one dragged among those below bumps the order as before. The status ro
 first row draws nothing, so the cut needs a row above it to sit under when nothing runs. A column sort shows the rows
 in that order with no cut and no drag.
 
+### Delve queue cut
+
+The Delve queue has a cut too (Mike, 2026-12-01): the delve drain delves the areas above it to their stop rule, and
+nothing takes those below. `skulkr scour cut <area>…` sets them, in `<state>/scour/delve-run.json`
+(`src/scourDelveCut.mjs`), and starts a drain, `skulkr scour run --cut`, detached and logging to
+`<state>/scour/delve-drain.log`, unless one is live (`delve-drain.json` holds its pid); `scour cut --clear` puts the
+cut back at the top. Whenever fewer delves are live than the delve cap (`scour cap`, the dashboard's "Delves at once",
+read again at every check), counting delves started by hand, the drain takes the first area above the cut no delve
+holds, drops it from the cut and its bump, and starts `scour delve <area>` locally, logging to
+`<state>/scour/delve-<area>.log`. A cap of 0 still runs one: every area above the cut was asked for, and weasel's cap
+sits at 0 so nothing else starts a delve. A delve that dies before its lease puts its area back at the head of the cut
+and stops the drain. The drain ends once the cut is empty and its delves have ended.
+
+On the Scour page the Delve list is an `ItemList` like Fix's: a status row for the delve drain, the live delves, the
+planned areas (below), which no cut takes, then the queued rows with the cut, which drags and moves by key as Fix's
+does (`useQueueCut.ts` holds both lists' cut and drag).
+
 ### Planned delves
 
 A `scour run` over named areas keeps the ones it has still to delve in `<state>/scour/plans/<pid>.json`
 (`src/scourPlans.mjs`), rewritten before each delve and deleted when it ends; a plan whose process died is ignored and
-deleted by the next run's write. The Scour page's Delve queue lists planned areas first, oldest plan first, then a rule,
-then the ranked rest (2026-11-29). A lone `scour delve` plans nothing beyond its own area, so a batch of delves meant to
+deleted by the next run's write. The Scour page's Delve queue lists planned areas first, oldest plan first, above the
+areas above its cut and the ranked rest (2026-11-29). A lone `scour delve` plans nothing beyond its own area, so a batch of delves meant to
 show as planned goes through one `scour run <areas…>`, `--fresh` included.
 
 ### Cycles

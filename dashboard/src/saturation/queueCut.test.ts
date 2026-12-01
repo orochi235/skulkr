@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DRAIN_ROW, afterQueueDrag, fixSidesOf, runAboveCut } from './fixCut';
+import { DRAIN_ROW, afterQueueDrag, delveSidesOf, fixSidesOf, runAboveCut } from './queueCut';
 import type { FixQueueRow } from './saturation.types';
 
 const row = (area: string, more: Partial<FixQueueRow> = {}): FixQueueRow => ({ area, running: false, done: 0, batches: 1, open: 3, ...more });
@@ -26,5 +26,10 @@ describe("the fix queue's cut", () => {
     expect(afterQueueDrag(['a'], ['b', 'c', 'd'], ['d'], 2)).toEqual({ run: ['a'], bump: ['b', 'd'] });
     // Within the rows above: their order changes, nothing is bumped.
     expect(afterQueueDrag(['a', 'b'], ['c'], ['b'], 0)).toEqual({ run: ['b', 'a'], bump: null });
+  });
+
+  it("splits the delve queue into planned, above the cut and below, keeping the listing's order", () => {
+    expect(delveSidesOf(['p', 'a', 'b', 'c'], 1, ['a'])).toEqual({ planned: ['p'], run: ['a'], rest: ['b', 'c'] });
+    expect(delveSidesOf(['a', 'b'], 0, [])).toEqual({ planned: [], run: [], rest: ['a', 'b'] });
   });
 });

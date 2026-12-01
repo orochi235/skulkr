@@ -1,15 +1,13 @@
 import { SegmentedBar } from '@weasel-js/ui/components/Segmented';
-import { linesText, usd } from './format';
 import { HistoryList } from './HistoryList';
-import { KlocTint } from './KlocTint';
 import type { FixQueueRow, ListedLedger, QueueBumps, ScourHistoryRow } from './saturation.types';
 import s from './ScourQueue.module.css';
-import { SpotGlyph } from './SpotGlyph';
-import { QueueHead, useQueueDrag, type OrderQueue } from './QueueRows';
-import { FixList, type RunAreas } from './FixList';
-import { BumpMark, placeClassFor } from './queueMarks';
+import type { OrderQueue } from './QueueRows';
+import { FixList } from './FixList';
+import { DelveList } from './DelveList';
+import type { RunAreas } from './useQueueCut';
 export { fixingText } from './queueMarks';
-import { sortedRows, type QueueSort } from './queueOrder';
+import type { QueueSort } from './queueOrder';
 import { useState } from 'react';
 
 export type QueueMode = 'delve' | 'fix' | 'history';
@@ -19,13 +17,6 @@ const MODES = [{ value: 'delve', label: 'Delve' }, { value: 'fix', label: 'Fix' 
 /** A stored queue mode, when it is one. */
 export const readQueueMode = (stored: string): QueueMode | undefined => (stored === 'delve' || stored === 'fix' || stored === 'history' ? stored : undefined);
 
-/** A queued area's row's hover text: its next defect's price where its ledger has one, else that it is ranked at the
- *  project's opening price. */
-export const queueTitleOf = (id: string, ledger: ListedLedger | undefined): string =>
-  ledger && ledger.occasions >= 2 && ledger.nextUsd !== null
-    ? `${id}: next defect ≈ ${usd(ledger.nextUsd)}${ledger.priceBy === 'kloc' ? ' per defect/kloc' : ''}`
-    : `${id}: under two passes, ranked at the opening price`;
-
 /** The areas a mode's queue numbers, in its order, for the map's numbers. Fix leaves out its live runs, which its list
  *  marks `▸` and numbers none, so the map and the list agree. History numbers none. */
 export const queueIdsFor = (mode: QueueMode, queue: readonly string[], fixQueue: readonly FixQueueRow[]): readonly string[] =>
@@ -33,27 +24,32 @@ export const queueIdsFor = (mode: QueueMode, queue: readonly string[], fixQueue:
 
 /**
  * Two queues and a history, one shown at a time by the switch in its head: Delve, the areas `scour run` would delve, in
- * its order, each with its size in lines after its name and its defects already known, a rule under the `planned` first ones a live `scour run` has
- * still to delve; Fix, the fix queue (`skulkr scour queue`), its live runs
- * first; and History, the delves and fix runs done, newest first. A row picks its area. Its column heads scroll with its rows, pinned at the top, so the two share one width,
- * and sort the view by their column; with `onOrder` and no sort, dragging a queued row reorders its queue.
+ * its order, each with its size in lines after its name and its defects already known, the `planned` ones a live `scour
+ * run` has still to delve first, then those above its cut (`DelveList`); Fix, the fix queue (`skulkr scour queue`), its
+ * live runs first (`FixList`); and History, the delves and fix runs done, newest first. A row picks its area. Its column
+ * heads scroll with its rows, pinned at the top, so the two share one width, and sort the view by their column; with
+ * `onOrder` and no sort, dragging a queued row reorders its queue.
  */
-export function ScourQueue({ mode, onMode, queue, planned = 0, fixQueue, history = [], ledgers, bumps = NO_BUMPS, picked, onPick, onOrder, onRun, drain = null }: {
+export function ScourQueue({ mode, onMode, queue, planned = 0, cut = [], fixQueue, history = [], ledgers, bumps = NO_BUMPS, picked, onPick, onOrder, onRun, drains = NO_DRAINS }: {
   mode: QueueMode; onMode: (mode: QueueMode) => void;
-  queue: readonly string[]; planned?: number; fixQueue: readonly FixQueueRow[]; history?: readonly ScourHistoryRow[]; ledgers: readonly ListedLedger[];
+  queue: readonly string[]; planned?: number;
+  /** The areas above the delve queue's cut. */
+  cut?: readonly string[];
+  fixQueue: readonly FixQueueRow[]; history?: readonly ScourHistoryRow[]; ledgers: readonly ListedLedger[];
   /** The areas `skulkr scour bump` put at each queue's head, each row marked with a bolt. */
   bumps?: QueueBumps;
   picked: string | null; onPick: (id: string) => void;
   /** Sets a queue's order from its head (`skulkr scour bump`); without it, rows don't drag. */
   onOrder?: (head: readonly string[], queue: 'delve' | 'fix') => Promise<void>;
-  /** Sets the areas above the fix queue's cut; without it, the cut is not drawn. */
-  onRun?: RunAreas;
-  /** The live fix drain's pid, null when none runs. */
-  drain?: number | null;
+  /** Sets the areas above a queue's cut; without it, no cut is drawn. */
+  onRun?: (ids: readonly string[], queue: 'delve' | 'fix') => Promise<void>;
+  /** Each queue's live drain's pid, null when none runs. */
+  drains?: Drains;
 }) {
   const [sorts, setSorts] = useState<Readonly<Record<'delve' | 'fix', QueueSort>>>({ delve: null, fix: null });
   const sortFor = (which: 'delve' | 'fix') => ({ sort: sorts[which], onSort: (sort: QueueSort) => setSorts((was) => ({ ...was, [which]: sort })) });
   const orderFor = (which: 'delve' | 'fix'): OrderQueue | undefined => onOrder && ((head) => onOrder(head, which));
+  const runFor = (which: 'delve' | 'fix'): RunAreas | undefined => onRun && ((ids) => onRun(ids, which));
   const delving = liveDelvesOf(ledgers);
   const count = mode === 'fix' ? fixQueue.length : mode === 'history' ? history.length : delving.length + queue.length;
   return (
@@ -64,86 +60,24 @@ export function ScourQueue({ mode, onMode, queue, planned = 0, fixQueue, history
         <span className={s.count}>{count.toLocaleString('en-US')} {mode === 'history' ? 'runs' : 'areas'}</span>
       </header>
       {mode === 'history' ? <HistoryList rows={history} picked={picked} onPick={onPick} /> : mode === 'fix'
-        ? <FixList rows={fixQueue} runs={fixRunsOf(ledgers)} bumped={bumps.fix} picked={picked} onPick={onPick} onOrder={orderFor('fix')} onRun={onRun} drain={drain} {...sortFor('fix')} />
-        : <DelveList queue={queue} planned={planned} delving={delving} ledgers={ledgers} bumped={bumps.delve} spotted={bumps.spot ?? []} picked={picked} onPick={onPick} onOrder={orderFor('delve')} {...sortFor('delve')} />}
+        ? <FixList rows={fixQueue} runs={fixRunsOf(ledgers)} bumped={bumps.fix} picked={picked} onPick={onPick} onOrder={orderFor('fix')} onRun={runFor('fix')} drain={drains.fix} {...sortFor('fix')} />
+        : <DelveList queue={queue} planned={planned} cut={cut} delving={delving} ledgers={ledgers} bumped={bumps.delve} spotted={bumps.spot ?? []} picked={picked} onPick={onPick} onOrder={orderFor('delve')} onRun={runFor('delve')} drain={drains.delve} {...sortFor('delve')} />}
     </section>
   );
 }
-
-/** A delve queue row's classes: picked, and the last planned one, ruled under, when rows follow it. */
-export const delveRowClassFor = (i: number, planned: number, count: number, picked: boolean): string =>
-  [s.row, picked && s.picked, planned > 0 && i === planned - 1 && planned < count && s.lastPlanned].filter(Boolean).join(' ');
 
 /** The ledgers a live delve holds, which the delve queue leaves out: the Delve list heads them, marked `▸`, as Fix does its
  *  live runs, so an area stays under Delve until its delve ends. */
 export const liveDelvesOf = (ledgers: readonly ListedLedger[]): readonly ListedLedger[] =>
   ledgers.filter((l) => l.id === l.area && l.running?.does === 'delve');
 
-/** A live delve's status: the pass under way of its most. */
-export const delvingText = (l: ListedLedger): string => `pass ${l.occasions + 1}/${l.running?.max ?? '?'}`;
-
-/** Sort and drag, as each list takes them. */
-interface Ordering { sort: QueueSort; onSort: (sort: QueueSort) => void; onOrder: OrderQueue | undefined }
-
-const DELVE_COLUMNS = [{ id: 'area', label: 'Area' }, { id: 'defects', label: 'Defects', num: true }];
-
-function DelveList({ queue, planned, delving, ledgers, bumped, spotted, picked, onPick, sort, onSort, onOrder }: {
-  queue: readonly string[]; planned: number; delving: readonly ListedLedger[]; ledgers: readonly ListedLedger[]; bumped: readonly string[]; spotted: readonly string[]; picked: string | null; onPick: (id: string) => void;
-} & Ordering) {
-  const drag = useQueueDrag(queue, sort !== null, onOrder, onPick);
-  if (queue.length === 0 && delving.length === 0) return <p className={s.empty}>Nothing to delve: every area has stopped or is held.</p>;
-  const byArea = new Map(ledgers.filter((l) => l.id === l.area).map((l) => [l.area, l]));
-  const shown = sortedRows(drag.order, sort, (id, c) => (c === 'area' ? id : byArea.get(id)?.distinct));
-  return (
-    <div className={`${s.scroll} ${s.oneFigure} ${placeClassFor(queue.length)}`}>
-      <QueueHead columns={DELVE_COLUMNS} sort={sort} onSort={onSort} />
-      {drag.error && <p className={s.error} role="alert">{drag.error}</p>}
-      <ol className={s.list} ref={drag.listRef}>
-        {delving.map((l) => (
-          <li key={`live:${l.id}`} className={l.id === picked ? `${s.row} ${s.picked}` : s.row}>
-            <button type="button" className={`${s.cells} ${s.pick} ${s.live}`} title={`${l.id}: delving now`} onClick={() => onPick(l.id)}>
-              <span className={`${s.num} ${s.place}`}>▸</span>
-              <span className={s.area}>{l.id}</span>
-              <span className={`${s.num} ${s.fixing}`}>{delvingText(l)}</span>
-            </button>
-          </li>
-        ))}
-        {shown.map((id) => {
-          const ledger = byArea.get(id);
-          const i = drag.order.indexOf(id);
-          const row = drag.rowFor(id, i, sort ? rowClassFor(id === picked) : delveRowClassFor(i, planned, queue.length, id === picked));
-          return (
-            <li key={id} {...row.li}>
-              <button type="button" className={`${s.cells} ${s.pick}`} title={i < planned ? `${queueTitleOf(id, ledger)}; planned by a live scour run` : queueTitleOf(id, ledger)} onClick={() => onPick(id)} {...row.button}>
-                <span className={`${s.num} ${s.place}`}>{i + 1}</span>
-                <span className={`${s.area} ${s.sized}`}>
-                  {spotted.includes(id) ? <SpotMark /> : bumped.includes(id) && <BumpMark />}<span className={s.name}>{id}</span>
-                  {ledger?.lines != null && <KlocTint lines={ledger.lines} className={s.size}>({linesText(ledger.lines)})</KlocTint>}
-                </span>
-                <span className={s.num}>{ledger ? ledger.distinct : '–'}</span>
-              </button>
-            </li>
-          );
-        })}
-      </ol>
-    </div>
-  );
-}
-
 const NO_BUMPS: QueueBumps = { delve: [], fix: [] };
 
-/** A row a landed spot fix bumped: a radio button, the map's spot-fix mark, before its area; the fix drain resumes its delve. */
-function SpotMark() {
-  return (
-    <span className={s.bumped} title="Bumped by a landed spot fix; the fix drain resumes its delve" role="img" aria-label="bumped by a spot fix">
-      <SpotGlyph />
-    </span>
-  );
-}
+/** Each queue's live drain's pid, null when none runs. */
+export interface Drains { fix: number | null; delve: number | null }
+
+const NO_DRAINS: Drains = { fix: null, delve: null };
 
 /** Each area's live fix run's number, by area. */
 const fixRunsOf = (ledgers: readonly ListedLedger[]): ReadonlyMap<string, number> =>
   new Map(ledgers.flatMap((l) => (l.running?.does === 'fix' && l.running.run != null ? [[l.id, l.running.run] as const] : [])));
-
-/** A row's classes, picked or not. */
-const rowClassFor = (picked: boolean): string => (picked ? `${s.row} ${s.picked}` : s.row!);

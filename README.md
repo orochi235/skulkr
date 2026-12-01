@@ -566,6 +566,7 @@ registry"). `docs/scour.md` holds the fix stage's design and detail.
 ### Using it
 
     skulkr scour run <areas…> [--usd <n>]      # delve each area to its stop rule (or one: skulkr scour delve <area>)
+    skulkr scour cut <area>…                   # delve these areas: they go above the delve queue's cut, and a drain starts
     skulkr scour ls                            # every ledger: estimates, cost, defects, stop reason
     skulkr scour queue add <area>…             # queue stopped areas for fixing
     skulkr scour queue run <area>…             # run these areas: they go above the fix queue's cut, and a drain starts
@@ -579,6 +580,8 @@ The whole command line:
     skulkr scour next <area> [--agent <id>] [--metered] [--release] [--max 40] [--per-defect 4x|<$>] [--price-by defect|kloc] [--at <sha>]
     skulkr scour [delve] <area> [--fleet] [--account <config dir>] [--metered] [--sources claude,codex] [--max 40] [--per-defect 4x|<$>] [--price-by defect|kloc] [--usd <n>] [--at <sha>] [--fresh]
     skulkr scour run [areas…] [--fleet] [--account <config dir>] [--metered] [--by finish|cheapest|spread] [--usd <n>] [--passes 10] [--per-defect 4x|<$>] [--price-by defect|kloc] [--fresh]
+    skulkr scour run --cut
+    skulkr scour cut [areas…] [--clear]
     skulkr scour fold <area>
     skulkr scour ingest <area> <report.md> --source <name> [--at <sha>]
     skulkr scour import <area> <dir> --at <sha> [--fresh]
@@ -602,6 +605,8 @@ The whole command line:
 | `next` | Session mode's bookkeeping: prints the next task for a subagent (below) |
 | `delve` | Delves one area until its stop rule holds; `delve` may be left out |
 | `run` | Delves several areas within one budget ("Choosing the next pass") |
+| `cut [areas…]` | Sets the areas above the delve queue's cut, the ones the delve drain delves, and starts a drain if none is live; `--clear` puts the cut back at the top; alone, prints the cut (docs/scour.md "Delve queue cut") |
+| `run --cut` | The delve drain: whenever fewer delves than the delve cap (at least one) are live, starts `scour delve` on the next area above the cut, logging to `<state>/scour/delve-<area>.log`; ends once the cut is empty and its delves have ended |
 | `fold` | Folds reports left unfolded, as after a matcher failure |
 | `ingest`, `import` | Bring in a report, or a whole experiment, made elsewhere |
 | `fix` | A fix run over the area's open defects; `--dry` prints the plan, `--batch` runs only those batches, `--defects` sends exactly those defects as one batch (with `--size`, plans them at that size), `--size` caps a batch (1 to 16), `--on` sets the base, `--ready` leaves the branch for the repository's own batching, `--spot` fixes one defect as a spot fix |
@@ -610,7 +615,7 @@ The whole command line:
 | `fix --queue` | The drain: whenever fewer than `--lanes` (`saturate.fixLanes`, 1) fix runs are live and still fixing, starts the next area above the cut as a detached process logging to `<state>/scour/fix-<area>.log`; ends once nothing above the cut is queued and its runs have ended |
 | `queue` | Adds, drops or lists the fix queue's areas, live runs first |
 | `bump` | Puts areas at the head of the delve queue, or the fix queue with `--fix` (queuing them); `--clear` takes the bump back |
-| `cap` | Prints or sets the delve cap, `<state>/limits.json`'s `delves`, else `saturate.delves` (2); the dashboard's "Delves at once" sets it too. Nothing starts delves by it since the fix drain stopped resuming them (2026-11-30) |
+| `cap` | Prints or sets the delve cap, `<state>/limits.json`'s `delves`, else `saturate.delves` (2); the dashboard's "Delves at once" sets it too. The delve drain runs that many delves at once, at least one (2026-12-01) |
 | `flag` | Sends defects whose fix run verdict is in doubt back to a fixer, kept in `<state>/scour/flags.json` |
 | `rule` | Lists what on the area awaits a ruling, or records one ("Rulings") |
 | `batches` | Every fix run's batches, then cost, minutes and share fixed per defect at each batch size |

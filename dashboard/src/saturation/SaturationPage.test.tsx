@@ -139,9 +139,12 @@ describe('SaturationPage', () => {
     window.location.hash = '#weasel/scour';
     renderWithIcons(<WeaselProvider><SaturationPage base="/test/" /></WeaselProvider>);
     const pane = await screen.findByRole('region', { name: 'Scour queue' });
-    expect(within(pane).getAllByRole('listitem').map((li) => li.textContent)).toEqual(['1geom.booleans(2.4k)0', '2ui.menu–']);
+    const list = within(pane).getByRole('listbox', { name: 'Delve queue' });
+    expect(within(list).getAllByRole('option').map((li) => li.textContent)).toEqual(['delve drainidle', '1geom.booleans(2.4k)0', '2ui.menu–']);
+    // The cut sits under the status row, nothing above it to delve.
+    expect(within(list).getByRole('separator', { name: 'run above' })).toBeInTheDocument();
     expect(within(pane).getAllByRole('button').map((b) => b.textContent)).not.toContain('Lines');
-    expect(within(pane).getByText('geom.booleans').closest('button')).toHaveAttribute('title', 'geom.booleans: next defect ≈ $1.20');
+    expect(within(list).getByText('geom.booleans').closest('[title]')).toHaveAttribute('title', 'geom.booleans: next defect ≈ $1.20');
     fireEvent.click(within(pane).getByText('geom.booleans'));
     expect(window.location.hash).toBe('#weasel/scour/geom.booleans');
   });
