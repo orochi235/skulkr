@@ -2,7 +2,7 @@
 import { ledgerOf } from './ledger.mjs';
 import { scourAreasAt } from './scourAreas.mjs';
 import { bump } from './scourBumps.mjs';
-import { fixQueueOf, withQueued, writeFixQueue } from './scourFixQueue.mjs';
+import { fixQueueOf, setFixHold, withQueued, writeFixQueue } from './scourFixQueue.mjs';
 
 const USAGE = 'usage: skulkr scour bump <area>… [--fix] [--clear]';
 
@@ -13,7 +13,11 @@ export const bumpCommand = (cfg, root, ids, args, say) => {
     const missing = ids.filter((id) => !ledgerOf(cfg, id));
     if (missing.length) throw new Error(`no scour ledger for ${missing.join(', ')}`);
     // A fix bump queues the area too; clearing one leaves it queued in its usual place.
-    if (!args.clear) writeFixQueue(cfg, withQueued(fixQueueOf(cfg), ids));
+    // Bumped to fix, an area held for a spot fix by hand is queued whole.
+    if (!args.clear) {
+      writeFixQueue(cfg, withQueued(fixQueueOf(cfg), ids));
+      for (const id of ids) setFixHold(cfg, id, null);
+    }
   } else {
     const known = new Set(scourAreasAt(cfg, root, cfg.git.main).map((a) => a.id));
     const missing = ids.filter((id) => !known.has(id));

@@ -49,7 +49,7 @@ import { landingsIn, waitingBranchesIn } from './scourLanding.mjs';
 import { tieredIn, tierRulesOf } from './tiers.mjs';
 import { delveCapOf, setDelveCap } from './delveCap.mjs';
 import { liveDrainOf, startDrain, writeFixRun } from './scourFixRun.mjs';
-import { drainFixQueue, dropFromFixQueue, fixQueueIn, fixQueueLines, fixQueueOf, withQueued, writeFixQueue } from './scourFixQueue.mjs';
+import { drainFixQueue, dropFromFixQueue, setFixHold, fixQueueIn, fixQueueLines, fixQueueOf, withQueued, writeFixQueue } from './scourFixQueue.mjs';
 import { landTogether } from './scourLandTogether.mjs';
 import { writeReport } from './saturationReport.mjs';
 import { createSaturateContext, occasionJobsOf, requireSources, runReview } from './saturateJobs.mjs';
@@ -295,12 +295,16 @@ export const saturateCommand = async (cfg0, runner, root, argv, say = (line) => 
       if (ids.length === 0) throw new Error(SATURATE_USAGE);
       const missing = verb === 'add' ? ids.filter((id) => !ledgerOf(cfg, id)) : [];
       if (missing.length) throw new Error(`no scour ledger for ${missing.join(', ')}`);
-      if (verb === 'add') writeFixQueue(cfg, withQueued(fixQueueOf(cfg), ids));
+      if (verb === 'add') {
+        writeFixQueue(cfg, withQueued(fixQueueOf(cfg), ids));
+        for (const id of ids) setFixHold(cfg, id, null);
+      }
       else dropFromFixQueue(cfg, ids);
     } else if (verb === 'run') {
-      const queued = fixQueueOf(cfg);
-      const missing = ids.filter((id) => !queued.includes(id));
-      if (missing.length) throw new Error(`not in the fix queue: ${missing.join(', ')}`);
+      // A page a listing behind may name an area that left the queue since; run it all the same.
+      const missing = ids.filter((id) => !ledgerOf(cfg, id));
+      if (missing.length) throw new Error(`no scour ledger for ${missing.join(', ')}`);
+      writeFixQueue(cfg, withQueued(fixQueueOf(cfg), ids));
       writeFixRun(cfg, ids);
       if (ids.length) {
         const drain = startDrain(cfg, root, fixLanesFor(cfg, args));

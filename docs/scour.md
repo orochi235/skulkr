@@ -46,7 +46,10 @@ it pauses, even before `minPasses`, for a spot fix of that defect alone, so it s
 "Inline spot-fix experiment") over spot fix runs, which cost $0.72 and 48 wall minutes per fixed defect against a
 whole-area fix's $0.34 and 6. The delve still pauses at `stopSeen`, and its area goes on the fix queue, drawn with the
 spot icon; the drain passes it by, and the `fixed` ruling of the hand fix settles it as below, taking it off the queue
-and heading the delve queue. `stopSeen: 0` turns off the pause and the icon too.
+and heading the delve queue. The pause records a hold, the area and its defect, in `<state>/scour/fix-holds.json`, and
+only a held area leaves the queue when its defect settles: one already queued to fix whole (`queue add`, a fix bump)
+keeps its place, its delve unbumped, since its other defects still wait for a fix (2026-12-01, after a ruling's settle
+took 47 areas queued whole off the queue). `stopSeen: 0` turns off the pause and the icon too.
 
 Built 2026-11-30 (`src/scourSpot.mjs`). A paused delve ends like any other, so its lane takes the next queued area,
 and starts `skulkr scour fix <area> --defects <id> --spot` as its own process, logging to `<state>/scour/spot-<area>.log`.
@@ -265,7 +268,7 @@ also lists its blocking defects, those seen `saturate.stopSeen` times since thei
 most-seen first (`blocking` in the JSON, 2026-11-30): closing all of them is what clears the row's spot mark.
 
 A cut splits the queued rows (Mike, 2026-12-01): the drain runs the areas above it, and nothing takes those below.
-`skulkr scour queue run <area>…` sets the areas above it, in `<state>/scour/fix-run.json` (`src/scourFixRun.mjs`), and
+`skulkr scour queue run <area>…` queues any of them that left the queue and sets the areas above it, in `<state>/scour/fix-run.json` (`src/scourFixRun.mjs`), and
 starts a drain, detached and logging to `<state>/scour/fix-drain.log`, unless one is live (`fix-drain.json` holds its
 pid); `queue run` with no areas puts the cut back at the top. Those areas list first, and `queue ls` draws the cut under
 them. `skulkr scour fix --queue [--lanes N]` is the drain: whenever fewer than N fix runs (`saturate.fixLanes`, 1) are

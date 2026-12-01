@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { ledgerOf, reviewCommitOf, writeLedger } from './ledger.mjs';
 import { blockingOf, mostSeenOf, spotDefectOf } from './saturation.mjs';
 import { bumpsOf } from './scourBumps.mjs';
-import { fixQueueOf, writeFixQueue } from './scourFixQueue.mjs';
+import { dropFromFixQueue, fixHoldsOf, fixQueueOf, setFixHold, writeFixQueue } from './scourFixQueue.mjs';
 import { rulingsFileOf } from './scourRulings.mjs';
-import { settleRuledSpots, settleSpotFix } from './scourSpot.mjs';
+import { holdForHandFix, settleRuledSpots, settleSpotFix } from './scourSpot.mjs';
 import { project } from './scourTestKit.ts';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -104,6 +104,7 @@ describe('spot fixes', () => {
     const p = pausedProject();
     const tip = fixBranch(p, true);
     writeFixQueue(p.cfg, ['src']);
+    setFixHold(p.cfg, 'src', 'D1');
     writeRulings(p, [{ area: 'src', commit: p.commit, id: 'D1', ruling: 'fixed', why: 'by hand', in: `weasel ${tip.slice(0, 10)}` }]);
     expect(settleRuledSpots(p.cfg, p.root, () => {})).toEqual(['src']);
     const ledger = ledgerOf(p.cfg, 'src');
@@ -113,6 +114,28 @@ describe('spot fixes', () => {
     expect(fixQueueOf(p.cfg)).toEqual([]);
     // Settled once: a second check finds nothing past the gate.
     expect(settleRuledSpots(p.cfg, p.root, () => {})).toEqual([]);
+  });
+
+  it('settles a spot defect ruled fixed in an area queued to fix whole, leaving it queued and its delve unbumped', () => {
+    const p = pausedProject();
+    const tip = fixBranch(p, true);
+    writeFixQueue(p.cfg, ['src']);
+    writeRulings(p, [{ area: 'src', commit: p.commit, id: 'D1', ruling: 'fixed', why: 'by hand', in: tip }]);
+    expect(settleRuledSpots(p.cfg, p.root, () => {})).toEqual(['src']);
+    expect(ledgerOf(p.cfg, 'src').spotFixes).toEqual([expect.objectContaining({ id: 'D1', verdict: 'fixed' })]);
+    expect(fixQueueOf(p.cfg)).toEqual(['src']);
+    expect(bumpsOf(p.cfg).delve).toEqual([]);
+  });
+
+  it('holds an area its delve paused for a spot fix by hand, and leaves one already queued whole as it was', () => {
+    const p = pausedProject();
+    holdForHandFix(p.cfg, 'src', 'D1', () => {});
+    expect(fixHoldsOf(p.cfg)).toEqual({ src: 'D1' });
+    dropFromFixQueue(p.cfg, ['src']);
+    expect(fixHoldsOf(p.cfg)).toEqual({});
+    writeFixQueue(p.cfg, ['src']);
+    holdForHandFix(p.cfg, 'src', 'D1', () => {});
+    expect(fixHoldsOf(p.cfg)).toEqual({});
   });
 
   it('settles a spot defect ruled dismissed or filed, and leaves one ruled fixed outside main paused', () => {
@@ -152,6 +175,7 @@ describe('spot fixes', () => {
     mkdirSync(dir, { recursive: true });
     writeFileSync(join(dir, 'record.json'), JSON.stringify({ run: 9, area: 'src', commit: p.commit, batches: [{ n: 1, branch: 'scour9-src-b1', verify: { ok: true }, verdicts: [{ id: 'D1', verdict: 'fixed', line: '[D1] x: fixed abc' }] }], landing: 'main merged e7e2699dc1 by hand (backfilled)' }));
     writeFixQueue(p.cfg, ['src']);
+    setFixHold(p.cfg, 'src', 'D1');
     expect(settleRuledSpots(p.cfg, p.root, () => {})).toEqual(['src']);
     expect(fixQueueOf(p.cfg)).toEqual([]);
   });
@@ -160,6 +184,7 @@ describe('spot fixes', () => {
     const p = pausedProject();
     const tip = fixBranch(p, true);
     writeFixQueue(p.cfg, ['src']);
+    setFixHold(p.cfg, 'src', 'D1');
     const registered = () => new Map([['D1', { id: 'd-1', status: 'fixed', sha: '8108cae06d' }]]);
     expect(settleRuledSpots(p.cfg, p.root, () => {}, registered)).toEqual(['src']);
     expect(ledgerOf(p.cfg, 'src').spotFixes).toEqual([expect.objectContaining({ id: 'D1', verdict: 'fixed', to: tip })]);

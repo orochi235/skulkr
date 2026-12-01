@@ -51,16 +51,41 @@ export const byFixFirst = (ids, workOf, min = 0) => ids.map((id, i) => {
 })
   .sort((a, b) => a.cycled - b.cycled || b.complete - a.complete || b.open - a.open || a.i - b.i).map((x) => x.id);
 
-/** The queue with `ids` added at its end, those already queued left where they are. */
-/** Takes `ids` off the fix queue and its bumps: a run took them, or they were dropped by hand. */
+const holdsFileOf = (cfg) => join(scourStateDirOf(cfg), 'fix-holds.json');
+
+/** The areas held on the queue for a spot fix by hand, each with its defect (`holdForHandFix`): settling that defect
+ *  takes the area off the queue, where an area queued to fix whole stays. */
+export const fixHoldsOf = (cfg) => {
+  try {
+    const holds = JSON.parse(readFileSync(holdsFileOf(cfg), 'utf8'));
+    return holds && typeof holds === 'object' && !Array.isArray(holds) ? holds : {};
+  } catch { return {}; }
+};
+
+/** Sets the defect `area` is held for, or with null lets the hold go. */
+export const setFixHold = (cfg, area, defect) => {
+  const holds = { ...fixHoldsOf(cfg) };
+  if (defect === null) {
+    if (!(area in holds)) return;
+    delete holds[area];
+  } else holds[area] = defect;
+  mkdirSync(scourStateDirOf(cfg), { recursive: true });
+  const tmp = `${holdsFileOf(cfg)}.${process.pid}`;
+  writeFileSync(tmp, `${JSON.stringify(holds)}\n`);
+  renameSync(tmp, holdsFileOf(cfg));
+};
+
+/** Takes `ids` off the fix queue, its bumps and its holds: a run took them, or they were dropped by hand. */
 export const dropFromFixQueue = (cfg, ids) => {
   writeFixQueue(cfg, withDropped(fixQueueOf(cfg), ids));
+  for (const id of ids) setFixHold(cfg, id, null);
   const bumped = ids.filter((id) => bumpsOf(cfg).fix.includes(id));
   if (bumped.length) bump(cfg, 'fix', bumped, true);
 };
 
 export { openTestFor };
 
+/** The queue with `ids` added at its end, those already queued left where they are. */
 export const withQueued = (queue, ids) => [...queue, ...ids.filter((id, i) => !queue.includes(id) && ids.indexOf(id) === i)];
 
 /** The queue less `ids`. */
