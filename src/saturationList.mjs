@@ -8,7 +8,7 @@ import { gitIn } from './batch.mjs';
 import { liveScourOf } from './delveLive.mjs';
 import { ledgerOf } from './ledger.mjs';
 import { queryIndex } from './recordIndex.mjs';
-import { estimateOf, limitText, sourcesOf, stopReason } from './saturation.mjs';
+import { estimateOf, limitText, sourcesOf, stopReason, trippedGatesOf } from './saturation.mjs';
 import { scourAreasAt } from './scourAreas.mjs';
 import { nextPriceOf, passRowsOf, pricingOf, scourRuleOf } from './scourPrice.mjs';
 import { bumpsOf, withBumpsFirst } from './scourBumps.mjs';
@@ -58,6 +58,7 @@ export const ledgerSummaryOf = (cfg, id, ledger, registered = () => new Map(), r
     passes: passRowsOf(ledger, rule.factor),
     spotFixes: (ledger.spotFixes ?? []).map((f) => ({ id: f.id, verdict: f.verdict ?? null, after: f.after })),
     stopped: ledger.occasions.length ? stopReason(stats, rule, { price, lines: ledger.lines }) : null,
+    tripped: ledger.occasions.length ? trippedGatesOf(stats, rule, { price, lines: ledger.lines }) : [],
     updated: ledger.occasions.at(-1)?.at ?? null,
     defects: ledger.defects.map((d) => ({
       id: d.id,

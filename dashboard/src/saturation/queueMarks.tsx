@@ -1,6 +1,7 @@
 import { Icon } from '@weasel-js/ui/components/Icon';
 import { icon } from '@dash/icons.gen';
-import type { FixQueueRow } from './saturation.types';
+import type { FixQueueRow, ListedLedger } from './saturation.types';
+import { SpotGlyph } from './SpotGlyph';
 import s from './ScourQueue.module.css';
 
 /** What a fix queue row says in its figure columns' place while its run is live: its batch's phase, which batch, and
@@ -23,6 +24,27 @@ export function BumpMark() {
   return (
     <span className={s.bumped} title="Bumped to the head of the queue" role="img" aria-label="bumped">
       <Icon name={icon('ui:bolt')} size={11} />
+    </span>
+  );
+}
+
+/** A queued row's status marks after its area: a radio button where its delve paused for a spot fix, and a flag where a
+ *  stop gate tripped at its last pass, each saying why on hover. */
+export function StatusMarks({ spot, ledger }: { spot?: string | undefined; ledger?: ListedLedger | undefined }) {
+  const tripped = ledger?.tripped ?? [];
+  if (!spot && tripped.length === 0) return null;
+  return (
+    <span className={s.marks}>
+      {spot && (
+        <span className={s.spotMark} title={`Its delve paused: ${spot} was found again and again; a fix of ${spot} lets it go on`} role="img" aria-label={`delve paused on ${spot}`}>
+          <SpotGlyph />
+        </span>
+      )}
+      {tripped.length > 0 && (
+        <span className={s.gateMark} title={`Stop ${tripped.length === 1 ? 'gate' : 'gates'} tripped at its last pass: ${tripped.join('; ')}`} role="img" aria-label="stop gate tripped">
+          <Icon name={icon('ui:flag')} size={11} />
+        </span>
+      )}
     </span>
   );
 }

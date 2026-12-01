@@ -168,3 +168,22 @@
   margin-inline-end: var(--wzl-space-1);
   color: var(--wzl-warning);
 }
+
+/* A queued row's status marks, after its area: a paused delve's radio button and a tripped stop gate's flag. */
+.marks {
+  display: inline-flex;
+  flex: none;
+  gap: var(--wzl-space-1);
+  margin-inline-start: var(--wzl-space-1);
+  vertical-align: -1px;
+  color: var(--wzl-fg-muted);
+}
+
+.spotMark,
+.gateMark {
+  display: inline-flex;
+}
+
+.gateMark {
+  color: var(--wzl-accent);
+}

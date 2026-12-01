@@ -84,6 +84,8 @@ export interface SaturationLedger {
   readonly passes: readonly SaturationPass[];
   /** Why the stop rule holds, null while it does not. */
   readonly stopped: string | null;
+  /** Why each stop gate would stop a delve as of its last pass, empty where none would; none from an older service. */
+  readonly tripped?: readonly string[];
   /** When its last occasion was recorded. */
   readonly updated: string | null;
   readonly defects: readonly SaturationDefect[];
@@ -244,6 +246,8 @@ export interface FixQueueRow {
   /** A spot fix (docs/scour.md "Spot fixes"): live, its `fixing` captioned `spot-fixing`, or queued, the one the drain
    *  will spot-fix; none from an older service. */
   readonly spot?: boolean;
+  /** A queued spot row's defect, the one its delve paused for; none from an older service. */
+  readonly spotDefect?: string;
   /** Queued above the cut: the fix drain runs it (docs/scour.md "Fix queue"); none from an older service. */
   readonly run?: boolean;
   readonly done: number;
