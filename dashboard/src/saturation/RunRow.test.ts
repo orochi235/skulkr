@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cardedIn, clockWordsOf, fixPhaseOf, liveInOrder, pillOf, ridersOf, fixStatsOf, withSpotShelf, jobLinesOf, stepSinceOf, stepWordsOf, tallyText, timedLines } from './ScourNow';
+import { cardedIn, clockWordsOf, fixPhaseOf, liveInOrder, pillOf, ridersOf, fixStatsOf, withSpotShelf, jobLinesOf, stepSinceOf, stepWordsOf, tallyText, timedLines } from './RunRow';
 import type { ListedLedger, SaturationLedger, ScourJob, ScourLive } from './saturation.types';
 import { passKeyParts } from './PassPill';
 

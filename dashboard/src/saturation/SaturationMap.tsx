@@ -12,7 +12,7 @@ import palette from '@dash/audits/palette.module.css';
 import type { FixQueueRow, ListedLedger } from './saturation.types';
 import { cellOf, queuePlacesOf, trackerOf } from './subareaMap';
 import { doesOf, useDoesColors } from './does';
-import { pillOf } from './ScourNow';
+import { pillOf } from './RunRow';
 import s from './SaturationMap.module.css';
 
 const NO_ALIASES: ReadonlyMap<string, string> = new Map();

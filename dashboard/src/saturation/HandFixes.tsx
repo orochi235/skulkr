@@ -1,10 +1,9 @@
-import type { Stamp } from '@dash/audits/liveTime';
-import { doesClass } from './does';
+import { elapsedReading, type Stamp } from '@dash/audits/liveTime';
 import { FixShelf, shelfCountsOf } from './FixShelf';
-import { STAT_TONE, StatRow, shelfToneOf, type Stat } from './LedgerHero';
-import { timedLines } from './ScourNow';
+import { STAT_TONE, shelfToneOf, type Stat } from './LedgerHero';
+import { RunCard, RunClock } from './RunCard';
+import { timedLines } from './RunRow';
 import type { FixShelf as FixShelfData, HandFixBatch, HandFixes as HandFixesData } from './saturation.types';
-import n from './ScourNow.module.css';
 import s from './HandFixes.module.css';
 
 /** Seconds in their two most significant units, the second left out at zero: `9m05s`, `1h09m`, `2d03h`, `1d`; a
@@ -16,6 +15,13 @@ export const spanText = (seconds: number | null): string => {
   const lead = Math.max(0, parts.findIndex(([n]) => n > 0));
   const next = parts[lead + 1];
   return `${parts[lead]![0]}${parts[lead]![1]}${next && next[0] > 0 ? `${String(next[0]).padStart(2, '0')}${next[1]}` : ''}`;
+};
+
+/** Seconds as hours and minutes, to the nearest minute, days folded into hours: `9m`, `1h09m`, `49h03m`; a dash for none. */
+export const hmText = (seconds: number | null): string => {
+  if (seconds === null || !Number.isFinite(seconds)) return '–';
+  const m = Math.round(Math.max(0, seconds) / 60);
+  return m >= 60 ? `${Math.floor(m / 60)}h${String(m % 60).padStart(2, '0')}m` : `${m}m`;
 };
 
 /** Seconds from ISO `from` to `to`, null where either is missing. */
@@ -57,18 +63,15 @@ export const shelfOf = (b: HandFixBatch, per: number | null): FixShelfData => {
 
 const NO_LANDED: ReadonlySet<number> = new Set();
 
-/** The hero's figures for a batch, as a fix run's: the batch, its fixes of `per`, how long it has run (or took), the
- *  mean time a fix, then a count for each status the shelf shows. */
-export const handStatsOf = (b: HandFixBatch, per: number | null, now: number, shelf: FixShelfData, landed: ReadonlySet<number>): Stat[] => {
+/** The hero's figures for a live batch, as a fix run's: the batch, its fixes of `per`, the mean time a fix, then a count
+ *  for each status the shelf shows. How long it has run is its card's clock. */
+export const handStatsOf = (b: HandFixBatch, per: number | null, shelf: FixShelfData): Stat[] => {
   const t = timesOf(b);
-  const ran = b.phase === 'landed' ? t.total : b.start ? (now - Date.parse(b.start)) / 1000 : null;
   return [
     ['batch', String(b.n), STAT_TONE.light],
     ['fixed', `${b.fixed}${per ? `/${per}` : ''}`],
-    [b.phase === 'landed' ? 'took' : 'running', spanText(ran)],
-    ['a fix', spanText(t.fixing !== null && b.fixed > 0 ? t.fixing / b.fixed : null)],
-    ...(b.phase === 'landed' ? [['landing', spanText(t.landing)] satisfies Stat] : []),
-    ...shelfCountsOf(shelf, landed).map(([status, k]): Stat => [status, String(k), shelfToneOf(status)]),
+    ['avg. per fix', spanText(t.fixing !== null && b.fixed > 0 ? t.fixing / b.fixed : null)],
+    ...shelfCountsOf(shelf, NO_LANDED).map(([status, k]): Stat => [status, String(k), shelfToneOf(status)]),
   ];
 };
 
@@ -77,27 +80,20 @@ export const handLogOf = (b: HandFixBatch): string[] =>
   (b.defects ?? []).map((d) => `${d.at} ${d.sha} ${d.area} ${d.id}${d.subject ? ` ${d.subject}` : ''}`);
 
 /** The Scour page's hand-fix card, first in the top row beside the live runs and drawn as one (docs/scour.md "Hand
- *  fixes"): the newest batch's pill, branch and phase, its hero figures, its fix shelf of one batch, and its commits. */
+ *  fixes"), while the newest batch is out: its pill, branch, phase and clock, its hero figures, its fix shelf of one
+ *  batch, and its commits. Once the batch lands the card goes, the left column's pane keeping its times. */
 export function HandFixes({ data, stamp }: { data: HandFixesData; stamp: Stamp }) {
   const newest = data.batches.at(-1);
-  if (!newest) return null;
-  const pill = newest.phase === 'landed' ? 'fix' : newest.phase === 'landing' ? 'land' : 'spot';
+  if (!newest || newest.phase === 'landed') return null;
   const shelf = shelfOf(newest, data.per);
-  const landed = newest.phase === 'landed' ? new Set([newest.n]) : NO_LANDED;
-  const log = handLogOf(newest);
   return (
-    <article className={n.run} aria-label="Hand fixes">
-      <header className={n.head}>
-        <span className={`${n.does} ${doesClass(pill)}`}>spot</span>
-        <span className={n.area}>inline-spot-fixes-{newest.n}</span>
-        <span className={s.live}>{newest.phase}</span>
-      </header>
-      <div className={n.figures}>
-        <div className={n.liveBox}><StatRow label="This batch" stats={handStatsOf(newest, data.per, nowOf(stamp), shelf, landed)} /></div>
-        <div className={n.chart}><FixShelf shelf={shelf} landed={landed} /></div>
-      </div>
-      {log.length > 0 && newest.start && <pre className={n.log}>{timedLines(log, newest.start).join('\n')}</pre>}
-    </article>
+    <RunCard
+      label="Hand fixes" pill={newest.phase === 'landing' ? 'land' : 'spot'} title={`inline-spot-fixes-${newest.n}`} facts={newest.phase}
+      clock={<RunClock word="batch" tip="Since the batch branch was made." reading={elapsedReading(newest.start, null, true, stamp)} />}
+      stats={{ label: 'This batch', stats: handStatsOf(newest, data.per, shelf) }}
+      chart={<FixShelf shelf={shelf} landed={NO_LANDED} />}
+      log={newest.start ? timedLines(handLogOf(newest), newest.start) : []}
+    />
   );
 }
 
@@ -122,9 +118,9 @@ export function HandFixTimes({ data, stamp }: { data: HandFixesData; stamp: Stam
                 <tr key={b.n}>
                   <td className={s.name}>{b.n}</td>
                   <td>{b.fixed.toLocaleString('en-US')}</td>
-                  <td>{spanText(t.fixing)}</td>
-                  <td>{spanText(t.landing)}</td>
-                  <td>{spanText(t.total)}</td>
+                  <td>{hmText(t.fixing)}</td>
+                  <td>{hmText(t.landing)}</td>
+                  <td>{hmText(t.total)}</td>
                 </tr>
               );
             })}

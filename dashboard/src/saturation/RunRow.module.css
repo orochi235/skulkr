@@ -1,0 +1,72 @@
+/* As many boxes side by side as each can have 44rem, never more than four. */
+.now {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(44rem, calc(25% - var(--wzl-space-2) * 3 / 4))), 1fr));
+  align-content: start;
+  gap: var(--wzl-space-2);
+  /* The seam under it sets its height; it never grows past its runs, nor takes more than 70% from the panes below. */
+  height: min(var(--saturation-now-height, 340px), 70%);
+  max-height: max-content;
+  overflow: auto;
+}
+
+/* An area riding this run's landing, a line of its own under the title. */
+.rider {
+  flex-basis: 100%;
+  display: flex;
+  gap: var(--wzl-space-3);
+  align-items: baseline;
+}
+
+.joined { color: var(--wzl-fg-muted); }
+
+/* A rider's area and facts, worn as a card's title and facts. */
+.area { composes: title clickable from './RunCard.module.css'; }
+.facts { composes: facts from './RunCard.module.css'; }
+
+/* The area's size: its kloc (`KlocTint`), then its file count with the page icon. */
+.kloc { margin-inline-end: 0.5em; }
+.files { white-space: nowrap; }
+.page { vertical-align: -1px; margin-inline-start: 2px; }
+
+.jobs {
+  list-style: none;
+  margin: var(--wzl-space-1) 0 0;
+  padding: 0;
+}
+
+.job {
+  display: grid;
+  grid-template-columns: 22ch 11ch minmax(0, 1fr);
+  align-items: center;
+  gap: var(--wzl-space-2);
+  font-size: var(--wzl-font-size-sm);
+}
+
+.key { white-space: nowrap; }
+
+.step {
+  overflow: hidden;
+  color: var(--wzl-fg-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.progress {
+  composes: numeric from '@weasel-js/theme/numeric.module.css';
+  text-align: end;
+}
+
+.tallies {
+  composes: numeric from '@weasel-js/theme/numeric.module.css';
+  margin-inline-end: var(--wzl-space-3);
+  color: var(--wzl-fg-muted);
+}
+
+.line {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+

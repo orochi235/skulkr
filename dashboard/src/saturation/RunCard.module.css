@@ -1,0 +1,93 @@
+.run {
+  position: relative;
+  min-width: 0;
+  border: 1px solid var(--wzl-border);
+  border-radius: var(--wzl-radius-md);
+  padding: var(--wzl-space-2) var(--wzl-space-3);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--wzl-space-1) var(--wzl-space-3);
+  align-items: baseline;
+}
+
+.title {
+  font-family: var(--wzl-font-mono);
+  font-weight: var(--wzl-font-weight-bold);
+}
+
+.clickable { cursor: pointer; }
+
+/* What the run does, black on its color (`does.module.css`), as a tag leading the row. */
+.does {
+  align-self: center;
+  padding: 0 6px;
+  border-radius: 3px;
+  background: var(--does);
+  color: #000;
+  font-size: var(--wzl-font-size-xs);
+  /* 700 outright: the theme's bold token is 400 on this face. */
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.6;
+  text-transform: uppercase;
+}
+
+.facts {
+  composes: numeric from '@weasel-js/theme/numeric.module.css';
+  font-size: var(--wzl-font-size-sm);
+  color: var(--wzl-fg-muted);
+  /* Chips of different metrics (run tags, the account badge) center on one line rather than each on the baseline. */
+  display: inline-flex;
+  align-items: center;
+  white-space: pre;
+}
+
+/* The clock, pushed to the row's end before the about button, so its ticking moves only its own left edge. */
+.clock {
+  margin-inline-start: auto;
+  composes: numeric from '@weasel-js/theme/numeric.module.css';
+  font-size: var(--wzl-font-size-sm);
+  color: var(--wzl-fg-muted);
+  white-space: nowrap;
+}
+
+.clockValue { color: var(--wzl-fg); }
+
+/* The figures' box with a chart beside it, the chart wrapping below only when the row is too narrow. */
+.figures {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--wzl-space-4);
+}
+
+/* The figures, one row in one box, wrapping only when the box is narrow. */
+.liveBox {
+  composes: box from './box.module.css';
+  display: inline-block;
+  margin-block: var(--wzl-space-3);
+  padding: var(--wzl-space-3) var(--wzl-space-6);
+}
+
+/* A chart beside the figures takes the row's room left, wrapping under them once under 16rem is left. */
+.chart {
+  display: flex;
+  flex: 1 1 16rem;
+  flex-direction: column;
+  gap: var(--wzl-space-1);
+  min-width: 0;
+  margin-block: var(--wzl-space-2);
+}
+
+.log {
+  margin: var(--wzl-space-1) 0 0;
+  font-size: var(--wzl-font-size-xs);
+  color: var(--wzl-fg-muted);
+  white-space: pre-wrap;
+  font-family: var(--wzl-font-mono);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}

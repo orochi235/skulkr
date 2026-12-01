@@ -19,7 +19,7 @@ import { SaturationMap, fixMarkOf } from './SaturationMap';
 import { withSubareas } from './subareaMap';
 import type { ScourSubarea } from './saturation.types';
 import { goingTextOf, limitsTextOf, limitTipOf } from './LedgerHero';
-import { cardedIn, liveInOrder, ScourNow } from './ScourNow';
+import { cardedIn, liveInOrder, RunRow } from './RunRow';
 import { SpendTally } from './SpendTally';
 import type { FixQueueRow } from './saturation.types';
 import { queueIdsFor, readQueueMode, ScourQueue, type QueueMode } from './ScourQueue';
@@ -139,7 +139,7 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
         {state.status === 'ready' && !ledgers.length && (
           <p className={s.note}>No saturation ledger yet. <code>skulkr saturate &lt;area&gt;</code> starts one.</p>
         )}
-        {state.status === 'ready' && <ScourNow ledgers={ledgers} history={state.history} landings={state.landings} stamp={state.stamp} onPick={pick} onPickDefect={pickDefect} lead={handFixes && <HandFixes data={handFixes} stamp={state.stamp} />} />}
+        {state.status === 'ready' && <RunRow ledgers={ledgers} history={state.history} landings={state.landings} stamp={state.stamp} onPick={pick} onPickDefect={pickDefect} lead={handFixes && <HandFixes data={handFixes} stamp={state.stamp} />} />}
         {state.status === 'ready' && (cardedIn(ledgers, state.landings).length > 0 || handFixes) && (
           <ResizeHandle
             orientation="horizontal" value={nowHeight} min={NOW.min} max={NOW.max}

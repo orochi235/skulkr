@@ -2,10 +2,8 @@ import type { ReactNode } from 'react';
 import { useDashPref } from '@dash/audits/dashPrefs';
 import { minutesText } from '@dash/audits/runData';
 import { elapsedReading, type Stamp } from '@dash/audits/liveTime';
-import { duration } from '@weasel-js/quantity';
 import { KlocTint } from './KlocTint';
 import { Icon } from '@weasel-js/ui/components/Icon';
-import { LiveQuantity } from '@weasel-js/ui/components/LiveQuantity';
 import { icon } from '@dash/icons.gen';
 import { AccountBadge } from './AccountBadge';
 import { DefectCallout, useDefectCallout } from './DefectCallout';
@@ -15,11 +13,11 @@ import { RunTag } from './RunTag';
 import { FixShelf, shelfCountsOf } from './FixShelf';
 import { isWhole, landedRunsOf } from './fixStatus';
 import { PassPill } from './PassPill';
-import { STAT_TONE, StatRow, heroUsdOf, leftStatOf, nextDefectStatOf, nextNewStatOf, passStatOf, shelfToneOf, type Stat } from './LedgerHero';
-import { doesClass } from './does';
+import { STAT_TONE, heroUsdOf, leftStatOf, nextDefectStatOf, nextNewStatOf, passStatOf, shelfToneOf, type Stat } from './LedgerHero';
 import type { ListedLedger, ScourHistoryRow, ScourJob, ScourLanding, ScourLive, SaturationLedger, Tally } from './saturation.types';
 import { StageBadge } from './StageBadge';
-import s from './ScourNow.module.css';
+import { RunCard, RunClock } from './RunCard';
+import s from './RunRow.module.css';
 import { LANDING_STAGES } from './landingStages';
 
 /** What each live job's log said last (`recent`), newest first, each led by the job's key: a run's log says nothing
@@ -42,7 +40,6 @@ export const timedLines = (log: readonly string[], since: string, n = 3): string
   return rows.map(([took, text]) => `${took.padStart(width)}  ${text}`);
 };
 
-const HELD = duration();
 
 /** Which span a live run's clock counts: the whole run, or the pass or batch under way; the `saturation.clock` pref. */
 export type ClockSpan = 'run' | 'step';
@@ -68,14 +65,8 @@ export const clockWordsOf = (span: ClockSpan, pill: string | null): readonly [st
 /** A live run's clock, for its header's end: the whole run's, or with `span` `step` the pass or batch under way's,
  *  counting on from `stamp`; clicking it calls `onSpan`. */
 function LiveClock({ run: r, pill, stamp, span, onSpan }: { run: ScourLive; pill: string; stamp: Stamp; span: ClockSpan; onSpan: () => void }) {
-  const held = elapsedReading(span === 'run' ? r.since : stepSinceOf(r, pill === 'land'), null, true, stamp);
   const [word, tip] = clockWordsOf(span, pill);
-  return (
-    <span className={s.clock} title={tip} role="button" tabIndex={0} onClick={onSpan}
-      onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onSpan(); } }}>
-      {word} <span className={s.clockValue}>{held ? <LiveQuantity reading={held} display={HELD} /> : '–'}</span>
-    </span>
-  );
+  return <RunClock word={word} tip={tip} reading={elapsedReading(span === 'run' ? r.since : stepSinceOf(r, pill === 'land'), null, true, stamp)} onClick={onSpan} />;
 }
 
 /** A live delve's figures in one row: the pass under way (its cap in a tooltip), found, the estimate of those left,
@@ -191,31 +182,28 @@ export function LiveRun({ ledger: l, delve, riders = [], onPick, onPickDefect, s
   const { hostEvents, traced, setTraced, at } = useDefectCallout<HTMLElement>();
   const pickDefect = (id: string) => onPickDefect(l.id, id);
   return (
-    <article className={s.run} {...hostEvents}>
-      <header className={s.head}>
-        <span className={`${s.does} ${doesClass(pill)}`}>{pill}</span>
-        <span className={s.area} role="button" tabIndex={0} onClick={() => onPick(l.id)} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onPick(l.id)}>{l.id}</span>
-        {pill !== 'land' ? r.jobs.map((j) => <PassPill key={j.key} jobKey={j.key} />) : r.landing && <StageBadge stage={r.landing} conflict={r.landingConflict} />}
-        <span className={s.facts}><AreaSize ledger={l} />{r.run != null && <RunTag run={r.run} lead />}{delve != null && <RunTag run={delve} delve lead />}<AccountBadge account={r.account} />pid {r.pid}</span>
-        <LiveClock run={r} pill={pill} stamp={stamp} span={span} onSpan={() => setSpan(span === 'run' ? 'step' : 'run')} />
-        <span><DelveAbout ledger={l} /></span>
-        {riders.map((x) => (
-          <span key={x.area} className={s.rider}>
-            <span className={s.joined}>with</span>
-            <span className={s.area} role="button" tabIndex={0} onClick={() => onPick(x.area)} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onPick(x.area)}>{x.area}</span>
-            <span className={s.facts}>{x.run != null && <RunTag run={x.run} lead />}{x.commits != null && `${x.commits} ${x.commits === 1 ? 'commit' : 'commits'}`}</span>
-          </span>
-        ))}
-      </header>
-      {pill !== 'land' && <div className={s.figures}>
-        <div className={s.liveBox}><StatRow label="This scour" stats={liveStatsOf(run)} /></div>
-        {r.does === 'fix' && run.fix && <div className={s.chart}><FixShelf shelf={run.fix} landed={landedRunsOf(l)} onPickDefect={pickDefect} traced={traced} onTrace={setTraced} /></div>}
-        {r.does !== 'fix' && <div className={s.chart}><DelveChart ledger={l} max={r.max} live onPickDefect={pickDefect} traced={traced} onTrace={setTraced} fold={fold} /></div>}
-      </div>}
-      {r.jobs.length > 0 && <ul className={s.jobs}>{r.jobs.map((j) => <JobLine key={j.key} job={j} />)}</ul>}
-      {(r.log.length > 0 || r.jobs.some((j) => j.recent?.length)) && <pre className={s.log}>{[...jobLinesOf(r.jobs), ...timedLines(r.log, r.since)].join('\n')}</pre>}
+    <RunCard
+      host={hostEvents} pill={pill} title={l.id} onTitle={() => onPick(l.id)}
+      marks={pill !== 'land' ? r.jobs.map((j) => <PassPill key={j.key} jobKey={j.key} />) : r.landing && <StageBadge stage={r.landing} conflict={r.landingConflict} />}
+      facts={<><AreaSize ledger={l} />{r.run != null && <RunTag run={r.run} lead />}{delve != null && <RunTag run={delve} delve lead />}<AccountBadge account={r.account} />pid {r.pid}</>}
+      clock={<LiveClock run={r} pill={pill} stamp={stamp} span={span} onSpan={() => setSpan(span === 'run' ? 'step' : 'run')} />}
+      about={<DelveAbout ledger={l} />}
+      below={riders.map((x) => (
+        <span key={x.area} className={s.rider}>
+          <span className={s.joined}>with</span>
+          <span className={s.area} role="button" tabIndex={0} onClick={() => onPick(x.area)} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onPick(x.area)}>{x.area}</span>
+          <span className={s.facts}>{x.run != null && <RunTag run={x.run} lead />}{x.commits != null && `${x.commits} ${x.commits === 1 ? 'commit' : 'commits'}`}</span>
+        </span>
+      ))}
+      stats={pill !== 'land' ? { label: 'This scour', stats: liveStatsOf(run) } : null}
+      chart={r.does === 'fix'
+        ? run.fix && <FixShelf shelf={run.fix} landed={landedRunsOf(l)} onPickDefect={pickDefect} traced={traced} onTrace={setTraced} />
+        : <DelveChart ledger={l} max={r.max} live onPickDefect={pickDefect} traced={traced} onTrace={setTraced} fold={fold} />}
+      jobs={r.jobs.length > 0 && <ul className={s.jobs}>{r.jobs.map((j) => <JobLine key={j.key} job={j} />)}</ul>}
+      log={[...jobLinesOf(r.jobs), ...timedLines(r.log, r.since)]}
+    >
       <DefectCallout ledger={l} id={traced} at={at} />
-    </article>
+    </RunCard>
   );
 }
 
@@ -247,7 +235,7 @@ export const cardedIn = (ledgers: readonly ListedLedger[], landings: readonly Sc
 /** Each ledger a live scour process holds, as a `LiveRun`, but for one riding another's landing (`landings`), listed on
  *  its leader's card, and a landing run, which the Landing panel holds: `onPick` picks its area, `onPickDefect` one of
  *  its defects. */
-export function ScourNow({ ledgers, history = [], landings = [], stamp, onPick, onPickDefect, lead }: {
+export function RunRow({ ledgers, history = [], landings = [], stamp, onPick, onPickDefect, lead }: {
   ledgers: readonly ListedLedger[]; history?: readonly ScourHistoryRow[]; landings?: readonly ScourLanding[]; stamp: Stamp; onPick: (id: string) => void; onPickDefect: (area: string, id: string) => void;
   /** A card drawn ahead of the runs': the hand-fix batches'. */
   lead?: ReactNode;

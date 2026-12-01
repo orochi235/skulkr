@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { HandFixes, HandFixTimes, headTextOf, shelfOf, spanText } from './HandFixes';
+import { HandFixes, HandFixTimes, headTextOf, hmText, shelfOf, spanText } from './HandFixes';
 import { shelfCountsOf } from './FixShelf';
 import type { HandFixBatch } from './saturation.types';
 
@@ -27,7 +27,7 @@ describe('hand-fix card', () => {
     render(<HandFixTimes data={{ per: 12, batches: [landed, live] }} stamp={{ asOf: Date.parse('2026-11-30T22:00:30-05:00'), arrived: performance.now() }} />);
     expect(screen.getByLabelText('Hand-fix times').querySelector('header')!.textContent).toBe('Hand fixesbatch 8 · 5/12 · 24m · fixing');
     const cells = screen.getByRole('table').querySelectorAll('tr')[1]!.querySelectorAll('td');
-    expect([...cells].map((c) => c.textContent)).toEqual(['5', '12', '13m53s', '4m05s', '17m58s']);
+    expect([...cells].map((c) => c.textContent)).toEqual(['5', '12', '14m', '4m', '18m']);
   });
 });
 
@@ -35,8 +35,15 @@ describe('HandFixes', () => {
   it('draws the newest batch as a live run: pill, branch, phase, hero and shelf', () => {
     render(<HandFixes data={{ per: 12, batches: [landed, live] }} stamp={{ asOf: Date.parse('2026-11-30T22:00:30-05:00'), arrived: performance.now() }} />);
     const card = screen.getByLabelText('Hand fixes');
-    expect(card.querySelector('header')!.textContent).toBe('spotinline-spot-fixes-8fixing');
+    expect(card.querySelector('header')!.textContent).toMatch(/^spotinline-spot-fixes-8fixingbatch /);
+    expect(card.textContent).toContain('avg. per fix');
+    expect(card.textContent).not.toContain('running');
     expect(card.textContent).toContain('fixed5/12');
+  });
+
+  it('draws no card once the newest batch has landed', () => {
+    render(<HandFixes data={{ per: 12, batches: [live, landed] }} stamp={{ asOf: Date.parse('2026-11-30T22:00:30-05:00'), arrived: performance.now() }} />);
+    expect(screen.queryByLabelText('Hand fixes')).toBeNull();
   });
 });
 
@@ -57,5 +64,14 @@ describe('shelfOf', () => {
     expect(shelf.statuses['to do 1']?.status).toBe('fixing');
     expect(shelf.statuses['to do 2']).toBeUndefined();
     expect(shelfOf({ ...b, defects: [b.defects[0]!, { area: 'hud', id: 'D1', sha: 'b', at: '' }, { area: 'hud', id: 'D2', sha: 'c', at: '' }] }, 3).statuses['to do 1']).toBeUndefined();
+  });
+});
+
+describe('hmText', () => {
+  it('spells spans in hours and minutes only, days folded into hours', () => {
+    expect(hmText(545)).toBe('9m');
+    expect(hmText(4164)).toBe('1h09m');
+    expect(hmText(2 * 86_400 + 3 * 3600 + 3 * 60)).toBe('51h03m');
+    expect(hmText(null)).toBe('–');
   });
 });

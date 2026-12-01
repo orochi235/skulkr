@@ -3,7 +3,7 @@ import { Button, DialogTrigger } from 'react-aria-components';
 import { Popover, PopoverDialog } from '@weasel-js/ui/components/Popover';
 import type { Stamp } from '@dash/audits/liveTime';
 import type { SaturationLedger, ScourLanding, WaitingBranch } from './saturation.types';
-import { LiveRun, ridersOf } from './ScourNow';
+import { LiveRun, ridersOf } from './RunRow';
 import { RunTag } from './RunTag';
 import s from './LandingPanel.module.css';
 import { LANDING_STAGES } from './landingStages';
