@@ -6,7 +6,7 @@ import { useDashPref, type HeightMetric } from '@dash/audits/dashPrefs';
 import { HEAT_METRIC_SPECS, SATURATION_METRICS } from '@dash/audits/heatMetrics';
 import { Treemap } from '@dash/audits/Treemap';
 import { useAuditPalette } from '@dash/audits/useAuditPalette';
-import type { AuditArea, FixMark } from '@dash/audits/skulkrMap.types';
+import type { AuditArea, FixMark, QueueFlag } from '@dash/audits/skulkrMap.types';
 import type { AuditPhase } from '@dash/audits/phases';
 import palette from '@dash/audits/palette.module.css';
 import type { FixQueueRow, HandFixes, ListedLedger } from './saturation.types';
@@ -18,8 +18,19 @@ import s from './SaturationMap.module.css';
 const NO_ALIASES: ReadonlyMap<string, string> = new Map();
 const NO_LINES: Readonly<Record<string, number>> = {};
 const NO_MARKS: ReadonlyMap<string, FixMark> = new Map();
+const NO_FLAGS: ReadonlyMap<string, readonly QueueFlag[]> = new Map();
 const NO_PILLS: ReadonlyMap<string, string> = new Map();
 const NO_PHASES: ReadonlyMap<string, AuditPhase> = new Map();
+
+/** Each area's queue status marks as the queues draw them: `bumped` where either queue's head holds it by hand or by a
+ *  spot fix (`bumps`), `tripped` where a stop gate tripped at its last pass. */
+export const queueFlagsOf = (ledgers: readonly ListedLedger[], bumps: { readonly delve: readonly string[]; readonly fix: readonly string[]; readonly spot?: readonly string[] }): ReadonlyMap<string, readonly QueueFlag[]> => {
+  const bumped = new Set([...bumps.delve, ...bumps.fix, ...(bumps.spot ?? [])]);
+  const tripped = new Set(ledgers.filter((l) => l.id === l.area && (l.tripped?.length ?? 0) > 0).map((l) => l.area));
+  const out = new Map<string, QueueFlag[]>();
+  for (const id of new Set([...bumped, ...tripped])) out.set(id, [...(bumped.has(id) ? ['bumped' as const] : []), ...(tripped.has(id) ? ['tripped' as const] : [])]);
+  return out;
+};
 
 /** A fix-queue row's mark on the map: a wrench, or a spot fix's radio button, outlined waiting and filled while it runs. */
 export const fixMarkOf = (row: Pick<FixQueueRow, 'running' | 'spot'>): FixMark =>
@@ -71,13 +82,13 @@ export const spotRoundPillsOf = (hand: HandFixes | null | undefined, fixQueue: r
 
 /** The map's areas as the Scour page shows them: each with the figures of the ledger that tracks it (a part folded
  *  into its whole parent, per `shownAs`, shows the parent's), its place in `queue` (the rounds' place and pin dropped: a tier's pin moves only rounds), and
- *  marked live (`tonight`) where a live scour holds it (a key of `live`), and `fix` where its ledger is in the fix queue, as `fixMarks` marks it. */
-export const mapAreasFor = (areas: readonly AuditArea[], ledgers: readonly ListedLedger[], queue: readonly string[], live: ReadonlyMap<string, unknown>, shownAs: ReadonlyMap<string, string> = NO_ALIASES, fixMarks: ReadonlyMap<string, FixMark> = NO_MARKS): AuditArea[] => {
+ *  marked live (`tonight`) where a live scour holds it (a key of `live`), and `fix` where its ledger is in the fix queue, as `fixMarks` marks it, with the queues' `flags` beside it. */
+export const mapAreasFor = (areas: readonly AuditArea[], ledgers: readonly ListedLedger[], queue: readonly string[], live: ReadonlyMap<string, unknown>, shownAs: ReadonlyMap<string, string> = NO_ALIASES, fixMarks: ReadonlyMap<string, FixMark> = NO_MARKS, flags: ReadonlyMap<string, readonly QueueFlag[]> = NO_FLAGS): AuditArea[] => {
   const by = saturationByArea(ledgers);
   const place = queuePlacesOf(queue, shownAs, areas.map((a) => a.id));
   return areas.map((a) => {
     const tracker = trackerOf(a.id, shownAs);
-    const shown = { ...a, queue: place.get(a.id) ?? null, pinned: false, ...(fixMarks.has(tracker) ? { fix: fixMarks.get(tracker)! } : {}), ...(by.has(tracker) ? { saturation: by.get(tracker)! } : {}) };
+    const shown = { ...a, queue: place.get(a.id) ?? null, pinned: false, ...(fixMarks.has(tracker) ? { fix: fixMarks.get(tracker)! } : {}), ...(flags.has(tracker) ? { flags: flags.get(tracker)! } : {}), ...(by.has(tracker) ? { saturation: by.get(tracker)! } : {}) };
     return live.has(tracker) ? { ...shown, status: 'tonight' as const } : shown;
   });
 };
@@ -104,10 +115,12 @@ export const risesFor = (areas: readonly AuditArea[], metric: HeightMetric): Rea
 
 /** The audit map's treemap, shaded by what each area's saturation ledger says and numbered by `queue`, the order
  *  `scour run` would delve them in (not the rounds' queue); picking an area picks its ledger. */
-export function SaturationMap({ areas, shownAs = NO_ALIASES, lines = NO_LINES, icons, ledgers, queue, fixMarks = NO_MARKS, spotRound = NO_PILLS, picked, onPick }: {
+export function SaturationMap({ areas, shownAs = NO_ALIASES, lines = NO_LINES, icons, ledgers, queue, fixMarks = NO_MARKS, flags = NO_FLAGS, spotRound = NO_PILLS, picked, onPick }: {
   areas: readonly AuditArea[]; shownAs?: ReadonlyMap<string, string>; lines?: Readonly<Record<string, number>>; icons?: Readonly<Record<string, string>>; ledgers: readonly ListedLedger[]; queue: readonly string[];
   /** The ledgers in the fix queue, each cell tracking one marked with a wrench, filled while its fix run is live. */
   fixMarks?: ReadonlyMap<string, FixMark>;
+  /** The queues' status marks by area (`queueFlagsOf`), drawn beside the wrench. */
+  flags?: ReadonlyMap<string, readonly QueueFlag[]>;
   /** The areas a live spot fix round works on (`spotRoundPillsOf`), breathing in spot's color where no scour holds them. */
   spotRound?: ReadonlyMap<string, string>;
   picked: string | null; onPick: (id: string | null) => void;
@@ -118,7 +131,7 @@ export function SaturationMap({ areas, shownAs = NO_ALIASES, lines = NO_LINES, i
   const { probes: doesProbes, colors: doesColors } = useDoesColors();
   const pills = useMemo(() => new Map([...spotRound, ...scourPillsOf(ledgers)]), [ledgers, spotRound]);
   // The treemap breathes the areas a live run holds; here a live scour or spot fix round holds them, each in its pill's color.
-  const shaded = useMemo(() => mapAreasFor(areas, ledgers, queue, pills, shownAs, fixMarks), [areas, ledgers, queue, pills, shownAs, fixMarks]);
+  const shaded = useMemo(() => mapAreasFor(areas, ledgers, queue, pills, shownAs, fixMarks, flags), [areas, ledgers, queue, pills, shownAs, fixMarks, flags]);
   const liveColors = useMemo(() => new Map([...byCellOf(pills, areas.map((a) => a.id), shownAs)].map(([id, pill]) => [id, doesColors[doesOf(pill)]])), [pills, areas, shownAs, doesColors]);
   const [heightBy, setHeightBy] = useDashPref('saturation.heightBy');
   const [sizeBy, setSizeBy] = useDashPref('saturation.sizeBy');

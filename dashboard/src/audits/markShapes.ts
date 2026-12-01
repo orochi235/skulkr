@@ -42,6 +42,15 @@ export const RADIO_GLYPH = RADIO_RING + radioDot(2.5);
 /** The radio button with its dot filling the ring: a spot fix whose run is live. */
 export const RADIO_FILLED_GLYPH = RADIO_RING + radioDot(4.5);
 
+/** A lightning bolt on the glyph grid: an area bumped to a queue's head. */
+export const BOLT_GLYPH = '<path d="M11.5 2.5 L4.5 11 H9.5 L8.5 17.5 L15.5 9 H10.5 Z" fill="currentColor" stroke="none"/>';
+
+/** A flag on the glyph grid: a stop gate tripped at the area's last pass. */
+export const FLAG_GLYPH = '<path d="M5 17.5 V3"/><path d="M5 3.5 H15 L12.5 7 L15 10.5 H5 Z" fill="currentColor"/>';
+
+/** The glyph each queue flag draws. */
+export const FLAG_GLYPHS: Readonly<Record<import('./skulkrMap.types').QueueFlag, string>> = { bumped: BOLT_GLYPH, tripped: FLAG_GLYPH };
+
 /** The glyph each fix-queue mark draws. */
 export const FIX_GLYPHS: Readonly<Record<import('./skulkrMap.types').FixMark, string>> = {
   queued: WRENCH_GLYPH, fixing: WRENCH_FILLED_GLYPH, 'spot-queued': RADIO_GLYPH, 'spot-fixing': RADIO_FILLED_GLYPH,

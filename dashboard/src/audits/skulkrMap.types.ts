@@ -2,6 +2,9 @@
  *  a radio button in place of the wrench for a spot fix. */
 export type FixMark = 'queued' | 'fixing' | 'spot-queued' | 'spot-fixing';
 
+/** A queue row's status mark the map repeats beside the wrench: `bumped`, a bolt; `tripped`, a flag (a stop gate tripped). */
+export type QueueFlag = 'bumped' | 'tripped';
+
 /** The JSON `skulkr map` prints, which `api/t/<tenant>/map` serves. */
 
 /** `tonight` is an area a live run holds. */
@@ -73,6 +76,8 @@ export interface AuditArea {
   readonly pinned?: boolean;
   /** In the scour fix queue: `queued` waiting, `fixing` while its fix run is live; set only by the Scour page. */
   readonly fix?: FixMark;
+  /** The queues' status marks, drawn left of the wrench; set only by the Scour page. */
+  readonly flags?: readonly QueueFlag[];
   /** Set below normal by the user (`skulkr tier`): `low` waits behind every normal area, `off` is never picked; absent when normal or pinned. */
   readonly tier?: 'low' | 'off';
   /** How many findings a round reported that no fixer has acted on since; absent when none. */

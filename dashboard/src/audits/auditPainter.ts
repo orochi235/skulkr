@@ -2,10 +2,10 @@
 import { resolvePaintPattern, textCommandFromRuns, type DrawCommand, type NodeShapeEntry, type PosedPaint, type RectPose } from '@weasel-js/core';
 import { circlePath, pathFromD, type Path } from '@weasel-js/geom';
 import { glyphCommands, glyphPathsOf, type GlyphPath } from './glyph';
-import type { FixMark } from './skulkrMap.types';
+import type { FixMark, QueueFlag } from './skulkrMap.types';
 import { mixOf, shadeOf } from './heat';
 import { framePadOf, iconBoxIn } from './mapLayout';
-import { FIX_GLYPHS, LOCK_WIDTH, PIN_WIDTH, padlockShapeAt, pinShapeAt } from './markShapes';
+import { FIX_GLYPHS, FLAG_GLYPHS, LOCK_WIDTH, PIN_WIDTH, padlockShapeAt, pinShapeAt } from './markShapes';
 import { surfaceMixAt } from './breath';
 
 /** The room one pip (a pass dot, the open circle) takes along a cell's top edge, and between rows. */
@@ -57,6 +57,8 @@ export interface AuditCellData {
   /** In the fix queue: a wrench left of the queue number, or in its place, outlined waiting and filled fixing; a radio
    *  button for a spot fix. */
   readonly fix?: FixMark;
+  /** The queues' status marks, right to left after the wrench: a bolt, a flag. */
+  readonly flags?: readonly QueueFlag[];
   /** A glow's color while something naming the area elsewhere on the page is hovered. */
   readonly glow?: string;
   /** The outline flashed on an area a round's recut made or split, fading as the page sets its opacity. */
@@ -256,16 +258,18 @@ function paintFlat(d: AuditCellData, p: RectPose): DrawCommand[] {
   });
   // The queue number, the wrench, the pin and the padlock share the cell's bottom-right corner and its size, right to
   // left; with no number shown, the wrench takes its place.
-  const corner = d.queue !== undefined || d.pinned || d.locked || d.fix ? queueSizeIn(d.queue ?? 0, p) : 0;
+  const flags = d.flags ?? [];
+  const corner = d.queue !== undefined || d.pinned || d.locked || d.fix || flags.length ? queueSizeIn(d.queue ?? 0, p) : 0;
   const numberWidth = d.queue !== undefined ? digitsWidth(d.queue, corner) : 0;
-  const wrenchWidth = d.fix ? corner : 0;
+  const wrenchWidth = (d.fix ? corner : 0) + flags.length * corner;
   const pinWidth = d.pinned ? corner * PIN_WIDTH : 0;
   const lockWidth = d.locked ? corner * LOCK_WIDTH : 0;
   const inset = Math.min(4, (p.width - numberWidth - wrenchWidth - pinWidth - lockWidth) / 2);
   const top = p.y + p.height - corner - Math.min(4, (p.height - corner) / 2);
   const right = p.x + p.width - inset;
   if (d.queue !== undefined) texts.push(text(right - numberWidth, top, String(d.queue), d.ink, d.numericFont, corner, 700));
-  if (d.fix) texts.push(glyphCommands(glyphPathsOf(FIX_GLYPHS[d.fix]), { x: right - numberWidth - wrenchWidth, y: top, size: corner }, d.ink, 1));
+  if (d.fix) texts.push(glyphCommands(glyphPathsOf(FIX_GLYPHS[d.fix]), { x: right - numberWidth - corner, y: top, size: corner }, d.ink, 1));
+  flags.forEach((f, i) => texts.push(glyphCommands(glyphPathsOf(FLAG_GLYPHS[f]), { x: right - numberWidth - (d.fix ? corner : 0) - (i + 1) * corner, y: top, size: corner }, d.ink, 1)));
   if (d.pinned) texts.push(...pinAt(right - numberWidth - wrenchWidth - pinWidth * 0.6, top, corner, d.ink));
   if (d.locked) texts.push(...padlockAt(right - numberWidth - wrenchWidth - pinWidth - lockWidth * 0.55, top, corner, d.ink));
   // The clip keeps a label inside its own cell where its width was only estimated.
