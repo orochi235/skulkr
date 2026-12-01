@@ -13,5 +13,6 @@ describe('whenText and resultText', () => {
     expect(resultText({ kind: 'delve', from: 2, to: 20, found: 13 } as ScourHistoryRow)).toBe('19 passes · 13 new');
     expect(resultText({ kind: 'delve', from: 6, to: 6, found: 0 } as ScourHistoryRow)).toBe('1 pass · 0 new');
     expect(resultText({ kind: 'fix', fixed: 21, defects: 22 } as ScourHistoryRow)).toBe('21/22 fixed');
+    expect(resultText({ kind: 'split', parts: ['a_1', 'a_2', 'a_3'] } as unknown as ScourHistoryRow)).toBe('1 → 3');
   });
 });

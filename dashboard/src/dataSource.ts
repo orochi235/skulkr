@@ -1,4 +1,5 @@
 import { TENANTS_PATH, tenantAreaPath, tenantLedgerPath, tenantSaturationPath, tenantEventsPath, tenantMapPath, tenantPinPath, tenantBumpPath, tenantRunPath, tenantTierPath, tenantLanesPath, tenantTailPath, tenantLogPath } from '@shared/routes';
+import type { QueueKind } from './saturation/saturation.types';
 
 /**
  * Whether this build reads a snapshot written by `scripts/snapshot.mjs` instead of the dev server: static files a
@@ -27,8 +28,8 @@ export const pinUrlFor = (base: string, name: string): ((id: string, on: boolean
 export const bumpUrlFor = (base: string, name: string): ((ids: readonly string[], queue: 'delve' | 'fix') => string) | null =>
   SNAPSHOT ? null : (ids, queue) => `${base}${tenantBumpPath(name)}?${ids.map((id) => `id=${enc(id)}`).join('&')}&queue=${queue}`;
 
-/** Where a POST sets the areas above tenant `name`'s delve or fix queue's cut; null for a snapshot. */
-export const runUrlFor = (base: string, name: string): ((ids: readonly string[], queue: 'delve' | 'fix') => string) | null =>
+/** Where a POST sets the areas above one of tenant `name`'s queues' cuts; null for a snapshot. */
+export const runUrlFor = (base: string, name: string): ((ids: readonly string[], queue: QueueKind) => string) | null =>
   SNAPSHOT ? null : (ids, queue) => `${base}${tenantRunPath(name)}?${[...ids.map((id) => `id=${enc(id)}`), `queue=${queue}`].join('&')}`;
 
 /** Where a POST sets one area's tier in tenant `name`; null for a snapshot. */

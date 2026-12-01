@@ -22,7 +22,7 @@ export const cyclesOf = (rows: readonly ScourHistoryRow[], area: string): Cycle[
   let delves: ScourHistoryRow[] = [];
   for (const r of mine) {
     if (r.kind === 'delve') delves.push(r);
-    else {
+    else if (r.kind === 'fix') {
       cycles.push({ delves, fix: r });
       delves = [];
     }

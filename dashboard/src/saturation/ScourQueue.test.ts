@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { delvingText } from './DelveList';
-import { fixingText, liveDelvesOf, queueIdsFor } from './ScourQueue';
+import { fixingText, liveDelvesOf, modesFor, queueIdsFor } from './ScourQueue';
 import type { ListedLedger } from './saturation.types';
 
 describe('fixingText', () => {
@@ -39,5 +39,13 @@ describe('the live delves the Delve list heads', () => {
 
   it('names the pass under way of the delve\'s most', () => {
     expect(delvingText(ledger('a', 'delve'))).toBe('pass 4/40');
+  });
+});
+
+describe('the Split mode', () => {
+  it('shows only while a parent waits to split, and numbers the parents on the map', () => {
+    expect(modesFor(false).map((m) => m.value)).toEqual(['delve', 'fix', 'history']);
+    expect(modesFor(true).map((m) => m.value)).toEqual(['delve', 'fix', 'split', 'history']);
+    expect(queueIdsFor('split', ['d'], [], [{ area: 'p', parts: ['p_1', 'p_2'], open: 2, held: null }])).toEqual(['p']);
   });
 });

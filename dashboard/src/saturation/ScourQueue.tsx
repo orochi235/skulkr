@@ -1,26 +1,30 @@
 import { SegmentedBar } from '@weasel-js/ui/components/Segmented';
 import { HistoryList } from './HistoryList';
-import type { FixQueueRow, ListedLedger, QueueBumps, ScourHistoryRow } from './saturation.types';
+import type { FixQueueRow, ListedLedger, QueueBumps, QueueKind, ScourHistoryRow, SplitQueueRow } from './saturation.types';
 import s from './ScourQueue.module.css';
 import type { OrderQueue } from './QueueRows';
 import { FixList } from './FixList';
 import { DelveList } from './DelveList';
+import { SplitList } from './SplitList';
 import type { RunAreas } from './useQueueCut';
 export { fixingText } from './queueMarks';
 import type { QueueSort } from './queueOrder';
 import { useState } from 'react';
 
-export type QueueMode = 'delve' | 'fix' | 'history';
+export type QueueMode = QueueKind | 'history';
 
-const MODES = [{ value: 'delve', label: 'Delve' }, { value: 'fix', label: 'Fix' }, { value: 'history', label: 'History' }] as const satisfies readonly { value: QueueMode; label: string }[];
+const MODES = [{ value: 'delve', label: 'Delve' }, { value: 'fix', label: 'Fix' }, { value: 'split', label: 'Split' }, { value: 'history', label: 'History' }] as const satisfies readonly { value: QueueMode; label: string }[];
 
 /** A stored queue mode, when it is one. */
-export const readQueueMode = (stored: string): QueueMode | undefined => (stored === 'delve' || stored === 'fix' || stored === 'history' ? stored : undefined);
+export const readQueueMode = (stored: string): QueueMode | undefined => (stored === 'delve' || stored === 'fix' || stored === 'split' || stored === 'history' ? stored : undefined);
+
+/** The modes the switch offers: Split only while a parent waits to split or its drain runs. */
+export const modesFor = (splitting: boolean) => MODES.filter((m) => m.value !== 'split' || splitting);
 
 /** The areas a mode's queue numbers, in its order, for the map's numbers. Fix leaves out its live runs, which its list
  *  marks `▸` and numbers none, so the map and the list agree. History numbers none. */
-export const queueIdsFor = (mode: QueueMode, queue: readonly string[], fixQueue: readonly FixQueueRow[]): readonly string[] =>
-  mode === 'fix' ? fixQueue.filter((r) => !r.running).map((r) => r.area) : mode === 'history' ? [] : queue;
+export const queueIdsFor = (mode: QueueMode, queue: readonly string[], fixQueue: readonly FixQueueRow[], splitQueue: readonly SplitQueueRow[] = []): readonly string[] =>
+  mode === 'fix' ? fixQueue.filter((r) => !r.running).map((r) => r.area) : mode === 'split' ? splitQueue.map((r) => r.area) : mode === 'history' ? [] : queue;
 
 /**
  * Two queues and a history, one shown at a time by the switch in its head: Delve, the areas `scour run` would delve, in
@@ -30,36 +34,44 @@ export const queueIdsFor = (mode: QueueMode, queue: readonly string[], fixQueue:
  * heads scroll with its rows, pinned at the top, so the two share one width, and sort the view by their column; with
  * `onOrder` and no sort, dragging a queued row reorders its queue.
  */
-export function ScourQueue({ mode, onMode, queue, planned = 0, cut = [], fixQueue, history = [], ledgers, bumps = NO_BUMPS, picked, onPick, onOrder, onRun, drains = NO_DRAINS }: {
+export function ScourQueue({ mode: chosen, onMode, queue, planned = 0, cut = [], fixQueue, splitQueue = [], history = [], ledgers, bumps = NO_BUMPS, picked, onPick, onOrder, onRun, drains = NO_DRAINS }: {
   mode: QueueMode; onMode: (mode: QueueMode) => void;
   queue: readonly string[]; planned?: number;
   /** The areas above the delve queue's cut. */
   cut?: readonly string[];
-  fixQueue: readonly FixQueueRow[]; history?: readonly ScourHistoryRow[]; ledgers: readonly ListedLedger[];
+  fixQueue: readonly FixQueueRow[];
+  /** The delved parents waiting to split. */
+  splitQueue?: readonly SplitQueueRow[];
+  history?: readonly ScourHistoryRow[]; ledgers: readonly ListedLedger[];
   /** The areas `skulkr scour bump` put at each queue's head, each row marked with a bolt. */
   bumps?: QueueBumps;
   picked: string | null; onPick: (id: string) => void;
   /** Sets a queue's order from its head (`skulkr scour bump`); without it, rows don't drag. */
   onOrder?: (head: readonly string[], queue: 'delve' | 'fix') => Promise<void>;
   /** Sets the areas above a queue's cut; without it, no cut is drawn. */
-  onRun?: (ids: readonly string[], queue: 'delve' | 'fix') => Promise<void>;
+  onRun?: (ids: readonly string[], queue: QueueKind) => Promise<void>;
   /** Each queue's live drain's pid, null when none runs. */
   drains?: Drains;
 }) {
-  const [sorts, setSorts] = useState<Readonly<Record<'delve' | 'fix', QueueSort>>>({ delve: null, fix: null });
-  const sortFor = (which: 'delve' | 'fix') => ({ sort: sorts[which], onSort: (sort: QueueSort) => setSorts((was) => ({ ...was, [which]: sort })) });
+  const [sorts, setSorts] = useState<Readonly<Record<QueueKind, QueueSort>>>({ delve: null, fix: null, split: null });
+  const splitting = splitQueue.length > 0 || drains.split != null;
+  // Split hides while nothing waits to split; a stored choice of it shows Delve until something does.
+  const mode = chosen === 'split' && !splitting ? 'delve' : chosen;
+  const sortFor = (which: QueueKind) => ({ sort: sorts[which], onSort: (sort: QueueSort) => setSorts((was) => ({ ...was, [which]: sort })) });
   const orderFor = (which: 'delve' | 'fix'): OrderQueue | undefined => onOrder && ((head) => onOrder(head, which));
-  const runFor = (which: 'delve' | 'fix'): RunAreas | undefined => onRun && ((ids) => onRun(ids, which));
+  const runFor = (which: QueueKind): RunAreas | undefined => onRun && ((ids) => onRun(ids, which));
   const delving = liveDelvesOf(ledgers);
-  const count = mode === 'fix' ? fixQueue.length : mode === 'history' ? history.length : delving.length + queue.length;
+  const count = mode === 'fix' ? fixQueue.length : mode === 'split' ? splitQueue.length : mode === 'history' ? history.length : delving.length + queue.length;
   return (
     <section className={s.pane} aria-label="Scour queue">
       <header className={s.head}>
         <h2 className={s.title}>Queue</h2>
-        <SegmentedBar aria-label="Queue mode" size="sm" items={MODES} value={mode} onChange={(v) => v && onMode(v)} />
-        <span className={s.count}>{count.toLocaleString('en-US')} {mode === 'history' ? 'runs' : 'areas'}</span>
+        <SegmentedBar aria-label="Queue mode" size="sm" items={modesFor(splitting)} value={mode} onChange={(v) => v && onMode(v)} />
+        <span className={s.count}>{count.toLocaleString('en-US')} {mode === 'history' ? 'runs' : mode === 'split' ? 'parents' : 'areas'}</span>
       </header>
-      {mode === 'history' ? <HistoryList rows={history} picked={picked} onPick={onPick} /> : mode === 'fix'
+      {mode === 'history' ? <HistoryList rows={history} picked={picked} onPick={onPick} /> : mode === 'split'
+        ? <SplitList rows={splitQueue} picked={picked} onPick={onPick} onRun={runFor('split')} drain={drains.split ?? null} {...sortFor('split')} />
+        : mode === 'fix'
         ? <FixList rows={fixQueue} ledgers={ledgers} runs={fixRunsOf(ledgers)} bumped={bumps.fix} picked={picked} onPick={onPick} onOrder={orderFor('fix')} onRun={runFor('fix')} drain={drains.fix} {...sortFor('fix')} />
         : <DelveList queue={queue} planned={planned} cut={cut} delving={delving} ledgers={ledgers} bumped={bumps.delve} spotted={bumps.spot ?? []} picked={picked} onPick={onPick} onOrder={orderFor('delve')} onRun={runFor('delve')} drain={drains.delve} {...sortFor('delve')} />}
     </section>
@@ -74,7 +86,7 @@ export const liveDelvesOf = (ledgers: readonly ListedLedger[]): readonly ListedL
 const NO_BUMPS: QueueBumps = { delve: [], fix: [] };
 
 /** Each queue's live drain's pid, null when none runs. */
-export interface Drains { fix: number | null; delve: number | null }
+export interface Drains { fix: number | null; delve: number | null; split?: number | null }
 
 const NO_DRAINS: Drains = { fix: null, delve: null };
 

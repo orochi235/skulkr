@@ -209,8 +209,23 @@ export interface ScourLive {
 /** One run in the Scour page's History (`scourHistory.mjs`): a delve, passes `from` to `to` on one ledger, with the
  *  defects it found first and why it stopped; or fix run `run`, with its defects and how many it fixed. `ended` is null
  *  for one still `running` or one that never finished; `derived` marks a delve read back from its ledger's pass times. */
+/** The queues a cut splits (docs/scour.md "Queues"). */
+export type QueueKind = 'delve' | 'fix' | 'split';
+
+/** A delved parent waiting to split (`scour split ls`): its parts, the open defects they would carry, what holds it now
+ *  (null when nothing does), and whether it is above the split queue's cut. */
+export interface SplitQueueRow {
+  readonly area: string;
+  readonly parts: readonly string[];
+  readonly open: number;
+  readonly held: string | null;
+  readonly run?: boolean;
+}
+
 export interface ScourHistoryRow {
-  readonly kind: 'delve' | 'fix';
+  readonly kind: 'delve' | 'fix' | 'split';
+  /** A split's parts. */
+  readonly parts?: readonly string[];
   /** A fix run that was a spot fix (docs/scour.md "Spot fixes"). */
   readonly spot?: boolean;
   readonly ledger: string | null;

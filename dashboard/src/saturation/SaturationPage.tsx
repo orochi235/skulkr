@@ -21,7 +21,7 @@ import type { ScourSubarea } from './saturation.types';
 import { goingTextOf, limitsTextOf, limitTipOf } from './LedgerHero';
 import { cardedIn, liveInOrder, RunRow } from './RunRow';
 import { SpendTally } from './SpendTally';
-import type { FixQueueRow } from './saturation.types';
+import type { FixQueueRow, QueueKind, SplitQueueRow } from './saturation.types';
 import { queueIdsFor, readQueueMode, ScourQueue, type QueueMode } from './ScourQueue';
 import { SATURATION_LIVE_POLL_MS, SATURATION_POLL_MS, useSaturation } from './useSaturation';
 import { useSaturationArea } from './useSaturationArea';
@@ -38,6 +38,7 @@ const NOW = { min: 80, max: 1600, initial: 340 } as const;
 
 const NO_QUEUE: readonly string[] = [];
 const NO_FIX_QUEUE: readonly FixQueueRow[] = [];
+const NO_SPLITS: readonly SplitQueueRow[] = [];
 const NO_SUBAREAS: readonly ScourSubarea[] = [];
 
 /** Each saturation ledger of a tenant beside the picked one's distinct defects. */
@@ -61,7 +62,7 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
   }, [base, tenant]);
   const runAreas = useMemo(() => {
     const urlOf = tenant === null ? null : runUrlFor(base, tenant);
-    return urlOf && (async (ids: readonly string[], queue: 'delve' | 'fix') => {
+    return urlOf && (async (ids: readonly string[], queue: QueueKind) => {
       const res = await fetch(urlOf(ids, queue), { method: 'POST' });
       if (!res.ok) throw new Error((await res.text()).slice(0, 200) || `${res.status}`);
       setAsked((n) => n + 1);
@@ -105,7 +106,8 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
   const ledgers = state.status === 'ready' ? state.ledgers : [];
   const queue = state.status === 'ready' ? state.queue : NO_QUEUE;
   const fixQueue = state.status === 'ready' ? state.fixQueue : NO_FIX_QUEUE;
-  const mapQueue = useMemo(() => queueIdsFor(queueMode, queue, fixQueue), [queueMode, queue, fixQueue]);
+  const splitQueue = state.status === 'ready' ? state.splitQueue : NO_SPLITS;
+  const mapQueue = useMemo(() => queueIdsFor(queueMode, queue, fixQueue, splitQueue), [queueMode, queue, fixQueue, splitQueue]);
   const fixMarks = useMemo(() => new Map(fixQueue.map((r) => [r.area, fixMarkOf(r)])), [fixQueue]);
   const bumps = state.status === 'ready' ? state.bumps : undefined;
   const queueFlags = useMemo(() => (bumps ? queueFlagsOf(ledgers, bumps) : undefined), [ledgers, bumps]);
@@ -164,8 +166,8 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
             <div className={[s.left, landing && s.withLanding, handFixes && s.withHand].filter(Boolean).join(' ')}>
               <ScourQueue
                 mode={queueMode} onMode={(m) => { setQueueMode(m); keepQueueMode(m); }}
-                queue={queue} planned={state.status === 'ready' ? state.planned : 0} cut={state.status === 'ready' ? state.delveCut : []} fixQueue={fixQueue} history={state.history} ledgers={ledgers} bumps={state.bumps} picked={picked} onPick={pick}
-                {...(bumpArea ? { onOrder: bumpArea } : {})} {...(runAreas ? { onRun: runAreas } : {})} drains={{ fix: state.status === 'ready' ? state.fixDrain ?? null : null, delve: state.status === 'ready' ? state.delveDrain ?? null : null }}
+                queue={queue} planned={state.status === 'ready' ? state.planned : 0} cut={state.status === 'ready' ? state.delveCut : []} fixQueue={fixQueue} splitQueue={splitQueue} history={state.history} ledgers={ledgers} bumps={state.bumps} picked={picked} onPick={pick}
+                {...(bumpArea ? { onOrder: bumpArea } : {})} {...(runAreas ? { onRun: runAreas } : {})} drains={{ fix: state.status === 'ready' ? state.fixDrain ?? null : null, delve: state.status === 'ready' ? state.delveDrain ?? null : null, split: state.status === 'ready' ? state.splitDrain : null }}
               />
               <ResizeHandle
                 orientation="horizontal" value={queueHeight} min={QUEUE.min} max={QUEUE.max}

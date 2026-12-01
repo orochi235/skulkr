@@ -1,16 +1,15 @@
-import { ItemList, type ItemListRow } from '@weasel-js/ui/components/ItemList';
-import type { ReactNode } from 'react';
+import type { ItemListRow } from '@weasel-js/ui/components/ItemList';
 import { linesText, usd } from './format';
 import { KlocTint } from './KlocTint';
 import { DRAIN_ROW, delveSidesOf } from './queueCut';
-import { BumpMark, StatusMarks, placeClassFor } from './queueMarks';
+import { QueueFrame, drainRowOf, queueCells } from './QueueFrame';
+import { BumpMark, StatusMarks } from './queueMarks';
 import { sortedRows, type QueueSort } from './queueOrder';
-import { QueueHead, type OrderQueue } from './QueueRows';
+import type { OrderQueue } from './QueueRows';
 import type { ListedLedger } from './saturation.types';
 import { SpotGlyph } from './SpotGlyph';
 import { useQueueCut, type RunAreas } from './useQueueCut';
 import s from './ScourQueue.module.css';
-import f from './QueueCut.module.css';
 
 const DELVE_COLUMNS = [{ id: 'area', label: 'Area' }, { id: 'defects', label: 'Defects', num: true }];
 
@@ -42,11 +41,6 @@ export function DelveList({ queue, planned, cut, delving, ledgers, bumped, spott
   if (queue.length === 0 && delving.length === 0 && drain === null) return <p className={s.empty}>Nothing to delve: every area has stopped or is held.</p>;
   const byArea = new Map(ledgers.filter((l) => l.id === l.area).map((l) => [l.area, l]));
   const shown = sortedRows(queued, sort, (id, c) => (c === 'area' ? id : byArea.get(id)?.distinct));
-  const cells = (place: ReactNode, area: ReactNode, figure: ReactNode, title?: string, live = false) => (
-    <span className={`${s.cells} ${f.cells}${live ? ` ${s.live}` : ''}`} title={title}>
-      <span className={`${s.num} ${s.place}`}>{place}</span>{area}{figure}
-    </span>
-  );
   const areaCell = (id: string) => {
     const ledger = byArea.get(id);
     return (
@@ -58,37 +52,21 @@ export function DelveList({ queue, planned, cut, delving, ledgers, bumped, spott
   };
   const defects = (id: string) => <span className={s.num}>{byArea.get(id)?.distinct ?? '–'}</span>;
   const items: ItemListRow[] = [
-    {
-      id: DRAIN_ROW, muted: drain === null,
-      label: cells('', <span className={s.area}>delve drain</span>, <span className={`${s.num} ${drain === null ? s.place : s.fixing}`}>{drain === null ? 'idle' : `running · pid ${drain}`}</span>, undefined, true),
-    },
+    drainRowOf('delve', drain),
     ...delving.map((l): ItemListRow => ({
       id: l.id, selected: l.id === picked,
-      label: cells('▸', <span className={s.area}>{l.id}</span>, <span className={`${s.num} ${s.fixing}`}>{delvingText(l)}</span>, `${l.id}: delving now`, true),
+      label: queueCells('▸', <span className={s.area}>{l.id}</span>, <span className={`${s.num} ${s.fixing}`}>{delvingText(l)}</span>, { title: `${l.id}: delving now`, live: true }),
     })),
     ...sides.planned.map((id): ItemListRow => ({
       id, selected: id === picked,
-      label: cells('·', areaCell(id), defects(id), `${queueTitleOf(id, byArea.get(id))}; planned by a live scour run`),
+      label: queueCells('·', areaCell(id), defects(id), { title: `${queueTitleOf(id, byArea.get(id))}; planned by a live scour run` }),
     })),
     ...shown.map((id): ItemListRow => {
       const i = queued.indexOf(id);
-      return { id, selected: id === picked, dragging: dragging(id), label: cells(i + 1, areaCell(id), defects(id), queueTitleOf(id, byArea.get(id))), ...rowProps(id, i) };
+      return { id, selected: id === picked, dragging: dragging(id), label: queueCells(i + 1, areaCell(id), defects(id), { title: queueTitleOf(id, byArea.get(id)) }), ...rowProps(id, i) };
     }),
   ];
-  return (
-    <div className={`${s.scroll} ${s.oneFigure} ${placeClassFor(queued.length)}`}>
-      <QueueHead columns={DELVE_COLUMNS} sort={sort} onSort={onSort} />
-      {error && <p className={s.error} role="alert">{error}</p>}
-      <ItemList
-        {...listProps}
-        className={f.list}
-        rows={items}
-        selectionMode="single"
-        containerProps={{ 'aria-label': 'Delve queue' }}
-        onAction={(id) => id !== DRAIN_ROW && onPick(id)}
-      />
-    </div>
-  );
+  return <QueueFrame label="Delve queue" className={s.oneFigure} columns={DELVE_COLUMNS} sort={sort} onSort={onSort} error={error} rows={items} listProps={listProps} queued={queued.length} onPick={onPick} />;
 }
 
 /** A row a landed spot fix bumped: a radio button, the map's spot-fix mark, before its area. */

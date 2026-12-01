@@ -293,7 +293,7 @@ in that order with no cut and no drag.
 
 The Delve queue has a cut too (Mike, 2026-12-01): the delve drain delves the areas above it to their stop rule, and
 nothing takes those below. `skulkr scour cut <area>…` sets them, in `<state>/scour/delve-run.json`
-(`src/scourDelveCut.mjs`), and starts a drain, `skulkr scour run --cut`, detached and logging to
+(`src/scourDelveCut.mjs`, through `scourCut.mjs`, "Queues"), and starts a drain, `skulkr scour run --cut`, detached and logging to
 `<state>/scour/delve-drain.log`, unless one is live (`delve-drain.json` holds its pid); `scour cut --clear` puts the
 cut back at the top. Whenever fewer delves are live than its lanes ("Lanes"), counting delves started by hand, the drain takes the first area above the cut no delve
 holds, drops it from the cut and its bump, and starts `scour delve <area>` locally, logging to
@@ -303,6 +303,23 @@ and stops the drain. The drain ends once the cut is empty and its delves have en
 On the Scour page the Delve list is an `ItemList` like Fix's: a status row for the delve drain, the live delves, the
 planned areas (below), which no cut takes, then the queued rows with the cut, which drags and moves by key as Fix's
 does (`useQueueCut.ts` holds both lists' cut and drag).
+
+### Queues
+
+Fix, Delve and Split are one kind of queue (Mike, 2026-12-01: "genericize queue to apply to any action"). Each keeps
+its cut in `<state>/scour/<kind>-run.json` and its live drain's pid in `<kind>-drain.json`, and every drain runs one
+loop, `drainCut` in `src/scourCut.mjs`. A queue supplies only what it takes next and how it starts one. On the page,
+every list draws through `QueueFrame.tsx`: a status row for its drain, then its rows and the cut.
+
+The **split queue** holds delved parents whose parts have no ledger yet ("Subareas"), which `scour split` skipped
+because a fix run or delve held them. `skulkr scour split ls` lists them, and `scour split cut <parents…>` sets those
+above the cut and starts the drain, `scour split --queue`. The drain splits each parent in its own process as soon
+as nothing holds it, and ends once the cut is empty. A split costs no model call, so `scour split` with no words still
+splits every free parent at once. The Split tab shows only while a parent waits or its drain runs.
+
+Each split appends a `kind: 'split'` line to `history.jsonl`, and History shows it as `1 → n`. A split from before
+these lines is read back from its parts' ledgers, which name their parent and its commit (`carried`), and is dated
+by when its first part's ledger directory was made (`src/scourSplitHistory.mjs`).
 
 ### Lanes
 
