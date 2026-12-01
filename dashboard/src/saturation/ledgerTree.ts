@@ -3,7 +3,7 @@ import type { ListedLedger } from './saturation.types';
 
 /** One row of the ledger tree: a run of an area id's dotted parts, the ledgers there, and the totals beneath it. */
 export interface LedgerTreeNode {
-  /** The area id up to this row, or the ledger's own id for a set-aside one. */
+  /** The area id up to this row. */
   readonly id: string;
   readonly label: string;
   /** The ledger this row stands for, if any. */
@@ -26,21 +26,17 @@ interface Draft {
   ledger: ListedLedger | null;
   area: boolean;
   kids: Map<string, Draft>;
-  aside: ListedLedger[];
 }
 
-const draft = (): Draft => ({ ledger: null, area: false, kids: new Map(), aside: [] });
+const draft = (): Draft => ({ ledger: null, area: false, kids: new Map() });
 
 const addUnseen = (a: number | null, b: number | null) => (a === null ? b : b === null ? a : a + b);
 
 const finish = (path: string, label: string, d: Draft): LedgerTreeNode => {
   const kids = [...d.kids].sort(([a], [b]) => a.localeCompare(b)).map(([part, k]) => finish(joinSegment(path, part), segmentLabelOf(part), k));
-  const aside = d.aside.map((l): LedgerTreeNode => ({
-    id: l.id, label: `@${l.commit.slice(0, 10)}`, ledger: l, area: false, ledgers: 1, within: 0, children: [], defects: l.distinct, unseen: l.unseen, costUsd: l.costUsd,
-  }));
-  const children = [...kids, ...aside];
+  const children = kids;
   // A row that is no area and has one row beneath it says nothing: it merges into that row.
-  if (!d.ledger && !d.area && children.length === 1 && kids.length === 1) {
+  if (!d.ledger && !d.area && kids.length === 1) {
     const [only] = kids;
     return { ...only!, label: `${label}.${only!.label}` };
   }
@@ -55,8 +51,8 @@ const finish = (path: string, label: string, d: Draft): LedgerTreeNode => {
 };
 
 /**
- * The ledgers as a tree by their areas' dotted parts, a set-aside ledger under its area as `@<commit>`, with a row as
- * well for each of `areas` that has no ledger.
+ * The ledgers as a tree by their areas' dotted parts, with a row as well for each of `areas` that has no ledger. A
+ * set-aside ledger has no row: its defects are its parts' now (docs/scour.md "Subareas").
  */
 export function ledgerTreeOf(ledgers: readonly ListedLedger[], areas: readonly string[] = []): readonly LedgerTreeNode[] {
   const root = draft();
@@ -69,11 +65,7 @@ export function ledgerTreeOf(ledgers: readonly ListedLedger[], areas: readonly s
     return at;
   };
   for (const area of areas) reach(area).area = true;
-  for (const l of ledgers) {
-    const at = reach(l.area);
-    if (l.id === l.area) at.ledger = l;
-    else at.aside.push(l);
-  }
+  for (const l of ledgers) if (l.id === l.area) reach(l.area).ledger = l;
   return [...root.kids].sort(([a], [b]) => a.localeCompare(b)).map(([part, d]) => finish(part, part, d));
 }
 
