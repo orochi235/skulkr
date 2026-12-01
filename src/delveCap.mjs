@@ -1,5 +1,6 @@
 /**
- * The delve cap: how many delves may be live at once before the fix queue resumes another (README "Fix queue").
+ * The delve cap: how many delves may be live at once. Nothing starts delves by it since the fix drain stopped resuming
+ * them (21cb244); `skulkr scour cap` still prints and sets it (docs/TODO.md, "The delve cap has no reader").
  * Read again at every check from `<state>/limits.json`'s `delves`, so `skulkr scour cap` and the dashboard's pref reach
  * a drain already going; else the config's `saturate.delves`.
  */

@@ -4,7 +4,7 @@
  * its commits land on a branch of their own, `scour<N>-<area>-b<k>`. Batches stack (`scourFixBase.mjs`): each is fixed
  * on the tip of the last one that applied and verified, so the area's newest branch holds all its fixes. The run then
  * lands that branch on `main` (`scourLand.mjs`), or with `--ready` leaves it for the repository's own batching.
- * Closing the registry's lines from the fixers' verdicts is not built yet.
+ * The registry closes the defects a fix run fixed from its landed fix records (`registryFixes.mjs`).
  */
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
