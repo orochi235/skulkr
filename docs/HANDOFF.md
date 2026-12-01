@@ -18,14 +18,11 @@ route answers once the rule is written instead of after a ~28s listing rebuild, 
   times. Its times are wall-clock, idle included.
 - **The weasel fix drain (pid 26766, started 18:04) still runs code from before dd7878f**: it won't settle these cases or
   batch cleared asks until restarted. Not restarted: no one asked.
-- **Next, owed (Mike, ~22:20, angry about placement):** give the hand-fix card a fix batch card's anatomy (`LiveRun` in
-  `dashboard/src/saturation/ScourNow.tsx`): the pill `hand`, the branch as its title, the `LiveClock`, a `StatRow`
-  (`fixed N/12`, fixing and landing times), a FixShelf-style tile row of the batch's defects colored by status, and its
-  commits as job/log lines; the earlier batches' times table below it or in a callout. Mike's addendum: it is a fix
-  run's card whose shelf is `FixShelf` itself (no look-alike) showing ONE batch, the live hand batch's 12 defects, each
-  tile colored fixed (at its commit) or still to do. `src/handFixes.mjs` must emit each
-  batch's defects (`{ area, id, sha, at }` from the `Defect:` lines, reverts excluded), not just counts. Check the page
-  yourself before calling it done (the playwright MCP's screenshots time out on this page; read the DOM instead).
+- **Hand-fix card built (f81e424, skulkr-1d, 2026-11-30 ~22:25):** the live batch draws as a run card first in the top
+  row (`HandFixes`: pill, branch, `StatRow` hero from `handStatsOf`, `FixShelf` of one batch from `shelfOf`, commits as
+  `timedLines`), the times table is `HandFixTimes` in the left column, and `src/handFixes.mjs` emits each batch's
+  `defects` (`{ area, id, sha, at, subject }`). Checked in the DOM. Not done: a `LiveClock` (it needs a `running`), and
+  the shelf tooltip reads `merging (fix run N)` for a hand batch. Someone set the pill text to `spot`; kept.
 - **Open offer to Mike:** the map grays an ignored area by cutting 85% of its chroma and keeping its lightness
   (`grayOf`, `dashboard/src/audits/heat.ts`; `TIER_GRAY` in `auditScene.ts`), so a near-black cell stays near-black and
   doesn't read as ignored. Offered to also pull an `off` cell's lightness to one mid value; not yet decided.
