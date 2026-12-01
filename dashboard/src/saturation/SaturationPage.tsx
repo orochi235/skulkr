@@ -137,6 +137,7 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
   const scoured = ledgers.filter((l) => l.id === l.area).length;
   const spots = state.status === 'ready' ? state.fixQueue.filter((r) => r.spot).length : 0;
   const handFixes = state.status === 'ready' && state.handFixes?.batches.length ? state.handFixes : null;
+  const landing = state.status === 'ready' && (state.landings.length > 0 || state.waiting.length > 0);
   const header = state.status === 'ready' ? (
     <span className={s.stamp}>
       <span title="Areas with a ledger of their own, not counting the earlier ledgers set aside when an area was delved again or split">{scoured.toLocaleString()} {scoured === 1 ? 'area' : 'areas'} scoured</span> · {totals.open.toLocaleString()} {totals.open === 1 ? 'defect' : 'defects'} open · {totals.fixed.toLocaleString()} fixed · {totals.questions > 0 && <><span title="Open defects waiting on a person's answer: a fix run's question, or a design-sized defect set aside to ask, with no ruling yet (skulkr scour rule)">{totals.questions.toLocaleString()} open {totals.questions === 1 ? 'question' : 'questions'}</span> · </>}{spots > 0 && <>{spots.toLocaleString()} spot {spots === 1 ? 'fix' : 'fixes'} open · </>}{going && <><span title="The average a delve now pays to find a defect; the limit is a multiple of it.">avg {going}</span> · </>}{limit && <><span title={limitTipOf(ledgers[0]!)}>limit {limit}</span> · </>}<SpendTally ledgers={ledgers} />
@@ -160,7 +161,7 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
         )}
         {state.status === 'ready' && ledgers.length > 0 && (
           <div className={s.main}>
-            <div className={handFixes ? `${s.left} ${s.withHand}` : s.left}>
+            <div className={[s.left, landing && s.withLanding, handFixes && s.withHand].filter(Boolean).join(' ')}>
               <ScourQueue
                 mode={queueMode} onMode={(m) => { setQueueMode(m); keepQueueMode(m); }}
                 queue={queue} planned={state.status === 'ready' ? state.planned : 0} cut={state.status === 'ready' ? state.delveCut : []} fixQueue={fixQueue} history={state.history} ledgers={ledgers} bumps={state.bumps} picked={picked} onPick={pick}
@@ -170,7 +171,7 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
                 orientation="horizontal" value={queueHeight} min={QUEUE.min} max={QUEUE.max}
                 onInput={setQueueHeight} onChange={keepQueueHeight} aria-label="Resize the queue"
               />
-              {(state.landings.length > 0 || state.waiting.length > 0) && <>
+              {landing && <>
                 <LandingPanel landings={state.landings} waiting={state.waiting} live={liveInOrder(ledgers)} stamp={state.stamp} onPick={pick} onPickDefect={pickDefect} />
                 <ResizeHandle
                   orientation="horizontal" value={landingHeight} min={LANDING.min} max={LANDING.max}
