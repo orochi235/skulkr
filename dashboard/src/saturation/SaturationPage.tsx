@@ -170,11 +170,13 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
                 orientation="horizontal" value={queueHeight} min={QUEUE.min} max={QUEUE.max}
                 onInput={setQueueHeight} onChange={keepQueueHeight} aria-label="Resize the queue"
               />
-              <LandingPanel landings={state.landings} waiting={state.waiting} live={liveInOrder(ledgers)} stamp={state.stamp} onPick={pick} onPickDefect={pickDefect} />
-              <ResizeHandle
-                orientation="horizontal" value={landingHeight} min={LANDING.min} max={LANDING.max}
-                onInput={setLandingHeight} onChange={keepLandingHeight} aria-label="Resize the landing panel"
-              />
+              {(state.landings.length > 0 || state.waiting.length > 0) && <>
+                <LandingPanel landings={state.landings} waiting={state.waiting} live={liveInOrder(ledgers)} stamp={state.stamp} onPick={pick} onPickDefect={pickDefect} />
+                <ResizeHandle
+                  orientation="horizontal" value={landingHeight} min={LANDING.min} max={LANDING.max}
+                  onInput={setLandingHeight} onChange={keepLandingHeight} aria-label="Resize the landing panel"
+                />
+              </>}
               {handFixes && (
                 <>
                   <HandFixTimes data={handFixes} stamp={state.stamp} />
