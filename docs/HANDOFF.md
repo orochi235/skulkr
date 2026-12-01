@@ -230,9 +230,17 @@ and pushed 23:35:35 (**12m09s landing**). Whole batch **28m50s**.
 Mike, 2026-11-30 ~23:40: "change "hand fixes" to "spot fix rounds"" — done on the Scour page card and in
 docs/scour.md (skulkr 9b0d301); code identifiers (`handFixes`) kept. Use "spot fix round" in chat and docs.
 
-Next: **batch 13 takes the last 8 spot areas' blocking defects**, bottom up: apps.site.demos.part6_3 D1 D2 D3,
-audio_3 D1 D6, geom.constraints D2 D4, devtools D1 D4, d3 D1 D4, core.interactions.actions.part2 D3, animator_2 D2,
-animator.engine_3 D2 (14, so cap at 12 and leave the top two). The batch 12 note and the order below are superseded. Then **every batch after it: at 12, land, then pass the baton to a session for the next batch**
+**Spot fix round 13 landed (2026-11-30 23:52, skulkr-ef):** weasel `0e6538c795` merges 12 blocking fixes, each ruled
+`fixed` at its own commit, pushed; branch and worktree deleted. Fixed: apps.site.demos.part6_3 D1 D2 D3, audio_3 D1 D6,
+geom.constraints D2 D4, devtools D1 D4, d3 D1 D4, core.interactions.actions.part2 D3. **Spot fixes open: 8 → 2.**
+Choices the ledger left open: a sound load or decode that `clear` overtakes rejects (`cleared while … loaded`); a d3
+item whose delay or pose callback throws is dropped as an interrupt with a `console.error`, and `end()` still resolves;
+`stubWebGL` returns its restore, which `beforeAll(stubWebGL)` runs after the file. Time: start 23:39:18; 12th commit
+23:44:13 (**4m55s fixing**); lint, local tests, `check:size` refusing `makeStage` at 143 lines (split, eab5f41b64);
+one fleet run 23:49–23:52 green (4129 tests, 2.9 min); merged 23:52:33; ruled and pushed 23:53 (**~9 min landing**).
+Whole round **13m51s**.
+
+Next: **round 14 takes the last 2 spot areas' blocking defects**: animator_2 D2, animator.engine_3 D2. The batch 12 note and the order below are superseded. Then **every batch after it: at 12, land, then pass the baton to a session for the next batch**
 (Mike, 2026-11-30 ~17:50). Fresh weasel branch `inline-spot-fixes-10` in `~/src/weasel/.worktrees/`, `npm ci` there
 (niced, see above). Order: the bottom of the queue up — hud (its D12 ruled `fix`), prefs-editor.PrefSchemaEditor.part2
 D1, then up — and the ruled design-sized asks (list above; `scour fix <area> --dry` now shows ruled ones
