@@ -3,6 +3,9 @@
   /* ItemList's rows stand a control tall; the queue's rows are a line of text, as the Delve list's are. */
   --wzl-control-h: calc(1.45 * var(--queue-size));
   font-size: var(--queue-size);
+  --wzl-cut-color: var(--wzl-secondary-fg);
+  --wzl-cut-thickness: 2px;
+  --wzl-cut-weight: var(--wzl-font-weight-bold);
 }
 
 .cells {

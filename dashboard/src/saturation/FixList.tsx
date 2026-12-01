@@ -109,6 +109,7 @@ export function FixList({ rows, runs, bumped, picked, onPick, sort, onSort, onOr
           cuts: cut ? [cut] : [],
           onCutsChange: onCuts,
           cutLabel: () => 'run above',
+          cutBusy: () => moved !== null,
         } : {})}
       />
     </div>
