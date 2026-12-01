@@ -214,6 +214,11 @@ again; D16 drops focus from a hidden widget on the next frame; D18 types a decli
 rebase, fleet run 22:21:03–22:23:26 green (2.4 min); merged 22:23:39; ruled and pushed 22:24:13 (**4m16s landing**).
 Whole batch **8m45s**.
 
+Mike, 2026-11-30 ~22:35: "ok now can we actually do a batch of fixes on the fucking blockers?" The number each batch
+moves: `node ~/src/skulkr/bin/skulkr.mjs saturate --tenant weasel ls --json | jq '[.fixQueue[]|select(.spot)]|length'`
+from `~/src/weasel`, recorded before and after landing; a landing that doesn't move it stops and tells Mike why. Push
+weasel `main` only once Mike has ruled on the unclaimed batch above (`git log --oneline origin/main..main` shows it).
+
 Next: **batch 12 takes only blocking defects** (the `blocking` column of `scour queue ls`, bottom up from
 core.canvas.SceneCanvas.part1_1's neighbors: prefs-schema D5, ui.components.Prefs.part2 D2 D6, animator.engine_5 D2,
 font.outline D3, audio_4 D1, editing.actions.resize D6, …), and the order below is superseded. Then **every batch after it: at 12, land, then pass the baton to a session for the next batch**
