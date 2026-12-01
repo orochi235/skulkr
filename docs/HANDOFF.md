@@ -238,7 +238,9 @@ item whose delay or pose callback throws is dropped as an interrupt with a `cons
 `stubWebGL` returns its restore, which `beforeAll(stubWebGL)` runs after the file. Time: start 23:39:18; 12th commit
 23:44:13 (**4m55s fixing**); lint, local tests, `check:size` refusing `makeStage` at 143 lines (split, eab5f41b64);
 one fleet run 23:49–23:52 green (4129 tests, 2.9 min); merged 23:52:33; ruled and pushed 23:53 (**~9 min landing**).
-Whole round **13m51s**.
+Whole round **13m51s**. Model cost (measured, `inline-vs-skulkr-cost.mjs`, session e6f9c747 from 23:39:18): **$4.27,
+$0.36 per fixed defect**, against $0.35 over skulkr's 121 fix runs; $4.69 ($0.39) counting the session's orientation.
+12.7M cache-read tokens are most of it.
 
 Next: **round 14 takes the last 2 spot areas' blocking defects**: animator_2 D2, animator.engine_3 D2. The batch 12 note and the order below are superseded. Then **every batch after it: at 12, land, then pass the baton to a session for the next batch**
 (Mike, 2026-11-30 ~17:50). Fresh weasel branch `inline-spot-fixes-10` in `~/src/weasel/.worktrees/`, `npm ci` there
