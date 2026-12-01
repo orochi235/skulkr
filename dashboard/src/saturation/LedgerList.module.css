@@ -51,3 +51,6 @@
 .defects { inline-size: calc(4.2 * var(--ledger-size)); }
 
 .unseen { inline-size: calc(3.6 * var(--ledger-size)); }
+
+/* A row with rows beneath it. */
+.group { font-weight: 600; }
