@@ -177,10 +177,22 @@ ledger said only "some chosen level". tiles D7 and D14 turn on whether a repeat 
 `check:size` (`createDispatcher` at 123 lines past 120; run `npm run check:size` beside the linters), fix and rerun
 21:58–22:02 green; merged 22:02:21; ruled and pushed 22:02:56 (**12m landing**). Whole batch **26m49s**.
 
-Next: **batch 9**, and **every batch after it: at 12, land, then pass the baton to a session for the next batch**
-(Mike, 2026-11-30 ~17:50). Fresh weasel branch `inline-spot-fixes-9` in `~/src/weasel/.worktrees/`, `npm ci` there
-(niced, see above). Order: the bottom of the queue up — tiles D9 and D10, prefs-editor.PrefSchemaEditor.part2 (14 open), hud (15, its
-D12 ruled `fix`), then up — and the ruled design-sized asks (list above; `scour fix <area> --dry` now shows ruled ones
+**Batch 9 landed (2026-11-30 22:14, skulkr-af):** weasel `9cb13511a3` merges 12 fixes in 11 commits, each ruled
+`fixed` at its own commit, pushed; branch and worktree deleted. Fixed: tiles D9; prefs-editor.PrefSchemaEditor.part2 D2
+D3 D5 D6 D7 D8 D10 D11 D12 D14 D15 (D6/D8/D14 one commit, PairEditor). tiles D10 (draw live rather than coarse past exact
+tile indices) contradicts `scheme.test.ts`'s deliberate finite clamp (b095133f3b), so it is filed as a `[human]`
+question under weasel `docs/TODO.md` "Scale"; tiles now holds only D7, D10, D14, all filed. PrefSchemaEditor.part2's
+D1 (async host acknowledgment) is its only open defect. One fleet run, green.
+
+**Batch 9's time, no idle:** start 22:04:08; 12th commit 22:08:12 (**4m04s fixing** on the clock); lint and tests
+22:08–22:10; fleet run 22:10:34–22:13 green; merged 22:13:47; ruled and pushed 22:14:15 (**~6 min landing**). Whole
+batch **10m07s**. **The fix drain no longer resumes delves** (skulkr 21cb244, Mike 2026-11-30 ~22:10): every hand
+batch's rulings were setting off delves unasked. weasel's delve cap is 0 until the drain (pid 26766, older code) restarts.
+
+Next: **batch 10**, and **every batch after it: at 12, land, then pass the baton to a session for the next batch**
+(Mike, 2026-11-30 ~17:50). Fresh weasel branch `inline-spot-fixes-10` in `~/src/weasel/.worktrees/`, `npm ci` there
+(niced, see above). Order: the bottom of the queue up — hud (its D12 ruled `fix`), prefs-editor.PrefSchemaEditor.part2
+D1, then up — and the ruled design-sized asks (list above; `scour fix <area> --dry` now shows ruled ones
 in batches). **Skip any area a fix run holds** (`skulkr scour queue ls --tenant weasel`,
 top rows) — the drain takes areas from the top of the queue while the hand batches work up from the bottom. Same rules
 as batch 1–3 above; report each banked defect with the running total and elapsed time since the batch's start, and
