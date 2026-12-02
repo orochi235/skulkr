@@ -1,16 +1,34 @@
 # Handoff
 
-For the next session in skulkr. Updated 2026-12-01 ~18:45 local. Check each claim against the tree.
+For the next session in skulkr. Updated 2026-12-02 ~11:40 local. Check each claim against the tree.
 
 ## State
 
 On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. Live jobs: `pgrep -fl "skulkr.mjs scour"`.
 Commit each verified change on `main` without asking (Mike, 2026-11-27).
 
-## Next first (2026-12-02 ~00:30): hide the drain row
+## Next first (2026-12-02 ~11:40): hide the drain row
 
-Topbar icons are built (98f9a7f, `HeaderStats.tsx`; seen on the page). Glyphs are my picks, unreviewed by Mike: `avg`
-is `curveGaussian`, which reads as a caret at 13px.
+**Spot fix round 15 landed** (Mike, 11:2x: "do a spot fix round with just the 3 open spot fixes"). weasel `47c6809e61`
+merges measure D1, apps.forge D5, animator.timeline D16 D21, each ruled `fixed` at its commit; pushed; branch and
+worktree deleted. **Spot fixes open: 3 → 0.** Fixing 11:25:17–11:30:49, merged 11:36:56. The fleet run's one failure,
+`PinWarpSolverLabDemo`, passed alone (the known load flake). apps.forge D5 now **throws** when the a11y Tab walk passes
+40 stops; no story hit it on this run.
+
+**Decided in conversation (2026-12-02), all built:**
+- "keep it whole. add the tolerance": `saturate.subareas.tolerance` 1.25 (eb814f2); NumberField and `ui.part2` stay whole.
+- "we probably shouldn't [show it split] until it's actually split": an unsplit parent with a live ledger is one map
+  cell (6197a6d). A split-candidate marker on the map was offered, not asked for.
+- "count dispositive resolutions like stale and won't fix as 'fixed' when tabulating": `heroCountsOf` folds every closed
+  defect into `fixed` (d002c0e), so the topbar, area list and map heat grow too; fix spend per defect does not. I read
+  "won't fix" as `not a defect`/`filed`; unconfirmed.
+- The arms experiment never ends by itself: its end is a config edit, Mike's call. Offered (not asked for): a per-arm
+  count of areas delved to the stop rule in `scour arms`.
+
+**Also done today:** queue progress counts commits, not `onto: progress N/M checks` (83dfaa0); one `DoesPill` for card,
+History and detail-panel pills, cycle picker at the title row's end (75a5048); spot card sizes a live batch by the
+blocking defects in play, not always 12 (6c33548); topbar icons (98f9a7f, glyphs my picks, unreviewed: `avg` is
+`curveGaussian`, a caret at 13px).
 
 **Queued, not started:**
 1. Mike, 00:3x: "can we hide the drain process from the queue? if we want that visible at all it certainly shouldn't be a
