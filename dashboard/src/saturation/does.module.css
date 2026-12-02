@@ -1,4 +1,19 @@
 /* What a live scour run does, as `--does`: the color of its pill in Scouring now and of its glow on the map. */
+
+/* The pill itself (`DoesPill`): its kind's color, black uppercase text. Each caller sets its size. */
+.pill {
+  padding: 0 6px;
+  border-radius: 3px;
+  background: var(--does);
+  color: #000;
+  /* 700 outright: the theme's bold token is 400 on this face. */
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1.6;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
 .delve { --does: var(--wzl-warning); }
 
 .fix { --does: color-mix(in srgb, var(--wzl-accent) 45%, white); }

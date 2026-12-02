@@ -146,4 +146,4 @@
 .legendTitle { margin-block-end: var(--wzl-space-1); }
 
 /* Pushed to the far end of its row: the fix plan's order switch. */
-.end { margin-inline-start: auto; }
+.end { display: inline-flex; align-items: center; gap: var(--wzl-space-2); margin-inline-start: auto; }

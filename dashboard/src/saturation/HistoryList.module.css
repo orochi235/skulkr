@@ -28,15 +28,9 @@
 /* Delve or fix, as the live runs' tags read, smaller. */
 .kind {
   padding: 0 4px;
-  border-radius: 3px;
-  background: var(--does);
-  color: #000;
   font-size: var(--wzl-font-size-2xs);
-  font-weight: 700;
-  letter-spacing: 0.04em;
   /* The run tag's height beside it: 0.75em of the row's font at line-height 1.3, plus 0.05em above and below. */
   line-height: calc(1.05 * var(--queue-size));
-  text-transform: uppercase;
 }
 
 

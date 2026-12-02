@@ -23,16 +23,7 @@
 /* What the run does, black on its color (`does.module.css`), as a tag leading the row. */
 .does {
   align-self: center;
-  padding: 0 6px;
-  border-radius: 3px;
-  background: var(--does);
-  color: #000;
   font-size: var(--wzl-font-size-xs);
-  /* 700 outright: the theme's bold token is 400 on this face. */
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  line-height: 1.6;
-  text-transform: uppercase;
 }
 
 .facts {

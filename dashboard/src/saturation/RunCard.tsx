@@ -2,7 +2,7 @@ import type { HTMLAttributes, ReactNode } from 'react';
 import type { Reading } from '@weasel-js/clock';
 import { duration } from '@weasel-js/quantity';
 import { LiveQuantity } from '@weasel-js/ui/components/LiveQuantity';
-import { doesClass } from './does';
+import { DoesPill } from './does';
 import { StatRow, type Stat } from './LedgerHero';
 import s from './RunCard.module.css';
 
@@ -36,7 +36,7 @@ export function RunCard({ label, pill, title, onTitle, marks, facts, clock, abou
   return (
     <article className={s.run} aria-label={label} {...host}>
       <header className={s.head}>
-        <span className={`${s.does} ${doesClass(pill)}`}>{pill}</span>
+        <DoesPill does={pill} className={s.does} />
         {onTitle
           ? <span className={`${s.title} ${s.clickable}`} role="button" tabIndex={0} onClick={onTitle} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onTitle()}>{title}</span>
           : <span className={s.title}>{title}</span>}

@@ -1,3 +1,4 @@
+import { DoesPill } from './does';
 import type { QueuePlace } from './queueCut';
 import s from './QueuePlaces.module.css';
 
@@ -11,14 +12,15 @@ const titleOf = (p: QueuePlace): string =>
     : p.place === 'planned' ? 'A live scour run has still to delve it'
       : `Number ${p.place} in the ${NAME[p.queue]} queue, ${p.above ? 'above the cut: a drain runs it' : 'below the cut'}`;
 
-/** An area's places in the delve and fix queues (`queuePlacesOf`'s), beside its name in the detail panel; one a drain
- *  takes is marked. */
+/** An area's places in the delve and fix queues (`queuePlacesOf`'s), beside its name in the detail panel, as the job
+ *  cards' pills: a live run in its kind's color, a queued place in gray, dimmed below its queue's cut. */
 export function QueuePlaces({ places }: { places: readonly QueuePlace[] }) {
   if (places.length === 0) return null;
   return (
     <span className={s.places}>
       {places.map((p) => (
-        <span key={p.queue} className={`${s.place}${p.above ? ` ${s.above}` : ''}`} title={titleOf(p)}>{textOf(p)}</span>
+        <DoesPill key={p.queue} does={p.place === 'now' ? p.queue : 'held'} text={textOf(p)} title={titleOf(p)}
+          className={`${s.place}${p.above ? '' : ` ${s.below}`}`} />
       ))}
     </span>
   );

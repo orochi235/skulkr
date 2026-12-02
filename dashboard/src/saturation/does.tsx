@@ -18,6 +18,11 @@ export const doesClass = (pill: string): string => s[doesOf(pill)]!;
 /** Where the theme gives nothing the canvas can parse (jsdom resolves no `var()`): one gray. */
 const FALLBACK = Object.fromEntries(DOES.map((d) => [d, '#777'])) as Record<Does, string>;
 
+/** A pill naming what a run does (`text`, by default `does`), in `does`'s color; `className` sets its size. */
+export function DoesPill({ does, text = does, className = '', title }: { does: string; text?: string; className?: string; title?: string }) {
+  return <span className={`${s.pill} ${doesClass(does)} ${className}`} title={title}>{text}</span>;
+}
+
 /** Each pill's color as the canvas paints it, read from `does.module.css` and again whenever the theme or color mode
  *  may have changed. Render `probes` anywhere on the page. */
 export function useDoesColors(): { probes: ReactNode; colors: Readonly<Record<Does, string>> } {
