@@ -1,8 +1,12 @@
 import { useReorderDragList } from '@weasel-js/ui';
 import { useEffect, useState } from 'react';
 import { afterQueueDrag, runAboveCut } from './queueCut';
+import f from './QueueCut.module.css';
 import type { OrderQueue } from './QueueRows';
 import type { QueueSort } from './queueOrder';
+
+/** The cut's slot among the rows a drag measures. */
+const CUT_SLOT = '\u0000cut';
 
 /** Sets the areas above a queue's cut; rejects with the server's reason. */
 export type RunAreas = (ids: readonly string[]) => Promise<void>;
@@ -31,10 +35,14 @@ export function useQueueCut({ run: runNow, rest: restNow, lead, onRun, onOrder, 
     setError(null);
     Promise.all(calls).catch((e: Error) => { setMoved(null); setError(e.message); });
   };
+  const cut = rest[0];
+  // The cut bar is a slot of the drag's own, so a drop beside it lands on the side of it the pointer is on; without
+  // it, the row just below the cut dropped just above it would be a drop in place.
+  const slotOf = (i: number) => (cut !== undefined && i >= run.length ? i + 1 : i);
   const drag = useReorderDragList({
-    items: queued.map((id) => ({ id, label: id })),
+    items: [...run, ...(cut === undefined ? [] : [CUT_SLOT]), ...rest].map((id) => ({ id, label: id })),
     selectedIds: [],
-    rowSelector: '[data-queued]',
+    rowSelector: "[data-queued], [role='separator']",
     // The drag captures the pointer on the list, so a press that never drags reaches the row only through here.
     onPress: (id) => onPick(id),
     onReorder: (dragged, target) => {
@@ -46,11 +54,14 @@ export function useQueueCut({ run: runNow, rest: restNow, lead, onRun, onOrder, 
     },
   });
   const movable = Boolean(onRun) && sort === null;
-  const cut = rest[0];
+  const target = drag.state.targetIndex;
+  const atCut = cut !== undefined && target === run.length;
   const listProps = movable ? {
     ref: drag.containerProps.ref,
-    onNudge: (id: string, index: number, delta: -1 | 1) => { if (queued.includes(id)) drag.nudge(id, index - lead.length, delta); },
-    dropIndex: drag.state.targetIndex === null ? null : drag.state.targetIndex + lead.length,
+    onNudge: (id: string, index: number, delta: -1 | 1) => { if (queued.includes(id)) drag.nudge(id, slotOf(index - lead.length), delta); },
+    // A drop above the cut marks the bar; one below it, the row under it.
+    dropIndex: target === null || atCut ? null : lead.length + (cut !== undefined && target > run.length ? target - 1 : target),
+    className: atCut ? f.dropAboveCut : undefined,
     ghost: drag.state.ghost,
     cuts: cut ? [cut] : [],
     onCutsChange: (cuts: string[]) => {
@@ -58,10 +69,10 @@ export function useQueueCut({ run: runNow, rest: restNow, lead, onRun, onOrder, 
       const next = runAboveCut([...lead, ...queued], cuts[0], lead);
       set(next, [onRun(next)]);
     },
-    cutLabel: () => 'run above',
+    cutLabel: () => 'drag to set active items',
     cutBusy: () => moved !== null,
   } : {};
   /** A queued row's drag props, with its place `i` among the queued rows. */
-  const rowProps = (id: string, i: number) => (movable ? { rowProps: { ...drag.rowProps(id, i), 'data-queued': true } } : {});
+  const rowProps = (id: string, i: number) => (movable ? { rowProps: { ...drag.rowProps(id, slotOf(i)), 'data-queued': true } } : {});
   return { queued, error, listProps, rowProps, dragging: (id: string) => drag.state.draggedIds?.includes(id) };
 }

@@ -28,7 +28,7 @@ export const drainRowOf = (name: string, drain: number | null): ItemListRow => (
  */
 export function QueueFrame({ label, columns, sort, onSort, error, rows, listProps, queued, className, onPick }: {
   label: string; columns: readonly { id: string; label: string; num?: boolean }[]; sort: QueueSort; onSort: (sort: QueueSort) => void;
-  error: string | null; rows: readonly ItemListRow[]; listProps: object; queued: number; className?: string; onPick: (id: string) => void;
+  error: string | null; rows: readonly ItemListRow[]; listProps: { className?: string | undefined }; queued: number; className?: string; onPick: (id: string) => void;
 }) {
   // The list's grid sizes, on each row's label too: a dragged row's ghost copies the label outside this list.
   const grid = [className, placeClassFor(queued)].filter(Boolean).join(' ');
@@ -39,7 +39,7 @@ export function QueueFrame({ label, columns, sort, onSort, error, rows, listProp
       {error && <p className={s.error} role="alert">{error}</p>}
       <ItemList
         {...listProps}
-        className={f.list}
+        className={[f.list, listProps.className].filter(Boolean).join(' ')}
         rows={scoped}
         selectionMode="single"
         containerProps={{ 'aria-label': label }}
