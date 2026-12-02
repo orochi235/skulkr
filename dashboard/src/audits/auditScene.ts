@@ -110,7 +110,7 @@ const dotsRoom = (pips: number, width: number) => (pips > 0 ? Math.min(pips, pip
 /** An area's label as the lines its cell has room for, broken after dots, the last cut short if it must be. */
 function labelLines(area: AuditArea, cell: MapCell, font: string, pips: number): string[] {
   const room = cell.height - 6 - (area.queue !== null ? 17 : 0);
-  const label = labelIn(area.id, cell.parent);
+  const label = labelIn(area.name ?? area.id, cell.parent);
   const perChar = textWidth(label, font, 12) / Math.max(1, label.length);
   return wrapAtDots(label, Math.floor((cell.width - 8 - dotsRoom(pips, cell.width)) / perChar), Math.max(1, Math.floor(room / LINE)));
 }

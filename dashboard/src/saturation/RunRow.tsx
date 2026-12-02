@@ -9,6 +9,7 @@ import { AccountBadge } from './AccountBadge';
 import { DefectCallout, useDefectCallout } from './DefectCallout';
 import { DelveAbout, DelveChart } from './DelveChart';
 import { liveDelveNumbersFor } from './delveNumbers';
+import { AreaName } from './areaNames';
 import { RunTag } from './RunTag';
 import { FixShelf, shelfCountsOf } from './FixShelf';
 import { isWhole, landedRunsOf, unsettledFoundOf } from './fixStatus';
@@ -188,7 +189,7 @@ export function LiveRun({ ledger: l, delve, riders = [], onPick, onPickDefect, s
   const pickDefect = (id: string) => onPickDefect(l.id, id);
   return (
     <RunCard
-      host={hostEvents} pill={pill} title={l.id} onTitle={() => onPick(l.id)}
+      host={hostEvents} pill={pill} title={<AreaName id={l.id} />} onTitle={() => onPick(l.id)}
       marks={pill !== 'land' ? r.jobs.map((j) => <PassPill key={j.key} jobKey={j.key} />) : r.landing && <StageBadge stage={r.landing} conflict={r.landingConflict} />}
       facts={<><AreaSize ledger={l} />{r.run != null && <RunTag run={r.run} lead />}{delve != null && <RunTag run={delve} delve lead />}<AccountBadge account={r.account} />pid {r.pid}</>}
       clock={<LiveClock run={r} pill={pill} stamp={stamp} span={span} onSpan={() => setSpan(span === 'run' ? 'step' : 'run')} />}
@@ -196,7 +197,7 @@ export function LiveRun({ ledger: l, delve, riders = [], onPick, onPickDefect, s
       below={riders.map((x) => (
         <span key={x.area} className={s.rider}>
           <span className={s.joined}>with</span>
-          <span className={s.area} role="button" tabIndex={0} onClick={() => onPick(x.area)} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onPick(x.area)}>{x.area}</span>
+          <span className={s.area} role="button" tabIndex={0} onClick={() => onPick(x.area)} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onPick(x.area)}><AreaName id={x.area} /></span>
           <span className={s.facts}>{x.run != null && <RunTag run={x.run} lead />}{x.commits != null && `${x.commits} ${x.commits === 1 ? 'commit' : 'commits'}`}</span>
         </span>
       ))}

@@ -26,12 +26,13 @@ export interface LedgerTreeNode {
 }
 
 interface Draft {
+  id: string | null;
   ledger: ListedLedger | null;
   area: boolean;
   kids: Map<string, Draft>;
 }
 
-const draft = (): Draft => ({ ledger: null, area: false, kids: new Map() });
+const draft = (): Draft => ({ id: null, ledger: null, area: false, kids: new Map() });
 
 const addUnseen = (a: number | null, b: number | null) => (a === null ? b : b === null ? a : a + b);
 
@@ -44,7 +45,7 @@ const finish = (path: string, label: string, d: Draft): LedgerTreeNode => {
     return { ...only!, label: `${label}.${only!.label}` };
   }
   return {
-    id: path, label, ledger: d.ledger, area: d.area || d.ledger !== null, children,
+    id: d.id ?? path, label, ledger: d.ledger, area: d.area || d.ledger !== null, children,
     ledgers: (d.ledger ? 1 : 0) + children.reduce((n, c) => n + c.ledgers, 0),
     within: children.reduce((n, c) => n + (c.area ? 1 : 0) + c.within, 0),
     defects: (d.ledger?.distinct ?? 0) + children.reduce((n, c) => n + c.defects, 0),
@@ -56,17 +57,19 @@ const finish = (path: string, label: string, d: Draft): LedgerTreeNode => {
 };
 
 /**
- * The ledgers as a tree by their areas' dotted parts, with a row as well for each of `areas` that has no ledger. A
+ * The ledgers as a tree by their areas' dotted parts (of each one's name, by `nameOf`, the row keeping its id), with a
+ * row as well for each of `areas` that has no ledger. A
  * set-aside ledger has no row: its defects are its parts' now (docs/scour.md "Subareas").
  */
-export function ledgerTreeOf(ledgers: readonly ListedLedger[], areas: readonly string[] = []): readonly LedgerTreeNode[] {
+export function ledgerTreeOf(ledgers: readonly ListedLedger[], areas: readonly string[] = [], nameOf: (id: string) => string = (id) => id): readonly LedgerTreeNode[] {
   const root = draft();
   const reach = (area: string) => {
     let at = root;
-    for (const part of segmentsOf(area)) {
+    for (const part of segmentsOf(nameOf(area))) {
       if (!at.kids.has(part)) at.kids.set(part, draft());
       at = at.kids.get(part)!;
     }
+    at.id = area;
     return at;
   };
   for (const area of areas) reach(area).area = true;

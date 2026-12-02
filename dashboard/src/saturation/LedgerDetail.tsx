@@ -10,6 +10,7 @@ import { FixShelf, FixShelfAbout, FixShelfKey, FixStatusChip, FixSwatch, ShelfOr
 import { isDefectClosed, landedRunsOf, shelfStatusOf } from './fixStatus';
 import { LedgerHero } from './LedgerHero';
 import { PassTableButton } from './PassTable';
+import { AreaName } from './areaNames';
 import { severityRank } from './format';
 import { DefectCallout, useDefectCallout } from './DefectCallout';
 import { LedgerFacts, StopStatus } from './LedgerFacts';
@@ -130,7 +131,7 @@ export function LedgerDetail({ ledger, picked: pick, onPickDefect, places = null
   return (
     <section className={s.detail} aria-label={`${ledger.area}'s defects`}>
       <header className={s.head} {...hostEvents}>
-        <div className={`${s.titleRow} ${s.summaryTitle}`}><h2 className={s.title}>{ledger.id}</h2>{places}<DelveAbout ledger={ledger} picks /><span className={s.end}><CyclePicker options={cycleOptions} value={cycle} onChange={setCycle} />{actions}</span></div>
+        <div className={`${s.titleRow} ${s.summaryTitle}`}><h2 className={s.title}><AreaName id={ledger.id} /></h2>{places}<DelveAbout ledger={ledger} picks /><span className={s.end}><CyclePicker options={cycleOptions} value={cycle} onChange={setCycle} />{actions}</span></div>
         <div className={s.summary}>
           <LedgerHero ledger={ledger} />
           <LedgerFacts ledger={ledger} />

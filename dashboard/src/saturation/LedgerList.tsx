@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Input } from '@weasel-js/ui/components/Input';
 import { Tree, filterTree, treeBranchIds, type TreeNode } from '@weasel-js/ui/components/Tree';
+import { useAreaName } from './areaNames';
 import { estimate, usd } from './format';
 import { ancestorIdsOf, ledgerTreeOf, type LedgerTreeNode } from './ledgerTree';
 import type { ListedLedger } from './saturation.types';
@@ -32,11 +33,12 @@ export function LedgerList({ ledgers, areas, picked, onPick }: {
   onPick: (id: string) => void;
 }) {
   const [query, setQuery] = useState('');
-  const tree = useMemo(() => ledgerTreeOf(ledgers, areas), [ledgers, areas]);
+  const nameOf = useAreaName();
+  const tree = useMemo(() => ledgerTreeOf(ledgers, areas, nameOf), [ledgers, areas, nameOf]);
   const ids = useMemo(() => new Set([...ledgers.map((l) => l.id), ...areas]), [ledgers, areas]);
   const all = useMemo(() => tree.map(treeNodeOf), [tree]);
   const q = query.trim().toLowerCase();
-  const nodes = useMemo(() => (q ? filterTree(all, (n) => n.id.toLowerCase().includes(q)) : all), [all, q]);
+  const nodes = useMemo(() => (q ? filterTree(all, (n) => n.id.toLowerCase().includes(q) || nameOf(n.id).toLowerCase().includes(q)) : all), [all, q, nameOf]);
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set(picked ? ancestorIdsOf(tree, picked) : []));
   // A pick made elsewhere, on the map, opens the tree down to its row and brings it into view.
   useEffect(() => {

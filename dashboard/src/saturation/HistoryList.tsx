@@ -1,3 +1,4 @@
+import { AreaName, useAreaName } from './areaNames';
 import { ageText, usd } from './format';
 import type { ScourHistoryRow } from './saturation.types';
 import { DoesPill } from './does';
@@ -50,6 +51,7 @@ const SHOWN = 100;
 /** The runs scour has done, those running first, then the newest `SHOWN`: when, delve or fix, the area led by its
  *  run's tag (a fix run's number, a delve's within its area), the outcome and the spend. A row picks its ledger. */
 export function HistoryList({ rows, picked, onPick }: { rows: readonly ScourHistoryRow[]; picked: string | null; onPick: (id: string) => void }) {
+  const nameOf = useAreaName();
   if (rows.length === 0) return <p className={s.empty}>No delve or fix run yet.</p>;
   const now = new Date();
   const numbers = delveNumbersOf(rows);
@@ -66,7 +68,7 @@ export function HistoryList({ rows, picked, onPick }: { rows: readonly ScourHist
               <button type="button" className={`${s.cells} ${s.pick}`} title={historyTitleOf(r)} onClick={() => id && onPick(id)}>
                 <span className={`${s.num} ${s.when}`}>{r.running ? 'now' : ageText(r.ended ?? r.started, now.getTime())}</span>
                 <DoesPill does={r.kind === 'fix' && r.spot ? 'spot' : r.kind} className={s.kind} />
-                <span className={s.area}>{tagOf(r, numbers)}{r.kind === 'spot' ? (r.areas ?? []).join(', ') : id}</span>
+                <span className={s.area}>{tagOf(r, numbers)}{r.kind === 'spot' ? (r.areas ?? []).map(nameOf).join(', ') : <AreaName id={id} />}</span>
                 <span className={`${s.num} ${r.running ? s.live : ''}`}>{resultText(r)}</span>
               </button>
             </li>

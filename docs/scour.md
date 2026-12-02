@@ -470,6 +470,20 @@ its arm's target is not cut. At the plan, the 238 scour areas had a median of 2.
 - Ends when the arms' defects-per-dollar curves separate or each holds about 15 areas; the best arm becomes the
   default target and arms stop being assigned.
 
+## Names
+
+An area's name is what the dashboard and the CLI's listings show in place of its id (`src/scourNames.mjs`). Ids stay
+the key everywhere: ledgers, cuts, queues, bumps, tiers, rulings, the registry's `d-` ids, branch names, logs and
+hand-fix trailers. Renaming storage was ruled out (Mike, 2026-12-02): scour ids are computed on every read from the
+partition and the cut, so a stored rename would be undone, and recorded ids would break.
+
+| | |
+|---|---|
+| Set | `skulkr scour name <area> <name>`, or `--clear`; `scour name` alone lists every name, a default marked `(default)`. Kept in `.skulkr/scour/names.json` (id → name) and committed alone, as a ruling is. A name is one word, refused where it is another area's id or name, a scour command's word or a defect id |
+| Default | with no entry: where a partition directory has two or more chunks (`diagram.part1`, `diagram.part2`, …) and every one is cut into parts, those parts are numbered in one run, `diagram.part1_1 … diagram.part2_2` → `diagram_1 … diagram_4` (kouhai t-852). A directory any of whose numbers is already an id keeps its ids |
+| Read | every scour command resolves a name given as an area to its id (`withAreaIds`), as do `skulkr pin`, `unpin` and `defects`. `scour ls` and `scour queue ls` print names |
+| Dashboard | `scour ls --json` carries `names`; every area the Scour page draws shows through `<AreaName>` (`dashboard/src/saturation/areaNames.tsx`), its id on hover. The map and the ledger list nest an area by its name, so `diagram_1 … diagram_10` sit as `part 1 … part 10` under `diagram`. Hover texts that already spell out an area keep its id |
+
 ## Decided
 
 - The workflow is called **scour**: it both searches an area thoroughly and scrubs it clean. `skulkr scour` is the

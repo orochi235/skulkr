@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { AuditArea } from '@dash/audits/skulkrMap.types';
+import { AreaName } from './areaNames';
 import { estimate, linesText } from './format';
 import { FactList, type Fact } from './LedgerFacts';
 import type { ScourSubarea } from './saturation.types';
@@ -87,7 +88,7 @@ export function UnscouredArea({ info, places, actions }: { info: UnscouredInfo; 
   return (
     <section className={s.detail} aria-label={`${info.id}, not delved yet`}>
       <header className={`${s.head} ${u.body}`}>
-        <div className={s.titleRow}><h2 className={s.title}>{info.id}</h2>{places}<span className={s.end}>{actions}</span></div>
+        <div className={s.titleRow}><h2 className={s.title}><AreaName id={info.id} /></h2>{places}<span className={s.end}>{actions}</span></div>
         <p className={f.status}>Not delved yet: no scour ledger.</p>
         <div className={`${f.facts} ${f.groups}`}>
           <FactList title="Scope" facts={unscouredScopeOf(info)} />

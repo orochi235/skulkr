@@ -189,15 +189,15 @@ const blockingIn = (cfg, area, rulings) => {
 export const liveFixesIn = (cfg) => liveScoursIn(cfg, 'fix');
 
 /** The queue as terminal lines, the numbers right-aligned. */
-export const fixQueueLines = (rows) => {
+export const fixQueueLines = (rows, nameOf = (id) => id) => {
   if (rows.length === 0) return ['the fix queue is empty'];
-  const width = Math.max(4, ...rows.map((r) => r.area.length));
+  const width = Math.max(4, ...rows.map((r) => nameOf(r.area).length));
   const n = (x, w) => String(x ?? '–').padStart(w);
   return [
     `${'area'.padEnd(width)}  ${'open'.padStart(6)}  ${'batches'.padStart(7)}  blocking`,
     ...rows.flatMap((r, i) => [
       ...(!r.running && !r.run && (i === 0 || rows[i - 1].running || rows[i - 1].run) ? [`${'── cut: the drain runs the areas above '.padEnd(width + 19, '─')}`] : []),
-      `${r.area.padEnd(width)}  ${r.running ? fixingTextOf(r).padStart(15) : `${n(r.open, 6)}  ${n(r.batches, 7)}  ${(r.blocking ?? []).join(' ')}`}`.trimEnd(),
+      `${nameOf(r.area).padEnd(width)}  ${r.running ? fixingTextOf(r).padStart(15) : `${n(r.open, 6)}  ${n(r.batches, 7)}  ${(r.blocking ?? []).join(' ')}`}`.trimEnd(),
     ]),
   ];
 };

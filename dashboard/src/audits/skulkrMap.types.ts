@@ -52,6 +52,8 @@ export interface AuditArea {
   readonly id: string;
   readonly group: string;
   readonly files: number;
+  /** What the Scour page shows it as (`skulkr scour name`), its map cell nested and labeled by that in place of its id. */
+  readonly name?: string;
   /** What its map cell is sized by in place of `files`, set by the Scour page alone: its lines, when the map is sized by lines. */
   readonly size?: number;
   readonly status: AreaStatus;

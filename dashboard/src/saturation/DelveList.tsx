@@ -1,5 +1,6 @@
 import type { ItemListRow } from '@weasel-js/ui/components/ItemList';
 import { QuantityText } from '@weasel-js/ui/components/QuantityText';
+import { AreaName, useAreaName } from './areaNames';
 import { estimate, linesText, usd, WHOLE_PERCENT } from './format';
 import { KlocTint } from './KlocTint';
 import { delveSidesOf } from './queueCut';
@@ -41,17 +42,18 @@ export function DelveList({ queue, planned, cut, delving, ledgers, bumped, spott
   bumped: readonly string[]; spotted: readonly string[]; picked: string | null; onPick: (id: string) => void;
   sort: QueueSort; onSort: (sort: QueueSort) => void; onOrder: OrderQueue | undefined; onRun: RunAreas | undefined;
 }) {
+  const nameOf = useAreaName();
   const sides = delveSidesOf(queue, planned, cut);
   const lead = [...delving.map((l) => l.id), ...sides.planned];
   const { queued, error, listProps, rowProps, dragging } = useQueueCut({ run: sides.run, rest: sides.rest, lead, onRun, onOrder, onPick, sort });
   if (queue.length === 0 && delving.length === 0) return <p className={s.empty}>Nothing to delve: every area has stopped or is held.</p>;
   const byArea = new Map(ledgers.filter((l) => l.id === l.area).map((l) => [l.area, l]));
-  const shown = sortedRows(queued, sort, (id, c) => (c === 'area' ? id : delveFigureOf(byArea.get(id), c)));
+  const shown = sortedRows(queued, sort, (id, c) => (c === 'area' ? nameOf(id) : delveFigureOf(byArea.get(id), c)));
   const areaCell = (id: string) => {
     const ledger = byArea.get(id);
     return (
       <span className={`${s.area} ${s.sized}`}>
-        {spotted.includes(id) ? <SpotMark /> : bumped.includes(id) && <BumpMark />}<span className={s.name}>{id}</span><StatusMarks ledger={ledger} />
+        {spotted.includes(id) ? <SpotMark /> : bumped.includes(id) && <BumpMark />}<span className={s.name}><AreaName id={id} /></span><StatusMarks ledger={ledger} />
         {ledger?.lines != null && <KlocTint lines={ledger.lines} className={s.size}>({linesText(ledger.lines)})</KlocTint>}
       </span>
     );
@@ -68,7 +70,7 @@ export function DelveList({ queue, planned, cut, delving, ledgers, bumped, spott
   const items: ItemListRow[] = [
     ...delving.map((l): ItemListRow => ({
       id: l.id, selected: l.id === picked,
-      label: queueCells('▸', <span className={`${s.area} ${s.sized}`}><span className={s.name}>{l.id}</span><span className={`${s.size} ${s.fixing}`}>{delvingText(l)}</span></span>, figures(l.id, byArea.get(l.id) ?? l), { title: `${l.id}: delving now` }),
+      label: queueCells('▸', <span className={`${s.area} ${s.sized}`}><span className={s.name}><AreaName id={l.id} /></span><span className={`${s.size} ${s.fixing}`}>{delvingText(l)}</span></span>, figures(l.id, byArea.get(l.id) ?? l), { title: `${l.id}: delving now` }),
     })),
     ...sides.planned.map((id): ItemListRow => ({
       id, selected: id === picked,

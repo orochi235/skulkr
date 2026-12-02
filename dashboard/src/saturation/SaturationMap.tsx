@@ -12,6 +12,7 @@ import palette from '@dash/audits/palette.module.css';
 import type { FixQueueRow, HandFixes, ListedLedger } from './saturation.types';
 import { cellOf, queuePlacesOf, trackerOf } from './subareaMap';
 import { doesOf, useDoesColors } from './does';
+import { useAreaName } from './areaNames';
 import { pillOf } from './RunRow';
 import s from './SaturationMap.module.css';
 
@@ -82,13 +83,14 @@ export const spotRoundPillsOf = (hand: HandFixes | null | undefined, fixQueue: r
 
 /** The map's areas as the Scour page shows them: each with the figures of the ledger that tracks it (a part folded
  *  into its whole parent, per `shownAs`, shows the parent's), its place in `queue` (the rounds' place and pin dropped: a tier's pin moves only rounds), and
- *  marked live (`tonight`) where a live scour holds it (a key of `live`), and `fix` where its ledger is in the fix queue, as `fixMarks` marks it, with the queues' `flags` beside it. */
-export const mapAreasFor = (areas: readonly AuditArea[], ledgers: readonly ListedLedger[], queue: readonly string[], live: ReadonlyMap<string, unknown>, shownAs: ReadonlyMap<string, string> = NO_ALIASES, fixMarks: ReadonlyMap<string, FixMark> = NO_MARKS, flags: ReadonlyMap<string, readonly QueueFlag[]> = NO_FLAGS): AuditArea[] => {
+ *  marked live (`tonight`) where a live scour holds it (a key of `live`), and `fix` where its ledger is in the fix queue, as `fixMarks` marks it, with the queues' `flags` beside it, and its `name` where `nameOf` gives one. */
+export const mapAreasFor = (areas: readonly AuditArea[], ledgers: readonly ListedLedger[], queue: readonly string[], live: ReadonlyMap<string, unknown>, shownAs: ReadonlyMap<string, string> = NO_ALIASES, fixMarks: ReadonlyMap<string, FixMark> = NO_MARKS, flags: ReadonlyMap<string, readonly QueueFlag[]> = NO_FLAGS, nameOf: (id: string) => string = (id) => id): AuditArea[] => {
   const by = saturationByArea(ledgers);
   const place = queuePlacesOf(queue, shownAs, areas.map((a) => a.id));
   return areas.map((a) => {
     const tracker = trackerOf(a.id, shownAs);
-    const shown = { ...a, queue: place.get(a.id) ?? null, pinned: false, ...(fixMarks.has(tracker) ? { fix: fixMarks.get(tracker)! } : {}), ...(flags.has(tracker) ? { flags: flags.get(tracker)! } : {}), ...(by.has(tracker) ? { saturation: by.get(tracker)! } : {}) };
+    const name = nameOf(a.id);
+    const shown = { ...a, ...(name !== a.id ? { name } : {}), queue: place.get(a.id) ?? null, pinned: false, ...(fixMarks.has(tracker) ? { fix: fixMarks.get(tracker)! } : {}), ...(flags.has(tracker) ? { flags: flags.get(tracker)! } : {}), ...(by.has(tracker) ? { saturation: by.get(tracker)! } : {}) };
     return live.has(tracker) ? { ...shown, status: 'tonight' as const } : shown;
   });
 };
@@ -131,7 +133,8 @@ export function SaturationMap({ areas, shownAs = NO_ALIASES, lines = NO_LINES, i
   const { probes: doesProbes, colors: doesColors } = useDoesColors();
   const pills = useMemo(() => new Map([...spotRound, ...scourPillsOf(ledgers)]), [ledgers, spotRound]);
   // The treemap breathes the areas a live run holds; here a live scour or spot fix round holds them, each in its pill's color.
-  const shaded = useMemo(() => mapAreasFor(areas, ledgers, queue, pills, shownAs, fixMarks, flags), [areas, ledgers, queue, pills, shownAs, fixMarks, flags]);
+  const nameOf = useAreaName();
+  const shaded = useMemo(() => mapAreasFor(areas, ledgers, queue, pills, shownAs, fixMarks, flags, nameOf), [areas, ledgers, queue, pills, shownAs, fixMarks, flags, nameOf]);
   const liveColors = useMemo(() => new Map([...byCellOf(pills, areas.map((a) => a.id), shownAs)].map(([id, pill]) => [id, doesColors[doesOf(pill)]])), [pills, areas, shownAs, doesColors]);
   const [heightBy, setHeightBy] = useDashPref('saturation.heightBy');
   const [sizeBy, setSizeBy] = useDashPref('saturation.sizeBy');

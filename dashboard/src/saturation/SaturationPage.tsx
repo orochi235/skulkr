@@ -32,6 +32,7 @@ import { UnscouredArea, unscouredInfoOf } from './UnscouredArea';
 import { QueuePlaces } from './QueuePlaces';
 import { queuePlacesOf } from './queueCut';
 import s from './SaturationPage.module.css';
+import { AreaName, AreaNamesProvider } from './areaNames';
 
 const LIST = { min: 280, max: 900, initial: 460 } as const;
 const MAP = { min: 160, max: 1200, initial: 360 } as const;
@@ -44,6 +45,7 @@ const NO_QUEUE: readonly string[] = [];
 const NO_FIX_QUEUE: readonly FixQueueRow[] = [];
 const NO_SPLITS: readonly SplitQueueRow[] = [];
 const NO_SUBAREAS: readonly ScourSubarea[] = [];
+const NO_NAMES: Readonly<Record<string, string>> = {};
 
 /** Each saturation ledger of a tenant beside the picked one's distinct defects. */
 export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: { base?: string; dev?: boolean } = {}) {
@@ -158,6 +160,7 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
   ) : null;
   return (
     <Shell title={titleFor(tenant)} heading={heading} nav={dev && !SNAPSHOT ? <PageSwitch tenant={tenant} current="saturation" /> : null} header={header}>
+      <AreaNamesProvider names={state.status === 'ready' ? state.names : NO_NAMES}>
       <div ref={root} className={s.root}>
         {state.status === 'loading' && <p className={s.note}>Reading the saturation ledgers…</p>}
         {state.status === 'failed' && <p className={s.note}>Couldn&apos;t read the saturation ledgers: {state.error}</p>}
@@ -211,14 +214,15 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
                   onInput={setMapHeight} onChange={keepMapHeight} aria-label="Resize the map"
                 />
               )}
-              {ledger && !wholeLedger ? <p className={s.note}>Reading {ledger.id}…</p>
+              {ledger && !wholeLedger ? <p className={s.note}>Reading <AreaName id={ledger.id} />…</p>
                 : ledger && wholeLedger ? <LedgerDetail ledger={wholeLedger} ledgers={whole ?? []} history={state.status === 'ready' ? state.history : []} picked={defectPick} onPickDefect={pickDefect} places={placesOf(ledger.area, ledger.running !== null && ledger.running.does !== 'fix')} actions={bumpArea && <BumpButtons ledger={ledger} queue={queue} fixQueue={fixQueue} onBump={bumpArea} tier={state.status === 'ready' ? state.tiers[ledger.area] : undefined} {...(tierArea ? { onTier: tierArea } : {})} />} />
                 : unscoured ? <UnscouredArea info={unscoured} places={placesOf(unscoured.id, false)} actions={bumpArea && <BumpButtons ledger={{ area: unscoured.id, running: null, stopped: null }} queue={queue} fixQueue={fixQueue} onBump={bumpArea} queues={['delve']} tier={state.status === 'ready' ? state.tiers[unscoured.id] : undefined} {...(tierArea ? { onTier: tierArea } : {})} />} />
-                : <p className={s.note}>{picked ? `${picked} has no saturation ledger.` : 'Pick an area for its defects.'}</p>}
+                : <p className={s.note}>{picked ? <><AreaName id={picked} /> has no saturation ledger.</> : 'Pick an area for its defects.'}</p>}
             </div>
           </div>
         )}
       </div>
+      </AreaNamesProvider>
     </Shell>
   );
 }

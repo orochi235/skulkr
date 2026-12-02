@@ -4,6 +4,7 @@ import { fixSidesOf } from './queueCut';
 import type { OrderQueue } from './QueueRows';
 import { QueueFrame, queueCells } from './QueueFrame';
 import { sortedRows, type QueueSort } from './queueOrder';
+import { AreaName, useAreaName } from './areaNames';
 import { RunTag } from './RunTag';
 import type { FixQueueRow, ListedLedger } from './saturation.types';
 import { BumpMark, StatusMarks, fixingText } from './queueMarks';
@@ -21,24 +22,25 @@ export function FixList({ rows, ledgers, runs, bumped, picked, onPick, sort, onS
   rows: readonly FixQueueRow[]; ledgers: readonly ListedLedger[]; runs: ReadonlyMap<string, number>; bumped: readonly string[]; picked: string | null; onPick: (id: string) => void;
   sort: QueueSort; onSort: (sort: QueueSort) => void; onOrder: OrderQueue | undefined; onRun: RunAreas | undefined;
 }) {
+  const nameOf = useAreaName();
   const sides = useMemo(() => fixSidesOf(rows), [rows]);
   const lead = sides.live;
   const { queued, error, listProps, rowProps, dragging } = useQueueCut({ run: sides.run, rest: sides.rest, lead, onRun, onOrder, onPick, sort });
   const byArea = new Map(rows.map((r) => [r.area, r]));
   const ledgerOf = new Map(ledgers.map((l) => [l.id, l]));
   if (rows.length === 0) return <p className={s.empty}>Nothing to fix: add areas with <code>skulkr scour queue add</code>.</p>;
-  const shown = sortedRows(queued, sort, (id, c) => (c === 'area' ? id : c === 'open' ? byArea.get(id)?.open : byArea.get(id)?.batches));
+  const shown = sortedRows(queued, sort, (id, c) => (c === 'area' ? nameOf(id) : c === 'open' ? byArea.get(id)?.open : byArea.get(id)?.batches));
   const items: ItemListRow[] = [
     ...sides.live.map((area): ItemListRow => ({
       id: area, selected: area === picked,
-      label: queueCells('▸', <span className={s.area}>{runs.has(area) && <RunTag run={runs.get(area)!} lead />}{area}</span>, <span className={`${s.num} ${s.fixing}`}>{fixingText(byArea.get(area)!)}</span>, { live: true }),
+      label: queueCells('▸', <span className={s.area}>{runs.has(area) && <RunTag run={runs.get(area)!} lead />}<AreaName id={area} /></span>, <span className={`${s.num} ${s.fixing}`}>{fixingText(byArea.get(area)!)}</span>, { live: true }),
     })),
     ...shown.map((id): ItemListRow => {
       const row = byArea.get(id);
       const i = queued.indexOf(id);
       return {
         id, selected: id === picked, dragging: dragging(id),
-        label: queueCells(i + 1, <span className={`${s.area} ${s.sized}`}>{bumped.includes(id) && <BumpMark />}<span className={s.name}>{id}</span><StatusMarks spot={row?.spotDefect} ledger={ledgerOf.get(id)} /></span>, <><span className={s.num}>{row?.open ?? '–'}</span><span className={s.num}>{row?.batches ?? '–'}</span></>),
+        label: queueCells(i + 1, <span className={`${s.area} ${s.sized}`}>{bumped.includes(id) && <BumpMark />}<span className={s.name}><AreaName id={id} /></span><StatusMarks spot={row?.spotDefect} ledger={ledgerOf.get(id)} /></span>, <><span className={s.num}>{row?.open ?? '–'}</span><span className={s.num}>{row?.batches ?? '–'}</span></>),
         ...rowProps(id, i),
       };
     }),

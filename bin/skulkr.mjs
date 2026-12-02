@@ -39,6 +39,7 @@ import { LEVELS, setTier, tierIn, tierRulesOf } from '../src/tiers.mjs';
 import { loadRunner } from '../src/runner/index.mjs';
 import { createLocalRunner } from '../src/runner/local.mjs';
 import { saturateCommand } from '../src/saturate.mjs';
+import { withAreaIds } from '../src/scourNames.mjs';
 import { serve } from '../src/service.mjs';
 import { trialCommand } from '../src/trial.mjs';
 import { addTenant, readTenants, removeTenant, requireTenant, tenantsPath } from '../src/tenants.mjs';
@@ -176,7 +177,7 @@ const main = async () => {
       await fetchCommand(cfg, await loadRunner(cfg), rest);
       return 0;
     case 'defects':
-      process.stdout.write(`${JSON.stringify(defectsFor(cfg, root(), rest[0] ?? ''))}\n`);
+      process.stdout.write(`${JSON.stringify(defectsFor(cfg, root(), withAreaIds(cfg, root(), rest.slice(0, 1))[0] ?? ''))}\n`);
       return 0;
     case 'registry': {
       const at = root();
@@ -200,7 +201,7 @@ const main = async () => {
       return 0;
     case 'pin':
     case 'unpin':
-      pinCommand(cfg, root(), command, rest[0]);
+      pinCommand(cfg, root(), command, withAreaIds(cfg, root(), rest.slice(0, 1))[0]);
       return 0;
     case 'scour':
     case 'saturate':

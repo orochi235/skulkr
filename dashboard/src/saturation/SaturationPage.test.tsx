@@ -27,14 +27,14 @@ const LEDGERS = [
   ledger('geom.booleans', 1.2, []),
 ];
 
-function serve(ledgers: readonly SaturationLedger[] = LEDGERS, queue: readonly string[] = [], fixQueue: readonly FixQueueRow[] = []) {
+function serve(ledgers: readonly SaturationLedger[] = LEDGERS, queue: readonly string[] = [], fixQueue: readonly FixQueueRow[] = [], names: Readonly<Record<string, string>> = {}) {
   vi.stubGlobal('fetch', vi.fn(async (url: string) => (String(url).endsWith('api/tenants')
     ? new Response('[{"name":"weasel"}]', { status: 200 })
     : String(url).endsWith('/map')
       ? new Response(JSON.stringify(fixture), { status: 200 })
       : String(url).includes('/ledger?')
         ? new Response(JSON.stringify({ ledgers: new URL(String(url), 'http://x').searchParams.getAll('id').flatMap((id) => ledgers.filter((l) => l.id === id)) }), { status: 200 })
-        : new Response(JSON.stringify({ ledgers: ledgers.map(listedLedgerOf), queue, fixQueue }), { status: 200 }))));
+        : new Response(JSON.stringify({ ledgers: ledgers.map(listedLedgerOf), queue, fixQueue, names }), { status: 200 }))));
 }
 
 afterEach(() => {
@@ -146,13 +146,25 @@ describe('SaturationPage', () => {
     renderWithIcons(<WeaselProvider><SaturationPage base="/test/" /></WeaselProvider>);
     const pane = await screen.findByRole('region', { name: 'Scour queue' });
     const list = within(pane).getByRole('listbox', { name: 'Delve queue' });
-    expect(within(list).getAllByRole('option').map((li) => li.textContent)).toEqual(['1geom.booleans(2.4k)0', '2ui.menu–']);
+    expect(within(list).getAllByRole('option').map((li) => li.textContent)).toEqual(['1geom.booleans(2.4k)015%15 percent1', '2ui.menu–––']);
     // The cut sits above the first row, nothing above it to delve.
     expect(within(list).getByRole('separator', { name: 'drag to set active items' })).toBeInTheDocument();
     expect(within(pane).getAllByRole('button').map((b) => b.textContent)).not.toContain('Lines');
     expect(within(list).getByText('geom.booleans').closest('[title]')).toHaveAttribute('title', 'geom.booleans: next defect ≈ $1.20');
     fireEvent.click(within(pane).getByText('geom.booleans'));
     expect(window.location.hash).toBe('#weasel/scour/geom.booleans');
+  });
+
+  it('shows a named area by its name, its id on hover, and picks it by its id', async () => {
+    serve(LEDGERS, ['geom.booleans'], [], { 'geom.booleans': 'booleans' });
+    window.location.hash = '#weasel/scour';
+    renderWithIcons(<WeaselProvider><SaturationPage base="/test/" /></WeaselProvider>);
+    const list = within(await screen.findByRole('region', { name: 'Scour queue' })).getByRole('listbox', { name: 'Delve queue' });
+    const name = within(list).getByText('booleans');
+    expect(name).toHaveAttribute('title', 'geom.booleans');
+    fireEvent.click(name);
+    expect(window.location.hash).toBe('#weasel/scour/geom.booleans');
+    expect(await screen.findByRole('heading', { name: 'booleans' })).toBeInTheDocument();
   });
 
   it("switches the queue to the fix queue, its live run first by phase, batch and that step's count, the rest by open defects and batches", async () => {

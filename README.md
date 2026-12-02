@@ -600,6 +600,7 @@ The whole command line:
     skulkr scour ls [--json] | ls --ids [--source <name>]
     skulkr scour report <area>
     skulkr scour rm <area>
+    skulkr scour name [<area> <name> | <area> --clear]
 
 | Command | Does |
 |---|---|
@@ -622,6 +623,7 @@ The whole command line:
 | `batches` | Every fix run's batches, then cost, minutes and share fixed per defect at each batch size |
 | `arms` | The subarea experiment's read and prior (docs/scour.md "Subareas") |
 | `land`, `ls`, `report`, `rm` | Commit ledgers to `main`, list them, rewrite one's report, delete one |
+| `name` | Shows an area by a name in place of its id, resolved back wherever an area is asked for; lists names with no area (docs/scour.md "Names") |
 
 ### Delving
 

@@ -1,4 +1,5 @@
 import type { ItemListRow } from '@weasel-js/ui/components/ItemList';
+import { AreaName, useAreaName } from './areaNames';
 import { QueueFrame, queueCells } from './QueueFrame';
 import { sortedRows, type QueueSort } from './queueOrder';
 import type { SplitQueueRow } from './saturation.types';
@@ -19,19 +20,20 @@ export function SplitList({ rows, picked, onPick, sort, onSort, onRun }: {
   rows: readonly SplitQueueRow[]; picked: string | null; onPick: (id: string) => void;
   sort: QueueSort; onSort: (sort: QueueSort) => void; onRun: RunAreas | undefined;
 }) {
+  const nameOf = useAreaName();
   const run = rows.filter((r) => r.run).map((r) => r.area);
   const rest = rows.filter((r) => !r.run).map((r) => r.area);
   const { queued, error, listProps, rowProps, dragging } = useQueueCut({ run, rest, lead: NO_LEAD, onRun, onOrder: undefined, onPick, sort });
   if (rows.length === 0) return <p className={s.empty}>Nothing waits to split.</p>;
   const byArea = new Map(rows.map((r) => [r.area, r]));
-  const shown = sortedRows(queued, sort, (id, c) => (c === 'area' ? id : c === 'open' ? byArea.get(id)?.open : byArea.get(id)?.parts.length));
+  const shown = sortedRows(queued, sort, (id, c) => (c === 'area' ? nameOf(id) : c === 'open' ? byArea.get(id)?.open : byArea.get(id)?.parts.length));
   const items: ItemListRow[] = [
     ...shown.map((id): ItemListRow => {
       const row = byArea.get(id)!;
       const i = queued.indexOf(id);
       return {
         id, selected: id === picked, dragging: dragging(id),
-        label: queueCells(i + 1, <span className={`${s.area} ${s.sized}`}><span className={s.name}>{id}</span>{row.held && <span className={s.size}>held · {row.held}</span>}</span>, <><span className={s.num}>{row.open}</span><span className={s.num}>{row.parts.length}</span></>, { title: splitTitleOf(row) }),
+        label: queueCells(i + 1, <span className={`${s.area} ${s.sized}`}><span className={s.name}><AreaName id={id} /></span>{row.held && <span className={s.size}>held · {row.held}</span>}</span>, <><span className={s.num}>{row.open}</span><span className={s.num}>{row.parts.length}</span></>, { title: splitTitleOf(row) }),
         ...rowProps(id, i),
       };
     }),

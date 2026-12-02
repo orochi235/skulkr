@@ -4,6 +4,7 @@ import { Popover, PopoverDialog } from '@weasel-js/ui/components/Popover';
 import type { Stamp } from '@dash/audits/liveTime';
 import type { SaturationLedger, ScourLanding, WaitingBranch } from './saturation.types';
 import { LiveRun, ridersOf } from './RunRow';
+import { AreaName } from './areaNames';
 import { RunTag } from './RunTag';
 import s from './LandingPanel.module.css';
 import { LANDING_STAGES } from './landingStages';
@@ -62,7 +63,7 @@ export function LandingPanel({ landings, waiting, live = [], stamp, onPick, onPi
             <ul className={s.list}>
               {l.lanes.map((x) => (
                 <Pick key={x.branch} area={x.area} onPick={onPick} className={s.row}>
-                  <span className={s.area}>{x.area ?? x.branch}</span>
+                  <span className={s.area}>{x.area ? <AreaName id={x.area} /> : x.branch}</span>
                   <span className={s.figure}>{x.commits === null ? '' : `${x.commits.toLocaleString()} commits`}</span>
                 </Pick>
               ))}
@@ -75,7 +76,7 @@ export function LandingPanel({ landings, waiting, live = [], stamp, onPick, onPi
             <ul className={s.list}>
               {waiting.map((w) => (
                 <Pick key={w.branch} area={w.area} onPick={onPick} className={s.row}>
-                  <span className={s.area} title={w.branch}><RunTag run={w.run} lead />{w.area}</span>
+                  <span className={s.area} title={w.branch}><RunTag run={w.run} lead /><AreaName id={w.area} /></span>
                   <span className={w.ready ? s.ready : s.stuck} title={w.ready ? 'Fixed with --ready: lands with `skulkr scour fix <area> --land`' : 'Its run ended without landing it: the landing failed or was stopped'}>{w.ready ? 'ready' : 'not landed'}</span>
                   <span className={s.figure}>{w.fixed.toLocaleString()} fixed</span>
                 </Pick>

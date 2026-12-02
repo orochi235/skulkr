@@ -15,17 +15,6 @@ Open work on skulkr. Each entry says when it closes.
   stopped by killing its pid by hand, its fleet verifies run on after it, and what holds a lane shows only in
   `fix-drain.log`. Wanted: every live job (drains, fix runs, delves, their model jobs and fleet tasks) listed with its
   progress, and stop/restart from the page. Closes when a run can be seen and stopped from the dashboard alone.
-- [ ] (P2) Let Mike rename section keys (Mike, 2026-12-01): a split's parts take generated ids (`core.core.layers_1`,
-  `apps.site.demos.part6_2`) that say nothing about what they hold. **Decided (Mike, 2026-12-02): names are a display
-  layer, not a storage rename.** Scour ids are computed on every read (`scourAreasAt`: partition id + cut position)
-  and some 40 stores key on them, the registry's `d-` ids hashing `area@commit`, so moving storage is undone on read
-  and breaks recorded ids. Build: `.skulkr/scour/names.json` (committed, id → name); `skulkr scour name <area> <name>`
-  and `--clear`, refusing a name that collides with another area's id or name; one `nameOf(id)` every dashboard view
-  and CLI output shows through, the id on hover; every CLI area argument resolving a name through one lookup. Default
-  name, no entry needed: where a partition's adjacent chunks are all split, their parts numbered in one run
-  (`part1_1…part2_2` → `1…4`, kouhai t-852). Then propose descriptive names for "part N" areas for Mike to approve
-  (t-853). Branch names, logs and hand-fix trailers keep ids. Closes when names show on every view and resolve on
-  every command.
 - [ ] (P2) Find what cut a saturation listing at exactly 2,097,152 bytes (2026-11-30): the page said `Unterminated
   string in JSON at position 2096534` beside a failed build. The server now keeps a listing only when it parses and
   writes its cache by rename, so a cut one is never served (tested). Ruled out by probe: the server's 32 MiB `maxBuffer`,

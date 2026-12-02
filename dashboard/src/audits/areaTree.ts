@@ -5,8 +5,9 @@ export type AreaTreeNode =
   | { readonly kind: 'frame'; readonly name: string; readonly files: number; readonly size: number; readonly children: readonly AreaTreeNode[] }
   | { readonly kind: 'area'; readonly id: string; readonly files: number; readonly size: number };
 
-/** An area as the tree takes it: `size`, what its box is sized by, defaults to its `files`. */
-export interface TreeArea { readonly id: string; readonly files: number; readonly size?: number }
+/** An area as the tree takes it: `size`, what its box is sized by, defaults to its `files`; `name`, the path it nests by
+ *  in place of its id. */
+export interface TreeArea { readonly id: string; readonly files: number; readonly size?: number; readonly name?: string }
 
 interface Trie {
   readonly name: string;
@@ -45,7 +46,7 @@ export function areaTree(areas: readonly TreeArea[]): AreaTreeNode[] {
   const root: Trie = { name: '', children: new Map() };
   for (const a of areas) {
     let at = root;
-    for (const seg of segmentsOf(a.id)) {
+    for (const seg of segmentsOf(a.name ?? a.id)) {
       const name = joinSegment(at.name, seg);
       let next = at.children.get(seg);
       if (!next) at.children.set(seg, (next = { name, children: new Map() }));
