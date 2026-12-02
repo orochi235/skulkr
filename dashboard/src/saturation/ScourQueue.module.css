@@ -139,8 +139,8 @@
   white-space: nowrap;
 }
 
-/* Delve's one figure column: its size rides after the area's name instead. */
-.oneFigure { --figure-columns: calc(4.2 * var(--queue-size)); }
+/* Delve's figure columns: open, chance, left; its size rides after the area's name. */
+.threeFigures { --figure-columns: calc(2.6 * var(--queue-size)) calc(3.6 * var(--queue-size)) calc(2.6 * var(--queue-size)); }
 
 /* An area with its marks and size after it: the name gives way, and what follows it wraps to a line of its own. */
 .sized {

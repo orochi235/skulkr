@@ -1,5 +1,5 @@
 import type { ItemListRow } from '@weasel-js/ui/components/ItemList';
-import { linesText, usd } from './format';
+import { linesText, percent, usd } from './format';
 import { KlocTint } from './KlocTint';
 import { delveSidesOf } from './queueCut';
 import { QueueFrame, queueCells } from './QueueFrame';
@@ -11,7 +11,14 @@ import { SpotGlyph } from './SpotGlyph';
 import { useQueueCut, type RunAreas } from './useQueueCut';
 import s from './ScourQueue.module.css';
 
-const DELVE_COLUMNS = [{ id: 'area', label: 'Area' }, { id: 'defects', label: 'Defects', num: true }];
+const DELVE_COLUMNS = [
+  { id: 'area', label: 'Area' }, { id: 'open', label: 'Open', num: true }, { id: 'chance', label: 'Chance', num: true }, { id: 'left', label: 'Left', num: true },
+];
+
+/** A delve row's sortable figures: its open defects, the chance its next pass finds a new one, and Chao2's estimate of
+ *  the defects left unseen. */
+export const delveFigureOf = (ledger: ListedLedger | undefined, column: string): number | null | undefined =>
+  column === 'open' ? ledger?.counts.open : column === 'chance' ? ledger?.nextNew : column === 'left' ? ledger?.unseen : undefined;
 
 /** A queued area's row's hover text: its next defect's price where its ledger has one, else that it is ranked at the
  *  project's opening price. */
@@ -38,7 +45,7 @@ export function DelveList({ queue, planned, cut, delving, ledgers, bumped, spott
   const { queued, error, listProps, rowProps, dragging } = useQueueCut({ run: sides.run, rest: sides.rest, lead, onRun, onOrder, onPick, sort });
   if (queue.length === 0 && delving.length === 0) return <p className={s.empty}>Nothing to delve: every area has stopped or is held.</p>;
   const byArea = new Map(ledgers.filter((l) => l.id === l.area).map((l) => [l.area, l]));
-  const shown = sortedRows(queued, sort, (id, c) => (c === 'area' ? id : byArea.get(id)?.distinct));
+  const shown = sortedRows(queued, sort, (id, c) => (c === 'area' ? id : delveFigureOf(byArea.get(id), c)));
   const areaCell = (id: string) => {
     const ledger = byArea.get(id);
     return (
@@ -48,7 +55,17 @@ export function DelveList({ queue, planned, cut, delving, ledgers, bumped, spott
       </span>
     );
   };
-  const defects = (id: string) => <span className={s.num}>{byArea.get(id)?.distinct ?? '–'}</span>;
+  const figures = (id: string) => {
+    const ledger = byArea.get(id);
+    const left = ledger?.unseen;
+    return (
+      <>
+        <span className={s.num}>{ledger?.counts.open ?? '–'}</span>
+        <span className={s.num}>{percent(ledger?.nextNew ?? null)}</span>
+        <span className={s.num}>{left == null ? '–' : left.toFixed(1)}</span>
+      </>
+    );
+  };
   const items: ItemListRow[] = [
     ...delving.map((l): ItemListRow => ({
       id: l.id, selected: l.id === picked,
@@ -56,14 +73,14 @@ export function DelveList({ queue, planned, cut, delving, ledgers, bumped, spott
     })),
     ...sides.planned.map((id): ItemListRow => ({
       id, selected: id === picked,
-      label: queueCells('·', areaCell(id), defects(id), { title: `${queueTitleOf(id, byArea.get(id))}; planned by a live scour run` }),
+      label: queueCells('·', areaCell(id), figures(id), { title: `${queueTitleOf(id, byArea.get(id))}; planned by a live scour run` }),
     })),
     ...shown.map((id): ItemListRow => {
       const i = queued.indexOf(id);
-      return { id, selected: id === picked, dragging: dragging(id), label: queueCells(i + 1, areaCell(id), defects(id), { title: queueTitleOf(id, byArea.get(id)) }), ...rowProps(id, i) };
+      return { id, selected: id === picked, dragging: dragging(id), label: queueCells(i + 1, areaCell(id), figures(id), { title: queueTitleOf(id, byArea.get(id)) }), ...rowProps(id, i) };
     }),
   ];
-  return <QueueFrame label="Delve queue" className={s.oneFigure} columns={DELVE_COLUMNS} sort={sort} onSort={onSort} error={error} rows={items} listProps={listProps} queued={queued.length} onPick={onPick} />;
+  return <QueueFrame label="Delve queue" className={s.threeFigures} columns={DELVE_COLUMNS} sort={sort} onSort={onSort} error={error} rows={items} listProps={listProps} queued={queued.length} onPick={onPick} />;
 }
 
 /** A row a landed spot fix bumped: a radio button, the map's spot-fix mark, before its area. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { delvingText } from './DelveList';
+import { delveFigureOf, delvingText } from './DelveList';
 import { fixingText, liveDelvesOf, modesFor, queueIdsFor } from './ScourQueue';
 import type { ListedLedger } from './saturation.types';
 
@@ -47,5 +47,14 @@ describe('the Split mode', () => {
     expect(modesFor(false).map((m) => m.value)).toEqual(['delve', 'fix', 'history']);
     expect(modesFor(true).map((m) => m.value)).toEqual(['delve', 'fix', 'split', 'history']);
     expect(queueIdsFor('split', ['d'], [], [{ area: 'p', parts: ['p_1', 'p_2'], open: 2, held: null }])).toEqual(['p']);
+  });
+});
+
+describe('the Delve list figures', () => {
+  const ledger = { counts: { open: 4 }, nextNew: 0.25, unseen: 1.5, distinct: 9 } as unknown as ListedLedger;
+
+  it('sorts by open defects, not every defect found, and by the chance and the estimate left', () => {
+    expect(['open', 'chance', 'left', 'area'].map((c) => delveFigureOf(ledger, c))).toEqual([4, 0.25, 1.5, undefined]);
+    expect(delveFigureOf(undefined, 'open')).toBeUndefined();
   });
 });
