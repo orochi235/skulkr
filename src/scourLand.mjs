@@ -173,6 +173,7 @@ const landBranches = async ({ ctx, cfg, root, lanes, runs, say }) => {
       .reduce((a, b) => ({ tip: b.tip, path: a.path ? `${a.path}, ${b.path}` : b.path }), { tip: '', path: '' }),
     leftOut: null,
     lockLabel: label,
+    cleanWaitMs: (cfg.saturate.landCleanWait ?? 0) * 1000,
   });
   for (const { area } of read) {
     for (const b of fixBranchesOf(area, runs)) {

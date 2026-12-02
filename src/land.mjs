@@ -6,7 +6,7 @@
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { applyFix, commitRecord, fastForwardMain, gitIn, makeBatch, pushMain, removeWorktree } from './batch.mjs';
+import { applyFix, commitRecord, fastForwardMain, gitIn, makeBatch, pushMain, removeWorktree, waitForMainCheckout } from './batch.mjs';
 import { capstoneText, repairCapstone } from './capstone.mjs';
 import { resolveConflicts } from './conflict.mjs';
 import { alreadyFailing, failuresIn, gateOnFleet } from './gateRun.mjs';
@@ -107,7 +107,7 @@ const mergeCycles = (a, b) => {
  * `record(tree)`, which commits its own record on the batch and answers `{ tip, path }`, and `leftOut: null`, so it
  * neither retries rounds' left-out branches nor leaves its own for them.
  */
-export const batchAndTest = async ({ cfg, root, git, round, commit, date, nightDir, branches, results, sweep, outcomes, merge, say, setStep, repair, resolve = /** @type {any} */ (undefined), mayRepair = /** @type {(started: number) => string} */ (() => ''), baseline, checks = /** @type {any} */ (undefined), early = false, lockLabel = `round ${round}`, record = /** @type {((tree: string) => { tip: string, path: string }) | undefined} */ (undefined), leftOut = /** @type {string | null} */ (cfg.state), onLanded = /** @type {(landed: { tip: string, areas: string[] }) => void} */ (() => {}) }) => {
+export const batchAndTest = async ({ cfg, root, git, round, commit, date, nightDir, branches, results, sweep, outcomes, merge, say, setStep, repair, resolve = /** @type {any} */ (undefined), mayRepair = /** @type {(started: number) => string} */ (() => ''), baseline, checks = /** @type {any} */ (undefined), early = false, lockLabel = `round ${round}`, record = /** @type {((tree: string) => { tip: string, path: string }) | undefined} */ (undefined), leftOut = /** @type {string | null} */ (cfg.state), onLanded = /** @type {(landed: { tip: string, areas: string[] }) => void} */ (() => {}), cleanWaitMs = 0 }) => {
   const idOf = cfg.names.idOf;
   const fixCommits = new Map(results.map((a) => [a.id, a.fixCommits]));
   const main = cfg.git.main;
@@ -239,6 +239,7 @@ export const batchAndTest = async ({ cfg, root, git, round, commit, date, nightD
     } else if (tested.report) return `${tested.report}${tried}`;
     removeWorktree(root, batch.tree);
     if (!merge) return `green; --no-merge, so ${cfg.git.main} is untouched and ${batch.name} and its branches are kept${tried}`;
+    if (cleanWaitMs) await waitForMainCheckout(root, cfg.git.main, { ms: cleanWaitMs, say });
     let result = fastForwardMain(root, tested.tip, cfg.git.main);
     if (result.startsWith(`${cfg.git.main} fast-forwarded`)) {
       if (cfg.git.push) result += ` and ${pushMain(root, cfg.git.main, cfg.git.remote)}`;

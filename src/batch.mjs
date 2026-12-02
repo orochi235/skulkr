@@ -238,14 +238,34 @@ const rejoinLedger = (git, tree, main, ledger) => {
   return tryGit(git, 'add', ledger.path).ok && tryGit(git, 'commit', '--no-edit', '-q').ok;
 };
 
+/** Why the main checkout at `root` cannot take a fast-forward of `main` now, as a clause; null when it can. */
+export const mainCheckoutBlockIn = (root, main = 'main') => {
+  const git = gitIn(root);
+  if (git('rev-parse', '--abbrev-ref', 'HEAD') !== main) return `the main checkout is not on ${main}`;
+  if (git('status', '--porcelain', '--untracked-files=no')) return 'the main checkout has uncommitted changes';
+  return null;
+};
+
+/** Waits, up to `ms`, for the main checkout to take a fast-forward (`mainCheckoutBlockIn`), saying each new reason it
+ *  waits on as a `land: waiting:` line. */
+export const waitForMainCheckout = async (root, main, { ms, pollMs = 30_000, say }) => {
+  const until = Date.now() + ms;
+  let said = null;
+  for (let why = mainCheckoutBlockIn(root, main); why && Date.now() < until; why = mainCheckoutBlockIn(root, main)) {
+    if (why !== said) say(`land: waiting: ${why}`);
+    said = why;
+    await new Promise((r) => setTimeout(r, pollMs));
+  }
+};
+
 /**
  * Moves `main` to `tip` when that is a fast-forward and the main checkout is on `main` and clean.
  * Answers what happened, in a sentence for the report.
  */
 export const fastForwardMain = (root, tip, main = 'main', { retryMs = LOCK_RETRY_MS, wait = sleep } = {}) => {
   const git = gitIn(root);
-  if (git('rev-parse', '--abbrev-ref', 'HEAD') !== main) return `not fast-forwarded: the main checkout is not on ${main}`;
-  if (git('status', '--porcelain', '--untracked-files=no')) return 'not fast-forwarded: the main checkout has uncommitted changes';
+  const blocked = mainCheckoutBlockIn(root, main);
+  if (blocked) return `not fast-forwarded: ${blocked}`;
   const run = mergeIn(git, ['--ff-only', tip], { retryMs, wait });
   return run.ok ? `${main} fast-forwarded to ${tip.slice(0, 10)}` : `not fast-forwarded: ${run.error ?? run.conflict.join(', ')}`;
 };

@@ -18,14 +18,18 @@ const ALONE = /^train: .*; landing alone$/;
 const BATCH = /committed on (batch\/\S+) at /;
 
 /** The stage running after each landing line, the first that matches: a step's line is written when it ends, so a
- *  `record:` line means the preflight is running, and a `preflight:` line the gate. */
+ *  `record:` line means the preflight is running, a `preflight:` line the gate, and a gate that passed (or lands over
+ *  failures `main` has too) the merge into `main`, which may wait for its checkout. */
 const STAGES = /** @type {const} */ ([
   ['boarding', /^train: waiting /],
   ['waiting', /^batch: waiting for the merge lock/],
+  ['merging', /^land: waiting: /],
   ['combining', LANE],
   ['combining', /^batch: /],
   ['preflight', /^record: /],
   ['gate', /^preflight: /],
+  ['merging', /^gate: \S+ passed$/],
+  ['merging', /^gate: .*; landing over them$/],
   ['gate', /^gate: /],
   ['repairing', /^capstone/],
 ]);

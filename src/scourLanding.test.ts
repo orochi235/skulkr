@@ -27,6 +27,14 @@ describe('the landing a fix run leads', () => {
     });
   });
 
+  it('is merging once its gate passes, and while it waits on the main checkout; back at the gate on a failure', () => {
+    const lines = ['scour fix 47 on a at f5f5: 1 batches', 'land: scour47-a-b1, 22 commits from fix runs 47, onto main', 'preflight: skipped on a first gate'];
+    expect(landingOfLog(log(...lines, 'gate: test:batch passed'))?.stage).toBe('merging');
+    expect(landingOfLog(log(...lines, 'gate: test:batch passed', 'land: waiting: the main checkout has uncommitted changes'))?.stage).toBe('merging');
+    expect(landingOfLog(log(...lines, 'gate: every failure left (2) fails on main\'s tip too; landing over them'))?.stage).toBe('merging');
+    expect(landingOfLog(log(...lines, 'gate: test:batch failed (1); its log is x.log'))?.stage).toBe('gate');
+  });
+
   it('waits on its train before its lanes are merged', () => {
     expect(landingOfLog(log('scour fix 3 on a: 1 batches', 'train: waiting up to 180s for b, verifying its last batch'))?.stage).toBe('boarding');
   });

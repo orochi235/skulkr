@@ -289,7 +289,7 @@ export interface ScourLanding {
   readonly area: string;
   readonly run: number | null;
   readonly pid: number;
-  readonly stage: 'boarding' | 'waiting' | 'combining' | 'preflight' | 'gate' | 'repairing';
+  readonly stage: 'boarding' | 'waiting' | 'combining' | 'preflight' | 'gate' | 'merging' | 'repairing';
   /** While combining, the conflict repair it waits on: the area whose branch conflicted, and its step; none from an older service. */
   readonly conflict?: { readonly area: string; readonly phase: 'repairing' | 'verifying' } | null;
   readonly line: string;

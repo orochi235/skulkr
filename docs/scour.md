@@ -207,6 +207,10 @@ lands nothing and records the branch as `ready`, for the repository's own batchi
   never landed by hand, read "not landed" after their fixes were on `main` (2026-11-29). `leftOut: null`, so a landing neither
   retries rounds' left-out branches nor records its own. A branch that does not land stays the area's newest, and the
   next fix run stacks on it.
+- **Merging** (2026-12-02): once its gate passes, a landing waits up to `saturate.landCleanWait` seconds (1800) for the
+  main checkout to be on `main` and clean before fast-forwarding, saying `land: waiting: <why>`; past that it gives up
+  as before. The Landing panel shows a passed gate and that wait as stage 6, `merging`, rather than a branch "not
+  landed". Rounds' landings do not wait.
 - **After it lands**, the area's fix branches `main` now holds are deleted, so the next run starts from `main`.
 - **Landing train** (2026-11-29, `src/scourTrain.mjs`: two fixes kept landing at once, each gated in turn). The
   first fix run to reach its landing opens `<state>/scour/landing-train.json` and waits while another live fix run is

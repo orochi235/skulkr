@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { catchUpWithMain, commitRecord, fastForwardMain, gitIn, makeBatch, runGate } from './batch.mjs';
+import { catchUpWithMain, commitRecord, fastForwardMain, gitIn, makeBatch, runGate, waitForMainCheckout } from './batch.mjs';
 import { leftOutIn, leftOutWhy, recordLeftOut } from './leftOut.mjs';
 import { resolveConfig } from './config.mjs';
 
@@ -50,6 +50,26 @@ describe('fastForwardMain', () => {
     const said = fastForwardMain(dir, tip, 'main', { retryMs: [5, 10], wait: (ms: number) => (waits.push(ms), rmSync(lock)) });
     expect(waits).toEqual([5]);
     expect(said).toBe(`main fast-forwarded to ${tip.slice(0, 10)}`);
+  });
+});
+
+describe('waitForMainCheckout', () => {
+  it('says what it waits on once, and returns when the main checkout comes clean', async () => {
+    const { dir, git } = repo('main.txt', 'batch.txt');
+    git('checkout', '-q', 'main');
+    writeFileSync(join(dir, 'main.txt'), 'edited');
+    const said: string[] = [];
+    setTimeout(() => git('checkout', '--', 'main.txt'), 30);
+    await waitForMainCheckout(dir, 'main', { ms: 5000, pollMs: 5, say: (l: string) => said.push(l) });
+    expect(said).toEqual(['land: waiting: the main checkout has uncommitted changes']);
+    expect(fastForwardMain(dir, git('rev-parse', 'batch'), 'main')).toMatch(/^not fast-forwarded: /);
+  });
+
+  it('gives up after its time, leaving the fast-forward to say why', async () => {
+    const { dir, git } = repo('main.txt', 'batch.txt');
+    git('checkout', '-q', 'batch');
+    await waitForMainCheckout(dir, 'main', { ms: 20, pollMs: 5, say: () => {} });
+    expect(fastForwardMain(dir, git('rev-parse', 'HEAD'), 'main')).toBe('not fast-forwarded: the main checkout is not on main');
   });
 });
 
