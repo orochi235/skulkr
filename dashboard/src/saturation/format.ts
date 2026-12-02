@@ -7,11 +7,11 @@ export const usd = (n: number, places = 2): string => `$${usdDigits(n, places)}`
 /** Dollars to the cent, or a dash where there is no figure. */
 export const usdOrDash = (n: number | null): string => (n === null ? '–' : usd(n));
 
-/** An estimate to one decimal, or a dash where there is none yet. */
-export const estimate = (n: number | null): string => (n === null ? '–' : n.toFixed(1));
+/** An estimate to `places` decimals (one by default), or a dash where there is none yet. */
+export const estimate = (n: number | null, places = 1): string => (n === null ? '–' : n.toFixed(places));
 
-/** A chance as a percent to one decimal, or a dash. */
-export const percent = (n: number | null): string => (n === null ? '–' : `${(n * 100).toFixed(1)}%`);
+/** A chance as a percent to `places` decimals (one by default), or a dash. */
+export const percent = (n: number | null, places = 1): string => (n === null ? '–' : `${(n * 100).toFixed(places)}%`);
 
 const SEVERITY_RANK: Readonly<Record<string, number>> = { critical: 4, high: 3, medium: 2, low: 1 };
 

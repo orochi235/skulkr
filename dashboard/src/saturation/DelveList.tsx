@@ -1,5 +1,5 @@
 import type { ItemListRow } from '@weasel-js/ui/components/ItemList';
-import { linesText, percent, usd } from './format';
+import { estimate, linesText, percent, usd } from './format';
 import { KlocTint } from './KlocTint';
 import { delveSidesOf } from './queueCut';
 import { QueueFrame, queueCells } from './QueueFrame';
@@ -57,12 +57,11 @@ export function DelveList({ queue, planned, cut, delving, ledgers, bumped, spott
   };
   const figures = (id: string) => {
     const ledger = byArea.get(id);
-    const left = ledger?.unseen;
     return (
       <>
         <span className={s.num}>{ledger?.counts.open ?? '–'}</span>
-        <span className={s.num}>{percent(ledger?.nextNew ?? null)}</span>
-        <span className={s.num}>{left == null ? '–' : left.toFixed(1)}</span>
+        <span className={s.num}>{percent(ledger?.nextNew ?? null, 0)}</span>
+        <span className={s.num}>{estimate(ledger?.unseen ?? null, 0)}</span>
       </>
     );
   };
