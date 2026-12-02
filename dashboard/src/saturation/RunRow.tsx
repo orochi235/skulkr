@@ -41,8 +41,13 @@ export const timedLines = (log: readonly string[], since: string, n = 3): string
 };
 
 
-/** Which span a live run's clock counts: the whole run, or the pass or batch under way; the `saturation.clock` pref. */
+/** Which span a live run's clock counts: the whole run, or the pass or batch under way. */
 export type ClockSpan = 'run' | 'step';
+
+/** The pref that keeps the clock's span for a run whose pill (`pillOf`) is `pill`: one each for delves, fix runs (spot
+ *  fixes with them, both counting batches) and landings, so switching one kind leaves the others. */
+export const clockPrefFor = (pill: string | null) =>
+  pill === 'fix' || pill === 'spot' ? 'saturation.clockFix' as const : pill === 'land' ? 'saturation.clockLand' as const : 'saturation.clockDelve' as const;
 
 /** When the pass, batch or landing step under way started: the newest job out's start, or with none out or while
  *  `landing`, the log's last line; else when the process took the ledger, which it is never before (a `--land` run
@@ -177,7 +182,7 @@ export function LiveRun({ ledger: l, delve, riders = [], onPick, onPickDefect, s
   const r = l.running!;
   const pill = pillOf(l);
   const run = withSpotShelf(l);
-  const [span, setSpan] = useDashPref('saturation.clock');
+  const [span, setSpan] = useDashPref(clockPrefFor(pill));
   const [fold] = useDashPref('saturation.collapseResolved');
   const { hostEvents, traced, setTraced, at } = useDefectCallout<HTMLElement>();
   const pickDefect = (id: string) => onPickDefect(l.id, id);

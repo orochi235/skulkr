@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cardedIn, clockWordsOf, fixPhaseOf, liveInOrder, pillOf, ridersOf, fixStatsOf, withSpotShelf, jobLinesOf, stepSinceOf, stepWordsOf, tallyText, timedLines } from './RunRow';
+import { cardedIn, clockPrefFor, clockWordsOf, fixPhaseOf, liveInOrder, pillOf, ridersOf, fixStatsOf, withSpotShelf, jobLinesOf, stepSinceOf, stepWordsOf, tallyText, timedLines } from './RunRow';
 import type { ListedLedger, SaturationLedger, ScourJob, ScourLive } from './saturation.types';
 import { passKeyParts } from './PassPill';
 
@@ -30,6 +30,7 @@ describe('the clock span', () => {
     expect(clockWordsOf('run', 'delve')[0]).toBe('delve');
     expect(clockWordsOf('step', 'delve')[0]).toBe('pass');
     expect(clockWordsOf('step', 'land')[0]).toBe('step');
+    expect(['delve', 'fix', 'spot', 'land', null].map(clockPrefFor)).toEqual(['saturation.clockDelve', 'saturation.clockFix', 'saturation.clockFix', 'saturation.clockLand', 'saturation.clockDelve']);
   });
 });
 

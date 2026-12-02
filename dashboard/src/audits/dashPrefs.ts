@@ -98,8 +98,14 @@ export const DASH_PREFS = pref.group('Dashboard', {
     collapseResolved: pref.boolean('Fold resolved passes', true, {
       description: "Fold each run of an area's delve chart passes whose defects are all fixed or closed into one column a click unfolds; the checkbox under an area's chart switches it too.",
     }),
-    clock: pref.enum<'run' | 'step'>('Live run clock', 'run', [{ value: 'run', label: 'Whole run' }, { value: 'step', label: 'Pass or batch' }], {
-      description: "What a live run's clock counts: the whole run, or the pass or batch under way; clicking any live run's clock switches it for all of them.",
+    clockDelve: pref.enum<'run' | 'step'>('Live delve clock', 'run', [{ value: 'run', label: 'Whole delve' }, { value: 'step', label: 'Pass' }], {
+      description: "What a live delve's clock counts: the whole delve, or the pass under way; clicking any live delve's clock switches it for every delve.",
+    }),
+    clockFix: pref.enum<'run' | 'step'>('Live fix clock', 'run', [{ value: 'run', label: 'Whole run' }, { value: 'step', label: 'Batch' }], {
+      description: "What a live fix or spot fix run's clock counts: the whole run, or the batch under way; clicking one switches it for every fix run.",
+    }),
+    clockLand: pref.enum<'run' | 'step'>('Live landing clock', 'run', [{ value: 'run', label: 'Whole run' }, { value: 'step', label: 'Step' }], {
+      description: "What a live landing's clock counts: the whole run, or the landing step under way; clicking one switches it for every landing.",
     }),
   }),
 });
