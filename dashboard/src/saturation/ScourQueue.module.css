@@ -1,6 +1,15 @@
+/* The rows' font, on the theme root: a dragged row's ghost portals there, outside the pane. */
+:global(.app-theme) {
+  --queue-size: calc(var(--wzl-font-size-md) + 1px);
+}
+
+/* A row label's wrapper, carrying the list's grid sizes without a box of its own. */
+.scope {
+  display: contents;
+}
+
 /* Set as the ledger tree below it is: its rows' font, a smaller muted head, columns sized by the rows' font. */
 .pane {
-  --queue-size: calc(var(--wzl-font-size-md) + 1px);
   display: flex;
   flex-direction: column;
   gap: var(--wzl-space-1);

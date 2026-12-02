@@ -30,14 +30,17 @@ export function QueueFrame({ label, columns, sort, onSort, error, rows, listProp
   label: string; columns: readonly { id: string; label: string; num?: boolean }[]; sort: QueueSort; onSort: (sort: QueueSort) => void;
   error: string | null; rows: readonly ItemListRow[]; listProps: object; queued: number; className?: string; onPick: (id: string) => void;
 }) {
+  // The list's grid sizes, on each row's label too: a dragged row's ghost copies the label outside this list.
+  const grid = [className, placeClassFor(queued)].filter(Boolean).join(' ');
+  const scoped = rows.map((row) => ({ ...row, label: <span className={`${s.scope} ${grid}`}>{row.label}</span> }));
   return (
-    <div className={[s.scroll, className, placeClassFor(queued)].filter(Boolean).join(' ')}>
+    <div className={`${s.scroll} ${grid}`}>
       <QueueHead columns={columns} sort={sort} onSort={onSort} />
       {error && <p className={s.error} role="alert">{error}</p>}
       <ItemList
         {...listProps}
         className={f.list}
-        rows={rows as ItemListRow[]}
+        rows={scoped}
         selectionMode="single"
         containerProps={{ 'aria-label': label }}
         onAction={(id) => id !== DRAIN_ROW && onPick(id)}
