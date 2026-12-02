@@ -84,12 +84,11 @@ describe('DelveChart', () => {
     expect(tiledPasses(container)).toEqual(['3']);
   });
 
-  it('starts a card over after its last landed fix, folding every pass before it, open defects and all', () => {
+  it('folds no pass that still holds an open defect, whatever fix landed after it', () => {
     const { container } = render(<DelveChart ledger={{ ...ledger, fixLandings: [{ run: 1, after: 2 }] }} fold />);
-    expect(tiledPasses(container)).toEqual(['3']);
-    expect(folds(container)).toEqual(['passes 1–2 folded, before the fix that landed after pass 2 · click to unfold']);
-    const spot = render(<DelveChart ledger={{ ...ledger, spotFixes: [{ id: 'D1', verdict: 'fixed', after: 1 }] }} fold />).container;
-    expect(tiledPasses(spot)).toEqual(['2', '3']);
+    expect(tiledPasses(container)).toEqual(['1', '2', '3']);
+    const spot = render(<DelveChart ledger={{ ...ledger, spotFixes: [{ id: 'D3', verdict: 'fixed', after: 2 }] }} fold />).container;
+    expect(tiledPasses(spot)).toEqual(['1', '2', '3']);
   });
 
   it('settles a spot-fixed defect through the pass it settled after, a later sighting being a recurrence', () => {

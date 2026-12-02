@@ -57,10 +57,10 @@ function Tile({ tile, x, y, className, title, onEnter, onLeave, onPick }: TilePr
   );
 }
 
-/** The pass an area's card starts over after: the last its landed fixes landed after, a whole-area fix run's
- *  (`fixLandings`) or a spot or hand fix's (`spotFixes`, verdict `fixed`); 0 with none. */
-export const resetAfterOf = (ledger: Pick<SaturationLedger, 'fixLandings' | 'spotFixes'>): number =>
-  Math.max(0, ...(ledger.fixLandings ?? []).map((f) => f.after), ...(ledger.spotFixes ?? []).filter((f) => f.verdict === 'fixed').map((f) => f.after));
+/** The last pass a whole-area fix run landed after (`fixLandings`); 0 with none. A pass up to it that found nothing
+ *  folds with the crossed-out passes around it. */
+export const resetAfterOf = (ledger: Pick<SaturationLedger, 'fixLandings'>): number =>
+  Math.max(0, ...(ledger.fixLandings ?? []).map((f) => f.after));
 
 /** A column of the chart: one pass, or a fold of consecutive passes `from` through `to`. */
 export type Column = { pass: number; opened: number | null } | { from: number; to: number };
@@ -92,8 +92,7 @@ export function DelveChart({ ledger, max = null, live = false, onPickDefect, tra
    *  shelf), whose callout stands in for its tiles' native tooltips; without them the chart keeps its own. */
   traced?: string | null;
   onTrace?: (id: string | null) => void;
-  /** Fold each run of passes from before the area's last landed fix (`resetAfterOf`), or whose findings are all
-   *  resolved, into one column a click unfolds. */
+  /** Fold each run of passes whose findings are all resolved into one column a click unfolds. */
   fold?: boolean;
 }) {
   const [own, setOwn] = useState<string | null>(null);
@@ -112,8 +111,9 @@ export function DelveChart({ ledger, max = null, live = false, onPickDefect, tra
   const held = (d: SaturationDefect) => !settled(d) && isDefectHeld(ledger.fix, d.id);
   const merging = (d: SaturationDefect) => isDefectMerging(ledger.fix?.statuses[d.id], d.registry, landed);
   const reset = resetAfterOf(ledger);
-  const folds = (pass: number) => fold && pass <= done
-    && (pass <= reset || (stacks[pass - 1]!.length > 0 && stacks[pass - 1]!.every(({ defect }) => settledAt(defect, pass))));
+  // A pass folds only once every finding in it is crossed out: a landed fix folds nothing it left open.
+  const folds = (pass: number) => fold && pass <= done && (stacks[pass - 1]!.length > 0 || pass <= reset)
+    && stacks[pass - 1]!.every(({ defect }) => settledAt(defect, pass));
   const ghosts = Math.max(0, Math.round(ledger.unseen ?? 0));
   const out = live ? passesOutOf(ledger, done) : [];
   const columns = columnsOf(spanOf(done, max, live, out.at(-1)), folds, open);
@@ -129,7 +129,6 @@ export function DelveChart({ ledger, max = null, live = false, onPickDefect, tra
   const colX = (k: number) => k * PITCH;
   const ground = (x: number, y = base) => `${x},${y} ${x + DEPTH},${y - DEPTH} ${x + TILE_W + DEPTH},${y - DEPTH} ${x + TILE_W},${y}`;
   const toggle = (from: number) => setOpen((was) => { const next = new Set(was); if (!next.delete(from)) next.add(from); return next; });
-  const why = (to: number) => (to <= reset ? `before the fix that landed after pass ${reset}` : 'every finding resolved');
   // Each unfolded run once, by its first pass, with the columns it spans, for the bar that folds it again.
   const opened = [...new Set(columns.flatMap((c) => ('pass' in c && c.opened !== null ? [c.opened] : [])))]
     .map((from) => ({ from, ks: columns.flatMap((c, k) => ('pass' in c && c.opened === from ? [k] : [])) }));
@@ -141,7 +140,7 @@ export function DelveChart({ ledger, max = null, live = false, onPickDefect, tra
       {columns.map((c, k) => {
         if (!('from' in c)) return null;
         const n = c.to - c.from + 1;
-        const label = `passes ${rangeOf(c.from, c.to)} folded, ${why(c.to)} · click to unfold`;
+        const label = `passes ${rangeOf(c.from, c.to)} folded, every finding resolved · click to unfold`;
         return (
           <g key={`fold-${c.from}`} className={s.fold} role="button" tabIndex={0} aria-label={label} onClick={() => toggle(c.from)}
             onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), toggle(c.from))}>

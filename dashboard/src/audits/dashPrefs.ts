@@ -95,8 +95,8 @@ export const DASH_PREFS = pref.group('Dashboard', {
     shelfOrder: pref.enum<'batch' | 'status'>('Order the fix shelf by', 'batch', [{ value: 'batch', label: 'Batch' }, { value: 'status', label: 'Status' }], {
       description: "Whether an area's fix shelf groups its defects by batch or runs them in one row by status; the switch at the shelf's edge switches it too.",
     }),
-    collapseResolved: pref.boolean('Fold resolved and pre-fix passes', true, {
-      description: "Fold each run of an area's delve chart passes from before its last landed fix, or whose defects are all fixed or closed, into one column a click unfolds; the checkbox under an area's chart switches it too.",
+    collapseResolved: pref.boolean('Fold resolved passes', true, {
+      description: "Fold each run of an area's delve chart passes whose defects are all fixed or closed into one column a click unfolds; the checkbox under an area's chart switches it too.",
     }),
     clock: pref.enum<'run' | 'step'>('Live run clock', 'run', [{ value: 'run', label: 'Whole run' }, { value: 'step', label: 'Pass or batch' }], {
       description: "What a live run's clock counts: the whole run, or the pass or batch under way; clicking any live run's clock switches it for all of them.",
