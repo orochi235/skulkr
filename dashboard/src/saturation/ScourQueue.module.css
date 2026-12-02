@@ -224,3 +224,10 @@
 .gateMark {
   color: var(--wzl-accent);
 }
+
+/* A chance's `%` as the hero sets it (LedgerHero.module.css), at 64.4% with its top level with the digits', but kept in
+ * flow: the digits' ink stands about 0.72em, the `%`'s 0.821 of its own em, so it rises 0.3 of its em. */
+.num [data-part='percentSign'] {
+  font-size: 64.4%;
+  vertical-align: 0.3em;
+}

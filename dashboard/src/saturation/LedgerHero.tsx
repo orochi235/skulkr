@@ -1,10 +1,9 @@
 import type { ReactNode } from 'react';
-import { percent as percentDisplay } from '@weasel-js/quantity';
 import { QuantityText } from '@weasel-js/ui/components/QuantityText';
 import { Focusable, Tooltip, TooltipTrigger } from '@weasel-js/ui/components/Tooltip';
 import { tileClassOf } from './FixShelf';
 import { heroCountsOf } from './fixStatus';
-import { percent, usd, usdDigits } from './format';
+import { percent, usd, usdDigits, WHOLE_PERCENT } from './format';
 import type { SaturationLedger } from './saturation.types';
 import s from './LedgerHero.module.css';
 
@@ -52,10 +51,8 @@ export const leftStatOf = (ledger: SaturationLedger): Stat => {
 export const heroUsdOf = (n: number | null): ReactNode =>
   n === null ? '–' : <span className={s.usd} aria-label={usd(n)}><span data-part="currencySign" aria-hidden>$</span>{usdDigits(n)}</span>;
 
-const HERO_PERCENT = percentDisplay({ places: 0, fixed: true });
-
 /** A chance as a hero figure: in whole percent, its `%` hung out of flow so the digits alone take the cell. */
-const heroPercentOf = (n: number | null): ReactNode => (n === null ? '–' : <QuantityText value={n} display={HERO_PERCENT} hang />);
+const heroPercentOf = (n: number | null): ReactNode => (n === null ? '–' : <QuantityText value={n} display={WHOLE_PERCENT} hang />);
 
 /** The chance the next pass finds something new, in tone `tone`, label and figure set at its start; amber once it is
  *  under the stop rule's. */

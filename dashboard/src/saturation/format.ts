@@ -1,3 +1,5 @@
+import { percent as percentDisplay } from '@weasel-js/quantity';
+
 /** `n` to `places` decimals with thousands separators, without the dollar sign. */
 export const usdDigits = (n: number, places = 2): string => n.toLocaleString('en-US', { minimumFractionDigits: places, maximumFractionDigits: places });
 
@@ -12,6 +14,9 @@ export const estimate = (n: number | null, places = 1): string => (n === null ? 
 
 /** A chance as a percent to `places` decimals (one by default), or a dash. */
 export const percent = (n: number | null, places = 1): string => (n === null ? '–' : `${(n * 100).toFixed(places)}%`);
+
+/** A chance's `QuantityText` display: whole percent, its `%` set small and raised. */
+export const WHOLE_PERCENT = percentDisplay({ places: 0, fixed: true });
 
 const SEVERITY_RANK: Readonly<Record<string, number>> = { critical: 4, high: 3, medium: 2, low: 1 };
 
