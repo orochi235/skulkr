@@ -121,6 +121,8 @@
   top: 0;
   z-index: 1;
   padding-block: var(--wzl-space-2) var(--wzl-space-3);
+  /* ItemList's row inset, so each head sits over its column. */
+  padding-inline: var(--wzl-space-4);
   font-size: var(--wzl-font-size-sm);
   color: var(--wzl-fg-muted);
   background: color-mix(in srgb, var(--wzl-surface) 80%, transparent);
