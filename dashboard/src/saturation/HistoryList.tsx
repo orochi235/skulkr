@@ -18,7 +18,7 @@ export const whenText = (iso: string | null, now: Date = new Date()): string => 
 /** A run's outcome in a few words: a delve's passes and the defects it found first, a fix run's fixed of its defects, a
  *  split's one ledger into its parts. */
 export const resultText = (r: ScourHistoryRow): string => {
-  if (r.kind === 'fix') return `${r.fixed ?? 0}/${r.defects ?? 0} fixed`;
+  if (r.kind === 'fix' || r.kind === 'spot') return `${r.fixed ?? 0}/${r.defects ?? 0} fixed`;
   if (r.kind === 'split') return `1 → ${r.parts?.length ?? 0}`;
   const passes = (r.to ?? 0) - (r.from ?? 0) + 1;
   return `${passes} ${passes === 1 ? 'pass' : 'passes'} · ${r.found ?? 0} new`;
@@ -28,12 +28,20 @@ export const resultText = (r: ScourHistoryRow): string => {
 export const historyTitleOf = (r: ScourHistoryRow): string => {
   const what = r.kind === 'fix'
     ? `fix run ${r.run} on ${r.area}: ${r.batches} ${r.batches === 1 ? 'batch' : 'batches'}, ${r.fixed}/${r.defects} fixed`
+    : r.kind === 'spot' ? `spot fix round ${r.round} on ${(r.areas ?? []).join(', ')}: ${r.fixed}/${r.defects} fixed`
     : r.kind === 'split' ? `split ${r.area} into ${(r.parts ?? []).join(', ')}, carrying ${r.defects ?? 0} open ${r.defects === 1 ? 'defect' : 'defects'}`
     : `delve on ${r.ledger}: passes ${r.from}–${r.to} (${(r.sources ?? []).join(', ')}), ${r.found} new`;
   const span = `${r.started ? new Date(r.started).toLocaleString() : '?'} → ${r.running ? 'running' : r.ended ? new Date(r.ended).toLocaleString() : 'never finished'}`;
   const why = r.why ? `\nstopped: ${r.why}` : '';
   const derived = r.derived ? (r.kind === 'split' ? '\n(read back from its parts\' ledgers)' : '\n(read back from its ledger\'s pass times)') : '';
-  return `${what}\n${span} · ${usd(r.usd)}${why}${derived}`;
+  return `${what}\n${span}${r.usd === null ? '' : ` · ${usd(r.usd)}`}${why}${derived}`;
+};
+
+/** A row's tag: a fix run's number, a spot fix round's, or a delve's within scour (`numbers`). */
+const tagOf = (r: ScourHistoryRow, numbers: ReadonlyMap<ScourHistoryRow, number>) => {
+  if (r.kind === 'fix') return r.run !== undefined && <RunTag run={r.run} lead className={s.tag} />;
+  if (r.kind === 'spot') return r.round !== undefined && <RunTag run={r.round} spot lead className={s.tag} />;
+  return numbers.has(r) && <RunTag run={numbers.get(r)!} delve lead className={s.tag} />;
 };
 
 /** The most rows the History tab lists. */
@@ -52,13 +60,13 @@ export function HistoryList({ rows, picked, onPick }: { rows: readonly ScourHist
       </div>
       <ol className={s.list}>
         {rows.slice(0, SHOWN).map((r) => {
-          const id = r.ledger ?? r.area ?? '';
+          const id = r.ledger ?? r.area ?? r.areas?.[0] ?? '';
           return (
-            <li key={`${r.kind}-${r.run ?? ''}-${id}-${r.from ?? ''}`} className={id === picked ? `${s.row} ${s.picked}` : s.row}>
+            <li key={`${r.kind}-${r.run ?? r.round ?? ''}-${id}-${r.from ?? ''}`} className={id === picked ? `${s.row} ${s.picked}` : s.row}>
               <button type="button" className={`${s.cells} ${s.pick}`} title={historyTitleOf(r)} onClick={() => id && onPick(id)}>
                 <span className={`${s.num} ${s.when}`}>{r.running ? 'now' : ageText(r.ended ?? r.started, now.getTime())}</span>
                 <DoesPill does={r.kind === 'fix' && r.spot ? 'spot' : r.kind} className={s.kind} />
-                <span className={s.area}>{r.kind === 'fix' ? r.run !== undefined && <RunTag run={r.run} lead className={s.tag} /> : numbers.has(r) && <RunTag run={numbers.get(r)!} delve lead className={s.tag} />}{id}</span>
+                <span className={s.area}>{tagOf(r, numbers)}{r.kind === 'spot' ? (r.areas ?? []).join(', ') : id}</span>
                 <span className={`${s.num} ${r.running ? s.live : ''}`}>{resultText(r)}</span>
               </button>
             </li>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { delveEntryFor, delveOwnerIn, derivedDelvesOf, fixEntryOf, loggedDelveOf, scourHistoryOf } from './scourHistory.mjs';
+import { delveEntryFor, delveOwnerIn, derivedDelvesOf, fixEntryOf, loggedDelveOf, scourHistoryOf, spotRoundEntryOf } from './scourHistory.mjs';
 
 const at = (min: number) => new Date(Date.UTC(2026, 10, 28, 12, 0) + min * 60_000).toISOString();
 const occ = (n: number, min: number, source = 'claude') => ({ n, at: at(min), source, costUsd: 1, minutes: 3 });
@@ -58,5 +58,17 @@ describe('fixEntryOf and scourHistoryOf', () => {
     expect(fix).toMatchObject({ run: 3, batches: 2, defects: 3, fixed: 2, usd: 1.5, ended: at(30) });
     const rows = scourHistoryOf([{ kind: 'delve', started: at(0), ended: at(60) }, { kind: 'delve', started: at(5), ended: null, running: true }], [fix]);
     expect(rows.map((r) => r.ended)).toEqual([null, at(60), at(30)]);
+  });
+});
+
+describe('spotRoundEntryOf', () => {
+  const d = (area: string, id: string) => ({ area, id, sha: 'abc', at: at(5), subject: 's' });
+  it('reads a merged round as its areas, fixed of defects and span, and a live one as running', () => {
+    const landed = spotRoundEntryOf({ n: 15, phase: 'landed', start: at(0), landedAt: at(12), fixed: 4, defects: [d('measure', 'D1'), d('anim', 'D16'), d('anim', 'D21'), d('forge', 'D5')] });
+    expect(landed).toMatchObject({ kind: 'spot', round: 15, areas: ['measure', 'anim', 'forge'], started: at(0), ended: at(12), defects: 4, fixed: 4, usd: null, running: false });
+    const live = spotRoundEntryOf({ n: 16, phase: 'fixing', start: at(20), landedAt: null, fixed: 1, defects: [d('x', 'D2')] });
+    expect(live).toMatchObject({ ended: null, running: true });
+    expect(spotRoundEntryOf({ n: 1, phase: 'landed', start: null, landedAt: '2026-12-02T11:36:56-05:00', fixed: 0, defects: [] }).ended).toBe('2026-12-02T16:36:56.000Z');
+    expect(scourHistoryOf([], [landed, live]).map((r) => r.round)).toEqual([16, 15]);
   });
 });

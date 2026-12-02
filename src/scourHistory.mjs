@@ -172,6 +172,24 @@ export const fixEntryOf = ({ n, record }, running = false) => {
   };
 };
 
+/** A spot fix round (`handFixesIn`'s batch, docs/scour.md "Spot fix rounds") as a history row: round `n`, the areas its
+ *  defects are in, how many it fixed of them, from its start to its merge; `running` until it merges. It spends nothing
+ *  skulkr counts: the session that fixes it pays. */
+export const spotRoundEntryOf = ({ n, phase, start, landedAt, fixed, defects }) => ({
+  kind: 'spot',
+  round: n,
+  ledger: null,
+  area: null,
+  areas: [...new Set(defects.map((d) => d.area))],
+  // git's times carry their offset; the rows sort as strings, so every time is UTC.
+  started: start ? new Date(start).toISOString() : null,
+  ended: landedAt ? new Date(landedAt).toISOString() : null,
+  defects: defects.length,
+  fixed,
+  usd: null,
+  running: phase !== 'landed',
+});
+
 const keyOf = (r) => (r.running ? `~${r.started}` : r.ended ?? r.started);
 
 /** Delves and fix runs together, those running first, then newest first by when each ended (or started, for one that
@@ -180,9 +198,9 @@ export const scourHistoryOf = (delves, fixes) => [...delves, ...fixes]
   .filter((r) => r.started || r.ended)
   .sort((a, b) => (keyOf(a) < keyOf(b) ? 1 : keyOf(a) > keyOf(b) ? -1 : 0));
 
-/** The history `scour ls --json` carries, over `list` (`ledgerListOf`'s) and `runs` (`fixRunsIn`'s), its ledgers read
- *  with `ledgerOf`. */
-export const scourHistoryIn = (cfg, list, runs, ledgerOf) => {
+/** The history `scour ls --json` carries, over `list` (`ledgerListOf`'s), `runs` (`fixRunsIn`'s) and `handFixes`
+ *  (`handFixesIn`'s, or null), its ledgers read with `ledgerOf`. */
+export const scourHistoryIn = (cfg, list, runs, ledgerOf, handFixes = null) => {
   const live = (does) => new Set(list.filter((l) => l.running?.does === does).map((l) => l.id));
   const fixing = live('fix');
   const newestRun = new Map(runs.filter((r) => r.record?.area).map((r) => [r.record.area, r.n]));
@@ -190,7 +208,10 @@ export const scourHistoryIn = (cfg, list, runs, ledgerOf) => {
     const ledger = ledgerOf(cfg, l.id);
     return ledger ? [[l.id, ledger]] : [];
   });
-  const fixes = runs.filter((r) => r.record).map((r) => fixEntryOf(r, !r.record.finished && fixing.has(r.record.area) && newestRun.get(r.record.area) === r.n));
+  const fixes = [
+    ...runs.filter((r) => r.record).map((r) => fixEntryOf(r, !r.record.finished && fixing.has(r.record.area) && newestRun.get(r.record.area) === r.n)),
+    ...(handFixes?.batches ?? []).map(spotRoundEntryOf),
+  ];
   const bornAt = (id) => {
     try { return statSync(ledgerDirOf(cfg, id)).birthtime.toISOString(); } catch { return null; }
   };

@@ -28,5 +28,6 @@
 }
 
 .delve { --tag: var(--wzl-warning); }
+.spot { --tag: var(--wzl-success); }
 
 .lead { margin-inline-end: 0.4em; }

@@ -386,8 +386,9 @@ export const saturateCommand = async (cfg0, runner, root, argv, say = (line) => 
         const leader = list.find((l) => l.running?.pid === g.pid);
         if (leader) Object.assign(leader.running, { landing: g.stage, landingConflict: g.conflict });
       }
+      const handFixes = handFixesIn(cfg, root);
       const tiers = Object.fromEntries(tieredIn(tierRulesOf(cfg), [...new Set([...Object.keys(areaLines), ...list.map((l) => l.id)])]));
-      say(JSON.stringify({ ledgers: list, queue: queue.ids, planned: queue.planned, delveCut: queue.cut, subareas: subareasAt(cfg, root, cfg.git.main), areaLines, tiers, areaTargets: areaTargetsAt(cfg, root, cfg.git.main), fixQueue: fixQueueIn(cfg, list, undefined, rulingsUnder(cfg, root)), history: scourHistoryIn(cfg, list, runs, ledgerOf), landings, waiting: waitingBranchesIn(cfg, root, list, runs, landings), bumps: bumpsOf(cfg), handFixes: handFixesIn(cfg, root), fixDrain: liveDrainOf(cfg, 'fix'), delveDrain: liveDelveDrainOf(cfg), splitQueue: splitQueueIn(cfg, root), splitDrain: liveSplitDrainOf(cfg), asOf: new Date().toISOString() }));
+      say(JSON.stringify({ ledgers: list, queue: queue.ids, planned: queue.planned, delveCut: queue.cut, subareas: subareasAt(cfg, root, cfg.git.main), areaLines, tiers, areaTargets: areaTargetsAt(cfg, root, cfg.git.main), fixQueue: fixQueueIn(cfg, list, undefined, rulingsUnder(cfg, root)), history: scourHistoryIn(cfg, list, runs, ledgerOf, handFixes), landings, waiting: waitingBranchesIn(cfg, root, list, runs, landings), bumps: bumpsOf(cfg), handFixes, fixDrain: liveDrainOf(cfg, 'fix'), delveDrain: liveDelveDrainOf(cfg), splitQueue: splitQueueIn(cfg, root), splitDrain: liveSplitDrainOf(cfg), asOf: new Date().toISOString() }));
     } else for (const line of ledgerListLines(list)) say(line);
     return list;
   }

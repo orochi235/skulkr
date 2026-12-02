@@ -224,16 +224,21 @@ export interface SplitQueueRow {
 }
 
 export interface ScourHistoryRow {
-  readonly kind: 'delve' | 'fix' | 'split';
+  /** `spot`: a spot fix round (docs/scour.md "Spot fix rounds"), fixed by hand across `areas`. */
+  readonly kind: 'delve' | 'fix' | 'split' | 'spot';
   /** A split's parts. */
   readonly parts?: readonly string[];
   /** A fix run that was a spot fix (docs/scour.md "Spot fixes"). */
   readonly spot?: boolean;
+  /** A spot fix round's number and the areas its defects are in. */
+  readonly round?: number;
+  readonly areas?: readonly string[];
   readonly ledger: string | null;
   readonly area: string | null;
   readonly started: string | null;
   readonly ended: string | null;
-  readonly usd: number;
+  /** Null for a spot fix round, which the fixing session pays for. */
+  readonly usd: number | null;
   readonly running?: boolean;
   readonly from?: number;
   readonly to?: number;
