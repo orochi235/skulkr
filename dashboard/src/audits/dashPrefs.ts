@@ -3,7 +3,7 @@ import { pref, type PrefPath, type PrefsMigration } from '@weasel-js/prefs';
 import { usePref, usePrefsStore } from '@weasel-js/prefs/react';
 import { PREFS_PREFIX, laneStorage } from './laneStorage';
 import { ALL_METRICS, HEAT_METRIC_SPECS, HEAT_METRICS, SATURATION_METRICS, type HeatMetric } from './heatMetrics';
-import { HEAT_SCHEMES, type HeatScheme } from './heatSchemes';
+import { SCHEME_RAMPS } from './heatSchemes';
 
 /** What the Scour page's map raises its areas by: one of its metrics, or nothing. */
 export type HeightMetric = 'flat' | (typeof SATURATION_METRICS)[number];
@@ -17,9 +17,9 @@ export const MAX_COUNTED = 64;
 /** A ramp to choose for each metric the map can shade by but defects left, whose ramp the charts share (`map.scheme`). */
 function schemePrefs() {
   const others = ALL_METRICS.filter((m): m is Exclude<HeatMetric, 'left'> => m !== 'left');
-  return Object.fromEntries(others.map((m) => [m, pref.enum<HeatScheme>(HEAT_METRIC_SPECS[m].name, HEAT_METRIC_SPECS[m].scheme, HEAT_SCHEMES, {
+  return Object.fromEntries(others.map((m) => [m, pref.ramp(HEAT_METRIC_SPECS[m].name, HEAT_METRIC_SPECS[m].scheme, SCHEME_RAMPS, {
     description: `The ramp the map shades ${HEAT_METRIC_SPECS[m].legend} along.`,
-  })])) as Record<Exclude<HeatMetric, 'left'>, ReturnType<typeof pref.enum<HeatScheme>>>;
+  })])) as Record<Exclude<HeatMetric, 'left'>, ReturnType<typeof pref.ramp<typeof SCHEME_RAMPS>>>;
 }
 
 /** Metrics as an enum's options, each labeled with its name, its first letter raised. */
@@ -54,7 +54,7 @@ export const DASH_PREFS = pref.group('Dashboard', {
     loupe: pref.boolean('Loupe', false, {
       description: 'A magnifier over the map, following the pointer; F2 toggles it.',
     }),
-    scheme: pref.enum<HeatScheme>('Heat colors: defects left', 'thermal', HEAT_SCHEMES, {
+    scheme: pref.ramp('Heat colors: defects left', 'thermal', SCHEME_RAMPS, {
       description: 'The ramp the maps shade estimated defects left along, and the rounds and calibration charts with it.',
     }),
     schemes: pref.group('Heat colors by metric', schemePrefs()),

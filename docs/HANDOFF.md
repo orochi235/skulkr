@@ -75,7 +75,7 @@ at 3dd7277aa9), so it checks against npm's 2.0.0; a real check needs the checkou
 
 ## Drain, set-asides and Scour page polish (2026-12-01 ~16:55)
 
-**The 16:30 queue below (ramp pref type, cost on the fix hero) is still next, untouched.**
+**The 16:30 queue below: the ramp prefs are built (2026-12-01, needs weasel 53e2f67afe); cost on the fix hero is still next.**
 
 **Done this session (on `main`, unpushed):**
 - Mike: "i changed the concurrent fix runs option in prefs and closed the modal and it didn't spawn a new one". Cause:
@@ -99,16 +99,11 @@ at 3dd7277aa9), so it checks against npm's 2.0.0; a real check needs the checkou
 - Asked Mike nothing open; "make sure any applicable fixes to that widget make it back into weasel": none applied (the
   column heads are skulkr's own around weasel's `Tree`); a column-head feature in weasel would be new work, not offered.
 
-## Next: ramp pref type in weasel, then cost on the fix hero (2026-12-01 ~16:30)
+## Next: cost on the fix hero (2026-12-01 ~16:30)
 
-**Queued, not started, in this order** (kouhai t-813, t-814):
+**Queued, not started** (kouhai t-814):
 
-1. Mike, 16:2x: "can we support color ramps as a basic type in weasel-ui, and create gradient thumbnails that we can put
-   in the dropdown handles in prefs?" A weasel change: a ramp kind (or an enum option carrying a gradient) whose
-   dropdown trigger and options draw a gradient swatch. Then skulkr's heat-ramp prefs (`map.scheme`, `map.schemes.*`
-   in `dashboard/src/audits/dashPrefs.ts`, ramps in `heatSchemes.ts`) use it. Link the dashboard to the weasel
-   checkout with alpo, as for `cutBusy`.
-2. Mike, 16:3x: "can we add cost to the fix job hero readout?" The live fix run card's `StatRow` hero on the Scour
+1. Mike, 16:3x: "can we add cost to the fix job hero readout?" The live fix run card's `StatRow` hero on the Scour
    page (`RunCard.tsx`/`RunRow.tsx`); a fix run's `costUsd` is on its record.
 
 **Done this session (pushed):**

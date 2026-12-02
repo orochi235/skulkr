@@ -56,3 +56,10 @@ export function heatStopsOf(scheme: HeatScheme): HeatStops | null {
     return oklchOf(ramp[lo]!.map((v, i) => v + (ramp[hi]![i]! - v) * t) as [number, number, number]);
   }) as unknown as HeatStops;
 }
+
+const THERMAL = Array.from({ length: STOPS }, (_, k) => `var(--audit-depth-${k})`);
+
+/** Each scheme's stops, as the prefs' dropdowns draw them. */
+export const SCHEME_RAMPS = Object.fromEntries(
+  HEAT_SCHEMES.map((scheme) => [scheme, heatStopsOf(scheme) ?? THERMAL]),
+) as unknown as Record<HeatScheme, readonly string[]>;
