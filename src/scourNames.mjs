@@ -146,15 +146,23 @@ export const nameCommand = (cfg, root, words, { clear = false, file: list } = {}
   const before = namedIn(cfg, root);
   const named = { ...before };
   const changed = [];
+  const refused = [];
   for (const [word, name] of pairs) {
     const id = areaIdFor(names, word);
-    if (!taken.has(id)) throw new Error(`${word} is no scour area's id or name`);
-    if (name !== null) requireNameable(id, name, names, taken);
+    try {
+      if (!taken.has(id)) throw new Error(`${word} is no scour area's id or name`);
+      if (name !== null) requireNameable(id, name, names, taken);
+    } catch (e) {
+      refused.push(/** @type {Error} */ (e).message);
+      continue;
+    }
     if (name === null || name === id) delete named[id];
     else named[id] = name;
     names[id] = named[id] ?? id;
     if (named[id] !== before[id]) changed.push(named[id] ? `name ${id} ${named[id]}` : `clear ${id}'s name`);
   }
+  if (refused.length === 1) throw new Error(refused[0]);
+  if (refused.length > 1) throw new Error(`${refused.length} names refused, none set:\n  ${refused.join('\n  ')}`);
   if (changed.length === 0) {
     const [[word]] = pairs;
     const id = areaIdFor(names, word);
