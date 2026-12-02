@@ -8,7 +8,7 @@ import type { ListedLedger } from './saturation.types';
 import { cellOf, queuePlacesOf, trackerOf, withSubareas } from './subareaMap';
 
 const area = (id: string, files: number) => ({ id, files, group: 'g', status: 'idle', queue: null, passes: [], stage: null }) as unknown as AuditArea;
-const ledger = (id: string, area = id) => ({ id, area, commit: 'abc1234567', distinct: 0, unseen: null, costUsd: 0 }) as unknown as ListedLedger;
+const ledger = (id: string, area = id) => ({ id, area, commit: 'abc1234567', distinct: 0, unseen: null, costUsd: 0, counts: { open: 0, fixed: 0 } }) as unknown as ListedLedger;
 const parts = [
   { id: 'core.canvas_1', parent: 'core.canvas', files: 3 },
   { id: 'core.canvas_2', parent: 'core.canvas', files: 4 },
@@ -20,12 +20,12 @@ describe('the Scour map cut into subareas', () => {
     expect(areas.map((a) => [a.id, a.files])).toEqual([['core.canvas_1', 3], ['core.canvas_2', 4], ['core.text', 2]]);
   });
 
-  it('draws a whole parent as its parts too, each showing its ledger, the first numbered by its first queue place', () => {
+  it('draws a parent whose own ledger is live as one cell until it splits, its parts leading to it', () => {
     const { areas, shownAs } = withSubareas([area('core.canvas', 7)], parts, [ledger('core.canvas')]);
-    expect(areas.map((a) => a.id)).toEqual(['core.canvas_1', 'core.canvas_2']);
-    expect(areas.map((a) => trackerOf(a.id, shownAs))).toEqual(['core.canvas', 'core.canvas']);
-    expect(cellOf('core.canvas', areas.map((a) => a.id), shownAs)).toBe('core.canvas_1');
-    expect(queuePlacesOf(['x', 'core.canvas_2', 'core.canvas_1'], shownAs, ['x', ...areas.map((a) => a.id)])).toEqual(new Map([['x', 1], ['core.canvas_1', 2]]));
+    expect(areas.map((a) => [a.id, a.files])).toEqual([['core.canvas', 7]]);
+    expect(['core.canvas_1', 'core.canvas_2'].map((id) => trackerOf(id, shownAs))).toEqual(['core.canvas', 'core.canvas']);
+    expect(cellOf('core.canvas', areas.map((a) => a.id), shownAs)).toBe('core.canvas');
+    expect(queuePlacesOf(['x', 'core.canvas_2', 'core.canvas_1'], shownAs, ['x', ...areas.map((a) => a.id)])).toEqual(new Map([['x', 1], ['core.canvas', 2]]));
   });
 
   it('draws the parts once one has a ledger, the parent set aside', () => {

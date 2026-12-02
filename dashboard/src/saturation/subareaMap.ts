@@ -4,8 +4,8 @@ import type { ListedLedger, ScourSubarea } from './saturation.types';
 
 /**
  * `areas` with each area `subareas` cut drawn as its parts, each a copy of it with the part's id and file count. An
- * area whose own ledger is still the live one, none of whose parts has a ledger yet, is still tracked by that ledger
- * until its first part's delve splits it: `shownAs` maps each of its parts to it, so they show its figures.
+ * area whose own ledger is still the live one, none of whose parts has a ledger yet, is not split until its ledger is:
+ * it stays one cell, and `shownAs` maps each of its parts to it.
  */
 export function withSubareas(areas: readonly AuditArea[], subareas: readonly ScourSubarea[], ledgers: readonly ListedLedger[]): { areas: AuditArea[]; shownAs: ReadonlyMap<string, string> } {
   const live = new Set(ledgers.filter((l) => l.id === l.area).map((l) => l.area));
@@ -15,7 +15,10 @@ export function withSubareas(areas: readonly AuditArea[], subareas: readonly Sco
   const out = areas.flatMap((a) => {
     const parts = partsOf.get(a.id);
     if (!parts) return [a];
-    if (live.has(a.id) && !parts.some((p) => live.has(p.id))) for (const p of parts) shownAs.set(p.id, a.id);
+    if (live.has(a.id) && !parts.some((p) => live.has(p.id))) {
+      for (const p of parts) shownAs.set(p.id, a.id);
+      return [a];
+    }
     return parts.map((p) => ({ ...a, id: p.id, files: p.files }));
   });
   return { areas: out, shownAs };
