@@ -1,0 +1,14 @@
+.stats {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.9em;
+}
+
+.stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  cursor: default;
+}
+
+.glyph { flex: none; }

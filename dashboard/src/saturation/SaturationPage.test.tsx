@@ -74,7 +74,13 @@ describe('SaturationPage', () => {
     serve();
     window.location.hash = '#weasel/saturation';
     renderWithIcons(<WeaselProvider><SaturationPage base="/test/" /></WeaselProvider>);
-    expect(await screen.findByText((_, el) => el?.tagName === 'SPAN' && el.textContent === '2 areas scoured · 1 defect open · 1 fixed · limit $1.50 per defect · $46.56')).toBeInTheDocument();
+    const scoured = await screen.findByTitle(/^areas scoured Areas/);
+    expect(scoured).toHaveTextContent('2');
+    expect(within(scoured).getByLabelText('areas scoured')).toBeInTheDocument();
+    expect(screen.getByTitle('defect open')).toHaveTextContent('1');
+    expect(screen.getByTitle('fixed')).toHaveTextContent('1');
+    expect(screen.getByTitle(/^limit The/)).toHaveTextContent('$1.50 per defect');
+    expect(screen.getByText('$46.56')).toBeInTheDocument();
     const list = screen.getByRole('region', { name: 'Ledgers' });
     await within(list).findByText('ui');
     const top = within(list).getAllByRole('treeitem').filter((r) => r.getAttribute('aria-level') === '1');

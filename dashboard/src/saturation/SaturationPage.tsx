@@ -22,6 +22,7 @@ import type { ScourSubarea } from './saturation.types';
 import { goingTextOf, limitsTextOf, limitTipOf } from './LedgerHero';
 import { cardedIn, liveInOrder, RunRow } from './RunRow';
 import { SpendTally } from './SpendTally';
+import { HeaderStats, headerStatsOf } from './HeaderStats';
 import type { FixQueueRow, QueueKind, SplitQueueRow } from './saturation.types';
 import { queueIdsFor, readQueueMode, ScourQueue, type QueueMode } from './ScourQueue';
 import { SATURATION_LIVE_POLL_MS, SATURATION_POLL_MS, useSaturation } from './useSaturation';
@@ -152,7 +153,7 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
   const landing = state.status === 'ready' && (state.landings.length > 0 || state.waiting.length > 0);
   const header = state.status === 'ready' ? (
     <span className={s.stamp}>
-      <span title="Areas with a ledger of their own, not counting the earlier ledgers set aside when an area was delved again or split">{scoured.toLocaleString()} {scoured === 1 ? 'area' : 'areas'} scoured</span> · {totals.open.toLocaleString()} {totals.open === 1 ? 'defect' : 'defects'} open · {totals.fixed.toLocaleString()} fixed · {totals.questions > 0 && <><span title="Open defects waiting on a person's answer: a fix run's question, or a design-sized defect set aside to ask, with no ruling yet (skulkr scour rule)">{totals.questions.toLocaleString()} open {totals.questions === 1 ? 'question' : 'questions'}</span> · </>}{spots > 0 && <>{spots.toLocaleString()} spot {spots === 1 ? 'fix' : 'fixes'} open · </>}{going && <><span title="The average a delve now pays to find a defect; the limit is a multiple of it.">avg {going}</span> · </>}{limit && <><span title={limitTipOf(ledgers[0]!)}>limit {limit}</span> · </>}<SpendTally ledgers={ledgers} />
+      <HeaderStats stats={headerStatsOf({ scoured, ...totals, spots, going: going || null, limit: limit || null, limitWhy: ledgers[0] ? limitTipOf(ledgers[0]) : '' })} tail={<SpendTally ledgers={ledgers} />} />
     </span>
   ) : null;
   return (
