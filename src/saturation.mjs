@@ -49,10 +49,23 @@ export const withInherited = (ledger) => {
   };
 };
 
-/** Chao2 over `ledger` with its inherited passes (`withInherited`), and `own`, the passes of its own, which the stop
- *  rule's pass limits count. */
-export const estimateOf = (ledger) => {
+/** The pass after which `ledger`'s passes last began reading other code: its latest spot fix that moved `reviewAt`
+ *  (docs/scour.md "Spot fixes"); 0 for none. */
+export const movedAfterOf = (ledger) => Math.max(0, ...(ledger.spotFixes ?? []).filter((f) => f.to && f.from !== f.to).map((f) => f.after));
+
+/** `ledger` with its inherited passes (`withInherited`), less every pass before its code last moved (`movedAfterOf`):
+ *  a defect closed by then can never be sighted again, so those passes would keep it a singleton and swell Chao2
+ *  (Mike, 2026-12-02). */
+export const withCurrentPasses = (ledger) => {
   const all = withInherited(ledger);
+  const after = movedAfterOf(ledger);
+  return after > 0 ? { ...all, occasions: all.occasions.filter((o) => o.n > after) } : all;
+};
+
+/** Chao2 over `ledger`'s passes on its current code (`withCurrentPasses`), and `own`, the passes of its own, which the
+ *  stop rule's pass limits count. */
+export const estimateOf = (ledger) => {
+  const all = withCurrentPasses(ledger);
   const most = mostSeenOf(ledger);
   return { ...chao2(all.occasions, all.defects), own: ledger.occasions.length, mostSeen: most.count, mostSeenId: most.id };
 };
@@ -86,9 +99,9 @@ export const blockingOf = (ledger, stopSeen, ruledOut = new Set()) =>
 /** The sources a ledger's occasions came from, in the order each first appears. */
 export const sourcesOf = (ledger) => [...new Set(ledger.occasions.map((o) => o.source))];
 
-/** Chao2 per source, over that source's occasions alone: `{ source: stats }`. */
+/** Chao2 per source, over that source's occasions on the current code alone: `{ source: stats }`. */
 export const perSource = (ledger) => {
-  const all = withInherited(ledger);
+  const all = withCurrentPasses(ledger);
   return Object.fromEntries(sourcesOf(all).map((s) => [s, chao2(all.occasions.filter((o) => o.source === s), all.defects)]));
 };
 

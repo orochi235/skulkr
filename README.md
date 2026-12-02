@@ -875,8 +875,8 @@ answer different questions:
 
 | Estimate | What it is | When to trust it |
 |---|---|---|
-| Chao2 per source | Chao2 over one source's occasions alone: from how many defects it found once (Q1) and twice (Q2) | A floor for what that reviewer can find, never the area's total: reviews by one model resemble each other, so they miss the same defects every time and the estimate runs low |
-| Chao2 combined | The same over every occasion; drives the stop rule | Better than either source's alone, still low while one source dominates the occasions |
+| Chao2 per source | Chao2 over one source's occasions alone, on the current code as below: from how many defects it found once (Q1) and twice (Q2) | A floor for what that reviewer can find, never the area's total: reviews by one model resemble each other, so they miss the same defects every time and the estimate runs low |
+| Chao2 combined | The same over every occasion since a spot fix last moved the code passes read (`movedAfterOf`, 2026-12-02): a defect closed before then can never be seen again, so it would stay a singleton and swell the estimate; drives the stop rule, which has no estimate to trip on until two passes follow the move | Better than either source's alone, still low while one source dominates the occasions |
 | Chapman across sources | Each source's union of defects as one list, and their overlap; every pair with more than two sources | Better while the sources find different kinds of defect, since they then err independently; meaningless while one source has only an occasion or two |
 
 ## The service

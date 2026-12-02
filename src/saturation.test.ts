@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chao2, chapmanPairs, estimateOf, estimatesOf, perSource, stopReason, isSeenOut, withInherited, yieldRows } from './saturation.mjs';
+import { chao2, chapmanPairs, estimateOf, estimatesOf, movedAfterOf, perSource, stopReason, isSeenOut, withCurrentPasses, withInherited, yieldRows } from './saturation.mjs';
 
 /** Incidence by occasion: occ1 {A,B,C,D}, occ2 {D,B,E,F,G,H,I}, occ3 {J,A,K,H}, occ4 {A,D}, occ5 {H,L,A,C,M}. */
 const SEEN = [['A', 'B', 'C', 'D'], ['D', 'B', 'E', 'F', 'G', 'H', 'I'], ['J', 'A', 'K', 'H'], ['A', 'D'], ['H', 'L', 'A', 'C', 'M']];
@@ -187,5 +187,38 @@ describe("a part's inherited passes", () => {
   it('leaves a ledger with nothing inherited as it is', () => {
     const plain = { occasions: [{ n: 1 }], defects: [] };
     expect(withInherited(plain)).toBe(plain);
+  });
+});
+
+describe('passes on the current code', () => {
+  // A, B and C each seen once before a spot fix moved the code after pass 2; D seen on both sides of it.
+  const ledger = {
+    ...ledgerOf([['A', 'B', 'D'], ['C', 'D'], ['D', 'E'], ['D', 'E', 'F'], ['G']]),
+    spotFixes: [
+      { id: 'X', verdict: 'fixed', after: 1, from: 'c', to: 'c' },
+      { id: 'Y', verdict: 'fixed', after: 2, from: 'c', to: 'd' },
+    ],
+  };
+
+  it('starts after the last spot fix that moved the code, and nowhere without one', () => {
+    expect(movedAfterOf(ledger)).toBe(2);
+    expect(movedAfterOf({ ...ledger, spotFixes: [{ id: 'X', after: 4, from: 'c', to: 'c' }] })).toBe(0);
+    expect(withCurrentPasses(ledger).occasions.map((o: { n: number }) => o.n)).toEqual([3, 4, 5]);
+  });
+
+  it('estimates over those passes alone, so defects seen once before the move no longer count as singletons', () => {
+    const stats = estimateOf(ledger);
+    expect([stats.m, stats.S, stats.Q1, stats.Q2, stats.own]).toEqual([3, 4, 2, 2, 5]);
+    expect(chao2(ledger.occasions, ledger.defects).Q1).toBe(5);
+  });
+
+  it('drops a part\'s inherited passes too once its own code moves', () => {
+    const part = {
+      occasions: [{ n: 1 }, { n: 2 }, { n: 3 }],
+      carried: { area: 'src', commit: 'c', occasions: [{ n: 1 }] },
+      defects: [{ id: 'D1', sightings: [3], carried: { area: 'src', commit: 'c', id: 'D4', sightings: [1] } }],
+      spotFixes: [{ id: 'D2', after: 1, from: 'c', to: 'd' }],
+    };
+    expect(withCurrentPasses(part).occasions.map((o: { n: number }) => o.n)).toEqual([2, 3]);
   });
 });
