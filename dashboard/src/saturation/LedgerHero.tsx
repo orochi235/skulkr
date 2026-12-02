@@ -74,7 +74,7 @@ export const passStatOf = (ledger: SaturationLedger, max: number | null): Stat =
 
 /** The per-defect limit a ledger's delve stops at, in tone `tone`, its unit named as `nextDefectStatOf` names it. */
 export const limitStatOf = (ledger: SaturationLedger, tone?: string): Stat =>
-  [ledger.priceBy === 'kloc' ? 'limit/kloc' : 'limit', heroUsdOf(ledger.limit.usd), tone, limitTipOf(ledger)];
+  [ledger.priceBy === 'kloc' ? 'limit/kloc' : 'limit', heroUsdOf(ledger.limit.usd), tone ? `${tone} ${s.normal}` : s.normal, limitTipOf(ledger)];
 
 /** The per-defect limit ledgers' delves stop at, as the page's top bar gives it: `$1.48 per defect`, `$2.50 per
  *  defect/kloc`, or the range where they differ; null with none. */

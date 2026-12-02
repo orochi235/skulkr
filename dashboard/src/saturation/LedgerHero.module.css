@@ -80,6 +80,9 @@
   color: var(--wzl-fg);
 }
 
+/* The limit a delve stops at: a setting, not a count, so in the text's normal weight. */
+.normal .value { font-weight: var(--wzl-font-weight-normal); }
+
 /* A figure set lighter than the counts. */
 .light .value { font-weight: var(--wzl-font-weight-light, 300); }
 
