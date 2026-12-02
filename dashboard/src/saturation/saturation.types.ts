@@ -108,6 +108,7 @@ export interface HeroCounts {
   readonly fixing: number;
   readonly merging: number;
   readonly open: number;
+  /** Of `fixed`, those closed without a fix. */
   readonly ignored: number;
   readonly questions: number;
   readonly unseen: number | null;

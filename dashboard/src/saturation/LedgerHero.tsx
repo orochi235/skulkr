@@ -131,8 +131,7 @@ export function LedgerHero({ ledger }: { ledger: SaturationLedger }) {
     ['open', String(c.open), shelfToneOf('waiting')],
     ...(c.fixing ? [['fixing', String(c.fixing), shelfToneOf('fixing'), 'Of the open defects, those out in a live fix run.'] as Stat] : []),
     ...(c.merging ? [['merging', String(c.merging), shelfToneOf('merging'), 'Of the open defects, those fixed on a verified branch whose run has not landed yet.'] as Stat] : []),
-    ['fixed', String(c.fixed), shelfToneOf('fixed')],
-    ...(c.ignored ? [['ignored', String(c.ignored)] as Stat] : []),
+    ['fixed', String(c.fixed), shelfToneOf('fixed'), ...(c.ignored ? [`Every closed defect: ${c.fixed - c.ignored} fixed, and ${c.ignored} closed without a fix (stale, not a defect, a duplicate, or filed).`] : [])] as Stat,
   ];
   const outlook: Stat[] = [
     leftStatOf(ledger),

@@ -40,9 +40,11 @@ export const isDefectClosed = (entry: FixStatusEntry | undefined, registry: { re
   || entry?.status === 'filed'
   || (registry !== null && registry.status !== 'open');
 
-/** A ledger's headline counts: defects found, fixed (settled), out in a fix batch now, fixed on a verified branch whose
- *  run has not landed (`merging`, still open), still open, closed without a fix (no defect, a duplicate), open and
- *  waiting on a person's answer (`questions`, `isDefectHeld`), and the estimate of those no pass has found. */
+/** A ledger's headline counts: defects found, fixed (every closed one: settled by a fix, or closed without one, as stale,
+ *  no defect, a duplicate or filed, Mike's ruling of 2026-12-02 for the statistics), of those closed without a fix
+ *  (`ignored`), out in a fix batch now, fixed on a verified branch whose run has not landed (`merging`, still open),
+ *  still open, open and waiting on a person's answer (`questions`, `isDefectHeld`), and the estimate of those no pass
+ *  has found. */
 export const heroCountsOf = (ledger: SaturationLedger): HeroCounts => {
   const statuses = ledger.fix?.statuses ?? {};
   const landed = landedRunsOf(ledger);
@@ -50,13 +52,13 @@ export const heroCountsOf = (ledger: SaturationLedger): HeroCounts => {
   for (const d of ledger.defects) {
     const at = statuses[d.id];
     if (isFixSettled(at, d.registry, landed)) fixed++;
-    else if (isDefectClosed(at, d.registry, landed)) ignored++;
+    else if (isDefectClosed(at, d.registry, landed)) { fixed++; ignored++; }
     else if (at?.status === 'fixing') fixing++;
     else if (isDefectMerging(at, d.registry, landed)) merging++;
     if (!isDefectClosed(at, d.registry, landed) && isDefectHeld(ledger.fix, d.id)) questions++;
   }
   // Open until resolved: a defect out in a fix batch, or fixed on a branch not yet landed, is still open.
-  return { found: ledger.distinct, fixed, fixing, merging, open: ledger.defects.length - fixed - ignored, ignored, questions, unseen: ledger.unseen };
+  return { found: ledger.distinct, fixed, fixing, merging, open: ledger.defects.length - fixed, ignored, questions, unseen: ledger.unseen };
 };
 
 /** Whether a defect's fix waits only on its run landing: fixed on a verified branch whose run is not on `main`. */

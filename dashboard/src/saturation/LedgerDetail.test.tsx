@@ -31,7 +31,7 @@ describe("the defects table's groups", () => {
     expect(groups.map((g) => [g.label, g.rows.map((d) => d.id)])).toEqual([['Unresolved', ['D1', 'D4']], ['Resolved', ['D2', 'D3']]]);
   });
 
-  it('counts found, fixed, fixing, open and ignored so they add up', () => {
+  it('counts a defect closed without a fix as fixed, ignored saying how many, so found, fixed and open add up', () => {
     const ledger = {
       ...ledgerWith([defect('D1'), defect('D2'), defect('D3'), defect('D4')], {
         D1: { status: 'fixed', run: 1, branch: 'b', verified: true }, D2: { status: 'fixing', run: 2, branch: null, stage: 'writing' },
@@ -40,8 +40,8 @@ describe("the defects table's groups", () => {
       distinct: 4, unseen: 2.5, fixLandings: [{ run: 1, after: 3 }],
     } as unknown as SaturationLedger;
     // Open until resolved: D2, out in a fix batch, counts among the open.
-    expect(heroCountsOf(ledger)).toEqual({ found: 4, fixed: 1, fixing: 1, merging: 0, open: 2, ignored: 1, questions: 0, unseen: 2.5 });
-    expect(heroCountsOf({ ...ledger, fixLandings: [] })).toMatchObject({ fixed: 0, merging: 1, open: 3 });
+    expect(heroCountsOf(ledger)).toEqual({ found: 4, fixed: 2, fixing: 1, merging: 0, open: 2, ignored: 1, questions: 0, unseen: 2.5 });
+    expect(heroCountsOf({ ...ledger, fixLandings: [] })).toMatchObject({ fixed: 1, merging: 1, open: 3 });
   });
 
   it('counts as open questions the defects set aside to ask with no ruling, or answered with a question, while open', () => {
