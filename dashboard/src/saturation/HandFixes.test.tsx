@@ -1,10 +1,12 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { HandFixes, HandFixTimes, headTextOf, hmText, shelfOf, spanText } from './HandFixes';
+import { batchSizeOf, HandFixes, HandFixTimes, headTextOf, hmText, shelfOf, spanText } from './HandFixes';
 import { shelfCountsOf } from './FixShelf';
 import type { HandFixBatch } from './saturation.types';
 
 const landed: HandFixBatch = { n: 5, phase: 'landed', start: '2026-11-30T19:38:04-05:00', fixedAt: '2026-11-30T19:51:57-05:00', landedAt: '2026-11-30T19:56:02-05:00', fixed: 12 };
+// Twelve blocking defects open, so a live batch keeps the config's cap of 12.
+const TWELVE = [{ area: 'a', blocking: Array.from({ length: 12 }, (_, i) => `D${i + 1}`) }] as never;
 const live: HandFixBatch = { n: 8, phase: 'fixing', start: '2026-11-30T21:36:08-05:00', fixedAt: null, landedAt: null, fixed: 5 };
 
 describe('hand-fix card', () => {
@@ -16,6 +18,14 @@ describe('hand-fix card', () => {
     expect(spanText(null)).toBe('–');
   });
 
+  it("sizes a live batch by the blocking defects in play, open or fixed by it, up to the config's cap", () => {
+    const rows = [{ area: 'measure', blocking: ['D1'] }, { area: 'animator.timeline', blocking: ['D16', 'D21'] }, { area: 'x', blocking: [] }] as never;
+    const batch = { ...live, fixed: 2, defects: [{ area: 'measure', id: 'D1', sha: 'a', at: '' }, { area: 'apps.forge', id: 'D5', sha: 'b', at: '' }] };
+    expect(batchSizeOf(batch, 12, rows)).toBe(4);
+    expect(batchSizeOf(batch, 3, rows)).toBe(3);
+    expect(batchSizeOf(batch, null, rows)).toBeNull();
+  });
+
   it('heads with the live batch, then its landing time once landed', () => {
     const now = Date.parse('2026-11-30T22:00:30-05:00');
     expect(headTextOf(live, 12, now)).toBe('batch 8 · 5/12 · 24m · fixing');
@@ -24,7 +34,7 @@ describe('hand-fix card', () => {
   });
 
   it('lists each earlier batch with its fixes and its fixing, landing and whole times', () => {
-    render(<HandFixTimes data={{ per: 12, batches: [landed, live] }} stamp={{ asOf: Date.parse('2026-11-30T22:00:30-05:00'), arrived: performance.now() }} />);
+    render(<HandFixTimes data={{ per: 12, batches: [landed, live] }} rows={TWELVE} stamp={{ asOf: Date.parse('2026-11-30T22:00:30-05:00'), arrived: performance.now() }} />);
     expect(screen.getByLabelText('Spot fix round times').querySelector('header')!.textContent).toBe('Spot fix roundsbatch 8 · 5/12 · 24m · fixing');
     const cells = screen.getByRole('table').querySelectorAll('tr')[1]!.querySelectorAll('td');
     expect([...cells].map((c) => c.textContent)).toEqual(['5', '12', '14m', '4m', '18m']);
@@ -33,7 +43,7 @@ describe('hand-fix card', () => {
 
 describe('HandFixes', () => {
   it('draws the newest batch as a live run: pill, branch, phase, hero and shelf', () => {
-    render(<HandFixes data={{ per: 12, batches: [landed, live] }} stamp={{ asOf: Date.parse('2026-11-30T22:00:30-05:00'), arrived: performance.now() }} />);
+    render(<HandFixes data={{ per: 12, batches: [landed, live] }} rows={TWELVE} stamp={{ asOf: Date.parse('2026-11-30T22:00:30-05:00'), arrived: performance.now() }} />);
     const card = screen.getByLabelText('Spot fix rounds');
     expect(card.querySelector('header')!.textContent).toMatch(/^spotinline-spot-fixes-8fixingbatch /);
     expect(card.textContent).toContain('avg. per fix');
@@ -42,7 +52,7 @@ describe('HandFixes', () => {
   });
 
   it('draws no card once the newest batch has landed', () => {
-    render(<HandFixes data={{ per: 12, batches: [live, landed] }} stamp={{ asOf: Date.parse('2026-11-30T22:00:30-05:00'), arrived: performance.now() }} />);
+    render(<HandFixes data={{ per: 12, batches: [live, landed] }} rows={[]} stamp={{ asOf: Date.parse('2026-11-30T22:00:30-05:00'), arrived: performance.now() }} />);
     expect(screen.queryByLabelText('Spot fix rounds')).toBeNull();
   });
 });
