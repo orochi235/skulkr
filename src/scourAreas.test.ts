@@ -18,6 +18,10 @@ describe('cutOf', () => {
     expect(cutOf(files, sizes, 1000)).toEqual([['a', 'b'], ['c', 'd', 'e']]);
     expect(cutOf(files, sizes, 600)).toEqual([['a', 'b'], ['c'], ['d', 'e']]);
   });
+  it('leaves files whole within the tolerance of the target, and cuts past it by the target', () => {
+    expect(cutOf(files, sizes, 1300, 1.25)).toEqual([files]);
+    expect(cutOf(files, sizes, 1000, 1.25)).toEqual([['a', 'b'], ['c', 'd', 'e']]);
+  });
   it('keeps a file bigger than the target whole, in one run', () => {
     expect(cutOf(['big', 'small'], new Map([['big', 5000], ['small', 10]]), 1000).flat()).toEqual(['big', 'small']);
   });

@@ -14,11 +14,12 @@ export const armOf = (id, arms) => arms[createHash('sha1').update(id).digest().r
 
 /**
  * `files` (in path order) cut into the fewest contiguous runs of at most about `target` lines, as even as the files
- * allow: each file goes to the run its middle line falls in. One run when the whole fits, or with no target.
+ * allow: each file goes to the run its middle line falls in. One run when the whole fits within `tolerance` times the
+ * target, or with no target.
  */
-export const cutOf = (files, linesOfFile, target) => {
+export const cutOf = (files, linesOfFile, target, tolerance = 1) => {
   const total = files.reduce((sum, f) => sum + (linesOfFile.get(f) ?? 0), 0);
-  const n = target ? Math.ceil(total / target) : 1;
+  const n = target && total > target * tolerance ? Math.ceil(total / target) : 1;
   if (n <= 1) return [files];
   const runs = Array.from({ length: n }, () => []);
   let before = 0;
@@ -47,14 +48,15 @@ export const scourAreasAt = (cfg, root, ref = 'HEAD') => {
   const areas = partitionAt(cfg, root, ref);
   const arms = cfg.saturate?.subareas?.arms;
   if (!arms?.length) return areas;
+  const tolerance = cfg.saturate.subareas.tolerance ?? 1;
   const commit = gitIn(root)('rev-parse', '--verify', `${ref}^{commit}`);
   const pins = pinnedCutsOf(cfg);
-  const key = `${root}\0${commit}\0${JSON.stringify(arms)}\0${JSON.stringify(pins)}`;
+  const key = `${root}\0${commit}\0${JSON.stringify(arms)}\0${tolerance}\0${JSON.stringify(pins)}`;
   if (cache.has(key)) return cache.get(key);
   const lines = linesByFileAt(root, commit, areas.flatMap((a) => a.files));
   const out = areas.flatMap((a) => {
     const target = armOf(a.id, arms);
-    const runs = pins[a.id] ? pinnedRunsOf(a.files, pins[a.id]) : cutOf(a.files, lines, target);
+    const runs = pins[a.id] ? pinnedRunsOf(a.files, pins[a.id]) : cutOf(a.files, lines, target, tolerance);
     if (runs.length === 1) return [{ ...a, target }];
     return runs.map((files, i) => ({ id: subareaIdOf(a.id, i + 1), files, target, parent: a.id }));
   }).sort((a, b) => (a.id < b.id ? -1 : 1));
@@ -80,7 +82,7 @@ export const emptyScourLedgerAt = (cfg, root, id, commit) => {
  *  map to size by. Counted once per commit. */
 export const areaLinesAt = (cfg, root, ref = 'HEAD') => {
   const commit = gitIn(root)('rev-parse', '--verify', `${ref}^{commit}`);
-  const key = `lines\0${root}\0${commit}\0${JSON.stringify(cfg.saturate?.subareas?.arms ?? null)}`;
+  const key = `lines\0${root}\0${commit}\0${JSON.stringify(cfg.saturate?.subareas ?? null)}`;
   if (cache.has(key)) return cache.get(key);
   const areas = scourAreasAt(cfg, root, commit);
   const lines = linesByFileAt(root, commit, areas.flatMap((a) => a.files));
