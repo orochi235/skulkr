@@ -1,16 +1,36 @@
 # Handoff
 
-For the next session in skulkr. Updated 2026-12-02 ~11:40 local. Check each claim against the tree.
+For the next session in skulkr. Updated 2026-12-02 ~16:00 local. Check each claim against the tree.
 
 ## State
 
 On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. Live jobs: `pgrep -fl "skulkr.mjs scour"`.
 Commit each verified change on `main` without asking (Mike, 2026-11-27).
 
-## Latest (2026-12-02 ~15:10)
+## Latest (2026-12-02 ~16:00)
 
-**Done:** the delve queue shows Open (open defects, not every one found), Chance (the next pass finding a new one) and
-Left (Chao2's estimate unseen), each sortable.
+**Next: build area names** (Mike, ~15:50, "let's do the p2", then "ok" to names as a display layer). The design and
+why are in `docs/TODO.md`, entry "Let Mike rename section keys": build it as written. After it, kouhai t-852 (Mike,
+word for word: "when we have a case like this with two adjacent regions with the same name other than index and
+subdivisions in both, can we instead coalesce the numbers (so 1_1..2_2 => 1..4)?") is the default name in that design,
+and t-853 ("do a pass over all of the "part n" names and replace them with something more concise and descriptive iff
+it fits") is a proposal Mike approves before any name is written. Also queued: t-850, "can we port the spot fix rounds
+panel to a history panel instance?" (not started, not designed).
+
+**Decided this session (all built and committed):**
+- Chao2 counts only passes since a spot fix last moved the code passes read (`movedAfterOf`, `withCurrentPasses` in
+  `src/saturation.mjs`; Mike: "yes, your pick is right"). Fix-run landings don't start the window: a delve after one
+  still reads the pre-fix commit (filed P2 in `docs/TODO.md`). Effect, measured: 71 of weasel's 77 spot-fixed ledgers
+  have no estimate until two passes follow the move, and the delve queue grew 398 → 444. Weasel's delve cap is 0.
+- Delve queue columns: Open (`counts.open`), Chance (`nextNew`, the hero's whole-percent `QuantityText`, its `%` small
+  and top-aligned with the digits at `vertical-align: 0.44em`, measured), Left (`unseen`, whole). Mike rejected `﹪`.
+- Queue heads inset by ItemList's row padding (`--wzl-space-4`); the gap was padding, not the scroll track.
+- Properties.part2 stays whole: it is in the null (never-split) arm of the arms experiment.
+
+Scripts that measured the above sit in `.playwright-mcp/` (gitignored): `left-variants.mjs`, `left-delta.mjs`,
+`spot-moves.mjs`.
+
+## Earlier (2026-12-02 ~15:10)
 
 Since ~14:50: the drain row is gone (a dot in the queue's head; the cut sits above row 1 through weasel
 9a3b2918f1, `ItemList` `minGroup: 0`); a landing past its gate shows as stage 6, `merging`, and waits up to 30 min for a
