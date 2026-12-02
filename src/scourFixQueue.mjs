@@ -126,7 +126,7 @@ const phaseWordOf = (row) => { const phase = row.phase ?? 'fixing'; return row.s
 export const phaseOf = (step) => (!step ? 'starting' : step.startsWith('verify') ? 'verifying' : step.startsWith('repair') ? 'repairing' : 'fixing');
 
 /** How far a live fix run is through its defects (`batches`, its lease's `{ ids }` per batch): every defect of its `done`
- *  batches, then the current batch's while it fixes, by the fixer's commits (`progress`), and whole once its fixer is
+ *  batches, then the current batch's while it fixes, by the fixer's commits (`commits`), and whole once its fixer is
  *  done; null when its lease lists no batches. */
 export const runDefectsOf = (batches, done, phase, progress) => {
   if (!Array.isArray(batches) || batches.length === 0) return null;
@@ -158,7 +158,7 @@ export const fixQueueIn = (cfg, list, runs = fixRunsIn(cfg), rulings = []) => {
     // Every batch back: the run is landing them (stack, preflight, gate), which no batch job reports.
     const landing = max !== null && done >= max;
     const phase = landing ? 'landing' : phaseOf(job?.step);
-    return { area: l.area, running: true, spot: Boolean(l.running.spot), done, batches: max, open: null, phase, progress: landing ? null : job?.progress ?? null, defects: runDefectsOf(l.running.batches, done, phase, job?.progress) };
+    return { area: l.area, running: true, spot: Boolean(l.running.spot), done, batches: max, open: null, phase, progress: landing ? null : job?.progress ?? null, defects: runDefectsOf(l.running.batches, done, phase, job?.commits ?? null) };
   });
   const live = new Set(running.map((r) => r.area));
   const elsewhere = (id) => registryFixedIn(registryLinesIn(list.find((l) => l.id === id)?.defects ?? []));
