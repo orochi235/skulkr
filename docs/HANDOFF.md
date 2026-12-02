@@ -27,8 +27,7 @@ is `curveGaussian`, which reads as a caret at 13px.
   (clock's spot fix had folded all 12 passes and hid 15 open defects). Label now "Fold resolved passes".
 - Hot tiles (cb3ae01). Mike: "settled hot tiles should no longer be hot (except maybe on hover)". Settled = ordinary
   settled tile; traced = red again.
-- Queue places beside the detail panel's name, actions at the row's end on a filled ground (c3d034b), seen on the page 2026-12-02. **Was not yet seen on
-  the page**: the check was still running at handoff; look at `#weasel/scour/clock`.
+- Queue places beside the detail panel's name, actions at the row's end on a filled ground (c3d034b); seen on the page.
 
 **Traps:**
 - The dashboard serves weasel's built `dist`, not its source. `packages/ui/dist` was rebuilt from 3dd7277 + 8fd13fe's
