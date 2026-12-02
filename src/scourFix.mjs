@@ -20,7 +20,7 @@ import { scourStateDirOf } from './scourPaths.mjs';
 import { stackBranchFor } from './scourFixBase.mjs';
 import { createRepairLayer } from './scourFixLay.mjs';
 import { clearedIn, rulingsOn, rulingsUnder } from './scourRulings.mjs';
-import { VERDICTS, fixRunsIn, registryFixedIn, verdictIn } from './scourFixStatus.mjs';
+import { VERDICTS, fixRunsIn, registryFixedIn, scourVerdictsOf } from './scourFixStatus.mjs';
 import { registeredIn, registryLinesOf } from './saturationList.mjs';
 import { landFixBranch } from './scourLand.mjs';
 import { queueAreaToFix, settleSpotFix } from './scourSpot.mjs';
@@ -73,18 +73,6 @@ const scourSource = (id, commit, at, ledgerCommit, n) => [
   'End each commit message with a trailer naming the defects it fixes, `Defect: D7`, or `Defect: D3, D7` for one',
   'commit covering several; a commit fixing none, such as a lint fix, takes no trailer.',
 ].join('\n');
-
-/** Each defect's verdict from a fixer's report: the line led by its `[D<n>]`, its first verdict word, and the rest. */
-export const scourVerdictsOf = (report, ids) => {
-  const out = new Map();
-  for (const line of String(report ?? '').split('\n')) {
-    const m = /\[(D\d+)\]/.exec(line);
-    if (!m || !ids.includes(m[1]) || out.has(m[1])) continue;
-    const { verdict } = verdictIn(line);
-    out.set(m[1], { verdict, line: line.trim(), sha: /\bfixed\s+([0-9a-f]{7,40})\b/i.exec(line)?.[1] ?? null });
-  }
-  return ids.map((id) => ({ id, ...(out.get(id) ?? { verdict: null, line: null, sha: null }) }));
-};
 
 /**
  * One batch of exactly the defects `ids` names, taken from `plan`'s batches with their files, numbered as the first

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { fixPlanFor, resolvedFile } from './scourTriage.mjs';
-import { defectsBatchOf, fixSizeOf, scourFindingsMarkdown, scourVerdictsOf } from './scourFix.mjs';
+import { defectsBatchOf, fixSizeOf, scourFindingsMarkdown } from './scourFix.mjs';
+import { scourVerdictsOf } from './scourFixStatus.mjs';
 import { clearedIn } from './scourRulings.mjs';
 import { fixStatusesFor, lastFixRunOf, whyOf } from './scourFixStatus.mjs';
 import { withFlags } from './scourFlags.mjs';

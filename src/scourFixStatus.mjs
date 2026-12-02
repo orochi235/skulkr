@@ -25,6 +25,18 @@ export const verdictIn = (line) => {
   return (source && first(source.index + source[0].length)) || (sha && { verdict: 'fixed', at: sha.index }) || first(0) || { verdict: null, at: -1 };
 };
 
+/** Each defect's verdict from a fixer's report: the line led by its `[D<n>]`, its first verdict word, and the rest. */
+export const scourVerdictsOf = (report, ids) => {
+  const out = new Map();
+  for (const line of String(report ?? '').split('\n')) {
+    const m = /\[(D\d+)\]/.exec(line);
+    if (!m || !ids.includes(m[1]) || out.has(m[1])) continue;
+    const { verdict } = verdictIn(line);
+    out.set(m[1], { verdict, line: line.trim(), sha: /\bfixed\s+([0-9a-f]{7,40})\b/i.exec(line)?.[1] ?? null });
+  }
+  return ids.map((id) => ({ id, ...(out.get(id) ?? { verdict: null, line: null, sha: null }) }));
+};
+
 /** `record` with each verdict read again from its line, so a record written by an older reader reads as today's would. */
 export const withVerdictsRead = (record) => (record ? {
   ...record,
@@ -106,6 +118,11 @@ export const lastFixRunOf = (ledger, runs) => {
 
 const SETTLED = new Set(['fixed', 'not a defect', 'duplicate']);
 
+/** A file's text, or '' where there is none. */
+const readOr = (path) => {
+  try { return path ? readFileSync(path, 'utf8') : ''; } catch { return ''; }
+};
+
 /** Whether a defect is still open, by its fix `statuses` (`fixStatusesFor`'s), `ruled` (`rulingsOn`'s) and
  *  `fixedElsewhere`: a ruling to fix reopens it, one to dismiss or file closes it. */
 const openTestOn = (statuses, ruled, fixedElsewhere) =>
@@ -134,7 +151,13 @@ export const fixShelfOf = (cfg, ledger, runs = fixRunsIn(cfg), flags = scourFlag
     if (out?.status !== 'fixing') continue;
     const dir = runs.find((r) => r.n === out.run)?.dir;
     const stages = fixStagesIn(dir ? join(dir, 'jobs', `${ledger.area}~b${b.n}`) : null, b.ids);
-    for (const id of b.ids) statuses[id] ??= { ...out, stage: stages[id] };
+    // Once the fixer's report is in, a defect it found nothing to fix in shows that verdict, not a stage that never moves.
+    const said = new Map(scourVerdictsOf(readOr(dir && join(dir, 'batches', `b${b.n}`, 'fix.md')), b.ids)
+      .filter((v) => v.verdict && v.verdict !== 'fixed').map((v) => [v.id, v]));
+    for (const id of b.ids) {
+      const v = said.get(id);
+      statuses[id] ??= v ? { status: v.verdict, run: out.run, branch: out.branch ?? null, ...(whyOf(v) ? { why: whyOf(v) } : {}) } : { ...out, stage: stages[id] };
+    }
     delete statuses[`b${b.n}`];
   }
   // A person's flag outranks a fix run's verdict: the verdict is what is in doubt.

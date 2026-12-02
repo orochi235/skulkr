@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { writeLedger } from './ledger.mjs';
 import { fixWorkOf } from './scourFixQueue.mjs';
 import { fixShelfOf, registryFixedIn, registryLinesIn, withRegistryFixes } from './scourFixStatus.mjs';
@@ -28,6 +30,18 @@ describe("a running run's batches", () => {
     const fixing = (shelf: { statuses: Record<string, { status: string }> } | null) => Object.keys(shelf?.statuses ?? {}).filter((id) => shelf?.statuses[id].status === 'fixing');
     expect(fixing(fixShelfOf(cfg, ledger, runs, {}, new Set(), [{ n: 1, ids: ['D4'] }, { n: 2, ids: ['D7'] }]))).toEqual(['D7']);
     expect(fixing(fixShelfOf(cfg, ledger, runs, {}))).toEqual(second);
+  });
+
+  it("show a defect the fixer's report finds nothing to fix in by that verdict while the batch is out", () => {
+    const { cfg, git, root } = project();
+    const ledger = { area: 'src', commit: git('rev-parse', 'main'), files: ['src/f.ts'], occasions: [{}], defects: [1, 2].map((k) => ({ id: `D${k}`, claim: `claim ${k}`, where: `src/f.ts:${k}`, sightings: [1] })) };
+    writeLedger(cfg, ledger);
+    const dir = join(root, 'fix-1');
+    mkdirSync(join(dir, 'batches', 'b1'), { recursive: true });
+    writeFileSync(join(dir, 'batches', 'b1', 'fix.md'), '[D1] claim 1 (scour): not a defect. The guard already reverts it.\n[D2] claim 2 (scour): fixed abc1234\n');
+    const shelf = fixShelfOf(cfg, ledger, [{ n: 1, dir, jobs: ['src~b1'], record: null }], {}, new Set(), [{ n: 1, ids: ['D1', 'D2'] }]);
+    expect(shelf?.statuses.D1).toMatchObject({ status: 'not a defect', run: 1, why: 'The guard already reverts it.' });
+    expect(shelf?.statuses.D2).toMatchObject({ status: 'fixing', stage: 'analyzing' });
   });
 
   it('group the shelf as the live run sent them, then the plan\'s batches of the rest', () => {
