@@ -9,7 +9,14 @@ Commit each verified change on `main` without asking (Mike, 2026-11-27).
 
 ## Latest (2026-12-02 ~15:10)
 
-Nothing queued. Since ~14:50: the drain row is gone (a dot in the queue's head; the cut sits above row 1 through weasel
+**Queued, not started** (Mike, 2026-12-02 ~15:15, word for word): "the delve queue should list open defects, not
+overall defects. it should also have columns for chance of finding and estimated number left". The Delve list
+(`DelveList.tsx`, `DELVE_COLUMNS`) shows `distinct` today. `ListedLedger` already has `nextNew` (the chance the next pass
+finds something new) and `unseen` (Chao2's estimate of defects left). Its open count is only on fix-queue rows
+(`FixQueueRow.open`), so add it to the ledger listing. Sorting goes by column as the other heads do; numbers
+right-aligned, tabular.
+
+Since ~14:50: the drain row is gone (a dot in the queue's head; the cut sits above row 1 through weasel
 9a3b2918f1, `ItemList` `minGroup: 0`); a landing past its gate shows as stage 6, `merging`, and waits up to 30 min for a
 clean main checkout (086dc19). Trap: edits in `~/src/weasel`'s main checkout stall every landing's fast-forward. Make
 weasel library changes in a worktree. Fix run 149 failed that way at 14:57 and was merged by hand (8598446e42).
