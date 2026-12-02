@@ -14,6 +14,14 @@ Commit each verified change on `main` without asking (Mike, 2026-11-27).
 - **Next: t-853, descriptive names for numbered areas.** A proposal is in `/private/tmp/claude-501/name-proposals.tsv`
   (scratch, lost on reboot; regenerate from `.playwright-mcp/part-files.mjs examples/weasel.config.mjs`). Mike approves
   before any is written; then each is `skulkr scour name <id> <name> --tenant weasel` (commits in weasel's checkout).
+  The proposal is ready: 338 of 387 numbered areas got one, 49 left blank (alphabetical slices). Agent's least-sure
+  ten: `apps.site.demos_8`→`.prefs`, `_16`→`.timeline`, `labkit_5`→`.undo`, `react_1`→`.testing`,
+  `animator_1`→`.colors`, `animator.engine_1`→`.codec`, `plot_5/6`→`.pie/.xychart`, `core.canvas.part1_1`→`.views`,
+  `stroke_2`→`.outline`, `geom_1`→`.along`. Not yet shown to Mike.
+- **theme.engine (fix 150) landed by hand at ~16:25** (`aaeedcd629` on weasel `main`): it gated, then hit the P1
+  "not fast-forwarded: uncommitted changes" bug; the blocker was a `.skulkr/partition.json` rewritten in weasel's
+  checkout at 15:32 by something unknown, dropped (diff kept at `/private/tmp/claude-501/weasel-partition-1532.diff`).
+  Find what writes partition.json into the main checkout; the P1 retry in `docs/TODO.md` still stands.
 - Queued, not designed: t-850, "can we port the spot fix rounds panel to a history panel instance?"
 - The dashboard typecheck on the fleet shows ~43 errors in files this work did not touch (weasel-js APIs such as
   `@weasel-js/clock`'s `Reading`): the node resolves published weasel-js, not the alpo-linked checkout.
