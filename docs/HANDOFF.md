@@ -7,7 +7,7 @@ For the next session in skulkr. Updated 2026-12-02 ~11:40 local. Check each clai
 On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. Live jobs: `pgrep -fl "skulkr.mjs scour"`.
 Commit each verified change on `main` without asking (Mike, 2026-11-27).
 
-## Next first (2026-12-02 ~11:40): hide the drain row
+## Next first (2026-12-02 ~11:50): hide the drain row
 
 **Spot fix round 15 landed** (Mike, 11:2x: "do a spot fix round with just the 3 open spot fixes"). weasel `47c6809e61`
 merges measure D1, apps.forge D5, animator.timeline D16 D21, each ruled `fixed` at its commit; pushed; branch and
@@ -30,13 +30,12 @@ History and detail-panel pills, cycle picker at the title row's end (75a5048); s
 blocking defects in play, not always 12 (6c33548); topbar icons (98f9a7f, glyphs my picks, unreviewed: `avg` is
 `curveGaussian`, a caret at 13px).
 
+**Done after 11:40:** spot fix rounds are History rows (`kind: 'spot'`, `spotRoundEntryOf`, d090ee4): a green
+`RunTag spot` with the round number, the areas joined, `n/n fixed`, no spend; a click picks its first area. Only round 15
+falls inside History's 100-row cap today; rounds 1–14 are in the JSON past it. Queued place pills in the detail panel
+wear their queue's color washed toward the surface, not `held` gray (2611120; checked on the live page).
+
 **Queued, not started:**
-0. **First:** Mike, 11:4x, on "why don't spot rounds go into history?" → "sure. also give them the id tag treatment".
-   History (`src/scourHistory.mjs`: delves from `history.jsonl`, fix runs from their records, splits) never reads the
-   spot fix rounds `src/handFixes.mjs` reads from weasel's git (`handFixes`, the Spot fix round card and the left pane's
-   times). Add each merged round as a History entry built like a fix run's (`fixEntryOf`): `spot` pill (HistoryList
-   already colors `spot`), `n/n fixed`, its span, its defects; and give it a `RunTag` id tag as fix runs and delves
-   carry (`HistoryList.tsx`, `RunTag`), distinct from a fix run's number (e.g. `inline-spot-fixes-15` → round 15).
 1. Mike, 00:3x: "can we hide the drain process from the queue? if we want that visible at all it certainly shouldn't be a
    list item". The status row is `DRAIN_ROW` (`queueCut.ts`), drawn by `drainRowOf` (`QueueFrame.tsx`). It exists so the
    cut has a gap to sit in when nothing is above it: weasel's `ItemList` draws no cut naming its first row. So this
