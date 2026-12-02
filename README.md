@@ -592,6 +592,7 @@ The whole command line:
     skulkr scour queue add|drop <area>… | queue run [areas…] [--lanes N] | queue ls
     skulkr scour bump <area>… [--fix] [--clear]
     skulkr scour lanes [--delves N] [--fix-runs N] [--delve-refill on|off] [--fix-refill on|off] [--json]
+    skulkr scour halt <area>… [--clear]
     skulkr scour flag <area> <ids…> [--clear]
     skulkr scour rule <area> [<ids…> fix|dismiss|filed|fixed --why "…" [--in <where filed, or the fixing commit>]]
     skulkr scour batches [--json]
@@ -618,6 +619,7 @@ The whole command line:
 | `queue` | Adds, drops or lists the fix queue's areas, live runs first |
 | `bump` | Puts areas at the head of the delve queue, or the fix queue with `--fix` (queuing them); `--clear` takes the bump back |
 | `lanes` | Prints the drains' lanes, or sets those its flags name: `--delves` and `--fix-runs`, how many delves and fix runs the drains keep going (at least one; `saturate.delves`, 2, and `saturate.fixLanes`, 1), and `--delve-refill`/`--fix-refill off`, a drain that starts no more as its runs end. Kept in `<state>/limits.json` and read again at every check, so a live drain follows; the dashboard's Runs prefs set them too (docs/scour.md "Lanes") |
+| `halt` | Cancels an area's live delve after its current pass, or its fix run after its current batch (docs/scour.md "Canceling"); `--clear` takes it back |
 | `flag` | Sends defects whose fix run verdict is in doubt back to a fixer, kept in `<state>/scour/flags.json` |
 | `rule` | Lists what on the area awaits a ruling, or records one ("Rulings") |
 | `batches` | Every fix run's batches, then cost, minutes and share fixed per defect at each batch size |

@@ -27,6 +27,7 @@ import { queueAreaToFix, settleSpotFix } from './scourSpot.mjs';
 import { NOT_LAUNCHED_EXIT, dropFromFixQueue, openTestFor } from './scourFixQueue.mjs';
 import { revertedDefectsOf, trailerFixesOf, withTrailersRead, withRevertsRead } from './scourReverts.mjs';
 import { landed } from './scourCycles.mjs';
+import { HALTED, isHalted } from './scourHalt.mjs';
 import { BATCH_MAX, SIZE_LIMIT, fixPlanFor, fixPlanLines, filesOf } from './scourTriage.mjs';
 
 
@@ -225,6 +226,13 @@ const fixBatches = async (cfg, runner, root, id, ledger, batches, n, runDir, arg
     say(`scour fix ${n} on ${id} at ${commit.slice(0, 10)}, ${tipOf(on)}${why} (ledger at ${ledger.commit.slice(0, 10)}): ${seed ? 'landing only' : `${batches.length} batches`}`);
     let at = on;
     for (const b of batches) {
+      // Asked to end after its current batch: what is fixed still lands, and the rest stay open.
+      if (isHalted(cfg, id)) {
+        record.halted = true;
+        keep();
+        say(`scour fix ${n}: ${HALTED}; ${batches.length - record.batches.length} of its ${batches.length} batches not started`);
+        break;
+      }
       const tip = git('rev-parse', `${at}^{commit}`);
       if (tip !== ctx.commit) moveTo(ctx, tip, baseOf(tip));
       const area = { id: `${id}~b${b.n}`, files: [...new Set([...ledger.files, ...b.files])] };

@@ -5,8 +5,10 @@
 import { appendFileSync, closeSync, existsSync, openSync, readFileSync, readSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { accountLabelFor } from './account.mjs';
+import { readJson } from './json.mjs';
 import { heldAlive, leaseAt } from './lease.mjs';
 import { ledgerDirOf } from './ledger.mjs';
+import { isHalted } from './scourHalt.mjs';
 import { lineTextOf } from './progress.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
 
@@ -114,6 +116,12 @@ const fixJobsIn = (runDir) => {
   return jobsIn(runDir).map((j) => ({ ...verifyingOf(j), key: j.key.replace(/^.*~/, '') })).filter((j) => !done.has(j.key));
 };
 
+/** The batches a fix run canceled after them ended with, null for any other. */
+const haltedAtOf = (runDir) => {
+  const record = readJson(join(runDir, 'record.json'));
+  return record?.halted ? record.batches.length : null;
+};
+
 const VERIFYING = /^skulkr: verifying the fixer/;
 const ON_FLEET = /^skulkr: on the fleet as (\S+)/;
 
@@ -166,6 +174,8 @@ export const liveScourOf = (cfg, id, n = 8) => {
   if (!heldAlive(lease)) return null;
   const log = scourLogOf(cfg, id);
   // A fix run keeps its jobs in its own run directory (`fix-<N>`), one per batch, keyed `b<k>`.
+  // A canceled fix run has no more batches than it ended with, so what is left of it is its landing.
+  const haltedAt = lease.jobs ? haltedAtOf(join(scourStateDirOf(cfg), lease.jobs)) : null;
   const jobs = lease.jobs ? fixJobsIn(join(scourStateDirOf(cfg), lease.jobs)) : jobsIn(dir);
   return {
     pid: lease.pid,
@@ -173,11 +183,13 @@ export const liveScourOf = (cfg, id, n = 8) => {
     // The Claude account its jobs run under, as the card's badge; null for plain `.claude` or an older lease.
     account: accountLabelFor(lease.configDir),
     does: lease.does ?? null,
-    max: lease.max ?? null,
+    max: haltedAt ?? lease.max ?? null,
     // A `scour fix --land` run, which goes straight to its landing.
     landing: Boolean(lease.landing),
     // A spot fix (`scour fix --spot`): one defect its delve found again and again.
     spot: Boolean(lease.spot),
+    // Asked to end after its current pass or batch (`scourHalt.mjs`).
+    halted: isHalted(cfg, id),
     batches: lease.batches ?? null,
     // A fix run's lease names its run directory, `fix-<N>`; its branches are `<prefix><N>-…` (`scour59`).
     run: Number(/^fix-(\d+)$/.exec(lease.jobs ?? '')?.[1]) || null,

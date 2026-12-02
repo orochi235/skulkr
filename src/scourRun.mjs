@@ -45,11 +45,13 @@ const runAreas = async (cfg, runner, root, args, say, plan) => {
   const unit = priceUnitFor(args.priceBy ?? cfg.saturate.priceBy);
   let spent = 0;
   const left = () => budget - spent;
+  // An area whose delve was canceled is out of this run, though its stop rule does not hold yet.
+  const canceled = new Set();
   const delve = async (id, passes) => {
     const before = spentOn(ledgerOf(cfg, id));
     if (bumpsOf(cfg).delve.includes(id)) bump(cfg, 'delve', [id], true);
     try {
-      await saturateArea(cfg, runner, root, id, { ...args, passes, max: maxFor(id), usd: Number.isFinite(left()) ? left() : undefined }, say);
+      await saturateArea(cfg, runner, root, id, { ...args, passes, max: maxFor(id), usd: Number.isFinite(left()) ? left() : undefined, onHalt: () => canceled.add(id) }, say);
     } catch (error) {
       // Another run (a second lane, a session) holding an area is no reason to drop the rest of this run's areas.
       if (!/another skulkr scour is working on/.test(error.message)) throw error;
@@ -59,7 +61,7 @@ const runAreas = async (cfg, runner, root, args, say, plan) => {
   };
   const byPrice = () => {
     const rule = scourRuleOf(cfg, root, args);
-    return withBumpsFirst(scourQueueOf(candidatePricesOf(cfg, root, ids, rule, pricingOf(cfg, undefined, rule.priceBy), tier)), bumpsOf(cfg).delve, (c) => c.id);
+    return withBumpsFirst(scourQueueOf(candidatePricesOf(cfg, root, ids, rule, pricingOf(cfg, undefined, rule.priceBy), tier)).filter((c) => !canceled.has(c.id)), bumpsOf(cfg).delve, (c) => c.id);
   };
   say(`scour run by ${by}: ${ids.length} ${ids.length === 1 ? 'area' : 'areas'}, ${Number.isFinite(budget) ? `$${budget.toFixed(2)} to spend` : 'no budget'}`);
   if (by === 'cheapest') {

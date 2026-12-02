@@ -349,6 +349,14 @@ An area is cycled once a fix run has landed for it (`src/scourCycles.mjs`): its 
 queues take every cycled area after those still on their first cycle, the delve queue after its `low` tier, the fix
 queue before everything else it sorts by (Mike, 2026-11-28, until a repeat cycle is smoothed).
 
+### Canceling
+
+`skulkr scour halt <area>…` asks the process holding the area's ledger to end once its current pass or batch is done
+(`src/scourHalt.mjs`, 2026-12-02), in `halt.json` beside the ledger, naming that process's lease so it reaches no later
+run. A delve folds the pass and ends, its history's `why` reading `canceled`; `scour run --by cheapest` takes the area no
+further. A fix run lands what its finished batches fixed, its record marked `halted`, and the rest stay open. A run only
+landing, or a fix run of one batch, is refused. A process started before this was built does not read the ask.
+
 ### Bumps
 
 `skulkr scour bump <area>…` puts areas at the head of the delve queue, and `--fix` at the head of the fix queue,

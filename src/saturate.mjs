@@ -43,6 +43,7 @@ import { moveFormerScourState } from './scourPaths.mjs';
 import { estimateOf, isSeenOut, spotDefectOf, stopReason } from './saturation.mjs';
 import { holdForHandFix, queueAreaToFix, settleRuledSpots, startSpotFix } from './scourSpot.mjs';
 import { bumpsOf } from './scourBumps.mjs';
+import { HALTED, haltCommand, isHalted } from './scourHalt.mjs';
 import { handFixesIn } from './handFixes.mjs';
 import { limitSpecOf, nextPriceOf, priceByOf, scourRuleOf } from './scourPrice.mjs';
 import { ledgerLinesOf } from './scourLines.mjs';
@@ -76,7 +77,7 @@ const setFixLanesFrom = (cfg, args) => {
   setLanes(cfg, { fixRuns: n });
 };
 
-export const SATURATE_USAGE = 'usage: skulkr scour next <area> [--agent <id>] [--metered] [--release] [--max N] [--per-defect $] [--price-by defect|kloc] [--at <sha>] | [delve] <area> [--fleet] [--account <config dir>] [--metered] [--sources claude,codex] [--max N] [--per-defect $] [--price-by defect|kloc] [--usd $] [--at <sha>] [--fresh] | run [areas…] [--fleet] [--account <config dir>] [--metered] [--by finish|cheapest|spread] [--usd $] [--passes N] [--per-defect $] [--price-by defect|kloc] [--fresh] | run --cut | cut [areas…] [--clear] | split [parents…] | split ls | split cut <parents…> | split cut --clear | split --queue | fold <area> | ingest <area> <report.md> --source <name> [--at <sha>] | import <area> <dir> --at <sha> [--fresh] | fix <area> [--dry] [--batch k,…] [--defects D1,…] [--size N] [--on <ref>] [--ready] [--spot] | batches [--json] | arms [--json] | fix <area>… --land | fix --queue [--lanes N] [--ready] | queue add|drop <area>… | queue run [areas…] [--lanes N] | queue ls | lanes [--delves N] [--fix-runs N] [--delve-refill on|off] [--fix-refill on|off] [--json] | bump <area>… [--fix] [--clear] | flag <area> <ids…> [--clear] | rule <area> [<ids…> fix|dismiss|filed|fixed --why "…" [--in <where filed, or the fixing commit>]] | land <area>… | land --all | ls [--json] | ls --source <name> --ids | report <area> | rm <area> | name [<area> <name> | <area> --clear | --file <path>]';
+export const SATURATE_USAGE = 'usage: skulkr scour next <area> [--agent <id>] [--metered] [--release] [--max N] [--per-defect $] [--price-by defect|kloc] [--at <sha>] | [delve] <area> [--fleet] [--account <config dir>] [--metered] [--sources claude,codex] [--max N] [--per-defect $] [--price-by defect|kloc] [--usd $] [--at <sha>] [--fresh] | run [areas…] [--fleet] [--account <config dir>] [--metered] [--by finish|cheapest|spread] [--usd $] [--passes N] [--per-defect $] [--price-by defect|kloc] [--fresh] | run --cut | cut [areas…] [--clear] | split [parents…] | split ls | split cut <parents…> | split cut --clear | split --queue | fold <area> | ingest <area> <report.md> --source <name> [--at <sha>] | import <area> <dir> --at <sha> [--fresh] | fix <area> [--dry] [--batch k,…] [--defects D1,…] [--size N] [--on <ref>] [--ready] [--spot] | batches [--json] | arms [--json] | fix <area>… --land | fix --queue [--lanes N] [--ready] | queue add|drop <area>… | queue run [areas…] [--lanes N] | queue ls | lanes [--delves N] [--fix-runs N] [--delve-refill on|off] [--fix-refill on|off] [--json] | bump <area>… [--fix] [--clear] | halt <area>… [--clear] | flag <area> <ids…> [--clear] | rule <area> [<ids…> fix|dismiss|filed|fixed --why "…" [--in <where filed, or the fixing commit>]] | land <area>… | land --all | ls [--json] | ls --source <name> --ids | report <area> | rm <area> | name [<area> <name> | <area> --clear | --file <path>]';
 
 /** `argv`'s positional words and flags. */
 export const saturateArgsOf = (cfg, argv) => {
@@ -150,7 +151,7 @@ const spentOn = (ledger) => ledger.occasions.reduce((sum, o) => sum + (o.costUsd
 
 /**
  * Reviews `id` until the stop rule holds, one review per source an iteration, or for `args.passes` iterations at most.
- * `args.usd` caps what this call spends. Answers the ledger.
+ * `args.usd` caps what this call spends; `args.onHalt` hears that it was canceled (`scourHalt.mjs`). Answers the ledger.
  */
 export const saturateArea = async (cfg, runner, root, id, args, tell) => {
   requireSources(cfg, args.sources);
@@ -177,6 +178,12 @@ export const saturateArea = async (cfg, runner, root, id, args, tell) => {
           say(`saturate ${id}: stopped, ${stop}`);
           if (isSeenOut(stats, rule)) spot = spotDefectOf(ledger, rule.stopSeen) ?? 'whole';
           began.why = stop;
+          break;
+        }
+        if (isHalted(cfg, id)) {
+          say(`saturate ${id}: ${HALTED} after ${ledger.occasions.length - began.from} passes`);
+          began.why = HALTED;
+          args.onHalt?.();
           break;
         }
         if (args.passes !== undefined && pass >= args.passes) {
@@ -331,6 +338,7 @@ export const saturateCommand = async (cfg0, runner, root, argv, say = (line) => 
   }
   if (first === 'lanes') return lanesCommand(cfg, rest, args, say);
   if (first === 'bump') return bumpCommand(cfg, root, rest, args, say);
+  if (first === 'halt') return haltCommand(cfg, rest, args, say);
   if (first === 'fix') {
     if (!rest[0]) throw new Error(SATURATE_USAGE);
     if (args.land && rest.length > 1) return landTogether(cfg, rest, { root, say });

@@ -196,6 +196,7 @@ weasel cutover.
   - the map's `handFixes`, weasel's batches fixed by hand, read from git (docs/scour.md "Spot fix rounds", 2026-11-30).
   - Chao2, and so the stop rule, the queue's price and order, and Left and Chance, counting only passes since a spot fix
     last moved the code passes read (README "The report", 2026-12-02).
+  - `scour halt`, a live delve ended after its pass or a fix run after its batch (docs/scour.md "Canceling", 2026-12-02).
   Everything else stays at parity.
 - Never run a real round from here against a project without being asked: a run spends money and fast-forwards
   that project's `main`.
