@@ -1,13 +1,55 @@
 # Handoff
 
-For the next session in skulkr. Updated 2026-12-02 ~16:35 local. Check each claim against the tree.
+For the next session in skulkr. Updated 2026-12-02 ~18:40 local. Check each claim against the tree.
 
 ## State
 
 On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. Live jobs: `pgrep -fl "skulkr.mjs scour"`.
 Commit each verified change on `main` without asking (Mike, 2026-11-27).
 
-## Latest (2026-12-02 ~16:35)
+## Latest (2026-12-02 ~18:40, session 6d738073): guided fix rounds, scour halt, account
+
+**Guided fix rounds** (Mike, 18:2x: "i want to run a couple of "guided fix" rounds. basically the procedure we use for
+spot fixes (all local, in one of these terminal-based sessions), but allocated like a regular fix round"). My reading
+(not confirmed by Mike): the spot-fix-round procedure ("Inline spot-fix experiment" below: one commit per defect with a
+`Defect: <area> <id>` trailer, lint each file by name, `npm run test:fleet`, merge, `scour rule … fixed --in "weasel
+<sha>"`), but each round takes the area at the head of the fix queue, with all of its open defects and the batches the fix
+run would get (`skulkr scour fix <area> --dry --tenant weasel`). Branches are `guided-fixes-<N>`, so `handFixes` does not
+count them as spot fix rounds; their trailers let a later config entry pick them up. Round 1 is apps.forge, round 2 is d3 (11 defects).
+The number they move: `skulkr scour queue ls --tenant weasel` (the area leaves the fix queue once every defect is ruled).
+
+- **Round 1 (apps.forge), started 18:28:42:** worktree `~/src/weasel/.worktrees/guided-fixes-1`, branch `guided-fixes-1`,
+  `npm ci` done. Committed: D2 D3 D4 D7 D8 D9, and D1 (known a11y violations scoped to stories: `KnownFault { why,
+  stories }` in `apps/forge/a11y.known.ts`), **whose story lists are still empty**. The branch's `test:fleet` passed
+  (log at `/private/tmp/claude-501/-Users-mike-src-skulkr/6d738073-9f0e-41d9-b64a-758c4aa02266/scratchpad/fleet-guided-1a.txt`),
+  but it ran no a11y shard, so D1 is unverified. Next: run the 16 `apps/forge/a11y.<n>.browser.test.tsx` shards on the
+  fleet (browser, `--gui`), fill each `contrast(...)`/entry's `stories` from the violations they print, rerun them
+  green, then rebase, run `test:fleet`, merge, and rule. D6 was fixed on `main` already (`6e49dc7509`): rule it `fixed --in
+  "weasel 6e49dc7509"`, no commit. Then round 2, d3.
+- Local test runs: one file per command (a hook refuses unnamed lint targets such as `xargs`; name each file).
+
+**`scour halt` built** (3be994e; docs/scour.md "Canceling"): ends a live delve after its pass, or a fix run after its
+batch, landing what finished. It refuses a fix run of one batch, which is most of weasel's, so "cancel" does nothing
+there; a hard stop (kill, and its fleet verifies) is the P2 job-manager entry in `docs/TODO.md`. **Not built: the UI,
+kouhai t-855** (Mike, 18:3x: "actually let's add context menus to queue rows and give them cancel job items", which
+replaced "buttons on delve and fix widgets that abort the round after the current item"). Design: a weasel
+`ContextMenuHost` under an `ActionsProvider` on the Scour page (none there yet), and `useContextMenu` on each
+`FixList`/`DelveList` row via `rowProps.onContextMenu`. A live row offers "Cancel after this pass/batch" (POST a new
+`cancel` route → `scour halt`), a queued fix row "Remove from queue" (`scour queue drop`), and an above-cut delve row
+"Take off the run" (existing `run` route). A live row shows `running.halted` as "canceling".
+
+**Account (Mike, 18:35: "oh i think we're on the wrong account. restart the server running on MSB"):** the dashboard
+server ran as `~/.claude-pw`; restarted through emilia from this session, now `~/.claude-msb`. **Still on
+`~/.claude-pw`, not touched, and not asked about:** the fix drain (pid 79595), the delve drain `scour run --cut` (pid 1793,
+started 18:28 by the old server), and its delve of ui.components.GradientEditor (pid 2266). Ask Mike whether to let them
+run out or restart them on MSB. Queued: kouhai t-856, an account badge in the Scour page's top bar like the jobs' one.
+
+**Delve timing, answered from data (Mike: "are we tracking how long delve rounds take, along with file and loc
+counts?"):** yes, partly. `<state>/scour/history.jsonl` has each delve's `started` and `ended` (140 since 2026-11-28),
+every pass records its `minutes` (1,944 of 1,944), and every ledger lists its `files`. Lines are on 232 of 308 delved
+ledgers (76 lack `lines`), and a history entry carries neither files nor lines, so it has to be joined to its ledger.
+
+## Earlier (2026-12-02 ~16:35)
 
 - **t-853 done: 338 descriptive area names set in weasel** (Mike approved the proposal, 2026-12-02), one commit
   `ffd89e0e6c` via the new `skulkr scour name --file <list>` (38254df, 8e8bf8a). One change from the proposal:
