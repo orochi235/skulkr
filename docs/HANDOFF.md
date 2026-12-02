@@ -31,6 +31,12 @@ blocking defects in play, not always 12 (6c33548); topbar icons (98f9a7f, glyphs
 `curveGaussian`, a caret at 13px).
 
 **Queued, not started:**
+0. **First:** Mike, 11:4x, on "why don't spot rounds go into history?" → "sure. also give them the id tag treatment".
+   History (`src/scourHistory.mjs`: delves from `history.jsonl`, fix runs from their records, splits) never reads the
+   spot fix rounds `src/handFixes.mjs` reads from weasel's git (`handFixes`, the Spot fix round card and the left pane's
+   times). Add each merged round as a History entry built like a fix run's (`fixEntryOf`): `spot` pill (HistoryList
+   already colors `spot`), `n/n fixed`, its span, its defects; and give it a `RunTag` id tag as fix runs and delves
+   carry (`HistoryList.tsx`, `RunTag`), distinct from a fix run's number (e.g. `inline-spot-fixes-15` → round 15).
 1. Mike, 00:3x: "can we hide the drain process from the queue? if we want that visible at all it certainly shouldn't be a
    list item". The status row is `DRAIN_ROW` (`queueCut.ts`), drawn by `drainRowOf` (`QueueFrame.tsx`). It exists so the
    cut has a gap to sit in when nothing is above it: weasel's `ItemList` draws no cut naming its first row. So this
