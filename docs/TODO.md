@@ -2,6 +2,12 @@
 
 Open work on skulkr. Each entry says when it closes.
 
+- [ ] (P1) Chao2 counts closed defects, so Left and the stop rule read high after fixes (2026-12-02): a fixed defect
+  can never be seen again, so one sighted once stays a singleton and swells `f0` (`estimateOf`, `src/saturation.mjs`).
+  Measured on weasel's GradientEditor: 8 of its 11 singletons are closed; Left is 18.6 over every defect and pass, 2.8
+  over open defects only, 2.4 over the 5 passes since its fix landed. Every queued Left matched its live ledger, so
+  nothing is stale. Which correction to use is Mike's call; it changes the stop rule and queue order too. Closes when
+  `estimateOf` applies the chosen one.
 - [ ] (P1) A hero stat with a color band draws it across only part of the stat (Mike, 2026-11-30): the figure sits
   in two columns (its hung `$`/`%` apart from the digits, `StatRow` in `dashboard/src/saturation/LedgerHero.tsx`), and
   the band's tone covers only the area before the figure. Closes when the band spans the whole stat, label and figure,
