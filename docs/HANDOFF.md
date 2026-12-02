@@ -7,7 +7,38 @@ For the next session in skulkr. Updated 2026-12-02 ~11:40 local. Check each clai
 On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. Live jobs: `pgrep -fl "skulkr.mjs scour"`.
 Commit each verified change on `main` without asking (Mike, 2026-11-27).
 
-## Next first (2026-12-02 ~11:50): hide the drain row
+## Next first (2026-12-02 ~14:50): hide the drain row
+
+Still queued, not started: Mike, 2026-12-02 00:3x, "can we hide the drain process from the queue? if we want that
+visible at all it certainly shouldn't be a list item" (details under "Queued, not started" below).
+
+**Decided in conversation (2026-12-02 afternoon), all recorded:**
+- Pass over open scour questions (Mike: "let's do a pass over the open question items" → "ok sounds good"): 13
+  design-sized defects ruled in weasel's `.skulkr/scour/rulings.jsonl`. Fix: devtools.page_2 D1, text-dom_2 D1, hud_1 D1.
+  Dismiss: renderer.part2_1 D1. Filed: apps.site_2 D5 (existing badge entry), and six new weasel `docs/TODO.md` entries
+  (b495a88ec6) for labkit.clock_1 D1 D2, labkit.loupe.lens_1 D1–D4, text-dom_5 D1, icons-plugin D14. Five of those
+  entries are `[human]` questions waiting on Mike. None of the three fixes is queued.
+- hud_1 D1, Mike: "i think widget B should indeed be queried in that case": a gesture the top HUD widget declines goes to
+  the topmost widget beneath that claims it. My calls in the ruling's direction: `HudHitPayload` names a widget per
+  gesture kind; hover and cursor still follow the topmost widget hit. Unconfirmed by Mike.
+- Topbar counts colored, glyph and number (Mike: "yellow for found, lime for fixed", "also orange for questions",
+  "color the number too"): 2336ae0. Orange unseen on the page (no open questions now).
+- Detail hero's limit in the normal weight (de732df).
+
+**Built this afternoon** (skulkr `main`, see `git log`): spot fix rounds as History rows with a green round tag
+(d090ee4); queued place pills in their queue's washed color (2611120); the fix queue drops an area with nothing left to
+fix, on the drain's tick and after `scour rule` (5411cd0); a live batch's defect the fixer dismissed shows its verdict
+on the shelf instead of `analyzing` (fbf1da3).
+
+**Traps:**
+- The dashboard typecheck on fleet node `msb-uai` fails in untouched files: its built `@weasel-js/quantity` lacks
+  `toneAt`/`Tones`. skulkr's own typecheck passes.
+- A Claude session from spot fix round 13 (2026-11-30) is still alive as pid 74208; it may be what queued `icons` at
+  14:28 today. Not investigated.
+- Pushes: `git log --oneline @{u}..HEAD` in skulkr and in `~/src/weasel` (weasel's rulings and TODO commits are
+  unpushed).
+
+## Earlier (2026-12-02 ~11:50)
 
 **Spot fix round 15 landed** (Mike, 11:2x: "do a spot fix round with just the 3 open spot fixes"). weasel `47c6809e61`
 merges measure D1, apps.forge D5, animator.timeline D16 D21, each ruled `fixed` at its commit; pushed; branch and
