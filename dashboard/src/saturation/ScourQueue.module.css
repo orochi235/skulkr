@@ -226,8 +226,9 @@
 }
 
 /* A chance's `%` as the hero sets it (LedgerHero.module.css), at 64.4% with its top level with the digits', but kept in
- * flow: the digits' ink stands about 0.72em, the `%`'s 0.821 of its own em, so it rises 0.3 of its em. */
+ * flow. In Oswald Tabular at 200 the digits' ink stands 0.819em and the `%`'s 0.83 of its own (canvas, 2026-12-02), so
+ * it rises (0.819 − 0.644 × 0.83) / 0.644 = 0.44 of its em. */
 .num [data-part='percentSign'] {
   font-size: 64.4%;
-  vertical-align: 0.3em;
+  vertical-align: 0.44em;
 }
