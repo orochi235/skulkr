@@ -1,21 +1,22 @@
 # Handoff
 
-For the next session in skulkr. Updated 2026-12-02 ~16:00 local. Check each claim against the tree.
+For the next session in skulkr. Updated 2026-12-02 ~16:20 local. Check each claim against the tree.
 
 ## State
 
 On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. Live jobs: `pgrep -fl "skulkr.mjs scour"`.
 Commit each verified change on `main` without asking (Mike, 2026-11-27).
 
-## Latest (2026-12-02 ~16:00)
+## Latest (2026-12-02 ~16:20)
 
-**Next: build area names** (Mike, ~15:50, "let's do the p2", then "ok" to names as a display layer). The design and
-why are in `docs/TODO.md`, entry "Let Mike rename section keys": build it as written. After it, kouhai t-852 (Mike,
-word for word: "when we have a case like this with two adjacent regions with the same name other than index and
-subdivisions in both, can we instead coalesce the numbers (so 1_1..2_2 => 1..4)?") is the default name in that design,
-and t-853 ("do a pass over all of the "part n" names and replace them with something more concise and descriptive iff
-it fits") is a proposal Mike approves before any name is written. Also queued: t-850, "can we port the spot fix rounds
-panel to a history panel instance?" (not started, not designed).
+- **Area names built** (6543e48, docs/scour.md "Names"), with t-852's coalesced default names; seen on the live page
+  (`diagram.part2_1` heads as `diagram_5`, id on hover). No name is set by hand in weasel yet.
+- **Next: t-853, descriptive names for numbered areas.** A proposal is in `/private/tmp/claude-501/name-proposals.tsv`
+  (scratch, lost on reboot; regenerate from `.playwright-mcp/part-files.mjs examples/weasel.config.mjs`). Mike approves
+  before any is written; then each is `skulkr scour name <id> <name> --tenant weasel` (commits in weasel's checkout).
+- Queued, not designed: t-850, "can we port the spot fix rounds panel to a history panel instance?"
+- The dashboard typecheck on the fleet shows ~43 errors in files this work did not touch (weasel-js APIs such as
+  `@weasel-js/clock`'s `Reading`): the node resolves published weasel-js, not the alpo-linked checkout.
 
 **Decided this session (all built and committed):**
 - Chao2 counts only passes since a spot fix last moved the code passes read (`movedAfterOf`, `withCurrentPasses` in
