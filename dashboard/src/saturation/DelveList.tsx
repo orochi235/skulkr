@@ -56,8 +56,7 @@ export function DelveList({ queue, planned, cut, delving, ledgers, bumped, spott
       </span>
     );
   };
-  const figures = (id: string) => {
-    const ledger = byArea.get(id);
+  const figures = (id: string, ledger: ListedLedger | undefined = byArea.get(id)) => {
     return (
       <>
         <span className={s.num}>{ledger?.counts.open ?? '–'}</span>
@@ -69,7 +68,7 @@ export function DelveList({ queue, planned, cut, delving, ledgers, bumped, spott
   const items: ItemListRow[] = [
     ...delving.map((l): ItemListRow => ({
       id: l.id, selected: l.id === picked,
-      label: queueCells('▸', <span className={s.area}>{l.id}</span>, <span className={`${s.num} ${s.fixing}`}>{delvingText(l)}</span>, { title: `${l.id}: delving now`, live: true }),
+      label: queueCells('▸', <span className={`${s.area} ${s.sized}`}><span className={s.name}>{l.id}</span><span className={`${s.size} ${s.fixing}`}>{delvingText(l)}</span></span>, figures(l.id, byArea.get(l.id) ?? l), { title: `${l.id}: delving now` }),
     })),
     ...sides.planned.map((id): ItemListRow => ({
       id, selected: id === picked,
