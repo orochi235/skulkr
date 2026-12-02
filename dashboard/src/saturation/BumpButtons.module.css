@@ -4,6 +4,11 @@
   gap: var(--wzl-space-1);
 }
 
+/* Ghost buttons on a filled ground, so they read as buttons among the title row's text. */
+.button {
+  background: color-mix(in srgb, var(--wzl-fg) 12%, var(--wzl-surface));
+}
+
 .error {
   font-size: var(--wzl-font-size-sm);
   color: var(--audit-muted);

@@ -48,3 +48,23 @@ export const delveSidesOf = (queue: readonly string[], planned: number, cut: rea
   const run = queue.slice(planned).filter((id) => cut.includes(id));
   return { planned: queue.slice(0, planned), run, rest: queue.slice(planned).filter((id) => !run.includes(id)) };
 };
+
+/** Where an area stands in a queue: its place as the queue lists number it, `now` while its run is live, `planned`
+ *  while a live `scour run` has still to delve it; `above` when a drain takes it (live, planned, or above the cut). */
+export type QueuePlace = { queue: 'delve' | 'fix'; place: number | 'now' | 'planned'; above: boolean };
+
+/** Area `id`'s places in the delve queue (`queue`, its `planned` count and `cut`, `delving` while its delve is live)
+ *  and the fix queue (`fixRows`), each numbered as its list numbers it; none for a queue it is not in. */
+export const queuePlacesOf = (id: string, delve: { queue: readonly string[]; planned: number; cut: readonly string[]; delving: boolean }, fixRows: readonly FixQueueRow[]): QueuePlace[] => {
+  const out: QueuePlace[] = [];
+  const d = delveSidesOf(delve.queue, delve.planned, delve.cut);
+  const delveAt = [...d.run, ...d.rest].indexOf(id);
+  if (delve.delving) out.push({ queue: 'delve', place: 'now', above: true });
+  else if (d.planned.includes(id)) out.push({ queue: 'delve', place: 'planned', above: true });
+  else if (delveAt >= 0) out.push({ queue: 'delve', place: delveAt + 1, above: d.run.includes(id) });
+  const f = fixSidesOf(fixRows);
+  const fixAt = [...f.run, ...f.rest].indexOf(id);
+  if (f.live.includes(id)) out.push({ queue: 'fix', place: 'now', above: true });
+  else if (fixAt >= 0) out.push({ queue: 'fix', place: fixAt + 1, above: f.run.includes(id) });
+  return out;
+};

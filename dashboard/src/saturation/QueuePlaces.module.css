@@ -1,0 +1,20 @@
+.places {
+  display: inline-flex;
+  gap: var(--wzl-space-1);
+}
+
+.place {
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--wzl-fg) 10%, var(--wzl-surface));
+  color: var(--wzl-fg-muted);
+  font-size: var(--wzl-font-size-sm);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* A place a drain takes: live, planned, or above its queue's cut. */
+.above {
+  background: color-mix(in srgb, var(--wzl-accent) 25%, var(--wzl-surface));
+  color: var(--wzl-fg);
+}

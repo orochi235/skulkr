@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DRAIN_ROW, afterQueueDrag, delveSidesOf, fixSidesOf, runAboveCut } from './queueCut';
+import { DRAIN_ROW, afterQueueDrag, delveSidesOf, fixSidesOf, queuePlacesOf, runAboveCut } from './queueCut';
 import type { FixQueueRow } from './saturation.types';
 
 const row = (area: string, more: Partial<FixQueueRow> = {}): FixQueueRow => ({ area, running: false, done: 0, batches: 1, open: 3, ...more });
@@ -31,6 +31,16 @@ describe("the fix queue's cut", () => {
     expect(afterQueueDrag(['a'], ['b', 'c', 'd'], ['d'], 3)).toEqual({ run: ['a'], bump: ['b', 'd'] });
     // Within the rows above: their order changes, nothing is bumped.
     expect(afterQueueDrag(['a', 'b'], ['c'], ['b'], 0)).toEqual({ run: ['b', 'a'], bump: null });
+  });
+
+  it("numbers an area's places as the queue lists do, marking those a drain takes", () => {
+    const delve = { queue: ['p', 'a', 'b', 'c'], planned: 1, cut: ['a'], delving: false };
+    const fix = [row('x', { running: true }), row('a', { run: true }), row('c')];
+    expect(queuePlacesOf('c', delve, fix)).toEqual([{ queue: 'delve', place: 3, above: false }, { queue: 'fix', place: 2, above: false }]);
+    expect(queuePlacesOf('a', delve, fix)).toEqual([{ queue: 'delve', place: 1, above: true }, { queue: 'fix', place: 1, above: true }]);
+    expect(queuePlacesOf('p', delve, fix)).toEqual([{ queue: 'delve', place: 'planned', above: true }]);
+    expect(queuePlacesOf('x', { ...delve, delving: true }, fix)).toEqual([{ queue: 'delve', place: 'now', above: true }, { queue: 'fix', place: 'now', above: true }]);
+    expect(queuePlacesOf('z', delve, fix)).toEqual([]);
   });
 
   it("splits the delve queue into planned, above the cut and below, keeping the listing's order", () => {

@@ -28,6 +28,8 @@ import { SATURATION_LIVE_POLL_MS, SATURATION_POLL_MS, useSaturation } from './us
 import { useSaturationArea } from './useSaturationArea';
 import { useWholeLedgers } from './useWholeLedgers';
 import { UnscouredArea, unscouredInfoOf } from './UnscouredArea';
+import { QueuePlaces } from './QueuePlaces';
+import { queuePlacesOf } from './queueCut';
 import s from './SaturationPage.module.css';
 
 const LIST = { min: 280, max: 900, initial: 460 } as const;
@@ -110,6 +112,10 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
   const ledgers = state.status === 'ready' ? state.ledgers : [];
   const queue = state.status === 'ready' ? state.queue : NO_QUEUE;
   const fixQueue = state.status === 'ready' ? state.fixQueue : NO_FIX_QUEUE;
+  // The picked area's places in the queues, beside its name in the detail panel.
+  const placesOf = (id: string, delving: boolean) => <QueuePlaces places={queuePlacesOf(id, {
+    queue, planned: state.status === 'ready' ? state.planned : 0, cut: state.status === 'ready' ? state.delveCut : [], delving,
+  }, fixQueue)} />;
   const splitQueue = state.status === 'ready' ? state.splitQueue : NO_SPLITS;
   const mapQueue = useMemo(() => queueIdsFor(queueMode, queue, fixQueue, splitQueue), [queueMode, queue, fixQueue, splitQueue]);
   const fixMarks = useMemo(() => new Map(fixQueue.map((r) => [r.area, fixMarkOf(r)])), [fixQueue]);
@@ -205,8 +211,8 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
                 />
               )}
               {ledger && !wholeLedger ? <p className={s.note}>Reading {ledger.id}…</p>
-                : ledger && wholeLedger ? <LedgerDetail ledger={wholeLedger} ledgers={whole ?? []} history={state.status === 'ready' ? state.history : []} picked={defectPick} onPickDefect={pickDefect} actions={bumpArea && <BumpButtons ledger={ledger} queue={queue} fixQueue={fixQueue} onBump={bumpArea} tier={state.status === 'ready' ? state.tiers[ledger.area] : undefined} {...(tierArea ? { onTier: tierArea } : {})} />} />
-                : unscoured ? <UnscouredArea info={unscoured} actions={bumpArea && <BumpButtons ledger={{ area: unscoured.id, running: null, stopped: null }} queue={queue} fixQueue={fixQueue} onBump={bumpArea} queues={['delve']} tier={state.status === 'ready' ? state.tiers[unscoured.id] : undefined} {...(tierArea ? { onTier: tierArea } : {})} />} />
+                : ledger && wholeLedger ? <LedgerDetail ledger={wholeLedger} ledgers={whole ?? []} history={state.status === 'ready' ? state.history : []} picked={defectPick} onPickDefect={pickDefect} places={placesOf(ledger.area, ledger.running !== null && ledger.running.does !== 'fix')} actions={bumpArea && <BumpButtons ledger={ledger} queue={queue} fixQueue={fixQueue} onBump={bumpArea} tier={state.status === 'ready' ? state.tiers[ledger.area] : undefined} {...(tierArea ? { onTier: tierArea } : {})} />} />
+                : unscoured ? <UnscouredArea info={unscoured} places={placesOf(unscoured.id, false)} actions={bumpArea && <BumpButtons ledger={{ area: unscoured.id, running: null, stopped: null }} queue={queue} fixQueue={fixQueue} onBump={bumpArea} queues={['delve']} tier={state.status === 'ready' ? state.tiers[unscoured.id] : undefined} {...(tierArea ? { onTier: tierArea } : {})} />} />
                 : <p className={s.note}>{picked ? `${picked} has no saturation ledger.` : 'Pick an area for its defects.'}</p>}
             </div>
           </div>

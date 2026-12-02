@@ -83,11 +83,11 @@ export const unscouredRoundsOf = (area: AuditArea): readonly Fact[] => {
 };
 
 /** The detail panel for an area with no scour ledger: what scour and rounds already know of it, and `actions`. */
-export function UnscouredArea({ info, actions }: { info: UnscouredInfo; actions?: ReactNode }) {
+export function UnscouredArea({ info, places, actions }: { info: UnscouredInfo; places?: ReactNode; actions?: ReactNode }) {
   return (
     <section className={s.detail} aria-label={`${info.id}, not delved yet`}>
       <header className={`${s.head} ${u.body}`}>
-        <div className={s.titleRow}><h2 className={s.title}>{info.id}</h2>{actions}</div>
+        <div className={s.titleRow}><h2 className={s.title}>{info.id}</h2>{places}<span className={s.end}>{actions}</span></div>
         <p className={f.status}>Not delved yet: no scour ledger.</p>
         <div className={`${f.facts} ${f.groups}`}>
           <FactList title="Scope" facts={unscouredScopeOf(info)} />

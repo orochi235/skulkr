@@ -59,7 +59,7 @@ export function BumpButtons({ ledger, queue, fixQueue, onBump, queues = BOTH, ti
   return (
     <div className={s.bumps}>
       {queues.map((which) => (
-        <Button key={which} size="sm" variant="ghost" loading={busy === which} disabled={busy !== null || block[which] !== null}
+        <Button key={which} size="sm" variant="ghost" className={s.button} loading={busy === which} disabled={busy !== null || block[which] !== null}
           title={block[which] ?? TITLE[which]} onClick={() => press(which)}>
           {LABEL[which]}
         </Button>

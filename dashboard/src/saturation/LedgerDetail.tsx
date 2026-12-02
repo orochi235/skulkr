@@ -91,9 +91,10 @@ function statusOf(d: SaturationDefect) {
 export type DefectPick = { area: string; id: string; n: number };
 
 /** One ledger: how far its reviews got, and its distinct defects; `picked`, a tile clicked on its chart or elsewhere,
- *  is the defect whose row it scrolls to and marks; `actions`, controls shown beside its title. */
-export function LedgerDetail({ ledger, picked: pick, onPickDefect, actions = null, history = [], ledgers = [] }: {
-  ledger: SaturationLedger; picked: DefectPick | null; onPickDefect: (area: string, id: string) => void; actions?: ReactNode;
+ *  is the defect whose row it scrolls to and marks; `places`, its queue places, beside its title; `actions`, controls at
+ *  the title row's end. */
+export function LedgerDetail({ ledger, picked: pick, onPickDefect, places = null, actions = null, history = [], ledgers = [] }: {
+  ledger: SaturationLedger; picked: DefectPick | null; onPickDefect: (area: string, id: string) => void; places?: ReactNode; actions?: ReactNode;
   history?: readonly ScourHistoryRow[];
   /** Every ledger, for a picked cycle whose delves read one a fresh delve has since set aside. */
   ledgers?: readonly SaturationLedger[];
@@ -129,7 +130,7 @@ export function LedgerDetail({ ledger, picked: pick, onPickDefect, actions = nul
   return (
     <section className={s.detail} aria-label={`${ledger.area}'s defects`}>
       <header className={s.head} {...hostEvents}>
-        <div className={`${s.titleRow} ${s.summaryTitle}`}><h2 className={s.title}>{ledger.id}</h2>{actions}<CyclePicker options={cycleOptions} value={cycle} onChange={setCycle} /><DelveAbout ledger={ledger} picks /></div>
+        <div className={`${s.titleRow} ${s.summaryTitle}`}><h2 className={s.title}>{ledger.id}</h2>{places}<CyclePicker options={cycleOptions} value={cycle} onChange={setCycle} /><DelveAbout ledger={ledger} picks /><span className={s.end}>{actions}</span></div>
         <div className={s.summary}>
           <LedgerHero ledger={ledger} />
           <LedgerFacts ledger={ledger} />
