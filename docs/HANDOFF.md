@@ -7,13 +7,13 @@ For the next session in skulkr. Updated 2026-12-01 ~18:45 local. Check each clai
 On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. Live jobs: `pgrep -fl "skulkr.mjs scour"`.
 Commit each verified change on `main` without asking (Mike, 2026-11-27).
 
-## Next first (2026-12-02 ~00:30): topbar icons, then hide the drain row
+## Next first (2026-12-02 ~00:30): hide the drain row
+
+Topbar icons are built (98f9a7f, `HeaderStats.tsx`; seen on the page). Glyphs are my picks, unreviewed by Mike: `avg`
+is `curveGaussian`, which reads as a caret at 13px.
 
 **Queued, not started:**
-1. Mike, 00:2x: "also can we try replacing the text labels for the stats in the topbar with icons? you should be able to
-   hover over the readout and see the old label text". The page header's readout line (`459 areas scoured · 1,481
-   defects open · …`).
-2. Mike, 00:3x: "can we hide the drain process from the queue? if we want that visible at all it certainly shouldn't be a
+1. Mike, 00:3x: "can we hide the drain process from the queue? if we want that visible at all it certainly shouldn't be a
    list item". The status row is `DRAIN_ROW` (`queueCut.ts`), drawn by `drainRowOf` (`QueueFrame.tsx`). It exists so the
    cut has a gap to sit in when nothing is above it: weasel's `ItemList` draws no cut naming its first row. So this
    needs an `ItemList` change first (a cut above the first row); the drain's pid could move to the queue's header.
@@ -27,7 +27,7 @@ Commit each verified change on `main` without asking (Mike, 2026-11-27).
   (clock's spot fix had folded all 12 passes and hid 15 open defects). Label now "Fold resolved passes".
 - Hot tiles (cb3ae01). Mike: "settled hot tiles should no longer be hot (except maybe on hover)". Settled = ordinary
   settled tile; traced = red again.
-- Queue places beside the detail panel's name, actions at the row's end on a filled ground (c3d034b). **Not yet seen on
+- Queue places beside the detail panel's name, actions at the row's end on a filled ground (c3d034b), seen on the page 2026-12-02. **Was not yet seen on
   the page**: the check was still running at handoff; look at `#weasel/scour/clock`.
 
 **Traps:**
