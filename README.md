@@ -600,7 +600,7 @@ The whole command line:
     skulkr scour ls [--json] | ls --ids [--source <name>]
     skulkr scour report <area>
     skulkr scour rm <area>
-    skulkr scour name [<area> <name> | <area> --clear]
+    skulkr scour name [<area> <name> | <area> --clear | --file <path>]
 
 | Command | Does |
 |---|---|

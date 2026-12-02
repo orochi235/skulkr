@@ -110,43 +110,62 @@ const writeNamed = (cfg, root, named) => {
   renameSync(`${path}.${process.pid}`, path);
 };
 
+const NAME_USAGE = 'usage: skulkr scour name [<area> <name> | <area> --clear | --file <path>]';
+
+/** The `[area, name]` pairs in a names list: one `<area> <name>` per line, blank lines and `#` comments skipped. */
+export const namePairsIn = (text) =>
+  text.split('\n').map((l) => l.replace(/#.*/, '').trim()).filter(Boolean).map((l, i) => {
+    const words = l.split(/\s+/);
+    if (words.length !== 2) throw new Error(`line ${i + 1} of the names list wants "<area> <name>", not "${l}"`);
+    return /** @type {[string, string]} */ (words);
+  });
+
 /**
- * `skulkr scour name [<area> <name> | <area> --clear]`: with no area, lists each named area; else sets or clears one
- * area's name in `root`'s names file and commits that file alone on the branch `root` has out. `area` may be the id or
- * its current name.
+ * `skulkr scour name [<area> <name> | <area> --clear | --file <path>]`: with no area, lists each named area; else sets
+ * or clears one area's name, or sets every name `--file` lists (`namePairsIn`), each checked against the names before
+ * it, all or none. The names file is committed alone, once, on the branch `root` has out. An area may be given by its
+ * id or its current name.
+ * @param {any} cfg
+ * @param {string} root
+ * @param {string[]} words
+ * @param {{ clear?: boolean, file?: string }} [opts]
+ * @param {(line: string) => void} [say]
  */
-export const nameCommand = (cfg, root, words, { clear = false } = {}, say = (line) => console.log(line)) => {
+export const nameCommand = (cfg, root, words, { clear = false, file: list } = {}, say = (line) => console.log(line)) => {
   const names = areaNamesAt(cfg, root);
-  if (words.length === 0) {
+  if (words.length === 0 && !list) {
     const named = namedIn(cfg, root);
     const ids = Object.keys(names).sort();
     const width = Math.max(4, ...ids.map((id) => id.length));
     for (const id of ids) say(`${id.padEnd(width)}  ${names[id]}${id in named ? '' : '  (default)'}`);
     return names;
   }
-  const [word, name] = words;
-  const id = areaIdFor(names, word);
-  const areas = scourAreasAt(cfg, root, cfg.git.main);
-  const taken = takenIdsAt(cfg, root, areas);
-  if (!taken.has(id)) throw new Error(`${word} is no scour area's id or name`);
-  if (clear ? words.length !== 1 : words.length !== 2) throw new Error('usage: skulkr scour name [<area> <name> | <area> --clear]');
+  if (list ? words.length !== 0 || clear : clear ? words.length !== 1 : words.length !== 2) throw new Error(NAME_USAGE);
+  const pairs = list ? namePairsIn(readFileSync(list, 'utf8')) : [[words[0], clear ? null : words[1]]];
+  const taken = takenIdsAt(cfg, root, scourAreasAt(cfg, root, cfg.git.main));
   const before = namedIn(cfg, root);
   const named = { ...before };
-  if (clear) delete named[id];
-  else {
-    requireNameable(id, name, names, taken);
-    if (name === id) delete named[id];
+  const changed = [];
+  for (const [word, name] of pairs) {
+    const id = areaIdFor(names, word);
+    if (!taken.has(id)) throw new Error(`${word} is no scour area's id or name`);
+    if (name !== null) requireNameable(id, name, names, taken);
+    if (name === null || name === id) delete named[id];
     else named[id] = name;
+    names[id] = named[id] ?? id;
+    if (named[id] !== before[id]) changed.push(named[id] ? `name ${id} ${named[id]}` : `clear ${id}'s name`);
   }
-  if (named[id] === before[id]) {
-    say(`${id} ${named[id] ? `is named ${named[id]}` : 'has no name set'} already`);
-    return names;
+  if (changed.length === 0) {
+    const [[word]] = pairs;
+    const id = areaIdFor(names, word);
+    say(list ? 'every name listed is set already' : `${id} ${named[id] ? `is named ${named[id]}` : 'has no name set'} already`);
+    return areaNamesAt(cfg, root);
   }
   writeNamed(cfg, root, named);
   const file = namesFileOf(cfg);
   const git = gitIn(root);
   git('add', '--', file);
-  const what = clear || name === id ? `clear ${id}'s name` : `name ${id} ${name}`;
+  const what = changed.length === 1 ? changed[0] : `name ${changed.length} areas`;
   git('commit', '--quiet', '--only', '-m', `${what} on scour`, '--', file);
   const sha = git('rev-parse', '--short=10', 'HEAD').trim();
   say(`${what}; committed ${file} at ${sha}`);

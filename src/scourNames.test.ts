@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { areaIdFor, areaNamesAt, defaultNamesFor, nameCommand, nameOf, namesFileOf, withAreaIds } from './scourNames.mjs';
@@ -56,5 +56,23 @@ describe('names', () => {
     nameCommand(cfg, root, ['sources'], { clear: true }, say);
     expect(areaNamesAt(cfg, root)).toEqual({});
     expect(git('log', '-1', '--format=%s')).toBe("clear src's name on scour");
+  });
+
+  it('sets a list of names in one commit, all or none', () => {
+    const { root, cfg, git } = project(['src', 'lib']);
+    const say = () => {};
+    const list = join(root, '..', `names-${process.pid}.txt`);
+    writeFileSync(list, '# names\nsrc sources\n\nlib library\n');
+    const commits = git('rev-list', '--count', 'HEAD');
+    nameCommand(cfg, root, [], { file: list }, say);
+    expect(areaNamesAt(cfg, root)).toEqual({ src: 'sources', lib: 'library' });
+    expect(git('log', '-1', '--format=%s')).toBe('name 2 areas on scour');
+    expect(Number(git('rev-list', '--count', 'HEAD'))).toBe(Number(commits) + 1);
+    writeFileSync(list, 'lib library2\nsources library2\n');
+    expect(() => nameCommand(cfg, root, [], { file: list }, say)).toThrow(/already names lib/);
+    expect(areaNamesAt(cfg, root)).toEqual({ src: 'sources', lib: 'library' });
+    writeFileSync(list, 'src\n');
+    expect(() => nameCommand(cfg, root, [], { file: list }, say)).toThrow(/wants "<area> <name>"/);
+    expect(() => nameCommand(cfg, root, ['src', 'x'], { file: list }, say)).toThrow(/usage/);
   });
 });

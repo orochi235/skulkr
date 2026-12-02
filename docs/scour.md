@@ -479,7 +479,7 @@ partition and the cut, so a stored rename would be undone, and recorded ids woul
 
 | | |
 |---|---|
-| Set | `skulkr scour name <area> <name>`, or `--clear`; `scour name` alone lists every name, a default marked `(default)`. Kept in `.skulkr/scour/names.json` (id → name) and committed alone, as a ruling is. A name is one word, refused where it is another area's id or name, a scour command's word or a defect id |
+| Set | `skulkr scour name <area> <name>`, or `--clear`; `scour name --file <path>` sets every `<area> <name>` line of a list, all or none, in one commit; `scour name` alone lists every name, a default marked `(default)`. Kept in `.skulkr/scour/names.json` (id → name) and committed alone, as a ruling is. A name is one word, refused where it is another area's id or name, a scour command's word or a defect id |
 | Default | with no entry: where a partition directory has two or more chunks (`diagram.part1`, `diagram.part2`, …) and every one is cut into parts, those parts are numbered in one run, `diagram.part1_1 … diagram.part2_2` → `diagram_1 … diagram_4` (kouhai t-852). A directory any of whose numbers is already an id keeps its ids |
 | Read | every scour command resolves a name given as an area to its id (`withAreaIds`), as do `skulkr pin`, `unpin` and `defects`. `scour ls` and `scour queue ls` print names |
 | Dashboard | `scour ls --json` carries `names`; every area the Scour page draws shows through `<AreaName>` (`dashboard/src/saturation/areaNames.tsx`), its id on hover. The map and the ledger list nest an area by its name, so `diagram_1 … diagram_10` sit as `part 1 … part 10` under `diagram`. Hover texts that already spell out an area keep its id |
