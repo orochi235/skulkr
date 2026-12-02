@@ -1,23 +1,20 @@
 # Handoff
 
-For the next session in skulkr. Updated 2026-12-02 ~16:20 local. Check each claim against the tree.
+For the next session in skulkr. Updated 2026-12-02 ~16:35 local. Check each claim against the tree.
 
 ## State
 
 On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. Live jobs: `pgrep -fl "skulkr.mjs scour"`.
 Commit each verified change on `main` without asking (Mike, 2026-11-27).
 
-## Latest (2026-12-02 ~16:20)
+## Latest (2026-12-02 ~16:35)
 
-- **Area names built** (6543e48, docs/scour.md "Names"), with t-852's coalesced default names; seen on the live page
-  (`diagram.part2_1` heads as `diagram_5`, id on hover). No name is set by hand in weasel yet.
-- **Next: t-853, descriptive names for numbered areas.** A proposal is in `/private/tmp/claude-501/name-proposals.tsv`
-  (scratch, lost on reboot; regenerate from `.playwright-mcp/part-files.mjs examples/weasel.config.mjs`). Mike approves
-  before any is written; then each is `skulkr scour name <id> <name> --tenant weasel` (commits in weasel's checkout).
-  The proposal is ready: 338 of 387 numbered areas got one, 49 left blank (alphabetical slices). Agent's least-sure
-  ten: `apps.site.demos_8`→`.prefs`, `_16`→`.timeline`, `labkit_5`→`.undo`, `react_1`→`.testing`,
-  `animator_1`→`.colors`, `animator.engine_1`→`.codec`, `plot_5/6`→`.pie/.xychart`, `core.canvas.part1_1`→`.views`,
-  `stroke_2`→`.outline`, `geom_1`→`.along`. Not yet shown to Mike.
+- **t-853 done: 338 descriptive area names set in weasel** (Mike approved the proposal, 2026-12-02), one commit
+  `ffd89e0e6c` via the new `skulkr scour name --file <list>` (38254df, 8e8bf8a). One change from the proposal:
+  `editing_2` is `editing.engine`, since `editing.presets` is another area's id. 49 alphabetical slices keep their
+  numbered defaults. Seen on the live page.
+- **Live fix rows fill the fix queue's columns** (7855f59): step after the area, defects under Open, batch under
+  Batches.
 - **theme.engine (fix 150) landed by hand at ~16:25** (`aaeedcd629` on weasel `main`): it gated, then hit the P1
   "not fast-forwarded: uncommitted changes" bug; the blocker was a `.skulkr/partition.json` rewritten in weasel's
   checkout at 15:32 by something unknown, dropped (diff kept at `/private/tmp/claude-501/weasel-partition-1532.diff`).
