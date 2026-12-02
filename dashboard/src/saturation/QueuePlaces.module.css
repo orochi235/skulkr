@@ -11,5 +11,12 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* A queued place, not yet running: its queue's color washed toward the surface, under the theme's text, which reads on
+   it in either color mode. */
+.place.queued {
+  background: color-mix(in oklch, var(--does) 45%, var(--wzl-surface));
+  color: var(--wzl-fg);
+}
+
 /* A queued place below its queue's cut: no drain takes it. */
 .below { opacity: 0.55; }

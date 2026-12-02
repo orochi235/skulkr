@@ -13,14 +13,14 @@ const titleOf = (p: QueuePlace): string =>
       : `Number ${p.place} in the ${NAME[p.queue]} queue, ${p.above ? 'above the cut: a drain runs it' : 'below the cut'}`;
 
 /** An area's places in the delve and fix queues (`queuePlacesOf`'s), beside its name in the detail panel, as the job
- *  cards' pills: a live run in its kind's color, a queued place in gray, dimmed below its queue's cut. */
+ *  cards' pills: a live run in its kind's color, a queued place in a muted ground of it, dimmed below its queue's cut. */
 export function QueuePlaces({ places }: { places: readonly QueuePlace[] }) {
   if (places.length === 0) return null;
   return (
     <span className={s.places}>
       {places.map((p) => (
-        <DoesPill key={p.queue} does={p.place === 'now' ? p.queue : 'held'} text={textOf(p)} title={titleOf(p)}
-          className={`${s.place}${p.above ? '' : ` ${s.below}`}`} />
+        <DoesPill key={p.queue} does={p.queue} text={textOf(p)} title={titleOf(p)}
+          className={[s.place, p.place !== 'now' && s.queued, !p.above && s.below].filter(Boolean).join(' ')} />
       ))}
     </span>
   );
