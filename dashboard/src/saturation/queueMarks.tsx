@@ -4,14 +4,18 @@ import type { FixQueueRow, ListedLedger } from './saturation.types';
 import { SpotGlyph } from './SpotGlyph';
 import s from './ScourQueue.module.css';
 
-/** What a fix queue row says in its figure columns' place while its run is live: its batch's phase, which batch, and
- *  the run's defects worked through across every batch, else that step's count from a service older than that. The batch
- *  is an index, never past the last: a run landing has every batch done. `fixingTextOf` in `src/scourFixQueue.mjs`
- *  formats `queue ls` the same way. */
-export const fixingText = (row: FixQueueRow): string => {
-  const count = row.defects ?? row.progress;
+/** A live fix queue row's cells, for the columns a queued row fills (`fixingTextOf` in `src/scourFixQueue.mjs` formats
+ *  `queue ls` from the same fields): `step`, its batch's phase after the area, with that step's count where the run
+ *  reports no defects (a service older than that); `batch`, the batch under way as an index, never past the last, since
+ *  a run landing has every batch done; and `defects`, the run's defects worked through across every batch. */
+export const fixingCellsOf = (row: FixQueueRow): { step: string; batch: string; defects: string | null } => {
   const phase = row.phase ?? 'fixing';
-  return `${row.spot && phase === 'fixing' ? 'spot-fixing' : phase} ${row.batches ? Math.min(row.done + 1, row.batches) : row.done + 1}/${row.batches ?? '?'}${count ? ` · ${count.done.toLocaleString('en-US')}/${count.of.toLocaleString('en-US')}` : ''}`;
+  const count = (c: { done: number; of: number }) => `${c.done.toLocaleString('en-US')}/${c.of.toLocaleString('en-US')}`;
+  return {
+    step: `${row.spot && phase === 'fixing' ? 'spot-fixing' : phase}${!row.defects && row.progress ? ` ${count(row.progress)}` : ''}`,
+    batch: `${row.batches ? Math.min(row.done + 1, row.batches) : row.done + 1}/${row.batches ?? '?'}`,
+    defects: row.defects ? count(row.defects) : null,
+  };
 };
 
 const DIGITS = [s.digits1!, s.digits2!, s.digits3!, s.digits4!];

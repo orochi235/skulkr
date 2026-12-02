@@ -7,7 +7,7 @@ import { FixList } from './FixList';
 import { DelveList } from './DelveList';
 import { SplitList } from './SplitList';
 import type { RunAreas } from './useQueueCut';
-export { fixingText } from './queueMarks';
+export { fixingCellsOf } from './queueMarks';
 import type { QueueSort } from './queueOrder';
 import { useState } from 'react';
 

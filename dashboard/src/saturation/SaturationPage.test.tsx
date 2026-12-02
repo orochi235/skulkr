@@ -167,7 +167,7 @@ describe('SaturationPage', () => {
     expect(await screen.findByRole('heading', { name: 'booleans' })).toBeInTheDocument();
   });
 
-  it("switches the queue to the fix queue, its live run first by phase, batch and that step's count, the rest by open defects and batches", async () => {
+  it("switches the queue to the fix queue, its live run first by phase and that step's count, then its defects and batch in the columns, the rest by open defects and batches", async () => {
     serve(LEDGERS, ['geom.booleans'], [
       { area: 'core.animation', running: true, done: 2, batches: 8, open: null, phase: 'verifying', progress: { done: 208, of: 1812 } },
       { area: 'geom.booleans', running: false, done: 0, open: 5, batches: 1 },
@@ -177,7 +177,7 @@ describe('SaturationPage', () => {
     const pane = await screen.findByRole('region', { name: 'Scour queue' });
     fireEvent.click(within(pane).getByRole('radio', { name: 'Fix' }));
     const list = within(pane).getByRole('listbox', { name: 'Fix queue' });
-    expect(within(list).getAllByRole('option').map((li) => li.textContent)).toEqual(['▸core.animationverifying 3/8 · 208/1,812', '1geom.booleans51']);
+    expect(within(list).getAllByRole('option').map((li) => li.textContent)).toEqual(['▸core.animationverifying 208/1,812–3/8','1geom.booleans51']);
     // The cut sits under the live run, nothing above it to run.
     expect(within(list).getByRole('separator', { name: 'drag to set active items' })).toBeInTheDocument();
     expect(within(pane).getByText('2 areas')).toBeInTheDocument();

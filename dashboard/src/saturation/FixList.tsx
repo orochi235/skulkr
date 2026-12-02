@@ -7,7 +7,7 @@ import { sortedRows, type QueueSort } from './queueOrder';
 import { AreaName, useAreaName } from './areaNames';
 import { RunTag } from './RunTag';
 import type { FixQueueRow, ListedLedger } from './saturation.types';
-import { BumpMark, StatusMarks, fixingText } from './queueMarks';
+import { BumpMark, StatusMarks, fixingCellsOf } from './queueMarks';
 import { useQueueCut, type RunAreas } from './useQueueCut';
 import s from './ScourQueue.module.css';
 
@@ -31,10 +31,13 @@ export function FixList({ rows, ledgers, runs, bumped, picked, onPick, sort, onS
   if (rows.length === 0) return <p className={s.empty}>Nothing to fix: add areas with <code>skulkr scour queue add</code>.</p>;
   const shown = sortedRows(queued, sort, (id, c) => (c === 'area' ? nameOf(id) : c === 'open' ? byArea.get(id)?.open : byArea.get(id)?.batches));
   const items: ItemListRow[] = [
-    ...sides.live.map((area): ItemListRow => ({
-      id: area, selected: area === picked,
-      label: queueCells('▸', <span className={s.area}>{runs.has(area) && <RunTag run={runs.get(area)!} lead />}<AreaName id={area} /></span>, <span className={`${s.num} ${s.fixing}`}>{fixingText(byArea.get(area)!)}</span>, { live: true }),
-    })),
+    ...sides.live.map((area): ItemListRow => {
+      const live = fixingCellsOf(byArea.get(area)!);
+      return {
+        id: area, selected: area === picked,
+        label: queueCells('▸', <span className={`${s.area} ${s.sized}`}>{runs.has(area) && <RunTag run={runs.get(area)!} lead />}<span className={s.name}><AreaName id={area} /></span><span className={`${s.size} ${s.fixing}`}>{live.step}</span></span>, <><span className={s.num}>{live.defects ?? '–'}</span><span className={s.num}>{live.batch}</span></>, { title: `${area}: fixing now` }),
+      };
+    }),
     ...shown.map((id): ItemListRow => {
       const row = byArea.get(id);
       const i = queued.indexOf(id);

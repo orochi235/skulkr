@@ -6,10 +6,9 @@ import { placeClassFor } from './queueMarks';
 import s from './ScourQueue.module.css';
 import f from './QueueCut.module.css';
 
-/** A queue row's cells: its place, its area and its figures, on the queue's grid; `live` lets its status take its own
- *  width after the area. */
-export const queueCells = (place: ReactNode, area: ReactNode, figures: ReactNode, { title, live = false }: { title?: string | undefined; live?: boolean } = {}) => (
-  <span className={`${s.cells} ${f.cells}${live ? ` ${s.live}` : ''}`} title={title}>
+/** A queue row's cells: its place, its area and its figures, on the queue's grid. */
+export const queueCells = (place: ReactNode, area: ReactNode, figures: ReactNode, { title }: { title?: string | undefined } = {}) => (
+  <span className={`${s.cells} ${f.cells}`} title={title}>
     <span className={`${s.num} ${s.place}`}>{place}</span>{area}{figures}
   </span>
 );

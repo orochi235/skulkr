@@ -1,23 +1,27 @@
 import { describe, expect, it } from 'vitest';
 import { delveFigureOf, delvingText } from './DelveList';
-import { fixingText, liveDelvesOf, modesFor, queueIdsFor } from './ScourQueue';
+import { fixingCellsOf, liveDelvesOf, modesFor, queueIdsFor } from './ScourQueue';
 import type { ListedLedger } from './saturation.types';
 
-describe('fixingText', () => {
+describe('fixingCellsOf', () => {
   const row = { area: 'a', running: true, batches: 3, open: null, phase: 'verifying' };
 
   it('names the batch under way as an index, never past the last', () => {
-    expect(fixingText({ ...row, done: 1 })).toBe('verifying 2/3');
-    expect(fixingText({ ...row, done: 3 })).toBe('verifying 3/3');
+    expect(fixingCellsOf({ ...row, done: 1 })).toEqual({ step: 'verifying', batch: '2/3', defects: null });
+    expect(fixingCellsOf({ ...row, done: 3 }).batch).toBe('3/3');
   });
 
-  it("counts the run's defects across batches over the step's own count", () => {
-    expect(fixingText({ ...row, done: 1, progress: { done: 3, of: 8 }, defects: { done: 16, of: 21 } })).toBe('verifying 2/3 · 16/21');
-    expect(fixingText({ ...row, done: 1, progress: { done: 3, of: 8 } })).toBe('verifying 2/3 · 3/8');
+  it("puts the run's defects in their column, and the step's own count after the phase only without them", () => {
+    expect(fixingCellsOf({ ...row, done: 1, progress: { done: 3, of: 8 }, defects: { done: 16, of: 21 } })).toEqual({ step: 'verifying', batch: '2/3', defects: '16/21' });
+    expect(fixingCellsOf({ ...row, done: 1, progress: { done: 3, of: 8 } })).toEqual({ step: 'verifying 3/8', batch: '2/3', defects: null });
   });
 
   it('counts on from the batches done when the total is unknown', () => {
-    expect(fixingText({ ...row, batches: null, done: 1 })).toBe('verifying 2/?');
+    expect(fixingCellsOf({ ...row, batches: null, done: 1 }).batch).toBe('2/?');
+  });
+
+  it('captions a spot fix', () => {
+    expect(fixingCellsOf({ ...row, phase: 'fixing', spot: true, done: 0 }).step).toBe('spot-fixing');
   });
 });
 
