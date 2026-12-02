@@ -79,7 +79,7 @@ describe('SaturationPage', () => {
     expect(within(scoured).getByLabelText('areas scoured')).toBeInTheDocument();
     expect(screen.getByTitle('defect open')).toHaveTextContent('1');
     expect(screen.getByTitle('fixed')).toHaveTextContent('1');
-    expect(screen.getByTitle(/^limit The/)).toHaveTextContent('$1.50 per defect');
+    expect(screen.queryByTitle(/^limit The/)).toBeNull();
     expect(screen.getByText('$46.56')).toBeInTheDocument();
     const list = screen.getByRole('region', { name: 'Ledgers' });
     await within(list).findByText('ui');

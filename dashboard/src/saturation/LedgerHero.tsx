@@ -73,15 +73,6 @@ export const passStatOf = (ledger: SaturationLedger, max: number | null): Stat =
 export const limitStatOf = (ledger: SaturationLedger, tone?: string): Stat =>
   [ledger.priceBy === 'kloc' ? 'limit/kloc' : 'limit', heroUsdOf(ledger.limit.usd), tone ? `${tone} ${s.normal}` : s.normal, limitTipOf(ledger)];
 
-/** The per-defect limit ledgers' delves stop at, as the page's top bar gives it: `$1.48 per defect`, `$2.50 per
- *  defect/kloc`, or the range where they differ; null with none. */
-export const limitsTextOf = (ledgers: readonly Pick<SaturationLedger, 'limit' | 'priceBy'>[]): string | null => {
-  const texts = [...new Set(ledgers.map((l) => `${usd(l.limit.usd)} per defect${l.priceBy === 'kloc' ? '/kloc' : ''}`))];
-  if (texts.length <= 1) return texts[0] ?? null;
-  const usds = ledgers.map((l) => l.limit.usd);
-  return `${usd(Math.min(...usds))}–${usd(Math.max(...usds))} per defect`;
-};
-
 /** The going rate the per-defect limit is a multiple of, the average a delve now pays to find a defect, as the top bar
  *  gives it: `$0.54 per defect`, or the range where ledgers differ; null where no limit is a multiple of it. */
 export const goingTextOf = (ledgers: readonly Pick<SaturationLedger, 'limit' | 'priceBy'>[]): string | null => {

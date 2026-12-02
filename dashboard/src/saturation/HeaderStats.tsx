@@ -17,9 +17,8 @@ export interface HeaderStat {
 const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
 
 /** The header's stats, each shown only where it has something to say. */
-export function headerStatsOf({ scoured, open, fixed, questions, spots, going, limit, limitWhy }: {
-  scoured: number; open: number; fixed: number; questions: number; spots: number;
-  going: string | null; limit: string | null; limitWhy: string;
+export function headerStatsOf({ scoured, open, fixed, questions, spots, going }: {
+  scoured: number; open: number; fixed: number; questions: number; spots: number; going: string | null;
 }): HeaderStat[] {
   const stats: (HeaderStat | false)[] = [
     { key: 'scoured', glyph: 'ui:search', value: scoured.toLocaleString(), label: plural(scoured, 'area scoured', 'areas scoured'),
@@ -29,9 +28,7 @@ export function headerStatsOf({ scoured, open, fixed, questions, spots, going, l
     questions > 0 && { key: 'questions', glyph: 'ui:unknown', value: questions.toLocaleString(), label: plural(questions, 'open question', 'open questions'), tone: 'asked',
       why: "Open defects waiting on a person's answer: a fix run's question, or a design-sized defect set aside to ask, with no ruling yet (skulkr scour rule)" },
     spots > 0 && { key: 'spots', glyph: 'ui:crosshair', value: spots.toLocaleString(), label: plural(spots, 'spot fix open', 'spot fixes open') },
-    going !== null && { key: 'going', glyph: 'ui:curveGaussian', value: going, label: 'avg', why: 'The average a delve now pays to find a defect; the limit is a multiple of it.' },
-    limit !== null && { key: 'limit', glyph: 'ui:lock', value: limit, label: 'limit', why: limitWhy },
-  ];
+    going !== null && { key: 'going', glyph: 'ui:curveGaussian', value: going, label: 'avg', why: 'The average a delve now pays to find a defect; the limit is a multiple of it.' },  ];
   return stats.filter((x): x is HeaderStat => x !== false);
 }
 

@@ -19,7 +19,7 @@ import { LedgerList } from './LedgerList';
 import { SaturationMap, fixMarkOf, queueFlagsOf, spotRoundPillsOf } from './SaturationMap';
 import { withSubareas } from './subareaMap';
 import type { ScourSubarea } from './saturation.types';
-import { goingTextOf, limitsTextOf, limitTipOf } from './LedgerHero';
+import { goingTextOf } from './LedgerHero';
 import { cardedIn, liveInOrder, RunRow } from './RunRow';
 import { SpendTally } from './SpendTally';
 import { HeaderStats, headerStatsOf } from './HeaderStats';
@@ -147,7 +147,6 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
   }), [ledgers]);
 
   const heading = tenant !== null ? <TenantTitle names={names} current={tenant} onChoose={choose} /> : <AppTitle />;
-  const limit = limitsTextOf(ledgers);
   const going = goingTextOf(ledgers);
   const scoured = ledgers.filter((l) => l.id === l.area).length;
   const spots = state.status === 'ready' ? state.fixQueue.filter((r) => r.spot).length : 0;
@@ -155,7 +154,7 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
   const landing = state.status === 'ready' && (state.landings.length > 0 || state.waiting.length > 0);
   const header = state.status === 'ready' ? (
     <span className={s.stamp}>
-      <HeaderStats stats={headerStatsOf({ scoured, ...totals, spots, going: going || null, limit: limit || null, limitWhy: ledgers[0] ? limitTipOf(ledgers[0]) : '' })} tail={<SpendTally ledgers={ledgers} />} />
+      <HeaderStats stats={headerStatsOf({ scoured, ...totals, spots, going: going || null })} tail={<SpendTally ledgers={ledgers} />} />
     </span>
   ) : null;
   return (
