@@ -1,8 +1,8 @@
 import type { ItemListRow } from '@weasel-js/ui/components/ItemList';
 import { useMemo } from 'react';
-import { DRAIN_ROW, fixSidesOf } from './queueCut';
+import { fixSidesOf } from './queueCut';
 import type { OrderQueue } from './QueueRows';
-import { QueueFrame, drainRowOf, queueCells } from './QueueFrame';
+import { QueueFrame, queueCells } from './QueueFrame';
 import { sortedRows, type QueueSort } from './queueOrder';
 import { RunTag } from './RunTag';
 import type { FixQueueRow, ListedLedger } from './saturation.types';
@@ -13,25 +13,22 @@ import s from './ScourQueue.module.css';
 const FIX_COLUMNS = [{ id: 'area', label: 'Area' }, { id: 'open', label: 'Open', num: true }, { id: 'batches', label: 'Batches', num: true }];
 
 /**
- * The fix queue as an `ItemList`: a status row for the fix drain, its live runs, then the queued areas, split by a cut
- * the drain runs the areas above (docs/scour.md "Fix queue"). Dragging the cut down runs more, up fewer; a queued row
- * drags across it too. Sorted by a column, the list shows its rows in that order with no cut and no drag.
+ * The fix queue as an `ItemList`: its live runs, then the queued areas, split by a cut the drain runs the areas above
+ * (docs/scour.md "Fix queue"). Dragging the cut down runs more, up fewer; a queued row drags across it too. Sorted by a
+ * column, the list shows its rows in that order with no cut and no drag.
  */
-export function FixList({ rows, ledgers, runs, bumped, picked, onPick, sort, onSort, onOrder, onRun, drain }: {
+export function FixList({ rows, ledgers, runs, bumped, picked, onPick, sort, onSort, onOrder, onRun }: {
   rows: readonly FixQueueRow[]; ledgers: readonly ListedLedger[]; runs: ReadonlyMap<string, number>; bumped: readonly string[]; picked: string | null; onPick: (id: string) => void;
   sort: QueueSort; onSort: (sort: QueueSort) => void; onOrder: OrderQueue | undefined; onRun: RunAreas | undefined;
-  /** The live drain's pid, null when none runs. */
-  drain: number | null;
 }) {
   const sides = useMemo(() => fixSidesOf(rows), [rows]);
-  const lead = [DRAIN_ROW, ...sides.live];
+  const lead = sides.live;
   const { queued, error, listProps, rowProps, dragging } = useQueueCut({ run: sides.run, rest: sides.rest, lead, onRun, onOrder, onPick, sort });
   const byArea = new Map(rows.map((r) => [r.area, r]));
   const ledgerOf = new Map(ledgers.map((l) => [l.id, l]));
-  if (rows.length === 0 && drain === null) return <p className={s.empty}>Nothing to fix: add areas with <code>skulkr scour queue add</code>.</p>;
+  if (rows.length === 0) return <p className={s.empty}>Nothing to fix: add areas with <code>skulkr scour queue add</code>.</p>;
   const shown = sortedRows(queued, sort, (id, c) => (c === 'area' ? id : c === 'open' ? byArea.get(id)?.open : byArea.get(id)?.batches));
   const items: ItemListRow[] = [
-    drainRowOf('fix', drain),
     ...sides.live.map((area): ItemListRow => ({
       id: area, selected: area === picked,
       label: queueCells('▸', <span className={s.area}>{runs.has(area) && <RunTag run={runs.get(area)!} lead />}{area}</span>, <span className={`${s.num} ${s.fixing}`}>{fixingText(byArea.get(area)!)}</span>, { live: true }),

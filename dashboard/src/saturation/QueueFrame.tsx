@@ -1,6 +1,5 @@
 import { ItemList, type ItemListRow } from '@weasel-js/ui/components/ItemList';
 import type { ReactNode } from 'react';
-import { DRAIN_ROW } from './queueCut';
 import { QueueHead } from './QueueRows';
 import type { QueueSort } from './queueOrder';
 import { placeClassFor } from './queueMarks';
@@ -15,16 +14,9 @@ export const queueCells = (place: ReactNode, area: ReactNode, figures: ReactNode
   </span>
 );
 
-/** The status row heading a queue: its drain, idle or running with its pid. */
-export const drainRowOf = (name: string, drain: number | null): ItemListRow => ({
-  id: DRAIN_ROW, muted: drain === null,
-  label: queueCells('', <span className={s.area}>{name} drain</span>, <span className={`${s.num} ${drain === null ? s.place : s.fixing}`}>{drain === null ? 'idle' : `running · pid ${drain}`}</span>, { live: true }),
-});
-
 /**
- * One queue split by a cut (Fix, Delve, Split): its column heads, a move's error, and its rows as an `ItemList`, the
- * status row first, with the cut and drag `useQueueCut` gives (`listProps`). `queued` counts the numbered rows, which
- * size the place column.
+ * One queue split by a cut (Fix, Delve, Split): its column heads, a move's error, and its rows as an `ItemList`, with
+ * the cut and drag `useQueueCut` gives (`listProps`). `queued` counts the numbered rows, which size the place column.
  */
 export function QueueFrame({ label, columns, sort, onSort, error, rows, listProps, queued, className, onPick }: {
   label: string; columns: readonly { id: string; label: string; num?: boolean }[]; sort: QueueSort; onSort: (sort: QueueSort) => void;
@@ -43,7 +35,7 @@ export function QueueFrame({ label, columns, sort, onSort, error, rows, listProp
         rows={scoped}
         selectionMode="single"
         containerProps={{ 'aria-label': label }}
-        onAction={(id) => id !== DRAIN_ROW && onPick(id)}
+        onAction={onPick}
       />
     </div>
   );

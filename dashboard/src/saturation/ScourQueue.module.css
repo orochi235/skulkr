@@ -37,6 +37,27 @@
   color: var(--wzl-fg-muted);
 }
 
+/* The shown queue's drain, after the count: a dot, lit while it runs. */
+.drain {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--wzl-font-size-sm);
+  color: var(--wzl-fg-muted);
+}
+
+.drain::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--wzl-fg-muted);
+  opacity: 0.5;
+}
+
+.draining { color: var(--wzl-accent); }
+.draining::before { background: var(--wzl-accent); opacity: 1; }
+
 .empty {
   margin: 0;
   padding-inline: var(--wzl-space-2);

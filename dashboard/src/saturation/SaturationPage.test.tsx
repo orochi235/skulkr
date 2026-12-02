@@ -146,8 +146,8 @@ describe('SaturationPage', () => {
     renderWithIcons(<WeaselProvider><SaturationPage base="/test/" /></WeaselProvider>);
     const pane = await screen.findByRole('region', { name: 'Scour queue' });
     const list = within(pane).getByRole('listbox', { name: 'Delve queue' });
-    expect(within(list).getAllByRole('option').map((li) => li.textContent)).toEqual(['delve drainidle', '1geom.booleans(2.4k)0', '2ui.menu–']);
-    // The cut sits under the status row, nothing above it to delve.
+    expect(within(list).getAllByRole('option').map((li) => li.textContent)).toEqual(['1geom.booleans(2.4k)0', '2ui.menu–']);
+    // The cut sits above the first row, nothing above it to delve.
     expect(within(list).getByRole('separator', { name: 'drag to set active items' })).toBeInTheDocument();
     expect(within(pane).getAllByRole('button').map((b) => b.textContent)).not.toContain('Lines');
     expect(within(list).getByText('geom.booleans').closest('[title]')).toHaveAttribute('title', 'geom.booleans: next defect ≈ $1.20');
@@ -165,7 +165,7 @@ describe('SaturationPage', () => {
     const pane = await screen.findByRole('region', { name: 'Scour queue' });
     fireEvent.click(within(pane).getByRole('radio', { name: 'Fix' }));
     const list = within(pane).getByRole('listbox', { name: 'Fix queue' });
-    expect(within(list).getAllByRole('option').map((li) => li.textContent)).toEqual(['fix drainidle', '▸core.animationverifying 3/8 · 208/1,812', '1geom.booleans51']);
+    expect(within(list).getAllByRole('option').map((li) => li.textContent)).toEqual(['▸core.animationverifying 3/8 · 208/1,812', '1geom.booleans51']);
     // The cut sits under the live run, nothing above it to run.
     expect(within(list).getByRole('separator', { name: 'drag to set active items' })).toBeInTheDocument();
     expect(within(pane).getByText('2 areas')).toBeInTheDocument();

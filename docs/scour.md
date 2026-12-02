@@ -286,11 +286,11 @@ its lease, or whose fixer never launches (it stops there, recording no verdicts 
 the head of the queue and above the cut, and stops the drain, since its next run would fail the same way. Each run claims its own
 `fix-<N>` directory, so lanes started together never share a number.
 
-The Scour page's queue pane switches between Delve and Fix. Fix is weasel's `ItemList`: a status row for the drain
-(idle, or its pid), the live runs, then the queued rows with the cut, labeled `run above`, under the areas the drain
-runs. Dragging the cut, or moving it with the arrow keys once focused, sets them; a row dragged across it joins that
-side, and one dragged among those below bumps the order as before. The status row is there because a cut on a list's
-first row draws nothing, so the cut needs a row above it to sit under when nothing runs. A column sort shows the rows
+The Scour page's queue pane switches between Delve and Fix. Fix is weasel's `ItemList`: the live runs, then the
+queued rows with the cut, labeled `drag to set active items`, under the areas the drain runs; the pane's head ends in
+a dot for the shown queue's drain, lit while it runs, its pid on hover (2026-12-02). Dragging the cut, or moving it with the arrow keys once focused, sets them; a row dragged across it joins that
+side, and one dragged among those below bumps the order as before. With nothing above it, the cut sits above the
+first row (`ItemList`'s `minGroup: 0`). A column sort shows the rows
 in that order with no cut and no drag.
 
 ### Delve queue cut
@@ -304,7 +304,7 @@ holds, drops it from the cut and its bump, and starts `scour delve <area>` local
 `<state>/scour/delve-<area>.log`. A delve that dies before its lease puts its area back at the head of the cut
 and stops the drain. The drain ends once the cut is empty and its delves have ended.
 
-On the Scour page the Delve list is an `ItemList` like Fix's: a status row for the delve drain, the live delves, the
+On the Scour page the Delve list is an `ItemList` like Fix's: the live delves, the
 planned areas (below), which no cut takes, then the queued rows with the cut, which drags and moves by key as Fix's
 does (`useQueueCut.ts` holds both lists' cut and drag).
 
@@ -313,7 +313,7 @@ does (`useQueueCut.ts` holds both lists' cut and drag).
 Fix, Delve and Split are one kind of queue (Mike, 2026-12-01: "genericize queue to apply to any action"). Each keeps
 its cut in `<state>/scour/<kind>-run.json` and its live drain's pid in `<kind>-drain.json`, and every drain runs one
 loop, `drainCut` in `src/scourCut.mjs`. A queue supplies only what it takes next and how it starts one. On the page,
-every list draws through `QueueFrame.tsx`: a status row for its drain, then its rows and the cut.
+every list draws through `QueueFrame.tsx`: its rows and the cut.
 
 The **split queue** holds delved parents whose parts have no ledger yet ("Subareas"), which `scour split` skipped
 because a fix run or delve held them. `skulkr scour split ls` lists them, and `scour split cut <parents…>` sets those

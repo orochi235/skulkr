@@ -1,13 +1,10 @@
 /**
  * A queue's cut (docs/scour.md "Fix queue" and "Delve queue cut"): a drain runs the queued areas above it, and nothing
- * takes those below. The list draws it as an `ItemList` cut, named by the first row below it; a status row heads the
- * list so the cut has a gap to sit in when nothing is above it.
+ * takes those below. The list draws it as an `ItemList` cut, named by the first row below it, which may be the list's
+ * first (`minGroup: 0`) when nothing is above it.
  */
 import { movedOrder } from './queueOrder';
 import type { FixQueueRow } from './saturation.types';
-
-/** The id of the status row heading the list. */
-export const DRAIN_ROW = '\u0000drain';
 
 /** A fix queue's rows by side of the cut: live runs, those above it (`run`), and the rest; `cut` the first of the rest,
  *  null when every queued area is above it. */
@@ -18,11 +15,11 @@ export const fixSidesOf = (rows: readonly FixQueueRow[]) => {
   return { live, run, rest, cut: rest[0] ?? null };
 };
 
-/** The areas above a cut moved to `cut`, in `shown` (every row as the list draws it, the status row and `lead`, the rows
- *  no cut takes, first). */
+/** The areas above a cut moved to `cut`, in `shown` (every row as the list draws it, `lead`, the rows no cut takes,
+ *  first). */
 export const runAboveCut = (shown: readonly string[], cut: string | undefined, lead: readonly string[]): string[] => {
   const at = cut === undefined ? shown.length : shown.indexOf(cut);
-  return shown.slice(0, at < 0 ? shown.length : at).filter((id) => id !== DRAIN_ROW && !lead.includes(id));
+  return shown.slice(0, at < 0 ? shown.length : at).filter((id) => !lead.includes(id));
 };
 
 /** What a drag of queued rows sets: the areas above the cut, keeping the cut in its gap unless a dragged row crosses

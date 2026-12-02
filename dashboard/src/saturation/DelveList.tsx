@@ -1,8 +1,8 @@
 import type { ItemListRow } from '@weasel-js/ui/components/ItemList';
 import { linesText, usd } from './format';
 import { KlocTint } from './KlocTint';
-import { DRAIN_ROW, delveSidesOf } from './queueCut';
-import { QueueFrame, drainRowOf, queueCells } from './QueueFrame';
+import { delveSidesOf } from './queueCut';
+import { QueueFrame, queueCells } from './QueueFrame';
 import { BumpMark, StatusMarks } from './queueMarks';
 import { sortedRows, type QueueSort } from './queueOrder';
 import type { OrderQueue } from './QueueRows';
@@ -24,21 +24,19 @@ export const queueTitleOf = (id: string, ledger: ListedLedger | undefined): stri
 export const delvingText = (l: ListedLedger): string => `pass ${l.occasions + 1}/${l.running?.max ?? '?'}`;
 
 /**
- * The delve queue as an `ItemList`: a status row for the delve drain, the live delves, the areas live `scour run`s have
- * planned, then the queued areas, split by a cut the drain delves the areas above (docs/scour.md "Delve queue cut").
- * Dragging the cut down delves more, up fewer; a queued row drags across it too, and one dropped below it is bumped.
+ * The delve queue as an `ItemList`: the live delves, the areas live `scour run`s have planned, then the queued areas,
+ * split by a cut the drain delves the areas above (docs/scour.md "Delve queue cut"). Dragging the cut down delves more,
+ * up fewer; a queued row drags across it too, and one dropped below it is bumped.
  */
-export function DelveList({ queue, planned, cut, delving, ledgers, bumped, spotted, picked, onPick, sort, onSort, onOrder, onRun, drain }: {
+export function DelveList({ queue, planned, cut, delving, ledgers, bumped, spotted, picked, onPick, sort, onSort, onOrder, onRun }: {
   queue: readonly string[]; planned: number; cut: readonly string[]; delving: readonly ListedLedger[]; ledgers: readonly ListedLedger[];
   bumped: readonly string[]; spotted: readonly string[]; picked: string | null; onPick: (id: string) => void;
   sort: QueueSort; onSort: (sort: QueueSort) => void; onOrder: OrderQueue | undefined; onRun: RunAreas | undefined;
-  /** The live delve drain's pid, null when none runs. */
-  drain: number | null;
 }) {
   const sides = delveSidesOf(queue, planned, cut);
-  const lead = [DRAIN_ROW, ...delving.map((l) => l.id), ...sides.planned];
+  const lead = [...delving.map((l) => l.id), ...sides.planned];
   const { queued, error, listProps, rowProps, dragging } = useQueueCut({ run: sides.run, rest: sides.rest, lead, onRun, onOrder, onPick, sort });
-  if (queue.length === 0 && delving.length === 0 && drain === null) return <p className={s.empty}>Nothing to delve: every area has stopped or is held.</p>;
+  if (queue.length === 0 && delving.length === 0) return <p className={s.empty}>Nothing to delve: every area has stopped or is held.</p>;
   const byArea = new Map(ledgers.filter((l) => l.id === l.area).map((l) => [l.area, l]));
   const shown = sortedRows(queued, sort, (id, c) => (c === 'area' ? id : byArea.get(id)?.distinct));
   const areaCell = (id: string) => {
@@ -52,7 +50,6 @@ export function DelveList({ queue, planned, cut, delving, ledgers, bumped, spott
   };
   const defects = (id: string) => <span className={s.num}>{byArea.get(id)?.distinct ?? '–'}</span>;
   const items: ItemListRow[] = [
-    drainRowOf('delve', drain),
     ...delving.map((l): ItemListRow => ({
       id: l.id, selected: l.id === picked,
       label: queueCells('▸', <span className={s.area}>{l.id}</span>, <span className={`${s.num} ${s.fixing}`}>{delvingText(l)}</span>, { title: `${l.id}: delving now`, live: true }),

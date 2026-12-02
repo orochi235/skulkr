@@ -64,6 +64,8 @@ export function useQueueCut({ run: runNow, rest: restNow, lead, onRun, onOrder, 
     className: atCut ? f.dropAboveCut : undefined,
     ghost: drag.state.ghost,
     cuts: cut ? [cut] : [],
+    // The cut may sit above the first row, when nothing is above it.
+    minGroup: 0,
     onCutsChange: (cuts: string[]) => {
       if (!onRun || cuts[0] === undefined) return;
       const next = runAboveCut([...lead, ...queued], cuts[0], lead);

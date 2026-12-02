@@ -7,10 +7,16 @@ For the next session in skulkr. Updated 2026-12-02 ~11:40 local. Check each clai
 On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. Live jobs: `pgrep -fl "skulkr.mjs scour"`.
 Commit each verified change on `main` without asking (Mike, 2026-11-27).
 
-## Next first (2026-12-02 ~14:50): hide the drain row
+## Latest (2026-12-02 ~15:10)
 
-Still queued, not started: Mike, 2026-12-02 00:3x, "can we hide the drain process from the queue? if we want that
-visible at all it certainly shouldn't be a list item" (details under "Queued, not started" below).
+Nothing queued. Since ~14:50: the drain row is gone (a dot in the queue's head; the cut sits above row 1 through weasel
+9a3b2918f1, `ItemList` `minGroup: 0`); a landing past its gate shows as stage 6, `merging`, and waits up to 30 min for a
+clean main checkout (086dc19). Trap: edits in `~/src/weasel`'s main checkout stall every landing's fast-forward. Make
+weasel library changes in a worktree. Fix run 149 failed that way at 14:57 and was merged by hand (8598446e42).
+A dashboard test reads weasel through alpo's link to the checkout's built `dist`: after a weasel change, rebuild its
+`dist` on the fleet (`onto do --kind build --out packages/<pkg>/dist`, one `--out` per package, no `--to`).
+
+## Earlier (2026-12-02 ~14:50)
 
 **Decided in conversation (2026-12-02 afternoon), all recorded:**
 - Pass over open scour questions (Mike: "let's do a pass over the open question items" → "ok sounds good"): 13
@@ -65,12 +71,6 @@ blocking defects in play, not always 12 (6c33548); topbar icons (98f9a7f, glyphs
 `RunTag spot` with the round number, the areas joined, `n/n fixed`, no spend; a click picks its first area. Only round 15
 falls inside History's 100-row cap today; rounds 1–14 are in the JSON past it. Queued place pills in the detail panel
 wear their queue's color washed toward the surface, not `held` gray (2611120; checked on the live page).
-
-**Queued, not started:**
-1. Mike, 00:3x: "can we hide the drain process from the queue? if we want that visible at all it certainly shouldn't be a
-   list item". The status row is `DRAIN_ROW` (`queueCut.ts`), drawn by `drainRowOf` (`QueueFrame.tsx`). It exists so the
-   cut has a gap to sit in when nothing is above it: weasel's `ItemList` draws no cut naming its first row. So this
-   needs an `ItemList` change first (a cut above the first row); the drain's pid could move to the queue's header.
 
 **Done this session (on `main`, unpushed):**
 - Drag a queued row above the cut to queue it (2751200; weasel 8fd13fe, `rowSelector` now measures a

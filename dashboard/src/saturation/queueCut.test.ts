@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DRAIN_ROW, afterQueueDrag, delveSidesOf, fixSidesOf, queuePlacesOf, runAboveCut } from './queueCut';
+import { afterQueueDrag, delveSidesOf, fixSidesOf, queuePlacesOf, runAboveCut } from './queueCut';
 import type { FixQueueRow } from './saturation.types';
 
 const row = (area: string, more: Partial<FixQueueRow> = {}): FixQueueRow => ({ area, running: false, done: 0, batches: 1, open: 3, ...more });
@@ -11,8 +11,8 @@ describe("the fix queue's cut", () => {
     expect(fixSidesOf([row('a', { run: true })]).cut).toBeNull();
   });
 
-  it('runs the queued areas above a moved cut, never the status or live rows', () => {
-    const shown = [DRAIN_ROW, 'x', 'a', 'b', 'c'];
+  it('runs the queued areas above a moved cut, never the live rows', () => {
+    const shown = ['x', 'a', 'b', 'c'];
     expect(runAboveCut(shown, 'c', ['x'])).toEqual(['a', 'b']);
     expect(runAboveCut(shown, 'a', ['x'])).toEqual([]);
     expect(runAboveCut(shown, 'x', ['x'])).toEqual([]);

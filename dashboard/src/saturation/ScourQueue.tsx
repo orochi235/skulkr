@@ -68,12 +68,13 @@ export function ScourQueue({ mode: chosen, onMode, queue, planned = 0, cut = [],
         <h2 className={s.title}>Queue</h2>
         <SegmentedBar aria-label="Queue mode" size="sm" items={modesFor(splitting)} value={mode} onChange={(v) => v && onMode(v)} />
         <span className={s.count}>{count.toLocaleString('en-US')} {mode === 'history' ? 'runs' : mode === 'split' ? 'parents' : 'areas'}</span>
+        {mode !== 'history' && <DrainState drain={drains[mode] ?? null} />}
       </header>
       {mode === 'history' ? <HistoryList rows={history} picked={picked} onPick={onPick} /> : mode === 'split'
-        ? <SplitList rows={splitQueue} picked={picked} onPick={onPick} onRun={runFor('split')} drain={drains.split ?? null} {...sortFor('split')} />
+        ? <SplitList rows={splitQueue} picked={picked} onPick={onPick} onRun={runFor('split')} {...sortFor('split')} />
         : mode === 'fix'
-        ? <FixList rows={fixQueue} ledgers={ledgers} runs={fixRunsOf(ledgers)} bumped={bumps.fix} picked={picked} onPick={onPick} onOrder={orderFor('fix')} onRun={runFor('fix')} drain={drains.fix} {...sortFor('fix')} />
-        : <DelveList queue={queue} planned={planned} cut={cut} delving={delving} ledgers={ledgers} bumped={bumps.delve} spotted={bumps.spot ?? []} picked={picked} onPick={onPick} onOrder={orderFor('delve')} onRun={runFor('delve')} drain={drains.delve} {...sortFor('delve')} />}
+        ? <FixList rows={fixQueue} ledgers={ledgers} runs={fixRunsOf(ledgers)} bumped={bumps.fix} picked={picked} onPick={onPick} onOrder={orderFor('fix')} onRun={runFor('fix')} {...sortFor('fix')} />
+        : <DelveList queue={queue} planned={planned} cut={cut} delving={delving} ledgers={ledgers} bumped={bumps.delve} spotted={bumps.spot ?? []} picked={picked} onPick={onPick} onOrder={orderFor('delve')} onRun={runFor('delve')} {...sortFor('delve')} />}
     </section>
   );
 }
@@ -89,6 +90,15 @@ const NO_BUMPS: QueueBumps = { delve: [], fix: [] };
 export interface Drains { fix: number | null; delve: number | null; split?: number | null }
 
 const NO_DRAINS: Drains = { fix: null, delve: null };
+
+/** A queue's drain in the queue's head: a dot lit while it runs, its pid on hover. */
+function DrainState({ drain }: { drain: number | null }) {
+  return (
+    <span className={`${s.drain}${drain === null ? '' : ` ${s.draining}`}`} title={drain === null ? 'drain idle' : `drain running · pid ${drain}`}>
+      drain
+    </span>
+  );
+}
 
 /** Each area's live fix run's number, by area. */
 const fixRunsOf = (ledgers: readonly ListedLedger[]): ReadonlyMap<string, number> =>
