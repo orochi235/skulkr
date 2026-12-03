@@ -21,6 +21,7 @@
  *   skulkr scour rm <area>
  *   skulkr scour name [<area> <name> | <area> --clear | --file <path>]
  */
+import { accountLabelFor, configDir } from './account.mjs';
 import { bumpCommand } from './scourBumpCommand.mjs';
 import { flagDefects } from './scourFlags.mjs';
 import { heldLinesOf, ruleDefects, rulingsOn, rulingsUnder } from './scourRulings.mjs';
@@ -402,7 +403,7 @@ export const saturateCommand = async (cfg0, runner, root, argv, say = (line) => 
       }
       const handFixes = handFixesIn(cfg, root);
       const tiers = Object.fromEntries(tieredIn(tierRulesOf(cfg), [...new Set([...Object.keys(areaLines), ...list.map((l) => l.id)])]));
-      say(JSON.stringify({ ledgers: list, queue: queue.ids, planned: queue.planned, delveCut: queue.cut, subareas: subareasAt(cfg, root, cfg.git.main), areaLines, tiers, areaTargets: areaTargetsAt(cfg, root, cfg.git.main), fixQueue: fixQueueIn(cfg, list, undefined, rulingsUnder(cfg, root)), history: scourHistoryIn(cfg, list, runs, ledgerOf, handFixes), landings, waiting: waitingBranchesIn(cfg, root, list, runs, landings), bumps: bumpsOf(cfg), handFixes, fixDrain: liveDrainOf(cfg, 'fix'), delveDrain: liveDelveDrainOf(cfg), splitQueue: splitQueueIn(cfg, root), splitDrain: liveSplitDrainOf(cfg), names: areaNamesAt(cfg, root), asOf: new Date().toISOString() }));
+      say(JSON.stringify({ ledgers: list, queue: queue.ids, planned: queue.planned, delveCut: queue.cut, subareas: subareasAt(cfg, root, cfg.git.main), areaLines, tiers, areaTargets: areaTargetsAt(cfg, root, cfg.git.main), fixQueue: fixQueueIn(cfg, list, undefined, rulingsUnder(cfg, root)), history: scourHistoryIn(cfg, list, runs, ledgerOf, handFixes), landings, waiting: waitingBranchesIn(cfg, root, list, runs, landings), bumps: bumpsOf(cfg), handFixes, fixDrain: liveDrainOf(cfg, 'fix'), delveDrain: liveDelveDrainOf(cfg), splitQueue: splitQueueIn(cfg, root), splitDrain: liveSplitDrainOf(cfg), names: areaNamesAt(cfg, root), account: accountLabelFor(configDir()), asOf: new Date().toISOString() }));
     } else {
       const names = areaNamesAt(cfg, root);
       for (const line of ledgerListLines(list, (id) => nameOf(names, id))) say(line);
