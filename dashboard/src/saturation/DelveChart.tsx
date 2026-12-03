@@ -33,12 +33,10 @@ export const stacksOf = (defects: readonly SaturationDefect[], passes: number) =
 export const spanOf = (done: number, max: number | null, live: boolean, last = done + 1): number =>
   Math.max(2, live ? Math.min(max ?? Infinity, Math.max(done, last)) : done);
 
-/** The passes a live delve has out, by number: those its running jobs' keys (`25-claude`) name past the `done` ones,
- *  else the next one. */
-export const passesOutOf = (ledger: SaturationLedger, done: number): number[] => {
-  const out = [...new Set((ledger.running?.jobs ?? []).map((j) => Number(/^(\d+)-/.exec(j.key)?.[1] ?? 0)).filter((n) => n > done))];
-  return out.length ? out.sort((a, b) => a - b) : [done + 1];
-};
+/** The passes a live delve has out, by number: those its running jobs' keys (`25-claude`) name past the `done` ones. None
+ *  between passes, while it folds and judges whether to run another. */
+export const passesOutOf = (ledger: SaturationLedger, done: number): number[] =>
+  [...new Set((ledger.running?.jobs ?? []).map((j) => Number(/^(\d+)-/.exec(j.key)?.[1] ?? 0)).filter((n) => n > done))].sort((a, b) => a - b);
 
 /** A tile's hover text: which pass, which defect, and for a repeat sighting, the pass that found it first. */
 export const tileTitleOf = (d: SaturationDefect, pass: number, novelty: Novelty): string =>
@@ -116,7 +114,7 @@ export function DelveChart({ ledger, max = null, live = false, onPickDefect, tra
     && stacks[pass - 1]!.every(({ defect }) => settledAt(defect, pass));
   const ghosts = Math.max(0, Math.round(ledger.unseen ?? 0));
   const out = live ? passesOutOf(ledger, done) : [];
-  const columns = columnsOf(spanOf(done, max, live, out.at(-1)), folds, open);
+  const columns = columnsOf(spanOf(done, max, live, out.at(-1) ?? done), folds, open);
   const folding = columns.some((c) => 'from' in c || c.opened !== null);
   const passes = columns.flatMap((c) => ('pass' in c && c.pass <= done ? [c.pass] : []));
   const tallest = Math.max(1, ...passes.map((pass) => stacks[pass - 1]!.length));

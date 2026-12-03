@@ -35,13 +35,13 @@ describe('DelveChart', () => {
   it('draws a tile per finding, and gives the defects not found yet only in its name', () => {
     const { container } = render(<DelveChart ledger={ledger} max={40} live />);
     expect(screen.getByRole('img')).toHaveAccessibleName('3 passes, 3 defects found, about 2 not found yet');
-    expect(container.querySelectorAll('title')).toHaveLength(6);
+    expect(container.querySelectorAll('title')).toHaveLength(5);
     expect(screen.queryByText(/not found yet/)).toBeNull();
   });
 
-  it('marks the spot each pass out will stack on, live only: the passes its jobs name, else the next', () => {
+  it('marks the spot each pass out will stack on, live only: the passes its jobs name, none between passes', () => {
     const under = (c: HTMLElement) => [...c.querySelectorAll('title')].map((t) => t.textContent).filter((t) => /under way/.test(t ?? ''));
-    expect(under(render(<DelveChart ledger={ledger} max={40} live />).container)).toEqual(['pass 4 · under way']);
+    expect(under(render(<DelveChart ledger={ledger} max={40} live />).container)).toEqual([]);
     const running = { pid: 1, since: '', does: 'delve', max: 40, jobs: [{ key: '4-claude' }, { key: '5-codex' }], log: [] };
     expect(under(render(<DelveChart ledger={{ ...ledger, running } as unknown as SaturationLedger} max={40} live />).container)).toEqual(['pass 4 · under way', 'pass 5 · under way']);
     expect(under(render(<DelveChart ledger={ledger} />).container)).toEqual([]);
