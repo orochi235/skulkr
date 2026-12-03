@@ -62,12 +62,15 @@ export const withCurrentPasses = (ledger) => {
   return after > 0 ? { ...all, occasions: all.occasions.filter((o) => o.n > after) } : all;
 };
 
-/** Chao2 over `ledger`'s passes on its current code (`withCurrentPasses`), and `own`, the passes of its own, which the
- *  stop rule's pass limits count. */
+/** Chao2 over `ledger`'s passes on its current code (`withCurrentPasses`); `own`, its own passes on that code, which
+ *  the stop rule's pass limits count, so a delve after the code moves runs its minimum again (Mike, 2026-12-03); and
+ *  `total`, every pass it ever had. */
 export const estimateOf = (ledger) => {
   const all = withCurrentPasses(ledger);
   const most = mostSeenOf(ledger);
-  return { ...chao2(all.occasions, all.defects), own: ledger.occasions.length, mostSeen: most.count, mostSeenId: most.id };
+  const after = movedAfterOf(ledger);
+  const own = ledger.occasions.filter((o) => o.n > after).length;
+  return { ...chao2(all.occasions, all.defects), own, total: ledger.occasions.length, mostSeen: most.count, mostSeenId: most.id };
 };
 
 /** The defect to spot-fix in `ledger`: its most-seen one, found `stopSeen` times or more since any spot fix of it,
@@ -173,7 +176,8 @@ export const limitText = ({ stopUsdPerDefect, limit, priceBy }) => (limit?.times
  * Why saturation should stop, given the combined estimate `stats`, the rule (`stopRuleOf`), the next defect's `price`
  * (`nextPriceOf`, in the rule's unit), `spentUsd`, what this command has spent, and `lines`, the area's lines; null to
  * go on. Unseen defects are held to `stopUnseenPerKloc` per thousand lines, or under one where the lines are not known.
- * `max` and `minPasses` count the ledger's own passes (`stats.own`, from `estimateOf`), not inherited ones.
+ * `max` and `minPasses` count the ledger's own passes on its current code (`stats.own`, from `estimateOf`), not
+ * inherited ones or those before a spot fix moved the code.
  */
 export const stopReason = (stats, rule, { price, spentUsd, lines } = {}) => {
   const { max, minPasses = 0, stopGates = 1, stopNextNew, stopUnseenPerKloc, stopUsdPerDefect, usd } = rule;

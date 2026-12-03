@@ -194,7 +194,7 @@ export const saturateArea = async (cfg, runner, root, id, args, tell) => {
           began.why = `ran the ${args.passes} passes asked`;
           break;
         }
-        const batch = args.sources.slice(0, rule.max - ledger.occasions.length);
+        const batch = args.sources.slice(0, rule.max - stats.own);
         const at = ledger.occasions.length;
         const keys = batch.map((source, i) => `${pad(at + 1 + i)}-${source}`);
         const reviews = await Promise.all(batch.map((source, i) => runReview(ctx, area, keys[i], source)));

@@ -208,8 +208,15 @@ describe('passes on the current code', () => {
 
   it('estimates over those passes alone, so defects seen once before the move no longer count as singletons', () => {
     const stats = estimateOf(ledger);
-    expect([stats.m, stats.S, stats.Q1, stats.Q2, stats.own]).toEqual([3, 4, 2, 2, 5]);
+    expect([stats.m, stats.S, stats.Q1, stats.Q2, stats.own, stats.total]).toEqual([3, 4, 2, 2, 3, 5]);
     expect(chao2(ledger.occasions, ledger.defects).Q1).toBe(5);
+  });
+
+  it('counts only those passes toward the pass limits, so a delve after the move runs its minimum again', () => {
+    const stats = estimateOf(ledger);
+    expect(stopReason({ ...stats, f0: 0 }, { max: 40, minPasses: 5, stopNextNew: 0, stopUnseenPerKloc: 1 }, { lines: 1000 })).toBeNull();
+    expect(stopReason({ ...stats, f0: 0 }, { max: 40, minPasses: 3, stopNextNew: 0, stopUnseenPerKloc: 1 }, { lines: 1000 })).toMatch(/per thousand lines/);
+    expect(stopReason(stats, { max: 3, minPasses: 0, stopNextNew: 0 })).toMatch(/limit of 3/);
   });
 
   it('drops a part\'s inherited passes too once its own code moves', () => {

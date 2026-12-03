@@ -20,7 +20,8 @@ export const candidatePricesOf = (cfg, root, ids, rule, pricing, tier = allNorma
   const level = tier(id);
   if (level === 'off') return { id, usd: undefined, stopped: 'tier off', known: 0, begun: false, tier: level, cycled: cycled.has(id) };
   const ledger = ledgerOf(cfg, id);
-  const low = level === 'low' && (ledger?.occasions.length ?? 0) >= (cfg.saturate.minPasses ?? 0) ? `tier low: ${ledger.occasions.length} passes` : null;
+  const own = ledger ? estimateOf(ledger).own : 0;
+  const low = level === 'low' && own >= (cfg.saturate.minPasses ?? 0) ? `tier low: ${own} passes` : null;
   return { ...candidateOf(cfg, root, id, ledger, rule, pricing), tier: level, cycled: cycled.has(id), ...(low ? { stopped: low } : {}) };
 });
 

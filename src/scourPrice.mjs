@@ -121,7 +121,7 @@ export const goingRateOf = (cfg, root, { factor, openingUsd, priceBy = 'defect' 
   const dir = scourStateDirOf(cfg);
   const deep = (existsSync(dir) ? readdirSync(dir) : []).flatMap((id) => {
     const ledger = ledgerOf(cfg, id);
-    if (!(ledger && ledger.area === id && ledger.occasions.length >= Math.max(2, cfg.saturate.minPasses ?? 0))) return [];
+    if (!(ledger && ledger.area === id && estimateOf(ledger).own >= Math.max(2, cfg.saturate.minPasses ?? 0))) return [];
     return [priceBy === 'kloc' && ledger.lines === undefined ? { ...ledger, lines: ledgerLinesOf(cfg, root, ledger, id) } : ledger];
   });
   let fresh = true;
