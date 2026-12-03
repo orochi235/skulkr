@@ -135,8 +135,8 @@
 
 .place { color: var(--wzl-fg-muted); }
 
-/* The delve queue's places in light blue, by request; deeper in light mode to read on white. */
-.delveQueue .place { color: light-dark(#0284c7, lightskyblue); }
+/* The delve queue's Left figures in light blue, by request; deeper in light mode to read on white. */
+.left { color: light-dark(#0284c7, lightskyblue); }
 
 .area {
   overflow: hidden;

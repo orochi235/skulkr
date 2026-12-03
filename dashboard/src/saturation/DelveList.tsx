@@ -63,7 +63,7 @@ export function DelveList({ queue, planned, cut, delving, ledgers, bumped, spott
       <>
         <span className={s.num}>{ledger?.counts.open ?? '–'}</span>
         <span className={s.num}>{ledger?.nextNew == null ? '–' : <QuantityText value={ledger.nextNew} display={WHOLE_PERCENT} />}</span>
-        <span className={s.num}>{estimate(ledger?.unseen ?? null, 0)}</span>
+        <span className={`${s.num} ${s.left}`}>{estimate(ledger?.unseen ?? null, 0)}</span>
       </>
     );
   };
@@ -81,7 +81,7 @@ export function DelveList({ queue, planned, cut, delving, ledgers, bumped, spott
       return { id, selected: id === picked, dragging: dragging(id), label: queueCells(i + 1, areaCell(id), figures(id), { title: queueTitleOf(id, byArea.get(id)) }), ...rowProps(id, i) };
     }),
   ];
-  return <QueueFrame label="Delve queue" className={`${s.threeFigures} ${s.delveQueue}`} columns={DELVE_COLUMNS} sort={sort} onSort={onSort} error={error} rows={items} listProps={listProps} queued={queued.length} onPick={onPick} />;
+  return <QueueFrame label="Delve queue" className={s.threeFigures} columns={DELVE_COLUMNS} sort={sort} onSort={onSort} error={error} rows={items} listProps={listProps} queued={queued.length} onPick={onPick} />;
 }
 
 /** A row a landed spot fix bumped: a radio button, the map's spot-fix mark, before its area. */
