@@ -27,6 +27,11 @@ The number they move: `skulkr scour queue ls --tenant weasel` (the area leaves t
   green, then rebase, run `test:fleet`, merge, and rule. D6 was fixed on `main` already (`6e49dc7509`): rule it `fixed --in
   "weasel 6e49dc7509"`, no commit. Then round 2, d3.
 - Local test runs: one file per command (a hook refuses unnamed lint targets such as `xargs`; name each file).
+- **font.outline.parser (font.outline_2) done as a guided fix (session c7945917, ~19:30):** all 10 defects fixed one
+  commit each, merged to weasel `main` at `ab725ed622` (branch `guided-fixes-font-outline`, deleted), ruled `fixed`;
+  the area left the fix queue. D3 was Mike's call: the parser draws a variable font's named instances (gaps filed in
+  weasel `docs/TODO.md` "Text & fonts"). Traps: `npm ci` in a weasel worktree builds every package (~3 min); the
+  `Defect:` lines are not git trailers (a blank line parts them from Co-Authored-By), so `%(trailers)` reads none.
 
 **`scour halt` built** (3be994e; docs/scour.md "Canceling"): ends a live delve after its pass, or a fix run after its
 batch, landing what finished. It refuses a fix run of one batch, which is most of weasel's, so "cancel" does nothing
