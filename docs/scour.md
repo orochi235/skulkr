@@ -372,7 +372,8 @@ under way keeps the order it started with.
 
 The Scour page's Queue sets the order by dragging (2026-11-30). Dropping a row bumps the queue's new order from its head
 through that row, so every row above it stays above it, and earlier bumps keep their places after those. Alt+↑/↓ moves a
-focused row one place. A column head sorts the view (ascending, descending, then queue order) without touching the
+focused row one place, and a double click on a row below the cut moves it to the head of the rows below, as a drop
+just under the cut would (2026-12-02). A column head sorts the view (ascending, descending, then queue order) without touching the
 order, and rows don't drag while it does.
 
 ### Rulings
