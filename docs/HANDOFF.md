@@ -7,7 +7,7 @@ For the next session in skulkr. Updated 2026-12-03 ~12:30 local. Check each clai
 On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. Live jobs: `pgrep -fl "skulkr.mjs scour"`.
 Commit each verified change on `main` without asking (Mike, 2026-11-27).
 
-## Latest (2026-12-03 ~12:30, session 163853bd): guided rounds tab, 2 of 5 done, BandEditor in flight
+## Latest (2026-12-03 ~12:30, session 163853bd): guided rounds tab, 3 of 5 fixed, audio_3 in flight
 
 The five-round tab from the section below. Its brief, word for word (10:44): "Mike asked for five guided fix rounds on
 weasel, one area at a time, in this session. … Picking areas: take them from the fix queue … skipping any area a live
@@ -19,13 +19,16 @@ the queue's back end, away from the drain.
 
 - **quantity_4** (guided fix 168): landed, 11 of 11 fixed, `main` at weasel `42ea83784f`.
 - **prefs_1** (guided fix 169): 8 fixed; D2, D3, D4, D10 ruled dismissed (reasons in weasel `.skulkr/scour/rulings.jsonl`).
-  Its `--land` was running at writing; `git -C ~/src/weasel log --oneline -8 main | grep "fix 169"` says whether it
-  landed. If not, `skulkr scour guide prefs_1` takes it back up, then `--land` again.
-- **ui.components.BandEditor** (guided fix 170): open, worktree `~/src/weasel/.worktrees/audit-scour-guide170`. A
-  fixer subagent was working its 13 defects there, one commit per defect. A subagent dies with its session: if this one
-  is gone, `git -C <worktree> log --oneline 243e3ec324..` shows what it committed, and `git status` there what it left;
-  finish the rest by hand (defects file: `~/.local/state/weasel-skulkr/scour/fix-170/jobs/ui.components.BandEditor~b1/scour.md`).
-- **Next areas**, from the queue's back: audio_3, animator_2 (two more rounds make five).
+  Its first landing went red on `check:proto-index` (repaired, `15d9a3699f`), then on `check:manifests`, where
+  `npm pack` died with SIGABRT and no output, a flake. Landed again in the background; `git -C ~/src/weasel log
+  --oneline -10 main | grep "fix 169"` says whether it landed, else `skulkr scour guide prefs_1` then `--land`.
+- **ui.components.BandEditor** (guided fix 170): 12 fixed by a fixer subagent, D5 ruled dismissed; landing in the
+  background (check `grep "fix 170"` the same way). D2 changes what a consumer sees: with `onInput` or
+  `onRangeInput` the control now draws the caller's `value` mid-drag, per docs/conventions.md "Edit callbacks".
+- **audio_3** (guided fix 171): open, worktree `~/src/weasel/.worktrees/audit-scour-guide171`, a fixer subagent working
+  its 14 defects. A subagent dies with its session: if it is gone, `git -C <worktree> log --oneline f166bb0bbb..` shows
+  what it committed; finish the rest by hand (defects file: `~/.local/state/weasel-skulkr/scour/fix-171/jobs/audio_3~b1/scour.md`).
+- **Next area**: animator_2, the fifth round.
 - **Design calls made in the prefs_1 fixes**, mine, not Mike's: D6 warns of and leaves out a CSS name two paths share,
   rather than renaming every default name; D12 names a selector outside `at` `data-wzl-app-<path>`.
 - **Traps:** biome has no config in weasel's packages and `biome check --write` reformats a whole file to tabs; lint
