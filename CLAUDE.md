@@ -198,7 +198,8 @@ weasel cutover.
     last moved the code passes read (README "The report", 2026-12-02).
   - `scour halt`, a live delve ended after its pass or a fix run after its batch (docs/scour.md "Canceling", 2026-12-02).
   - a batch over weasel's `check:size` caps landing with `scripts/check-size.allow.json` raised to what it measured, a
-    `fit:` line saying so, by `gate.fit` before each gate, rather than failing the gate (Mike, 2026-12-02).
+    `fit:` line saying so, by `gate.fit` before each gate, rather than failing the gate (Mike, 2026-12-02); and a failed
+    `check:idle-deps` laid at the package declaring the unused dependency (2026-12-02).
   Everything else stays at parity.
 - Never run a real round from here against a project without being asked: a run spends money and fast-forwards
   that project's `main`.

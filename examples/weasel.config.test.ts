@@ -32,6 +32,16 @@ describe('blameStep', () => {
     const text = ['fleet-fail: post npm run check:unnameable', '  @weasel-js/geom: names a type it does not export'].join('\n');
     expect(blameStep(text, 'npm run check:unnameable')).toEqual(['packages/geom']);
   });
+
+  it("lays check:idle-deps at the package declaring the dependency it never imports", () => {
+    const text = [
+      'fleet-fail: postbuild npm run check:idle-deps',
+      'postbuild|     check:idle-deps — a package declares a sibling nothing it ships names:',
+      'postbuild|       @weasel-js/d3   @weasel-js/geom',
+      'postbuild| ci-run:  8/17 ok       0.5s  npm run check:react-free',
+    ].join('\n');
+    expect(blameStep(text, 'npm run check:idle-deps')).toEqual(['packages/d3']);
+  });
 });
 
 describe('the fixer verify', () => {
