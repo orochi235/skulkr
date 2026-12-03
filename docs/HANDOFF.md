@@ -7,7 +7,29 @@ For the next session in skulkr. Updated 2026-12-03 ~02:15 local. Check each clai
 On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. Live jobs: `pgrep -fl "skulkr.mjs scour"`.
 Commit each verified change on `main` without asking (Mike, 2026-11-27).
 
-## Latest (2026-12-03 ~02:15, session 3eabd13b): cssVars drained; core.core.ops D7, D3, D5 landed
+## Latest (2026-12-03 ~10:55, session 9f16ca14): takeover, batch packing, live pass tiles
+
+skulkr on `main`; `git log --oneline @{u}..HEAD` lists what is unpushed.
+
+- **`scour guide <area> --take`** (`bcaa05b`, docs/scour.md "Taking over a fix run"). Mike: "can we take over
+  stroke.outline's fix and turn it into a guided session?", then "actually leave it", then "but build takeover
+  functionality so we can do that next time". stroke.outline (fix 166) was left to its fixer. Not yet run on a real fix
+  run; the first time, check the Scour page shows the taken-over run as GUIDED.
+- **Fix batches fill to the cap with unrelated groups of any size** (`0f3df84`). Mike: "why did stroke.outline split
+  into 3 batches instead of just being one? i thought we determined large batches were better". Only groups of one
+  or two had been packed, so its 16 went 9/4/3. **Changed on my own read, not confirmed by Mike**; revert `0f3df84` if
+  he disagrees.
+- **Gray tiles for a delve pass still out** (`84d3b6a`). Mike: "items in new passes are slow to appear. i'd rather
+  have them appear with a neutral color and then update later than pop in after the next round is going". ui.part2
+  pass 5's log had finding lines before its findings file came back, so tiles arrive as findings are written. Not yet
+  looked at on the page.
+- **A pending Scour/Fix/Ignore ask holds only its own area** (`0a286c0`). Mike: "the scour button stays spinning even
+  if i switch areas until the add is resolved".
+- **Five guided rounds in another tab.** Mike: "let's also do another 5 guided fix rounds in a new tab". A `ccm`
+  session in its own iTerm tab (cwd `~/src/skulkr`) runs them, briefed to coordinate with skulkr-f7 and skip
+  apps.forge, devtools and stroke.outline.
+
+## Earlier (2026-12-03 ~02:15, session 3eabd13b): cssVars drained; core.core.ops D7, D3, D5 landed
 
 **Nothing running.** Landed this session: cssVars 164 (`bb4c55b4b9`) and 165 (`4df71516b1`), which drain
 forge.shell.cssVars (kouhai t-869 settled), and core.core.ops 163 (`fae5b940f0`, D7, D3, D5). 163 first went red
