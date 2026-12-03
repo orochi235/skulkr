@@ -410,7 +410,7 @@ export const saturateCommand = async (cfg0, runner, root, argv, say = (line) => 
       const landings = landingsIn(cfg, list);
       for (const g of landings) {
         const leader = list.find((l) => l.running?.pid === g.pid);
-        if (leader) Object.assign(leader.running, { landing: g.stage, landingConflict: g.conflict });
+        if (leader) Object.assign(leader.running, { landing: g.stage, landingRepairs: g.repairs });
       }
       const handFixes = handFixesIn(cfg, root);
       const tiers = Object.fromEntries(tieredIn(tierRulesOf(cfg), [...new Set([...Object.keys(areaLines), ...list.map((l) => l.id)])]));

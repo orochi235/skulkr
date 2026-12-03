@@ -83,31 +83,39 @@ export const landingsIn = (cfg, list) => {
     const lanes = landing.lanes.length ? landing.lanes
       : led.length ? led.map((r) => ({ branch: r.branch, commits: null })) : [];
     const run = l.running.run ?? null;
-    const conflict = run === null ? null : conflictRepairIn(join(scourStateDirOf(cfg), `fix-${run}`, 'jobs'), landing);
-    return [{ ...landing, conflict, area: l.area, run, pid: l.running.pid, lanes:lanes.map((x) => ({ ...x, area: byBranch.get(x.branch) ?? areaOfBranch(x.branch) })) }];
+    const repairs = run === null ? [] : repairsIn(join(scourStateDirOf(cfg), `fix-${run}`, 'jobs'), landing);
+    return [{ ...landing, repairs, area: l.area, run, pid: l.running.pid, lanes:lanes.map((x) => ({ ...x, area: byBranch.get(x.branch) ?? areaOfBranch(x.branch) })) }];
   }).sort((a, b) => b.since.localeCompare(a.since));
 };
 
-const CONFLICT_LOG = /^repair-conflict-.*\.log$/;
+const REPAIR_LOG = { conflict: /^repair-conflict-.*\.log$/, capstone: /^repair-capstone(-\d+)?\.log$/ };
+const REPAIRING = /^capstone: \d+ failures/;
 
 /**
- * The conflict repair a combining landing waits on, read from its fix run's `jobs` directory: `{ area, phase }`, the
- * area whose branch conflicted with the batch and `repairing` or, once its log says so, `verifying`. Null when the
- * landing is not combining, or no conflict repair has started since its first landing line that the landing's newest
- * line has not already reported done.
+ * The repairs a landing waits on, read from its fix run's `jobs` directory, newest first: `{ kind, area, phase, now }`,
+ * `kind` `conflict` while it combines (a branch that conflicted with the batch) or `capstone` while it repairs (a branch
+ * a red gate's failures were laid at); `phase` `repairing` or, once its log says so, `verifying`; `now` its log's newest
+ * `skulkr:` line (`on the fleet as …`), or null. A conflict repair counts from the landing's first line until the
+ * landing's newest line reports it done; capstone repairs from the gate's failures until the batch is rebuilt.
  */
-export const conflictRepairIn = (jobsDir, landing) => {
-  if (landing.stage !== 'combining' || !existsSync(jobsDir)) return null;
+export const repairsIn = (jobsDir, landing) => {
+  const kind = landing.stage === 'combining' ? 'conflict' : landing.stage === 'repairing' && REPAIRING.test(landing.line) ? 'capstone' : null;
+  if (!kind || !existsSync(jobsDir)) return [];
   const since = Date.parse(landing.since);
   const logs = readdirSync(jobsDir).flatMap((id) => {
     const dir = join(jobsDir, id);
     if (!statSync(dir).isDirectory()) return [];
-    return readdirSync(dir).filter((f) => CONFLICT_LOG.test(f)).map((f) => ({ id, path: join(dir, f), at: statSync(join(dir, f)).mtimeMs }));
+    return readdirSync(dir).filter((f) => REPAIR_LOG[kind].test(f)).map((f) => ({ id, path: join(dir, f), at: statSync(join(dir, f)).mtimeMs }));
   }).filter((l) => l.at >= since).sort((a, b) => b.at - a.at);
-  const live = logs.find((l) => !(/conflict repair/.test(landing.line) && landing.line.includes(l.id)));
-  if (!live) return null;
-  const phase = readFileSync(live.path, 'utf8').includes("skulkr: verifying the fixer's commits") ? 'verifying' : 'repairing';
-  return { area: live.id.replace(/-b\d+$/, ''), phase };
+  const live = kind === 'conflict' ? logs.filter((l) => !(/conflict repair/.test(landing.line) && landing.line.includes(l.id))).slice(0, 1) : logs;
+  return live.map((l) => {
+    const said = readFileSync(l.path, 'utf8').split('\n').filter((x) => x.startsWith('skulkr: '));
+    return {
+      kind, area: l.id.replace(/-b\d+$/, ''),
+      phase: said.some((x) => x === "skulkr: verifying the fixer's commits") ? 'verifying' : 'repairing',
+      now: said.at(-1)?.slice('skulkr: '.length) ?? null,
+    };
+  });
 };
 
 /** The areas other than `self` whose live fix run leads a landing that is combining its batch, before it takes the

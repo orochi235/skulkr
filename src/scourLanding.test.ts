@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { areaOfBranch, combiningIn, conflictRepairIn, landingOfLog } from './scourLanding.mjs';
+import { areaOfBranch, combiningIn, landingOfLog, repairsIn } from './scourLanding.mjs';
 
 const at = (k: number) => `2026-11-29T10:${String(k).padStart(2, '0')}:00.000Z`;
 const log = (...texts: string[]) => texts.map((t, k) => `${at(k)} ${t}`);
@@ -52,27 +52,40 @@ describe('the landing a fix run leads', () => {
   });
 });
 
-describe('the conflict repair a combining landing waits on', () => {
-  const jobsWith = (text: string) => {
-    const jobs = mkdtempSync(join(tmpdir(), 'skulkr-conflict-'));
+describe('the repairs a landing waits on', () => {
+  const jobsWith = (file: string, text: string) => {
+    const jobs = mkdtempSync(join(tmpdir(), 'skulkr-repair-'));
     mkdirSync(join(jobs, 'a.b-b1'));
-    writeFileSync(join(jobs, 'a.b-b1', 'repair-conflict-faedab448e.log'), text);
+    writeFileSync(join(jobs, 'a.b-b1', file), text);
     return jobs;
   };
   const combining = { stage: 'combining' as const, line: 'land: scour9-a.b-b1, 2 commits from fix runs 9, onto main', since: '2000-01-01T00:00:00Z' };
+  const repairing = { stage: 'repairing' as const, line: 'capstone: 6 failures; a.b-b1 5; 1 unattributed', since: '2000-01-01T00:00:00Z' };
+  const verifyingLog = "skulkr: verifying the fixer's commits\nskulkr: on the fleet as weasel-verify-74c03cece7\n";
 
-  it("names the area and whether its repair is still repairing or verifying, until the landing's line reports it done", () => {
-    const repairing = jobsWith('');
-    const verifying = jobsWith("skulkr: verifying the fixer's commits\n");
+  it("names a conflict repair's area and step, until the landing's line reports it done", () => {
+    const started = jobsWith('repair-conflict-faedab448e.log', '');
+    const verifying = jobsWith('repair-conflict-faedab448e.log', verifyingLog);
     try {
-      expect(conflictRepairIn(repairing, combining)).toEqual({ area: 'a.b', phase: 'repairing' });
-      expect(conflictRepairIn(verifying, combining)).toEqual({ area: 'a.b', phase: 'verifying' });
-      expect(conflictRepairIn(verifying, { ...combining, line: 'batch: scour9-a.b-b1 merged after a conflict repair of x.ts' })).toBeNull();
-      expect(conflictRepairIn(verifying, { ...combining, stage: 'preflight' })).toBeNull();
-      expect(conflictRepairIn(verifying, { ...combining, since: '2999-01-01T00:00:00Z' })).toBeNull();
+      expect(repairsIn(started, combining)).toEqual([{ kind: 'conflict', area: 'a.b', phase: 'repairing', now: null }]);
+      expect(repairsIn(verifying, combining)).toEqual([{ kind: 'conflict', area: 'a.b', phase: 'verifying', now: 'on the fleet as weasel-verify-74c03cece7' }]);
+      expect(repairsIn(verifying, { ...combining, line: 'batch: scour9-a.b-b1 merged after a conflict repair of x.ts' })).toEqual([]);
+      expect(repairsIn(verifying, { ...combining, stage: 'preflight' })).toEqual([]);
+      expect(repairsIn(verifying, { ...combining, since: '2999-01-01T00:00:00Z' })).toEqual([]);
     } finally {
-      rmSync(repairing, { recursive: true });
+      rmSync(started, { recursive: true });
       rmSync(verifying, { recursive: true });
+    }
+  });
+
+  it('names a capstone repair and its newest line from the gate\'s failures until the batch is rebuilt', () => {
+    const jobs = jobsWith('repair-capstone.log', verifyingLog);
+    try {
+      expect(repairsIn(jobs, repairing)).toEqual([{ kind: 'capstone', area: 'a.b', phase: 'verifying', now: 'on the fleet as weasel-verify-74c03cece7' }]);
+      expect(repairsIn(jobs, { ...repairing, line: 'capstone: rebuilt batch/x with 1 repaired and 0 left out; testing again' })).toEqual([]);
+      expect(repairsIn(jobs, combining)).toEqual([]);
+    } finally {
+      rmSync(jobs, { recursive: true });
     }
   });
 });

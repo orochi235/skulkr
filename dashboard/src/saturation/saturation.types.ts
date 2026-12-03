@@ -200,8 +200,8 @@ export interface ScourLive {
   readonly guided?: boolean;
   /** The stage of the landing it leads (`scour ls --json`'s `landings`), none while it leads none. */
   readonly landing?: ScourLanding['stage'];
-  /** The conflict repair that landing waits on while combining, none otherwise. */
-  readonly landingConflict?: ScourLanding['conflict'];
+  /** The repairs that landing waits on, none otherwise. */
+  readonly landingRepairs?: ScourLanding['repairs'];
   /** A fix run's batches, each its plan number and the defects it sends (null for a delve, or a run from before them). */
   readonly batches?: readonly { readonly n: number; readonly ids: readonly string[] }[] | null;
   readonly jobs: readonly ScourJob[];
@@ -289,6 +289,14 @@ export interface FixQueueRow {
   readonly defects?: { readonly done: number; readonly of: number } | null;
 }
 
+/** A repair a landing waits on (`ScourLanding['repairs']`). */
+export interface ScourRepair {
+  readonly kind: 'conflict' | 'capstone';
+  readonly area: string;
+  readonly phase: 'repairing' | 'verifying';
+  readonly now: string | null;
+}
+
 /** A landing batch a live fix run leads (`scour ls --json`'s `landings`): its `stage` and newest landing `line`, when it
  *  reached its landing, its `batch/<date>-scour<N>` branch once recorded, and each branch it merges (`commits` null
  *  until its `land:` line). */
@@ -297,8 +305,9 @@ export interface ScourLanding {
   readonly run: number | null;
   readonly pid: number;
   readonly stage: 'boarding' | 'waiting' | 'combining' | 'preflight' | 'gate' | 'merging' | 'repairing';
-  /** While combining, the conflict repair it waits on: the area whose branch conflicted, and its step; none from an older service. */
-  readonly conflict?: { readonly area: string; readonly phase: 'repairing' | 'verifying' } | null;
+  /** The repairs it waits on, newest first: a conflict repair while combining, capstone repairs while repairing, each
+   *  with its area, its step, and its log's newest `skulkr:` line; none from an older service. */
+  readonly repairs?: readonly ScourRepair[];
   readonly line: string;
   readonly since: string;
   readonly batch: string | null;

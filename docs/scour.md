@@ -233,6 +233,10 @@ lands nothing and records the branch as `ready`, for the repository's own batchi
   main checkout to be on `main` and clean before fast-forwarding, saying `land: waiting: <why>`; past that it gives up
   as before. The Landing panel shows a passed gate and that wait as stage 6, `merging`, rather than a branch "not
   landed". Rounds' landings do not wait.
+- **What the panel says now** (2026-12-02): under each batch's head, the landing's newest line, or, while it waits on a
+  repair, each repair's kind, area and its log's newest `skulkr:` line (`capstone repair of core.core.ops: on the fleet
+  as weasel-verify-74c03cece7`), from `saturate ls --json`'s `landings[].repairs` (`scourLanding.mjs:repairsIn`). The
+  stage badge adds the first repair's step (`repairing · verifying`).
 - **After it lands**, the area's fix branches `main` now holds are deleted, so the next run starts from `main`.
 - **Landing train** (2026-11-29, `src/scourTrain.mjs`: two fixes kept landing at once, each gated in turn). The
   first fix run to reach its landing opens `<state>/scour/landing-train.json` and waits while another live fix run is

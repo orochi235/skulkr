@@ -24,6 +24,17 @@
   font-size: var(--wzl-font-size-sm);
 }
 
+.now {
+  overflow: hidden;
+  margin: 0;
+  padding-inline: var(--wzl-space-2);
+  font-family: var(--wzl-font-mono);
+  font-size: var(--wzl-font-size-xs);
+  color: var(--wzl-fg-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .batchName {
   overflow: hidden;
   font-family: var(--wzl-font-mono);

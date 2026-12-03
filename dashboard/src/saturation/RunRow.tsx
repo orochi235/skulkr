@@ -194,7 +194,7 @@ export function LiveRun({ ledger: l, delve, riders = [], onPick, onPickDefect, s
   return (
     <RunCard
       host={hostEvents} pill={pill} title={<AreaName id={l.id} />} onTitle={() => onPick(l.id)}
-      marks={pill !== 'land' ? r.jobs.map((j) => <PassPill key={j.key} jobKey={j.key} />) : r.landing && <StageBadge stage={r.landing} conflict={r.landingConflict} />}
+      marks={pill !== 'land' ? r.jobs.map((j) => <PassPill key={j.key} jobKey={j.key} />) : r.landing && <StageBadge stage={r.landing} repairs={r.landingRepairs} />}
       facts={<><AreaSize ledger={l} />{r.run != null && <RunTag run={r.run} lead />}{delve != null && <RunTag run={delve} delve lead />}<AccountBadge account={r.account} />pid {r.pid}</>}
       clock={<LiveClock run={r} pill={pill} stamp={stamp} span={span} onSpan={() => setSpan(span === 'run' ? 'step' : 'run')} />}
       about={<DelveAbout ledger={l} />}

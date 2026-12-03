@@ -14,6 +14,11 @@ import { StageBadge } from './StageBadge';
 export const landingsByStage = (landings: readonly ScourLanding[]): ScourLanding[] =>
   landings.toSorted((a, b) => LANDING_STAGES.indexOf(b.stage) - LANDING_STAGES.indexOf(a.stage) || b.since.localeCompare(a.since));
 
+/** What a landing is doing now, in a line: each repair it waits on, its area and its log's newest line, else its newest
+ *  landing line. */
+export const nowOf = (l: ScourLanding): string =>
+  l.repairs?.length ? l.repairs.map((r) => `${r.kind} repair of ${r.area}: ${r.now ?? r.phase}`).join(' · ') : l.line;
+
 /** A row that picks `area` when clicked or keyed. */
 function Pick({ area, onPick, className, children }: { area: string | null; onPick: (id: string) => void; className: string; children: ReactNode }) {
   if (!area) return <li className={className}>{children}</li>;
@@ -31,7 +36,7 @@ function BatchHead({ landing: l, run, landings, stamp, onPick, onPickDefect }: {
   landing: ScourLanding; run: SaturationLedger | undefined; landings: readonly ScourLanding[]; stamp: Stamp;
   onPick: (id: string) => void; onPickDefect: (area: string, id: string) => void;
 }) {
-  const head = <><StageBadge stage={l.stage} conflict={l.conflict} /><span className={s.batchName}>{l.run !== null && <RunTag run={l.run} lead />}{l.batch}</span></>;
+  const head = <><StageBadge stage={l.stage} repairs={l.repairs} /><span className={s.batchName}>{l.run !== null && <RunTag run={l.run} lead />}{l.batch}</span></>;
   if (!run) return <div className={s.batchHead} title={l.line}>{head}</div>;
   return (
     <DialogTrigger>
@@ -60,6 +65,7 @@ export function LandingPanel({ landings, waiting, live = [], stamp, onPick, onPi
         {landingsByStage(landings).map((l) => (
           <div key={l.pid} className={s.batch}>
             <BatchHead landing={l} run={stamp ? live.find((x) => x.id === l.area) : undefined} landings={landings} stamp={stamp!} onPick={onPick} onPickDefect={onPickDefect} />
+            <p className={s.now} title={l.line}>{nowOf(l)}</p>
             <ul className={s.list}>
               {l.lanes.map((x) => (
                 <Pick key={x.branch} area={x.area} onPick={onPick} className={s.row}>

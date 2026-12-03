@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { LandingPanel, landingsByStage } from './LandingPanel';
+import { LandingPanel, landingsByStage, nowOf } from './LandingPanel';
 import type { SaturationLedger, ScourLanding, WaitingBranch } from './saturation.types';
 import type { Stamp } from '@dash/audits/liveTime';
 
@@ -21,6 +21,7 @@ describe('LandingPanel', () => {
     expect(within(pane).getByText('preflight')).toBeInTheDocument();
     expect(within(pane).getByText('batch/2026-11-29-scour47')).toBeInTheDocument();
     expect(within(pane).getByText('22 commits')).toBeInTheDocument();
+    expect(within(pane).getByText('preflight: passed on db17')).toBeInTheDocument();
     expect(within(pane).getByText('2 waiting')).toBeInTheDocument();
     expect(within(pane).getByText('not landed')).toBeInTheDocument();
     expect(within(pane).getByText('ready')).toBeInTheDocument();
@@ -51,5 +52,13 @@ describe('the landings\' order', () => {
     expect(sorted.map((l) => l.pid)).toEqual([5, 4, 2, 3, 1]);
     render(<LandingPanel landings={[at(2, 'gate', '1')]} waiting={[]} onPick={() => {}} />);
     expect(screen.getByText('gate').textContent).toBe('5gate');
+  });
+  it("says what a repairing landing waits on: each repair's area and its newest line", () => {
+    const repairing: ScourLanding = { ...landing, stage: 'repairing', line: 'capstone: 6 failures; a-b1 5; 1 unattributed',
+      repairs: [{ kind: 'capstone', area: 'a', phase: 'verifying', now: 'on the fleet as weasel-verify-74c03cece7' }] };
+    expect(nowOf(repairing)).toBe('capstone repair of a: on the fleet as weasel-verify-74c03cece7');
+    render(<LandingPanel landings={[repairing]} waiting={[]} onPick={() => {}} />);
+    expect(screen.getByText('repairing · verifying')).toBeInTheDocument();
+    expect(screen.getByText('capstone repair of a: on the fleet as weasel-verify-74c03cece7')).toBeInTheDocument();
   });
 });
