@@ -68,6 +68,10 @@ export const whyOf = ({ verdict, line }) => {
   return rest || null;
 };
 
+/** Whether a fix run's batch `b` counts as verified: its verify passed, it made no commits to verify, or it was guided,
+ *  whose batch its record gains only at `--land`, the landing's gate standing as its verify. */
+export const batchVerifiedOf = (b) => b.verify?.ok === true || b.guided === true || (b.commits === 0 && !b.branch);
+
 /**
  * Each defect's fix status for `ledger` (its `area` and `commit`) from the `runs` (`fixRunsIn`): the latest run's verdict (`fixed`, `not a
  * defect`, `question`, `not fixed`, `duplicate`, or `unread` when its line could not be read), with the run, branch, and
@@ -85,7 +89,7 @@ export const fixStatusesFor = (ledger, runs) => {
     if (isRunOn(run.record, ledger)) {
       for (const b of run.record.batches ?? []) {
         done.add(b.n);
-        const verified = b.verify?.ok === true || (b.commits === 0 && !b.branch);
+        const verified = batchVerifiedOf(b);
         for (const v of b.verdicts ?? []) {
           const why = whyOf(v);
           out[v.id] = { status: v.verdict ?? 'unread', run: run.n, branch: b.branch ?? null, verified, ...(why ? { why } : {}) };

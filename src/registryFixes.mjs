@@ -4,7 +4,7 @@
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { withVerdictsRead } from './scourFixStatus.mjs';
+import { batchVerifiedOf, withVerdictsRead } from './scourFixStatus.mjs';
 import { rulingsUnder } from './scourRulings.mjs';
 
 /** A ledger's key as the registry's sightings name it: `<area>@<its commit's first 10>`. */
@@ -24,14 +24,14 @@ const fixRecordsUnder = (cfg, root) => {
 /**
  * The last word on each ledger defect, by `<ledger key>/<defect id>`: the latest fix run's verdict on it, or a ruling
  * made after that run started. A `fixed` from a batch whose verify did not pass is no word at all, since its commits
- * did not land; nor is a verdict its line could not be read.
+ * did not land, unless the batch was guided; nor is a verdict its line could not be read.
  */
 export const fixWordsUnder = (cfg, root) => {
   const words = new Map();
   for (const r of fixRecordsUnder(cfg, root)) {
     if (!r.area || !r.ledgerCommit) continue;
     for (const b of r.batches ?? []) {
-      const landed = b.verify?.ok === true || (b.commits === 0 && !b.branch);
+      const landed = batchVerifiedOf(b);
       for (const v of b.verdicts ?? []) {
         if (!v.verdict || (v.verdict === 'fixed' && !landed)) continue;
         words.set(`${keyOf(r.area, r.ledgerCommit)}/${v.id}`, { at: r.started ?? '', fix: r.run, area: r.area, verdict: v.verdict, sha: v.sha ?? null });

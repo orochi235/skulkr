@@ -48,6 +48,11 @@ describe('the registry reading scour fix runs', () => {
     expect(withFixWord(entry('D2'), words).status).toBe('dismissed');
   });
 
+  it('closes a defect a guided batch fixed, which has no verify', () => {
+    const words = project([run(3, '2026-11-01', [{ n: 1, verify: null, guided: true, commits: 2, branch: 'b', verdicts: [verdict('D1', '[D1] (scour): fixed 1234567890 (guided)', '1234567890')] }])]);
+    expect(withFixWord(entry('D1'), words).status).toBe('fixed');
+  });
+
   it('lets a later ruling outrank a run, and a later run outrank a ruling', () => {
     const words = project(
       [run(3, '2026-11-01', [{ n: 1, commits: 0, verdicts: [verdict('D1', '[D1] x (scour): question'), verdict('D2', '[D2] x (scour): question')] }]),
