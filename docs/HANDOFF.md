@@ -7,7 +7,41 @@ For the next session in skulkr. Updated 2026-12-02 ~22:20 local. Check each clai
 On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. Live jobs: `pgrep -fl "skulkr.mjs scour"`.
 Commit each verified change on `main` without asking (Mike, 2026-11-27).
 
-## Latest (2026-12-02 ~23:10): labkit.scene landed
+## Latest (2026-12-03 ~00:30, session 4ec8a586): guided rounds; cssVars landing; D7, D3, D5, D4 next
+
+**Running when handed off:** guided fix 161 (forge.shell.cssVars batch 1, seven fixes, D4 not fixed) landing,
+started from session 4ec8a586; log
+`/private/tmp/claude-501/-Users-mike-src-skulkr/4ec8a586-2598-4fb5-9945-51ad69ce5125/scratchpad/land-cssvars-1.log`.
+Check it with `git -C ~/src/weasel log --oneline -3 main` (a `record scour fix 161` commit means it landed). If red,
+`scour guide forge.shell.cssVars` takes the run back up and `--land` lands again.
+
+**Next, in order** (kouhai t-869 drains cssVars; Mike: open the next guided round while the prior one lands):
+1. **cssVars batches 2 and 3, then D4.** D4 ruled `fix`, direction c (Mike, 2026-12-03): scales from every token,
+   plus a typed value field per step in `@weasel-js/ui`'s `Scale`; the ruling's `why` holds the detail.
+2. **core.core.ops D7**, ruled `fix`, direction A (Mike, 2026-12-02): the arrange op calls an optional
+   `adapter.setLayoutPose`, else `setPose`; the bound `write` parameter goes. Ruling text in `.skulkr/scour/rulings.jsonl`.
+3. **core.core.ops D3 and D5, reverted** off run 162 before it landed (weasel `ef5a8cc46a`): D3's no-op made every
+   delete through an adapter without a real `getNode` (booleans' and the pen's test adapters) remove nothing, plus a
+   TS7030 in `delete.ts`; D5's undo-to-what-was-read broke undo restoring an Insert's starting selection
+   (`selectionUndo.test.ts`, `insert.behaviorSelection.test.ts`). Both are open again; each needs a narrower fix
+   that keeps those tests green.
+4. **geom.constraints D1** waits on Mike: whether `solve`'s 1e-3 floor under the caller's tolerance is deliberate
+   (dismiss and document) or not (stop flooring).
+
+**How guided rounds went this session:** subagents fixed Bar (13) and core.core.ops (11) in their worktrees; I
+reviewed and landed. Brief them with: lint by `~/src/weasel/node_modules/.bin/eslint <files>` (never `npx eslint`),
+a changeset per consumer-visible fix, `check:size`, and for core changes a run of the editing tests that use those
+ops. Land with `scour guide <area> --land`, which now runs the preflight (checks once, then gate `--no-checks`).
+
+**Built this session (skulkr):** `setup.worktree` readies a guide's worktree (`4829629`); a failure naming a node's
+absolute path is laid at the branch that changed it (`6709fad`); the delve chart's next pass pulses only once a job
+runs (`a4bc920`); the Landing panel says what a landing waits on, each repair and its newest line (`54f897b`,
+dashboard not typechecked); a landing carrying a guided run takes the preflight (`aff9d58`). Filed in TODO: a guided
+run doesn't stack on the area's unlanded fix branch (run 162 was stacked on 160 by hand), and one slow land test.
+
+**Landed this session:** devtools 158 (`3349988829`), Bar 159 (`2b40fe341c`), core.core.ops 160+162 (`ef5a8cc46a`).
+
+## Earlier (2026-12-02 ~23:10): labkit.scene landed
 
 **labkit.scene's remaining three (D2, D9, D8) landed** in guided run 157 at weasel `32f35e6e50`, gate green on the
 first try (kouhai t-864 done). The capstone note below is filed in `docs/TODO.md`. Another session (skulkr-f7) is
