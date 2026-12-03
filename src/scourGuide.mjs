@@ -26,7 +26,9 @@ const treeNameOf = (cfg, n) => `${cfg.naming.prefix}-scour-guide${n}`;
 
 /** The guided run on `id` still open (no `finished` on its record), with its batch's `GUIDED` record; null for none. */
 export const openGuidedRunOf = (cfg, id) => {
-  const run = fixRunsIn(cfg).filter((r) => r.record?.guided && r.record.area === id && !r.record.finished).at(-1);
+  // A landing gone red keeps it open, so the session can fix what failed and land again (Mike, 2026-12-02).
+  const run = fixRunsIn(cfg).filter((r) => r.record?.guided && r.record.area === id
+    && (!r.record.finished || String(r.record.landing ?? '').startsWith('red'))).at(-1);
   if (!run) return null;
   const guide = readJson(join(jobDirOf(run, id, run.record.guide.n), GUIDED));
   return guide ? { ...run, guide } : null;
@@ -134,13 +136,14 @@ const landGuide = async (cfg, runner, root, id, args, say, env) => {
   const verdicts = guidedVerdictsOf(guide, commits);
   const started = Date.parse(open.record.started);
   const batch = { n: guide.n, on: guide.base, defects: guide.defects, verdicts, commits: commits.length, branch: guide.branch, verify: null, repairs: 0, costUsd: 0, minutes: (Date.now() - started) / 60_000, guided: true };
-  writeJson(join(open.dir, 'record.json'), { ...open.record, batches: [batch] }, 1);
+  const { finished: _finished, landing: _landing, ...record } = open.record;
+  writeJson(join(open.dir, 'record.json'), { ...record, batches: [batch] }, 1);
   const tell = loggingSay(cfg, id, say, { keep: true });
   tell(`guided fix ${open.n}: ${verdicts.filter((v) => v.verdict === 'fixed').length} of ${verdicts.length} fixed in ${commits.length} commits on ${guide.branch}; landing`);
   // The landing works in its own trees; the session's would hold the branch checked out.
   removeWorktree(root, guide.tree);
   rmSync(lockOf(cfg, id), { force: true });
-  return landFixRun(cfg, runner, root, id, open, args, say);
+  return landFixRun(cfg, runner, root, id, open, args, say, { again: Boolean(open.record.finished) });
 };
 
 /** `scour halt <area>` on a guided run: drops it, its branch kept and its defects open again. */

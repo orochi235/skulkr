@@ -3,6 +3,7 @@
  * becomes `skulkr.config.mjs` at weasel's root, with `weasel/` beside this file moved to `scripts/audit/` and the
  * `./weasel/` paths below changed to match (README.md "Moving weasel over").
  */
+import { fitSize } from './weasel/fitSize.mjs';
 import { icons } from './weasel/icons.mjs';
 import { sweep } from './weasel/sweep.mjs';
 
@@ -179,6 +180,7 @@ const config = {
     failPrefix: 'fleet-fail:',
     failRun: { build: 'postbuild' },
     blame: blameStep,
+    fit: fitSize,
   },
 
   setup: {

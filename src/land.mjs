@@ -183,6 +183,12 @@ export const batchAndTest = async ({ cfg, root, git, round, commit, date, nightD
     let rerun = { plain: [], gui: [] };
     for (;;) {
       const tag = `${early ? EARLY.replace('-', '.') : ''}${cycles === 0 ? '' : cycles === 1 ? '.capstone' : `.capstone${cycles}`}`;
+      // A check the batch fails only by a cap (a file's size) is fitted before the gate rather than failing it.
+      const fitted = cfg.gate.fit?.({ root, tree: batch.tree });
+      if (fitted) {
+        recorded = gitIn(batch.tree)('rev-parse', 'HEAD');
+        say(`fit: ${fitted}`);
+      }
       tested = await testChecked({
         cfg, checks, batch, tip: recorded, rerun, tag, say,
         gate: (extra) => gateOnFleet({ cfg, root, batch, nightDir, merge, say, setStep, round, tip: recorded, rebuild: build, tag, extra }),

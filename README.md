@@ -51,6 +51,7 @@ export default {
     jobs: {},                         // per run, a regex on its runner jobs' task names; a run without one takes the rest
     labels: {},                       // per run, its name on the dashboard; a run without one shows its key
     blame: null,                      // or (logText, step) => paths: what a failed step's output blames; see "Verify and repair"
+    fit: null,                        // or ({ root, tree }) => what it committed, or null: fits the batch to a check it fails only by a cap, before each gate
   },
 
   checks: {                           // what the default fixer brief tells the fixer to run

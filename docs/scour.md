@@ -115,7 +115,8 @@ live row's latest line, and its first defect id marks that defect `writing`. The
 
 `scour guide <area> --land` records the batch: `fixed` at the first commit naming each defect, `not fixed` for the
 rest, and lands the branch as `scour fix --land` would, through preflight, gate, repairs and fast-forward, so the
-registry closes what it fixed. Its only cost is the gate. A session that dies lets go of the area; the next
+registry closes what it fixed. Its only cost is the gate; a landing gone red leaves the run open, so `scour guide <area>`
+takes the branch back up and `--land` lands it again. A session that dies lets go of the area; the next
 `scour guide <area>` from any session takes the open run back up. `skulkr scour halt <area>` drops it, its record marked
 `dropped`, its branch kept and its defects open again.
 

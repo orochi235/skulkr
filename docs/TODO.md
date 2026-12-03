@@ -2,17 +2,6 @@
 
 Open work on skulkr. Each entry says when it closes.
 
-- [ ] (P1) A guided landing wastes gate runs on what a 5-second check finds (Mike, 2026-12-02: "this is supposed to
-  be FASTER than the other way"). Guided fix 155's gate failed on weasel's `check:size` (a function 5 lines over its
-  cap), and three things made that cost two gate runs and a relaunch: `scour guide --land` runs no cheap check before
-  taking the merge lock (weasel's verify runs `check:size` first; a guided session has no verify); the gate took the
-  `check:size` report for a crash (`crashedIn`, `src/gateRun.mjs`) and ran the whole gate again instead of naming it a
-  failure a capstone repair could fix; and a red `guide --land` closed the guide, so landing again needed
-  `scour fix <area> --land`. Mike's rule (2026-12-02): "if it's a choice between a function that's 5 lines too long
-  and running the whole fucking gate again, keep the long function". Closes when `guide --land` runs the config's fast
-  pre-gate checks (check:size) first, before the lock; a gate red on size alone lands over it (the cap allowlist
-  raised for that file, said in the landing's report) rather than gating again; and a red guided landing leaves the
-  guide open for another `--land`.
 - [ ] (P1) A drain runs on the dashboard's Claude account, always (Mike, 2026-12-02: "we should always put the drain
   and the dashboard on the same account"). Today a drain keeps whatever `CLAUDE_CONFIG_DIR` the process that started it
   had (`startDrainOf` in `src/scourCut.mjs`), so restarting the dashboard on another account left the fix drain on

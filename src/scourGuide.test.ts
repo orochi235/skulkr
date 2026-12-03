@@ -89,6 +89,41 @@ describe('skulkr scour guide', () => {
     expect(existsSync(r.guide.tree)).toBe(false);
   });
 
+  it('stays open when its landing goes red, so the session can fix the branch and land again', async () => {
+    const { cfg, git, guide, commit } = guidable();
+    const { r } = await guide('src', '--defects', 'D1');
+    commit(r.guide.tree, 'a.ts', 'fix one\n\nDefect: D1');
+    Object.assign(cfg.gate, { command: ['false'] });
+    const { r: red } = await guide('src', '--land');
+    expect(red.landing).toMatch(/^red:/);
+    const { r: again } = await guide('src');
+    expect(existsSync(again.guide.tree)).toBe(true);
+    Object.assign(cfg.gate, { command: ['true'] });
+    const { r: green } = await guide('src', '--land');
+    expect(green.landing).toMatch(/^main fast-forwarded/);
+    expect(green.relanded).toBeTruthy();
+    expect(git('show', 'main:src/a.ts')).toContain('export const y');
+  });
+
+  it("lands what the config's gate.fit commits on the batch before the gate, saying so", async () => {
+    const { cfg, git, guide, commit } = guidable();
+    const { r } = await guide('src', '--defects', 'D1');
+    commit(r.guide.tree, 'a.ts', 'fix one\n\nDefect: D1');
+    let fits = 0;
+    Object.assign(cfg.gate, {
+      fit: ({ tree }: { tree: string }) => {
+        if (fits++ > 0) return null;
+        writeFileSync(join(tree, 'allow.json'), '{}\n');
+        execFileSync('git', ['add', '.'], { cwd: tree });
+        execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'raise the cap'], { cwd: tree });
+        return 'raised the cap';
+      },
+    });
+    const { said } = await guide('src', '--land');
+    expect(said).toContain('fit: raised the cap');
+    expect(git('show', 'main:allow.json')).toBe('{}');
+  });
+
   it('refuses to land a branch with no commits', async () => {
     const { guide } = guidable();
     await guide('src', '--defects', 'D1');

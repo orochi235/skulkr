@@ -106,6 +106,8 @@ export const areaTargetsAt = (cfg, root, ref = 'HEAD') => Object.fromEntries(sco
  * reviewer outside skulkr (the Codex skill) to pick an area and read its files. Bare, one line per area: its id, its
  * lines, its file count and the partition area it is part of; naming areas, their files one per line; `--json`, both.
  * Reads no ledger, so it does not break a reviewer's blindness.
+ * @param {any} cfg @param {string} root @param {string[]} ids @param {{ at?: string, json?: boolean }} args
+ * @param {(line: string) => void} say
  */
 export const scourAreasCommand = (cfg, root, ids, { at, json }, say) => {
   const commit = freezeCommitOf(cfg, root, at);
