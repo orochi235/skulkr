@@ -202,6 +202,11 @@ Open work on skulkr. Each entry says when it closes.
   tests related to its files, so a consumer's build is never exercised before the gate. Closes when an unattributed
   failure is bisected over the batch's branches (rebuild without each, or rerun the failing step per branch) and the
   repair goes to the branch that turns it red.
+- [ ] (P2) A capstone cycle that lays its failures at no branch still rebuilds and gates the batch again whenever
+  `main` moved during the gate (`src/land.mjs`, the repair loop's `moved` test): no repair committed and nothing was
+  left out, so the rerun only adds `main`'s new commits and almost always fails the same way, costing a whole gate.
+  Closes when a cycle that repaired nothing breaks out regardless of `main`, leaving the landing to merge `main` in
+  as it already does for a green gate.
 - [ ] (P2) A running fixer is opaque under the onto runner (raised 2026-11-23). Under the local runner the dashboard's
   job tail shows what it says, each command, commit and check as it goes, and a fleet verify's own output (2026-11-24);
   the onto runner's job logs come home only when the job ends, so its rounds show the commit count alone. Closes when
