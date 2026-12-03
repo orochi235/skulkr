@@ -1,13 +1,45 @@
 # Handoff
 
-For the next session in skulkr. Updated 2026-12-02 ~21:00 local. Check each claim against the tree.
+For the next session in skulkr. Updated 2026-12-02 ~21:40 local. Check each claim against the tree.
 
 ## State
 
 On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. Live jobs: `pgrep -fl "skulkr.mjs scour"`.
 Commit each verified change on `main` without asking (Mike, 2026-11-27).
 
-## Latest (2026-12-02 ~21:00, session 9d30a21b): guide d3's defects through `scour guide`
+## Latest (2026-12-02 ~21:40, session 986d8015): d3 landing, labkit.scene next
+
+**First: see whether guided fix 155 (d3) landed**, then start labkit.scene. Check with
+`git -C ~/src/weasel log --oneline -3 main` (a `record scour fix 155` commit means it landed) and the Scour page.
+
+- **d3, run 155:** all ten open defects committed on `scour155-d3-b1` (worktree
+  `~/src/weasel/.worktrees/audit-scour-guide155`), one commit each with `Defect: d3 D<n>`; D10 and D11 share one
+  commit. D8 was ruled `fixed` at weasel `5397e17b2e` (already on `main`). The d3 suite (91 tests) and the d3
+  typecheck passed on the fleet at `7b802fce86`. `scour guide d3 --land` was started at ~21:37 from this session as a
+  background process; at ~21:40 it was waiting for the merge lock that run 153 held. Its output goes to this
+  session's scratchpad (`…/986d8015-…/scratchpad/land155.log`), so if it is gone, check the branch and `main`. If it
+  failed or did not run, run the land command again (see the section below for it).
+- **d3 behavior changes worth knowing** (now in weasel's d3, not yet in docs): of two transitions on a node the newer
+  wins by creation order (`liveTransitions.ts`), and an interrupt stops that transition and those chained after it,
+  not its siblings; `.remove()` is armed when called; a custom tween with no `interpolate` lets the animator tween
+  arrays and records; a pose `lerp` that throws lands on `to` with one warning.
+- **labkit.scene, next.** Mike (~21:27): "also pick up the remaining three in labkit.scene". kouhai t-864. Run 153
+  (pid 58806, under the drain pid 79595) still held the area: its gate failed labkit's `hides every context labkit
+  defines` (passes on `main`, so batch 1 broke it), a capstone repair committed, and its verify ran on studio as
+  `weasel-verify-cbafc1946a`. Once 153 lands, `cd ~/src/weasel && node ~/src/skulkr/bin/skulkr.mjs scour guide
+  labkit.scene --config ~/src/skulkr/examples/weasel.config.mjs` and work them as d3 was (check each still applies,
+  failing test first, one commit per fix, `say` lines, then `--land`). An empty `fix-156` directory in the state dir
+  is left from a refused first attempt; the next guide may claim a later number.
+- **Codex tooling (t-863, done, `fa14620`):** Mike asked "is there a reason codex still sees only 265 areas or so?"
+  and "we should check and update all the codex tooling". Codex read the partition (259 areas); scour has 502 after
+  subarea cuts. New `skulkr scour areas [areas…] [--at] [--json]`; the Codex skill now reads areas from it. Codex CLI
+  0.169.0 still takes every flag `src/agent/codex.mjs` passes.
+- **Dashboard (pushed):** at Mike's ask, areas scoured and cost per defect are uncolored again (`--sk-verifying` stays,
+  for the fix shelf); the delve queue's place column is light blue; the top bar's spot fixes stat uses `SpotGlyph`.
+- **Local test limits:** a hook refuses more than one vitest file per local run and any `tsc` program check; send those
+  to the fleet with `onto do --kind test|typecheck`. One d3 test file runs locally in ~35 s.
+
+## Earlier (2026-12-02 ~21:00, session 9d30a21b): guide d3's defects through `scour guide`
 
 **Next: fix guided run 155 on `d3`, then `--land` it.** Mike (~20:55): "how are these fixes running? i wanted to be
 running these in guided mode". So fixes go through `scour guide`, not the drain's fixer jobs. How:
