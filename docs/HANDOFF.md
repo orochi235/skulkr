@@ -7,7 +7,7 @@ For the next session in skulkr. Updated 2026-12-03 ~17:45 local. Check each clai
 On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. Live jobs: `pgrep -fl "skulkr.mjs scour"`.
 Commit each verified change on `main` without asking (Mike, 2026-11-27).
 
-## Latest (2026-12-03 ~17:45, session 163853bd): six more guided rounds, 3 done, text-tools landing
+## Latest (2026-12-03 ~17:45, session 163853bd): six more guided rounds, 3 landed (and Menu D1), 3 to go
 
 Mike (16:20): "let's do 6 more guided fix rounds". Same brief as the tab below. Areas now come from the fix queue's
 head, its bumped rows (`skulkr scour queue ls --tenant weasel`); the queue lists subarea names (ui.part2 shows as
@@ -23,9 +23,7 @@ per defect, `Defect: <ledger id> D<n>`, tests one file per command, eslint by na
   docs/TODO.md (`0205bf986d`).
 - **ui.part2 / ui.hooks** (guided fix 173): landed at `eb1ca2cc3c`, 12 fixed, D8 dismissed. D2 changes what a consumer
   sees (a refused debounced write snaps the field back to `value`); the fixer suggested Mike may want to rule on it.
-- **text-tools** (guided fix 175): **landing in the background at hand-off; confirm** with
-  `tail ~/.local/state/weasel-skulkr/scour/fix-175/*.log` or `scour ls`; if red, `scour guide text-tools` takes it up.
-  7 fixed. **D3 and D7 wait on Mike**: D3, a sticky note's backdrop vanishing zoomed out, needs either a 0 px rung
+- **text-tools** (guided fix 175): landed at `e30a802c50`, 7 fixed. **D3 and D7 wait on Mike**: D3, a sticky note's backdrop vanishing zoomed out, needs either a 0 px rung
   that breaks "what is drawn is what is hit" or a core change letting a ladder pick its rung per node; D7, double-click
   on overflowing glyphs, needs core's broad box widened for text or `textHitAt` to give up the pick index.
 - **Next:** animator.rig (ledger animator_2), ui.components.Prefs.views (ledger ui.components.Prefs.part1), and
