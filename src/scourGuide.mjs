@@ -13,6 +13,7 @@ import { readJson, writeJson } from './json.mjs';
 import { heldAlive, leaseAt } from './lease.mjs';
 import { freezeCommitOf, ledgerOf } from './ledger.mjs';
 import { claimFixRunIn, fixBatchesFor, landFixRun, scourFindingsMarkdown } from './scourFix.mjs';
+import { landed } from './scourCycles.mjs';
 import { fixRunsIn } from './scourFixStatus.mjs';
 import { GUIDED, guidedCommitsOf, guidedDefectsOf } from './scourGuideLog.mjs';
 import { addGuideTree, guideLines, holdFor, jobDirOf, lockOf, sessionPidOf } from './scourGuideRun.mjs';
@@ -21,11 +22,11 @@ import { filesOf } from './scourTriage.mjs';
 
 export const GUIDE_USAGE = 'usage: skulkr scour guide <area> [--defects D1,… | --batch k | --take] | guide <area> say "…" | guide <area> --land';
 
-/** The guided run on `id` still open (no `finished` on its record), with its batch's `GUIDED` record; null for none. */
+/** The guided run on `id` still open (unfinished, or finished without landing, and not dropped), with its batch's `GUIDED` record; null for none. */
 export const openGuidedRunOf = (cfg, id) => {
-  // A landing gone red keeps it open, so the session can fix what failed and land again (Mike, 2026-12-02).
-  const run = fixRunsIn(cfg).filter((r) => r.record?.guided && r.record.area === id
-    && (!r.record.finished || String(r.record.landing ?? '').startsWith('red'))).at(-1);
+  // A landing that did not land, red or not fast-forwarded, keeps it open, so the session can land again (Mike, 2026-12-02).
+  const run = fixRunsIn(cfg).filter((r) => r.record?.guided && r.record.area === id && !r.record.dropped
+    && (!r.record.finished || !landed(r.record.landing))).at(-1);
   if (!run) return null;
   const guide = readJson(join(jobDirOf(run, id, run.record.guide.n), GUIDED));
   return guide ? { ...run, guide } : null;

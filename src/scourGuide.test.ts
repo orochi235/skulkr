@@ -8,6 +8,7 @@ import { saturateCommand } from './saturate.mjs';
 import { bump, bumpsOf } from './scourBumps.mjs';
 import { fixQueueOf, writeFixQueue } from './scourFixQueue.mjs';
 import { fixShelfOf } from './scourFixStatus.mjs';
+import { openGuidedRunOf } from './scourGuide.mjs';
 import { commitLinesOf, guidedDefectsOf } from './scourGuideLog.mjs';
 import { fixingRunner, project, scratch } from './scourTestKit.ts';
 
@@ -117,6 +118,7 @@ describe('skulkr scour guide', () => {
     const { r: green } = await guide('src', '--land');
     expect(green.landing).toMatch(/^main fast-forwarded/);
     expect(green.relanded).toBeTruthy();
+    await expect(guide('src', '--land')).rejects.toThrow('has no guided fix open');
     expect([bumpsOf(cfg).fix, fixQueueOf(cfg)]).toEqual([[], []]);
     expect(git('show', 'main:src/a.ts')).toContain('export const y');
   });
@@ -146,12 +148,25 @@ describe('skulkr scour guide', () => {
     await expect(guide('src', '--land')).rejects.toThrow('has no commits');
   });
 
+  it('stays open after a landing that could not move main, as after a red one', async () => {
+    const { cfg, guide } = guidable();
+    const { r } = await guide('src', '--defects', 'D1');
+    const path = join(r.dir, 'record.json');
+    const record = JSON.parse(readFileSync(path, 'utf8'));
+    writeFileSync(path, JSON.stringify({ ...record, finished: '2026-12-03T22:00:00Z', landing: 'not fast-forwarded: hint: Diverging branches' }));
+    expect(openGuidedRunOf(cfg, 'src')?.dir).toBe(r.dir);
+    expect(r.dir).toEqual(expect.any(String));
+    writeFileSync(path, JSON.stringify({ ...record, finished: '2026-12-03T22:00:00Z', landing: 'main fast-forwarded to abc' }));
+    expect(openGuidedRunOf(cfg, 'src')).toBeNull();
+  });
+
   it('is dropped by scour halt, its branch kept', async () => {
     const { cfg, root, git, guide } = guidable();
     const { r } = await guide('src', '--defects', 'D1');
     await saturateCommand(cfg, fixingRunner().runner, root, ['halt', 'src'], () => {}, { env });
     const record = JSON.parse(readFileSync(join(r.dir, 'record.json'), 'utf8'));
     expect(record).toMatchObject({ dropped: true });
+    expect(openGuidedRunOf(cfg, 'src')).toBeNull();
     expect(liveScourOf(cfg, 'src')).toBeNull();
     expect(git('branch', '--list', 'scour1-src-b1')).toContain('scour1-src-b1');
   });
