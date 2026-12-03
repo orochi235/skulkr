@@ -47,8 +47,11 @@ export type ClockSpan = 'run' | 'step';
 
 /** The pref that keeps the clock's span for a run whose pill (`pillOf`) is `pill`: one each for delves, fix runs (spot
  *  fixes with them, both counting batches) and landings, so switching one kind leaves the others. */
+/** Whether a pill is a fix run's while it fixes: a plain, spot or guided fix. */
+const isFixingPill = (pill: string | null): boolean => pill === 'fix' || pill === 'spot' || pill === 'guided';
+
 export const clockPrefFor = (pill: string | null) =>
-  pill === 'fix' || pill === 'spot' ? 'saturation.clockFix' as const : pill === 'land' ? 'saturation.clockLand' as const : 'saturation.clockDelve' as const;
+  isFixingPill(pill) ? 'saturation.clockFix' as const : pill === 'land' ? 'saturation.clockLand' as const : 'saturation.clockDelve' as const;
 
 /** When the pass, batch or landing step under way started: the newest job out's start, or with none out or while
  *  `landing`, the log's last line; else when the process took the ledger, which it is never before (a `--land` run
@@ -62,7 +65,7 @@ export const stepSinceOf = (r: ScourLive, landing = false): string => {
 /** The clock's word, what it counts, and tooltip for `span` on a run whose pill (`pillOf`) is a delve, a fix or a
  *  landing: `run` or `batch` for a fix, `run` or `step` for a landing, `delve` or `pass` for a delve. */
 export const clockWordsOf = (span: ClockSpan, pill: string | null): readonly [string, string] => {
-  const [whole, step] = pill === 'fix' || pill === 'spot' ? ['run', 'batch'] : pill === 'land' ? ['run', 'step'] : ['delve', 'pass'];
+  const [whole, step] = isFixingPill(pill) ? ['run', 'batch'] : pill === 'land' ? ['run', 'step'] : ['delve', 'pass'];
   return span === 'run'
     ? [whole, `Since the ${whole} took the area. Click for this ${step}.`]
     : [step, `Since the newest ${step} out started. Click for the whole ${whole}.`];
@@ -166,11 +169,12 @@ function JobLine({ job }: { job: ScourJob }) {
   );
 }
 
-/** A live run's pill: what it does, `spot` for a spot fix, and `land` for a fix run once it reaches its landing (`fixPhaseOf`). */
+/** A live run's pill: what it does, `spot` for a spot fix, `guided` for a guided fix run, and `land` for a fix run once it reaches its landing (`fixPhaseOf`). */
 export const pillOf = (l: Pick<SaturationLedger, 'running'>): string => {
   const does = l.running?.does ?? 'held';
   if (does === 'fix' && fixPhaseOf(l) !== 'fixing') return 'land';
-  return does === 'fix' && l.running?.spot ? 'spot' : does;
+  if (does !== 'fix') return does;
+  return l.running?.spot ? 'spot' : l.running?.guided ? 'guided' : does;
 };
 
 /** One live scour process's ledger: what it does, for how long (counting on from `stamp`), its jobs out, its last log

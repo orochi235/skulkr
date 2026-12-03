@@ -196,6 +196,8 @@ export interface ScourLive {
   readonly run?: number | null;
   /** A spot fix: one defect its delve found again and again (docs/scour.md "Spot fixes"); none from an older service. */
   readonly spot?: boolean;
+  /** A guided fix run, its fixer a Claude Code session (docs/scour.md "Guided fix runs"); none from an older service. */
+  readonly guided?: boolean;
   /** The stage of the landing it leads (`scour ls --json`'s `landings`), none while it leads none. */
   readonly landing?: ScourLanding['stage'];
   /** The conflict repair that landing waits on while combining, none otherwise. */
@@ -230,6 +232,8 @@ export interface ScourHistoryRow {
   readonly parts?: readonly string[];
   /** A fix run that was a spot fix (docs/scour.md "Spot fixes"). */
   readonly spot?: boolean;
+  /** A guided fix run (docs/scour.md "Guided fix runs"); none from an older service. */
+  readonly guided?: boolean;
   /** A spot fix round's number and the areas its defects are in. */
   readonly round?: number;
   readonly areas?: readonly string[];

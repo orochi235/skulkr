@@ -30,7 +30,7 @@ describe('the clock span', () => {
     expect(clockWordsOf('run', 'delve')[0]).toBe('delve');
     expect(clockWordsOf('step', 'delve')[0]).toBe('pass');
     expect(clockWordsOf('step', 'land')[0]).toBe('step');
-    expect(['delve', 'fix', 'spot', 'land', null].map(clockPrefFor)).toEqual(['saturation.clockDelve', 'saturation.clockFix', 'saturation.clockFix', 'saturation.clockLand', 'saturation.clockDelve']);
+    expect(['delve', 'fix', 'spot', 'guided', 'land', null].map(clockPrefFor)).toEqual(['saturation.clockDelve', 'saturation.clockFix', 'saturation.clockFix', 'saturation.clockFix', 'saturation.clockLand', 'saturation.clockDelve']);
   });
 });
 
@@ -130,6 +130,9 @@ describe('fixStatsOf', () => {
     const spot = (l: SaturationLedger) => ({ ...l, running: { ...l.running!, does: 'fix', spot: true } }) as SaturationLedger;
     expect(pillOf(spot(ledger([{ key: 'b4' }], 'batch 4: 1 defects (D2) over 1 files')))).toBe('spot');
     expect(pillOf(spot(ledger([{ key: 'gate' }], 'preflight: passed on 428b5301f9')))).toBe('land');
+    const guided = (l: SaturationLedger) => ({ ...l, running: { ...l.running!, does: 'fix', guided: true } }) as SaturationLedger;
+    expect(pillOf(guided(ledger([{ key: 'b1' }], 'guided fix 155 on d3 at 9ae7f9f018: batch 1, D13 D5')))).toBe('guided');
+    expect(pillOf(guided(ledger([{ key: 'gate' }], 'preflight: passed on 428b5301f9')))).toBe('land');
     const leads = (l: SaturationLedger, landing: string) => ({ ...l, running: { ...l.running!, does: 'fix', spot: true, landing } }) as SaturationLedger;
     expect(pillOf(leads(ledger([], 'batch 1: 1 fixed; 1 commits on scour84-storage-b1; verify passed'), 'boarding'))).toBe('land');
     expect(fixPhaseOf(leads(ledger([], 'batch 1: 1 fixed'), 'waiting'))).toBe('waiting for lock');

@@ -4,7 +4,7 @@ import { deepEqual } from '@weasel-js/registry';
 import s from './does.module.css';
 
 /** What a live scour run does that has a color of its own, as its pill names it (`pillOf`); any other wears `held`'s. */
-export const DOES = ['delve', 'fix', 'spot', 'land', 'split', 'held'] as const;
+export const DOES = ['delve', 'fix', 'spot', 'guided', 'land', 'split', 'held'] as const;
 export type Does = typeof DOES[number];
 
 const isDoes = (pill: string): pill is Does => (DOES as readonly string[]).includes(pill);
