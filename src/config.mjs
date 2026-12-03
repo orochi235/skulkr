@@ -172,6 +172,8 @@ export const DEFAULTS = {
     prelude: '',
     /** `marker` is where the installed lockfile's hash is kept; it must survive between jobs and stay out of git. */
     install: { lockfile: 'package-lock.json', command: 'npm ci --no-audit --no-fund', marker: 'node_modules/.skulkr-lock' },
+    /** A shell line run in each worktree `scour guide` makes on this machine, before the session works in it. */
+    worktree: '',
   },
 
   /**

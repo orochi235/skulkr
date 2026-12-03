@@ -60,6 +60,16 @@ describe('skulkr scour guide', () => {
     expect(liveScourOf(cfg, 'src')!.jobs[0].line).toBe('skulkr: says: taking up D1');
   });
 
+  it("readies the worktree it makes with the config's `setup.worktree`, on opening and on taking the run back up", async () => {
+    const { cfg, guide } = guidable();
+    cfg.setup.worktree = 'echo ready >> readied';
+    const { r } = await guide('src');
+    expect(readFileSync(join(r.guide.tree, 'readied'), 'utf8')).toBe('ready\n');
+    execFileSync('git', ['worktree', 'remove', '--force', r.guide.tree], { cwd: r.guide.root });
+    await guide('src');
+    expect(readFileSync(join(r.guide.tree, 'readied'), 'utf8')).toBe('ready\n');
+  });
+
   it('takes the run back up in a later call, and refuses another batch while it is open', async () => {
     const { guide } = guidable();
     const first = await guide('src', '--defects', 'D1');

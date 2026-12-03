@@ -5,6 +5,7 @@
  * which is all the Scour page reads; `--land` records a verdict for each defect and lands the branch through the fix
  * landing, gate and all. No model job runs.
  */
+import { execSync } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { configDir } from './account.mjs';
@@ -23,6 +24,13 @@ export const GUIDE_USAGE = 'usage: skulkr scour guide <area> [--defects D1,… |
 const lockOf = (cfg, id) => join(ledgerDirOf(cfg, id), 'lock');
 const jobDirOf = (run, id, n) => join(run.dir, 'jobs', `${id}~b${n}`);
 const treeNameOf = (cfg, n) => `${cfg.naming.prefix}-scour-guide${n}`;
+
+/** Makes the guided run's worktree and readies it with the config's `setup.worktree`; answers its path. */
+const addGuideTree = (cfg, root, n, ref, branch) => {
+  const tree = addWorktree(root, treeNameOf(cfg, n), ref, branch);
+  if (cfg.setup.worktree) execSync(cfg.setup.worktree, { cwd: tree, stdio: ['ignore', 'ignore', 'inherit'] });
+  return tree;
+};
 
 /** The guided run on `id` still open (no `finished` on its record), with its batch's `GUIDED` record; null for none. */
 export const openGuidedRunOf = (cfg, id) => {
@@ -69,7 +77,7 @@ const openGuide = (cfg, root, id, args, say, env) => {
   if (open) {
     if (args.defects !== undefined || args.batch !== undefined) throw new Error(`${id} has guided fix ${open.n} open; land it or \`skulkr scour halt ${id}\` first`);
     holdFor(cfg, id, pid, open.n, { n: open.guide.n, ids: open.guide.ids }, env);
-    if (!existsSync(open.guide.tree)) addWorktree(root, treeNameOf(cfg, open.n), open.guide.branch, open.guide.branch);
+    if (!existsSync(open.guide.tree)) addGuideTree(cfg, root, open.n, open.guide.branch, open.guide.branch);
     loggingSay(cfg, id, say, { keep: true })(`guided fix ${open.n}: taken up by session ${env.CLAUDE_CODE_SESSION_ID ?? `pid ${pid}`}`);
     for (const line of guideLines(open, open.guide)) say(line);
     return open;
@@ -86,7 +94,7 @@ const openGuide = (cfg, root, id, args, say, env) => {
   holdFor(cfg, id, pid, n, { n: b.n, ids }, env);
   const base = freezeCommitOf(cfg, root, cfg.git.main);
   const branch = `scour${n}-${id}-b${b.n}`;
-  const tree = addWorktree(root, treeNameOf(cfg, n), base, branch);
+  const tree = addGuideTree(cfg, root, n, base, branch);
   const guide = { area: id, n: b.n, ids, branch, base, tree, root, defects: b.defects.map((d) => ({ id: d.id, recurrent: d.recurrent, files: filesOf(d, ledger.files) })) };
   const dir = jobDirOf(run, id, b.n);
   mkdirSync(dir, { recursive: true });

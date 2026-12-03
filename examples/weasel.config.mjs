@@ -189,6 +189,7 @@ const config = {
   setup: {
     prelude: NVM,
     install: { lockfile: 'package-lock.json', command: 'npm ci --no-audit --no-fund' },
+    worktree: 'node scripts/link-workspaces.mjs',
   },
 
   runner: 'onto',

@@ -104,7 +104,8 @@ earlier one.
 `skulkr scour guide <area>` makes the Claude Code session running it the fixer of a fix run, so a fix done by hand
 shows on the Scour page and lands as a fix run's does (`src/scourGuide.mjs`, 2026-12-02). It claims run `fix-<N>` and
 one batch, the defects `--defects` names, batch `--batch k`, or the plan's first, and makes branch
-`scour<N>-<area>-b<k>` at `main`'s tip in worktree `.worktrees/<prefix>-scour-guide<N>`. It holds the area for the
+`scour<N>-<area>-b<k>` at `main`'s tip in worktree `.worktrees/<prefix>-scour-guide<N>`, readied by the config's
+`setup.worktree` shell line (weasel's links its workspaces). It holds the area for the
 session's Claude Code process, as `scour next` does, so no delve or fix run starts on it meanwhile, and prints the
 branch, the worktree and the defects file, `jobs/<area>~b<k>/scour.md` in the run's directory.
 
