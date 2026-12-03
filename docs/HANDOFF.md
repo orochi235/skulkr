@@ -7,7 +7,13 @@ For the next session in skulkr. Updated 2026-12-02 ~22:20 local. Check each clai
 On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. Live jobs: `pgrep -fl "skulkr.mjs scour"`.
 Commit each verified change on `main` without asking (Mike, 2026-11-27).
 
-## Latest (2026-12-02 ~22:20, session 986d8015): d3 landed; labkit.scene next
+## Latest (2026-12-02 ~23:10): labkit.scene landed
+
+**labkit.scene's remaining three (D2, D9, D8) landed** in guided run 157 at weasel `32f35e6e50`, gate green on the
+first try (kouhai t-864 done). The capstone note below is filed in `docs/TODO.md`. Another session (skulkr-f7) is
+running two guided rounds on other areas.
+
+## Earlier (2026-12-02 ~22:20, session 986d8015): d3 landed; labkit.scene next
 
 **Next: a guided run on labkit.scene's remaining three.** Mike (~21:27): "also pick up the remaining three in
 labkit.scene" (kouhai t-864). Run 153 has landed, so the area is free: `cd ~/src/weasel && node
