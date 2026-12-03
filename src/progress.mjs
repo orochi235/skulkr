@@ -33,6 +33,17 @@ const readPaths = (event) => {
 /** The prefix of the line {@link createFindingsEcho} prints for each finding. */
 export const FINDING_LINE = 'skulkr: finding ';
 
+/** The findings a reviewer's log says it has written so far, from its {@link FINDING_LINE}s. */
+export const loggedFindings = (log) => (log ?? '').split('\n').flatMap((line) => {
+  if (!line.startsWith(FINDING_LINE)) return [];
+  try {
+    const { claim, where } = JSON.parse(line.slice(FINDING_LINE.length));
+    return typeof claim === 'string' && claim ? [{ claim, where: String(where ?? '') }] : [];
+  } catch {
+    return [];
+  }
+});
+
 /** A `skulkr:` line's text, prefix gone, as a person reads it: a reviewer's finding by its claim, anything else as it is. */
 export const lineTextOf = (text) => {
   if (!text.startsWith('finding {')) return text;

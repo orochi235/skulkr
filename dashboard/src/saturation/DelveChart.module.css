@@ -22,6 +22,9 @@
 
 .lone { --tile: var(--wzl-warning); }
 
+/* A finding of a pass still out, before the fold says whether it is new. */
+.found { --tile: color-mix(in srgb, var(--wzl-fg) 35%, var(--wzl-surface)); }
+
 /* A defect waiting on a person's decision, not a fixer (`isDefectHeld`), at its first sighting; repeats stay gray. */
 .held { --tile: var(--sk-held); }
 

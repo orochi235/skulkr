@@ -47,6 +47,14 @@ describe('DelveChart', () => {
     expect(under(render(<DelveChart ledger={ledger} />).container)).toEqual([]);
   });
 
+  it('stacks a neutral tile for each finding a pass out has written so far, before the pass folds', () => {
+    const running = { pid: 1, since: '', does: 'delve', max: 40, jobs: [{ key: '4-claude', found: 2 }, { key: '4-codex', found: 1 }, { key: '5-claude' }], log: [] };
+    const { container } = render(<DelveChart ledger={{ ...ledger, running } as unknown as SaturationLedger} max={40} live />);
+    const found = [...container.querySelectorAll('g[data-tile]')].filter((g) => g.getAttribute('data-tile')!.startsWith('4:'));
+    expect(found.map((g) => g.querySelector('title')!.textContent)).toEqual(['pass 4 · found 1 of 3, matched when the pass folds', 'pass 4 · found 2 of 3, matched when the pass folds', 'pass 4 · found 3 of 3, matched when the pass folds']);
+    expect(container.querySelectorAll('g[data-tile^="5:"]')).toHaveLength(0);
+  });
+
   it("names a repeat sighting's first pass, and traces every sighting of a hovered defect", () => {
     const { container } = render(<DelveChart ledger={ledger} />);
     const titles = [...container.querySelectorAll('title')].map((t) => t.textContent);

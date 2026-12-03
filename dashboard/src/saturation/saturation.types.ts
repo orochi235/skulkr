@@ -170,6 +170,8 @@ export interface ScourJob {
   readonly progress: { readonly done: number; readonly of: number } | null;
   /** A fix batch's commits so far of those its fixer is to make, from its `skulkr: commit N/M` lines (none, from its opening counter); absent before either. */
   readonly commits?: { readonly done: number; readonly of: number };
+  /** A delve pass's findings so far: its reviewer's findings file once back, else its log's finding lines; absent with none. */
+  readonly found?: number;
   /** A fix or repair job verifying its commits: the step it verifies, its step reading `verify`. */
   readonly of?: string;
   /** The fleet task its last line handed work to. */

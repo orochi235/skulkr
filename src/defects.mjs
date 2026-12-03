@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { gitIn } from './batch.mjs';
 import { likeness } from './carry.mjs';
 import { isDuplicate, parseFindings, reportItems } from './findings.mjs';
-import { FINDING_LINE } from './progress.mjs';
+import { loggedFindings } from './progress.mjs';
 import { partitionAt } from './partition.mjs';
 import { abandonedRounds, nightsByRound, recordsFor } from './recordFiles.mjs';
 import { coveringRounds, inheritPasses, passesFrom } from './rounds.mjs';
@@ -65,17 +65,6 @@ const itemsOf = (read) => {
   const mbox = read('fix.mbox');
   return { fixed: false, items: openItems(JSON.parse(match)), ...(mbox ? { commits: commitSubjects(mbox) } : {}) };
 };
-
-/** The findings a reviewer's log says it has written so far, from its `skulkr: finding` lines (`progress.mjs`). */
-export const loggedFindings = (log) => (log ?? '').split('\n').flatMap((line) => {
-  if (!line.startsWith(FINDING_LINE)) return [];
-  try {
-    const { claim, where } = JSON.parse(line.slice(FINDING_LINE.length));
-    return typeof claim === 'string' && claim ? [{ claim, where: String(where ?? '') }] : [];
-  } catch {
-    return [];
-  }
-});
 
 /**
  * An unmatched round's findings for area `id` from its night directory `dir`: each reviewer's finished findings file,

@@ -9,7 +9,8 @@ import { readJson } from './json.mjs';
 import { heldAlive, leaseAt } from './lease.mjs';
 import { ledgerDirOf } from './ledger.mjs';
 import { isHalted } from './scourHalt.mjs';
-import { lineTextOf } from './progress.mjs';
+import { parseFindings } from './findings.mjs';
+import { lineTextOf, loggedFindings } from './progress.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
 import { fixLogTextIn } from './scourGuideLog.mjs';
 
@@ -83,6 +84,16 @@ export const newestLogIn = (dir) => {
  */
 const withCommits = (dir) => { const commits = commitsIn(dir); return commits ? { commits } : {}; };
 
+/** How many findings a delve pass's reviewer in job directory `dir` has written: its findings file once it is back, else
+ *  its log's finding lines so far; absent with none, as for a fix batch. */
+export const foundIn = (dir) => {
+  const report = join(dir, 'review', 'findings.md');
+  if (existsSync(report)) return { found: parseFindings(readFileSync(report, 'utf8')).length };
+  const log = join(dir, 'review.log');
+  const n = existsSync(log) ? new Set(loggedFindings(readFileSync(log, 'utf8')).map((f) => f.claim)).size : 0;
+  return n ? { found: n } : {};
+};
+
 const jobsIn = (dir) => {
   const root = join(dir, 'jobs');
   if (!existsSync(root)) return [];
@@ -101,6 +112,7 @@ const jobsIn = (dir) => {
       recent: recentOf(lines),
       progress: counter ? { done: Number(counter[1]), of: Number(counter[2]) } : null,
       ...withCommits(join(root, occasion.name)),
+      ...foundIn(join(root, occasion.name)),
     }];
   });
 };

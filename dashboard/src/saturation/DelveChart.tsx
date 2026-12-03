@@ -38,6 +38,10 @@ export const spanOf = (done: number, max: number | null, live: boolean, last = d
 export const passesOutOf = (ledger: SaturationLedger, done: number): number[] =>
   [...new Set((ledger.running?.jobs ?? []).map((j) => Number(/^(\d+)-/.exec(j.key)?.[1] ?? 0)).filter((n) => n > done))].sort((a, b) => a - b);
 
+/** How many findings the jobs of pass `pass`, still out, have written so far, summed over its sources. */
+export const foundOutOf = (ledger: SaturationLedger, pass: number): number =>
+  (ledger.running?.jobs ?? []).filter((j) => Number(/^(\d+)-/.exec(j.key)?.[1]) === pass).reduce((n, j) => n + (j.found ?? 0), 0);
+
 /** A tile's hover text: which pass, which defect, and for a repeat sighting, the pass that found it first. */
 export const tileTitleOf = (d: SaturationDefect, pass: number, novelty: Novelty): string =>
   `pass ${pass} · ${d.id}, ${LABEL[novelty]}${novelty === 'again' ? ` in pass ${d.firstOccasion}` : ''} · ${d.claim}`;
@@ -117,7 +121,9 @@ export function DelveChart({ ledger, max = null, live = false, onPickDefect, tra
   const columns = columnsOf(spanOf(done, max, live, out.at(-1) ?? done), folds, open);
   const folding = columns.some((c) => 'from' in c || c.opened !== null);
   const passes = columns.flatMap((c) => ('pass' in c && c.pass <= done ? [c.pass] : []));
-  const tallest = Math.max(1, ...passes.map((pass) => stacks[pass - 1]!.length));
+  // A pass out stacks a neutral tile per finding written so far; they take their colors when the pass folds.
+  const found = new Map(out.map((pass) => [pass, foundOutOf(ledger, pass)]));
+  const tallest = Math.max(1, ...passes.map((pass) => stacks[pass - 1]!.length), ...found.values());
   const base = DEPTH + tallest * TILE_H + 2;
   const width = columns.length * PITCH;
   const height = base + AXIS;
@@ -167,6 +173,10 @@ export function DelveChart({ ledger, max = null, live = false, onPickDefect, tra
           <title>{`pass ${c.pass} · under way`}</title>
         </polygon>
       ) : null))}
+      {columns.map((c, k) => ('pass' in c && found.get(c.pass) ? Array.from({ length: found.get(c.pass)! }, (_, j) => (
+        <Tile key={`${c.pass}-found-${j}`} tile={`${c.pass}:found-${j + 1}`} x={colX(k)} y={base - (j + 1) * TILE_H} className={s.found}
+          title={`pass ${c.pass} · found ${j + 1} of ${found.get(c.pass)}, matched when the pass folds`} onEnter={() => {}} onLeave={() => {}} />
+      )) : null))}
       {columns.map((c, k) => ('pass' in c && c.pass <= done ? stacks[c.pass - 1]!.map(({ defect, novelty }, j) => (
         <Tile key={`${c.pass}-${defect.id}`} tile={`${c.pass}:${defect.id}`} x={colX(k)} y={base - (j + 1) * TILE_H}
           className={[s[novelty], defect.id === traced ? s.traced : '', ledger.passes[c.pass - 1]?.source === 'codex' ? s.codex : '',

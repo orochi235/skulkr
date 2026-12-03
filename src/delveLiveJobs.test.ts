@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { commitsIn, verifyingOf, withJobProgress } from './delveLive.mjs';
+import { commitsIn, foundIn, verifyingOf, withJobProgress } from './delveLive.mjs';
 
 const job = (step: string, line: string, progress: { done: number; of: number } | null = null) => ({ key: 'b1', step, at: null, line, progress });
 
@@ -44,6 +44,23 @@ describe('commitsIn', () => {
       expect(commitsIn(dir)).toEqual({ done: 0, of: 7 });
       writeFileSync(join(dir, 'fix.log'), 'skulkr: commit 1/7 for D7: warn\nskulkr: commit 2/7\nskulkr: fixup commit for D2\n');
       expect(commitsIn(dir)).toEqual({ done: 2, of: 7 });
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('foundIn', () => {
+  it("counts a reviewer's findings from its log while it works, then from its findings file once back", () => {
+    const dir = mkdtempSync(join(tmpdir(), 'found-'));
+    try {
+      expect(foundIn(dir)).toEqual({});
+      const line = (claim: string) => `skulkr: finding ${JSON.stringify({ claim, where: 'a.ts:1' })}`;
+      writeFileSync(join(dir, 'review.log'), ['skulkr: reads a.ts', line('one'), line('two'), line('one')].join('\n'));
+      expect(foundIn(dir)).toEqual({ found: 2 });
+      mkdirSync(join(dir, 'review'));
+      writeFileSync(join(dir, 'review', 'findings.md'), ['one', 'two', 'three'].map((c) => `## ${c}\n- where: a.ts:1\n`).join('\n'));
+      expect(foundIn(dir)).toEqual({ found: 3 });
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }
