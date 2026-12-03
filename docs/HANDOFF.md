@@ -1,13 +1,47 @@
 # Handoff
 
-For the next session in skulkr. Updated 2026-12-03 ~12:30 local. Check each claim against the tree.
+For the next session in skulkr. Updated 2026-12-03 ~17:45 local. Check each claim against the tree.
 
 ## State
 
 On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. Live jobs: `pgrep -fl "skulkr.mjs scour"`.
 Commit each verified change on `main` without asking (Mike, 2026-11-27).
 
-## Latest (2026-12-03 ~13:20, session 163853bd): guided rounds tab, 4 of 5 landed, animator_2 next
+## Latest (2026-12-03 ~17:45, session 163853bd): six more guided rounds, 3 done, text-tools landing
+
+Mike (16:20): "let's do 6 more guided fix rounds". Same brief as the tab below. Areas now come from the fix queue's
+head, its bumped rows (`skulkr scour queue ls --tenant weasel`); the queue lists subarea names (ui.part2 shows as
+ui.hooks, animator_2 as animator.rig, ui.components.Prefs.part1 as Prefs.views). Each round: `scour guide <area>`, a
+general-purpose fixer subagent with the brief recoverable from this session's transcript (worktree only, one commit
+per defect, `Defect: <ledger id> D<n>`, tests one file per command, eslint by name, `check:size`), rule its dismissals,
+`--land` in the background, open the next while it lands.
+
+- **ui.components.Menu** (guided fix 172): landed at weasel `1de7ce53d0`, 9 fixed, D5 and D3 dismissed. **D11 waits on
+  Mike** (whether WebKit marks a keyboard-raised contextmenu; the suggested test could misread right-clicks). D1 was
+  design-sized: Mike ruled `fix` (16:45) with direction (one controller per `seq`, `setEntries` on redraw, drafts only
+  on close); guided fix 174 fixed it, landed at `572eb617bf`. The HUD menu has the same bug, filed in weasel
+  docs/TODO.md (`0205bf986d`).
+- **ui.part2 / ui.hooks** (guided fix 173): landed at `eb1ca2cc3c`, 12 fixed, D8 dismissed. D2 changes what a consumer
+  sees (a refused debounced write snaps the field back to `value`); the fixer suggested Mike may want to rule on it.
+- **text-tools** (guided fix 175): **landing in the background at hand-off; confirm** with
+  `tail ~/.local/state/weasel-skulkr/scour/fix-175/*.log` or `scour ls`; if red, `scour guide text-tools` takes it up.
+  7 fixed. **D3 and D7 wait on Mike**: D3, a sticky note's backdrop vanishing zoomed out, needs either a 0 px rung
+  that breaks "what is drawn is what is hit" or a core change letting a ladder pick its rung per node; D7, double-click
+  on overflowing glyphs, needs core's broad box widened for text or `textHitAt` to give up the pick index.
+- **Next:** animator.rig (ledger animator_2), ui.components.Prefs.views (ledger ui.components.Prefs.part1), and
+  audio.graph, to make six. Report each landing to Mike in one line, then a short summary of all six.
+
+skulkr changes made this session, all on `main`, unpushed (Mike asked for each):
+- a finished job leaves its queue unless pinned (`42f0208`, `src/scourRelease.mjs`): a stopped delve leaves the delve
+  cut and its bump; a landed fix run, guided or not, leaves the fix queue, its cut, and its bump; a fix hold keeps it.
+- a delve's pass limits (`minPasses`, `max`) count passes since the code last moved (`9c3916b`); prefs_1 had stopped
+  after two passes because the floor counted all seven. Progress line reads `2/40 (pass 7)`.
+- ignored (tier off) areas hatched against the unaudited hatch on the dashboard maps (`ab9ac3a`); not seen in a browser.
+- a landing whose `main` moved after its last catch-up merges the batch into `main` (`02d8cbb`): Menu D1's first
+  landing failed to fast-forward because a `scour rule` commit landed on `main` during its gate. And a guided run whose
+  landing did not land stays open for `--land` (`74fc7bd`).
+
+## Earlier (2026-12-03 ~13:20, session 163853bd): guided rounds tab, 4 of 5 landed, animator_2 next
 
 The five-round tab from the section below. Its brief, word for word (10:44): "Mike asked for five guided fix rounds on
 weasel, one area at a time, in this session. … Picking areas: take them from the fix queue … skipping any area a live
