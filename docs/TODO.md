@@ -2,6 +2,9 @@
 
 Open work on skulkr. Each entry says when it closes.
 
+- [ ] (P3) `scourLand.test.ts`'s "leaves main and the branch alone when the gate is red" times out at 5 s (5.2–5.9 s
+  measured 2026-12-02, at `HEAD` too, under load from two fleet landings and an agent's test runs). Closes when it
+  passes in an idle run, or its timeout is raised with a reason.
 - [ ] (P1) A drain runs on the dashboard's Claude account, always (Mike, 2026-12-02: "we should always put the drain
   and the dashboard on the same account"). Today a drain keeps whatever `CLAUDE_CONFIG_DIR` the process that started it
   had (`startDrainOf` in `src/scourCut.mjs`), so restarting the dashboard on another account left the fix drain on

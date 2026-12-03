@@ -131,6 +131,13 @@ const noteLanding = (cfg, entry) => {
   } catch { /* a note, never a reason to fail a landing */ }
 };
 
+/**
+ * Whether a landing's first gate takes the preflight: `saturate.landPreflight`, unless a lane carries a guided fix run,
+ * whose commits no verify checked, so the preflight's checks are their first and the gate is spared them (2026-12-02).
+ */
+export const landPreflightFor = (cfg, lanes, runs) =>
+  lanes.some((l) => runs.some((r) => l.carried.includes(r.n) && r.record?.guided)) || cfg.saturate.landPreflight;
+
 /** Puts `branch` back at `tip` when a landing that did not take it deleted or moved it. */
 const restoreBranch = (git, branch, tip) => {
   try { git('branch', '-f', branch, tip); } catch { /* checked out somewhere: leave it */ }
@@ -168,7 +175,7 @@ const landBranches = async ({ ctx, cfg, root, lanes, runs, say }) => {
     repair: verifyOf(cfg) ? capstoneRepairer(land, { root, results }) : undefined,
     resolve: cfg.conflicts?.repair ? conflictRepairer(land, { root }) : undefined,
     baseline: verifyOf(cfg) ? gateBaseline(land) : undefined,
-    checks: firstGateUnchecked(checksFor(land), cfg.saturate.landPreflight),
+    checks: firstGateUnchecked(checksFor(land), landPreflightFor(cfg, read, runs)),
     record: (tree) => read.map((r) => commitFixRecord(cfg, tree, { runs: runs.filter((x) => r.carried.includes(x.n)), area: r.area }))
       .reduce((a, b) => ({ tip: b.tip, path: a.path ? `${a.path}, ${b.path}` : b.path }), { tip: '', path: '' }),
     leftOut: null,

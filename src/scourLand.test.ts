@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { writeLedger } from './ledger.mjs';
 import { scourFix } from './scourFix.mjs';
-import { scourCfgOf } from './scourLand.mjs';
+import { landPreflightFor, scourCfgOf } from './scourLand.mjs';
 import { fixingRunner, project, scratch } from './scourTestKit.ts';
 
 let fleetWas: string | undefined;
@@ -78,5 +78,16 @@ describe('landing a scour fix run', () => {
     const kept = await scourFix(ready.cfg, fixingRunner().runner, ready.root, 'src', { ready: true }, () => {});
     expect(kept.ready).toBe('scour1-src-b2');
     expect(ready.git('rev-parse', 'main')).toBe(was);
+  });
+});
+
+describe('landPreflightFor', () => {
+  const cfg = { saturate: { landPreflight: false } };
+  const runs = [{ n: 3, record: {} }, { n: 4, record: { guided: true } }];
+
+  it("takes the preflight for a lane carrying a guided run, whose commits no verify checked, else the config's", () => {
+    expect(landPreflightFor(cfg, [{ carried: [3] }], runs)).toBe(false);
+    expect(landPreflightFor(cfg, [{ carried: [3] }, { carried: [4] }], runs)).toBe(true);
+    expect(landPreflightFor({ saturate: { landPreflight: true } }, [{ carried: [3] }], runs)).toBe(true);
   });
 });
