@@ -1,13 +1,39 @@
 # Handoff
 
-For the next session in skulkr. Updated 2026-12-03 ~02:15 local. Check each claim against the tree.
+For the next session in skulkr. Updated 2026-12-03 ~12:30 local. Check each claim against the tree.
 
 ## State
 
 On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. Live jobs: `pgrep -fl "skulkr.mjs scour"`.
 Commit each verified change on `main` without asking (Mike, 2026-11-27).
 
-## Latest (2026-12-03 ~10:55, session 9f16ca14): takeover, batch packing, live pass tiles
+## Latest (2026-12-03 ~12:30, session 163853bd): guided rounds tab, 2 of 5 done, BandEditor in flight
+
+The five-round tab from the section below. Its brief, word for word (10:44): "Mike asked for five guided fix rounds on
+weasel, one area at a time, in this session. … Picking areas: take them from the fix queue … skipping any area a live
+process holds. … Leave apps.forge, devtools, and stroke.outline (stroke_2) alone … Report to Mike after each landing
+in one line (area, defects fixed, landing commit), and at the end a short summary. Never run a real scour round or
+delve; only these guided fix runs." The number it moves: open defects in the fix queue
+(`~/.local/state/weasel-skulkr/scour/fix-queue.json`, `scour ls`). No skulkr-f7 session existed; areas were taken from
+the queue's back end, away from the drain.
+
+- **quantity_4** (guided fix 168): landed, 11 of 11 fixed, `main` at weasel `42ea83784f`.
+- **prefs_1** (guided fix 169): 8 fixed; D2, D3, D4, D10 ruled dismissed (reasons in weasel `.skulkr/scour/rulings.jsonl`).
+  Its `--land` was running at writing; `git -C ~/src/weasel log --oneline -8 main | grep "fix 169"` says whether it
+  landed. If not, `skulkr scour guide prefs_1` takes it back up, then `--land` again.
+- **ui.components.BandEditor** (guided fix 170): open, worktree `~/src/weasel/.worktrees/audit-scour-guide170`. A
+  fixer subagent was working its 13 defects there, one commit per defect. A subagent dies with its session: if this one
+  is gone, `git -C <worktree> log --oneline 243e3ec324..` shows what it committed, and `git status` there what it left;
+  finish the rest by hand (defects file: `~/.local/state/weasel-skulkr/scour/fix-170/jobs/ui.components.BandEditor~b1/scour.md`).
+- **Next areas**, from the queue's back: audio_3, animator_2 (two more rounds make five).
+- **Design calls made in the prefs_1 fixes**, mine, not Mike's: D6 warns of and leaves out a CSS name two paths share,
+  rather than renaming every default name; D12 names a selector outside `at` `data-wzl-app-<path>`.
+- **Traps:** biome has no config in weasel's packages and `biome check --write` reformats a whole file to tabs; lint
+  with `~/src/weasel/node_modules/.bin/eslint <files>`. Run vitest from the worktree root (a package dir fails to
+  resolve workspace deps). `tsc` and a lint naming a directory or `$var` are refused locally. `scour rule` commits to
+  weasel `main` at once.
+
+## Earlier (2026-12-03 ~10:55, session 9f16ca14): takeover, batch packing, live pass tiles
 
 skulkr on `main`; `git log --oneline @{u}..HEAD` lists what is unpushed.
 
