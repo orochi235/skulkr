@@ -1,0 +1,121 @@
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { commitsIn, liveScourOf } from './delveLive.mjs';
+import { writeLedger } from './ledger.mjs';
+import { saturateCommand } from './saturate.mjs';
+import { fixShelfOf } from './scourFixStatus.mjs';
+import { commitLinesOf, guidedDefectsOf } from './scourGuideLog.mjs';
+import { fixingRunner, project, scratch } from './scourTestKit.ts';
+
+let fleetWas: string | undefined;
+beforeEach(() => {
+  fleetWas = process.env.SKULKR_FLEET;
+  process.env.SKULKR_FLEET = scratch();
+});
+afterEach(() => {
+  if (fleetWas === undefined) delete process.env.SKULKR_FLEET;
+  else process.env.SKULKR_FLEET = fleetWas;
+});
+
+const env = { CLAUDE_PID: String(process.pid), CLAUDE_CODE_SESSION_ID: 'session-1' };
+
+/** A project whose `src` ledger holds three defects, a passing gate, and no remote to push to. */
+const guidable = () => {
+  const p = project();
+  Object.assign(p.cfg.gate, { command: ['true'], cwd: 'root' });
+  p.cfg.git.push = false;
+  const defect = (k: number) => ({ id: `D${k}`, claim: `claim ${k}`, where: `src/x.ts:${k}`, sightings: [1] });
+  writeLedger(p.cfg, { area: 'src', commit: p.git('rev-parse', 'main'), files: ['src/x.ts'], occasions: Array.from({ length: 10 }, () => ({})), defects: [1, 2, 3].map(defect) });
+  const guide = (...argv: string[]) => {
+    const said: string[] = [];
+    return saturateCommand(p.cfg, fixingRunner().runner, p.root, ['guide', ...argv], (l: string) => said.push(l), { env }).then((r: any) => ({ r, said }));
+  };
+  const commit = (tree: string, file: string, message: string) => {
+    writeFileSync(join(tree, 'src', file), `export const y = ${Math.random()};\n`);
+    execFileSync('git', ['add', '.'], { cwd: tree });
+    execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', message], { cwd: tree });
+  };
+  return { ...p, guide, commit };
+};
+
+describe('skulkr scour guide', () => {
+  it('opens a fix run held by the session, shown live, its stages read from the branch', async () => {
+    const { cfg, git, guide, commit } = guidable();
+    const { r, said } = await guide('src', '--defects', 'D1,D2');
+    expect(said).toContain('branch: scour1-src-b1 at ' + git('rev-parse', 'main').slice(0, 10));
+    expect(r.record).toMatchObject({ guided: true, area: 'src', batches: [] });
+    expect(existsSync(r.guide.tree)).toBe(true);
+    const live = liveScourOf(cfg, 'src');
+    expect(live).toMatchObject({ does: 'fix', guided: true, max: 1, batches: [{ n: 1, ids: ['D1', 'D2'] }] });
+    const ledger = JSON.parse(readFileSync(join(cfg.state, 'scour', 'src', 'ledger.json'), 'utf8'));
+    expect(fixShelfOf(cfg, ledger, undefined, {}, new Set(), live!.batches)!.statuses).toMatchObject({ D1: { stage: 'analyzing' }, D2: { stage: 'analyzing' } });
+
+    await guide('src', 'say', 'taking up D1');
+    commit(r.guide.tree, 'a.ts', 'fix one\n\nDefect: src D1');
+    const shelf = fixShelfOf(cfg, ledger, undefined, {}, new Set(), live!.batches)!;
+    expect(shelf.statuses).toMatchObject({ D1: { stage: 'written' }, D2: { stage: 'analyzing' } });
+    expect(commitsIn(join(r.dir, 'jobs', 'src~b1'))).toEqual({ done: 1, of: 2 });
+    expect(liveScourOf(cfg, 'src')!.jobs[0].line).toBe('skulkr: says: taking up D1');
+  });
+
+  it('takes the run back up in a later call, and refuses another batch while it is open', async () => {
+    const { guide } = guidable();
+    const first = await guide('src', '--defects', 'D1');
+    const again = await guide('src');
+    expect(again.r.n).toBe(first.r.n);
+    await expect(guide('src', '--defects', 'D2')).rejects.toThrow('has guided fix 1 open');
+  });
+
+  it('refuses an area another live process holds', async () => {
+    const { cfg, guide } = guidable();
+    mkdirSync(join(cfg.state, 'scour', 'src'), { recursive: true });
+    writeFileSync(join(cfg.state, 'scour', 'src', 'lock'), JSON.stringify({ pid: process.ppid, at: new Date().toISOString(), does: 'delve' }));
+    await expect(guide('src')).rejects.toThrow('another skulkr scour is working on src');
+  });
+
+  it('lands through the gate with a verdict per defect from the commits', async () => {
+    const { cfg, git, guide, commit } = guidable();
+    const { r } = await guide('src', '--defects', 'D1,D2');
+    commit(r.guide.tree, 'a.ts', 'fix one\n\nDefect: D1');
+    const { r: record } = await guide('src', '--land');
+    expect(record.landing).toMatch(/^main fast-forwarded/);
+    expect(git('show', 'main:src/a.ts')).toContain('export const y');
+    expect(record.batches[0].verdicts.map((v: any) => [v.id, v.verdict])).toEqual([['D1', 'fixed'], ['D2', 'not fixed']]);
+    expect(record.finished).toBeTruthy();
+    expect(record.relanded).toBeUndefined();
+    expect(liveScourOf(cfg, 'src')).toBeNull();
+    expect(existsSync(r.guide.tree)).toBe(false);
+  });
+
+  it('refuses to land a branch with no commits', async () => {
+    const { guide } = guidable();
+    await guide('src', '--defects', 'D1');
+    await expect(guide('src', '--land')).rejects.toThrow('has no commits');
+  });
+
+  it('is dropped by scour halt, its branch kept', async () => {
+    const { cfg, root, git, guide } = guidable();
+    const { r } = await guide('src', '--defects', 'D1');
+    await saturateCommand(cfg, fixingRunner().runner, root, ['halt', 'src'], () => {}, { env });
+    const record = JSON.parse(readFileSync(join(r.dir, 'record.json'), 'utf8'));
+    expect(record).toMatchObject({ dropped: true });
+    expect(liveScourOf(cfg, 'src')).toBeNull();
+    expect(git('branch', '--list', 'scour1-src-b1')).toContain('scour1-src-b1');
+  });
+});
+
+describe('reading a guided branch', () => {
+  it('takes either trailer form, for its own area only', () => {
+    const ids = ['D1', 'D2', 'D3'];
+    expect(guidedDefectsOf('x\n\nDefect: D1, D2', 'a', ids)).toEqual(['D1', 'D2']);
+    expect(guidedDefectsOf('x\n\nDefect: a D3\nDefect: b D2', 'a', ids)).toEqual(['D3']);
+    expect(guidedDefectsOf('x\n\nDefect: D9', 'a', ids)).toEqual([]);
+  });
+
+  it('counts defects committed so far as a fixer log would', () => {
+    expect(commitLinesOf(['one\n\nDefect: D2', 'lint', 'two\n\nDefect: D1, D2'], 'a', ['D1', 'D2', 'D3']))
+      .toEqual(['skulkr: commit 1/3 for D2', 'skulkr: commit 2/3 for D1 D2']);
+  });
+});

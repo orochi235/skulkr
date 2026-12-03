@@ -127,10 +127,9 @@ export const scourFix = async (cfg, runner, root, id, args, say) => {
   }
 };
 
-/** {@link scourFix} itself; with `--spot`, its one defect settled after the landing (`scourSpot.mjs`). */
-const fixArea = async (cfg, runner, root, id, args, say) => {
-  const ledger = ledgerOf(cfg, id);
-  if (!ledger) throw new Error(`${id} has no scour ledger`);
+/** What a fix run on ledger `id` would take with `args` (`--size`, `--defects`, `--batch`): the plan, and the batches it
+ *  sends, empty when there is nothing to fix or with `--dry`. Throws for a defect or batch the plan does not hold. */
+export const fixBatchesFor = (cfg, root, id, ledger, args) => {
   const fixedElsewhere = registryFixedIn(registryLinesOf(ledger, registeredIn(cfg, root)));
   // The queue's test: settled by a fix run, fixed in the registry, or dismissed or filed by a ruling, none goes to a
   // fixer again unless a later ruling sends it back.
@@ -146,16 +145,25 @@ const fixArea = async (cfg, runner, root, id, args, say) => {
     const missing = named.filter((d) => !planned.has(d));
     if (missing.length) throw new Error(`${id} has no open defect ${missing.join(', ')} to fix`);
   }
-  if (args.dry) {
-    for (const line of fixPlanLines(id, plan)) say(line);
-    return { plan };
-  }
-  if (args.land) return relandFix(cfg, runner, root, id, ledger, args, say);
+  if (args.dry) return { plan, batches: [] };
   if (args.batch !== undefined && args.defects !== undefined) throw new Error('give --batch or --defects, not both');
   const wanted = args.batch === undefined ? null : new Set(String(args.batch).split(',').map(Number));
   const batches = args.defects !== undefined && !named ? [defectsBatchOf(plan, defectIdsOf(args.defects))]
     : wanted ? plan.batches.filter((b) => wanted.has(b.n)) : plan.batches;
   if (batches.length === 0 && wanted) throw new Error(`${id} has no batch ${args.batch}`);
+  return { plan, batches };
+};
+
+/** {@link scourFix} itself; with `--spot`, its one defect settled after the landing (`scourSpot.mjs`). */
+const fixArea = async (cfg, runner, root, id, args, say) => {
+  const ledger = ledgerOf(cfg, id);
+  if (!ledger) throw new Error(`${id} has no scour ledger`);
+  if (args.land && !args.dry) return relandFix(cfg, runner, root, id, args, say);
+  const { plan, batches } = fixBatchesFor(cfg, root, id, ledger, args);
+  if (args.dry) {
+    for (const line of fixPlanLines(id, plan)) say(line);
+    return { plan };
+  }
   if (batches.length === 0) {
     say(`${id}: nothing to fix${plan.ask.length ? `; ${plan.ask.length} design-sized defect${plan.ask.length === 1 ? '' : 's'} to ask (${plan.ask.map((d) => d.id).join(', ')}), for \`skulkr scour rule\`` : ''}`);
     return { plan };
@@ -171,16 +179,22 @@ const fixArea = async (cfg, runner, root, id, args, say) => {
  * `skulkr scour fix <area> --land`: lands the area's newest fix branch with no fixing, as its run would have, for a
  * run whose landing crashed or was stopped. The landing is that run's: its directory, its record, its number.
  */
-const relandFix = (cfg, runner, root, id, ledger, args, say) => {
+const relandFix = (cfg, runner, root, id, args, say) => {
   if (args.ready || args.batch !== undefined || args.defects !== undefined || args.on !== undefined) throw new Error('--land takes no other fix flag');
   const runs = fixRunsIn(cfg);
   const newest = stackBranchFor(cfg, root, id, runs);
   if (!newest) throw new Error(`${id} has no unlanded fix branch`);
   const run = runs.find((r) => r.record?.batches.some((b) => b.branch === newest));
   if (!run) throw new Error(`no fix run on record made ${newest}`);
+  return landFixRun(cfg, runner, root, id, run, args, say, { again: true });
+};
+
+/** Lands fix run `run`'s branches (`fixRunsIn`'s entry) as its own landing, with no fixing: its directory, its record,
+ *  its number. `again` marks the record relanded, for a landing that crashed or was stopped before. */
+export const landFixRun = (cfg, runner, root, id, run, args, say, { again = false } = {}) => {
   const seed = JSON.parse(readFileSync(join(run.dir, 'record.json'), 'utf8'));
-  return withLedgerHeld(cfg, id, { about: { does: 'fix', max: seed.batches.length, jobs: `fix-${run.n}`, landing: true } },
-    () => fixBatches(cfg, runner, root, id, ledger, [], run.n, run.dir, args, loggingSay(cfg, id, say), seed));
+  return withLedgerHeld(cfg, id, { about: { does: 'fix', max: seed.batches.length, jobs: `fix-${run.n}`, landing: true, ...(seed.guided ? { guided: true } : {}) } },
+    () => fixBatches(cfg, runner, root, id, ledgerOf(cfg, id), [], run.n, run.dir, args, loggingSay(cfg, id, say), seed, again));
 };
 
 /** Moves the run's frozen tree to `tip`, and its jobs with it: what they sync from, check against, and are told. */
@@ -191,13 +205,13 @@ const moveTo = (ctx, tip, base) => {
 
 /** Fix run `n`'s `batches` of ledger `id`, one at a time, recorded in `runDir`, then its landing. `seed` is the run's
  *  record when `--land` lands an earlier run's branch, which this run then keeps instead of starting one. */
-const fixBatches = async (cfg, runner, root, id, ledger, batches, n, runDir, args, say, seed = null) => {
+const fixBatches = async (cfg, runner, root, id, ledger, batches, n, runDir, args, say, seed = null, again = true) => {
   const stacked = args.on === undefined ? stackBranchFor(cfg, root, id) : null;
   const on = args.on ?? stacked ?? cfg.git.main;
   const commit = freezeCommitOf(cfg, root, on);
   const git = gitIn(root);
   const frozen = addWorktree(root, `${cfg.naming.prefix}-scour-fix${n}`, commit);
-  const record = seed ? { ...seed, relanded: new Date().toISOString() }
+  const record = seed ? { ...seed, ...(again ? { relanded: new Date().toISOString() } : {}) }
     : { run: n, area: id, commit, on, ledgerCommit: ledger.commit, size: fixSizeOf(args.size), ...(args.spot ? { spot: true } : {}), started: new Date().toISOString(), batches: [] };
   const keep = (r = record) => writeFileSync(join(runDir, 'record.json'), `${JSON.stringify(r, null, 1)}\n`);
   const baseOf = (tip) => {

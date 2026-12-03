@@ -78,7 +78,7 @@ export const areaIdFor = (names, word) => {
 };
 
 /** Words a name may not be, since a scour command reads them in an area's place. */
-const RESERVED = new Set(['next', 'delve', 'run', 'cut', 'split', 'fold', 'ingest', 'import', 'fix', 'queue', 'add', 'drop', 'ls', 'lanes', 'bump', 'flag', 'rule', 'land', 'report', 'rm', 'batches', 'arms', 'name', ...RULINGS]);
+const RESERVED = new Set(['next', 'delve', 'run', 'cut', 'split', 'fold', 'ingest', 'import', 'fix', 'queue', 'add', 'drop', 'ls', 'lanes', 'bump', 'flag', 'rule', 'land', 'report', 'rm', 'batches', 'arms', 'name', 'halt', 'guide', 'say', ...RULINGS]);
 
 /**
  * `words` (a command's positional words) with each area name resolved to its id under `root`'s names at `main`. A word

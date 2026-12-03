@@ -589,6 +589,7 @@ The whole command line:
     skulkr scour fix <area> [--dry] [--batch k,…] [--defects D1,…] [--size 16] [--on <ref>] [--ready] [--spot]
     skulkr scour fix <area>… --land
     skulkr scour fix --queue [--lanes 1] [--ready]
+    skulkr scour guide <area> [--defects D1,… | --batch k] | guide <area> say "…" | guide <area> --land
     skulkr scour queue add|drop <area>… | queue run [areas…] [--lanes N] | queue ls
     skulkr scour bump <area>… [--fix] [--clear]
     skulkr scour lanes [--delves N] [--fix-runs N] [--delve-refill on|off] [--fix-refill on|off] [--json]
@@ -614,12 +615,13 @@ The whole command line:
 | `ingest`, `import` | Bring in a report, or a whole experiment, made elsewhere |
 | `fix` | A fix run over the area's open defects; `--dry` prints the plan, `--batch` runs only those batches, `--defects` sends exactly those defects as one batch (with `--size`, plans them at that size), `--size` caps a batch (1 to 16), `--on` sets the base, `--ready` leaves the branch for the repository's own batching, `--spot` fixes one defect as a spot fix |
 | `fix … --land` | Lands an area's newest fix branch with no fixing, for a run whose landing crashed, stopped or went red; several areas start at once and ride one landing train |
+| `guide` | A guided fix run: a fix run whose fixer is the Claude Code session running it, landed through the gate with `--land` (docs/scour.md "Guided fix runs") |
 | `queue run [areas…]` | Sets the areas above the fix queue's cut, the ones the drain runs, and starts a drain if none is live; no areas puts the cut back at the top (docs/scour.md "Fix queue") |
 | `fix --queue` | The drain: whenever fewer fix runs than its lanes say are live and still fixing (`--lanes N` sets them first), starts the next area above the cut as a detached process logging to `<state>/scour/fix-<area>.log`; ends once nothing above the cut is queued and its runs have ended |
 | `queue` | Adds, drops or lists the fix queue's areas, live runs first |
 | `bump` | Puts areas at the head of the delve queue, or the fix queue with `--fix` (queuing them); `--clear` takes the bump back |
 | `lanes` | Prints the drains' lanes, or sets those its flags name: `--delves` and `--fix-runs`, how many delves and fix runs the drains keep going (at least one; `saturate.delves`, 2, and `saturate.fixLanes`, 1), and `--delve-refill`/`--fix-refill off`, a drain that starts no more as its runs end. Kept in `<state>/limits.json` and read again at every check, so a live drain follows; the dashboard's Runs prefs set them too (docs/scour.md "Lanes") |
-| `halt` | Cancels an area's live delve after its current pass, or its fix run after its current batch (docs/scour.md "Canceling"); `--clear` takes it back |
+| `halt` | Cancels an area's live delve after its current pass, or its fix run after its current batch, and drops a guided fix run (docs/scour.md "Canceling"); `--clear` takes it back |
 | `flag` | Sends defects whose fix run verdict is in doubt back to a fixer, kept in `<state>/scour/flags.json` |
 | `rule` | Lists what on the area awaits a ruling, or records one ("Rulings") |
 | `batches` | Every fix run's batches, then cost, minutes and share fixed per defect at each batch size |

@@ -11,6 +11,7 @@ import { ledgerDirOf } from './ledger.mjs';
 import { isHalted } from './scourHalt.mjs';
 import { lineTextOf } from './progress.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
+import { fixLogTextIn } from './scourGuideLog.mjs';
 
 /** The scour process's own log in a ledger's directory, started over by each process that holds the ledger. */
 export const scourLogOf = (cfg, area) => join(ledgerDirOf(cfg, area), 'scour.log');
@@ -51,9 +52,8 @@ const OPENING = /^onto: progress 0\/(\d+)$/m;
 /** A fixer's defects committed so far of those it was handed (its commits, where they name none), from the last `skulkr: commit N/M` line of `fix.log` in job
  *  directory `dir`, or none of its opening `onto: progress 0/M`; null before either. Fixups past M are not counted. */
 export const commitsIn = (dir) => {
-  const path = join(dir, 'fix.log');
-  if (!existsSync(path)) return null;
-  const text = readFileSync(path, 'utf8');
+  const text = fixLogTextIn(dir);
+  if (text === null) return null;
   const last = [...text.matchAll(COMMIT)].at(-1);
   if (last) return { done: Number(last[1]), of: Number(last[2]) };
   const opening = OPENING.exec(text);
@@ -188,6 +188,8 @@ export const liveScourOf = (cfg, id, n = 8) => {
     landing: Boolean(lease.landing),
     // A spot fix (`scour fix --spot`): one defect its delve found again and again.
     spot: Boolean(lease.spot),
+    // A guided fix run (`scour guide`), whose fixer is a Claude Code session.
+    guided: Boolean(lease.guided),
     // Asked to end after its current pass or batch (`scourHalt.mjs`).
     halted: isHalted(cfg, id),
     batches: lease.batches ?? null,

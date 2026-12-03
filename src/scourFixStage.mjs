@@ -7,6 +7,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { newestLogIn } from './delveLive.mjs';
 import { layPathFor } from './scourFixLay.mjs';
+import { fixLogTextIn, isGuidedIn } from './scourGuideLog.mjs';
 
 const VERIFYING = 'skulkr: verifying the fixer';
 /** A fixer's commit line, with the defects its `Defect:` trailer names where it has one (`progress.mjs`). */
@@ -15,9 +16,10 @@ const COMMIT = /^skulkr: (?:commit \d+\/\d+|fixup commit)(?: for ((?:D\d+ ?)+))?
 /**
  * Each of `ids`' stage from a fixer's log `text`. A commit line naming defects closes those; one naming none closes the
  * defect the fixer's `says:` lines last took up. Once a verify runs (`verifying`, or its line in the log), each
- * committed defect is `checking` and the rest keep their stage; where no commit named a defect, every one is.
+ * committed defect is `checking` and the rest keep their stage; where no commit named a defect, every one is. A
+ * fixer job verifies once every defect is committed; a `guided` session tests as it goes, so its defects stay `written`.
  */
-export const stagesFromFixLog = (text, ids, { verifying = false } = {}) => {
+export const stagesFromFixLog = (text, ids, { verifying = false, guided = false } = {}) => {
   const lines = String(text).split('\n');
   // Trailers, where any commit has one, are the whole account of what is written.
   const named = lines.some((l) => COMMIT.exec(l)?.[1]);
@@ -45,7 +47,7 @@ export const stagesFromFixLog = (text, ids, { verifying = false } = {}) => {
     }
   }
   const own = (d) => (written.has(d) ? 'written' : d === current ? 'writing' : 'analyzing');
-  const checks = verify || ids.every((d) => written.has(d));
+  const checks = verify || (!guided && ids.every((d) => written.has(d)));
   return Object.fromEntries(ids.map((d) => [d, checks && (!named || written.has(d)) ? 'checking' : own(d)]));
 };
 
@@ -65,8 +67,8 @@ export const fixStagesIn = (dir, ids) => {
   if (!newest) return all('analyzing');
   const step = newest.f.replace(/\.log$/, '');
   const read = (f) => (existsSync(join(dir, f)) ? readFileSync(join(dir, f), 'utf8') : '');
-  const fixLog = read('fix.log');
-  if (step === 'fix') return stagesFromFixLog(fixLog, ids);
+  const fixLog = fixLogTextIn(dir) ?? '';
+  if (step === 'fix') return stagesFromFixLog(fixLog, ids, { guided: isGuidedIn(dir) });
   const checked = stagesFromFixLog(fixLog, ids, { verifying: true });
   const repair = /^repair-(.+)$/.exec(step);
   // A repair job verifies its own commits before handing back, in its own log.

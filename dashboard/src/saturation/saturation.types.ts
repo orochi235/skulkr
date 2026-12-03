@@ -267,6 +267,9 @@ export interface FixQueueRow {
   /** A spot fix (docs/scour.md "Spot fixes"): live, its `fixing` captioned `spot-fixing`, or queued, the one the drain
    *  will spot-fix; none from an older service. */
   readonly spot?: boolean;
+  /** A guided fix run (docs/scour.md "Guided fix runs"), its fixer a Claude Code session: its `fixing` captioned
+   *  `guided-fixing`; none from an older service. */
+  readonly guided?: boolean;
   /** A queued spot row's defect, the one its delve paused for; none from an older service. */
   readonly spotDefect?: string;
   /** Queued above the cut: the fix drain runs it (docs/scour.md "Fix queue"); none from an older service. */

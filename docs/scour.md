@@ -99,6 +99,26 @@ spike) count. `saturate ls --json` and `skulkr map` carry them as `handFixes`, a
 with a card: the newest batch (`batch 8 · 5/12 · 24m · fixing`, then `landing`, then `landed 18m32s`) and a row for each
 earlier one.
 
+### Guided fix runs
+
+`skulkr scour guide <area>` makes the Claude Code session running it the fixer of a fix run, so a fix done by hand
+shows on the Scour page and lands as a fix run's does (`src/scourGuide.mjs`, 2026-12-02). It claims run `fix-<N>` and
+one batch, the defects `--defects` names, batch `--batch k`, or the plan's first, and makes branch
+`scour<N>-<area>-b<k>` at `main`'s tip in worktree `.worktrees/<prefix>-scour-guide<N>`. It holds the area for the
+session's Claude Code process, as `scour next` does, so no delve or fix run starts on it meanwhile, and prints the
+branch, the worktree and the defects file, `jobs/<area>~b<k>/scour.md` in the run's directory.
+
+The session commits its fixes on that branch, each with a `Defect:` trailer: `Defect: D3, D7` as a fixer writes it, or
+one `Defect: <area> D3` line per defect as a hand fix does. The Scour page reads the branch for each defect's stage,
+`written` once a commit names it; nothing else signals. `scour guide <area> say "…"` adds a `skulkr: says:` line, the
+live row's latest line, and its first defect id marks that defect `writing`. The live row reads `guided-fixing`.
+
+`scour guide <area> --land` records the batch: `fixed` at the first commit naming each defect, `not fixed` for the
+rest, and lands the branch as `scour fix --land` would, through preflight, gate, repairs and fast-forward, so the
+registry closes what it fixed. Its only cost is the gate. A session that dies lets go of the area; the next
+`scour guide <area>` from any session takes the open run back up. `skulkr scour halt <area>` drops it, its record marked
+`dropped`, its branch kept and its defects open again.
+
 ## Stages
 
 | Stage | Takes | Writes | Core action | UI expression(s) | User sees? | Exists today |
@@ -355,7 +375,8 @@ queue before everything else it sorts by (Mike, 2026-11-28, until a repeat cycle
 (`src/scourHalt.mjs`, 2026-12-02), in `halt.json` beside the ledger, naming that process's lease so it reaches no later
 run. A delve folds the pass and ends, its history's `why` reading `canceled`; `scour run --by cheapest` takes the area no
 further. A fix run lands what its finished batches fixed, its record marked `halted`, and the rest stay open. A run only
-landing, or a fix run of one batch, is refused. A process started before this was built does not read the ask.
+landing, or a fix run of one batch, is refused. A process started before this was built does not read the ask. A
+guided fix run ("Guided fix runs") is dropped at once.
 
 ### Bumps
 

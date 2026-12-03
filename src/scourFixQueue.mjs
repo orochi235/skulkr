@@ -119,8 +119,8 @@ export const fixWorkOf = (cfg, id, runs = fixRunsIn(cfg), fixedElsewhere = new S
 /** The defect the drain would spot-fix in `area`, its delve having found it `saturate.stopSeen` times; else null. */
 const spotDefectFor = (cfg, area) => spotDefectOf(ledgerOf(cfg, area) ?? { defects: [] }, cfg.saturate.stopSeen);
 
-/** A live row's phase as its caption says it: `spot-fixing` for a spot fix's `fixing`. */
-const phaseWordOf = (row) => { const phase = row.phase ?? 'fixing'; return row.spot && phase === 'fixing' ? 'spot-fixing' : phase; };
+/** A live row's phase as its caption says it: `spot-fixing` for a spot fix's `fixing`, `guided-fixing` for a guided run's. */
+const phaseWordOf = (row) => { const phase = row.phase ?? 'fixing'; return phase !== 'fixing' ? phase : row.spot ? 'spot-fixing' : row.guided ? 'guided-fixing' : phase; };
 
 /** What a fix batch's job is doing, from its step: `fixing`, `verifying`, `repairing`, or `starting` before its first log. */
 export const phaseOf = (step) => (!step ? 'starting' : step.startsWith('verify') ? 'verifying' : step.startsWith('repair') ? 'repairing' : 'fixing');
@@ -158,7 +158,7 @@ export const fixQueueIn = (cfg, list, runs = fixRunsIn(cfg), rulings = []) => {
     // Every batch back: the run is landing them (stack, preflight, gate), which no batch job reports.
     const landing = max !== null && done >= max;
     const phase = landing ? 'landing' : phaseOf(job?.step);
-    return { area: l.area, running: true, spot: Boolean(l.running.spot), done, batches: max, open: null, phase, progress: landing ? null : job?.progress ?? null, defects: runDefectsOf(l.running.batches, done, phase, job?.commits ?? null) };
+    return { area: l.area, running: true, spot: Boolean(l.running.spot), guided: Boolean(l.running.guided), done, batches: max, open: null, phase, progress: landing ? null : job?.progress ?? null, defects: runDefectsOf(l.running.batches, done, phase, job?.commits ?? null) };
   });
   const live = new Set(running.map((r) => r.area));
   const elsewhere = (id) => registryFixedIn(registryLinesIn(list.find((l) => l.id === id)?.defects ?? []));

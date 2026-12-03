@@ -1,0 +1,61 @@
+/**
+ * A guided fix run's job log (docs/scour.md "Guided fix runs"). Its fixer is a Claude Code session, not a job, so no
+ * one writes `skulkr: commit` lines as it commits: they are read from the run's branch instead, each commit's
+ * `Defect:` trailer naming what it fixed, and set after the session's own `says:` lines in its `fix.log`.
+ */
+import { execFileSync } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { readJson } from './json.mjs';
+import { trailerDefectsOf } from './progress.mjs';
+
+/** The file in a guided batch's job directory naming its branch, base, worktree, area and defects. */
+export const GUIDED = 'guided.json';
+
+/** The defects a commit `message` names that are among `ids`: `Defect: D3, D7` as a fixer writes it, or one
+ *  `Defect: <area> D3` line per defect as a hand fix does, for `area` only. */
+export const guidedDefectsOf = (message, area, ids) => {
+  const own = [...String(message).matchAll(/^Defect: (\S+) (D\d+)\s*$/gm)].filter(([, a]) => a === area).map(([, , id]) => id);
+  return [...new Set([...trailerDefectsOf(message), ...own])].filter((id) => ids.includes(id));
+};
+
+/** The `skulkr: commit N/M for …` lines a fixer's log would hold for `messages` (oldest first): N counts the defects
+ *  committed so far of the `ids` handed, M. A commit naming none of them adds no line. */
+export const commitLinesOf = (messages, area, ids) => {
+  const done = new Set();
+  return messages.flatMap((m) => {
+    const of = guidedDefectsOf(m, area, ids);
+    if (!of.length) return [];
+    for (const id of of) done.add(id);
+    return [`skulkr: commit ${done.size}/${ids.length} for ${of.join(' ')}`];
+  });
+};
+
+/** The commits `guide` (`GUIDED`'s record) has on its branch past its base, oldest first, each `{ sha, message }`
+ *  (the sha cut to 10); none where git cannot say. */
+export const guidedCommitsOf = (guide) => {
+  try {
+    const out = execFileSync('git', ['-C', guide.root, 'log', '--reverse', '--format=%H%x1f%B%x1e', `${guide.base}..refs/heads/${guide.branch}`], { encoding: 'utf8', timeout: 10_000, stdio: ['ignore', 'pipe', 'ignore'] });
+    return out.split('\x1e').map((c) => c.trim()).filter(Boolean).map((c) => {
+      const [sha, message = ''] = c.split('\x1f');
+      return { sha: sha.slice(0, 10), message: message.trim() };
+    });
+  } catch {
+    return [];
+  }
+};
+
+/** Job directory `dir`'s `fix.log` as a fixer's would read: with a guided run's commit lines after its own, read from
+ *  its branch. Null with no log. */
+export const fixLogTextIn = (dir) => {
+  const path = join(dir, 'fix.log');
+  if (!existsSync(path)) return null;
+  const text = readFileSync(path, 'utf8');
+  const guide = readJson(join(dir, GUIDED));
+  if (!guide) return text;
+  const lines = commitLinesOf(guidedCommitsOf(guide).map((c) => c.message), guide.area, guide.ids);
+  return lines.length ? `${text.replace(/\n?$/, '\n')}${lines.join('\n')}\n` : text;
+};
+
+/** Whether job directory `dir` is a guided run's. */
+export const isGuidedIn = (dir) => existsSync(join(dir, GUIDED));
