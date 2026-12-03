@@ -6,6 +6,7 @@ import { commitsIn, liveScourOf } from './delveLive.mjs';
 import { writeLedger } from './ledger.mjs';
 import { saturateCommand } from './saturate.mjs';
 import { bump, bumpsOf } from './scourBumps.mjs';
+import { fixQueueOf, writeFixQueue } from './scourFixQueue.mjs';
 import { fixShelfOf } from './scourFixStatus.mjs';
 import { commitLinesOf, guidedDefectsOf } from './scourGuideLog.mjs';
 import { fixingRunner, project, scratch } from './scourTestKit.ts';
@@ -100,11 +101,12 @@ describe('skulkr scour guide', () => {
     expect(existsSync(r.guide.tree)).toBe(false);
   });
 
-  it('stays open when its landing goes red, so the session can fix the branch and land again, its fix bump cleared once it lands', async () => {
+  it('stays open when its landing goes red, so the session can fix the branch and land again, leaving the fix queue and its bump once it lands', async () => {
     const { cfg, git, guide, commit } = guidable();
     const { r } = await guide('src', '--defects', 'D1');
     commit(r.guide.tree, 'a.ts', 'fix one\n\nDefect: D1');
     bump(cfg, 'fix', ['src']);
+    writeFixQueue(cfg, ['src']);
     Object.assign(cfg.gate, { command: ['false'] });
     const { r: red } = await guide('src', '--land');
     expect(red.landing).toMatch(/^red:/);
@@ -115,7 +117,7 @@ describe('skulkr scour guide', () => {
     const { r: green } = await guide('src', '--land');
     expect(green.landing).toMatch(/^main fast-forwarded/);
     expect(green.relanded).toBeTruthy();
-    expect(bumpsOf(cfg).fix).toEqual([]);
+    expect([bumpsOf(cfg).fix, fixQueueOf(cfg)]).toEqual([[], []]);
     expect(git('show', 'main:src/a.ts')).toContain('export const y');
   });
 

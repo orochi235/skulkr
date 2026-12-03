@@ -47,6 +47,7 @@ import { moveFormerScourState } from './scourPaths.mjs';
 import { estimateOf, isSeenOut, spotDefectOf, stopReason } from './saturation.mjs';
 import { holdForHandFix, queueAreaToFix, settleRuledSpots, startSpotFix } from './scourSpot.mjs';
 import { bumpsOf } from './scourBumps.mjs';
+import { releaseFinished } from './scourRelease.mjs';
 import { HALTED, haltCommand, isHalted } from './scourHalt.mjs';
 import { handFixesIn } from './handFixes.mjs';
 import { limitSpecOf, nextPriceOf, priceByOf, scourRuleOf } from './scourPrice.mjs';
@@ -182,6 +183,7 @@ export const saturateArea = async (cfg, runner, root, id, args, tell) => {
           say(`saturate ${id}: stopped, ${stop}`);
           if (isSeenOut(stats, rule)) spot = spotDefectOf(ledger, rule.stopSeen) ?? 'whole';
           began.why = stop;
+          releaseFinished(cfg, 'delve', id);
           break;
         }
         if (isHalted(cfg, id)) {

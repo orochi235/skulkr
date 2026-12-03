@@ -26,6 +26,7 @@ import { foldsUnmatched, foldWith, stageReport, tellOccasion, unfoldedTextOf, un
 import { ledgerLinesOf } from './scourLines.mjs';
 import { nextPriceOf, scourRuleOf } from './scourPrice.mjs';
 import { HALTED, isHalted } from './scourHalt.mjs';
+import { releaseFinished } from './scourRelease.mjs';
 import { writeReport } from './saturationReport.mjs';
 import { readIf } from './text.mjs';
 
@@ -259,6 +260,7 @@ export const scourNext = async (cfg, root, id, args, tell, env = process.env) =>
       say(`saturate ${id}: report at ${writeReport(cfg, id, ledger, rule)}`);
       removeWorktree(root, treeOf(cfg, root, id));
       release();
+      if (stop !== HALTED) releaseFinished(cfg, 'delve', id);
       return { stop };
     }
   });

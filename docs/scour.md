@@ -408,7 +408,7 @@ queuing them there if they weren't; `--clear` takes a bump back (2026-11-28). Th
 (2026-11-30). A fix run takes its area off the fix queue and its bump when it starts, as `queue drop` does, so a run
 started by hand leaves no queued place behind. Bumps live in `<state>/scour/bumps.json`
 (`src/scourBumps.mjs`), newest first, and each queue reads them before its own order, so the newest bump goes first.
-A delve bump clears when `scour run` starts that area, a fix bump when the drain starts its fix run, or when a guided run on the area lands (2026-12-03). A delve bump on
+A delve bump clears when `scour run` starts that area, a fix bump when the drain starts its fix run. A finished job also gives up its queue (`src/scourRelease.mjs`, Mike, 2026-12-03): a delve that stops, by its stop rule rather than a halt, leaves the delve queue's cut and its bump, and a fix run that lands, guided or not, leaves the fix queue, its cut, and its bump. A pinned area keeps its places, and so does an area a fix hold keeps queued for a ruling. A delve bump on
 an area the stop rule has taken out of the queue does nothing. The Scour page's detail panel has a Scour and a Fix
 button beside the area's title, each a bump; a button is off while a run of its kind holds the area, while the area
 already heads that queue, or (Scour) while the stop rule holds it, its tooltip saying which. A `scour run` already
