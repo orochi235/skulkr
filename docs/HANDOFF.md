@@ -7,7 +7,7 @@ For the next session in skulkr. Updated 2026-12-03 ~12:30 local. Check each clai
 On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. Live jobs: `pgrep -fl "skulkr.mjs scour"`.
 Commit each verified change on `main` without asking (Mike, 2026-11-27).
 
-## Latest (2026-12-03 ~12:30, session 163853bd): guided rounds tab, 3 of 5 fixed, audio_3 in flight
+## Latest (2026-12-03 ~13:20, session 163853bd): guided rounds tab, 4 of 5 done, animator_2 next
 
 The five-round tab from the section below. Its brief, word for word (10:44): "Mike asked for five guided fix rounds on
 weasel, one area at a time, in this session. … Picking areas: take them from the fix queue … skipping any area a live
@@ -18,17 +18,20 @@ delve; only these guided fix runs." The number it moves: open defects in the fix
 the queue's back end, away from the drain.
 
 - **quantity_4** (guided fix 168): landed, 11 of 11 fixed, `main` at weasel `42ea83784f`.
-- **prefs_1** (guided fix 169): 8 fixed; D2, D3, D4, D10 ruled dismissed (reasons in weasel `.skulkr/scour/rulings.jsonl`).
-  Its first landing went red on `check:proto-index` (repaired, `15d9a3699f`), then on `check:manifests`, where
-  `npm pack` died with SIGABRT and no output, a flake. Landed again in the background; `git -C ~/src/weasel log
-  --oneline -10 main | grep "fix 169"` says whether it landed, else `skulkr scour guide prefs_1` then `--land`.
-- **ui.components.BandEditor** (guided fix 170): 12 fixed by a fixer subagent, D5 ruled dismissed; landing in the
-  background (check `grep "fix 170"` the same way). D2 changes what a consumer sees: with `onInput` or
-  `onRangeInput` the control now draws the caller's `value` mid-drag, per docs/conventions.md "Edit callbacks".
-- **audio_3** (guided fix 171): open, worktree `~/src/weasel/.worktrees/audit-scour-guide171`, a fixer subagent working
-  its 14 defects. A subagent dies with its session: if it is gone, `git -C <worktree> log --oneline f166bb0bbb..` shows
-  what it committed; finish the rest by hand (defects file: `~/.local/state/weasel-skulkr/scour/fix-171/jobs/audio_3~b1/scour.md`).
-- **Next area**: animator_2, the fifth round.
+- **prefs_1** (guided fix 169): landed at weasel `d57534371b`, 8 fixed, D2, D3, D4, D10 dismissed. Its first landing
+  went red on an `npm pack` SIGABRT, the flake's second sighting, now filed in weasel docs/TODO.md (`5b52f271be`).
+- **ui.components.BandEditor** (guided fix 170): landed at weasel `7db70c86f2`, 12 fixed, D5 dismissed. D2 changes
+  what a consumer sees: with `onInput` or `onRangeInput` the control draws the caller's `value` mid-drag.
+- **audio_3** (guided fix 171): 11 fixed by a fixer subagent, D10 dismissed; `--land` started in the background at
+  ~13:20. Check `git -C ~/src/weasel log --oneline -10 main | grep "fix 171"`; if red, `skulkr scour guide audio_3`
+  takes it back up (worktree `~/src/weasel/.worktrees/audit-scour-guide171`), fix, `--land` again. Consumers will
+  notice: brown noise now falls 6 dB/octave down to ~20 Hz (more low end), and bad inputs now throw at the call.
+  **Two left open for Mike's ruling, not fixed:** D12, whether a pause from outside the engine (page controls, media
+  keys) ends the stream voice, which frees its slot and fires `onDone` but leaves a later resume silent; and D11,
+  whether linear rolloff clamps `rolloffFactor` to [0, 1] as a `PannerNode` does, against `spatialize.test.ts`
+  expecting a factor of 2 to steepen it. Rule them with `skulkr scour rule audio_3 D<n> fix|dismiss --why "…"`.
+- **Next area**: animator_2, the fifth and last round. Open it with `skulkr scour guide animator_2`; a fixer subagent
+  briefed as in "How to brief a fixer subagent" (above, in the 02:15 section) did BandEditor and audio_3 well.
 - **Design calls made in the prefs_1 fixes**, mine, not Mike's: D6 warns of and leaves out a CSS name two paths share,
   rather than renaming every default name; D12 names a selector outside `at` `data-wzl-app-<path>`.
 - **Traps:** biome has no config in weasel's packages and `biome check --write` reformats a whole file to tabs; lint
