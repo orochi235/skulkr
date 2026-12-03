@@ -214,7 +214,10 @@ Open work on skulkr. Each entry says when it closes.
   `npm run build`; the log blamed only headless, so the batch sat red until fixed by hand. A fixer's verify runs only
   tests related to its files, so a consumer's build is never exercised before the gate. Closes when an unattributed
   failure is bisected over the batch's branches (rebuild without each, or rerun the failing step per branch) and the
-  repair goes to the branch that turns it red.
+  repair goes to the branch that turns it red. A batch of one branch, which every guided or scour fix landing is, needs no
+  bisecting: lay the failure at that branch. Guided fix 171 on audio_3 (2026-12-03) went red on
+  `check:audio-worklet` ("voiceProcessor.gen.ts is stale"), unattributed with one branch in the batch, and waited
+  on a hand-run `npm run gen:audio-worklet`.
 - [ ] (P2) A capstone cycle that lays its failures at no branch still rebuilds and gates the batch again whenever
   `main` moved during the gate (`src/land.mjs`, the repair loop's `moved` test): no repair committed and nothing was
   left out, so the rerun only adds `main`'s new commits and almost always fails the same way, costing a whole gate.
