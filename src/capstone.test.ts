@@ -164,6 +164,26 @@ describe('a red capstone', () => {
     expect(said).toContain('capstone: 1 failures; src 1');
   });
 
+  it("lays a failed step the config's blame knows nothing of at the one branch that changed a path its message names", async () => {
+    const r = round({ src: { 'src/a.ts': 'broken' }, docs: { 'docs/d.md': 'e' } });
+    // As weasel's ci-checks prints a repository check it runs as a test.
+    const step = [
+      'if grep -q broken src/a.ts; then',
+      'echo "fleet-fail: gate scripts/ci.gate.ts :: ci steps > npm run check:caches"',
+      'echo " FAIL  gate  scripts/ci.gate.ts > ci steps > npm run check:caches"',
+      'echo "AssertionError: check:caches — 1 hand-rolled cache(s):"',
+      'echo "  src/a.ts:10"',
+      'exit 1; fi',
+    ].join('\n');
+    const asked: [string, string[]][] = [];
+    const { said } = await land(r, async (id, files) => {
+      asked.push([id, files]);
+      return { ok: false };
+    }, { command: ['bash', '-c', step], blame: () => [] });
+    expect(asked).toEqual([['src', ['scripts/ci.gate.ts']]]);
+    expect(said).toContain('capstone: 1 failures; src 1');
+  });
+
   it("lays a whole-repo scan's failure at the one branch that changed a path its message names", async () => {
     const r = round({ draw: { 'src/loupe.ts': '16' }, docs: { 'docs/d.md': 'e' } });
     // As weasel's gate prints it: a scanning test, in a file no branch reaches, listing the files it flags.

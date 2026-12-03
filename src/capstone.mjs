@@ -131,7 +131,10 @@ export const repairCapstone = async ({ cfg, root, round, commit, batch, logPath,
   for (const step of steps) {
     // A file that runs steps as tests (weasel's ci-checks runs CI's) names the step in each failing test's name.
     const names = [step, ...testsFailingIn(text, cfg.gate, step)];
-    const owners = [...new Set(names.flatMap((name) => ownersOf(cfg.gate.blame?.(text, name) ?? [])))];
+    const blamed = [...new Set(names.flatMap((name) => ownersOf(cfg.gate.blame?.(text, name) ?? [])))];
+    // Past what `gate.blame` knows, the one branch that changed a path the step's message names (a repository check's).
+    const named = blamed.length ? null : namedOwner(failureTextFor(text, step), changed);
+    const owners = named ? [named] : blamed;
     if (!owners.length) unblamed.push(step);
     for (const b of owners) byBranch.set(b, [...(byBranch.get(b) ?? []), step]);
   }
