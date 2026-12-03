@@ -40,7 +40,7 @@ export const filesOf = (d, known = []) => {
 
 /**
  * The fix plan for a ledger's open defects: `design`-sized ones set aside to ask unless `cleared` (`clearedIn`'s, ids a
- * `fix` ruling sends back, each to its ruling's `why`, carried as `direction`), the rest in batches of defects
+ * `fix` ruling sends back, each to its ruling's `why`, carried as `direction` at any size), the rest in batches of defects
  * that share a file a fix would touch or a stated cause, so one fixer reads each file once. A group larger than
  * `size` (`BATCH_MAX` unless given) is split in file and line order, keeping neighbors together. Each defect carries `recurrent`.
  */
@@ -50,7 +50,7 @@ export const fixPlanFor = (ledger, { open = () => true, recurrent, size = BATCH_
   const named = ledger.defects.flatMap((d) => (d.fix ?? []).map(fileOf)).filter((f) => (f.match(/\//g) ?? []).length >= 2);
   const known = [...new Set([...(ledger.files ?? []), ...named])];
   const defects = ledger.defects.filter(open).map((d) => ({ ...d, files: filesOf(d, known), recurrent: isRecurrent(d.sightings.length, occasions, recurrent),
-    ...(d.size === 'design' && cleared.get(d.id) ? { direction: cleared.get(d.id) } : {}) }));
+    ...(cleared.get(d.id) ? { direction: cleared.get(d.id) } : {}) }));
   const ask = defects.filter((d) => d.size === 'design' && !cleared.has(d.id));
   const toFix = defects.filter((d) => d.size !== 'design' || cleared.has(d.id));
   // Union-find over the defects, joined by shared files and shared causes.

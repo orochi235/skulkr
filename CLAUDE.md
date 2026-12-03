@@ -204,6 +204,7 @@ weasel cutover.
     branch that changed that path, as one naming the repository path is (2026-12-02).
   - a scour landing's records reading a `fixed` verdict whose commit the batch reverts as `not fixed` (docs/scour.md
     "Landing", 2026-12-03).
+  - a fixer handed a `fix` ruling's direction on a defect of any size, not only a `design`-sized one (2026-12-03).
   Everything else stays at parity.
 - Never run a real round from here against a project without being asked: a run spends money and fast-forwards
   that project's `main`.
