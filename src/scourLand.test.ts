@@ -1,9 +1,9 @@
-import { existsSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { writeLedger } from './ledger.mjs';
 import { scourFix } from './scourFix.mjs';
-import { landPreflightFor, scourCfgOf } from './scourLand.mjs';
+import { commitFixRecord, landPreflightFor, scourCfgOf } from './scourLand.mjs';
 import { fixingRunner, project, scratch } from './scourTestKit.ts';
 
 let fleetWas: string | undefined;
@@ -89,5 +89,30 @@ describe('landPreflightFor', () => {
     expect(landPreflightFor(cfg, [{ carried: [3] }], runs)).toBe(false);
     expect(landPreflightFor(cfg, [{ carried: [3] }, { carried: [4] }], runs)).toBe(true);
     expect(landPreflightFor({ saturate: { landPreflight: true } }, [{ carried: [3] }], runs)).toBe(true);
+  });
+});
+
+describe('commitFixRecord', () => {
+  it('records a fix reverted on the branch it lands as not fixed, in the commit and in the run\'s own record', () => {
+    const { root, cfg, git } = fixable(['true']);
+    const commit = (...args: string[]) => git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-q', ...args);
+    git('checkout', '-q', '-b', 'scour1-src-b1');
+    writeFileSync(join(root, 'src', 'f.ts'), 'export const f = 2;\n');
+    git('add', 'src/f.ts');
+    commit('-m', 'fix one\n\nDefect: D1');
+    const fixed = git('rev-parse', 'HEAD');
+    writeFileSync(join(root, 'src', 'g.ts'), 'export const g = 1;\n');
+    git('add', 'src/g.ts');
+    commit('-m', 'fix two\n\nDefect: D2');
+    const kept = git('rev-parse', 'HEAD');
+    git('-c', 'user.name=t', '-c', 'user.email=t@t', 'revert', '--no-edit', fixed);
+    const dir = join(cfg.state, 'scour', 'fix-1');
+    mkdirSync(dir, { recursive: true });
+    const verdict = (id: string, sha: string) => ({ id, verdict: 'fixed', line: `[${id}] (scour): fixed ${sha.slice(0, 10)} (guided)`, sha: sha.slice(0, 10) });
+    writeFileSync(join(dir, 'record.json'), JSON.stringify({ run: 1, area: 'src', batches: [{ n: 1, verdicts: [verdict('D1', fixed), verdict('D2', kept)] }] }));
+    commitFixRecord(cfg, root, { runs: [{ n: 1, dir }], area: 'src' });
+    const committed = JSON.parse(git('show', 'HEAD:.skulkr/scour/fix-1/record.json'));
+    expect(committed.batches[0].verdicts.map((v: { verdict: string }) => v.verdict)).toEqual(['not fixed', 'fixed']);
+    expect(JSON.parse(readFileSync(join(dir, 'record.json'), 'utf8'))).toEqual(committed);
   });
 });

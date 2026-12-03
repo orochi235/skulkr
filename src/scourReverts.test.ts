@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { revertedDefectsOf, trailerFixesOf, withRevertsRead, withTrailersRead } from './scourReverts.mjs';
+import { revertedDefectsOf, revertedShasIn, trailerFixesOf, withRevertedShasRead, withRevertsRead, withTrailersRead } from './scourReverts.mjs';
 import { verdictIn } from './scourFixStatus.mjs';
 
 const patch = (n: number, subject: string, body: string) =>
@@ -39,5 +39,32 @@ describe('withRevertsRead', () => {
     expect(v!.line).toMatch(/\(scour\): not fixed \(a repair reverted its fix a3c61e4c92/);
     expect(verdictIn(v!.line).verdict).toBe('not fixed');
     expect(kept!.verdict).toBe('fixed');
+  });
+});
+
+describe('withRevertedShasRead', () => {
+  const D3 = 'a88782fa48' + '0'.repeat(30);
+  const log = `Revert "make a delete a no-op"\n\nThis reverts commit ${D3}.\n\nRevert "unrelated"\n\nThis reverts commit ${'f'.repeat(40)}.\n`;
+  const record = {
+    run: 160,
+    batches: [{ n: 1, verdicts: [
+      { id: 'D3', verdict: 'fixed', line: '[D3] (scour): fixed a88782fa48 (guided)', sha: 'a88782fa48' },
+      { id: 'D4', verdict: 'fixed', line: '[D4] (scour): fixed 52a2e7a06e (guided)', sha: '52a2e7a06e' },
+    ] }],
+  };
+
+  it('reads the shas a log reverts', () => {
+    expect([...revertedShasIn(log)]).toEqual([D3, 'f'.repeat(40)]);
+  });
+
+  it('reads a fixed verdict whose commit was reverted as not fixed, and keeps the rest', () => {
+    const [v, kept] = withRevertedShasRead(record, revertedShasIn(log)).batches[0]!.verdicts;
+    expect(v).toMatchObject({ id: 'D3', verdict: 'not fixed', sha: null });
+    expect(v!.line).toBe('[D3] (scour): not fixed (its fix a88782fa48 was reverted before it landed)');
+    expect(kept).toEqual(record.batches[0]!.verdicts[1]);
+  });
+
+  it('answers the record itself when nothing it fixed was reverted', () => {
+    expect(withRevertedShasRead(record, new Set(['f'.repeat(40)]))).toBe(record);
   });
 });

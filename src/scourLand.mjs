@@ -23,6 +23,8 @@ import { combiningIn } from './scourLanding.mjs';
 import { ledgerOf } from './ledger.mjs';
 import { writeLanded } from './saturateLand.mjs';
 import { verifyOf } from './verify.mjs';
+import { writeJson } from './json.mjs';
+import { revertedShasIn, withRevertedShasRead } from './scourReverts.mjs';
 
 /** `cfg` with scour's names in place of the rounds': its branches, batches, trees and jobs all read `scour`. */
 export const scourCfgOf = (cfg) => {
@@ -49,10 +51,16 @@ export const runsIn = (git, runs, area, branch, commit) => {
  */
 export const commitFixRecord = (cfg, tree, { runs, area }) => {
   const git = gitIn(tree);
+  const reverted = revertedShasIn(git('log', '--format=%B', `${cfg.git.main}..HEAD`));
   const paths = runs.filter((r) => existsSync(join(r.dir, 'record.json'))).map((r) => {
     const to = fixRecordDirOf(cfg, r.n);
     mkdirSync(join(tree, to), { recursive: true });
-    cpSync(join(r.dir, 'record.json'), join(tree, to, 'record.json'));
+    const from = join(r.dir, 'record.json');
+    const record = JSON.parse(readFileSync(from, 'utf8'));
+    const read = withRevertedShasRead(record, reverted);
+    // The run's own copy too, which the fix queue reads, so a reverted defect is open again there.
+    if (read !== record) writeJson(from, read, 1);
+    cpSync(from, join(tree, to, 'record.json'));
     return to;
   });
   const ledger = ledgerOf(cfg, area);

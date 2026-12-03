@@ -229,6 +229,11 @@ lands nothing and records the branch as `ready`, for the repository's own batchi
   never landed by hand, read "not landed" after their fixes were on `main` (2026-11-29). `leftOut: null`, so a landing neither
   retries rounds' left-out branches nor records its own. A branch that does not land stays the area's newest, and the
   next fix run stacks on it.
+- **Reverted fixes** (2026-12-03): before copying a run's record, the landing reads the batch's `This reverts commit
+  <sha>` lines above `main`, and a `fixed` verdict whose commit one takes back becomes `not fixed (its fix <sha> was
+  reverted before it landed)`, in the committed record and the run's own (`scourReverts.mjs:withRevertedShasRead`).
+  Without it, core.core.ops D3 and D5, reverted on run 162 after run 160 recorded them, landed as fixed and left
+  the fix queue.
 - **Merging** (2026-12-02): once its gate passes, a landing waits up to `saturate.landCleanWait` seconds (1800) for the
   main checkout to be on `main` and clean before fast-forwarding, saying `land: waiting: <why>`; past that it gives up
   as before. The Landing panel shows a passed gate and that wait as stage 6, `merging`, rather than a branch "not

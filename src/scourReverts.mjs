@@ -46,9 +46,26 @@ export const trailerFixesOf = (mbox) => {
 export const withTrailersRead = (verdicts, fixes) => verdicts.map((v) => (v.verdict || !fixes.has(v.id) ? v
   : { ...v, verdict: 'fixed', sha: fixes.get(v.id), line: `[${v.id}] (scour): fixed ${fixes.get(v.id)} (read from its commit's Defect trailer; the report gave no line)` }));
 
-/** `verdicts` with each `fixed` one whose id is in `reverted` read as `not fixed`, its line saying a repair reverted it. */
-export const withRevertsRead = (verdicts, reverted) => verdicts.map((v) => {
+/** `verdicts` with each `fixed` one whose id is in `reverted` read as `not fixed`, its line saying who reverted it. */
+export const withRevertsRead = (verdicts, reverted, by = 'a repair reverted its fix', why = ' to pass verify') => verdicts.map((v) => {
   if (v.verdict !== 'fixed' || !reverted.has(v.id) || !v.line) return v;
   const { at } = verdictIn(v.line);
-  return { ...v, verdict: 'not fixed', line: `${v.line.slice(0, at)}not fixed (a repair reverted its fix${v.sha ? ` ${v.sha}` : ''} to pass verify)`, sha: null };
+  return { ...v, verdict: 'not fixed', line: `${v.line.slice(0, at)}not fixed (${by}${v.sha ? ` ${v.sha}` : ''}${why})`, sha: null };
 });
+
+/** The full shas of the commits `git revert` took back in `log` (`git log --format=%B`'s text): each `This reverts
+ *  commit <sha>` line. */
+export const revertedShasIn = (log) => new Set([...String(log).matchAll(/^This reverts commit ([0-9a-f]{40})/gm)].map((m) => m[1]));
+
+/**
+ * `record` (a fix run's) with each batch's `fixed` verdict whose commit is in `shas` (`revertedShasIn`'s) read as not
+ * fixed: a fix reverted after its run recorded it, as on a later run stacked on its branch, does not land with it.
+ */
+export const withRevertedShasRead = (record, shas) => {
+  const taken = (sha) => Boolean(sha) && [...shas].some((s) => s.startsWith(sha));
+  const batches = (record.batches ?? []).map((b) => {
+    const reverted = new Set((b.verdicts ?? []).filter((v) => v.verdict === 'fixed' && taken(v.sha)).map((v) => v.id));
+    return reverted.size ? { ...b, verdicts: withRevertsRead(b.verdicts, reverted, 'its fix', ' was reverted before it landed') } : b;
+  });
+  return batches.some((b, k) => b !== record.batches[k]) ? { ...record, batches } : record;
+};
