@@ -1,38 +1,41 @@
 # Handoff
 
-For the next session in skulkr. Updated 2026-12-03 ~01:30 local. Check each claim against the tree.
+For the next session in skulkr. Updated 2026-12-03 ~02:15 local. Check each claim against the tree.
 
 ## State
 
 On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. Live jobs: `pgrep -fl "skulkr.mjs scour"`.
 Commit each verified change on `main` without asking (Mike, 2026-11-27).
 
-## Latest (2026-12-03 ~01:30, session 3eabd13b): cssVars 164 and core.core.ops 163 landing; cssVars batch 3 next
+## Latest (2026-12-03 ~02:15, session 3eabd13b): cssVars drained; core.core.ops D7, D3, D5 landed
 
-**Running:** two guided landings, logs in
-`/private/tmp/claude-501/-Users-mike-src-skulkr/3eabd13b-b1f8-4486-9bad-331da5fdb8c7/scratchpad/`:
-`land-cssvars-164.log` (forge.shell.cssVars D9, D12, D11, D15, D4) and `land-ops-163.log` (core.core.ops D7, D3, D5).
-A `record scour fix <N>` commit on weasel `main` means it landed; if red, `scour guide <area>` takes the run back up
-and `--land` lands again.
+**Nothing running.** Landed this session: cssVars 164 (`bb4c55b4b9`) and 165 (`4df71516b1`), which drain
+forge.shell.cssVars (kouhai t-869 settled), and core.core.ops 163 (`fae5b940f0`, D7, D3, D5). 163 first went red
+on `check:part-caches` (D7's `layoutWriters.ts`), and an allowlist entry on its branch fixed it.
 
-**Next, in order** (kouhai t-869 drains cssVars; Mike: open the next guided round while the prior one lands):
-1. **cssVars batch 3**: D7, D1, D8, D6 (`useThemeSave.ts`, `useVarsEdits.ts`), once 164 lands, since an area holds
-   one guided run at a time. That drains cssVars.
-2. **geom.constraints D1** waits on Mike: whether `solve`'s 1e-3 floor under the caller's tolerance is deliberate
-   (dismiss and document) or not (stop flooring).
+**Next:** geom.constraints D1 waits on Mike: whether `solve`'s 1e-3 floor under the caller's tolerance is deliberate
+(dismiss and document) or not (stop flooring). No other guided round is queued.
 
-**Watch after 163 lands:** D7 adds a required `setLayoutPose` to the exported `SceneMutators` type (minor changeset),
-and D5 now inverts value ops to a live value that is neither `from` nor `to`, leaving `select` and `setLayout` out.
-The fixer found no kit flow that writes mid-gesture and commits a different `to`, but couldn't prove there is none.
+**Watch:** D7 adds a required `setLayoutPose` to the exported `SceneMutators` type (minor changeset). D5 inverts
+value ops to a live value that is neither `from` nor `to` (leaving out `select` and `setLayout`). The fixer found no
+kit flow that writes mid-gesture and then commits a different `to`, but couldn't rule one out.
+
+**weasel's main checkout `node_modules` is stale:** `@msb235/alpo` was missing until a fixer copied the published
+0.4.1 in by hand (it's identical to the tarball), and `@msb235/blits` dates from Nov 27 (9 animator type errors
+locally). Run `npm install` in `~/src/weasel` while no landing runs.
 
 **How to brief a fixer subagent:** its guide's worktree only; lint by `~/src/weasel/node_modules/.bin/eslint <files>`
 (never `npx eslint`); a changeset per consumer-visible fix; `check:size`; scoped tests one file at a time with
 `--maxWorkers=1`, plus the editing tests that use any core op it touches; `scour guide <area> say` progress lines; I land.
 
-**Built this session (skulkr):** a landing reads a fix reverted on its batch as `not fixed` (`edcf927`); the registry
-closes a guided run's fixed defects, which it never did, through `batchVerifiedOf` (`b003eee`; weasel's registry
-catches up at its next landing); a fix ruling's direction reaches the fixer at any defect size, not only `design`
-(`d2280aa`). Ruled core.core.ops D3 and D5 `fix` again (weasel `550bf77f9f`): fix 160's record still called them fixed.
+**Built this session (skulkr):**
+- `edcf927`: a landing reads a fix reverted on its batch as `not fixed`.
+- `b003eee`: the registry now closes a guided run's fixed defects, through `batchVerifiedOf`; until this it never
+  did.
+- `d2280aa`: a fix ruling's direction reaches the fixer at any defect size.
+- `df7a425`: a failed step that `gate.blame` places at no branch goes to the branch that changed a path its message
+  names.
+- `fac8b49`: filed a one-off `setup.worktree` failure when taking a red guided run back up.
 
 ## Earlier (2026-12-02 ~23:10): labkit.scene landed
 
