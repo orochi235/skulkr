@@ -11,7 +11,7 @@ export interface HeaderStat {
   label: string;
   why?: string;
   /** The stat's color, glyph and figure: yellow for defects found, lime for fixed, orange for open questions. */
-  tone?: 'found' | 'fixed' | 'asked' | 'spot' | 'cost' | 'scoured';
+  tone?: 'found' | 'fixed' | 'asked' | 'spot' | 'cost';
 }
 
 const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
@@ -22,7 +22,7 @@ export function headerStatsOf({ scoured, open, fixed, questions, spots, going }:
 }): HeaderStat[] {
   const stats: (HeaderStat | false)[] = [
     { key: 'scoured', glyph: 'ui:search', value: scoured.toLocaleString(), label: plural(scoured, 'area scoured', 'areas scoured'),
-      why: 'Areas with a ledger of their own, not counting the earlier ledgers set aside when an area was delved again or split', tone: 'scoured' },
+      why: 'Areas with a ledger of their own, not counting the earlier ledgers set aside when an area was delved again or split' },
     { key: 'open', glyph: 'ui:warning', value: open.toLocaleString(), label: plural(open, 'defect open', 'defects open'), tone: 'found' },
     { key: 'fixed', glyph: 'ui:check', value: fixed.toLocaleString(), label: 'fixed', tone: 'fixed' },
     questions > 0 && { key: 'questions', glyph: 'ui:unknown', value: questions.toLocaleString(), label: plural(questions, 'open question', 'open questions'), tone: 'asked',
