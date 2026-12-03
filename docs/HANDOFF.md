@@ -1,38 +1,22 @@
 # Handoff
 
-For the next session in skulkr. Updated 2026-12-02 ~20:20 local. Check each claim against the tree.
+For the next session in skulkr. Updated 2026-12-02 ~20:50 local. Check each claim against the tree.
 
 ## State
 
 On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. Live jobs: `pgrep -fl "skulkr.mjs scour"`.
 Commit each verified change on `main` without asking (Mike, 2026-11-27).
 
-## Latest (2026-12-02 ~20:20, session 2a7853bb): build `scour guide`, then land GradientEditor through it
+## Latest (2026-12-02 ~20:50, session 9d30a21b): `scour guide` built; GradientEditor landing through it
 
-**Next: build `skulkr scour guide` (unbuilt).** Mike (~19:59): "we should be using skulkr tooling for this in some
-capacity so that the job shows up on the dashboard"; on the design below (~20:15): "go, land through the gate".
-A guided fix round becomes a real fix run whose fixer is this Claude Code session:
+**Built:** `skulkr scour guide` (`6d26b67`, docs/scour.md "Guided fix runs"). Weasel runs it from `~/src/weasel` with
+`--config ~/src/skulkr/examples/weasel.config.mjs`. Dashboard edit (`guided-fixing` caption) not typechecked: the
+fleet node resolves published weasel packages and the hook refuses the dashboard typecheck locally.
 
-- `scour guide <area>` opens fix run `fix-<N>` as `scour fix` does (triage batches, branch `scour<N>-<area>-b1` in a
-  worktree skulkr makes), and takes the area's lease for this session's Claude Code pid, as `scour next` does
-  (`withSessionHold` in `src/scourSession.mjs`), lease `does: 'fix'` plus a guided flag. Prints the batch, defects and
-  worktree path. The Scour page shows a live fix row with the defects on its shelf.
-- Each defect's stage comes from the branch's commits (`git log main..<branch>`, `Defect: <area> <id>` lines), so
-  committing is the only signal: `writing` → `written` (`src/scourFixStage.mjs` reads a fixer log today).
-- `scour guide <area> say "…"` appends a `skulkr: says:` line, the live row's `now`.
-- `scour guide <area> --land` writes the run's record from the `Defect:` lines (verdict `fixed` per defect) and lands
-  through the existing fix landing (`src/scourLand.mjs`: train, gate, conflict and capstone repair, fast-forward), so
-  the registry closes the defects. **Through the gate** (Mike's call, 2026-12-02).
-- A dead session frees the lease; `scour halt <area>` drops the run. No Claude jobs: the gate is the only cost.
-- Document it in docs/scour.md beside "Spot fix rounds", and add `guide` to `SATURATE_USAGE` and `--help`.
-
-**Then land GradientEditor through it.** weasel worktree `~/src/weasel/.worktrees/guided-fixes-gradient-editor`,
-branch `guided-fixes-gradient-editor`, three commits on `main` (`git log main..guided-fixes-gradient-editor`): D16+D19
-(per-gesture edits in `handleOverlay.tsx`, one group per overlapping drags; session fixed at the press), D18 (radius
-floors past the center), D17 (`useLayoutEffect`). All GradientEditor and MeshEditor test files pass locally; the six new
-tests in `GradientHandles.gestures.test.tsx` fail without the fixes. D17 has no test (jsdom cannot show a pre-paint
-frame). Bring the commits onto the run's `scour<N>-…-b1` branch (cherry-pick), then `--land`. The worktree uses
-`node scripts/link-workspaces.mjs` (instant) instead of `npm ci`.
+**Landing now:** guided fix 152 on `ui.components.GradientEditor` (D16–D19, the three commits cherry-picked from
+`guided-fixes-gradient-editor`), log `/private/tmp/claude-501/-Users-mike-src-skulkr/9d30a21b-7257-402f-b369-5aa521e12294/scratchpad/guide152-land.log`.
+Once it lands, delete weasel's `guided-fixes-gradient-editor` branch and its worktree. If the gate is red,
+`skulkr scour fix ui.components.GradientEditor --land` relands after a fix on `scour152-…-b1`.
 
 **Round 1 (apps.forge), parked**, worktree `~/src/weasel/.worktrees/guided-fixes-1`. D6 ruled fixed (`3dbca0439e`).
 The a11y sweep is opt-in: `WEASEL_A11Y=1`, `vitest run --project=browser apps/forge/a11y` (`npm run test:a11y`), so
