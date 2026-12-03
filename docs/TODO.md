@@ -7,6 +7,11 @@ Open work on skulkr. Each entry says when it closes.
   opened run 162 at `main`, so landing 162 alone would have dropped 160's nine fixes; stacked by hand with
   `git reset --hard scour160-core.core.ops-b1`. `openGuide` in `src/scourGuide.mjs` should base its branch as
   `scour fix` does. Closes when a guided run after an unlanded one carries its commits.
+- [ ] (P3) Taking a red guided run back up (`scour guide core.core.ops` after 163's red preflight, 2026-12-03) threw
+  once from `addGuideTree`'s `setup.worktree` (weasel's `node scripts/link-workspaces.mjs`) and worked on the next
+  call; the error went to stderr and was lost. The worktree had been removed by `--land` and was being re-added.
+  Closes when the failure is reproduced and fixed, or `addGuideTree` puts the setup's stderr in the throw so the next
+  one says why.
 - [ ] (P3) `scourLand.test.ts`'s "leaves main and the branch alone when the gate is red" times out at 5 s (5.2–5.9 s
   measured 2026-12-02, at `HEAD` too, under load from two fleet landings and an agent's test runs). Closes when it
   passes in an idle run, or its timeout is raised with a reason.
