@@ -13,10 +13,12 @@ Commit each verified change on `main` without asking (Mike, 2026-11-27).
 `--config ~/src/skulkr/examples/weasel.config.mjs`. Dashboard edit (`guided-fixing` caption) not typechecked: the
 fleet node resolves published weasel packages and the hook refuses the dashboard typecheck locally.
 
-**Landing now:** guided fix 152 on `ui.components.GradientEditor` (D16–D19, the three commits cherry-picked from
-`guided-fixes-gradient-editor`), log `/private/tmp/claude-501/-Users-mike-src-skulkr/9d30a21b-7257-402f-b369-5aa521e12294/scratchpad/guide152-land.log`.
-Once it lands, delete weasel's `guided-fixes-gradient-editor` branch and its worktree. If the gate is red,
-`skulkr scour fix ui.components.GradientEditor --land` relands after a fix on `scour152-…-b1`.
+**Landed:** guided fix 152 (GradientEditor D16–D19), weasel `main` at `9ae7f9f018`; old branch deleted.
+
+**Now: guided fix 155 on `d3`** (all 11 open defects, branch `scour155-d3-b1`, worktree
+`~/src/weasel/.worktrees/audit-scour-guide155`, defects in `~/.local/state/weasel-skulkr/scour/fix-155/jobs/d3~b1/scour.md`).
+Mike wants fixes run guided, not by the drain (2026-12-02 ~20:55). The fix cut is empty; drain-started runs 153
+(`labkit.scene`) and 154 (`devtools`) were halted after batch 1, so their batch-2 defects stay open for guided runs.
 
 **Round 1 (apps.forge), parked**, worktree `~/src/weasel/.worktrees/guided-fixes-1`. D6 ruled fixed (`3dbca0439e`).
 The a11y sweep is opt-in: `WEASEL_A11Y=1`, `vitest run --project=browser apps/forge/a11y` (`npm run test:a11y`), so
