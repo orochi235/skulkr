@@ -592,7 +592,7 @@ The whole command line:
     skulkr scour fix <area> [--dry] [--batch k,…] [--defects D1,…] [--size 16] [--on <ref>] [--ready] [--spot]
     skulkr scour fix <area>… --land
     skulkr scour fix --queue [--lanes 1] [--ready]
-    skulkr scour guide <area> [--defects D1,… | --batch k] | guide <area> say "…" | guide <area> --land
+    skulkr scour guide <area> [--defects D1,… | --batch k | --take] | guide <area> say "…" | guide <area> --land
     skulkr scour queue add|drop <area>… | queue run [areas…] [--lanes N] | queue ls
     skulkr scour bump <area>… [--fix] [--clear]
     skulkr scour lanes [--delves N] [--fix-runs N] [--delve-refill on|off] [--fix-refill on|off] [--json]

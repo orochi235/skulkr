@@ -5,32 +5,21 @@
  * which is all the Scour page reads; `--land` records a verdict for each defect and lands the branch through the fix
  * landing, gate and all. No model job runs.
  */
-import { execSync } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { configDir } from './account.mjs';
-import { addWorktree, removeWorktree } from './batch.mjs';
+import { removeWorktree } from './batch.mjs';
 import { loggingSay } from './delveLive.mjs';
 import { readJson, writeJson } from './json.mjs';
-import { heldAlive, leaseAt, takeLease } from './lease.mjs';
-import { freezeCommitOf, ledgerDirOf, ledgerOf } from './ledger.mjs';
+import { heldAlive, leaseAt } from './lease.mjs';
+import { freezeCommitOf, ledgerOf } from './ledger.mjs';
 import { claimFixRunIn, fixBatchesFor, landFixRun, scourFindingsMarkdown } from './scourFix.mjs';
 import { fixRunsIn } from './scourFixStatus.mjs';
 import { GUIDED, guidedCommitsOf, guidedDefectsOf } from './scourGuideLog.mjs';
+import { addGuideTree, guideLines, holdFor, jobDirOf, lockOf, sessionPidOf } from './scourGuideRun.mjs';
+import { takeOverFixRun } from './scourTakeover.mjs';
 import { filesOf } from './scourTriage.mjs';
 
-export const GUIDE_USAGE = 'usage: skulkr scour guide <area> [--defects D1,… | --batch k] | guide <area> say "…" | guide <area> --land';
-
-const lockOf = (cfg, id) => join(ledgerDirOf(cfg, id), 'lock');
-const jobDirOf = (run, id, n) => join(run.dir, 'jobs', `${id}~b${n}`);
-const treeNameOf = (cfg, n) => `${cfg.naming.prefix}-scour-guide${n}`;
-
-/** Makes the guided run's worktree and readies it with the config's `setup.worktree`; answers its path. */
-const addGuideTree = (cfg, root, n, ref, branch) => {
-  const tree = addWorktree(root, treeNameOf(cfg, n), ref, branch);
-  if (cfg.setup.worktree) execSync(cfg.setup.worktree, { cwd: tree, stdio: ['ignore', 'ignore', 'inherit'] });
-  return tree;
-};
+export const GUIDE_USAGE = 'usage: skulkr scour guide <area> [--defects D1,… | --batch k | --take] | guide <area> say "…" | guide <area> --land';
 
 /** The guided run on `id` still open (no `finished` on its record), with its batch's `GUIDED` record; null for none. */
 export const openGuidedRunOf = (cfg, id) => {
@@ -41,33 +30,6 @@ export const openGuidedRunOf = (cfg, id) => {
   const guide = readJson(join(jobDirOf(run, id, run.record.guide.n), GUIDED));
   return guide ? { ...run, guide } : null;
 };
-
-/** Holds `id`'s ledger for the session whose Claude Code process is `pid`, as `scour next` does, for guided run `n`
- *  over `batch`: kept when this session holds it, taken when no live process does. */
-const holdFor = (cfg, id, pid, n, batch, env) => {
-  const held = leaseAt(lockOf(cfg, id));
-  if (held?.pid === pid && heldAlive(held)) return;
-  if (heldAlive(held)) throw new Error(`another skulkr scour is working on ${id} (pid ${held.pid})`);
-  rmSync(lockOf(cfg, id), { force: true });
-  const about = { saturate: id, does: 'fix', guided: true, configDir: configDir(), max: 1, jobs: `fix-${n}`, batches: [batch], session: env.CLAUDE_CODE_SESSION_ID ?? null, pid };
-  if (!takeLease(lockOf(cfg, id), about)) throw new Error(`another skulkr scour is working on ${id}`);
-};
-
-/** The session's Claude Code pid from `env`; throws outside a session. */
-const sessionPidOf = (env) => {
-  const pid = Number(env.CLAUDE_PID);
-  if (!(pid > 0)) throw new Error('scour guide makes the Claude Code session that runs it the fixer, and none is running this; run it from a session');
-  return pid;
-};
-
-/** What `scour guide` tells the session of its run. */
-const guideLines = (run, guide) => [
-  `guided fix ${run.n} on ${guide.area}: ${guide.ids.join(' ')}`,
-  `branch: ${guide.branch} at ${guide.base.slice(0, 10)}`,
-  `worktree: ${guide.tree}`,
-  `defects: ${join(jobDirOf(run, guide.area, guide.n), 'scour.md')}`,
-  'commit each fix there with a `Defect: <id>` trailer; `skulkr scour guide <area> say "…"` for the Scour page; `--land` when done',
-];
 
 /** Opens a guided run on `id` over the batch `args` picks (`--defects`, `--batch`, else the plan's first), or takes back
  *  the open one; answers it. */
@@ -142,10 +104,11 @@ const landGuide = async (cfg, runner, root, id, args, say, env) => {
   const commits = guidedCommitsOf(guide);
   if (commits.length === 0) throw new Error(`${guide.branch} has no commits; \`skulkr scour halt ${id}\` drops the run`);
   const verdicts = guidedVerdictsOf(guide, commits);
-  const started = Date.parse(open.record.started);
+  const started = Date.parse(open.record.guide.at ?? open.record.started);
   const batch = { n: guide.n, on: guide.base, defects: guide.defects, verdicts, commits: commits.length, branch: guide.branch, verify: null, repairs: 0, costUsd: 0, minutes: (Date.now() - started) / 60_000, guided: true };
   const { finished: _finished, landing: _landing, ...record } = open.record;
-  writeJson(join(open.dir, 'record.json'), { ...record, batches: [batch] }, 1);
+  // A run taken over from its fixer keeps the batches the fixer finished.
+  writeJson(join(open.dir, 'record.json'), { ...record, batches: [...record.batches.filter((b) => b.n !== guide.n), batch] }, 1);
   const tell = loggingSay(cfg, id, say, { keep: true });
   tell(`guided fix ${open.n}: ${verdicts.filter((v) => v.verdict === 'fixed').length} of ${verdicts.length} fixed in ${commits.length} commits on ${guide.branch}; landing`);
   // The landing works in its own trees; the session's would hold the branch checked out.
@@ -173,5 +136,6 @@ export const scourGuide = (cfg, runner, root, words, args, say, env = process.en
   if (!id || (verb !== undefined && verb !== 'say')) throw new Error(GUIDE_USAGE);
   if (verb === 'say') return sayGuide(cfg, id, text.join(' '), say, env);
   if (args.land) return landGuide(cfg, runner, root, id, args, say, env);
+  if (args.take) return takeOverFixRun(cfg, root, id, say, env);
   return openGuide(cfg, root, id, args, say, env);
 };

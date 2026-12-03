@@ -121,6 +121,16 @@ takes the branch back up and `--land` lands it again. A session that dies lets g
 `scour guide <area>` from any session takes the open run back up. `skulkr scour halt <area>` drops it, its record marked
 `dropped`, its branch kept and its defects open again.
 
+### Taking over a fix run
+
+`skulkr scour guide <area> --take` turns the area's live fix run into a guided run under its own number
+(`src/scourTakeover.mjs`, 2026-12-03). The batch its fixer is working becomes the guided batch, on branch
+`scour<N>-<area>-b<k>`, the one the fixer would have made. When the fixer runs on this machine, its process group is
+frozen while its tree's `HEAD` is fetched to that branch, so what it committed is kept and what it left uncommitted is
+listed. Then the run is stopped, which takes the fixer down with it. A fixer on the fleet keeps nothing. The batches the
+run finished stay on its record, and the guided branch stacks on them as its next batch would have. The batches it
+never started are open again. A run that is already landing is refused.
+
 ## Stages
 
 | Stage | Takes | Writes | Core action | UI expression(s) | User sees? | Exists today |
