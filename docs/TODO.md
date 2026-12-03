@@ -2,6 +2,11 @@
 
 Open work on skulkr. Each entry says when it closes.
 
+- [ ] (P1) A guided run starts at `main`'s tip, not on the area's newest unlanded fix branch as `scour fix` stacks
+  (2026-12-02): run 160 on core.core.ops, stopped mid-landing, left its branch unlanded, and the next `scour guide`
+  opened run 162 at `main`, so landing 162 alone would have dropped 160's nine fixes; stacked by hand with
+  `git reset --hard scour160-core.core.ops-b1`. `openGuide` in `src/scourGuide.mjs` should base its branch as
+  `scour fix` does. Closes when a guided run after an unlanded one carries its commits.
 - [ ] (P3) `scourLand.test.ts`'s "leaves main and the branch alone when the gate is red" times out at 5 s (5.2–5.9 s
   measured 2026-12-02, at `HEAD` too, under load from two fleet landings and an agent's test runs). Closes when it
   passes in an idle run, or its timeout is raised with a reason.
