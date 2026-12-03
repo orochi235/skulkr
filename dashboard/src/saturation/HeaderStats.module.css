@@ -11,7 +11,7 @@
   cursor: default;
 }
 
-.glyph { flex: none; }
+.glyph { flex: none; display: inline-flex; }
 
 /* Defects found, fixed and asked about, and spot fixes open, a darker shade of each on a light page. */
 .found { color: light-dark(#ca8a04, #facc15); }
