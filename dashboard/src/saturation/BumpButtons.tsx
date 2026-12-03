@@ -39,22 +39,32 @@ export function BumpButtons({ ledger, queue, fixQueue, onBump, queues = BOTH, ti
   /** The area's tier, and what sets it, for the Ignore checkbox after the buttons; without `onTier`, no checkbox. */
   tier?: string | undefined; onTier?: TierArea;
 }) {
-  const [busy, setBusy] = useState<BumpQueue | 'tier' | null>(null);
+  // Each ask holds the area it was made for: the panel keeps this instance when it moves to another area.
+  const [asks, setAsks] = useState<ReadonlyMap<string, BumpQueue | 'tier'>>(new Map());
+  const busy = asks.get(ledger.area) ?? null;
+  const settle = (id: string) => setAsks((now) => {
+    const next = new Map(now);
+    next.delete(id);
+    return next;
+  });
+  const start = (id: string, which: BumpQueue | 'tier') => setAsks((now) => new Map(now).set(id, which));
   const [error, setError] = useState<{ id: string; text: string } | null>(null);
   const block = bumpBlockOf(ledger, queue, fixQueue);
   const press = (which: BumpQueue) => {
-    setBusy(which);
+    const id = ledger.area;
+    start(id, which);
     setError(null);
-    onBump([ledger.area], which).catch((e: Error) => setError({ id: ledger.area, text: e.message })).finally(() => setBusy(null));
+    onBump([id], which).catch((e: Error) => setError({ id, text: e.message })).finally(() => settle(id));
   };
   // The tier asked for, shown until the listing catches up with it (or the ask fails).
   const [asked, setAsked] = useState<{ id: string; off: boolean } | null>(null);
   const shownOff = asked?.id === ledger.area && asked.off !== (tier === 'off') ? asked.off : tier === 'off';
   const ignore = (on: boolean) => {
-    setBusy('tier');
+    const id = ledger.area;
+    start(id, 'tier');
     setError(null);
-    setAsked({ id: ledger.area, off: on });
-    onTier!(ledger.area, on ? 'off' : 'normal').catch((e: Error) => { setAsked(null); setError({ id: ledger.area, text: e.message }); }).finally(() => setBusy(null));
+    setAsked({ id, off: on });
+    onTier!(id, on ? 'off' : 'normal').catch((e: Error) => { setAsked(null); setError({ id, text: e.message }); }).finally(() => settle(id));
   };
   return (
     <div className={s.bumps}>
