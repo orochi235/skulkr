@@ -186,8 +186,9 @@ their verify and checks on the fleet (`runner: 'local'`, so `checksOnFleet` hold
   A batch without trailers, or a failure laid at none, reads as before. Each verdict other than fixed keeps the
   fixer's reason, shown on the defect's hover card.
 - **Batches group for the fixer's sake, never by severity**: every open defect is to be fixed, so defects join one
-  batch when they share a file a fix would touch or a stated cause, a group past eight split in file and line order
-  (2026-11-26). A reviewer's file mention is resolved against the ledger's files and the full paths other defects
+  batch when they share a file a fix would touch or a stated cause, a group past the cap split in file and line order
+  (2026-11-26). Groups that share nothing then fill batches to the cap, largest first, each kept whole (2026-12-03,
+  from "Batching saves" below); before, only groups of one or two were packed together. A reviewer's file mention is resolved against the ledger's files and the full paths other defects
   name; prose in it is dropped.
 - **Batch size** (2026-11-27): `--size N` (1 to 16; 16 unless given, 8 before 2026-11-28) caps how many defects a batch holds, and the run's record keeps it
   as `size`. With `--size`, `--defects` names the defects to plan at that size rather than one batch to send.

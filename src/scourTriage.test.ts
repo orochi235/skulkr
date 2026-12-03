@@ -61,6 +61,14 @@ describe('scour fix triage', () => {
     expect(() => fixSizeOf('0')).toThrow('--size');
   });
 
+  it('fills a batch to the cap with groups that share nothing, whatever their size, keeping each group whole', () => {
+    const group = (file: string, n: number, from: number) => Array.from({ length: n }, (_, i) => d(`D${from + i}`, `src/${file}.ts:${i + 1}`));
+    const plan = fixPlanFor(ledgerOf([...group('a', 9, 1), ...group('b', 4, 10), ...group('c', 3, 14)]));
+    expect(plan.batches.map((b: { defects: unknown[] }) => b.defects.length)).toEqual([16]);
+    const over = fixPlanFor(ledgerOf([...group('a', 9, 1), ...group('b', 4, 10), ...group('c', 4, 14)]));
+    expect(over.batches.map((b: { defects: { id: string }[] }) => b.defects.map((x) => x.id).join(' '))).toEqual(['D1 D2 D3 D4 D5 D6 D7 D8 D9 D10 D11 D12 D13', 'D14 D15 D16 D17']);
+  });
+
   it('splits a group past sixteen in file and line order, and flags what most passes find', () => {
     const many = Array.from({ length: 19 }, (_, i) => d(`D${i + 1}`, `src/a.ts:${100 - i}`, {}, i === 0 ? 6 : 1));
     const plan = fixPlanFor(ledgerOf(many));

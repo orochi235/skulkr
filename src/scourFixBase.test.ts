@@ -46,7 +46,7 @@ describe('stacking scour fix batches', () => {
 
     const second = fixingRunner();
     said.length = 0;
-    await scourFix(cfg, second.runner, root, 'src', { defects: 'D1', ready: true }, (l: string) => said.push(l));
+    await scourFix(cfg, second.runner, root, 'src', { defects: 'D5', ready: true }, (l: string) => said.push(l));
     expect(fixRunsIn(cfg).length).toBe(2);
     expect(second.seen).toEqual([git('rev-parse', 'scour1-src-b2')]);
     expect(said[0]).toContain("the tip of `scour1-src-b2`, the area's newest fix branch");

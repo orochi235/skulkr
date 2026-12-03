@@ -75,11 +75,12 @@ export const fixPlanFor = (ledger, { open = () => true, recurrent, size = BATCH_
       const each = Math.ceil(sorted.length / parts);
       return Array.from({ length: parts }, (_, k) => sorted.slice(k * each, (k + 1) * each));
     })
-    // Small batches that share nothing fill up together, in file order, so no fixer is started for one line.
+    // Groups that share nothing fill a batch to the cap, largest first, each kept whole: one fixer for many defects
+    // costs less per defect and fixes no smaller a share (docs/scour.md "Batching saves").
     .sort((a, b) => b.length - a.length || inOrder(a[0], b[0]));
   const packed = [];
   for (const b of batches) {
-    const room = packed.find((p) => p.length + b.length <= size && b.length <= 2 && p.length < size);
+    const room = packed.find((p) => p.length + b.length <= size);
     if (room) room.push(...b);
     else packed.push([...b]);
   }
