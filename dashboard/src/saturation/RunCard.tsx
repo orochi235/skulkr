@@ -10,12 +10,13 @@ const HELD = duration();
 
 /** A card's clock, for its header's end: `word` and how long, ticking while `reading` runs; with `onClick`, a button. */
 export function RunClock({ word, tip, reading, onClick }: { word: string; tip?: string; reading: Reading | null; onClick?: () => void }) {
+  const label = <span className={s.clockWord}>{word}</span>;
   const value = <span className={s.clockValue}>{reading ? <LiveQuantity reading={reading} display={HELD} /> : '–'}</span>;
-  if (!onClick) return <span className={s.clock} title={tip}>{word} {value}</span>;
+  if (!onClick) return <span className={s.clock} title={tip}>{label} {value}</span>;
   return (
     <span className={`${s.clock} ${s.clickable}`} title={tip} role="button" tabIndex={0} onClick={onClick}
       onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick(); } }}>
-      {word} {value}
+      {label} {value}
     </span>
   );
 }

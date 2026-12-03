@@ -36,14 +36,16 @@
   white-space: pre;
 }
 
-/* The clock, pushed to the row's end before the about button, so its ticking moves only its own left edge. */
+/* The clock, pushed to the row's end before the about button, so its ticking moves only its own left edge. Its time is
+   the title's size; its word stays small. */
 .clock {
   margin-inline-start: auto;
   composes: numeric from '@weasel-js/theme/numeric.module.css';
-  font-size: var(--wzl-font-size-sm);
   color: var(--wzl-fg-muted);
   white-space: nowrap;
 }
+
+.clockWord { font-size: var(--wzl-font-size-sm); }
 
 .clockValue { color: var(--wzl-fg); }
 
