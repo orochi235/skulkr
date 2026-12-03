@@ -1,24 +1,42 @@
 # Handoff
 
-For the next session in skulkr. Updated 2026-12-02 ~20:50 local. Check each claim against the tree.
+For the next session in skulkr. Updated 2026-12-02 ~21:00 local. Check each claim against the tree.
 
 ## State
 
 On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. Live jobs: `pgrep -fl "skulkr.mjs scour"`.
 Commit each verified change on `main` without asking (Mike, 2026-11-27).
 
-## Latest (2026-12-02 ~20:50, session 9d30a21b): `scour guide` built; GradientEditor landing through it
+## Latest (2026-12-02 ~21:00, session 9d30a21b): guide d3's defects through `scour guide`
+
+**Next: fix guided run 155 on `d3`, then `--land` it.** Mike (~20:55): "how are these fixes running? i wanted to be
+running these in guided mode". So fixes go through `scour guide`, not the drain's fixer jobs. How:
+
+- Work in worktree `~/src/weasel/.worktrees/audit-scour-guide155`, branch `scour155-d3-b1` (workspaces already linked).
+  The defects are in `~/.local/state/weasel-skulkr/scour/fix-155/jobs/d3~b1/scour.md`, 11 of them, D2–D13.
+- Check each defect still applies first: the ledger predates `main`, and `orDrop` in `packages/d3/src/transition.ts`
+  looks like it already covers D8. One that is gone gets a ruling, not a commit:
+  `skulkr scour rule d3 D8 fixed --why "…" --in <commit>` (or `dismiss`).
+- One commit per fix, trailer `Defect: D<n>`; a failing test first where jsdom can show it.
+  `node ~/src/skulkr/bin/skulkr.mjs scour guide d3 say "…" --config ~/src/skulkr/examples/weasel.config.mjs` keeps
+  the Scour page's live row current.
+- Land: `cd ~/src/weasel && node ~/src/skulkr/bin/skulkr.mjs scour guide d3 --land --config ~/src/skulkr/examples/weasel.config.mjs`.
+  Through the gate (Mike, 2026-12-02). A defect with no commit is recorded `not fixed`.
+- The guide holds the area for this Claude Code session's pid; a new session's first `scour guide d3` takes it back.
+
+**Fix queue:** the cut is empty, so the drain (`scour fix --queue`) starts nothing. Runs 153 (`labkit.scene`) and
+154 (`devtools`), which the drain had already started, were halted to land batch 1 only; their batch-2 defects stay open for guided runs.
+`apps.forge` and `d3` were left out of the cut for guided rounds (Mike, 2026-12-02). Delve lanes: 1.
+
+**Dashboard this session:** GUIDED pill (teal) on guided runs, live and in history; top bar: spot fixes magenta,
+cost per defect in the verifying cyan (`--sk-verifying`, one definition in `app.css`), areas scoured in the accent,
+the account badge spaced off the stats. `core_2` named `core.input` (weasel `47c75d592e`).
 
 **Built:** `skulkr scour guide` (`6d26b67`, docs/scour.md "Guided fix runs"). Weasel runs it from `~/src/weasel` with
 `--config ~/src/skulkr/examples/weasel.config.mjs`. Dashboard edit (`guided-fixing` caption) not typechecked: the
 fleet node resolves published weasel packages and the hook refuses the dashboard typecheck locally.
 
 **Landed:** guided fix 152 (GradientEditor D16–D19), weasel `main` at `9ae7f9f018`; old branch deleted.
-
-**Now: guided fix 155 on `d3`** (all 11 open defects, branch `scour155-d3-b1`, worktree
-`~/src/weasel/.worktrees/audit-scour-guide155`, defects in `~/.local/state/weasel-skulkr/scour/fix-155/jobs/d3~b1/scour.md`).
-Mike wants fixes run guided, not by the drain (2026-12-02 ~20:55). The fix cut is empty; drain-started runs 153
-(`labkit.scene`) and 154 (`devtools`) were halted after batch 1, so their batch-2 defects stay open for guided runs.
 
 **Round 1 (apps.forge), parked**, worktree `~/src/weasel/.worktrees/guided-fixes-1`. D6 ruled fixed (`3dbca0439e`).
 The a11y sweep is opt-in: `WEASEL_A11Y=1`, `vitest run --project=browser apps/forge/a11y` (`npm run test:a11y`), so
