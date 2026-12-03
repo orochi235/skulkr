@@ -85,7 +85,8 @@ const NAMED_PATH = /(?:[\w@.+-]+\/)+[\w@.+-]+\.\w+/g;
  * did or more than one did: a test that scans the repository fails in a file of its own, naming the files it found.
  */
 export const namedOwner = (text, changed) => {
-  const named = new Set(text.match(NAMED_PATH) ?? []);
+  // A node prints paths from its own tree's root, so each tail of a named path may be the repository's.
+  const named = new Set((text.match(NAMED_PATH) ?? []).flatMap((p) => p.split('/').map((_, i, parts) => parts.slice(i).join('/'))));
   const owners = [...changed].filter(([, files]) => [...files].some((f) => named.has(f))).map(([b]) => b);
   return owners.length === 1 ? owners[0] : null;
 };

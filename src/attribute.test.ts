@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { attribute, reachOf, workspacesIn } from './attribute.mjs';
+import { attribute, namedOwner, reachOf, workspacesIn } from './attribute.mjs';
 
 const dirs: string[] = [];
 afterEach(() => {
@@ -75,5 +75,21 @@ describe('attribute', () => {
     const changed = new Map([['audit9-core', new Set(['packages/core/src/index.ts'])]]);
     const got = attribute(['packages/ui/src/Bar.browser.test.tsx'], changed, (f: string) => reachOf(r, f, ws));
     expect(Object.fromEntries(got.byBranch)).toEqual({ 'audit9-core': ['packages/ui/src/Bar.browser.test.tsx'] });
+  });
+});
+
+describe('namedOwner', () => {
+  const changed = new Map([['a', new Set(['packages/devtools/src/hooks.ts'])], ['b', new Set(['packages/ui/src/Bar.tsx'])]]);
+
+  it('lays a failure at the one branch that changed a path its message names', () => {
+    expect(namedOwner('error in packages/devtools/src/hooks.ts:51', changed)).toBe('a');
+  });
+
+  it('reads a path printed from the root of the tree a node ran in', () => {
+    expect(namedOwner('/Users/x/.config/onto/work/weasel-wt1/packages/devtools/src/hooks.ts\n  51:5  error', changed)).toBe('a');
+  });
+
+  it('lays nothing when two branches changed paths it names', () => {
+    expect(namedOwner('packages/devtools/src/hooks.ts and packages/ui/src/Bar.tsx', changed)).toBeNull();
   });
 });
