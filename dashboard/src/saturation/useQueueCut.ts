@@ -1,4 +1,5 @@
 import { useReorderDragList } from '@weasel-js/ui';
+import { useLatest } from '@weasel-js/react';
 import { useEffect, useState } from 'react';
 import { afterQueueDrag, runAboveCut } from './queueCut';
 import f from './QueueCut.module.css';
@@ -15,7 +16,7 @@ export type RunAreas = (ids: readonly string[]) => Promise<void>;
  * A queue split by a cut, as an `ItemList` draws it: `run` above it, `rest` below, `lead` the rows heading the list that
  * no cut or drag takes (its status row first). Dragging the cut sets the areas above it (`onRun`); a queued row drags
  * across it too, and one landing below bumps the rows from the cut through it (`onOrder`). A move shows at once and
- * spins the cut until the next `run` and `rest` arrive. Sorted by a column, nothing drags and no cut is drawn.
+ * spins the cut until the next `run` and `rest` arrive. A double click on a row below the cut moves it to the head of the rows below. Sorted by a column, nothing drags and no cut is drawn.
  */
 export function useQueueCut({ run: runNow, rest: restNow, lead, onRun, onOrder, onPick, sort }: {
   run: readonly string[]; rest: readonly string[]; lead: readonly string[];
@@ -30,12 +31,35 @@ export function useQueueCut({ run: runNow, rest: restNow, lead, onRun, onOrder, 
   const run = moved?.run ?? runNow;
   const rest = moved?.rest ?? restNow;
   const queued = [...run, ...rest];
-  const set = (next: readonly string[], calls: Promise<void>[]) => {
-    setMoved({ run: next, rest: queued.filter((id) => !next.includes(id)) });
+  const movable = Boolean(onRun) && sort === null;
+  const set = (next: readonly string[], calls: Promise<void>[], order: readonly string[] = queued) => {
+    setMoved({ run: next, rest: order.filter((id) => !next.includes(id)) });
     setError(null);
     Promise.all(calls).catch((e: Error) => { setMoved(null); setError(e.message); });
   };
   const cut = rest[0];
+  const reorder = (dragged: readonly string[], target: number) => {
+    const next = afterQueueDrag(run, rest, dragged, target);
+    const calls = [];
+    if (onRun && next.run.join('\n') !== run.join('\n')) calls.push(onRun(next.run));
+    if (onOrder && next.bump?.length) calls.push(onOrder(next.bump));
+    set(next.run, calls, next.order);
+  };
+  /** A row below the cut moved to the head of the rows below it, as a drop just under the cut would. */
+  const toHead = (id: string) => {
+    if (!movable || !rest.includes(id) || rest[0] === id) return;
+    reorder([id], run.length + 1);
+  };
+  // The drag's pointer capture sends a double click to the list, not the row, so the row is found by where it was.
+  const toHeadRef = useLatest(toHead);
+  useEffect(() => {
+    const onDoubleClick = (e: MouseEvent) => {
+      const row = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>('[data-queued][data-area]');
+      if (row?.dataset.area) toHeadRef.current(row.dataset.area);
+    };
+    document.addEventListener('dblclick', onDoubleClick);
+    return () => document.removeEventListener('dblclick', onDoubleClick);
+  }, [toHeadRef]);
   // The cut bar is a slot of the drag's own, so a drop beside it lands on the side of it the pointer is on; without
   // it, the row just below the cut dropped just above it would be a drop in place.
   const slotOf = (i: number) => (cut !== undefined && i >= run.length ? i + 1 : i);
@@ -45,15 +69,8 @@ export function useQueueCut({ run: runNow, rest: restNow, lead, onRun, onOrder, 
     rowSelector: "[data-queued], [role='separator']",
     // The drag captures the pointer on the list, so a press that never drags reaches the row only through here.
     onPress: (id) => onPick(id),
-    onReorder: (dragged, target) => {
-      const next = afterQueueDrag(run, rest, dragged, target);
-      const calls = [];
-      if (onRun && next.run.join('\n') !== run.join('\n')) calls.push(onRun(next.run));
-      if (onOrder && next.bump?.length) calls.push(onOrder(next.bump));
-      set(next.run, calls);
-    },
+    onReorder: (dragged, target) => reorder(dragged, target),
   });
-  const movable = Boolean(onRun) && sort === null;
   const target = drag.state.targetIndex;
   const atCut = cut !== undefined && target === run.length;
   const listProps = movable ? {
@@ -75,6 +92,6 @@ export function useQueueCut({ run: runNow, rest: restNow, lead, onRun, onOrder, 
     cutBusy: () => moved !== null,
   } : {};
   /** A queued row's drag props, with its place `i` among the queued rows. */
-  const rowProps = (id: string, i: number) => (movable ? { rowProps: { ...drag.rowProps(id, slotOf(i)), 'data-queued': true } } : {});
+  const rowProps = (id: string, i: number) => (movable ? { rowProps: { ...drag.rowProps(id, slotOf(i)), 'data-queued': true, 'data-area': id } } : {});
   return { queued, error, listProps, rowProps, dragging: (id: string) => drag.state.draggedIds?.includes(id) };
 }

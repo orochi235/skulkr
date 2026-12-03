@@ -20,17 +20,21 @@ describe("the fix queue's cut", () => {
 
   it('keeps the cut in its gap for a drag on one side, and moves it for a row crossing it', () => {
     // Targets index a b | c d e with the cut a slot: c dragged to the top runs it; a dragged below stops running it.
-    expect(afterQueueDrag(['a', 'b'], ['c', 'd', 'e'], ['c'], 0)).toEqual({ run: ['c', 'a', 'b'], bump: null });
-    expect(afterQueueDrag(['a', 'b'], ['c', 'd', 'e'], ['a'], 5)).toEqual({ run: ['b'], bump: ['c', 'd', 'a'] });
+    expect(afterQueueDrag(['a', 'b'], ['c', 'd', 'e'], ['c'], 0)).toMatchObject({ run: ['c', 'a', 'b'], bump: null });
+    expect(afterQueueDrag(['a', 'b'], ['c', 'd', 'e'], ['a'], 5)).toMatchObject({ run: ['b'], bump: ['c', 'd', 'a'] });
     // The row just below the cut dropped just above it runs, with or without rows above; the last above dropped just
     // below it stops.
-    expect(afterQueueDrag(['a'], ['b', 'c'], ['b'], 1)).toEqual({ run: ['a', 'b'], bump: null });
-    expect(afterQueueDrag([], ['b', 'c'], ['b'], 0)).toEqual({ run: ['b'], bump: null });
-    expect(afterQueueDrag(['a'], ['b', 'c'], ['a'], 2)).toEqual({ run: [], bump: ['a'] });
+    expect(afterQueueDrag(['a'], ['b', 'c'], ['b'], 1)).toMatchObject({ run: ['a', 'b'], bump: null });
+    expect(afterQueueDrag([], ['b', 'c'], ['b'], 0)).toMatchObject({ run: ['b'], bump: null });
+    expect(afterQueueDrag(['a'], ['b', 'c'], ['a'], 2)).toMatchObject({ run: [], bump: ['a'] });
     // Within the rows below: the run is untouched, and the bump runs from the cut through the dragged row.
-    expect(afterQueueDrag(['a'], ['b', 'c', 'd'], ['d'], 3)).toEqual({ run: ['a'], bump: ['b', 'd'] });
+    expect(afterQueueDrag(['a'], ['b', 'c', 'd'], ['d'], 3)).toMatchObject({ run: ['a'], bump: ['b', 'd'] });
     // Within the rows above: their order changes, nothing is bumped.
-    expect(afterQueueDrag(['a', 'b'], ['c'], ['b'], 0)).toEqual({ run: ['b', 'a'], bump: null });
+    expect(afterQueueDrag(['a', 'b'], ['c'], ['b'], 0)).toMatchObject({ run: ['b', 'a'], bump: null });
+  });
+
+  it('moves a row to the head of the rows below the cut, as a double click does, and says the whole order', () => {
+    expect(afterQueueDrag(['a', 'b'], ['c', 'd', 'e'], ['e'], 3)).toEqual({ run: ['a', 'b'], bump: ['e'], order: ['a', 'b', 'e', 'c', 'd'] });
   });
 
   it("numbers an area's places as the queue lists do, marking those a drain takes", () => {

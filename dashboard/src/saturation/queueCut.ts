@@ -25,18 +25,18 @@ export const runAboveCut = (shown: readonly string[], cut: string | undefined, l
 /** What a drag of queued rows sets: the areas above the cut, keeping the cut in its gap unless a dragged row crosses
  *  it, and the bump of the rows below when the drag lands there. `target` indexes `[...run, cut, ...rest]` before the
  *  move, the cut a slot of its own so a drop beside it says which side it lands on; `[...run]` alone when `rest` is
- *  empty. */
-export const afterQueueDrag = (run: readonly string[], rest: readonly string[], dragged: readonly string[], target: number): { run: string[]; bump: string[] | null } => {
+ *  empty. `order` is every queued row after the move. */
+export const afterQueueDrag = (run: readonly string[], rest: readonly string[], dragged: readonly string[], target: number): { run: string[]; bump: string[] | null; order: string[] } => {
   const queued = [...run, ...rest];
   const landsAbove = target <= run.length;
   const order = movedOrder(queued, dragged, landsAbove ? target : target - 1);
   const fromAbove = dragged.filter((id) => run.includes(id)).length;
   const k = run.length - fromAbove + (landsAbove ? dragged.length : 0);
   const above = order.slice(0, k);
-  if (landsAbove) return { run: above, bump: null };
+  if (landsAbove) return { run: above, bump: null, order };
   // As `headAfterDrag`: the rows below, from the cut through the last dragged one, rank by hand from then on.
   const below = order.slice(k);
-  return { run: above, bump: below.slice(0, Math.max(...dragged.map((id) => below.indexOf(id))) + 1) };
+  return { run: above, bump: below.slice(0, Math.max(...dragged.map((id) => below.indexOf(id))) + 1), order };
 };
 
 /** The delve queue by side of its cut: `planned`, the areas live `scour run`s will delve, which no cut takes; those above
