@@ -7,7 +7,7 @@ For the next session in skulkr. Updated 2026-12-03 ~12:30 local. Check each clai
 On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. Live jobs: `pgrep -fl "skulkr.mjs scour"`.
 Commit each verified change on `main` without asking (Mike, 2026-11-27).
 
-## Latest (2026-12-03 ~13:20, session 163853bd): guided rounds tab, 4 of 5 done, animator_2 next
+## Latest (2026-12-03 ~13:20, session 163853bd): guided rounds tab, 4 of 5 landed, animator_2 next
 
 The five-round tab from the section below. Its brief, word for word (10:44): "Mike asked for five guided fix rounds on
 weasel, one area at a time, in this session. … Picking areas: take them from the fix queue … skipping any area a live
@@ -22,10 +22,10 @@ the queue's back end, away from the drain.
   went red on an `npm pack` SIGABRT, the flake's second sighting, now filed in weasel docs/TODO.md (`5b52f271be`).
 - **ui.components.BandEditor** (guided fix 170): landed at weasel `7db70c86f2`, 12 fixed, D5 dismissed. D2 changes
   what a consumer sees: with `onInput` or `onRangeInput` the control draws the caller's `value` mid-drag.
-- **audio_3** (guided fix 171): 11 fixed by a fixer subagent, D10 dismissed; `--land` started in the background at
-  ~13:20. Check `git -C ~/src/weasel log --oneline -10 main | grep "fix 171"`; if red, `skulkr scour guide audio_3`
-  takes it back up (worktree `~/src/weasel/.worktrees/audit-scour-guide171`), fix, `--land` again. Consumers will
-  notice: brown noise now falls 6 dB/octave down to ~20 Hz (more low end), and bad inputs now throw at the call.
+- **audio_3** (guided fix 171): landed at weasel `cd10d283d8`, 11 fixed, D10 dismissed. Its first landing went red on
+  `check:audio-worklet` (the fixes changed the synth voice, and `npm run gen:audio-worklet` had not been rerun); a
+  fixer brief touching `packages/audio` should say to rerun it. Consumers will notice brown noise falling 6 dB/octave
+  to ~20 Hz, and bad inputs now throwing at the call.
   **Two left open for Mike's ruling, not fixed:** D12, whether a pause from outside the engine (page controls, media
   keys) ends the stream voice, which frees its slot and fires `onDone` but leaves a later resume silent; and D11,
   whether linear rolloff clamps `rolloffFactor` to [0, 1] as a `PannerNode` does, against `spatialize.test.ts`
