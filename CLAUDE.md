@@ -207,6 +207,8 @@ weasel cutover.
   - a fixer handed a `fix` ruling's direction on a defect of any size, not only a `design`-sized one (2026-12-03).
   - a failed step `gate.blame` lays at no branch laid at the one branch that changed a path its failure's message names
     (README "Verify and repair", 2026-12-03).
+  - a landing whose `main` moved after its batch's last catch-up merging the batch into `main`, its report reading
+    `main merged the batch at <sha>`, rather than failing to fast-forward (README "merge" step, 2026-12-03).
   Everything else stays at parity.
 - Never run a real round from here against a project without being asked: a run spends money and fast-forwards
   that project's `main`.

@@ -51,6 +51,25 @@ describe('fastForwardMain', () => {
     expect(waits).toEqual([5]);
     expect(said).toBe(`main fast-forwarded to ${tip.slice(0, 10)}`);
   });
+
+  it('merges the tip into a main that moved since the batch caught up, as a clean catch-up would have', () => {
+    const { dir, git } = repo('main.txt', 'batch.txt');
+    const tip = git('rev-parse', 'batch');
+    git('checkout', '-q', 'main');
+    const said = fastForwardMain(dir, tip, 'main');
+    expect(said).toBe(`main merged the batch at ${git('rev-parse', 'HEAD').slice(0, 10)}, since main moved during the landing`);
+    expect(git('merge-base', '--is-ancestor', tip, 'main')).toBe('');
+    expect(git('status', '--porcelain')).toBe('');
+  });
+
+  it('leaves main as it was when that merge conflicts', () => {
+    const { dir, git } = repo('same.txt', 'same.txt');
+    const tip = git('rev-parse', 'batch');
+    git('checkout', '-q', 'main');
+    const before = git('rev-parse', 'main');
+    expect(fastForwardMain(dir, tip, 'main')).toMatch(/^not fast-forwarded: main moved during the landing and merging the batch into it conflicted/);
+    expect([git('rev-parse', 'main'), git('status', '--porcelain')]).toEqual([before, '']);
+  });
 });
 
 describe('waitForMainCheckout', () => {
@@ -62,7 +81,7 @@ describe('waitForMainCheckout', () => {
     setTimeout(() => git('checkout', '--', 'main.txt'), 30);
     await waitForMainCheckout(dir, 'main', { ms: 5000, pollMs: 5, say: (l: string) => said.push(l) });
     expect(said).toEqual(['land: waiting: the main checkout has uncommitted changes']);
-    expect(fastForwardMain(dir, git('rev-parse', 'batch'), 'main')).toMatch(/^not fast-forwarded: /);
+    expect(fastForwardMain(dir, git('rev-parse', 'batch'), 'main')).toMatch(/^main merged the batch/);
   });
 
   it('gives up after its time, leaving the fast-forward to say why', async () => {

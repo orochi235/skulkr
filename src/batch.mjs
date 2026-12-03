@@ -259,13 +259,21 @@ export const waitForMainCheckout = async (root, main, { ms, pollMs = 30_000, say
 };
 
 /**
- * Moves `main` to `tip` when that is a fast-forward and the main checkout is on `main` and clean.
- * Answers what happened, in a sentence for the report.
+ * Moves `main` to `tip` when that is a fast-forward and the main checkout is on `main` and clean. Where `main` moved
+ * after the batch last caught up (a ruling committed meanwhile), it merges `tip` into `main` instead, as a clean
+ * catch-up would have, and leaves `main` as it was when that conflicts. Answers what happened, in a sentence for the
+ * report.
  */
 export const fastForwardMain = (root, tip, main = 'main', { retryMs = LOCK_RETRY_MS, wait = sleep } = {}) => {
   const git = gitIn(root);
   const blocked = mainCheckoutBlockIn(root, main);
   if (blocked) return `not fast-forwarded: ${blocked}`;
+  if (!tryGit(git, 'merge-base', '--is-ancestor', main, tip).ok && !tryGit(git, 'merge-base', '--is-ancestor', tip, main).ok) {
+    const run = mergeIn(git, ['--no-ff', '--no-edit', '-m', `Merge the batch into ${main}, which moved during its landing`, tip], { retryMs, wait });
+    if (run.ok) return `${main} merged the batch at ${git('rev-parse', 'HEAD').slice(0, 10)}, since ${main} moved during the landing`;
+    if (run.conflict) tryGit(git, 'merge', '--abort');
+    return `not fast-forwarded: ${main} moved during the landing and merging the batch into it ${run.conflict ? `conflicted (${run.conflict.join(', ')})` : `failed (${run.error})`}`;
+  }
   const run = mergeIn(git, ['--ff-only', tip], { retryMs, wait });
   return run.ok ? `${main} fast-forwarded to ${tip.slice(0, 10)}` : `not fast-forwarded: ${run.error ?? run.conflict.join(', ')}`;
 };

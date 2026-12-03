@@ -247,7 +247,7 @@ export const batchAndTest = async ({ cfg, root, git, round, commit, date, nightD
     if (!merge) return `green; --no-merge, so ${cfg.git.main} is untouched and ${batch.name} and its branches are kept${tried}`;
     if (cleanWaitMs) await waitForMainCheckout(root, cfg.git.main, { ms: cleanWaitMs, say });
     let result = fastForwardMain(root, tested.tip, cfg.git.main);
-    if (result.startsWith(`${cfg.git.main} fast-forwarded`)) {
+    if (result.startsWith(`${cfg.git.main} fast-forwarded`) || result.startsWith(`${cfg.git.main} merged`)) {
       if (cfg.git.push) result += ` and ${pushMain(root, cfg.git.main, cfg.git.remote)}`;
       onLanded({ tip: tested.tip, areas: batch.merged.filter((b) => !earlier.has(b)).map(idOf) });
       // Another round may have landed and deleted a branch both took from the left-out record. A branch the capstone
