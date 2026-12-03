@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { areaLinesAt, areaTargetsAt, armOf, cutOf, emptyScourLedgerAt, scourAreasAt } from './scourAreas.mjs';
+import { areaLinesAt, areaTargetsAt, armOf, cutOf, emptyScourLedgerAt, scourAreasAt, scourAreasCommand } from './scourAreas.mjs';
 import { pinCut } from './scourCuts.mjs';
 import { project } from './scourTestKit.ts';
 
@@ -80,3 +80,29 @@ describe('scourAreasAt', () => {
   });
 });
 
+
+describe('scour areas', () => {
+  const splitProject = () => {
+    const { root, cfg, git } = project();
+    for (const f of ['a', 'b', 'c', 'd']) writeFileSync(join(root, `src/${f}.ts`), lines(450));
+    git('add', '.');
+    git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'more');
+    return { root, cfg: { ...cfg, saturate: { ...cfg.saturate, subareas: { arms: [1000] } } } };
+  };
+
+  it('lists every area, subareas included, with its lines, files and parent', () => {
+    const { root, cfg } = splitProject();
+    const said: string[] = [];
+    scourAreasCommand(cfg, root, [], {}, (l: string) => said.push(l));
+    expect(said).toHaveLength(2);
+    expect(said[0]).toMatch(/^src_1 {2}900 lines {2}2 files {2}part of src$/);
+  });
+
+  it("prints a named area's files one per line, and refuses one it does not have", () => {
+    const { root, cfg } = splitProject();
+    const said: string[] = [];
+    scourAreasCommand(cfg, root, ['src_1'], {}, (l: string) => said.push(l));
+    expect(said).toEqual(['src/a.ts', 'src/b.ts']);
+    expect(() => scourAreasCommand(cfg, root, ['src'], {}, () => {})).toThrow(/no scour area named src/);
+  });
+});

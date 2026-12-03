@@ -600,6 +600,7 @@ The whole command line:
     skulkr scour arms [--json]
     skulkr scour land <area>… | --all
     skulkr scour ls [--json] | ls --ids [--source <name>]
+    skulkr scour areas [areas…] [--at <sha>] [--json]
     skulkr scour report <area>
     skulkr scour rm <area>
     skulkr scour name [<area> <name> | <area> --clear | --file <path>]
@@ -825,7 +826,7 @@ since its passes were not independent. `ls` lists every ledger with its estimate
 dashboard's Scour page: `ledgers`, `queue`, every area `scour run` would delve in its order, numbered on the page's map,
 `fixQueue`, `bumps`, `subareas` and more); `ls --ids` prints only the names of areas with a ledger, in the state
 directory or landed, holding an occasion from `--source` (any, without it), so a reviewer that must stay blind to the
-ledgers can skip areas already done; `report` rewrites the report file from the ledger; `rm` deletes the ledger.
+ledgers can skip areas already done; `areas` lists scour's areas at `main` (or `--at`), subareas included, with their lines and files, or prints the files of those named, the list a reviewer outside skulkr reviews from, since a cut partition area has no ledger of its own; `report` rewrites the report file from the ledger; `rm` deletes the ledger.
 
 `import` builds a new ledger, at `--at`, from a saturation experiment run by hand, every occasion a Claude review.
 Its directory holds:

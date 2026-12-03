@@ -4,7 +4,7 @@
  */
 import { createHash } from 'node:crypto';
 import { gitIn } from './batch.mjs';
-import { emptyLedger } from './ledger.mjs';
+import { emptyLedger, freezeCommitOf } from './ledger.mjs';
 import { partitionAt } from './partition.mjs';
 import { pinnedCutsOf, pinnedRunsOf } from './scourCuts.mjs';
 import { linesByFileAt } from './scourLines.mjs';
@@ -100,3 +100,28 @@ export const subareasAt = (cfg, root, ref = 'HEAD') => scourAreasAt(cfg, root, r
  *  arms unset. A subarea carries its parent's. */
 export const areaTargetsAt = (cfg, root, ref = 'HEAD') => Object.fromEntries(scourAreasAt(cfg, root, ref)
   .flatMap((a) => ('target' in a ? [[a.id, a.target]] : [])));
+
+/**
+ * `skulkr scour areas [areas…] [--at <sha>] [--json]`: scour's areas at `main` (or `--at`), subareas included, for a
+ * reviewer outside skulkr (the Codex skill) to pick an area and read its files. Bare, one line per area: its id, its
+ * lines, its file count and the partition area it is part of; naming areas, their files one per line; `--json`, both.
+ * Reads no ledger, so it does not break a reviewer's blindness.
+ */
+export const scourAreasCommand = (cfg, root, ids, { at, json }, say) => {
+  const commit = freezeCommitOf(cfg, root, at);
+  const all = scourAreasAt(cfg, root, commit);
+  const lines = areaLinesAt(cfg, root, commit);
+  const picked = ids.length === 0 ? all : ids.map((id) => requireScourAreaAt(cfg, root, id, commit));
+  const out = picked.map((a) => ({ id: a.id, ...(a.parent ? { parent: a.parent } : {}), lines: lines[a.id] ?? 0, files: a.files }));
+  if (json) say(JSON.stringify({ commit, areas: out }, null, 1));
+  else if (ids.length > 0) for (const a of out) for (const f of a.files) say(f);
+  else {
+    const width = Math.max(0, ...out.map((a) => a.id.length));
+    const linesWidth = Math.max(0, ...out.map((a) => a.lines.toLocaleString('en-US').length));
+    const filesWidth = Math.max(0, ...out.map((a) => String(a.files.length).length));
+    for (const a of out) {
+      say(`${a.id.padEnd(width)}  ${a.lines.toLocaleString('en-US').padStart(linesWidth)} lines  ${String(a.files.length).padStart(filesWidth)} files${a.parent ? `  part of ${a.parent}` : ''}`);
+    }
+  }
+  return out;
+};

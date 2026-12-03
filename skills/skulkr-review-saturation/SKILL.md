@@ -3,7 +3,15 @@ name: skulkr-review-saturation
 description: Run sequential review passes over a named Skulkr audit area or a batch of areas, deduplicate concrete defects, and fold each area's report into its Skulkr saturation ledger. Use for review-only saturation requests.
 ---
 
-Find the target repository and resolve area IDs and exact file lists from its configured Skulkr partition. Check the relevant repository instructions and use Skulkr's reviewer brief as the standard for what constitutes a finding. Record the commit and any in-scope working-tree changes. Read adjacent files or tests for evidence and report only defects located in the named area.
+Find the target repository and take area IDs and exact file lists from scour's own areas, not the partition: scour cuts a large partition area into parts (`core.canvas_1`, `core.canvas_2`, …), and a ledger exists only for a scour area. From the repository's root:
+
+    node ~/src/skulkr/bin/skulkr.mjs scour areas [--tenant <name>]            # every area: id, lines, files, the partition area a part belongs to
+    node ~/src/skulkr/bin/skulkr.mjs scour areas <area-id> [--tenant <name>]  # that area's files, one per line
+    node ~/src/skulkr/bin/skulkr.mjs scour areas --json [--tenant <name>]     # both, with the commit they were read at
+
+A partition area that scour has cut has no ledger of its own: review its parts one at a time. Read the list at the commit you review (`--at <sha>`), since a cut moves as files grow.
+
+Check the relevant repository instructions and use Skulkr's reviewer brief as the standard for what constitutes a finding. Record the commit and any in-scope working-tree changes. Read adjacent files or tests for evidence and report only defects located in the named area.
 
 Stay blind to other reviews of the area. Do not read its ledger (`<state>/scour/<area>/`, or the landed copy under `<record.dir>/scour/<area>/` in the repository, `.skulkr/scour/` in weasel; `saturation/` in older trees), other reports on it, or `skulkr scour ls` without `--ids`: the ledger's estimates assume each occasion found its defects independently.
 
