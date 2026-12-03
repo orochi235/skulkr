@@ -20,10 +20,6 @@ on `check:part-caches` (D7's `layoutWriters.ts`), and an allowlist entry on its 
 value ops to a live value that is neither `from` nor `to` (leaving out `select` and `setLayout`). The fixer found no
 kit flow that writes mid-gesture and then commits a different `to`, but couldn't rule one out.
 
-**weasel's main checkout `node_modules` is stale:** `@msb235/alpo` was missing until a fixer copied the published
-0.4.1 in by hand (it's identical to the tarball), and `@msb235/blits` dates from Nov 27 (9 animator type errors
-locally). Run `npm install` in `~/src/weasel` while no landing runs.
-
 **How to brief a fixer subagent:** its guide's worktree only; lint by `~/src/weasel/node_modules/.bin/eslint <files>`
 (never `npx eslint`); a changeset per consumer-visible fix; `check:size`; scoped tests one file at a time with
 `--maxWorkers=1`, plus the editing tests that use any core op it touches; `scour guide <area> say` progress lines; I land.
