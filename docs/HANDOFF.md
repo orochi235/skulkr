@@ -1,13 +1,60 @@
 # Handoff
 
-For the next session in skulkr. Updated 2026-12-02 ~18:40 local. Check each claim against the tree.
+For the next session in skulkr. Updated 2026-12-02 ~20:20 local. Check each claim against the tree.
 
 ## State
 
 On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. Live jobs: `pgrep -fl "skulkr.mjs scour"`.
 Commit each verified change on `main` without asking (Mike, 2026-11-27).
 
-## Latest (2026-12-02 ~18:40, session 6d738073): guided fix rounds, scour halt, account
+## Latest (2026-12-02 ~20:20, session 2a7853bb): build `scour guide`, then land GradientEditor through it
+
+**Next: build `skulkr scour guide` (unbuilt).** Mike (~19:59): "we should be using skulkr tooling for this in some
+capacity so that the job shows up on the dashboard"; on the design below (~20:15): "go, land through the gate".
+A guided fix round becomes a real fix run whose fixer is this Claude Code session:
+
+- `scour guide <area>` opens fix run `fix-<N>` as `scour fix` does (triage batches, branch `scour<N>-<area>-b1` in a
+  worktree skulkr makes), and takes the area's lease for this session's Claude Code pid, as `scour next` does
+  (`withSessionHold` in `src/scourSession.mjs`), lease `does: 'fix'` plus a guided flag. Prints the batch, defects and
+  worktree path. The Scour page shows a live fix row with the defects on its shelf.
+- Each defect's stage comes from the branch's commits (`git log main..<branch>`, `Defect: <area> <id>` lines), so
+  committing is the only signal: `writing` → `written` (`src/scourFixStage.mjs` reads a fixer log today).
+- `scour guide <area> say "…"` appends a `skulkr: says:` line, the live row's `now`.
+- `scour guide <area> --land` writes the run's record from the `Defect:` lines (verdict `fixed` per defect) and lands
+  through the existing fix landing (`src/scourLand.mjs`: train, gate, conflict and capstone repair, fast-forward), so
+  the registry closes the defects. **Through the gate** (Mike's call, 2026-12-02).
+- A dead session frees the lease; `scour halt <area>` drops the run. No Claude jobs: the gate is the only cost.
+- Document it in docs/scour.md beside "Spot fix rounds", and add `guide` to `SATURATE_USAGE` and `--help`.
+
+**Then land GradientEditor through it.** weasel worktree `~/src/weasel/.worktrees/guided-fixes-gradient-editor`,
+branch `guided-fixes-gradient-editor`, three commits on `main` (`git log main..guided-fixes-gradient-editor`): D16+D19
+(per-gesture edits in `handleOverlay.tsx`, one group per overlapping drags; session fixed at the press), D18 (radius
+floors past the center), D17 (`useLayoutEffect`). All GradientEditor and MeshEditor test files pass locally; the six new
+tests in `GradientHandles.gestures.test.tsx` fail without the fixes. D17 has no test (jsdom cannot show a pre-paint
+frame). Bring the commits onto the run's `scour<N>-…-b1` branch (cherry-pick), then `--land`. The worktree uses
+`node scripts/link-workspaces.mjs` (instant) instead of `npm ci`.
+
+**Round 1 (apps.forge), parked**, worktree `~/src/weasel/.worktrees/guided-fixes-1`. D6 ruled fixed (`3dbca0439e`).
+The a11y sweep is opt-in: `WEASEL_A11Y=1`, `vitest run --project=browser apps/forge/a11y` (`npm run test:a11y`), so
+`test:fleet` never selects it (`scripts/lib/vitest-files.mjs` NOT_VITEST, deliberate). Run on the fleet with
+`onto do --kind test --gui --task <name> --expect 15m --env WEASEL_A11Y=1 -- sh -c 'npx vitest run --project=browser apps/forge/a11y'`.
+Logs: branch `/private/tmp/claude-501/-Users-mike-src-skulkr/2a7853bb-015a-44e2-8114-fa14fd2fe48e/scratchpad/a11y-clean.txt`,
+main `…/a11y-main-clean.txt`, parsed by `…/parse-a11y.mjs <log> <out.json>` (file → rule → stories). Branch vs main:
+the branch adds (a) the KNOWN entries' story lists, expected, fill from `a11y-found.json`; (b) **focus-ring failures in
+five labkit story files main does not fail** (Calibration, Lab, LensOverlay, LensRegion, TrialSceneCanvas): the ring
+changes (D2–D4, D8) regressed them, fix before merging. main alone fails 7 of 16 shard files (LabFullChrome landmarks,
+Slider and CanvasStack render faults, CheckboxGroup, ItemList.cuts, BandEditor, SegmentedBar, Specimen's 40-stop cap):
+not filed yet; file in weasel `docs/TODO.md`. Worktree `~/src/weasel/.worktrees/a11y-main` (detached, baseline) can go.
+d3 was round 2 before Mike asked for GradientEditor.
+
+**Built this session:** the Scour page's top bar shows the service's account badge (`e2a86f5`, `account` on the
+saturation listing); double click on a queue row below the cut bumps it to the head of the rows below (`ceabe24`,
+docs/scour.md "Bumps").
+
+**Ask Mike:** the fix drain (pid 79595) still runs as `~/.claude-pw`; let it run out or restart on MSB? The delve drain
+has exited. Still queued in kouhai: t-855 (queue row context menus with cancel), t-850 (spot fix rounds panel as a history panel).
+
+## Earlier (2026-12-02 ~18:40, session 6d738073): guided fix rounds, scour halt, account
 
 **Guided fix rounds** (Mike, 18:2x: "i want to run a couple of "guided fix" rounds. basically the procedure we use for
 spot fixes (all local, in one of these terminal-based sessions), but allocated like a regular fix round"). My reading
