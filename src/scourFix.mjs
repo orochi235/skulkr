@@ -27,6 +27,7 @@ import { queueAreaToFix, settleSpotFix } from './scourSpot.mjs';
 import { NOT_LAUNCHED_EXIT, dropFromFixQueue, openTestFor } from './scourFixQueue.mjs';
 import { revertedDefectsOf, trailerFixesOf, withTrailersRead, withRevertsRead } from './scourReverts.mjs';
 import { landed } from './scourCycles.mjs';
+import { bump, bumpsOf } from './scourBumps.mjs';
 import { HALTED, isHalted } from './scourHalt.mjs';
 import { BATCH_MAX, SIZE_LIMIT, fixPlanFor, fixPlanLines, filesOf } from './scourTriage.mjs';
 
@@ -290,7 +291,11 @@ const fixBatches = async (cfg, runner, root, id, ledger, batches, n, runDir, arg
       keep();
       record.landing = await landFixBranch({ ctx, cfg, root, area: id, branch: newest, runs: fixRunsIn(cfg), say, runner, ...(args.spot ? { waitMs: 0 } : {}) });
       // When `main` took the branch: a leader's just now; a rider's within a poll of its leader posting the result.
-      if (landed(record.landing)) record.landedAt = new Date().toISOString();
+      if (landed(record.landing)) {
+        record.landedAt = new Date().toISOString();
+        // A guided run never took the area off the fix queue, so its bump outlives it unless the landing clears it.
+        if (bumpsOf(cfg).fix.includes(id)) bump(cfg, 'fix', [id], true);
+      }
     }
     // A `--land` of a spot fix's branch settles its defect too, read off the run's record.
     const spotDefect = args.spot ? defectIdsOf(args.defects)[0] : seed?.spot ? seed.batches[0]?.verdicts?.[0]?.id : null;
