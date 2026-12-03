@@ -15,3 +15,6 @@ body { background: var(--wzl-surface); }
 
 /* A defect waiting on a decision rather than a fixer: pink, apart from the accent, warning and gray tiles. */
 .app-theme { --sk-held: light-dark(#be185d, #f472b6); }
+
+/* A fix being verified, cyan beside fixed's green (the theme has no cyan token); also what a defect costs to find. */
+.app-theme { --sk-verifying: #19b8cc; }

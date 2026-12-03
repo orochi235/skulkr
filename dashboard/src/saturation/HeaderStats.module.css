@@ -18,3 +18,5 @@
 .fixed { color: light-dark(#65a30d, #a3e635); }
 .asked { color: light-dark(#ea580c, #fb923c); }
 .spot { color: light-dark(#c026d3, #e879f9); }
+.cost { color: var(--sk-verifying); }
+.scoured { color: var(--wzl-accent); }

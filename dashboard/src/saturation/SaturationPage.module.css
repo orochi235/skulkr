@@ -58,6 +58,10 @@
 
 .stamp {
   composes: numeric from '@weasel-js/theme/numeric.module.css';
+  display: inline-flex;
+  align-items: center;
+  /* The stats' own spacing, so the account badge stands off the total cost as each stat does from the next. */
+  gap: 0.9em;
   font-size: var(--wzl-font-size-sm);
   color: var(--wzl-fg-muted);
 }
