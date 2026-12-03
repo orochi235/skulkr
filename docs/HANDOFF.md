@@ -13,8 +13,8 @@ Commit each verified change on `main` without asking (Mike, 2026-11-27).
 forge.shell.cssVars (kouhai t-869 settled), and core.core.ops 163 (`fae5b940f0`, D7, D3, D5). 163 first went red
 on `check:part-caches` (D7's `layoutWriters.ts`), and an allowlist entry on its branch fixed it.
 
-**Next:** geom.constraints D1 waits on Mike: whether `solve`'s 1e-3 floor under the caller's tolerance is deliberate
-(dismiss and document) or not (stop flooring). No other guided round is queued.
+**Next:** no guided round is queued. geom.constraints D1 was ruled dismissed by Mike (2026-12-03): the 1e-3 floor is
+deliberate, and weasel 19b3165396 documents it on the `tolerance` option.
 
 **Watch:** D7 adds a required `setLayoutPose` to the exported `SceneMutators` type (minor changeset). D5 inverts
 value ops to a live value that is neither `from` nor `to` (leaving out `select` and `setLayout`). The fixer found no
