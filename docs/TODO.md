@@ -2,6 +2,13 @@
 
 Open work on skulkr. Each entry says when it closes.
 
+- [ ] (P1) A drain runs on the dashboard's Claude account, always (Mike, 2026-12-02: "we should always put the drain
+  and the dashboard on the same account"). Today a drain keeps whatever `CLAUDE_CONFIG_DIR` the process that started it
+  had (`startDrainOf` in `src/scourCut.mjs`), so restarting the dashboard on another account left the fix drain on
+  `~/.claude-pw`, and replacing it took a hand kill. Plan: the drain file records the drain's `configDir`; when the
+  service starts or reads a drain on another account, it asks that drain to exit once idle (no fix run or delve live)
+  and starts its own, and the Scour page's drain dot says which account a drain runs under until then. Closes when a
+  dashboard restarted on another account brings its drains over without a hand kill.
 - [ ] (P2) A delve after a fix run lands still reads the pre-fix code (2026-12-02, read from code, not run): only a
   spot fix moves a ledger's `reviewAt` (`scourSpot.mjs`), and `withFrozen` freezes `reviewCommitOf(ledger)`, so passes
   after a whole-area fix run's landing re-review code that still holds the defects it fixed. Chao2 stays honest there
