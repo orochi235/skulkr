@@ -59,6 +59,12 @@
   background-image: repeating-linear-gradient(135deg, var(--audit-hatch) 0 1.5px, transparent 1.5px 5px);
 }
 
+/* Against the uncharted hatch, and fainter, as the map draws an area tiered off. */
+.ignored {
+  background-color: var(--audit-panel);
+  background-image: repeating-linear-gradient(45deg, color-mix(in oklch, var(--audit-hatch) 45%, transparent) 0 1.2px, transparent 1.2px 6px);
+}
+
 /* A cell's cut corner: its files changed since the pass its color comes from. */
 .worn { background: linear-gradient(45deg, var(--audit-panel) 0 38%, var(--audit-depth-2) 38%); }
 

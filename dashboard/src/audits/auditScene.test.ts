@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { asNodeId } from '@weasel-js/core';
 import { auditNodeSpecs, backToFront, createAuditScene, frameIdOf, syncAuditScene, type AuditPalette } from './auditScene';
-import { AUDIT_PAINTER, outline, pipCountOf, pipsPerRowIn, type AuditCellData } from './auditPainter';
+import { AUDIT_PAINTER, backHatchSegmentsIn, outline, pipCountOf, pipsPerRowIn, type AuditCellData } from './auditPainter';
 import { ICON, layoutMap } from './mapLayout';
 import { phasesOf } from './phases';
 import { rampAt } from './heat';
@@ -40,6 +40,17 @@ describe('the audit scene', () => {
     expect(hatch.color).not.toBe(PALETTE.hatch);
     expect(PALETTE.depth.map((c) => c.toLowerCase())).toContain(hatch.color.toLowerCase());
     expect(cellOf(scene, 'ui.menu').fill).toEqual({ color: PALETTE.uncharted });
+  });
+
+  it('hatches an ignored area against the unaudited hatch, and no other', () => {
+    const areas = map.areas.map((a) => (a.id === 'core.ops' ? { ...a, tier: 'off' as const } : a));
+    const scene = createAuditScene();
+    syncAuditScene(scene, auditNodeSpecs(areas, layoutMap(areas, 900, 400), PALETTE));
+    expect(cellOf(scene, 'core.ops').ignored).toBe(PALETTE.hatch);
+    expect(cellOf(scene, 'core.scene').ignored).toBeUndefined();
+    expect(backHatchSegmentsIn({ x: 10, y: 20, width: 12, height: 6 } as never)).toEqual([
+      [10, 23, 13, 26], [13, 20, 19, 26], [19, 20, 22, 23],
+    ]);
   });
 
   it("marks a live area's cell in its phase's color", () => {

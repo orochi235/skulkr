@@ -208,9 +208,10 @@ export function auditNodeSpecs(
       area.icon !== undefined && Object.hasOwn(glyphs, area.icon) ? glyphs[area.icon] : undefined, Math.max(inColor !== null && !inColor.has(area.id) ? grayAmount : 0, TIER_GRAY[area.tier ?? 'normal'] ?? 0),
       values ? values.get(area.id) ?? null : undefined, bare, liveColors?.get(area.id));
     const rise = rises?.get(area.id) ?? 0;
+    const shown = area.tier === 'off' ? { ...data, ignored: palette.hatch } : data;
     out.push({
       id: asNodeId(c.id), parent: rises || c.parent === null ? null : frameIdOf(c.parent), pickable: true,
-      pose: poseIn(c, parent), data: rise > 0 ? { ...data, rise } : data,
+      pose: poseIn(c, parent), data: rise > 0 ? { ...shown, rise } : shown,
     });
   }
   return out;

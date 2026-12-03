@@ -273,6 +273,7 @@ function NowLegend({ upcoming, places, none, bare, numbered }: {
         </span>
       )}
       <span><i className={`${s.key} ${s.uncharted}`} />{none}</span>
+      <span><i className={`${s.key} ${s.ignored}`} />ignored</span>
       {numbered && <span className={s.upcoming}>
         numbered upcoming:
         <Slider

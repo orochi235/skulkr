@@ -40,6 +40,8 @@ export interface AuditCellData {
   readonly icon?: readonly GlyphPath[];
   /** The outline's color while a live run holds it, which says how far the run has taken it. */
   readonly live?: string;
+  /** The color of the hatch, running against `over`'s, on an area tiered off (ignored). */
+  readonly ignored?: string;
   /** A solid color its label lines sit on, where `over` would put a hatch under them. */
   readonly backing?: string;
   /** Its queue place, in the cell's corner. */
@@ -195,6 +197,25 @@ function paintRaised(d: AuditCellData, p: RectPose, rise: number): DrawCommand[]
   ] }];
 }
 
+/** The ignored hatch's spacing and opacity: faint, so the cell's own color still reads under it. */
+const IGNORED_STEP = 6;
+const IGNORED_OPACITY = 0.45;
+
+/** Lines running top left to bottom right across `p`, `IGNORED_STEP` apart, each clipped to it, as [x1, y1, x2, y2]:
+ *  against the forward hatch weasel's `hatch` paint draws, so the two never read as one. */
+export const backHatchSegmentsIn = (p: RectPose): (readonly [number, number, number, number])[] => {
+  const out: (readonly [number, number, number, number])[] = [];
+  for (let k = -p.height + IGNORED_STEP / 2; k < p.width; k += IGNORED_STEP) {
+    const x = p.x + Math.max(k, 0), y = p.y + Math.max(-k, 0);
+    const run = Math.min(p.x + p.width - x, p.y + p.height - y);
+    if (run > 0) out.push([x, y, x + run, y + run]);
+  }
+  return out;
+};
+
+const backHatchIn = (p: RectPose): Path =>
+  pathFromD(backHatchSegmentsIn(p).map(([x1, y1, x2, y2]) => `M ${x1} ${y1} L ${x2} ${y2}`).join(' ') || `M ${p.x} ${p.y}`);
+
 function paintCell(d: AuditCellData, p: RectPose): DrawCommand[] {
   return d.rise ? paintRaised(d, p, d.rise) : paintFlat(d, p);
 }
@@ -210,6 +231,7 @@ function paintFlat(d: AuditCellData, p: RectPose): DrawCommand[] {
   const out: DrawCommand[] = [
     ...filled(rect(p), breathingFill(d)),
     ...(d.over ? filled(rect(p), d.over) : []),
+    ...(d.ignored ? [{ kind: 'path' as const, path: backHatchIn(p), stroke: { paint: { color: d.ignored, opacity: IGNORED_OPACITY }, width: 1.2 } }] : []),
     { kind: 'path', path: rect(p), stroke: { paint: { color: d.edge }, width: 0.5 } },
   ];
   const iconBox = d.icon ? iconBoxIn(p) : null;
