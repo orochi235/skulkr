@@ -1,9 +1,10 @@
 import { elapsedReading, type Stamp } from '@dash/audits/liveTime';
+import { DefectCallout, useDefectCallout } from './DefectCallout';
 import { FixShelf, shelfCountsOf } from './FixShelf';
 import { STAT_TONE, shelfToneOf, type Stat } from './LedgerHero';
 import { RunCard, RunClock } from './RunCard';
 import { timedLines } from './RunRow';
-import type { FixShelf as FixShelfData, HandFixBatch, HandFixes as HandFixesData } from './saturation.types';
+import type { FixShelf as FixShelfData, HandFixBatch, HandFixes as HandFixesData, ListedLedger, SaturationLedger } from './saturation.types';
 import s from './HandFixes.module.css';
 
 /** Seconds in their two most significant units, the second left out at zero: `9m05s`, `1h09m`, `2d03h`, `1d`; a
@@ -79,22 +80,41 @@ export const handStatsOf = (b: HandFixBatch, per: number | null, shelf: FixShelf
 export const handLogOf = (b: HandFixBatch): string[] =>
   (b.defects ?? []).map((d) => `${d.at} ${d.sha} ${d.area} ${d.id}${d.subject ? ` ${d.subject}` : ''}`);
 
+/** A spot shelf tile's ledger and defect, its id read `<area> <id>`; null for a tile still to do, or an area the listing
+ *  carries no defects for. */
+export const tileDefectOf = (ledgers: readonly ListedLedger[], tile: string | null): { ledger: SaturationLedger; id: string } | null => {
+  const [area, id] = tile?.split(' ') ?? [];
+  const ledger = ledgers.find((l) => l.id === area);
+  return ledger?.defects && id ? { ledger: ledger as SaturationLedger, id } : null;
+};
+
 /** The Scour page's spot fix round card, first in the top row beside the live runs and drawn as one (docs/scour.md
  *  "Spot fix rounds"), while the newest batch is out: its pill, branch, phase and clock, its hero figures, its fix shelf of one
- *  batch, and its commits. Once the batch lands the card goes, the left column's pane keeping its times. */
-export function HandFixes({ data, stamp }: { data: HandFixesData; stamp: Stamp }) {
+ *  batch, and its commits. A tile's hover shows its defect's callout, as a fix run's card does, and a click picks it.
+ *  Once the batch lands the card goes, the left column's pane keeping its times. */
+export function HandFixes({ data, ledgers, onPickDefect, stamp }: {
+  data: HandFixesData; ledgers: readonly ListedLedger[]; onPickDefect: (area: string, id: string) => void; stamp: Stamp;
+}) {
+  const { hostEvents, traced, setTraced, at } = useDefectCallout<HTMLElement>();
   const newest = data.batches.at(-1);
   if (!newest || newest.phase === 'landed') return null;
   const per = newest.size ?? null;
   const shelf = shelfOf(newest, per);
+  const hovered = tileDefectOf(ledgers, traced);
+  const pick = (tile: string) => {
+    const d = tileDefectOf(ledgers, tile);
+    if (d) onPickDefect(d.ledger.id, d.id);
+  };
   return (
     <RunCard
-      label="Spot fix rounds" pill={newest.phase === 'landing' ? 'land' : 'spot'} title={`inline-spot-fixes-${newest.n}`} facts={newest.phase}
+      host={hostEvents} label="Spot fix rounds" pill={newest.phase === 'landing' ? 'land' : 'spot'} title={`inline-spot-fixes-${newest.n}`} facts={newest.phase}
       clock={<RunClock word="batch" tip="Since the batch branch was made." reading={elapsedReading(newest.start, null, true, stamp)} />}
       stats={{ label: 'This batch', stats: handStatsOf(newest, per, shelf) }}
-      chart={<FixShelf shelf={shelf} landed={NO_LANDED} />}
+      chart={<FixShelf shelf={shelf} landed={NO_LANDED} onPickDefect={pick} traced={traced} onTrace={setTraced} />}
       log={newest.start ? timedLines(handLogOf(newest), newest.start) : []}
-    />
+    >
+      {hovered && <DefectCallout ledger={hovered.ledger} id={hovered.id} at={at} />}
+    </RunCard>
   );
 }
 

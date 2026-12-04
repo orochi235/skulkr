@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { HandFixes, HandFixTimes, headTextOf, hmText, shelfOf, spanText } from './HandFixes';
+import { HandFixes, tileDefectOf, HandFixTimes, headTextOf, hmText, shelfOf, spanText } from './HandFixes';
 import { shelfCountsOf } from './FixShelf';
 import type { HandFixBatch } from './saturation.types';
 
@@ -33,7 +33,7 @@ describe('hand-fix card', () => {
 
 describe('HandFixes', () => {
   it('draws the newest batch as a live run: pill, branch, phase, hero and shelf', () => {
-    render(<HandFixes data={{ per: 12, batches: [landed, live] }} stamp={{ asOf: Date.parse('2026-11-30T22:00:30-05:00'), arrived: performance.now() }} />);
+    render(<HandFixes data={{ per: 12, batches: [landed, live] }} ledgers={[]} onPickDefect={() => {}} stamp={{ asOf: Date.parse('2026-11-30T22:00:30-05:00'), arrived: performance.now() }} />);
     const card = screen.getByLabelText('Spot fix rounds');
     expect(card.querySelector('header')!.textContent).toMatch(/^spotinline-spot-fixes-8fixingbatch /);
     expect(card.textContent).toContain('avg. per fix');
@@ -42,8 +42,18 @@ describe('HandFixes', () => {
   });
 
   it('draws no card once the newest batch has landed', () => {
-    render(<HandFixes data={{ per: 12, batches: [live, landed] }} stamp={{ asOf: Date.parse('2026-11-30T22:00:30-05:00'), arrived: performance.now() }} />);
+    render(<HandFixes data={{ per: 12, batches: [live, landed] }} ledgers={[]} onPickDefect={() => {}} stamp={{ asOf: Date.parse('2026-11-30T22:00:30-05:00'), arrived: performance.now() }} />);
     expect(screen.queryByLabelText('Spot fix rounds')).toBeNull();
+  });
+});
+
+describe('tileDefectOf', () => {
+  it("finds a tile's ledger and defect by its `<area> <id>`, and none for a tile still to do", () => {
+    const ledgers = [{ id: 'svg.part2_1', defects: [{ id: 'D5' }] }, { id: 'bare' }] as never;
+    expect(tileDefectOf(ledgers, 'svg.part2_1 D5')).toMatchObject({ ledger: { id: 'svg.part2_1' }, id: 'D5' });
+    expect(tileDefectOf(ledgers, 'to do 3')).toBeNull();
+    expect(tileDefectOf(ledgers, 'bare D1')).toBeNull();
+    expect(tileDefectOf(ledgers, null)).toBeNull();
   });
 });
 
