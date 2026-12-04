@@ -337,6 +337,9 @@ export interface HandFixBatch {
   readonly fixedAt: string | null;
   readonly landedAt: string | null;
   readonly fixed: number;
+  /** How many fixes an unlanded batch holds (`withBatchSizes`): the config's cap, or fewer where fewer blocking defects
+   *  are in play; null with no cap, absent on a landed batch or from an older service. */
+  readonly size?: number | null;
   /** Each defect fixed, by its commit's `Defect:` line; absent from an older service. */
   readonly defects?: readonly { readonly area: string; readonly id: string; readonly sha: string; readonly at: string; readonly subject?: string }[];
 }

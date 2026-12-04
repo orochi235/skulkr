@@ -175,9 +175,9 @@ export const fixEntryOf = ({ n, record }, running = false) => {
 };
 
 /** A spot fix round (`handFixesIn`'s batch, docs/scour.md "Spot fix rounds") as a history row: round `n`, the areas its
- *  defects are in, how many it fixed of them, from its start to its merge; `running` until it merges. It spends nothing
- *  skulkr counts: the session that fixes it pays. */
-export const spotRoundEntryOf = ({ n, phase, start, landedAt, fixed, defects }) => ({
+ *  defects are in, how many it fixed of the `size` it holds (`withBatchSizes`; what it fixed, without one), from its
+ *  start to its merge; `running` until it merges. It spends nothing skulkr counts: the session that fixes it pays. */
+export const spotRoundEntryOf = ({ n, phase, start, landedAt, fixed, defects, size = /** @type {number | null} */ (null) }) => ({
   kind: 'spot',
   round: n,
   ledger: null,
@@ -186,7 +186,7 @@ export const spotRoundEntryOf = ({ n, phase, start, landedAt, fixed, defects }) 
   // git's times carry their offset; the rows sort as strings, so every time is UTC.
   started: start ? new Date(start).toISOString() : null,
   ended: landedAt ? new Date(landedAt).toISOString() : null,
-  defects: defects.length,
+  defects: size ?? defects.length,
   fixed,
   usd: null,
   running: phase !== 'landed',

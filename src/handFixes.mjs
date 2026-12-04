@@ -104,3 +104,15 @@ const fixesOf = (git, range) => {
   const { fixed, lastAt, named } = fixesIn(git, range);
   return { fixed, fixedAt: lastAt, defects: named };
 };
+
+/** `handFixes` with each unlanded batch's `size`, how many fixes it holds: `per` (the config's cap), or fewer where fewer
+ *  blocking defects are in play, those the fix queue's `rows` still list as blocking and those the batch has fixed. A
+ *  landed batch holds what it fixed. Null `per` leaves a live batch's size null. */
+export const withBatchSizes = (handFixes, rows) => handFixes && {
+  ...handFixes,
+  batches: handFixes.batches.map((b) => {
+    if (b.phase === 'landed') return b;
+    const keys = new Set([...rows.flatMap((r) => (r.blocking ?? []).map((id) => `${r.area} ${id}`)), ...(b.defects ?? []).map((d) => `${d.area} ${d.id}`)]);
+    return { ...b, size: handFixes.per === null ? null : Math.min(handFixes.per, Math.max(keys.size, b.fixed)) };
+  }),
+};

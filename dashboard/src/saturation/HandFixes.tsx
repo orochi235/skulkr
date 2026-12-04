@@ -3,7 +3,7 @@ import { FixShelf, shelfCountsOf } from './FixShelf';
 import { STAT_TONE, shelfToneOf, type Stat } from './LedgerHero';
 import { RunCard, RunClock } from './RunCard';
 import { timedLines } from './RunRow';
-import type { FixQueueRow, FixShelf as FixShelfData, HandFixBatch, HandFixes as HandFixesData } from './saturation.types';
+import type { FixShelf as FixShelfData, HandFixBatch, HandFixes as HandFixesData } from './saturation.types';
 import s from './HandFixes.module.css';
 
 /** Seconds in their two most significant units, the second left out at zero: `9m05s`, `1h09m`, `2d03h`, `1d`; a
@@ -79,20 +79,13 @@ export const handStatsOf = (b: HandFixBatch, per: number | null, shelf: FixShelf
 export const handLogOf = (b: HandFixBatch): string[] =>
   (b.defects ?? []).map((d) => `${d.at} ${d.sha} ${d.area} ${d.id}${d.subject ? ` ${d.subject}` : ''}`);
 
-/** How many fixes a live batch holds: `per` (the config's cap), or fewer where fewer blocking defects are in play, those
- *  `rows` (the fix queue) still list as blocking and those the batch has fixed already. */
-export const batchSizeOf = (b: HandFixBatch, per: number | null, rows: readonly FixQueueRow[]): number | null => {
-  const keys = new Set([...rows.flatMap((r) => (r.blocking ?? []).map((id) => `${r.area} ${id}`)), ...(b.defects ?? []).map((d) => `${d.area} ${d.id}`)]);
-  return per === null ? per : Math.min(per, Math.max(keys.size, b.fixed));
-};
-
 /** The Scour page's spot fix round card, first in the top row beside the live runs and drawn as one (docs/scour.md
  *  "Spot fix rounds"), while the newest batch is out: its pill, branch, phase and clock, its hero figures, its fix shelf of one
  *  batch, and its commits. Once the batch lands the card goes, the left column's pane keeping its times. */
-export function HandFixes({ data, rows, stamp }: { data: HandFixesData; rows: readonly FixQueueRow[]; stamp: Stamp }) {
+export function HandFixes({ data, stamp }: { data: HandFixesData; stamp: Stamp }) {
   const newest = data.batches.at(-1);
   if (!newest || newest.phase === 'landed') return null;
-  const per = batchSizeOf(newest, data.per, rows);
+  const per = newest.size ?? null;
   const shelf = shelfOf(newest, per);
   return (
     <RunCard
@@ -107,13 +100,13 @@ export function HandFixes({ data, rows, stamp }: { data: HandFixesData; rows: re
 
 /** The left column's hand-fix pane: the newest batch in its head, then a row for each batch before it, newest first,
  *  with its fixes and its fixing, landing and whole times. */
-export function HandFixTimes({ data, rows, stamp }: { data: HandFixesData; rows: readonly FixQueueRow[]; stamp: Stamp }) {
+export function HandFixTimes({ data, stamp }: { data: HandFixesData; stamp: Stamp }) {
   const newest = data.batches.at(-1);
   if (!newest) return null;
   const earlier = data.batches.slice(0, -1).toReversed();
   return (
     <section className={s.pane} aria-label="Spot fix round times">
-      <header className={s.head}><h2 className={s.title}>Spot fix rounds</h2><span className={s.live}>{headTextOf(newest, newest.phase === 'landed' ? null : batchSizeOf(newest, data.per, rows), nowOf(stamp))}</span></header>
+      <header className={s.head}><h2 className={s.title}>Spot fix rounds</h2><span className={s.live}>{headTextOf(newest, newest.phase === 'landed' ? null : newest.size ?? null, nowOf(stamp))}</span></header>
       <div className={s.scroll}>
         <table className={s.table}>
           <thead>

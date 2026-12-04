@@ -1,7 +1,7 @@
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { handFixesIn, handFixStartsOf } from './handFixes.mjs';
+import { handFixesIn, handFixStartsOf, withBatchSizes } from './handFixes.mjs';
 import { project } from './scourTestKit.ts';
 
 const HAND = { branch: 'hand', merges: 'hand[ -]fix', per: 3 };
@@ -52,5 +52,18 @@ describe('hand-fix batches', () => {
     p.git('checkout', '-q', 'main');
     expect(handFixesIn(p.cfg, p.root)!.batches).toEqual([expect.objectContaining({ n: 1, phase: 'landing', fixed: 3 })]);
     expect(handFixesIn({ ...p.cfg, saturate: { ...p.cfg.saturate, handFixes: null } }, p.root)).toBeNull();
+  });
+});
+
+describe('withBatchSizes', () => {
+  const batch = (phase: string, defects: { area: string; id: string }[]) => ({ n: 1, phase, start: null, fixedAt: null, landedAt: null, fixed: defects.length, defects });
+  it("sizes a live batch by the blocking defects in play, open or fixed by it, up to the config's cap; a landed one keeps none", () => {
+    const rows = [{ area: 'measure', blocking: ['D1'] }, { area: 'animator.timeline', blocking: ['D16', 'D21'] }, { area: 'x', blocking: [] }];
+    const live = batch('fixing', [{ area: 'measure', id: 'D1' }, { area: 'apps.forge', id: 'D5' }]);
+    expect(withBatchSizes({ per: 12, batches: [live] }, rows)!.batches[0]).toMatchObject({ size: 4 });
+    expect(withBatchSizes({ per: 3, batches: [live] }, rows)!.batches[0]).toMatchObject({ size: 3 });
+    expect(withBatchSizes({ per: null, batches: [live] }, rows)!.batches[0]).toMatchObject({ size: null });
+    expect(withBatchSizes({ per: 12, batches: [batch('landed', [])] }, rows)!.batches[0]).not.toHaveProperty('size');
+    expect(withBatchSizes(null, rows)).toBeNull();
   });
 });
