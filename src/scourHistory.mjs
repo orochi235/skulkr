@@ -80,9 +80,9 @@ export const loggedDelveOf = (text) => {
 };
 
 /** `ledger`'s delves no recorded line covers, read from its pass times; `logged` (`loggedDelveOf`) names its newest's
- *  newest delve's start and stop reason. */
+ *  newest delve's start and stop reason. An ingested report is no delve, so it opens no cycle (Mike, 2026-12-03). */
 export const derivedDelvesOf = (id, ledger, covered, logged) => {
-  const passes = [...ledger.occasions].filter((o) => o.at && !covered(o.n)).sort((a, b) => a.n - b.n);
+  const passes = [...ledger.occasions].filter((o) => o.at && o.kind !== 'ingest' && !covered(o.n)).sort((a, b) => a.n - b.n);
   const runs = [];
   for (const o of passes) {
     const run = runs.at(-1);

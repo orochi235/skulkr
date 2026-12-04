@@ -414,7 +414,7 @@ show as planned goes through one `scour run <areas…>`, `--fresh` included.
 
 An area is cycled once a fix run has landed for it (`src/scourCycles.mjs`): its first delve and fix cycle is done. Both
 queues take every cycled area after those still on their first cycle, the delve queue after its `low` tier, the fix
-queue before everything else it sorts by (Mike, 2026-11-28, until a repeat cycle is smoothed).
+queue before everything else it sorts by (Mike, 2026-11-28, until a repeat cycle is smoothed). An ingested report is no delve: History reads none from it, so it opens no cycle (Mike, 2026-12-03).
 
 ### Canceling
 

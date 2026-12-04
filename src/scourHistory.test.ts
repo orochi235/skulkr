@@ -17,6 +17,10 @@ describe('derivedDelvesOf', () => {
     ]);
     expect(runs[1]!.started).toBe(at(-3));
   });
+  it('reads no delve from an ingested report, so it opens no cycle', () => {
+    const ingested = { ...ledger, occasions: [...ledger.occasions, { ...occ(8, 40, 'codex'), kind: 'ingest' }] };
+    expect(derivedDelvesOf('tiles', ingested, () => false, null).map((r) => [r.from, r.to])).toEqual([[1, 1], [2, 7]]);
+  });
   it('leaves out passes a recorded delve covers', () => {
     expect(derivedDelvesOf('tiles', ledger, (n: number) => n >= 2, null).map((r) => [r.from, r.to])).toEqual([[1, 1]]);
   });
