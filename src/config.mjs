@@ -150,12 +150,13 @@ export const DEFAULTS = {
    * `stopSeen` pauses a delve once one defect has been found that many times, whatever `stopGates` says, for a spot fix
    * of that defect alone, after which the delve resumes (docs/scour.md "Spot fixes"); 0 turns it off. `spotFix` says who
    * makes that fix: `run`, a fix run of its own, or `hand`, which holds the area on the fix queue for a fix by hand.
+   * `spotWhole` queues an area with that many open defects or more to fix whole instead (0 never does).
    * `verifyPool` (`{ hold, lanes }`, or false for none) lets fix runs under the local runner share a verify, holding up
    * to `hold` seconds while another fixer is near done (docs/scour.md "Verify pool"). `handFixes` (`{ branch, merges,
    * per }`, or null for none) names the branches and merge subjects of batches fixed by hand, `per` fixes a batch
    * (docs/scour.md "Spot fix rounds").
    */
-  saturate: { max: 40, minPasses: 5, stopGates: 1, stopSeen: 5, spotFix: 'run', recurrent: { share: 0.25, min: 5 }, sources: ['claude'], stopNextNew: 0.2, stopUnseenPerKloc: 1, stopUsdPerDefect: { times: 4 }, openingUsdPerDefect: 0.4, priceBy: 'defect', subareas: { arms: [], tolerance: 1.25 }, fixFirstMin: 3, fixLanes: 1, landWait: 420, landCleanWait: 1800, landPreflight: false, landRepair: 'eject', boardWhileCombining: true, delves: 2, verifyPool: false, handFixes: null },
+  saturate: { max: 40, minPasses: 5, stopGates: 1, stopSeen: 5, spotFix: 'run', spotWhole: 3, recurrent: { share: 0.25, min: 5 }, sources: ['claude'], stopNextNew: 0.2, stopUnseenPerKloc: 1, stopUsdPerDefect: { times: 4 }, openingUsdPerDefect: 0.4, priceBy: 'defect', subareas: { arms: [], tolerance: 1.25 }, fixFirstMin: 3, fixLanes: 1, landWait: 420, landCleanWait: 1800, landPreflight: false, landRepair: 'eject', boardWhileCombining: true, delves: 2, verifyPool: false, handFixes: null },
 
   /**
    * How a batch is tested. `{ref}` in the command is the batch branch; `cwd` is `root` or `batch` (its worktree).

@@ -4,7 +4,7 @@ import { blockingOf, mostSeenOf, spotDefectOf } from './saturation.mjs';
 import { bumpsOf } from './scourBumps.mjs';
 import { dropFromFixQueue, fixHoldsOf, fixQueueOf, setFixHold, writeFixQueue } from './scourFixQueue.mjs';
 import { rulingsFileOf } from './scourRulings.mjs';
-import { holdForHandFix, settleRuledSpots, settleSpotFix } from './scourSpot.mjs';
+import { holdForHandFix, pauseForSpot, settleRuledSpots, settleSpotFix } from './scourSpot.mjs';
 import { project } from './scourTestKit.ts';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -19,6 +19,13 @@ const pausedProject = () => {
     defects: [{ id: 'D1', sightings: [1, 2, 3, 4, 5] }, { id: 'D2', sightings: [3] }],
   });
   return { ...p, commit };
+};
+
+/** `pausedProject` with D3 open too, so three defects are open: `saturate.spotWhole`, by default. */
+const pausedWithThreeOpen = () => {
+  const p = pausedProject();
+  writeLedger(p.cfg, { ...ledgerOf(p.cfg, 'src'), defects: [...ledgerOf(p.cfg, 'src').defects, { id: 'D3', sightings: [4] }] });
+  return p;
 };
 
 /** A fix of D1 on a branch, its tip answered; with `land`, fast-forwarded onto `main`. */
@@ -210,5 +217,33 @@ describe('spot fixes', () => {
     expect(settleRuledSpots(p.cfg, p.root, () => {}, registered)).toEqual(['src']);
     expect(ledgerOf(p.cfg, 'src').spotFixes).toEqual([expect.objectContaining({ id: 'D1', verdict: 'fixed', to: tip })]);
     expect(fixQueueOf(p.cfg)).toEqual([]);
+  });
+
+  it('queues an area with spotWhole open defects to fix whole when its delve pauses, holding one with fewer', () => {
+    const hand = (p: ReturnType<typeof pausedProject>) => ({ ...p.cfg, saturate: { ...p.cfg.saturate, spotFix: 'hand' } });
+    const lines: string[] = [];
+    const three = pausedWithThreeOpen();
+    pauseForSpot(hand(three), three.root, 'src', 'D1', (l: string) => lines.push(l));
+    expect(fixQueueOf(three.cfg)).toEqual(['src']);
+    expect(fixHoldsOf(three.cfg)).toEqual({});
+    expect(bumpsOf(three.cfg).fix).toEqual(['src']);
+    expect(lines.join('\n')).toMatch(/3 defects open/);
+    const two = pausedProject();
+    pauseForSpot(hand(two), two.root, 'src', 'D1', () => {});
+    expect(fixHoldsOf(two.cfg)).toEqual({ src: 'D1' });
+    const off = pausedWithThreeOpen();
+    pauseForSpot({ ...hand(off), saturate: { ...hand(off).saturate, spotWhole: 0 } }, off.root, 'src', 'D1', () => {});
+    expect(fixHoldsOf(off.cfg)).toEqual({ src: 'D1' });
+  });
+
+  it('keeps an area held for a spot fix on the queue, its hold let go, when the defect settles with spotWhole others open', () => {
+    const p = pausedWithThreeOpen();
+    writeLedger(p.cfg, { ...ledgerOf(p.cfg, 'src'), defects: [...ledgerOf(p.cfg, 'src').defects, { id: 'D4', sightings: [2] }] });
+    writeFixQueue(p.cfg, ['src']);
+    setFixHold(p.cfg, 'src', 'D1');
+    writeRulings(p, [{ area: 'src', commit: p.commit, id: 'D1', ruling: 'dismiss', why: 'w', in: 'docs/TODO.md' }]);
+    expect(settleRuledSpots(p.cfg, p.root, () => {})).toEqual(['src']);
+    expect(fixQueueOf(p.cfg)).toEqual(['src']);
+    expect(fixHoldsOf(p.cfg)).toEqual({});
   });
 });

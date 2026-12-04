@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 import { gitIn } from './batch.mjs';
 import { freezeCommitOf, ledgerOf, reviewCommitOf, writeLedger } from './ledger.mjs';
 import { bump } from './scourBumps.mjs';
-import { dropFromFixQueue, fixHoldsOf, fixQueueOf, setFixHold, withQueued, writeFixQueue } from './scourFixQueue.mjs';
+import { dropFromFixQueue, fixHoldsOf, fixQueueOf, isWholeFixDue, openToFixOf, setFixHold, withQueued, writeFixQueue } from './scourFixQueue.mjs';
 import { landed } from './scourCycles.mjs';
 import { registeredIn, registryLinesOf } from './saturationList.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
@@ -49,6 +49,21 @@ export const holdForHandFix = (cfg, area, defect, say) => {
   // An area already queued to fix whole stays queued whole.
   if (!queued || area in fixHoldsOf(cfg)) setFixHold(cfg, area, defect);
   say(`saturate ${area}: paused for a spot fix of ${defect} by hand; held on the fix queue until a ruling closes it`);
+};
+
+/**
+ * What a delve that stopped at `saturate.stopSeen` does next, `spot` the defect it would spot-fix or `whole` when one
+ * was tried before. A defect a ruling, a landed fix run or the registry already closed settles rather than pausing the
+ * delve. An area with `saturate.spotWhole` open defects or more is queued to fix whole; the rest get a spot fix, by a
+ * run or held for one by hand.
+ */
+export const pauseForSpot = (cfg, root, area, spot, say) => {
+  if (spot === 'whole') return queueAreaToFix(cfg, area, 'its spot fix was tried before', say);
+  if (settleRuledSpots(cfg, root, say, null, [area]).length) return undefined;
+  const open = root ? openToFixOf(cfg, area, root) : null;
+  if (isWholeFixDue(cfg, open)) return queueAreaToFix(cfg, area, `${open} defects open, ${cfg.saturate.spotWhole} or more fix whole rather than a spot fix of ${spot}`, say);
+  if (cfg.saturate.spotFix === 'hand') return holdForHandFix(cfg, area, spot, say);
+  return startSpotFix(cfg, root, area, spot, say);
 };
 
 /** Where a spot fix of `area` logs. */
@@ -154,8 +169,11 @@ export const settleRuledSpots = (cfg, root, say, registered = null, only = null)
         try { tip = sha ? gitIn(root)('rev-parse', '--verify', '--quiet', `${sha}^{commit}`).trim() : null; } catch { tip = null; }
         if (!tip || !isIn(gitIn(root), tip, cfg.git.main)) { say(`spot: ${area} ${id} is ruled fixed in ${r.in ?? 'no commit'}, not yet in ${cfg.git.main}; its delve stays paused`); break; }
       }
-      // Queued to fix whole, not held for this spot fix: the defect settles, and the area keeps its place.
-      const whole = fixQueueOf(cfg).includes(area) && !(area in fixHoldsOf(cfg));
+      // Queued to fix whole, not held for this spot fix, or held with enough open to fix whole: the defect settles, and the
+      // area keeps its place.
+      const held = area in fixHoldsOf(cfg);
+      const whole = fixQueueOf(cfg).includes(area) && (!held || isWholeFixDue(cfg, openToFixOf(cfg, area, root, { runs, rulings: all, registered: registered ??= registeredIn(cfg, root) })));
+      if (whole && held) setFixHold(cfg, area, null);
       if (!settleSpotFix(cfg, root, area, id, { record: { run: null, batches: [{ verdicts: [{ id, verdict }] }] }, tip, resume: !whole }, say)) break;
       // Held for that defect's spot fix: its delve resumes instead, and queues it again by its stop rule.
       if (!whole) dropFromFixQueue(cfg, [area]);

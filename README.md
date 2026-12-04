@@ -795,8 +795,9 @@ delve stopped with at least `saturate.fixFirstMin` (3) open defects; then the mo
 An area tiered `off` is never taken from the queue. `fix --queue` drains it in that order, and a run past fixing that
 only waits to land gives up its lane (2026-11-30). A fix run started by hand takes its area off the queue.
 
-**Spot fixes.** A delve stopped by `stopSeen` starts `skulkr scour fix <area> --defects <id> --spot` as its own
-process, logging to `<state>/scour/spot-<area>.log`. Once it lands, or the defect is ruled not a defect or a duplicate,
+**Spot fixes.** A delve stopped by `stopSeen` in an area with fewer than `saturate.spotWhole` (3) open defects starts
+`skulkr scour fix <area> --defects <id> --spot` as its own process (one with more is queued whole at the head of the fix
+queue), logging to `<state>/scour/spot-<area>.log`. Once it lands, or the defect is ruled not a defect or a duplicate,
 the ledger records it in `spotFixes`, that defect's earlier sightings stop counting toward the gate, and the area heads
 the delve queue; nothing starts that delve on its own. A spot fix that settles nothing queues the whole area at the head
 of the fix queue, and its defect is not spot-fixed again. With `saturate.spotFix: 'hand'` (`'run'` by default), no

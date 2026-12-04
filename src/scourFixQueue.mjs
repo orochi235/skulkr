@@ -14,9 +14,10 @@ import { cycledIn } from './scourCycles.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
 import { isLanding } from './scourTrain.mjs';
 import { fixRunsIn, openTestFor, registryFixedIn, registryLinesIn } from './scourFixStatus.mjs';
+import { registeredIn, registryLinesOf } from './saturationList.mjs';
 import { fixPlanFor } from './scourTriage.mjs';
 import { cutOf, drainCut, spawnScour, withRunFirst, writeCut } from './scourCut.mjs';
-import { clearedIn, ruledOutIn, rulingsOn } from './scourRulings.mjs';
+import { clearedIn, ruledOutIn, rulingsOn, rulingsUnder } from './scourRulings.mjs';
 
 /** Verdicts that take a defect out of a later fix run's hands. */
 
@@ -116,8 +117,22 @@ export const fixWorkOf = (cfg, id, runs = fixRunsIn(cfg), fixedElsewhere = new S
   return { open: plan.batches.reduce((n, b) => n + b.defects.length, 0) + plan.ask.length, batches: plan.batches.length };
 };
 
-/** The defect the drain would spot-fix in `area`, its delve having found it `saturate.stopSeen` times; else null. */
-const spotDefectFor = (cfg, area) => spotDefectOf(ledgerOf(cfg, area) ?? { defects: [] }, cfg.saturate.stopSeen);
+/** `fixWorkOf`'s `open` for `area` with the closings `root`'s registry and rulings record; null with no ledger.
+ *  `registered` is `registeredIn`'s, read here when not given. */
+export const openToFixOf = (cfg, area, root, { runs = fixRunsIn(cfg), rulings = rulingsUnder(cfg, root), registered = null } = {}) => {
+  const ledger = ledgerOf(cfg, area);
+  if (!ledger) return null;
+  const elsewhere = registryFixedIn(registryLinesOf(ledger, registered ?? registeredIn(cfg, root)));
+  return fixWorkOf(cfg, area, runs, elsewhere, rulings)?.open ?? null;
+};
+
+/** Whether an area with `open` defects to fix is fixed whole rather than spot-fixed: `saturate.spotWhole` or more, since
+ *  a run's fixed cost spread over that many beats a spot fix of one (docs/scour.md "Spot fixes"). */
+export const isWholeFixDue = (cfg, open) => Boolean(cfg.saturate.spotWhole) && (open ?? 0) >= cfg.saturate.spotWhole;
+
+/** The defect the drain would spot-fix in `area`, its delve having found it `saturate.stopSeen` times, unless its `open`
+ *  defects (`openToFixOf`'s) are enough to fix it whole; else null. */
+const spotDefectFor = (cfg, area, open) => (isWholeFixDue(cfg, open) ? null : spotDefectOf(ledgerOf(cfg, area) ?? { defects: [] }, cfg.saturate.stopSeen));
 
 /** A live row's phase as its caption says it: `spot-fixing` for a spot fix's `fixing`, `guided-fixing` for a guided run's. */
 const phaseWordOf = (row) => { const phase = row.phase ?? 'fixing'; return phase !== 'fixing' ? phase : row.spot ? 'spot-fixing' : row.guided ? 'guided-fixing' : phase; };
@@ -168,13 +183,13 @@ export const fixQueueIn = (cfg, list, runs = fixRunsIn(cfg), rulings = []) => {
   const complete = (id) => Boolean(list.find((l) => l.id === id)?.stopped);
   const cycled = cycledIn(runs);
   const queued = withBumpsFirst(byFixFirst([...work.keys()], (id) => work.get(id) && { ...work.get(id), complete: complete(id), cycled: cycled.has(id) }, cfg.saturate.fixFirstMin), bumpsOf(cfg).fix)
-    .map((id) => ({ area: id, running: false, ...spotFieldsFor(cfg, id), blocking: blockingIn(cfg, id, rulings), done: 0, complete: complete(id), cycled: cycled.has(id), ...(work.get(id) ?? { open: null, batches: null }) }));
+    .map((id) => ({ area: id, running: false, ...spotFieldsFor(cfg, id, work.get(id)?.open), blocking: blockingIn(cfg, id, rulings), done: 0, complete: complete(id), cycled: cycled.has(id), ...(work.get(id) ?? { open: null, batches: null }) }));
   return [...running, ...withRunFirst(queued, cutOf(cfg, 'fix'))];
 };
 
 /** A queued area's spot fix fields, `spot` and `spotDefect`, when its delve paused for one defect. */
-const spotFieldsFor = (cfg, area) => {
-  const id = spotDefectFor(cfg, area);
+const spotFieldsFor = (cfg, area, open) => {
+  const id = spotDefectFor(cfg, area, open);
   return id ? { spot: true, spotDefect: id } : {};
 };
 
@@ -249,7 +264,7 @@ export const drainFixQueue = async (cfg, { lanes = () => 1, refill = () => true,
       // An area its delve paused for one defect found again and again gets a spot fix of that defect alone, unless spot
       // fixes are by hand: the pause holds back only its delve, so the area is fixed whole and its hold lets go.
       const hand = cfg.saturate.spotFix === 'hand';
-      const spot = hand ? null : spotDefectFor(cfg, area);
+      const spot = hand ? null : spotDefectFor(cfg, area, openToFixOf(cfg, area, root));
       if (hand) setFixHold(cfg, area, null);
       const child = spawnScour(cfg, root, ['fix', area, ...(spot ? ['--defects', spot, '--spot'] : []), ...(ready ? ['--ready'] : [])], logOf(area));
       const fixing = live.filter((id) => !landing(id));

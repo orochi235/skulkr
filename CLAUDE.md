@@ -212,6 +212,9 @@ weasel cutover.
     `main merged the batch at <sha>`, rather than failing to fast-forward (README "merge" step, 2026-12-03).
   - weasel's `check:size` advisory, never failing a run (Mike, 2026-12-03): its fixer verify no longer stops on it, and
     weasel's `gate.fit`, which raised the allowlist after a size failure, is gone.
+  - a delve paused at `stopSeen` in an area with `saturate.spotWhole` (3) open defects or more queued whole at the head
+    of the fix queue rather than held for a spot fix by hand, and a held area whose spot defect settles with that many
+    open kept queued whole (docs/scour.md "Spot fixes", Mike, 2026-12-04).
   Everything else stays at parity.
 - Never run a real round from here against a project without being asked: a run spends money and fast-forwards
   that project's `main`.

@@ -3,10 +3,9 @@
  * defects closed by rulings, hand fixes or another round's fixer since it was queued. An area held for a spot fix by
  * hand stays: its hold lets go when that defect settles (`settleRuledSpots`).
  */
-import { ledgerOf } from './ledger.mjs';
-import { registeredIn, registryLinesOf } from './saturationList.mjs';
-import { dropFromFixQueue, fixHoldsOf, fixQueueOf, fixWorkOf } from './scourFixQueue.mjs';
-import { fixRunsIn, registryFixedIn } from './scourFixStatus.mjs';
+import { registeredIn } from './saturationList.mjs';
+import { dropFromFixQueue, fixHoldsOf, fixQueueOf, openToFixOf } from './scourFixQueue.mjs';
+import { fixRunsIn } from './scourFixStatus.mjs';
 import { rulingsUnder } from './scourRulings.mjs';
 
 /** Drops from the fix queue each unheld area whose fix plan is empty, saying so; answers their ids. */
@@ -18,12 +17,7 @@ export const dropSpentFromFixQueue = (cfg, root, say) => {
   const runs = fixRunsIn(cfg);
   const rulings = rulingsUnder(cfg, root);
   let registered = null;
-  const spent = queued.filter((id) => {
-    const ledger = ledgerOf(cfg, id);
-    if (!ledger) return false;
-    const elsewhere = registryFixedIn(registryLinesOf(ledger, registered ??= registeredIn(cfg, root)));
-    return fixWorkOf(cfg, id, runs, elsewhere, rulings)?.open === 0;
-  });
+  const spent = queued.filter((id) => openToFixOf(cfg, id, root, { runs, rulings, registered: registered ??= registeredIn(cfg, root) }) === 0);
   if (spent.length === 0) return [];
   dropFromFixQueue(cfg, spent);
   say(`fix queue: dropped ${spent.join(', ')}, nothing left to fix`);

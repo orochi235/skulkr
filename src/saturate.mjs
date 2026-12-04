@@ -47,7 +47,7 @@ import { heldLedgerIdsOf, landableIdsOf, landLedgers } from './saturateLand.mjs'
 import { ledgerListLines, ledgerListOf, scourQueueIn, scouredAreasOf } from './saturationList.mjs';
 import { moveFormerScourState } from './scourPaths.mjs';
 import { estimateOf, isSeenOut, spotDefectOf, stopReason } from './saturation.mjs';
-import { holdForHandFix, queueAreaToFix, settleRuledSpots, startSpotFix } from './scourSpot.mjs';
+import { pauseForSpot, settleRuledSpots } from './scourSpot.mjs';
 import { bumpsOf } from './scourBumps.mjs';
 import { releaseFinished } from './scourRelease.mjs';
 import { HALTED, haltCommand, isHalted } from './scourHalt.mjs';
@@ -193,11 +193,7 @@ export const saturateArea = async (cfg, runner, root, id, args, tell) => {
     say(`saturate ${id}: report at ${writeReport(cfg, id, ledger, ruleNow())}`);
     return ledger;
   });
-  // A defect a ruling, a landed fix run or the registry already closed settles here rather than pausing the delve for it.
-  if (spot && spot !== 'whole' && settleRuledSpots(cfg, root, loggingSay(cfg, id, tell), null, [id]).length) spot = null;
-  if (spot === 'whole') queueAreaToFix(cfg, id, 'its spot fix was tried before', loggingSay(cfg, id, tell));
-  else if (spot && cfg.saturate.spotFix === 'hand') holdForHandFix(cfg, id, spot, loggingSay(cfg, id, tell));
-  else if (spot) startSpotFix(cfg, root, id, spot, loggingSay(cfg, id, tell));
+  if (spot) pauseForSpot(cfg, root, id, spot, loggingSay(cfg, id, tell));
   return done;
 };
 

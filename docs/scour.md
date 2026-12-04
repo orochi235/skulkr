@@ -38,7 +38,11 @@ project's `.skulkr/`, never from one machine's state directory.
 
 One gate stands apart from `saturate.stopGates`: once a delve has found a single defect `saturate.stopSeen` times (5),
 it pauses, even before `minPasses`, for a spot fix of that defect alone, so it stops filling later passes (Mike,
-2026-11-30). Set it to 0 to turn the gate off.
+2026-11-30). Set it to 0 to turn the gate off. An area with `saturate.spotWhole` (3) open defects or more is queued to
+fix whole instead, at the head of the fix queue, as one whose spot fix failed is (2026-12-04): over 281 fix batches, a
+one-defect batch cost $0.68 per fixed defect, two $0.47, three $0.29, so a run's fixed cost outweighs a spot fix's
+saving from three open. A held area whose spot defect settles with that many still open stays queued whole, its hold
+let go. `spotWhole: 0` keeps every pause a spot fix.
 
 ### Spot fixes
 
