@@ -7,7 +7,44 @@ For the next session in skulkr. Updated 2026-12-03 ~23:30 local. Check each clai
 On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. Live jobs: `pgrep -fl "skulkr.mjs scour"`.
 Commit each verified change on `main` without asking (Mike, 2026-11-27).
 
-## Latest (2026-12-03 ~23:30, session 163853bd): round 16 landed; eject step built
+## Latest (2026-12-04 ~00:10, session 163853bd): Codex intake, BandEditor landing, Select open, load
+
+**In flight at handoff:**
+- **BandEditor guided fix 179 is landing** (started ~00:00; log `/tmp/claude-501/s/816382025762/scratchpad/land179.log`,
+  batch `batch/2026-12-04-scour179`). 15 of 17 fixed; D23 ruled dismiss (`bands.ts` already deleted, `6c931432ae`).
+  If the landing goes red, read why, then `skulkr scour guide ui.components.BandEditor --land --tenant weasel`.
+  **D15 waits on Mike**: should a seam keep a minimum gap from its neighbor and the range ends (as the range ends keep
+  one key step), or keep landing flush, leaving a zero-width band? Flush is what `BandEditor.test.tsx` asserts today.
+- **Select guided fix 180 is open, its fixer NOT started** (kouhai t-887): branch `scour180-ui.components.Select-b1`,
+  worktree `~/src/weasel/.worktrees/audit-scour-guide180`, defects in
+  `~/.local/state/weasel-skulkr/scour/fix-180/jobs/ui.components.Select~b1/scour.md`, all 14 open defects. Mike (~23:45):
+  "when this fixer is done, do ui.components.Select". Held back only because load was ~250; start it with the same
+  fixer brief (recover it from this session's transcript, the `Agent` call "Fix BandEditor defects"), base `837946c3c0`.
+
+**Codex intake (Mike, ~23:20: "remove the no double-count; that was temporary. this should be just another intake
+path").** `ingest` takes a cut parent area and deals each finding to the part holding the file it cites
+(`src/scourIngestSplit.mjs`), skips `off`-tier areas ("also the codex ingest should respect ignored areas"), and folds
+a part given no finding without the matcher (~$0.21 saved each). Ingest and fold moved to `src/scourIngest.mjs`,
+`withFrozen` to `src/scourFrozen.mjs`. An ingested pass reads as no delve in History, so it opens no cycle (Mike: "ingesting
+codex rounds shouldn't count as a new cycle"). Ingested tonight: every `*-single-pass-codex-6d6307fe81.md` and
+`*-09bf3ddf16.md` report in `/tmp/skulkr-saturation/reports/` (Codex writes there and to `~/src/weasel/`, not
+`$TMPDIR`); originals moved to `ingested/`, `off/`, `dup/`, `withdrawn/` beside them. Two findings Codex withdrew
+(core.core.scene.part3_1, part3_2) were cut from their copies first. Left: `theme.prefs` and `core.core.scene.tree`
+topic reports, which match no scour area. **Before reading reports, check for new ones**: Codex was still writing.
+- ⚠️ Ten `off` ledgers (apps.site_1–3, apps.site.demos.part1–4's parts) took a report before the tier check existed;
+  `apps.site.demos.part4_2` holds an unfolded one. Left as is; Mike hasn't said to remove them.
+
+**Dashboard stale clocks (Mike: "the dashboard is still looping the same fuckign timer values").** emilia's launchd
+plist ran its daemon, so every dev server and its children, at `Nice 5`; at load ~250 the dashboard's `ls --json` build
+starved to its 120 s timeout and the page re-served one snapshot. emilia `4a767b3` drops `Nice`; daemon reinstalled
+and `skulkr/dashboard` restarted at nice 0; builds land again. The load itself came mostly from a `claude bg-spare`
+session (pid 84895) running weasel draw-migrate fixers' vitest in parallel worktrees, plus the fix drain and delves;
+nothing was stopped.
+
+**Also:** t-885 done (`d7ff2f0`): a spot round in phase `landing` shows in the Landing panel, not the top row; unseen
+in a browser.
+
+## Earlier (2026-12-03 ~23:30, session 163853bd): round 16 landed; eject step built
 
 **Spot fix round 16 landed** at weasel `3c96a71057` (pushed), 11 defects ruled fixed, branch and worktree gone. Its
 fleet run first went red on two of its own fixes (Select D2's types, a scene D5 test snapshot) and on `main`'s labkit
