@@ -1,8 +1,9 @@
 /**
- * Each `skulkr` command's usage, printed by `skulkr <command> --help` (or `-h`) before anything else runs. README.md
- * says what each flag does.
+ * Each `skulkr` command's usage, printed by `skulkr <command> --help` (or `-h`) before anything else runs, and the
+ * flags it takes, any other refused with that usage. README.md says what each flag does.
  */
-import { SATURATE_USAGE } from './saturate.mjs';
+import { unknownFlagError, unknownFlagIn } from './cliFlags.mjs';
+import { SATURATE_FLAGS, SATURATE_USAGE } from './saturate.mjs';
 
 const CONFIG = '[--config <file> | --tenant <name>] [--root <dir>]';
 
@@ -30,6 +31,30 @@ const COMMANDS = {
 };
 COMMANDS.saturate = COMMANDS.scour;
 COMMANDS.sat = COMMANDS.scour;
+
+/** Each command's flags beyond `--config`, `--tenant`, `--root` and `--local`, which every command takes (`unknownFlagIn`). */
+const FLAGS = {
+  night: {
+    flags: ['--dry', '--no-merge', '--sweep', '--anyway', '--scheduled', '--local-fix'],
+    values: ['--areas', '--only', '--nodes', '--resume', '--trial', '--cap-usd', '--budget-review', '--budget-match', '--budget-fix'],
+    optional: ['--fix-only'],
+  },
+  partition: { values: ['--ref'] },
+  map: { flags: ['--cached-jobs'], values: ['--out'] },
+  fetch: { values: ['--every'] },
+  q: { flags: ['--json'] },
+  scour: SATURATE_FLAGS,
+  tenants: { flags: ['--json', '--read-only'], values: ['--name'] },
+};
+FLAGS.saturate = FLAGS.scour;
+FLAGS.sat = FLAGS.scour;
+
+/** Throws, exiting 2 with the command's usage, when `args` (less the options every command takes) hold a flag
+ *  `command` does not know. */
+export const requireKnownFlags = (command, args) => {
+  const flag = unknownFlagIn(args, FLAGS[command] ?? {});
+  if (flag) throw unknownFlagError(flag, helpFor(command));
+};
 
 /** Whether `args` ask for help rather than a run. */
 export const asksHelp = (args) => args.includes('--help') || args.includes('-h');

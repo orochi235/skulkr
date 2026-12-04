@@ -7,9 +7,6 @@ Open work on skulkr. Each entry says when it closes.
   call; the error went to stderr and was lost. The worktree had been removed by `--land` and was being re-added.
   Closes when the failure is reproduced and fixed, or `addGuideTree` puts the setup's stderr in the throw so the next
   one says why.
-- [ ] (P3) Every CLI error prints its stack (`bin/skulkr.mjs`'s `main` catch prints `error.stack`), so an expected
-  refusal such as `scour ingest`'s "ledger is at <sha>, not <sha>" reads as a crash, its message buried above a
-  trace (2026-12-03). Closes when refusals print one line and only unexpected errors keep their stack.
 - [ ] (P3) `scourLand.test.ts`'s "leaves main and the branch alone when the gate is red" times out at 5 s (5.2–5.9 s
   measured 2026-12-02, at `HEAD` too, under load from two fleet landings and an agent's test runs). Closes when it
   passes in an idle run, or its timeout is raised with a reason.
@@ -176,10 +173,6 @@ Open work on skulkr. Each entry says when it closes.
   (2026-11-27) read 0/31 for its full 14 minutes and wrote nothing to `claude.json` until it ended, then logged 3
   findings, so a working pass looks hung in its log and on the Scour page. Likely cause (not checked): the files
   arrive preloaded in the prompt, so `progress.mjs` never sees a Read. Closes when a live reviewer shows it is working.
-- [ ] (P2) A flag a command doesn't know is ignored, not refused: `skulkr night --dyr` runs a real round. Each command
-  reads its flags out of `rest` itself (`rest.includes('--dry')`), so nothing knows the full set. Closes when every
-  command declares its flags beside its usage in `src/cliHelp.mjs` and an unknown one exits 2 with that usage.
-
 - [ ] (P2) `skills/skulkr-review-saturation` reviews `main`'s tip even for an area whose ledger is frozen at an older
   commit, so `scour ingest` refuses its report. On 2026-11-26 this happened to five of Codex's reports
   (routing.interactions, routing.interactions.actions, routing.interactions.dispatcher, routing.tools, text-dom); each
@@ -277,5 +270,3 @@ Open work on skulkr. Each entry says when it closes.
   busy: a sync is updating it`). `cameHome` then refuses it, so a resume reruns and pays for it again, and a rerun
   review replaces the report its area's reused fixer was given (likely why cursor A reran on the first resume). Closes when a
   job's result file coming home empty is fetched again or refused at fetch, not discovered on resume.
-- [ ] (P2) `skulkr scour` takes any `--flag` it does not know (`saturateArgsOf` in `src/saturate.mjs` keeps every
-  `--x value`), and answers no `--help`: a misspelled `--szie 1` runs a fix at the default size.

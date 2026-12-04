@@ -24,7 +24,7 @@
  *   skulkr tenants rm <name>
  */
 import { gitIn, mainCheckout } from '../src/batch.mjs';
-import { USAGE, asksHelp, helpFor } from '../src/cliHelp.mjs';
+import { USAGE, asksHelp, helpFor, requireKnownFlags } from '../src/cliHelp.mjs';
 import { exitAfterFlush, tolerateClosedOutput } from '../src/exit.mjs';
 import { loadConfig } from '../src/config.mjs';
 import { defectsFor } from '../src/defects.mjs';
@@ -129,6 +129,8 @@ const pinCommand = (cfg, root, verb, id) => {
   setLevel(cfg, partitionAt(cfg, root, cfg.git.main).map((a) => a.id), tierRulesOf(cfg), id, verb === 'pin' ? 'pin' : 'normal');
 };
 
+const COMMAND_NAMES = Object.fromEntries(['init', 'night', 'partition', 'map', 'fetch', 'defects', 'registry', 'q', 'tier', 'pin', 'unpin', 'scour', 'saturate', 'sat', 'trial', 'service', 'config', 'tenants', 'menu'].map((c) => [c, true]));
+
 /** Whether `skulkr service` hosts the registry: no config named and at least one tenant registered. */
 const hostsRegistry = (opts) => opts.config === undefined && opts.root === undefined && !process.env.SKULKR_CONFIG && readTenants().length > 0;
 
@@ -144,6 +146,7 @@ const main = async () => {
     return 0;
   }
   const { opts, rest } = takeOptions(args);
+  if (command in COMMAND_NAMES) requireKnownFlags(command, rest);
   if (command === 'tenants') return tenantsCommand(rest);
   if (command === 'menu') {
     const { menuCommand } = await import('../src/menu.mjs');
@@ -235,7 +238,9 @@ main().then(
     if (code !== undefined) exitAfterFlush(code);
   },
   (error) => {
-    console.error(`skulkr: ${error.stack ?? error}`);
+    // A refusal (a plain Error) says its message; anything else is a bug and keeps its stack. SKULKR_STACK=1 shows all.
+    const refusal = error instanceof Error && error.constructor === Error && !process.env.SKULKR_STACK;
+    console.error(`skulkr: ${refusal ? error.message : (error?.stack ?? error)}`);
     exitAfterFlush(error?.exitCode ?? 1);
   },
 );

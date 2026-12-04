@@ -24,6 +24,7 @@
  *   skulkr scour name [<area> <name> | <area> --clear | --file <path>]
  */
 import { accountLabelFor, configDir } from './account.mjs';
+import { unknownFlagError } from './cliFlags.mjs';
 import { bumpCommand } from './scourBumpCommand.mjs';
 import { dropGuide, openGuidedRunOf, scourGuide } from './scourGuide.mjs';
 import { flagDefects } from './scourFlags.mjs';
@@ -84,14 +85,21 @@ const setFixLanesFrom = (cfg, args) => {
 
 export const SATURATE_USAGE = 'usage: skulkr scour next <area> [--agent <id>] [--metered] [--release] [--max N] [--per-defect $] [--price-by defect|kloc] [--at <sha>] | [delve] <area> [--fleet] [--account <config dir>] [--metered] [--sources claude,codex] [--max N] [--per-defect $] [--price-by defect|kloc] [--usd $] [--at <sha>] [--fresh] | run [areas…] [--fleet] [--account <config dir>] [--metered] [--by finish|cheapest|spread] [--usd $] [--passes N] [--per-defect $] [--price-by defect|kloc] [--fresh] | run --cut | cut [areas…] [--clear] | split [parents…] | split ls | split cut <parents…> | split cut --clear | split --queue | areas [areas…] [--at <sha>] [--json] | fold <area> | ingest <area> <report.md> --source <name> [--at <sha>] | import <area> <dir> --at <sha> [--fresh] | fix <area> [--dry] [--batch k,…] [--defects D1,…] [--size N] [--on <ref>] [--ready] [--spot] | batches [--json] | arms [--json] | fix <area>… --land | fix --queue [--lanes N] [--ready] | guide <area> [--defects D1,… | --batch k] | guide <area> say "…" | guide <area> --land | queue add|drop <area>… | queue run [areas…] [--lanes N] | queue ls | lanes [--delves N] [--fix-runs N] [--delve-refill on|off] [--fix-refill on|off] [--json] | bump <area>… [--fix] [--clear] | halt <area>… [--clear] | flag <area> <ids…> [--clear] | rule <area> [<ids…> fix|dismiss|filed|fixed --why "…" [--in <where filed, or the fixing commit>]] | land <area>… | land --all | ls [--json] | ls --source <name> --ids | report <area> | rm <area> | name [<area> <name> | <area> --clear | --file <path>]';
 
-/** `argv`'s positional words and flags. */
+/** `skulkr scour`'s flags: `flags` stand alone, `values` take the word after them. `--fleet` is read by the CLI. */
+export const SATURATE_FLAGS = {
+  flags: ['--fresh', '--all', '--json', '--ids', '--metered', '--release', '--dry', '--clear', '--queue', '--land', '--take', '--ready', '--fix', '--spot', '--cut', '--fleet'],
+  values: ['--max', '--sources', '--source', '--at', '--why', '--in', '--agent', '--account', '--file', '--batch', '--defects', '--size', '--on', '--lanes', '--delves', '--fix-runs', '--delve-refill', '--fix-refill', '--usd', '--per-defect', '--passes', '--by', '--price-by'],
+};
+
+/** `argv`'s positional words and flags; a flag it does not know is refused. */
 export const saturateArgsOf = (cfg, argv) => {
   const flags = {};
   const words = [];
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
-    if (a === '--fresh' || a === '--all' || a === '--json' || a === '--ids' || a === '--metered' || a === '--release' || a === '--dry' || a === '--clear' || a === '--queue' || a === '--land' || a === '--take' || a === '--ready' || a === '--fix' || a === '--spot' || a === '--cut') flags[a.slice(2)] = true;
-    else if (a.startsWith('--')) flags[a.slice(2)] = argv[++i];
+    if (SATURATE_FLAGS.flags.includes(a)) flags[a.slice(2)] = true;
+    else if (SATURATE_FLAGS.values.includes(a)) flags[a.slice(2)] = argv[++i];
+    else if (a.startsWith('--')) throw unknownFlagError(a, SATURATE_USAGE);
     else words.push(a);
   }
   const max = flags.max === undefined ? cfg.saturate.max : Number(flags.max);
