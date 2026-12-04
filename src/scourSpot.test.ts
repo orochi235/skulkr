@@ -41,6 +41,16 @@ describe('spot fixes', () => {
     expect(mostSeenOf({ ...ledger, spotFixes: [] })).toEqual({ id: 'D1', count: 6 });
   });
 
+  it('never counts a defect again once a spot settled it unfixed, however often it is sighted after', () => {
+    const sightings = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+    for (const verdict of ['not a defect', 'duplicate', 'filed']) {
+      const ledger = { defects: [{ id: 'D1', sightings }, { id: 'D2', sightings: [9] }], spotFixes: [{ id: 'D1', after: 5, verdict }] };
+      expect(mostSeenOf(ledger)).toEqual({ id: 'D2', count: 1 });
+    }
+    const fixed = { defects: [{ id: 'D1', sightings }], spotFixes: [{ id: 'D1', after: 5, verdict: 'fixed' }] };
+    expect(mostSeenOf(fixed)).toEqual({ id: 'D1', count: 6 });
+  });
+
   it('lists every defect at stopSeen since its last spot fix as blocking, most-seen first, less those ruled out', () => {
     const ledger = { defects: [{ id: 'D1', sightings: [1, 2, 3, 4, 5, 7] }, { id: 'D2', sightings: [1, 2, 3, 4, 5, 6, 7] }, { id: 'D3', sightings: [1] }], spotFixes: [{ id: 'D1', after: 1 }] };
     expect(blockingOf(ledger, 5)).toEqual([{ id: 'D2', count: 7 }, { id: 'D1', count: 5 }]);

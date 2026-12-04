@@ -93,10 +93,18 @@ export const mostSeenOf = (ledger) => {
   return best;
 };
 
-/** Each defect's sightings since its last spot fix, as `mostSeenOf` counts them: `[{ id, count }]` in ledger order. */
+/** Spot verdicts that close a defect with nothing in the code to take out: sighting it again changes nothing. */
+const CLOSED_UNFIXED = new Set(['not a defect', 'duplicate', 'filed']);
+
+/** Each defect's sightings since its last spot fix, as `mostSeenOf` counts them: `[{ id, count }]` in ledger order. A
+ *  defect last settled unfixed (dismissed, a duplicate, filed) counts none, so a reviewer re-finding it pauses nothing. */
 const seenCountsOf = (ledger) => {
-  const after = new Map((ledger.spotFixes ?? []).map((f) => [f.id, f.after]));
-  return ledger.defects.map((d) => ({ id: d.id, count: (d.sightings ?? []).filter((n) => n > (after.get(d.id) ?? 0)).length }));
+  const last = new Map((ledger.spotFixes ?? []).map((f) => [f.id, f]));
+  return ledger.defects.map((d) => {
+    const f = last.get(d.id);
+    if (f && CLOSED_UNFIXED.has(f.verdict)) return { id: d.id, count: 0 };
+    return { id: d.id, count: (d.sightings ?? []).filter((n) => n > (f?.after ?? 0)).length };
+  });
 };
 
 /** The defects holding a ledger's delve at `stopSeen` (docs/scour.md "Spot fixes"), most-seen first, less the ids in
