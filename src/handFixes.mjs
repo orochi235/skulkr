@@ -56,6 +56,14 @@ const createdAt = (git, branch) => {
   try { return git('reflog', 'show', '--date=iso-strict', '--format=%gd', `refs/heads/${branch}`).split('\n').at(-1)?.match(/@\{(.+)\}$/)?.[1] ?? null; } catch { return null; }
 };
 
+/** The commits checked out detached in a worktree: a branch whose tip is among them is being tested to land. */
+const detachedHeadsIn = (git) => {
+  try {
+    const blocks = git('worktree', 'list', '--porcelain').split('\n\n');
+    return new Set(blocks.filter((b) => /^detached$/m.test(b)).map((b) => /^HEAD ([0-9a-f]+)$/m.exec(b)?.[1]).filter(Boolean));
+  } catch { return new Set(); }
+};
+
 /** Whether a live branch's reflog shows a rebase onto `main` past the commit it started from: its batch is landing.
  *  A rebase onto the branch's own commits (an autosquash folding in a fixup) is still fixing. */
 const rebasedIn = (git, branch, main) => {
@@ -96,13 +104,15 @@ export const handFixesIn = (cfg, root) => {
   });
   let live = [];
   try { live = git('for-each-ref', '--format=%(refname:short)', `refs/heads/${hf.branch}`, `refs/heads/${hf.branch}-*`).split('\n').filter(Boolean); } catch { /* none */ }
+  let detached = null;
   for (const branch of live) {
     const n = numberOf(hf.branch, branch);
     if (!Number.isInteger(n) || batches.some((b) => b.n === n)) continue;
     const created = createdAt(git, branch);
     if (created) recordHandFixStart(cfg, n, created);
     const { fixed, fixedAt, defects } = fixesOf(git, `${main}..${branch}`);
-    const phase = fixed >= (hf.per ?? Infinity) || rebasedIn(git, branch, main) ? 'landing' : 'fixing';
+    const testing = (detached ??= detachedHeadsIn(git)).has(git('rev-parse', branch));
+    const phase = fixed >= (hf.per ?? Infinity) || testing || rebasedIn(git, branch, main) ? 'landing' : 'fixing';
     batches.push({ n, phase, start: starts[n] ?? created, fixed, fixedAt, landedAt: null, defects });
   }
   return { per: hf.per ?? null, batches: batches.sort((a, b) => a.n - b.n) };

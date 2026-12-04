@@ -35,6 +35,16 @@ describe('hand-fix batches', () => {
     expect(handFixesIn(p.cfg, p.root)!.batches[0]).toMatchObject({ n: 1, phase: 'landing' });
   });
 
+  it('lands a live batch while its tip is checked out detached, as a test of it does', () => {
+    const p = handProject();
+    p.git('checkout', '-q', '-b', 'hand');
+    p.commit('fix one\n\nDefect: src D1', '2026-11-30T10:05:00Z');
+    p.git('checkout', '-q', 'main');
+    expect(handFixesIn(p.cfg, p.root)!.batches[0]).toMatchObject({ phase: 'fixing' });
+    p.git('worktree', 'add', '-q', '--detach', join(p.root, '.wt-test'), 'hand');
+    expect(handFixesIn(p.cfg, p.root)!.batches[0]).toMatchObject({ phase: 'landing' });
+  });
+
   it('reads a landed batch from its merge, counting Defect lines less a reverted fix, and a live one from its branch', () => {
     const p = handProject();
     p.git('checkout', '-q', '-b', 'hand');
