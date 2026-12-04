@@ -104,10 +104,12 @@ earlier one.
 `skulkr scour guide <area>` makes the Claude Code session running it the fixer of a fix run, so a fix done by hand
 shows on the Scour page and lands as a fix run's does (`src/scourGuide.mjs`, 2026-12-02). It claims run `fix-<N>` and
 one batch, the defects `--defects` names, batch `--batch k`, or the plan's first, and makes branch
-`scour<N>-<area>-b<k>` at `main`'s tip in worktree `.worktrees/<prefix>-scour-guide<N>`, readied by the config's
+`scour<N>-<area>-b<k>` in worktree `.worktrees/<prefix>-scour-guide<N>`, readied by the config's
 `setup.worktree` shell line (weasel's links its workspaces). It holds the area for the
 session's Claude Code process, as `scour next` does, so no delve or fix run starts on it meanwhile, and prints the
-branch, the worktree and the defects file, `jobs/<area>~b<k>/scour.md` in the run's directory.
+branch, the worktree and the defects file, `jobs/<area>~b<k>/scour.md` in the run's directory. The branch starts where
+a `scour fix` run would ("Stacking"): on the area's newest unlanded fix branch, else `main`'s tip, so landing it carries
+the earlier fixes too; a dropped guided run's branch is never stacked on.
 
 The session commits its fixes on that branch, each with a `Defect:` trailer: `Defect: D3, D7` as a fixer writes it, or
 one `Defect: <area> D3` line per defect as a hand fix does. The Scour page reads the branch for each defect's stage,

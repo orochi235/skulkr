@@ -160,6 +160,26 @@ describe('skulkr scour guide', () => {
     expect(openGuidedRunOf(cfg, 'src')).toBeNull();
   });
 
+  it("stacks on the area's newest unlanded fix branch, as scour fix does, but not on a dropped run's", async () => {
+    const { cfg, git, guide, commit } = guidable();
+    const { r } = await guide('src', '--defects', 'D1');
+    commit(r.guide.tree, 'a.ts', 'fix one\n\nDefect: D1');
+    Object.assign(cfg.gate, { command: ['false'] });
+    await guide('src', '--land');
+    // Left unlanded and no longer open, as a run stopped mid-landing is.
+    const path = join(r.dir, 'record.json');
+    const red = JSON.parse(readFileSync(path, 'utf8'));
+    writeFileSync(path, JSON.stringify({ ...red, guided: false }));
+    const { r: next, said } = await guide('src', '--defects', 'D2');
+    expect(next.guide.base).toBe(git('rev-parse', 'scour1-src-b1'));
+    expect(next.record.on).toBe('scour1-src-b1');
+    expect(said.some((l: string) => l.includes('(on scour1-src-b1)'))).toBe(true);
+    await saturateCommand(cfg, fixingRunner().runner, next.guide.root, ['halt', 'src'], () => {}, { env });
+    writeFileSync(path, JSON.stringify({ ...red, guided: false, dropped: true }));
+    const { r: third } = await guide('src', '--defects', 'D3');
+    expect(third.guide.base).toBe(git('rev-parse', 'main'));
+  });
+
   it('is dropped by scour halt, its branch kept', async () => {
     const { cfg, root, git, guide } = guidable();
     const { r } = await guide('src', '--defects', 'D1');

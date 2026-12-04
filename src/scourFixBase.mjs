@@ -6,9 +6,10 @@
 import { gitIn } from './batch.mjs';
 import { fixRunsIn } from './scourFixStatus.mjs';
 
-/** Each batch branch the fix runs' records name for `area`, newest first (highest run, then batch), with its verify. */
+/** Each batch branch the fix runs' records name for `area`, newest first (highest run, then batch), with its verify;
+ *  a dropped run's (`scour halt` on a guided run) left out, its defects being open again. */
 export const fixBranchesOf = (area, runs) => runs
-  .filter((r) => r.record?.area === area)
+  .filter((r) => r.record?.area === area && !r.record.dropped)
   .flatMap((r) => r.record.batches.filter((b) => b.branch).map((b) => ({ run: r.n, n: b.n, branch: b.branch, ok: b.verify?.ok !== false })))
   .sort((a, b) => b.run - a.run || b.n - a.n);
 

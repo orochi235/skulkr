@@ -2,11 +2,6 @@
 
 Open work on skulkr. Each entry says when it closes.
 
-- [ ] (P1) A guided run starts at `main`'s tip, not on the area's newest unlanded fix branch as `scour fix` stacks
-  (2026-12-02): run 160 on core.core.ops, stopped mid-landing, left its branch unlanded, and the next `scour guide`
-  opened run 162 at `main`, so landing 162 alone would have dropped 160's nine fixes; stacked by hand with
-  `git reset --hard scour160-core.core.ops-b1`. `openGuide` in `src/scourGuide.mjs` should base its branch as
-  `scour fix` does. Closes when a guided run after an unlanded one carries its commits.
 - [ ] (P3) Taking a red guided run back up (`scour guide core.core.ops` after 163's red preflight, 2026-12-03) threw
   once from `addGuideTree`'s `setup.worktree` (weasel's `node scripts/link-workspaces.mjs`) and worked on the next
   call; the error went to stderr and was lost. The worktree had been removed by `--land` and was being re-added.

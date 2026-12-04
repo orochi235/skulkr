@@ -14,6 +14,7 @@ import { heldAlive, leaseAt } from './lease.mjs';
 import { freezeCommitOf, ledgerOf } from './ledger.mjs';
 import { claimFixRunIn, fixBatchesFor, landFixRun, scourFindingsMarkdown } from './scourFix.mjs';
 import { landed } from './scourCycles.mjs';
+import { stackBranchFor } from './scourFixBase.mjs';
 import { fixRunsIn } from './scourFixStatus.mjs';
 import { GUIDED, guidedCommitsOf, guidedDefectsOf } from './scourGuideLog.mjs';
 import { addGuideTree, guideLines, holdFor, jobDirOf, lockOf, sessionPidOf } from './scourGuideRun.mjs';
@@ -55,7 +56,9 @@ const openGuide = (cfg, root, id, args, say, env) => {
   const run = { n, dir: runDir };
   const ids = b.defects.map((d) => d.id);
   holdFor(cfg, id, pid, n, { n: b.n, ids }, env);
-  const base = freezeCommitOf(cfg, root, cfg.git.main);
+  // Stacked as `scour fix` stacks, so landing this run carries the area's earlier unlanded fixes.
+  const on = stackBranchFor(cfg, root, id) ?? cfg.git.main;
+  const base = freezeCommitOf(cfg, root, on);
   const branch = `scour${n}-${id}-b${b.n}`;
   const tree = addGuideTree(cfg, root, n, base, branch);
   const guide = { area: id, n: b.n, ids, branch, base, tree, root, defects: b.defects.map((d) => ({ id: d.id, recurrent: d.recurrent, files: filesOf(d, ledger.files) })) };
@@ -64,9 +67,9 @@ const openGuide = (cfg, root, id, args, say, env) => {
   writeFileSync(join(dir, 'scour.md'), scourFindingsMarkdown(b.defects));
   writeJson(join(dir, GUIDED), guide, 1);
   writeFileSync(join(dir, 'fix.log'), `skulkr: guided by Claude Code session ${env.CLAUDE_CODE_SESSION_ID ?? `pid ${pid}`}\n`);
-  const record = { run: n, area: id, commit: base, on: cfg.git.main, ledgerCommit: ledger.commit, size: ids.length, guided: true, guide: { n: b.n }, started: new Date().toISOString(), batches: [] };
+  const record = { run: n, area: id, commit: base, on, ledgerCommit: ledger.commit, size: ids.length, guided: true, guide: { n: b.n }, started: new Date().toISOString(), batches: [] };
   writeJson(join(runDir, 'record.json'), record, 1);
-  loggingSay(cfg, id, say)(`guided fix ${n} on ${id} at ${base.slice(0, 10)}: batch ${b.n}, ${ids.join(' ')}`);
+  loggingSay(cfg, id, say)(`guided fix ${n} on ${id} at ${base.slice(0, 10)}${on === cfg.git.main ? '' : ` (on ${on})`}: batch ${b.n}, ${ids.join(' ')}`);
   for (const line of guideLines(run, guide)) say(line);
   return { ...run, record, guide };
 };
