@@ -80,8 +80,8 @@ starts no spot fix.
 
 A ruling that closes the defect a delve paused for (`fixed`, `dismiss` or `filed`), or a fix run that already settled it
 (`fixed` once the run landed, a landing backfilled as `main merged <sha> by hand` included, a verified `not a defect`
-or `duplicate`), or a round's fixer that the registry records as fixing it, settles it as a spot fix with that verdict would, with `run` null: `scour rule` settles it at once, and a fix drain at each check
-(`settleRuledSpots`, 2026-11-30). A `fixed` ruling waits until the commit its `--in` names is in `main`. So a defect
+or `duplicate`), or a round's fixer that the registry records as fixing it, settles it as a spot fix with that verdict would, with `run` null: `scour rule` settles it at once, a fix drain at each check
+(`settleRuledSpots`, 2026-11-30), and a delve as it stops, so it never pauses for one already closed (2026-12-04). A `fixed` ruling waits until the commit its `--in` names is in `main`. So a defect
 fixed by hand clears its area's delve the same way.
 
 ### Spot fix rounds

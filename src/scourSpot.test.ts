@@ -116,6 +116,17 @@ describe('spot fixes', () => {
     expect(settleRuledSpots(p.cfg, p.root, () => {})).toEqual([]);
   });
 
+  it('settles only the areas named, given some', () => {
+    const p = pausedProject();
+    const tip = fixBranch(p, true);
+    writeFixQueue(p.cfg, ['src']);
+    setFixHold(p.cfg, 'src', 'D1');
+    writeRulings(p, [{ area: 'src', commit: p.commit, id: 'D1', ruling: 'fixed', why: 'by hand', in: tip }]);
+    expect(settleRuledSpots(p.cfg, p.root, () => {}, null, ['other'])).toEqual([]);
+    expect(fixQueueOf(p.cfg)).toEqual(['src']);
+    expect(settleRuledSpots(p.cfg, p.root, () => {}, null, ['src'])).toEqual(['src']);
+  });
+
   it('settles a spot defect ruled fixed in an area queued to fix whole, leaving it queued and its delve unbumped', () => {
     const p = pausedProject();
     const tip = fixBranch(p, true);
