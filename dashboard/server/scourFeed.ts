@@ -2,7 +2,8 @@
  * A tenant's scour state pushed to every Scour page watching it, at `<base>api/t/<name>/scour-events` as server-sent
  * events: `changed`, sent after a rebuild of the `scour ls --json` listing whose text changed, so the page asks for it
  * at once. While anyone watches, `<state>/scour/` is watched for what moves a queue or a job: its top-level files (the
- * queues, cuts, bumps and drains) and each area's `lock`, the lease a live scour or fix run holds.
+ * queues, cuts, bumps and drains), each area's `lock`, the lease a live scour or fix run holds, and each area's
+ * `ledger.json`, where a delve's pass lands, so its chart shows the pass as the build after it ends rather than a poll later.
  */
 import { watch as fsWatch } from 'node:fs';
 import type { ServerResponse } from 'node:http';
@@ -23,10 +24,10 @@ export interface ScourFeedOptions {
   readonly debounceMs?: number;
 }
 
-/** Whether a change at `file`, relative to the scour directory, can move a queue or a job. */
+/** Whether a change at `file`, relative to the scour directory, can move a queue, a job or a ledger. */
 export const movesScour = (file: string): boolean => {
   const parts = file.split(sep);
-  return (parts.length === 1 && parts[0]!.endsWith('.json')) || (parts.length === 2 && parts[1] === 'lock');
+  return (parts.length === 1 && parts[0]!.endsWith('.json')) || (parts.length === 2 && (parts[1] === 'lock' || parts[1] === 'ledger.json'));
 };
 
 const fsEvents: NonNullable<ScourFeedOptions['watch']> = (dir, onChange) => {

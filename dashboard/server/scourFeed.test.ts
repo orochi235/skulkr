@@ -13,10 +13,11 @@ const response = () => {
 const tick = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 describe('createScourFeed', () => {
-  it('counts the queues, cuts, drains and leases as moves, and nothing deeper', () => {
+  it('counts the queues, cuts, drains, leases and ledgers as moves, and nothing deeper', () => {
     expect(movesScour('fix-run.json')).toBe(true);
     expect(movesScour(join('text.layout', 'lock'))).toBe(true);
-    expect(movesScour(join('text.layout', 'ledger.json'))).toBe(false);
+    expect(movesScour(join('text.layout', 'ledger.json'))).toBe(true);
+    expect(movesScour(join('text.layout', 'reviews', '03-claude.md'))).toBe(false);
     expect(movesScour(join('fix-134', 'jobs', 'x.log'))).toBe(false);
     expect(movesScour('fix-text.layout.log')).toBe(false);
   });
