@@ -66,7 +66,9 @@ describe('hand-fix batches', () => {
     expect(two).toMatchObject({ n: 2, phase: 'fixing', fixed: 1, fixedAt: '2026-11-30T11:00:00Z', landedAt: null });
     // The live branch's creation is kept, so it outlives the branch.
     expect(two.start).toEqual(expect.any(String));
-    expect(handFixStartsOf(p.cfg)).toEqual({ 2: two.start });
+    // With the Claude config directory that saw it, for the card's account badge.
+    expect(handFixStartsOf(p.cfg)).toEqual({ 2: { start: two.start, configDir: expect.any(String) } });
+    expect(two).toHaveProperty('account');
   });
 
   it('reads a live batch as landing once it holds a batch\'s fixes, and is off without the setting', () => {

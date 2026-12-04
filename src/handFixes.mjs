@@ -3,27 +3,33 @@
  * a branch `<branch>` (the first) or `<branch>-<N>`, one commit per defect carrying a `Defect: <area> <id>` line, landed
  * by a merge into `main` whose subject `merges` matches. Read from git alone, but for each batch's start: a branch's
  * creation lives only in its reflog, which goes with the branch once it lands, so each start seen is kept in
- * `<state>/scour/hand-fixes.json` (`{ "<N>": "<iso>" }`, one line per batch ever started).
+ * `<state>/scour/hand-fixes.json`, one line per batch ever started: `{ "<N>": { start, configDir } }`, `configDir` the
+ * Claude config directory of the skulkr process that first saw it (the dashboard's, normally), for the card's account
+ * badge; an older line is the start's ISO string alone.
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { accountLabelFor, configDir } from './account.mjs';
 import { gitIn } from './batch.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
 
 const startsFileOf = (cfg) => join(scourStateDirOf(cfg), 'hand-fixes.json');
 
-/** Each batch's recorded start, by its number. */
-export const handFixStartsOf = (cfg) => {
+const startsRawOf = (cfg) => {
   try { return JSON.parse(readFileSync(startsFileOf(cfg), 'utf8')); } catch { return {}; }
 };
 
-/** Records batch `n`'s start, unless one is recorded already. */
-export const recordHandFixStart = (cfg, n, iso) => {
-  const starts = handFixStartsOf(cfg);
+/** Each batch's recorded start, by its number: `{ start, configDir }`, `configDir` null on a line from before it was kept. */
+export const handFixStartsOf = (cfg) => Object.fromEntries(Object.entries(startsRawOf(cfg))
+  .map(([n, v]) => [n, typeof v === 'string' ? { start: v, configDir: null } : v]));
+
+/** Records batch `n`'s start and this process's Claude config directory, unless a start is recorded already. */
+export const recordHandFixStart = (cfg, n, iso, env = process.env) => {
+  const starts = startsRawOf(cfg);
   if (starts[n]) return;
   const file = startsFileOf(cfg);
   if (!existsSync(dirname(file))) mkdirSync(dirname(file), { recursive: true });
-  writeFileSync(file, `${JSON.stringify({ ...starts, [n]: iso }, null, 1)}\n`);
+  writeFileSync(file, `${JSON.stringify({ ...starts, [n]: { start: iso, configDir: configDir(env) } }, null, 1)}\n`);
 };
 
 const SEP = '\x1f';
@@ -100,7 +106,7 @@ export const handFixesIn = (cfg, root) => {
   const starts = handFixStartsOf(cfg);
   const batches = merges.map(([sha, at], i) => {
     const n = i + 1;
-    return { n, phase: 'landed', start: starts[n] ?? null, ...fixesOf(git, `${sha}^1..${sha}^2`), landedAt: at };
+    return { n, phase: 'landed', start: starts[n]?.start ?? null, account: accountLabelFor(starts[n]?.configDir), ...fixesOf(git, `${sha}^1..${sha}^2`), landedAt: at };
   });
   let live = [];
   try { live = git('for-each-ref', '--format=%(refname:short)', `refs/heads/${hf.branch}`, `refs/heads/${hf.branch}-*`).split('\n').filter(Boolean); } catch { /* none */ }
@@ -109,11 +115,14 @@ export const handFixesIn = (cfg, root) => {
     const n = numberOf(hf.branch, branch);
     if (!Number.isInteger(n) || batches.some((b) => b.n === n)) continue;
     const created = createdAt(git, branch);
-    if (created) recordHandFixStart(cfg, n, created);
+    if (created && !starts[n]) {
+      recordHandFixStart(cfg, n, created);
+      starts[n] = handFixStartsOf(cfg)[n];
+    }
     const { fixed, fixedAt, defects } = fixesOf(git, `${main}..${branch}`);
     const testing = (detached ??= detachedHeadsIn(git)).has(git('rev-parse', branch));
     const phase = fixed >= (hf.per ?? Infinity) || testing || rebasedIn(git, branch, main) ? 'landing' : 'fixing';
-    batches.push({ n, phase, start: starts[n] ?? created, fixed, fixedAt, landedAt: null, defects });
+    batches.push({ n, phase, start: starts[n]?.start ?? created, account: accountLabelFor(starts[n]?.configDir), fixed, fixedAt, landedAt: null, defects });
   }
   return { per: hf.per ?? null, batches: batches.sort((a, b) => a.n - b.n) };
 };

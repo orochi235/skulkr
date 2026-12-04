@@ -2,6 +2,7 @@ import { elapsedReading, type Stamp } from '@dash/audits/liveTime';
 import { DefectCallout, useDefectCallout } from './DefectCallout';
 import { FixShelf, shelfCountsOf } from './FixShelf';
 import { STAT_TONE, shelfToneOf, type Stat } from './LedgerHero';
+import { AccountBadge } from './AccountBadge';
 import { RunCard, RunClock } from './RunCard';
 import { timedLines } from './RunRow';
 import type { FixShelf as FixShelfData, HandFixBatch, HandFixes as HandFixesData, SaturationLedger } from './saturation.types';
@@ -122,7 +123,7 @@ export function SpotCard({ batch, ledgers, onPickDefect, stamp }: {
   };
   return (
     <RunCard
-      host={hostEvents} label="Spot fix rounds" pill={batch.phase === 'landing' ? 'land' : 'spot'} title={spotBranchOf(batch)} facts={batch.phase}
+      host={hostEvents} label="Spot fix rounds" pill={batch.phase === 'landing' ? 'land' : 'spot'} title={spotBranchOf(batch)} facts={<>{batch.phase}<AccountBadge account={batch.account} /></>}
       clock={<RunClock word="batch" tip="Since the batch branch was made." reading={elapsedReading(batch.start, null, true, stamp)} />}
       stats={{ label: 'This batch', stats: handStatsOf(batch, per, shelf) }}
       chart={<FixShelf shelf={shelf} landed={NO_LANDED} onPickDefect={pick} traced={traced} onTrace={setTraced} />}

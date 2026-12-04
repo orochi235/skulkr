@@ -336,6 +336,8 @@ export interface HandFixBatch {
   readonly n: number;
   readonly phase: 'fixing' | 'landing' | 'landed';
   readonly start: string | null;
+  /** The Claude account of the skulkr process that first saw the batch's branch, as its badge; null where none was kept. */
+  readonly account?: string | null;
   readonly fixedAt: string | null;
   readonly landedAt: string | null;
   readonly fixed: number;

@@ -64,16 +64,16 @@ export const columnsFor = (shelf: FixShelfData | null | undefined, landed: Reado
   return [id, ...COLUMNS.slice(1, -1), fix, COLUMNS.at(-1)!];
 };
 
-/** A ledger's defects split by whether each is closed (`isDefectClosed`), the unresolved first; the resolved group only
- *  where it has rows. Each is its own table, sorted on its own: weasel's DataGrid cannot group rows. */
+/** A ledger's defects split by whether each is closed (`isDefectClosed`), the unresolved first; a group only where it
+ *  has rows. Each is its own table, sorted on its own: weasel's DataGrid cannot group rows. */
 export const defectGroupsOf = (ledger: SaturationLedger) => {
   const landed = landedRunsOf(ledger);
   const closed = ledger.defects.filter((d) => isDefectClosed(ledger.fix?.statuses[d.id], d.registry, landed));
   const open = ledger.defects.filter((d) => !closed.includes(d));
   return [
     { label: 'Unresolved', closed: false, rows: open },
-    ...(closed.length ? [{ label: 'Resolved', closed: true, rows: closed }] : []),
-  ];
+    { label: 'Resolved', closed: true, rows: closed },
+  ].filter((g) => g.rows.length > 0);
 };
 
 /** The table's groups, each with the ledger `of` it: `tabled`'s (the area's `ledger`, or a set-aside one a picked cycle
@@ -81,8 +81,7 @@ export const defectGroupsOf = (ledger: SaturationLedger) => {
 export const tableGroupsOf = (tabled: SaturationLedger, ledger: SaturationLedger, passes: readonly [number, number] | null, aside: readonly SaturationLedger[]) => {
   const all = defectGroupsOf(tabled).map((g) => ({ ...g, of: tabled }));
   if (!passes) {
-    const own = tabled === ledger ? all : all.filter((g) => g.rows.length > 0);
-    return [...own, ...aside.flatMap((l) => defectGroupsOf(l).filter((g) => g.rows.length > 0).map((g) => ({ ...g, label: `${g.label}, set aside in ${l.id}`, of: l })))];
+    return [...all, ...aside.flatMap((l) => defectGroupsOf(l).map((g) => ({ ...g, label: `${g.label}, set aside in ${l.id}`, of: l })))];
   }
   const [from, to] = passes;
   return all.map((g) => ({ ...g, rows: g.rows.filter((d) => d.firstOccasion !== null && d.firstOccasion >= from && d.firstOccasion <= to) }))
