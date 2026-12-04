@@ -34,20 +34,22 @@ const unfoldedFileOf = (key) => `reviews/unfolded-${key.replace(/[^\w.-]+/g, '-'
  * Keeps a finished report beside the ledger and lists it in the ledger's `unfolded`, where it waits to be folded;
  * clears the job outputs it came from. Answers the new ledger.
  */
-export const stageReport = (cfg, ledger, { key, source, kind, text, findings, costUsd, minutes, reviewed }) => {
+export const stageReport = (cfg, ledger, { key, source, kind, text, findings, costUsd, minutes, reviewed, empty = false }) => {
   const file = unfoldedFileOf(key);
   const path = join(ledgerDirOf(cfg, ledger.area), file);
   mkdirSync(join(path, '..'), { recursive: true });
   writeFileSync(path, text);
-  const next = { ...ledger, unfolded: [...(ledger.unfolded ?? []), { key, source, kind, file, findings, costUsd, minutes, ...(reviewed ? { reviewed } : {}) }] };
+  const next = { ...ledger, unfolded: [...(ledger.unfolded ?? []), { key, source, kind, file, findings, costUsd, minutes, ...(reviewed ? { reviewed } : {}), ...(empty ? { empty } : {}) }] };
   writeLedger(cfg, next);
   rmSync(occasionJobsOf(cfg, ledger.area, key), { recursive: true, force: true });
   return next;
 };
 
-/** Whether the ledger's first unfolded report folds without a matcher: a review into an empty ledger, or one with no findings. */
+/** Whether the ledger's first unfolded report folds without a matcher: a review into an empty ledger, or one with no
+ *  findings; or an ingested report known to hold none (`empty`, a cut area's part given no finding of its report). */
 export const foldsUnmatched = (ledger) => {
   const [entry] = ledger.unfolded;
+  if (entry.kind === 'ingest') return entry.empty === true;
   return entry.kind === 'review' && (ledger.defects.length === 0 || entry.findings.length === 0);
 };
 

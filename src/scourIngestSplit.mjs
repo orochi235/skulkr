@@ -16,7 +16,7 @@ const citedIn = (section, known) => {
 };
 
 /**
- * `text` dealt to `parts` (`{ id, files }`): a Map of part id to its report, and `leftOut`, each finding section that
+ * `text` dealt to `parts` (`{ id, files }`): a Map of part id to its report, `empty`, the parts given no finding, and `leftOut`, each finding section that
  * cites a path no part holds. A section (from a `##`–`######` heading to the next) goes to the part holding the first
  * file it cites; a section citing no path, like the text before the first heading, goes to every part, so each keeps the
  * report's scope, pass ledger and stop reason. A part with no finding of its own still takes the report: the review
@@ -43,5 +43,6 @@ export const splitReportOf = (text, parent, parts) => {
     const titled = /^# /.test(head ?? '') ? [head.replace(/\n|$/, `\n${note}`), ...rest] : [note, ...mine];
     return [p.id, titled.join('\n')];
   }));
-  return { reports, leftOut: dealt.filter((s) => s.to === 'left out').map((s) => s.body.split('\n')[0]) };
+  const empty = new Set(parts.map((p) => p.id).filter((id) => !dealt.some((s) => s.to === id)));
+  return { reports, empty, leftOut: dealt.filter((s) => s.to === 'left out').map((s) => s.body.split('\n')[0]) };
 };

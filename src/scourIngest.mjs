@@ -25,11 +25,11 @@ export const ingestReport = async (cfg, runner, root, id, path, source, args, te
     if (tier(id) === 'off') return skipOff(id, tell);
     return ingestText(cfg, runner, root, id, text, source, args, tell);
   }
-  const { reports, leftOut } = splitReportOf(text, id, parts);
+  const { reports, empty, leftOut } = splitReportOf(text, id, parts);
   tell(`ingest ${id}: cut into ${parts.map((p) => p.id).join(', ')}; each takes the report with the findings in its files`);
   for (const line of leftOut) tell(`ingest ${id}: left out, citing no part's file: ${line}`);
   const out = [];
-  for (const p of parts) out.push(tier(p.id) === 'off' ? skipOff(p.id, tell) : await ingestText(cfg, runner, root, p.id, reports.get(p.id), source, args, tell));
+  for (const p of parts) out.push(tier(p.id) === 'off' ? skipOff(p.id, tell) : await ingestText(cfg, runner, root, p.id, reports.get(p.id), source, args, tell, empty.has(p.id)));
   return out.filter(Boolean);
 };
 
@@ -40,14 +40,14 @@ const skipOff = (id, tell) => {
 };
 
 /** Folds report `text` into `id`'s ledger as one occasion. Answers the ledger. */
-const ingestText = async (cfg, runner, root, id, text, source, args, tell) => {
+const ingestText = async (cfg, runner, root, id, text, source, args, tell, empty = false) => {
   const opts = { fresh: false, at: args.at, acceptOther: true, about: { does: 'ingest' }, say: tell };
   return withFrozen(cfg, root, id, opts, async ({ ledger, frozen, base, commit, wanted, say }) => {
     const ctx = createSaturateContext({ cfg, runner, frozen, base, commit, area: id, say });
     const key = `${pad(ledger.occasions.length + (ledger.unfolded?.length ?? 0) + 1)}-${source}`;
     const reviewed = wanted !== undefined && wanted !== ledger.commit ? wanted : undefined;
     if (reviewed) say(`ingest ${id}: the report reviewed ${reviewed.slice(0, 10)}; folding it into the ledger at ${ledger.commit.slice(0, 10)}`);
-    const staged = stageReport(cfg, ledger, { key, source, kind: 'ingest', text, findings: [], costUsd: 0, minutes: 0, reviewed });
+    const staged = stageReport(cfg, ledger, { key, source, kind: 'ingest', text, findings: [], costUsd: 0, minutes: 0, reviewed, empty });
     const next = await foldPending(ctx, staged, () => scourRuleOf(cfg, root, args));
     say(`saturate ${id}: report at ${writeReport(cfg, id, next, scourRuleOf(cfg, root, args))}`);
     return next;

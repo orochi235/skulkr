@@ -44,6 +44,7 @@ describe('splitReportOf', () => {
       expect(r).not.toContain('Outside every part');
     }
     expect(leftOut).toEqual(['### 3. Outside every part']);
+    expect(splitReportOf(report, 'animator', [...parts, { id: 'animator_3', files: ['packages/animator/src/a.ts'] }]).empty).toEqual(new Set(['animator_3']));
   });
 
   it('resolves a file named by its tail alone', () => {
