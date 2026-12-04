@@ -1,13 +1,41 @@
 # Handoff
 
-For the next session in skulkr. Updated 2026-12-04 ~10:00 local. Check each claim against the tree.
+For the next session in skulkr. Updated 2026-12-04 ~13:00 local. Check each claim against the tree.
 
 ## State
 
 On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. Live jobs: `pgrep -fl "skulkr.mjs scour"`.
 Commit each verified change on `main` without asking (Mike, 2026-11-27).
 
-## Latest (2026-12-04 ~10:00, PW session): spot rounds 17 and 18 landed
+## Latest (2026-12-04 ~13:00, PW session): seven guided fix runs landed
+
+Mike (~09:45): "do a guided round on core.input. why was core.input not already in the fix queue?", then "let's do
+another 6 guided fix rounds as well". All landed on weasel `main` and were pushed by the landings: 185 core_2
+(core.input), 186 audio_1, 187 quantity_4 (first batch), 188 apps.ui-lab_2, 189 animator.engine_5, 190 animator_3,
+191 animator_1. Each run's verdicts: `<state>/scour/fix-<N>/record.json`.
+
+**Next: fix the stale-record bug** (`docs/TODO.md` P1, first entry): an ejected defect stays `fixed` in its run's
+state record, so quantity_4 D23 D14 and animator_3 D5 can't be picked up again. Then their fixes: D23 D14 need
+`out[target] = 1` in weasel `packages/quantity/src/view.ts` written with `setOwn` (`check:proto-index`); animator_3 D5
+needs `857768d070` re-applied plus `frameLoopRef` in the clock effect's deps in `useAnimator.ts`.
+
+**Waiting on Mike** (asked, no answer yet):
+- Should a delve that stops with open defects queue its area at the fix queue's end (below the cut)? Today nothing
+  does; core.input, modes, gestures_4, ui.components.part1_2, prefs_1, loupe, measure all stopped unqueued.
+- quantity_4 D27 (does the unit parser take a locale?) and D21 (a new public length conversion with no offsets,
+  minor bump of `@weasel-js/quantity`; name?).
+- animator_3 D3: `SpringOptions.interpolate` is never read — remove (major), `@deprecated` (patch), or implement.
+- animator.engine_5 D5: a spring voice rewound past its own start — replay at once on a forward flip, or wait for its
+  start time (needs a delayed cue in blits).
+- To look at: audio_1's new throws on bad input, and its D7 edge-gain table, from memory of browser code, unchecked;
+  animator_1's choices (work after `dispose()` canceled a microtask later; a canceled or throwing loop pass ends the
+  loop without `onDone`; public `axisIndexes` dedupes); gestures_3 D2's `minor` changeset (round 18).
+- The wrench on the map is "in the fix queue"; Mike asked why geom areas with 0 open wear it. The only wrenched geom
+  cells (geom.paths.measure/simplify/transform) have 7–8 open; asked him where he saw 0.
+
+Leftover: empty weasel branch `scour192-quantity_4-b1` (a dropped guided run) can be deleted.
+
+## Earlier (2026-12-04 ~10:00, PW session): spot rounds 17 and 18 landed
 
 **Round 18 landed** (~09:40) at weasel `f0c76a39d3` after a green fleet run (24733 passed, 0 failed), gestures_4 D1,
 gestures_3 D2 and lottie D2 ruled fixed; its worktree and `spot17-lottie` removed. gestures_3 D2's changeset is
