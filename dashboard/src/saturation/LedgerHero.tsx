@@ -112,7 +112,11 @@ export function StatRow({ label, stats }: { label: string; stats: readonly Stat[
 }
 
 /** A ledger's headline figures: its defect counts, and under them what a next pass looks like. */
-export function LedgerHero({ ledger }: { ledger: SaturationLedger }) {
+export function LedgerHero({ ledger, delvePasses = 0 }: {
+  ledger: SaturationLedger;
+  /** The passes the delve live on it has landed (`liveDelvePassesOf`), shown beside every pass's count when over 0. */
+  delvePasses?: number;
+}) {
   const c = heroCountsOf(ledger);
   const counts: Stat[] = [
     ['found', String(c.found)],
@@ -122,6 +126,8 @@ export function LedgerHero({ ledger }: { ledger: SaturationLedger }) {
     ['fixed', String(c.fixed), shelfToneOf('fixed'), ...(c.ignored ? [`Every closed defect: ${c.fixed - c.ignored} fixed, and ${c.ignored} closed without a fix (stale, not a defect, a duplicate, or filed).`] : [])] as Stat,
   ];
   const outlook: Stat[] = [
+    ['passes', String(ledger.occasions), undefined, 'Passes over the area in all.'],
+    ...(delvePasses > 0 ? [['this delve', String(delvePasses), undefined, 'Passes the live delve has landed, counting those before a spot fix it paused for.'] as Stat] : []),
     leftStatOf(ledger),
     nextNewStatOf(ledger, s.estimate!),
     nextDefectStatOf(ledger, s.estimate!),

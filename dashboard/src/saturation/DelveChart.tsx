@@ -11,6 +11,8 @@ const TILE_H = 7;
 /** How far a tile's top and side faces recede, up and to the right. */
 const DEPTH = 8;
 const AXIS = 13;
+/** The fewest passes a live delve's axis spans. */
+const FRESH = 5;
 
 /** What a pass's finding was: the first sighting of a defect a later pass saw again, the first of one no other pass
  *  has seen, or a defect an earlier pass had already found. */
@@ -121,7 +123,9 @@ export function DelveChart({ ledger, max = null, live = false, onPickDefect, tra
     && stacks[pass - 1]!.every(({ defect }) => settledAt(defect, pass));
   const ghosts = Math.max(0, Math.round(ledger.unseen ?? 0));
   const out = live ? passesOutOf(ledger, done) : [];
-  const columns = columnsOf(Math.max(from + 1, spanOf(done, max, live, out.at(-1) ?? done)), folds, open, from);
+  // A delve just under way still draws an axis of `FRESH` passes, up to its cap, rather than a stub.
+  const least = from + (live ? Math.min(FRESH, (max ?? Infinity) - from + 1) : 2) - 1;
+  const columns = columnsOf(Math.max(least, spanOf(done, max, live, out.at(-1) ?? done)), folds, open, from);
   const folding = columns.some((c) => 'from' in c || c.opened !== null);
   const passes = columns.flatMap((c) => ('pass' in c && c.pass <= done ? [c.pass] : []));
   // A pass out stacks a neutral tile per finding written so far; they take their colors when the pass folds.
@@ -141,7 +145,7 @@ export function DelveChart({ ledger, max = null, live = false, onPickDefect, tra
     .map((from) => ({ from, ks: columns.flatMap((c, k) => ('pass' in c && c.opened === from ? [k] : [])) }));
   return (
     <svg ref={chart} className={traced ? `${s.chart} ${s.tracing}` : s.chart} viewBox={`0 0 ${width} ${height}`} width={width} role="img"
-      aria-label={`${Math.max(0, done - from + 1)} passes, ${ledger.distinct} defects found, about ${ghosts} not found yet`}>
+      aria-label={`${Math.max(0, done - from + 1)} ${done - from === 0 ? 'pass' : 'passes'}, ${ledger.distinct} defects found, about ${ghosts} not found yet`}>
       <line className={s.base} x1={0} x2={width} y1={base} y2={base} />
       {ticks.map(([k, label]) => <text key={k} className={s.tick} x={colX(k) + TILE_W / 2} y={height - 1}>{label}</text>)}
       {columns.map((c, k) => {

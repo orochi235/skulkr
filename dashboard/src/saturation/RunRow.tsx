@@ -21,7 +21,8 @@ import { RunCard, RunClock } from './RunCard';
 import { AreaFilesHover } from '@dash/areaFiles/AreaFilesHover';
 import s from './RunRow.module.css';
 import { LANDING_STAGES } from './landingStages';
-import { firstPassSinceOf, medianPassMinutesOf, passMinutesOf } from './passTime';
+import { liveDelveStartOf } from './delveStart';
+import { medianPassMinutesOf, passMinutesOf } from './passTime';
 import { usd } from './format';
 
 /** What each live job's log said last (`recent`), newest first, each led by the job's key: a run's log says nothing
@@ -190,8 +191,10 @@ export const pillOf = (l: Pick<SaturationLedger, 'running'>): string => {
  *  lines, and its figures and chart, a hovered tile's defect called out over it and a clicked one picked in the ledger's
  *  own pane; a landing fix run (`pillOf`'s `land`) shows no job pills, figures or chart, its job lines and the Landing
  *  panel standing in for them, and opens only as the Landing panel's callout. */
-export function LiveRun({ ledger: l, delve, riders = [], onPick, onPickDefect, stamp }: {
-  ledger: SaturationLedger; delve?: number; riders?: readonly Rider[]; onPick: (id: string) => void; onPickDefect: (area: string, id: string) => void; stamp: Stamp;
+export function LiveRun({ ledger: l, delve, start = null, riders = [], onPick, onPickDefect, stamp }: {
+  ledger: SaturationLedger; delve?: number;
+  /** A live delve's first pass (`liveDelveStartOf`), where its chart starts; null for any other run. */
+  start?: number | null; riders?: readonly Rider[]; onPick: (id: string) => void; onPickDefect: (area: string, id: string) => void; stamp: Stamp;
 }) {
   const r = l.running!;
   const pill = pillOf(l);
@@ -218,7 +221,7 @@ export function LiveRun({ ledger: l, delve, riders = [], onPick, onPickDefect, s
       chart={r.does === 'fix'
         ? run.fix && <FixShelf shelf={run.fix} landed={landedRunsOf(l)} onPickDefect={pickDefect} traced={traced} onTrace={setTraced} />
         : <DelveChart ledger={l} max={r.max} live={r.does === 'delve'} onPickDefect={pickDefect} traced={traced} onTrace={setTraced} fold={fold}
-          from={r.does === 'delve' ? firstPassSinceOf(l.passes, r.since, l.occasions) : 1} />}
+          from={start ?? 1} />}
       jobs={r.jobs.length > 0 && <ul className={s.jobs}>{r.jobs.map((j) => <JobLine key={j.key} job={j} />)}</ul>}
       log={[...jobLinesOf(r.jobs), ...timedLines(r.log)]}
     >
@@ -267,7 +270,7 @@ export function RunRow({ ledgers, history = [], landings = [], stamp, onPick, on
   return (
     <section className={s.now} aria-label="Scouring now">
       {lead}
-      {live.map((l) => <LiveRun key={l.id} ledger={l} delve={delves.get(l.area)} riders={riders.get(l.id)} onPick={onPick} onPickDefect={onPickDefect} stamp={stamp} />)}
+      {live.map((l) => <LiveRun key={l.id} ledger={l} delve={delves.get(l.area)} start={liveDelveStartOf(l, history)} riders={riders.get(l.id)} onPick={onPick} onPickDefect={onPickDefect} stamp={stamp} />)}
     </section>
   );
 }

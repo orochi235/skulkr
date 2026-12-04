@@ -119,6 +119,12 @@ describe('DelveChart', () => {
     expect(titles.every((t) => !t.startsWith('pass 3 '))).toBe(true);
   });
 
+  it('spans a delve just under way over five passes, up to its cap', () => {
+    const fresh = (max: number) => render(<DelveChart ledger={ledger} live max={max} from={4} />).container.querySelector('svg')!.getAttribute('viewBox');
+    expect(fresh(40)).toBe(`0 0 ${5 * 38} 30`);
+    expect(fresh(5)).toBe(`0 0 ${2 * 38} 30`);
+  });
+
   it('marks a pass that found nothing with a patch on the ground', () => {
     const { container } = render(<DelveChart ledger={{ ...ledger, occasions: 4 }} />);
     expect([...container.querySelectorAll('title')].map((t) => t.textContent)).toContain('pass 4 · no findings');

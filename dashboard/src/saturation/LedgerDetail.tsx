@@ -17,6 +17,7 @@ import { LedgerFacts, StopStatus } from './LedgerFacts';
 import type { EjectedDefect, FixShelf as FixShelfData, SaturationDefect, SaturationLedger, ScourHistoryRow } from './saturation.types';
 import { EjectGlyph } from './EjectGlyph';
 import { SpotGlyph } from './SpotGlyph';
+import { liveDelvePassesOf } from './delveStart';
 import s from './LedgerDetail.module.css';
 
 const NO_EJECTED: ReadonlyMap<string, EjectedDefect> = new Map();
@@ -153,7 +154,7 @@ export function LedgerDetail({ ledger, picked: pick, onPickDefect, places = null
       <header className={s.head} {...hostEvents}>
         <div className={`${s.titleRow} ${s.summaryTitle}`}><h2 className={s.title}><AreaName id={ledger.id} /></h2>{places}<DelveAbout ledger={ledger} picks /><span className={s.end}><CyclePicker options={cycleOptions} value={cycle} onChange={setCycle} />{actions}</span></div>
         <div className={s.summary}>
-          <LedgerHero ledger={ledger} />
+          <LedgerHero ledger={ledger} delvePasses={liveDelvePassesOf(ledger, history)} />
           <LedgerFacts ledger={ledger} />
           <div className={s.stack}>
             <StopStatus ledger={ledger} />
