@@ -15,7 +15,7 @@ Check the relevant repository instructions and use Skulkr's reviewer brief as th
 
 Stay blind to other reviews of the area. Do not read its ledger (`<state>/scour/<area>/`, or the landed copy under `<record.dir>/scour/<area>/` in the repository, `.skulkr/scour/` in weasel; `saturation/` in older trees), other reports on it, or `skulkr scour ls` without `--ids`: the ledger's estimates assume each occasion found its defects independently.
 
-Skip every area whose tier is `off` (`node ~/src/skulkr/bin/skulkr.mjs tier [--tenant <name>]` lists the rules, longest prefix winning): ingest takes no report for one. An area may already hold Codex reports; review it all the same, since each report is one more occasion. An area with an unfinished report in the scratch directory below is resumed rather than started over.
+Skip every area whose tier is `off` (`node ~/src/skulkr/bin/skulkr.mjs tier [--tenant <name>]` lists the rules, longest prefix winning): ingest takes no report for one unless the user asks for `--force`. An area may already hold Codex reports; review it all the same, since each report is one more occasion. An area with an unfinished report in the scratch directory below is resumed rather than started over.
 
 Run one area at a time in the requested priority order. For each area, perform sequential passes, varying the review lens and keeping a pass ledger. Start with the files and contracts, then trace callers, state transitions, numeric boundaries, error handling, or other relevant paths. Each pass needs a fresh search for defects. Verification and deduplication alone do not constitute a pass. Keep prior findings available for deduplication and describe the passes as context-sharing.
 

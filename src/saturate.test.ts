@@ -1,4 +1,5 @@
 import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { setTier } from './tiers.mjs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ledgerOf, writeLedger } from './ledger.mjs';
@@ -122,6 +123,20 @@ describe('skulkr saturate', () => {
     expect(ledger.occasions.at(-1)).toMatchObject({ n: 2, source: 'gpt-pro', kind: 'ingest', findings: 2, file: 'reviews/02-gpt-pro.md' });
     expect(ledger.defects.map((d: { claim: string; sightings: number[] }) => [d.claim, d.sightings])).toEqual([['A', [1]], ['B', [1, 2]], ['Z', [2]]]);
     expect(runner.tasks).toEqual(['proj-saturate-src-02-gpt-pro-match1']);
+  });
+
+  it('skips a report for an area whose tier is off, unless --force', async () => {
+    const { root, cfg } = project();
+    await saturateCommand(cfg, fakeRunner([['A']]), root, ['src', '--max', '1'], () => {});
+    setTier(cfg, 'src', 'off');
+    const path = join(scratch(), 'gpt.md');
+    writeFileSync(path, '# Audit\n\n## Z\nelse\n');
+    const lines: string[] = [];
+    await saturateCommand(cfg, fakeRunner([]), root, ['ingest', 'src', path, '--source', 'gpt-pro'], (l) => lines.push(l));
+    expect(lines).toEqual(['ingest src: skipped, its tier is off (--force takes the report anyway; `skulkr tier src normal` takes them again)']);
+    expect(ledgerOf(cfg, 'src').occasions).toHaveLength(1);
+    await saturateCommand(cfg, fakeRunner([]), root, ['ingest', 'src', path, '--source', 'gpt-pro', '--force'], () => {});
+    expect(ledgerOf(cfg, 'src').occasions).toHaveLength(2);
   });
 
   it('ingests a report taken at another commit into the ledger at its own, noting the commit it reviewed', async () => {

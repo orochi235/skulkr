@@ -12,30 +12,30 @@ import { tierFor } from './tiers.mjs';
 
 /**
  * Folds an externally written report into `id`'s ledger as one occasion. Where scour has cut `id` into parts, each
- * part takes it, with the findings in its own files (`splitReportOf`). An area whose tier is `off` takes none. Answers the ledger, or the parts' ledgers.
+ * part takes it, with the findings in its own files (`splitReportOf`). An area whose tier is `off` takes none, unless `args.force`. Answers the ledger, or the parts' ledgers.
  */
 export const ingestReport = async (cfg, runner, root, id, path, source, args, tell) => {
   if (!source) throw new Error('ingest wants --source <name>: who wrote the report');
   if (!existsSync(path)) throw new Error(`no report at ${path}`);
   const text = readFileSync(path, 'utf8');
-  const tier = tierFor(cfg);
+  const off = (area) => !args?.force && tierFor(cfg)(area) === 'off';
   const areas = scourAreasAt(cfg, root, 'HEAD');
   const parts = areas.some((a) => a.id === id) ? [] : areas.filter((a) => a.parent === id);
   if (!parts.length) {
-    if (tier(id) === 'off') return skipOff(id, tell);
+    if (off(id)) return skipOff(id, tell);
     return ingestText(cfg, runner, root, id, text, source, args, tell);
   }
   const { reports, empty, leftOut } = splitReportOf(text, id, parts);
   tell(`ingest ${id}: cut into ${parts.map((p) => p.id).join(', ')}; each takes the report with the findings in its files`);
   for (const line of leftOut) tell(`ingest ${id}: left out, citing no part's file: ${line}`);
   const out = [];
-  for (const p of parts) out.push(tier(p.id) === 'off' ? skipOff(p.id, tell) : await ingestText(cfg, runner, root, p.id, reports.get(p.id), source, args, tell, empty.has(p.id)));
+  for (const p of parts) out.push(off(p.id) ? skipOff(p.id, tell) : await ingestText(cfg, runner, root, p.id, reports.get(p.id), source, args, tell, empty.has(p.id)));
   return out.filter(Boolean);
 };
 
 /** Says `id` takes no report, its tier being `off` (README "Tiers"); answers null. */
 const skipOff = (id, tell) => {
-  tell(`ingest ${id}: skipped, its tier is off (\`skulkr tier ${id} normal\` to take reports again)`);
+  tell(`ingest ${id}: skipped, its tier is off (--force takes the report anyway; \`skulkr tier ${id} normal\` takes them again)`);
   return null;
 };
 

@@ -833,7 +833,7 @@ since its passes were not independent. A report taken at a commit other than the
 the same, at the ledger's commit, its occasion's `reviewed` naming the commit it read (2026-12-03). A report on an area scour has cut goes to every part, each copy holding the findings
 in that part's files, dealt by the first file each cites (`scourIngestSplit.mjs`), and the text citing no file shared by all; a finding citing
 only files outside every part is left out and named (2026-12-03). An area may take any number of reports from one source:
-ingest is an intake path like any other, not one occasion per source. An area whose tier is `off` takes no report, a cut area's `off` parts none of their share. A part given none of the report's findings folds it with no matcher, as a pass that found nothing. `ls` lists every ledger with its estimates, cost and defects (`--json` for the
+ingest is an intake path like any other, not one occasion per source. An area whose tier is `off` takes no report, a cut area's `off` parts none of their share, unless `--force` (2026-12-04). A part given none of the report's findings folds it with no matcher, as a pass that found nothing. `ls` lists every ledger with its estimates, cost and defects (`--json` for the
 dashboard's Scour page: `ledgers`, `queue`, every area `scour run` would delve in its order, numbered on the page's map,
 `fixQueue`, `bumps`, `subareas` and more); `ls --ids` prints only the names of areas with a ledger, in the state
 directory or landed, holding an occasion from `--source` (any, without it), so a reviewer that must stay blind to the
