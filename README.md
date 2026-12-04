@@ -690,7 +690,7 @@ It stops once the combined estimate puts fewer than `saturate.stopUnseenPerKloc`
 lines (fewer than one, where the lines cannot be counted), the chance that the next occasion's finding
 is new falls under `saturate.stopNextNew` (20%), the next defect would cost over `--per-defect` dollars
 (`saturate.stopUsdPerDefect`, 4× the going rate, below), another pass would take what this command has spent past `--usd`, or `--max`
-occasions (`saturate.max`, 40) are in the ledger on its current code. The estimates and the price are the stop gates: one tripping stops the delve, or `saturate.stopGates` of them at once where it is higher (2026-11-29); the limit of occasions and `--usd` stop it alone. None of the estimates stops a ledger before `saturate.minPasses` (5) occasions: at two, forge.vite.part1 read as saturated with its next-new chance at 100% (2026-11-26). Both limits count only passes since a spot fix last moved the code, as the estimates do, so a delve after a fix runs its five again rather than stopping after one or two; the progress line reads `2/40 (pass 7)` where the two counts differ (Mike, 2026-12-03).
+occasions (`saturate.max`, 40) are in the ledger on its current code. The estimates and the price are the stop gates: one tripping stops the delve, or `saturate.stopGates` of them at once where it is higher (2026-11-29); the limit of occasions and `--usd` stop it alone. None of the estimates stops a ledger before `saturate.minPasses` (5) occasions: at two, forge.vite.part1 read as saturated with its next-new chance at 100% (2026-11-26). Both limits count only passes since a spot fix last changed the area's own files (the estimates count every pass), so a delve after a fix runs its five again rather than stopping after one or two; the progress line reads `2/40 (pass 7)` where the two counts differ (Mike, 2026-12-03).
 
 One gate stands apart: once a delve has found a single defect `saturate.stopSeen` times (5), it stops, even before
 `minPasses`, so that defect is fixed before it fills later passes (2026-11-30); 0 turns it off. See "Spot fixes".
@@ -886,7 +886,7 @@ answer different questions:
 | Estimate | What it is | When to trust it |
 |---|---|---|
 | Chao2 per source | Chao2 over one source's occasions alone, on the current code as below: from how many defects it found once (Q1) and twice (Q2) | A floor for what that reviewer can find, never the area's total: reviews by one model resemble each other, so they miss the same defects every time and the estimate runs low |
-| Chao2 combined | The same over every occasion since a spot fix last moved the code passes read (`movedAfterOf`, 2026-12-02): a defect closed before then can never be seen again, so it would stay a singleton and swell the estimate; drives the stop rule, which has no estimate to trip on until two passes follow the move | Better than either source's alone, still low while one source dominates the occasions |
+| Chao2 combined | The same over every occasion, inherited ones included: a spot fix discards none (Mike, 2026-12-03, reversing 2026-12-02's cut to the passes since the code moved; a weight can come later if closed defects swell it); drives the stop rule | Better than either source's alone, still low while one source dominates the occasions |
 | Chapman across sources | Each source's union of defects as one list, and their overlap; every pair with more than two sources | Better while the sources find different kinds of defect, since they then err independently; meaningless while one source has only an occasion or two |
 
 ## The service

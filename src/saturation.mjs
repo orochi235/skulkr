@@ -49,9 +49,13 @@ export const withInherited = (ledger) => {
   };
 };
 
-/** The pass after which `ledger`'s passes last began reading other code: its latest spot fix that moved `reviewAt`
- *  (docs/scour.md "Spot fixes"); 0 for none. */
-export const movedAfterOf = (ledger) => Math.max(0, ...(ledger.spotFixes ?? []).filter((f) => f.to && f.from !== f.to).map((f) => f.after));
+/** Whether spot fix `f` changed the code its area's passes read: `changed`, where its settling compared the area's own
+ *  files, else (recorded before that) any move of `reviewAt`. */
+const changedCode = (f) => (f.changed ?? (Boolean(f.to) && f.from !== f.to));
+
+/** The pass after which `ledger`'s passes last began reading other code: its latest spot fix that changed the area's
+ *  files (docs/scour.md "Spot fixes"); 0 for none. */
+export const movedAfterOf = (ledger) => Math.max(0, ...(ledger.spotFixes ?? []).filter(changedCode).map((f) => f.after));
 
 /** `ledger` with its inherited passes (`withInherited`), less every pass before its code last moved (`movedAfterOf`):
  *  a defect closed by then can never be sighted again, so those passes would keep it a singleton and swell Chao2
@@ -62,11 +66,12 @@ export const withCurrentPasses = (ledger) => {
   return after > 0 ? { ...all, occasions: all.occasions.filter((o) => o.n > after) } : all;
 };
 
-/** Chao2 over `ledger`'s passes on its current code (`withCurrentPasses`); `own`, its own passes on that code, which
+/** Chao2 over every pass `ledger` has had, inherited ones included: a move of its code discards none (Mike,
+ *  2026-12-03, reversing 2026-12-02's cut to the passes since); `own`, its own passes since its code last moved, which
  *  the stop rule's pass limits count, so a delve after the code moves runs its minimum again (Mike, 2026-12-03); and
  *  `total`, every pass it ever had. */
 export const estimateOf = (ledger) => {
-  const all = withCurrentPasses(ledger);
+  const all = withInherited(ledger);
   const most = mostSeenOf(ledger);
   const after = movedAfterOf(ledger);
   const own = ledger.occasions.filter((o) => o.n > after).length;

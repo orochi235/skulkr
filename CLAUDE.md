@@ -194,8 +194,9 @@ weasel cutover.
   - weasel's fixer brief no longer running `checks:gate`, its verify running the checks on the fleet instead: spot fixers
     spent most of their session blocked on it, often past the prompt cache's life (2026-11-30).
   - the map's `handFixes`, weasel's batches fixed by hand, read from git (docs/scour.md "Spot fix rounds", 2026-11-30).
-  - Chao2, and so the stop rule, the queue's price and order, and Left and Chance, counting only passes since a spot fix
-    last moved the code passes read (README "The report", 2026-12-02).
+  - Chao2, and so the stop rule, the queue's price and order, and Left and Chance, counting every pass again, a spot
+    fix discarding none (README "The report", 2026-12-03); a delve's pass limits count passes since a spot fix last
+    changed the area's own files, not any move of `main` (2026-12-03).
   - `scour halt`, a live delve ended after its pass or a fix run after its batch (docs/scour.md "Canceling", 2026-12-02).
   - a batch over weasel's `check:size` caps landing with `scripts/check-size.allow.json` raised to what it measured, a
     `fit:` line saying so, by `gate.fit` before each gate, rather than failing the gate (Mike, 2026-12-02); and a failed

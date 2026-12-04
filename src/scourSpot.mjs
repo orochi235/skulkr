@@ -76,6 +76,12 @@ const isIn = (git, sha, ref) => {
   try { git('merge-base', '--is-ancestor', sha, ref); return true; } catch { return false; }
 };
 
+/** Whether any of `files` differs between commits `from` and `to`; true where git cannot say. */
+export const changedIn = (git, from, to, files = []) => {
+  if (!files.length) return true;
+  try { git('diff', '--quiet', from, to, '--', ...files); return false; } catch { return true; }
+};
+
 /**
  * Settles spot fix run `record` of `defect` in `area`, after its landing: `tip` is the fix branch's tip before the
  * landing, null with no branch to land. A fixed defect whose branch reached `main`, or one ruled not a defect or a
@@ -100,7 +106,7 @@ export const settleSpotFix = (cfg, root, area, defect, { record, tip, resume = t
   const moved = to !== from;
   const next = {
     ...ledger,
-    spotFixes: [...(ledger.spotFixes ?? []), { id: defect, run: record.run, verdict, after, from, to }],
+    spotFixes: [...(ledger.spotFixes ?? []), { id: defect, run: record.run, verdict, after, from, to, changed: moved && changedIn(git, from, to, ledger.files) }],
     ...(moved ? { reviewAt: to } : {}),
   };
   writeLedger(cfg, next);

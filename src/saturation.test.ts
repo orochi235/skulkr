@@ -206,10 +206,15 @@ describe('passes on the current code', () => {
     expect(withCurrentPasses(ledger).occasions.map((o: { n: number }) => o.n)).toEqual([3, 4, 5]);
   });
 
-  it('estimates over those passes alone, so defects seen once before the move no longer count as singletons', () => {
+  it('estimates over every pass, the move discarding none', () => {
     const stats = estimateOf(ledger);
-    expect([stats.m, stats.S, stats.Q1, stats.Q2, stats.own, stats.total]).toEqual([3, 4, 2, 2, 3, 5]);
-    expect(chao2(ledger.occasions, ledger.defects).Q1).toBe(5);
+    expect([stats.m, stats.Q1, stats.own, stats.total]).toEqual([5, 5, 3, 5]);
+    expect(stats.f0).toBe(chao2(ledger.occasions, ledger.defects).f0);
+  });
+
+  it('takes a spot fix that left the area\'s own files alone as no move', () => {
+    expect(movedAfterOf({ ...ledger, spotFixes: [{ id: 'Y', after: 2, from: 'c', to: 'd', changed: false }] })).toBe(0);
+    expect(movedAfterOf({ ...ledger, spotFixes: [{ id: 'Y', after: 2, from: 'c', to: 'd', changed: true }] })).toBe(2);
   });
 
   it('counts only those passes toward the pass limits, so a delve after the move runs its minimum again', () => {
