@@ -56,9 +56,18 @@ const createdAt = (git, branch) => {
   try { return git('reflog', 'show', '--date=iso-strict', '--format=%gd', `refs/heads/${branch}`).split('\n').at(-1)?.match(/@\{(.+)\}$/)?.[1] ?? null; } catch { return null; }
 };
 
-/** Whether a live branch's reflog shows a rebase: its batch is landing. */
-const rebasedIn = (git, branch) => {
-  try { return /\brebase\b/.test(git('reflog', 'show', '--format=%gs', `refs/heads/${branch}`)); } catch { return false; }
+/** Whether a live branch's reflog shows a rebase onto `main` past the commit it started from: its batch is landing.
+ *  A rebase onto the branch's own commits (an autosquash folding in a fixup) is still fixing. */
+const rebasedIn = (git, branch, main) => {
+  try {
+    const log = git('reflog', 'show', '--format=%H %gs', `refs/heads/${branch}`).split('\n').filter(Boolean);
+    const forked = log.at(-1)?.split(' ')[0];
+    return log.some((line) => {
+      const onto = /\brebase\b.*\(finish\):.* onto ([0-9a-f]{7,40})/.exec(line)?.[1];
+      if (!onto || (forked && git('rev-parse', onto) === forked)) return false;
+      try { git('merge-base', '--is-ancestor', onto, main); return true; } catch { return false; }
+    });
+  } catch { return false; }
 };
 
 /** The number a branch named `<branch>` or `<branch>-<N>` carries: 1 for the bare name. */
@@ -93,7 +102,7 @@ export const handFixesIn = (cfg, root) => {
     const created = createdAt(git, branch);
     if (created) recordHandFixStart(cfg, n, created);
     const { fixed, fixedAt, defects } = fixesOf(git, `${main}..${branch}`);
-    const phase = fixed >= (hf.per ?? Infinity) || rebasedIn(git, branch) ? 'landing' : 'fixing';
+    const phase = fixed >= (hf.per ?? Infinity) || rebasedIn(git, branch, main) ? 'landing' : 'fixing';
     batches.push({ n, phase, start: starts[n] ?? created, fixed, fixedAt, landedAt: null, defects });
   }
   return { per: hf.per ?? null, batches: batches.sort((a, b) => a.n - b.n) };

@@ -21,6 +21,20 @@ const handProject = () => {
 };
 
 describe('hand-fix batches', () => {
+  it('keeps a live batch fixing through an autosquash rebase, and lands it once rebased onto a moved main', () => {
+    const p = handProject();
+    p.git('checkout', '-q', '-b', 'hand');
+    p.commit('fix one\n\nDefect: src D1', '2026-11-30T10:05:00Z', 'src/a.ts');
+    p.commit('fixup! fix one', '2026-11-30T10:06:00Z', 'src/a.ts');
+    p.git('-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'sequence.editor=:', 'rebase', '-q', '-i', '--autosquash', 'main');
+    expect(handFixesIn(p.cfg, p.root)!.batches[0]).toMatchObject({ n: 1, phase: 'fixing', fixed: 1 });
+    p.git('checkout', '-q', 'main');
+    p.commit('main moves', '2026-11-30T10:07:00Z', 'src/b.ts');
+    p.git('checkout', '-q', 'hand');
+    p.git('-c', 'user.name=t', '-c', 'user.email=t@t', 'rebase', '-q', 'main');
+    expect(handFixesIn(p.cfg, p.root)!.batches[0]).toMatchObject({ n: 1, phase: 'landing' });
+  });
+
   it('reads a landed batch from its merge, counting Defect lines less a reverted fix, and a live one from its branch', () => {
     const p = handProject();
     p.git('checkout', '-q', '-b', 'hand');
