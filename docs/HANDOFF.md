@@ -31,6 +31,14 @@ per defect, `Defect: <ledger id> D<n>`, tests one file per command, eslint by na
   163853bd. If that session is gone, check each branch's commits against its defects file
   (`~/.local/state/weasel-skulkr/scour/fix-<N>/jobs/*/scour.md`), rule its dismissals, and `--land` it in the background.
 - **Next:** audio.graph, the sixth round. Report each landing to Mike in one line, then a short summary of all six.
+- **Then, a guided spot fix round** (Mike, 2026-12-03 ~21:25: "also have the handoff set up the next session to do a
+  guided spot fix round"). It fixes the fix queue's blocking defects by hand, as rounds 13–15 did: the `blocking`
+  column of `skulkr scour queue ls --tenant weasel`, skipping live areas, apps.forge, devtools and stroke_2, and asks
+  no ruling has settled. Branch `inline-spot-fixes-16` (round 15 was weasel `47c6809e61`) in a worktree, one commit
+  per defect with `Defect: <area> <Dn>`, the procedure in "Earlier (2026-12-02 ~11:50)" and the inline spot-fix
+  rules further down (search `Cap 12 per batch`): `test:fleet` from the worktree, merge to weasel `main` with a subject
+  matching `inline spot fix`, then `scour rule <area> <ids> fixed --in "weasel <sha>"`. The number it moves: blocking
+  defects in the queue, to 0. A fixer subagent per area, briefed like the guided fixers, works well.
 
 skulkr changes made this session, all on `main`, unpushed (Mike asked for each):
 - clicking a group's title band on the Scour map picks the group, with Scour, Fix, and Ignore for all its areas
