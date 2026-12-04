@@ -23,10 +23,9 @@ export function SplitList({ rows, picked, onPick, sort, onSort, onRun }: {
   const nameOf = useAreaName();
   const run = rows.filter((r) => r.run).map((r) => r.area);
   const rest = rows.filter((r) => !r.run).map((r) => r.area);
-  const { queued, error, listProps, rowProps, dragging } = useQueueCut({ run, rest, lead: NO_LEAD, onRun, onOrder: undefined, onPick, sort });
-  if (rows.length === 0) return <p className={s.empty}>Nothing waits to split.</p>;
   const byArea = new Map(rows.map((r) => [r.area, r]));
-  const shown = sortedRows(queued, sort, (id, c) => (c === 'area' ? nameOf(id) : c === 'open' ? byArea.get(id)?.open : byArea.get(id)?.parts.length));
+  const { queued, shown, error, listProps, rowProps, dragging } = useQueueCut({ run, rest, lead: NO_LEAD, onRun, onOrder: undefined, onPick, sort, view: (ids) => sortedRows(ids, sort, (id, c) => (c === 'area' ? nameOf(id) : c === 'open' ? byArea.get(id)?.open : byArea.get(id)?.parts.length)) });
+  if (rows.length === 0) return <p className={s.empty}>Nothing waits to split.</p>;
   const items: ItemListRow[] = [
     ...shown.map((id): ItemListRow => {
       const row = byArea.get(id)!;

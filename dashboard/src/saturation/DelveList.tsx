@@ -45,10 +45,9 @@ export function DelveList({ queue, planned, cut, delving, ledgers, bumped, spott
   const nameOf = useAreaName();
   const sides = delveSidesOf(queue, planned, cut);
   const lead = [...delving.map((l) => l.id), ...sides.planned];
-  const { queued, error, listProps, rowProps, dragging } = useQueueCut({ run: sides.run, rest: sides.rest, lead, onRun, onOrder, onPick, sort });
-  if (queue.length === 0 && delving.length === 0) return <p className={s.empty}>Nothing to delve: every area has stopped or is held.</p>;
   const byArea = new Map(ledgers.filter((l) => l.id === l.area).map((l) => [l.area, l]));
-  const shown = sortedRows(queued, sort, (id, c) => (c === 'area' ? nameOf(id) : delveFigureOf(byArea.get(id), c)));
+  const { queued, shown, error, listProps, rowProps, dragging } = useQueueCut({ run: sides.run, rest: sides.rest, lead, onRun, onOrder, onPick, sort, view: (ids) => sortedRows(ids, sort, (id, c) => (c === 'area' ? nameOf(id) : delveFigureOf(byArea.get(id), c))) });
+  if (queue.length === 0 && delving.length === 0) return <p className={s.empty}>Nothing to delve: every area has stopped or is held.</p>;
   const areaCell = (id: string) => {
     const ledger = byArea.get(id);
     return (

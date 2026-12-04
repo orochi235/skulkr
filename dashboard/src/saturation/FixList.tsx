@@ -16,7 +16,7 @@ const FIX_COLUMNS = [{ id: 'area', label: 'Area' }, { id: 'open', label: 'Open',
 /**
  * The fix queue as an `ItemList`: its live runs, then the queued areas, split by a cut the drain runs the areas above
  * (docs/scour.md "Fix queue"). Dragging the cut down runs more, up fewer; a queued row drags across it too. Sorted by a
- * column, the list shows its rows in that order with no cut and no drag.
+ * column, each side of the cut is sorted on its own; the cut still drags, and no row does.
  */
 export function FixList({ rows, ledgers, runs, bumped, picked, onPick, sort, onSort, onOrder, onRun }: {
   rows: readonly FixQueueRow[]; ledgers: readonly ListedLedger[]; runs: ReadonlyMap<string, number>; bumped: readonly string[]; picked: string | null; onPick: (id: string) => void;
@@ -25,11 +25,10 @@ export function FixList({ rows, ledgers, runs, bumped, picked, onPick, sort, onS
   const nameOf = useAreaName();
   const sides = useMemo(() => fixSidesOf(rows), [rows]);
   const lead = sides.live;
-  const { queued, error, listProps, rowProps, dragging } = useQueueCut({ run: sides.run, rest: sides.rest, lead, onRun, onOrder, onPick, sort });
   const byArea = new Map(rows.map((r) => [r.area, r]));
+  const { queued, shown, error, listProps, rowProps, dragging } = useQueueCut({ run: sides.run, rest: sides.rest, lead, onRun, onOrder, onPick, sort, view: (ids) => sortedRows(ids, sort, (id, c) => (c === 'area' ? nameOf(id) : c === 'open' ? byArea.get(id)?.open : byArea.get(id)?.batches)) });
   const ledgerOf = new Map(ledgers.map((l) => [l.id, l]));
   if (rows.length === 0) return <p className={s.empty}>Nothing to fix: add areas with <code>skulkr scour queue add</code>.</p>;
-  const shown = sortedRows(queued, sort, (id, c) => (c === 'area' ? nameOf(id) : c === 'open' ? byArea.get(id)?.open : byArea.get(id)?.batches));
   const items: ItemListRow[] = [
     ...sides.live.map((area): ItemListRow => {
       const live = fixingCellsOf(byArea.get(area)!);

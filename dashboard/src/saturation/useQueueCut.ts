@@ -16,11 +16,13 @@ export type RunAreas = (ids: readonly string[]) => Promise<void>;
  * A queue split by a cut, as an `ItemList` draws it: `run` above it, `rest` below, `lead` the rows heading the list that
  * no cut or drag takes (its status row first). Dragging the cut sets the areas above it (`onRun`); a queued row drags
  * across it too, and one landing below bumps the rows from the cut through it (`onOrder`). A move shows at once and
- * spins the cut until the next `run` and `rest` arrive. A double click on a row below the cut moves it to the head of the rows below. Sorted by a column, nothing drags and no cut is drawn.
+ * spins the cut until the next `run` and `rest` arrive. A double click on a row below the cut moves it to the head of the rows below. Sorted by a column (`view`), each side
+ * is sorted on its own, so the cut stays and drags; no row drags. `shown` is the queued rows as the list draws them.
  */
-export function useQueueCut({ run: runNow, rest: restNow, lead, onRun, onOrder, onPick, sort }: {
+export function useQueueCut({ run: runNow, rest: restNow, lead, onRun, onOrder, onPick, sort, view }: {
   run: readonly string[]; rest: readonly string[]; lead: readonly string[];
   onRun: RunAreas | undefined; onOrder: OrderQueue | undefined; onPick: (id: string) => void; sort: QueueSort;
+  view: (ids: readonly string[]) => string[];
 }) {
   // A move just made, shown until the next rows arrive.
   const [moved, setMoved] = useState<{ run: readonly string[]; rest: readonly string[] } | null>(null);
@@ -32,12 +34,13 @@ export function useQueueCut({ run: runNow, rest: restNow, lead, onRun, onOrder, 
   const rest = moved?.rest ?? restNow;
   const queued = [...run, ...rest];
   const movable = Boolean(onRun) && sort === null;
+  const shown = { run: view(run), rest: view(rest) };
   const set = (next: readonly string[], calls: Promise<void>[], order: readonly string[] = queued) => {
     setMoved({ run: next, rest: order.filter((id) => !next.includes(id)) });
     setError(null);
     Promise.all(calls).catch((e: Error) => { setMoved(null); setError(e.message); });
   };
-  const cut = rest[0];
+  const cut = shown.rest[0];
   const reorder = (dragged: readonly string[], target: number) => {
     const next = afterQueueDrag(run, rest, dragged, target);
     const calls = [];
@@ -73,25 +76,30 @@ export function useQueueCut({ run: runNow, rest: restNow, lead, onRun, onOrder, 
   });
   const target = drag.state.targetIndex;
   const atCut = cut !== undefined && target === run.length;
-  const listProps = movable ? {
+  const cutProps = onRun ? {
+    cuts: cut ? [cut] : [],
+    // The cut may sit above the first row, when nothing is above it.
+    minGroup: 0,
+    onCutsChange: (cuts: string[]) => {
+      if (!onRun || cuts[0] === undefined) return;
+      const above = runAboveCut([...lead, ...shown.run, ...shown.rest], cuts[0], lead);
+      // Kept in queue order, so a sorted view's move shows in the queue's own order once the sort is off.
+      const next = queued.filter((id) => above.includes(id));
+      set(next, [onRun(next)]);
+    },
+    cutLabel: () => 'drag to set active items',
+    cutBusy: () => moved !== null,
+  } : {};
+  const listProps = !movable ? { ...cutProps, className: undefined } : {
+    ...cutProps,
     ref: drag.containerProps.ref,
     onNudge: (id: string, index: number, delta: -1 | 1) => { if (queued.includes(id)) drag.nudge(id, slotOf(index - lead.length), delta); },
     // A drop above the cut marks the bar; one below it, the row under it.
     dropIndex: target === null || atCut ? null : lead.length + (cut !== undefined && target > run.length ? target - 1 : target),
     className: atCut ? f.dropAboveCut : undefined,
     ghost: drag.state.ghost,
-    cuts: cut ? [cut] : [],
-    // The cut may sit above the first row, when nothing is above it.
-    minGroup: 0,
-    onCutsChange: (cuts: string[]) => {
-      if (!onRun || cuts[0] === undefined) return;
-      const next = runAboveCut([...lead, ...queued], cuts[0], lead);
-      set(next, [onRun(next)]);
-    },
-    cutLabel: () => 'drag to set active items',
-    cutBusy: () => moved !== null,
-  } : {};
+  };
   /** A queued row's drag props, with its place `i` among the queued rows. */
   const rowProps = (id: string, i: number) => (movable ? { rowProps: { ...drag.rowProps(id, slotOf(i)), 'data-queued': true, 'data-area': id } } : {});
-  return { queued, error, listProps, rowProps, dragging: (id: string) => drag.state.draggedIds?.includes(id) };
+  return { queued, shown: [...shown.run, ...shown.rest], error, listProps, rowProps, dragging: (id: string) => drag.state.draggedIds?.includes(id) };
 }

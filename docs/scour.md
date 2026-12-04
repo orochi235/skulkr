@@ -357,8 +357,8 @@ The Scour page's queue pane switches between Delve and Fix. Fix is weasel's `Ite
 queued rows with the cut, labeled `drag to set active items`, under the areas the drain runs; the pane's head ends in
 a dot for the shown queue's drain, lit while it runs, its pid on hover (2026-12-02). Dragging the cut, or moving it with the arrow keys once focused, sets them; a row dragged across it joins that
 side, and one dragged among those below bumps the order as before. With nothing above it, the cut sits above the
-first row (`ItemList`'s `minGroup: 0`). A column sort shows the rows
-in that order with no cut and no drag.
+first row (`ItemList`'s `minGroup: 0`). A column sort orders the rows
+on each side of the cut on its own, so the cut stays and still drags; no row drags (2026-12-04).
 
 ### Delve queue cut
 
