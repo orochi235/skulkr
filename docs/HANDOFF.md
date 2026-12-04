@@ -1,13 +1,49 @@
 # Handoff
 
-For the next session in skulkr. Updated 2026-12-03 ~23:30 local. Check each claim against the tree.
+For the next session in skulkr. Updated 2026-12-04 ~10:00 local. Check each claim against the tree.
 
 ## State
 
 On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. Live jobs: `pgrep -fl "skulkr.mjs scour"`.
 Commit each verified change on `main` without asking (Mike, 2026-11-27).
 
-## Latest (2026-12-04 ~00:10, session 163853bd): Codex intake, BandEditor landing, Select open, load
+## Latest (2026-12-04 ~10:00, PW session): spot rounds 17 landed, 18 testing
+
+**In flight: spot fix round 18 is on the fleet.** Mike (~09:45): "eject the ones that aren't working and defer them
+to 18 and land the rest. then write a handoff". Branch `inline-spot-fixes-18`, worktree
+`~/src/weasel/.worktrees/inline-spot-fixes-18`, three commits: gestures_4 D1 and gestures_3 D2 (one shadow-root
+blind spot: `focusedElementOf` / `pressedElementOf` in `packages/gestures/src/ui/eventElement.ts`) and lottie D2
+(trim edges ordered every frame, which lottie-web's `TrimModifier.js` does). Its `npm run test:fleet` was started from
+that worktree ~10:00, log `/private/tmp/claude-501/s/058506330929/scratchpad/spot18-test-fleet.log` (session
+scratch; rerun if gone). Green → `git merge --no-ff inline-spot-fixes-18 -m "merge inline-spot-fixes-18: …"` in
+`~/src/weasel`, then `skulkr scour rule <area> <id> fixed --in "weasel <sha>" --why "fixed by hand in inline spot fix
+round 18" --tenant weasel` per defect (sha from `git log --format='%h %(trailers:key=Defect,valueonly)' main^1..main^2`),
+then remove the worktree, the branch and the leftover `.worktrees/spot17-lottie` (branch `spot17-lottie`). Red → fix on
+the branch (`--fixup` + `GIT_SEQUENCE_EDITOR=: git rebase -i --autosquash main`) and rerun.
+- D2's changeset is `minor` for gestures, routing and core: `pressedElementOf` is a new public export, and weasel's
+  semver rule decides it (the fixer asked; I applied the rule, Mike hasn't seen it).
+- The fixer's list of other `e.target` reads with the same shadow-root blind spot, not fixed and not filed yet:
+  routing `channels/keyboard.ts` `inMenu`, `keyboard.ts`/`paste.ts` `inModalOver`, `dispatchCore.ts` `pressedNestedIn`.
+  File them in weasel `docs/TODO.md` or hand them to Mike.
+
+**Round 17 landed** at weasel `1a12221779`, 9 defects ruled fixed (menu D2, SpanStrip D1, Dialog D2, useScrollSpy D16,
+theme D6, StatRow D2 D3, scene D4, geom D3). The D4 fix (in-place override edits recompose world poses) carries a
+bench, `tests/perf/scene/world-pose.bench.ts`, and its 12 raw runs in `world-pose.runs.jsonl`: within noise.
+**Dismissed with evidence:** core.core D1 (`scene.untracked` reverts adds; test `8381538a22`) and lottie D1 (lottie-web
+cancels `st` out of a layer's own keys). Filed: seeking past a fade's last key shows the old value (weasel TODO,
+"Animation import"). Not pushed: weasel `main`, `git log --oneline origin/main..main`.
+
+**skulkr changes this session** (all on `main`): a delve settles an already-closed defect instead of pausing for it
+(`3c370cc`); a defect settled unfixed never trips `stopSeen` again (`16f4b16`, Mike: "can we do something to prevent
+future passes from flagging d1?"); a spot round reads `landing` only on a rebase onto a moved `main` (`cb330d6`, an
+autosquash had flipped round 17) or while its tip is checked out detached for a test (`fb91b05`, Mike: "17 should be
+on the landings panel, no?"). None checked on the page.
+
+**Accounts:** the dashboard was restarted as `~/.claude-pw` (Mike: "restart the drains so they're bound to this
+account today"); drains it starts run on PW. 49 Codex reports at `ecafe00e0e` were ingested; 4 off-tier ones moved to
+`/tmp/skulkr-saturation/reports/off/`.
+
+## Earlier (2026-12-04 ~00:10, session 163853bd): Codex intake, BandEditor landing, Select open, load
 
 **In flight at handoff:**
 - **BandEditor guided fix 179 is landing** (started ~00:00; log `/tmp/claude-501/s/816382025762/scratchpad/land179.log`,
