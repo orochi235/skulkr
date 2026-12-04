@@ -488,7 +488,7 @@ own last lines from `onto logs --tail`.
 ### Local fixers
 
 With `--local-fix` (or `localFix.enabled` in the config), fixers and repairs run on this machine and every other job
-stays with the runner. Their `claude -p` runs as the account that started the run: its `CLAUDE_CONFIG_DIR`, else
+stays with the runner. `scour fix` takes the flag and the setting too, `--queue` included. Their `claude -p` runs as the account that started the run: its `CLAUDE_CONFIG_DIR`, else
 `claude.configDir`, else the CLI's default account. They keep `claude.settingSources`, so the account changes and
 the rules a fixer reads do not.
 

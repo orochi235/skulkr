@@ -90,6 +90,13 @@ describe('scourRuleOf', () => {
     expect(saturateArgsOf(cfg, ['src']).priceBy).toBeUndefined();
     expect(() => saturateArgsOf(cfg, ['src', '--price-by', 'lines'])).toThrow(/--price-by wants one of/);
   });
+
+  it('runs a fix run\'s fixers here under --local-fix or localFix.enabled', () => {
+    const { cfg } = project();
+    expect(saturateArgsOf(cfg, ['fix', 'src']).localFix).toBe(false);
+    expect(saturateArgsOf(cfg, ['fix', 'src', '--local-fix']).localFix).toBe(true);
+    expect(saturateArgsOf({ ...cfg, localFix: { enabled: true, slots: 2 } }, ['fix', 'src']).localFix).toBe(true);
+  });
 });
 
 describe('occasionLine', () => {
