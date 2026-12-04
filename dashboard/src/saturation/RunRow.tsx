@@ -14,12 +14,14 @@ import { RunTag } from './RunTag';
 import { FixShelf, shelfCountsOf } from './FixShelf';
 import { isWhole, landedRunsOf, unsettledFoundOf } from './fixStatus';
 import { PassPill } from './PassPill';
-import { STAT_TONE, heroUsdOf, leftStatOf, nextDefectStatOf, nextNewStatOf, passStatOf, shelfToneOf, type Stat } from './LedgerHero';
+import { STAT_TONE, leftStatOf, nextDefectStatOf, nextNewStatOf, passStatOf, shelfToneOf, type Stat } from './LedgerHero';
 import type { ListedLedger, ScourHistoryRow, ScourJob, ScourLanding, ScourLive, SaturationLedger, Tally } from './saturation.types';
 import { StageBadge } from './StageBadge';
 import { RunCard, RunClock } from './RunCard';
 import s from './RunRow.module.css';
 import { LANDING_STAGES } from './landingStages';
+import { medianPassMinutesOf, passMinutesOf } from './passTime';
+import { usd } from './format';
 
 /** What each live job's log said last (`recent`), newest first, each led by the job's key: a run's log says nothing
  *  between batches or passes, so these show it working. Untimed, since a job's log lines carry no time. */
@@ -79,7 +81,7 @@ function LiveClock({ run: r, pill, stamp, span, onSpan }: { run: ScourLive; pill
 }
 
 /** A live delve's figures in one row: the pass under way (its cap in a tooltip), found, the estimate of those left,
- *  what a next pass looks like, and the spend, every figure but found set light. A fix run's are its own (`fixStatsOf`), its commit
+ *  what a next pass looks like, and the median pass time, every figure but found set light. A fix run's are its own (`fixStatsOf`), its commit
  *  count ahead of its batch. Its clock is in its header (`LiveClock`). */
 export const liveStatsOf = (l: SaturationLedger): Stat[] => {
   const r = l.running!;
@@ -96,8 +98,16 @@ export const liveStatsOf = (l: SaturationLedger): Stat[] => {
     lit(leftStatOf(l)),
     lit(nextNewStatOf(l, STAT_TONE.estimate)),
     lit(nextDefectStatOf(l, STAT_TONE.estimate)),
-    lit(['spent', heroUsdOf(l.costUsd)]),
+    lit(passTimeStatOf(l, r.since)),
   ];
+};
+
+/** A live delve's median pass time this delve (`passTime.ts`), its spend in the tooltip. */
+const passTimeStatOf = (l: SaturationLedger, since: string): Stat => {
+  const passes = passMinutesOf(l.passes, since);
+  const median = medianPassMinutesOf(l.passes, since);
+  return ['per pass', median === null ? '–' : minutesText(median), undefined,
+    `The median time between this delve's passes landing (the first from its start), over ${passes.length} ${passes.length === 1 ? 'pass' : 'passes'}; ${usd(l.costUsd)} spent on the area.`];
 };
 
 /** `l` with its fix plan cut to what a live spot fix works on, the defects its lease's batches name, since the plan's
