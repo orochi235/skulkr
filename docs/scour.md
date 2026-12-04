@@ -42,7 +42,8 @@ it pauses, even before `minPasses`, for a spot fix of that defect alone, so it s
 fix whole instead, at the head of the fix queue, as one whose spot fix failed is (2026-12-04): over 281 fix batches, a
 one-defect batch cost $0.68 per fixed defect, two $0.47, three $0.29, so a run's fixed cost outweighs a spot fix's
 saving from three open. A held area whose spot defect settles with that many still open stays queued whole, its hold
-let go. `spotWhole: 0` keeps every pause a spot fix.
+let go. `spotWhole: 0` keeps every pause a spot fix. A delve that stops by any other gate with defects still open
+queues its area at the fix queue's end, below the cut, unless it is queued already (Mike, 2026-12-04).
 
 ### Spot fixes
 

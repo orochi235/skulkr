@@ -66,6 +66,16 @@ export const pauseForSpot = (cfg, root, area, spot, say) => {
   return startSpotFix(cfg, root, area, spot, say);
 };
 
+/** Queues `area`, its delve stopped by its rule with defects still open, at the fix queue's end, below the cut (Mike,
+ *  2026-12-04); one already queued keeps its place. Answers whether it queued it. */
+export const queueStoppedToFix = (cfg, root, area, say) => {
+  const open = root ? openToFixOf(cfg, area, root) : null;
+  if (!open || fixQueueOf(cfg).includes(area)) return false;
+  writeFixQueue(cfg, withQueued(fixQueueOf(cfg), [area]));
+  say(`saturate ${area}: stopped with ${open} open; queued at the fix queue's end`);
+  return true;
+};
+
 /** Where a spot fix of `area` logs. */
 export const spotLogOf = (cfg, area) => join(scourStateDirOf(cfg), `spot-${area}.log`);
 

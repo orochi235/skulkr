@@ -215,6 +215,8 @@ weasel cutover.
   - a delve paused at `stopSeen` in an area with `saturate.spotWhole` (3) open defects or more queued whole at the head
     of the fix queue rather than held for a spot fix by hand, and a held area whose spot defect settles with that many
     open kept queued whole (docs/scour.md "Spot fixes", Mike, 2026-12-04).
+  - a delve that stops by any gate but `stopSeen` with defects open queuing its area at the fix queue's end, below the
+    cut (docs/scour.md "Stages", Mike, 2026-12-04).
   Everything else stays at parity.
 - Never run a real round from here against a project without being asked: a run spends money and fast-forwards
   that project's `main`.

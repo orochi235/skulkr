@@ -4,7 +4,7 @@ import { blockingOf, mostSeenOf, spotDefectOf } from './saturation.mjs';
 import { bumpsOf } from './scourBumps.mjs';
 import { dropFromFixQueue, fixHoldsOf, fixQueueOf, setFixHold, writeFixQueue } from './scourFixQueue.mjs';
 import { rulingsFileOf } from './scourRulings.mjs';
-import { holdForHandFix, pauseForSpot, settleRuledSpots, settleSpotFix } from './scourSpot.mjs';
+import { holdForHandFix, pauseForSpot, queueStoppedToFix, settleRuledSpots, settleSpotFix } from './scourSpot.mjs';
 import { project } from './scourTestKit.ts';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -234,6 +234,19 @@ describe('spot fixes', () => {
     const off = pausedWithThreeOpen();
     pauseForSpot({ ...hand(off), saturate: { ...hand(off).saturate, spotWhole: 0 } }, off.root, 'src', 'D1', () => {});
     expect(fixHoldsOf(off.cfg)).toEqual({ src: 'D1' });
+  });
+
+  it('queues an area its delve stopped with defects open at the fix queue\'s end, keeping a queued one\'s place', () => {
+    const p = pausedProject();
+    writeFixQueue(p.cfg, ['other']);
+    const lines: string[] = [];
+    expect(queueStoppedToFix(p.cfg, p.root, 'src', (l: string) => lines.push(l))).toBe(true);
+    expect(fixQueueOf(p.cfg)).toEqual(['other', 'src']);
+    expect(bumpsOf(p.cfg).fix).toEqual([]);
+    expect(lines.join('\n')).toMatch(/stopped with 2 open/);
+    writeFixQueue(p.cfg, ['src', 'other']);
+    expect(queueStoppedToFix(p.cfg, p.root, 'src', () => {})).toBe(false);
+    expect(fixQueueOf(p.cfg)).toEqual(['src', 'other']);
   });
 
   it('keeps an area held for a spot fix on the queue, its hold let go, when the defect settles with spotWhole others open', () => {

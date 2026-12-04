@@ -793,7 +793,8 @@ gated once. docs/scour.md "Building the fix stage", "Landing" and "Verify pool" 
 then each queued area with its open defects, batches and blocking defects (those seen `stopSeen` times that no ruling
 has closed). Queued areas go in this order: bumped ones first; then areas no fix run has landed for; then areas whose
 delve stopped with at least `saturate.fixFirstMin` (3) open defects; then the most open defects; then queued order.
-An area tiered `off` is never taken from the queue. `fix --queue` drains it in that order, and a run past fixing that
+A delve that stops by its rule with defects open queues its area at the end (Mike, 2026-12-04), below the cut. An area
+tiered `off` is never taken from the queue. `fix --queue` drains it in that order, and a run past fixing that
 only waits to land gives up its lane (2026-11-30). A fix run started by hand takes its area off the queue.
 
 **Spot fixes.** A delve stopped by `stopSeen` in an area with fewer than `saturate.spotWhole` (3) open defects starts

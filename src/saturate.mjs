@@ -47,7 +47,7 @@ import { heldLedgerIdsOf, landableIdsOf, landLedgers } from './saturateLand.mjs'
 import { ledgerListLines, ledgerListOf, scourQueueIn, scouredAreasOf } from './saturationList.mjs';
 import { moveFormerScourState } from './scourPaths.mjs';
 import { estimateOf, isSeenOut, spotDefectOf, stopReason } from './saturation.mjs';
-import { pauseForSpot, settleRuledSpots } from './scourSpot.mjs';
+import { pauseForSpot, queueStoppedToFix, settleRuledSpots } from './scourSpot.mjs';
 import { bumpsOf } from './scourBumps.mjs';
 import { releaseFinished } from './scourRelease.mjs';
 import { HALTED, haltCommand, isHalted } from './scourHalt.mjs';
@@ -131,6 +131,7 @@ export const saturateArea = async (cfg, runner, root, id, args, tell) => {
   const ruleNow = () => scourRuleOf(cfg, root, args);
   // The defect a tripped `stopSeen` gate names, spot-fixed once the ledger is let go (`scourSpot.mjs`).
   let spot = null;
+  let stopped = false;
   const done = await withFrozen(cfg, root, id, { ...args, about: { does: 'delve', max: args.max }, say: tell }, async ({ ledger: start, frozen, base, commit, say }) => {
     let ledger = start;
     writeLedger(cfg, ledger);
@@ -149,6 +150,7 @@ export const saturateArea = async (cfg, runner, root, id, args, tell) => {
         if (stop) {
           say(`saturate ${id}: stopped, ${stop}`);
           if (isSeenOut(stats, rule)) spot = spotDefectOf(ledger, rule.stopSeen) ?? 'whole';
+          else stopped = true;
           began.why = stop;
           releaseFinished(cfg, 'delve', id);
           break;
@@ -193,7 +195,8 @@ export const saturateArea = async (cfg, runner, root, id, args, tell) => {
     say(`saturate ${id}: report at ${writeReport(cfg, id, ledger, ruleNow())}`);
     return ledger;
   });
-  if (spot) pauseForSpot(cfg, root, id, spot, loggingSay(cfg, id, tell));
+  if (spot) pauseForSpot(cfg, root, id, spot, loggingSay(cfg, id, tell, { keep: true }));
+  else if (stopped) queueStoppedToFix(cfg, root, id, loggingSay(cfg, id, tell, { keep: true }));
   return done;
 };
 
