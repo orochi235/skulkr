@@ -17,7 +17,7 @@ import { readSize, useViewerPref } from '@dash/audits/viewerPref';
 import { BumpButtons, type BumpArea, type TierArea } from './BumpButtons';
 import { LedgerDetail, type DefectPick } from './LedgerDetail';
 import { LandingPanel } from './LandingPanel';
-import { HandFixes, HandFixTimes } from './HandFixes';
+import { HandFixes, HandFixTimes, spotAreasOf } from './HandFixes';
 import { LedgerList } from './LedgerList';
 import { SaturationMap, fixMarkOf, queueFlagsOf, spotRoundPillsOf } from './SaturationMap';
 import { withSubareas, withListedTiers } from './subareaMap';
@@ -27,7 +27,7 @@ import { AccountBadge } from './AccountBadge';
 import { cardedIn, liveInOrder, RunRow } from './RunRow';
 import { SpendTally } from './SpendTally';
 import { HeaderStats, headerStatsOf } from './HeaderStats';
-import type { FixQueueRow, QueueKind, SplitQueueRow } from './saturation.types';
+import type { FixQueueRow, QueueKind, SaturationLedger, SplitQueueRow } from './saturation.types';
 import { queueIdsFor, readQueueMode, ScourQueue, type QueueMode } from './ScourQueue';
 import { SATURATION_LIVE_POLL_MS, SATURATION_POLL_MS, useSaturation } from './useSaturation';
 import { useSaturationArea } from './useSaturationArea';
@@ -55,6 +55,7 @@ const NO_FIX_QUEUE: readonly FixQueueRow[] = [];
 const NO_SPLITS: readonly SplitQueueRow[] = [];
 const NO_SUBAREAS: readonly ScourSubarea[] = [];
 const NO_NAMES: Readonly<Record<string, string>> = {};
+const NO_WHOLE: readonly SaturationLedger[] = [];
 
 /** Each saturation ledger of a tenant beside the picked one's distinct defects. */
 export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: { base?: string; dev?: boolean } = {}) {
@@ -158,6 +159,9 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
   const whole = useWholeLedgers(ledgerUrlOf, wholeIds, ledgers);
   const filesUrlOf = useMemo(() => (tenant === null ? null : filesUrlFor(base, tenant)), [base, tenant]);
   const wholeLedger = (ledger && whole?.find((l) => l.id === ledger.id)) ?? null;
+  // The spot round card's callouts read its areas' defects, which the listing leaves out.
+  const spotIds = useMemo(() => spotAreasOf(hand), [hand]);
+  const spotLedgers = useWholeLedgers(ledgerUrlOf, spotIds, ledgers) ?? NO_WHOLE;
   const subareas = state.status === 'ready' ? state.subareas : NO_SUBAREAS;
   // Every area of the partition and every subarea gets a list row; the map draws what tracks each (`withSubareas`).
   const areaIds = useMemo(() => (map.status === 'ready' ? [...map.map.areas.map((a) => a.id), ...subareas.map((p) => p.id)] : []), [map, subareas]);
@@ -204,7 +208,7 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
         {state.status === 'ready' && !ledgers.length && (
           <p className={s.note}>No saturation ledger yet. <code>skulkr saturate &lt;area&gt;</code> starts one.</p>
         )}
-        {state.status === 'ready' && <RunRow ledgers={ledgers} history={state.history} landings={state.landings} stamp={state.stamp} onPick={pick} onPickDefect={pickDefect} lead={handFixes && <HandFixes data={handFixes} ledgers={ledgers} onPickDefect={pickDefect} stamp={state.stamp} />} />}
+        {state.status === 'ready' && <RunRow ledgers={ledgers} history={state.history} landings={state.landings} stamp={state.stamp} onPick={pick} onPickDefect={pickDefect} lead={handFixes && <HandFixes data={handFixes} ledgers={spotLedgers} onPickDefect={pickDefect} stamp={state.stamp} />} />}
         {state.status === 'ready' && (cardedIn(ledgers, state.landings).length > 0 || handFixes) && (
           <ResizeHandle
             orientation="horizontal" value={nowHeight} min={NOW.min} max={NOW.max}

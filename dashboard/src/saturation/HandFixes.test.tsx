@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { HandFixes, tileDefectOf, HandFixTimes, headTextOf, hmText, shelfOf, spanText } from './HandFixes';
+import { HandFixes, spotAreasOf, tileDefectOf, HandFixTimes, headTextOf, hmText, shelfOf, spanText } from './HandFixes';
 import { shelfCountsOf } from './FixShelf';
 import type { HandFixBatch } from './saturation.types';
 
@@ -49,11 +49,19 @@ describe('HandFixes', () => {
 
 describe('tileDefectOf', () => {
   it("finds a tile's ledger and defect by its `<area> <id>`, and none for a tile still to do", () => {
-    const ledgers = [{ id: 'svg.part2_1', defects: [{ id: 'D5' }] }, { id: 'bare' }] as never;
+    const ledgers = [{ id: 'svg.part2_1', defects: [{ id: 'D5' }] }] as never;
     expect(tileDefectOf(ledgers, 'svg.part2_1 D5')).toMatchObject({ ledger: { id: 'svg.part2_1' }, id: 'D5' });
     expect(tileDefectOf(ledgers, 'to do 3')).toBeNull();
-    expect(tileDefectOf(ledgers, 'bare D1')).toBeNull();
+    expect(tileDefectOf(ledgers, 'other D1')).toBeNull();
     expect(tileDefectOf(ledgers, null)).toBeNull();
+  });
+
+  it("asks for the areas of the newest unlanded batch's fixes, and none once it lands", () => {
+    const fix = (area: string, id: string) => ({ area, id, sha: 'a', at: '' });
+    const batch = { ...live, defects: [fix('b', 'D1'), fix('a', 'D2'), fix('b', 'D3')] };
+    expect(spotAreasOf({ per: 12, batches: [landed, batch] })).toEqual(['a', 'b']);
+    expect(spotAreasOf({ per: 12, batches: [{ ...batch, phase: 'landed' }] })).toEqual([]);
+    expect(spotAreasOf(null)).toEqual([]);
   });
 });
 

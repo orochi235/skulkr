@@ -4,7 +4,7 @@ import { FixShelf, shelfCountsOf } from './FixShelf';
 import { STAT_TONE, shelfToneOf, type Stat } from './LedgerHero';
 import { RunCard, RunClock } from './RunCard';
 import { timedLines } from './RunRow';
-import type { FixShelf as FixShelfData, HandFixBatch, HandFixes as HandFixesData, ListedLedger, SaturationLedger } from './saturation.types';
+import type { FixShelf as FixShelfData, HandFixBatch, HandFixes as HandFixesData, SaturationLedger } from './saturation.types';
 import s from './HandFixes.module.css';
 
 /** Seconds in their two most significant units, the second left out at zero: `9m05s`, `1h09m`, `2d03h`, `1d`; a
@@ -80,12 +80,18 @@ export const handStatsOf = (b: HandFixBatch, per: number | null, shelf: FixShelf
 export const handLogOf = (b: HandFixBatch): string[] =>
   (b.defects ?? []).map((d) => `${d.at} ${d.sha} ${d.area} ${d.id}${d.subject ? ` ${d.subject}` : ''}`);
 
-/** A spot shelf tile's ledger and defect, its id read `<area> <id>`; null for a tile still to do, or an area the listing
- *  carries no defects for. */
-export const tileDefectOf = (ledgers: readonly ListedLedger[], tile: string | null): { ledger: SaturationLedger; id: string } | null => {
+/** A spot shelf tile's ledger and defect, its id read `<area> <id>`; null for a tile still to do, or an area whose whole
+ *  ledger has not arrived. */
+export const tileDefectOf = (ledgers: readonly SaturationLedger[], tile: string | null): { ledger: SaturationLedger; id: string } | null => {
   const [area, id] = tile?.split(' ') ?? [];
   const ledger = ledgers.find((l) => l.id === area);
-  return ledger?.defects && id ? { ledger: ledger as SaturationLedger, id } : null;
+  return ledger && id ? { ledger, id } : null;
+};
+
+/** The areas the newest unlanded batch has fixed in, whose whole ledgers its callouts read. */
+export const spotAreasOf = (data: HandFixesData | null | undefined): string[] => {
+  const newest = data?.batches.at(-1);
+  return !newest || newest.phase === 'landed' ? [] : [...new Set((newest.defects ?? []).map((d) => d.area))].sort();
 };
 
 /** The Scour page's spot fix round card, first in the top row beside the live runs and drawn as one (docs/scour.md
@@ -93,7 +99,7 @@ export const tileDefectOf = (ledgers: readonly ListedLedger[], tile: string | nu
  *  batch, and its commits. A tile's hover shows its defect's callout, as a fix run's card does, and a click picks it.
  *  Once the batch lands the card goes, the left column's pane keeping its times. */
 export function HandFixes({ data, ledgers, onPickDefect, stamp }: {
-  data: HandFixesData; ledgers: readonly ListedLedger[]; onPickDefect: (area: string, id: string) => void; stamp: Stamp;
+  data: HandFixesData; ledgers: readonly SaturationLedger[]; onPickDefect: (area: string, id: string) => void; stamp: Stamp;
 }) {
   const { hostEvents, traced, setTraced, at } = useDefectCallout<HTMLElement>();
   const newest = data.batches.at(-1);
