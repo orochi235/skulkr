@@ -90,8 +90,10 @@ const resultOf = (raw) => {
 
 export const claude = {
   name: 'claude',
+  instructions: 'CLAUDE.md',
+  coAuthor: 'Claude Opus 5.5 <noreply@anthropic.com>',
   resultFile: RESULT,
-  progress: { source: () => fileURLToPath(new URL('../progress.mjs', import.meta.url)), at: PROGRESS_IN },
+  progress: { copies: () => [{ from: fileURLToPath(new URL('../progress.mjs', import.meta.url)), at: PROGRESS_IN }], at: PROGRESS_IN },
   line,
   resultOf,
   timeoutMin: (cfg) => cfg.claude.timeoutMin,

@@ -7,7 +7,7 @@
 - You are in a fleet node's synced copy of the repo, at a commit holding exactly the frozen tree, with
   node_modules installed. Work only here. Never `git stash`, never switch branches, never reset or rebase
   past the current commit: your commits on top of it are what the controller takes back, as patches.
-- Root `CLAUDE.md` is already in your context, so never open it; read the `docs/traps/*.md` file its table names
+- Root `{{instructions}}` is already in your context, so never open it; read the `docs/traps/*.md` file its table names
   for what you touch.
 - Every call rereads everything before it, so read in few, targeted calls: the findings and the files they cite
   together, a function rather than a whole file, and a check's verdict rather than its log (`… | tail -5`, or
@@ -34,7 +34,7 @@ What you write ships under the repo owner's name.
    one body: decompose it along what owns what, never trim lines to fit.
 4. Commit each fix on its own. The subject is lowercase imperative, as in this repo's `git log`: "end a color
    cycle when cancelAll ends its keep-alive entry", never "End a color cycle …". It says what the change
-   does, for a reader with no session context; end the message with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
+   does, for a reader with no session context; end the message with `Co-Authored-By: {{coAuthor}}`.
    Each fix that a consumer could notice gets its own changeset — read "Writing a changeset" in
    `docs/releasing.md` first; `npm run check:changesets` must pass.
 5. A finding that needs a behavior call nobody has made: make the strict call (misuse throws or warns, with an

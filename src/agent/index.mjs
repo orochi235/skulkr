@@ -7,23 +7,24 @@
  *   `stdin` asking for the prompt on stdin rather than as an argument where the agent can
  *   (`review`, `match` or `fix`) within `budgetUsd`, writes `resultFile`, and writes its exit status to `exit`;
  *   `progress`, when given, is the progress filter's arguments, and the line streams through `progress.at`;
- * - `progress`: `{ source(), at }`, the filter's local path and where a job's tree holds it;
+ * - `progress`: `{ copies(), at }`, the files a job's tree needs for its filter (`{ from, at }`, local path and where the
+ *   tree holds it) and where the filter itself is;
  * - `resultOf(raw, { cfg, role })`: `{ reply, record, error }` from `resultFile`'s text, `record` the job's usage
  *   record (tokens, `weightedTokens`, `costUsd`, `turns`, `terminalReason`, `budgetHit`, …) and `error` a reply that
  *   did no work;
  * - `timeoutMin(cfg)` and `reviewExpect(cfg)`: how long a job may run, and a reviewer's expected duration;
  * - `stdin`: true where `line` honors `stdin`, so a prompt too large for one argument (a preloaded review's) can go;
+ * - `instructions`, the repository instructions file it loads on its own, and `coAuthor`, the `Co-Authored-By` value
+ *   its commits carry: a brief's `{{instructions}}` and `{{coAuthor}}`;
  * - optionally `problemFor(cfg, role)`, why the config cannot run `role` on it ('' when it can), and
  *   `briefPath(cfg, brief)`, its own brief for `reviewer`, `matcher`, `fixer` or `repair` in place of the config's.
  */
 import { claude } from './claude.mjs';
 import { codex } from './codex.mjs';
+import { ROLES, agentRoleOf } from './roles.mjs';
 
 const AGENTS = { claude, codex };
-export const ROLES = ['review', 'match', 'fix'];
-
-/** The agent role a job's role runs as: both reviewers review, and a repair fixes. */
-export const agentRoleOf = (role) => (role.startsWith('review') ? 'review' : role === 'repair' ? 'fix' : role);
+export { ROLES, agentRoleOf };
 
 /** The agent the config names for `role`; throws on a name no agent answers to. */
 export const agentFor = (cfg, role) => {
@@ -45,4 +46,7 @@ export const requireAgents = (cfg) => ROLES.map((role) => {
 const BRIEF_ROLE = { reviewer: 'review', matcher: 'match', fixer: 'fix', repair: 'fix', conflict: 'fix' };
 
 /** The brief template's path for `brief` (`reviewer`, `matcher`, `fixer`, `repair`, `conflict`): its agent's own, else the config's. */
-export const briefPathFor = (cfg, brief) => agentFor(cfg, BRIEF_ROLE[brief]).briefPath?.(cfg, brief) ?? cfg.briefPath(brief);
+export const briefPathFor = (cfg, brief) => briefAgentOf(cfg, brief).briefPath?.(cfg, brief) ?? cfg.briefPath(brief);
+
+/** The agent that runs `brief`'s role (`reviewer`, `matcher`, `fixer`, `repair`, `conflict`). */
+export const briefAgentOf = (cfg, brief) => agentFor(cfg, BRIEF_ROLE[brief] ?? 'fix');

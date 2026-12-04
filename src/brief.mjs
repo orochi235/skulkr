@@ -1,6 +1,6 @@
 /** The briefs a job's prompt is made from: the config's template for a role, or the shipped default, filled in. */
 import { readFileSync } from 'node:fs';
-import { briefPathFor } from './agent/index.mjs';
+import { briefAgentOf, briefPathFor } from './agent/index.mjs';
 import { onFleetPrefix } from './verify.mjs';
 
 /** The brief for `role` (`reviewer`, `matcher`, `fixer`, `repair`, or `conflict`): the config's template, or the shipped default. */
@@ -13,4 +13,6 @@ export const projectVars = (cfg, role) => ({
   test: cfg.checks.test, typecheck: cfg.checks.typecheck, lint: cfg.checks.lint,
   // Before a whole-repo check's command in a brief: runs it on the fleet under the local runner, else nothing.
   onFleet: onFleetPrefix(cfg, 'typecheck', 15, 'checks'),
+  // The agent running the role: the instructions file it loads on its own, and who its commits name as co-author.
+  instructions: briefAgentOf(cfg, role).instructions, coAuthor: briefAgentOf(cfg, role).coAuthor,
 });

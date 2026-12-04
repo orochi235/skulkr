@@ -11,7 +11,7 @@ import { briefPathFor, requireAgents } from './index.mjs';
 
 /** A real `codex exec --json` run (codex-cli 0.169.0, 2026-11-21) that read one file with `sed` and replied. */
 const EVENTS = readFileSync(fileURLToPath(new URL('./fixtures/codex-events.jsonl', import.meta.url)), 'utf8');
-const FILTER = fileURLToPath(new URL('./codexProgress.mjs', import.meta.url));
+const FILTER = fileURLToPath(new URL('../codexProgress.mjs', import.meta.url));
 const priced = { agent: { review: 'codex' }, codex: { models: { review: 'gpt-x' }, prices: { 'gpt-x': { input: 2, cachedInput: 0.5, output: 10 } } } };
 
 const dirs: string[] = [];
@@ -39,7 +39,7 @@ describe('the codex agent', () => {
 
   it('refuses a config that names codex for a role it cannot run, or leaves its model unpriced', () => {
     expect(() => requireAgents(resolveConfig(priced))).not.toThrow();
-    expect(() => requireAgents(resolveConfig({ ...priced, agent: { review: 'codex', fix: 'codex' } }))).toThrow('codex runs only review jobs so far, not fix');
+    expect(() => requireAgents(resolveConfig({ ...priced, agent: { review: 'codex', fix: 'codex' } }))).toThrow('codex needs `codex.models.fix`');
     expect(() => requireAgents(resolveConfig({ agent: { review: 'codex' } }))).toThrow('codex needs `codex.models.review`');
     expect(() => requireAgents(resolveConfig({ agent: { review: 'codex' }, codex: { models: { review: 'gpt-y' } } }))).toThrow("codex.prices['gpt-y']");
   });
@@ -60,5 +60,24 @@ describe('the codex agent', () => {
     const kept = readFileSync(join(dir, 'codex.jsonl'), 'utf8');
     expect(kept).not.toContain('command_execution');
     expect(codex.resultOf(kept, {}).reply).toBe('beta');
+  });
+
+  it('lets a fixer commit from the sandbox by adding the git common dir, and streams it through the commit filter', () => {
+    const cfg = resolveConfig({ agent: 'codex', codex: { models: { review: 'gpt-x', match: 'gpt-x', fix: 'gpt-x' }, prices: priced.codex.prices } });
+    expect(() => requireAgents(cfg)).not.toThrow();
+    const fix = codex.line(cfg, 'fix', { promptFile: 'p.md', progress: '--commits 3' });
+    expect(fix).toContain('--add-dir "$(git rev-parse --path-format=absolute --git-common-dir)"');
+    expect(fix).toContain('node .skulkr/in/codexProgress.mjs --commits 3 .skulkr/out/codex.jsonl');
+    const match = codex.line(cfg, 'match', { promptFile: 'p.md' });
+    expect(match).not.toContain('--add-dir');
+    expect(match).toContain('node .skulkr/in/codexProgress.mjs .skulkr/out/codex.jsonl');
+    expect(codex.progress.copies().map((c) => c.at)).toEqual(['.skulkr/in/codexProgress.mjs', '.skulkr/in/progress.mjs']);
+    expect(codex.resultOf('', { cfg, role: 'repair' }).record.models).toEqual(['gpt-x']);
+  });
+
+  it("gives a codex fixer the config's brief where no codex one ships", () => {
+    const cfg = resolveConfig({ agent: 'codex', codex: { models: { review: 'gpt-x', match: 'gpt-x', fix: 'gpt-x' }, prices: priced.codex.prices } });
+    expect(briefPathFor(cfg, 'fixer')).toBe(cfg.briefPath('fixer'));
+    expect(briefPathFor(cfg, 'reviewer')).toMatch(/briefs\/codex\/reviewer\.md$/);
   });
 });

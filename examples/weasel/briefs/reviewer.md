@@ -14,7 +14,7 @@ defects the area still holds. That estimate only works if both reviewers search 
   only shell commands you may run are `git log`, `git show`, `git diff` and `git blame`, from where you are: never
   `cd`, never `git -C`, one command per call, never chained with `;`, `&&`, `|` or a loop. Anything else is
   refused, and a refused call still costs a turn. Each file's line count is in the list below; never count them.
-- Root `CLAUDE.md` (terminology, module rules, traps table) is already in your context, so never open it;
+- Root `{{instructions}}` (terminology, module rules, traps table) is already in your context, so never open it;
   read the `docs/traps/*.md` file for your area if its table names one. `docs/unruled.md` lists calls already made — a behavior ruled
   there is not a defect (search it; it is large).
 - Every call rereads everything before it, so read in few calls: open several listed files at once (parallel

@@ -117,7 +117,7 @@ export const fix = async (ctx, area, findings, source = reviewedSource(ctx, area
 export const stageIn = (ctx, area) => {
   const inDir = join(ctx.frozen, JOB_IN, area.id);
   mkdirSync(inDir, { recursive: true });
-  for (const { progress } of new Set(requireAgents(ctx.cfg))) copyFileSync(progress.source(), join(ctx.frozen, progress.at));
+  for (const { progress } of new Set(requireAgents(ctx.cfg))) for (const c of progress.copies()) copyFileSync(c.from, join(ctx.frozen, c.at));
   writeFileSync(join(ctx.frozen, CHECKS_IN), `${JSON.stringify(ctx.cfg.checks.tally ?? {})}\n`);
   return inDir;
 };

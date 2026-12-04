@@ -14,7 +14,7 @@ defects the area still holds. That estimate only works if both reviewers search 
   only shell commands you may run are `git log`, `git show`, `git diff` and `git blame`, from where you are: never
   `cd`, never `git -C`, one command per call, never chained with `;`, `&&`, `|` or a loop. Anything else is
   refused, and a refused call still costs a turn. Each file's line count is in the list below; never count them.
-- Follow the repository's own instructions: a behavior they rule on is not a defect. Its root `CLAUDE.md` is
+- Follow the repository's own instructions: a behavior they rule on is not a defect. Its root `{{instructions}}` is
   already in your context, so never open it; read `AGENTS.md` or `CONTRIBUTING.md` at the root if there is one.
 - Every call rereads everything before it, so read in few calls: open several listed files at once (parallel
   reads in one turn), not one file per turn.

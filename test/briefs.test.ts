@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { resolveConfig } from '../src/config.mjs';
-import { projectVars } from '../src/brief.mjs';
+import { brief, fill, projectVars } from '../src/brief.mjs';
 
 /** The variables `area.mjs` fills in each brief, beside the project's (`projectVars`). */
 const FILLED: Record<string, string[]> = {
@@ -33,5 +33,16 @@ describe('briefs', () => {
   it('resolve a project brief against the config file\'s directory', () => {
     const cfg = resolveConfig({ briefs: { fixer: './rules/fix.md' } }, { file: '/p/skulkr.config.mjs' });
     expect(cfg.briefPath('fixer')).toBe('/p/rules/fix.md');
+  });
+
+  it("name the role's agent's own instructions file and co-author, Claude's as they read before", () => {
+    const weasel = { briefs: { fixer: new URL('../examples/weasel/briefs/fixer.md', import.meta.url).pathname } };
+    const as = (cfg: any) => fill(brief(cfg, 'fixer'), projectVars(cfg, 'fixer'));
+    const claude = as(resolveConfig(weasel));
+    expect(claude).toContain('Root `CLAUDE.md` is already in your context');
+    expect(claude).toContain('`Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`');
+    const codex = as(resolveConfig({ ...weasel, agent: { fix: 'codex' }, codex: { models: { fix: 'g' }, prices: { g: { input: 1, cachedInput: 1, output: 1 } } } }));
+    expect(codex).toContain('Root `AGENTS.md` is already in your context');
+    expect(codex).toContain('`Co-Authored-By: Codex <noreply@openai.com>`');
   });
 });

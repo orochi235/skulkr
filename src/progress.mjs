@@ -286,11 +286,73 @@ const assistantText = (event) => {
  * @param {(() => string[] | null) | null} [madeSince]
  */
 export const createCommitProgress = (findings, tally = null, madeSince = null) => {
+  const { start, count, progressLine } = createCommitCount(findings);
+  let report = '';
+  const checks = tally ? createCheckTally(tally) : { see: () => [] };
+  // Commit commands sent and not yet back, by call id, to count from git when they are.
+  const sent = new Map();
+  const feed = (line) => {
+    let event;
+    try {
+      event = JSON.parse(line);
+    } catch {
+      return {};
+    }
+    // A fixer that starts a background task can be woken after its report by the task's end, and its last reply is
+    // then about that; the report it wrote last goes into the result beside it.
+    if (event?.type === 'result') return { result: hasVerdicts(String(event.result ?? '')) || !report ? line : JSON.stringify({ ...event, report }) };
+    const text = assistantText(event);
+    if (hasVerdicts(text)) report = text;
+    const lines = checks.see(event);
+    const notes = saysNotesOf(text);
+    let counted = false;
+    for (const { id, command } of bashCalls(event)) {
+      if (!COMMITS.test(command)) {
+        notes.push(runningNoteOf(command));
+        continue;
+      }
+      // A scour fixer names each commit's defects in a trailer; a round's fixer names none, and its line is as before.
+      if (madeSince) sent.set(id, command);
+      else counted = count(trailerDefectsOf(command), commitSubject(command), notes) || counted;
+    }
+    for (const { id } of toolResults(event)) {
+      const command = sent.get(id);
+      if (command === undefined) continue;
+      sent.delete(id);
+      const messages = madeSince();
+      if (messages === null) counted = count(trailerDefectsOf(command), commitSubject(command), notes) || counted;
+      else counted = countMessages(count, messages, notes) || counted;
+    }
+    if (counted) lines.unshift(progressLine());
+    lines.unshift(...notes);
+    return lines.length ? { progress: lines.join('\n') } : {};
+  };
+  return { start, feed };
+};
+
+/** A fixer's `skulkr: says:` line for its prose `text`, none for an empty one or its report. */
+export const saysNotesOf = (text) => (text.trim() && !isReport(text) ? [`skulkr: says: ${clip(text, SAYS_CHARS)}`] : []);
+
+/** A fixer's `skulkr: running:` line for a command it starts. */
+export const runningNoteOf = (command) => `skulkr: running: ${clip(command)}`;
+
+/** Counts each commit message of `messages` with `count` (`createCommitCount`'s), onto `notes`; answers whether any moved it. */
+export const countMessages = (count, messages, notes) => {
+  let counted = false;
+  for (const m of messages) counted = count(trailerDefectsOf(m), clip(m.split('\n')[0], 72), notes) || counted;
+  return counted;
+};
+
+/**
+ * The commit count every agent's fixer progress shares: a step for each defect a commit's `Defect:` trailer names for
+ * the first time, or each commit where none names any, out of `findings`. `count(ids, subject, notes)` pushes the
+ * commit's `skulkr:` line onto `notes` and answers whether it moved the count; `progressLine()` is the onto line for it.
+ * @param {number} findings
+ */
+export const createCommitCount = (findings) => {
   const total = Math.max(1, findings);
   let made = 0;
   const named = new Set();
-  let report = '';
-  const checks = tally ? createCheckTally(tally) : { see: () => [] };
   const start = `onto: progress 0/${total}`;
   /** Counts one commit naming `ids`, onto `notes`; answers whether it moved the count. */
   const count = (ids, subject, notes) => {
@@ -308,50 +370,12 @@ export const createCommitProgress = (findings, tally = null, madeSince = null) =
     notes.push(`skulkr: fixup commit${of}${subject ? `: ${subject}` : ''}`);
     return false;
   };
-  // Commit commands sent and not yet back, by call id, to count from git when they are.
-  const sent = new Map();
-  const feed = (line) => {
-    let event;
-    try {
-      event = JSON.parse(line);
-    } catch {
-      return {};
-    }
-    // A fixer that starts a background task can be woken after its report by the task's end, and its last reply is
-    // then about that; the report it wrote last goes into the result beside it.
-    if (event?.type === 'result') return { result: hasVerdicts(String(event.result ?? '')) || !report ? line : JSON.stringify({ ...event, report }) };
-    const text = assistantText(event);
-    if (hasVerdicts(text)) report = text;
-    const lines = checks.see(event);
-    const notes = text.trim() && !isReport(text) ? [`skulkr: says: ${clip(text, SAYS_CHARS)}`] : [];
-    let counted = false;
-    for (const { id, command } of bashCalls(event)) {
-      if (!COMMITS.test(command)) {
-        notes.push(`skulkr: running: ${clip(command)}`);
-        continue;
-      }
-      // A scour fixer names each commit's defects in a trailer; a round's fixer names none, and its line is as before.
-      if (madeSince) sent.set(id, command);
-      else counted = count(trailerDefectsOf(command), commitSubject(command), notes) || counted;
-    }
-    for (const { id } of toolResults(event)) {
-      const command = sent.get(id);
-      if (command === undefined) continue;
-      sent.delete(id);
-      const messages = madeSince();
-      if (messages === null) counted = count(trailerDefectsOf(command), commitSubject(command), notes) || counted;
-      else for (const m of messages) counted = count(trailerDefectsOf(m), clip(m.split('\n')[0], 72), notes) || counted;
-    }
-    if (counted) lines.unshift(`onto: progress ${made}/${total}`);
-    lines.unshift(...notes);
-    return lines.length ? { progress: lines.join('\n') } : {};
-  };
-  return { start, feed };
+  return { start, count, progressLine: () => `onto: progress ${made}/${total}` };
 };
 
 /** A `madeSince` for {@link createCommitProgress} reading this directory's git: the messages of the commits HEAD gained
  *  since it was last asked, oldest first; null where git can't say, as outside a work tree. */
-const commitsMadeSince = () => {
+export const commitsMadeSince = () => {
   const git = (...args) => execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
   const head = () => { try { return git('rev-parse', 'HEAD').trim(); } catch { return null; } };
   let last = head();

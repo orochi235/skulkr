@@ -21,7 +21,7 @@ weasel cutover.
   appears only where `gate.mjs` reads `onto: progress` lines out of the gate command's own log.
 - `src/agent/` — the agent interface (documented in `index.mjs`): what a model job runs, chosen per role by the config's
   `agent`. `claude.mjs`, the default, owns every `claude -p` flag and how its `claude.json` reads; `codex.mjs` runs
-  reviewers on the Codex CLI.
+  reviewers, matchers and fixers on the Codex CLI, through `src/codexProgress.mjs`.
 - `skills/` — agent skills that drive skulkr, linked into an agent's skills directory: `skulkr-scour`, which runs a
   scour's passes as the Claude Code session's own subagents, `skulkr-rule`, which records a session's ruling on a
   scour question with `skulkr scour rule`, and `skulkr-review-saturation`, Codex's hand-run saturation review, which ingests its report into the area's ledger.

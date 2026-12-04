@@ -277,9 +277,9 @@ export const DEFAULTS = {
     /** Without the node account's `config.toml` (its MCP servers, profiles and instructions); auth still comes from it. */
     ignoreUserConfig: true,
     /** The model each role runs; a role run on Codex must name one, and price it in `prices`. */
-    models: { review: undefined },
+    models: { review: undefined, match: undefined, fix: undefined },
     /** `model_reasoning_effort` by role; unset takes the model's default. */
-    effort: { review: undefined },
+    effort: { review: undefined, match: undefined, fix: undefined },
     /**
      * Dollars per million tokens by model, `{ input, cachedInput, output }`: Codex reports tokens but no cost, so
      * a job's `costUsd`, and the night's cap, come from these. A cache write is priced as input.

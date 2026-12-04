@@ -2,6 +2,15 @@
 
 Open work on skulkr. Each entry says when it closes.
 
+- [ ] (P2) Run skulkr on Codex alone (Mike, 2026-12-04: "i want skulkr to be as agnostic as possible so i can
+  configure it to run with codex instead"). Codex now runs review, match and fix jobs (`src/agent/codex.mjs`), but no
+  Codex fixer has run a real batch yet: the sandbox commit was probed by hand (`--add-dir` on the git dir lets `git
+  commit` through, 2026-12-04), nothing more. Still Claude-only: guided runs (`scour guide`, `--take`) hold the area
+  for the Claude Code session's process; session-mode delves (`scour next`, the `skulkr-scour` skill) run Claude Code
+  subagents and price them from their transcripts (`agentCost.mjs`); usage-limit waits and the metered-overage watch
+  read Claude's account and cache lifetimes (`account.mjs`, `usage.mjs`, `saturate.mjs`); a Codex fixer has no
+  `fixDenied` and no checks proof. Closes when a night and a scour fix run with `agent: 'codex'` and none of these
+  fails, each either moved behind the agent interface or refused for Codex up front.
 - [ ] (P3) `src/land.mjs` is past 300 lines (309 after the eject step, 2026-12-03): the capstone cycle and the eject
   cycle each want their own module beside `batchAndTest`. Closes when it is split along them.
 - [ ] (P3) A spot fix round's size counts every blocking defect in the fix queue, so areas the round skips on purpose
