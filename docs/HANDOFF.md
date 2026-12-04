@@ -44,7 +44,12 @@ per defect, `Defect: <ledger id> D<n>`, tests one file per command, eslint by na
 - **audio.graph** (guided fix 178): 7 of 8 fixed, D1 dismissed; landing with Prefs.views (above).
 - When all six have landed, give Mike one short summary of the six (Menu, ui.hooks, text-tools, animator.rig,
   Prefs.views, audio.graph).
-- **Then, a guided spot fix round** (Mike, 2026-12-03 ~21:25: "also have the handoff set up the next session to do a
+- **Guided spot fix round 16: started 22:05** (Mike: "start it now", alongside the Prefs.views landing). Worktree
+  `~/src/weasel/.worktrees/inline-spot-fixes-16`, four fixer subagents on the 12 blocking defects: svg.part2_1 D5,
+  audio_3 D11, guides.grid D5, core.core.layers_2 D2, core.core.scene.part1_2 D5, ui.components.BandEditor D20 D22,
+  ui.components.Select D2, ui.components.part3 D3, ui.components.Slider_4 D1 D2 D3 (stroke_2 D12 skipped). Brief and
+  defects in this session's scratchpad (`spot16-brief.md`, `spot16.json`). Next: `test:fleet`, merge, rule.
+- **The spot fix round as planned** (Mike, 2026-12-03 ~21:25: "also have the handoff set up the next session to do a
   guided spot fix round"). It fixes the fix queue's blocking defects by hand, as rounds 13–15 did: the `blocking`
   column of `skulkr scour queue ls --tenant weasel`, skipping live areas, apps.forge, devtools and stroke_2, and asks
   no ruling has settled. Branch `inline-spot-fixes-16` (round 15 was weasel `47c6809e61`) in a worktree, one commit
