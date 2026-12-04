@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { delveEntryFor, delveOwnerIn, derivedDelvesOf, fixEntryOf, loggedDelveOf, scourHistoryOf, spotRoundEntryOf } from './scourHistory.mjs';
+import { delveEntryFor, delveOwnerIn, derivedDelvesOf, fixEntryOf, loggedDelveOf, scourHistoryOf, spotRoundEntryOf, withGuidedProgress } from './scourHistory.mjs';
 
 const at = (min: number) => new Date(Date.UTC(2026, 10, 28, 12, 0) + min * 60_000).toISOString();
 const occ = (n: number, min: number, source = 'claude') => ({ n, at: at(min), source, costUsd: 1, minutes: 3 });
@@ -70,5 +70,19 @@ describe('spotRoundEntryOf', () => {
     expect(live).toMatchObject({ ended: null, running: true });
     expect(spotRoundEntryOf({ n: 1, phase: 'landed', start: null, landedAt: '2026-12-02T11:36:56-05:00', fixed: 0, defects: [] }).ended).toBe('2026-12-02T16:36:56.000Z');
     expect(scourHistoryOf([], [landed, live]).map((r) => r.round)).toEqual([16, 15]);
+  });
+});
+
+describe('an open guided run', () => {
+  const run = { n: 9, dir: '/x/fix-9', jobs: ['a~b1'], record: { area: 'a', guided: true, started: '2026-12-03T00:00:00Z', batches: [] } };
+
+  it('counts what its branch has committed while its record holds no batches', () => {
+    const entry = withGuidedProgress(fixEntryOf(run, true), run, () => ({ batches: 1, defects: 8, fixed: 3 }));
+    expect(entry).toMatchObject({ run: 9, guided: true, batches: 1, defects: 8, fixed: 3, running: true });
+  });
+
+  it('keeps a landed record\'s own counts', () => {
+    const landed = { ...run, record: { ...run.record, batches: [{ defects: [{ id: 'D1' }], verdicts: [{ id: 'D1', verdict: 'fixed' }] }] } };
+    expect(withGuidedProgress(fixEntryOf(landed), landed, () => ({ batches: 1, defects: 8, fixed: 0 }))).toMatchObject({ defects: 1, fixed: 1 });
   });
 });

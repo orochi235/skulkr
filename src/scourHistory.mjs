@@ -10,6 +10,7 @@ import { scourLogOf } from './delveLive.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
 import { ledgerDirOf } from './ledger.mjs';
 import { splitHistoryOf } from './scourSplitHistory.mjs';
+import { guidedProgressIn } from './scourGuideLog.mjs';
 
 /** The most lines `history.jsonl` keeps; older ones are dropped as a delve appends. */
 const KEEP = 2000;
@@ -199,6 +200,14 @@ export const scourHistoryOf = (delves, fixes) => [...delves, ...fixes]
   .filter((r) => r.started || r.ended)
   .sort((a, b) => (keyOf(a) < keyOf(b) ? 1 : keyOf(a) > keyOf(b) ? -1 : 0));
 
+/** Fix run `run`'s row `entry`, for a guided run whose record holds no batches yet (its session is still fixing, and
+ *  its record takes them only at its landing), counting what its branch has committed so far. */
+export const withGuidedProgress = (entry, run, progressIn = guidedProgressIn) => {
+  if (!run.record?.guided || entry.batches > 0 || !run.dir) return entry;
+  const progress = progressIn(run.dir, run.jobs ?? []);
+  return progress ? { ...entry, ...progress } : entry;
+};
+
 /** The history `scour ls --json` carries, over `list` (`ledgerListOf`'s), `runs` (`fixRunsIn`'s) and `handFixes`
  *  (`handFixesIn`'s, or null), its ledgers read with `ledgerOf`. */
 export const scourHistoryIn = (cfg, list, runs, ledgerOf, handFixes = null) => {
@@ -210,7 +219,7 @@ export const scourHistoryIn = (cfg, list, runs, ledgerOf, handFixes = null) => {
     return ledger ? [[l.id, ledger]] : [];
   });
   const fixes = [
-    ...runs.filter((r) => r.record).map((r) => fixEntryOf(r, !r.record.finished && fixing.has(r.record.area) && newestRun.get(r.record.area) === r.n)),
+    ...runs.filter((r) => r.record).map((r) => withGuidedProgress(fixEntryOf(r, !r.record.finished && fixing.has(r.record.area) && newestRun.get(r.record.area) === r.n), r)),
     ...(handFixes?.batches ?? []).map(spotRoundEntryOf),
   ];
   const bornAt = (id) => {
