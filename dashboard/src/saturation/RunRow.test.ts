@@ -35,22 +35,11 @@ describe('the clock span', () => {
 });
 
 describe('timedLines', () => {
-  it('leads each of the last lines, newest first, with the time since the line before, right-aligned', () => {
-    const log = [
-      '2026-11-26T10:00:00.000Z saturate a at c: 3 files',
-      '2026-11-26T10:04:30.000Z 1/40 claude: 2 findings',
-      '2026-11-26T10:09:00.000Z 2/40 claude: 3 findings',
-      '2026-11-26T11:19:05.000Z 3/40 claude: 1 findings',
-    ];
-    expect(timedLines(log, '2026-11-26T09:59:00.000Z')).toEqual([
-      '1:10:05  3/40 claude: 1 findings',
-      '   4:30  2/40 claude: 3 findings',
-      '   4:30  1/40 claude: 2 findings',
-    ]);
-  });
-
-  it('times the first line from when the process took the ledger', () => {
-    expect(timedLines(['2026-11-26T10:01:00.000Z started'], '2026-11-26T10:00:00.000Z')).toEqual(['1:00  started']);
+  it('leads each of the last lines, newest first, with its local HH:MM', () => {
+    const at = (h: number, m: number) => new Date(2026, 10, 26, h, m, 30).toISOString();
+    const log = [`${at(10, 0)} saturate a at c: 3 files`, `${at(10, 4)} 1/40 claude: 2 findings`, `${at(9, 9)} 2/40 claude: 3 findings`, `${at(23, 19)} 3/40 claude: 1 findings`];
+    expect(timedLines(log)).toEqual(['23:19  3/40 claude: 1 findings', '09:09  2/40 claude: 3 findings', '10:04  1/40 claude: 2 findings']);
+    expect(timedLines(['nonsense line'])).toEqual(['       line']);
   });
 });
 

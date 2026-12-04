@@ -127,7 +127,7 @@ export function SpotCard({ batch, ledgers, onPickDefect, stamp }: {
       clock={<RunClock word="batch" tip="Since the batch branch was made." reading={elapsedReading(batch.start, null, true, stamp)} />}
       stats={{ label: 'This batch', stats: handStatsOf(batch, per, shelf) }}
       chart={<FixShelf shelf={shelf} landed={NO_LANDED} onPickDefect={pick} traced={traced} onTrace={setTraced} />}
-      log={batch.start ? timedLines(handLogOf(batch), batch.start) : []}
+      log={batch.start ? timedLines(handLogOf(batch)) : []}
     >
       {hovered && <DefectCallout ledger={hovered.ledger} id={hovered.id} at={at} />}
     </RunCard>

@@ -29,20 +29,18 @@ import { usd } from './format';
 export const jobLinesOf = (jobs: readonly ScourJob[]): string[] =>
   jobs.flatMap((j) => [...(j.recent ?? [])].reverse().map((line) => `${j.key.padEnd(9)} ${line}`));
 
-/**
- * The last `n` of `log`'s lines (each led by its ISO time), newest first, each led by the time since the line before
- * it (since `since`, when the process took the ledger, for the first), right-aligned: how long that pass took.
- */
-export const timedLines = (log: readonly string[], since: string, n = 3): string[] => {
-  const at = log.map((line) => Date.parse(line.slice(0, line.indexOf(' '))));
-  const rows = log.map((line, i) => {
-    const before = i ? at[i - 1]! : Date.parse(since);
-    const took = Number.isFinite(at[i]) && Number.isFinite(before) ? minutesText((at[i]! - before) / 60_000) : '';
-    return [took, line.replace(/^\S+ /, '')] as const;
-  }).slice(-n).reverse();
-  const width = Math.max(...rows.map(([took]) => took.length));
-  return rows.map(([took, text]) => `${took.padStart(width)}  ${text}`);
+/** `ms` as this machine's wall clock, `HH:MM` on 24 hours. */
+const clockOf = (ms: number): string => {
+  const d = new Date(ms);
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 };
+
+/** The last `n` of `log`'s lines (each led by its ISO time), newest first, each led by its local `HH:MM`. */
+export const timedLines = (log: readonly string[], n = 3): string[] =>
+  log.slice(-n).reverse().map((line) => {
+    const at = Date.parse(line.slice(0, line.indexOf(' ')));
+    return `${Number.isFinite(at) ? clockOf(at) : '     '}  ${line.replace(/^\S+ /, '')}`;
+  });
 
 
 /** Which span a live run's clock counts: the whole run, or the pass or batch under way. */
@@ -222,7 +220,7 @@ export function LiveRun({ ledger: l, delve, riders = [], onPick, onPickDefect, s
         : <DelveChart ledger={l} max={r.max} live={r.does === 'delve'} onPickDefect={pickDefect} traced={traced} onTrace={setTraced} fold={fold}
           from={r.does === 'delve' ? firstPassSinceOf(l.passes, r.since, l.occasions) : 1} />}
       jobs={r.jobs.length > 0 && <ul className={s.jobs}>{r.jobs.map((j) => <JobLine key={j.key} job={j} />)}</ul>}
-      log={[...jobLinesOf(r.jobs), ...timedLines(r.log, r.since)]}
+      log={[...jobLinesOf(r.jobs), ...timedLines(r.log)]}
     >
       <DefectCallout ledger={l} id={traced} at={at} />
     </RunCard>
