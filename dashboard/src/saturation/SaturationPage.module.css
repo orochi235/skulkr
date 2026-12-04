@@ -40,7 +40,8 @@
 
 .right {
   display: grid;
-  grid-template-rows: min(var(--saturation-map-height, 360px), 70%) auto minmax(0, 1fr);
+  /* The map's handle sets its height; the detail under it keeps room for its header. */
+  grid-template-rows: min(var(--saturation-map-height, 360px), calc(100% - 96px)) auto minmax(0, 1fr);
   gap: var(--wzl-space-2);
   min-height: 0;
   min-width: 0;

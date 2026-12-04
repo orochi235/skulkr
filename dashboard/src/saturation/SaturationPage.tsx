@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ResizeHandle } from '@weasel-js/ui/components/ResizeHandle';
+import { useElementSize } from '@weasel-js/routing/react';
 import { Shell } from '@dash/Shell';
 import { AppTitle } from '@dash/AppTitle';
 import { AreaFilesUrl } from '@dash/areaFiles/areaFilesContext';
@@ -40,7 +41,9 @@ import { useAskedBump, withAskedBump } from './bumpOverlay';
 import { groupMembersOf, groupNameOf } from './groupPick';
 
 const LIST = { min: 280, max: 900, initial: 460 } as const;
-const MAP = { min: 160, max: 1200, initial: 360 } as const;
+const MAP = { min: 120, max: 2000, initial: 360 } as const;
+/** What the map leaves the detail under it, at the least: room for its header. Matches `.right`'s rows. */
+const DETAIL_MIN = 96;
 const QUEUE = { min: 80, max: 600, initial: 160 } as const;
 const HAND = { min: 60, max: 600, initial: 200 } as const;
 const LANDING = { min: 60, max: 600, initial: 140 } as const;
@@ -111,6 +114,10 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
   const [nowHeight, setNowHeight, keepNowHeight] = useViewerPref('saturation.now', NOW.initial, readSize);
   const [queueMode, setQueueMode, keepQueueMode] = useViewerPref<QueueMode>('saturation.queueMode', 'delve', readQueueMode);
   const root = useRef<HTMLDivElement>(null);
+  // The map's handle runs to the room its column has, so a height kept from a taller window drags from where it shows.
+  const right = useRef<HTMLDivElement>(null);
+  const rightHeight = useElementSize(right).height;
+  const mapRoom = rightHeight > 0 ? Math.max(MAP.min, Math.min(MAP.max, rightHeight - DETAIL_MIN)) : MAP.max;
   useLayoutEffect(() => {
     root.current?.style.setProperty('--saturation-list-width', `${listWidth}px`);
     root.current?.style.setProperty('--saturation-map-height', `${mapHeight}px`);
@@ -220,11 +227,11 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
               <LedgerList ledgers={ledgers} areas={areaIds} picked={picked} onPick={(id) => pick(id === picked ? null : id)} />
             </div>
             <ResizeHandle value={listWidth} min={LIST.min} max={LIST.max} onInput={setListWidth} onChange={keepListWidth} aria-label="Resize the ledger list" />
-            <div className={s.right}>
+            <div ref={right} className={s.right}>
               {map.status === 'ready' && shown && <SaturationMap areas={shown.areas} shownAs={shown.shownAs} lines={state.status === 'ready' ? state.areaLines : undefined} icons={map.map.icons} ledgers={ledgers} queue={mapQueue} fixMarks={fixMarks} {...(queueFlags ? { flags: queueFlags } : {})} spotRound={spotRound} picked={picked} onPick={pick} />}
               {map.status === 'ready' && (
                 <ResizeHandle
-                  orientation="horizontal" value={mapHeight} min={MAP.min} max={MAP.max}
+                  orientation="horizontal" value={Math.min(mapHeight, mapRoom)} min={MAP.min} max={mapRoom}
                   onInput={setMapHeight} onChange={keepMapHeight} aria-label="Resize the map"
                 />
               )}
