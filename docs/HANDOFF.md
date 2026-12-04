@@ -7,7 +7,7 @@ For the next session in skulkr. Updated 2026-12-03 ~17:45 local. Check each clai
 On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. Live jobs: `pgrep -fl "skulkr.mjs scour"`.
 Commit each verified change on `main` without asking (Mike, 2026-11-27).
 
-## Latest (2026-12-03 ~21:20, session 163853bd): six more guided rounds, 3 landed (and Menu D1), 2 fixing, 1 to go
+## Latest (2026-12-03 ~21:50, session 163853bd): six guided rounds, 3 landed, 2 landing, 1 fixing; then a spot round
 
 Mike (16:20): "let's do 6 more guided fix rounds". Same brief as the tab below. Areas now come from the fix queue's
 head, its bumped rows (`skulkr scour queue ls --tenant weasel`); the queue lists subarea names (ui.part2 shows as
@@ -26,11 +26,20 @@ per defect, `Defect: <ledger id> D<n>`, tests one file per command, eslint by na
 - **text-tools** (guided fix 175): landed at `e30a802c50`, 7 fixed. **D3 and D7 wait on Mike**: D3, a sticky note's backdrop vanishing zoomed out, needs either a 0 px rung
   that breaks "what is drawn is what is hit" or a core change letting a ladder pick its rung per node; D7, double-click
   on overflowing glyphs, needs core's broad box widened for text or `textHitAt` to give up the pick index.
-- **In flight (21:20):** guided fix 176 on animator.rig (animator_2, worktree `.worktrees/audit-scour-guide176`) and 177
-  on Prefs.views (ui.components.Prefs.part1, `.worktrees/audit-scour-guide177`), each with a fixer subagent of session
-  163853bd. If that session is gone, check each branch's commits against its defects file
-  (`~/.local/state/weasel-skulkr/scour/fix-<N>/jobs/*/scour.md`), rule its dismissals, and `--land` it in the background.
-- **Next:** audio.graph, the sixth round. Report each landing to Mike in one line, then a short summary of all six.
+- **Prefs.views** (guided fix 177): 8 of 8 fixed, landing at ~21:25. D7 is partial; the rest is filed in weasel
+  docs/TODO.md (`75a76ea68b`). D6 added `PrefsForm` `railWidth`/`onRailWidthChange` (marked patch).
+- **animator.rig** (guided fix 176): 8 of 12 fixed, landing at ~21:40. D6 dismissed; Mike said "you decide" on the
+  rest, ruled 21:45: D9 dismiss, D8 filed (weasel TODO `945f81e57b`), D11 fix with direction (the remove brush hands
+  its share to the brushed joint's parent; a root keeps its weight), so animator_2 returns to the fix queue for D11.
+- **audio.graph** (guided fix 178, worktree `.worktrees/audit-scour-guide178`): a fixer subagent of session 163853bd
+  was working its 8 defects. If that session is gone, compare the branch's `Defect:` commits with
+  `~/.local/state/weasel-skulkr/scour/fix-178/jobs/audio.graph~b1/scour.md`, finish what is left yourself (the fixer
+  brief: one commit per defect, tests one file per command from the worktree root, eslint by name, `check:size`,
+  `npm run gen:audio-worklet` if a worklet source changed), rule dismissals, then
+  `skulkr scour guide audio.graph --land` in the background.
+- Check 176 and 177 landed: `skulkr scour guide <area> --land` again if a landing did not land.
+- When all six have landed, give Mike one short summary of the six (Menu, ui.hooks, text-tools, animator.rig,
+  Prefs.views, audio.graph).
 - **Then, a guided spot fix round** (Mike, 2026-12-03 ~21:25: "also have the handoff set up the next session to do a
   guided spot fix round"). It fixes the fix queue's blocking defects by hand, as rounds 13–15 did: the `blocking`
   column of `skulkr scour queue ls --tenant weasel`, skipping live areas, apps.forge, devtools and stroke_2, and asks
@@ -46,6 +55,9 @@ skulkr changes made this session, all on `main`, unpushed (Mike asked for each):
   before the listing rebuilds, the page laying the new order over it (`bumpOverlay.ts`).
 - a live delve's hero shows median pass time in place of spent (`eb32b04`, `passTime.ts`).
 - an open guided run's history row counts its branch's commits (`43ae533`); it read 0/0 until landing.
+- the estimate counts every pass again (Mike, 21:45: "don't discard passes for the purposes of calculating trends. if
+  it's a problem later we can add a weight or something"), and a spot fix moves an area's code, for the delve's pass
+  limits, only when the area's own files changed (`7b17f00`). Bar had lost all 19 passes to a fix touching 5% of it.
 - a finished job leaves its queue unless pinned (`42f0208`, `src/scourRelease.mjs`): a stopped delve leaves the delve
   cut and its bump; a landed fix run, guided or not, leaves the fix queue, its cut, and its bump; a fix hold keeps it.
 - a delve's pass limits (`minPasses`, `max`) count passes since the code last moved (`9c3916b`); prefs_1 had stopped
