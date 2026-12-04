@@ -3,7 +3,6 @@
  * becomes `skulkr.config.mjs` at weasel's root, with `weasel/` beside this file moved to `scripts/audit/` and the
  * `./weasel/` paths below changed to match (README.md "Moving weasel over").
  */
-import { fitSize } from './weasel/fitSize.mjs';
 import { icons } from './weasel/icons.mjs';
 import { sweep } from './weasel/sweep.mjs';
 
@@ -142,8 +141,8 @@ const config = {
     // in, built first: it reads `dist`, so it otherwise first ran at the gate's full build (2026-11-23).
     verify: {
       // The checks are skipped where the fixer's own `checks:gate`, the same checks, passed at this commit (2026-11-24).
-      // `check:size` (5 s) goes first and fails the verify before any test runs (2026-11-27).
-      command: `if [ -z "$VERIFY_PROVEN" ]; then npm run -s check:size || { echo "skulkr: check:size failed; tests not run"; exit 1; }; fi; ${VITEST} related --run --maxWorkers=4 ${['!gate', ...BROWSER_PROJECTS.map((p) => `!${p}`)].map((p) => `--project='${p}'`).join(' ')} {files}; s=$?; if [ -n "$VERIFY_PROVEN" ]; then echo "skulkr: checks:gate passed at this commit in the fixer's own run; not run again"; else ${CHECKS} || s=1; fi; npm run -s check:unnameable -- --build {files} || s=1; exit $s`,
+      // `check:size` is advisory and no longer fails the verify (Mike, 2026-12-03).
+      command: `${VITEST} related --run --maxWorkers=4 ${['!gate', ...BROWSER_PROJECTS.map((p) => `!${p}`)].map((p) => `--project='${p}'`).join(' ')} {files}; s=$?; if [ -n "$VERIFY_PROVEN" ]; then echo "skulkr: checks:gate passed at this commit in the fixer's own run; not run again"; else ${CHECKS} || s=1; fi; npm run -s check:unnameable -- --build {files} || s=1; exit $s`,
       gui: {
         // vitest 5's `list` has no `--related`; `--changed` takes the same files from git (2026-11-30).
         probe: `npx vitest list --filesOnly ${BROWSER_PROJECTS.map((p) => `--project='${p}'`).join(' ')} --changed {base}`,
@@ -183,7 +182,6 @@ const config = {
     failPrefix: 'fleet-fail:',
     failRun: { build: 'postbuild' },
     blame: blameStep,
-    fit: fitSize,
   },
 
   setup: {

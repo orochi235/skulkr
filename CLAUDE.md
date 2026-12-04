@@ -210,6 +210,8 @@ weasel cutover.
     (README "Verify and repair", 2026-12-03).
   - a landing whose `main` moved after its batch's last catch-up merging the batch into `main`, its report reading
     `main merged the batch at <sha>`, rather than failing to fast-forward (README "merge" step, 2026-12-03).
+  - weasel's `check:size` advisory, never failing a run (Mike, 2026-12-03): its fixer verify no longer stops on it, and
+    weasel's `gate.fit`, which raised the allowlist after a size failure, is gone.
   Everything else stays at parity.
 - Never run a real round from here against a project without being asked: a run spends money and fast-forwards
   that project's `main`.
