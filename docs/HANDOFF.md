@@ -17,7 +17,9 @@ another 6 guided fix rounds as well". All landed on weasel `main` and were pushe
 **Next: fix the stale-record bug** (`docs/TODO.md` P1, first entry): an ejected defect stays `fixed` in its run's
 state record, so quantity_4 D23 D14 and animator_3 D5 can't be picked up again. Then their fixes: D23 D14 need
 `out[target] = 1` in weasel `packages/quantity/src/view.ts` written with `setOwn` (`check:proto-index`); animator_3 D5
-needs `857768d070` re-applied plus `frameLoopRef` in the clock effect's deps in `useAnimator.ts`.
+needs `857768d070` re-applied plus `frameLoopRef` in the clock effect's deps in `useAnimator.ts`. Mike approved
+(~13:05, "go"): after the bug fix, guided runs on quantity_4 (D23 D14 D12, plus D21 D27 if ruled) and animator_3
+(D5), landed.
 
 **Waiting on Mike** (asked, no answer yet):
 - Should a delve that stops with open defects queue its area at the fix queue's end (below the cut)? Today nothing
