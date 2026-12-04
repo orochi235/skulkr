@@ -46,3 +46,12 @@ export function queuePlacesOf(queue: readonly string[], shownAs: ReadonlyMap<str
   });
   return place;
 }
+
+/** `areas` with each cell's tier as the scour listing resolves it (`tiers`, every scour area's that is not normal), in
+ *  place of the audit map's, which knows partition areas only: a part copies its parent's otherwise. */
+export const withListedTiers = (areas: readonly AuditArea[], tiers: Readonly<Record<string, string>>): AuditArea[] =>
+  areas.map((a) => {
+    const level = tiers[a.id];
+    const { tier: _was, ...rest } = a;
+    return level === 'low' || level === 'off' ? { ...rest, tier: level } : rest;
+  });

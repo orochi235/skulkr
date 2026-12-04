@@ -35,11 +35,18 @@ export const ignoredOf = (members: readonly string[], tiers: Readonly<Record<str
   return off === 0 ? 'none' : off === members.length ? 'all' : 'some';
 };
 
+/** Whether a tier rule on `prefix` reaches area `id`, as the CLI's tiers (`src/tiers.mjs`) read it: the id itself, an id
+ *  under it at a dot, or a scour subarea (`apps.site_1`) of an area it reaches. */
+export const tierCovers = (prefix: string, id: string): boolean => {
+  const area = id.replace(/_\d+$/, '');
+  return id === prefix || id.startsWith(`${prefix}.`) || (area !== id && tierCovers(prefix, area));
+};
+
 /** The tier rules ignoring group `name` sets: the group's name as a prefix where it covers every member (so an area
  *  added under it later is ignored too), else each member. Taking it back sets the same ones, and each member still
  *  off, to normal. */
 export const tierTargetsOf = (name: string, members: readonly string[], tiers: Readonly<Record<string, string>>, off: boolean): string[] => {
-  const covers = members.length > 0 && members.every((id) => id === name || id.startsWith(`${name}.`));
+  const covers = members.length > 0 && members.every((id) => tierCovers(name, id));
   const base = covers ? [name] : [...members];
   return off ? base : [...new Set([...base, ...members.filter((id) => tiers[id] === 'off')])];
 };

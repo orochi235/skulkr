@@ -20,7 +20,7 @@ import { LandingPanel } from './LandingPanel';
 import { HandFixes, HandFixTimes } from './HandFixes';
 import { LedgerList } from './LedgerList';
 import { SaturationMap, fixMarkOf, queueFlagsOf, spotRoundPillsOf } from './SaturationMap';
-import { withSubareas } from './subareaMap';
+import { withSubareas, withListedTiers } from './subareaMap';
 import type { ScourSubarea } from './saturation.types';
 import { goingTextOf } from './LedgerHero';
 import { AccountBadge } from './AccountBadge';
@@ -161,7 +161,12 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
   const subareas = state.status === 'ready' ? state.subareas : NO_SUBAREAS;
   // Every area of the partition and every subarea gets a list row; the map draws what tracks each (`withSubareas`).
   const areaIds = useMemo(() => (map.status === 'ready' ? [...map.map.areas.map((a) => a.id), ...subareas.map((p) => p.id)] : []), [map, subareas]);
-  const shown = useMemo(() => (map.status === 'ready' ? withSubareas(map.map.areas, subareas, ledgers) : null), [map, subareas, ledgers]);
+  const listedTiers = state.status === 'ready' ? state.tiers : null;
+  const shown = useMemo(() => {
+    if (map.status !== 'ready') return null;
+    const cut = withSubareas(map.map.areas, subareas, ledgers);
+    return listedTiers ? { ...cut, areas: withListedTiers(cut.areas, listedTiers) } : cut;
+  }, [map, subareas, ledgers, listedTiers]);
   // A group picked by its title band on the map: the areas under it, nested by name as the map nests them.
   const group = groupNameOf(picked);
   const areaNames = state.status === 'ready' ? state.names : NO_NAMES;

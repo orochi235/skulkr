@@ -28,7 +28,8 @@ describe('group picks', () => {
 
   it('ignores by the group prefix where it covers every member, else member by member', () => {
     expect(tierTargetsOf('ui', ['ui.a', 'ui.b'], {}, true)).toEqual(['ui']);
-    expect(tierTargetsOf('audio', ['audio_3', 'audio.x'], {}, true)).toEqual(['audio_3', 'audio.x']);
+    expect(tierTargetsOf('audio', ['audio_3', 'audio.x_1'], {}, true)).toEqual(['audio']);
+    expect(tierTargetsOf('audio', ['audio_3', 'audiox_1'], {}, true)).toEqual(['audio_3', 'audiox_1']);
     expect(tierTargetsOf('ui', ['ui.a', 'ui.b'], { 'ui.b': 'off' }, false)).toEqual(['ui', 'ui.b']);
     expect(ignoredOf(['a', 'b'], { a: 'off' })).toBe('some');
     expect(ignoredOf(['a', 'b'], { a: 'off', b: 'off' })).toBe('all');

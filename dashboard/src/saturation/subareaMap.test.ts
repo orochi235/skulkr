@@ -6,6 +6,7 @@ import type { AuditArea } from '@dash/audits/skulkrMap.types';
 import { ledgerTreeOf } from './ledgerTree';
 import type { ListedLedger } from './saturation.types';
 import { cellOf, queuePlacesOf, trackerOf, withSubareas } from './subareaMap';
+import { withListedTiers as listedTiers } from './subareaMap';
 
 const area = (id: string, files: number) => ({ id, files, group: 'g', status: 'idle', queue: null, passes: [], stage: null }) as unknown as AuditArea;
 const ledger = (id: string, area = id) => ({ id, area, commit: 'abc1234567', distinct: 0, unseen: null, costUsd: 0, counts: { open: 0, fixed: 0 } }) as unknown as ListedLedger;
@@ -48,5 +49,10 @@ describe('the Scour map cut into subareas', () => {
     const [core] = ledgerTreeOf([ledger('core.canvas_1')], ['core.canvas', 'core.canvas_1', 'core.canvas_2', 'core.text']);
     const canvas = core!.children.find((c) => c.id === 'core.canvas')!;
     expect(canvas.children.map((c) => [c.id, c.label])).toEqual([['core.canvas_1', 'part 1'], ['core.canvas_2', 'part 2']]);
+  });
+
+  it("takes each cell's tier from the listing, a part's own rule over its parent's", () => {
+    const cells = [{ id: 'site_1', tier: 'off' }, { id: 'site_2', tier: 'off' }, { id: 'menu' }] as unknown as Parameters<typeof listedTiers>[0];
+    expect(listedTiers(cells, { site_1: 'off', menu: 'low' }).map((a) => [a.id, a.tier])).toEqual([['site_1', 'off'], ['site_2', undefined], ['menu', 'low']]);
   });
 });
