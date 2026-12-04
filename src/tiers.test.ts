@@ -33,6 +33,14 @@ describe('tiers', () => {
     expect(tierIn(rules, 'text-shaping')).toBe('normal');
   });
 
+  it("covers an area's scour subareas, and a subarea's own rule beats its area's", () => {
+    const rules = new Map([['apps.site', 'off'], ['text.layout_2', 'low']]);
+    expect(tierIn(rules, 'apps.site_1')).toBe('off');
+    expect(tierIn(rules, 'apps.siteX_1')).toBe('normal');
+    expect(tierIn(rules, 'text.layout_2')).toBe('low');
+    expect(tierIn(rules, 'text.layout_1')).toBe('normal');
+  });
+
   it('sets and clears a rule, keeping normal only where it overrides a shorter prefix', () => {
     const cfg = cfgIn();
     expect(setTier(cfg, 'diagram-formats', 'low')).toBe(true);

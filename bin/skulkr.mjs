@@ -35,6 +35,7 @@ import { queryIndex, rowsText } from '../src/recordIndex.mjs';
 import { mapCommand } from '../src/map.mjs';
 import { runNight } from '../src/night.mjs';
 import { partitionAt, partitionCommand } from '../src/partition.mjs';
+import { partitionAreaOf } from '../src/areaIds.mjs';
 import { LEVELS, setTier, tierIn, tierRulesOf } from '../src/tiers.mjs';
 import { loadRunner } from '../src/runner/index.mjs';
 import { createLocalRunner } from '../src/runner/local.mjs';
@@ -114,7 +115,9 @@ const tierCommand = (cfg, root, words) => {
 };
 
 const setLevel = (cfg, ids, rules, prefix, level) => {
-  const covered = ids.filter((id) => id === prefix || id.startsWith(`${prefix}.`));
+  // A scour subarea (`apps.site_1`) is named by its partition area's id and its part.
+  const named = partitionAreaOf(prefix);
+  const covered = ids.filter((id) => id === named || id.startsWith(`${named}.`));
   if (covered.length === 0 && !rules.has(prefix)) throw new Error(`no area named ${prefix} or under it; see ${cfg.partition.path}`);
   const changed = setTier(cfg, prefix, level);
   console.log(changed ? `${prefix}: ${level} (${covered.length} ${covered.length === 1 ? 'area' : 'areas'})` : `${prefix} was already ${level}`);

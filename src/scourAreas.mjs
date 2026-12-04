@@ -3,6 +3,7 @@
  * the partition alone. With `saturate.subareas.arms` unset, scour's areas are the partition's.
  */
 import { createHash } from 'node:crypto';
+import { subareaIdOf } from './areaIds.mjs';
 import { gitIn } from './batch.mjs';
 import { emptyLedger, freezeCommitOf } from './ledger.mjs';
 import { partitionAt } from './partition.mjs';
@@ -31,12 +32,7 @@ export const cutOf = (files, linesOfFile, target, tolerance = 1) => {
   return runs.filter((r) => r.length);
 };
 
-/** The subarea id of part `n` (from 1) of the area `id`. */
-export const subareaIdOf = (id, n) => `${id}_${n}`;
-
-/** The partition area a scour area id belongs to: its parent for a subarea (`core.canvas_2`), else itself. No area id
- *  holds `_`, so the suffix always means a part. */
-export const partitionAreaOf = (id) => id.replace(/_\d+$/, '');
+export { subareaIdOf, partitionAreaOf } from './areaIds.mjs';
 
 const cache = new Map();
 

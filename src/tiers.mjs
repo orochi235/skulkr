@@ -4,9 +4,11 @@
  *
  * `pin` forces an area into every round until it settles; `low` puts it after every normal area and caps a delve at
  * `saturate.minPasses`; `off` keeps it out of rounds and of any scour that does not name it. A prefix covers itself and
- * every id under it (`diagram-formats` covers `diagram-formats.drawXml`); the longest matching prefix wins.
+ * every id under it (`diagram-formats` covers `diagram-formats.drawXml`), and an area covers its scour subareas
+ * (`apps.site` covers `apps.site_1`); the longest matching prefix wins.
  */
 import { join } from 'node:path';
+import { partitionAreaOf } from './areaIds.mjs';
 import { readJson, writeJson } from './json.mjs';
 
 export const LEVELS = ['pin', 'normal', 'low', 'off'];
@@ -36,7 +38,7 @@ export const tierRulesOf = (cfg) => {
   return new Map(Array.isArray(pins) ? pins.filter((id) => typeof id === 'string').map((id) => [id, 'pin']) : []);
 };
 
-const covers = (prefix, id) => id === prefix || id.startsWith(`${prefix}.`);
+const covers = (prefix, id) => id === prefix || id.startsWith(`${prefix}.`) || (partitionAreaOf(id) !== id && covers(prefix, partitionAreaOf(id)));
 
 /** The level `rules` give area `id`: its longest covering prefix's, else `normal`. */
 export const tierIn = (rules, id) => {
