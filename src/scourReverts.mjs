@@ -69,3 +69,7 @@ export const withRevertedShasRead = (record, shas) => {
   });
   return batches.some((b, k) => b !== record.batches[k]) ? { ...record, batches } : record;
 };
+
+/** `record` with the batches of `landed`, the same run's record as its landing rewrote it on disk (`commitFixRecord`),
+ *  which reads an ejected or reverted fix `not fixed`; `record` as it was when there is none. */
+export const withLandingRead = (record, landed) => (Array.isArray(landed?.batches) ? { ...record, batches: landed.batches } : record);

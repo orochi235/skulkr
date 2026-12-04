@@ -12,6 +12,7 @@ import { fixInto, stageIn } from './area.mjs';
 import { addWorktree, gitIn, removeWorktree } from './batch.mjs';
 import { onStopSignal } from './scourTeardown.mjs';
 import { JOB_IN } from './config.mjs';
+import { readJson } from './json.mjs';
 import { freezeCommitOf, ledgerOf, withLedgerHeld } from './ledger.mjs';
 import { loggingSay } from './delveLive.mjs';
 import { localFixOf } from './args.mjs';
@@ -25,7 +26,7 @@ import { registeredIn, registryLinesOf } from './saturationList.mjs';
 import { landFixBranch } from './scourLand.mjs';
 import { queueAreaToFix, settleSpotFix } from './scourSpot.mjs';
 import { NOT_LAUNCHED_EXIT, dropFromFixQueue, openTestFor } from './scourFixQueue.mjs';
-import { revertedDefectsOf, trailerFixesOf, withTrailersRead, withRevertsRead } from './scourReverts.mjs';
+import { revertedDefectsOf, trailerFixesOf, withLandingRead, withTrailersRead, withRevertsRead } from './scourReverts.mjs';
 import { landed } from './scourCycles.mjs';
 import { releaseFinished } from './scourRelease.mjs';
 import { HALTED, isHalted } from './scourHalt.mjs';
@@ -290,6 +291,7 @@ const fixBatches = async (cfg, runner, root, id, ledger, batches, n, runDir, arg
     } else {
       keep();
       record.landing = await landFixBranch({ ctx, cfg, root, area: id, branch: newest, runs: fixRunsIn(cfg), say, runner, ...(args.spot ? { waitMs: 0 } : {}) });
+      Object.assign(record, withLandingRead(record, readJson(join(runDir, 'record.json'))));
       // When `main` took the branch: a leader's just now; a rider's within a poll of its leader posting the result.
       if (landed(record.landing)) {
         record.landedAt = new Date().toISOString();

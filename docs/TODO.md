@@ -2,12 +2,6 @@
 
 Open work on skulkr. Each entry says when it closes.
 
-- [ ] (P1) An ejected defect stays `fixed` in its run's state record, so no fix run or `scour guide --defects` takes
-  it back ("no batch holds D23"). Guided run 187 (quantity_4, 2026-12-04) had D23 and D14 ejected: the record committed
-  to weasel at `b074ad0e07` reads them `not fixed`, as `commitFixRecord` (`src/scourLand.mjs`) rewrites it, but
-  `<state>/scour/fix-187/record.json` still says `fixed`. Likely `landFixRun`'s `keep()` (`src/scourFix.mjs`) writes
-  its in-memory record over that rewrite when the run finishes. The first real eject (D23 D14's) otherwise worked.
-  Closes when the state copy keeps the reverted verdicts and quantity_4 D23 D14 are back in its fix plan.
 - [ ] (P3) `src/land.mjs` is past 300 lines (309 after the eject step, 2026-12-03): the capstone cycle and the eject
   cycle each want their own module beside `batchAndTest`. Closes when it is split along them.
 - [ ] (P3) A spot fix round's size counts every blocking defect in the fix queue, so areas the round skips on purpose
