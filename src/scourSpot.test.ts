@@ -63,7 +63,7 @@ describe('spot fixes', () => {
     const ledger = ledgerOf(p.cfg, 'src');
     expect(ledger.commit).toBe(p.commit);
     expect(reviewCommitOf(ledger)).toBe(tip);
-    expect(ledger.spotFixes).toEqual([{ id: 'D1', run: 9, verdict: 'fixed', after: 5, from: p.commit, to: tip }]);
+    expect(ledger.spotFixes).toEqual([{ id: 'D1', run: 9, verdict: 'fixed', after: 5, from: p.commit, to: tip, changed: true }]);
     expect(mostSeenOf(ledger)).toEqual({ id: 'D2', count: 1 });
     expect(bumpsOf(p.cfg).delve).toEqual(['src']);
     expect(fixQueueOf(p.cfg)).toEqual([]);
@@ -108,7 +108,7 @@ describe('spot fixes', () => {
     writeRulings(p, [{ area: 'src', commit: p.commit, id: 'D1', ruling: 'fixed', why: 'by hand', in: `weasel ${tip.slice(0, 10)}` }]);
     expect(settleRuledSpots(p.cfg, p.root, () => {})).toEqual(['src']);
     const ledger = ledgerOf(p.cfg, 'src');
-    expect(ledger.spotFixes).toEqual([{ id: 'D1', run: null, verdict: 'fixed', after: 5, from: p.commit, to: tip }]);
+    expect(ledger.spotFixes).toEqual([{ id: 'D1', run: null, verdict: 'fixed', after: 5, from: p.commit, to: tip, changed: true }]);
     expect(reviewCommitOf(ledger)).toBe(tip);
     expect(bumpsOf(p.cfg).delve).toEqual(['src']);
     expect(fixQueueOf(p.cfg)).toEqual([]);
