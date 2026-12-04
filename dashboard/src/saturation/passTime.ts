@@ -20,3 +20,11 @@ export const passMinutesOf = (passes: readonly Pick<SaturationPass, 'at'>[], sin
 
 /** The median of `passMinutesOf`, null before any pass lands. */
 export const medianPassMinutesOf = (passes: readonly Pick<SaturationPass, 'at'>[], since: string): number | null => medianOf(passMinutesOf(passes, since));
+
+/** The first pass a delve that took the area at `since` (ISO) ran: the first of `passes` landed since then, else the one
+ *  after `done`, the pass it has under way. */
+export const firstPassSinceOf = (passes: readonly Pick<SaturationPass, 'n' | 'at'>[], since: string, done: number): number => {
+  const start = Date.parse(since);
+  const first = Number.isFinite(start) ? passes.find((p) => p.at && Date.parse(p.at) >= start) : undefined;
+  return first?.n ?? done + 1;
+};

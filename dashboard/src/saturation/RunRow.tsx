@@ -21,7 +21,7 @@ import { RunCard, RunClock } from './RunCard';
 import { AreaFilesHover } from '@dash/areaFiles/AreaFilesHover';
 import s from './RunRow.module.css';
 import { LANDING_STAGES } from './landingStages';
-import { medianPassMinutesOf, passMinutesOf } from './passTime';
+import { firstPassSinceOf, medianPassMinutesOf, passMinutesOf } from './passTime';
 import { usd } from './format';
 
 /** What each live job's log said last (`recent`), newest first, each led by the job's key: a run's log says nothing
@@ -219,7 +219,8 @@ export function LiveRun({ ledger: l, delve, riders = [], onPick, onPickDefect, s
       stats={pill !== 'land' ? { label: 'This scour', stats: liveStatsOf(run) } : null}
       chart={r.does === 'fix'
         ? run.fix && <FixShelf shelf={run.fix} landed={landedRunsOf(l)} onPickDefect={pickDefect} traced={traced} onTrace={setTraced} />
-        : <DelveChart ledger={l} max={r.max} live={r.does === 'delve'} onPickDefect={pickDefect} traced={traced} onTrace={setTraced} fold={fold} />}
+        : <DelveChart ledger={l} max={r.max} live={r.does === 'delve'} onPickDefect={pickDefect} traced={traced} onTrace={setTraced} fold={fold}
+          from={r.does === 'delve' ? firstPassSinceOf(l.passes, r.since, l.occasions) : 1} />}
       jobs={r.jobs.length > 0 && <ul className={s.jobs}>{r.jobs.map((j) => <JobLine key={j.key} job={j} />)}</ul>}
       log={[...jobLinesOf(r.jobs), ...timedLines(r.log, r.since)]}
     >

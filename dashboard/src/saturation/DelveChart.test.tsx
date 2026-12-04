@@ -110,6 +110,15 @@ describe('DelveChart', () => {
     expect(tiledPasses(container)).toEqual(['1', '2', '3']);
   });
 
+  it("draws a live delve's own passes only, numbered from 1, a defect an earlier delve found named as such", () => {
+    const { container } = render(<DelveChart ledger={ledger} from={2} />);
+    expect(tiledPasses(container)).toEqual(['2', '3']);
+    expect([...container.querySelectorAll('text')].map((t) => t.textContent)).toEqual(['1']);
+    const titles = [...container.querySelectorAll('g[data-tile] title')].map((t) => t.textContent!.split(' · ').slice(0, 2).join(' '));
+    expect(titles.some((t) => t.startsWith('pass 1 ') && t.includes('in an earlier delve'))).toBe(true);
+    expect(titles.every((t) => !t.startsWith('pass 3 '))).toBe(true);
+  });
+
   it('marks a pass that found nothing with a patch on the ground', () => {
     const { container } = render(<DelveChart ledger={{ ...ledger, occasions: 4 }} />);
     expect([...container.querySelectorAll('title')].map((t) => t.textContent)).toContain('pass 4 · no findings');
