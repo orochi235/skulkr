@@ -7,24 +7,13 @@ For the next session in skulkr. Updated 2026-12-04 ~10:00 local. Check each clai
 On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. Live jobs: `pgrep -fl "skulkr.mjs scour"`.
 Commit each verified change on `main` without asking (Mike, 2026-11-27).
 
-## Latest (2026-12-04 ~10:00, PW session): spot rounds 17 landed, 18 testing
+## Latest (2026-12-04 ~10:00, PW session): spot rounds 17 and 18 landed
 
-**In flight: spot fix round 18 is on the fleet.** Mike (~09:45): "eject the ones that aren't working and defer them
-to 18 and land the rest. then write a handoff". Branch `inline-spot-fixes-18`, worktree
-`~/src/weasel/.worktrees/inline-spot-fixes-18`, three commits: gestures_4 D1 and gestures_3 D2 (one shadow-root
-blind spot: `focusedElementOf` / `pressedElementOf` in `packages/gestures/src/ui/eventElement.ts`) and lottie D2
-(trim edges ordered every frame, which lottie-web's `TrimModifier.js` does). Its `npm run test:fleet` was started from
-that worktree ~10:00, log `/private/tmp/claude-501/s/058506330929/scratchpad/spot18-test-fleet.log` (session
-scratch; rerun if gone). Green → `git merge --no-ff inline-spot-fixes-18 -m "merge inline-spot-fixes-18: …"` in
-`~/src/weasel`, then `skulkr scour rule <area> <id> fixed --in "weasel <sha>" --why "fixed by hand in inline spot fix
-round 18" --tenant weasel` per defect (sha from `git log --format='%h %(trailers:key=Defect,valueonly)' main^1..main^2`),
-then remove the worktree, the branch and the leftover `.worktrees/spot17-lottie` (branch `spot17-lottie`). Red → fix on
-the branch (`--fixup` + `GIT_SEQUENCE_EDITOR=: git rebase -i --autosquash main`) and rerun.
-- D2's changeset is `minor` for gestures, routing and core: `pressedElementOf` is a new public export, and weasel's
-  semver rule decides it (the fixer asked; I applied the rule, Mike hasn't seen it).
-- The fixer's list of other `e.target` reads with the same shadow-root blind spot, not fixed and not filed yet:
-  routing `channels/keyboard.ts` `inMenu`, `keyboard.ts`/`paste.ts` `inModalOver`, `dispatchCore.ts` `pressedNestedIn`.
-  File them in weasel `docs/TODO.md` or hand them to Mike.
+**Round 18 landed** (~09:40) at weasel `f0c76a39d3` after a green fleet run (24733 passed, 0 failed), gestures_4 D1,
+gestures_3 D2 and lottie D2 ruled fixed; its worktree and `spot17-lottie` removed. gestures_3 D2's changeset is
+`minor` for gestures, routing and core (`pressedElementOf` is a new public export, by weasel's semver rule; Mike
+hasn't seen it). The same shadow-root blind spot's other reads in routing are filed in weasel `docs/TODO.md` ("Tools &
+gestures"). Not pushed.
 
 **Round 17 landed** at weasel `1a12221779`, 9 defects ruled fixed (menu D2, SpanStrip D1, Dialog D2, useScrollSpy D16,
 theme D6, StatRow D2 D3, scene D4, geom D3). The D4 fix (in-place override edits recompose world poses) carries a
