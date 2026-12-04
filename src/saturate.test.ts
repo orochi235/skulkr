@@ -179,7 +179,9 @@ describe('skulkr saturate', () => {
   });
 
   it('pauses a delve that has found one defect stopSeen times, and without a config file queues the area whole', async () => {
-    const { root, cfg } = project();
+    const { root, cfg: base } = project();
+    // Its 3 open defects would queue it whole by `spotWhole` alone; off, the spot fix path runs.
+    const cfg = { ...base, saturate: { ...base.saturate, spotWhole: 0 } };
     const lines: string[] = [];
     await saturateCommand(cfg, fakeRunner([['A', 'B'], ['A'], ['A', 'C'], ['A'], ['A']]), root, ['src', '--max', '9'], (l) => lines.push(l));
     expect(ledgerOf(cfg, 'src').occasions).toHaveLength(5);
