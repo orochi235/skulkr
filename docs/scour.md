@@ -279,6 +279,28 @@ lands nothing and records the branch as `ready`, for the repository's own batchi
   or a ruling made after that run started. A defect a later ledger found again is not closed by a fix of an earlier
   one, and one a round's fixer recorded fixed stays so. A ruling reaches the registry at its next rewrite.
 
+### Ejecting
+
+Built 2026-12-03 (`src/scourEject.mjs`; Mike: "disabling it for now and replacing it with an eject step"). A scour
+landing whose gate goes red runs no capstone repair, no model job; `saturate.landRepair: 'capstone'` brings that back,
+and the default `'eject'` does this instead, where the config has a preflight to run checks with:
+
+1. **Retry.** The red result's own failures, after those `main` fails too are set aside, run again on the batch's tip
+   (the preflight with the failing test files). If they all pass, they were flaky and the batch lands as it is.
+2. **Blame.** For the failures that hold, the fix commits of every branch in the batch, in order: a commit that alone
+   changed a path the failures name (a failing test file, or a path in a step's line) is checked once, by the
+   preflight on `main` with every other commit cherry-picked; failing that, the shortest failing prefix is found by
+   bisection, about log2 of the commit count preflights.
+3. **Eject.** The blamed commit is reverted on its branch, the revert's message carrying `Ejected: <failure>`; the
+   batch is rebuilt and gated again, and the loop repeats while each gate fails fewer. The landing reads the revert as
+   it reads any ("Reverted fixes" above): the defect lands `not fixed` and is open again, to be fixed on its own. A
+   commit that will not revert leaves its whole branch out. Nothing found keeps the batch red, for a person.
+
+Each ejection appends `{ at, area, ids, sha, subject, keys, branch, round }` to `<state>/scour/ejected.jsonl` (one line
+per ejection, unpruned: a few hundred bytes each). `scour ls --json`'s `ejected` lists the defects an ejection named that
+are still open, and the Scour page counts them in the header (the eject mark, red) and marks each in its ledger's
+defects table, the failure that ejected it on hover.
+
 ### Verify pool
 
 Built 2026-11-30 (`src/scourVerifyPool.mjs`, `src/scourVerifyPoolRun.mjs`); on where `saturate.verifyPool` is

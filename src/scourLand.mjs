@@ -24,6 +24,7 @@ import { ledgerOf } from './ledger.mjs';
 import { writeLanded } from './saturateLand.mjs';
 import { verifyOf } from './verify.mjs';
 import { writeJson } from './json.mjs';
+import { createEjector } from './scourEject.mjs';
 import { revertedShasIn, withRevertedShasRead } from './scourReverts.mjs';
 
 /** `cfg` with scour's names in place of the rounds': its branches, batches, trees and jobs all read `scour`. */
@@ -180,7 +181,9 @@ const landBranches = async ({ ctx, cfg, root, lanes, runs, say }) => {
   const report = await batchAndTest({
     cfg: scour, root, git, round, commit, date: new Date().toISOString().slice(0, 10), nightDir: ctx.nightDir,
     branches: read.map((r) => r.branch), results, sweep: undefined, outcomes: {}, merge: true, say, setStep: () => {},
-    repair: verifyOf(cfg) ? capstoneRepairer(land, { root, results }) : undefined,
+    // Ejecting stands in for the capstone repair unless the config asks for it (docs/scour.md "Ejecting").
+    repair: verifyOf(cfg) && cfg.saturate.landRepair === 'capstone' ? capstoneRepairer(land, { root, results }) : undefined,
+    eject: cfg.saturate.landRepair === 'eject' && checksFor(land) ? createEjector(land, { root, round, lanes: read.map(({ branch, area }) => ({ branch, area })) }) : undefined,
     resolve: cfg.conflicts?.repair ? conflictRepairer(land, { root }) : undefined,
     baseline: verifyOf(cfg) ? gateBaseline(land) : undefined,
     checks: firstGateUnchecked(checksFor(land), landPreflightFor(cfg, read, runs)),

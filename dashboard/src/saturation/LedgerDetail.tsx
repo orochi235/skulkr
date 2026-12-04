@@ -14,8 +14,18 @@ import { AreaName } from './areaNames';
 import { severityRank } from './format';
 import { DefectCallout, useDefectCallout } from './DefectCallout';
 import { LedgerFacts, StopStatus } from './LedgerFacts';
-import type { FixShelf as FixShelfData, SaturationDefect, SaturationLedger, ScourHistoryRow } from './saturation.types';
+import type { EjectedDefect, FixShelf as FixShelfData, SaturationDefect, SaturationLedger, ScourHistoryRow } from './saturation.types';
+import { EjectGlyph } from './EjectGlyph';
 import s from './LedgerDetail.module.css';
+
+const NO_EJECTED: ReadonlyMap<string, EjectedDefect> = new Map();
+const NO_EJECTIONS: readonly EjectedDefect[] = [];
+
+/** An ejected fix's mark beside its defect's id, saying on hover which failure ejected it. */
+function EjectMark({ at }: { at: EjectedDefect }) {
+  const why = `Ejected from a landing: its fix ${at.sha.slice(0, 10)} was reverted for ${at.keys[0] ?? 'a failure'}${at.keys.length > 1 ? ` and ${at.keys.length - 1} more` : ''}`;
+  return <span role="img" aria-label="ejected" title={why} className={s.ejected}><EjectGlyph /></span>;
+}
 
 const COLUMNS: readonly DataGridColumn<SaturationDefect>[] = [
   { id: 'id', header: 'ID', accessor: (d) => Number(d.id.slice(1)), render: (d) => <span data-defect={d.id}>{d.id}</span>, className: s.id },
@@ -29,13 +39,21 @@ const COLUMNS: readonly DataGridColumn<SaturationDefect>[] = [
 
 /** The table's columns, with a Fix column before Status where the ledger has a fix plan: each defect's fix-run status,
  *  the shelf's, which moves before the registry's does (that waits for a fix to land). */
-export const columnsFor = (shelf: FixShelfData | null | undefined, landed: ReadonlySet<number> | null = null): readonly DataGridColumn<SaturationDefect>[] => {
-  if (!shelf) return COLUMNS;
-  // A row leads with its tile's color, so where its fix stands reads at the row's start.
+export const columnsFor = (shelf: FixShelfData | null | undefined, landed: ReadonlySet<number> | null = null, ejected: ReadonlyMap<string, EjectedDefect> = NO_EJECTED): readonly DataGridColumn<SaturationDefect>[] => {
+  // A row leads with its tile's color, so where its fix stands reads at the row's start, and an ejected fix's mark.
   const id: DataGridColumn<SaturationDefect> = {
     ...COLUMNS[0]!,
-    render: (d) => <span data-defect={d.id}><FixSwatch status={shelfStatusOf(shelf.statuses[d.id], landed)} />{d.id}</span>,
+    render: (d) => {
+      const out = ejected.get(d.id);
+      return (
+        <span data-defect={d.id}>
+          {shelf && <FixSwatch status={shelfStatusOf(shelf.statuses[d.id], landed)} />}{d.id}
+          {out && <EjectMark at={out} />}
+        </span>
+      );
+    },
   };
+  if (!shelf) return [id, ...COLUMNS.slice(1)];
   const fix: DataGridColumn<SaturationDefect> = {
     id: 'fix', header: 'Fix', accessor: (d) => shelf.statuses[d.id]?.status ?? '',
     render: (d) => {
@@ -94,11 +112,13 @@ export type DefectPick = { area: string; id: string; n: number };
 /** One ledger: how far its reviews got, and its distinct defects; `picked`, a tile clicked on its chart or elsewhere,
  *  is the defect whose row it scrolls to and marks; `places`, its queue places, beside its title; `actions`, controls at
  *  the title row's end. */
-export function LedgerDetail({ ledger, picked: pick, onPickDefect, places = null, actions = null, history = [], ledgers = [] }: {
+export function LedgerDetail({ ledger, picked: pick, onPickDefect, places = null, actions = null, history = [], ledgers = [], ejected = NO_EJECTIONS }: {
   ledger: SaturationLedger; picked: DefectPick | null; onPickDefect: (area: string, id: string) => void; places?: ReactNode; actions?: ReactNode;
   history?: readonly ScourHistoryRow[];
   /** Every ledger, for a picked cycle whose delves read one a fresh delve has since set aside. */
   ledgers?: readonly SaturationLedger[];
+  /** The defects whose fixes a landing ejected, every area's (`scour ls --json`'s `ejected`). */
+  ejected?: readonly EjectedDefect[] | undefined;
 }) {
   const cycleOptions = useMemo(() => cycleOptionsOf(cyclesOf(history, ledger.id), ledger.id), [history, ledger.id]);
   const [cycle, setCycle] = useState<number | null>(null);
@@ -126,7 +146,7 @@ export function LedgerDetail({ ledger, picked: pick, onPickDefect, places = null
   const aside = useMemo(() => (cycle !== null ? [] : [...new Set(cycleOptions.map((o) => o.ledger))]
     .flatMap((id) => (id && id !== ledger.id ? ledgers.filter((l) => l.id === id) : []))), [cycle, cycleOptions, ledger.id, ledgers]);
   const groups = useMemo(() => tableGroupsOf(tabled, ledger, passes, aside), [tabled, passes, aside, ledger]);
-  const columnsOf = useMemo(() => new Map([...new Set(groups.map((g) => g.of))].map((l) => [l, columnsFor(l.fix, landedRunsOf(l))])), [groups]);
+  const columnsOf = useMemo(() => new Map([...new Set(groups.map((g) => g.of))].map((l) => [l, columnsFor(l.fix, landedRunsOf(l), new Map(ejected.filter((e) => e.area === l.id).map((e) => [e.id, e])))])), [groups, ejected]);
   const pickDefect = useCallback((id: string) => onPickDefect(ledger.id, id), [onPickDefect, ledger.id]);
   return (
     <section className={s.detail} aria-label={`${ledger.area}'s defects`}>

@@ -350,6 +350,16 @@ export interface HandFixes {
   readonly batches: readonly HandFixBatch[];
 }
 
+/** A defect whose fix a landing ejected (`scour ls --json`'s `ejected`, docs/scour.md "Ejecting"), still open: its fix
+ *  commit was reverted on its branch because the gate's failures `keys` were laid at it. */
+export interface EjectedDefect {
+  readonly area: string;
+  readonly id: string;
+  readonly at: string;
+  readonly sha: string;
+  readonly keys: readonly string[];
+}
+
 /** The areas `skulkr scour bump` put at the head of each queue, newest first (docs/scour.md "Bumps"). */
 export interface QueueBumps {
   readonly delve: readonly string[];

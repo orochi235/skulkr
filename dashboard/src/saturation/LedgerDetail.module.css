@@ -147,3 +147,6 @@
 
 /* Pushed to the far end of its row: the fix plan's order switch. */
 .end { display: inline-flex; align-items: center; gap: var(--wzl-space-2); margin-inline-start: auto; }
+
+/* An ejected fix's mark, in the header's ejected red. */
+.ejected { display: inline-flex; margin-inline-start: 0.3em; vertical-align: -1px; color: light-dark(#dc2626, #f87171); }

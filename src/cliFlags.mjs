@@ -5,6 +5,7 @@ export const unknownFlagError = (flag, usage) => Object.assign(new Error(`unknow
  * The first word of `args` that looks like a flag (`--x`) and is not one of `known`'s: `flags` stand alone, `values`
  * take the word after them, and `optional` take it unless it is a flag itself. Null when every flag is known.
  */
+/** @param {readonly string[]} args @param {{ flags?: readonly string[], values?: readonly string[], optional?: readonly string[] }} known */
 export const unknownFlagIn = (args, { flags = [], values = [], optional = [] }) => {
   for (let i = 0; i < args.length; i++) {
     const a = args[i];

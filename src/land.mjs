@@ -105,9 +105,11 @@ const mergeCycles = (a, b) => {
  * with the batch is merged with its resolution, which a rebuilt batch reuses while it applies, and is left out only when
  * that fails; an early landing tries none. A run that is not a round (a scour fix run, docs/scour.md "Landing") passes
  * `record(tree)`, which commits its own record on the batch and answers `{ tip, path }`, and `leftOut: null`, so it
- * neither retries rounds' left-out branches nor leaves its own for them.
+ * neither retries rounds' left-out branches nor leaves its own for them. `eject` (`scourEject.mjs:createEjector`), where
+ * given, stands in for `repair`: a red result is run again, landing when it passes, and otherwise one fix commit it lays
+ * the failures at is reverted on its branch and the batch rebuilt and gated again, while each gate fails fewer.
  */
-export const batchAndTest = async ({ cfg, root, git, round, commit, date, nightDir, branches, results, sweep, outcomes, merge, say, setStep, repair, resolve = /** @type {any} */ (undefined), mayRepair = /** @type {(started: number) => string} */ (() => ''), baseline, checks = /** @type {any} */ (undefined), early = false, lockLabel = `round ${round}`, record = /** @type {((tree: string) => { tip: string, path: string }) | undefined} */ (undefined), leftOut = /** @type {string | null} */ (cfg.state), onLanded = /** @type {(landed: { tip: string, areas: string[] }) => void} */ (() => {}), cleanWaitMs = 0 }) => {
+export const batchAndTest = async ({ cfg, root, git, round, commit, date, nightDir, branches, results, sweep, outcomes, merge, say, setStep, repair, resolve = /** @type {any} */ (undefined), mayRepair = /** @type {(started: number) => string} */ (() => ''), baseline, checks = /** @type {any} */ (undefined), early = false, lockLabel = `round ${round}`, eject = /** @type {any} */ (undefined), record = /** @type {((tree: string) => { tip: string, path: string }) | undefined} */ (undefined), leftOut = /** @type {string | null} */ (cfg.state), onLanded = /** @type {(landed: { tip: string, areas: string[] }) => void} */ (() => {}), cleanWaitMs = 0 }) => {
   const idOf = cfg.names.idOf;
   const fixCommits = new Map(results.map((a) => [a.id, a.fixCommits]));
   const main = cfg.git.main;
@@ -116,6 +118,13 @@ export const batchAndTest = async ({ cfg, root, git, round, commit, date, nightD
   let landing = [...branches, ...earlier.keys()];
   let left = [];
   let retried = { merged: 0, out: 0 };
+  /** Records `branch` as left out of the batch after it was gated, for `why`. */
+  const leaveOut = (branch, why) => {
+    fixCommits.set(idOf(branch), []);
+    const area = results.find((a) => a.id === idOf(branch));
+    if (area) area.fixCommits = [];
+    outcomes[idOf(branch)] = `\`${branch}\`, left out: ${why}`;
+  };
   /** Each conflict repair's resolution by branch, for a rebuilt batch to reuse. */
   const kept = new Map();
   /** The batch on main as it is now, with the round's record committed on it. */
@@ -181,8 +190,12 @@ export const batchAndTest = async ({ cfg, root, git, round, commit, date, nightD
     let before = Infinity;
     /** The test files the last red result failed, which the next preflight runs first. */
     let rerun = { plain: [], gui: [] };
+    /** The eject step's reverted fixes, and the failures a retry passed (`eject`). */
+    const ejections = [];
+    let flaky = 0;
+    const step = eject ? 'eject' : 'capstone';
     for (;;) {
-      const tag = `${early ? EARLY.replace('-', '.') : ''}${cycles === 0 ? '' : cycles === 1 ? '.capstone' : `.capstone${cycles}`}`;
+      const tag = `${early ? EARLY.replace('-', '.') : ''}${cycles === 0 ? '' : cycles === 1 ? `.${step}` : `.${step}${cycles}`}`;
       // A check the batch fails only by a cap (a file's size) is fitted before the gate rather than failing it.
       const fitted = cfg.gate.fit?.({ root, tree: batch.tree });
       if (fitted) {
@@ -200,20 +213,34 @@ export const batchAndTest = async ({ cfg, root, git, round, commit, date, nightD
       rerun = testsToRerun(readFileSync(tested.log, 'utf8'), cfg);
       // One repair cycle per round, and another after it only while each leaves fewer failures than the one before.
       const failures = failuresIn(own, cfg.gate);
-      if (!failures || !repair) break;
+      if (!failures || !(repair || eject)) break;
       if (cycles > 0 && !(failures < before)) break;
-      if (cycles > 0) say(`capstone: ${failures} failures, down from ${before}; repairing again`);
+      if (cycles > 0) say(`${eject ? 'eject' : 'capstone'}: ${failures} failures, down from ${before}; ${eject ? 'ejecting' : 'repairing'} again`);
       before = failures;
       cycles += 1;
+      if (eject) {
+        setStep('eject');
+        const got = await eject({ batch, tip: tested.tip ?? recorded, logPath: own, landing, say });
+        if (got.flaky) {
+          flaky = failures;
+          tested = { ...tested, report: null };
+          break;
+        }
+        ejections.push(...got.ejected);
+        for (const branch of got.out) leaveOut(branch, "a fix the gate's failures were laid at would not revert");
+        if (!got.ejected.length && !got.out.length) break;
+        landing = landing.filter((b) => !got.out.includes(b));
+        if (!landing.length) break;
+        ({ batch, tip: recorded } = await build());
+        say(`eject: rebuilt ${batch.name} with ${got.ejected.length} fix reverted and ${got.out.length} left out; testing again`);
+        continue;
+      }
       setStep('repair');
       const now = await repairCapstone({ cfg, root, round, commit, batch, logPath: own, repair, say, mayRepair, attempt: cycles });
       cycle = mergeCycles(cycle, now);
       for (const id of now.repaired.map(idOf)) fixCommits.set(id, results.find((a) => a.id === id)?.fixCommits);
       for (const branch of [...now.dropped, ...now.skipped]) {
-        fixCommits.set(idOf(branch), []);
-        const area = results.find((a) => a.id === idOf(branch));
-        if (area) area.fixCommits = [];
-        outcomes[idOf(branch)] = `\`${branch}\`, left out: ${now.skipped.includes(branch) ? 'its capstone repair never started, for the dollar cap or a stop request' : 'its capstone failures still failed after a repair'}`;
+        leaveOut(branch, now.skipped.includes(branch) ? 'its capstone repair never started, for the dollar cap or a stop request' : 'its capstone failures still failed after a repair');
       }
       const out = [...now.dropped, ...now.skipped, ...now.unrepairable];
       // Unless main moved since, a cycle whose repairs committed nothing and left nothing out would test the same tree.
@@ -229,6 +256,8 @@ export const batchAndTest = async ({ cfg, root, git, round, commit, date, nightD
     const retested = cycle && (cycle.repaired.length || cycle.dropped.length || cycle.skipped.length || cycle.unrepairable.length) ? !tested.report : undefined;
     let tried = earlier.size ? `; retried ${earlier.size} branches left out of earlier rounds, ${retried.merged} merged and ${retried.out} still left out` : '';
     if (cycle) tried += `; ${capstoneText(cycle, idOf, retested)}`;
+    if (flaky) tried += `; ${flaky} failures passed when run again`;
+    if (ejections.length) tried += `; ejected ${ejections.map((e) => `${e.sha.slice(0, 10)} (${[e.area, ...e.ids].join(' ')})`).join(', ')}, reverted on ${ejections.length === 1 ? 'its branch' : 'their branches'}`;
     if (tested.onMain?.keys.length) tried += `; ${mainRedText(cfg, root, tested.onMain, readFileSync(tested.onMain.log, 'utf8'))}`;
     // With checks, what main fails too was set aside already, so a red result with nothing left of its own lands over
     // it; without, a red gate lands where every failure is a test file failing on the frozen commit too.

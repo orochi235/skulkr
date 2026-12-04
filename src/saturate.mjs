@@ -25,6 +25,7 @@
  */
 import { accountLabelFor, configDir } from './account.mjs';
 import { unknownFlagError } from './cliFlags.mjs';
+import { ejectedListedIn } from './scourEject.mjs';
 import { bumpCommand } from './scourBumpCommand.mjs';
 import { dropGuide, openGuidedRunOf, scourGuide } from './scourGuide.mjs';
 import { flagDefects } from './scourFlags.mjs';
@@ -426,10 +427,11 @@ export const saturateCommand = async (cfg0, runner, root, argv, say = (line) => 
         const leader = list.find((l) => l.running?.pid === g.pid);
         if (leader) Object.assign(leader.running, { landing: g.stage, landingRepairs: g.repairs });
       }
-      const fixQueue = fixQueueIn(cfg, list, undefined, rulingsUnder(cfg, root));
+      const rulings = rulingsUnder(cfg, root);
+      const fixQueue = fixQueueIn(cfg, list, undefined, rulings);
       const handFixes = withBatchSizes(handFixesIn(cfg, root), fixQueue);
       const tiers = Object.fromEntries(tieredIn(tierRulesOf(cfg), [...new Set([...Object.keys(areaLines), ...list.map((l) => l.id)])]));
-      say(JSON.stringify({ ledgers: list, queue: queue.ids, planned: queue.planned, delveCut: queue.cut, subareas: subareasAt(cfg, root, cfg.git.main), areaLines, tiers, areaTargets: areaTargetsAt(cfg, root, cfg.git.main), fixQueue, history: scourHistoryIn(cfg, list, runs, ledgerOf, handFixes), landings, waiting: waitingBranchesIn(cfg, root, list, runs, landings), bumps: bumpsOf(cfg), handFixes, fixDrain: liveDrainOf(cfg, 'fix'), delveDrain: liveDelveDrainOf(cfg), splitQueue: splitQueueIn(cfg, root), splitDrain: liveSplitDrainOf(cfg), names: areaNamesAt(cfg, root), account: accountLabelFor(configDir()), asOf: new Date().toISOString() }));
+      say(JSON.stringify({ ledgers: list, queue: queue.ids, planned: queue.planned, delveCut: queue.cut, subareas: subareasAt(cfg, root, cfg.git.main), areaLines, tiers, areaTargets: areaTargetsAt(cfg, root, cfg.git.main), fixQueue, history: scourHistoryIn(cfg, list, runs, ledgerOf, handFixes), landings, waiting: waitingBranchesIn(cfg, root, list, runs, landings), bumps: bumpsOf(cfg), handFixes, ejected: ejectedListedIn(cfg, list, runs, rulings), fixDrain: liveDrainOf(cfg, 'fix'), delveDrain: liveDelveDrainOf(cfg), splitQueue: splitQueueIn(cfg, root), splitDrain: liveSplitDrainOf(cfg), names: areaNamesAt(cfg, root), account: accountLabelFor(configDir()), asOf: new Date().toISOString() }));
     } else {
       const names = areaNamesAt(cfg, root);
       for (const line of ledgerListLines(list, (id) => nameOf(names, id))) say(line);
