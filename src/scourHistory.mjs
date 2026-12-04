@@ -11,6 +11,7 @@ import { scourStateDirOf } from './scourPaths.mjs';
 import { ledgerDirOf } from './ledger.mjs';
 import { splitHistoryOf } from './scourSplitHistory.mjs';
 import { guidedProgressIn } from './scourGuideLog.mjs';
+import { seenOutDefectIn } from './saturation.mjs';
 
 /** The most lines `history.jsonl` keeps; older ones are dropped as a delve appends. */
 const KEEP = 2000;
@@ -147,8 +148,14 @@ export const delveHistoryOf = (cfg, ledgers, live = new Set()) => {
     const derived = derivedDelvesOf(id, ledger, covered, logged);
     // A live delve's passes so far, where it has any, are its newest run, still going.
     if (live.has(id) && logged && derived.at(-1)?.from === logged.from + 1) derived[derived.length - 1] = { ...derived.at(-1), ended: null, why: null, running: true };
-    return [...own, ...derived];
+    return [...own, ...derived].map(withSpotDefect);
   });
+};
+
+/** A delve row that stopped for a spot fix, with the defect it stopped for as `spotDefect`. */
+export const withSpotDefect = (r) => {
+  const spotDefect = seenOutDefectIn(r.why);
+  return spotDefect ? { ...r, spotDefect } : r;
 };
 
 /** A fix run (`fixRunsIn`'s) as a history row: its defects, how many it fixed, what it spent; `running` where its area's

@@ -251,6 +251,8 @@ export interface ScourHistoryRow {
   readonly found?: number;
   readonly sources?: readonly string[];
   readonly why?: string | null;
+  /** A delve that stopped for a spot fix: the defect it found `saturate.stopSeen` times. */
+  readonly spotDefect?: string;
   readonly derived?: boolean;
   readonly run?: number;
   readonly batches?: number;

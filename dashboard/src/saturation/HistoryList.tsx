@@ -5,6 +5,7 @@ import { DoesPill } from './does';
 import s from './HistoryList.module.css';
 import { delveNumbersOf } from './delveNumbers';
 import { RunTag } from './RunTag';
+import { SpotGlyph } from './SpotGlyph';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -68,7 +69,7 @@ export function HistoryList({ rows, picked, onPick }: { rows: readonly ScourHist
               <button type="button" className={`${s.cells} ${s.pick}`} title={historyTitleOf(r)} onClick={() => id && onPick(id)}>
                 <span className={`${s.num} ${s.when}`}>{r.running ? 'now' : ageText(r.ended ?? r.started, now.getTime())}</span>
                 <DoesPill does={r.kind === 'fix' && r.spot ? 'spot' : r.kind === 'fix' && r.guided ? 'guided' : r.kind} className={s.kind} />
-                <span className={s.area}>{tagOf(r, numbers)}{r.kind === 'spot' ? (r.areas ?? []).map(nameOf).join(', ') : <AreaName id={id} />}</span>
+                <span className={s.area}>{tagOf(r, numbers)}{r.spotDefect && <SeenOutMark defect={r.spotDefect} />}{r.kind === 'spot' ? (r.areas ?? []).map(nameOf).join(', ') : <AreaName id={id} />}</span>
                 <span className={`${s.num} ${r.running ? s.live : ''}`}>{resultText(r)}</span>
               </button>
             </li>
@@ -76,5 +77,14 @@ export function HistoryList({ rows, picked, onPick }: { rows: readonly ScourHist
         })}
       </ol>
     </div>
+  );
+}
+
+/** A delve that stopped for a spot fix, marked as the map marks one. */
+function SeenOutMark({ defect }: { defect: string }) {
+  return (
+    <span className={s.spot} title={`Stopped for a spot fix of ${defect}`} role="img" aria-label={`stopped for a spot fix of ${defect}`}>
+      <SpotGlyph />
+    </span>
   );
 }

@@ -45,7 +45,7 @@ it pauses, even before `minPasses`, for a spot fix of that defect alone, so it s
 **By hand for weasel since 2026-11-30** (`saturate.spotFix: 'hand'`): Mike chose hand-fixed batches of 12 (HANDOFF.md
 "Inline spot-fix experiment") over spot fix runs, which cost $0.72 and 48 wall minutes per fixed defect against a
 whole-area fix's $0.34 and 6. The delve still pauses at `stopSeen`, and its area goes on the fix queue, drawn with the
-spot icon. A spot defect holds back only the delve: the drain fixes an area above the cut whole, its spot defect
+spot icon, and History draws it on the delve that paused, read from its stop reason (`spotDefect`, 2026-12-04). A spot defect holds back only the delve: the drain fixes an area above the cut whole, its spot defect
 among the rest, and lets its hold go (2026-12-01). Below the cut, the `fixed` ruling of the hand fix settles it as
 below, taking it off the queue and heading the delve queue. The pause records a hold, the area and its defect, in `<state>/scour/fix-holds.json`, and
 only a held area leaves the queue when its defect settles: one already queued to fix whole (`queue add`, a fix bump)

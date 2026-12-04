@@ -1,0 +1,17 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import { cleanup, screen } from '@testing-library/react';
+import { renderWithIcons } from '@dash/test/icons';
+import { HistoryList } from './HistoryList';
+import type { ScourHistoryRow } from './saturation.types';
+
+afterEach(cleanup);
+
+const delve = (ledger: string, from: number, extra: Partial<ScourHistoryRow> = {}): ScourHistoryRow =>
+  ({ kind: 'delve', ledger, area: ledger, started: '2026-12-03T10:00:00Z', ended: '2026-12-03T11:00:00Z', usd: 1, from, to: from + 4, found: 2, ...extra }) as ScourHistoryRow;
+
+describe('HistoryList', () => {
+  it('marks a delve that stopped for a spot fix, and no other', () => {
+    renderWithIcons(<HistoryList rows={[delve('a', 1, { spotDefect: 'D5' }), delve('b', 1)]} picked={null} onPick={() => {}} />);
+    expect(screen.getAllByRole('img', { name: /stopped for a spot fix/ }).map((m) => m.getAttribute('aria-label'))).toEqual(['stopped for a spot fix of D5']);
+  });
+});

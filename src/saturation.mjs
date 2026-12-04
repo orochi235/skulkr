@@ -188,7 +188,7 @@ export const stopReason = (stats, rule, { price, spentUsd, lines } = {}) => {
   const { max, minPasses = 0, stopGates = 1, stopNextNew, stopUnseenPerKloc, stopUsdPerDefect, usd } = rule;
   const own = stats.own ?? stats.m;
   if (own >= max) return `reached the limit of ${max} occasions`;
-  if (isSeenOut(stats, rule)) return `${stats.mostSeenId ?? 'a defect'} has been found ${stats.mostSeen} times, so it goes to a spot fix first`;
+  if (isSeenOut(stats, rule)) return seenOutWhy(stats.mostSeenId ?? 'a defect', stats.mostSeen);
   if (own >= minPasses) {
     const tripped = trippedGatesOf(stats, rule, { price, lines });
     const need = Math.max(1, stopGates);
@@ -199,6 +199,14 @@ export const stopReason = (stats, rule, { price, spentUsd, lines } = {}) => {
   }
   return null;
 };
+
+/** A delve's stop reason once it has found defect `id` `n` times; `seenOutDefectIn` reads `id` back. */
+export const seenOutWhy = (id, n) => `${id} has been found ${n} times, so it goes to a spot fix first`;
+
+const SEEN_OUT = /^(.+?) has been found \d+ times, so it goes to a spot fix first$/;
+
+/** The defect a `seenOutWhy` stop reason names; null for any other reason. */
+export const seenOutDefectIn = (why) => SEEN_OUT.exec(why ?? '')?.[1] ?? null;
 
 /** Whether a delve has found one defect `rule.stopSeen` times (`stats.mostSeen`, from `estimateOf`): a gate of its own,
  *  outside `stopGates`, after which that defect is spot-fixed before the area is delved again. */

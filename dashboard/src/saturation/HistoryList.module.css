@@ -41,3 +41,5 @@
   padding-block: 0;
   vertical-align: baseline;
 }
+
+.spot { composes: spot from './Cycles.module.css'; }

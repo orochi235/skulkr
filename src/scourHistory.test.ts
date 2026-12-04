@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { delveEntryFor, delveOwnerIn, derivedDelvesOf, fixEntryOf, loggedDelveOf, scourHistoryOf, spotRoundEntryOf, withGuidedProgress } from './scourHistory.mjs';
+import { delveEntryFor, delveOwnerIn, derivedDelvesOf, fixEntryOf, loggedDelveOf, scourHistoryOf, spotRoundEntryOf, withGuidedProgress, withSpotDefect } from './scourHistory.mjs';
+import { seenOutWhy } from './saturation.mjs';
 
 const at = (min: number) => new Date(Date.UTC(2026, 10, 28, 12, 0) + min * 60_000).toISOString();
 const occ = (n: number, min: number, source = 'claude') => ({ n, at: at(min), source, costUsd: 1, minutes: 3 });
@@ -88,5 +89,14 @@ describe('an open guided run', () => {
   it('keeps a landed record\'s own counts', () => {
     const landed = { ...run, record: { ...run.record, batches: [{ defects: [{ id: 'D1' }], verdicts: [{ id: 'D1', verdict: 'fixed' }] }] } };
     expect(withGuidedProgress(fixEntryOf(landed), landed, () => ({ batches: 1, defects: 8, fixed: 0 }))).toMatchObject({ defects: 1, fixed: 1 });
+  });
+});
+
+describe('withSpotDefect', () => {
+  it('names the defect a delve stopped for a spot fix of, and nothing for another stop', () => {
+    expect(withSpotDefect({ kind: 'delve', why: seenOutWhy('D5', 5) }).spotDefect).toBe('D5');
+    expect(withSpotDefect({ kind: 'delve', why: seenOutWhy('a defect', 5) }).spotDefect).toBe('a defect');
+    expect(withSpotDefect({ kind: 'delve', why: 'reached the limit of 12 occasions' })).not.toHaveProperty('spotDefect');
+    expect(withSpotDefect({ kind: 'delve', why: null })).not.toHaveProperty('spotDefect');
   });
 });
