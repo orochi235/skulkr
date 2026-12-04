@@ -124,6 +124,24 @@ describe('skulkr saturate', () => {
     expect(runner.tasks).toEqual(['proj-saturate-src-02-gpt-pro-match1']);
   });
 
+  it('ingests a report taken at another commit into the ledger at its own, noting the commit it reviewed', async () => {
+    const { root, cfg, git } = project();
+    await saturateCommand(cfg, fakeRunner([['A']]), root, ['src', '--max', '1'], () => {});
+    const first = git('rev-parse', 'main');
+    writeFileSync(join(root, 'src/y.ts'), 'export const y = 2;\n');
+    git('add', '.');
+    git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'more');
+    const path = join(scratch(), 'codex.md');
+    writeFileSync(path, '# Audit\n\n## A\nsomething\n');
+    const lines: string[] = [];
+    await saturateCommand(cfg, fakeRunner([]), root, ['ingest', 'src', path, '--source', 'codex', '--at', 'main'], (l) => lines.push(l));
+    const ledger = ledgerOf(cfg, 'src');
+    expect(ledger.commit).toBe(first);
+    expect(ledger.occasions.at(-1)).toMatchObject({ n: 2, source: 'codex', reviewed: git('rev-parse', 'main') });
+    expect(ledger.occasions[0].reviewed).toBeUndefined();
+    expect(lines.some((l) => /reviewed \w{10}; folding it into the ledger at/.test(l))).toBe(true);
+  });
+
   it('tries an unusable matcher reply once more, then leaves the report unfolded for `fold` to take in', async () => {
     const { root, cfg } = project();
     await saturateCommand(cfg, fakeRunner([['A']]), root, ['src', '--max', '1'], () => {});

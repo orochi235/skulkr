@@ -33,6 +33,6 @@ When an area's report is finished, fold it into the area's ledger as one occasio
 
     node ~/src/skulkr/bin/skulkr.mjs scour ingest <area-id> <report> --source codex --at <snapshot sha> [--tenant <name>]
 
-Pass `--tenant` when the project is registered (`node ~/src/skulkr/bin/skulkr.mjs tenants ls`; weasel is). The ledger keeps the raw report under its `reviews/`, so delete the scratch copy once the ingest prints its `1/40 codex: …` line. If the ingest refuses because the ledger is frozen at another commit, keep the report and say so; never pass `--fresh`, which sets the existing ledger aside. Leave landing (`scour land`) to the user: it commits to and pushes the project's `main`.
+Pass `--tenant` when the project is registered (`node ~/src/skulkr/bin/skulkr.mjs tenants ls`; weasel is). The ledger keeps the raw report under its `reviews/`, so delete the scratch copy once the ingest prints its `1/40 codex: …` line. A ledger frozen at another commit still takes the report, noting the commit it reviewed; never pass `--fresh`, which sets the existing ledger aside. Leave landing (`scour land`) to the user: it commits to and pushes the project's `main`.
 
 For a batch, finish and ingest each area's report before advancing. Continue in partition order within the requested group and then through remaining areas if requested. Report which areas were ingested, which reports are waiting in the scratch directory and why, and which remain in progress.

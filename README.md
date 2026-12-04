@@ -826,7 +826,8 @@ last word on its newest ledger sighting.
 `ingest` folds in a report written elsewhere, in any Markdown shape, as one occasion (Codex's
 `skills/skulkr-review-saturation`, linked into `~/.codex/skills/`, ends each area this way): the matcher reads it whole and
 lists its findings itself. A multi-pass audit whose passes shared context counts as one occasion, not one per pass,
-since its passes were not independent. `ls` lists every ledger with its estimates, cost and defects (`--json` for the
+since its passes were not independent. A report taken at a commit other than the ledger's (`--at`) is folded in all
+the same, at the ledger's commit, its occasion's `reviewed` naming the commit it read (2026-12-03). `ls` lists every ledger with its estimates, cost and defects (`--json` for the
 dashboard's Scour page: `ledgers`, `queue`, every area `scour run` would delve in its order, numbered on the page's map,
 `fixQueue`, `bumps`, `subareas` and more); `ls --ids` prints only the names of areas with a ledger, in the state
 directory or landed, holding an occasion from `--source` (any, without it), so a reviewer that must stay blind to the

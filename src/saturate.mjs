@@ -117,15 +117,15 @@ const pad = (n) => String(n).padStart(2, '0');
 /**
  * The area's ledger and a frozen worktree of its commit, held by this process alone, then `work` run with them; the
  * worktree and the hold are let go however it ends, a stop signal included (`scourTeardown.mjs`). An existing ledger resumes at its own commit, wherever `main` has
- * gone since, unless `at` names another commit, which is refused; with `fresh`, it is moved aside to `<area>.<commit>`.
+ * gone since, unless `at` names another commit, which is refused unless `acceptOther`; with `fresh`, it is moved aside to `<area>.<commit>`.
  * A new ledger freezes at `at`, else `main`'s tip. `about` goes on the hold's lease, and `work`'s `say` also writes the
  * ledger's `scour.log`.
  */
-const withFrozen = async (cfg, root, id, { fresh, at, about, say }, work) => withLedgerHeld(cfg, id, { fresh, about }, async (held) => {
+const withFrozen = async (cfg, root, id, { fresh, at, acceptOther, about, say }, work) => withLedgerHeld(cfg, id, { fresh, about }, async (held) => {
   const logged = loggingSay(cfg, id, say);
   const git = gitIn(root);
   const wanted = at === undefined ? undefined : freezeCommitOf(cfg, root, at);
-  requireSameCommit(held, at, wanted);
+  if (!acceptOther) requireSameCommit(held, at, wanted);
   let ledger = held;
   if (!ledger) {
     const commit = wanted ?? freezeCommitOf(cfg, root);
@@ -144,7 +144,7 @@ const withFrozen = async (cfg, root, id, { fresh, at, about, say }, work) => wit
     try {
       base = git('merge-base', commit, `${cfg.git.remote}/${cfg.git.main}`);
     } catch { /* no remote: the commit is its own base */ }
-    return await work({ ledger, frozen, base, commit, say: logged });
+    return await work({ ledger, frozen, base, commit, wanted, say: logged });
   } finally {
     offSignal();
     removeWorktree(root, frozen);
@@ -237,10 +237,14 @@ export const ingestReport = async (cfg, runner, root, id, path, source, args, te
   if (!source) throw new Error('ingest wants --source <name>: who wrote the report');
   if (!existsSync(path)) throw new Error(`no report at ${path}`);
   const text = readFileSync(path, 'utf8');
-  return withFrozen(cfg, root, id, { fresh: false, at: args.at, about: { does: 'ingest' }, say: tell }, async ({ ledger, frozen, base, commit, say }) => {
+  const opts = { fresh: false, at: args.at, acceptOther: true, about: { does: 'ingest' }, say: tell };
+  return withFrozen(cfg, root, id, opts, async ({ ledger, frozen, base, commit, wanted, say }) => {
     const ctx = createSaturateContext({ cfg, runner, frozen, base, commit, area: id, say });
     const key = `${pad(ledger.occasions.length + (ledger.unfolded?.length ?? 0) + 1)}-${source}`;
-    const next = await foldPending(ctx, stageReport(cfg, ledger, { key, source, kind: 'ingest', text, findings: [], costUsd: 0, minutes: 0 }), () => scourRuleOf(cfg, root, args));
+    const reviewed = wanted !== undefined && wanted !== ledger.commit ? wanted : undefined;
+    if (reviewed) say(`ingest ${id}: the report reviewed ${reviewed.slice(0, 10)}; folding it into the ledger at ${ledger.commit.slice(0, 10)}`);
+    const staged = stageReport(cfg, ledger, { key, source, kind: 'ingest', text, findings: [], costUsd: 0, minutes: 0, reviewed });
+    const next = await foldPending(ctx, staged, () => scourRuleOf(cfg, root, args));
     say(`saturate ${id}: report at ${writeReport(cfg, id, next, scourRuleOf(cfg, root, args))}`);
     return next;
   });
