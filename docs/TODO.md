@@ -12,6 +12,9 @@ Open work on skulkr. Each entry says when it closes.
   call; the error went to stderr and was lost. The worktree had been removed by `--land` and was being re-added.
   Closes when the failure is reproduced and fixed, or `addGuideTree` puts the setup's stderr in the throw so the next
   one says why.
+- [ ] (P3) Every CLI error prints its stack (`bin/skulkr.mjs`'s `main` catch prints `error.stack`), so an expected
+  refusal such as `scour ingest`'s "ledger is at <sha>, not <sha>" reads as a crash, its message buried above a
+  trace (2026-12-03). Closes when refusals print one line and only unexpected errors keep their stack.
 - [ ] (P3) `scourLand.test.ts`'s "leaves main and the branch alone when the gate is red" times out at 5 s (5.2–5.9 s
   measured 2026-12-02, at `HEAD` too, under load from two fleet landings and an agent's test runs). Closes when it
   passes in an idle run, or its timeout is raised with a reason.
