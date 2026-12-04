@@ -80,6 +80,14 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
       setAsked((n) => n + 1);
     });
   }, [base, tenant]);
+  // A bump from the detail's buttons shows its queue and scrolls to the area it moved.
+  const [reveal, setReveal] = useState(0);
+  const bumpAndShow = useMemo((): BumpArea | null => bumpArea && ((ids, queue) => {
+    setQueueMode(queue);
+    keepQueueMode(queue);
+    setReveal((n) => n + 1);
+    return bumpArea(ids, queue).then(() => setReveal((n) => n + 1));
+  }), [bumpArea]);
   const runAreas = useMemo(() => {
     const urlOf = tenant === null ? null : runUrlFor(base, tenant);
     return urlOf && (async (ids: readonly string[], queue: QueueKind) => {
@@ -202,7 +210,7 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
               <ScourQueue
                 mode={queueMode} onMode={(m) => { setQueueMode(m); keepQueueMode(m); }}
                 queue={queue} planned={state.status === 'ready' ? state.planned : 0} cut={state.status === 'ready' ? state.delveCut : []} fixQueue={fixQueue} splitQueue={splitQueue} history={state.history} ledgers={ledgers} {...(bumps ? { bumps } : {})} picked={picked} onPick={pick}
-                {...(bumpArea ? { onOrder: bumpArea } : {})} {...(runAreas ? { onRun: runAreas } : {})} drains={{ fix: state.status === 'ready' ? state.fixDrain ?? null : null, delve: state.status === 'ready' ? state.delveDrain ?? null : null, split: state.status === 'ready' ? state.splitDrain : null }}
+                {...(bumpArea ? { onOrder: bumpArea } : {})} {...(runAreas ? { onRun: runAreas } : {})} reveal={reveal} drains={{ fix: state.status === 'ready' ? state.fixDrain ?? null : null, delve: state.status === 'ready' ? state.delveDrain ?? null : null, split: state.status === 'ready' ? state.splitDrain : null }}
               />
               <ResizeHandle
                 orientation="horizontal" value={queueHeight} min={QUEUE.min} max={QUEUE.max}
@@ -236,9 +244,9 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
                 />
               )}
               {ledger && !wholeLedger ? <p className={s.note}>Reading <AreaName id={ledger.id} />…</p>
-                : ledger && wholeLedger ? <LedgerDetail ledger={wholeLedger} ledgers={whole ?? []} history={state.status === 'ready' ? state.history : []} picked={defectPick} onPickDefect={pickDefect} places={placesOf(ledger.area, ledger.running !== null && ledger.running.does !== 'fix')} actions={bumpArea && <BumpButtons ledger={ledger} queue={queue} fixQueue={fixQueue} onBump={bumpArea} tier={state.status === 'ready' ? state.tiers[ledger.area] : undefined} {...(tierArea ? { onTier: tierArea } : {})} />} />
-                : group !== null ? <GroupDetail name={group} members={groupMembers} ledgers={ledgers} queue={queue} fixQueue={fixQueue} tiers={state.status === 'ready' ? state.tiers : NO_NAMES} onBump={bumpArea} onTier={tierArea} onPick={pick} />
-                : unscoured ? <UnscouredArea info={unscoured} places={placesOf(unscoured.id, false)} actions={bumpArea && <BumpButtons ledger={{ area: unscoured.id, running: null, stopped: null }} queue={queue} fixQueue={fixQueue} onBump={bumpArea} queues={['delve']} tier={state.status === 'ready' ? state.tiers[unscoured.id] : undefined} {...(tierArea ? { onTier: tierArea } : {})} />} />
+                : ledger && wholeLedger ? <LedgerDetail ledger={wholeLedger} ledgers={whole ?? []} history={state.status === 'ready' ? state.history : []} picked={defectPick} onPickDefect={pickDefect} places={placesOf(ledger.area, ledger.running !== null && ledger.running.does !== 'fix')} actions={bumpAndShow && <BumpButtons ledger={ledger} queue={queue} fixQueue={fixQueue} onBump={bumpAndShow} tier={state.status === 'ready' ? state.tiers[ledger.area] : undefined} {...(tierArea ? { onTier: tierArea } : {})} />} />
+                : group !== null ? <GroupDetail name={group} members={groupMembers} ledgers={ledgers} queue={queue} fixQueue={fixQueue} tiers={state.status === 'ready' ? state.tiers : NO_NAMES} onBump={bumpAndShow} onTier={tierArea} onPick={pick} />
+                : unscoured ? <UnscouredArea info={unscoured} places={placesOf(unscoured.id, false)} actions={bumpAndShow && <BumpButtons ledger={{ area: unscoured.id, running: null, stopped: null }} queue={queue} fixQueue={fixQueue} onBump={bumpAndShow} queues={['delve']} tier={state.status === 'ready' ? state.tiers[unscoured.id] : undefined} {...(tierArea ? { onTier: tierArea } : {})} />} />
                 : <p className={s.note}>{picked ? <><AreaName id={picked} /> has no saturation ledger.</> : 'Pick an area for its defects.'}</p>}
             </div>
           </div>

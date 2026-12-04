@@ -9,7 +9,7 @@ import { SplitList } from './SplitList';
 import type { RunAreas } from './useQueueCut';
 export { fixingCellsOf } from './queueMarks';
 import type { QueueSort } from './queueOrder';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 export type QueueMode = QueueKind | 'history';
 
@@ -34,7 +34,7 @@ export const queueIdsFor = (mode: QueueMode, queue: readonly string[], fixQueue:
  * heads scroll with its rows, pinned at the top, so the two share one width, and sort the view by their column; with
  * `onOrder` and no sort, dragging a queued row reorders its queue.
  */
-export function ScourQueue({ mode: chosen, onMode, queue, planned = 0, cut = [], fixQueue, splitQueue = [], history = [], ledgers, bumps = NO_BUMPS, picked, onPick, onOrder, onRun, drains = NO_DRAINS }: {
+export function ScourQueue({ mode: chosen, onMode, queue, planned = 0, cut = [], fixQueue, splitQueue = [], history = [], ledgers, bumps = NO_BUMPS, picked, onPick, onOrder, onRun, drains = NO_DRAINS, reveal = 0 }: {
   mode: QueueMode; onMode: (mode: QueueMode) => void;
   queue: readonly string[]; planned?: number;
   /** The areas above the delve queue's cut. */
@@ -52,6 +52,9 @@ export function ScourQueue({ mode: chosen, onMode, queue, planned = 0, cut = [],
   onRun?: (ids: readonly string[], queue: QueueKind) => Promise<void>;
   /** Each queue's live drain's pid, null when none runs. */
   drains?: Drains;
+  /** Raised when a bump outside the list moves the picked area: the list scrolls it into view, or to its head with
+   *  none picked, as the bump lands and again as the listing catches up. */
+  reveal?: number;
 }) {
   const [sorts, setSorts] = useState<Readonly<Record<QueueKind, QueueSort>>>({ delve: null, fix: null, split: null });
   const splitting = splitQueue.length > 0 || drains.split != null;
@@ -61,9 +64,18 @@ export function ScourQueue({ mode: chosen, onMode, queue, planned = 0, cut = [],
   const orderFor = (which: 'delve' | 'fix'): OrderQueue | undefined => onOrder && ((head) => onOrder(head, which));
   const runFor = (which: QueueKind): RunAreas | undefined => onRun && ((ids) => onRun(ids, which));
   const delving = liveDelvesOf(ledgers);
+  const pane = useRef<HTMLElement>(null);
+  const revealedAt = useRef(0);
+  useEffect(() => { if (reveal) revealedAt.current = Date.now(); }, [reveal]);
+  useEffect(() => {
+    if (!reveal || Date.now() - revealedAt.current > REVEAL_MS) return;
+    const row = pane.current?.querySelector<HTMLElement>('[role="option"][aria-selected="true"]');
+    if (row) row.scrollIntoView({ block: 'nearest' });
+    else pane.current?.querySelector<HTMLElement>('[role="option"]')?.scrollIntoView({ block: 'nearest' });
+  }, [reveal, mode, queue, fixQueue]);
   const count = mode === 'fix' ? fixQueue.length : mode === 'split' ? splitQueue.length : mode === 'history' ? history.length : delving.length + queue.length;
   return (
-    <section className={s.pane} aria-label="Scour queue">
+    <section ref={pane} className={s.pane} aria-label="Scour queue">
       <header className={s.head}>
         <h2 className={s.title}>Queue</h2>
         <SegmentedBar aria-label="Queue mode" size="sm" items={modesFor(splitting)} value={mode} onChange={(v) => v && onMode(v)} />
@@ -83,6 +95,9 @@ export function ScourQueue({ mode: chosen, onMode, queue, planned = 0, cut = [],
  *  live runs, so an area stays under Delve until its delve ends. */
 export const liveDelvesOf = (ledgers: readonly ListedLedger[]): readonly ListedLedger[] =>
   ledgers.filter((l) => l.id === l.area && l.running?.does === 'delve');
+
+/** How long after a bump a changed queue scrolls its row into view again, while the listing catches up. */
+const REVEAL_MS = 5_000;
 
 const NO_BUMPS: QueueBumps = { delve: [], fix: [] };
 

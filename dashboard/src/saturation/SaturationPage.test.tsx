@@ -155,6 +155,24 @@ describe('SaturationPage', () => {
     expect(window.location.hash).toBe('#weasel/scour/geom.booleans');
   });
 
+  it('shows the fix queue when the detail bumps its area there, and scrolls to its row', async () => {
+    serve(LEDGERS, ['geom.booleans'], [
+      { area: 'core.animation', running: false, done: 0, open: 1, batches: 1 },
+      { area: 'geom.booleans', running: false, done: 0, open: 5, batches: 1 },
+    ]);
+    const shown = vi.fn();
+    Element.prototype.scrollIntoView = shown;
+    window.location.hash = '#weasel/scour/geom.booleans';
+    renderWithIcons(<WeaselProvider><SaturationPage base="/test/" /></WeaselProvider>);
+    const pane = await screen.findByRole('region', { name: 'Scour queue' });
+    expect(within(pane).getByRole('listbox', { name: 'Delve queue' })).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole('button', { name: 'Fix' }));
+    expect(within(pane).getByRole('listbox', { name: 'Fix queue' })).toBeInTheDocument();
+    await vi.waitFor(() => expect(shown).toHaveBeenCalled());
+    expect(shown.mock.contexts.at(-1)).toHaveAttribute('aria-selected', 'true');
+    delete (Element.prototype as Partial<Element>).scrollIntoView;
+  });
+
   it('shows a named area by its name, its id on hover, and picks it by its id', async () => {
     serve(LEDGERS, ['geom.booleans'], [], { 'geom.booleans': 'booleans' });
     window.location.hash = '#weasel/scour';
