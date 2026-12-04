@@ -2,6 +2,15 @@
 
 Open work on skulkr. Each entry says when it closes.
 
+- [ ] (P1) Watch the first real eject (docs/scour.md "Ejecting", built 2026-12-03, unit-tested only): no landing has
+  run it yet, and `batchAndTest`'s eject branch has no test of its own. Running drains loaded the code before it and
+  still capstone-repair until they restart. Closes when a red scour landing has retried, ejected and landed on weasel, or
+  its failure is fixed.
+- [ ] (P3) `src/land.mjs` is past 300 lines (309 after the eject step, 2026-12-03): the capstone cycle and the eject
+  cycle each want their own module beside `batchAndTest`. Closes when it is split along them.
+- [ ] (P3) A spot fix round's size counts every blocking defect in the fix queue, so areas the round skips on purpose
+  (stroke.outline, defects waiting on a ruling) hold it below its cap: round 16 read 11/12 with nothing left to fix
+  (`withBatchSizes` in `src/handFixes.mjs`). Closes when the size leaves out what the round cannot take.
 - [ ] (P3) Taking a red guided run back up (`scour guide core.core.ops` after 163's red preflight, 2026-12-03) threw
   once from `addGuideTree`'s `setup.worktree` (weasel's `node scripts/link-workspaces.mjs`) and worked on the next
   call; the error went to stderr and was lost. The worktree had been removed by `--land` and was being re-added.
