@@ -112,12 +112,11 @@
   gap: var(--wzl-space-2);
 }
 
-/* A defect most passes keep finding. */
+/* A defect most passes keep finding: the spot fix's radio, in the header's spot color. */
 .recurrent {
-  padding: 0 4px;
-  border-radius: 3px;
-  background: color-mix(in srgb, var(--wzl-warning) 30%, transparent);
-  font-size: var(--wzl-font-size-xs);
+  composes: spot from './HeaderStats.module.css';
+  display: inline-flex;
+  vertical-align: -1px;
 }
 
 /* The color legend, last box in the top row. */
