@@ -16,6 +16,8 @@
  * - `stdin`: true where `line` honors `stdin`, so a prompt too large for one argument (a preloaded review's) can go;
  * - `instructions`, the repository instructions file it loads on its own, and `coAuthor`, the `Co-Authored-By` value
  *   its commits carry: a brief's `{{instructions}}` and `{{coAuthor}}`;
+ * - `limitResetOf(reply, now)`: when the usage limit an error reply reports resets (a Date), or null for none, so the
+ *   job runs again then; and `meteredOf(record)`, whether a usage record shows the job ran metered rather than on plan usage;
  * - optionally `problemFor(cfg, role)`, why the config cannot run `role` on it ('' when it can), and
  *   `briefPath(cfg, brief)`, its own brief for `reviewer`, `matcher`, `fixer` or `repair` in place of the config's.
  */

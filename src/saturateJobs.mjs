@@ -53,7 +53,7 @@ export const createSaturateContext = ({ cfg, runner, frozen, base, commit, area,
     stopped: () => false,
     metered: false,
     usage: (record) => {
-      if (cfg.saturate.guardMetered && meteredRecord(record)) ctx.metered = true;
+      if (cfg.saturate.guardMetered && meteredRecord(cfg, record)) ctx.metered = true;
     },
     refuse: (node) => slots.refuse(node),
     acquire: async (role) => {
@@ -68,15 +68,8 @@ export const createSaturateContext = ({ cfg, runner, frozen, base, commit, area,
   return ctx;
 };
 
-/**
- * Whether a Claude job's usage record shows it ran metered: it wrote the prompt cache only on the five-minute tier,
- * as a session in usage overage does, where plan usage writes the hour's (README "Local mode"). Codex jobs and jobs
- * that wrote no cache show nothing either way.
- */
-export const meteredRecord = (record) => {
-  const t = record?.tokens;
-  return Boolean(t) && (t.cacheWrite5m ?? 0) > 0 && (t.cacheWrite1h ?? 0) === 0 && (record.models ?? []).some((m) => /claude/.test(m));
-};
+/** Whether a job's usage record shows it ran metered, as its role's agent reads it (`meteredOf`). */
+export const meteredRecord = (cfg, record) => Boolean(record?.role && agentFor(cfg, record.role).meteredOf?.(record));
 
 /** The directory occasion `key`'s jobs write to. */
 export const occasionJobsOf = (cfg, area, key) => join(ledgerDirOf(cfg, area), 'jobs', key);

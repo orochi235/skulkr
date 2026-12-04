@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { JOB_IN, JOB_OUT } from '../config.mjs';
 import { q } from '../text.mjs';
 import { weightedTokens } from '../usage.mjs';
+import { clock24Of, unreadResetFor, wallClockAfter } from './limits.mjs';
 
 const RESULT = 'claude.json';
 /** The progress filter, copied into each frozen tree's `.skulkr/in` so a node runs the one this run ships. */
@@ -88,6 +89,28 @@ const resultOf = (raw) => {
   };
 };
 
+/**
+ * When the usage limit a reply reports resets, `now` or later, or null for a reply that reports none: `resets 6:30pm
+ * (America/New_York)`, today in that zone, or tomorrow once that time has passed.
+ */
+const limitResetOf = (reply, now) => {
+  if (!/\b(?:hit your|usage) [\w-]* ?limit\b/i.test(reply)) return null;
+  const m = /resets (\d{1,2})(?::(\d{2}))?\s*(am|pm)(?: \(([\w/+-]+)\))?/i.exec(reply);
+  if (!m) return unreadResetFor(now);
+  const [hour, minute] = clock24Of(m[1], m[2], m[3]);
+  return wallClockAfter(now, hour, minute, m[4]);
+};
+
+/**
+ * Whether a job's usage record shows it ran metered: it wrote the prompt cache only on the five-minute tier, as a
+ * session in usage overage does, where plan usage writes the hour's (README "Local mode"). A job that wrote no cache
+ * shows nothing either way.
+ */
+const meteredOf = (record) => {
+  const t = record?.tokens;
+  return Boolean(t) && (t.cacheWrite5m ?? 0) > 0 && (t.cacheWrite1h ?? 0) === 0;
+};
+
 export const claude = {
   name: 'claude',
   instructions: 'CLAUDE.md',
@@ -96,6 +119,8 @@ export const claude = {
   progress: { copies: () => [{ from: fileURLToPath(new URL('../progress.mjs', import.meta.url)), at: PROGRESS_IN }], at: PROGRESS_IN },
   line,
   resultOf,
+  limitResetOf,
+  meteredOf,
   timeoutMin: (cfg) => cfg.claude.timeoutMin,
   reviewExpect: (cfg) => cfg.claude.reviewExpect,
   stdin: true,

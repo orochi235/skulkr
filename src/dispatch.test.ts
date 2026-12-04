@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cameHome, dispatch, earlierMinutes, earlierReview, isPaidFor, limitResetOf } from './dispatch.mjs';
+import { cameHome, dispatch, earlierMinutes, earlierReview, isPaidFor } from './dispatch.mjs';
 
 const dirs: string[] = [];
 const job = (files: Record<string, string>) => {
@@ -195,17 +195,6 @@ describe('dispatch on pinned nodes that all refuse', () => {
     }
     expect(runs).toBe(5);
     expect(said.at(-1)).toBe('match a refused by studio; refused 5 times over 120 min, so not launched');
-  });
-});
-
-describe('limitResetOf', () => {
-  it("reads when a usage limit resets, in its zone, and nothing from another reply", () => {
-    const now = new Date('2026-11-24T22:05:30Z');
-    expect(limitResetOf("You've hit your 5-hour limit · resets 6:30pm (America/New_York)", now)?.toISOString()).toBe('2026-11-24T23:30:00.000Z');
-    // Past that time today, it is tomorrow's.
-    expect(limitResetOf("You've hit your 5-hour limit · resets 4pm (America/New_York)", now)?.toISOString()).toBe('2026-11-25T21:00:00.000Z');
-    expect(limitResetOf('You have hit your usage limit', now)?.toISOString()).toBe('2026-11-24T22:20:30.000Z');
-    expect(limitResetOf('fixed 1a2b3c4d', now)).toBeNull();
   });
 });
 

@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { JOB_IN, JOB_OUT } from '../config.mjs';
 import { q } from '../text.mjs';
 import { weightedTokens } from '../usage.mjs';
+import { clock24Of, unreadResetFor, wallClockAfter } from './limits.mjs';
 import { agentRoleOf } from './roles.mjs';
 
 const RESULT = 'codex.jsonl';
@@ -68,7 +69,8 @@ const resultOf = (raw, { cfg, role = 'review' } = {}) => {
   const price = model && cfg.codex.prices?.[model];
   const costUsd = price ? ((tokens.input + tokens.cacheWrite5m) * price.input + tokens.cacheRead * price.cachedInput + tokens.output * price.output) / 1e6 : 0;
   return {
-    reply: String(messages.at(-1)?.item.text ?? ''),
+    // A failed turn's reply is why it failed, so a usage limit's message reaches `limitResetOf`.
+    reply: String((failed ? failed.error?.message ?? failed.message : null) ?? messages.at(-1)?.item.text ?? ''),
     error: Boolean(failed),
     record: {
       models: model ? [model] : [],
@@ -82,6 +84,22 @@ const resultOf = (raw, { cfg, role = 'review' } = {}) => {
       budgetHit: false,
     },
   };
+};
+
+/**
+ * When the usage limit a failed turn reports resets, or null for one that reports none: `Try again at <when>`, a date
+ * and time, or a time alone (today on this machine's clock, or tomorrow once it has passed).
+ */
+const limitResetOf = (reply, now) => {
+  if (!/hit your usage limit/i.test(reply)) return null;
+  const when = /try again at ([^.\n]+?)\.?(?:\n|$)/i.exec(reply)?.[1].replace(/(\d)(?:st|nd|rd|th)\b/g, '$1').trim();
+  if (!when) return unreadResetFor(now);
+  const dated = Date.parse(when);
+  if (Number.isFinite(dated) && /\d{4}|[a-z]{3}/i.test(when.replace(/\b[ap]m\b/i, ''))) return new Date(Math.max(dated, now.getTime()));
+  const m = /(\d{1,2})(?::(\d{2}))?\s*([ap]m)/i.exec(when);
+  if (!m) return unreadResetFor(now);
+  const [hour, minute] = clock24Of(m[1], m[2], m[3]);
+  return wallClockAfter(now, hour, minute);
 };
 
 export const codex = {
@@ -100,6 +118,9 @@ export const codex = {
   problemFor,
   line,
   resultOf,
+  limitResetOf,
+  // Codex reports no cache tiers, so nothing shows whether a job ran on plan usage or metered.
+  meteredOf: () => false,
   /** The `codex` block's brief for `role` (`reviewer`, …), else the shipped one for Codex, else none, so the config's. */
   briefPath: (cfg, role) => {
     if (cfg.codex.briefs?.[role]) return resolve(cfg.file ? dirname(cfg.file) : process.cwd(), cfg.codex.briefs[role]);
