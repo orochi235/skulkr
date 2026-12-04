@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { accountLabelFor, configDir } from './account.mjs';
+import { accountLabelFor, configDir, leaseBadgeOf } from './account.mjs';
 
 describe('accountLabelFor', () => {
   it('names a `.claude-<name>` directory `<NAME>`, and none for plain `.claude` or no directory', () => {
@@ -19,5 +19,13 @@ describe('configDir', () => {
   it('reads CLAUDE_CONFIG_DIR, else ~/.claude', () => {
     expect(configDir({ CLAUDE_CONFIG_DIR: '/u/.claude-abc' })).toBe('/u/.claude-abc');
     expect(configDir({})).toMatch(/\/\.claude$/);
+  });
+});
+
+describe('leaseBadgeOf', () => {
+  it("badges a lease whose jobs run on Codex GPT, and any other by its Claude account", () => {
+    expect(leaseBadgeOf({ agent: 'codex', configDir: '/u/.claude-msb' }, {})).toBe('GPT');
+    expect(leaseBadgeOf({ agent: 'claude', configDir: '/u/.claude-msb' }, {})).toBe('MSB');
+    expect(leaseBadgeOf({ configDir: '/u/.claude-msb' }, {})).toBe('MSB');
   });
 });

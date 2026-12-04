@@ -1,6 +1,6 @@
 /**
  * Which Claude account a scour process runs its jobs under, for the dashboard's badge on a live card. A ledger's lease
- * records the process's Claude config directory (`configDir`); `accountLabelFor` turns it into the badge's text.
+ * records the process's Claude config directory (`configDir`) and its jobs' agent; `leaseBadgeOf` turns it into the badge's text.
  * Nothing here goes in a repository: leases live in the state directory, labels in `~/.config/skulkr/accounts.json`.
  */
 import { readFileSync } from 'node:fs';
@@ -35,3 +35,7 @@ export const accountLabelFor = (dir, overrides = overridesAt(accountsPath())) =>
   const m = /^\.claude-(.+)$/.exec(name);
   return m ? m[1].toUpperCase() : null;
 };
+
+/** A lease's badge: `GPT` where its jobs run on Codex, else its Claude account's label (`accountLabelFor`). */
+export const leaseBadgeOf = (lease, overrides = undefined) =>
+  (lease?.agent === 'codex' ? 'GPT' : accountLabelFor(lease?.configDir, ...(overrides === undefined ? [] : [overrides])));

@@ -6,6 +6,7 @@
 import { existsSync, mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { configDir } from './account.mjs';
+import { agentFor } from './agent/index.mjs';
 import { gitIn } from './batch.mjs';
 import { firstJson, severityOf } from './findings.mjs';
 import { partitionAt } from './partition.mjs';
@@ -69,6 +70,15 @@ export const removeLedger = (cfg, area) => {
   return had;
 };
 
+/** The agent a lease's jobs run on, for the card's badge: a fix run's fixers', else the reviewers'. */
+const leaseAgentOf = (cfg, does) => {
+  try {
+    return agentFor(cfg, does === 'fix' ? 'fix' : 'review').name;
+  } catch {
+    return undefined;
+  }
+};
+
 /**
  * Runs `work(ledger)` with `area`'s ledger (undefined when it has none) held by this process alone, letting it go
  * however `work` ends. With `fresh`, an existing ledger is first moved aside to `<area>.<its commit>`, so `work` starts
@@ -76,7 +86,7 @@ export const removeLedger = (cfg, area) => {
  */
 export const withLedgerHeld = async (cfg, area, { fresh = false, about = {} } = {}, work) => {
   const lock = () => {
-    const unlock = takeLease(join(ledgerDirOf(cfg, area), 'lock'), { saturate: area, configDir: configDir(), ...about });
+    const unlock = takeLease(join(ledgerDirOf(cfg, area), 'lock'), { saturate: area, configDir: configDir(), agent: leaseAgentOf(cfg, about.does), ...about });
     if (!unlock) throw new Error(`another skulkr scour is working on ${area}`);
     return unlock;
   };

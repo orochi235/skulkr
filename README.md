@@ -276,7 +276,7 @@ expected to cost the mean of this run's finished areas (`budget.areaGuessUsd` be
 nodes (a pinned run, or a runner that does not place jobs), a node the runner reports unavailable is skipped, and a
 dispatch a node refuses moves to another node and keeps that one out for `nodes.refusedCooldownMin`. Under a placing runner a refused job is launched again each minute, up to 120 times; a run with pinned nodes retries as each node's cooldown ends, for the same two hours. Then the job is given up, and a refusal after a stop request is not retried.
 A model job the account's usage limit stopped partway is run again, whole, once the limit resets (the time its
-refusal names, else 15 minutes on), unless the run is stopped or past its `schedule.stopAt` first (2026-11-24).
+refusal names, Claude's `resets 6:30pm` or Codex's `Try again at …`, else 15 minutes on), unless the run is stopped or past its `schedule.stopAt` first (2026-11-24).
 A job that failed before its model started is launched up to three times; one whose model started (it writes
 `started` first) and left no `exit` was cut off mid-run and is never launched again, since it was paid for.
 `<state>/limits.json` (`{ "review": n, "fix": n }`) changes the slots per node, or under a placing runner the jobs at
@@ -765,7 +765,8 @@ ledgers (2026-11-25).
 Its `account` names the Claude account the process's jobs run under, shown as a badge on its card: the lease records
 the process's `CLAUDE_CONFIG_DIR` (else `~/.claude`), and `.claude-<name>` reads as `<NAME>`, plain `.claude` as none.
 `~/.config/skulkr/accounts.json` (`SKULKR_ACCOUNTS`) overrides a label by the directory's path or name, an empty one
-hiding it (2026-11-30).
+hiding it (2026-11-30). A process whose jobs run on Codex (a fix run's fixers, or a delve's reviewers, by the config's
+`agent`) is badged `GPT` instead (2026-12-04).
 
 **Which commit.** A new ledger freezes at `--at <sha>`, else at `main`'s tip. Give `--at` when reports already made
 elsewhere were made at a fixed commit: every occasion must review the same code for the cross-source estimates to
