@@ -8,6 +8,9 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import { SKULKR_BIN, createKeptMap, createSharedRun, createRoutes, createSkulkrRunner, isWholeJson, listTenants, tenantArgs } from './plugin';
 import { STALE_HEADER, parseTenantPath, tenantMapPath } from '../shared/routes';
 
+/** Lets a rebuild a route started without waiting for it finish. */
+const settled = () => new Promise((done) => setTimeout(done, 0));
+
 describe('createSharedRun', () => {
   it('shares one build among the calls made while it runs, and starts afresh after', async () => {
     let finish: (json: string) => void = () => {};
@@ -176,7 +179,7 @@ describe('createRoutes', () => {
     expect(await get('/api/t/weasel/lanes', 'PUT')).toMatchObject({ status: 405 });
   });
 
-  it("answers a tenant's saturation ledgers from the last build, and builds them again after a bump", async () => {
+  it("answers a tenant's saturation ledgers from the last build, and builds them again behind a bump's answer", async () => {
     let n = 0;
     const { cli, get } = routesOver(async (args) => (args[0] === 'tenants' ? tenants : args[0] === 'map' ? map : args[0] === 'saturate' && args.includes('ls') ? `{"n":${++n}}` : ''));
     const ls = () => cli.mock.calls.filter(([args]) => args[0] === 'saturate' && args.includes('ls')).length;
@@ -184,6 +187,7 @@ describe('createRoutes', () => {
     expect(await get('/api/t/weasel/saturation')).toMatchObject({ body: '{"n":1}' });
     expect(ls()).toBe(1);
     await get('/api/t/weasel/bump?id=labkit.clock&queue=delve', 'POST');
+    await settled();
     expect(await get('/api/t/weasel/saturation')).toMatchObject({ body: '{"n":2}' });
     expect(ls()).toBe(2);
   });
@@ -206,7 +210,8 @@ describe('createRoutes', () => {
     const { get } = routesOver(async (args) => (args[0] === 'tenants' ? tenants : args[0] === 'map' ? map : args.includes('ls') ? (cut ? '{"ledgers":[{"id":"a' : '{"ledgers":[]}') : '{}'));
     expect(await get('/api/t/weasel/saturation')).toMatchObject({ status: 200, body: '{"ledgers":[]}' });
     cut = true;
-    expect(await get('/api/t/weasel/bump?id=a&queue=delve', 'POST')).toMatchObject({ status: 500 });
+    expect(await get('/api/t/weasel/bump?id=a&queue=delve', 'POST')).toMatchObject({ status: 200 });
+    await settled();
     const after = await get('/api/t/weasel/saturation');
     expect(after).toMatchObject({ status: 200, body: '{"ledgers":[]}' });
     expect(after.headers[STALE_HEADER.toLowerCase()]).toMatch(/not%20whole%20JSON/);

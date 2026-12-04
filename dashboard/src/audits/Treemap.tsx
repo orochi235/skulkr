@@ -70,6 +70,8 @@ export interface TreemapProps {
   readonly legendExtra?: ReactNode;
   /** Each live area's color where the page names one, over its phase's; such an area also glows in it. */
   readonly liveColors?: ReadonlyMap<string, string> | null;
+  /** Let a frame's title band be clicked, selecting its node (`frameIdOf`) for the whole group. */
+  readonly framesPickable?: boolean;
 }
 
 /** Every audit area as a cell of a treemap drawn on the scene graph: hover and click pick through the canvas's
@@ -80,7 +82,7 @@ const RECUT_FADE_MS = 1800;
 const FRAME_LEG_MS = 3_600_000;
 const HALF_STOPS = Array.from({ length: MAX_HALVES + 1 }, (_, i) => i);
 
-export function Treemap({ scene, selection, areas, palette, phases, estimates, onHover, lit = null, areasPerRound = 16, glyphs = NO_GLYPHS, asOf = null, inColor = null, heat: heatGiven, recut = null, header, thermal, colorByPref = 'audits.colorBy', metrics = HEAT_METRICS, bare = false, numbered = !bare, byOnes = false, rises = null, legendExtra = null, liveColors = null }: TreemapProps) {
+export function Treemap({ scene, selection, areas, palette, phases, estimates, onHover, lit = null, areasPerRound = 16, glyphs = NO_GLYPHS, asOf = null, inColor = null, heat: heatGiven, recut = null, header, thermal, colorByPref = 'audits.colorBy', metrics = HEAT_METRICS, bare = false, numbered = !bare, byOnes = false, rises = null, legendExtra = null, liveColors = null, framesPickable = false }: TreemapProps) {
   // How much of the queue's head to number on the map, each in its area's corner: half rounds of it, or areas one by one.
   const [halves, setHalves] = useDashPref('audits.upcoming');
   const [counted, setCounted] = useDashPref('saturation.upcoming');
@@ -145,8 +147,8 @@ export function Treemap({ scene, selection, areas, palette, phases, estimates, o
   const metric = HEAT_METRIC_SPECS[colorBy];
   const layout = useMemo(() => layoutMap(areas, size.width, size.height), [areas, size]);
   useLayoutEffect(() => {
-    syncAuditScene(scene, auditNodeSpecs(areas, layout, shades, phases, lit, places, estimates, glyphs, inColor, gray / 100, heat, values, bare, rises, liveColors));
-  }, [scene, areas, layout, shades, phases, lit, places, estimates, glyphs, inColor, gray, heat, values, bare, rises, liveColors]);
+    syncAuditScene(scene, auditNodeSpecs(areas, layout, shades, phases, lit, places, estimates, glyphs, inColor, gray / 100, heat, values, bare, rises, liveColors, framesPickable));
+  }, [scene, areas, layout, shades, phases, lit, places, estimates, glyphs, inColor, gray, heat, values, bare, rises, liveColors, framesPickable]);
 
   // The map's text is set in the theme's faces, which the canvas draws from the document's fonts once each loads.
   useEffect(() => {

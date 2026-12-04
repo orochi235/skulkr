@@ -5,7 +5,7 @@ running round's lanes, the rounds chart, the jobs coming back, the queue, and an
 the pipeline's CLI (`../bin/skulkr.mjs tenants ls`, `map` and `defects <area>`), which a small Vite plugin
 (`server/plugin.ts`) runs on each request at `api/tenants`, `api/t/<name>/map` and `api/t/<name>/area?id=<area>`; the
 area panel's pin toggle POSTs to `api/t/<name>/pin?id=<area>&on=1|0`, which runs `pin` or `unpin`, and the Scour page's Scour and Fix buttons POST to
-`api/t/<name>/bump?id=<area>&queue=delve|fix`, which runs `scour bump` (docs/scour.md "Bumps"). The job-log callout
+`api/t/<name>/bump?id=<area>&queue=delve|fix`, which runs `scour bump` (docs/scour.md "Bumps") and answers once it is written: the page shows the bumped order at once, until the rebuilt listing (which the scour feed announces) shows it too (`bumpOverlay.ts`). The job-log callout
 over a running round's lane reads `api/t/<name>/tail?id=<area>` every 3 seconds, which the plugin answers itself from the
 area's newest job log (`server/jobTail.ts`), adding `onto logs --tail` for a job it handed to the fleet; the log tab reads `api/t/<name>/log`, the end of the
 running round's `night.log`, the same way. `api/t/<name>/saturation` serves `skulkr scour ls --json` with each
@@ -27,7 +27,7 @@ branches, open findings; tabs) sit side by side, their seams dragged to resize t
 The title's menu switches tenants; the URL hash names the one shown. The Scour page opens by default
 (`#weasel/scour`, or a hash naming no page), and the switch beside the title moves between it and the audit map
 (`#weasel/audits`). The Scour page shows every saturation ledger, sortable, beside the audit map and the picked one's distinct
-defects, the area in the hash after it (`#weasel/scour/core.animation`). Above them, each ledger a live scour process holds shows what it does, for how long,
+defects, the area in the hash after it (`#weasel/scour/core.animation`). Clicking a group's title band on the map picks the group (`#weasel/scour/package:ui`): its panel lists the areas in it and has Scour and Fix, which bump every one of them that can go, and Ignore, which sets the group's prefix to tier `off` where that prefix covers them all, else each area (`groupPick.ts`). Above them, each ledger a live scour process holds shows what it does, for how long,
 its occasions against its `--max`, what it has cost and what the next defect should (README "The price of the next defect"), each job it has out with its newest log line, and the end of its `scour.log`, newest line first, each led by how long since the line before (how long that pass took), and the
 map breathes its area toward its pill's color and glows it in that color (`does.module.css`, one definition both read). A fix run that has reached its landing gets no box there: the Landing panel lists it, and clicking its batch's head there opens the run's box as a callout. Each such box, and a
 picked ledger's panel, charts its passes: one stack of tiles per pass, a tile per defect that pass reported, colored by

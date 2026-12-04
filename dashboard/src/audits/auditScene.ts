@@ -186,6 +186,9 @@ export function auditNodeSpecs(
   rises: ReadonlyMap<string, number> | null = null,
   /** A live area's color where the page names one, over its phase's: its cell breathes toward it and glows in it. */
   liveColors: ReadonlyMap<string, string> | null = null,
+  /** Let a frame be picked by its title band, selecting the whole group; set once per scene, since a sync never changes
+   *  a node's `pickable`. */
+  framesPickable = false,
 ): AuditNodeSpec[] {
   const byId = new Map(areas.map((a) => [a.id, a]));
   const frameBox = new Map(layout.frames.map((f) => [f.name, f]));
@@ -198,7 +201,7 @@ export function auditNodeSpecs(
     const data: AuditFrameData = {
       kind: 'audit-frame', edge: palette.ink, band, ink: inkOn(band, palette), font: palette.font.ui, size: titleSizeOf(f.depth), depth: f.depth, ...(title ? { title } : {}),
     };
-    out.push({ id: frameIdOf(f.name), parent: f.parent === null ? null : frameIdOf(f.parent), pickable: false, pose: poseIn(f, parent), data });
+    out.push({ id: frameIdOf(f.name), parent: f.parent === null ? null : frameIdOf(f.parent), pickable: framesPickable, pose: poseIn(f, parent), data });
   }
   for (const c of rises ? backToFront(layout.cells, rises) : layout.cells) {
     const area = byId.get(c.id);
@@ -251,7 +254,7 @@ const samePose = (a: RectPose, b: RectPose) => a.x === b.x && a.y === b.y && a.w
 
 /**
  * Make `scene` hold exactly `specs`, outside its history: a node whose id stays keeps its identity, moved if its parent changed, so the
- * selection on it survives a refresh. A frame is never picked, so hovering and clicking land on areas.
+ * selection on it survives a refresh. A frame is picked only where the page lets it be, and then by its title band alone.
  */
 export function syncAuditScene(scene: AuditScene, specs: readonly AuditNodeSpec[]): void {
   const wanted = new Map(specs.map((s) => [s.id, s]));

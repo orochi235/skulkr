@@ -322,7 +322,10 @@ export const AUDIT_PAINTER: NodeShapeEntry<AuditNodeData, RectPose> = {
   matches: (node) => isAudit(node.data),
   paint: (node, pose) => (node.data.kind === 'audit-cell' ? paintCell(node.data, pose) : paintFrame(node.data, pose)),
   drawsLabel: true,
-  silhouette: (node, p) => (node.data.kind === 'audit-cell' && node.data.rise ? prismOf(p, node.data.rise) : rect(p)),
+  // A frame is picked by its title band alone (where the page lets it be picked): a press between its cells, or on a
+  // frame too small for a title, picks nothing.
+  silhouette: (node, p) => (node.data.kind === 'audit-cell' ? (node.data.rise ? prismOf(p, node.data.rise) : rect(p))
+    : rect({ ...p, height: node.data.title ? Math.min(p.height, framePadOf(node.data.depth).title) : 0 })),
   bounds: (node, p) => {
     const { dx, dy } = riseOffsetOf(node.data.kind === 'audit-cell' ? node.data.rise ?? 0 : 0);
     return { x: p.x - 2, y: p.y + dy - 2, width: p.width + dx + 4, height: p.height - dy + 4 };

@@ -34,6 +34,9 @@ import { QueuePlaces } from './QueuePlaces';
 import { queuePlacesOf } from './queueCut';
 import s from './SaturationPage.module.css';
 import { AreaName, AreaNamesProvider } from './areaNames';
+import { GroupDetail } from './GroupDetail';
+import { useAskedBump, withAskedBump } from './bumpOverlay';
+import { groupMembersOf, groupNameOf } from './groupPick';
 
 const LIST = { min: 280, max: 900, initial: 460 } as const;
 const MAP = { min: 160, max: 1200, initial: 360 } as const;
@@ -62,11 +65,14 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
   useScourPush(tenant === null ? null : scourEventsUrlFor(base, tenant), askAgain);
   // The Prefs dialog's lanes are the tenant shown's.
   useEffect(() => { void bindLanes(tenant === null ? null : lanesUrlFor(base, tenant)); }, [base, tenant]);
+  // A bump answers once it is written, before the listing is built again; until the listing shows it, the page does.
+  const [askedBump, setAskedBump] = useAskedBump(state.status === 'ready' ? state.bumps : null);
   const bumpArea = useMemo((): BumpArea | null => {
     const urlOf = tenant === null ? null : bumpUrlFor(base, tenant);
     return urlOf && (async (ids, queue) => {
       const res = await fetch(urlOf(ids, queue), { method: 'POST' });
       if (!res.ok) throw new Error((await res.text()).slice(0, 200) || `${res.status}`);
+      setAskedBump({ queue, ids, at: Date.now() });
       setAsked((n) => n + 1);
     });
   }, [base, tenant]);
@@ -114,8 +120,9 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
   }, [listWidth, mapHeight, queueHeight, landingHeight, handHeight, nowHeight]);
 
   const ledgers = state.status === 'ready' ? state.ledgers : [];
-  const queue = state.status === 'ready' ? state.queue : NO_QUEUE;
-  const fixQueue = state.status === 'ready' ? state.fixQueue : NO_FIX_QUEUE;
+  const listed = state.status === 'ready' ? state : null;
+  const { queue, fixQueue, bumps } = useMemo(() => (listed ? withAskedBump(askedBump, listed.queue, listed.planned, listed.fixQueue, listed.bumps)
+    : { queue: NO_QUEUE, fixQueue: NO_FIX_QUEUE, bumps: undefined }), [listed, askedBump]);
   // The picked area's places in the queues, beside its name in the detail panel.
   const placesOf = (id: string, delving: boolean) => <QueuePlaces places={queuePlacesOf(id, {
     queue, planned: state.status === 'ready' ? state.planned : 0, cut: state.status === 'ready' ? state.delveCut : [], delving,
@@ -123,7 +130,6 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
   const splitQueue = state.status === 'ready' ? state.splitQueue : NO_SPLITS;
   const mapQueue = useMemo(() => queueIdsFor(queueMode, queue, fixQueue, splitQueue), [queueMode, queue, fixQueue, splitQueue]);
   const fixMarks = useMemo(() => new Map(fixQueue.map((r) => [r.area, fixMarkOf(r)])), [fixQueue]);
-  const bumps = state.status === 'ready' ? state.bumps : undefined;
   const queueFlags = useMemo(() => (bumps ? queueFlagsOf(ledgers, bumps) : undefined), [ledgers, bumps]);
   const hand = state.status === 'ready' ? state.handFixes : null;
   const spotRound = useMemo(() => spotRoundPillsOf(hand, fixQueue), [hand, fixQueue]);
@@ -137,6 +143,10 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
   // Every area of the partition and every subarea gets a list row; the map draws what tracks each (`withSubareas`).
   const areaIds = useMemo(() => (map.status === 'ready' ? [...map.map.areas.map((a) => a.id), ...subareas.map((p) => p.id)] : []), [map, subareas]);
   const shown = useMemo(() => (map.status === 'ready' ? withSubareas(map.map.areas, subareas, ledgers) : null), [map, subareas, ledgers]);
+  // A group picked by its title band on the map: the areas under it, nested by name as the map nests them.
+  const group = groupNameOf(picked);
+  const areaNames = state.status === 'ready' ? state.names : NO_NAMES;
+  const groupMembers = useMemo(() => (group !== null && shown ? groupMembersOf(group, shown.areas.map((a) => ({ ...a, name: areaNames[a.id] ?? a.name })), shown.shownAs) : []), [group, shown, areaNames]);
   // A picked area no delve has read yet: what scour and rounds know of it, in place of a ledger's detail.
   const unscoured = useMemo(() => (state.status !== 'ready' || !picked || ledger || !areaIds.includes(picked) ? null
     : unscouredInfoOf(picked, subareas, state.areaLines, state.areaTargets, queue, state.planned, map.status === 'ready' ? map.map.areas : [])), [state, picked, ledger, areaIds, subareas, queue, map]);
@@ -181,7 +191,7 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
             <div className={[s.left, landing && s.withLanding, handFixes && s.withHand].filter(Boolean).join(' ')}>
               <ScourQueue
                 mode={queueMode} onMode={(m) => { setQueueMode(m); keepQueueMode(m); }}
-                queue={queue} planned={state.status === 'ready' ? state.planned : 0} cut={state.status === 'ready' ? state.delveCut : []} fixQueue={fixQueue} splitQueue={splitQueue} history={state.history} ledgers={ledgers} bumps={state.bumps} picked={picked} onPick={pick}
+                queue={queue} planned={state.status === 'ready' ? state.planned : 0} cut={state.status === 'ready' ? state.delveCut : []} fixQueue={fixQueue} splitQueue={splitQueue} history={state.history} ledgers={ledgers} {...(bumps ? { bumps } : {})} picked={picked} onPick={pick}
                 {...(bumpArea ? { onOrder: bumpArea } : {})} {...(runAreas ? { onRun: runAreas } : {})} drains={{ fix: state.status === 'ready' ? state.fixDrain ?? null : null, delve: state.status === 'ready' ? state.delveDrain ?? null : null, split: state.status === 'ready' ? state.splitDrain : null }}
               />
               <ResizeHandle
@@ -217,6 +227,7 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
               )}
               {ledger && !wholeLedger ? <p className={s.note}>Reading <AreaName id={ledger.id} />…</p>
                 : ledger && wholeLedger ? <LedgerDetail ledger={wholeLedger} ledgers={whole ?? []} history={state.status === 'ready' ? state.history : []} picked={defectPick} onPickDefect={pickDefect} places={placesOf(ledger.area, ledger.running !== null && ledger.running.does !== 'fix')} actions={bumpArea && <BumpButtons ledger={ledger} queue={queue} fixQueue={fixQueue} onBump={bumpArea} tier={state.status === 'ready' ? state.tiers[ledger.area] : undefined} {...(tierArea ? { onTier: tierArea } : {})} />} />
+                : group !== null ? <GroupDetail name={group} members={groupMembers} ledgers={ledgers} queue={queue} fixQueue={fixQueue} tiers={state.status === 'ready' ? state.tiers : NO_NAMES} onBump={bumpArea} onTier={tierArea} onPick={pick} />
                 : unscoured ? <UnscouredArea info={unscoured} places={placesOf(unscoured.id, false)} actions={bumpArea && <BumpButtons ledger={{ area: unscoured.id, running: null, stopped: null }} queue={queue} fixQueue={fixQueue} onBump={bumpArea} queues={['delve']} tier={state.status === 'ready' ? state.tiers[unscoured.id] : undefined} {...(tierArea ? { onTier: tierArea } : {})} />} />
                 : <p className={s.note}>{picked ? <><AreaName id={picked} /> has no saturation ledger.</> : 'Pick an area for its defects.'}</p>}
             </div>

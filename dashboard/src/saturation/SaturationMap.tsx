@@ -11,6 +11,7 @@ import type { AuditPhase } from '@dash/audits/phases';
 import palette from '@dash/audits/palette.module.css';
 import type { FixQueueRow, HandFixes, ListedLedger } from './saturation.types';
 import { cellOf, queuePlacesOf, trackerOf } from './subareaMap';
+import { groupNameOf } from './groupPick';
 import { doesOf, useDoesColors } from './does';
 import { useAreaName } from './areaNames';
 import { pillOf } from './RunRow';
@@ -116,7 +117,8 @@ export const risesFor = (areas: readonly AuditArea[], metric: HeightMetric): Rea
 };
 
 /** The audit map's treemap, shaded by what each area's saturation ledger says and numbered by `queue`, the order
- *  `scour run` would delve them in (not the rounds' queue); picking an area picks its ledger. */
+ *  `scour run` would delve them in (not the rounds' queue); picking an area picks its ledger, and a group's title band
+ *  the group (`groupPickOf`). */
 export function SaturationMap({ areas, shownAs = NO_ALIASES, lines = NO_LINES, icons, ledgers, queue, fixMarks = NO_MARKS, flags = NO_FLAGS, spotRound = NO_PILLS, picked, onPick }: {
   areas: readonly AuditArea[]; shownAs?: ReadonlyMap<string, string>; lines?: Readonly<Record<string, number>>; icons?: Readonly<Record<string, string>>; ledgers: readonly ListedLedger[]; queue: readonly string[];
   /** The ledgers in the fix queue, each cell tracking one marked with a wrench, filled while its fix run is live. */
@@ -153,19 +155,19 @@ export function SaturationMap({ areas, shownAs = NO_ALIASES, lines = NO_LINES, i
   useEffect(() => {
     const current = selection.get()[0] ?? null;
     if (picked && current && trackerOf(current, shownAs) === picked) return;
-    const target = picked ? cellOf(picked, shaded.map((a) => a.id), shownAs) : null;
+    const target = !picked ? null : groupNameOf(picked) !== null ? (scene.get(asNodeId(picked)) ? picked : null) : cellOf(picked, shaded.map((a) => a.id), shownAs);
     if (target === (selection.get()[0] ?? null)) return;
     lastSelected.current = target;
     if (target) selection.set([asNodeId(target)]);
     else selection.clear();
-  }, [picked, selection, shaded, shownAs]);
+  }, [picked, selection, shaded, shownAs, scene]);
   return (
     <div className={`${palette.palette} ${s.map}`}>
       {probes}
       {doesProbes}
       <Treemap
         scene={scene} selection={selection} areas={sized} palette={colors} phases={NO_PHASES} liveColors={liveColors} onHover={() => {}}
-        colorByPref="saturation.colorBy" metrics={SATURATION_METRICS} bare numbered byOnes rises={rises} {...(icons ? { glyphs: icons } : {})}
+        colorByPref="saturation.colorBy" metrics={SATURATION_METRICS} bare numbered byOnes framesPickable rises={rises} {...(icons ? { glyphs: icons } : {})}
         legendExtra={(<>
           <select className={s.legendSelect} aria-label="Size the map by" value={sizeBy} onChange={(e) => setSizeBy(e.currentTarget.value as 'files' | 'lines')}>
             <option value="files">size: files</option>

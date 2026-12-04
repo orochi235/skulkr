@@ -30,6 +30,16 @@ describe('the audit scene', () => {
     expect(scene.history.canUndo()).toBe(false);
   });
 
+  it('lets a page pick a titled frame, by its title band alone', () => {
+    const scene = createAuditScene();
+    const layout = layoutMap(map.areas, 900, 400);
+    syncAuditScene(scene, auditNodeSpecs(map.areas, layout, PALETTE, new Map(), null, Infinity, new Map(), {}, null, 1, undefined, null, true, null, null, true));
+    const core = scene.get(frameIdOf('core'))!;
+    expect(core.pickable).not.toBe(false);
+    const band = AUDIT_PAINTER.silhouette!(core, core.pose);
+    expect(band).toMatchObject({ kind: 'rect', height: 18 });
+  });
+
   it("hatches a never-audited area in the heat of what its live run already estimates it holds", () => {
     const scene = createAuditScene();
     const layout = layoutMap(map.areas, 900, 400);

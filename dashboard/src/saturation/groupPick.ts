@@ -1,0 +1,58 @@
+/** A group picked on the Scour map: a frame's title band, its pick the frame's node id (`frameIdOf`). */
+import { areaTree, leavesOf, type AreaTreeNode, type TreeArea } from '@dash/audits/areaTree';
+import { frameIdOf } from '@dash/audits/auditScene';
+import type { FixQueueRow, ListedLedger } from './saturation.types';
+import { trackerOf } from './subareaMap';
+
+const PREFIX = frameIdOf('');
+
+/** The group a pick names, or null for an area's pick. */
+export const groupNameOf = (pick: string | null): string | null => (pick?.startsWith(PREFIX) ? pick.slice(PREFIX.length) : null);
+
+/** The pick naming group `name`. */
+export const groupPickOf = (name: string): string => frameIdOf(name);
+
+const frameIn = (nodes: readonly AreaTreeNode[], name: string): AreaTreeNode | null => {
+  for (const n of nodes) {
+    if (n.kind !== 'frame') continue;
+    if (n.name === name) return n;
+    const inner = frameIn(n.children, name);
+    if (inner) return inner;
+  }
+  return null;
+};
+
+/** The areas group `name` holds on a map of `areas` nested as the map nests them (by name, else id), each as the area
+ *  that tracks its cell (`shownAs`), once each, in map order; empty where no frame has that name. */
+export const groupMembersOf = (name: string, areas: readonly TreeArea[], shownAs: ReadonlyMap<string, string>): string[] => {
+  const frame = frameIn(areaTree(areas), name);
+  return frame ? [...new Set(leavesOf([frame]).map((id) => trackerOf(id, shownAs)))] : [];
+};
+
+/** How many of `members` are ignored (tier `off`): none, some, or all. */
+export const ignoredOf = (members: readonly string[], tiers: Readonly<Record<string, string>>): 'none' | 'some' | 'all' => {
+  const off = members.filter((id) => tiers[id] === 'off').length;
+  return off === 0 ? 'none' : off === members.length ? 'all' : 'some';
+};
+
+/** The tier rules ignoring group `name` sets: the group's name as a prefix where it covers every member (so an area
+ *  added under it later is ignored too), else each member. Taking it back sets the same ones, and each member still
+ *  off, to normal. */
+export const tierTargetsOf = (name: string, members: readonly string[], tiers: Readonly<Record<string, string>>, off: boolean): string[] => {
+  const covers = members.length > 0 && members.every((id) => id === name || id.startsWith(`${name}.`));
+  const base = covers ? [name] : [...members];
+  return off ? base : [...new Set([...base, ...members.filter((id) => tiers[id] === 'off')])];
+};
+
+/** Of `members`, those a group's Scour and Fix buttons bump: in the delve queue and not delving, in its order; and with
+ *  open defects and not fixing, in the fix queue's order, then the rest. */
+export const groupBumpsOf = (members: readonly string[], ledgers: readonly ListedLedger[], queue: readonly string[], fixQueue: readonly FixQueueRow[]) => {
+  const byId = new Map(ledgers.filter((l) => l.id === l.area).map((l) => [l.area, l]));
+  const busy = (id: string, fix: boolean) => { const r = byId.get(id)?.running; return r ? (r.does === 'fix') === fix : false; };
+  const inGroup = new Set(members);
+  const delve = queue.filter((id) => inGroup.has(id) && !busy(id, false));
+  const open = members.filter((id) => (byId.get(id)?.counts.open ?? 0) > 0 && !busy(id, true));
+  const fixOrder = fixQueue.map((r) => r.area);
+  const rank = (id: string) => { const at = fixOrder.indexOf(id); return at < 0 ? Number.MAX_SAFE_INTEGER : at; };
+  return { delve, fix: [...open].sort((a, b) => rank(a) - rank(b)) };
+};

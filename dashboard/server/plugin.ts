@@ -407,8 +407,9 @@ export function createRoutes(options: SkulkrRunnerOptions, cli: SkulkrRunner = c
         const bad = ids.length ? ids.find((x) => !x || x.startsWith('-')) : '';
         if (bad !== undefined) throw new Refusal(400, `no area ${JSON.stringify(bad)}`);
         await run(tenantArgs(list, tenant, queue === 'fix' ? 'bump-fix' : 'bump-delve', ids)!);
-        // The page asks again at once for the new order, so the kept ledgers are built again first.
-        await saturationOf(tenant, tenantArgs(list, tenant, 'saturation', null)!).rebuild();
+        // Answered once the bump is written, as a tier is: the rebuild can wait behind another for half a minute, and the
+        // page shows the new order meanwhile, then asks again when the scour feed says the listing changed.
+        void saturationOf(tenant, tenantArgs(list, tenant, 'saturation', null)!).rebuild().catch(() => {});
         return JSON.stringify({ ok: true });
       }
       // The areas above the fix, delve or split queue's cut, none to stop taking any; the CLI refuses one it does not know.
