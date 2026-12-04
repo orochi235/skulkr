@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ResizeHandle } from '@weasel-js/ui/components/ResizeHandle';
 import { useElementSize } from '@weasel-js/routing/react';
+import { usePickHistory } from '@dash/pickHistory';
 import { Shell } from '@dash/Shell';
 import { AppTitle } from '@dash/AppTitle';
 import { AreaFilesUrl } from '@dash/areaFiles/areaFilesContext';
@@ -107,6 +108,7 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
   const anyRunning = state.status === 'ready' && state.ledgers.some((l) => l.running);
   useEffect(() => setEveryMs(anyRunning ? SATURATION_LIVE_POLL_MS : SATURATION_POLL_MS), [anyRunning]);
   const [picked, pick] = useSaturationArea(tenant);
+  usePickHistory(picked, pick);
   // A tile clicked on a live run's chart or the ledger's own: its area picked, its row scrolled to and marked.
   const [defectPick, setDefectPick] = useState<DefectPick | null>(null);
   const pickDefect = useCallback((area: string, id: string) => {

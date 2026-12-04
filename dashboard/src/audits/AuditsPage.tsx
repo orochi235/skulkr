@@ -27,6 +27,7 @@ import { liveEstimatesOf, phasesOf, withLivePasses, type AuditPhase } from './ph
 import { continuousText } from './runData';
 import { useAuditPalette } from './useAuditPalette';
 import { useSkulkrMap } from './useSkulkrMap';
+import { usePickHistory } from '@dash/pickHistory';
 import { AreaFilesUrl } from '@dash/areaFiles/areaFilesContext';
 import { SNAPSHOT, areaUrlFor, eventsUrlFor, filesUrlFor, logUrlFor, mapUrl, pinUrlFor, tailUrlFor, tenantsUrl } from '@dash/dataSource';
 import { AppTitle } from '@dash/AppTitle';
@@ -161,6 +162,7 @@ function Chart({ map, stamp, areaUrl, eventsUrl = null, tailUrl = null, logUrl =
   const pick = (id: string) => (selection.get()[0] === id ? selection.clear() : selection.set([asNodeId(id)]));
   const on = { onPick: pick, onLight: setLit };
   useReleaseOnEscape(useCallback(() => selection.clear(), [selection]));
+  usePickHistory(picked, (id) => selection.set([asNodeId(id)]));
 
   return (
     <>
