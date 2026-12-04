@@ -192,7 +192,8 @@ too.
 
 **Tiers.** `skulkr tier <prefix> <level>` sets how much of the budget an area gets, and `skulkr tier` lists the rules
 (2026-11-28). A prefix covers itself and every id under it at a dot (`diagram-formats` covers `diagram-formats.drawXml`,
-not `diagram-formatsx`), so a rule outlives a recut partition; the longest covering prefix wins, and `normal` stays as a
+not `diagram-formatsx`), and an area covers its scour subareas (`apps.site` covers `apps.site_1`, which a rule can also
+name alone; 2026-12-03), so a rule outlives a recut partition; the longest covering prefix wins, and `normal` stays as a
 rule only where it overrides a shorter one. The levels:
 
 | Level | Rounds | `scour run` over the partition |
