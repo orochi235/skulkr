@@ -1,13 +1,23 @@
 # Handoff
 
-For the next session in skulkr. Updated 2026-12-03 ~17:45 local. Check each claim against the tree.
+For the next session in skulkr. Updated 2026-12-03 ~22:05 local. Check each claim against the tree.
 
 ## State
 
 On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. Live jobs: `pgrep -fl "skulkr.mjs scour"`.
 Commit each verified change on `main` without asking (Mike, 2026-11-27).
 
-## Latest (2026-12-03 ~21:50, session 163853bd): six guided rounds, 3 landed, 2 landing, 1 fixing; then a spot round
+## Latest (2026-12-03 ~22:05, session 163853bd): six guided rounds, 4 landed, 2 landing together; then a spot round
+
+**Landing now** (started ~21:51, one batch): Prefs.views (guided fix 177, `ui.components.Prefs.part1`) leads,
+audio.graph (guided fix 178) rides (`~/.local/state/weasel-skulkr/scour/landing-train.json`). Prefs.views' first
+landing went red only on `check:manifests`, whose `npm pack` died of SIGABRT with no output (the same check passed
+later in that run); unfiled: skulkr should rerun a check a signal killed rather than lay it on a branch. If this
+landing is red again, read why, then `skulkr scour guide ui.components.Prefs.part1 --land --config
+examples/weasel.config.mjs` (the area's id, not its name Prefs.views). audio.graph's D1 was ruled dismiss (weasel
+`4c34e2cdd2`); its fixer's report: 7 fixed, sweep/stop/teardown run every step past a throwing hook (`runEach`).
+
+**animator.rig** (guided fix 176) landed at weasel `bd3b3ceb0e`.
 
 Mike (16:20): "let's do 6 more guided fix rounds". Same brief as the tab below. Areas now come from the fix queue's
 head, its bumped rows (`skulkr scour queue ls --tenant weasel`); the queue lists subarea names (ui.part2 shows as
@@ -26,18 +36,12 @@ per defect, `Defect: <ledger id> D<n>`, tests one file per command, eslint by na
 - **text-tools** (guided fix 175): landed at `e30a802c50`, 7 fixed. **D3 and D7 wait on Mike**: D3, a sticky note's backdrop vanishing zoomed out, needs either a 0 px rung
   that breaks "what is drawn is what is hit" or a core change letting a ladder pick its rung per node; D7, double-click
   on overflowing glyphs, needs core's broad box widened for text or `textHitAt` to give up the pick index.
-- **Prefs.views** (guided fix 177): 8 of 8 fixed, landing at ~21:25. D7 is partial; the rest is filed in weasel
+- **Prefs.views** (guided fix 177): 8 of 8 fixed, landing (above). D7 is partial; the rest is filed in weasel
   docs/TODO.md (`75a76ea68b`). D6 added `PrefsForm` `railWidth`/`onRailWidthChange` (marked patch).
-- **animator.rig** (guided fix 176): 8 of 12 fixed, landing at ~21:40. D6 dismissed; Mike said "you decide" on the
+- **animator.rig** (guided fix 176): 8 of 12 fixed, landed at `bd3b3ceb0e`. D6 dismissed; Mike said "you decide" on the
   rest, ruled 21:45: D9 dismiss, D8 filed (weasel TODO `945f81e57b`), D11 fix with direction (the remove brush hands
   its share to the brushed joint's parent; a root keeps its weight), so animator_2 returns to the fix queue for D11.
-- **audio.graph** (guided fix 178, worktree `.worktrees/audit-scour-guide178`): a fixer subagent of session 163853bd
-  was working its 8 defects. If that session is gone, compare the branch's `Defect:` commits with
-  `~/.local/state/weasel-skulkr/scour/fix-178/jobs/audio.graph~b1/scour.md`, finish what is left yourself (the fixer
-  brief: one commit per defect, tests one file per command from the worktree root, eslint by name, `check:size`,
-  `npm run gen:audio-worklet` if a worklet source changed), rule dismissals, then
-  `skulkr scour guide audio.graph --land` in the background.
-- Check 176 and 177 landed: `skulkr scour guide <area> --land` again if a landing did not land.
+- **audio.graph** (guided fix 178): 7 of 8 fixed, D1 dismissed; landing with Prefs.views (above).
 - When all six have landed, give Mike one short summary of the six (Menu, ui.hooks, text-tools, animator.rig,
   Prefs.views, audio.graph).
 - **Then, a guided spot fix round** (Mike, 2026-12-03 ~21:25: "also have the handoff set up the next session to do a
@@ -50,6 +54,15 @@ per defect, `Defect: <ledger id> D<n>`, tests one file per command, eslint by na
   defects in the queue, to 0. A fixer subagent per area, briefed like the guided fixers, works well.
 
 skulkr changes made this session, all on `main`, unpushed (Mike asked for each):
+- dashboard, after 21:50: an area's file count lists its files on hover (`files` route, `server/areaFiles.ts`); the
+  ignored legend swatch on light gray; the Scour map's height handle runs to the column's height; the Scour and Fix
+  buttons switch the queue panel and scroll to the row; `[` and `]` step through picked areas (`src/pickHistory.ts`);
+  a ledger write pushes the Scour listing, so a delve's pass reaches its chart ~8 s after it lands, not 20-30 s;
+  a group's Ignore sets one prefix rule when its members are subareas, and each map cell shows its own tier.
+- `skulkr tier` takes a subarea id, and an area's rule covers its subareas (`apps.site` covers `apps.site_1`).
+  The site group's rules are still per member; Mike can uncheck and recheck its Ignore to make one `apps.site` rule.
+- Pass time on a live delve stays a median: Mike (21:55) "we don't have to use true median for that per-pass number.
+  pick whatever you think is best"; kept, as robust to one slow pass.
 - clicking a group's title band on the Scour map picks the group, with Scour, Fix, and Ignore for all its areas
   (`f93a01b`, `groupPick.ts`, `GroupDetail.tsx`); its outline traces the band only, not the frame. Bump answers
   before the listing rebuilds, the page laying the new order over it (`bumpOverlay.ts`).
