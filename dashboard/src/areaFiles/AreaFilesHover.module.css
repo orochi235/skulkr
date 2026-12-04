@@ -1,0 +1,25 @@
+.callout[role='tooltip'] {
+  /* Weasel's Tooltip places it; this only dresses it, as the job tail's callout is dressed. */
+  --wzl-surface: var(--audit-panel);
+  --wzl-border: var(--audit-rule);
+  max-inline-size: min(720px, calc(100vw - 16px));
+  padding: var(--wzl-space-2) var(--wzl-space-3);
+  border-radius: 6px;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.28);
+  pointer-events: none;
+}
+.head { display: flex; gap: var(--wzl-space-3); align-items: baseline; font-size: var(--wzl-font-size-xs); }
+.area { font-weight: var(--wzl-font-weight-bold); }
+.dir { color: var(--wzl-fg-muted); font-family: var(--wzl-font-mono, ui-monospace, monospace); }
+.note { margin: var(--wzl-space-1) 0 0; font-size: var(--wzl-font-size-xs); color: var(--wzl-fg-muted); }
+.list {
+  margin: var(--wzl-space-1) 0 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--wzl-font-mono, ui-monospace, monospace);
+  font-size: var(--wzl-font-size-2xs);
+  line-height: 1.45;
+  color: var(--wzl-fg);
+}
+.list li { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wide { columns: 2; column-gap: var(--wzl-space-4); }

@@ -18,6 +18,7 @@ import { STAT_TONE, leftStatOf, nextDefectStatOf, nextNewStatOf, passStatOf, she
 import type { ListedLedger, ScourHistoryRow, ScourJob, ScourLanding, ScourLive, SaturationLedger, Tally } from './saturation.types';
 import { StageBadge } from './StageBadge';
 import { RunCard, RunClock } from './RunCard';
+import { AreaFilesHover } from '@dash/areaFiles/AreaFilesHover';
 import s from './RunRow.module.css';
 import { LANDING_STAGES } from './landingStages';
 import { medianPassMinutesOf, passMinutesOf } from './passTime';
@@ -278,7 +279,7 @@ function AreaSize({ ledger: l }: { ledger: SaturationLedger }) {
   return (
     <>
       <KlocTint lines={l.lines} className={s.kloc}>{l.lines === null ? '–' : (l.lines / 1000).toFixed(1)} kloc</KlocTint>
-      <span className={s.files} aria-label={`${l.files} files`}>{l.files}<Icon name={icon('ui:page')} size={11} className={s.page} /></span>
+      <AreaFilesHover id={l.area} className={s.files} label={`${l.files} files`}>{l.files}<Icon name={icon('ui:page')} size={11} className={s.page} /></AreaFilesHover>
       {' · '}
     </>
   );

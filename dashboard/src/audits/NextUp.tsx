@@ -1,6 +1,7 @@
 import { Icon } from '@weasel-js/ui/components/Icon';
 import { icon } from '@dash/icons.gen';
 import type { AuditArea } from './skulkrMap.types';
+import { AreaFilesHover } from '@dash/areaFiles/AreaFilesHover';
 import s from './NextUp.module.css';
 import { ordinal } from './ordinal';
 import { roundCountOf } from './areaData';
@@ -29,12 +30,12 @@ export function NextUp({ areas, onPick, onLight, note, numbered = true }: {
               {a.pinned && <PinMark className={s.mark} label="pinned" />}
               {a.locked !== undefined && <LockMark className={s.mark} label="held by an unmerged round" />}
               <span className={s.id}>{a.id}</span>
-              <span className={s.files} title={`${a.files} source files`}>
+              <AreaFilesHover id={a.id} className={s.files} label={`${a.files} source files`}>
                 {a.files}<Icon name={icon('ui:page')} size={11} className={s.page} />
                 <span className={s.fresh} title={a.passes.length === 0 ? 'never audited' : `its ${ordinal(roundCountOf(a) + 1)} pass`}>
                   {a.passes.length === 0 ? 'new' : ordinal(roundCountOf(a) + 1)}
                 </span>
-              </span>
+              </AreaFilesHover>
             </button>
           </li>
         ))}

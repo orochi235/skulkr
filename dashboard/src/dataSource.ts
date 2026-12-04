@@ -1,4 +1,4 @@
-import { TENANTS_PATH, tenantAreaPath, tenantLedgerPath, tenantSaturationPath, tenantEventsPath, tenantScourEventsPath, tenantMapPath, tenantPinPath, tenantBumpPath, tenantRunPath, tenantTierPath, tenantLanesPath, tenantTailPath, tenantLogPath } from '@shared/routes';
+import { TENANTS_PATH, tenantAreaPath, tenantFilesPath, tenantLedgerPath, tenantSaturationPath, tenantEventsPath, tenantScourEventsPath, tenantMapPath, tenantPinPath, tenantBumpPath, tenantRunPath, tenantTierPath, tenantLanesPath, tenantTailPath, tenantLogPath } from '@shared/routes';
 import type { QueueKind } from './saturation/saturation.types';
 
 /**
@@ -19,6 +19,10 @@ export const mapUrl = (base: string, name: string): string =>
 /** Where it reads one area's defects in tenant `name`. */
 export const areaUrlFor = (base: string, name: string) => (id: string): string =>
   SNAPSHOT ? `${base}snapshot/${enc(name)}/area/${enc(id)}.json` : `${base}${tenantAreaPath(name)}?id=${enc(id)}`;
+
+/** Where it reads one area's source files in tenant `name`; null for a snapshot, which keeps none. */
+export const filesUrlFor = (base: string, name: string): ((id: string) => string) | null =>
+  SNAPSHOT ? null : (id) => `${base}${tenantFilesPath(name)}?id=${enc(id)}`;
 
 /** Where a POST pins or unpins one area in tenant `name`; null for a snapshot, which pins nothing. */
 export const pinUrlFor = (base: string, name: string): ((id: string, on: boolean) => string) | null =>

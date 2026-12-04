@@ -21,6 +21,7 @@ import { useDashPref } from './dashPrefs';
 import { JobTail } from './JobTail';
 import { LockMark, PinMark } from './Marks';
 import type { AuditLane, AuditLeftOut, AuditRun } from './skulkrMap.types';
+import { AreaFilesHover } from '@dash/areaFiles/AreaFilesHover';
 import s from './LiveRuns.module.css';
 
 const cx = (...names: (string | false | undefined)[]) => names.filter(Boolean).join(' ');
@@ -122,9 +123,9 @@ function laneRow(lane: AuditLane, view: LaneView, on: AreaHandlers, spans: SpanS
         <span className={s.nameText}>{lane.id}</span>
         <PassDots passes={passes} />
         {files !== undefined && (
-          <span className={s.files} title={`${files} source ${files === 1 ? 'file' : 'files'}`} aria-hidden="true">
+          <AreaFilesHover id={lane.id} className={s.files} label={`${files} source ${files === 1 ? 'file' : 'files'}`}>
             {files}<Icon name={icon('ui:page')} size={11} className={s.page} />
-          </span>
+          </AreaFilesHover>
         )}
       </button>
     ),

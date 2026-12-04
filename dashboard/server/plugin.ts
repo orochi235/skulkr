@@ -22,6 +22,7 @@ import type { Plugin } from 'vite';
 import { STALE_HEADER, TENANTS_PATH, parseTenantPath } from '../shared/routes.ts';
 import { createFeed } from './feed.ts';
 import { createScourFeed } from './scourFeed.ts';
+import { createAreaFiles } from './areaFiles.ts';
 import { jobTailOf, nightLogTailOf } from './jobTail.ts';
 import { listedLedgerOf } from '../src/saturation/fixStatus.ts';
 import type { SaturationLedger } from '../src/saturation/saturation.types.ts';
@@ -206,13 +207,14 @@ export async function listTenants(run: SkulkrRunner): Promise<DashTenant[]> {
 /** What a tenant route asks the CLI: its map (from the fleet listings `skulkr fetch` keeps), one area's defects, to pin
  *  or unpin one, its saturation ledgers, or to bump areas (`area`, one or several in order) in the delve or fix queue, or to set those above the fix, delve or split queue's cut,
  *  or to set its tier to `level`, or to read or set its drains' lanes (`area` the flags); null for a tenant there is none of. */
-export function tenantArgs(tenants: readonly DashTenant[], name: string, what: 'map' | 'area' | 'pin' | 'unpin' | 'saturation' | 'bump-delve' | 'bump-fix' | 'run' | 'cut' | 'split-cut' | 'tier' | 'lanes', area: string | readonly string[] | null, level?: string): string[] | null {
+export function tenantArgs(tenants: readonly DashTenant[], name: string, what: 'map' | 'area' | 'files' | 'pin' | 'unpin' | 'saturation' | 'bump-delve' | 'bump-fix' | 'run' | 'cut' | 'split-cut' | 'tier' | 'lanes', area: string | readonly string[] | null, level?: string): string[] | null {
   const t = tenants.find((x) => x.name === name);
   if (!t) return null;
   // Options first, so an area id the CLI would read as a flag is never placed before them.
   const pick = t.registered ? ['--tenant', t.name] : [];
   if (what === 'map') return ['map', ...pick, '--cached-jobs'];
   if (what === 'saturation') return ['saturate', ...pick, 'ls', '--json'];
+  if (what === 'files') return ['saturate', ...pick, 'areas', '--json'];
   // `area` here is the flags setting lanes (`--delves 3`), none to read them.
   if (what === 'lanes') return ['saturate', ...pick, 'lanes', ...[area ?? []].flat(), '--json'];
   if (what === 'run') return ['saturate', ...pick, 'queue', 'run', ...[area ?? []].flat()];
@@ -327,6 +329,7 @@ export function createRoutes(options: SkulkrRunnerOptions, cli: SkulkrRunner = c
     return scourFeeds.get(tenant)!;
   };
   const summed = createSummedListing();
+  const areaFiles = createAreaFiles(run);
   // One per area asked for, so viewers asking for one area at once share its run.
   const areaRuns = new Map<string, () => Promise<string>>();
   const keptTenants = createKeptMap(() => listTenants(run).then((list) => JSON.stringify(list)), null);
@@ -398,6 +401,14 @@ export function createRoutes(options: SkulkrRunnerOptions, cli: SkulkrRunner = c
       }
       const params = new URLSearchParams(query);
       const id = params.get('id') ?? '';
+      // Any area or subarea scour knows at `main`, so the Scour page's subareas ask here too.
+      if (what === 'files') {
+        if (!id || id.startsWith('-')) throw new Refusal(400, `no area ${JSON.stringify(id)}`);
+        const { head } = JSON.parse((await map.kept()).text) as { head: string };
+        const files = await areaFiles(tenantArgs(list, tenant, 'files', null)!, head, id);
+        if (!files) throw new Refusal(404, `no area ${JSON.stringify(id)} in ${tenant}`);
+        return JSON.stringify({ files });
+      }
       // A bump names any areas of the partition, ledger or not, first first (a drag sends the queue's new head); the
       // CLI refuses one it does not know.
       if (what === 'bump') {

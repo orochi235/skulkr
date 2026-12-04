@@ -2,7 +2,8 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { ResizeHandle } from '@weasel-js/ui/components/ResizeHandle';
 import { Shell } from '@dash/Shell';
 import { AppTitle } from '@dash/AppTitle';
-import { SNAPSHOT, bumpUrlFor, lanesUrlFor, runUrlFor, ledgerUrlFor, tierUrlFor, mapUrl, saturationUrl, scourEventsUrlFor, tenantsUrl } from '@dash/dataSource';
+import { AreaFilesUrl } from '@dash/areaFiles/areaFilesContext';
+import { SNAPSHOT, filesUrlFor, bumpUrlFor, lanesUrlFor, runUrlFor, ledgerUrlFor, tierUrlFor, mapUrl, saturationUrl, scourEventsUrlFor, tenantsUrl } from '@dash/dataSource';
 import { useScourPush } from './useScourPush';
 import { useSkulkrMap } from '@dash/audits/useSkulkrMap';
 import { PageSwitch } from '@dash/pageView';
@@ -138,6 +139,7 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
   const wholeIds = useMemo(() => (ledger ? [ledger.id, ...ledgers.filter((l) => l.area === ledger.area && l.id !== ledger.id).map((l) => l.id)] : []), [ledger, ledgers]);
   const ledgerUrlOf = useMemo(() => (tenant === null ? null : ledgerUrlFor(base, tenant)), [base, tenant]);
   const whole = useWholeLedgers(ledgerUrlOf, wholeIds, ledgers);
+  const filesUrlOf = useMemo(() => (tenant === null ? null : filesUrlFor(base, tenant)), [base, tenant]);
   const wholeLedger = (ledger && whole?.find((l) => l.id === ledger.id)) ?? null;
   const subareas = state.status === 'ready' ? state.subareas : NO_SUBAREAS;
   // Every area of the partition and every subarea gets a list row; the map draws what tracks each (`withSubareas`).
@@ -172,6 +174,7 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
   return (
     <Shell title={titleFor(tenant)} heading={heading} nav={dev && !SNAPSHOT ? <PageSwitch tenant={tenant} current="saturation" /> : null} header={header}>
       <AreaNamesProvider names={state.status === 'ready' ? state.names : NO_NAMES}>
+      <AreaFilesUrl.Provider value={filesUrlOf}>
       <div ref={root} className={s.root}>
         {state.status === 'loading' && <p className={s.note}>Reading the saturation ledgers…</p>}
         {state.status === 'failed' && <p className={s.note}>Couldn&apos;t read the saturation ledgers: {state.error}</p>}
@@ -234,6 +237,7 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
           </div>
         )}
       </div>
+      </AreaFilesUrl.Provider>
       </AreaNamesProvider>
     </Shell>
   );

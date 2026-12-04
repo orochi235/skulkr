@@ -7,6 +7,10 @@ export const tenantMapPath = (name: string): string => `api/t/${encodeURICompone
 /** Where it serves one area's defects in tenant `name`, every round's: `<path>?id=<area>`. */
 export const tenantAreaPath = (name: string): string => `api/t/${encodeURIComponent(name)}/area`;
 
+/** Where it serves one area's source files at `main` in tenant `name`: `<path>?id=<area>`, answering `{ files }`; a
+ *  partition area cut into scour subareas answers its parts' files together. */
+export const tenantFilesPath = (name: string): string => `api/t/${encodeURIComponent(name)}/files`;
+
 /** Where a POST pins (`?id=<area>&on=1`) or unpins (`on=0`) an area in tenant `name`. */
 export const tenantPinPath = (name: string): string => `api/t/${encodeURIComponent(name)}/pin`;
 
@@ -48,10 +52,10 @@ export const tenantLedgerPath = (name: string): string => `api/t/${encodeURIComp
 export const STALE_HEADER = 'X-Skulkr-Build-Error';
 
 /** What a tenant route serves. */
-export type TenantRoute = 'map' | 'area' | 'pin' | 'bump' | 'run' | 'tier' | 'lanes' | 'tail' | 'log' | 'events' | 'scour-events' | 'saturation' | 'ledger';
+export type TenantRoute = 'map' | 'area' | 'files' | 'pin' | 'bump' | 'run' | 'tier' | 'lanes' | 'tail' | 'log' | 'events' | 'scour-events' | 'saturation' | 'ledger';
 
-/** A tenant route's parts: `{ tenant, what }` for `…/api/t/<name>/<map|area|pin|bump|run|tier|lanes|tail|log|events|scour-events|saturation|ledger>`, else null. */
+/** A tenant route's parts: `{ tenant, what }` for `…/api/t/<name>/<map|area|files|pin|bump|run|tier|lanes|tail|log|events|scour-events|saturation|ledger>`, else null. */
 export function parseTenantPath(path: string): { readonly tenant: string; readonly what: TenantRoute } | null {
-  const m = /\/api\/t\/([^/]+)\/(map|area|pin|bump|run|tier|lanes|tail|log|events|scour-events|saturation|ledger)$/.exec(path);
+  const m = /\/api\/t\/([^/]+)\/(map|area|files|pin|bump|run|tier|lanes|tail|log|events|scour-events|saturation|ledger)$/.exec(path);
   return m ? { tenant: decodeURIComponent(m[1]!), what: m[2] as TenantRoute } : null;
 }
