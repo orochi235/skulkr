@@ -30,12 +30,26 @@ const agentsWith = (cfg, over) => {
 /** `cfg` with its reviews run by the agent named `source`. */
 export const sourceConfigOf = (cfg, source) => ({ ...cfg, agent: agentsWith(cfg, { review: source }) });
 
-/** `cfg` with its match jobs run as the ledger matcher: Claude, on `claude.models.ledgerMatch`. */
-export const ledgerMatchConfigOf = (cfg) => ({
-  ...cfg,
-  agent: agentsWith(cfg, { match: 'claude' }),
-  claude: { ...cfg.claude, models: { ...cfg.claude.models, match: cfg.claude.models.ledgerMatch } },
-});
+/**
+ * `cfg` with its match jobs run as the ledger matcher: on the agent `saturate.matcher` names (`claude` by default,
+ * `--matcher` for one command), on that agent's `models.ledgerMatch`, else Codex's `match` model.
+ */
+export const ledgerMatchConfigOf = (cfg) => {
+  const name = cfg.saturate?.matcher ?? 'claude';
+  const c = cfg[name] ?? {};
+  return {
+    ...cfg,
+    agent: agentsWith(cfg, { match: name }),
+    [name]: { ...c, models: { ...c.models, match: c.models?.ledgerMatch ?? c.models?.match } },
+  };
+};
+
+/** Throws, before anything is spent, when the ledger matcher's agent is unknown or the config cannot run it. */
+export const requireLedgerMatcher = (cfg) => {
+  const m = ledgerMatchConfigOf(cfg);
+  const problem = agentFor(m, 'match').problemFor?.(m, 'match');
+  if (problem) throw new Error(`the ledger matcher: ${problem} (\`saturate.matcher\` or --matcher)`);
+};
 
 /** Throws, before anything is spent, when a source names no agent or one the config cannot run reviews on. */
 export const requireSources = (cfg, sources) => {

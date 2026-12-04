@@ -156,7 +156,7 @@ export const DEFAULTS = {
    * per }`, or null for none) names the branches and merge subjects of batches fixed by hand, `per` fixes a batch
    * (docs/scour.md "Spot fix rounds").
    */
-  saturate: { max: 40, minPasses: 5, stopGates: 1, stopSeen: 5, spotFix: 'run', spotWhole: 3, recurrent: { share: 0.25, min: 5 }, sources: ['claude'], stopNextNew: 0.2, stopUnseenPerKloc: 1, stopUsdPerDefect: { times: 4 }, openingUsdPerDefect: 0.4, priceBy: 'defect', subareas: { arms: [], tolerance: 1.25 }, fixFirstMin: 3, fixLanes: 1, landWait: 420, landCleanWait: 1800, landPreflight: false, landRepair: 'eject', boardWhileCombining: true, delves: 2, verifyPool: false, handFixes: null },
+  saturate: { max: 40, minPasses: 5, stopGates: 1, stopSeen: 5, spotFix: 'run', spotWhole: 3, recurrent: { share: 0.25, min: 5 }, sources: ['claude'], stopNextNew: 0.2, stopUnseenPerKloc: 1, stopUsdPerDefect: { times: 4 }, openingUsdPerDefect: 0.4, priceBy: 'defect', subareas: { arms: [], tolerance: 1.25 }, fixFirstMin: 3, fixLanes: 1, landWait: 420, landCleanWait: 1800, landPreflight: false, landRepair: 'eject', boardWhileCombining: true, delves: 2, verifyPool: false, handFixes: null, matcher: 'claude' },
 
   /**
    * How a batch is tested. `{ref}` in the command is the batch branch; `cwd` is `root` or `batch` (its worktree).
@@ -276,8 +276,9 @@ export const DEFAULTS = {
     home: undefined,
     /** Without the node account's `config.toml` (its MCP servers, profiles and instructions); auth still comes from it. */
     ignoreUserConfig: true,
-    /** The model each role runs; a role run on Codex must name one, and price it in `prices`. */
-    models: { review: undefined, match: undefined, fix: undefined },
+    /** The model each role runs; a role run on Codex must name one, and price it in `prices`. `ledgerMatch`: the
+     *  ledger matcher's, where `saturate.matcher` is `codex`; unset, the `match` model. */
+    models: { review: undefined, match: undefined, fix: undefined, ledgerMatch: undefined },
     /** `model_reasoning_effort` by role; unset takes the model's default. */
     effort: { review: undefined, match: undefined, fix: undefined },
     /**

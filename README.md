@@ -118,7 +118,7 @@ export default {
   schedule: { startAt: '23:00', stopAt: '07:00', continuous: false }, // the service's start; when a scheduled or continuous run stops dispatching
   state: undefined,                   // default ~/.local/state/skulkr/<name>
   sweep: null,                        // an extra check beside the reviews; see "A sweep"
-  saturate: { max: 40, sources: ['claude'], stopNextNew: 0.2 }, // `skulkr scour`; see "Scour"
+  saturate: { max: 40, sources: ['claude'], stopNextNew: 0.2, matcher: 'claude' }, // `skulkr scour`; see "Scour"
   icons: null,                        // the map's area icons; see "Area icons"
 };
 ```
@@ -860,7 +860,9 @@ keeps them from its first report, and each later sighting merges in: the highest
 the largest size, the strongest confidence, and the first scenario and cause given. The registry carries them as a
 defect's `triage` (2026-11-25), and a fix run's triage batches by them. Round reviewers are not asked for them.
 
-**The ledger matcher** is a Claude job on `claude.models.ledgerMatch` (Opus by default), stopped at `budget.ledgerMatch` dollars (3), with
+**The ledger matcher** runs on the agent `saturate.matcher` names (`claude` by default; `--matcher <agent>` on `delve`,
+`run`, `fold` or `ingest` for one command, 2026-12-04), on that agent's `models.ledgerMatch` (Claude's is Opus; Codex's
+falls back to its `match` model), stopped at `budget.ledgerMatch` dollars (3), with
 its own brief, `briefs/ledgerMatch.md` (the config's `briefs.ledgerMatch` replaces it). Its rule: the same defect is
 the same wrong behavior at the same code, however worded; a finding that covers two ledger defects sights both; a
 different trigger needing a different fix is a new defect. A reply that does not account for every finding exactly
