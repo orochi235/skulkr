@@ -35,7 +35,7 @@ export const holdFor = (cfg, id, pid, n, batch, env) => {
 /** The session's Claude Code pid from `env`; throws outside a session. */
 export const sessionPidOf = (env) => {
   const pid = Number(env.CLAUDE_PID);
-  if (!(pid > 0)) throw new Error('scour guide makes the Claude Code session that runs it the fixer, and none is running this; run it from a session');
+  if (!(pid > 0)) throw new Error('scour guide makes the Claude Code session that runs it the fixer, and none is running this (a Codex session cannot); run it from a Claude Code session');
   return pid;
 };
 
