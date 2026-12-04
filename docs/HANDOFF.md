@@ -7,7 +7,7 @@ For the next session in skulkr. Updated 2026-12-03 ~17:45 local. Check each clai
 On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. Live jobs: `pgrep -fl "skulkr.mjs scour"`.
 Commit each verified change on `main` without asking (Mike, 2026-11-27).
 
-## Latest (2026-12-03 ~17:45, session 163853bd): six more guided rounds, 3 landed (and Menu D1), 3 to go
+## Latest (2026-12-03 ~21:20, session 163853bd): six more guided rounds, 3 landed (and Menu D1), 2 fixing, 1 to go
 
 Mike (16:20): "let's do 6 more guided fix rounds". Same brief as the tab below. Areas now come from the fix queue's
 head, its bumped rows (`skulkr scour queue ls --tenant weasel`); the queue lists subarea names (ui.part2 shows as
@@ -26,10 +26,18 @@ per defect, `Defect: <ledger id> D<n>`, tests one file per command, eslint by na
 - **text-tools** (guided fix 175): landed at `e30a802c50`, 7 fixed. **D3 and D7 wait on Mike**: D3, a sticky note's backdrop vanishing zoomed out, needs either a 0 px rung
   that breaks "what is drawn is what is hit" or a core change letting a ladder pick its rung per node; D7, double-click
   on overflowing glyphs, needs core's broad box widened for text or `textHitAt` to give up the pick index.
-- **Next:** animator.rig (ledger animator_2), ui.components.Prefs.views (ledger ui.components.Prefs.part1), and
-  audio.graph, to make six. Report each landing to Mike in one line, then a short summary of all six.
+- **In flight (21:20):** guided fix 176 on animator.rig (animator_2, worktree `.worktrees/audit-scour-guide176`) and 177
+  on Prefs.views (ui.components.Prefs.part1, `.worktrees/audit-scour-guide177`), each with a fixer subagent of session
+  163853bd. If that session is gone, check each branch's commits against its defects file
+  (`~/.local/state/weasel-skulkr/scour/fix-<N>/jobs/*/scour.md`), rule its dismissals, and `--land` it in the background.
+- **Next:** audio.graph, the sixth round. Report each landing to Mike in one line, then a short summary of all six.
 
 skulkr changes made this session, all on `main`, unpushed (Mike asked for each):
+- clicking a group's title band on the Scour map picks the group, with Scour, Fix, and Ignore for all its areas
+  (`f93a01b`, `groupPick.ts`, `GroupDetail.tsx`); its outline traces the band only, not the frame. Bump answers
+  before the listing rebuilds, the page laying the new order over it (`bumpOverlay.ts`).
+- a live delve's hero shows median pass time in place of spent (`eb32b04`, `passTime.ts`).
+- an open guided run's history row counts its branch's commits (`43ae533`); it read 0/0 until landing.
 - a finished job leaves its queue unless pinned (`42f0208`, `src/scourRelease.mjs`): a stopped delve leaves the delve
   cut and its bump; a landed fix run, guided or not, leaves the fix queue, its cut, and its bump; a fix hold keeps it.
 - a delve's pass limits (`minPasses`, `max`) count passes since the code last moved (`9c3916b`); prefs_1 had stopped
