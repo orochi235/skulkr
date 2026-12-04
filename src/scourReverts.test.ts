@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { revertedDefectsOf, revertedShasIn, trailerFixesOf, withRevertedShasRead, withRevertsRead, withTrailersRead } from './scourReverts.mjs';
+import { revertedDefectsOf, revertedShasIn, trailerFixesOf, withLandingRead, withRevertedShasRead, withRevertsRead, withTrailersRead } from './scourReverts.mjs';
 import { verdictIn } from './scourFixStatus.mjs';
 
 const patch = (n: number, subject: string, body: string) =>
@@ -66,5 +66,16 @@ describe('withRevertedShasRead', () => {
 
   it('answers the record itself when nothing it fixed was reverted', () => {
     expect(withRevertedShasRead(record, new Set(['f'.repeat(40)]))).toBe(record);
+  });
+});
+
+describe('withLandingRead', () => {
+  const kept = { run: 187, landing: 'landed', batches: [{ n: 1, verdicts: [{ id: 'D23', verdict: 'fixed', sha: 'abc' }] }] };
+  it('takes the batches its landing rewrote, so an ejected fix stays not fixed', () => {
+    const landed = { ...kept, batches: [{ n: 1, verdicts: [{ id: 'D23', verdict: 'not fixed', sha: null }] }] };
+    expect(withLandingRead(kept, landed)).toEqual({ ...kept, batches: landed.batches });
+  });
+  it('keeps the record when the landing left none on disk', () => {
+    expect(withLandingRead(kept, undefined)).toBe(kept);
   });
 });
