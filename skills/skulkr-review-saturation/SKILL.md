@@ -9,17 +9,13 @@ Find the target repository and take area IDs and exact file lists from scour's o
     node ~/src/skulkr/bin/skulkr.mjs scour areas <area-id> [--tenant <name>]  # that area's files, one per line
     node ~/src/skulkr/bin/skulkr.mjs scour areas --json [--tenant <name>]     # both, with the commit they were read at
 
-A partition area that scour has cut has no ledger of its own: review its parts one at a time. Read the list at the commit you review (`--at <sha>`), since a cut moves as files grow.
+A partition area that scour has cut has no ledger of its own: review its parts one at a time, or review it whole and ingest it under its own id, which deals each finding to the part holding the file it cites. Read the list at the commit you review (`--at <sha>`), since a cut moves as files grow.
 
 Check the relevant repository instructions and use Skulkr's reviewer brief as the standard for what constitutes a finding. Record the commit and any in-scope working-tree changes. Read adjacent files or tests for evidence and report only defects located in the named area.
 
 Stay blind to other reviews of the area. Do not read its ledger (`<state>/scour/<area>/`, or the landed copy under `<record.dir>/scour/<area>/` in the repository, `.skulkr/scour/` in weasel; `saturation/` in older trees), other reports on it, or `skulkr scour ls` without `--ids`: the ledger's estimates assume each occasion found its defects independently.
 
-Before starting, list the areas that already hold a Codex occasion, landed or not:
-
-    node ~/src/skulkr/bin/skulkr.mjs scour ls --ids --source codex [--tenant <name>]
-
-It prints area names only, so it does not break blindness. Skip every area it names: its Codex report is already in the ledger, and another would count Codex twice. An area with an unfinished report in the scratch directory below is not listed; resume it.
+An area may already hold Codex reports; review it all the same, since each report is one more occasion. An area with an unfinished report in the scratch directory below is resumed rather than started over.
 
 Run one area at a time in the requested priority order. For each area, perform sequential passes, varying the review lens and keeping a pass ledger. Start with the files and contracts, then trace callers, state transitions, numeric boundaries, error handling, or other relevant paths. Each pass needs a fresh search for defects. Verification and deduplication alone do not constitute a pass. Keep prior findings available for deduplication and describe the passes as context-sharing.
 

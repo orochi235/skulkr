@@ -31,15 +31,15 @@ import { dropGuide, openGuidedRunOf, scourGuide } from './scourGuide.mjs';
 import { flagDefects } from './scourFlags.mjs';
 import { heldLinesOf, ruleDefects, rulingsOn, rulingsUnder } from './scourRulings.mjs';
 import { fixShelfOf } from './scourFixStatus.mjs';
-import { existsSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
-import { addWorktree, gitIn, removeWorktree } from './batch.mjs';
 import {
-  freezeCommitOf, keepReview, ledgerDirOf, ledgerOf, removeLedger, requireSameCommit, reviewCommitOf, withLedgerHeld, writeLedger,
+  keepReview, ledgerDirOf, ledgerOf, removeLedger, writeLedger,
 } from './ledger.mjs';
-import { startScourLedger } from './scourSplit.mjs';
 import { liveSplitDrainOf, scourSplitCommand, splitQueueIn } from './scourSplitQueue.mjs';
-import { areaLinesAt, areaTargetsAt, scourAreasCommand, subareasAt } from './scourAreas.mjs';
+import { areaLinesAt, areaTargetsAt, scourAreasAt, scourAreasCommand, subareasAt } from './scourAreas.mjs';
+import { foldReports, ingestReport } from './scourIngest.mjs';
+import { pad, withFrozen } from './scourFrozen.mjs';
 import { loggingSay, withJobProgress } from './delveLive.mjs';
 import { takeLease } from './lease.mjs';
 import { importLedger } from './saturateImport.mjs';
@@ -53,7 +53,6 @@ import { releaseFinished } from './scourRelease.mjs';
 import { HALTED, haltCommand, isHalted } from './scourHalt.mjs';
 import { handFixesIn, withBatchSizes } from './handFixes.mjs';
 import { limitSpecOf, nextPriceOf, priceByOf, scourRuleOf } from './scourPrice.mjs';
-import { ledgerLinesOf } from './scourLines.mjs';
 import { scourRun } from './scourRun.mjs';
 import { scourFix } from './scourFix.mjs';
 import { delveEntryFor, recordDelve, scourHistoryIn } from './scourHistory.mjs';
@@ -70,7 +69,6 @@ import { landTogether } from './scourLandTogether.mjs';
 import { writeReport } from './saturationReport.mjs';
 import { createSaturateContext, occasionJobsOf, requireSources, runReview } from './saturateJobs.mjs';
 import { foldPending, stageReport } from './scourFold.mjs';
-import { onStopSignal, pruneJobs } from './scourTeardown.mjs';
 import { nextLines, scourNext } from './scourSession.mjs';
 import { fixBatchesCommand } from './fixBatchStats.mjs';
 import { scourArmsCommand } from './scourArms.mjs';
@@ -120,46 +118,6 @@ export const saturateArgsOf = (cfg, argv) => {
     priceBy: flags['price-by'] === undefined ? undefined : priceByOf(flags['price-by']),
   };
 };
-
-const pad = (n) => String(n).padStart(2, '0');
-
-/**
- * The area's ledger and a frozen worktree of its commit, held by this process alone, then `work` run with them; the
- * worktree and the hold are let go however it ends, a stop signal included (`scourTeardown.mjs`). An existing ledger resumes at its own commit, wherever `main` has
- * gone since, unless `at` names another commit, which is refused unless `acceptOther`; with `fresh`, it is moved aside to `<area>.<commit>`.
- * A new ledger freezes at `at`, else `main`'s tip. `about` goes on the hold's lease, and `work`'s `say` also writes the
- * ledger's `scour.log`.
- */
-const withFrozen = async (cfg, root, id, { fresh, at, acceptOther, about, say }, work) => withLedgerHeld(cfg, id, { fresh, about }, async (held) => {
-  const logged = loggingSay(cfg, id, say);
-  const git = gitIn(root);
-  const wanted = at === undefined ? undefined : freezeCommitOf(cfg, root, at);
-  if (!acceptOther) requireSameCommit(held, at, wanted);
-  let ledger = held;
-  if (!ledger) {
-    const commit = wanted ?? freezeCommitOf(cfg, root);
-    ledger = await startScourLedger(cfg, root, id, commit);
-  }
-  if (ledger.lines === undefined) ledger = { ...ledger, lines: ledgerLinesOf(cfg, root, ledger, id) };
-  const commit = reviewCommitOf(ledger);
-  pruneJobs(cfg, id);
-  const frozen = addWorktree(root, `${cfg.naming.prefix}-saturate-${id}`, commit);
-  const offSignal = onStopSignal(() => {
-    removeWorktree(root, frozen);
-    pruneJobs(cfg, id);
-  });
-  try {
-    let base = commit;
-    try {
-      base = git('merge-base', commit, `${cfg.git.remote}/${cfg.git.main}`);
-    } catch { /* no remote: the commit is its own base */ }
-    return await work({ ledger, frozen, base, commit, wanted, say: logged });
-  } finally {
-    offSignal();
-    removeWorktree(root, frozen);
-    pruneJobs(cfg, id);
-  }
-});
 
 const spentOn = (ledger) => ledger.occasions.reduce((sum, o) => sum + (o.costUsd ?? 0), 0);
 
@@ -239,37 +197,6 @@ export const saturateArea = async (cfg, runner, root, id, args, tell) => {
   else if (spot && cfg.saturate.spotFix === 'hand') holdForHandFix(cfg, id, spot, loggingSay(cfg, id, tell));
   else if (spot) startSpotFix(cfg, root, id, spot, loggingSay(cfg, id, tell));
   return done;
-};
-
-/** Folds an externally written report into `id`'s ledger as one occasion. Answers the ledger. */
-export const ingestReport = async (cfg, runner, root, id, path, source, args, tell) => {
-  if (!source) throw new Error('ingest wants --source <name>: who wrote the report');
-  if (!existsSync(path)) throw new Error(`no report at ${path}`);
-  const text = readFileSync(path, 'utf8');
-  const opts = { fresh: false, at: args.at, acceptOther: true, about: { does: 'ingest' }, say: tell };
-  return withFrozen(cfg, root, id, opts, async ({ ledger, frozen, base, commit, wanted, say }) => {
-    const ctx = createSaturateContext({ cfg, runner, frozen, base, commit, area: id, say });
-    const key = `${pad(ledger.occasions.length + (ledger.unfolded?.length ?? 0) + 1)}-${source}`;
-    const reviewed = wanted !== undefined && wanted !== ledger.commit ? wanted : undefined;
-    if (reviewed) say(`ingest ${id}: the report reviewed ${reviewed.slice(0, 10)}; folding it into the ledger at ${ledger.commit.slice(0, 10)}`);
-    const staged = stageReport(cfg, ledger, { key, source, kind: 'ingest', text, findings: [], costUsd: 0, minutes: 0, reviewed });
-    const next = await foldPending(ctx, staged, () => scourRuleOf(cfg, root, args));
-    say(`saturate ${id}: report at ${writeReport(cfg, id, next, scourRuleOf(cfg, root, args))}`);
-    return next;
-  });
-};
-
-/** Folds `id`'s unfolded reports into its ledger, as after a matcher failure. Answers the ledger. */
-export const foldReports = async (cfg, runner, root, id, args, tell) => {
-  if (!ledgerOf(cfg, id)) throw new Error(`${id} has no scour ledger`);
-  return withFrozen(cfg, root, id, { fresh: false, about: { does: 'fold' }, say: tell }, async ({ ledger, frozen, base, commit, say }) => {
-    if (!ledger.unfolded?.length) {
-      say(`fold ${id}: nothing to fold`);
-      return ledger;
-    }
-    const ctx = createSaturateContext({ cfg, runner, frozen, base, commit, area: id, say });
-    return foldPending(ctx, ledger, () => scourRuleOf(cfg, root, args));
-  });
 };
 
 /**
