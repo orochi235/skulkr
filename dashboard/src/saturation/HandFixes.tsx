@@ -94,18 +94,27 @@ export const spotAreasOf = (data: HandFixesData | null | undefined): string[] =>
   return !newest || newest.phase === 'landed' ? [] : [...new Set((newest.defects ?? []).map((d) => d.area))].sort();
 };
 
-/** The Scour page's spot fix round card, first in the top row beside the live runs and drawn as one (docs/scour.md
- *  "Spot fix rounds"), while the newest batch is out: its pill, branch, phase and clock, its hero figures, its fix shelf of one
- *  batch, and its commits. A tile's hover shows its defect's callout, as a fix run's card does, and a click picks it.
- *  Once the batch lands the card goes, the left column's pane keeping its times. */
-export function HandFixes({ data, ledgers, onPickDefect, stamp }: {
-  data: HandFixesData; ledgers: readonly SaturationLedger[]; onPickDefect: (area: string, id: string) => void; stamp: Stamp;
+/** A spot fix round's branch, as its card and the Landing panel name it. */
+export const spotBranchOf = (b: HandFixBatch): string => `inline-spot-fixes-${b.n}`;
+
+/** The newest batch while it lands, which the Landing panel lists in place of the top row's card; else null. */
+export const spotLandingOf = (data: HandFixesData | null | undefined): HandFixBatch | null => {
+  const newest = data?.batches.at(-1);
+  return newest?.phase === 'landing' ? newest : null;
+};
+
+/** A batch's line in the Landing panel: `headTextOf` at the page's now. */
+export const spotNowOf = (b: HandFixBatch, stamp: Stamp): string => headTextOf(b, b.size ?? null, nowOf(stamp));
+
+/** An unlanded spot fix round's card, drawn as a live run's (docs/scour.md "Spot fix rounds"): its pill, branch, phase
+ *  and clock, its hero figures, its fix shelf of one batch, and its commits. A tile's hover shows its defect's callout,
+ *  as a fix run's card does, and a click picks it. */
+export function SpotCard({ batch, ledgers, onPickDefect, stamp }: {
+  batch: HandFixBatch; ledgers: readonly SaturationLedger[]; onPickDefect: (area: string, id: string) => void; stamp: Stamp;
 }) {
   const { hostEvents, traced, setTraced, at } = useDefectCallout<HTMLElement>();
-  const newest = data.batches.at(-1);
-  if (!newest || newest.phase === 'landed') return null;
-  const per = newest.size ?? null;
-  const shelf = shelfOf(newest, per);
+  const per = batch.size ?? null;
+  const shelf = shelfOf(batch, per);
   const hovered = tileDefectOf(ledgers, traced);
   const pick = (tile: string) => {
     const d = tileDefectOf(ledgers, tile);
@@ -113,15 +122,24 @@ export function HandFixes({ data, ledgers, onPickDefect, stamp }: {
   };
   return (
     <RunCard
-      host={hostEvents} label="Spot fix rounds" pill={newest.phase === 'landing' ? 'land' : 'spot'} title={`inline-spot-fixes-${newest.n}`} facts={newest.phase}
-      clock={<RunClock word="batch" tip="Since the batch branch was made." reading={elapsedReading(newest.start, null, true, stamp)} />}
-      stats={{ label: 'This batch', stats: handStatsOf(newest, per, shelf) }}
+      host={hostEvents} label="Spot fix rounds" pill={batch.phase === 'landing' ? 'land' : 'spot'} title={spotBranchOf(batch)} facts={batch.phase}
+      clock={<RunClock word="batch" tip="Since the batch branch was made." reading={elapsedReading(batch.start, null, true, stamp)} />}
+      stats={{ label: 'This batch', stats: handStatsOf(batch, per, shelf) }}
       chart={<FixShelf shelf={shelf} landed={NO_LANDED} onPickDefect={pick} traced={traced} onTrace={setTraced} />}
-      log={newest.start ? timedLines(handLogOf(newest), newest.start) : []}
+      log={batch.start ? timedLines(handLogOf(batch), batch.start) : []}
     >
       {hovered && <DefectCallout ledger={hovered.ledger} id={hovered.id} at={at} />}
     </RunCard>
   );
+}
+
+/** The top row's spot fix round card, first beside the live runs, while the newest batch fixes. Once it lands the
+ *  Landing panel lists it (`spotLandingOf`), and once it has landed the left column's pane keeps its times. */
+export function HandFixes({ data, ...rest }: {
+  data: HandFixesData; ledgers: readonly SaturationLedger[]; onPickDefect: (area: string, id: string) => void; stamp: Stamp;
+}) {
+  const newest = data.batches.at(-1);
+  return newest?.phase === 'fixing' ? <SpotCard batch={newest} {...rest} /> : null;
 }
 
 /** The left column's hand-fix pane: the newest batch in its head, then a row for each batch before it, newest first,

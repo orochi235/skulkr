@@ -17,7 +17,7 @@ import { readSize, useViewerPref } from '@dash/audits/viewerPref';
 import { BumpButtons, type BumpArea, type TierArea } from './BumpButtons';
 import { LedgerDetail, type DefectPick } from './LedgerDetail';
 import { LandingPanel } from './LandingPanel';
-import { HandFixes, HandFixTimes, spotAreasOf } from './HandFixes';
+import { HandFixes, HandFixTimes, SpotCard, spotAreasOf, spotLandingOf } from './HandFixes';
 import { LedgerList } from './LedgerList';
 import { SaturationMap, fixMarkOf, queueFlagsOf, spotRoundPillsOf } from './SaturationMap';
 import { withSubareas, withListedTiers } from './subareaMap';
@@ -190,7 +190,9 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
   const scoured = ledgers.filter((l) => l.id === l.area).length;
   const spots = state.status === 'ready' ? state.fixQueue.filter((r) => r.spot).length : 0;
   const handFixes = state.status === 'ready' && state.handFixes?.batches.length ? state.handFixes : null;
-  const landing = state.status === 'ready' && (state.landings.length > 0 || state.waiting.length > 0);
+  const spotFixing = handFixes?.batches.at(-1)?.phase === 'fixing';
+  const spotLanding = spotLandingOf(handFixes);
+  const landing = state.status === 'ready' && (state.landings.length > 0 || state.waiting.length > 0 || spotLanding !== null);
   const header = state.status === 'ready' ? (
     <span className={s.stamp}>
       <HeaderStats stats={headerStatsOf({ scoured, ...totals, spots, ejected: state.status === 'ready' ? state.ejected.length : 0, going: going || null })} tail={<SpendTally ledgers={ledgers} />} />
@@ -208,8 +210,8 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
         {state.status === 'ready' && !ledgers.length && (
           <p className={s.note}>No saturation ledger yet. <code>skulkr saturate &lt;area&gt;</code> starts one.</p>
         )}
-        {state.status === 'ready' && <RunRow ledgers={ledgers} history={state.history} landings={state.landings} stamp={state.stamp} onPick={pick} onPickDefect={pickDefect} lead={handFixes && <HandFixes data={handFixes} ledgers={spotLedgers} onPickDefect={pickDefect} stamp={state.stamp} />} />}
-        {state.status === 'ready' && (cardedIn(ledgers, state.landings).length > 0 || handFixes) && (
+        {state.status === 'ready' && <RunRow ledgers={ledgers} history={state.history} landings={state.landings} stamp={state.stamp} onPick={pick} onPickDefect={pickDefect} lead={handFixes && spotFixing && <HandFixes data={handFixes} ledgers={spotLedgers} onPickDefect={pickDefect} stamp={state.stamp} />} />}
+        {state.status === 'ready' && (cardedIn(ledgers, state.landings).length > 0 || spotFixing) && (
           <ResizeHandle
             orientation="horizontal" value={nowHeight} min={NOW.min} max={NOW.max}
             onInput={setNowHeight} onChange={keepNowHeight} aria-label="Resize what is running now"
@@ -228,7 +230,10 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
                 onInput={setQueueHeight} onChange={keepQueueHeight} aria-label="Resize the queue"
               />
               {landing && <>
-                <LandingPanel landings={state.landings} waiting={state.waiting} live={liveInOrder(ledgers)} stamp={state.stamp} onPick={pick} onPickDefect={pickDefect} />
+                <LandingPanel
+                  landings={state.landings} waiting={state.waiting} live={liveInOrder(ledgers)} stamp={state.stamp} onPick={pick} onPickDefect={pickDefect}
+                  {...(spotLanding ? { spot: { batch: spotLanding, card: <SpotCard batch={spotLanding} ledgers={spotLedgers} onPickDefect={pickDefect} stamp={state.stamp} /> } } : {})}
+                />
                 <ResizeHandle
                   orientation="horizontal" value={landingHeight} min={LANDING.min} max={LANDING.max}
                   onInput={setLandingHeight} onChange={keepLandingHeight} aria-label="Resize the landing panel"

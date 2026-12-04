@@ -95,9 +95,9 @@ latest fix touching the same files); its fixing time runs from its start to its 
 rebase leaves that alone), its landing time from there to the merge. A branch's start is its reflog's creation entry,
 lost when the branch is deleted, so each one seen is kept in `<state>/scour/hand-fixes.json`; weasel's batches 1–7 were
 seeded there from the handoff's times. The times are wall-clock: idle stretches inside a batch (a usage limit, a load
-spike) count. `saturate ls --json` and `skulkr map` carry them as `handFixes`, and the Scour page's landing panel heads
-with a card: the newest batch (`batch 8 · 5/12 · 24m · fixing`, then `landing`, then `landed 18m32s`) and a row for each
-earlier one.
+spike) count. `saturate ls --json` and `skulkr map` carry them as `handFixes`. On the Scour page the newest batch is a
+card in the top row while it fixes; while it lands, the Landing panel lists it first (`by hand`, its branch, `batch 16 ·
+11/12 · 2h03m · landing`, a row per defect) and its head opens that card. The left column's pane lists each batch's times.
 
 ### Guided fix runs
 

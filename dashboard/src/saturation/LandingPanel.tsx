@@ -2,7 +2,8 @@ import type { ReactNode } from 'react';
 import { Button, DialogTrigger } from 'react-aria-components';
 import { Popover, PopoverDialog } from '@weasel-js/ui/components/Popover';
 import type { Stamp } from '@dash/audits/liveTime';
-import type { SaturationLedger, ScourLanding, WaitingBranch } from './saturation.types';
+import type { HandFixBatch, SaturationLedger, ScourLanding, WaitingBranch } from './saturation.types';
+import { spotBranchOf, spotNowOf } from './HandFixes';
 import { LiveRun, ridersOf } from './RunRow';
 import { AreaName } from './areaNames';
 import { RunTag } from './RunTag';
@@ -50,18 +51,48 @@ function BatchHead({ landing: l, run, landings, stamp, onPick, onPickDefect }: {
   );
 }
 
-/** The Scour page's landing panel: each landing batch live fix runs lead, its step and branches, then the fix branches
+/** A spot fix round landing by hand, first in the panel: a head naming its branch that opens `card`, its round's card,
+ *  as a callout; its line (`spotNowOf`); and a row for each defect it fixed, which picks that defect. */
+function SpotLanding({ batch: b, card, stamp, onPickDefect }: {
+  batch: HandFixBatch; card: ReactNode; stamp: Stamp | undefined; onPickDefect: (area: string, id: string) => void;
+}) {
+  return (
+    <div className={s.batch}>
+      <DialogTrigger>
+        <Button className={`${s.batchHead} ${s.opens}`} aria-label={`spot fix round ${b.n}'s landing: its fixes and log`}>
+          <span className={s.hand}>by hand</span><span className={s.batchName}><RunTag run={b.n} spot lead />{spotBranchOf(b)}</span>
+        </Button>
+        <Popover placement="right top" offset={8}>
+          <PopoverDialog aria-label={`spot fix round ${b.n}'s landing`} className={s.callout}>{card}</PopoverDialog>
+        </Popover>
+      </DialogTrigger>
+      {stamp && <p className={s.now}>{spotNowOf(b, stamp)}</p>}
+      <ul className={s.list}>
+        {(b.defects ?? []).map((d) => (
+          <Pick key={`${d.area} ${d.id}`} area={d.area} onPick={() => onPickDefect(d.area, d.id)} className={s.row}>
+            <span className={s.area} title={d.subject}><AreaName id={d.area} /> {d.id}</span>
+            <span className={s.figure}>{d.sha.slice(0, 7)}</span>
+          </Pick>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** The Scour page's landing panel: a spot fix round landing by hand (`spot`), then each landing batch live fix runs lead, its step and branches, then the fix branches
  *  waiting to land, oldest first; landings go furthest along first; a row picks its area, and a batch's head opens its
  *  run's card from `live`, the ledgers live scour processes hold. */
-export function LandingPanel({ landings, waiting, live = [], stamp, onPick, onPickDefect = () => {} }: {
-  landings: readonly ScourLanding[]; waiting: readonly WaitingBranch[]; live?: readonly SaturationLedger[]; stamp?: Stamp;
+export function LandingPanel({ landings, waiting, live = [], spot, stamp, onPick, onPickDefect = () => {} }: {
+  landings: readonly ScourLanding[]; waiting: readonly WaitingBranch[]; live?: readonly SaturationLedger[];
+  spot?: { batch: HandFixBatch; card: ReactNode }; stamp?: Stamp;
   onPick: (id: string) => void; onPickDefect?: (area: string, id: string) => void;
 }) {
   return (
     <section className={s.pane} aria-label="Landing">
       <header className={s.head}><h2 className={s.title}>Landing</h2><span className={s.count}>{waiting.length.toLocaleString()} waiting</span></header>
       <div className={s.scroll}>
-        {landings.length === 0 && <p className={s.empty}>No batch landing now.</p>}
+        {spot && <SpotLanding batch={spot.batch} card={spot.card} stamp={stamp} onPickDefect={onPickDefect} />}
+        {landings.length === 0 && !spot && <p className={s.empty}>No batch landing now.</p>}
         {landingsByStage(landings).map((l) => (
           <div key={l.pid} className={s.batch}>
             <BatchHead landing={l} run={stamp ? live.find((x) => x.id === l.area) : undefined} landings={landings} stamp={stamp!} onPick={onPick} onPickDefect={onPickDefect} />
