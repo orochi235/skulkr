@@ -68,26 +68,17 @@ another 6 guided fix rounds as well". All landed on weasel `main` and were pushe
 (core.input), 186 audio_1, 187 quantity_4 (first batch), 188 apps.ui-lab_2, 189 animator.engine_5, 190 animator_3,
 191 animator_1. Each run's verdicts: `<state>/scour/fix-<N>/record.json`.
 
-**Next: fix the stale-record bug** (`docs/TODO.md` P1, first entry): an ejected defect stays `fixed` in its run's
-state record, so quantity_4 D23 D14 and animator_3 D5 can't be picked up again. Then their fixes: D23 D14 need
-`out[target] = 1` in weasel `packages/quantity/src/view.ts` written with `setOwn` (`check:proto-index`); animator_3 D5
-needs `857768d070` re-applied plus `frameLoopRef` in the clock effect's deps in `useAnimator.ts`. Mike approved
-(~13:05, "go"): after the bug fix, guided runs on quantity_4 (D23 D14 D12, plus D21 D27 if ruled) and animator_3
-(D5), landed.
+**Decided (Mike, 2026-12-04 ~19:00, "ok to all"):** a delve that stops by any gate but `stopSeen` with defects open
+queues at the fix queue's end (skulkr `5574509`; 30 stopped areas backfilled below the cut). quantity_4 D21: export
+`lengthInRoot`; D27: no locale, a comma between digits throws; D26: `3/4in` is one measure. animator_3 D3:
+`@deprecated`. animator.engine_5 D5: a rewound voice waits for its cue time (done in the codec, no blits change). Rulings
+recorded (weasel `b7d6c51ab3`..`de0cefd2b2`); fixed in guided runs 206 (quantity_4), 207 (animator_3), 208
+(animator.engine_5). Their landing joined plot.part1_1's train (fix 202), which went red on 202's own D4 commit; if
+206–208 are not on `main`, land each again with `scour guide <area> --land`. audio_1's throws, its D7 edge table
+(checked against Chromium's `Biquad` from memory) and animator_1's choices reviewed: sound.
 
-**Waiting on Mike** (asked, no answer yet):
-- Should a delve that stops with open defects queue its area at the fix queue's end (below the cut)? Today nothing
-  does; core.input, modes, gestures_4, ui.components.part1_2, prefs_1, loupe, measure all stopped unqueued.
-- quantity_4 D27 (does the unit parser take a locale?) and D21 (a new public length conversion with no offsets,
-  minor bump of `@weasel-js/quantity`; name?).
-- animator_3 D3: `SpringOptions.interpolate` is never read — remove (major), `@deprecated` (patch), or implement.
-- animator.engine_5 D5: a spring voice rewound past its own start — replay at once on a forward flip, or wait for its
-  start time (needs a delayed cue in blits).
-- To look at: audio_1's new throws on bad input, and its D7 edge-gain table, from memory of browser code, unchecked;
-  animator_1's choices (work after `dispose()` canceled a microtask later; a canceled or throwing loop pass ends the
-  loop without `onDone`; public `axisIndexes` dedupes); gestures_3 D2's `minor` changeset (round 18).
-- The wrench on the map is "in the fix queue"; Mike asked why geom areas with 0 open wear it. The only wrenched geom
-  cells (geom.paths.measure/simplify/transform) have 7–8 open; asked him where he saw 0.
+Still open: Mike asked why geom areas with 0 open wear the fix wrench; every wrenched geom cell has 7–8 open
+(asked him where he saw 0).
 
 Leftover: empty weasel branch `scour192-quantity_4-b1` (a dropped guided run) can be deleted.
 
