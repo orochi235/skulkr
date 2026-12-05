@@ -23,8 +23,11 @@ Open work on skulkr. Each entry says when it closes.
 - [ ] (P2) The fix queue offers an area whose files are gone: weasel's `apps.draw.src.part2_4` (apps.draw.src.svg) led
   it on 2026-12-05 though `929d8c21ed` (2026-12-02) deleted all five of its files, moving the code into `packages/svg`;
   its ledger, at `c1f6644a67`, cited only deleted paths, and guided fix 214 had to re-find each defect in the kit.
+  214 left two (D6, D8) without a commit and its record read them `not fixed`, leaving them open for the next fixer;
+  both turned out already handled in `@weasel-js/svg` and were ruled `fixed` at `929d8c21ed` by hand.
   Closes when the queue, and `scour guide`/`scour fix`, flag an area whose ledger's files no longer exist at `main`,
-  and say where the defects' code went or ask for rulings.
+  and say where the defects' code went or ask for rulings, and a run's skipped defect citing a deleted file is asked
+  about rather than recorded `not fixed`.
 - [ ] (P2) A capstone repair can undo a defect's fix and the record still says fixed: weasel landing 213 (2026-12-05)
   dropped `warnNoFallbackOnce` and its test, added by the fixer for D8 ("under 'substitute' with no usable fallback
   family, a font miss is silent"), to stop a double warning, while the record kept `[D8] fixed 1ee5447f97`. Closes when
