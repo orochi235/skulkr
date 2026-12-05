@@ -59,9 +59,7 @@ Commit each verified change on `main` without asking (Mike, 2026-11-27).
   plus his note>"` from `~/src/weasel` (skill `skills/skulkr-rule`); a `filed` one gets a weasel TODO entry first.
   q01 covers prefs-schema_2 D8 and prefs-schema_4 D13; q14 is geom.paths.part2_3 D12, q15 core.core.layers_2 D9.
 - **224 `geom.paths.simplify`** (`geom.paths.part2_2`; Mike ~16:20: "let's also do a guided fix round on
-  geom.paths.simplify"): 11 fixed in 8 commits, D43 ruled fixed (`579d21332d`), landing (log
-  `/private/tmp/claude-501/skulkr-guide/land224.log`; check `git -C ~/src/weasel log -1 main` reads `record scour fix
-  224`). D46 is not fixed by `37770ded90` and is now ruled `fix` with a direction, so the area has one open defect.
+  geom.paths.simplify"): 11 fixed in 8 commits, D43 ruled fixed (`579d21332d`), landed at `4247c9f5a9`. D46 is not fixed by `37770ded90` and is now ruled `fix` with a direction, so the area has one open defect.
   `segmentEnds` now returns a one-anchor loop (path-tools' actions reach loops), and `solveLS`'s floor change shifts
   some fits.
 - Holds back (asked of Mike instead of ruled): prefs-schema_4 D13 (overlaps q01), ui.components.part1_1 D4 and
