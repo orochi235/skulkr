@@ -23,7 +23,10 @@ Commit each verified change on `main` without asking (Mike, 2026-11-27).
   attempts went red on `check:engine-boundary` (fixed: regenerated `import-shims/engine.ts`) and
   `scripts/core-inventory.test.ts` (fixed `ca15fc5f1f`: `npm run inventory:core -- --update`). A capstone repair already
   updated tests only (`#000000` in `unpack.test.ts`, three tests `main` fails too).
-- **216 (`labkit.controls_3`)**: all 16 fixed; landing on 215's train (log `land216.log`).
+- **216 (`labkit.controls_3`) went red** after a capstone repair (log `land216.log`; gate log
+  `~/.local/state/weasel-skulkr/scour/fix-216/batch-2026-12-05-scour216.capstone.test-batch.log`; batch worktree
+  `/Users/mike/src/weasel/.worktrees/batch-2026-12-05-scour216` kept). Read the failures, fix `scour216-labkit.controls_3-b1`
+  by hand, relaunch `skulkr scour guide labkit.controls_3 --land --tenant weasel`.
 - **217 (`geom.paths.part2_1`)**: all 16 fixed (mergeRegion's five by a subagent: welder split into `pointWelder.ts`,
   box sweep in `boxPairs.ts`, side checks in `mergeRegionSides.ts`; `crossingsAmong.ts` takes the sweep too), typecheck
   passed; landing (log `/private/tmp/claude-501/skulkr-guide/land217.log`). Next: open the fourth guided fix.
