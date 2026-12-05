@@ -50,9 +50,9 @@ From the fix queue (`scour queue ls`; the ledgers' larger "open" counts are stal
 per area with every open defect (`scour guide <area> --defects <all>`), fixer subagents one at a time (two halves for
 the big areas), each `--land` overlapping the next area's fixing. Logs `/private/tmp/claude-501/skulkr-guide/land<N>.log`.
 
-- **219 `ui.components.part3`** (31): first half's 16 committed (13 commits, D9 changes `useFitScope`'s documented
-  rule, D24's test passes on old code too); second half's 15 (D14 D29 D6 D18 D2 D1 D8 D12 D25 D26 D16 D32 D11 D22 D21)
-  with a fixer subagent. Worktree `~/src/weasel/.worktrees/audit-scour-guide219`. Then `--land`.
+- **219 `ui.components.part3`**: all 31 fixed in 20 commits, landing (log `land219.log`). Once landed, file in weasel's
+  `docs/TODO.md`: FitLabel's new `useCommittedElement` duplicates `Bar/useBarOverflow.ts`'s inline pattern; and
+  `useFitScope`'s `settleSpent` checks the scope's own step, not the shown one (D2's bug, same shape).
 - **218 landed** at `01f95dc05b` (lint fix `576c445790`, plus one capstone repair).
 - **220 `geom.paths.part2_2`**: its other 19 open defects as one guided run, fixer subagent running. Worktree
   `~/src/weasel/.worktrees/audit-scour-guide220`. Then `--land`. This replaces the earlier handoff's batches 2 and 3.
