@@ -1,0 +1,25 @@
+/* Over the whole page, which keeps every pointer event: the arrow only shows where to look. */
+.arrow {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 1000;
+  pointer-events: none;
+  animation: show 120ms ease-out;
+}
+
+.arrow polygon {
+  fill: var(--wzl-accent);
+  fill-opacity: 0.9;
+  stroke: var(--audit-panel, var(--wzl-bg, #fff));
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 2px 6px rgb(0 0 0 / 0.45));
+}
+
+@keyframes show { from { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .arrow { animation: none; }
+}

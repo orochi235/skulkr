@@ -37,6 +37,7 @@ import { QueuePlaces } from './QueuePlaces';
 import { queuePlacesOf } from './queueCut';
 import s from './SaturationPage.module.css';
 import { AreaName, AreaNamesProvider } from './areaNames';
+import { PointAtProvider } from './pointAt';
 import { GroupDetail } from './GroupDetail';
 import { useAskedBump, withAskedBump } from './bumpOverlay';
 import { groupMembersOf, groupNameOf } from './groupPick';
@@ -202,6 +203,7 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
   return (
     <Shell title={titleFor(tenant)} heading={heading} nav={dev && !SNAPSHOT ? <PageSwitch tenant={tenant} current="saturation" /> : null} header={header}>
       <AreaNamesProvider names={state.status === 'ready' ? state.names : NO_NAMES}>
+      <PointAtProvider>
       <AreaFilesUrl.Provider value={filesUrlOf}>
       <div ref={root} className={s.root}>
         {state.status === 'loading' && <p className={s.note}>Reading the saturation ledgers…</p>}
@@ -269,6 +271,7 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
         )}
       </div>
       </AreaFilesUrl.Provider>
+      </PointAtProvider>
       </AreaNamesProvider>
     </Shell>
   );

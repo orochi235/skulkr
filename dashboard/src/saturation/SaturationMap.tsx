@@ -14,6 +14,7 @@ import { cellOf, queuePlacesOf, trackerOf } from './subareaMap';
 import { groupNameOf } from './groupPick';
 import { doesOf, useDoesColors } from './does';
 import { useAreaName } from './areaNames';
+import { usePointedAt } from './pointAt';
 import { pillOf } from './RunRow';
 import s from './SaturationMap.module.css';
 
@@ -142,6 +143,9 @@ export function SaturationMap({ areas, shownAs = NO_ALIASES, lines = NO_LINES, i
   const [sizeBy, setSizeBy] = useDashPref('saturation.sizeBy');
   const sized = useMemo(() => sizedBy(shaded, lines, sizeBy), [shaded, lines, sizeBy]);
   const rises = useMemo(() => risesFor(shaded, heightBy), [heightBy, shaded]);
+  // A name hovered elsewhere on the page: its cell (a part of a split area stands for it), else a frame by that name.
+  const pointedAt = usePointedAt();
+  const pointAt = useMemo(() => (pointedAt ? { ...pointedAt, id: cellOf(pointedAt.id, shaded.map((a) => a.id), shownAs) ?? pointedAt.id } : null), [pointedAt, shaded, shownAs]);
   const selected = selection.current[0] ?? null;
   // The page's pick and the map's selection follow each other. A change the map's own clicks make picks (or unpicks)
   // the ledger tracking the cell; one this component makes to follow the pick is noted first, so it never picks back.
@@ -166,7 +170,7 @@ export function SaturationMap({ areas, shownAs = NO_ALIASES, lines = NO_LINES, i
       {probes}
       {doesProbes}
       <Treemap
-        scene={scene} selection={selection} areas={sized} palette={colors} phases={NO_PHASES} liveColors={liveColors} onHover={() => {}}
+        scene={scene} selection={selection} areas={sized} palette={colors} phases={NO_PHASES} liveColors={liveColors} onHover={() => {}} pointAt={pointAt} lit={pointAt?.id ?? null}
         colorByPref="saturation.colorBy" metrics={SATURATION_METRICS} bare numbered byOnes framesPickable rises={rises} {...(icons ? { glyphs: icons } : {})}
         legendExtra={(<>
           <select className={s.legendSelect} aria-label="Size the map by" value={sizeBy} onChange={(e) => setSizeBy(e.currentTarget.value as 'files' | 'lines')}>

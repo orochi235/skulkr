@@ -2,14 +2,20 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Input } from '@weasel-js/ui/components/Input';
 import { Tree, filterTree, treeBranchIds, type TreeNode } from '@weasel-js/ui/components/Tree';
 import { useAreaName } from './areaNames';
+import { usePointAt } from './pointAt';
+import { groupPickOf } from './groupPick';
 import { estimate, usd } from './format';
 import { ancestorIdsOf, ledgerTreeOf, type LedgerTreeNode } from './ledgerTree';
 import type { ListedLedger } from './saturation.types';
 import s from './LedgerList.module.css';
 
+/** A row's label, pointing the map while hovered at its area, or a branch's at its whole frame. */
+const RowLabel = ({ id, label, leaf }: { id: string; label: string; leaf: boolean }) =>
+  <span {...usePointAt(id)} {...(leaf ? { className: s.leaf } : {})}>{label}</span>;
+
 const treeNodeOf = (n: LedgerTreeNode): TreeNode => ({
   id: n.id,
-  label: n.children.length ? n.label : <span className={s.leaf}>{n.label}</span>,
+  label: <RowLabel id={n.children.length ? groupPickOf(n.id) : n.id} label={n.label} leaf={!n.children.length} />,
   textValue: n.label,
   tooltip: n.ledgers === 0 ? `${n.id}: no ledger yet${n.within ? `, nor any of the ${n.within} areas within it` : ''}`
     : `${n.ledger ? n.id : `everything under ${n.id}`}: ${n.defects} defects (${n.open} open, ${n.fixed} fixed), ${estimate(n.unseen)} unseen, ${usd(n.costUsd)}`,
