@@ -9,6 +9,16 @@ Commit each verified change on `main` without asking (Mike, 2026-11-27).
 
 ## Latest (2026-12-05 ~12:00, session 01SfWvnb): 214 and 217 landed, 216 landing; questions ruled
 
+### Next, word for word
+
+- Mike (~12:20): "do a guided fix on the remaining renderer.draw.effects defects". renderer.draw.effects is area
+  `renderer.draw_2`; 215 landed its first nine (`5bd637c002`). Left: D5, D7, D10, D11 (design-sized), D17 (line);
+  `skulkr scour fix renderer.draw_2 --dry --tenant weasel` lists them. Open with `skulkr scour guide renderer.draw_2
+  --tenant weasel` from `~/src/weasel` (the guide prints the worktree and the defects file), commit each fix with a
+  `Defect: <id>` trailer, then `--land`. A design-sized defect whose fix is a product call goes to Mike as a question.
+- apps.draw.src.svg (part2_4) D6, D8 ruled `fixed` at `929d8c21ed`: its files moved into `@weasel-js/svg`
+  (skulkr TODO "The fix queue offers an area whose files are gone").
+
 ### Requests, word for word
 
 - Mike (~09:25): "once these land, start 4 more guided fixes in sequence". Opened: 214, 216, 217 (215 is his Codex
