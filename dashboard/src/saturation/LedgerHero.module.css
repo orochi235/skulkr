@@ -34,6 +34,9 @@
 /* A count the shelf colors too wears its tile's color (`tileClassOf`'s `--tile`) as a bar over it. */
 .tiled { border-block-start-color: var(--tile); }
 
+/* Defects waiting on a ruling, in the delve chart's color for one that needs a decision. */
+.held { --tile: var(--sk-held); }
+
 .value {
   composes: numeric from '@weasel-js/theme/numeric.module.css';
   margin: 0;

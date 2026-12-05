@@ -121,6 +121,7 @@ export function LedgerHero({ ledger, delvePasses = 0 }: {
   const counts: Stat[] = [
     ['found', String(c.found)],
     ['open', String(c.open), shelfToneOf('waiting')],
+    ['questions', String(c.questions), `${s.tiled} ${s.held}`, 'Of the open defects, those waiting on a ruling: a fix run\'s question, or a design-sized one set aside to ask (`skulkr scour rule`).'],
     ...(c.fixing ? [['fixing', String(c.fixing), shelfToneOf('fixing'), 'Of the open defects, those out in a live fix run.'] as Stat] : []),
     ...(c.merging ? [['merging', String(c.merging), shelfToneOf('merging'), 'Of the open defects, those fixed on a verified branch whose run has not landed yet.'] as Stat] : []),
     ['fixed', String(c.fixed), shelfToneOf('fixed'), ...(c.ignored ? [`Every closed defect: ${c.fixed - c.ignored} fixed, and ${c.ignored} closed without a fix (stale, not a defect, a duplicate, or filed).`] : [])] as Stat,
