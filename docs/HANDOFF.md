@@ -26,7 +26,13 @@ Logs: `/private/tmp/claude-501/skulkr-guide/land212b.log` and `land213.log`. Rea
 red result at once (read its log's errors first; fix the branch by hand in a worktree, stop the landing by its PID,
 relaunch with `skulkr scour guide <area> --land --tenant weasel`).
 
-- **213 (`font_3`)** holds the merge lock; preflight passed, gate running.
+- **213 (`font_3`)** holds the merge lock; its gate failed (log `~/.local/state/weasel-skulkr/scour/fix-213/batch-2026-12-05-scour213.test-batch.log`),
+  capstone repair next. Its own failures, from my changes: `hud/src/attach.fontConflict.test.ts` (expects the URL
+  conflict to throw; it now rejects, D14), `text-tools/src/node/textItems.test.ts` and two in
+  `text/src/layout/layoutEntries.noMetrics.test.ts` (warn-once keys by weight bucket, D12, or the notify-after-bookkeeping
+  order, D13), and postbuild `check:unnameable` (likely `atlasState.ts`'s exported `Declared` or re-exports). If the
+  repair misses, fix the branch `scour213-font_3-b1` by hand: update those tests to the new behavior where it is the
+  intended one. `main` fails the draw persistence tests and `kitActionParams` itself.
 - **212 (`core.core.scene.part3_2`)** waits behind it at tip `3dfd686a49`. Its first landing left the branch out:
   my D8 check refused `scene.ownership.test.ts`'s placeholder `units: { length: 'mm' } as never`, and the capstone
   repair missed it. Fixed by hand (real unit scope, the repair's typed-key commit for `check:proto-index`, a
