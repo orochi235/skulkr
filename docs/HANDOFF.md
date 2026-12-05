@@ -43,6 +43,14 @@ Commit each verified change on `main` without asking (Mike, 2026-11-27).
   fleet node has Codex (skulkr TODO "Run skulkr on Codex alone"); orochi not checked. Asked whether to stop it or
   rerun with `--matcher claude`; no answer. Not Mike's naming theory: the review and logs use `stroke_2` throughout.
 
+## Latest (2026-12-05 ~16:00, session 01SfWvng): triaging the 214 design-sized defects awaiting a ruling
+
+Mike: "see how many of the open questions we can resolve". `scour ls --json` (3 s) lists every area's `fix.ask` and
+`question` statuses; all 214 are design-sized, across 48 areas, mostly from today's Codex delves. Eight read-only
+triage subagents each propose a ruling per defect (fix with a direction, dismiss, fixed, filed, or ask Mike) into
+`/private/tmp/claude-501/s/966251694786/scratchpad/rulings<1-8>.tsv` (brief beside them, `brief.md`); I record them with
+`scour rule` and bring the `ask`s to Mike. Scratch files are lost on reboot: rerun the triage if so.
+
 ## Latest (2026-12-05 ~12:40, session 01SfWvng): whole-area guided fixes on the queue's top four
 
 Mike: "do guided fixes over the 4 areas with the most open defects. i mean the whole area, not just one round of 16".
