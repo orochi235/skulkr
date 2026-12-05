@@ -7,59 +7,54 @@ For the next session in skulkr. Updated 2026-12-04 ~18:35 local. Check each clai
 On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. Live jobs: `pgrep -fl "skulkr.mjs scour"`.
 Commit each verified change on `main` without asking (Mike, 2026-11-27).
 
-## Latest (2026-12-04 ~18:35, session 01SfWvnb): Codex fixers, the spotWhole rule, guided runs 201–203
+## Latest (2026-12-04 ~19:20, session 6fe8d585): eject lands without a second full gate; Codex runs
 
-### Next: the rest of the Codex work
+### Next: two changes to the eject landing (agreed, unbuilt)
 
-Mike (~18:20): "i want skulkr to be as agnostic as possible so i can configure it to run with codex instead", then
-"yes" to filing it and starting step 1. Step 1 is `d8381e4`; the remaining steps are the P2 entry "Run skulkr on Codex
-alone" in `docs/TODO.md`, which closes when a night and a scour fix run both work with `agent: 'codex'`.
+Mike (~19:15), on 203 re-running its whole gate after an eject: "wait, the whole point of ejecting is that we DON'T have
+to do another entire fucking round". He said "yes" to building both of these:
 
-Decisions not in the code:
-- A Codex fixer commits through `--add-dir "$(git rev-parse --path-format=absolute --git-common-dir)"`, keeping the
-  `workspace-write` sandbox. Probed by hand in a scratch repo: without it, `git commit` fails on `.git/index.lock`
-  ("Operation not permitted"); with it, the commit lands. `--dangerously-bypass-approvals-and-sandbox` was not needed.
-- Briefs fill `{{instructions}}` and `{{coAuthor}}` from the role's agent (`CLAUDE.md` / `Claude Opus 5.5 …` for Claude,
-  so weasel renders as before; `AGENTS.md` / `Codex <noreply@openai.com>` for Codex). **The Codex co-author value is
-  my pick, not Mike's; ask.**
-- The Codex fixer's progress filter (`src/codexProgress.mjs`, moved beside `src/progress.mjs` so its import of the
-  shared commit counter resolves both in the repo and in a job's `.skulkr/in/`) takes `--checks` and `--proof` and
-  ignores them: no check tallies, no checks proof, so the hand-back's verify runs every check.
+1. **After an eject, retest with the preflight only.** Today `src/land.mjs` (the `if (eject)` branch, `continue`) sends
+   the rebuilt batch back through `testChecked` (`src/preflight.mjs`): the preflight (every check plus the failed test
+   files) and then the full gate again. Wanted: an eject cycle's retest runs the preflight alone (checks catch a revert
+   that breaks a type or lint; `rerun` holds the failed files) and lands if it passes. The full gate runs on the first
+   test and after a capstone repair only (a repair changes code; an eject only removes it). This changes weasel's
+   landing behavior: add it to the parity list in `CLAUDE.md`, and to `docs/scour.md` where `landRepair: 'eject'` is
+   described.
+2. **Don't blame a flaky test on a commit.** 203's eject blamed `7fbe80d393` (it only shortens changeset titles) for
+   `packages/symmetry/src/kinds.edges.pbt.test.ts` timing out at 9 s: with 10 of 12 commits it passed, with 11 it
+   failed. Proposal: before reverting the commit the bisection lands on, run the probes on either side of it once more;
+   if they disagree with the first reading, call the failure flaky (the eject's existing `got.flaky` path) and land
+   over it.
 
-Suggested order for what's left (my proposal, not yet agreed with Mike):
-1. Run one real Codex fix job (a small area, `agent: { fix: 'codex' }`, with `codex.models.fix` and its price) and
-   confirm commits come home, the `skulkr: commit` lines appear, and the report parses. Spends money: ask first.
-2. Move usage-limit waits and the metered-overage watch behind the agent (`account.mjs`, `usage.mjs`, `saturate.mjs`).
-3. Give Codex a counterpart to Claude's `fixDenied` (`local.fleetOnly`), or refuse local fixers on Codex.
-4. Guided runs: the area hold keys on the Claude Code session's process (`scourGuideRun.mjs` `holdFor`); a Codex
-   session needs its own way to name the holder.
-5. Session-mode delves (`scour next`, `skulkr-scour`) can stay Claude-only if refused for Codex up front.
+### Running at hand-off (weasel)
 
-### Also this session (skulkr, `main`)
+- **203 symmetry:** relanding after my type fix (`9b5212f4ae`, D2's `bake.test.ts` typed as `BoxPose`); preflight
+  passed, the gate failed only the flaky test above, the eject reverted `7fbe80d393`, and it is gating again in full.
+  Watch `~/.local/state/weasel-skulkr/scour/symmetry/scour.log`. Once it lands, put back the six changeset titles
+  `7fbe80d393` shortened (or `check:changesets` may flag them), and file the flaky timeout in weasel.
+- **202 plot.part1_1:** its first landing went red on a test type error in D4's test; fixed on its branch
+  (`865cfe442c`, `new Set<string>(…)`) and relanding, waiting behind 203 for the merge lock. D4 is only half fixed
+  (dropped marks; added marks still need a core preview surface, filed in weasel's `docs/TODO.md`).
+- **205 apps.chart.src.part1_2, the first real Codex fix run:** fixer and repair both on Codex (`gpt-6.2-sol`), run from
+  `/private/tmp/claude-501/s/533685734041/scratchpad/codex/weasel-codex.config.mjs` (weasel's config with
+  `agent.fix: 'codex'`, absolute brief paths) with `--local-fix`, since no fleet node has Codex installed. 2 fixed, 4
+  commits, verify passed, $0.82; it joined 202's landing train. Its first verify failed typecheck (a Codex fixer has
+  no checks proof); a Codex repair fixed it.
 
-- `3ddf0a7`: a delve paused at `stopSeen` in an area with `saturate.spotWhole` (3) open defects or more is queued
-  whole instead of spot-fixed. Mike (~18:00): "in areas with a spot fix and a certain number of open bugs, the default
-  next step should be to just fix all of them", then "yes" to the fit and the build. Fit over 281 fix batches: $0.68
-  per fixed defect at 1 given, $0.47 at 2 (4 batches only), $0.29 at 3. Areas held before this change convert when
-  their spot defect settles. The delves running at the time loaded the old code.
-- Uncommitted `dashboard/src/saturation/*` edits and an untracked `AGENTS.md` are another session's; leave them.
+### Done this session (skulkr, `main`)
 
-### Guided runs 201–203 (weasel), from "let's do three guided fix rounds"
+Commits since `e702112`: `git log --oneline e702112..HEAD`. In short: `scour fix` honors `--local-fix`; usage-limit
+resets and the metered watch go through each job's agent; a Codex scour process is badged `GPT`; `scour next` and
+`scour guide` say a Codex session cannot run them; the ledger matcher runs on `saturate.matcher` (default `claude`) or
+`--matcher <agent>` (Mike: "for things like this, we should have a default and also support a cli arg to override
+it"); `scour ingest --force` takes a report for an `off` area; the recurrent badge is the magenta spot radio; mini-log
+lines lead with local `HH:MM`. The Codex TODO entry lists what is still open.
 
-- **201 theme.prefs:** landed and pushed at `024e8ad90a`, 9 of 9 fixed. Its D8 fixer noted a declared stance accent
-  may never apply in the generated CSS; handed to the "Blits merge and publish" session at its request, not filed.
-- **203 symmetry:** 10 of 12 fixed; D10 and D11 ruled dismissed on weasel `main`. Its landing's preflight failed on
-  `typecheck:packages`: `packages/symmetry/src/bake.test.ts(48,19)`, `(54,16)`, `(55,16)` TS2339 (`rotation`,
-  `transform` on a plain rect type), from D2's test (`baa3f789d2`). The landing process was still running (repair or
-  eject) at hand-off; log `/private/tmp/claude-501/s/644373614399/scratchpad/land203.log`. If it did not land, fix
-  the test's types on `scour203-symmetry-b1` and `scour guide symmetry --land` again.
-- **202 plot.editing:** its fixer subagent was mid-run (13 commits) when this was written and dies with the session.
-  Take it back up with `scour guide plot.editing` from weasel (worktree `.worktrees/audit-scour-guide202`, defects in
-  `~/.local/state/weasel-skulkr/scour/fix-202/jobs/plot.part1_1~b1/scour.md`), finish the defects with no commit
-  naming them (`git log --format=%B 8555c85eec..HEAD | grep Defect:`), then `--land`.
-
-Invoke skulkr from weasel as `SKULKR_CONFIG=/Users/mike/src/skulkr/examples/weasel.config.mjs node …/skulkr.mjs
-scour …`: the subcommand comes first, and an unquoted `$VAR` holding `--config <path>` does not split in zsh.
+Decisions not in the code: the Codex trailer `Codex <noreply@openai.com>` stays (Mike: "the trailer is fine"). Codex
+priced at $2 / $0.10 / $10 per million tokens (trackers; OpenAI's page may say half that, unconfirmed). Live delve cards
+starting at the delve's own first pass are correct; another session was editing `RunRow.tsx` (`delveStartOf`) at the
+time, so check before touching it.
 
 ## Latest (2026-12-04 ~13:00, PW session): seven guided fix runs landed
 
