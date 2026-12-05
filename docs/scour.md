@@ -128,6 +128,10 @@ takes the branch back up and `--land` lands it again. A session that dies lets g
 `scour guide <area>` from any session takes the open run back up. `skulkr scour halt <area>` drops it, its record marked
 `dropped`, its branch kept and its defects open again.
 
+When process inspection is unavailable, a Codex launcher can pass `CODEX_SESSION_PID` alongside
+`CODEX_THREAD_ID`. Use the PID of the session or a lease owner that stays alive for the guided work.
+Pass the same PID when opening the run, posting progress, and landing.
+
 ### Taking over a fix run
 
 `skulkr scour guide <area> --take` turns the area's live fix run into a guided run under its own number

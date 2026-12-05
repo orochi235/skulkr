@@ -11,6 +11,11 @@ describe('agentSessionOf', () => {
     expect(agentSessionOf({}, ancestors)).toMatchObject({ pid: 7, agent: 'Codex', label: 'Codex session pid 7' });
   });
 
+  it('uses the Codex launcher PID when process ancestry is unavailable', () => {
+    const env = { CODEX_SESSION_PID: '42', CODEX_THREAD_ID: 's-2' };
+    expect(agentSessionOf(env, () => [])).toMatchObject({ pid: 42, kind: 'codex', label: 'Codex session s-2' });
+  });
+
   it('answers null outside either', () => {
     expect(agentSessionOf({}, () => [{ pid: 9, command: '/bin/zsh' }])).toBeNull();
   });

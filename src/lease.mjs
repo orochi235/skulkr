@@ -10,8 +10,15 @@ import { dirname } from 'node:path';
 import { sleep } from './after.mjs';
 import { readJson, writeJson } from './json.mjs';
 
-/** When this machine booted, in ms since the epoch. */
-export const bootedAt = () => Date.now() - uptime() * 1000;
+/** When this machine booted, in ms since the epoch, or NaN when the sandbox denies the query. */
+export const bootedAt = () => {
+  try {
+    return Date.now() - uptime() * 1000;
+  } catch (error) {
+    if (error.info?.code !== 'EPERM') throw error;
+    return NaN;
+  }
+};
 
 /** Leeway for the boot time against a record's own clock reading. */
 const BOOT_SLACK_MS = 60_000;

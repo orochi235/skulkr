@@ -27,6 +27,10 @@ Commit each verified change on `main` without asking (Mike, 2026-11-27).
   `~/.local/state/weasel-skulkr/scour/fix-216/batch-2026-12-05-scour216.capstone.test-batch.log`; batch worktree
   `/Users/mike/src/weasel/.worktrees/batch-2026-12-05-scour216` kept). Read the failures, fix `scour216-labkit.controls_3-b1`
   by hand, relaunch `skulkr scour guide labkit.controls_3 --land --tenant weasel`.
+  Its only failures: `kitActionParams.test.tsx`'s allowlist test (214's repair fixed the same one by dropping
+  `toolOptionSteps` from `kitActionParams.allow.ts`, so it lands with 214) and `check:unnameable` (`main` fails it too:
+  diagram's `FitNode`). Likely just relaunch once 214 is on `main`; if it goes red again on those, ask why `main`'s
+  failures were not set aside.
 - **217 (`geom.paths.part2_1`)**: all 16 fixed (mergeRegion's five by a subagent: welder split into `pointWelder.ts`,
   box sweep in `boxPairs.ts`, side checks in `mergeRegionSides.ts`; `crossingsAmong.ts` takes the sweep too), typecheck
   passed; landing (log `/private/tmp/claude-501/skulkr-guide/land217.log`). Next: open the fourth guided fix.

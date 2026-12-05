@@ -1,10 +1,10 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir, uptime } from 'node:os';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { PLACED, createSlots } from './slots.mjs';
-import { heldAlive, leaseAt, pidAlive, takeLease, waitForLease } from './lease.mjs';
+import { bootedAt, heldAlive, leaseAt, pidAlive, takeLease, waitForLease } from './lease.mjs';
 import { lockHolderOf, mergeLock } from './runs.mjs';
 import { weaselConfig } from '../test/weaselConfig.ts';
 
@@ -76,9 +76,9 @@ describe('takeLease', () => {
     expect(heldAlive(record)).toBe(false);
   });
 
-  it('takes back a lease written before this machine booted, though its pid is alive again', () => {
+  it.skipIf(!Number.isFinite(bootedAt()))('takes back a lease written before this machine booted, though its pid is alive again', () => {
     const path = join(state(), 'lease');
-    const before = new Date(Date.now() - uptime() * 1000 - 3_600_000).toISOString();
+    const before = new Date(bootedAt() - 3_600_000).toISOString();
     writeFileSync(path, JSON.stringify({ pid: process.pid, at: before, round: 1 }));
     expect(pidAlive(process.pid, before)).toBe(false);
     expect(pidAlive(process.pid, new Date().toISOString())).toBe(true);
@@ -87,6 +87,12 @@ describe('takeLease', () => {
     const release = takeLease(path, { round: 2 });
     expect(leaseAt(path)).toMatchObject({ round: 2 });
     release!();
+  });
+
+  it('checks PID liveness when boot time is unavailable', () => {
+    const now = new Date().toISOString();
+    expect(pidAlive(process.pid, now, NaN)).toBe(true);
+    expect(pidAlive(deadPid(), now, NaN)).toBe(false);
   });
 });
 
