@@ -16,6 +16,10 @@ Open work on skulkr. Each entry says when it closes.
   check; no fleet node has Codex installed, so a Codex fixer runs only under `--local-fix`; and the first real Codex
   fix run (weasel fix 205, `apps.chart.src.part1_2`, 2026-12-04) has not been read back. Closes when a night and a scour
   fix run work with `agent: 'codex'`, each gap moved behind the agent interface or refused for Codex up front.
+- [ ] (P2) A landing that waited for the merge lock says nothing when it takes it (`waitForLease` in `src/land.mjs`,
+  and the train's wait): weasel's fix 210 held the lock and ran its preflight for minutes while its log's last line
+  still read `batch: waiting for the merge lock, held by scour fix 207 … (pid 22357)`, a holder long gone (2026-12-04).
+  Closes when taking the lock after a wait logs a line, and the map reads it.
 - [ ] (P3) `src/land.mjs` is past 300 lines (313 after the eject step's gateless retest, 2026-12-04): the capstone cycle and the eject
   cycle each want their own module beside `batchAndTest`. Closes when it is split along them.
 - [ ] (P3) A spot fix round's size counts every blocking defect in the fix queue, so areas the round skips on purpose
