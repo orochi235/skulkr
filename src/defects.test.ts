@@ -26,6 +26,8 @@ describe('areaDefects', () => {
     const cfg = { ...weaselConfig(state), record: { dir: 'docs/audits', dirs: ['docs/audits'] }, partition: { path: 'docs/audits/partition.json' } };
     expect(() => defectsFor(cfg, root, '../../secret', [{ id: 'x', files: [] }], () => '')).toThrow(/no area named/);
     expect(defectsFor(cfg, root, 'x', [{ id: 'x', files: [] }], () => '')).toEqual([]);
+    // A scour subarea reads as the partition area it was cut from.
+    expect(defectsFor(cfg, root, 'x_2', [{ id: 'x', files: [] }], () => '')).toEqual([]);
   });
 
   it("reads a recorded round's report, and a round with no record from its night, open until its fixer reports", () => {

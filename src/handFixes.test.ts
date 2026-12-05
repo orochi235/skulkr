@@ -1,7 +1,8 @@
-import { writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { handFixesIn, handFixStartsOf, withBatchSizes } from './handFixes.mjs';
+import { namesFileOf } from './scourNames.mjs';
 import { project } from './scourTestKit.ts';
 
 const HAND = { branch: 'hand', merges: 'hand[ -]fix', per: 3 };
@@ -21,6 +22,16 @@ const handProject = () => {
 };
 
 describe('hand-fix batches', () => {
+  it("reads a defect line naming its area by name as the area's id", () => {
+    const p = handProject();
+    const file = join(p.root, namesFileOf(p.cfg));
+    mkdirSync(join(file, '..'), { recursive: true });
+    writeFileSync(file, JSON.stringify({ src_2: 'src.outline' }));
+    p.git('checkout', '-q', '-b', 'hand');
+    p.commit('fix one\n\nDefect: src.outline D1\nDefect: src_2 D2', '2026-11-30T10:05:00Z');
+    expect(handFixesIn(p.cfg, p.root)!.batches[0]!.defects.map((d: { area: string }) => d.area)).toEqual(['src_2', 'src_2']);
+  });
+
   it('keeps a live batch fixing through an autosquash rebase, and lands it once rebased onto a moved main', () => {
     const p = handProject();
     p.git('checkout', '-q', '-b', 'hand');

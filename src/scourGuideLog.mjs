@@ -13,18 +13,18 @@ import { trailerDefectsOf } from './progress.mjs';
 export const GUIDED = 'guided.json';
 
 /** The defects a commit `message` names that are among `ids`: `Defect: D3, D7` as a fixer writes it, or one
- *  `Defect: <area> D3` line per defect as a hand fix does, for `area` only. */
-export const guidedDefectsOf = (message, area, ids) => {
-  const own = [...String(message).matchAll(/^Defect: (\S+) (D\d+)\s*$/gm)].filter(([, a]) => a === area).map(([, , id]) => id);
+ *  `Defect: <area> D3` line per defect as a hand fix does, for `area` only, named by its id or its `name`. */
+export const guidedDefectsOf = (message, area, ids, name = area) => {
+  const own = [...String(message).matchAll(/^Defect: (\S+) (D\d+)\s*$/gm)].filter(([, a]) => a === area || a === name).map(([, , id]) => id);
   return [...new Set([...trailerDefectsOf(message), ...own])].filter((id) => ids.includes(id));
 };
 
 /** The `skulkr: commit N/M for …` lines a fixer's log would hold for `messages` (oldest first): N counts the defects
  *  committed so far of the `ids` handed, M. A commit naming none of them adds no line. */
-export const commitLinesOf = (messages, area, ids) => {
+export const commitLinesOf = (messages, area, ids, name = area) => {
   const done = new Set();
   return messages.flatMap((m) => {
-    const of = guidedDefectsOf(m, area, ids);
+    const of = guidedDefectsOf(m, area, ids, name);
     if (!of.length) return [];
     for (const id of of) done.add(id);
     return [`skulkr: commit ${done.size}/${ids.length} for ${of.join(' ')}`];
@@ -53,7 +53,7 @@ export const fixLogTextIn = (dir) => {
   const text = readFileSync(path, 'utf8');
   const guide = readJson(join(dir, GUIDED));
   if (!guide) return text;
-  const lines = commitLinesOf(guidedCommitsOf(guide).map((c) => c.message), guide.area, guide.ids);
+  const lines = commitLinesOf(guidedCommitsOf(guide).map((c) => c.message), guide.area, guide.ids, guide.name);
   return lines.length ? `${text.replace(/\n?$/, '\n')}${lines.join('\n')}\n` : text;
 };
 
@@ -70,7 +70,7 @@ export const guidedProgressIn = (dir, jobs) => {
   let fixed = 0;
   for (const g of guides) {
     defects += g.ids.length;
-    fixed += new Set(guidedCommitsOf(g).flatMap((c) => guidedDefectsOf(c.message, g.area, g.ids))).size;
+    fixed += new Set(guidedCommitsOf(g).flatMap((c) => guidedDefectsOf(c.message, g.area, g.ids, g.name))).size;
   }
   return { batches: guides.length, defects, fixed };
 };

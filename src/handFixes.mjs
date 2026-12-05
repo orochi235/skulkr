@@ -11,6 +11,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { accountLabelFor, configDir } from './account.mjs';
 import { gitIn } from './batch.mjs';
+import { areaIdFor, namedIn } from './scourNames.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
 
 const startsFileOf = (cfg) => join(scourStateDirOf(cfg), 'hand-fixes.json');
@@ -104,6 +105,9 @@ export const handFixesIn = (cfg, root) => {
       .split('\n').filter(Boolean).map((l) => l.split(SEP)).reverse();
   } catch { return null; }
   const starts = handFixStartsOf(cfg);
+  // A `Defect: <area> <id>` line may name the area by its name (`stroke.outline`) rather than its id (`stroke_2`).
+  const names = namedIn(cfg, root);
+  const byId = (b) => ({ ...b, defects: b.defects?.map((d) => ({ ...d, area: areaIdFor(names, d.area) })) });
   const batches = merges.map(([sha, at], i) => {
     const n = i + 1;
     return { n, phase: 'landed', start: starts[n]?.start ?? null, account: accountLabelFor(starts[n]?.configDir), ...fixesOf(git, `${sha}^1..${sha}^2`), landedAt: at };
@@ -124,7 +128,7 @@ export const handFixesIn = (cfg, root) => {
     const phase = fixed >= (hf.per ?? Infinity) || testing || rebasedIn(git, branch, main) ? 'landing' : 'fixing';
     batches.push({ n, phase, start: starts[n]?.start ?? created, account: accountLabelFor(starts[n]?.configDir), fixed, fixedAt, landedAt: null, defects });
   }
-  return { per: hf.per ?? null, batches: batches.sort((a, b) => a.n - b.n) };
+  return { per: hf.per ?? null, batches: batches.sort((a, b) => a.n - b.n).map(byId) };
 };
 
 /** `fixesIn` as a batch's fields. */

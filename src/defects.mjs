@@ -10,6 +10,7 @@ import { gitIn } from './batch.mjs';
 import { likeness } from './carry.mjs';
 import { isDuplicate, parseFindings, reportItems } from './findings.mjs';
 import { loggedFindings } from './progress.mjs';
+import { partitionAreaOf } from './areaIds.mjs';
 import { partitionAt } from './partition.mjs';
 import { abandonedRounds, nightsByRound, recordsFor } from './recordFiles.mjs';
 import { coveringRounds, inheritPasses, passesFrom } from './rounds.mjs';
@@ -128,7 +129,9 @@ export const areaDefects = ({ records, areas, id, state }) => {
  * `areaDefects` for `cfg`'s project, for an `id` among `areas` (the partition at HEAD) only: the id comes from the
  * dashboard and becomes a path, so any other is refused.
  */
-export const defectsFor = (cfg, root, id, areas = partitionAt(cfg, root, 'HEAD'), git = gitIn(root)) => {
+export const defectsFor = (cfg, root, given, areas = partitionAt(cfg, root, 'HEAD'), git = gitIn(root)) => {
+  // A scour subarea (`stroke_2`, or its name) reads as the partition area its rounds reviewed.
+  const id = areas.some((a) => a.id === given) ? given : partitionAreaOf(given);
   if (!areas.some((a) => a.id === id)) throw new Error(`no area named ${JSON.stringify(id)}; see ${cfg.partition.path}`);
   return areaDefects({ records: recordsFor(cfg, git, root), areas, id, state: cfg.state });
 };

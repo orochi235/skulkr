@@ -109,7 +109,7 @@ const tierCommand = (cfg, root, words) => {
     }
     return;
   }
-  const [prefix, level] = words;
+  const [prefix, level] = [...withAreaIds(cfg, root, words.slice(0, 1)), ...words.slice(1)];
   if (words.length !== 2 || !LEVELS.includes(level)) throw new Error(`usage: skulkr tier [<prefix> <${LEVELS.join('|')}>]`);
   setLevel(cfg, ids, rules, prefix, level);
 };

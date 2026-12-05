@@ -197,6 +197,9 @@ describe('reading a guided branch', () => {
     const ids = ['D1', 'D2', 'D3'];
     expect(guidedDefectsOf('x\n\nDefect: D1, D2', 'a', ids)).toEqual(['D1', 'D2']);
     expect(guidedDefectsOf('x\n\nDefect: a D3\nDefect: b D2', 'a', ids)).toEqual(['D3']);
+    // A hand fix may name the area by its name rather than its id.
+    expect(guidedDefectsOf('x\n\nDefect: stroke.outline D3', 'stroke_2', ids, 'stroke.outline')).toEqual(['D3']);
+    expect(guidedDefectsOf('x\n\nDefect: stroke.outline D3', 'stroke_2', ids)).toEqual([]);
     expect(guidedDefectsOf('x\n\nDefect: D9', 'a', ids)).toEqual([]);
   });
 
