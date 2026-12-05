@@ -38,8 +38,8 @@ describe('sortedRows', () => {
     expect(sortedRows(['d', 'a'], { column: 'open', dir: 'asc' }, valueOf)).toEqual(['d', 'a']);
   });
 
-  it('puts rows with no value last in either direction', () => {
-    expect(sortedRows(['a', 'b', 'c', 'd'], { column: 'open', dir: 'asc' }, valueOf)).toEqual(['a', 'd', 'c', 'b']);
+  it('sorts a row with no value as -1', () => {
+    expect(sortedRows(['a', 'b', 'c', 'd'], { column: 'open', dir: 'asc' }, valueOf)).toEqual(['b', 'a', 'd', 'c']);
     expect(sortedRows(['a', 'b', 'c', 'd'], { column: 'open', dir: 'desc' }, valueOf)).toEqual(['c', 'a', 'd', 'b']);
   });
 });

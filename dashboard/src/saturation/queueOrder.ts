@@ -28,13 +28,12 @@ export type QueueSort = { readonly column: string; readonly dir: 'asc' | 'desc' 
 export const nextSort = (sort: QueueSort, column: string): QueueSort =>
   sort?.column !== column ? { column, dir: 'asc' } : sort.dir === 'asc' ? { column, dir: 'desc' } : null;
 
-/** `rows` sorted by `valueOf` under `sort`, ties and rows with no value keeping queue order, no value last either way. */
+/** `rows` sorted by `valueOf` under `sort`, ties keeping queue order. A row with no value, shown as a dash, sorts as -1
+ *  (Mike, 2026-12-05). */
 export const sortedRows = <T,>(rows: readonly T[], sort: QueueSort, valueOf: (row: T, column: string) => string | number | null | undefined): T[] => {
   if (!sort) return [...rows];
   const sign = sort.dir === 'asc' ? 1 : -1;
-  return rows.map((row, i) => ({ row, i, v: valueOf(row, sort.column) })).sort((a, b) => {
-    const an = a.v == null, bn = b.v == null;
-    if (an || bn) return an === bn ? a.i - b.i : an ? 1 : -1;
+  return rows.map((row, i) => ({ row, i, v: valueOf(row, sort.column) ?? -1 })).sort((a, b) => {
     const c = typeof a.v === 'number' && typeof b.v === 'number' ? a.v - b.v : String(a.v).localeCompare(String(b.v));
     return c * sign || a.i - b.i;
   }).map((x) => x.row);
