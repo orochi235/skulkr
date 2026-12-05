@@ -2,7 +2,7 @@
  * Where each of a ledger's defects stands in `skulkr scour fix`: the batch the plan puts it in, and the latest fix
  * run's verdict on it, read from the runs' records (`<state>/scour/fix-<N>/record.json`). For the Scour page's shelf.
  */
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { scourStateDirOf } from './scourPaths.mjs';
 import { FLAGGED, scourFlagsOf } from './scourFlags.mjs';
@@ -55,7 +55,8 @@ export const fixRunsIn = (cfg) => {
     let record = null;
     try { record = withVerdictsRead(JSON.parse(readFileSync(join(at, 'record.json'), 'utf8'))); } catch { /* not written yet */ }
     const jobs = existsSync(join(at, 'jobs')) ? readdirSync(join(at, 'jobs')) : [];
-    return [{ n, dir: at, record, jobs }];
+    // A run's record is written as it ends; until then its directory's birth says when it started.
+    return [{ n, dir: at, record, jobs, began: record?.started ?? new Date(statSync(at).birthtimeMs).toISOString() }];
   }).sort((a, b) => a.n - b.n);
 };
 
@@ -146,10 +147,15 @@ export const openTestFor = (ledger, runs, fixedElsewhere = new Set(), rulings = 
 export const fixShelfOf = (cfg, ledger, runs = fixRunsIn(cfg), flags = scourFlagsOf(cfg), fixedElsewhere = new Set(), live = null, rulings = {}) => {
   if (ledger.defects.length === 0) return null;
   const statuses = fixStatusesFor(ledger, runs);
-  const plan = fixPlanFor(ledger, { open: openTestOn(statuses, rulings, fixedElsewhere), recurrent: cfg.saturate.recurrent, cleared: clearedIn(rulings) });
-  // A batch out with no record yet names no ids; the plan, computed the same way, says which they are, and its job
-  // directory where each one stands.
-  const outBatches = live ?? plan.batches.map((b) => ({ n: b.n, ids: b.defects.map((d) => d.id) }));
+  const planWith = (ruled) => fixPlanFor(ledger, { open: openTestOn(statuses, ruled, fixedElsewhere), recurrent: cfg.saturate.recurrent, cleared: clearedIn(ruled) });
+  const plan = planWith(rulings);
+  const startedOf = (n) => { const r = runs.find((x) => x.n === n); return r?.record?.started ?? r?.began ?? null; };
+  // A batch out with no record yet names no ids; the plan as it stood when its run started, before any ruling made
+  // since, says which they are, and its job directory where each one stands.
+  const outRun = Object.entries(statuses).find(([k, v]) => /^b\d+$/.test(k) && v.status === 'fixing')?.[1].run;
+  const outStart = outRun == null ? null : startedOf(outRun);
+  const planned = outStart === null ? plan : planWith(Object.fromEntries(Object.entries(rulings).filter(([, r]) => r.date <= outStart)));
+  const outBatches = live ?? planned.batches.map((b) => ({ n: b.n, ids: b.defects.map((d) => d.id) }));
   for (const b of outBatches) {
     const out = statuses[`b${b.n}`];
     if (out?.status !== 'fixing') continue;
@@ -169,7 +175,6 @@ export const fixShelfOf = (cfg, ledger, runs = fixRunsIn(cfg), flags = scourFlag
     const was = statuses[id];
     statuses[id] = { status: FLAGGED, run: was?.run ?? null, branch: was?.branch ?? null, verdict: was?.status ?? null, ...(was?.why ? { why: was.why } : {}) };
   }
-  const startedOf = (n) => runs.find((r) => r.n === n)?.record?.started ?? null;
   for (const r of Object.values(rulings)) {
     const was = statuses[r.id];
     if (was?.status === 'fixing' || (was?.run != null && (startedOf(was.run) ?? '') > r.date)) continue;

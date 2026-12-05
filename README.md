@@ -819,7 +819,9 @@ fixes" and "Spot fix rounds".
 **Rulings.** `skulkr scour rule <area>` lists what on the area awaits a ruling: each fix run's `question` and each
 design-sized defect set aside to ask. `skulkr scour rule <area> <ids…> <ruling> --why "…"` records one per id as a line
 of `<record.dir>/scour/rulings.jsonl`, committed alone on the branch the project's checkout has out; the last line on a
-defect stands, and a fix run started after it outranks it.
+defect stands, and a fix run started after it outranks it. A ruling made while a fix run is out in its area leaves
+that run's batches as they were handed out, a defect in one still `fixing`; it takes hold once the run ends, over the
+run's verdict (2026-12-05).
 
 | Ruling | Means | Needs |
 |---|---|---|

@@ -60,6 +60,16 @@ describe('scour rule', () => {
     expect(later?.statuses.D1).toMatchObject({ status: 'question', run: 2 });
   });
 
+  it('leaves a batch out in a run that has no record yet holding what it was handed, whatever was ruled since', () => {
+    const { cfg, root, ledger } = setUp();
+    const live = { n: 2, dir: '/nowhere', jobs: ['src~b1'], record: null, began: '2026-01-01T00:00:00.000Z' };
+    const before = fixShelfOf(cfg, ledger, [live], {}, new Set(), null, {});
+    ruleDefects(cfg, root, ledger, ['D1'], 'dismiss', { why: 'by design', where: undefined }, () => {});
+    const shelf = fixShelfOf(cfg, ledger, [live], {}, new Set(), null, rulingsOn(ledger, rulingsUnder(cfg, root)));
+    expect(before?.statuses.D1).toMatchObject({ status: 'fixing', run: 2 });
+    expect(shelf?.statuses.D1).toMatchObject({ status: 'fixing', run: 2 });
+  });
+
   it('refuses an unknown defect, an unknown ruling, no reason, and a filing with nowhere', () => {
     const { cfg, root, ledger } = setUp();
     expect(() => ruleDefects(cfg, root, ledger, ['D9'], 'fix', { why: 'x', where: undefined }, () => {})).toThrow(/no defect D9/);
