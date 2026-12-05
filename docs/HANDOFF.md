@@ -7,11 +7,20 @@ For the next session in skulkr. Updated 2026-12-05 ~10:30 local (session 133ead2
 On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. Live jobs: `pgrep -fl "skulkr.mjs scour"`.
 Commit each verified change on `main` without asking (Mike, 2026-11-27).
 
-## Latest (2026-12-05 ~10:30, session 133ead24): first, finish guided fix 214
+## Latest (2026-12-05 ~11:00, session 26688434): guided fix 216 open; 214 relanding
 
-**Guided fix 214 has stalled since ~09:48 and is yours.** Its lease names pid 85962, this Claude Code process, which
-survives `/clear`, so the dashboard shows it alive while nobody works it. Finish D2 and D10 and land it, per "Guided fix
-214" below, then open the next guide (the fix queue moved: read `skulkr scour queue ls --tenant weasel` first).
+**Guided fix 216 (`labkit.controls_3`, labkit.controls.matrix) is leased to this Claude Code process** and survives
+`/clear`. Worktree `/Users/mike/src/weasel/.worktrees/audit-scour-guide216`, defects in
+`~/.local/state/weasel-skulkr/scour/fix-216/jobs/labkit.controls_3~b1/scour.md`. Committed `f4e2fb65bb`: D2, D5, D6, D7,
+D8, D11, D12, D13, D16 (matrix cells; test `ControlMatrix.cells.test.tsx`). **Left: D9, D3, D10, D14** (`ControlRow.tsx`
+aliases), **D1, D15** (`DraftDialogRow.tsx`), **D4** (`CurveRow.tsx`). Then `--land` it and open the next from
+`skulkr scour queue ls --tenant weasel`. Fix 215 (`renderer.draw_2`) is Mike's Codex session's, not ours.
+
+**214 (`apps.draw.src.part2_4`) relanding** (log `/private/tmp/claude-501/skulkr-guide/land214b.log`): D2 `f8ff9975f7`,
+D10 `6691667880`, and two repairs of the session-133ead24 commits: `c0f3e01208` (core's barrel lacked
+`PATH_EFFECT_KINDS`/`isPathEffectKind`; editor's `FileDeed` lacked `'Copied'`) and `ea6d55d88c` (regenerated
+`import-shims/engine.ts`; its first landing failed `check:engine-boundary`). On red, read the preflight log, fix the
+branch in a worktree, relaunch `skulkr scour guide apps.draw.src.part2_4 --land --tenant weasel`.
 
 ### Requests, word for word (this session)
 
