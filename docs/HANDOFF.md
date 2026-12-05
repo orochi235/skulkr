@@ -1,48 +1,48 @@
 # Handoff
 
-For the next session in skulkr. Updated 2026-12-04 ~18:35 local. Check each claim against the tree.
+For the next session in skulkr. Updated 2026-12-04 ~20:55 local. Check each claim against the tree.
 
 ## State
 
 On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. Live jobs: `pgrep -fl "skulkr.mjs scour"`.
 Commit each verified change on `main` without asking (Mike, 2026-11-27).
 
-## Latest (2026-12-04 ~19:20, session 6fe8d585): eject lands without a second full gate; Codex runs
+## Latest (2026-12-04 ~20:55, session 5d8ea285): ejects that blamed the wrong commit, property tests out of routine runs
 
-### Built after hand-off: the two eject changes
+### Requests, word for word
 
-Both landed on `main` (docs/scour.md "Ejecting", `CLAUDE.md` parity list): an eject's retest is the preflight alone,
-and the probes beside a blamed commit run once more, a disagreeing reading landing the batch as flaky. Running
-landings (203, 202) still use the old code; the next landing process picks it up.
+- Mike (~19:15, carried): "wait, the whole point of ejecting is that we DON'T have to do another entire fucking round".
+- Mike (~20:00): "any mutation or fuzz based hardening, i mean. that is not every-time shit"; then "make that an
+  accountwide rule. it's happened before and it's insidious and potentially tremendously costly". Done: rule in
+  `~/.claude/CLAUDE.md` (chezmoi `94409a9`); weasel `0182cce398` excludes `*.pbt.test.*` unless `WEASEL_PBT=1`
+  (`npm run test:pbt`), `cf35a9e80a` keeps `check:test-projects` passing.
+- Mike (~20:40) on `core.core.geometry` not delving: said "ok" to letting the estimate take Chapman between two sources
+  where it leaves more unseen than pooled Chao2. Built: `4992e0d` (README "The report", parity list).
 
 ### Running at hand-off (weasel)
 
-- **203 symmetry:** relanding after my type fix (`9b5212f4ae`, D2's `bake.test.ts` typed as `BoxPose`); preflight
-  passed, the gate failed only the flaky test above, the eject reverted `7fbe80d393`, and it is gating again in full.
-  Watch `~/.local/state/weasel-skulkr/scour/symmetry/scour.log`. Once it lands, put back the six changeset titles
-  `7fbe80d393` shortened (or `check:changesets` may flag them), and file the flaky timeout in weasel.
-- **202 plot.part1_1:** its first landing went red on a test type error in D4's test; fixed on its branch
-  (`865cfe442c`, `new Set<string>(…)`) and relanding, waiting behind 203 for the merge lock. D4 is only half fixed
-  (dropped marks; added marks still need a core preview surface, filed in weasel's `docs/TODO.md`).
-- **205 apps.chart.src.part1_2, the first real Codex fix run:** fixer and repair both on Codex (`gpt-6.2-sol`), run from
-  `/private/tmp/claude-501/s/533685734041/scratchpad/codex/weasel-codex.config.mjs` (weasel's config with
-  `agent.fix: 'codex'`, absolute brief paths) with `--local-fix`, since no fleet node has Codex installed. 2 fixed, 4
-  commits, verify passed, $0.82; it joined 202's landing train. Its first verify failed typecheck (a Codex fixer has
-  no checks proof); a Codex repair fixed it.
+- **202 + 203 in one batch:** `scour guide plot.part1_1 --land --tenant weasel` (203 `symmetry` joined its train),
+  waiting for the merge lock behind 207 (`animator_3`, another session's). It started after `93e860c` (preflight-only retest,
+  second probe readings) but before `e57aeb2` (probing `main` alone), so a first-commit blame can still be wrong. Logs:
+  `~/.local/state/weasel-skulkr/scour/{plot.part1_1,symmetry}/scour.log`. Their branches carry the real fixes
+  (202's second readonly cast, 207's changeset level, both wrong reverts undone).
+- **`core.core.geometry`:** one delve pass ran by accident (`--dry` was ignored, now refused), $1.26, 1 new defect; it
+  then stopped because D4 has been found 5 times, so D4 wants a spot fix before the area delves again.
 
-### Done this session (skulkr, `main`)
+### Done this session
 
-Commits since `e702112`: `git log --oneline e702112..HEAD`. In short: `scour fix` honors `--local-fix`; usage-limit
-resets and the metered watch go through each job's agent; a Codex scour process is badged `GPT`; `scour next` and
-`scour guide` say a Codex session cannot run them; the ledger matcher runs on `saturate.matcher` (default `claude`) or
-`--matcher <agent>` (Mike: "for things like this, we should have a default and also support a cli arg to override
-it"); `scour ingest --force` takes a report for an `off` area; the recurrent badge is the magenta spot radio; mini-log
-lines lead with local `HH:MM`. The Codex TODO entry lists what is still open.
+skulkr `git log --oneline 830da06..HEAD`; weasel's are the hashes above plus `053cdee103` and `c3f4933647` (D21,
+D26, D27 restored by hand after wrong ejects, ruled `fixed`) and `0c1af2b0b1` (flaky SMIL browser test filed).
+The eject now retests with the preflight alone, probes each side of a blamed commit again (`main` alone included)
+and lands as flaky where a reading disagrees.
 
-Decisions not in the code: the Codex trailer `Codex <noreply@openai.com>` stays (Mike: "the trailer is fine"). Codex
-priced at $2 / $0.10 / $10 per million tokens (trackers; OpenAI's page may say half that, unconfirmed). Live delve cards
-starting at the delve's own first pass are correct; another session was editing `RunRow.tsx` (`delveStartOf`) at the
-time, so check before touching it.
+### Open
+
+- skulkr `docs/TODO.md`: the eject probes' unexplained typecheck readings (202's probe at 16 commits passed with the
+  bad cast in). `src/land.mjs` is past 300 lines (TODO).
+- Decisions not in the code: wallpaper `latticePoints` slowness on 1e308 extents is left alone (Mike: no more fuzz
+  work). Codex trailer stays; Codex priced $2 / $0.10 / $10 per million tokens. Live delve cards starting at the
+  delve's own first pass are correct.
 
 ## Latest (2026-12-04 ~13:00, PW session): seven guided fix runs landed
 
