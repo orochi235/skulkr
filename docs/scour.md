@@ -292,20 +292,32 @@ and the default `'eject'` does this instead, where the config has a preflight to
 
 1. **Retry.** The red result's own failures, after those `main` fails too are set aside, run again on the batch's tip
    (the preflight with the failing test files). If they all pass, they were flaky and the batch lands as it is.
-2. **Blame.** For the failures that hold, the fix commits of every branch in the batch, in order: a commit that alone
-   changed a path the failures name (a failing test file, or a path in a step's line) is checked once, by the
-   preflight on `main` with every other commit cherry-picked; failing that, the shortest failing prefix is found by
-   bisection, about log2 of the commit count preflights. Before blaming, each probe beside the blamed commit (the
-   prefix just short of it, `main` alone where that is the first, and the one ending at it, or the batch without the
-   named commit) runs once more; where a
-   second reading disagrees with the first, the failure is flaky and the batch lands as it is (2026-12-04).
-3. **Eject.** The blamed commit is reverted on its branch, the revert's message carrying `Ejected: <failure>`; the
-   batch is rebuilt and retested by the preflight alone, with the failed test files, and lands when that passes: a
-   revert only removes code, so the checks catch what it breaks and the full gate does not run again (Mike,
-   2026-12-04). The gate runs only where that preflight gives no verdict. The loop repeats while each test fails
-   fewer. The landing reads the revert as
-   it reads any ("Reverted fixes" above): the defect lands `not fixed` and is open again, to be fixed on its own. A
-   commit that will not revert leaves its whole branch out. Nothing found keeps the batch red, for a person.
+2. **Blame.** For the failures that hold, the fix commits of every branch in the batch, in order. First read from
+   git, no run (`src/scourEjectWhere.mjs`, Mike 2026-12-04: "bisect is a terrible way to do it if every step is a full
+   run"): each error naming `path(line,col)` or `path:line:col` is laid at the commit that last wrote that line on the
+   batch's tip, and one whose line no batch commit wrote, as when a type changed elsewhere, at the commits whose diffs
+   add or remove a name its message quotes. The commit most pointed at, else one that alone changed a path the
+   failures name, is checked once, by the preflight on `main` with every other commit cherry-picked (and without the
+   fixes after it on its branch where those will not apply alone). Failing that, the shortest failing prefix is found
+   by bisection, about log2 of the commit count preflights. A probe's verdict is by failing step, not error, so a
+   probe failing typecheck for another reason reads as failing: one more reason to read git first. Before blaming,
+   each probe beside the blamed commit runs once more; where a second reading disagrees with the first, the failure
+   is flaky and the batch lands as it is (2026-12-04). A steady failure, a step `saturate.ejectSteady` matches
+   (typecheck, lint), is never flaky: a commit git points at needs no second run, and a passing reading contradicted
+   later sends the bisection below it.
+3. **Eject.** The blamed commit is reverted on its branch, the revert's message carrying `Ejected: <failure>`. A
+   conflict only on files it added that `saturate.ejectDrop` matches (a changeset a later commit retitled) is settled
+   by deleting them; one that still will not revert alone is reverted with the fixes after it on its branch, so the
+   branch lands what came before it (Mike, 2026-12-04). The batch is rebuilt and retested by the preflight alone, with
+   the failed test files, and lands when that passes: a revert only removes code, so the checks catch what it breaks
+   and the full gate does not run again (Mike, 2026-12-04). The gate runs only where that preflight gives no verdict.
+   The loop repeats while each test fails fewer. The landing reads the revert as it reads any ("Reverted fixes"
+   above): the defects land `not fixed` and are open again, to be fixed on their own. A branch whose commit will not
+   revert even with its tail is left out whole. Nothing found keeps the batch red, for a person.
+
+**weasel lands by capstone repair** (`examples/weasel.config.mjs`, Mike 2026-12-04, after its first real ejects
+blamed wrong commits, gave up on a changeset conflict, and passed a type error as flaky), until this blame is proven on
+a real batch.
 
 Each ejection appends `{ at, area, ids, sha, subject, keys, branch, round }` to `<state>/scour/ejected.jsonl` (one line
 per ejection, unpruned: a few hundred bytes each). `scour ls --json`'s `ejected` lists the defects an ejection named that

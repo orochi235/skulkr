@@ -13,6 +13,9 @@ import { failedWhereIn } from './gate.mjs';
 import { failureKeysIn, runPreflight, testsToRerun } from './preflight.mjs';
 import { ledgerOf } from './ledger.mjs';
 import { trailerDefectsOf } from './progress.mjs';
+import { stripAnsi } from './ansi.mjs';
+import { revertOn } from './scourEjectRevert.mjs';
+import { commitsNamedIn } from './scourEjectWhere.mjs';
 import { openTestFor, registryFixedIn, registryLinesIn } from './scourFixStatus.mjs';
 
 export const ejectedLogOf = (cfg) => join(cfg.state, 'scour', 'ejected.jsonl');
@@ -91,17 +94,25 @@ export const pathSuspectsOf = (commits, text, gate, cfg) => {
  * side of the commit found is run once more: a flaky test passes and fails on the same tree, so where a second reading
  * disagrees with the first, answers `{ flaky: true }`. Otherwise answers the commit, or null when neither finds one.
  */
-export const blameOf = async ({ commits, keys, text, cfg, probe, say }) => {
+export const blameOf = async ({ commits, keys, text, cfg, probe, say, named = /** @type {any[]} */ ([]) }) => {
   /** Whether `picks` reads as it did once (failing where `failed`) when probed again: null for no verdict. */
   const holds = async (picks, failed) => {
     const again = await probe(picks);
     return again === null ? null : (again.length > 0) === failed;
   };
   /** `c` where every reading `sides` lists, `[picks, failed]`, holds when run again; else flaky, or null. */
+  const steady = cfg.saturate?.ejectSteady;
+  // A typecheck or lint reads the same on the same tree, so where two readings disagree the failing one is right.
+  const isSteady = steady instanceof RegExp && keys.every((k) => steady.test(k));
   const confirmed = async (c, sides) => {
     for (const [picks, failed] of sides) {
       const held = await holds(picks, failed);
       if (held === null) return null;
+      if (!held && isSteady) {
+        if (failed) continue;
+        say(`eject: with ${picks.length} of ${commits.length} commits, the failures failed when run again, and they read the same on one tree; bisecting below ${picks.length}`);
+        return { below: picks.length };
+      }
       if (!held) {
         say(`eject: with ${picks.length} of ${commits.length} commits, the failures ${failed ? 'passed' : 'failed'} when run again; flaky, not blaming ${c.sha.slice(0, 10)}`);
         return { flaky: true };
@@ -109,48 +120,48 @@ export const blameOf = async ({ commits, keys, text, cfg, probe, say }) => {
     }
     return c;
   };
-  const suspects = pathSuspectsOf(commits, text, cfg.gate, cfg);
+  // The commit the errors' lines or names point at comes first, read from git (`commitsNamedIn`); else the one commit
+  // touching a path the failures name.
+  const suspects = named?.length ? named.slice(0, 1) : pathSuspectsOf(commits, text, cfg.gate, cfg);
   if (suspects.length === 1) {
     const [s] = suspects;
-    const rest = commits.filter((c) => c !== s);
-    const without = await probe(rest);
-    if (without && without.length === 0) {
-      say(`eject: ${s.sha.slice(0, 10)} is the one commit the failures name, and the batch passes without it`);
-      return confirmed(s, [[rest, false]]);
+    // Without `s`, else without `s` and the fixes after it on its branch, which may build on it.
+    const after = commits.filter((c) => c.branch === s.branch && commits.indexOf(c) > commits.indexOf(s));
+    let rest = commits.filter((c) => c !== s);
+    let without = await probe(rest);
+    if (without === null && after.length) {
+      rest = rest.filter((c) => !after.includes(c));
+      without = await probe(rest);
     }
-    say(`eject: ${s.sha.slice(0, 10)} is the one commit the failures name, but ${without ? `${without.length} still fail` : 'the check gave no verdict'} without it; bisecting`);
+    if (without && without.length === 0) {
+      say(`eject: ${s.sha.slice(0, 10)} is the commit the failures point at, and the batch passes without it`);
+      // A steady failure reads the same on the same tree: one run is the answer.
+      if (isSteady) return s;
+      const sure = await confirmed(s, [[rest, false]]);
+      if (sure?.below === undefined) return sure;
+    }
+    say(`eject: ${s.sha.slice(0, 10)} is the commit the failures point at, but ${without ? `${without.length} still fail` : 'the check gave no verdict'} without it; bisecting`);
   }
   // Commits 0..lo pass, 0..hi fail: the batch's whole list fails, as the retry showed, and `main` alone passes.
-  let lo = 0;
-  let hi = commits.length;
-  while (hi - lo > 1) {
-    const mid = Math.floor((lo + hi) / 2);
-    const failing = await probe(commits.slice(0, mid));
-    if (failing === null) return null;
-    say(`eject: with the first ${mid} of ${commits.length} commits, ${failing.length} of ${keys.length} failures fail`);
-    if (failing.length) hi = mid;
-    else lo = mid;
-  }
-  if (hi < 1) return null;
-  // The whole list failed twice already (the gate and the retry); `main` alone, where it is the passing side, is probed
-  // too, since only the landing's check on `main`'s tip read it before.
-  const sides = [[commits.slice(0, lo), false], ...(hi < commits.length ? [[commits.slice(0, hi), true]] : [])];
-  return confirmed(commits[hi - 1], sides);
-};
-
-/** Reverts `c` on its branch, the revert naming why; answers the revert's sha, or null when it would not apply. */
-const revertOn = (cfg, root, c, keys) => {
-  const tree = addWorktree(root, `${cfg.naming.prefix}-eject-${c.sha.slice(0, 10)}`, c.branch, c.branch);
-  const git = gitIn(tree);
-  try {
-    git('revert', '--no-commit', c.sha);
-    git('commit', '-q', '-m', `Revert "${c.subject}"\n\nThis reverts commit ${c.sha}.\n\nEjected: ${keys[0]}${keys.length > 1 ? ` and ${keys.length - 1} more` : ''}`);
-    return git('rev-parse', 'HEAD');
-  } catch {
-    try { git('revert', '--abort'); } catch { /* nothing started */ }
-    return null;
-  } finally {
-    removeWorktree(root, tree);
+  for (let top = commits.length; ;) {
+    let lo = 0;
+    let hi = top;
+    while (hi - lo > 1) {
+      const mid = Math.floor((lo + hi) / 2);
+      const failing = await probe(commits.slice(0, mid));
+      if (failing === null) return null;
+      say(`eject: with the first ${mid} of ${commits.length} commits, ${failing.length} of ${keys.length} failures fail`);
+      if (failing.length) hi = mid;
+      else lo = mid;
+    }
+    if (hi < 1) return null;
+    // The whole list failed twice already (the gate and the retry); `main` alone, where it is the passing side, is
+    // probed too, since only the landing's check on `main`'s tip read it before.
+    const sides = [[commits.slice(0, lo), false], ...(hi < commits.length ? [[commits.slice(0, hi), true]] : [])];
+    const sure = await confirmed(commits[hi - 1], sides);
+    if (sure?.below === undefined) return sure;
+    if (sure.below < 1) return null;
+    top = sure.below;
   }
 };
 
@@ -202,22 +213,27 @@ export const createEjector = (ctx, { root, lanes, round }) => async ({ batch, ti
       removeWorktree(root, tree);
     }
   };
-  const blamed = await blameOf({ commits, keys: held, text, cfg, probe, say });
+  const named = commitsNamedIn(git, tip, commits, stripAnsi(text));
+  if (named.length) say(`eject: the errors point at ${named.map((c) => `${c.sha.slice(0, 10)} (${c.area})`).join(', ')}`);
+  const blamed = await blameOf({ commits, keys: held, text, cfg, probe, say, named });
   if (blamed?.flaky) return { flaky: true };
   if (!blamed) {
     say('eject: no one commit fails them; the batch stays red');
     return { ejected: [], out: [] };
   }
-  const ids = trailerDefectsOf(blamed.body);
-  const revert = revertOn(cfg, root, blamed, held);
+  const got = revertOn(cfg, root, blamed, held);
+  const taken = got ? commits.filter((c) => got.reverted.includes(c.sha)) : [blamed];
+  const ids = [...new Set(taken.flatMap((c) => trailerDefectsOf(c.body)))];
+  const revert = got?.sha;
   const entry = { at: new Date().toISOString(), area: blamed.area, ids, sha: blamed.sha, subject: blamed.subject, keys: held, branch: blamed.branch, round };
   mkdirSync(dirname(ejectedLogOf(cfg)), { recursive: true });
   if (!revert) {
-    say(`eject: ${blamed.sha.slice(0, 10)} (${blamed.area} ${ids.join(' ') || 'no defect'}) would not revert on ${blamed.branch}; leaving the branch out`);
+    say(`eject: ${blamed.sha.slice(0, 10)} (${blamed.area} ${ids.join(' ') || 'no defect'}) would not revert on ${blamed.branch}, alone or with the fixes after it; leaving the branch out`);
     appendFileSync(ejectedLogOf(cfg), `${JSON.stringify({ ...entry, whole: true })}\n`);
     return { ejected: [], out: [blamed.branch] };
   }
-  say(`eject: reverted ${blamed.sha.slice(0, 10)} "${blamed.subject}" (${blamed.area} ${ids.join(' ') || 'no defect'}) on ${blamed.branch}; its defects go back to be fixed alone`);
+  const also = taken.length > 1 ? ` with the ${taken.length - 1} fixes after it, which build on it` : '';
+  say(`eject: reverted ${blamed.sha.slice(0, 10)} "${blamed.subject}"${also} (${blamed.area} ${ids.join(' ') || 'no defect'}) on ${blamed.branch}; its defects go back to be fixed alone`);
   appendFileSync(ejectedLogOf(cfg), `${JSON.stringify({ ...entry, revert })}\n`);
   return { ejected: [{ ...entry, revert }], out: [] };
 };

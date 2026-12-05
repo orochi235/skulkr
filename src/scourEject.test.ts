@@ -55,7 +55,7 @@ describe('the eject step', () => {
     expect(got.ejected![0]).toMatchObject({ area: 'src', ids: ['D2'], keys: ['core src/x.test.ts :: x stays good'] });
     expect(p.git('log', '-1', '--format=%B', 'scour1-src-b1')).toMatch(/^Revert "fix b"\n\nThis reverts commit [0-9a-f]{40}\.\n\nEjected: core src\/x\.test\.ts :: x stays good/);
     expect(p.git('ls-tree', '--name-only', 'scour1-src-b1', 'src/')).not.toContain('x.test.ts');
-    expect(p.said.some((l) => l.includes('the one commit the failures name'))).toBe(true);
+    expect(p.said.some((l) => l.includes('the commit the failures point at'))).toBe(true);
     expect(ejectionsIn(p.cfg).map((e: any) => e.ids)).toEqual([['D2']]);
     expect(ejectedOpenIn(p.cfg, () => true).map((e: any) => `${e.area} ${e.id}`)).toEqual(['src D2']);
     expect(ejectedOpenIn(p.cfg, () => false)).toEqual([]);
@@ -118,6 +118,24 @@ describe('blameOf', () => {
     expect(await blameOf({ commits: named, keys: ['k'], text: 'fleet-fail: core t.test.ts :: k', cfg: { ...cfg, preflight: null }, probe, say: () => {} })).toEqual({ flaky: true });
     runs = 5;
     expect(await blameOf({ commits: named, keys: ['k'], text: 'fleet-fail: core t.test.ts :: k', cfg: { ...cfg, preflight: null }, probe: async () => [], say: () => {} })).toBe(named[1]);
+  });
+
+  it('takes the commit the errors point at with one run for a steady failure', async () => {
+    const probes: number[] = [];
+    const probe = async (picks: unknown[]) => (probes.push(picks.length), picks.includes(commits[2]) ? ['npm run typecheck'] : []);
+    const steady = { ...cfg, saturate: { ejectSteady: /typecheck/ } };
+    expect(await blameOf({ commits, keys: ['npm run typecheck'], text: '', cfg: steady, probe, say: () => {}, named: [commits[2]] })).toBe(commits[2]);
+    expect(probes).toEqual([6]);
+  });
+
+  it('bisects below a passing reading a steady failure contradicts, rather than calling it flaky', async () => {
+    let threes = 0;
+    // Commit 3 breaks it; the first reading of three commits wrongly passed.
+    const probe = async (picks: unknown[]) => (picks.length === 3 && (threes += 1) === 1 ? [] : picks.length >= 3 ? ['npm run typecheck'] : []);
+    const steady = { ...cfg, saturate: { ejectSteady: /typecheck/ } };
+    const said: string[] = [];
+    expect(await blameOf({ commits, keys: ['npm run typecheck'], text: '', cfg: steady, probe, say: (l: string) => said.push(l) })).toBe(commits[2]);
+    expect(said.some((l) => l.includes('bisecting below 3'))).toBe(true);
   });
 
   it('gives up on a probe with no verdict', async () => {

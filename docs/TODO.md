@@ -6,8 +6,12 @@ Open work on skulkr. Each entry says when it closes.
   24 commits, `typecheck` passed though those commits held `dragAction.test.ts:196`'s TS4104 cast, and with 17 it
   failed, so the eject reverted quantity's `5d245d0455`, which touches no plot file. Suspect the probe tree's checks
   (incremental `tsbuildinfo`, or `--changed` scoping against the probe's base) rather than the code. Read
-  `eject-probe-*.preflight.log` in `~/.local/state/weasel-skulkr/scour/fix-202/`. Closes when a probe's verdict is
-  shown to match a clean check of its tree, or the cause is fixed.
+  `eject-probe-*.preflight.log` in `~/.local/state/weasel-skulkr/scour/fix-202/`. Again in 207's landing: the first 5
+  of 11 commits passed typecheck on teitou (`eject-probe-2`) and failed with 211's `stopWriting` error on msb-uai
+  (`eject-probe-5`). Separately, a probe's verdict is by failing step, not error, so a probe failing typecheck for
+  another reason matches (210 blamed D1 that way). Git blame now runs first (docs/scour.md "Ejecting"), but bisection
+  still trusts these readings. Closes when a probe's verdict is shown to match a clean check of its tree, or the cause
+  is fixed, and probes compare errors rather than step names.
 - [ ] (P2) Run skulkr on Codex alone (Mike, 2026-12-04: "i want skulkr to be as agnostic as possible so i can
   configure it to run with codex instead"). Codex runs review, match and fix jobs (`src/agent/codex.mjs`); usage-limit
   waits, the metered watch and the card's badge (`GPT`) go through each job's agent; `scour next` and `scour guide`
