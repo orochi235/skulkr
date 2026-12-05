@@ -7,6 +7,42 @@ For the next session in skulkr. Updated 2026-12-05 ~10:30 local (session 133ead2
 On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. Live jobs: `pgrep -fl "skulkr.mjs scour"`.
 Commit each verified change on `main` without asking (Mike, 2026-11-27).
 
+## Latest (2026-12-05 ~12:45, session 01SfWvnb): guided fix 218 red on one lint; delve sources; area names
+
+### Next, word for word
+
+- Mike (~12:12): "let's do guided fixes of the area with the most open defects". That was `geom.paths.simplify`
+  (`geom.paths.part2_2`), 35 open in 3 batches. **Guided fix 218** (batch 1, all 16 defects) is committed on
+  `scour218-geom.paths.part2_2-b1` (4 commits, tip `21912d9bbc`) and its landing went **red on one lint**:
+  `packages/geom/src/paths/resamplePath.ts:168:45 weasel/no-hand-lerp` (`s0 + (s1 - s0) * u` in `fitPiece`; use
+  `lerp` from `../scalar`, as `arcRun.ts` does). Log `/private/tmp/claude-501/skulkr-guide/land218.log`, preflight log
+  `~/.local/state/weasel-skulkr/scour/fix-218/preflight-81eb93a296.preflight.log`. To finish: from `~/src/weasel`,
+  `skulkr scour guide geom.paths.part2_2 --tenant weasel` (takes the open run back up and recreates the worktree),
+  fix the line in a commit with trailer `Defect: D25`, then `scour guide geom.paths.part2_2 --land --tenant weasel`.
+  After it lands, open batches 2 and 3 the same way. Session 01SfWvng is guiding the next four areas, not this one.
+- Choices in 218 Mike may ask about: D25's spike is now followed to 0.55 (was 20) against tolerance 0.5, capped by
+  `MAX_HALVINGS`; D15/D16 fixed in `pathStructure.ts`/`segmentType.ts`, not `segmentEnds` (13 callers); D23 also
+  passes the origin in core's `enumerateAnchors` and diagram's `segmentStations`, beyond the ruling's five readers.
+
+### Done this session (skulkr, pushed through `16d5199`; `2deee2f` unpushed)
+
+- `7cc9d48`: a queued delve's reviewers: `scour cut <areas…> --sources codex` per area, and the `delveSources` lane
+  (`scour lanes --delve-sources`, dashboard Prefs → Runs "Delves review with"). Weasel's is set to **codex** (Mike:
+  "yes" to restarting the drain on Codex). The old drain was stopped; the cut had been emptied at 12:04:32 by
+  something other than me, and Mike said "just leave the 21" (the 21 unstarted areas stay off the cut).
+- `2deee2f`: Mike: "make sure our tools can take either the original or renamed id" (stroke.outline = `stroke_2`).
+  Guided `Defect: <area> D3` lines match id or name, hand-fix trailers read names back to ids, `skulkr tier` resolves
+  names, `skulkr defects` reads a subarea as its partition area. A guided run opened before `2deee2f` has no `name`
+  in its `guided.json` and still matches ids only.
+
+### Open with Mike
+
+- **Delve 316 on `stroke_2`** (pid 7479, his Codex session's fleet run `codex-delves-20261205T170731Z`, 50 areas,
+  `--fleet --sources codex --matcher codex`): its ledger match never returns from orochi (`onto do: job finished but
+  its output did not come back: … no such path … .skulkr/out`), so the dashboard shows it running. Inferred cause: no
+  fleet node has Codex (skulkr TODO "Run skulkr on Codex alone"); orochi not checked. Asked whether to stop it or
+  rerun with `--matcher claude`; no answer. Not Mike's naming theory: the review and logs use `stroke_2` throughout.
+
 ## Latest (2026-12-05 ~12:40, session 01SfWvng): whole-area guided fixes on the queue's top four
 
 Mike: "do guided fixes over the 4 areas with the most open defects. i mean the whole area, not just one round of 16".
