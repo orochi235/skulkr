@@ -9,6 +9,13 @@ Commit each verified change on `main` without asking (Mike, 2026-11-27).
 
 ## Latest (2026-12-05 ~12:00, session 26688434): 214 relanding, 216 landing, 217 open with a subagent
 
+### Update ~11:40
+
+All three were red only on `check:unnameable` (diagram's `FitNode`), which `main` failed too, but the check on `main`
+never ran postbuild steps. Fixed on weasel `main` (`f0f59f60ea`, exports `FitNode`) and in skulkr (`03520bd`, the
+check on `main` reruns failed postbuild steps). 214 relaunched (`land214d.log`), 217 still landing on its own; both
+wait for the merge lock behind 215 (Mike's Codex session, pid 7978). Then relaunch 216 once 214 is on `main`.
+
 ### Requests, word for word
 
 - Mike (~09:25): "once these land, start 4 more guided fixes in sequence". Opened so far: 214, 216, 217; **one more to
