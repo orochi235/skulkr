@@ -7,52 +7,40 @@ For the next session in skulkr. Updated 2026-12-05 ~00:30 local. Check each clai
 On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. Live jobs: `pgrep -fl "skulkr.mjs scour"`.
 Commit each verified change on `main` without asking (Mike, 2026-11-27).
 
-## Latest (2026-12-05 ~00:30, session 26688434): every queued landing is on `main`; eject blames by git; ingest only stages
+## Latest (2026-12-05 ~09:20, session 26688434): 203 landed; 212 and 213 landing
 
 ### Requests, word for word
 
-- Mike (~21:20): "no, i mean NOTHING IS LANDING", then "land the fucking branches". Done: 207, 211 (with a hand fix,
-  `41b79be53f` on `main`), 210, 202 and 203 are on weasel `main` (`git log --oneline -12 main` in `~/src/weasel`).
-  `main` still fails `kitActionParams.test.tsx` from its own `9cff8615f1` (rename livePathEdit); landings go over it.
-- Mike: "you can't look at diffs? bisect is a terrible way to do it if every step is a full run", then "yes" to
-  laying failures at the commit git blames. Built: skulkr `2ef3cc4` (docs/scour.md "Ejecting").
-- Mike (on the eject mess, ~21:35): switched weasel back to capstone repair: `saturate.landRepair: 'capstone'` in
-  `examples/weasel.config.mjs` (`ff07b45`). Eject's new blame is unproven on a real batch; weasel stays on capstone
-  until it is. Ask Mike before switching back.
-- Mike (~22:10): "something is lagging mouse input". Cause: a Codex session's
-  `/tmp/skulkr-saturation/ingest-weasel-review-batch.cjs --apply`, 188 `scour ingest`s back to back, each checking out
-  the whole weasel tree and running the matcher (load 214). Mike: "you don't need to check out a whole fucking tree
-  just to file a bug", "just file the goddamn bug. if it doesn't match later, fine". Built: `5f1f075`, ingest only
-  stages the report; the area's next delve or `scour fold` matches it.
+- Mike (~08:45): "is 203 actually stuck landing?" It was not landing at all: the prior handoff wrongly said 203 was
+  on `main`. Its last attempt (2026-12-04 19:40) died on a property-test timeout, since fixed by `main`'s
+  `0182cce398` taking `*.pbt.test.*` out of routine runs. Relaunched; landed at weasel `5b3525567b` over three
+  failures `main` has too (two draw IndexedDB persistence tests, `kitActionParams.test.tsx`).
+- Mike: "also the queues should support multi/range select" — the dashboard queues; filed in kouhai as
+  `#queue-multi-select` (t-939), not built.
+- Mike: "when one of those lands, start another guided fix". Done: guided fix 213 on `font_3` (font.registry), 12 of
+  13 fixed in `d81a05c446` and `1ee5447f97`; D2 ruled `fixed` by `48b15e2312`.
 
-### State at hand-off
+### Running at hand-off (weasel)
 
-- **Codex's app-server is frozen** (`kill -STOP 45053`), so it cannot restart that batch. Resume with
-  `kill -CONT 45053`; its batch is now cheap. Mike hasn't said to resume it.
-- **fix 212 `core.core.scene.part3_2`, open:** worktree `~/src/weasel/.worktrees/audit-scour-guide212`, defects in
-  `~/.local/state/weasel-skulkr/scour/fix-212/jobs/core.core.scene.part3_2~b1/scour.md`. Committed: D1 D6 D7, D3, D4.
-  Left: D2, D8 (`snapshotShape.ts`), D9 (`scrollOffsets.ts`), D10 (`serialization.ts`). Then
-  `scour guide core.core.scene.serialization --land`, then record rulings (`skulkr-rule` skill):
-  - D12 dismiss: `reconcileSpecs.test.ts` "keeps a replaced container scrolled" asserts a node replaced under its id
-    in one edit keeps its view state, as its selection; same id in one edit is the same node by design.
-  - D11 dismiss: a session's `subscribe` hears `loadState` through the scene's notifier and `getVersion` moves with the
-    content version (`editingSession.test.ts`, "tells a session's subscribers when loadState drops…", commit
-    `281c7fbc6a`, no `Defect:` trailer).
-- **font.registry** guided fix (the third of Mike's "3 guided fix rounds") not opened.
+Logs: `/private/tmp/claude-501/skulkr-guide/land212b.log` and `land213.log`. Read both every few minutes and act on a
+red result at once (read its log's errors first; fix the branch by hand in a worktree, stop the landing by its PID,
+relaunch with `skulkr scour guide <area> --land --tenant weasel`).
+
+- **213 (`font_3`)** holds the merge lock; preflight passed, gate running.
+- **212 (`core.core.scene.part3_2`)** waits behind it at tip `3dfd686a49`. Its first landing left the branch out:
+  my D8 check refused `scene.ownership.test.ts`'s placeholder `units: { length: 'mm' } as never`, and the capstone
+  repair missed it. Fixed by hand (real unit scope, the repair's typed-key commit for `check:proto-index`, a
+  changeset). D11 and D12 are ruled dismissed on `main`.
+- `check:changesets` fails on `main` itself (changeset titles over 140 characters); landings set it aside.
+
+### Carried over
+
+- **Codex's app-server** (pid 45053) shows state `Ss`, so something resumed it; a Codex `scour ingest` batch was
+  running cheaply (ingest only stages now).
+- Weasel lands by capstone repair (`saturate.landRepair: 'capstone'`); ask Mike before switching back to eject.
+- Offered, no answer: keep Spotlight out of `~/.local/state/weasel-skulkr/trees`; clear dead `playwright-mcp`
+  servers.
 - skulkr unpushed: `git log --oneline @{u}..HEAD`.
-
-### Lessons (Mike was right, and angry)
-
-- A guided round's session watches its landings: read each `land*.log` every few minutes and act on a red result at
-  once (fix the branch by hand, relaunch). Logs this session: `/private/tmp/claude-501/skulkr-guide/land*.log`.
-- Read the red log's errors before anything else; the file and line usually name the commit.
-
-### Open
-
-- Offered, no answer: keep Spotlight out of `~/.local/state/weasel-skulkr/trees`; clear `playwright-mcp` servers whose
-  sessions are dead.
-- TODO.md P2 "Eject probes gave readings their trees cannot explain" now also notes probes match by step name, not
-  error.
 
 ## Earlier (2026-12-04 ~20:55, session 5d8ea285): ejects that blamed the wrong commit, property tests out of routine runs
 
