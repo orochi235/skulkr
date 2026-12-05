@@ -50,14 +50,10 @@ From the fix queue (`scour queue ls`; the ledgers' larger "open" counts are stal
 per area with every open defect (`scour guide <area> --defects <all>`), fixer subagents one at a time (two halves for
 the big areas), each `--land` overlapping the next area's fixing. Logs `/private/tmp/claude-501/skulkr-guide/land<N>.log`.
 
-- **219 landed** at `03f3bde3aa`. Still to file in weasel's
-  `docs/TODO.md`: FitLabel's new `useCommittedElement` duplicates `Bar/useBarOverflow.ts`'s inline pattern; and
-  `useFitScope`'s `settleSpent` checks the scope's own step, not the shown one (D2's bug, same shape).
-- **218 landed** at `01f95dc05b` (lint fix `576c445790`, plus one capstone repair).
-- **220 `geom.paths.part2_2`**: last 19 fixed in 9 commits, landing (log `land220.log`).
+- **219** landed at `03f3bde3aa`, **220** at `1be4db674f`; 219's two follow-ups filed in weasel's TODO (`b15c8c723d`).
 - **221 `forge.shell.part1_4`** (forge.shell.info, 24): fixer subagent running; worktree `audit-scour-guide221`.
-- Next: `geom.paths.part2_3` (transform, 27) **after 220 lands** (shares reachPath/pathEndExtension/tugPathEnd), then
-  `core.core.layers.tiles` (15).
+- **222 `geom.paths.part2_3`** (transform, 27): opened, worktree `audit-scour-guide222`; its fixer starts when 221's
+  finishes. Then `core.core.layers.tiles` (15).
 
 ## Earlier (2026-12-05 ~12:00, session 01SfWvnb): 214 and 217 landed, 216 landing; questions ruled
 
