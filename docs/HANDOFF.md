@@ -1,16 +1,40 @@
 # Handoff
 
-For the next session in skulkr. Updated 2026-12-05 ~10:15 local (session 01SfWvnb). Check each claim against the tree.
+For the next session in skulkr. Updated 2026-12-05 ~10:30 local (session 133ead24). Check each claim against the tree.
 
 ## State
 
 On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. Live jobs: `pgrep -fl "skulkr.mjs scour"`.
 Commit each verified change on `main` without asking (Mike, 2026-11-27).
 
+## Latest (2026-12-05 ~10:30, session 133ead24): first, finish guided fix 214
+
+**Guided fix 214 has stalled since ~09:48 and is yours.** Its lease names pid 85962, this Claude Code process, which
+survives `/clear`, so the dashboard shows it alive while nobody works it. Finish D2 and D10 and land it, per "Guided fix
+214" below, then open the next guide (the fix queue moved: read `skulkr scour queue ls --tenant weasel` first).
+
+### Requests, word for word (this session)
+
+- Mike: "look through all of the open questions and resolve any that you can". Done: 25 scour defects ruled on weasel
+  `main` (`rulings.jsonl`), 12 `fix` with a direction, 4 `dismiss`, 7 `filed` (weasel TODO entries `23072730df`).
+  Left: **symmetry D6, D16 are Mike's call** (asked in chat, no answer yet: whether the symmetry axis lives in the
+  parent's frame; whether bake turns a nested third-party copier into nodes). forge.shell.part1_4 (8) and
+  labkit.chrome_1 (2) wait for their delves in the Codex run to stop (kouhai t-947 `#rule-after-live-delves`).
+- Mike: "make sure that these either actually get fixed by their fixer agent, or not marked as fixed". A `fix` ruling
+  reads `flagged` and stays open until a verified run lands. I bumped the nine `fix`-ruled areas to the fix queue's head
+  (`scour bump … --fix`; undo with `--clear`). No fix drain is running; nothing spends until one starts.
+- Mike: "in the future i'll try not to have questions resolve while an active fix round is going in that area. but we
+  should support that if possible". Done, `88347fd`: an out batch with no record holds to rulings made before its run
+  started (a run's start falls back to its directory's birth time).
+- Mike: "if delves are running on codex, they should have the GPT badge instead of MSB or PW". Done: `384921f` (a delve
+  badges by its `--sources`), `66fa9f4` (a guided lease records the agent id; `Codex` read as `codex`). The running
+  Codex run (pid 34601) loaded the old code and shows MSB until it ends.
+- Mike: chart boxes on the run cards and the area detail (`63d89e3`), and "add an entry in the top row of the hero
+  readout of the bottom panel for questions" in the stack's needs-a-decision color (`b404799`).
+
 ## Latest (2026-12-05 ~10:15, session 01SfWvnb): ten Codex delves running; map arrow; Codex can guide
 
-Guided fix 214 below (D2, D10 left) is leased to this Claude Code process, pid 85962, which survives `/clear`; this
-session did not touch it. Next after the Codex run is checked: finish 214, then the three guided fixes queued after it.
+(214 is now the top section's first job.)
 
 ### Requests, word for word (this session)
 
