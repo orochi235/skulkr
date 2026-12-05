@@ -50,7 +50,7 @@ export const pointedBoxIn = (layout: ReturnType<typeof layoutMap>, rises: Readon
 
 /** An arrow over the whole page, from `from` (in the viewport) to `box` (in the map host's pixels); it takes no pointer
  *  events. */
-export function MapArrow({ box, from, host }: { box: Box; from: DOMRect; host: RefObject<HTMLElement | null> }) {
+export function MapArrow({ box, from, host, color }: { box: Box; from: DOMRect; host: RefObject<HTMLElement | null>; color: string }) {
   const [origin, setOrigin] = useState<Point | null>(null);
   useLayoutEffect(() => {
     const r = host.current?.getBoundingClientRect();
@@ -61,7 +61,7 @@ export function MapArrow({ box, from, host }: { box: Box; from: DOMRect; host: R
   if (!points) return null;
   return createPortal(
     <svg className={s.arrow} aria-hidden="true">
-      <polygon points={points} />
+      <polygon points={points} fill={color} />
     </svg>,
     document.body,
   );

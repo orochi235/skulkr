@@ -51,6 +51,9 @@ export const DASH_PREFS = pref.group('Dashboard', {
       description: 'How much color an area a map leaves out loses, by a search or the round shown: 100% is fully gray.',
       min: 0, max: 100, step: 5, control: 'slider', unit: { scale: 1, suffix: '%' },
     }),
+    pointer: pref.color('Arrow and selection', '#5b4fe0', {
+      description: "The color of the arrow from a hovered area name to the map, and of the outline around the area picked on the map.",
+    }),
     loupe: pref.boolean('Loupe', false, {
       description: 'A magnifier over the map, following the pointer; F2 toggles it.',
     }),

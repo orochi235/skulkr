@@ -10,7 +10,6 @@
 }
 
 .arrow polygon {
-  fill: var(--wzl-accent);
   fill-opacity: 0.9;
   stroke: var(--audit-panel, var(--wzl-bg, #fff));
   stroke-width: 2.5;

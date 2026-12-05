@@ -25,7 +25,7 @@ const FEATURES = [presets.pick];
 const SELECTION_OPTIONS = { mode: 'single' } as const;
 // The selection traces each cell's silhouette, so a raised one is outlined as the block it is drawn as; cells drawn over
 // it cover it, the covered part still showing faintly through them.
-const LAYERS = { selectionOverlay: { outline: { follow: 'shape' as const, width: 2, mask: { hidden: 0.35 } } } };
+const layersFor = (color: string) => ({ selectionOverlay: { outline: { follow: 'shape' as const, width: 2, mask: { hidden: 0.35 }, paint: { color } } } });
 
 export interface TreemapProps {
   readonly scene: AuditScene;
@@ -101,6 +101,8 @@ export function Treemap({ scene, selection, areas, palette, phases, estimates, o
   const hudEntry = useHudContribution(hud);
   const ambient = useMemo(() => [hudEntry], [hudEntry]);
   const [loupe, setLoupe] = useDashPref('map.loupe');
+  const [pointer] = useDashPref('map.pointer');
+  const layers = useMemo(() => layersFor(pointer), [pointer]);
   const closeLoupe = useCallback(() => setLoupe(false), [setLoupe]);
   // useLoupe reads the canvas once, on mount, so the lens mounts only after the canvas has.
   const [canvasReady, setCanvasReady] = useState(false);
@@ -211,12 +213,12 @@ export function Treemap({ scene, selection, areas, palette, phases, estimates, o
           features={FEATURES}
           selection={selection}
           selectionOptions={SELECTION_OPTIONS}
-          layers={LAYERS}
+          layers={layers}
           backgroundFill={{ color: palette.panel }}
           animator={animator}
           onHover={onHover}
         />
-        {pointedBox && pointAt && <MapArrow box={pointedBox} from={pointAt.from} host={hostRef} />}
+        {pointedBox && pointAt && <MapArrow box={pointedBox} from={pointAt.from} host={hostRef} color={pointer} />}
         {canvasReady && <MapLoupe canvasRef={canvasRef} hud={hud} visible={loupe} onClose={closeLoupe} />}
       </div>
       <div className={s.legend}>
