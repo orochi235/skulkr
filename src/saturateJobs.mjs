@@ -5,11 +5,11 @@
 import { readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { JOB_OUT } from './config.mjs';
-import { preloadedFiles, stageIn } from './area.mjs';
+import { preloadedFiles } from './area.mjs';
 import { fill, brief, projectVars } from './brief.mjs';
 import { dispatch } from './dispatch.mjs';
 import { isFinished, parseFindings, reviewText } from './findings.mjs';
-import { matchShell, reviewShell } from './jobs.mjs';
+import { matchShell, reviewShell, stageIn } from './jobs.mjs';
 import { agentFor, requireAgents } from './agent/index.mjs';
 import { ledgerDirOf, ledgerMatchPrompt, matchOf } from './ledger.mjs';
 import { recentlyChanged, reviewFileList } from './reviewFiles.mjs';

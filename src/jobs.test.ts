@@ -120,6 +120,12 @@ describe('verify and repair job lines', () => {
     expect(shell).toContain('git format-patch --stdout "$BASE..HEAD"');
   });
 
+  it("stream a repair through the fixer's progress filter, so its log shows its work as it goes", () => {
+    const shell = repairShell(cfg, 'core', 15);
+    expect(shell).toContain('--output-format stream-json');
+    expect(shell).toContain('.skulkr/in/progress.mjs --commits 1 --checks .skulkr/in/checks.json --proof .skulkr/out/checks.passed');
+  });
+
   it("run the GUI part's own command with no probe in a GUI verify job", () => {
     const shell = verifyShell(cfg, 'core', { gui: true });
     expect(shell).not.toContain('claude -p');

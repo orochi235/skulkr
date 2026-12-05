@@ -8,7 +8,8 @@
  */
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { fixInto, stageIn } from './area.mjs';
+import { fixInto } from './area.mjs';
+import { stageIn } from './jobs.mjs';
 import { addWorktree, gitIn, removeWorktree } from './batch.mjs';
 import { onStopSignal } from './scourTeardown.mjs';
 import { JOB_IN } from './config.mjs';

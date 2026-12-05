@@ -222,6 +222,9 @@ weasel cutover.
     "Ejecting", Mike, 2026-12-04).
   - the scour estimate taking Chapman between two sources where it leaves more unseen than Chao2 pooled, so the stop
     rule, the queue's price and order, and Left and Chance with it (README "The report", Mike, 2026-12-04).
+  - a repair (capstone, conflict, or a fixer's verify) streaming through the fixer's progress filter, so its log
+    carries `skulkr:` lines and a commit counter as it works, and the tree it runs in staged with the filter
+    (2026-12-05).
   Everything else stays at parity.
 - Never run a real round from here against a project without being asked: a run spends money and fast-forwards
   that project's `main`.

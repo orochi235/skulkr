@@ -10,7 +10,7 @@ import { join } from 'node:path';
 import { brief, fill, projectVars } from './brief.mjs';
 import { JOB_IN } from './config.mjs';
 import { dispatch } from './dispatch.mjs';
-import { AREA_MBOX, baselineShell, jobDir, repairShell, stoppedBeforeModel, timeoutOf, verifyShell } from './jobs.mjs';
+import { AREA_MBOX, baselineShell, stageIn, jobDir, repairShell, stoppedBeforeModel, timeoutOf, verifyShell } from './jobs.mjs';
 import { GUI_OUT, failedTestsIn, failureExcerpt, needsGui, verdictIn, verdictText, verifyOf } from './verify.mjs';
 import { landingEnv } from './runner/index.mjs';
 
@@ -21,8 +21,7 @@ export const patchesIn = (mbox) => (mbox && existsSync(mbox) ? (readFileSync(mbo
 
 /** Puts the area's commits so far where a node job applies them from: `.skulkr/in/<area>/area.mbox`. */
 const stage = (ctx, id, mbox) => {
-  const inDir = join(ctx.frozen, JOB_IN, id);
-  mkdirSync(inDir, { recursive: true });
+  const inDir = stageIn(ctx, { id });
   copyFileSync(mbox, join(inDir, AREA_MBOX));
   return inDir;
 };

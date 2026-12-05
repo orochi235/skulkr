@@ -10,8 +10,8 @@ import { citedPaths, firstJson, isFinished, matchPrompt, parseFilesRead, parseFi
 import { brief, fill, projectVars } from './brief.mjs';
 import { toCarry, writeCarried } from './carryBrief.mjs';
 import { dispatch } from './dispatch.mjs';
-import { CHECKS_IN, fixShell, jobDir, matchShell, reviewShell, stoppedBeforeModel, timeoutOf } from './jobs.mjs';
-import { agentFor, requireAgents } from './agent/index.mjs';
+import { fixShell, jobDir, matchShell, reviewShell, stageIn, stoppedBeforeModel, timeoutOf } from './jobs.mjs';
+import { agentFor } from './agent/index.mjs';
 import { patchesIn, verifyAndRepair } from './repair.mjs';
 import { recentlyChanged, reviewFileList } from './reviewFiles.mjs';
 import { chapman } from './rounds.mjs';
@@ -111,15 +111,6 @@ export const fix = async (ctx, area, findings, source = reviewedSource(ctx, area
     ...fixed, mbox: checked.mbox, patches: patchesIn(checked.mbox), verify: { ...checked.verify, repairs: checked.repairs.length },
     repairs: checked.repairs, repairUsage: checked.usage,
   };
-};
-
-/** Readies the frozen tree's `.skulkr/in` for `area`'s jobs: its directory, each role's agent's progress filter, and the tally checks. Answers the directory. */
-export const stageIn = (ctx, area) => {
-  const inDir = join(ctx.frozen, JOB_IN, area.id);
-  mkdirSync(inDir, { recursive: true });
-  for (const { progress } of new Set(requireAgents(ctx.cfg))) for (const c of progress.copies()) copyFileSync(c.from, join(ctx.frozen, c.at));
-  writeFileSync(join(ctx.frozen, CHECKS_IN), `${JSON.stringify(ctx.cfg.checks.tally ?? {})}\n`);
-  return inDir;
 };
 
 /** Makes the night's record directory of `area`, with its file list. Answers it. */

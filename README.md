@@ -471,8 +471,8 @@ While jobs run, the run prints a heartbeat line for each, every 2 minutes when i
 job forge.vite.part1-fix on local · 21 min · commits 10/10 · checks 6/7, 2 failing · tests 84, 3 failing · now: running: npx vitest run packages/…
 ```
 
-The counts come from the job's progress filter (`src/progress.mjs`). A fixer's filter also writes `skulkr:` lines to
-its log, which onto ignores: each command it starts, each commit with its subject, and each check with the tests it
+The counts come from the job's progress filter (`src/progress.mjs`). A fixer's filter, which repairs run through too
+(2026-12-05), also writes `skulkr:` lines to its log, which onto ignores: each command it starts, each commit with its subject, and each check with the tests it
 failed. The local runner keeps each counter apart (commits, checks, tests) and takes the latest `skulkr:` line as the job's
 `now`, so the dashboard's fix column counts only commits, its checks column counts checks, and both tooltips show `now`.
 The onto runner reports only its first counter, so its lines carry commits alone. A job that a resume starts over

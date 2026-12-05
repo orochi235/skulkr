@@ -2,13 +2,13 @@
  * Model jobs on the fleet. Each job runs through the runner from the frozen tree, so the node's tree is the
  * frozen commit plus `.skulkr/in`, in one of onto's pooled trees, which no other running job holds. What a job writes under `.skulkr/out` comes back to a local directory.
  */
-import { createWriteStream, existsSync, mkdirSync, statSync } from 'node:fs';
+import { copyFileSync, createWriteStream, existsSync, mkdirSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { CHECKS_PROOF, JOB_IN, JOB_OUT } from './config.mjs';
 import { sleep } from './after.mjs';
 import { q, readIf } from './text.mjs';
 import { checksOnFleet as verifiesOnFleet, onFleetLines, verifyLines, verifyOf } from './verify.mjs';
-import { agentFor } from './agent/index.mjs';
+import { agentFor, requireAgents } from './agent/index.mjs';
 
 export const BUSY_WAIT_MS = 30_000;
 
@@ -16,12 +16,24 @@ export const BUSY_WAIT_MS = 30_000;
 /** The config's `checks.tally`, beside the progress filter, for the fixer's checks. */
 export const CHECKS_IN = `${JOB_IN}/checks.json`;
 
+/** Readies the frozen tree's `.skulkr/in` for `area`'s jobs: its directory, each role's agent's progress filter, and the tally checks. Answers the directory. */
+export const stageIn = (ctx, area) => {
+  const inDir = join(ctx.frozen, JOB_IN, area.id);
+  mkdirSync(inDir, { recursive: true });
+  for (const { progress } of new Set(requireAgents(ctx.cfg))) for (const c of progress.copies()) copyFileSync(c.from, join(ctx.frozen, c.at));
+  writeFileSync(join(ctx.frozen, CHECKS_IN), `${JSON.stringify(ctx.cfg.checks.tally ?? {})}\n`);
+  return inDir;
+};
+
 /** The file a model job writes just before its agent starts: a job with it and no `exit` ran and was cut off. */
 export const STARTED = 'started';
 
 /** The agent the config names for `role`, run on `promptFile` after writing {@link STARTED}. */
 const agentLine = (cfg, role, promptFile, budgetUsd, progress, stdin = false) =>
   `date -u +%FT%TZ > ${JOB_OUT}/${STARTED} && ${agentFor(cfg, role).line(cfg, role, { promptFile, budgetUsd, progress, stdin })}`;
+
+/** The progress filter's arguments for a job that commits: its `units` to count, its checks, and its proof. */
+const commitProgress = (units) => `--commits ${units} --checks ${CHECKS_IN} --proof ${JOB_OUT}/${CHECKS_PROOF}`;
 
 const fresh = `rm -rf ${JOB_OUT} && mkdir -p ${JOB_OUT}`;
 const prelude = (cfg) => (cfg.setup.prelude ? [cfg.setup.prelude] : []);
@@ -130,20 +142,20 @@ const handBackLines = (cfg, local, verifyHere = true) => {
 export const fixShell = (cfg, area, budgetUsd, findings, local = null, { verify = true } = {}) =>
   [
     'set -e', ...prelude(cfg), fresh, ...treeLines(cfg), ...(verifiesOnFleet(cfg) ? onFleetLines(verifiesOnFleet(cfg)) : []), 'set +e',
-    agentLine(localCfg(cfg, local), 'fix', `${JOB_IN}/${area}/fix.md`, budgetUsd, `--commits ${findings} --checks ${CHECKS_IN} --proof ${JOB_OUT}/${CHECKS_PROOF}`),
+    agentLine(localCfg(cfg, local), 'fix', `${JOB_IN}/${area}/fix.md`, budgetUsd, commitProgress(findings)),
     ...handBackLines(cfg, local, verify),
   ].join('\n');
 
 /**
  * A repair: the area's commits applied, the model given `repair.md`, and every commit since the frozen tree handed
- * back and verified, as a fixer's are.
+ * back and verified, as a fixer's are. It streams through the fixer's progress filter, so its log shows its work live.
  * @param {{ account?: string } | null} [local] as {@link fixShell}'s
  * @param {{ verify?: boolean }} [opts] as {@link fixShell}'s
  */
 export const repairShell = (cfg, area, budgetUsd, local = null, { verify = true } = {}) =>
   [
     'set -e', ...prelude(cfg), fresh, ...treeLines(cfg), ...applyLines(area), 'set +e',
-    agentLine(localCfg(cfg, local), 'fix', `${JOB_IN}/${area}/repair.md`, budgetUsd),
+    agentLine(localCfg(cfg, local), 'fix', `${JOB_IN}/${area}/repair.md`, budgetUsd, commitProgress(1)),
     ...handBackLines(cfg, local, verify),
   ].join('\n');
 

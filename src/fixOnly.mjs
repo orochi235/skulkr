@@ -3,7 +3,8 @@
  * batch, and capstone as any round does after matching. README.md, "Carried findings", is its documentation.
  */
 import { areasAtOnce, startAreas } from './admit.mjs';
-import { fixInto, fixedPart, jobsPart, makeRecordDir, stageIn } from './area.mjs';
+import { fixInto, fixedPart, jobsPart, makeRecordDir } from './area.mjs';
+import { stageIn } from './jobs.mjs';
 import { writeCarried } from './carryBrief.mjs';
 
 /** `--fix-only`'s value: `true` for every area with open findings, else the list of areas it names. */
