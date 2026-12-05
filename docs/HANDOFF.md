@@ -1,23 +1,40 @@
 # Handoff
 
-For the next session in skulkr. Updated 2026-12-05 ~10:20 local. Check each claim against the tree.
+For the next session in skulkr. Updated 2026-12-05 ~10:15 local (session 01SfWvnb). Check each claim against the tree.
 
 ## State
 
 On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. Live jobs: `pgrep -fl "skulkr.mjs scour"`.
 Commit each verified change on `main` without asking (Mike, 2026-11-27).
 
-## Latest (2026-12-05 ~10:20, session 26688434): 212 and 213 landed; guided fix 214 half done
+## Latest (2026-12-05 ~10:15, session 01SfWvnb): ten Codex delves running; map arrow; Codex can guide
 
-### Requests, word for word
+Guided fix 214 below (D2, D10 left) is leased to this Claude Code process, pid 85962, which survives `/clear`; this
+session did not touch it. Next after the Codex run is checked: finish 214, then the three guided fixes queued after it.
 
-- Mike (~09:55): "let's try running 10 delves on codex" — "full runs", "in sequence". Running as one `scour run`
-  (pid 34601, log `/private/tmp/claude-501/skulkr-guide/codex-run.log`) over renderer.draw_2, forge.shell.part1_4,
-  labkit.chrome_1, labkit.controls_3, geom.paths.part2_1..3, ui.components.Select, ui.components.part3,
-  core.core.layers_2, `--sources codex --max 1000`; each stops by its stop rule only. `e74b2fd` priced Codex on
-  gpt-6.2-sol at $2/$0.10/$10 per M (trackers; one OpenAI snippet read half that). The earlier "$0.16 a Codex pass"
-  was the Claude matcher's cost alone: hand-run Codex reviews were ingested without their own tokens.
-- Mike: hover an area name → big arrow to its map cell. Done, `2363669`: from the hovered name across the page.
+### Requests, word for word (this session)
+
+- Mike: "let's try running 10 delves on codex" … "not 5 each. full runs. adjust the limits if you want but don't cap
+  the number of rounds" … "oh god not in parallel. that's going to murder my system. in sequence". Running as one `scour run`
+  (pid 34601) over renderer.draw_2 (done: 17 open, queued to fix whole), forge.shell.part1_4, labkit.chrome_1,
+  labkit.controls_3, geom.paths.part2_1..3, ui.components.Select, ui.components.part3, core.core.layers_2,
+  `--sources codex --max 1000`, each stopping by its stop rule. `e74b2fd` priced Codex on gpt-6.2-sol at
+  $2/$0.10/$10 per M (trackers; one OpenAI snippet read half that). The earlier "$0.16 a Codex pass" was the Claude
+  matcher's cost alone: hand-run Codex reviews were ingested without their own tokens. When it ends, compare Codex's
+  passes with Claude's on price per defect and on Chao2 singleton inflation (Mike's open question below).
+  Watch: `tail -3 /private/tmp/claude-501/skulkr-guide/codex-run.log`, `ps -p 34601`. Never run delves in parallel.
+- Mike: "are different models/levels the kind of thing we could run legit evals against?" Answered yes in chat (kouhai
+  `#model-effort-review-evals`): replay passes per model/effort on frozen ledgers, score recall of fixed/ruled-real
+  defects; Claude-biased answer key needs adjudication. Not built; needs his go (fleet scale).
+- Mike: "if i hover over the area name in the bottom panel, a very large arrow appears pointing to that region on the
+  map" → "could we have it start at the cursor or the source?" → "make the volume selection highlight the same color
+  as the arrow. make the arrow color a pref. set mine to lime" → "revert the selection outline … the rectangle with
+  inner fade effect drawn on the top face". Done: `2363669`, `44a538a`, `2ebef12` (pref `map.pointer`, Map colors →
+  Arrow and selection). **His lime is not set**: prefs are per browser; he was given the console line
+  (`localStorage.setItem('skulkr.dashboard.prefs.map.pointer', '"#a3e635"')`).
+- Mike: Codex "tried to open the guided round. Skulkr requires a Claude Code session to own it". Done, `6cb5251`
+  (`src/agentSession.mjs`: nearest `codex` ancestor process). Untested from a real Codex session; ask how his retry went.
+  `scour next` (session-mode delves) is still Claude-only.
 
 - Mike (~09:25): "once these land, start 4 more guided fixes in sequence". The four are the fix queue's next:
   `apps.draw.src.part2_4` (apps.draw.src.svg, opened as **guided fix 214**), then `ui.components.part1_2`,
