@@ -43,18 +43,34 @@ Commit each verified change on `main` without asking (Mike, 2026-11-27).
   fleet node has Codex (skulkr TODO "Run skulkr on Codex alone"); orochi not checked. Asked whether to stop it or
   rerun with `--matcher claude`; no answer. Not Mike's naming theory: the review and logs use `stroke_2` throughout.
 
-## Latest (2026-12-05 ~16:00, session 01SfWvng): triaging the 214 design-sized defects awaiting a ruling
+## Latest (2026-12-05 ~16:15, session 01SfWvng): design-sized defects ruled; 15 questions on a form; fix 224 running
 
-Mike: "see how many of the open questions we can resolve". `scour ls --json` (3 s) lists every area's `fix.ask` and
-`question` statuses; all 214 are design-sized, across 48 areas, mostly from today's Codex delves. Eight read-only
-triage subagents each propose a ruling per defect (fix with a direction, dismiss, fixed, filed, or ask Mike) into
-`/private/tmp/claude-501/s/966251694786/scratchpad/rulings<1-8>.tsv` (brief beside them, `brief.md`); All eight recorded (`scripts`: `record.py` beside them): 177 fix, 10 dismiss, 7 filed (five weasel TODO
-entries, `a73ba397b1`). **To Mike:** 16 `ask`s, plus three held fixes that touch a public API or overlap an ask
-(prefs-schema_4 D13, ui.components.part1_1 D4, ui.components.part8_1 D9). Mike answers them on the artifact "Scour rulings to make" (slug `9d0c7970-bb82-4836-8aed-1b6197ebba8e`;
-read with `db_list` on collection `answers`, one doc per question `q01`…`q15`). A ninth group (`group9.txt`, 10 new forge.vite
-defects and forge.shell.part2_1 D16 from delves still running) is being triaged.
-- **224 `geom.paths.simplify`** (Mike: "let's also do a guided fix round on geom.paths.simplify"): 12 new defects, fixer
-  running, worktree `audit-scour-guide224`; it also checks whether `37770ded90` already fixed design-sized D46.
+### Next, word for word
+
+- Mike (~15:00): "see how many of the open questions we can resolve". Done: of 224 design-sized defects awaiting a
+  ruling (214, then 10 more from the delves), 204 are ruled with `scour rule` (187 fix with a direction, 10 dismiss,
+  7 filed as five weasel `docs/TODO.md` entries in `a73ba397b1`). The number: defects awaiting a ruling, read from
+  `scour ls --tenant weasel --json` (each ledger's `fix.ask` not `ruled`, plus `question` statuses).
+- Mike (~16:05): "write all the open questions up in an artifact with form fields where i can put responses". The rest
+  are on the artifact **"Scour rulings to make"**, https://claude.ai/artifact/LPoD5q9KPHGmNDNksDoVAd (slug
+  `9d0c7970-bb82-4836-8aed-1b6197ebba8e`). **When he says he's answered:** `db_list` the collection `answers` (doc per
+  question `q01`…`q15`: `choice`, `note`); each question's defect ids are in the page's `Q` array (`refs`; read it with
+  `read_artifact`). Record each answer with `skulkr scour rule <area> <ids…> fix|dismiss|filed --why "<the option,
+  plus his note>"` from `~/src/weasel` (skill `skills/skulkr-rule`); a `filed` one gets a weasel TODO entry first.
+  q01 covers prefs-schema_2 D8 and prefs-schema_4 D13; q14 is geom.paths.part2_3 D12, q15 core.core.layers_2 D9.
+- **224 `geom.paths.simplify`** (`geom.paths.part2_2`; Mike ~16:20: "let's also do a guided fix round on
+  geom.paths.simplify"): 12 defects a later delve found, fixer subagent was 3 of 12 in at handoff; worktree
+  `~/src/weasel/.worktrees/audit-scour-guide224`. If the subagent is gone, read the branch's `Defect:` trailers,
+  take the run over (`skulkr scour guide geom.paths.simplify --tenant weasel`), finish the rest, then `--land`.
+  Design-sized **D46** (an overflowing derivative makes a Bézier length infinite, `segmentLength.ts` `velocity`) is
+  likely fixed by 220's `37770ded90`: check its scenario and rule it `fixed --in 37770ded90` if so.
+- Holds back (asked of Mike instead of ruled): prefs-schema_4 D13 (overlaps q01), ui.components.part1_1 D4 and
+  ui.components.part8_1 D9 (each changes a published API). forge.vite.part2_1 D22 was ruled `fix` (no control for a
+  `true`-only prop); the triage noted the alternative needs a new `ArgShape` kind, a public-API change.
+
+Triage scratch (lost on reboot, not needed once q01–q15 are recorded): `/private/tmp/claude-501/s/966251694786/scratchpad/`
+(`brief.md`, `rulings<1-9>.tsv`, `record.py`). weasel's `main` carries one commit per ruling, unpushed until the next
+landing pushes it: `git -C ~/src/weasel log --oneline @{u}..HEAD`.
 
 ## Latest (2026-12-05 ~12:40, session 01SfWvng): whole-area guided fixes on the queue's top four
 
