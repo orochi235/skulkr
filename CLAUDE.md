@@ -225,6 +225,8 @@ weasel cutover.
   - a repair (capstone, conflict, or a fixer's verify) streaming through the fixer's progress filter, so its log
     carries `skulkr:` lines and a commit counter as it works, and the tree it runs in staged with the filter
     (2026-12-05).
+  - the going rate the per-defect limit is a multiple of taken as the median of the mature areas' next-defect prices,
+    not the cheapest, and so the stop rule and the queue's price with it (README "The per-defect limit", Mike, 2026-12-05).
   Everything else stays at parity.
 - Never run a real round from here against a project without being asked: a run spends money and fast-forwards
   that project's `main`.

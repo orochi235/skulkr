@@ -30,7 +30,7 @@ describe('limitSpecOf', () => {
 });
 
 describe('goingRateOf', () => {
-  it('is the opening price while an area of the partition has fewer than two passes, then the cheapest next defect', () => {
+  it('is the opening price while an area of the partition has fewer than two passes, then the median next defect', () => {
     const { root, cfg } = project(['lib', 'src']);
     const pricing = { factor: 1, openingUsd: 0.25 };
     writeLedger(cfg, ledgerOf('src', SEEN));
@@ -40,8 +40,16 @@ describe('goingRateOf', () => {
     expect(goingRateOf(cfg, root, pricing)).toBe(0.25);
     const four = [...SEEN.slice(0, 4), ['A', 'N', 'O']];
     writeLedger(cfg, ledgerOf('lib', four));
-    const cheapest = Math.min(nextPriceOf(ledgerOf('src', SEEN)).usd!, nextPriceOf(ledgerOf('lib', four)).usd!);
-    expect(goingRateOf(cfg, root, pricing)).toBeCloseTo(cheapest, 10);
+    const median = (nextPriceOf(ledgerOf('src', SEEN)).usd! + nextPriceOf(ledgerOf('lib', four)).usd!) / 2;
+    expect(goingRateOf(cfg, root, pricing)).toBeCloseTo(median, 10);
+  });
+
+  it('is not set by one area far cheaper than the rest', () => {
+    const { root, cfg } = project(['a', 'b', 'c']);
+    for (const area of ['a', 'b', 'c']) writeLedger(cfg, ledgerOf(area, SEEN));
+    const cheap = ledgerOf('a', SEEN);
+    writeLedger(cfg, { ...cheap, occasions: cheap.occasions.map((o) => ({ ...o, costUsd: 0.1 })) });
+    expect(goingRateOf(cfg, root, { factor: 1, openingUsd: 99 })).toBeCloseTo(nextPriceOf(ledgerOf('b', SEEN)).usd!, 10);
   });
 });
 
@@ -67,10 +75,10 @@ describe('scourRuleOf', () => {
     const { root, cfg } = project(['lib', 'src']);
     expect(scourRuleOf(cfg, root).priceBy).toBe('defect');
     const kloc = { ...cfg, saturate: { ...cfg.saturate, priceBy: 'kloc' } };
-    // Deep ledgers of 4,000 and 1,000 lines with the same yield: the small one is the cheaper per defect/kloc.
+    // Deep ledgers of 4,000 and 1,000 lines with the same yield price at 4× and 1× per defect/kloc; the rate is their median.
     writeLedger(cfg, { ...ledgerOf('src', SEEN), lines: 4000 });
     writeLedger(cfg, { ...ledgerOf('lib', SEEN), lines: 1000 });
-    const perDefect = nextPriceOf(ledgerOf('src', SEEN)).usd!;
+    const perDefect = 2.5 * nextPriceOf(ledgerOf('src', SEEN)).usd!;
     const rule = scourRuleOf(kloc, root, { perDefect: '3x' });
     expect(rule.priceBy).toBe('kloc');
     expect(rule.limit).toMatchObject({ times: 3 });

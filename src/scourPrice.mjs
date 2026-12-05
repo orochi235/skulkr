@@ -4,6 +4,7 @@
  */
 import { existsSync, readdirSync } from 'node:fs';
 import { ledgerOf } from './ledger.mjs';
+import { medianOf } from './median.mjs';
 import { scourAreasAt } from './scourAreas.mjs';
 import { chao2, estimateOf, stopRuleOf, yieldRows } from './saturation.mjs';
 import { ledgerLinesOf, perKloc } from './scourLines.mjs';
@@ -49,11 +50,6 @@ export const PRICE_BASES = ['defect', 'kloc'];
 export const priceByOf = (given) => {
   if (!PRICE_BASES.includes(given)) throw new Error(`--price-by wants one of ${PRICE_BASES.join(', ')}, not ${given}`);
   return given;
-};
-
-const medianOf = (ns) => {
-  const s = [...ns].sort((a, b) => a - b);
-  return s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2;
 };
 
 /**
@@ -112,10 +108,11 @@ export const limitSpecOf = (given) => {
 };
 
 /**
- * The going rate: the cheapest next defect in the project, among its areas' own ledgers with `saturate.minPasses`
+ * The going rate: the median next defect in the project, among its areas' own ledgers with `saturate.minPasses`
  * passes or more (a price from fewer is noise: ui.components.Timeline stopped rich on 2026-11-26 under a rate set by
- * another delve's second pass) and, while any area of the partition under `root` has fewer, the opening price (with
- * no `root`, assumed so).
+ * another delve's second pass), and no more than the opening price while any area of the partition under `root` has
+ * fewer (with no `root`, assumed so). The median, not the cheapest, so one area's run of cheap passes cannot set every
+ * delve's limit (Mike, 2026-12-05: animator.engine_5's Codex passes took it from about $0.55 to $0.19).
  */
 export const goingRateOf = (cfg, root, { factor, openingUsd, priceBy = 'defect' }) => {
   const dir = scourStateDirOf(cfg);
@@ -132,7 +129,7 @@ export const goingRateOf = (cfg, root, { factor, openingUsd, priceBy = 'defect' 
     } catch { /* no partition to read: assumed fresh */ }
   }
   const prices = deep.map((l) => nextPriceOf(l, factor, priceBy).usd).filter((p) => p !== undefined && Number.isFinite(p));
-  return Math.min(...prices, ...(fresh ? [openingUsd] : []), Infinity);
+  return Math.min(medianOf(prices) ?? Infinity, fresh ? openingUsd : Infinity);
 };
 
 /**

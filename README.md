@@ -724,8 +724,9 @@ On weasel, a fresh area's first five passes found defects at about 40¢ each, pa
 
 **The per-defect limit** is dollars (`saturate.stopUsdPerDefect: 2.5`, `--per-defect 2.5`) or a multiple of the
 going rate (`{ times: 4 }`, `--per-defect 4x`), which is the default: never pay more than four times what a defect
-costs elsewhere in the project (2026-11-27; 3× on 2026-11-26). The **going rate** is the cheapest next defect in the project: each area's
-own ledger with two passes or more at its price, and, while any area of the partition has fewer, the opening price.
+costs elsewhere in the project (2026-11-27; 3× on 2026-11-26). The **going rate** is the median next defect in the project: each area's
+own ledger with two passes or more at its price, and, while any area of the partition has fewer, no more than the opening price.
+The median, not the cheapest (2026-12-05): one area's run of cheap Codex passes set the cheapest at $0.19, a third of the rest.
 So while fresh areas remain the limit sits at four times the opening price ($1.48 on weasel at 37¢), and it rises by
 itself once every area has been delved and the cheap defects are gone. It is priced again before each pass, and the
 progress line, `ls --json`'s `limit`, the stop reason and the Scour page say what it is and how it was set.
@@ -734,7 +735,7 @@ progress line, `ls --json`'s `limit`, the stop reason and the Scour page say wha
 next defect per defect per thousand lines: its price times the area's lines over 1,000, what the next pass costs for
 each defect per thousand lines it removes. A pass costs much the same whatever an area's size, so a big area finds
 more defects a pass, reads cheaper per defect, and delves on past a small area of the same density; per defect/kloc
-the two read alike (2026-11-27). Everything priced moves to that unit: the going rate is the cheapest such price, a
+the two read alike (2026-11-27). Everything priced moves to that unit: the going rate is the median such price, a
 dollar `--per-defect` is read in it, `3x` is three times that going rate, and `scour run` orders areas by it. The
 opening price pools spend over defects per thousand lines from the first five passes of ledgers whose lines are
 known; where none has five passes yet, it is `openingUsdPerDefect` scaled to the median known area (0.40 × 3,000

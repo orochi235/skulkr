@@ -7,6 +7,7 @@ import { ledgerOf } from './ledger.mjs';
 import { armOf, scourAreasAt } from './scourAreas.mjs';
 import { ledgerLinesOf } from './scourLines.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
+import { medianOf } from './median.mjs';
 
 /** An arm's name: its target, or `whole` for the control. */
 const armName = (target) => (target === null ? 'whole' : String(target));
@@ -34,13 +35,6 @@ export const powerFitOf = (points) => {
 };
 
 const at = (fit, x) => (fit ? fit.a * x ** fit.b : null);
-
-/** The median of `xs`, null when empty. */
-const medianOf = (xs) => {
-  if (!xs.length) return null;
-  const s = [...xs].sort((a, b) => a - b), m = Math.floor(s.length / 2);
-  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
-};
 
 /**
  * The experiment over `ledgers` (each `{ area, lines, occasions, defects, target? }`), `arms`, and `cut`, the areas
