@@ -2,6 +2,12 @@
 
 Open work on skulkr. Each entry says when it closes.
 
+- [ ] (P2) Eject probes gave readings their trees cannot explain (weasel landing 202, 2026-12-04): with the first 16 of
+  24 commits, `typecheck` passed though those commits held `dragAction.test.ts:196`'s TS4104 cast, and with 17 it
+  failed, so the eject reverted quantity's `5d245d0455`, which touches no plot file. Suspect the probe tree's checks
+  (incremental `tsbuildinfo`, or `--changed` scoping against the probe's base) rather than the code. Read
+  `eject-probe-*.preflight.log` in `~/.local/state/weasel-skulkr/scour/fix-202/`. Closes when a probe's verdict is
+  shown to match a clean check of its tree, or the cause is fixed.
 - [ ] (P2) Run skulkr on Codex alone (Mike, 2026-12-04: "i want skulkr to be as agnostic as possible so i can
   configure it to run with codex instead"). Codex runs review, match and fix jobs (`src/agent/codex.mjs`); usage-limit
   waits, the metered watch and the card's badge (`GPT`) go through each job's agent; `scour next` and `scour guide`
