@@ -49,11 +49,11 @@
 
 .clockValue { color: var(--wzl-fg); }
 
-/* The figures' box with a chart beside it, the chart wrapping below only when the row is too narrow. */
+/* The figures' box with a chart beside it, both from the top, the chart wrapping below only when the row is too narrow. */
 .figures {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-start;
   column-gap: var(--wzl-space-4);
 }
 
