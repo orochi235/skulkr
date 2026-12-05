@@ -49,30 +49,31 @@
 
 .clockValue { color: var(--wzl-fg); }
 
-/* The figures' box with a chart beside it, both from the top, the chart wrapping below only when the row is too narrow. */
+/* The figures' box with the chart's box beside it, both from the top, the chart wrapping below only when the row is too narrow. */
 .figures {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
-  column-gap: var(--wzl-space-4);
+  gap: var(--wzl-space-3) var(--wzl-space-4);
+  margin-block: var(--wzl-space-3);
 }
 
 /* The figures, one row in one box, wrapping only when the box is narrow. */
 .liveBox {
   composes: box from './box.module.css';
   display: inline-block;
-  margin-block: var(--wzl-space-3);
   padding: var(--wzl-space-3) var(--wzl-space-6);
 }
 
-/* A chart beside the figures takes the row's room left, wrapping under them once under 16rem is left. */
+/* A chart in its own box beside the figures, as wide as the chart, shrinking to the row's room left. */
 .chart {
+  composes: box from './box.module.css';
   display: flex;
-  flex: 1 1 16rem;
+  flex: 0 1 auto;
   flex-direction: column;
   gap: var(--wzl-space-1);
   min-width: 0;
-  margin-block: var(--wzl-space-2);
+  padding: var(--wzl-space-2) var(--wzl-space-3);
 }
 
 .log {

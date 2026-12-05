@@ -77,11 +77,16 @@
 
 .unlanded { color: var(--wzl-fg-muted); }
 
+/* The delve chart, the summary row's last box, as wide as the chart and scrolling once the row is narrower. */
 .chart {
+  composes: box from './box.module.css';
   display: flex;
+  flex: 0 1 auto;
   flex-direction: column;
   gap: var(--wzl-space-1);
-  margin-block: var(--wzl-space-2);
+  min-width: 0;
+  overflow-x: auto;
+  padding: var(--wzl-space-3) var(--wzl-space-5);
 }
 
 .chartFoot {
