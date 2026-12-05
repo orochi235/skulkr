@@ -7,7 +7,18 @@ For the next session in skulkr. Updated 2026-12-05 ~10:30 local (session 133ead2
 On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. Live jobs: `pgrep -fl "skulkr.mjs scour"`.
 Commit each verified change on `main` without asking (Mike, 2026-11-27).
 
-## Latest (2026-12-05 ~12:00, session 01SfWvnb): 214 and 217 landed, 216 landing; questions ruled
+## Latest (2026-12-05 ~12:40, session 01SfWvng): whole-area guided fixes on the queue's top four
+
+Mike: "do guided fixes over the 4 areas with the most open defects. i mean the whole area, not just one round of 16".
+From the fix queue (`scour queue ls`; the ledgers' larger "open" counts are stale parents since split): one guided run
+per area with every open defect (`scour guide <area> --defects <all>`), fixer subagents one at a time (two halves for
+the big areas), each `--land` overlapping the next area's fixing. Logs `/private/tmp/claude-501/skulkr-guide/land<N>.log`.
+
+- **219 `ui.components.part3`** (31): open, fixing. Worktree `~/src/weasel/.worktrees/audit-scour-guide219`.
+- Next: `geom.paths.part2_3` (geom.paths.transform, 27), `forge.shell.part1_4` (forge.shell.info, 24),
+  `core.core.layers.tiles` (15).
+
+## Earlier (2026-12-05 ~12:00, session 01SfWvnb): 214 and 217 landed, 216 landing; questions ruled
 
 ### Next, word for word
 
