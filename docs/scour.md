@@ -296,7 +296,8 @@ and the default `'eject'` does this instead, where the config has a preflight to
    changed a path the failures name (a failing test file, or a path in a step's line) is checked once, by the
    preflight on `main` with every other commit cherry-picked; failing that, the shortest failing prefix is found by
    bisection, about log2 of the commit count preflights. Before blaming, each probe beside the blamed commit (the
-   prefix just short of it and the one ending at it, or the batch without the named commit) runs once more; where a
+   prefix just short of it, `main` alone where that is the first, and the one ending at it, or the batch without the
+   named commit) runs once more; where a
    second reading disagrees with the first, the failure is flaky and the batch lands as it is (2026-12-04).
 3. **Eject.** The blamed commit is reverted on its branch, the revert's message carrying `Ejected: <failure>`; the
    batch is rebuilt and retested by the preflight alone, with the failed test files, and lands when that passes: a

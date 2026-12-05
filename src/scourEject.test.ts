@@ -92,6 +92,13 @@ describe('blameOf', () => {
     expect(probes.slice(-2)).toEqual([4, 5]);
   });
 
+  it('probes main alone before blaming the first commit', async () => {
+    const probes: number[] = [];
+    const probe = async (picks: unknown[]) => (probes.push(picks.length), ['k']);
+    expect(await blameOf({ commits, keys: ['k'], text: 'fleet-fail: core t.test.ts :: k', cfg, probe, say: () => {} })).toEqual({ flaky: true });
+    expect(probes.at(-1)).toBe(0);
+  });
+
   it('calls a failure flaky when a probe beside the blamed commit reads differently a second time', async () => {
     let fiveFails = 0;
     const probe = async (picks: unknown[]) => {

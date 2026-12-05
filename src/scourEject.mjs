@@ -132,8 +132,9 @@ export const blameOf = async ({ commits, keys, text, cfg, probe, say }) => {
     else lo = mid;
   }
   if (hi < 1) return null;
-  // The whole list failed twice already (the gate and the retry), and `main` alone is not the batch's to blame.
-  const sides = [...(lo > 0 ? [[commits.slice(0, lo), false]] : []), ...(hi < commits.length ? [[commits.slice(0, hi), true]] : [])];
+  // The whole list failed twice already (the gate and the retry); `main` alone, where it is the passing side, is probed
+  // too, since only the landing's check on `main`'s tip read it before.
+  const sides = [[commits.slice(0, lo), false], ...(hi < commits.length ? [[commits.slice(0, hi), true]] : [])];
   return confirmed(commits[hi - 1], sides);
 };
 
