@@ -20,6 +20,11 @@ Open work on skulkr. Each entry says when it closes.
   call; the error went to stderr and was lost. The worktree had been removed by `--land` and was being re-added.
   Closes when the failure is reproduced and fixed, or `addGuideTree` puts the setup's stderr in the throw so the next
   one says why.
+- [ ] (P2) A resumed session cannot take its own guided run back while its old Claude Code process lives:
+  `holdFor` (`src/scourGuideRun.mjs`) matches the lease by pid, and the resumed session has a new pid and session id.
+  On 2026-12-04, runs 209 and 210 were held by the exited session's process, still alive because its landings were its
+  children, and the lease was rewritten by hand. Closes when `scour guide` can take a hold from a process with no live
+  fixer working the run (a `--take`-like flag, or a check that the holder is idle), refused while one is.
 - [ ] (P3) `scourLand.test.ts`'s "leaves main and the branch alone when the gate is red" times out at 5 s (5.2–5.9 s
   measured 2026-12-02, at `HEAD` too, under load from two fleet landings and an agent's test runs). Closes when it
   passes in an idle run, or its timeout is raised with a reason.
