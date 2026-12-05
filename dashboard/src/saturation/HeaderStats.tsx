@@ -13,7 +13,7 @@ export interface HeaderStat {
   value: string;
   label: string;
   why?: string;
-  /** The stat's color, glyph and figure: yellow for defects found, lime for fixed, orange for open questions. */
+  /** The stat's color, glyph and figure: yellow for defects found, lime for fixed, teal (the guided pill's) for open questions. */
   tone?: 'found' | 'fixed' | 'asked' | 'spot' | 'ejected';
 }
 

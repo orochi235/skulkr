@@ -22,7 +22,7 @@
 .spot { --does: var(--wzl-success); }
 
 /* A guided fix run, its fixer a Claude Code session (docs/scour.md "Guided fix runs"): teal. */
-.guided { --does: #5eead4; }
+.guided { --does: var(--sk-guided); }
 
 /* A fix run landing: red. */
 .land { --does: color-mix(in srgb, var(--wzl-danger) 80%, white); }

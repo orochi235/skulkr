@@ -18,3 +18,6 @@ body { background: var(--wzl-surface); }
 
 /* A fix being verified, cyan beside fixed's green (the theme has no cyan token). */
 .app-theme { --sk-verifying: #19b8cc; }
+
+/* A guided fix run, its fixer a Claude Code session: teal, also the topbar's open questions. */
+.app-theme { --sk-guided: #5eead4; }
