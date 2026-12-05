@@ -315,3 +315,7 @@ Open work on skulkr. Each entry says when it closes.
   busy: a sync is updating it`). `cameHome` then refuses it, so a resume reruns and pays for it again, and a rerun
   review replaces the report its area's reused fixer was given (likely why cursor A reran on the first resume). Closes when a
   job's result file coming home empty is fetched again or refused at fetch, not discovered on resume.
+- [ ] (P3) The Scour page's Delve list rendered two rows keyed `ui.components.IsoTile` at 12:03 on 2026-12-05, as the
+  delve drain started it (React's duplicate-key warning in the dashboard's dev log): likely the area was both live and
+  still above the cut, or in a plan, for one read. Closes when the list dedupes an area by id across its live, planned
+  and queued rows.
