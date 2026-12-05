@@ -50,7 +50,8 @@ Mike: "see how many of the open questions we can resolve". `scour ls --json` (3 
 triage subagents each propose a ruling per defect (fix with a direction, dismiss, fixed, filed, or ask Mike) into
 `/private/tmp/claude-501/s/966251694786/scratchpad/rulings<1-8>.tsv` (brief beside them, `brief.md`); All eight recorded (`scripts`: `record.py` beside them): 177 fix, 10 dismiss, 7 filed (five weasel TODO
 entries, `a73ba397b1`). **To Mike:** 16 `ask`s, plus three held fixes that touch a public API or overlap an ask
-(prefs-schema_4 D13, ui.components.part1_1 D4, ui.components.part8_1 D9). A ninth group (`group9.txt`, 10 new forge.vite
+(prefs-schema_4 D13, ui.components.part1_1 D4, ui.components.part8_1 D9). Mike answers them on the artifact "Scour rulings to make" (slug `9d0c7970-bb82-4836-8aed-1b6197ebba8e`;
+read with `db_list` on collection `answers`, one doc per question `q01`…`q15`). A ninth group (`group9.txt`, 10 new forge.vite
 defects and forge.shell.part2_1 D16 from delves still running) is being triaged.
 - **224 `geom.paths.simplify`** (Mike: "let's also do a guided fix round on geom.paths.simplify"): 12 new defects, fixer
   running, worktree `audit-scour-guide224`; it also checks whether `37770ded90` already fixed design-sized D46.
