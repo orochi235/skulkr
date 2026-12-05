@@ -693,6 +693,11 @@ is new falls under `saturate.stopNextNew` (20%), the next defect would cost over
 (`saturate.stopUsdPerDefect`, 4× the going rate, below), another pass would take what this command has spent past `--usd`, or `--max`
 occasions (`saturate.max`, 40) are in the ledger on its current code. The estimates and the price are the stop gates: one tripping stops the delve, or `saturate.stopGates` of them at once where it is higher (2026-11-29); the limit of occasions and `--usd` stop it alone. None of the estimates stops a ledger before `saturate.minPasses` (5) occasions: at two, forge.vite.part1 read as saturated with its next-new chance at 100% (2026-11-26). Both limits count only passes since a spot fix last changed the area's own files (the estimates count every pass), so a delve after a fix runs its five again rather than stopping after one or two; the progress line reads `2/40 (pass 7)` where the two counts differ (Mike, 2026-12-03).
 
+The combined estimate is Chao2 over every source's passes, unless Chapman between two sources leaves more unseen:
+pooling treats Claude and Codex as one reviewer, which runs low while they find different defects, so then the unseen
+count is Chapman's and the next-new chance the larger of Chao2's and Chapman's unseen share. The queue's price, Left and
+Chance read the same estimate (Mike, 2026-12-04; `core.core.geometry` read 0.4 unseen pooled and 4.5 by Chapman).
+
 One gate stands apart: once a delve has found a single defect `saturate.stopSeen` times (5), it stops, even before
 `minPasses`, so that defect is fixed before it fills later passes (2026-11-30); 0 turns it off. See "Spot fixes".
 

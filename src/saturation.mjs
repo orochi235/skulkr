@@ -75,7 +75,23 @@ export const estimateOf = (ledger) => {
   const most = mostSeenOf(ledger);
   const after = movedAfterOf(ledger);
   const own = ledger.occasions.filter((o) => o.n > after).length;
-  return { ...chao2(all.occasions, all.defects), own, total: ledger.occasions.length, mostSeen: most.count, mostSeenId: most.id };
+  return { ...mixedEstimateOf(all, chao2(all.occasions, all.defects)), own, total: ledger.occasions.length, mostSeen: most.count, mostSeenId: most.id };
+};
+
+/**
+ * `pooled`, the Chao2 over every source's occasions, or Chapman between two sources where that leaves more unseen
+ * (Mike, 2026-12-04): pooling treats every source as one reviewer, which runs low while two sources find different
+ * defects. Then `f0` and `total` are Chapman's, `nextNew` the larger of the pooled one and Chapman's unseen share, and
+ * `pooled` keeps the Chao2 figures with `by: 'chapman'`.
+ */
+const mixedEstimateOf = (ledger, pooled) => {
+  if (pooled.f0 === undefined) return pooled;
+  const unseen = Math.max(0, ...chapmanPairs(ledger).map((p) => p.total - pooled.S));
+  if (!(unseen > pooled.f0)) return pooled;
+  return {
+    ...pooled, f0: unseen, total: pooled.S + unseen, nextNew: Math.max(pooled.nextNew ?? 0, unseen / (pooled.S + unseen)),
+    by: 'chapman', pooled: { f0: pooled.f0, total: pooled.total, nextNew: pooled.nextNew },
+  };
 };
 
 /** The defect to spot-fix in `ledger`: its most-seen one, found `stopSeen` times or more since any spot fix of it,

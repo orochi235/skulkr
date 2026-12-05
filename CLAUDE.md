@@ -220,6 +220,8 @@ weasel cutover.
   - a scour landing's eject retesting the rebuilt batch with the preflight alone and landing when it passes, and a
     failure whose probes beside the blamed commit read differently a second time landing as flaky (docs/scour.md
     "Ejecting", Mike, 2026-12-04).
+  - the scour estimate taking Chapman between two sources where it leaves more unseen than Chao2 pooled, so the stop
+    rule, the queue's price and order, and Left and Chance with it (README "The report", Mike, 2026-12-04).
   Everything else stays at parity.
 - Never run a real round from here against a project without being asked: a run spends money and fast-forwards
   that project's `main`.

@@ -74,6 +74,16 @@ describe('per source and across sources', () => {
     expect(chapmanPairs(ledgerOf(SEEN))).toEqual([]);
   });
 
+  it('takes Chapman over the pooled Chao2 where two sources find different defects', () => {
+    // claude (occasions 1, 3) finds A and B twice each, codex (2, 4) C and D: pooled, nothing is unseen.
+    const apart = ledgerOf([['A', 'B'], ['C', 'D'], ['A', 'B'], ['C', 'D']], bySource);
+    const stats = estimateOf(apart);
+    expect(stats).toMatchObject({ by: 'chapman', f0: 4, nextNew: 0.5, pooled: { f0: 0 } });
+    const alone = estimateOf(ledgerOf([['A', 'B'], ['C', 'D'], ['A', 'B'], ['C', 'D']]));
+    expect(alone.by).toBeUndefined();
+    expect(alone.f0).toBe(0);
+  });
+
   it('pairs every two of three sources', () => {
     const three = (n: number) => ['x', 'y', 'z'][n % 3];
     expect(estimatesOf(ledgerOf(SEEN, three)).chapman.map((p) => `${p.a}-${p.b}`)).toEqual(['y-z', 'y-x', 'z-x']);

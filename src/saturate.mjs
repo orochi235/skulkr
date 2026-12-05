@@ -110,6 +110,8 @@ export const saturateArgsOf = (cfg, argv) => {
     if (!(n > 0)) throw new Error(`--${name} wants an amount in dollars, not ${flags[name]}`);
     return n;
   };
+  // Only `fix` plans without running; anywhere else `--dry` would be ignored and the command run for real.
+  if (flags.dry && words[0] !== 'fix') throw new Error(`--dry is only for \`scour fix\`; \`scour ${words[0] ?? '<area>'}\` has no dry run`);
   const passes = flags.passes === undefined ? undefined : Number(flags.passes);
   if (passes !== undefined && (!Number.isInteger(passes) || passes < 1)) throw new Error(`--passes wants a whole number, not ${flags.passes}`);
   return {
