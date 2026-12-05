@@ -14,6 +14,7 @@ import { RunTag } from './RunTag';
 import { FixShelf, shelfCountsOf } from './FixShelf';
 import { isWhole, landedRunsOf, unsettledFoundOf } from './fixStatus';
 import { PassPill } from './PassPill';
+import { mostCommonOf } from './mostCommon';
 import { STAT_TONE, leftStatOf, nextDefectStatOf, nextNewStatOf, passStatOf, shelfToneOf, type Stat } from './LedgerHero';
 import type { ListedLedger, ScourHistoryRow, ScourJob, ScourLanding, ScourLive, SaturationLedger, Tally } from './saturation.types';
 import { StageBadge } from './StageBadge';
@@ -83,7 +84,7 @@ function LiveClock({ run: r, pill, stamp, span, onSpan }: { run: ScourLive; pill
 /** A live delve's figures in one row: the pass under way (its cap in a tooltip), found, the estimate of those left,
  *  what a next pass looks like, and the median pass time, every figure but found set light. A fix run's are its own (`fixStatsOf`), its commit
  *  count ahead of its batch. Its clock is in its header (`LiveClock`). */
-export const liveStatsOf = (l: SaturationLedger): Stat[] => {
+export const liveStatsOf = (l: SaturationLedger, from = 1): Stat[] => {
   const r = l.running!;
   if (r.does === 'fix') {
     const [batch, ...rest] = fixStatsOf(l, r.max);
@@ -99,7 +100,15 @@ export const liveStatsOf = (l: SaturationLedger): Stat[] => {
     lit(nextNewStatOf(l, STAT_TONE.estimate)),
     lit(nextDefectStatOf(l, STAT_TONE.estimate)),
     lit(passTimeStatOf(l, r.since)),
+    lit(mostCommonStatOf(l, from)),
   ];
+};
+
+/** The defect this delve's passes have reported most often, as `D7 ×5`, its claim in the tooltip. */
+const mostCommonStatOf = (l: SaturationLedger, from: number): Stat => {
+  const top = mostCommonOf(l, from);
+  return ['most common', top ? `${top.defect.id} ×${top.seen}` : '–', undefined,
+    top ? `${top.defect.id}, reported by ${top.seen} of this delve's passes: ${top.defect.claim}` : 'The defect this delve\'s passes have reported most often.'];
 };
 
 /** A live delve's median pass time this delve (`passTime.ts`), its spend in the tooltip. */
@@ -217,7 +226,7 @@ export function LiveRun({ ledger: l, delve, start = null, riders = [], onPick, o
           <span className={s.facts}>{x.run != null && <RunTag run={x.run} lead />}{x.commits != null && `${x.commits} ${x.commits === 1 ? 'commit' : 'commits'}`}</span>
         </span>
       ))}
-      stats={pill !== 'land' ? { label: 'This scour', stats: liveStatsOf(run) } : null}
+      stats={pill !== 'land' ? { label: 'This scour', stats: liveStatsOf(run, start ?? 1) } : null}
       chart={r.does === 'fix'
         ? run.fix && <FixShelf shelf={run.fix} landed={landedRunsOf(l)} onPickDefect={pickDefect} traced={traced} onTrace={setTraced} />
         : <DelveChart ledger={l} max={r.max} live={r.does === 'delve'} onPickDefect={pickDefect} traced={traced} onTrace={setTraced} fold={fold}
