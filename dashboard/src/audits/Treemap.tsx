@@ -25,7 +25,7 @@ const FEATURES = [presets.pick];
 const SELECTION_OPTIONS = { mode: 'single' } as const;
 // The selection traces each cell's silhouette, so a raised one is outlined as the block it is drawn as; cells drawn over
 // it cover it, the covered part still showing faintly through them.
-const layersFor = (color: string) => ({ selectionOverlay: { outline: { follow: 'shape' as const, width: 2, mask: { hidden: 0.35 }, paint: { color } } } });
+const LAYERS = { selectionOverlay: { outline: { follow: 'shape' as const, width: 2, mask: { hidden: 0.35 } } } };
 
 export interface TreemapProps {
   readonly scene: AuditScene;
@@ -102,7 +102,6 @@ export function Treemap({ scene, selection, areas, palette, phases, estimates, o
   const ambient = useMemo(() => [hudEntry], [hudEntry]);
   const [loupe, setLoupe] = useDashPref('map.loupe');
   const [pointer] = useDashPref('map.pointer');
-  const layers = useMemo(() => layersFor(pointer), [pointer]);
   const closeLoupe = useCallback(() => setLoupe(false), [setLoupe]);
   // useLoupe reads the canvas once, on mount, so the lens mounts only after the canvas has.
   const [canvasReady, setCanvasReady] = useState(false);
@@ -154,8 +153,9 @@ export function Treemap({ scene, selection, areas, palette, phases, estimates, o
   const layout = useMemo(() => layoutMap(areas, size.width, size.height), [areas, size]);
   const pointedBox = useMemo(() => pointedBoxIn(layout, rises, pointAt?.id ?? null), [layout, rises, pointAt]);
   useLayoutEffect(() => {
-    syncAuditScene(scene, auditNodeSpecs(areas, layout, shades, phases, lit, places, estimates, glyphs, inColor, gray / 100, heat, values, bare, rises, liveColors, framesPickable));
-  }, [scene, areas, layout, shades, phases, lit, places, estimates, glyphs, inColor, gray, heat, values, bare, rises, liveColors, framesPickable]);
+    // The area an arrow points at glows in the arrow's color, not the live one.
+    syncAuditScene(scene, auditNodeSpecs(areas, layout, shades, phases, lit, places, estimates, glyphs, inColor, gray / 100, heat, values, bare, rises, liveColors, framesPickable, pointAt?.id === lit ? pointer : undefined));
+  }, [scene, areas, layout, shades, phases, lit, places, estimates, glyphs, inColor, gray, heat, values, bare, rises, liveColors, framesPickable, pointAt, pointer]);
 
   // The map's text is set in the theme's faces, which the canvas draws from the document's fonts once each loads.
   useEffect(() => {
@@ -213,7 +213,7 @@ export function Treemap({ scene, selection, areas, palette, phases, estimates, o
           features={FEATURES}
           selection={selection}
           selectionOptions={SELECTION_OPTIONS}
-          layers={layers}
+          layers={LAYERS}
           backgroundFill={{ color: palette.panel }}
           animator={animator}
           onHover={onHover}

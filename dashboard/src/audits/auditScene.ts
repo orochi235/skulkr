@@ -117,7 +117,7 @@ function labelLines(area: AuditArea, cell: MapCell, font: string, pips: number):
 
 function cellData(
   area: AuditArea, cell: MapCell, palette: AuditPalette, heat: HeatScale, phase: AuditPhase | undefined, lit: boolean, upcoming: number,
-  estimate: number | undefined, glyph: string | undefined, gray = 0, value?: number | null, bare = false, liveColor?: string,
+  estimate: number | undefined, glyph: string | undefined, gray = 0, value?: number | null, bare = false, liveColor?: string, litColor?: string,
 ): AuditCellData {
   // Shaded by another metric (`value` given), an area with none is drawn as never audited is, and every other by its value.
   const tone = value === undefined ? toneOf(area) : value === null ? 'unaudited' : { left: value };
@@ -152,7 +152,7 @@ function cellData(
     ...(area.pinned ? { pinned: true } : {}),
     ...(area.fix ? { fix: area.fix } : {}),
     ...(area.flags?.length ? { flags: area.flags } : {}),
-    ...(lit ? { glow: palette.live } : live && liveColor ? { glow: liveColor } : {}),
+    ...(lit ? { glow: litColor ?? palette.live } : live && liveColor ? { glow: liveColor } : {}),
     pulse: 1,
   };
 }
@@ -189,6 +189,8 @@ export function auditNodeSpecs(
   /** Let a frame be picked by its title band, selecting the whole group; set once per scene, since a sync never changes
    *  a node's `pickable`. */
   framesPickable = false,
+  /** The `lit` area's glow, in place of the live color. */
+  litColor?: string,
 ): AuditNodeSpec[] {
   const byId = new Map(areas.map((a) => [a.id, a]));
   const frameBox = new Map(layout.frames.map((f) => [f.name, f]));
@@ -209,7 +211,7 @@ export function auditNodeSpecs(
     const parent = rises || c.parent === null ? undefined : frameBox.get(c.parent);
     const data = cellData(area, c, palette, heat, phases.get(area.id), area.id === lit, upcoming, estimates.get(area.id),
       area.icon !== undefined && Object.hasOwn(glyphs, area.icon) ? glyphs[area.icon] : undefined, Math.max(inColor !== null && !inColor.has(area.id) ? grayAmount : 0, TIER_GRAY[area.tier ?? 'normal'] ?? 0),
-      values ? values.get(area.id) ?? null : undefined, bare, liveColors?.get(area.id));
+      values ? values.get(area.id) ?? null : undefined, bare, liveColors?.get(area.id), litColor);
     const rise = rises?.get(area.id) ?? 0;
     const shown = area.tier === 'off' ? { ...data, ignored: palette.hatch } : data;
     out.push({
