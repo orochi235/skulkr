@@ -6,6 +6,7 @@ import { execSync } from 'node:child_process';
 import { rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { configDir } from './account.mjs';
+import { agentSessionOf } from './agentSession.mjs';
 import { addWorktree } from './batch.mjs';
 import { heldAlive, leaseAt, takeLease } from './lease.mjs';
 import { ledgerDirOf } from './ledger.mjs';
@@ -21,22 +22,23 @@ export const addGuideTree = (cfg, root, n, ref, branch) => {
   return tree;
 };
 
-/** Holds `id`'s ledger for the session whose Claude Code process is `pid`, as `scour next` does, for guided run `n`
- *  over `batch`: kept when this session holds it, taken when no live process does. */
-export const holdFor = (cfg, id, pid, n, batch, env) => {
+/** Holds `id`'s ledger for `session` (`requireSession`), as `scour next` does, for guided run `n` over `batch`: kept
+ *  when this session holds it, taken when no live process does. */
+export const holdFor = (cfg, id, session, n, batch) => {
+  const { pid } = session;
   const held = leaseAt(lockOf(cfg, id));
   if (held?.pid === pid && heldAlive(held)) return;
   if (heldAlive(held)) throw new Error(`another skulkr scour is working on ${id} (pid ${held.pid})`);
   rmSync(lockOf(cfg, id), { force: true });
-  const about = { saturate: id, does: 'fix', guided: true, configDir: configDir(), max: 1, jobs: `fix-${n}`, batches: [batch], session: env.CLAUDE_CODE_SESSION_ID ?? null, pid };
+  const about = { saturate: id, does: 'fix', guided: true, configDir: configDir(), max: 1, jobs: `fix-${n}`, batches: [batch], session: session.id, agent: session.agent, pid };
   if (!takeLease(lockOf(cfg, id), about)) throw new Error(`another skulkr scour is working on ${id}`);
 };
 
-/** The session's Claude Code pid from `env`; throws outside a session. */
-export const sessionPidOf = (env) => {
-  const pid = Number(env.CLAUDE_PID);
-  if (!(pid > 0)) throw new Error('scour guide makes the Claude Code session that runs it the fixer, and none is running this (a Codex session cannot); run it from a Claude Code session');
-  return pid;
+/** The Claude Code or Codex session running this (`agentSessionOf`); throws outside one. */
+export const requireSession = (env) => {
+  const session = agentSessionOf(env);
+  if (!session) throw new Error('scour guide makes the Claude Code or Codex session that runs it the fixer, and none is running this; run it from one');
+  return session;
 };
 
 /** What `scour guide` tells the session of its run. */

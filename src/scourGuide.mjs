@@ -17,7 +17,7 @@ import { landed } from './scourCycles.mjs';
 import { stackBranchFor } from './scourFixBase.mjs';
 import { fixRunsIn } from './scourFixStatus.mjs';
 import { GUIDED, guidedCommitsOf, guidedDefectsOf } from './scourGuideLog.mjs';
-import { addGuideTree, guideLines, holdFor, jobDirOf, lockOf, sessionPidOf } from './scourGuideRun.mjs';
+import { addGuideTree, guideLines, holdFor, jobDirOf, lockOf, requireSession } from './scourGuideRun.mjs';
 import { takeOverFixRun } from './scourTakeover.mjs';
 import { filesOf } from './scourTriage.mjs';
 
@@ -36,13 +36,13 @@ export const openGuidedRunOf = (cfg, id) => {
 /** Opens a guided run on `id` over the batch `args` picks (`--defects`, `--batch`, else the plan's first), or takes back
  *  the open one; answers it. */
 const openGuide = (cfg, root, id, args, say, env) => {
-  const pid = sessionPidOf(env);
+  const session = requireSession(env);
   const open = openGuidedRunOf(cfg, id);
   if (open) {
     if (args.defects !== undefined || args.batch !== undefined) throw new Error(`${id} has guided fix ${open.n} open; land it or \`skulkr scour halt ${id}\` first`);
-    holdFor(cfg, id, pid, open.n, { n: open.guide.n, ids: open.guide.ids }, env);
+    holdFor(cfg, id, session, open.n, { n: open.guide.n, ids: open.guide.ids });
     if (!existsSync(open.guide.tree)) addGuideTree(cfg, root, open.n, open.guide.branch, open.guide.branch);
-    loggingSay(cfg, id, say, { keep: true })(`guided fix ${open.n}: taken up by session ${env.CLAUDE_CODE_SESSION_ID ?? `pid ${pid}`}`);
+    loggingSay(cfg, id, say, { keep: true })(`guided fix ${open.n}: taken up by ${session.label}`);
     for (const line of guideLines(open, open.guide)) say(line);
     return open;
   }
@@ -55,7 +55,7 @@ const openGuide = (cfg, root, id, args, say, env) => {
   const { n, runDir } = claimFixRunIn(cfg);
   const run = { n, dir: runDir };
   const ids = b.defects.map((d) => d.id);
-  holdFor(cfg, id, pid, n, { n: b.n, ids }, env);
+  holdFor(cfg, id, session, n, { n: b.n, ids });
   // Stacked as `scour fix` stacks, so landing this run carries the area's earlier unlanded fixes.
   const on = stackBranchFor(cfg, root, id) ?? cfg.git.main;
   const base = freezeCommitOf(cfg, root, on);
@@ -66,7 +66,7 @@ const openGuide = (cfg, root, id, args, say, env) => {
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, 'scour.md'), scourFindingsMarkdown(b.defects));
   writeJson(join(dir, GUIDED), guide, 1);
-  writeFileSync(join(dir, 'fix.log'), `skulkr: guided by Claude Code session ${env.CLAUDE_CODE_SESSION_ID ?? `pid ${pid}`}\n`);
+  writeFileSync(join(dir, 'fix.log'), `skulkr: guided by ${session.label}\n`);
   const record = { run: n, area: id, commit: base, on, ledgerCommit: ledger.commit, size: ids.length, guided: true, guide: { n: b.n }, started: new Date().toISOString(), batches: [] };
   writeJson(join(runDir, 'record.json'), record, 1);
   loggingSay(cfg, id, say)(`guided fix ${n} on ${id} at ${base.slice(0, 10)}${on === cfg.git.main ? '' : ` (on ${on})`}: batch ${b.n}, ${ids.join(' ')}`);
@@ -76,10 +76,10 @@ const openGuide = (cfg, root, id, args, say, env) => {
 
 /** The open guided run on `id`, held by this session (taken back when its holder died); throws when there is none. */
 const requireOwnGuide = (cfg, id, env) => {
-  const pid = sessionPidOf(env);
+  const session = requireSession(env);
   const open = openGuidedRunOf(cfg, id);
   if (!open) throw new Error(`${id} has no guided fix open; \`skulkr scour guide ${id}\` opens one`);
-  holdFor(cfg, id, pid, open.n, { n: open.guide.n, ids: open.guide.ids }, env);
+  holdFor(cfg, id, session, open.n, { n: open.guide.n, ids: open.guide.ids });
   return open;
 };
 

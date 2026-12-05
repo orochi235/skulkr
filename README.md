@@ -620,7 +620,7 @@ The whole command line:
 | `ingest`, `import` | Bring in a report, or a whole experiment, made elsewhere |
 | `fix` | A fix run over the area's open defects; `--dry` prints the plan, `--batch` runs only those batches, `--defects` sends exactly those defects as one batch (with `--size`, plans them at that size), `--size` caps a batch (1 to 16), `--on` sets the base, `--ready` leaves the branch for the repository's own batching, `--spot` fixes one defect as a spot fix |
 | `fix … --land` | Lands an area's newest fix branch with no fixing, for a run whose landing crashed, stopped or went red; several areas start at once and ride one landing train |
-| `guide` | A guided fix run: a fix run whose fixer is the Claude Code session running it, landed through the gate with `--land` (docs/scour.md "Guided fix runs") |
+| `guide` | A guided fix run: a fix run whose fixer is the Claude Code or Codex session running it, landed through the gate with `--land` (docs/scour.md "Guided fix runs") |
 | `queue run [areas…]` | Sets the areas above the fix queue's cut, the ones the drain runs, and starts a drain if none is live; no areas puts the cut back at the top (docs/scour.md "Fix queue") |
 | `fix --queue` | The drain: whenever fewer fix runs than its lanes say are live and still fixing (`--lanes N` sets them first), starts the next area above the cut as a detached process logging to `<state>/scour/fix-<area>.log`; ends once nothing above the cut is queued and its runs have ended |
 | `queue` | Adds, drops or lists the fix queue's areas, live runs first |

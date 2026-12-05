@@ -106,7 +106,7 @@ card in the top row while it fixes; while it lands, the Landing panel lists it f
 
 ### Guided fix runs
 
-`skulkr scour guide <area>` makes the Claude Code session running it the fixer of a fix run, so a fix done by hand
+`skulkr scour guide <area>` makes the Claude Code or Codex session running it the fixer (a Codex session found as the nearest `codex` process above the command, `src/agentSession.mjs`) of a fix run, so a fix done by hand
 shows on the Scour page and lands as a fix run's does (`src/scourGuide.mjs`, 2026-12-02). It claims run `fix-<N>` and
 one batch, the defects `--defects` names, batch `--batch k`, or the plan's first, and makes branch
 `scour<N>-<area>-b<k>` in worktree `.worktrees/<prefix>-scour-guide<N>`, readied by the config's
