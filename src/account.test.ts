@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { accountLabelFor, configDir, leaseBadgeOf } from './account.mjs';
+import { sourcesAgentOf } from './saturateJobs.mjs';
 
 describe('accountLabelFor', () => {
   it('names a `.claude-<name>` directory `<NAME>`, and none for plain `.claude` or no directory', () => {
@@ -27,5 +28,14 @@ describe('leaseBadgeOf', () => {
     expect(leaseBadgeOf({ agent: 'codex', configDir: '/u/.claude-msb' }, {})).toBe('GPT');
     expect(leaseBadgeOf({ agent: 'claude', configDir: '/u/.claude-msb' }, {})).toBe('MSB');
     expect(leaseBadgeOf({ configDir: '/u/.claude-msb' }, {})).toBe('MSB');
+  });
+});
+
+describe('sourcesAgentOf', () => {
+  it('names the agent the sources share, so a Codex-only delve badges GPT, and claude for a mix', () => {
+    expect(sourcesAgentOf({}, ['codex'])).toBe('codex');
+    expect(leaseBadgeOf({ agent: sourcesAgentOf({}, ['codex']) })).toBe('GPT');
+    expect(sourcesAgentOf({}, ['claude'])).toBe('claude');
+    expect(sourcesAgentOf({}, ['claude', 'codex'])).toBe('claude');
   });
 });

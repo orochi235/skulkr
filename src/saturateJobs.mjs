@@ -56,6 +56,13 @@ export const requireSources = (cfg, sources) => {
   for (const s of sources) requireAgents(sourceConfigOf(cfg, s));
 };
 
+/** The agent a delve over `sources` reviews on, for its lease's badge: theirs when they share one, else `claude`, whose
+ *  account a mix spends. */
+export const sourcesAgentOf = (cfg, sources) => {
+  const names = new Set(sources.map((s) => agentFor(sourceConfigOf(cfg, s), 'review').name));
+  return names.size === 1 ? [...names][0] : 'claude';
+};
+
 /** What every saturation job reads: the config, runner, frozen tree, and the slots it takes jobs in. */
 export const createSaturateContext = ({ cfg, runner, frozen, base, commit, area, say }) => {
   // A runner that keeps its jobs on this machine leases this machine's slots, whatever nodes the config lists for its own runner.

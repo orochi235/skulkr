@@ -772,7 +772,8 @@ Its `account` names the Claude account the process's jobs run under, shown as a 
 the process's `CLAUDE_CONFIG_DIR` (else `~/.claude`), and `.claude-<name>` reads as `<NAME>`, plain `.claude` as none.
 `~/.config/skulkr/accounts.json` (`SKULKR_ACCOUNTS`) overrides a label by the directory's path or name, an empty one
 hiding it (2026-11-30). A process whose jobs run on Codex (a fix run's fixers, or a delve's reviewers, by the config's
-`agent`) is badged `GPT` instead (2026-12-04).
+`agent`, or a delve whose every `--sources` source runs on Codex) is badged `GPT` instead (2026-12-04; sources
+2026-12-05).
 
 **Which commit.** A new ledger freezes at `--at <sha>`, else at `main`'s tip. Give `--at` when reports already made
 elsewhere were made at a fixed commit: every occasion must review the same code for the cross-source estimates to

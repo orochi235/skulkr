@@ -67,7 +67,7 @@ import { drainDelveCut, liveDelveDrainOf, scourCutCommand } from './scourDelveCu
 import { drainFixQueue, dropFromFixQueue, setFixHold, fixQueueIn, fixQueueLines, fixQueueOf, requireFixable, withQueued, writeFixQueue } from './scourFixQueue.mjs';
 import { landTogether } from './scourLandTogether.mjs';
 import { writeReport } from './saturationReport.mjs';
-import { createSaturateContext, occasionJobsOf, requireLedgerMatcher, requireSources, runReview } from './saturateJobs.mjs';
+import { createSaturateContext, occasionJobsOf, requireLedgerMatcher, requireSources, runReview, sourcesAgentOf } from './saturateJobs.mjs';
 import { foldPending, stageReport } from './scourFold.mjs';
 import { nextLines, scourNext } from './scourSession.mjs';
 import { fixBatchesCommand } from './fixBatchStats.mjs';
@@ -134,7 +134,7 @@ export const saturateArea = async (cfg, runner, root, id, args, tell) => {
   // The defect a tripped `stopSeen` gate names, spot-fixed once the ledger is let go (`scourSpot.mjs`).
   let spot = null;
   let stopped = false;
-  const done = await withFrozen(cfg, root, id, { ...args, about: { does: 'delve', max: args.max }, say: tell }, async ({ ledger: start, frozen, base, commit, say }) => {
+  const done = await withFrozen(cfg, root, id, { ...args, about: { does: 'delve', max: args.max, agent: sourcesAgentOf(cfg, args.sources) }, say: tell }, async ({ ledger: start, frozen, base, commit, say }) => {
     let ledger = start;
     writeLedger(cfg, ledger);
     say(`saturate ${id} at ${commit.slice(0, 10)}: ${ledger.files.length} files, ${ledger.occasions.length} occasions so far, sources ${args.sources.join(', ')}`);
