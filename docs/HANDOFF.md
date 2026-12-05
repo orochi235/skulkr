@@ -55,7 +55,8 @@ the big areas), each `--land` overlapping the next area's fixing. Logs `/private
 - **222 `geom.paths.part2_3`**: 23 of 27 settled (D7 ruled fixed by 220, D14 and D5 dismissed as not real), landed
   at `cb85017b53`. **D12 asked of Mike:** should a closed two-point spiro solve its closing segment as a curve
   (two smooth points become a circle; left/right doesn't converge, ~9° off) or keep reporting the straight edge it draws?
-- **223 `core.core.layers_2`** (tiles, 14 of 15): fixer running; worktree `audit-scour-guide223`. **D9 asked of Mike**
+- **223 `core.core.layers_2`** (tiles): 14 of 15 fixed in 9 commits, landing (log `land223.log`); `TileHostStats.baked`
+  now counts finished tiles, and the draw-through applies less often. **D9 asked of Mike**
   (design): the per-layer byte share `share.bytes / layers.size` (`tileHost.ts:89`), with the pyramid's coarsening
   its only fallback.
 
