@@ -38,4 +38,5 @@ export const accountLabelFor = (dir, overrides = overridesAt(accountsPath())) =>
 
 /** A lease's badge: `GPT` where its jobs run on Codex, else its Claude account's label (`accountLabelFor`). */
 export const leaseBadgeOf = (lease, overrides = /** @type {Record<string, string> | undefined} */ (undefined)) =>
-  (lease?.agent === 'codex' ? 'GPT' : accountLabelFor(lease?.configDir, ...(overrides === undefined ? [] : [overrides])));
+  // A guided lease from before 2026-12-05 records the session's display name, `Codex`.
+  (lease?.agent?.toLowerCase() === 'codex' ? 'GPT' : accountLabelFor(lease?.configDir, ...(overrides === undefined ? [] : [overrides])));

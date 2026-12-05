@@ -30,7 +30,7 @@ export const holdFor = (cfg, id, session, n, batch) => {
   if (held?.pid === pid && heldAlive(held)) return;
   if (heldAlive(held)) throw new Error(`another skulkr scour is working on ${id} (pid ${held.pid})`);
   rmSync(lockOf(cfg, id), { force: true });
-  const about = { saturate: id, does: 'fix', guided: true, configDir: configDir(), max: 1, jobs: `fix-${n}`, batches: [batch], session: session.id, agent: session.agent, pid };
+  const about = { saturate: id, does: 'fix', guided: true, configDir: configDir(), max: 1, jobs: `fix-${n}`, batches: [batch], session: session.id, agent: session.kind, pid };
   if (!takeLease(lockOf(cfg, id), about)) throw new Error(`another skulkr scour is working on ${id}`);
 };
 

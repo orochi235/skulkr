@@ -37,5 +37,6 @@ describe('sourcesAgentOf', () => {
     expect(leaseBadgeOf({ agent: sourcesAgentOf({}, ['codex']) })).toBe('GPT');
     expect(sourcesAgentOf({}, ['claude'])).toBe('claude');
     expect(sourcesAgentOf({}, ['claude', 'codex'])).toBe('claude');
+    expect(leaseBadgeOf({ agent: 'Codex' })).toBe('GPT');
   });
 });

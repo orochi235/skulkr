@@ -23,12 +23,13 @@ export const ancestorsOf = (pid) => {
   return out;
 };
 
-/** The session running this command, `{ pid, agent, id, label }`, or null outside one. `ancestors` is for tests. */
+/** The session running this command, `{ pid, agent, kind, id, label }` (`agent` its display name, `kind` the agent id a
+ *  lease records), or null outside one. `ancestors` is for tests. */
 export const agentSessionOf = (env = process.env, ancestors = () => ancestorsOf(process.ppid)) => {
   const claude = Number(env.CLAUDE_PID);
-  if (claude > 0) return withLabel({ pid: claude, agent: 'Claude Code', id: env.CLAUDE_CODE_SESSION_ID ?? null });
+  if (claude > 0) return withLabel({ pid: claude, agent: 'Claude Code', kind: 'claude', id: env.CLAUDE_CODE_SESSION_ID ?? null });
   const codex = ancestors().find((p) => /(^|\/)codex$/i.test(p.command));
-  return codex ? withLabel({ pid: codex.pid, agent: 'Codex', id: env.CODEX_THREAD_ID ?? null }) : null;
+  return codex ? withLabel({ pid: codex.pid, agent: 'Codex', kind: 'codex', id: env.CODEX_THREAD_ID ?? null }) : null;
 };
 
 const withLabel = (s) => ({ ...s, label: `${s.agent} session ${s.id ?? `pid ${s.pid}`}` });
