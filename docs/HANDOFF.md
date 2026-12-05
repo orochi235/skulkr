@@ -50,7 +50,10 @@ From the fix queue (`scour queue ls`; the ledgers' larger "open" counts are stal
 per area with every open defect (`scour guide <area> --defects <all>`), fixer subagents one at a time (two halves for
 the big areas), each `--land` overlapping the next area's fixing. Logs `/private/tmp/claude-501/skulkr-guide/land<N>.log`.
 
-- **219 `ui.components.part3`** (31): open, fixing. Worktree `~/src/weasel/.worktrees/audit-scour-guide219`.
+- **219 `ui.components.part3`** (31): first half's 16 committed (13 commits, D9 changes `useFitScope`'s documented
+  rule, D24's test passes on old code too); second half's 15 (D14 D29 D6 D18 D2 D1 D8 D12 D25 D26 D16 D32 D11 D22 D21)
+  with a fixer subagent. Worktree `~/src/weasel/.worktrees/audit-scour-guide219`. Then `--land`.
+- **218** relanding from this session after its lint fix (`576c445790`, `Defect: D25`); preflight passed on `01f95dc05b`.
 - Next: `geom.paths.part2_3` (geom.paths.transform, 27), `forge.shell.part1_4` (forge.shell.info, 24),
   `core.core.layers.tiles` (15).
 
