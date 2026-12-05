@@ -20,6 +20,11 @@ Open work on skulkr. Each entry says when it closes.
   check; no fleet node has Codex installed, so a Codex fixer runs only under `--local-fix`; and the first real Codex
   fix run (weasel fix 205, `apps.chart.src.part1_2`, 2026-12-04) has not been read back. Closes when a night and a scour
   fix run work with `agent: 'codex'`, each gap moved behind the agent interface or refused for Codex up front.
+- [ ] (P2) A capstone repair can undo a defect's fix and the record still says fixed: weasel landing 213 (2026-12-05)
+  dropped `warnNoFallbackOnce` and its test, added by the fixer for D8 ("under 'substitute' with no usable fallback
+  family, a font miss is silent"), to stop a double warning, while the record kept `[D8] fixed 1ee5447f97`. Closes when
+  a landing compares each fixed defect's trailer commit against the repairs' diffs (a repair removing lines that commit
+  added) and either reopens the defect or asks for a ruling.
 - [ ] (P2) A landing that waited for the merge lock says nothing when it takes it (`waitForLease` in `src/land.mjs`,
   and the train's wait): weasel's fix 210 held the lock and ran its preflight for minutes while its log's last line
   still read `batch: waiting for the merge lock, held by scour fix 207 … (pid 22357)`, a holder long gone (2026-12-04).
