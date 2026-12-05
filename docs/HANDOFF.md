@@ -7,19 +7,32 @@ For the next session in skulkr. Updated 2026-12-05 ~10:30 local (session 133ead2
 On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. Live jobs: `pgrep -fl "skulkr.mjs scour"`.
 Commit each verified change on `main` without asking (Mike, 2026-11-27).
 
-## Latest (2026-12-05 ~11:45, session 26688434): guided fixes 214 and 216 landing, 217 open
+## Latest (2026-12-05 ~12:00, session 26688434): 214 relanding, 216 landing, 217 open with a subagent
 
-Mike's "start 4 more guided fixes in sequence" (~09:25): 214, 216, 217 done or open; **one more to open** from the
-queue's head (`skulkr scour queue ls --tenant weasel`) once 217 lands. Fix 215 (`renderer.draw_2`) is Mike's Codex
-session's, not ours.
+### Requests, word for word
 
-- **217 (`geom.paths.part2_1`, geom.paths.measure) is leased to this Claude Code process**, worktree
-  `/Users/mike/src/weasel/.worktrees/audit-scour-guide217`. Committed: D3, D4, D6, D7, D8, D14, D15, D23, D25, D26, D27
-  (by hand), and a subagent working `mergeRegion.ts`'s D1, D2, D10, D12, D22 (D10 `93b7402b41`, D1 `8ec9d3f3ad` so far).
-  Then typecheck on the fleet and `--land`. Batch 2 of the area (13 more defects) stays queued.
-- **216 (`labkit.controls_3`)**: all 16 fixed; landing on 215's train (log `/private/tmp/claude-501/skulkr-guide/land216.log`).
-- **214 (`apps.draw.src.part2_4`)**: capstone repair passed (only tests: `#000000`, and three `main` fails too); retesting
-  (log `land214b.log`). D3 of 217 and D3 of 214 differ: every guide numbers its own defects.
+- Mike (~09:25): "once these land, start 4 more guided fixes in sequence". Opened so far: 214, 216, 217; **one more to
+  open** from the queue's head (`skulkr scour queue ls --tenant weasel`) once 217 is landing. I took the queue's head
+  each time rather than his named list (`ui.components.part1_2`, `core.core.scene.history`, `diagram.containers`),
+  since the rulings session bumped `fix`-ruled areas to the head; asked him in chat whether he wanted his list instead,
+  no answer yet. Fix 215 (`renderer.draw_2`) is his Codex session's, not ours.
+
+### State
+
+- **214 (`apps.draw.src.part2_4`) relanding** (log `/private/tmp/claude-501/skulkr-guide/land214c.log`). Earlier
+  attempts went red on `check:engine-boundary` (fixed: regenerated `import-shims/engine.ts`) and
+  `scripts/core-inventory.test.ts` (fixed `ca15fc5f1f`: `npm run inventory:core -- --update`). A capstone repair already
+  updated tests only (`#000000` in `unpack.test.ts`, three tests `main` fails too).
+- **216 (`labkit.controls_3`)**: all 16 fixed; landing on 215's train (log `land216.log`).
+- **217 (`geom.paths.part2_1`) is leased to the Claude Code process that ran session 26688434**, worktree
+  `/Users/mike/src/weasel/.worktrees/audit-scour-guide217`. Committed by hand: D3, D4, D6, D7, D8, D14, D15, D23, D25,
+  D26, D27. A background subagent of that session was working `mergeRegion.ts`'s D1, D2, D10, D12, D22 (D10, D1
+  committed). **After a `/clear` the subagent's report is lost**: read `git log` on branch
+  `scour217-geom.paths.part2_1-b1` for `Defect:` trailers, check `git status` in the worktree for its uncommitted
+  files (`boxPairs.ts`, `mergeRegionSides.ts` were in progress), and finish or discard what it left. Then typecheck on the
+  fleet (`onto do --kind typecheck … -- npm run typecheck`) and `skulkr scour guide geom.paths.part2_1 --land --tenant
+  weasel` in the background. Lesson from 214: a new core export also needs `gen:engine-entry` and
+  `inventory:core -- --update`.
 
 On red: read the preflight or gate log, fix the branch in a worktree, relaunch `skulkr scour guide <area> --land
 --tenant weasel`.
