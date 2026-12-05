@@ -7,62 +7,38 @@ For the next session in skulkr. Updated 2026-12-05 ~10:30 local (session 133ead2
 On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. Live jobs: `pgrep -fl "skulkr.mjs scour"`.
 Commit each verified change on `main` without asking (Mike, 2026-11-27).
 
-## Latest (2026-12-05 ~12:00, session 26688434): 214 relanding, 216 landing, 217 open with a subagent
-
-### Update ~11:40
-
-All three were red only on `check:unnameable` (diagram's `FitNode`), which `main` failed too, but the check on `main`
-never ran postbuild steps. Fixed on weasel `main` (`f0f59f60ea`, exports `FitNode`) and in skulkr (`03520bd`, the
-check on `main` reruns failed postbuild steps). 214 relaunched (`land214d.log`), 217 still landing on its own; both
-wait for the merge lock behind 215 (Mike's Codex session, pid 7978). Then relaunch 216 once 214 is on `main`.
+## Latest (2026-12-05 ~12:00, session 01SfWvnb): 214 and 217 landed, 216 landing; questions ruled
 
 ### Requests, word for word
 
-- Mike (~09:25): "once these land, start 4 more guided fixes in sequence". Opened so far: 214, 216, 217; **one more to
-  open** from the queue's head (`skulkr scour queue ls --tenant weasel`) once 217 is landing. I took the queue's head
-  each time rather than his named list (`ui.components.part1_2`, `core.core.scene.history`, `diagram.containers`),
-  since the rulings session bumped `fix`-ruled areas to the head; asked him in chat whether he wanted his list instead,
-  no answer yet. Fix 215 (`renderer.draw_2`) is his Codex session's, not ours.
+- Mike (~09:25): "once these land, start 4 more guided fixes in sequence". Opened: 214, 216, 217 (215 is his Codex
+  session's). **One more to open** from the fix queue's head (`skulkr scour queue ls --tenant weasel`; `symmetry`
+  and `ui.components.Select` lead after bumps) once 216 lands. Earlier I asked whether he wanted his named list
+  (`ui.components.part1_2`, `core.core.scene.history`, `diagram.containers`) instead; no answer.
+- Mike: "can we do a pass over the active questions and resolve whichever we can?" Done: 34 of 36 ruled on weasel
+  `main` (`.skulkr/scour/rulings.jsonl`), fix-ruled areas bumped (`scour bump … --fix`), filed ones in weasel
+  `docs/TODO.md`. Rulings by Mike: Select D18 "take both" (icon and label both line up); symmetry D6 "agreed, follow
+  the frame" (copies built in the group's frame).
 
 ### State
 
-- **214 (`apps.draw.src.part2_4`) relanding** (log `/private/tmp/claude-501/skulkr-guide/land214c.log`). Earlier
-  attempts went red on `check:engine-boundary` (fixed: regenerated `import-shims/engine.ts`) and
-  `scripts/core-inventory.test.ts` (fixed `ca15fc5f1f`: `npm run inventory:core -- --update`). A capstone repair already
-  updated tests only (`#000000` in `unpack.test.ts`, three tests `main` fails too).
-- **216 (`labkit.controls_3`) went red** after a capstone repair (log `land216.log`; gate log
-  `~/.local/state/weasel-skulkr/scour/fix-216/batch-2026-12-05-scour216.capstone.test-batch.log`; batch worktree
-  `/Users/mike/src/weasel/.worktrees/batch-2026-12-05-scour216` kept). Read the failures, fix `scour216-labkit.controls_3-b1`
-  by hand, relaunch `skulkr scour guide labkit.controls_3 --land --tenant weasel`.
-  Its only failures: `kitActionParams.test.tsx`'s allowlist test (214's repair fixed the same one by dropping
-  `toolOptionSteps` from `kitActionParams.allow.ts`, so it lands with 214) and `check:unnameable` (`main` fails it too:
-  diagram's `FitNode`). Likely just relaunch once 214 is on `main`; if it goes red again on those, ask why `main`'s
-  failures were not set aside.
-- **217 (`geom.paths.part2_1`)**: all 16 fixed (mergeRegion's five by a subagent: welder split into `pointWelder.ts`,
-  box sweep in `boxPairs.ts`, side checks in `mergeRegionSides.ts`; `crossingsAmong.ts` takes the sweep too), typecheck
-  passed; landing (log `/private/tmp/claude-501/skulkr-guide/land217.log`). Next: open the fourth guided fix.
+- 214 landed (`b8832a81a8`, over `smilChromium`'s flake, filed in weasel TODO). 217 landed (`7b81d532e5`, over draw's
+  persistence tests, filed `6407df94e9`).
+- **216 landing**: `/private/tmp/claude-501/skulkr-guide/land216b.log`. Its earlier red was `kitActionParams`' allowlist
+  (fixed by 214) and `check:unnameable` (fixed on weasel `main` `f0f59f60ea`). On red: read the gate log, fix the
+  branch in a worktree, relaunch `skulkr scour guide labkit.controls_3 --land --tenant weasel`.
+- skulkr `03520bd`: the check on `main` now reruns a red gate's failed postbuild steps through the preflight's
+  `steps` hook (weasel's: `examples/weasel/steps.mjs`, `check:unnameable` only). Not yet seen on a real red landing.
 
-On red: read the preflight or gate log, fix the branch in a worktree, relaunch `skulkr scour guide <area> --land
---tenant weasel`.
+### Open questions for Mike (asked in chat, unanswered)
 
-### Requests, word for word (this session)
+- symmetry D16: when a symmetry group is baked, should a nested third-party copier be turned into nodes? (Following
+  the frame, D6, suggests yes.)
+- core.core.layers_2 D9: is the canvas's tile byte budget (`TileBudgetOptions.bytes`) a hard cap or a target? Target:
+  dismiss D9 and say so in its doc. Cap: something visible gives past ~20 tiled layers.
 
-- Mike: "look through all of the open questions and resolve any that you can". Done: 25 scour defects ruled on weasel
-  `main` (`rulings.jsonl`), 12 `fix` with a direction, 4 `dismiss`, 7 `filed` (weasel TODO entries `23072730df`).
-  Left: **symmetry D6, D16 are Mike's call** (asked in chat, no answer yet: whether the symmetry axis lives in the
-  parent's frame; whether bake turns a nested third-party copier into nodes). forge.shell.part1_4 (8) and
-  labkit.chrome_1 (2) wait for their delves in the Codex run to stop (kouhai t-947 `#rule-after-live-delves`).
-- Mike: "make sure that these either actually get fixed by their fixer agent, or not marked as fixed". A `fix` ruling
-  reads `flagged` and stays open until a verified run lands. I bumped the nine `fix`-ruled areas to the fix queue's head
-  (`scour bump … --fix`; undo with `--clear`). No fix drain is running; nothing spends until one starts.
-- Mike: "in the future i'll try not to have questions resolve while an active fix round is going in that area. but we
-  should support that if possible". Done, `88347fd`: an out batch with no record holds to rulings made before its run
-  started (a run's start falls back to its directory's birth time).
-- Mike: "if delves are running on codex, they should have the GPT badge instead of MSB or PW". Done: `384921f` (a delve
-  badges by its `--sources`), `66fa9f4` (a guided lease records the agent id; `Codex` read as `codex`). The running
-  Codex run (pid 34601) loaded the old code and shows MSB until it ends.
-- Mike: chart boxes on the run cards and the area detail (`63d89e3`), and "add an entry in the top row of the hero
-  readout of the bottom panel for questions" in the stack's needs-a-decision color (`b404799`).
+Rule each with `skulkr scour rule <area> <id> <verdict> --why … --tenant weasel` from `~/src/weasel` once answered.
+
 
 ## Latest (2026-12-05 ~10:15, session 01SfWvnb): ten Codex delves running; map arrow; Codex can guide
 
