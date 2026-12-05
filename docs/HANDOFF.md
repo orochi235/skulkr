@@ -59,11 +59,11 @@ Commit each verified change on `main` without asking (Mike, 2026-11-27).
   plus his note>"` from `~/src/weasel` (skill `skills/skulkr-rule`); a `filed` one gets a weasel TODO entry first.
   q01 covers prefs-schema_2 D8 and prefs-schema_4 D13; q14 is geom.paths.part2_3 D12, q15 core.core.layers_2 D9.
 - **224 `geom.paths.simplify`** (`geom.paths.part2_2`; Mike ~16:20: "let's also do a guided fix round on
-  geom.paths.simplify"): 12 defects a later delve found, fixer subagent was 3 of 12 in at handoff; worktree
-  `~/src/weasel/.worktrees/audit-scour-guide224`. If the subagent is gone, read the branch's `Defect:` trailers,
-  take the run over (`skulkr scour guide geom.paths.simplify --tenant weasel`), finish the rest, then `--land`.
-  Design-sized **D46** (an overflowing derivative makes a Bézier length infinite, `segmentLength.ts` `velocity`) is
-  likely fixed by 220's `37770ded90`: check its scenario and rule it `fixed --in 37770ded90` if so.
+  geom.paths.simplify"): 11 fixed in 8 commits, D43 ruled fixed (`579d21332d`), landing (log
+  `/private/tmp/claude-501/skulkr-guide/land224.log`; check `git -C ~/src/weasel log -1 main` reads `record scour fix
+  224`). D46 is not fixed by `37770ded90` and is now ruled `fix` with a direction, so the area has one open defect.
+  `segmentEnds` now returns a one-anchor loop (path-tools' actions reach loops), and `solveLS`'s floor change shifts
+  some fits.
 - Holds back (asked of Mike instead of ruled): prefs-schema_4 D13 (overlaps q01), ui.components.part1_1 D4 and
   ui.components.part8_1 D9 (each changes a published API). forge.vite.part2_1 D22 was ruled `fix` (no control for a
   `true`-only prop); the triage noted the alternative needs a new `ArgShape` kind, a public-API change.
