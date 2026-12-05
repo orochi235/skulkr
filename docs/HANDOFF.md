@@ -51,10 +51,7 @@ per area with every open defect (`scour guide <area> --defects <all>`), fixer su
 the big areas), each `--land` overlapping the next area's fixing. Logs `/private/tmp/claude-501/skulkr-guide/land<N>.log`.
 
 - **219** landed at `03f3bde3aa`, **220** at `1be4db674f`; 219's two follow-ups filed in weasel's TODO (`b15c8c723d`).
-- **221 `forge.shell.part1_4`**: all 24 fixed in 21 commits, landing (log `land221.log`). Once landed, file in weasel's
-  TODO: `hostConditions.ts`'s string escape copies `@weasel-js/font`'s `cssString`; and D23's possible race (an
-  isolated story's ready report arriving before the workshop handles the same edit gets dropped; not checked in a
-  browser). `GlobalsTarget.onDispose` is now required (an interface change).
+- **221** landed at `d2a622a115`; its two follow-ups filed in weasel's TODO (`fa9e54bc3a`, unpushed).
 - **222 `geom.paths.part2_3`** (transform, 27): fixer running; worktree `audit-scour-guide222`. Then
   `core.core.layers.tiles` (15).
 
