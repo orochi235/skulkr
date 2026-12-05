@@ -53,7 +53,9 @@ the big areas), each `--land` overlapping the next area's fixing. Logs `/private
 - **219 `ui.components.part3`** (31): first half's 16 committed (13 commits, D9 changes `useFitScope`'s documented
   rule, D24's test passes on old code too); second half's 15 (D14 D29 D6 D18 D2 D1 D8 D12 D25 D26 D16 D32 D11 D22 D21)
   with a fixer subagent. Worktree `~/src/weasel/.worktrees/audit-scour-guide219`. Then `--land`.
-- **218** relanding from this session after its lint fix (`576c445790`, `Defect: D25`); preflight passed on `01f95dc05b`.
+- **218 landed** at `01f95dc05b` (lint fix `576c445790`, plus one capstone repair).
+- **220 `geom.paths.part2_2`**: its other 19 open defects as one guided run, fixer subagent running. Worktree
+  `~/src/weasel/.worktrees/audit-scour-guide220`. Then `--land`. This replaces the earlier handoff's batches 2 and 3.
 - Next: `geom.paths.part2_3` (geom.paths.transform, 27), `forge.shell.part1_4` (forge.shell.info, 24),
   `core.core.layers.tiles` (15).
 
