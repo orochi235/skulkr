@@ -35,6 +35,11 @@ export const DASH_PREFS = pref.group('Dashboard', {
     delveRefill: pref.boolean('Start the next delve as one ends', true, {
       description: 'Off: the delve drain lets the delves it started finish and stops, leaving the rest above the cut.',
     }),
+    delveSources: pref.enum('Delves review with', 'claude', [
+      { value: 'claude', label: 'Claude' }, { value: 'codex', label: 'Codex' }, { value: 'claude,codex', label: 'Both' },
+    ], {
+      description: "Who reviews each pass of a delve the drain starts, for the tenant shown; an area cut with `--sources` keeps its own (`skulkr scour lanes --delve-sources`).",
+    }),
     fixRuns: pref.number('Fix runs at once', 1, {
       description: "How many fix runs the fix drain keeps fixing, for the tenant shown; a run waiting to land gives up its place.",
       min: 1, max: 8, step: 1, control: 'slider',

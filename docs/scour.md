@@ -394,8 +394,10 @@ nothing takes those below. `skulkr scour cut <area>…` sets them, in `<state>/s
 (`src/scourDelveCut.mjs`, through `scourCut.mjs`, "Queues"), and starts a drain, `skulkr scour run --cut`, detached and logging to
 `<state>/scour/delve-drain.log`, unless one is live (`delve-drain.json` holds its pid); `scour cut --clear` puts the
 cut back at the top. Whenever fewer delves are live than its lanes ("Lanes"), counting delves started by hand, the drain takes the first area above the cut no delve
-holds, drops it from the cut and its bump, and starts `scour delve <area>` locally, logging to
-`<state>/scour/delve-<area>.log`. A delve that dies before its lease puts its area back at the head of the cut
+holds, drops it from the cut and its bump, and starts `scour delve <area> --sources …` locally, logging to
+`<state>/scour/delve-<area>.log`. An area reviews with the sources it was cut with, `scour cut <area>… --sources
+codex` (kept in `<state>/scour/delve-sources.json` until its delve starts, and through a later cut that names none
+while it stays above the cut), else the lanes' `delveSources` ("Lanes") as the delve starts (Mike, 2026-12-05). A delve that dies before its lease puts its area back at the head of the cut
 and stops the drain. The drain ends once the cut is empty and its delves have ended.
 
 On the Scour page the Delve list is an `ItemList` like Fix's: the live delves, the
@@ -423,7 +425,9 @@ by when its first part's ledger directory was made (`src/scourSplitHistory.mjs`)
 
 Each drain keeps a number of runs going and, as one ends, starts the next (Mike, 2026-12-01). `skulkr scour lanes`
 prints and sets both drains' (`src/lanes.mjs`): `delves` and `fixRuns`, how many delves and fix runs at once, at least
-one (`saturate.delves`, 2, and `saturate.fixLanes`, 1, until set), and `delveRefill` and `fixRefill`, on until set off.
+one (`saturate.delves`, 2, and `saturate.fixLanes`, 1, until set), `delveRefill` and `fixRefill`, on until set off,
+and `delveSources`, the sources a queued delve reviews with (`--delve-sources claude,codex`; `saturate.sources` until
+set), unless it was cut with its own.
 With a refill off, a drain starts none past its first lanes' worth, so a run that ends is not replaced, and the drain
 ends with its last, leaving the rest above the cut. They live in `<state>/limits.json` beside a round's
 `review`/`fix` limits (hence `fixRuns`), read again at every check, so a live drain follows a change; the fix drain's

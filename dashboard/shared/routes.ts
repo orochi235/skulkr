@@ -24,7 +24,7 @@ export const tenantRunPath = (name: string): string => `api/t/${encodeURICompone
 /** Where a POST sets an area's tier (`?id=<area>&tier=pin|normal|low|off`, `skulkr tier`) in tenant `name`. */
 export const tenantTierPath = (name: string): string => `api/t/${encodeURIComponent(name)}/tier`;
 
-/** Where tenant `name`'s drains' lanes are read (GET) and set (POST `?delves=3&fixRuns=2&delveRefill=on&fixRefill=off`,
+/** Where tenant `name`'s drains' lanes are read (GET) and set (POST `?delves=3&fixRuns=2&delveRefill=on&fixRefill=off&delveSources=codex`,
  *  any of them; `skulkr scour lanes`). */
 export const tenantLanesPath = (name: string): string => `api/t/${encodeURIComponent(name)}/lanes`;
 

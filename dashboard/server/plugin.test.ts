@@ -173,6 +173,9 @@ describe('createRoutes', () => {
     expect(cli).toHaveBeenCalledWith(['saturate', '--tenant', 'weasel', 'lanes', '--json']);
     expect(await get('/api/t/weasel/lanes?fixRuns=3&delveRefill=off', 'POST')).toMatchObject({ status: 200 });
     expect(cli).toHaveBeenCalledWith(['saturate', '--tenant', 'weasel', 'lanes', '--fix-runs', '3', '--delve-refill', 'off', '--json']);
+    expect(await get('/api/t/weasel/lanes?delveSources=claude%2Ccodex', 'POST')).toMatchObject({ status: 200 });
+    expect(cli).toHaveBeenCalledWith(['saturate', '--tenant', 'weasel', 'lanes', '--delve-sources', 'claude,codex', '--json']);
+    expect(await get('/api/t/weasel/lanes?delveSources=-x', 'POST')).toMatchObject({ status: 400 });
     expect(await get('/api/t/weasel/lanes?fixRuns=-1', 'POST')).toMatchObject({ status: 400 });
     expect(await get('/api/t/weasel/lanes?fix=2', 'POST')).toMatchObject({ status: 400 });
     expect(await get('/api/t/weasel/lanes', 'POST')).toMatchObject({ status: 400 });

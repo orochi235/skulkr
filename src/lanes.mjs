@@ -1,8 +1,8 @@
 /**
- * Each drain's lanes (docs/scour.md "Lanes"): how many delves and fix runs may be live at once, and whether a drain
- * starts another as one ends. Read again at every check from `<state>/limits.json`, so `skulkr scour lanes` and the
- * dashboard's Runs prefs reach a drain already going; else the config's `saturate.delves` and `saturate.fixLanes`, and
- * refills on.
+ * Each drain's lanes (docs/scour.md "Lanes"): how many delves and fix runs may be live at once, whether a drain
+ * starts another as one ends, and which sources the delve drain's delves review with. Read again at every check from `<state>/limits.json`, so `skulkr scour lanes` and the
+ * dashboard's Runs prefs reach a drain already going; else the config's `saturate.delves`, `saturate.fixLanes` and
+ * `saturate.sources`, and refills on.
  */
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -16,9 +16,11 @@ const limitsOf = (cfg) => {
 };
 
 /** The lanes' keys in `limits.json`, each with its kind. `fixRuns`, since `fix` already counts a round's fixers. */
-const LANE_KEYS = { delves: 'count', fixRuns: 'count', delveRefill: 'flag', fixRefill: 'flag' };
+const LANE_KEYS = { delves: 'count', fixRuns: 'count', delveRefill: 'flag', fixRefill: 'flag', delveSources: 'sources' };
 
-/** `{ delves, fixRuns, delveRefill, fixRefill }`: each from `limits.json` where it holds a good one, else its default.
+const isSources = (v) => Array.isArray(v) && v.length > 0 && v.every((s) => typeof s === 'string' && /^[a-z][\w-]*$/.test(s));
+
+/** `{ delves, fixRuns, delveRefill, fixRefill, delveSources }`: each from `limits.json` where it holds a good one, else its default.
  *  A count is at least one: every area a drain takes was asked for. */
 export const lanesOf = (cfg) => {
   const l = limitsOf(cfg);
@@ -28,6 +30,7 @@ export const lanesOf = (cfg) => {
     fixRuns: count(l.fixRuns, cfg.saturate.fixLanes ?? 1),
     delveRefill: typeof l.delveRefill === 'boolean' ? l.delveRefill : true,
     fixRefill: typeof l.fixRefill === 'boolean' ? l.fixRefill : true,
+    delveSources: isSources(l.delveSources) ? l.delveSources : cfg.saturate.sources ?? ['claude'],
   };
 };
 
@@ -38,6 +41,7 @@ export const setLanes = (cfg, patch) => {
     if (!kind) throw new Error(`no lane setting ${JSON.stringify(k)}; there are ${Object.keys(LANE_KEYS).join(', ')}`);
     if (kind === 'count' && (!Number.isInteger(v) || v < 1)) throw new Error(`${k} is a whole number from 1, not ${v}`);
     if (kind === 'flag' && typeof v !== 'boolean') throw new Error(`${k} is on or off, not ${v}`);
+    if (kind === 'sources' && !isSources(v)) throw new Error(`${k} is a list of agent names, not ${JSON.stringify(v)}`);
   }
   mkdirSync(cfg.state, { recursive: true });
   const tmp = `${limitsPathOf(cfg)}.${process.pid}.tmp`;

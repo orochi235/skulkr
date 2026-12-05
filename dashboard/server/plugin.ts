@@ -233,13 +233,13 @@ export function tenantArgs(tenants: readonly DashTenant[], name: string, what: '
 }
 
 /** Each lane setting's query key and the CLI flag that sets it. */
-const LANE_FLAGS: Readonly<Record<string, string>> = { delves: '--delves', fixRuns: '--fix-runs', delveRefill: '--delve-refill', fixRefill: '--fix-refill' };
+const LANE_FLAGS: Readonly<Record<string, string>> = { delves: '--delves', fixRuns: '--fix-runs', delveRefill: '--delve-refill', fixRefill: '--fix-refill', delveSources: '--delve-sources' };
 
 /** The `skulkr scour lanes` flags a POST's query asks for; refuses a key there is no lane setting for, or none. */
 export const lanesFlagsOf = (params: URLSearchParams): string[] => {
   const flags = [...params].flatMap(([k, v]) => {
     if (!LANE_FLAGS[k]) throw new Refusal(400, `no lane setting ${JSON.stringify(k)}`);
-    if (!/^(\d+|on|off)$/.test(v)) throw new Refusal(400, `${k} is a whole number, on or off`);
+    if (k === 'delveSources' ? !/^[a-z][\w-]*(,[a-z][\w-]*)*$/.test(v) : !/^(\d+|on|off)$/.test(v)) throw new Refusal(400, k === 'delveSources' ? `${k} is a list of agent names` : `${k} is a whole number, on or off`);
     return [LANE_FLAGS[k]!, v];
   });
   if (flags.length === 0) throw new Refusal(400, `a POST names a lane setting: ${Object.keys(LANE_FLAGS).join(', ')}`);

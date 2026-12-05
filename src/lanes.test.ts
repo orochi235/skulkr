@@ -10,16 +10,16 @@ describe("the drains' lanes", () => {
   const cfgIn = () => {
     const state = mkdtempSync(join(tmpdir(), 'skulkr-lanes-'));
     dirs.push(state);
-    return { state, saturate: { delves: 2, fixLanes: 3 } };
+    return { state, saturate: { delves: 2, fixLanes: 3, sources: ['claude'] } };
   };
 
   it("reads the config's until limits.json names them, then those, keeping limits.json's other keys", () => {
     const cfg = cfgIn();
-    expect(lanesOf(cfg)).toEqual({ delves: 2, fixRuns: 3, delveRefill: true, fixRefill: true });
+    expect(lanesOf(cfg)).toEqual({ delves: 2, fixRuns: 3, delveRefill: true, fixRefill: true, delveSources: ['claude'] });
     writeFileSync(join(cfg.state, 'limits.json'), '{"fix":18}');
-    setLanes(cfg, { delves: 4, fixRefill: false });
-    expect(lanesOf(cfg)).toEqual({ delves: 4, fixRuns: 3, delveRefill: true, fixRefill: false });
-    expect(JSON.parse(readFileSync(join(cfg.state, 'limits.json'), 'utf8'))).toEqual({ fix: 18, delves: 4, fixRefill: false });
+    setLanes(cfg, { delves: 4, fixRefill: false, delveSources: ['codex'] });
+    expect(lanesOf(cfg)).toEqual({ delves: 4, fixRuns: 3, delveRefill: true, fixRefill: false, delveSources: ['codex'] });
+    expect(JSON.parse(readFileSync(join(cfg.state, 'limits.json'), 'utf8'))).toEqual({ fix: 18, delves: 4, fixRefill: false, delveSources: ['codex'] });
   });
 
   it('runs at least one, as a cap of 0 written before the drains read it asks', () => {
@@ -33,5 +33,7 @@ describe("the drains' lanes", () => {
     expect(() => setLanes(cfg, { fix: 2 })).toThrow(/no lane setting/);
     expect(() => setLanes(cfg, { delves: 0 })).toThrow(/whole number from 1/);
     expect(() => setLanes(cfg, { delveRefill: 'yes' })).toThrow(/on or off/);
+    expect(() => setLanes(cfg, { delveSources: [] })).toThrow(/list of agent names/);
+    expect(() => setLanes(cfg, { delveSources: 'codex' })).toThrow(/list of agent names/);
   });
 });

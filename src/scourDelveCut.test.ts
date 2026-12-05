@@ -1,10 +1,11 @@
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { saturateArgsOf } from './saturate.mjs';
 import { cutOf, writeCut } from './scourCut.mjs';
-import { drainDelveCut, liveDelveDrainOf } from './scourDelveCut.mjs';
+import { setLanes } from './lanes.mjs';
+import { cutSourcesOf, delveSourcesFor, drainDelveCut, liveDelveDrainOf, scourCutCommand } from './scourDelveCut.mjs';
 
 const delveCutOf = (cfg: object) => cutOf(cfg, 'delve');
 const writeDelveCut = (cfg: object, ids: string[]) => writeCut(cfg, 'delve', ids);
@@ -15,7 +16,7 @@ describe("the delve queue's cut", () => {
   const cfgIn = (delves = 2) => {
     const state = mkdtempSync(join(tmpdir(), 'skulkr-delve-cut-'));
     dirs.push(state);
-    return { state, file: join(state, 'config.mjs'), saturate: { delves } };
+    return { state, file: join(state, 'config.mjs'), saturate: { delves, sources: ['claude'] } };
   };
 
   it("hands `run --cut` and the lanes' flags to the command, which the parser keeps only by name", () => {
@@ -36,7 +37,7 @@ describe("the delve queue's cut", () => {
     await expect(drainDelveCut(cfg, { root: cfg.state, say: (l: string) => said.push(l), liveDelves: () => [], pollMs: 1 }))
       .rejects.toThrow(/died before it started/);
     expect(delveCutOf(cfg)).toEqual(['a', 'b']);
-    expect(said[0]).toMatch(/^delve cut: started a /);
+    expect(said[0]).toMatch(/^delve cut: started a on claude /);
     expect(liveDelveDrainOf(cfg)).toBeNull();
   });
 
@@ -62,5 +63,25 @@ describe("the delve queue's cut", () => {
       return ['held'];
     } });
     expect(checks).toBeGreaterThanOrEqual(3);
+  });
+
+  it("starts an area on the sources it was cut with, else the lanes' delveSources, and forgets its own once started", async () => {
+    const cfg = { ...cfgIn(), file: '/nonexistent/config.mjs' };
+    writeDelveCut(cfg, ['a', 'b']);
+    // A cut naming areas by hand checks them against the partition; the store under it is what the drain reads.
+    writeFileSync(join(cfg.state, 'scour', 'delve-sources.json'), JSON.stringify({ a: ['codex'] }));
+    expect(delveSourcesFor(cfg, 'a')).toEqual(['codex']);
+    expect(delveSourcesFor(cfg, 'b')).toEqual(['claude']);
+    setLanes(cfg, { delveSources: ['claude', 'codex'] });
+    expect(delveSourcesFor(cfg, 'b')).toEqual(['claude', 'codex']);
+    const said: string[] = [];
+    await expect(drainDelveCut(cfg, { root: cfg.state, say: (l: string) => said.push(l), liveDelves: () => [], pollMs: 1 })).rejects.toThrow();
+    expect(said[0]).toMatch(/^delve cut: started a on codex /);
+    expect(cutSourcesOf(cfg)).toEqual({});
+  });
+
+  it('refuses --sources on a cut naming no areas', () => {
+    const cfg = cfgIn();
+    expect(() => scourCutCommand(cfg, cfg.state, [], { sourcesGiven: true, sources: ['codex'] }, () => {})).toThrow(/names the areas/);
   });
 });

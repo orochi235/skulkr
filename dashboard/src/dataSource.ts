@@ -41,8 +41,8 @@ export const tierUrlFor = (base: string, name: string): ((id: string, tier: 'nor
   SNAPSHOT ? null : (id, tier) => `${base}${tenantTierPath(name)}?id=${enc(id)}&tier=${tier}`;
 
 /** Where tenant `name`'s drains' lanes are read, or with `set` set by a POST; null for a snapshot. */
-export const lanesUrlFor = (base: string, name: string): ((set?: Readonly<Record<string, number | boolean>>) => string) | null =>
-  SNAPSHOT ? null : (set) => `${base}${tenantLanesPath(name)}${set ? `?${Object.entries(set).map(([k, v]) => `${k}=${typeof v === 'boolean' ? (v ? 'on' : 'off') : v}`).join('&')}` : ''}`;
+export const lanesUrlFor = (base: string, name: string): ((set?: Readonly<Record<string, number | boolean | string>>) => string) | null =>
+  SNAPSHOT ? null : (set) => `${base}${tenantLanesPath(name)}${set ? `?${Object.entries(set).map(([k, v]) => `${k}=${typeof v === 'boolean' ? (v ? 'on' : 'off') : enc(String(v))}`).join('&')}` : ''}`;
 
 /** Where it reads the end of an area's newest job log in the running round; null for a snapshot, which has none. */
 export const tailUrlFor = (base: string, name: string): ((id: string) => string) | null =>
