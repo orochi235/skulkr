@@ -77,6 +77,32 @@ describe('testChecked', () => {
     expect(failureKeysIn(readFileSync(got.own, 'utf8'), cfg.gate)).toEqual([]);
   });
 
+  it('lands an eject\'s retest on the preflight alone, and gates one with no verdict', async () => {
+    const forced: boolean[] = [];
+    const retest = async (pre: object, onMain: object | null = null) => {
+      const extras: string[][] = [];
+      const said: string[] = [];
+      const got = await testChecked({ cfg, batch: { name: 'batch/x', tree: '/t' }, tip: 'a'.repeat(40), tag: '', say: (l: string) => said.push(l), gateless: true,
+        checks: { preflight: async (a: { force: boolean }) => (forced.push(a.force), pre), onMain: async () => onMain, gateArgs: ['--no-checks'] },
+        gate: async (extra: string[]) => (extras.push(extra), { tip: 'b' }) });
+      return { got, extras, said };
+    };
+    const green = await retest({ ok: true });
+    expect(green.extras).toEqual([]);
+    expect(green.got).toMatchObject({ tip: 'a'.repeat(40), onMain: null });
+    expect(green.got).not.toHaveProperty('report');
+    expect(green.said[0]).toMatch(/an eject only removes code, so no gate$/);
+    const log = red(temp(), 'fleet-fail: gate s.gate.ts :: lint\n');
+    const shared = { tip: 'm', keys: ['gate s.gate.ts :: lint'], where: ['s.gate.ts'] };
+    const over = await retest({ ok: false, unrun: false, log }, shared);
+    expect(over.extras).toEqual([]);
+    expect(over.got).toMatchObject({ onMain: { ...shared, log } });
+    expect((await retest({ ok: false, unrun: true })).extras).toEqual([[]]);
+    expect(forced).toEqual([true, true, true]);
+    const off = firstGateUnchecked({ preflight: async () => ({ ok: true }), onMain: async () => null, gateArgs: [] }, false);
+    expect(await off.preflight({ tests: { plain: [], gui: [] }, force: true })).toEqual({ ok: true });
+  });
+
   it('skips a first gate\'s preflight with landPreflight false, and keeps a repair cycle\'s', async () => {
     const ran: object[] = [];
     const checks = { preflight: async (a: object) => (ran.push(a), { ok: true }), onMain: async () => null, gateArgs: ['--no-checks'] };

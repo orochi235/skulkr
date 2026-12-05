@@ -9,23 +9,11 @@ Commit each verified change on `main` without asking (Mike, 2026-11-27).
 
 ## Latest (2026-12-04 ~19:20, session 6fe8d585): eject lands without a second full gate; Codex runs
 
-### Next: two changes to the eject landing (agreed, unbuilt)
+### Built after hand-off: the two eject changes
 
-Mike (~19:15), on 203 re-running its whole gate after an eject: "wait, the whole point of ejecting is that we DON'T have
-to do another entire fucking round". He said "yes" to building both of these:
-
-1. **After an eject, retest with the preflight only.** Today `src/land.mjs` (the `if (eject)` branch, `continue`) sends
-   the rebuilt batch back through `testChecked` (`src/preflight.mjs`): the preflight (every check plus the failed test
-   files) and then the full gate again. Wanted: an eject cycle's retest runs the preflight alone (checks catch a revert
-   that breaks a type or lint; `rerun` holds the failed files) and lands if it passes. The full gate runs on the first
-   test and after a capstone repair only (a repair changes code; an eject only removes it). This changes weasel's
-   landing behavior: add it to the parity list in `CLAUDE.md`, and to `docs/scour.md` where `landRepair: 'eject'` is
-   described.
-2. **Don't blame a flaky test on a commit.** 203's eject blamed `7fbe80d393` (it only shortens changeset titles) for
-   `packages/symmetry/src/kinds.edges.pbt.test.ts` timing out at 9 s: with 10 of 12 commits it passed, with 11 it
-   failed. Proposal: before reverting the commit the bisection lands on, run the probes on either side of it once more;
-   if they disagree with the first reading, call the failure flaky (the eject's existing `got.flaky` path) and land
-   over it.
+Both landed on `main` (docs/scour.md "Ejecting", `CLAUDE.md` parity list): an eject's retest is the preflight alone,
+and the probes beside a blamed commit run once more, a disagreeing reading landing the batch as flaky. Running
+landings (203, 202) still use the old code; the next landing process picks it up.
 
 ### Running at hand-off (weasel)
 

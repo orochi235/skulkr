@@ -295,9 +295,14 @@ and the default `'eject'` does this instead, where the config has a preflight to
 2. **Blame.** For the failures that hold, the fix commits of every branch in the batch, in order: a commit that alone
    changed a path the failures name (a failing test file, or a path in a step's line) is checked once, by the
    preflight on `main` with every other commit cherry-picked; failing that, the shortest failing prefix is found by
-   bisection, about log2 of the commit count preflights.
+   bisection, about log2 of the commit count preflights. Before blaming, each probe beside the blamed commit (the
+   prefix just short of it and the one ending at it, or the batch without the named commit) runs once more; where a
+   second reading disagrees with the first, the failure is flaky and the batch lands as it is (2026-12-04).
 3. **Eject.** The blamed commit is reverted on its branch, the revert's message carrying `Ejected: <failure>`; the
-   batch is rebuilt and gated again, and the loop repeats while each gate fails fewer. The landing reads the revert as
+   batch is rebuilt and retested by the preflight alone, with the failed test files, and lands when that passes: a
+   revert only removes code, so the checks catch what it breaks and the full gate does not run again (Mike,
+   2026-12-04). The gate runs only where that preflight gives no verdict. The loop repeats while each test fails
+   fewer. The landing reads the revert as
    it reads any ("Reverted fixes" above): the defect lands `not fixed` and is open again, to be fixed on its own. A
    commit that will not revert leaves its whole branch out. Nothing found keeps the batch red, for a person.
 

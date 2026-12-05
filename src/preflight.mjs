@@ -166,18 +166,20 @@ export const mainRedText = (cfg, root, onMain, logText) => {
  * told the checks ran where they passed (`gateArgs`). A red result's failures are checked on `main`'s tip. Answers the
  * gate's result, red with `{ report, log }`, plus `own`, the log less what `main` fails too, and `onMain`, what it
  * does with the `log` it was read from; a preflight whose every failure `main` has goes on to the gate, and its `onMain`
- * stays on the result, green or red.
+ * stays on the result, green or red. `gateless`, after an eject (which only removes code), answers green where the
+ * preflight passes, or fails only as `main` does, with no gate; the gate runs only where it gave no verdict.
  */
 /** `main`'s failures found in `log`, carrying it. */
 const withLog = (onMain, log) => (onMain ? { ...onMain, log } : onMain);
 
-export const testChecked = async ({ cfg, checks, batch, tip, rerun = /** @type {{ plain: string[], gui: string[] }} */ ({ plain: [], gui: [] }), tag, gate, say }) => {
+export const testChecked = async ({ cfg, checks, batch, tip, rerun = /** @type {{ plain: string[], gui: string[] }} */ ({ plain: [], gui: [] }), tag, gate, say, gateless = false }) => {
   if (!checks) return gate([]);
-  const pre = await checks.preflight({ tree: batch.tree, commit: tip, tests: rerun, label: `preflight${tag}-${tip.slice(0, 10)}` });
+  const pre = await checks.preflight({ tree: batch.tree, commit: tip, tests: rerun, label: `preflight${tag}-${tip.slice(0, 10)}`, force: gateless });
   let extra = [];
   let preMain = null;
   if (pre.ok) {
-    say(`preflight: passed on ${tip.slice(0, 10)}${rerun.plain.length + rerun.gui.length ? `, with ${rerun.plain.length + rerun.gui.length} test files the last red result failed` : ''}`);
+    say(`preflight: passed on ${tip.slice(0, 10)}${rerun.plain.length + rerun.gui.length ? `, with ${rerun.plain.length + rerun.gui.length} test files the last red result failed` : ''}${gateless ? '; an eject only removes code, so no gate' : ''}`);
+    if (gateless) return { batch, tip, onMain: null };
     extra = checks.gateArgs;
   } else if (pre.skipped) say('preflight: skipped on a first gate (saturate.landPreflight), so the gate runs the checks');
   else if (pre.unrun) say('preflight: gave no verdict, so the gate runs the checks');
@@ -187,6 +189,10 @@ export const testChecked = async ({ cfg, checks, batch, tip, rerun = /** @type {
     if (failureKeysIn(readFileSync(own, 'utf8'), cfg.gate).length) {
       say(`preflight: failed on ${tip.slice(0, 10)}; its log is ${pre.log}`);
       return { batch, tip, log: pre.log, own, onMain, report: `red: the preflight failed on ${batch.name}, which is kept; logs in ${dirname(pre.log)}` };
+    }
+    if (gateless) {
+      say(`preflight: every failure fails on ${cfg.git.main}'s tip too; an eject only removes code, so no gate`);
+      return { batch, tip, onMain };
     }
     say(`preflight: every failure fails on ${cfg.git.main}'s tip too; the gate runs the tests`);
     extra = checks.gateArgs;
@@ -200,10 +206,10 @@ export const testChecked = async ({ cfg, checks, batch, tip, rerun = /** @type {
 
 
 /** `checks` with its preflight skipped while there are no failed test files to rerun first, so a first gate runs the
- *  checks itself; a repair cycle's gate keeps its preflight. `checks` unchanged when `preflight` is not false. */
+ *  checks itself; a repair cycle's gate, or a `force`d preflight, keeps it. `checks` unchanged when `preflight` is not false. */
 export const firstGateUnchecked = (checks, preflight) => (checks && preflight === false ? {
   ...checks,
-  preflight: (args) => (args.tests.plain.length + args.tests.gui.length ? checks.preflight(args) : Promise.resolve({ ok: false, unrun: true, skipped: true })),
+  preflight: (args) => (args.force || args.tests.plain.length + args.tests.gui.length ? checks.preflight(args) : Promise.resolve({ ok: false, unrun: true, skipped: true })),
 } : checks);
 
 /** The `checks` `testChecked` takes, for the round in `ctx`, or undefined where the config names no preflight. */

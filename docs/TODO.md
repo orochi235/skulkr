@@ -10,7 +10,7 @@ Open work on skulkr. Each entry says when it closes.
   check; no fleet node has Codex installed, so a Codex fixer runs only under `--local-fix`; and the first real Codex
   fix run (weasel fix 205, `apps.chart.src.part1_2`, 2026-12-04) has not been read back. Closes when a night and a scour
   fix run work with `agent: 'codex'`, each gap moved behind the agent interface or refused for Codex up front.
-- [ ] (P3) `src/land.mjs` is past 300 lines (309 after the eject step, 2026-12-03): the capstone cycle and the eject
+- [ ] (P3) `src/land.mjs` is past 300 lines (313 after the eject step's gateless retest, 2026-12-04): the capstone cycle and the eject
   cycle each want their own module beside `batchAndTest`. Closes when it is split along them.
 - [ ] (P3) A spot fix round's size counts every blocking defect in the fix queue, so areas the round skips on purpose
   (stroke.outline, defects waiting on a ruling) hold it below its cap: round 16 read 11/12 with nothing left to fix

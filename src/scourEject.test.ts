@@ -80,7 +80,7 @@ describe('blameOf', () => {
   const cfg = { gate: { failPrefix: 'fleet-fail:' }, preflight: null };
   const commits = [1, 2, 3, 4, 5, 6, 7].map((k) => ({ sha: `${k}`.repeat(40), files: [`f${k}.ts`] }));
 
-  it('finds the first commit whose prefix fails, in log2 probes', async () => {
+  it('finds the first commit whose prefix fails, in log2 probes and one more on each side', async () => {
     const probes: number[] = [];
     const probe = async (picks: unknown[]) => {
       probes.push(picks.length);
@@ -88,7 +88,29 @@ describe('blameOf', () => {
     };
     const blamed = await blameOf({ commits, keys: ['k'], text: 'fleet-fail: core t.test.ts :: k', cfg, probe, say: () => {} });
     expect(blamed).toBe(commits[4]);
-    expect(probes.length).toBeLessThanOrEqual(3);
+    expect(probes.length).toBeLessThanOrEqual(5);
+    expect(probes.slice(-2)).toEqual([4, 5]);
+  });
+
+  it('calls a failure flaky when a probe beside the blamed commit reads differently a second time', async () => {
+    let fiveFails = 0;
+    const probe = async (picks: unknown[]) => {
+      if (picks.length === 5) fiveFails += 1;
+      return picks.length > 5 || (picks.length === 5 && fiveFails === 1) ? ['k'] : [];
+    };
+    const said: string[] = [];
+    const blamed = await blameOf({ commits, keys: ['k'], text: 'fleet-fail: core t.test.ts :: k', cfg, probe, say: (l: string) => said.push(l) });
+    expect(blamed).toEqual({ flaky: true });
+    expect(said.at(-1)).toMatch(/^eject: with 5 of 7 commits, the failures passed when run again; flaky, not blaming 5{10}$/);
+  });
+
+  it('confirms the passing side of a commit the failing paths name', async () => {
+    const named = [{ sha: '1'.repeat(40), files: ['a.ts'] }, { sha: '2'.repeat(40), files: ['t.test.ts'] }];
+    let runs = 0;
+    const probe = async () => ((runs += 1) === 1 ? [] : ['k']);
+    expect(await blameOf({ commits: named, keys: ['k'], text: 'fleet-fail: core t.test.ts :: k', cfg: { ...cfg, preflight: null }, probe, say: () => {} })).toEqual({ flaky: true });
+    runs = 5;
+    expect(await blameOf({ commits: named, keys: ['k'], text: 'fleet-fail: core t.test.ts :: k', cfg: { ...cfg, preflight: null }, probe: async () => [], say: () => {} })).toBe(named[1]);
   });
 
   it('gives up on a probe with no verdict', async () => {

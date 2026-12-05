@@ -217,6 +217,9 @@ weasel cutover.
     open kept queued whole (docs/scour.md "Spot fixes", Mike, 2026-12-04).
   - a delve that stops by any gate but `stopSeen` with defects open queuing its area at the fix queue's end, below the
     cut (docs/scour.md "Stages", Mike, 2026-12-04).
+  - a scour landing's eject retesting the rebuilt batch with the preflight alone and landing when it passes, and a
+    failure whose probes beside the blamed commit read differently a second time landing as flaky (docs/scour.md
+    "Ejecting", Mike, 2026-12-04).
   Everything else stays at parity.
 - Never run a real round from here against a project without being asked: a run spends money and fast-forwards
   that project's `main`.

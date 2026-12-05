@@ -87,17 +87,36 @@ export const pathSuspectsOf = (commits, text, gate, cfg) => {
 /**
  * Lays the failures `keys` (of the log text `text`) at one of `commits`, `probe(picks)` answering which keys fail on
  * `main` with the commits `picks` applied (null for no verdict). A commit the failures' paths name alone is tried
- * first, by one probe without it; else the shortest prefix of `commits` that fails, by bisection. Answers the commit,
- * or null when neither finds one.
+ * first, by one probe without it; else the shortest prefix of `commits` that fails, by bisection. Each probe either
+ * side of the commit found is run once more: a flaky test passes and fails on the same tree, so where a second reading
+ * disagrees with the first, answers `{ flaky: true }`. Otherwise answers the commit, or null when neither finds one.
  */
 export const blameOf = async ({ commits, keys, text, cfg, probe, say }) => {
+  /** Whether `picks` reads as it did once (failing where `failed`) when probed again: null for no verdict. */
+  const holds = async (picks, failed) => {
+    const again = await probe(picks);
+    return again === null ? null : (again.length > 0) === failed;
+  };
+  /** `c` where every reading `sides` lists, `[picks, failed]`, holds when run again; else flaky, or null. */
+  const confirmed = async (c, sides) => {
+    for (const [picks, failed] of sides) {
+      const held = await holds(picks, failed);
+      if (held === null) return null;
+      if (!held) {
+        say(`eject: with ${picks.length} of ${commits.length} commits, the failures ${failed ? 'passed' : 'failed'} when run again; flaky, not blaming ${c.sha.slice(0, 10)}`);
+        return { flaky: true };
+      }
+    }
+    return c;
+  };
   const suspects = pathSuspectsOf(commits, text, cfg.gate, cfg);
   if (suspects.length === 1) {
     const [s] = suspects;
-    const without = await probe(commits.filter((c) => c !== s));
+    const rest = commits.filter((c) => c !== s);
+    const without = await probe(rest);
     if (without && without.length === 0) {
       say(`eject: ${s.sha.slice(0, 10)} is the one commit the failures name, and the batch passes without it`);
-      return s;
+      return confirmed(s, [[rest, false]]);
     }
     say(`eject: ${s.sha.slice(0, 10)} is the one commit the failures name, but ${without ? `${without.length} still fail` : 'the check gave no verdict'} without it; bisecting`);
   }
@@ -112,7 +131,10 @@ export const blameOf = async ({ commits, keys, text, cfg, probe, say }) => {
     if (failing.length) hi = mid;
     else lo = mid;
   }
-  return hi >= 1 ? commits[hi - 1] : null;
+  if (hi < 1) return null;
+  // The whole list failed twice already (the gate and the retry), and `main` alone is not the batch's to blame.
+  const sides = [...(lo > 0 ? [[commits.slice(0, lo), false]] : []), ...(hi < commits.length ? [[commits.slice(0, hi), true]] : [])];
+  return confirmed(commits[hi - 1], sides);
 };
 
 /** Reverts `c` on its branch, the revert naming why; answers the revert's sha, or null when it would not apply. */
@@ -133,7 +155,7 @@ const revertOn = (cfg, root, c, keys) => {
 
 /**
  * The landing's eject step, for `batchAndTest`'s `eject`: given the red result at `logPath` on `batch`'s tip `tip` and
- * the branches it is `landing`, answers `{ flaky }` when the retry passed, else `{ ejected, out }`: the commits reverted
+ * the branches it is `landing`, answers `{ flaky }` when the retry passed or the probes disagreed, else `{ ejected, out }`: the commits reverted
  * on their branches, and the branches to leave out whole, where a revert would not apply. `lanes` maps each branch to
  * its area (ledger id).
  */
@@ -180,6 +202,7 @@ export const createEjector = (ctx, { root, lanes, round }) => async ({ batch, ti
     }
   };
   const blamed = await blameOf({ commits, keys: held, text, cfg, probe, say });
+  if (blamed?.flaky) return { flaky: true };
   if (!blamed) {
     say('eject: no one commit fails them; the batch stays red');
     return { ejected: [], out: [] };

@@ -107,7 +107,8 @@ const mergeCycles = (a, b) => {
  * `record(tree)`, which commits its own record on the batch and answers `{ tip, path }`, and `leftOut: null`, so it
  * neither retries rounds' left-out branches nor leaves its own for them. `eject` (`scourEject.mjs:createEjector`), where
  * given, stands in for `repair`: a red result is run again, landing when it passes, and otherwise one fix commit it lays
- * the failures at is reverted on its branch and the batch rebuilt and gated again, while each gate fails fewer.
+ * the failures at is reverted on its branch and the batch rebuilt and preflighted again, without the gate, while each
+ * test fails fewer.
  */
 export const batchAndTest = async ({ cfg, root, git, round, commit, date, nightDir, branches, results, sweep, outcomes, merge, say, setStep, repair, resolve = /** @type {any} */ (undefined), mayRepair = /** @type {(started: number) => string} */ (() => ''), baseline, checks = /** @type {any} */ (undefined), early = false, lockLabel = `round ${round}`, eject = /** @type {any} */ (undefined), record = /** @type {((tree: string) => { tip: string, path: string }) | undefined} */ (undefined), leftOut = /** @type {string | null} */ (cfg.state), onLanded = /** @type {(landed: { tip: string, areas: string[] }) => void} */ (() => {}), cleanWaitMs = 0 }) => {
   const idOf = cfg.names.idOf;
@@ -193,6 +194,8 @@ export const batchAndTest = async ({ cfg, root, git, round, commit, date, nightD
     /** The eject step's reverted fixes, and the failures a retry passed (`eject`). */
     const ejections = [];
     let flaky = 0;
+    /** Whether the batch was last rebuilt by an eject, whose retest is the preflight alone. */
+    let ejectedLast = false;
     const step = eject ? 'eject' : 'capstone';
     for (;;) {
       const tag = `${early ? EARLY.replace('-', '.') : ''}${cycles === 0 ? '' : cycles === 1 ? `.${step}` : `.${step}${cycles}`}`;
@@ -203,7 +206,7 @@ export const batchAndTest = async ({ cfg, root, git, round, commit, date, nightD
         say(`fit: ${fitted}`);
       }
       tested = await testChecked({
-        cfg, checks, batch, tip: recorded, rerun, tag, say,
+        cfg, checks, batch, tip: recorded, rerun, tag, say, gateless: ejectedLast,
         gate: (extra) => gateOnFleet({ cfg, root, batch, nightDir, merge, say, setStep, round, tip: recorded, rebuild: build, tag, extra }),
       });
       batch = tested.batch ?? batch;
@@ -232,7 +235,8 @@ export const batchAndTest = async ({ cfg, root, git, round, commit, date, nightD
         landing = landing.filter((b) => !got.out.includes(b));
         if (!landing.length) break;
         ({ batch, tip: recorded } = await build());
-        say(`eject: rebuilt ${batch.name} with ${got.ejected.length} fix reverted and ${got.out.length} left out; testing again`);
+        say(`eject: rebuilt ${batch.name} with ${got.ejected.length} fix reverted and ${got.out.length} left out; running the preflight again`);
+        ejectedLast = true;
         continue;
       }
       setStep('repair');
