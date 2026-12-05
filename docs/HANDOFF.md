@@ -11,6 +11,14 @@ Commit each verified change on `main` without asking (Mike, 2026-11-27).
 
 ### Requests, word for word
 
+- Mike (~09:55): "let's try running 10 delves on codex" — "full runs", "in sequence". Running as one `scour run`
+  (pid 34601, log `/private/tmp/claude-501/skulkr-guide/codex-run.log`) over renderer.draw_2, forge.shell.part1_4,
+  labkit.chrome_1, labkit.controls_3, geom.paths.part2_1..3, ui.components.Select, ui.components.part3,
+  core.core.layers_2, `--sources codex --max 1000`; each stops by its stop rule only. `e74b2fd` priced Codex on
+  gpt-6.2-sol at $2/$0.10/$10 per M (trackers; one OpenAI snippet read half that). The earlier "$0.16 a Codex pass"
+  was the Claude matcher's cost alone: hand-run Codex reviews were ingested without their own tokens.
+- Mike: hover an area name → big arrow to its map cell. Done, `2363669`: from the hovered name across the page.
+
 - Mike (~09:25): "once these land, start 4 more guided fixes in sequence". The four are the fix queue's next:
   `apps.draw.src.part2_4` (apps.draw.src.svg, opened as **guided fix 214**), then `ui.components.part1_2`,
   `core.core.scene.part1_2` (core.core.scene.history), `diagram.containers`. Open each next one while the prior lands
