@@ -205,6 +205,13 @@ const config = {
     timeoutMin: 45,
   },
 
+  // Codex delves (`scour delve --sources codex`), on the model the Codex CLI ran here. Priced at the $2/$0.10/$10 most
+  // trackers list; one snippet of OpenAI's page read $1/$0.05/$5, unconfirmed (2026-12-05).
+  codex: {
+    models: { review: 'gpt-6.2-sol' },
+    prices: { 'gpt-6.2-sol': { input: 2, cachedInput: 0.1, output: 10 } },
+  },
+
   areasPerRound: 8,
   budget: { review: 8, match: 1, fix: 15, areaCapUsd: 10, areaGuessUsd: 10 },
   schedule: { startAt: '23:00', stopAt: '07:00' },
