@@ -227,6 +227,9 @@ weasel cutover.
     (2026-12-05).
   - the going rate the per-defect limit is a multiple of taken as the median of the mature areas' next-defect prices,
     not the cheapest, and so the stop rule and the queue's price with it (README "The per-defect limit", Mike, 2026-12-05).
+  - a failed postbuild `check:unnameable` run again on `main`'s tip over the packages it named, so one `main` fails too
+    is set aside, and a failed step the check on `main` cannot run named as not checked (README "Preflight",
+    2026-12-05).
   Everything else stays at parity.
 - Never run a real round from here against a project without being asked: a run spends money and fast-forwards
   that project's `main`.

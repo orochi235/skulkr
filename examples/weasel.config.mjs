@@ -4,6 +4,7 @@
  * `./weasel/` paths below changed to match (README.md "Moving weasel over").
  */
 import { icons } from './weasel/icons.mjs';
+import { rerunStep } from './weasel/steps.mjs';
 import { sweep } from './weasel/sweep.mjs';
 
 /** The root vitest config's projects that run in Chromium: `browser`, `browser (webgpu)`, and `forge-stories`. */
@@ -166,6 +167,8 @@ const config = {
         project: '^(browser|forge-stories)',
       },
       gateArgs: ['--no-checks'],
+      // A failed postbuild step, run alone on main's tip, so one main fails too is set aside (2026-12-05).
+      steps: rerunStep,
       timeoutMin: 20,
     },
   },

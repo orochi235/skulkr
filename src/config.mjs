@@ -126,6 +126,8 @@ export const DEFAULTS = {
      * empty when none. Its output marks each failure with a `gate.failPrefix` line, as the gate's does. `gateArgs` go
      * after the gate's command when it passed; `timeoutMin` bounds it (default 20). `gui`, `{ command, project }`, runs at
      * once on a GUI node over the test files whose failure line's project (its first word) `project` matches.
+     * `steps(where, logText)`, optional, answers a shell command running a failed gate step the preflight does not run
+     * (`where` its command, as its failure line names it), or null; the check on `main` runs it after `command`.
      */
     preflight: null,
   },

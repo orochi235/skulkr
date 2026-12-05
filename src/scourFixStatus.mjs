@@ -44,7 +44,8 @@ export const withVerdictsRead = (record) => (record ? {
 } : record);
 
 /** Every fix run in the state directory, oldest first: its number, its directory, its record (null before its first
- *  batch ends), and the batches it has jobs out for. */
+ *  batch ends), the batches it has jobs out for, and when it began.
+ *  @returns {{ n: number, dir: string, record: any, jobs: string[], began?: string }[]} */
 export const fixRunsIn = (cfg) => {
   const dir = scourStateDirOf(cfg);
   if (!existsSync(dir)) return [];

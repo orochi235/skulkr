@@ -23,9 +23,13 @@ export const preflightOf = (cfg) => (cfg.checks?.preflight?.command ? cfg.checks
  * (`treeLines`: it must hash to `$FROZEN_TREE`), over `$PREFLIGHT_TESTS`; it writes `verify.log` and `verify.exit`
  * under the job's output, as a verify job does.
  */
-export const preflightShell = (cfg, { gui = false } = {}) => {
+export const preflightShell = (cfg, { gui = false, steps = [] } = {}) => {
   const pre = preflightOf(cfg);
-  const command = gui ? pre.gui.command : pre.command;
+  const base = gui ? pre.gui.command : pre.command;
+  // Each step a red gate failed that the preflight does not run, after it; a failing one prints the gate's own line.
+  const command = steps.length
+    ? `${base}; pre_exit=$?; ${steps.map((st) => `{ ${st.command}; } || { echo ${q(`${cfg.gate.failPrefix} ${st.key}`)}; pre_exit=1; }`).join('; ')}; exit $pre_exit`
+    : base;
   const minutes = pre.timeoutMin ?? 20;
   const fleet = checksOnFleet(cfg);
   const run = q(command.replaceAll('{tests}', '$PREFLIGHT_TESTS'));
@@ -59,15 +63,33 @@ export const testsToRerun = (text, cfg) => {
   return { plain: [...plain], gui: [...gui] };
 };
 
+/**
+ * The steps a red log's failure lines name (a line with no ` :: `, as a postbuild step's), split by whether the
+ * preflight's `steps(where, text)` gives a command running that step on its own: `steps`, `{ key, command }` each, and
+ * `unchecked`, the keys it gives none for.
+ */
+export const stepsToRerun = (text, cfg) => {
+  const of = preflightOf(cfg)?.steps;
+  const steps = [];
+  const unchecked = [];
+  for (const key of failureKeysIn(text, cfg.gate)) {
+    if (key.includes(' :: ')) continue;
+    const command = of?.(key.replace(/^\S+ /, ''), stripAnsi(text));
+    if (command) steps.push({ key, command });
+    else unchecked.push(key);
+  }
+  return { steps, unchecked };
+};
+
 /** One part of the preflight as job `label`: answers `{ exit, text }`, `exit` NaN where it left none. */
-const runPart = async (ctx, { tree, commit, tests, label, gui }) => {
+const runPart = async (ctx, { tree, commit, tests, label, gui, steps = [] }) => {
   const { cfg, root, nightDir } = ctx;
   const git = gitIn(root);
   const to = jobDir(nightDir, 'gate', label);
   const job = { ...ctx, frozen: tree, base: git('merge-base', commit, `${cfg.git.remote}/${cfg.git.main}`) };
   try {
     await dispatch(job, { id: 'gate' }, 'verify', {
-      kind: 'test', expect: 'none', gui, shell: preflightShell(cfg, { gui }), to, logPath: `${to}.log`,
+      kind: 'test', expect: 'none', gui, shell: preflightShell(cfg, { gui, steps }), to, logPath: `${to}.log`,
       env: { FROZEN_TREE: git('rev-parse', `${commit}^{tree}`), PREFLIGHT_TESTS: tests.join(' '), ...landingEnv },
       task: cfg.names.task(ctx.round, 'gate', 'verify'), timeoutMin: (preflightOf(cfg).timeoutMin ?? 20) + 15,
       about: `Runs ${gui ? 'the browser tests the last red gate failed' : 'the checks'} on audit round ${ctx.round}'s batch, or ${cfg.git.main}'s tip, before the fleet gate.`,
@@ -85,11 +107,11 @@ const runPart = async (ctx, { tree, commit, tests, label, gui }) => {
  * `{ ok, unrun, log }`: `log` the path of both parts' output in `nightDir`, `unrun` when a part gave no verdict (it
  * never ran, timed out, or failed naming no failure), which says nothing of the commit.
  */
-export const runPreflight = async (ctx, { tree, commit, tests = /** @type {{ plain: string[], gui: string[] }} */ ({ plain: [], gui: [] }), label }) => {
+export const runPreflight = async (ctx, { tree, commit, tests = /** @type {{ plain: string[], gui: string[] }} */ ({ plain: [], gui: [] }), steps = [], label }) => {
   const { cfg, nightDir } = ctx;
   const gui = preflightOf(cfg).gui?.command ? tests.gui : [];
   const parts = await Promise.all([
-    runPart(ctx, { tree, commit, tests: tests.plain, label, gui: false }),
+    runPart(ctx, { tree, commit, tests: tests.plain, steps, label, gui: false }),
     ...(gui.length ? [runPart(ctx, { tree, commit, tests: gui, label: `${label}-gui`, gui: true })] : []),
   ]);
   const log = join(nightDir, `${label}.preflight.log`);
@@ -102,7 +124,8 @@ export const runPreflight = async (ctx, { tree, commit, tests = /** @type {{ pla
 export const failureKeysIn = (text, gate) => [...new Set(failLinesIn(stripAnsi(text).split('\n'), gate))];
 
 /**
- * The preflight on `main`'s tip over the failures of the red log at `logPath`: which fail there too. Answers
+ * The preflight on `main`'s tip over the failures of the red log at `logPath`, and the failed steps it can run on
+ * their own (`stepsToRerun`): which fail there too. Answers
  * `{ tip, keys, where }`, the tip checked, the failure lines it shares, and the files or steps those name; null when
  * the check gave no verdict, so nothing is set aside.
  */
@@ -113,9 +136,11 @@ export const failingOnMain = async (ctx, logPath) => {
   if (!keys.length) return null;
   const tip = gitIn(root)('rev-parse', cfg.git.main);
   const tests = testsToRerun(text, cfg);
+  const { steps, unchecked } = stepsToRerun(text, cfg);
+  if (unchecked.length) ctx.say(`main: not checked on ${cfg.git.main}'s tip, so the batch's: ${unchecked.join('; ')}`);
   const tree = addWorktree(root, `${cfg.naming.prefix}${ctx.round}-main-check`, tip);
   try {
-    const ran = await runPreflight(ctx, { tree, commit: tip, tests, label: `main-${tip.slice(0, 10)}` });
+    const ran = await runPreflight(ctx, { tree, commit: tip, tests, steps, label: `main-${tip.slice(0, 10)}` });
     if (ran.unrun) {
       ctx.say(`main: the check on ${cfg.git.main}'s tip ${tip.slice(0, 10)} gave no verdict; every failure stays the batch's`);
       return null;
