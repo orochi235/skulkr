@@ -24,15 +24,9 @@ Commit each verified change on `main` without asking (Mike, 2026-11-27).
   `scripts/core-inventory.test.ts` (fixed `ca15fc5f1f`: `npm run inventory:core -- --update`). A capstone repair already
   updated tests only (`#000000` in `unpack.test.ts`, three tests `main` fails too).
 - **216 (`labkit.controls_3`)**: all 16 fixed; landing on 215's train (log `land216.log`).
-- **217 (`geom.paths.part2_1`) is leased to the Claude Code process that ran session 26688434**, worktree
-  `/Users/mike/src/weasel/.worktrees/audit-scour-guide217`. Committed by hand: D3, D4, D6, D7, D8, D14, D15, D23, D25,
-  D26, D27. A background subagent of that session was working `mergeRegion.ts`'s D1, D2, D10, D12, D22 (D10, D1
-  committed). **After a `/clear` the subagent's report is lost**: read `git log` on branch
-  `scour217-geom.paths.part2_1-b1` for `Defect:` trailers, check `git status` in the worktree for its uncommitted
-  files (`boxPairs.ts`, `mergeRegionSides.ts` were in progress), and finish or discard what it left. Then typecheck on the
-  fleet (`onto do --kind typecheck … -- npm run typecheck`) and `skulkr scour guide geom.paths.part2_1 --land --tenant
-  weasel` in the background. Lesson from 214: a new core export also needs `gen:engine-entry` and
-  `inventory:core -- --update`.
+- **217 (`geom.paths.part2_1`)**: all 16 fixed (mergeRegion's five by a subagent: welder split into `pointWelder.ts`,
+  box sweep in `boxPairs.ts`, side checks in `mergeRegionSides.ts`; `crossingsAmong.ts` takes the sweep too), typecheck
+  passed; landing (log `/private/tmp/claude-501/skulkr-guide/land217.log`). Next: open the fourth guided fix.
 
 On red: read the preflight or gate log, fix the branch in a worktree, relaunch `skulkr scour guide <area> --land
 --tenant weasel`.
