@@ -7,20 +7,22 @@ For the next session in skulkr. Updated 2026-12-05 ~10:30 local (session 133ead2
 On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. Live jobs: `pgrep -fl "skulkr.mjs scour"`.
 Commit each verified change on `main` without asking (Mike, 2026-11-27).
 
-## Latest (2026-12-05 ~11:00, session 26688434): guided fix 216 open; 214 relanding
+## Latest (2026-12-05 ~11:45, session 26688434): guided fixes 214 and 216 landing, 217 open
 
-**Guided fix 216 (`labkit.controls_3`, labkit.controls.matrix) is leased to this Claude Code process** and survives
-`/clear`. Worktree `/Users/mike/src/weasel/.worktrees/audit-scour-guide216`, defects in
-`~/.local/state/weasel-skulkr/scour/fix-216/jobs/labkit.controls_3~b1/scour.md`. Committed `f4e2fb65bb`: D2, D5, D6, D7,
-D8, D11, D12, D13, D16 (matrix cells; test `ControlMatrix.cells.test.tsx`). **Left: D9, D3, D10, D14** (`ControlRow.tsx`
-aliases), **D1, D15** (`DraftDialogRow.tsx`), **D4** (`CurveRow.tsx`). Then `--land` it and open the next from
-`skulkr scour queue ls --tenant weasel`. Fix 215 (`renderer.draw_2`) is Mike's Codex session's, not ours.
+Mike's "start 4 more guided fixes in sequence" (~09:25): 214, 216, 217 done or open; **one more to open** from the
+queue's head (`skulkr scour queue ls --tenant weasel`) once 217 lands. Fix 215 (`renderer.draw_2`) is Mike's Codex
+session's, not ours.
 
-**214 (`apps.draw.src.part2_4`) relanding** (log `/private/tmp/claude-501/skulkr-guide/land214b.log`): D2 `f8ff9975f7`,
-D10 `6691667880`, and two repairs of the session-133ead24 commits: `c0f3e01208` (core's barrel lacked
-`PATH_EFFECT_KINDS`/`isPathEffectKind`; editor's `FileDeed` lacked `'Copied'`) and `ea6d55d88c` (regenerated
-`import-shims/engine.ts`; its first landing failed `check:engine-boundary`). On red, read the preflight log, fix the
-branch in a worktree, relaunch `skulkr scour guide apps.draw.src.part2_4 --land --tenant weasel`.
+- **217 (`geom.paths.part2_1`, geom.paths.measure) is leased to this Claude Code process**, worktree
+  `/Users/mike/src/weasel/.worktrees/audit-scour-guide217`. Committed: D3, D4, D6, D7, D8, D14, D15, D23, D25, D26, D27
+  (by hand), and a subagent working `mergeRegion.ts`'s D1, D2, D10, D12, D22 (D10 `93b7402b41`, D1 `8ec9d3f3ad` so far).
+  Then typecheck on the fleet and `--land`. Batch 2 of the area (13 more defects) stays queued.
+- **216 (`labkit.controls_3`)**: all 16 fixed; landing on 215's train (log `/private/tmp/claude-501/skulkr-guide/land216.log`).
+- **214 (`apps.draw.src.part2_4`)**: capstone repair passed (only tests: `#000000`, and three `main` fails too); retesting
+  (log `land214b.log`). D3 of 217 and D3 of 214 differ: every guide numbers its own defects.
+
+On red: read the preflight or gate log, fix the branch in a worktree, relaunch `skulkr scour guide <area> --land
+--tenant weasel`.
 
 ### Requests, word for word (this session)
 
