@@ -25,10 +25,10 @@ After each pass, record the number of new distinct findings. Reset the no-new st
 
 Write each area's report outside the repository, at `$TMPDIR/skulkr-saturation/<project>/<area-id>-codex.md`, never in the repository's tree. Include scope and snapshot (the full commit sha), pass ledger with pass, focus, new count, cumulative count and streak, a deduplicated findings index, reproduction details, and the stop reason. An interrupted area's report stays there, and a later run resumes from it. Avoid statistical saturation estimates for context-sharing passes.
 
-When an area's report is finished, fold it into the area's ledger as one occasion, from the repository's root:
+When an area's report is finished, file it in the area's ledger as one occasion, from the repository's root. Ingest only stages it, with no job; the area's next delve or `scour fold` matches it:
 
     node ~/src/skulkr/bin/skulkr.mjs scour ingest <area-id> <report> --source codex --at <snapshot sha> [--tenant <name>]
 
-Pass `--tenant` when the project is registered (`node ~/src/skulkr/bin/skulkr.mjs tenants ls`; weasel is). The ledger keeps the raw report under its `reviews/`, so delete the scratch copy once the ingest prints its `1/40 codex: …` line. A ledger frozen at another commit still takes the report, noting the commit it reviewed; never pass `--fresh`, which sets the existing ledger aside. Leave landing (`scour land`) to the user: it commits to and pushes the project's `main`.
+Pass `--tenant` when the project is registered (`node ~/src/skulkr/bin/skulkr.mjs tenants ls`; weasel is). The ledger keeps the raw report under its `reviews/`, so delete the scratch copy once the ingest prints its `ingest <area>: staged as …` line. A ledger frozen at another commit still takes the report, noting the commit it reviewed; never pass `--fresh`, which sets the existing ledger aside. Leave landing (`scour land`) to the user: it commits to and pushes the project's `main`.
 
 For a batch, finish and ingest each area's report before advancing. Continue in partition order within the requested group and then through remaining areas if requested. Report which areas were ingested, which reports are waiting in the scratch directory and why, and which remain in progress.

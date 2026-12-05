@@ -112,13 +112,18 @@ describe('skulkr saturate', () => {
     expect(shells.filter((s) => /ledger-match\.md/.test(s)).map((s) => /--max-budget-usd (\S+)/.exec(s)?.[1])).toEqual(['2.5']);
   });
 
-  it('ingests a whole report as one occasion through the matcher', async () => {
+  it('stages an ingested report with no job, and folds it as one occasion through the matcher', async () => {
     const { root, cfg } = project();
     await saturateCommand(cfg, fakeRunner([['A', 'B']]), root, ['src', '--max', '1'], () => {});
     const path = join(scratch(), 'gpt.md');
     writeFileSync(path, '# Audit\n\n## B\nsomething\n\n## Z\nelse\n');
     const runner = fakeRunner([]);
     await saturateCommand(cfg, runner, root, ['ingest', 'src', path, '--source', 'gpt-pro'], () => {});
+    expect(runner.tasks).toEqual([]);
+    expect(ledgerOf(cfg, 'src').occasions).toHaveLength(1);
+    expect(ledgerOf(cfg, 'src').unfolded).toMatchObject([{ key: '02-gpt-pro', source: 'gpt-pro', kind: 'ingest' }]);
+    expect(existsSync(join(root, '.worktrees/audit-saturate-src'))).toBe(false);
+    await saturateCommand(cfg, runner, root, ['fold', 'src'], () => {});
     const ledger = ledgerOf(cfg, 'src');
     expect(ledger.occasions.at(-1)).toMatchObject({ n: 2, source: 'gpt-pro', kind: 'ingest', findings: 2, file: 'reviews/02-gpt-pro.md' });
     expect(ledger.defects.map((d: { claim: string; sightings: number[] }) => [d.claim, d.sightings])).toEqual([['A', [1]], ['B', [1, 2]], ['Z', [2]]]);
@@ -135,8 +140,9 @@ describe('skulkr saturate', () => {
     await saturateCommand(cfg, fakeRunner([]), root, ['ingest', 'src', path, '--source', 'gpt-pro'], (l) => lines.push(l));
     expect(lines).toEqual(['ingest src: skipped, its tier is off (--force takes the report anyway; `skulkr tier src normal` takes them again)']);
     expect(ledgerOf(cfg, 'src').occasions).toHaveLength(1);
+    expect(ledgerOf(cfg, 'src').unfolded ?? []).toHaveLength(0);
     await saturateCommand(cfg, fakeRunner([]), root, ['ingest', 'src', path, '--source', 'gpt-pro', '--force'], () => {});
-    expect(ledgerOf(cfg, 'src').occasions).toHaveLength(2);
+    expect(ledgerOf(cfg, 'src').unfolded).toHaveLength(1);
   });
 
   it('ingests a report taken at another commit into the ledger at its own, noting the commit it reviewed', async () => {
@@ -150,11 +156,12 @@ describe('skulkr saturate', () => {
     writeFileSync(path, '# Audit\n\n## A\nsomething\n');
     const lines: string[] = [];
     await saturateCommand(cfg, fakeRunner([]), root, ['ingest', 'src', path, '--source', 'codex', '--at', 'main'], (l) => lines.push(l));
+    expect(lines.some((l) => /^ingest src: staged as 02-codex, reviewed at \w{10}; its next delve/.test(l))).toBe(true);
+    await saturateCommand(cfg, fakeRunner([]), root, ['fold', 'src'], (l) => lines.push(l));
     const ledger = ledgerOf(cfg, 'src');
     expect(ledger.commit).toBe(first);
     expect(ledger.occasions.at(-1)).toMatchObject({ n: 2, source: 'codex', reviewed: git('rev-parse', 'main') });
     expect(ledger.occasions[0].reviewed).toBeUndefined();
-    expect(lines.some((l) => /reviewed \w{10}; folding it into the ledger at/.test(l))).toBe(true);
   });
 
   it('tries an unusable matcher reply once more, then leaves the report unfolded for `fold` to take in', async () => {

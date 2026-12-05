@@ -831,10 +831,12 @@ last word on its newest ledger sighting.
 
 ### Ledgers
 
-`ingest` folds in a report written elsewhere, in any Markdown shape, as one occasion (Codex's
-`skills/skulkr-review-saturation`, linked into `~/.codex/skills/`, ends each area this way): the matcher reads it whole and
-lists its findings itself. A multi-pass audit whose passes shared context counts as one occasion, not one per pass,
-since its passes were not independent. A report taken at a commit other than the ledger's (`--at`) is folded in all
+`ingest` files a report written elsewhere, in any Markdown shape, as one occasion (Codex's
+`skills/skulkr-review-saturation`, linked into `~/.codex/skills/`, ends each area this way). It only stages the report
+in the ledger's unfolded list: no worktree, no matcher, a file write (Mike, 2026-12-04, after a batch of 188 ingests,
+each checking out the whole tree and running the matcher, took the machine to load 214). The area's next delve, or
+`scour fold`, matches it: the matcher reads it whole and lists its findings itself. A multi-pass audit whose passes shared context counts as one occasion, not one per pass,
+since its passes were not independent. A report taken at a commit other than the ledger's (`--at`) is filed all
 the same, at the ledger's commit, its occasion's `reviewed` naming the commit it read (2026-12-03). A report on an area scour has cut goes to every part, each copy holding the findings
 in that part's files, dealt by the first file each cites (`scourIngestSplit.mjs`), and the text citing no file shared by all; a finding citing
 only files outside every part is left out and named (2026-12-03). An area may take any number of reports from one source:
@@ -874,7 +876,7 @@ the same wrong behavior at the same code, however worded; a finding that covers 
 different trigger needing a different fix is a new defect. A reply that does not account for every finding exactly
 once, or names a defect the ledger lacks, is asked for once more; a second bad reply stops the run loudly, the report
 left unfolded and nothing recorded from it. `skulkr scour fold <area>` folds what is left unfolded, and every delve
-and ingest folds it first (2026-11-25). A landing leaves unfolded reports out. The first review of an empty
+folds it first (2026-11-25). A landing leaves unfolded reports out. The first review of an empty
 ledger needs no matcher: all its findings are new.
 
 **The ledger** lives in `<state>/scour/<area>/` (`saturation/` before 2026-11-25, moved there by the first `skulkr scour` command run after): `ledger.json` (the commit, the area's files and lines, each occasion's
