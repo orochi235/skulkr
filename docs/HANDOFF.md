@@ -1,13 +1,64 @@
 # Handoff
 
-For the next session in skulkr. Updated 2026-12-05 ~09:20 local. Check each claim against the tree.
+For the next session in skulkr. Updated 2026-12-05 ~10:20 local. Check each claim against the tree.
 
 ## State
 
 On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. Live jobs: `pgrep -fl "skulkr.mjs scour"`.
 Commit each verified change on `main` without asking (Mike, 2026-11-27).
 
-## Latest (2026-12-05 ~09:20, session 26688434): 203 landed; 212 and 213 landing
+## Latest (2026-12-05 ~10:20, session 26688434): 212 and 213 landed; guided fix 214 half done
+
+### Requests, word for word
+
+- Mike (~09:25): "once these land, start 4 more guided fixes in sequence". The four are the fix queue's next:
+  `apps.draw.src.part2_4` (apps.draw.src.svg, opened as **guided fix 214**), then `ui.components.part1_2`,
+  `core.core.scene.part1_2` (core.core.scene.history), `diagram.containers`. Open each next one while the prior lands
+  (memory `guided-rounds-overlap-landings`). Read `skulkr scour queue ls --tenant weasel` again before each: the queue moves.
+- Mike (~09:20): "we need much better transparency from repair sessions on the dashboard". Done, `a617214`: repairs
+  stream through the fixer's progress filter (`skulkr:` lines, commit count). A landing started before it still runs opaque.
+- Mike: "for sort purposes, let's treat -'s in the queue views as -1". Done, `95f2cbe`.
+- Mike: "can we add a listing to the delve hero board for most occurrences of one defect found in the current run
+  (\"most common\"?)". Done, `98986ba` (`dashboard/src/saturation/mostCommon.ts`). The dashboard typecheck on the fleet
+  failed only in `klocQuality.ts` (the node's `@weasel-js/quantity` lacks `toneAt`); RunRow was not seen to typecheck.
+- Mike, on the $0.19 going rate: "anyway yes make that change". Done, `117311f`: the going rate is the median mature
+  area's next-defect price, not the cheapest; weasel's limit went from $0.74 back to $2.22. Cause: `animator.engine_5`'s
+  Codex passes ($0.14 each, one new singleton each) priced its next defect at $0.19.
+- Mike (~10:15, **not started**): "can we try switching delves in general to codex?" Weasel's delve sources are
+  `saturate.sources: ['claude']` (`examples/weasel.config.mjs` inherits it from `src/config.mjs` defaults). Across
+  weasel's ledgers Codex passes cost a median $0.16 vs Claude's $0.90, and find as many new defects per pass (1.21 vs
+  1.19) though half the findings. Open questions before switching: a price per source (a Codex-priced limit would stop
+  Claude delves early, and the reverse), and whether Codex's singletons inflate Chao2's unseen (animator.engine_5's
+  unseen rose 5.7 → 19.1 over five Codex passes, each finding one defect nobody else saw).
+
+### Guided fix 214 (`apps.draw.src.part2_4`), open
+
+Worktree `/Users/mike/src/weasel/.worktrees/audit-scour-guide214`, branch `scour214-apps.draw.src.part2_4-b1`, defects
+in `~/.local/state/weasel-skulkr/scour/fix-214/jobs/apps.draw.src.part2_4~b1/scour.md`. **Every file the ledger cites
+was deleted** by weasel `929d8c21ed` (draw moved onto `@weasel-js/svg`); each defect was re-found in the kit.
+
+- Committed: D1 + D3 `b2a78b450c` (core's `PATH_EFFECT_KINDS`/`isPathEffectKind`, `hiddenLayerIds` exported and used by
+  `sceneSvgWalk.ts`), D4 `a6192a30ba` (`apps/draw/src/svgLegacy.ts` params checked), D5 `1b0886cd59`
+  (`apps/draw/src/clipboardSvg.ts` reports copy warnings), D7 + D9 `6e62485154` (`packages/svg/src/sceneMetaCorners.ts`).
+- Ruled fixed by `929d8c21ed`: D6, D8 (committed on weasel `main` as `5acc45528f`).
+- **Left: D2** — import's default black fill defined three times: `packages/svg/src/parse.ts:351` (paths, literal),
+  `draftLeaf.ts:56` (`DEFAULT_TEXT_FILL` from `@weasel-js/text`), `readPaint.ts:170` (`coreTextFill`'s own `#000000`).
+  **D10** — `packages/svg/src/kitLeaf.ts:116` writes a clipping text with no background as a plain clip `<g>` with no
+  `textFrame` mark, so `draftWalk.ts:51` reopens it as a group holding a new text (id, label, lock, overflow lost). No
+  test covers clip without a background (`framedText.test.ts`).
+- Then `skulkr scour guide apps.draw.src.part2_4 --land --tenant weasel` in the background (log under
+  `/private/tmp/claude-501/skulkr-guide/`), and open the next guide.
+- Tests ran one file at a time (the hook refuses more locally); the landing's gate runs the rest.
+
+### Open with Mike
+
+- ❓ 213's capstone repair **removed D8's fix** (the substitute policy's no-fallback warning) as a duplicate of layout's
+  no-metrics warning, while the record says `[D8] fixed 1ee5447f97`. Asked: rule D8 dismissed, or reopen it and
+  restore the warning without the double warn? No answer yet. Filed as a skulkr gap in `docs/TODO.md`.
+- `check:unnameable` fails on weasel `main` itself: `@weasel-js/diagram`'s `FitNode` (`diagramFit.ts:23`) is unexported
+  but named by `diagramViewBounds`. Landings call it "unattributed" and land over it. Not filed in weasel.
+
+## Earlier (2026-12-05 ~09:20, session 26688434): 203 landed; 212 and 213 landing
 
 ### Requests, word for word
 
