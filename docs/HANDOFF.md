@@ -1,57 +1,58 @@
 # Handoff
 
-For the next session in skulkr. Updated 2026-12-04 ~21:15 local. Check each claim against the tree.
+For the next session in skulkr. Updated 2026-12-05 ~00:30 local. Check each claim against the tree.
 
 ## State
 
 On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. Live jobs: `pgrep -fl "skulkr.mjs scour"`.
 Commit each verified change on `main` without asking (Mike, 2026-11-27).
 
-## Latest (2026-12-04 ~21:15, session 26688434): three guided rounds under way; the dead ccw session's landings adopted
+## Latest (2026-12-05 ~00:30, session 26688434): every queued landing is on `main`; eject blames by git; ingest only stages
 
 ### Requests, word for word
 
-- Mike (~20:45): "let's run another 3 guided fix rounds". Picked the fix queue's first three below the cut:
-  `apps.draw.src.pages` (fix 211), `core.core.scene.serialization` (fix 212), `font.registry` (not opened; kouhai t-935).
-- Mike (~20:58): "is anything shepherding the stuff in the landing queue?" — 202 (`plot.part1_1`) and 203 (`symmetry`)
-  had no landing process (kouhai t-934). Mike (~21:00): "oh, that ccw session is dead; can we pick those up?" — its
-  landings 207, 209, 210 kept running as orphans (kouhai t-936). Settle each when its batch is on `main`.
+- Mike (~21:20): "no, i mean NOTHING IS LANDING", then "land the fucking branches". Done: 207, 211 (with a hand fix,
+  `41b79be53f` on `main`), 210, 202 and 203 are on weasel `main` (`git log --oneline -12 main` in `~/src/weasel`).
+  `main` still fails `kitActionParams.test.tsx` from its own `9cff8615f1` (rename livePathEdit); landings go over it.
+- Mike: "you can't look at diffs? bisect is a terrible way to do it if every step is a full run", then "yes" to
+  laying failures at the commit git blames. Built: skulkr `2ef3cc4` (docs/scour.md "Ejecting").
+- Mike (on the eject mess, ~21:35): switched weasel back to capstone repair: `saturate.landRepair: 'capstone'` in
+  `examples/weasel.config.mjs` (`ff07b45`). Eject's new blame is unproven on a real batch; weasel stays on capstone
+  until it is. Ask Mike before switching back.
+- Mike (~22:10): "something is lagging mouse input". Cause: a Codex session's
+  `/tmp/skulkr-saturation/ingest-weasel-review-batch.cjs --apply`, 188 `scour ingest`s back to back, each checking out
+  the whole weasel tree and running the matcher (load 214). Mike: "you don't need to check out a whole fucking tree
+  just to file a bug", "just file the goddamn bug. if it doesn't match later, fine". Built: `5f1f075`, ingest only
+  stages the report; the area's next delve or `scour fold` matches it.
 
-### Running at hand-off (weasel)
+### State at hand-off
 
-Logs: `/private/tmp/claude-501/skulkr-guide/land{207b,210,211}.log` (the ccw session's directory; `ps` shows each
-`scour guide <area> --land` process). One landing holds the merge lock at a time; read
-`~/.local/state/weasel-skulkr/merge.lock` for which. A log goes quiet once its landing takes the lock (TODO filed).
+- **Codex's app-server is frozen** (`kill -STOP 45053`), so it cannot restart that batch. Resume with
+  `kill -CONT 45053`; its batch is now cheap. Mike hasn't said to resume it.
+- **fix 212 `core.core.scene.part3_2`, open:** worktree `~/src/weasel/.worktrees/audit-scour-guide212`, defects in
+  `~/.local/state/weasel-skulkr/scour/fix-212/jobs/core.core.scene.part3_2~b1/scour.md`. Committed: D1 D6 D7, D3, D4.
+  Left: D2, D8 (`snapshotShape.ts`), D9 (`scrollOffsets.ts`), D10 (`serialization.ts`). Then
+  `scour guide core.core.scene.serialization --land`, then record rulings (`skulkr-rule` skill):
+  - D12 dismiss: `reconcileSpecs.test.ts` "keeps a replaced container scrolled" asserts a node replaced under its id
+    in one edit keeps its view state, as its selection; same id in one edit is the same node by design.
+  - D11 dismiss: a session's `subscribe` hears `loadState` through the scene's notifier and `getVersion` moves with the
+    content version (`editingSession.test.ts`, "tells a session's subscribers when loadState drops…", commit
+    `281c7fbc6a`, no `Defect:` trailer).
+- **font.registry** guided fix (the third of Mike's "3 guided fix rounds") not opened.
+- skulkr unpushed: `git log --oneline @{u}..HEAD`.
 
-- **209 `forge.shell.part2_2`:** landed, `main` at 715578b34c.
-- **210 `diagram.part1_4`:** red preflight, `typecheck` with 44 `DiagramSpec`/`FitNode` errors (TS2345/TS2322 in
-  `packages/diagram/src/DiagramView.*.test.tsx`, diagram-formats, editing). Its eject's bisection blames the batch's
-  second commit (1 of 9 passes, 2 fails) and will revert and retest. If it ends red, repair its branch by hand.
-- **207 `animator_3`:** waiting behind 210; **211 joined 207's train** (`train: … joins animator_3's landing`), so 211
-  lands with 207.
-- **202 + 203:** stranded. Their train died (`train: plot.part1_1's landing ended with no result` in 210's log). Last
-  reds: 202 `typecheck` TS4104 and `check:changesets`; 203 `kinds.edges.pbt.test.ts`, which `0182cce398` has since
-  taken out of routine runs. Rerun `scour guide plot.part1_1 --land` (203 rides its train) once 207 is through.
+### Lessons (Mike was right, and angry)
 
-### fix 212 `core.core.scene.part3_2` (= `core.core.scene.serialization`), open, half done
+- A guided round's session watches its landings: read each `land*.log` every few minutes and act on a red result at
+  once (fix the branch by hand, relaunch). Logs this session: `/private/tmp/claude-501/skulkr-guide/land*.log`.
+- Read the red log's errors before anything else; the file and line usually name the commit.
 
-Worktree `/Users/mike/src/weasel/.worktrees/audit-scour-guide212`, branch `scour212-core.core.scene.part3_2-b1`,
-defects in `~/.local/state/weasel-skulkr/scour/fix-212/jobs/core.core.scene.part3_2~b1/scour.md`. Done: D1, D6, D7
-(`staleReplay.ts`), D3 (`sceneTouches.ts`), each with a test red before the fix and a `@weasel-js/core` changeset.
-Left: D12, D11 (`sessionHost.ts`), D2, D8 (`snapshotShape.ts`), D9 (`scrollOffsets.ts`), D10 (`serialization.ts`),
-D4 (`statedFields.ts`). Then `scour guide core.core.scene.serialization --land` and open `font.registry`.
+### Open
 
-Run skulkr against weasel as `cd ~/src/weasel`, then `SKULKR_CONFIG=/Users/mike/src/skulkr/examples/weasel.config.mjs
-node /Users/mike/src/skulkr/bin/skulkr.mjs scour …`. The hook refuses `npm run lint` and multi-file vitest here: the
-landing's preflight runs lint and typecheck on the fleet, so a guided run checks one test file at a time.
-
-### Decisions not in the code
-
-- D3: `answers unknown after a layer record changes` is the journal's contract, so visibility, lock, parallax and
-  `moveLayer` reset it on purpose; only rename and adding or removing an empty layer note nothing.
-- fix 211's fixes landed in the packages the code moved to (editor `openSessionRecords`, editing's opacity scrub),
-  with no changesets of their own: both APIs are still in unreleased pending changesets. The opacity scrub steps by
-  wheel travel through routing's new `createWheelSteps`, which tool-option wheel sizing now shares.
+- Offered, no answer: keep Spotlight out of `~/.local/state/weasel-skulkr/trees`; clear `playwright-mcp` servers whose
+  sessions are dead.
+- TODO.md P2 "Eject probes gave readings their trees cannot explain" now also notes probes match by step name, not
+  error.
 
 ## Earlier (2026-12-04 ~20:55, session 5d8ea285): ejects that blamed the wrong commit, property tests out of routine runs
 
