@@ -31,7 +31,10 @@ weasel cutover.
 
 ## Commands
 
-- One test file: `npx vitest run --maxWorkers=1 <file>`. Anything bigger goes to the fleet (`onto test`).
+- One test file: `npx vitest run --maxWorkers=1 <file>`. Two or more files, or a directory, go straight to the fleet,
+  never here first (a hook refuses them on this machine): `onto do --kind test --task skulkr-<name> --about "<why>"
+  --expect 3m -- npx vitest run --maxWorkers=2 <file> <file> …`, after committing, since the node syncs from git. The
+  whole suite is `onto test`.
 - `npm run typecheck`.
 
 ## Rules
