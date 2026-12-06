@@ -22,7 +22,7 @@ skulkr-88), word for word: "add another 5 guided fix rounds", then "ok, carry on
 Mike (2026-12-06 ~11:50), word for word: "do another 20 rounds. pass the baton as needed" (**kouhai t-1002**, 20 rounds
 counted by rounds this chain runs, not run numbers). Count so far: **285** `ui.components.Slider.hooks` (16/16,
 landing, `land285.log`) and **286** `ui.components.PanelCells.render` (fixing; skulkr-88 rules, lands, and then closes),
-**287**, **288**, **290**, **291** landed (weasel 599dd26cc7); **289** `geom.paths.fairing` landing a third time (`land289c.log`; after it lands rule `geom.paths.part1_2 D22 fixed --in c5ee7adb36`); **292** `ui.components.part2_2` landing; **293** `routing.interactions.dispatcher.matching` and **294** `prefs.edit.conditions` fixing (session skulkr-dd), so 10 of 20 started. The successor opens rounds 3-20, two fixers at once, on the queue's areas with the most open
+**287**-**291** landed (weasel 22cad50e14; `geom.paths.contours` D22 ruled fixed); **292** `ui.components.part2_2` and **294** `prefs.edit.conditions` landing; **293** `routing.interactions.dispatcher.matching` and **295** `prefs-schema.kinds` fixing (session skulkr-dd), so 11 of 20 started. The successor opens rounds 3-20, two fixers at once, on the queue's areas with the most open
 (`scour queue ls --tenant weasel | sort -k2 -nr`). Wait for a landing with `until grep -qE '^land: (main |not
 started|.*gave up)' <log>`; a branch that `joins … landing` lands in the other run's log instead. Briefs in the
 scratchpad below. **When context runs high, `pass-the-baton` unasked; never stop at a handoff.** The brief template runs `check:unnameable` on the fleet when a fixer changes a public type.
