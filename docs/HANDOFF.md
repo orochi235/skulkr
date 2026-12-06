@@ -51,9 +51,12 @@ Commit each verified change on `main` without asking (Mike, 2026-11-27).
 - `--defects` refuses more than 16 (`1723851`; 229 had been opened by hand as one batch of 35).
 - Rulings: 37 recorded (31 fix, 5 filed, 1 dismiss) from four triage agents; filed in weasel TODO `99204033ce` and the
   titlebar entry after it. Two `fix` rulings add public API (PanelCells_2 D14, ItemList D23): Mike may overrule.
-  The form (q01–q33, https://claude.ai/artifact/LPoD5q9KPHGmNDNksDoVAd) still waits on him; only q02 answered.
+  The form (q01–q33, https://claude.ai/artifact/LPoD5q9KPHGmNDNksDoVAd) still waits on him for the rest.
   Later (2026-12-05): 43 new ui.components design-sized defects triaged, 37 recorded (weasel TODO `0abeb2cfac` for
   Timeline_2 D9), 6 to the form as q28–q33. Live codex delves keep adding more.
+  Form answers ingested (~04:15Z 2026-12-06): q03 q07 q11 q16 q17 q25 q27 q30 q32 recorded as fix rulings (q27 b
+  reopens plot.part1_2 D28: snap to the tick step); q26 already matched. Open: q01 (partial note), q05 (asked for
+  context, now on its card).
 - Queue multi-select (Mike: "yes. weasel's ui supports all this already, right? we just didn't have it enabled?"):
   `78badfd`, `useQueueSelection.ts`; kouhai t-939 settled.
 
