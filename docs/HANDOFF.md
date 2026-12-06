@@ -7,6 +7,38 @@ For the next session in skulkr. Updated 2026-12-05 ~10:30 local (session 133ead2
 On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. Live jobs: `pgrep -fl "skulkr.mjs scour"`.
 Commit each verified change on `main` without asking (Mike, 2026-11-27).
 
+## Latest (2026-12-05 ~23:30 local, session 01SfWvng): questions triaged, form answers ingested, files panel built
+
+### Next, word for word
+
+- **Re-land guided fix 229 (`svg.part2_2`)**, still mine (skulkr-ba left it to this session). Branch
+  `scour229-svg.part2_2-b1` at `623cc98acf`, local only, 36 commits. Fix its two failures first (`check:proto-index` at
+  `packages/svg/src/patterns.ts:140,143`: use `getOwn`/`setOwn` from `@weasel-js/registry`; 2 tests in
+  `fromKit.trim.test.ts`). Its record predates skulkr-ba's fix `2062b56` and still reads as landed: correct its
+  `record.json` landing by hand or go through `scour fix svg.part2_2 --land` (`relandFix`). Details in the 22:45
+  section below.
+- **Rulings form**, https://claude.ai/artifact/LPoD5q9KPHGmNDNksDoVAd, q01–q33. Ingest with `db_list` collection
+  `answers` and `skulkr scour rule` (skill `skills/skulkr-rule`). Recorded so far: q02, q03, q07, q11, q16, q17, q25,
+  q26 (an earlier ruling already matched), q27 (b: reopens plot.part1_2 D28, snap to the axis's tick step, replacing
+  what 228 landed), q30, and q32. Open: q01 (only a partial note) and q05 (Mike asked what pickBest is for; the answer
+  is now on its card, my pick b).
+- **New scour questions keep arriving** from live codex delves. To find untriaged ones: each `scour ls --tenant
+  weasel --json` ledger's `fix.ask`, minus the form's refs (the page's `Q` array). Triage the way this session did:
+  agents propose a ruling per defect (fix with direction, dismiss, filed with a weasel TODO entry, or ask), then
+  record them serially; asks go on the form.
+
+### Done this session
+
+- 43 new `ui.components` design-sized defects triaged: 37 recorded in weasel (35 fix, 1 dismiss, 1 filed:
+  Timeline_2 D9, weasel TODO `0abeb2cfac`), 6 to the form as q28–q33. Weasel `main` holds these rulings, unpushed.
+- Mike: "split the bottom half of the bottom panel, and add a scrolling list of files in an area, along with the size
+  of each, in a new panel". Built in `8a25d3c`: the area detail's defects table shares its lower half with a resizable
+  Files panel (lines per file, sortable); an undelved area shows the list under its facts; `scour areas --json` gives
+  `fileLines`. Since then another session has uncommitted edits to `AreaFilesPanel.tsx`, its CSS, `plugin.ts` and
+  `server/openFile.ts` (looks like opening a file from the list): theirs, not this session's.
+- Mike asked how a fix is tested on its way to `main`; the answer is a page, "How a fix reaches main",
+  https://claude.ai/artifact/4CdqT64oyB88ozJqgMsH1Y (per-fixer verify, per-batch gate, what runs twice).
+
 ## Parallel (2026-12-06 ~23:30, session skulkr-ba): guided fixes 230–239; left-out landing bug fixed; renames built, unmerged
 
 Mike (~22:00): "let's do some guided fix rounds", then (on the queue's top) "the top 4 in the queue to start next
