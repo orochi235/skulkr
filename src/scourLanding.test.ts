@@ -50,6 +50,11 @@ describe('the landing a fix run leads', () => {
     expect(areaOfBranch('scour72-apps.chart.src.pipeline-b1')).toBe('apps.chart.src.pipeline');
     expect(areaOfBranch('main')).toBeNull();
   });
+
+  it("reads a branch made before a rename as its area's id now", () => {
+    expect(areaOfBranch('scour231-text_3-b1', { text_3: 'text.runs' })).toBe('text.runs');
+    expect(areaOfBranch('scour231-text_2-b1', { text_3: 'text.runs' })).toBe('text_2');
+  });
 });
 
 describe('the repairs a landing waits on', () => {
@@ -84,6 +89,7 @@ describe('the repairs a landing waits on', () => {
       expect(repairsIn(jobs, repairing)).toEqual([{ kind: 'capstone', area: 'a.b', phase: 'verifying', now: 'on the fleet as weasel-verify-74c03cece7' }]);
       expect(repairsIn(jobs, { ...repairing, line: 'capstone: rebuilt batch/x with 1 repaired and 0 left out; testing again' })).toEqual([]);
       expect(repairsIn(jobs, combining)).toEqual([]);
+      expect(repairsIn(jobs, repairing, { 'a.b': 'a.renamed' })[0]?.area).toBe('a.renamed');
     } finally {
       rmSync(jobs, { recursive: true });
     }
