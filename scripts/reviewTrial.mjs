@@ -34,10 +34,11 @@ to --out as it finishes, with every raw measurement; the summary is computed fro
   --dry               print the matrix and an estimated cost; run nothing
   --summary <file>    print the summary of an earlier --out; run nothing
   --fleet             run on the configured runner, not this machine: needs Mike's go for the run, naming the nodes
+  --metered           run on even when a job shows metered usage (five-minute cache only); by default the run stops
   --keep              keep the scratch state (jobs' logs and prompts) instead of deleting it
   -h, --help          this`;
 
-const BOOLEANS = ['dry', 'fleet', 'keep'];
+const BOOLEANS = ['dry', 'fleet', 'keep', 'metered'];
 const VALUES = ['tenant', 'configs', 'n', 'areas', 'ledgers', 'min-passes', 'min-resolved', 'min-key', 'at-once', 'out', 'prices', 'summary'];
 const flags = {};
 for (let i = 2; i < process.argv.length; i++) {
@@ -147,7 +148,7 @@ const scratch = join(cfg.state, 'trials', `review-${stamp}`);
 mkdirSync(scratch, { recursive: true });
 mkdirSync(join(out, '..'), { recursive: true });
 writeFileSync(join(scratch, 'limits.json'), `${JSON.stringify({ review: atOnce, agents: atOnce })}\n`);
-const trialCfg = { ...cfg, state: scratch };
+const trialCfg = { ...cfg, state: scratch, saturate: { ...cfg.saturate, guardMetered: !flags.metered } };
 const runner = flags.fleet ? await loadRunner(cfg) : createLocalRunner(cfg);
 console.log(`raw passes to ${out}; scratch state ${scratch}${flags.fleet ? '; ON THE FLEET' : ''}`);
 
@@ -157,7 +158,10 @@ for (const c of chosen) {
   if (stopped) break;
   const commit = c.ledger.commit;
   const frozen = addWorktree(root, `${cfg.naming.prefix}-trial-${c.ledger.area}`, commit);
-  const off = onStopSignal(() => removeWorktree(root, frozen));
+  const off = onStopSignal(() => {
+    removeWorktree(root, frozen);
+    if (!flags.keep) rmSync(scratch, { recursive: true, force: true });
+  });
   try {
     const say = (line) => console.log(`    ${line}`);
     const ctx = createSaturateContext({ cfg: trialCfg, runner, frozen, base: commit, commit, area: c.ledger.area, say });
@@ -189,7 +193,7 @@ for (const c of chosen) {
       console.log(`${String(done).padStart(String(passes.length).length)}/${passes.length} ${config.spec.padEnd(31)} ${c.key} #${rep}: $${f(review.costUsd + (match?.costUsd ?? 0), 6, 3)} ${f(record.seconds / 60, 5, 1)} min; ${review.findings.length} findings; ${s}`);
       if (ctx.metered) {
         stopped = true;
-        console.log('stopping: a job wrote only five-minute cache, the sign of metered usage');
+        console.log('stopping: a job wrote only five-minute cache, the sign of metered usage (--metered runs on)');
       }
     };
     await Promise.all(Array.from({ length: atOnce }, async () => {
