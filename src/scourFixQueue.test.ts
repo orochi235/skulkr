@@ -71,7 +71,7 @@ describe('the fix queue', () => {
 
   it("prints a live row's area figures in the open and batches columns, its run's progress after them", () => {
     const line = fixQueueLines([{ area: 'svg.smil', running: true, guided: true, done: 0, batches: 1, open: null, areaOpen: 78, areaBatches: 5, defects: { done: 0, of: 16 } }])[1];
-    expect(line).toMatch(/^svg\.smil\s+78\s+5\s+guided-fixing 1\/1 · 0\/16$/);
+    expect(line).toMatch(/^svg\.smil\s+78\s+5\s+fixing 1\/1 · 0\/16$/);
   });
 
   it('prints running areas by batch and queued ones by their open defects and batches', () => {

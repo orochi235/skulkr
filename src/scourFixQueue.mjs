@@ -134,8 +134,8 @@ export const isWholeFixDue = (cfg, open) => Boolean(cfg.saturate.spotWhole) && (
  *  defects (`openToFixOf`'s) are enough to fix it whole; else null. */
 const spotDefectFor = (cfg, area, open) => (isWholeFixDue(cfg, open) ? null : spotDefectOf(ledgerOf(cfg, area) ?? { defects: [] }, cfg.saturate.stopSeen));
 
-/** A live row's phase as its caption says it: `spot-fixing` for a spot fix's `fixing`, `guided-fixing` for a guided run's. */
-const phaseWordOf = (row) => { const phase = row.phase ?? 'fixing'; return phase !== 'fixing' ? phase : row.spot ? 'spot-fixing' : row.guided ? 'guided-fixing' : phase; };
+/** A live row's phase as its caption says it: `spot-fixing` for a spot fix's `fixing`. */
+const phaseWordOf = (row) => { const phase = row.phase ?? 'fixing'; return phase !== 'fixing' ? phase : row.spot ? 'spot-fixing' : phase; };
 
 /** What a fix batch's job is doing, from its step: `fixing`, `verifying`, `repairing`, or `starting` before its first log. */
 export const phaseOf = (step) => (!step ? 'starting' : step.startsWith('verify') ? 'verifying' : step.startsWith('repair') ? 'repairing' : 'fixing');

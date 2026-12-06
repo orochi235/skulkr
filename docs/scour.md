@@ -130,7 +130,7 @@ the earlier fixes too; a dropped guided run's branch is never stacked on.
 The session commits its fixes on that branch, each with a `Defect:` trailer: `Defect: D3, D7` as a fixer writes it, or
 one `Defect: <area> D3` line per defect as a hand fix does. The Scour page reads the branch for each defect's stage,
 `written` once a commit names it; nothing else signals. `scour guide <area> say "…"` adds a `skulkr: says:` line, the
-live row's latest line, and its first defect id marks that defect `writing`. The live row reads `guided-fixing`.
+live row's latest line, and its first defect id marks that defect `writing`. The live row reads `fixing`, as a fix run's does.
 
 `scour guide <area> --land` records the batch: `fixed` at the first commit naming each defect, `not fixed` for the
 rest, and lands the branch as `scour fix --land` would, through gate, repairs and fast-forward, so the

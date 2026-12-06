@@ -12,7 +12,7 @@ export const fixingCellsOf = (row: FixQueueRow): { step: string; batch: string; 
   const phase = row.phase ?? 'fixing';
   const count = (c: { done: number; of: number }) => `${c.done.toLocaleString('en-US')}/${c.of.toLocaleString('en-US')}`;
   return {
-    step: `${phase !== 'fixing' ? phase : row.spot ? 'spot-fixing' : row.guided ? 'guided-fixing' : phase}${!row.defects && row.progress ? ` ${count(row.progress)}` : ''}`,
+    step: `${phase !== 'fixing' ? phase : row.spot ? 'spot-fixing' : phase}${!row.defects && row.progress ? ` ${count(row.progress)}` : ''}`,
     batch: `${row.batches ? Math.min(row.done + 1, row.batches) : row.done + 1}/${row.batches ?? '?'}`,
     defects: row.defects ? count(row.defects) : null,
   };

@@ -14,7 +14,7 @@ in this checkout: stage by file, never a directory.
 
 Mike (2026-12-06 ~00:50), word for word: "i'm going to bed. do up to 20 guided fix rounds overnight, passing the baton
 as necessary. favor areas with lots of open defects". The number it moves: open defects on `scour queue ls --tenant
-weasel` (run from `~/src/weasel`); pick the area with the most open, skipping ones `guided-fixing` or `landing`.
+weasel` (run from `~/src/weasel`); pick the area with the most open, skipping ones `fixing` or `landing`.
 
 **Rounds 240-263 landed on weasel `main`** (260 at 9a1121d107, 263 at f82237be7a). Mike (2026-12-06, session
 skulkr-88), word for word: "add another 5 guided fix rounds", then "ok, carry on, but add another 5 to the queue":
