@@ -154,7 +154,7 @@ export const fixShell = (cfg, area, budgetUsd, findings, local = null, { verify 
  */
 export const repairShell = (cfg, area, budgetUsd, local = null, { verify = true } = {}) =>
   [
-    'set -e', ...prelude(cfg), fresh, ...treeLines(cfg), ...applyLines(area), 'set +e',
+    'set -e', ...prelude(cfg), fresh, ...treeLines(cfg), ...(verifiesOnFleet(cfg) ? onFleetLines(verifiesOnFleet(cfg)) : []), ...applyLines(area), 'set +e',
     agentLine(localCfg(cfg, local), 'fix', `${JOB_IN}/${area}/repair.md`, budgetUsd, commitProgress(1)),
     ...handBackLines(cfg, local, verify),
   ].join('\n');

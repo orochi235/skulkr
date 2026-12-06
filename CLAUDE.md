@@ -230,6 +230,9 @@ weasel cutover.
   - a failed postbuild `check:unnameable` run again on `main`'s tip over the packages it named, so one `main` fails too
     is set aside, and a failed step the check on `main` cannot run named as not checked (README "Preflight",
     2026-12-05).
+  - weasel's fixer, and every shipped fixer, repair and conflict brief, running its test files in one call, on the
+    fleet under the local runner (`{{onFleetTests}}`), rather than one call per file here: per-file vitest startups
+    on a loaded controller took 7 minutes for one fixer's check (Mike, 2026-12-05).
   Everything else stays at parity.
 - Never run a real round from here against a project without being asked: a run spends money and fast-forwards
   that project's `main`.

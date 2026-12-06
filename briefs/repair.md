@@ -27,8 +27,8 @@ The check was `{{command}}`, over the files the commits change. Its failing outp
 
 ## What to do
 
-1. Run the failing test files, one at a time (`{{test}}`), and read why each fails. A file that fails in its
-   setup or teardown fails even when every test in it passes.
+1. Run the failing test files, all in one call (`{{onFleetTests}}{{test}}`, naming every file), and read why each
+   fails. A file that fails in its setup or teardown fails even when every test in it passes.
 2. Fix the cause. When the area's own commits broke a test that was right, fix the code. When a commit added or
    changed a test that is wrong, fix the test to say what the code should do.
 3. Never weaken a test to make it pass: no skipping, deleting, loosening an assertion, raising a timeout to hide a

@@ -13,6 +13,8 @@ export const projectVars = (cfg, role) => ({
   test: cfg.checks.test, typecheck: cfg.checks.typecheck, lint: cfg.checks.lint,
   // Before a whole-repo check's command in a brief: runs it on the fleet under the local runner, else nothing.
   onFleet: onFleetPrefix(cfg, 'typecheck', 15, 'checks'),
+  // Before a brief's test command: its test files on the fleet under the local runner, in one call, else nothing.
+  onFleetTests: onFleetPrefix(cfg, 'test', 10, 'tests'),
   // The agent running the role: the instructions file it loads on its own, and who its commits name as co-author.
   instructions: briefAgentOf(cfg, role).instructions, coAuthor: briefAgentOf(cfg, role).coAuthor,
 });

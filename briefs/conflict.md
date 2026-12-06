@@ -27,7 +27,8 @@ The top commit of this tree is `{{branch}}` merged into the batch, with git's co
    same list or file, keep both additions, merging only what is truly the same thing twice. Where they genuinely
    contradict, keep the batch's and adapt the branch's change to it.
 3. Remove every marker: no line may start with `<<<<<<<`, `=======` or `>>>>>>>` where git left one.
-4. Run the test files of the conflicting paths, and those testing them, one at a time (`{{test}}`). Fix what the
+4. Run the test files of the conflicting paths, and those testing them, all in one call (`{{onFleetTests}}{{test}}`,
+   naming every file). Fix what the
    resolution broke; never weaken a test to make it pass.
 5. Commit the resolution as one commit, with a subject in the style of this repository's `git log`. Leave the tree
    clean: everything you mean to keep committed, nothing else changed.

@@ -30,6 +30,16 @@ describe('briefs', () => {
     }
   });
 
+  it("put every brief's test files on the fleet in one call under the local runner, and run them bare otherwise", () => {
+    const as = (over: object, role: string) => { const cfg = resolveConfig({ name: 'p', ...over }); return fill(brief(cfg, role), projectVars(cfg, role)); };
+    for (const role of ['fixer', 'repair', 'conflict']) {
+      expect(as({}, role)).toContain('.skulkr/in/on-fleet test 10 tests -- npm test -- <file>');
+      expect(as({ runner: 'onto' }, role)).toContain('`npm test -- <file>`');
+    }
+    const weasel = { briefs: { fixer: new URL('../examples/weasel/briefs/fixer.md', import.meta.url).pathname } };
+    expect(as(weasel, 'fixer')).toContain('`.skulkr/in/on-fleet test 10 tests -- npx vitest run --maxWorkers=1 <file> <file> …`');
+  });
+
   it('resolve a project brief against the config file\'s directory', () => {
     const cfg = resolveConfig({ briefs: { fixer: './rules/fix.md' } }, { file: '/p/skulkr.config.mjs' });
     expect(cfg.briefPath('fixer')).toBe('/p/rules/fix.md');

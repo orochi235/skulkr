@@ -112,6 +112,12 @@ describe('verify and repair job lines', () => {
     expect(fixShell(resolveConfig({ name: 'proj', local: { fleetChecks: false } }), 'core', 15, 3)).not.toContain('on-fleet');
   });
 
+  it('write the on-fleet script before a local repair starts, for its brief to run its test files on the fleet with', () => {
+    const local = repairShell(resolveConfig({ name: 'proj' }), 'core', 15);
+    expect(at(local, "cat > .skulkr/in/on-fleet <<'SKULKR_ON_FLEET'")).toBeLessThan(at(local, 'claude -p'));
+    expect(repairShell(resolveConfig({ name: 'proj', local: { fleetChecks: false } }), 'core', 15)).not.toContain('on-fleet');
+  });
+
   it("give a repair the area's commits before the model, and verify every commit since the frozen tree", () => {
     const shell = repairShell(cfg, 'core', 15);
     expect(at(shell, 'BASE=$(git rev-parse HEAD)')).toBeLessThan(at(shell, 'git am'));

@@ -36,7 +36,8 @@ code may have changed since: check each still applies before anything else, and 
 
 ## Before reporting
 
-- Each test file you touched, one at a time: `{{test}}`.
+- The test files you touched, all in one call: `{{onFleetTests}}{{test}}`, naming every file. Never one call per file:
+  each pays the runner's startup.
 - `{{typecheck}}` and `{{lint}}`. Fix each failure and rerun it until all pass.
 - No merging: the controller batches every area and tests the batch once.
 - Leave the tree clean: everything you mean to keep committed, nothing else changed.
