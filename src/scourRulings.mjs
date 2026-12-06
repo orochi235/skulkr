@@ -54,13 +54,16 @@ export const rulingStatusOf = (r, was) => ({
  * fixer's reason.
  */
 export const heldLinesOf = (ledger, shelf) => {
-  const held = ledger.defects.flatMap((d) => {
-    const at = shelf?.statuses[d.id];
-    const why = at?.status === 'question' ? `question (fix run ${at.run})` : shelf?.ask.includes(d.id) && !at?.ruled ? 'design-sized' : null;
-    return why ? [[`${d.id}  ${why}: ${d.claim}`, `    where: ${d.where}`, ...(at?.why ? [`    fixer: ${at.why}`] : [])]] : [];
-  });
-  return held.length ? held.flat() : [`${ledger.area}: nothing awaits a ruling`];
+  const held = heldIn(ledger, shelf);
+  return held.length ? held : [`${ledger.area}: nothing awaits a ruling`];
 };
+
+/** `heldLinesOf`'s lines, none when nothing awaits a ruling. */
+export const heldIn = (ledger, shelf) => ledger.defects.flatMap((d) => {
+  const at = shelf?.statuses[d.id];
+  const why = at?.status === 'question' ? `question (fix run ${at.run})` : shelf?.ask.includes(d.id) && !at?.ruled ? 'design-sized' : null;
+  return why ? [`${d.id}  ${why}: ${d.claim}`, `    where: ${d.where}`, ...(at?.why ? [`    fixer: ${at.why}`] : [])] : [];
+});
 
 /**
  * `skulkr scour rule <area> <ids…> fix|dismiss|filed|fixed --why "…" [--in <where>]`: appends a ruling per id to `root`'s

@@ -795,7 +795,8 @@ heads the delve queue. With `saturate.spotFix: 'hand'` (`'run'` by default) no s
 on the fix queue until a ruling closes the defect. `saturate.handFixes` describes batches fixed by hand for the Scour
 page. docs/scour.md "Spot fixes" and "Spot fix rounds" have the rest.
 
-**Rulings.** `skulkr scour rule <area>` lists what on the area awaits a ruling: each fix run's `question` and each
+**Rulings.** `skulkr scour rule <area>` lists what on the area awaits a ruling, and `skulkr scour rule` alone lists it
+for every area: each fix run's `question` and each
 design-sized defect set aside to ask. `skulkr scour rule <area> <ids…> <ruling> --why "…"` records one per id as a line
 of `<record.dir>/scour/rulings.jsonl`, committed alone on the branch the project's checkout has out; the last line on a
 defect stands, and a fix run started after it outranks it. A ruling made while a fix run is out in its area leaves

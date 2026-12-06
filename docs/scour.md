@@ -506,7 +506,8 @@ order, and rows don't drag while it does.
 ### Rulings
 
 A ruling answers a fix run's `question` verdict or a design-sized defect triage set aside to ask (`src/scourRulings.mjs`,
-2026-11-28). `skulkr scour rule <area>` lists what on the area awaits one; `skulkr scour rule <area> <ids…>
+2026-11-28). `skulkr scour rule <area>` lists what on the area awaits one, and `skulkr scour rule` alone what awaits one in
+every area; `skulkr scour rule <area> <ids…>
 fix|dismiss|filed|fixed --why "…" [--in <where>]` records it.
 
 | Ruling | Shelf shows | Fix plan |

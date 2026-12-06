@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { writeLedger } from './ledger.mjs';
 import { fixWorkOf } from './scourFixQueue.mjs';
 import { fixShelfOf } from './scourFixStatus.mjs';
-import { ruleDefects, rulingsFileOf, rulingsOn, rulingsUnder } from './scourRulings.mjs';
+import { heldIn, heldLinesOf, ruleDefects, rulingsFileOf, rulingsOn, rulingsUnder } from './scourRulings.mjs';
 import { project } from './scourTestKit.ts';
 
 beforeAll(() => {
@@ -68,6 +68,17 @@ describe('scour rule', () => {
     const shelf = fixShelfOf(cfg, ledger, [live], {}, new Set(), null, rulingsOn(ledger, rulingsUnder(cfg, root)));
     expect(before?.statuses.D1).toMatchObject({ status: 'fixing', run: 2 });
     expect(shelf?.statuses.D1).toMatchObject({ status: 'fixing', run: 2 });
+  });
+
+  it('lists what still awaits a ruling, and nothing once every defect is ruled', () => {
+    const { cfg, root, ledger, run } = setUp();
+    const runs = [run(1, '2026-01-01T00:00:00.000Z')];
+    const shelf = () => fixShelfOf(cfg, ledger, runs, {}, new Set(), null, rulingsOn(ledger, rulingsUnder(cfg, root)));
+    ruleDefects(cfg, root, ledger, ['D1', 'D2', 'D3'], 'dismiss', { why: 'by design', where: undefined }, () => {});
+    expect(heldIn(ledger, shelf())).toEqual(['D4  question (fix run 1): claim 4', '    where: src/f.ts:4', '    fixer: which way?']);
+    ruleDefects(cfg, root, ledger, ['D4'], 'dismiss', { why: 'by design', where: undefined }, () => {});
+    expect(heldIn(ledger, shelf())).toEqual([]);
+    expect(heldLinesOf(ledger, shelf())).toEqual(['src: nothing awaits a ruling']);
   });
 
   it('refuses an unknown defect, an unknown ruling, no reason, and a filing with nowhere', () => {

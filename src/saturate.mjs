@@ -29,9 +29,9 @@ import { ejectedListedIn } from './scourEject.mjs';
 import { bumpCommand } from './scourBumpCommand.mjs';
 import { dropGuide, openGuidedRunOf, scourGuide } from './scourGuide.mjs';
 import { flagDefects } from './scourFlags.mjs';
-import { heldLinesOf, ruleDefects, rulingsOn, rulingsUnder } from './scourRulings.mjs';
+import { heldIn, heldLinesOf, ruleDefects, rulingsOn, rulingsUnder } from './scourRulings.mjs';
 import { fixShelfOf } from './scourFixStatus.mjs';
-import { existsSync, rmSync } from 'node:fs';
+import { existsSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   keepReview, ledgerDirOf, ledgerOf, removeLedger, writeLedger,
@@ -45,7 +45,7 @@ import { takeLease } from './lease.mjs';
 import { importLedger } from './saturateImport.mjs';
 import { heldLedgerIdsOf, landableIdsOf, landLedgers } from './saturateLand.mjs';
 import { ledgerListLines, ledgerListOf, scourQueueIn, scouredAreasOf } from './saturationList.mjs';
-import { moveFormerScourState } from './scourPaths.mjs';
+import { moveFormerScourState, scourStateDirOf } from './scourPaths.mjs';
 import { estimateOf, isSeenOut, spotDefectOf, stopReason } from './saturation.mjs';
 import { pauseForSpot, queueStoppedToFix, settleRuledSpots } from './scourSpot.mjs';
 import { bumpsOf } from './scourBumps.mjs';
@@ -82,7 +82,7 @@ const setFixLanesFrom = (cfg, args) => {
   setLanes(cfg, { fixRuns: n });
 };
 
-export const SATURATE_USAGE = 'usage: skulkr scour next <area> [--agent <id>] [--metered] [--release] [--max N] [--per-defect $] [--price-by defect|kloc] [--at <sha>] | [delve] <area> [--fleet] [--account <config dir>] [--metered] [--sources claude,codex] [--max N] [--per-defect $] [--price-by defect|kloc] [--usd $] [--at <sha>] [--fresh] [--matcher <agent>] | run [areas…] [--fleet] [--account <config dir>] [--metered] [--by finish|cheapest|spread] [--usd $] [--passes N] [--per-defect $] [--price-by defect|kloc] [--fresh] [--matcher <agent>] | run --cut | cut [areas…] [--sources claude,codex] [--clear] | split [parents…] | split ls | split cut <parents…> | split cut --clear | split --queue | areas [areas…] [--at <sha>] [--json] | fold <area> [--matcher <agent>] | ingest <area> <report.md> --source <name> [--at <sha>] [--matcher <agent>] [--force] | import <area> <dir> --at <sha> [--fresh] | fix <area> [--dry] [--batch k,…] [--defects D1,…] [--size N] [--on <ref>] [--ready] [--spot] [--local-fix] | batches [--json] | arms [--json] | fix <area>… --land | fix --queue [--lanes N] [--ready] [--local-fix] | guide <area> [--defects D1,… | --batch k] | guide <area> --take | guide <area> say "…" | guide <area> --land | queue add|drop <area>… | queue run [areas…] [--lanes N] | queue ls | lanes [--delves N] [--fix-runs N] [--delve-refill on|off] [--fix-refill on|off] [--delve-sources claude,codex] [--json] | bump <area>… [--fix] [--clear] | halt <area>… [--clear] | flag <area> <ids…> [--clear] | rule <area> [<ids…> fix|dismiss|filed|fixed --why "…" [--in <where filed, or the fixing commit>]] | land <area>… | land --all | ls [--json] | ls --source <name> --ids | report <area> | rm <area> | name [<area> <name> | <area> --clear | --file <path>]';
+export const SATURATE_USAGE = 'usage: skulkr scour next <area> [--agent <id>] [--metered] [--release] [--max N] [--per-defect $] [--price-by defect|kloc] [--at <sha>] | [delve] <area> [--fleet] [--account <config dir>] [--metered] [--sources claude,codex] [--max N] [--per-defect $] [--price-by defect|kloc] [--usd $] [--at <sha>] [--fresh] [--matcher <agent>] | run [areas…] [--fleet] [--account <config dir>] [--metered] [--by finish|cheapest|spread] [--usd $] [--passes N] [--per-defect $] [--price-by defect|kloc] [--fresh] [--matcher <agent>] | run --cut | cut [areas…] [--sources claude,codex] [--clear] | split [parents…] | split ls | split cut <parents…> | split cut --clear | split --queue | areas [areas…] [--at <sha>] [--json] | fold <area> [--matcher <agent>] | ingest <area> <report.md> --source <name> [--at <sha>] [--matcher <agent>] [--force] | import <area> <dir> --at <sha> [--fresh] | fix <area> [--dry] [--batch k,…] [--defects D1,…] [--size N] [--on <ref>] [--ready] [--spot] [--local-fix] | batches [--json] | arms [--json] | fix <area>… --land | fix --queue [--lanes N] [--ready] [--local-fix] | guide <area> [--defects D1,… | --batch k] | guide <area> --take | guide <area> say "…" | guide <area> --land | queue add|drop <area>… | queue run [areas…] [--lanes N] | queue ls | lanes [--delves N] [--fix-runs N] [--delve-refill on|off] [--fix-refill on|off] [--delve-sources claude,codex] [--json] | bump <area>… [--fix] [--clear] | halt <area>… [--clear] | flag <area> <ids…> [--clear] | rule [<area> [<ids…> fix|dismiss|filed|fixed --why "…" [--in <where filed, or the fixing commit>]]] | land <area>… | land --all | ls [--json] | ls --source <name> --ids | report <area> | rm <area> | name [<area> <name> | <area> --clear | --file <path>]';
 
 /** `skulkr scour`'s flags: `flags` stand alone, `values` take the word after them. `--fleet` is read by the CLI. */
 export const SATURATE_FLAGS = {
@@ -315,10 +315,22 @@ export const saturateCommand = async (cfg0, runner, root, argv, say = (line) => 
     const ruling = words.at(-1);
     const ids = words.slice(0, -1);
     const ledger = id ? ledgerOf(cfg, id) : null;
-    if (!id) throw new Error(SATURATE_USAGE);
+    const rulings = rulingsUnder(cfg, root);
+    const runs = fixRunsIn(cfg);
+    const shelfOf = (l) => fixShelfOf(cfg, l, runs, undefined, undefined, null, rulingsOn(l, rulings));
+    if (!id) {
+      const dir = scourStateDirOf(cfg);
+      const ledgers = existsSync(dir) ? readdirSync(dir).sort().map((a) => [a, ledgerOf(cfg, a)]).filter(([a, l]) => l?.area === a).map(([, l]) => l) : [];
+      const held = ledgers.flatMap((l) => {
+        const lines = heldIn(l, shelfOf(l));
+        return lines.length ? [l.area, ...lines.map((x) => `  ${x}`)] : [];
+      });
+      for (const line of held.length ? held : ['nothing awaits a ruling']) say(line);
+      return undefined;
+    }
     if (!ledger) throw new Error(`${id} has no scour ledger`);
     if (!words.length) {
-      for (const line of heldLinesOf(ledger, fixShelfOf(cfg, ledger, undefined, undefined, undefined, null, rulingsOn(ledger, rulingsUnder(cfg, root))))) say(line);
+      for (const line of heldLinesOf(ledger, shelfOf(ledger))) say(line);
       return undefined;
     }
     if (!ids.length) throw new Error(SATURATE_USAGE);
