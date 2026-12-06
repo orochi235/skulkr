@@ -8,7 +8,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, s
 import { join } from 'node:path';
 import { sleep } from './after.mjs';
 import { liveScourOf } from './delveLive.mjs';
-import { heldAlive, leaseAt, waitForLease } from './lease.mjs';
+import { announceWait, heldAlive, leaseAt, waitForLease } from './lease.mjs';
 import { mergeLock } from './runs.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
 
@@ -176,6 +176,17 @@ export const gatherRiders = async (cfg, area, { waitMs, pollMs = 15_000, say, jo
     await sleep(pollMs);
     waited.soon += Date.now() - t;
   }
+  // Announced as a merge lock waiter, so a red landing repairing under it lends it to the train (README "merge" step).
+  const unannounce = announceWait(mergeLock(cfg.state), { label: `${area}'s landing train` });
+  try {
+    await waitForLockAndCombining(cfg, { pollMs, say, combining, waited });
+  } finally {
+    unannounce();
+  }
+  return closeTrain(cfg);
+};
+
+const waitForLockAndCombining = async (cfg, { pollMs, say, combining, waited }) => {
   for (let said = ''; ;) {
     const lock = leaseAt(mergeLock(cfg.state));
     const others = combining();
@@ -188,6 +199,5 @@ export const gatherRiders = async (cfg, area, { waitMs, pollMs = 15_000, say, jo
     await sleep(pollMs);
     waited[heldAlive(lock) ? 'lock' : 'combining'] += Date.now() - t;
   }
-  return closeTrain(cfg);
 };
 

@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -78,9 +78,20 @@ describe('the landing train', () => {
     const lock = join(cfg.state, 'merge.lock');
     writeFileSync(lock, JSON.stringify({ pid: process.ppid, at: new Date().toISOString(), label: 'scour fix 9 on b' }));
     const said: string[] = [];
-    const closing = gatherRiders(cfg, 'a', { waitMs: 0, pollMs: 5, say: (l: string) => { said.push(l); setTimeout(() => rmSync(lock, { force: true }), 20); } });
+    let waiters: string[] = [];
+    const closing = gatherRiders(cfg, 'a', {
+      waitMs: 0, pollMs: 5,
+      say: (l: string) => {
+        said.push(l);
+        waiters = readdirSync(`${lock}.waiting`);
+        setTimeout(() => rmSync(lock, { force: true }), 20);
+      },
+    });
     expect(await closing).toEqual([]);
     expect(said).toEqual(['train: waiting for the merge lock, held by scour fix 9 on b']);
+    // Announced while it waits, so a red holder lends it the lock, and taken down after.
+    expect(waiters).toEqual([`${process.pid}.json`]);
+    expect(readdirSync(`${lock}.waiting`)).toEqual([]);
   });
 
   it('as leader, stays boarding while another landing combines, saying so once, and closes once it is done', async () => {

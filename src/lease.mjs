@@ -148,21 +148,30 @@ export const amendLease = (path, about) => {
 /** Waits for the lease at `path`, polling every `pollMs`, and answers its `release`. `onWait(holder)` hears once that it waits. */
 /** @param {string} path @param {object} [about] @param {{ pollMs?: number, onWait?: (holder: any) => void }} [opts] */
 export const waitForLease = async (path, about = {}, { pollMs = 15_000, onWait } = {}) => {
-  const waiting = join(`${path}.waiting`, `${process.pid}.json`);
+  let unannounce = () => {};
   try {
     for (let waited = false; ; waited = true) {
       const release = takeLease(path, about);
       if (release) return release;
       if (!waited) {
-        // Announced, so a holder about to spend a while not needing the lease can give it up (`yieldLease`).
-        writeJson(waiting, { pid: process.pid, at: new Date().toISOString(), ...about });
+        unannounce = announceWait(path, about);
         onWait?.(leaseAt(path));
       }
       await sleep(pollMs);
     }
   } finally {
-    rmSync(waiting, { force: true });
+    unannounce();
   }
+};
+
+/**
+ * Says that this process waits for the lease at `path`, so a holder about to spend a while not needing it can give it
+ * up (`yieldLease`). Answers a function that takes the announcement down.
+ */
+export const announceWait = (path, about = {}) => {
+  const waiting = join(`${path}.waiting`, `${process.pid}.json`);
+  writeJson(waiting, { pid: process.pid, at: new Date().toISOString(), ...about });
+  return () => rmSync(waiting, { force: true });
 };
 
 /** The live records in directory `dir`, one per process, oldest first by `key`. */
