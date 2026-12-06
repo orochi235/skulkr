@@ -74,4 +74,16 @@ describe('scour name', () => {
     expect(() => nameCommand(cfg, root, ['src', 'x'], { file: list }, say)).toThrow(/usage/);
     expect(JSON.parse(readFileSync(join(root, namesFileOf(cfg)), 'utf8'))).toEqual({ lib: 'library', src: 'sources' });
   });
+
+  it('drops a former id a live area holds when it writes the former ids', () => {
+    const { root, cfg } = project(['src', 'lib']);
+    mkdirSync(join(root, '.skulkr', 'scour'), { recursive: true });
+    writeFileSync(join(root, formerIdsFileOf(cfg)), '{"src": "gone"}\n');
+    ledgerAt(cfg, 'src');
+    expect(withAreaIds(cfg, root, ['src'])).toEqual(['src']);
+    nameCommand(cfg, root, ['lib', 'library'], {}, () => {});
+    nameCommand(cfg, root, ['library', 'books'], {}, () => {});
+    expect(JSON.parse(readFileSync(join(root, formerIdsFileOf(cfg)), 'utf8'))).toEqual({ library: 'books' });
+    expect(existsSync(join(scourStateDirOf(cfg), 'src', 'ledger.json'))).toBe(true);
+  });
 });

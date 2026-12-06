@@ -6,6 +6,8 @@
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { gitIn } from './batch.mjs';
+import { scourAreasAt } from './scourAreas.mjs';
 
 /** The rename table, relative to the project's root. */
 export const namesFileOf = (cfg) => `${cfg.record.dir}/scour/names.json`;
@@ -29,9 +31,10 @@ export const renamesIn = (cfg, root) => objectAt(root && join(root, namesFileOf(
 export const formerNamesIn = (cfg, root) => objectAt(root && join(root, formerIdsFileOf(cfg)));
 
 /** Every id an area had and no longer has, mapped to its id now: each computed id `renames` renames, and each of
- *  `formerNames`, chains followed to their end. */
-export const formerIdsFrom = (renames, formerNames = {}) => {
-  const step = { ...formerNames, ...renames };
+ *  `formerNames`, chains followed to their end. An id in `live` (an area's id now) is no former id, whatever the table
+ *  says: a partition can come to make an id an area gave up, and that area keeps it. */
+export const formerIdsFrom = (renames, formerNames = {}, live = new Set()) => {
+  const step = Object.fromEntries(Object.entries({ ...formerNames, ...renames }).filter(([from]) => !live.has(from)));
   const out = {};
   for (const from of Object.keys(step)) {
     let to = step[from];
@@ -41,8 +44,38 @@ export const formerIdsFrom = (renames, formerNames = {}) => {
   return out;
 };
 
-/** `formerIdsFrom` over the rename table and former names under `root`. */
-export const formerIdsIn = (cfg, root) => formerIdsFrom(renamesIn(cfg, root), formerNamesIn(cfg, root));
+/** The ids scour's areas have at `main` under `renames` (the table under `root` by default); none where `main` does not
+ *  resolve there. */
+export const liveIdsAt = (cfg, root, renames = renamesIn(cfg, root)) => {
+  try {
+    return new Set(scourAreasAt(cfg, root, cfg.git.main, renames).map((a) => a.id));
+  } catch {
+    return new Set();
+  }
+};
+
+/** `formerIdsFrom` over `renames` and `formerNames`, less the ids areas have at `main` under `renames`. */
+export const formerIdsAt = (cfg, root, renames, formerNames) => {
+  const raw = formerIdsFrom(renames, formerNames);
+  return Object.keys(raw).length ? formerIdsFrom(renames, formerNames, liveIdsAt(cfg, root, renames)) : raw;
+};
+
+const formerCache = new Map();
+
+/** `formerIdsAt` over the rename table and former names under `root`; read once per `main` commit and table. */
+export const formerIdsIn = (cfg, root) => {
+  const renames = renamesIn(cfg, root);
+  const formerNames = formerNamesIn(cfg, root);
+  if (!Object.keys(formerIdsFrom(renames, formerNames)).length) return {};
+  let commit = '';
+  try { commit = gitIn(root)('rev-parse', '--verify', `${cfg.git.main}^{commit}`).trim(); } catch { /* no main: unfiltered below */ }
+  const key = `${root}\0${commit}\0${JSON.stringify(renames)}\0${JSON.stringify(formerNames)}`;
+  if (formerCache.has(key)) return formerCache.get(key);
+  const out = formerIdsAt(cfg, root, renames, formerNames);
+  if (formerCache.size >= 8) formerCache.delete(formerCache.keys().next().value);
+  formerCache.set(key, out);
+  return out;
+};
 
 /** The id `id` goes by now under `former` (`formerIdsIn`'s): its new id where it had one, else itself. */
 export const currentIdFor = (former, id) => (Object.hasOwn(former, id) ? former[id] : id);

@@ -13,6 +13,12 @@ describe('scour ids', () => {
     expect(aliasesFor(former, 'text.lines')).toEqual(['text.old', 'text.runs', 'text_3']);
   });
 
+  it('takes no live id for a former one, and stops a chain at one', () => {
+    const live = new Set(['text.runs', 'plot.gantt']);
+    expect(formerIdsFrom({}, { 'plot.gantt': 'plot.part1_2', 'text.old': 'text.runs', 'text.runs': 'text_3' }, live))
+      .toEqual({ 'text.old': 'text.runs' });
+  });
+
   it('looks a partition area up through the table rather than parsing the id', () => {
     expect(slotFor(renames, 'text.runs')).toBe('text_3');
     expect(partitionAreaFor(renames, 'text.runs')).toBe('text');

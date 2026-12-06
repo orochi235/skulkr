@@ -3,10 +3,11 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { gitIn } from './batch.mjs';
 import { registryOf } from './registry.mjs';
-import { namesFileOf } from './scourIds.mjs';
+import { formerIdsFileOf, formerIdsIn, namesFileOf } from './scourIds.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
 import { renameCommand, requireRenamed } from './scourRename.mjs';
 import { renamedWordFor, withIdsRenamed } from './scourRenamePlan.mjs';
+import { rulingsFileOf, rulingsUnder } from './scourRulings.mjs';
 import { project } from './scourTestKit.ts';
 
 const former = { text_3: 'text.runs' };
@@ -83,5 +84,21 @@ describe('scour rename', () => {
     writeFileSync(join(scourStateDirOf(cfg), 'src', 'lock'), JSON.stringify({ pid: process.pid, at: new Date().toISOString(), does: 'delve' }));
     expect(() => renameCommand(cfg, root, [], { apply: true }, () => {})).toThrow(/src is held by a live delve/);
     expect(existsSync(join(scourStateDirOf(cfg), 'src'))).toBe(true);
+  });
+
+  it('reads no live area id as a former one, though the former ids say it was', () => {
+    const { root, cfg } = project(['src', 'lib']);
+    const state = scourStateDirOf(cfg);
+    mkdirSync(join(state, 'src'), { recursive: true });
+    writeFileSync(join(state, 'src', 'ledger.json'), JSON.stringify({ area: 'src', commit: 'c0ffee', files: ['src/x.ts'], occasions: [], defects: [] }));
+    mkdirSync(join(root, '.skulkr', 'scour'), { recursive: true });
+    // src gave up its name to lib once, and a later partition made src again.
+    writeFileSync(join(root, formerIdsFileOf(cfg)), '{"src": "lib", "old": "src"}\n');
+    writeFileSync(join(root, rulingsFileOf(cfg)), `${JSON.stringify({ area: 'src', commit: 'c0ffee', id: 'D1', ruling: 'dismiss', why: 'x' })}\n`);
+    expect(formerIdsIn(cfg, root)).toEqual({ old: 'src' });
+    expect(() => requireRenamed(cfg, root, formerIdsIn(cfg, root))).not.toThrow();
+    expect(rulingsUnder(cfg, root).map((r: any) => r.area)).toEqual(['src']);
+    const said: string[] = [];
+    expect(renameCommand(cfg, root, [], {}, (l: string) => said.push(l)).plan).toMatchObject({ moves: [], landed: [], rewrites: [] });
   });
 });

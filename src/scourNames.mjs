@@ -6,7 +6,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { RULINGS } from './scourRulings.mjs';
-import { currentIdFor, formerIdsFileOf, formerIdsFrom, formerIdsIn, formerNamesIn, namesFileOf, renamesIn, slotFor } from './scourIds.mjs';
+import { currentIdFor, formerIdsFileOf, formerIdsFrom, formerIdsIn, formerNamesIn, liveIdsAt, namesFileOf, renamesIn, slotFor } from './scourIds.mjs';
 import { applyRenamePlan, commitPathsIn, renameRefusalsIn, requireNothingStaged, writeJsonAt } from './scourRename.mjs';
 import { renamePlanIn, renamesPendingIn, takenIdsAt } from './scourRenamePlan.mjs';
 
@@ -79,13 +79,15 @@ export const nameCommand = (cfg, root, words, { clear = false, file: list } = {}
   if (list ? words.length !== 0 || clear : clear ? words.length !== 1 : words.length !== 2) throw new Error(NAME_USAGE);
   const pairs = list ? namePairsIn(readFileSync(list, 'utf8')) : [[words[0], clear ? null : words[1]]];
   const before = { renames, formerNames: formerNamesIn(cfg, root) };
-  const formerBefore = formerIdsFrom(before.renames, before.formerNames);
+  // The areas' ids as the names go on, so no live id is read or kept as a former one.
+  const live = liveIdsAt(cfg, root, renames);
+  const formerBefore = formerIdsFrom(before.renames, before.formerNames, live);
   const taken = takenIdsAt(cfg, root, renames, formerBefore);
   let after = before;
   const changed = [];
   const refused = [];
   for (const [word, name] of pairs) {
-    const id = currentIdFor(formerIdsFrom(after.renames, after.formerNames), word);
+    const id = currentIdFor(formerIdsFrom(after.renames, after.formerNames, live), word);
     const slot = slotFor(after.renames, id);
     try {
       if (!taken.has(id) && !Object.values(after.renames).includes(id)) throw new Error(`${word} is no scour area's id`);
@@ -97,6 +99,8 @@ export const nameCommand = (cfg, root, words, { clear = false, file: list } = {}
     const to = name ?? slot;
     if (to === id) continue;
     after = withRename(after, slot, id, to);
+    live.delete(id);
+    live.add(to);
     taken.add(to);
     changed.push(name === null ? `clear ${slot}'s name` : `name ${id} ${to}`);
   }
@@ -108,7 +112,8 @@ export const nameCommand = (cfg, root, words, { clear = false, file: list } = {}
   }
   // While a rename has moves to make, the table changes alone; `scour rename` makes every move at once.
   const pending = renamesPendingIn(cfg, root, formerBefore).length > 0;
-  const plan = pending ? { moves: [], landed: [], rewrites: [], conflicts: [] } : renamePlanIn(cfg, root, formerIdsFrom(after.renames, after.formerNames));
+  after = { ...after, formerNames: Object.fromEntries(Object.entries(after.formerNames).filter(([old]) => !live.has(old))) };
+  const plan = pending ? { moves: [], landed: [], rewrites: [], conflicts: [] } : renamePlanIn(cfg, root, formerIdsFrom(after.renames, after.formerNames, live));
   const busy = plan.moves.length || plan.landed.length ? renameRefusalsIn(cfg) : [];
   if (busy.length) throw new Error(`renaming now would move ids under live work:\n  ${busy.join('\n  ')}`);
   if (plan.conflicts.length) throw new Error(`renaming would move onto paths already there:\n  ${plan.conflicts.join('\n  ')}`);

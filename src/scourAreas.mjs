@@ -67,11 +67,11 @@ const renamedAllIn = (renames, computed) => {
  * Scour's areas at `ref`, sorted by id: `{ id, files }`, and with arms set, the area's `target` (null for a control),
  * and on a subarea its `parent`. An area the rename table under `root` renames goes by its new id, its computed one
  * kept as `slot`, unless another area's computed id is that name (`renameClashesIn`). An area whose cut is pinned
- * (`scourCuts.mjs`, by computed id) keeps it; the rest are cut at `ref`.
+ * (`scourCuts.mjs`, by computed id) keeps it; the rest are cut at `ref`. `renames` stands in for the table, to see the
+ * areas a table not yet written would give.
  */
-export const scourAreasAt = (cfg, root, ref = 'HEAD') => {
+export const scourAreasAt = (cfg, root, ref = 'HEAD', renames = renamesIn(cfg, root)) => {
   const areas = partitionAt(cfg, root, ref);
-  const renames = renamesIn(cfg, root);
   const arms = cfg.saturate?.subareas?.arms;
   if (!arms?.length) return renamedAllIn(renames, areas);
   const tolerance = cfg.saturate.subareas.tolerance ?? 1;
