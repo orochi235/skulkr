@@ -24,11 +24,13 @@ from `~/src/weasel`). Each round: `scour guide <area>` opens it on the plan's ba
   Keycaps.diagram, 233 stroke.trim, 232 text.measure, 236 ItemList, 238 part5_1; 239 TokenPanel.scale and 237
   part4_3 waiting for the merge lock. Logs: `land<N>.log` in the session scratchpad
   `/private/tmp/claude-501/s/391373678709/scratchpad/`. 230 + 231 landed at weasel `c9b45def2f`, verified.
-- **234 Timeline.view: done, not landed, waits on Mike.** Its fixer made `TimeRuler`'s `onSeek` optional (minor `api`
-  changeset) so a held timeline passes none; the alternative is handling the hold inside `Timeline` alone. My pick:
-  keep it. Land with `scour guide ui.components.Timeline.view --land --tenant weasel` once he answers.
-- **Asked Mike, unanswered:** retag 237's D20 changeset (`InlineRange` props drop `defaultValue`, a type break)
-  `breaking` (my pick); clear `plot.part1_2`'s name before the rename migration; halt or land long-open guided runs
+- **234 Timeline.view: landing** (Mike ~23:40: "ok on the first two": keep `TimeRuler`'s `onSeek` optional), log
+  `land234.log`.
+- **After 237 lands, retag its D20 changeset `breaking`** (Mike ~23:40, same answer):
+  `.changeset/inline-range-no-default-value.md` on weasel `main`: `'@weasel-js/ui': major`, `<!-- entry: breaking -->`,
+  and a body showing the migration (pass `value` and drop `defaultValue`), per weasel `docs/releasing.md` "Writing a
+  changeset"; `npm run check:changesets` must pass. Commit on weasel `main`.
+- **Asked Mike, unanswered:** clear `plot.part1_2`'s name before the rename migration; halt or land long-open guided runs
   160 and 211.
 - **Scour renames** (Mike: "can we make the renames permanent?", then "yes", incl. bare partition areas): built on
   skulkr branch `scour-renames` (`.worktrees/scour-renames`, `8406476..eccd312`), unmerged. Merging makes every
