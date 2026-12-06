@@ -137,8 +137,8 @@ export const ledgerMatchPrompt = (brief, ledger, report) => {
 /**
  * The matcher's reply, checked: `{ findings, sightings, new }`, `findings` the report's (`given`, or for an ingest, the
  * reply's own list). Each finding is accounted for once: sighting one or more ledger defects, new, or the `same` as a
- * new one before it in the report (`same`, which folds nothing further in); every defect id exists. Throws on anything
- * else.
+ * new one before it in the report (`same`, which folds nothing further in, listed as `{ finding, as }`); every defect
+ * id exists. Throws on anything else.
  */
 export const matchOf = (reply, ledger, given) => {
   const json = firstJson(reply);
@@ -178,6 +178,7 @@ export const matchOf = (reply, ledger, given) => {
     findings: findings.map(findingOf),
     sightings: sightings.map((s) => ({ finding: s.finding, defect: s.defect })),
     new: fresh.map((f) => ({ finding: f.finding, claim: f.claim.trim(), where: String(f.where ?? '').trim(), severity: String(f.severity ?? '').toLowerCase() })),
+    same: same.map((d) => ({ finding: d.finding, as: d.as })),
   };
 };
 

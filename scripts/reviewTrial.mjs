@@ -3,7 +3,7 @@
  * Model and effort evals for scour reviews: N blind review passes per configuration over mature scour areas, each
  * frozen at its landed ledger's commit, matched against that ledger by the ledger matcher and scored on its answer key.
  */
-import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { loadConfig } from '../src/config.mjs';
 import { requireTenant } from '../src/tenants.mjs';
@@ -14,12 +14,13 @@ import { createSaturateContext, matchReport, requireSources, runReview } from '.
 import { onStopSignal } from '../src/scourTeardown.mjs';
 import { localScourConfigOf } from '../src/saturate.mjs';
 import { candidatesUnder, isMature, scoreOf, spread } from './reviewTrialKey.mjs';
+import { f, mean, readRows, summarize } from './reviewTrialSummary.mjs';
 
 const USAGE = `usage: node scripts/reviewTrial.mjs --tenant <name> [options]
 
 Runs --n blind review passes per configuration on each chosen area, frozen at its landed ledger's commit, matches
 each against the ledger, and scores recall of the ledger's confirmed defects (fixed, filed, or ruled fix), sightings of
-dismissed ones, and findings the ledger never held (unmatched; they need adjudicating). One JSON line per pass goes
+dismissed ones, and findings the ledger never held (unmatched; scripts/reviewTrialJudge.mjs adjudicates them). One JSON line per pass goes
 to --out as it finishes, with every raw measurement; the summary is computed from that file.
 
   --configs <list>    agent/model/effort, comma separated (default: ${'claude/opus/medium,claude/opus/high,claude/sonnet/medium,claude/sonnet/high,codex/gpt-6.2-sol/low,codex/gpt-6.2-sol/medium,codex/gpt-6.2-sol/high,codex/gpt-6.2-sol/xhigh'})
@@ -34,6 +35,7 @@ to --out as it finishes, with every raw measurement; the summary is computed fro
   --prices <file>     an earlier --out, whose measured cost per configuration prices --dry
   --dry               print the matrix and an estimated cost; run nothing
   --summary <file>    print the summary of an earlier --out; run nothing
+  --judged <file>     with --summary, reviewTrialJudge.mjs's verdicts on its unmatched findings, scored in
   --fleet <nodes>     run Claude reviews and every match on these onto nodes (comma separated), as the config's account;
                       Codex reviews stay here. Needs Mike's go for the run, naming the nodes
   --per-node <k>      jobs at once on each fleet node (default 2)
@@ -43,7 +45,7 @@ to --out as it finishes, with every raw measurement; the summary is computed fro
   -h, --help          this`;
 
 const BOOLEANS = ['dry', 'keep', 'metered'];
-const VALUES = ['account', 'fleet', 'per-node', 'tenant', 'configs', 'n', 'areas', 'ledgers', 'min-passes', 'min-resolved', 'min-key', 'at-once', 'out', 'prices', 'summary'];
+const VALUES = ['account', 'fleet', 'per-node', 'tenant', 'configs', 'n', 'areas', 'ledgers', 'min-passes', 'min-resolved', 'min-key', 'at-once', 'out', 'prices', 'summary', 'judged'];
 const flags = {};
 for (let i = 2; i < process.argv.length; i++) {
   const a = process.argv[i];
@@ -65,27 +67,8 @@ const num = (name, fallback) => {
   return v;
 };
 
-const readRows = (file) => readFileSync(file, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l));
-const mean = (xs) => (xs.length ? xs.reduce((s, x) => s + x, 0) / xs.length : NaN);
-const sd = (xs) => (xs.length > 1 ? Math.sqrt(xs.reduce((s, x) => s + (x - mean(xs)) ** 2, 0) / (xs.length - 1)) : 0);
-const f = (x, w, d) => (Number.isFinite(x) ? x.toFixed(d) : '—').padStart(w);
-
-/** The summary of a run's passes, one line per configuration. */
-const summarize = (rows) => {
-  console.log('\nconfig                          passes done  recall  ±sd   dismissed  unmatched   $/pass  min/pass  $/key defect');
-  for (const config of [...new Set(rows.map((r) => r.config))]) {
-    const mine = rows.filter((r) => r.config === config);
-    const scored = mine.filter((r) => r.score);
-    const recalls = scored.map((r) => r.score.keyHit.length / Math.max(1, r.score.keyTotal));
-    const hits = scored.reduce((s, r) => s + r.score.keyHit.length, 0);
-    const reviewUsd = mine.reduce((s, r) => s + r.review.costUsd, 0);
-    console.log(`${config.padEnd(31)} ${f(mine.length, 6, 0)} ${f(scored.length, 4, 0)} ${f(100 * mean(recalls), 6, 1)}% ${f(100 * sd(recalls), 5, 1)} ${f(mean(scored.map((r) => r.score.dismissedHit.length)), 10, 2)} ${f(mean(scored.map((r) => r.score.unmatched.length)), 10, 2)} ${f(mean(mine.map((r) => r.review.costUsd + (r.match?.costUsd ?? 0))), 8, 3)} ${f(mean(mine.map((r) => r.review.minutes + (r.match?.minutes ?? 0))), 9, 1)} ${f(hits ? reviewUsd / hits : NaN, 13, 3)}`);
-  }
-  console.log('\nrecall: key defects sighted / in the key, per pass; dismissed and unmatched: per pass; $/key defect: review dollars per key defect found');
-};
-
 if (flags.summary) {
-  summarize(readRows(flags.summary));
+  summarize(readRows(flags.summary), flags.judged && readRows(flags.judged));
   process.exit(0);
 }
 
