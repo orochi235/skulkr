@@ -64,9 +64,14 @@ export const nextNewStatOf = (ledger: SaturationLedger, tone: string): Stat => {
 };
 
 /** The pass under way in a live delve, amber at the last one its `max` allows. */
+/** The pass a delve on `ledger` is on, numbered as its stop rule counts: from its code's last move (`own`). */
+export const passUnderWayOf = (ledger: Pick<SaturationLedger, 'occasions' | 'own'>): number => (ledger.own ?? ledger.occasions) + 1;
+
 export const passStatOf = (ledger: SaturationLedger, max: number | null): Stat => {
   const cap = max ?? ledger.stops?.max ?? null;
-  return ['pass', String(ledger.occasions + 1), toneAt(undefined, cap !== null && ledger.occasions + 1 >= cap), cap ? `The pass under way. A delve stops after pass ${cap}.` : 'The pass under way.'];
+  const pass = passUnderWayOf(ledger);
+  const moved = ledger.own !== undefined && ledger.own < ledger.occasions ? ` Counted from its code's last change; ${ledger.occasions} passes in all.` : '';
+  return ['pass', String(pass), toneAt(undefined, cap !== null && pass >= cap), `${cap ? `The pass under way. A delve stops after pass ${cap}.` : 'The pass under way.'}${moved}`];
 };
 
 /** The per-defect limit a ledger's delve stops at, in tone `tone`, its unit named as `nextDefectStatOf` names it. */

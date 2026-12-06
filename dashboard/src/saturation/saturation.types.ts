@@ -53,6 +53,8 @@ export interface SaturationLedger {
   /** Its lines at the frozen commit; null where they could not be counted. */
   readonly lines: number | null;
   readonly occasions: number;
+  /** Its passes since a spot fix last changed its code, which the stop rule counts; none from an older service. */
+  readonly own?: number;
   /** A part's passes carried from its parent's ledger, ahead of its own (absent from older servers). */
   readonly inheritedPasses?: number;
   /** Occasions by source. */

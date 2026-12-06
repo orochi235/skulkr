@@ -16,11 +16,6 @@ Open work on skulkr. Each entry says when it closes.
   (1,306). Codex's share of singletons is no higher overall (43.9% against Claude's 44.7%), but in ledgers both ran
   it is 54.3% against 44.1%, mostly finds Claude never re-sees. Closes when Codex-only areas' unseen estimates are
   checked against a Claude delve run on the same areas afterward, or the correlation is modeled.
-- [ ] (P3) The dashboard's pass readouts count every pass, not those since the code last moved: `passStatOf`
-  (`LedgerHero.tsx`) and `delvingText` (`DelveList.tsx`) read `occasions + 1`, while the stop rule's limits count
-  `stats.own` (`estimateOf`, `src/saturation.mjs`, since 2026-12-03). GradientEditor read "pass 10/…" after fix run 132
-  (Mike, 2026-12-01: "it doesn't think the first pass of the next round is pass 10"). Closes when both readouts number
-  passes from the last code move (`movedAfterOf`).
 - [ ] (P3) A spot fix round's shelf tile says `(fix run N)` (2026-11-30): `shelfOf`
   (`dashboard/src/saturation/HandFixes.tsx`) sets each tile's `run` to the round's number, and `FixShelf`'s title prints
   it as a fix run's. Closes when a hand batch's tile names its spot fix round.

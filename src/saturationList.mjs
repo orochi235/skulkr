@@ -41,6 +41,8 @@ export const ledgerSummaryOf = (cfg, id, ledger, registered = () => new Map(), r
     files: ledger.files.length,
     lines: ledger.lines ?? null,
     occasions: ledger.occasions.length,
+    // The passes the stop rule counts: those since a spot fix last changed the area's code (`estimateOf`).
+    own: stats.own,
     ...(inheritedPasses ? { inheritedPasses } : {}),
     sources: Object.fromEntries(sourcesOf(ledger).map((s) => [s, ledger.occasions.filter((o) => o.source === s).length])),
     costUsd,

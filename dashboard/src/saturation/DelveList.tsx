@@ -8,6 +8,7 @@ import { QueueFrame, queueCells } from './QueueFrame';
 import { BumpMark, StatusMarks } from './queueMarks';
 import { sortedRows, type QueueSort } from './queueOrder';
 import type { OrderQueue } from './QueueRows';
+import { passUnderWayOf } from './LedgerHero';
 import type { ListedLedger } from './saturation.types';
 import { SpotGlyph } from './SpotGlyph';
 import { useQueueCut, type RunAreas } from './useQueueCut';
@@ -30,7 +31,7 @@ export const queueTitleOf = (id: string, ledger: ListedLedger | undefined): stri
     : `${id}: under two passes, ranked at the opening price`;
 
 /** A live delve's status: the pass under way of its most. */
-export const delvingText = (l: ListedLedger): string => `pass ${l.occasions + 1}/${l.running?.max ?? '?'}`;
+export const delvingText = (l: ListedLedger): string => `pass ${passUnderWayOf(l)}/${l.running?.max ?? '?'}`;
 
 /**
  * The delve queue as an `ItemList`: the live delves, the areas live `scour run`s have planned, then the queued areas,
