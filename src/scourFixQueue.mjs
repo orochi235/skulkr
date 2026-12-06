@@ -162,7 +162,7 @@ export const fixingTextOf = (row) => {
 
 /**
  * The fix queue as the Scour page shows it: each area a live fix run holds first (`running`, with its batches done of
- * its `max`, and its batch's `phase` and that step's `progress`, or `landing` once every batch is back), then the queued ones with `fixWorkOf`'s counts and `complete`, its delve stopped by a gate: those above the cut first, marked `run`, then the rest in `byFixFirst`'s order, bumped ones first. `list` is `ledgerListOf`'s, `rulings` `rulingsUnder`'s.
+ * its `max`, the area's open defects and batches as a queued row counts them (`areaOpen`, `areaBatches`), and its batch's `phase` and that step's `progress`, or `landing` once every batch is back), then the queued ones with `fixWorkOf`'s counts and `complete`, its delve stopped by a gate: those above the cut first, marked `run`, then the rest in `byFixFirst`'s order, bumped ones first. `list` is `ledgerListOf`'s, `rulings` `rulingsUnder`'s.
  */
 export const fixQueueIn = (cfg, list, runs = fixRunsIn(cfg), rulings = []) => {
   const running = list.filter((l) => l.id === l.area && l.running?.does === 'fix').map((l) => {
@@ -177,6 +177,12 @@ export const fixQueueIn = (cfg, list, runs = fixRunsIn(cfg), rulings = []) => {
   });
   const live = new Set(running.map((r) => r.area));
   const elsewhere = (id) => registryFixedIn(registryLinesIn(list.find((l) => l.id === id)?.defects ?? []));
+  // A live row's own `open` and `batches` are its run's; the area's whole, as a queued row gives them, ride beside.
+  for (const r of running) {
+    const work = fixWorkOf(cfg, r.area, runs, elsewhere(r.area), rulings);
+    r.areaOpen = work?.open ?? null;
+    r.areaBatches = work?.batches ?? null;
+  }
   // An area tiered off is never taken from the queue (README "Tiers"); `scour fix <area>` still fixes it, named.
   const tier = tierFor(cfg);
   const work = new Map(fixQueueOf(cfg).filter((id) => !live.has(id) && tier(id) !== 'off').map((id) => [id, fixWorkOf(cfg, id, runs, elsewhere(id), rulings)]));
@@ -213,7 +219,7 @@ export const fixQueueLines = (rows) => {
     `${'area'.padEnd(width)}  ${'open'.padStart(6)}  ${'batches'.padStart(7)}  blocking`,
     ...rows.flatMap((r, i) => [
       ...(!r.running && !r.run && (i === 0 || rows[i - 1].running || rows[i - 1].run) ? [`${'── cut: the drain runs the areas above '.padEnd(width + 19, '─')}`] : []),
-      `${r.area.padEnd(width)}  ${r.running ? fixingTextOf(r).padStart(15) : `${n(r.open, 6)}  ${n(r.batches, 7)}  ${(r.blocking ?? []).join(' ')}`}`.trimEnd(),
+      `${r.area.padEnd(width)}  ${r.running ? `${n(r.areaOpen, 6)}  ${n(r.areaBatches, 7)}  ${fixingTextOf(r)}` : `${n(r.open, 6)}  ${n(r.batches, 7)}  ${(r.blocking ?? []).join(' ')}`}`.trimEnd(),
     ]),
   ];
 };

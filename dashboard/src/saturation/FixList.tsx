@@ -11,6 +11,10 @@ import { BumpMark, StatusMarks, fixingCellsOf } from './queueMarks';
 import { useQueueCut, type RunAreas } from './useQueueCut';
 import s from './ScourQueue.module.css';
 
+/** A row's area's open defects and batches: a live row's run counts its own, so it gives the area's beside them. */
+const openOf = (row: FixQueueRow | undefined) => (row?.running ? row.areaOpen : row?.open) ?? null;
+const batchesOf = (row: FixQueueRow | undefined) => (row?.running ? row.areaBatches : row?.batches) ?? null;
+
 const FIX_COLUMNS = [{ id: 'area', label: 'Area' }, { id: 'open', label: 'Open', num: true }, { id: 'batches', label: 'Batches', num: true }];
 
 /**
@@ -25,7 +29,7 @@ export function FixList({ rows, ledgers, runs, bumped, picked, onPick, sort, onS
   const sides = useMemo(() => fixSidesOf(rows), [rows]);
   const lead = sides.live;
   const byArea = new Map(rows.map((r) => [r.area, r]));
-  const { queued, shown, error, listProps, rowProps, dragging, selected, select } = useQueueCut({ run: sides.run, rest: sides.rest, lead, onRun, onOrder, picked, onPick, sort, view: (ids) => sortedRows(ids, sort, (id, c) => (c === 'area' ? id : c === 'open' ? byArea.get(id)?.open : byArea.get(id)?.batches)) });
+  const { queued, shown, error, listProps, rowProps, dragging, selected, select } = useQueueCut({ run: sides.run, rest: sides.rest, lead, onRun, onOrder, picked, onPick, sort, view: (ids) => sortedRows(ids, sort, (id, c) => (c === 'area' ? id : c === 'open' ? openOf(byArea.get(id)) : batchesOf(byArea.get(id)))) });
   const ledgerOf = new Map(ledgers.map((l) => [l.id, l]));
   if (rows.length === 0) return <p className={s.empty}>Nothing to fix: add areas with <code>skulkr scour queue add</code>.</p>;
   const items: ItemListRow[] = [
@@ -33,7 +37,7 @@ export function FixList({ rows, ledgers, runs, bumped, picked, onPick, sort, onS
       const live = fixingCellsOf(byArea.get(area)!);
       return {
         id: area, selected: selected(area),
-        label: queueCells('▸', <span className={`${s.area} ${s.sized}`}>{runs.has(area) && <RunTag run={runs.get(area)!} lead />}<span className={s.name}><AreaName id={area} /></span><span className={`${s.size} ${s.fixing}`}>{live.step}</span></span>, <><span className={s.num}>{live.defects ?? '–'}</span><span className={s.num}>{live.batch}</span></>, { title: `${area}: fixing now` }),
+        label: queueCells('▸', <span className={`${s.area} ${s.sized}`}>{runs.has(area) && <RunTag run={runs.get(area)!} lead />}<span className={s.name}><AreaName id={area} /></span><span className={`${s.size} ${s.fixing}`}>{live.step}{live.defects ? ` ${live.defects}` : ''} · batch {live.batch}</span></span>, <><span className={s.num}>{openOf(byArea.get(area)) ?? '–'}</span><span className={s.num}>{batchesOf(byArea.get(area)) ?? '–'}</span></>, { title: `${area}: fixing now` }),
       };
     }),
     ...shown.map((id): ItemListRow => {

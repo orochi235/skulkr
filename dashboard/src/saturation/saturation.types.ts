@@ -288,6 +288,10 @@ export interface FixQueueRow {
   readonly run?: boolean;
   readonly done: number;
   readonly batches: number | null;
+  /** A live row's area's open defects and batches, as a queued row's `open` and `batches` count them (a live row's own
+   *  are its run's); none from an older service. */
+  readonly areaOpen?: number | null;
+  readonly areaBatches?: number | null;
   readonly open: number | null;
   /** A running row's batch: `fixing`, `verifying`, `repairing` or `starting`, and that step's count; `landing` once
    *  every batch is back. */

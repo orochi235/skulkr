@@ -69,20 +69,25 @@ describe('the fix queue', () => {
     expect(fixQueueLines([{ ...row, phase: 'verifying' }])[1]).toMatch(/verifying 1\/1/);
   });
 
+  it("prints a live row's area figures in the open and batches columns, its run's progress after them", () => {
+    const line = fixQueueLines([{ area: 'svg.smil', running: true, guided: true, done: 0, batches: 1, open: null, areaOpen: 78, areaBatches: 5, defects: { done: 0, of: 16 } }])[1];
+    expect(line).toMatch(/^svg\.smil\s+78\s+5\s+guided-fixing 1\/1 · 0\/16$/);
+  });
+
   it('prints running areas by batch and queued ones by their open defects and batches', () => {
     expect(fixQueueLines([
-      { area: 'forge.vite.part2', running: true, done: 2, batches: 8, open: null },
+      { area: 'forge.vite.part2', running: true, done: 2, batches: 8, open: null, areaOpen: 40, areaBatches: 8 },
       { area: 'cursor', running: false, done: 0, open: 14, batches: 2 },
       { area: 'tiles', running: false, done: 0, open: 3, batches: 1, blocking: ['D7', 'D2'] },
     ])).toEqual([
       'area                open  batches  blocking',
-      'forge.vite.part2       fixing 3/8',
+      'forge.vite.part2      40        8  fixing 3/8',
       '── cut: the drain runs the areas above ',
       'cursor                14        2',
       'tiles                  3        1  D7 D2',
     ]);
     expect(fixQueueLines([{ area: 'animator.engine', running: true, done: 3, batches: 3, open: null, phase: 'landing' }])[1])
-      .toBe('animator.engine      landing 3/3');
+      .toBe('animator.engine       –        –  landing 3/3');
     expect(fixQueueLines([])).toEqual(['the fix queue is empty']);
   });
 });
