@@ -14,10 +14,7 @@ in this checkout: stage by file, never a directory.
 
 - **Mike (2026-12-06 ~00:05): "start on the todos we added, starting with the priority slider".** The slider is done
   (`4fc5ec3`, verified on the live dashboard). Guided-run tracking is built (`scour guide ls`, the Landing panel's
-  "Guided runs"). **Next: live-card liveness**, TODO P1 "A live card shows
-  no sign of life" (kouhai t-971): reuse `freshnessOf` and `Activity` (`dashboard/src/saturation/LandingPanel.tsx`) on
-  `LiveRun` (`RunRow.tsx`), whose ledger has `running.log` (timestamped lines; `timedLines` already reads them). Then
-  the rest of that day's TODO entries (kouhai t-979).
+  "Guided runs"). Live-card liveness is done (`bf5683a`, verified on a live delve card). **Next: the rest of that day's TODO entries** (kouhai t-979).
 - **The eval harness** (kouhai t-978, Mike: "yes" to running it, then "spawn a new tab for the eval harness") is
   session skulkr-cd's, in worktree `.worktrees/review-trial`. Fleet runs of it still need Mike's go, naming the nodes.
 - **The dashboard can't be typechecked or tested on the fleet**: nodes build it against published weasel 2.0.0, not
