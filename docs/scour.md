@@ -137,8 +137,10 @@ registry closes what it fixed. First, before waiting for the merge lock, the bra
 get (`src/scourGuideVerify.mjs`, 2026-12-06): on the 2026-12-05 landings, 8 of 11 red guided landings failed a check
 the verify runs, each costing a capstone cycle of 10–25 minutes under the lock. A failing verify starts no landing and
 runs no repair, the session being the fixer: the run stays open, its log path printed, for the session to fix and
-`--land` again. Passing, the landing's first gate skips the preflight, as a verified fixer's does; one that timed out
-or never ran lands with the preflight. A verify that passed at the branch's tip is not run again. A landing that does not land, red or unable to move `main`, or that lands `main` but leaves the run's own branch out, leaves the run open, so `scour guide <area>`
+`--land` again. Passing, the landing's first gate skips the preflight, as a verified fixer's does. A verify that never
+ran (its tree's install failed, say) runs once more in a fresh job; one that still gives no verdict, or times out,
+refuses the landing too, since the preflight does not run every check the verify does (fix 233's unexported type,
+2026-12-06). A verify that passed at the branch's tip is not run again. A landing that does not land, red or unable to move `main`, or that lands `main` but leaves the run's own branch out, leaves the run open, so `scour guide <area>`
 takes the branch back up and `--land` lands it again. A session that dies lets go of the area; the next
 `scour guide <area>` from any session takes the open run back up. `skulkr scour halt <area>` drops it, its record marked
 `dropped`, its branch kept and its defects open again.

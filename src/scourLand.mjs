@@ -144,8 +144,8 @@ const noteLanding = (cfg, entry) => {
 /**
  * Whether a landing's first gate takes the preflight: `saturate.landPreflight`, unless a lane carries a guided fix run
  * whose commits no verify passed, so the preflight's checks are their first and the gate is spared them (2026-12-02).
- * A guided run's `--land` verifies first (`scourGuideVerify.mjs`), so only one whose verify timed out or never ran
- * takes it (2026-12-06).
+ * A guided run's `--land` verifies first (`scourGuideVerify.mjs`) and refuses any verify that did not pass, so only
+ * one landed with no verify configured takes it (2026-12-06).
  */
 export const landPreflightFor = (cfg, lanes, runs) =>
   lanes.some((l) => runs.some((r) => l.carried.includes(r.n) && r.record?.guided

@@ -25,7 +25,7 @@ import { clearedIn, rulingsOn, rulingsUnder } from './scourRulings.mjs';
 import { VERDICTS, fixRunsIn, registryFixedIn, scourVerdictsOf } from './scourFixStatus.mjs';
 import { registeredIn, registryLinesOf } from './saturationList.mjs';
 import { landFixBranch } from './scourLand.mjs';
-import { refusesLanding, verifyGuidedBatch } from './scourGuideVerify.mjs';
+import { refusalText, refusesLanding, verifyGuidedBatchRetried } from './scourGuideVerify.mjs';
 import { queueAreaToFix, settleSpotFix } from './scourSpot.mjs';
 import { NOT_LAUNCHED_EXIT, dropFromFixQueue, openTestFor } from './scourFixQueue.mjs';
 import { revertedDefectsOf, trailerFixesOf, withLandingRead, withTrailersRead, withRevertsRead } from './scourReverts.mjs';
@@ -290,13 +290,14 @@ const fixBatches = async (cfg, runner, root, id, ledger, batches, n, runDir, arg
     // The area's newest branch holds every unlanded fix, this run's and any it stacked on.
     const newest = stackBranchFor(cfg, root, id);
     const tip = newest ? git('rev-parse', newest) : null;
+    let verdict;
     if (!newest) say('land: no verified fix branch to land');
     else if (args.ready) {
       record.ready = newest;
       say(`ready: ${newest} holds the area's fixes; --ready, so ${cfg.git.main} is untouched`);
-    } else if (refusesLanding(await verifyGuidedBatch(ctx, record, runDir, id))) {
+    } else if (refusesLanding(verdict = await verifyGuidedBatchRetried(ctx, record, runDir, id))) {
       record.verifyRefused = new Date().toISOString();
-      say(`land: not started, the guided commits fail their verify; fix them, then \`skulkr scour guide ${id}\` and \`--land\` again`);
+      say(refusalText(verdict, id));
     } else {
       keep();
       const tip = gitIn(root)('rev-parse', `${newest}^{commit}`);

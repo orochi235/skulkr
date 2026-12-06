@@ -247,6 +247,8 @@ weasel cutover.
   - priorities (README "Tiers", Mike, 2026-12-06): `skulkr tier <prefix> 1-5|off` in place of pin, normal, and low
     (still taken as 1, 3, and 5); rounds, `scour run`, and the fix queue take areas by priority first, and the plan
     marks an area off the default `(priority N)`. With no rules, nothing changes.
+  - a guided fix run's `--land` refusing a verify that timed out or never ran, after running one that never ran once
+    more in a fresh job, rather than landing it with the preflight (docs/scour.md "Guided fix runs", Mike, 2026-12-06).
   Everything else stays at parity.
 - Never run a real round from here against a project without being asked: a run spends money and fast-forwards
   that project's `main`.

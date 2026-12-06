@@ -1,7 +1,7 @@
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { guidedBaseOf } from './scourGuideVerify.mjs';
+import { guidedBaseOf, refusalText, refusesLanding } from './scourGuideVerify.mjs';
 import { project } from './scourTestKit.ts';
 
 describe('the base a guided branch is verified from', () => {
@@ -25,5 +25,21 @@ describe('the base a guided branch is verified from', () => {
     const tip = git('rev-parse', 'HEAD');
     expect(guidedBaseOf(git, on, tip, 'main')).toBe(merged);
     expect(git('rev-list', '--no-merges', '--count', `${merged}..${tip}`)).toBe('2');
+  });
+});
+
+describe('a guided landing refuses', () => {
+  it('any verify that did not pass, including one that timed out or never ran', () => {
+    expect(refusesLanding({ ok: false, unrun: false })).toBe(true);
+    expect(refusesLanding({ ok: false, unrun: true, why: 'no verdict came home' })).toBe(true);
+    expect(refusesLanding({ ok: false, timedOut: true })).toBe(true);
+    expect(refusesLanding({ ok: true })).toBe(false);
+    expect(refusesLanding(null)).toBe(false);
+  });
+
+  it('saying whether the commits failed or the verify never ran', () => {
+    expect(refusalText({ ok: false, unrun: true, why: 'no verdict came home' }, 'stroke_4')).toMatch(/verify never ran, twice \(no verdict came home\).*guide stroke_4 --land/);
+    expect(refusalText({ ok: false, timedOut: true }, 'stroke_4')).toMatch(/verify timed out/);
+    expect(refusalText({ ok: false }, 'stroke_4')).toMatch(/fail their verify; fix them/);
   });
 });

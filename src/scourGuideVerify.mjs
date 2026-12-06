@@ -26,7 +26,7 @@ const guidedBatchOf = (record) => record.batches.filter((b) => b.guided && b.bra
  *  `main` it merged, so the patches are the branch's own commits and not `main`'s. */
 export const guidedBaseOf = (git, on, tip, main) => (git('rev-list', '--merges', `${on}..${tip}`) ? git('merge-base', tip, main) : on);
 
-export const verifyGuidedBatch = async (ctx, record, runDir, id) => {
+export const verifyGuidedBatch = async (ctx, record, runDir, id, attempt = 1) => {
   const b = guidedBatchOf(record);
   if (!b || !verifyOf(ctx.cfg)) return null;
   const git = gitIn(ctx.root);
@@ -38,7 +38,7 @@ export const verifyGuidedBatch = async (ctx, record, runDir, id) => {
   frozen('checkout', '--quiet', '--detach', on);
   Object.assign(ctx, { commit: on, base: baseOf(git, on, ctx.cfg), frozenTree: frozen('rev-parse', 'HEAD^{tree}') });
   const area = { id: `${id}~b${b.n}`, files: [...new Set(b.defects.flatMap((d) => d.files ?? []))] };
-  const label = `guided-${tip.slice(0, 10)}`;
+  const label = `guided-${tip.slice(0, 10)}${attempt > 1 ? `-r${attempt}` : ''}`;
   const dir = join(runDir, 'jobs', area.id, label);
   mkdirSync(dir, { recursive: true });
   const mbox = join(runDir, 'jobs', area.id, `${label}.mbox`);
@@ -55,6 +55,19 @@ export const verifyGuidedBatch = async (ctx, record, runDir, id) => {
   }
 };
 
-/** Whether `verdict` refuses the landing: a failure the commits own. One that timed out or never ran lands, and the
- *  landing's preflight checks it, as for a fixer's. */
-export const refusesLanding = (verdict) => Boolean(verdict && !verdict.ok && !verdict.timedOut && !verdict.unrun);
+/** Whether `verdict` refuses the landing: any verify that did not pass, one that timed out or never ran included.
+ *  Letting those through left the gate to find what the verify would have, under the merge lock (fix 233, 2026-12-06). */
+export const refusesLanding = (verdict) => Boolean(verdict && !verdict.ok);
+
+/** `verifyGuidedBatch`, run once more in a fresh job when the first never ran (its tree's install failed, say). */
+export const verifyGuidedBatchRetried = async (ctx, record, runDir, id) => {
+  const first = await verifyGuidedBatch(ctx, record, runDir, id);
+  if (!first?.unrun) return first;
+  ctx.say('verify: no verdict came home; running it once more');
+  return verifyGuidedBatch(ctx, record, runDir, id, 2);
+};
+
+/** What a refused landing says, by why its verify refused it. */
+export const refusalText = (verdict, id) => (verdict.unrun || verdict.timedOut
+  ? `land: not started, the guided commits' verify ${verdict.timedOut ? 'timed out' : 'never ran, twice'} (${verdict.why ?? 'see its job log'}); \`skulkr scour guide ${id} --land\` again once its cause is cleared`
+  : `land: not started, the guided commits fail their verify; fix them, then \`skulkr scour guide ${id}\` and \`--land\` again`);
