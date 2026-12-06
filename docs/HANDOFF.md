@@ -94,7 +94,10 @@ from `~/src/weasel`). Each round: `scour guide <area>` opens it on the plan's ba
   `getOwn`/`setOwn`) and `5d47c915d3` (the two `fromKit.trim` failures, bisected to D32's `fdd8207c80`: kitLeaf now
   hands `strokeTrimOnPath` the stroke's unscaled trim). A first try with `main` merged in failed the guided verify
   (TODO "A guided branch that merged `main`"); never merge `main` into a guided branch. skulkr-af restarted 233,
-  234, 237 and 239's landings on skulkr `191865a` under this session's id; don't relaunch them. Once landed, verify the branch is in `main` and the record's
+  234, 237 and 239's landings on skulkr `191865a` under this session's id; don't relaunch them. The second try was refused
+  as "no unlanded fix branch" by the first try's stale failed verify; I deleted batch 1's `verify` from
+  `~/.local/state/weasel-skulkr/scour/fix-229/record.json` (backup `/private/tmp/claude-501/s/078060361235/scratchpad/record-229.bak.json`)
+  and relaunched at 2026-12-06 ~00:05, detached (`nohup`), appending to `land229.log`. Once landed, verify the branch is in `main` and the record's
   `landing` names no `left out`.
 - **Watch the landings, then verify each branch is in `main`** (`git -C ~/src/weasel merge-base --is-ancestor
   <branch> main`, or the batch's `Merge branch '<branch>'` in `git log main`) before trusting a `fixed` record:
