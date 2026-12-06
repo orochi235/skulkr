@@ -12,6 +12,13 @@ describe('the landing a fix run leads', () => {
     expect(landingOfLog(log('scour fix 47 on a at f5f5, `main`\'s tip: 2 batches', 'batch 1: 3 defects (D1 D2 D3) over 1 files, on `main`\'s tip'))).toBeNull();
   });
 
+  it("shows a guided run verifying its commits before it boards", () => {
+    expect(landingOfLog(log(
+      'scour fix 229 on a at 5d47, the tip of `scour229-a-b1`: landing only',
+      'verify scour229-a-b1: checking the guided commits before the landing',
+    ))).toMatchObject({ stage: 'verifying', since: at(1) });
+  });
+
   it('reads its lanes, batch and newest step from its land, record, preflight and gate lines', () => {
     const landing = landingOfLog(log(
       'scour fix 47 on a at f5f5: 1 batches',

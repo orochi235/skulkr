@@ -275,7 +275,7 @@ lands nothing and records the branch as `ready`, for the repository's own batchi
   the fix queue.
 - **Merging** (2026-12-02): once its gate passes, a landing waits up to `saturate.landCleanWait` seconds (1800) for the
   main checkout to be on `main` and clean before fast-forwarding, saying `land: waiting: <why>`; past that it gives up
-  as before. The Landing panel shows a passed gate and that wait as stage 6, `merging`, rather than a branch "not
+  as before. The Landing panel shows a passed gate and that wait as stage 7, `merging`, rather than a branch "not
   landed". Rounds' landings do not wait.
 - **What the panel says now** (2026-12-02): under each batch's head, the landing's newest line, or, while it waits on a
   repair, each repair's kind, area and its log's newest `skulkr:` line (`capstone repair of core.core.ops: on the fleet

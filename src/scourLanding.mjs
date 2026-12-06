@@ -32,6 +32,8 @@ const STEPS = 8;
  *  `record:` line means the preflight is running, a `preflight:` line the gate, and a gate that passed (or lands over
  *  failures `main` has too) the merge into `main`, which may wait for its checkout. */
 const STAGES = /** @type {const} */ ([
+  // A guided run's commits are checked before its landing boards (`scourGuideVerify.mjs`).
+  ['verifying', /^verify \S+: checking the guided commits/],
   ['boarding', /^train: waiting /],
   ['waiting', /^batch: waiting for the merge lock/],
   ['merging', /^land: waiting: /],

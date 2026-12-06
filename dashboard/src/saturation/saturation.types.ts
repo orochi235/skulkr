@@ -308,7 +308,7 @@ export interface ScourLanding {
   readonly area: string;
   readonly run: number | null;
   readonly pid: number;
-  readonly stage: 'boarding' | 'waiting' | 'combining' | 'preflight' | 'gate' | 'merging' | 'repairing';
+  readonly stage: 'verifying' | 'boarding' | 'waiting' | 'combining' | 'preflight' | 'gate' | 'merging' | 'repairing';
   /** The repairs it waits on, newest first: a conflict repair while combining, capstone repairs while repairing, each
    *  with its area, its step, and its log's newest `skulkr:` line; none from an older service. */
   readonly repairs?: readonly ScourRepair[];

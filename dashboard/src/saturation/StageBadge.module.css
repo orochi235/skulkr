@@ -24,6 +24,7 @@
 }
 
 /* 6,500 K and below as a black body is; the hot end pushed past it, bluer and more saturated, to read apart. */
+.verifying { --tone: #4f7dff; }
 .boarding { --tone: #6f9bff; }
 .waiting { --tone: #a9c3ff; }
 .combining { --tone: #fff9fd; }
