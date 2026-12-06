@@ -17,11 +17,10 @@ Commit each verified change on `main` without asking (Mike, 2026-11-27).
   `fromKit.trim.test.ts`). Its record predates skulkr-ba's fix `2062b56` and still reads as landed: correct its
   `record.json` landing by hand or go through `scour fix svg.part2_2 --land` (`relandFix`). Details in the 22:45
   section below.
-- **Rulings form**, https://claude.ai/artifact/LPoD5q9KPHGmNDNksDoVAd, q01–q33. Ingest with `db_list` collection
-  `answers` and `skulkr scour rule` (skill `skills/skulkr-rule`). Recorded so far: q02, q03, q07, q11, q16, q17, q25,
-  q26 (an earlier ruling already matched), q27 (b: reopens plot.part1_2 D28, snap to the axis's tick step, replacing
-  what 228 landed), q30, and q32. Open: q01 (only a partial note) and q05 (Mike asked what pickBest is for; the answer
-  is now on its card, my pick b).
+- **Rulings form**, https://claude.ai/artifact/LPoD5q9KPHGmNDNksDoVAd. Ingest with `db_list` collection `answers` and
+  `skulkr scour rule` (skill `skills/skulkr-rule`), then delete each recorded question's card from the page's `Q` array
+  and its `answers/<id>` document (Mike: "delete the ones i've disposed of"); cards keep their q-numbers. Open: q01
+  (partial note), q05 (the pickBest answer is on its card, my pick b), and the rest unanswered.
 - **New scour questions keep arriving** from live codex delves. To find untriaged ones: each `scour ls --tenant
   weasel --json` ledger's `fix.ask`, minus the form's refs (the page's `Q` array). Triage the way this session did:
   agents propose a ruling per defect (fix with direction, dismiss, filed with a weasel TODO entry, or ask), then
