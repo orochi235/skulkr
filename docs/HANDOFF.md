@@ -16,9 +16,7 @@ Mike (2026-12-06 ~00:50), word for word: "i'm going to bed. do up to 20 guided f
 as necessary. favor areas with lots of open defects". The number it moves: open defects on `scour queue ls --tenant
 weasel` (run from `~/src/weasel`); pick the area with the most open, skipping ones `guided-fixing` or `landing`.
 
-**Rounds so far, 240-255 (16 of the 20).** Landed on weasel `main`: 240-251 and 253. Read the rest with `scour guide ls
---tenant weasel`: 252 `svg.readers` (second batch) landing after a declared-imports fix; 254 `ui.components.part7`
-landing; 255 `ui.components.part9_2` fixing, its fixer a subagent of skulkr-a2, which stays open until 255 lands.
+**Rounds 240-255 (16 of the 20) all landed on weasel `main`** (254 and 255 together at `ad3bdfcd06`).
 **The successor runs 256-259**, then stops: four more rounds makes 20.
 
 How a round runs (each step a call from `~/src/weasel`, `S=/Users/mike/src/skulkr/bin/skulkr.mjs`):
