@@ -2,6 +2,11 @@
 
 Open work on skulkr. Each entry says when it closes.
 
+- [ ] (P3) On the Scour page, a ledger's header (hero, stop gates, cycles, passes chart) is taller than the room the
+  map leaves it in a window around 1100 px tall, so the defects list and the Files panel beside it get 0 px and show
+  nothing until the map's seam is dragged up (seen 2026-12-05, `animator.engine_1`: detail 307 px, all of it header).
+  Closes when the defects and files keep a minimum height, the header scrolling or folding instead.
+
 - [ ] (P2) Guided fix runs reach their landing with weasel's ci checks never run (`verify: null`, docs/scour.md
   "Landing train"), and the preflight is where they fail: of the 11 landings that went red on 2026-12-05, 8 failed a
   check in `scripts/ci-checks.gate.ts` (`check:proto-index` in 4 — a fixer's `obj[key]` where weasel wants
