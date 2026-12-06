@@ -68,7 +68,7 @@ export const scourFindingsMarkdown = (defects) => defects.map((d) => [
 ].join('\n')).join('\n');
 
 /** What the fixer's brief says its findings are. */
-const scourSource = (id, commit, at, ledgerCommit, n) => [
+export const scourSource = (id, commit, at, ledgerCommit, n) => [
   `No round's reviewers ran here. These ${n} defects come from this area's saturation ledger: many blind`,
   `reviews of it at ${ledgerCommit.slice(0, 10)}, folded into distinct defects. They are in \`${JOB_IN}/${id}/scour.md\`,`,
   `each headed by its id in brackets. You are at ${commit.slice(0, 10)}, ${at}, and the code may have`,
