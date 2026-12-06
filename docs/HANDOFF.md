@@ -16,8 +16,22 @@ Mike (2026-12-06 ~00:50), word for word: "i'm going to bed. do up to 20 guided f
 as necessary. favor areas with lots of open defects". The number it moves: open defects on `scour queue ls --tenant
 weasel` (run from `~/src/weasel`); pick the area with the most open, skipping ones `guided-fixing` or `landing`.
 
-**Rounds 240-255 (16 of the 20) all landed on weasel `main`** (254 and 255 together at `ad3bdfcd06`).
-**The successor runs 256-259**, then stops: four more rounds makes 20.
+**Rounds 240-259 landed on weasel `main`.** Then Mike (2026-12-06, session skulkr-88), word for word: "add another 5
+guided fix rounds", then "ok, carry on, but add another 5 to the queue": **rounds 260-269 owed** (kouhai t-992). Read
+where each stands with `node $S scour guide ls --tenant weasel` and the `land<N>.log` files in the scratchpad below.
+260 (`routing.tools.reflection`) and 261 (`tiles`) were landing when this was written; 262 (`prefs.store`, D8 and D31
+under a ruling made at Mike's ask: "let's add the two remaining prefs.store defects to a batch somewhere") and 263
+(`svg.smil`, its second batch) were fixing, their fixers subagents of skulkr-88, which stays open until both land.
+**264-269 are the successor's**, the same way. The brief template now runs `check:unnameable` on the fleet when a
+fixer changes a public type (256 failed its verify on it).
+
+**`skulkr scour carry`, building (kouhai t-995).** Mike: "plot.gantt didn't seem to pick up history when it was
+renamed. can we make sure we fix this everywhere?" A recut moved files between areas and nothing moved their ledgers:
+41 of 505 weasel ledgers list files another area holds (`plot_2` → `plot.gantt`, `text_3` → `text.runs`). The design
+and brief: `/private/tmp/claude-501/s/717259512869/scratchpad/carry-brief.md` (copy it into `docs/scour.md` if the
+scratchpad is gone; the builder writes a "Carry" section there). A subagent of skulkr-88 builds it on `main`; once
+built, run `skulkr scour carry --tenant weasel` and check `plot.gantt` shows `plot_2`'s passes and fix run 228. If
+skulkr-88 ended before it reported, check `git log --oneline -- src/scourCarry.mjs` for how far it got.
 
 How a round runs (each step a call from `~/src/weasel`, `S=/Users/mike/src/skulkr/bin/skulkr.mjs`):
 
