@@ -63,10 +63,11 @@ export const sourcesAgentOf = (cfg, sources) => {
   return names.size === 1 ? [...names][0] : 'claude';
 };
 
-/** What every saturation job reads: the config, runner, frozen tree, and the slots it takes jobs in. */
-export const createSaturateContext = ({ cfg, runner, frozen, base, commit, area, say }) => {
+/** What every saturation job reads: the config, runner, frozen tree, and the slots it takes jobs in; `nodes`, when given,
+ *  the only nodes its jobs run on, each named to the runner. */
+export const createSaturateContext = ({ cfg, runner, frozen, base, commit, area, say, nodes }) => {
   // A runner that keeps its jobs on this machine leases this machine's slots, whatever nodes the config lists for its own runner.
-  const slots = createSlots(cfg, runner.routesLocal ? [LOCAL_NODE] : undefined, { about: { saturate: area }, places: Boolean(runner.places) });
+  const slots = createSlots(cfg, runner.routesLocal ? [LOCAL_NODE] : nodes, { about: { saturate: area }, places: Boolean(runner.places) });
   let unavailable = { at: 0, nodes: new Set() };
   const ctx = {
     cfg, runner, frozen, base, commit, say,

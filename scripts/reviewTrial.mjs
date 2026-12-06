@@ -34,14 +34,16 @@ to --out as it finishes, with every raw measurement; the summary is computed fro
   --prices <file>     an earlier --out, whose measured cost per configuration prices --dry
   --dry               print the matrix and an estimated cost; run nothing
   --summary <file>    print the summary of an earlier --out; run nothing
-  --fleet             run on the configured runner, not this machine: needs Mike's go for the run, naming the nodes
+  --fleet <nodes>     run Claude reviews and every match on these onto nodes (comma separated), as the config's account;
+                      Codex reviews stay here. Needs Mike's go for the run, naming the nodes
+  --per-node <k>      jobs at once on each fleet node (default 2)
   --account <dir>     the Claude config dir local jobs run as (default: the account that started this, as a local delve)
   --metered           run on even when a job shows metered usage (five-minute cache only); by default the run stops
   --keep              keep the scratch state (jobs' logs and prompts) instead of deleting it
   -h, --help          this`;
 
-const BOOLEANS = ['dry', 'fleet', 'keep', 'metered'];
-const VALUES = ['account', 'tenant', 'configs', 'n', 'areas', 'ledgers', 'min-passes', 'min-resolved', 'min-key', 'at-once', 'out', 'prices', 'summary'];
+const BOOLEANS = ['dry', 'keep', 'metered'];
+const VALUES = ['account', 'fleet', 'per-node', 'tenant', 'configs', 'n', 'areas', 'ledgers', 'min-passes', 'min-resolved', 'min-key', 'at-once', 'out', 'prices', 'summary'];
 const flags = {};
 for (let i = 2; i < process.argv.length; i++) {
   const a = process.argv[i];
@@ -149,13 +151,16 @@ const out = flags.out ?? join(cfg.state, 'trials', `review-${stamp}.jsonl`);
 const scratch = join(cfg.state, 'trials', `review-${stamp}`);
 mkdirSync(scratch, { recursive: true });
 mkdirSync(join(out, '..'), { recursive: true });
-writeFileSync(join(scratch, 'limits.json'), `${JSON.stringify({ review: atOnce, agents: atOnce })}\n`);
-// Locally, jobs run as a local delve's do: as this account, never the config's fleet account, on Claude Code's own
-// cache lifetime so the metered guard can read it.
-const runCfg = flags.fleet ? { ...cfg, saturate: { ...cfg.saturate, guardMetered: !flags.metered } } : localScourConfigOf(cfg, { account: flags.account, metered: flags.metered });
-const trialCfg = { ...runCfg, state: scratch };
-const runner = flags.fleet ? await loadRunner(cfg) : createLocalRunner(cfg);
-console.log(`raw passes to ${out}; scratch state ${scratch}${flags.fleet ? '; ON THE FLEET' : ''}`);
+const fleetNodes = flags.fleet ? flags.fleet.split(',').map((s) => s.trim()).filter(Boolean) : [];
+// `review` is slots per node: on the fleet each named node takes --per-node jobs; here --at-once bounds them all.
+writeFileSync(join(scratch, 'limits.json'), `${JSON.stringify({ review: fleetNodes.length ? num('per-node', 2) : atOnce, agents: atOnce })}\n`);
+// Local jobs run as a local delve's do: as this account, never the config's fleet account, on Claude Code's own cache
+// lifetime so the metered guard can read it. Fleet jobs run as a fleet delve's do, as the config's account.
+const localCfg = { ...localScourConfigOf(cfg, { account: flags.account, metered: flags.metered }), state: scratch };
+const fleetCfg = { ...cfg, state: scratch };
+const localRunner = createLocalRunner(cfg);
+const fleetRunner = fleetNodes.length ? await loadRunner(cfg) : null;
+console.log(`raw passes to ${out}; scratch state ${scratch}${fleetNodes.length ? `; Claude jobs on ${fleetNodes.join(', ')}` : ''}`);
 
 let done = 0;
 let stopped = false;
@@ -169,18 +174,22 @@ for (const c of chosen) {
   });
   try {
     const say = (line) => console.log(`    ${line}`);
-    const ctx = createSaturateContext({ cfg: trialCfg, runner, frozen, base: commit, commit, area: c.ledger.area, say });
+    const localCtx = createSaturateContext({ cfg: localCfg, runner: localRunner, frozen, base: commit, commit, area: c.ledger.area, say });
+    const fleetCtx = fleetRunner && createSaturateContext({ cfg: fleetCfg, runner: fleetRunner, frozen, base: commit, commit, area: c.ledger.area, say, nodes: fleetNodes });
+    // Only Claude goes to the fleet: no node's Codex login has been checked.
+    const ctxFor = (agent) => (fleetCtx && agent === 'claude' ? fleetCtx : localCtx);
     const area = { id: c.ledger.area, files: c.ledger.files };
     const queue = passes.filter((p) => p.c === c);
     const run = async ({ config, rep }) => {
       const key = `trial-${config.slug}-${rep}`;
       const t0 = Date.now();
-      const review = await runReview({ ...ctx, cfg: configFor(trialCfg, config) }, area, key, config.agent);
+      const ctx = ctxFor(config.agent);
+      const review = await runReview({ ...ctx, cfg: configFor(ctx.cfg, config) }, area, key, config.agent);
       let match = null;
       let score = null;
       if (review.finished && review.findings.length) {
         try {
-          const m = await matchReport(ctx, area, key, c.ledger, { findings: review.findings });
+          const m = await matchReport(ctxFor('claude'), area, key, c.ledger, { findings: review.findings });
           match = { costUsd: m.costUsd, minutes: m.minutes, matcher: m.matcher, usages: m.usages, sightings: m.match.sightings, new: m.match.new };
           score = scoreOf(c, m.match);
         } catch (error) {
@@ -196,7 +205,7 @@ for (const c of chosen) {
       done += 1;
       const s = score ? `key ${score.keyHit.length}/${score.keyTotal}, dismissed ${score.dismissedHit.length}, unmatched ${score.unmatched.length}` : review.finished ? `unscored: ${match?.error}` : 'unfinished';
       console.log(`${String(done).padStart(String(passes.length).length)}/${passes.length} ${config.spec.padEnd(31)} ${c.key} #${rep}: $${f(review.costUsd + (match?.costUsd ?? 0), 6, 3)} ${f(record.seconds / 60, 5, 1)} min; ${review.findings.length} findings; ${s}`);
-      if (ctx.metered) {
+      if (localCtx.metered) {
         stopped = true;
         console.log('stopping: a job wrote only five-minute cache, the sign of metered usage (--metered runs on)');
       }
