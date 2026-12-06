@@ -80,8 +80,10 @@ export interface AuditArea {
   readonly fix?: FixMark;
   /** The queues' status marks, drawn left of the wrench; set only by the Scour page. */
   readonly flags?: readonly QueueFlag[];
-  /** Set below normal by the user (`skulkr tier`): `low` waits behind every normal area, `off` is never picked; absent when normal or pinned. */
-  readonly tier?: 'low' | 'off';
+  /** Set by the user (`skulkr tier`): `off` is never picked. */
+  readonly tier?: 'off';
+  /** Its priority, 1 (highest) to 5, set by the user (`skulkr tier`); absent at the default, 3, and when `off`. */
+  readonly priority?: number;
   /** How many findings a round reported that no fixer has acted on since; absent when none. */
   readonly openFindings?: number;
   /** Those findings, oldest first, each with the round that first reported it. */

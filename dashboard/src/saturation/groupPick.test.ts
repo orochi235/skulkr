@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { groupBumpsOf, groupMembersOf, groupNameOf, groupPickOf, ignoredOf, tierTargetsOf } from './groupPick';
+import { groupBumpsOf, groupLevelOf, groupMembersOf, groupNameOf, groupPickOf, ignoredOf, tierTargetsOf } from './groupPick';
 import type { FixQueueRow, ListedLedger } from './saturation.types';
 
 const ledger = (area: string, open: number, running: 'fix' | 'delve' | null = null) =>
@@ -27,10 +27,12 @@ describe('group picks', () => {
   });
 
   it('ignores by the group prefix where it covers every member, else member by member', () => {
-    expect(tierTargetsOf('ui', ['ui.a', 'ui.b'], {}, true)).toEqual(['ui']);
-    expect(tierTargetsOf('audio', ['audio_3', 'audio.x_1'], {}, true)).toEqual(['audio']);
-    expect(tierTargetsOf('audio', ['audio_3', 'audiox_1'], {}, true)).toEqual(['audio_3', 'audiox_1']);
-    expect(tierTargetsOf('ui', ['ui.a', 'ui.b'], { 'ui.b': 'off' }, false)).toEqual(['ui', 'ui.b']);
+    expect(tierTargetsOf('ui', ['ui.a', 'ui.b'], {})).toEqual(['ui']);
+    expect(tierTargetsOf('audio', ['audio_3', 'audio.x_1'], {})).toEqual(['audio']);
+    expect(tierTargetsOf('audio', ['audio_3', 'audiox_1'], {})).toEqual(['audio_3', 'audiox_1']);
+    expect(tierTargetsOf('ui', ['ui.a', 'ui.b'], { 'ui.b': 'off' })).toEqual(['ui', 'ui.b']);
+    expect(tierTargetsOf('ui', ['ui.a', 'ui.b', 'ui.c'], { 'ui.a': '5', 'ui.b': '5', 'ui.c': '2' })).toEqual(['ui', 'ui.c']);
+    expect(groupLevelOf(['a', 'b', 'c'], { a: '2' })).toBe('3');
     expect(ignoredOf(['a', 'b'], { a: 'off' })).toBe('some');
     expect(ignoredOf(['a', 'b'], { a: 'off', b: 'off' })).toBe('all');
     expect(ignoredOf(['a'], { a: 'low' })).toBe('none');

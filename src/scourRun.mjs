@@ -10,7 +10,7 @@ import { priceUnitFor } from './saturation.mjs';
 import { bump, bumpsOf, withBumpsFirst } from './scourBumps.mjs';
 import { candidatePricesOf, scourQueueOf } from './scourQueue.mjs';
 import { dropPlan, writePlan } from './scourPlans.mjs';
-import { allNormal, tierFor } from './tiers.mjs';
+import { LOW, allNormal, tierFor } from './tiers.mjs';
 
 export const STRATEGIES = ['finish', 'cheapest', 'spread'];
 const SPREAD_PASSES = 10;
@@ -40,7 +40,7 @@ const runAreas = async (cfg, runner, root, args, say, plan) => {
   const ids = args.words.length ? args.words : known;
   // Areas named on the command line are delved as named, whatever their tier.
   const tier = args.words.length ? allNormal : tierFor(cfg);
-  const maxFor = (id) => (tier(id) === 'low' ? Math.min(args.max, cfg.saturate.minPasses) : args.max);
+  const maxFor = (id) => (tier(id) === LOW ? Math.min(args.max, cfg.saturate.minPasses) : args.max);
   const budget = args.usd ?? Infinity;
   const unit = priceUnitFor(args.priceBy ?? cfg.saturate.priceBy);
   let spent = 0;

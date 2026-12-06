@@ -29,6 +29,9 @@ import { jobTailOf, nightLogTailOf } from './jobTail.ts';
 import { listedLedgerOf } from '../src/saturation/fixStatus.ts';
 import type { SaturationLedger } from '../src/saturation/saturation.types.ts';
 
+/** The levels the tier route takes: a priority (1 highest, 3 the default) or `off`, and `normal`, the CLI's word for 3. */
+const TIER_LEVELS = ['1', '2', '3', '4', '5', 'off', 'normal'];
+
 /** The pipeline's CLI, beside the dashboard in its repository. */
 export const SKULKR_BIN = fileURLToPath(new URL('../../bin/skulkr.mjs', import.meta.url));
 
@@ -437,6 +440,8 @@ export function createRoutes(options: SkulkrRunnerOptions, cli: SkulkrRunner = c
         // Answered once the bump is written, as a tier is: the rebuild can wait behind another for half a minute, and the
         // page shows the new order meanwhile, then asks again when the scour feed says the listing changed.
         void saturationOf(tenant, tenantArgs(list, tenant, 'saturation', null)!).rebuild().catch(() => {});
+        // The audit map marks priorities too, and is rebuilt behind the answer the same way.
+        void map.kept.rebuild().catch(() => {});
         return JSON.stringify({ ok: true });
       }
       // The areas above the fix, delve or split queue's cut, none to stop taking any; the CLI refuses one it does not know.
@@ -459,11 +464,13 @@ export function createRoutes(options: SkulkrRunnerOptions, cli: SkulkrRunner = c
       // A tier names any area or prefix the partition has; the CLI checks the level.
       if (what === 'tier') {
         const level = params.get('tier');
-        if (level !== 'normal' && level !== 'off') throw new Refusal(400, 'tier is normal or off');
+        if (!level || !TIER_LEVELS.includes(level)) throw new Refusal(400, `tier is one of ${TIER_LEVELS.join(', ')}`);
         if (!id || id.startsWith('-')) throw new Refusal(400, `no area ${JSON.stringify(id)}`);
         await run(tenantArgs(list, tenant, 'tier', id, level)!);
         // Answered once the rule is written: the listing's rebuild waits on any build running and can take half a minute.
         void saturationOf(tenant, tenantArgs(list, tenant, 'saturation', null)!).rebuild().catch(() => {});
+        // The audit map marks priorities too, and is rebuilt behind the answer the same way.
+        void map.kept.rebuild().catch(() => {});
         return JSON.stringify({ ok: true });
       }
       if (id.startsWith('-') || !map.ids((await map.kept()).text).has(id)) throw new Refusal(400, `no area ${JSON.stringify(id)} in ${tenant}`);

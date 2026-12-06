@@ -197,28 +197,34 @@ git: on disk, and on batches `main` has not merged, less those of a round abando
 `abandoned` file); the rounds chart marks a round read from a batch `pending: 'unmerged'`. An area a live run holds, or an unmerged `audit<N>-<area>` branch, is skipped, and the map's queue numbers skip it
 too.
 
-**Tiers.** `skulkr tier <prefix> <level>` sets how much of the budget an area gets, and `skulkr tier` lists the rules
-(2026-11-28). A prefix covers itself and every id under it at a dot (`diagram-formats` covers `diagram-formats.drawXml`,
-not `diagram-formatsx`), and an area covers its scour subareas (`apps.site` covers `apps.site_1`, which a rule can also
-name alone; 2026-12-03), so a rule outlives a recut partition; the longest covering prefix wins, and `normal` stays as a
-rule only where it overrides a shorter one. The levels:
+**Tiers.** `skulkr tier <prefix> <1-5|off>` sets an area's priority, 1 highest and 3 the default, and `skulkr tier`
+lists the rules (2026-11-28; five priorities in place of `pin`, `normal` and `low` from 2026-12-06, those words still
+taken as 1, 3 and 5). A prefix covers itself and every id under it at a dot (`diagram-formats` covers
+`diagram-formats.drawXml`, not `diagram-formatsx`), and an area covers its scour subareas (`apps.site` covers
+`apps.site_1`, which a rule can also name alone; 2026-12-03), so a rule outlives a recut partition; the longest
+covering prefix wins, and the default stays as a rule only where it overrides a shorter one. Rounds, `scour run`, and
+the fix queue all take areas by priority first (a bump still goes ahead in the scour queues). Beyond that order:
 
-| Level | Rounds | `scour run` over the partition |
+| Priority | Rounds | `scour run` over the partition |
 |---|---|---|
-| `pin` | picked first, until it settles | as normal |
-| `normal` | in the order below | in `--by`'s order |
-| `low` | only once every normal area due is picked | after every normal area, and a delve stops at `saturate.minPasses` passes |
+| `1` | picked first, and in every round until it settles | first |
+| `2`–`4` | in priority order, then the order below | in priority order, then `--by`'s |
+| `5` | after every other area due | after every other area, and a delve stops at `saturate.minPasses` passes |
 | `off` | never | never |
+
+The dashboard sets a priority with a five-stop slider in an area's and a group's detail panel, beside Ignore (`off`),
+and its maps shade by priority under the `priority` lens.
 
 Areas named on `scour run`'s command line, and `scour delve <area>`, ignore tiers. The rules live in
 `<state>/tiers.json` as `{ prefix: level }`, beside `limits.json`, so setting one commits nothing; a `pins.json` from
-before tiers is read as `pin` rules until the first write. `skulkr pin <area>` and `skulkr unpin <area>` are
-`tier <area> pin` and `tier <area> normal`. Pinned areas are picked within `--areas`, in the order below among
+before tiers is read as priority 1 rules until the first write. `skulkr pin <area>` and `skulkr unpin <area>` are
+`tier <area> 1` and `tier <area> 3`. Pinned (priority 1) areas are picked within `--areas`, in the order below among
 themselves; one a live run or an unmerged branch holds waits as any other does. A real round's plan unpins each pinned
-area that has settled and says so (`unpinned <id>: settled`); a dry plan marks the pinned picks `(pinned)` and the low
-ones `(low)`. The map gives a pinned area `pinned: true` and a low or off one `tier`; the dashboard draws a pin in a
-pinned cell's bottom-right corner, at the queue number's size and left of it, washes a low cell half to gray and an off
-one nearly all the way, and gives the area panel a pin toggle and a line naming a low or off tier.
+area that has settled and says so (`unpinned <id>: settled`); a dry plan marks the pinned picks `(pinned)` and other
+picks off the default `(priority N)`. The map gives a pinned area `pinned: true`, one off the default `priority`, and an
+off one `tier: 'off'`; the dashboard draws a pin in a
+pinned cell's bottom-right corner, at the queue number's size and left of it, washes a priority 5 cell half to gray and an
+off one nearly all the way, and gives the area panel a pin toggle and a line naming its priority or `off`.
 
 **History follows files.** A pass belongs to the files it read (its `files.txt`, also `files` in its `area.json`),
 not to its area's name, so a recut partition keeps what was learned. An area inherits every pass that read any of
@@ -729,7 +735,8 @@ page's "next defect/kloc" and "limit/kloc" name the unit (`$4.10 per defect/kloc
 where `--by` says. The candidates are the areas named, else every area of scour's partition (its areas cut into
 subareas where `saturate.subareas.arms` says, docs/scour.md "Subareas"), which needs `--usd`. Each area still stops by
 its own rule. Wherever `run` orders areas by price, bumped areas go first, newest bump first. Over every area, tiers
-apply ("Tiers"): a `low` area goes last and stops at `saturate.minPasses` passes, an `off` one is left out.
+apply ("Tiers"): areas go by priority first, a priority 5 one stops at `saturate.minPasses` passes, and an `off`
+one is left out.
 
 | `--by` | Each pass goes to |
 |---|---|

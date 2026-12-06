@@ -112,14 +112,14 @@ describe('pickAreas', () => {
     const passes = readPasses(root, 'docs/audits');
     const areas = ['a', 'b', 'c', 'd', 's'].map((id) => area(id));
     expect(pickAreas({ areas, passes, count: 3 }).picked).toEqual(['c', 'd', 'a']);
-    expect(pickAreas({ areas, passes, depletion: new Map([['s', settledFit]]), count: 3, tier: (id: string) => (['b', 'd', 's'].includes(id) ? 'pin' : 'normal') })).toEqual({ picked: ['d', 'b', 'c'], settled: ['s'], unpin: ['s'] });
-    expect(pickAreas({ areas, passes, count: 3, tier: (id: string) => (['b', 'a'].includes(id) ? 'pin' : 'normal'), inFlight: new Set(['a']) }).picked).toEqual(['b', 'c', 'd']);
+    expect(pickAreas({ areas, passes, depletion: new Map([['s', settledFit]]), count: 3, tier: (id: string) => (['b', 'd', 's'].includes(id) ? '1' : '3') })).toEqual({ picked: ['d', 'b', 'c'], settled: ['s'], unpin: ['s'] });
+    expect(pickAreas({ areas, passes, count: 3, tier: (id: string) => (['b', 'a'].includes(id) ? '1' : '3'), inFlight: new Set(['a']) }).picked).toEqual(['b', 'c', 'd']);
   });
 
   it('picks low areas after every normal one and off areas never', () => {
     const passes = readPasses(fixture([{ round: 31, id: 'a', distinct: 5, files: ['a.ts'] }]), 'docs/audits');
     const areas = ['a', 'b', 'c', 'd'].map((id) => area(id));
-    const tier = (id: string) => ({ b: 'low', c: 'off' } as Record<string, string>)[id] ?? 'normal';
+    const tier = (id: string) => ({ b: '5', c: 'off' } as Record<string, string>)[id] ?? '3';
     expect(pickAreas({ areas, passes, count: 5, tier }).picked).toEqual(['d', 'a', 'b']);
     expect(pickAreas({ areas, passes, count: 2, tier }).picked).toEqual(['d', 'a']);
   });

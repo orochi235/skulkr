@@ -157,11 +157,13 @@ describe('createRoutes', () => {
     expect(await get('/api/t/weasel/bump?queue=fix', 'POST')).toMatchObject({ status: 400 });
   });
 
-  it('sets an area\'s tier to normal or off by POST', async () => {
+  it('sets an area\'s priority, 1 to 5, or off by POST', async () => {
     const { cli, get } = routesOver(async (args) => (args[0] === 'tenants' ? tenants : args[0] === 'map' ? map : '{}'));
     expect(await get('/api/t/weasel/tier?id=labkit.clock&tier=off', 'POST')).toMatchObject({ status: 200, body: '{"ok":true}' });
     expect(cli).toHaveBeenCalledWith(['tier', '--tenant', 'weasel', 'labkit.clock', 'off']);
-    expect(await get('/api/t/weasel/tier?id=labkit.clock&tier=pin', 'POST')).toMatchObject({ status: 400 });
+    expect(await get('/api/t/weasel/tier?id=labkit.clock&tier=2', 'POST')).toMatchObject({ status: 200 });
+    expect(cli).toHaveBeenCalledWith(['tier', '--tenant', 'weasel', 'labkit.clock', '2']);
+    expect(await get('/api/t/weasel/tier?id=labkit.clock&tier=6', 'POST')).toMatchObject({ status: 400 });
     expect(await get('/api/t/weasel/tier?id=-x&tier=off', 'POST')).toMatchObject({ status: 400 });
     expect(await get('/api/t/weasel/tier?id=labkit.clock&tier=off')).toMatchObject({ status: 405 });
   });

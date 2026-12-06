@@ -12,7 +12,7 @@ import { fleetOf } from './gate.mjs';
 import { areaIcons, iconsFor } from './icons.mjs';
 import { partitionAt } from './partition.mjs';
 import { correctedLeftOf } from './calibration.mjs';
-import { tierFor } from './tiers.mjs';
+import { DEFAULT_LEVEL, PINNED, tierFor } from './tiers.mjs';
 import { COVERED, areaLocksFor, areaStats, calibrationFor, chapman, drawnPassOf, incompleteByRound, lastByRoundIn, lastDrawnPassIn, passOf, passesIn, pickAreas } from './rounds.mjs';
 import { openFindingsIn } from './carryRecords.mjs';
 import { recutsIn } from './recuts.mjs';
@@ -254,8 +254,8 @@ export const buildMap = (cfg, root, runner) => {
       ...(depletion.byArea.has(area.id) ? { depletion: depletion.byArea.get(area.id) } : {}),
       // Held by an earlier round's unmerged branch, rather than by a live run, which `status` already says.
       ...(locks.has(area.id) && !run ? { locked: locks.get(area.id) } : {}),
-      ...(tier(area.id) === 'pin' ? { pinned: true } : {}),
-      ...(tier(area.id) === 'low' || tier(area.id) === 'off' ? { tier: tier(area.id) } : {}),
+      ...(tier(area.id) === PINNED ? { pinned: true } : {}),
+      ...(tier(area.id) === 'off' ? { tier: 'off' } : tier(area.id) !== DEFAULT_LEVEL ? { priority: Number(tier(area.id)) } : {}),
       ...(open.get(area.id)?.length ? { openFindings: open.get(area.id).length, open: open.get(area.id).map(({ round, claim, where }) => ({ round, claim, where })) } : {}),
       ...(icons.byArea.has(area.id) ? { icon: icons.byArea.get(area.id) } : {}),
       _raw: own,

@@ -1,3 +1,4 @@
+import type { TierLevel } from './saturation/priority';
 import { TENANTS_PATH, tenantAreaPath, tenantFilesPath, tenantOpenPath, tenantLedgerPath, tenantSaturationPath, tenantEventsPath, tenantScourEventsPath, tenantMapPath, tenantPinPath, tenantBumpPath, tenantRunPath, tenantTierPath, tenantLanesPath, tenantTailPath, tenantLogPath } from '@shared/routes';
 import type { QueueKind } from './saturation/saturation.types';
 
@@ -47,8 +48,8 @@ export const bumpUrlFor = (base: string, name: string): ((ids: readonly string[]
 export const runUrlFor = (base: string, name: string): ((ids: readonly string[], queue: QueueKind) => string) | null =>
   SNAPSHOT ? null : (ids, queue) => `${base}${tenantRunPath(name)}?${[...ids.map((id) => `id=${enc(id)}`), `queue=${queue}`].join('&')}`;
 
-/** Where a POST sets one area's tier in tenant `name`; null for a snapshot. */
-export const tierUrlFor = (base: string, name: string): ((id: string, tier: 'normal' | 'off') => string) | null =>
+/** Where a POST sets one area's priority, or `off`, in tenant `name`; null for a snapshot. */
+export const tierUrlFor = (base: string, name: string): ((id: string, tier: TierLevel) => string) | null =>
   SNAPSHOT ? null : (id, tier) => `${base}${tenantTierPath(name)}?id=${enc(id)}&tier=${tier}`;
 
 /** Where tenant `name`'s drains' lanes are read, or with `set` set by a POST; null for a snapshot. */

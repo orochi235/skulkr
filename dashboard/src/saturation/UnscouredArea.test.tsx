@@ -7,7 +7,7 @@ const svg3 = {
   id: 'svg.part3', group: 'svg', files: 37, status: 'due', queue: 133, passes: [{}, {}, {}, {}], stage: null, staleLines: 1706, openFindings: 2,
   last: { round: 66, date: '2026-11-21', a: 8, b: 3, shared: 2, distinct: 9, est: 6.6, left: 1.2, leftCorrected: 1.4 },
 } as unknown as AuditArea;
-const svg2 = { ...svg3, id: 'svg.part2', files: 39, last: null, passes: [], staleLines: undefined, openFindings: undefined, tier: 'low' } as unknown as AuditArea;
+const svg2 = { ...svg3, id: 'svg.part2', files: 39, last: null, passes: [], staleLines: undefined, openFindings: undefined, priority: 5 } as unknown as AuditArea;
 const subareas = [{ id: 'svg.part2_1', parent: 'svg.part2', files: 15 }, { id: 'svg.part2_2', parent: 'svg.part2', files: 8 }];
 const lines = { 'svg.part3': 4547, 'svg.part2_2': 1249 };
 const targets = { 'svg.part3': 2600, 'svg.part2_2': 1000, 'svg.part1': null };
@@ -23,7 +23,7 @@ describe('an area no delve has read', () => {
     const info = unscouredInfoOf('svg.part2_2', subareas, lines, targets, [], 0, [svg3, svg2]);
     expect(unscouredScopeOf(info)).toEqual([['files', 8], ['lines', '1.2k'], ['target', '1.0k'], ['cut', 'part 2 of 2'], ['parent', 'svg.part2']]);
     expect(info.rounds?.id).toBe('svg.part2');
-    expect(unscouredScourOf(info)).toEqual([['delve queue', 'not queued'], ['tier', 'low']]);
+    expect(unscouredScourOf(info)).toEqual([['delve queue', 'not queued'], ['tier', 'priority 5']]);
     expect(unscouredRoundsOf(svg2)).toEqual([['passes', 0], ['last', 'never audited'], ['changed since', '0'], ['open findings', 0]]);
   });
 

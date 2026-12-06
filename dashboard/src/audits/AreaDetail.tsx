@@ -1,3 +1,4 @@
+import { priorityText } from '@dash/saturation/priority';
 import { useState, type ReactNode } from 'react';
 import { Badge } from '@weasel-js/ui/components/Badge';
 import { Button } from '@weasel-js/ui/components/Button';
@@ -86,7 +87,7 @@ function PinToggle({ area, onPin }: { area: AuditArea; onPin: (id: string, on: b
         title={pinned ? 'Stop forcing it into every round' : 'Pick it in every round until it settles'}>
         {pinned ? 'Pinned' : 'Pin'}
       </Button>
-      {area.tier && <span className={s.tier}>{area.tier === 'low' ? 'Low tier: after every normal area' : 'Tier off: never picked'}</span>}
+      {(area.tier || area.priority) && <span className={s.tier}>{area.tier === 'off' ? 'Tier off: never picked' : priorityText(area.priority!)}</span>}
       {error?.id === area.id && <span className={s.pinError} role="alert">{error.text}</span>}
     </div>
   );

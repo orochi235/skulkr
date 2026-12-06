@@ -51,8 +51,8 @@ describe('the Scour map cut into subareas', () => {
     expect(canvas.children.map((c) => [c.id, c.label])).toEqual([['core.canvas_1', 'part 1'], ['core.canvas_2', 'part 2']]);
   });
 
-  it("takes each cell's tier from the listing, a part's own rule over its parent's", () => {
+  it("takes each cell's tier and priority from the listing, a part's own rule over its parent's", () => {
     const cells = [{ id: 'site_1', tier: 'off' }, { id: 'site_2', tier: 'off' }, { id: 'menu' }] as unknown as Parameters<typeof listedTiers>[0];
-    expect(listedTiers(cells, { site_1: 'off', menu: 'low' }).map((a) => [a.id, a.tier])).toEqual([['site_1', 'off'], ['site_2', undefined], ['menu', 'low']]);
+    expect(listedTiers(cells, { site_1: 'off', menu: '5' }).map((a) => [a.id, a.tier, a.priority])).toEqual([['site_1', 'off', undefined], ['site_2', undefined, undefined], ['menu', undefined, 5]]);
   });
 });

@@ -3,7 +3,7 @@ import { foundIn, heatScaleFor, lastPassOf, roundCountOf, type HeatScale } from 
 import type { HeatScheme } from './heatSchemes';
 import type { AuditArea } from './skulkrMap.types';
 
-export const HEAT_METRICS = ['left', 'density', 'fixed', 'found', 'queue', 'open', 'stale', 'age', 'rounds', 'files'] as const;
+export const HEAT_METRICS = ['left', 'density', 'fixed', 'found', 'queue', 'priority', 'open', 'stale', 'age', 'rounds', 'files'] as const;
 /** What the saturation page's map can shade by besides: its areas' saturation ledgers, which the audit map lacks. */
 export const SATURATION_METRICS = ['saturation', 'saturationNextNew', 'saturationUnseen', 'saturationUnseenPerKloc', 'saturationOpen', 'saturationFixed', 'saturationFixedPerKloc', 'saturationFixHours', 'saturationDefects', 'saturationDefectsPerKloc', 'saturationTotal', 'saturationReviews', 'saturationSpend', 'saturationSpendPerKloc', 'saturationKloc'] as const;
 export type HeatMetric = (typeof HEAT_METRICS)[number] | (typeof SATURATION_METRICS)[number];
@@ -59,8 +59,12 @@ export const HEAT_METRIC_SPECS: Readonly<Record<HeatMetric, HeatMetricSpec>> = {
     valuesIn: (areas) => each(areas, (a) => (a.passes.length ? foundIn(a) : null)),
   },
   queue: {
-    name: 'priority next', legend: 'place in the queue, first hottest', none: 'not queued', scheme: 'inferno', floor: 16, reverse: true,
+    name: 'place in queue', legend: 'place in the queue, first hottest', none: 'not queued', scheme: 'inferno', floor: 16, reverse: true,
     valuesIn: (areas) => each(areas, (a) => (a.queue !== null && a.status !== 'tonight' ? a.queue : null)),
+  },
+  priority: {
+    name: 'priority', legend: 'priority set by hand, 1 hottest', none: 'ignored', scheme: 'dusk', floor: 5, reverse: true, linear: true,
+    valuesIn: (areas) => each(areas, (a) => (a.tier === 'off' ? null : a.priority ?? 3)),
   },
   open: {
     name: 'open findings', legend: 'findings no fixer has acted on', none: 'never audited', scheme: 'ironbow', floor: 3,

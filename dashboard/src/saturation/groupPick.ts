@@ -42,13 +42,23 @@ export const tierCovers = (prefix: string, id: string): boolean => {
   return id === prefix || id.startsWith(`${prefix}.`) || (area !== id && tierCovers(prefix, area));
 };
 
-/** The tier rules ignoring group `name` sets: the group's name as a prefix where it covers every member (so an area
- *  added under it later is ignored too), else each member. Taking it back sets the same ones, and each member still
- *  off, to normal. */
-export const tierTargetsOf = (name: string, members: readonly string[], tiers: Readonly<Record<string, string>>, off: boolean): string[] => {
+/** The most common listed level among `members` (`3`, the default, for one with none), ties to the first met. */
+export const groupLevelOf = (members: readonly string[], tiers: Readonly<Record<string, string>>): string | null => {
+  const counts = new Map<string, number>();
+  for (const id of members) counts.set(tiers[id] ?? '3', (counts.get(tiers[id] ?? '3') ?? 0) + 1);
+  let best: string | null = null;
+  for (const [level, n] of counts) if (best === null || n > counts.get(best)!) best = level;
+  return best;
+};
+
+/** The tier rules setting group `name` to one level sets: the group's name as a prefix where it covers every member (so
+ *  an area added under it later gets it too), and each member whose level differs from the group's most common one,
+ *  taken to hold a rule of its own; else each member. */
+export const tierTargetsOf = (name: string, members: readonly string[], tiers: Readonly<Record<string, string>>): string[] => {
   const covers = members.length > 0 && members.every((id) => tierCovers(name, id));
-  const base = covers ? [name] : [...members];
-  return off ? base : [...new Set([...base, ...members.filter((id) => tiers[id] === 'off')])];
+  if (!covers) return [...members];
+  const common = groupLevelOf(members, tiers);
+  return [name, ...members.filter((id) => (tiers[id] ?? '3') !== common)];
 };
 
 /** Of `members`, those a group's Scour and Fix buttons bump: in the delve queue and not delving, in its order; and with

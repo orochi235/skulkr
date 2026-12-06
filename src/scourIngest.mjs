@@ -36,7 +36,7 @@ export const ingestReport = async (cfg, runner, root, id, path, source, args, te
 
 /** Says `id` takes no report, its tier being `off` (README "Tiers"); answers null. */
 const skipOff = (id, tell) => {
-  tell(`ingest ${id}: skipped, its tier is off (--force takes the report anyway; \`skulkr tier ${id} normal\` takes them again)`);
+  tell(`ingest ${id}: skipped, its tier is off (--force takes the report anyway; \`skulkr tier ${id} 3\` takes them again)`);
   return null;
 };
 

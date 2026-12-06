@@ -138,7 +138,7 @@ describe('skulkr saturate', () => {
     writeFileSync(path, '# Audit\n\n## Z\nelse\n');
     const lines: string[] = [];
     await saturateCommand(cfg, fakeRunner([]), root, ['ingest', 'src', path, '--source', 'gpt-pro'], (l) => lines.push(l));
-    expect(lines).toEqual(['ingest src: skipped, its tier is off (--force takes the report anyway; `skulkr tier src normal` takes them again)']);
+    expect(lines).toEqual(['ingest src: skipped, its tier is off (--force takes the report anyway; `skulkr tier src 3` takes them again)']);
     expect(ledgerOf(cfg, 'src').occasions).toHaveLength(1);
     expect(ledgerOf(cfg, 'src').unfolded ?? []).toHaveLength(0);
     await saturateCommand(cfg, fakeRunner([]), root, ['ingest', 'src', path, '--source', 'gpt-pro', '--force'], () => {});

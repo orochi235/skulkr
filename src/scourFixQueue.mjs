@@ -3,7 +3,7 @@
  * `<state>/scour/fix-queue.json`. `scour queue add|drop|ls` edits and prints it; `scour fix --queue [--lanes N]` drains
  * it, starting the first area whenever fewer than N fix runs are live, any fix run counting, queued or not.
  */
-import { tierFor } from './tiers.mjs';
+import { byLevel, tierFor } from './tiers.mjs';
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { liveScoursIn } from './lanes.mjs';
@@ -182,7 +182,8 @@ export const fixQueueIn = (cfg, list, runs = fixRunsIn(cfg), rulings = []) => {
   const work = new Map(fixQueueOf(cfg).filter((id) => !live.has(id) && tier(id) !== 'off').map((id) => [id, fixWorkOf(cfg, id, runs, elsewhere(id), rulings)]));
   const complete = (id) => Boolean(list.find((l) => l.id === id)?.stopped);
   const cycled = cycledIn(runs);
-  const queued = withBumpsFirst(byFixFirst([...work.keys()], (id) => work.get(id) && { ...work.get(id), complete: complete(id), cycled: cycled.has(id) }, cfg.saturate.fixFirstMin), bumpsOf(cfg).fix)
+  // Priority first, then the queue's own order (README "Tiers"); a bump still goes ahead of both.
+  const queued = withBumpsFirst(byFixFirst([...work.keys()], (id) => work.get(id) && { ...work.get(id), complete: complete(id), cycled: cycled.has(id) }, cfg.saturate.fixFirstMin).sort((a, b) => byLevel(tier(a), tier(b))), bumpsOf(cfg).fix)
     .map((id) => ({ area: id, running: false, ...spotFieldsFor(cfg, id, work.get(id)?.open), blocking: blockingIn(cfg, id, rulings), done: 0, complete: complete(id), cycled: cycled.has(id), ...(work.get(id) ?? { open: null, batches: null }) }));
   return [...running, ...withRunFirst(queued, cutOf(cfg, 'fix'))];
 };

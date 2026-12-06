@@ -1,6 +1,8 @@
 import { Button } from '@weasel-js/ui/components/Button';
 import { Checkbox } from '@weasel-js/ui/components/Checkbox';
 import { useState } from 'react';
+import { PrioritySlider } from './PrioritySlider';
+import { DEFAULT_PRIORITY, priorityOf, type TierLevel } from './priority';
 import type { FixQueueRow, SaturationLedger } from './saturation.types';
 import s from './BumpButtons.module.css';
 
@@ -9,8 +11,8 @@ export type BumpQueue = 'delve' | 'fix';
 /** Puts areas at the head of a queue, in the order given; rejects with the server's reason. */
 export type BumpArea = (ids: readonly string[], queue: BumpQueue) => Promise<void>;
 
-/** Sets an area's tier, `off` to ignore it, `normal` to take it back (README "Tiers"); rejects with the server's reason. */
-export type TierArea = (id: string, tier: 'normal' | 'off') => Promise<void>;
+/** Sets an area's priority, or `off` to ignore it (README "Tiers"); rejects with the server's reason. */
+export type TierArea = (id: string, tier: TierLevel) => Promise<void>;
 
 /** What the buttons read of an area: its ledger, or for one with none yet its id alone. */
 export type BumpTarget = Pick<SaturationLedger, 'area' | 'running' | 'stopped'>;
@@ -34,9 +36,10 @@ const BOTH: readonly BumpQueue[] = ['delve', 'fix'];
 
 /** The detail panel's Scour and Fix buttons, each putting the area first in its queue; `queues` limits them (an area
  *  with no ledger has nothing to fix). */
-export function BumpButtons({ ledger, queue, fixQueue, onBump, queues = BOTH, tier = 'normal', onTier }: {
+export function BumpButtons({ ledger, queue, fixQueue, onBump, queues = BOTH, tier, onTier }: {
   ledger: BumpTarget; queue: readonly string[]; fixQueue: readonly FixQueueRow[]; onBump: BumpArea; queues?: readonly BumpQueue[];
-  /** The area's tier, and what sets it, for the Ignore checkbox after the buttons; without `onTier`, no checkbox. */
+  /** The area's listed level, and what sets it, for the priority slider and Ignore checkbox after the buttons; without
+   *  `onTier`, neither. */
   tier?: string | undefined; onTier?: TierArea;
 }) {
   // Each ask holds the area it was made for: the panel keeps this instance when it moves to another area.
@@ -56,15 +59,16 @@ export function BumpButtons({ ledger, queue, fixQueue, onBump, queues = BOTH, ti
     setError(null);
     onBump([id], which).catch((e: Error) => setError({ id, text: e.message })).finally(() => settle(id));
   };
-  // The tier asked for, shown until the listing catches up with it (or the ask fails).
-  const [asked, setAsked] = useState<{ id: string; off: boolean } | null>(null);
-  const shownOff = asked?.id === ledger.area && asked.off !== (tier === 'off') ? asked.off : tier === 'off';
-  const ignore = (on: boolean) => {
+  // The level asked for, shown until the listing catches up with it (or the ask fails).
+  const [asked, setAsked] = useState<{ id: string; level: TierLevel } | null>(null);
+  const listed: TierLevel = tier === 'off' ? 'off' : String(priorityOf(tier)) as TierLevel;
+  const shown = asked?.id === ledger.area && asked.level !== listed ? asked.level : listed;
+  const setLevel = (level: TierLevel) => {
     const id = ledger.area;
     start(id, 'tier');
     setError(null);
-    setAsked({ id, off: on });
-    onTier!(id, on ? 'off' : 'normal').catch((e: Error) => { setAsked(null); setError({ id, text: e.message }); }).finally(() => settle(id));
+    setAsked({ id, level });
+    onTier!(id, level).catch((e: Error) => { setAsked(null); setError({ id, text: e.message }); }).finally(() => settle(id));
   };
   return (
     <div className={s.bumps}>
@@ -75,9 +79,12 @@ export function BumpButtons({ ledger, queue, fixQueue, onBump, queues = BOTH, ti
         </Button>
       ))}
       {onTier && (
-        <Checkbox isSelected={shownOff} disabled={busy !== null} onChange={ignore}>
-          <span title="Tier off: no delve or fix queue takes it; a run named for it still does">Ignore</span>
-        </Checkbox>
+        <>
+          <PrioritySlider value={shown === 'off' ? DEFAULT_PRIORITY : Number(shown)} disabled={busy !== null || shown === 'off'} onChange={(p) => setLevel(String(p) as TierLevel)} />
+          <Checkbox isSelected={shown === 'off'} disabled={busy !== null} onChange={(on) => setLevel(on ? 'off' : String(DEFAULT_PRIORITY) as TierLevel)}>
+            <span title="Tier off: no delve or fix queue takes it; a run named for it still does">Ignore</span>
+          </Checkbox>
+        </>
       )}
       {error?.id === ledger.area && <span className={s.error} role="alert">{error.text}</span>}
     </div>

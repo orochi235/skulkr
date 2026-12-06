@@ -244,6 +244,9 @@ weasel cutover.
     checks itself with no preflight (README "Preflight", Mike, 2026-12-06).
   - a red landing giving up the merge lock while its capstone repairs run when another landing waits, and taking it
     back ahead of any landing that never gave it up (README "merge" step, Mike, 2026-12-06).
+  - priorities (README "Tiers", Mike, 2026-12-06): `skulkr tier <prefix> 1-5|off` in place of pin, normal, and low
+    (still taken as 1, 3, and 5); rounds, `scour run`, and the fix queue take areas by priority first, and the plan
+    marks an area off the default `(priority N)`. With no rules, nothing changes.
   Everything else stays at parity.
 - Never run a real round from here against a project without being asked: a run spends money and fast-forwards
   that project's `main`.

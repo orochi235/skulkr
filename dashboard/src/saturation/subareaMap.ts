@@ -1,4 +1,5 @@
 /** The Scour page's map cut into subareas (docs/scour.md "Subareas"): each split area drawn as a frame of its parts. */
+import { DEFAULT_PRIORITY, priorityOf } from './priority';
 import type { AuditArea } from '@dash/audits/skulkrMap.types';
 import type { ListedLedger, ScourSubarea } from './saturation.types';
 
@@ -47,11 +48,13 @@ export function queuePlacesOf(queue: readonly string[], shownAs: ReadonlyMap<str
   return place;
 }
 
-/** `areas` with each cell's tier as the scour listing resolves it (`tiers`, every scour area's that is not normal), in
- *  place of the audit map's, which knows partition areas only: a part copies its parent's otherwise. */
+/** `areas` with each cell's priority and tier as the scour listing resolves them (`tiers`, every scour area's that is not
+ *  the default), in place of the audit map's, which knows partition areas only: a part copies its parent's otherwise. */
 export const withListedTiers = (areas: readonly AuditArea[], tiers: Readonly<Record<string, string>>): AuditArea[] =>
   areas.map((a) => {
     const level = tiers[a.id];
-    const { tier: _was, ...rest } = a;
-    return level === 'low' || level === 'off' ? { ...rest, tier: level } : rest;
+    const { tier: _was, priority: _had, ...rest } = a;
+    if (level === 'off') return { ...rest, tier: 'off' };
+    const priority = priorityOf(level);
+    return priority !== null && priority !== DEFAULT_PRIORITY ? { ...rest, priority } : rest;
   });

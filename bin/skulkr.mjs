@@ -12,7 +12,7 @@
  *   skulkr map [--out FILE] [--cached-jobs]   the dashboard's JSON
  *   skulkr fetch [--every S]    keeps the fleet listings `map --cached-jobs` reads fresh, until stdin closes
  *   skulkr defects <area>       one area's defects, every round's, as JSON
- *   skulkr tier [<prefix> <level>] sets how much of the budget the areas under a prefix get, or lists the tiers
+ *   skulkr tier [<prefix> <1-5|off>] sets the priority of the areas under a prefix, or lists the rules
  *   skulkr pin|unpin <area>     forces an area into every round until it settles, or stops
  *   skulkr scour <area> …    repeated blind reviews of one area into a ledger, until saturated (alias `sat`)
  *   skulkr trial                the preload trials' digest (`night --trial preload` runs one)
@@ -36,7 +36,7 @@ import { mapCommand } from '../src/map.mjs';
 import { runNight } from '../src/night.mjs';
 import { partitionAt, partitionCommand } from '../src/partition.mjs';
 import { partitionAreaOf } from '../src/areaIds.mjs';
-import { LEVELS, setTier, tierIn, tierRulesOf } from '../src/tiers.mjs';
+import { DEFAULT_LEVEL, LEVELS, LEVEL_WORDS, PINNED, levelOf, setTier, tierIn, tierRulesOf } from '../src/tiers.mjs';
 import { loadRunner } from '../src/runner/index.mjs';
 import { createLocalRunner } from '../src/runner/local.mjs';
 import { saturateCommand } from '../src/saturate.mjs';
@@ -95,22 +95,23 @@ const tenantsCommand = async ([verb, ...args]) => {
 };
 
 /**
- * `skulkr tier [ls]` lists each rule and how many areas it sets; `skulkr tier <prefix> <level>` sets one. A prefix must
+ * `skulkr tier [ls]` lists each rule and how many areas it sets; `skulkr tier <prefix> <1-5|off>` sets one (the former
+ * pin, normal and low are 1, 3 and 5). A prefix must
  * cover an area of the partition, unless it already has a rule, so one whose areas were recut away can still be cleared.
  */
 const tierCommand = (cfg, root, words) => {
   const ids = partitionAt(cfg, root, cfg.git.main).map((a) => a.id);
   const rules = tierRulesOf(cfg);
   if (words.length === 0 || (words.length === 1 && words[0] === 'ls')) {
-    if (rules.size === 0) console.log('every area is normal');
+    if (rules.size === 0) console.log(`every area is at the default priority, ${DEFAULT_LEVEL}`);
     for (const [prefix, level] of rules) {
       const n = ids.filter((id) => tierIn(rules, id) === level && (id === prefix || id.startsWith(`${prefix}.`))).length;
-      console.log(`${level.padEnd(6)} ${prefix} (${n} ${n === 1 ? 'area' : 'areas'})`);
+      console.log(`${level.padEnd(3)} ${prefix} (${n} ${n === 1 ? 'area' : 'areas'})`);
     }
     return;
   }
   const [prefix, level] = [...withAreaIds(cfg, root, words.slice(0, 1)), ...words.slice(1)];
-  if (words.length !== 2 || !LEVELS.includes(level)) throw new Error(`usage: skulkr tier [<prefix> <${LEVELS.join('|')}>]`);
+  if (words.length !== 2 || !levelOf(level)) throw new Error(`usage: skulkr tier [<prefix> <${[...LEVELS, ...Object.keys(LEVEL_WORDS)].join('|')}>]`);
   setLevel(cfg, ids, rules, prefix, level);
 };
 
@@ -120,13 +121,13 @@ const setLevel = (cfg, ids, rules, prefix, level) => {
   const covered = ids.filter((id) => id === named || id.startsWith(`${named}.`));
   if (covered.length === 0 && !rules.has(prefix)) throw new Error(`no area named ${prefix} or under it; see ${cfg.partition.path}`);
   const changed = setTier(cfg, prefix, level);
-  console.log(changed ? `${prefix}: ${level} (${covered.length} ${covered.length === 1 ? 'area' : 'areas'})` : `${prefix} was already ${level}`);
+  console.log(changed ? `${prefix}: ${levelOf(level)} (${covered.length} ${covered.length === 1 ? 'area' : 'areas'})` : `${prefix} was already ${levelOf(level)}`);
 };
 
-/** `skulkr pin|unpin <area>`: `skulkr tier <area> pin|normal`. */
+/** `skulkr pin|unpin <area>`: `skulkr tier <area> 1|3`. */
 const pinCommand = (cfg, root, verb, id) => {
   if (!id) throw new Error(`usage: skulkr ${verb} <area>`);
-  setLevel(cfg, partitionAt(cfg, root, cfg.git.main).map((a) => a.id), tierRulesOf(cfg), id, verb === 'pin' ? 'pin' : 'normal');
+  setLevel(cfg, partitionAt(cfg, root, cfg.git.main).map((a) => a.id), tierRulesOf(cfg), id, verb === 'pin' ? PINNED : DEFAULT_LEVEL);
 };
 
 const COMMAND_NAMES = Object.fromEntries(['init', 'night', 'partition', 'map', 'fetch', 'defects', 'registry', 'q', 'tier', 'pin', 'unpin', 'scour', 'saturate', 'sat', 'trial', 'service', 'config', 'tenants', 'menu'].map((c) => [c, true]));

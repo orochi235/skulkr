@@ -64,7 +64,7 @@ export const unscouredScopeOf = (info: UnscouredInfo): readonly Fact[] => [
 
 /** Where scour stands on it: its delve queue place, and its tier where not normal. */
 export const unscouredScourOf = (info: UnscouredInfo): readonly Fact[] => {
-  const tier = info.rounds?.pinned ? 'pinned' : info.rounds?.tier;
+  const tier = info.rounds?.tier ?? (info.rounds?.priority ? `priority ${info.rounds.priority}` : undefined);
   return [
     ['delve queue', delveQueueText(info.id, info.queue, info.planned)],
     ...(tier ? [['tier', tier] as Fact] : []),

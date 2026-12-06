@@ -5,7 +5,7 @@
 import { bump, bumpsOf } from './scourBumps.mjs';
 import { cutOf, writeCut } from './scourCut.mjs';
 import { fixHoldsOf, fixQueueOf, withDropped, writeFixQueue } from './scourFixQueue.mjs';
-import { tierFor } from './tiers.mjs';
+import { PINNED, tierFor } from './tiers.mjs';
 
 /**
  * Takes area `id` off queue `kind` ('delve' or 'fix') once a job of that kind on it finishes: its place above the cut,
@@ -13,7 +13,7 @@ import { tierFor } from './tiers.mjs';
  * queued until a ruling closes it. Answers whether it took anything.
  */
 export const releaseFinished = (cfg, kind, id) => {
-  if (tierFor(cfg)(id) === 'pin') return false;
+  if (tierFor(cfg)(id) === PINNED) return false;
   if (kind === 'fix' && Object.hasOwn(fixHoldsOf(cfg), id)) return false;
   let took = false;
   const cut = cutOf(cfg, kind);

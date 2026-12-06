@@ -20,7 +20,7 @@ const planOf = (extra = {}) => ({
 describe('printPlan', () => {
   it('marks pinned picks and lists the pins a real round took off as settled', () => {
     const lines: string[] = [];
-    printPlan(weaselConfig(), planOf({ tier: (id: string) => (id === 'core.b' ? 'pin' : 'normal'), unpinned: ['core.z'] }), args, (l: string) => lines.push(l));
+    printPlan(weaselConfig(), planOf({ tier: (id: string) => (id === 'core.b' ? '1' : '3'), unpinned: ['core.z'] }), args, (l: string) => lines.push(l));
     expect(lines).toContain('unpinned core.z: settled');
     expect(lines).toContain('  core.a: 1 files, never audited');
     expect(lines).toContain('  core.b (pinned): 2 files, never audited');
@@ -36,6 +36,6 @@ describe('unpinSettled', () => {
     setTier(cfg, 'core.b', 'pin');
     const p = unpinSettled(cfg, planOf({ settledPins: ['core.z', 'core.y'] }));
     expect(p.unpinned).toEqual(['core.z']);
-    expect([...tierRulesOf(cfg)]).toEqual([['core.b', 'pin']]);
+    expect([...tierRulesOf(cfg)]).toEqual([['core.b', '1']]);
   });
 });

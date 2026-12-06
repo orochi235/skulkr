@@ -28,6 +28,16 @@ describe('the fix queue', () => {
     expect(fixQueueIn(cfg, [], []).map((r: { area: string }) => r.area)).toEqual(['src']);
   });
 
+  it('takes areas by priority first, a bumped one still ahead', () => {
+    const { cfg } = project();
+    writeFixQueue(cfg, ['src', 'docs', 'lib']);
+    setTier(cfg, 'lib', '1');
+    setTier(cfg, 'src', '5');
+    expect(fixQueueIn(cfg, [], []).map((r: { area: string }) => r.area)).toEqual(['lib', 'docs', 'src']);
+    bump(cfg, 'fix', ['src']);
+    expect(fixQueueIn(cfg, [], []).map((r: { area: string }) => r.area)).toEqual(['src', 'lib', 'docs']);
+  });
+
   it("counts a live run's fixing batch by the fixer's commits, not the log's last counter, which may be its checks", () => {
     const { cfg } = project();
     const ids = Array.from({ length: 13 }, (_, i) => `D${i + 1}`);

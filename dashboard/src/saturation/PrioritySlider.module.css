@@ -1,0 +1,15 @@
+.priority {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--wzl-space-1);
+  font-size: var(--wzl-font-size-sm);
+  color: var(--audit-muted);
+}
+
+.caption { flex: none; }
+
+/* Five stops a thumb's width or so apart, room for their labels beneath. */
+.slider {
+  flex: none;
+  width: 96px;
+}

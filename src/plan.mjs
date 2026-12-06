@@ -12,7 +12,7 @@ import { nodesAt } from './config.mjs';
 import { planFixOnly } from './fixOnly.mjs';
 import { waitForLease } from './lease.mjs';
 import { partitionAt } from './partition.mjs';
-import { setTier, tierFor } from './tiers.mjs';
+import { DEFAULT_LEVEL, PINNED, setTier, tierFor } from './tiers.mjs';
 import { recordsFor } from './recordFiles.mjs';
 import { areaStats, areasInFlightFor, lastPassIn, nextRound, passesIn, pickAreas, scaledOf } from './rounds.mjs';
 import { claimRound, claimedRounds, liveRuns, planLock, writeStatus } from './runs.mjs';
@@ -62,8 +62,8 @@ export const plan = (cfg, root, args) => {
   return { commit, round, picked: picked.map((id) => byId.get(id)), passes, staleLines, running, open, tier, settledPins };
 };
 
-/** How a plan line marks an area's tier: `(pinned)`, `(low)`, or nothing. */
-const tierNote = (level) => (level === 'pin' ? ' (pinned)' : level === 'low' ? ' (low)' : '');
+/** How a plan line marks an area's priority: `(pinned)` at 1, `(priority N)` off the default, or nothing. */
+const tierNote = (level) => (level === PINNED ? ' (pinned)' : level && level !== DEFAULT_LEVEL ? ` (priority ${level})` : '');
 
 /** Where a run's jobs go, for its first line. */
 export const nodesLine = (cfg, args) => (args.places && !args.nodes
@@ -99,7 +99,7 @@ export const printPlan = (cfg, p, args, say) => {
 
 /** Unpins the plan's pinned areas that have settled, and lists them on it as `unpinned`, for `printPlan`. */
 export const unpinSettled = (cfg, p) => {
-  p.unpinned = (p.settledPins ?? []).filter((id) => setTier(cfg, id, 'normal'));
+  p.unpinned = (p.settledPins ?? []).filter((id) => setTier(cfg, id, DEFAULT_LEVEL));
   return p;
 };
 

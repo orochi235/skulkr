@@ -7,7 +7,7 @@ import { churnCacheOf, churnSince } from './churn.mjs';
 import { depletionOf, depletionRunOf, pooledPOf, settlesBy } from './depletion.mjs';
 import { fixTallyOf } from './findings.mjs';
 import { ROUND_DIR, diskRecords, recordsFor } from './recordFiles.mjs';
-import { TIER_ORDER, allNormal } from './tiers.mjs';
+import { PINNED, allNormal, byLevel } from './tiers.mjs';
 
 /** Chapman's estimate of how many defects the area held, from two lists of `a` and `b` sharing `m`. */
 export const chapman = (a, b, m) => (a + 1) * (b + 1) / (m + 1) - 1;
@@ -304,7 +304,7 @@ export const areasInFlightFor = (cfg, git) => new Set(areaLocksFor(cfg, git).key
 export const rankOf = (left, stale) => Math.max(Math.round(left), stale > 0 ? 1 : 0);
 
 /**
- * Tonight's areas, by tier (`tier`, an area id's level from `tiers.mjs`): pinned ones first, then normal, then low, and
+ * Tonight's areas, by priority (`tier`, an area id's level from `tiers.mjs`): 1 (pinned) first through 5, and
  * none at `off`; within a tier, never audited first, in partition order, then the due ones by `rankOf`, then most lines
  * changed since their last pass (`staleLines`, by id), then the longest since their last pass. An area is settled when its `depletion` fit (`depletionsFor`' `byArea`)
  * settles it (`settlesBy`) and no lines of it changed since its last pass. Settled areas, and areas an unlanded round still holds (`inFlight`), are
@@ -334,8 +334,8 @@ export const pickAreas = ({ areas, passes, depletion = new Map(), count, inFligh
   }
   seen.sort((x, y) => y.rank - x.rank || y.stale - x.stale || x.last - y.last || (x.id < y.id ? -1 : 1));
   const order = [...fresh, ...seen.map((s) => s.id)];
-  const picked = order.filter((id) => tier(id) !== 'off').sort((a, b) => TIER_ORDER[tier(a)] - TIER_ORDER[tier(b)]).slice(0, count);
-  return { picked, settled, unpin: settled.filter((id) => tier(id) === 'pin') };
+  const picked = order.filter((id) => tier(id) !== 'off').sort((a, b) => byLevel(tier(a), tier(b))).slice(0, count);
+  return { picked, settled, unpin: settled.filter((id) => tier(id) === PINNED) };
 };
 
 /** What `churnSince` takes for `cfg`'s project at `root`: its source filter, and the cache kept under it. */

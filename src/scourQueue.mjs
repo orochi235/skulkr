@@ -8,7 +8,7 @@ import { ledgerLinesOf } from './scourLines.mjs';
 import { nextPriceOf } from './scourPrice.mjs';
 import { cycledIn } from './scourCycles.mjs';
 import { fixRunsIn } from './scourFixStatus.mjs';
-import { TIER_ORDER, allNormal } from './tiers.mjs';
+import { LOW, allNormal, byLevel } from './tiers.mjs';
 
 /**
  * Each candidate's next defect: its ledger's price from two passes on, the pooled opening price before, in
@@ -21,7 +21,7 @@ export const candidatePricesOf = (cfg, root, ids, rule, pricing, tier = allNorma
   if (level === 'off') return { id, usd: undefined, stopped: 'tier off', known: 0, begun: false, tier: level, cycled: cycled.has(id) };
   const ledger = ledgerOf(cfg, id);
   const own = ledger ? estimateOf(ledger).own : 0;
-  const low = level === 'low' && own >= (cfg.saturate.minPasses ?? 0) ? `tier low: ${own} passes` : null;
+  const low = level === LOW && own >= (cfg.saturate.minPasses ?? 0) ? `priority 5: ${own} passes` : null;
   return { ...candidateOf(cfg, root, id, ledger, rule, pricing), tier: level, cycled: cycled.has(id), ...(low ? { stopped: low } : {}) };
 });
 
@@ -36,7 +36,7 @@ const candidateOf = (cfg, root, id, ledger, rule, pricing) => {
 };
 
 /**
- * The order `scour run` takes candidates in: every `low` area after the rest (`tier`, 2026-11-28), then every `cycled`
+ * The order `scour run` takes candidates in: by priority first (`tier`, 2026-11-28; five levels from 2026-12-06), then every `cycled`
  * one after those on their first cycle (2026-11-28), then incomplete delves (`begun` and not stopped) ahead of areas never delved
  * (2026-11-28), then within each, cheapest next defect first, ties by `known` defects per thousand lines,
  * densest first (most areas sit at the opening price after one pass), then in the order given; those whose stop rule
@@ -49,8 +49,8 @@ const candidateOf = (cfg, root, id, ledger, rule, pricing) => {
  */
 export const scourQueueOf = (candidates, held = () => false) =>
   candidates.filter((c) => !c.stopped && !held(c.id)).sort((a, b) => {
-    const tiers = (TIER_ORDER[a.tier] ?? 1) - (TIER_ORDER[b.tier] ?? 1);
-    if (tiers !== 0 && (a.tier === 'low' || b.tier === 'low')) return tiers;
+    const tiers = byLevel(a.tier, b.tier);
+    if (tiers !== 0) return tiers;
     if (Boolean(a.cycled) !== Boolean(b.cycled)) return a.cycled ? 1 : -1;
     if (Boolean(a.begun) !== Boolean(b.begun)) return a.begun ? -1 : 1;
     const [x, y] = [a.usd ?? Infinity, b.usd ?? Infinity];

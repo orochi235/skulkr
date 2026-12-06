@@ -21,13 +21,22 @@ describe('scourQueueOf', () => {
     expect(scourQueueOf(candidates).map((c) => c.id)).toEqual(['fresh', 'cycled']);
   });
 
-  it('takes every low-tier area after the rest, even a begun one', () => {
+  it('takes areas by priority first, a priority 5 one after the rest even when begun', () => {
     const candidates = [
-      { id: 'low', usd: 0.1, stopped: null, begun: true, tier: 'low' },
-      { id: 'fresh', usd: 0.5, stopped: null, begun: false, tier: 'normal' },
-      { id: 'pinned', usd: 0.9, stopped: null, begun: true, tier: 'pin' },
+      { id: 'low', usd: 0.1, stopped: null, begun: true, tier: '5' },
+      { id: 'fresh', usd: 0.5, stopped: null, begun: false, tier: '3' },
+      { id: 'pinned', usd: 0.9, stopped: null, begun: true, tier: '1' },
     ];
     expect(scourQueueOf(candidates).map((c) => c.id)).toEqual(['pinned', 'fresh', 'low']);
+  });
+
+  it('orders priorities 2 and 4 ahead of price', () => {
+    const candidates = [
+      { id: 'four', usd: 0.1, stopped: null, begun: true, tier: '4' },
+      { id: 'three', usd: 0.2, stopped: null, begun: true },
+      { id: 'two', usd: 0.9, stopped: null, begun: true, tier: '2' },
+    ];
+    expect(scourQueueOf(candidates).map((c) => c.id)).toEqual(['two', 'three', 'four']);
   });
 
   it('takes incomplete delves ahead of areas never delved, cheapest first within each', () => {
