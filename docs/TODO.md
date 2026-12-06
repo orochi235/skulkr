@@ -32,10 +32,11 @@ Open work on skulkr. Each entry says when it closes.
   in `dashboard/src/audits/heatMetrics.ts` replacing AreaDetail's tier line; a CLAUDE.md parity line. Waits on Mike:
   does 1 keep pin's every-round pick or only sort first (proposed: keep)? Closes when built.
 - [ ] (P2) The per-defect limit's going rate takes one median over every source's passes (`goingRateOf` in
-  `src/scourPrice.mjs`), so with weasel's delves on Codex (2026-12-05; a median Codex pass $0.16 against Claude's
-  $0.90) a Codex-priced rate stops Claude delves early and a Claude-priced one lets Codex delves run long. Codex's
+  `src/scourPrice.mjs`), so with weasel's delves on Codex (2026-12-05) a Codex-priced rate stops Claude delves early and a Claude-priced one lets Codex delves run long. Codex's
   singletons may also inflate Chao2's unseen count: `animator.engine_5`'s rose from 5.7 to 19.1 over five Codex
-  passes, each finding one defect nobody else saw. Closes when the going rate is priced per source (or the choice not
+  passes, each finding one defect nobody else saw. The handoff's "$0.16 against $0.90" per pass was wrong (the
+  hand-run Codex passes recorded only the Claude matcher's cost); Codex passes priced on their own tokens ran
+  $0.22–0.25 on 2026-12-05. Closes when the going rate is priced per source (or the choice not
   to is recorded with numbers), and Codex's share of singletons is measured against Claude's.
 - [ ] (P2) A `fix` ruling on an area whose delve never stopped leaves the defect unscheduled: weasel's `hud_1` D1 and
   `text-dom_2` D1 were ruled `fix` on 2026-12-02 (weasel `dbdb946f84`, `639866d9ce`), each the area's only open defect
