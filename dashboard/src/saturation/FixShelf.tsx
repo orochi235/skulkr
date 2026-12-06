@@ -104,7 +104,7 @@ export function FixShelf({ shelf, landed = NO_RUNS, order = 'batch', onPickDefec
           {g.books.map((b) => {
             const top = base - b.h;
             const run = shelf.statuses[b.id];
-            const title = `${b.id} · batch ${b.batch} · ${b.status}${run?.verdict ? ` (fix run said ${run.verdict})` : ''}${run?.run ? ` (fix run ${run.run}${run.branch ? `, ${run.branch}` : ''})` : ''}${b.recurrent ? ' · recurrent' : ''}`;
+            const title = `${b.id} · batch ${b.batch} · ${b.status}${run?.verdict ? ` (fix run said ${run.verdict})` : ''}${run?.run ? ` (${run.spot ? 'spot fix round' : 'fix run'} ${run.run}${run.branch ? `, ${run.branch}` : ''})` : ''}${b.recurrent ? ' · recurrent' : ''}`;
             return (
               <g
                 key={b.id} data-tile={b.id} className={[s.tile, CLASS[b.status], b.status in STAGE ? s.out : '', b.id === traced ? s.traced : '', onPickDefect ? s.pickable : ''].filter(Boolean).join(' ')}

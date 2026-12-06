@@ -54,8 +54,8 @@ export const headTextOf = (b: HandFixBatch, per: number | null, now: number): st
 export const shelfOf = (b: HandFixBatch, per: number | null): FixShelfData => {
   const done = (b.defects ?? []).map((d) => `${d.area} ${d.id}`);
   const open = Array.from({ length: Math.max(0, (per ?? 0) - done.length) }, (_, i) => `to do ${i + 1}`);
-  const fixed = (b.defects ?? []).map((d) => [`${d.area} ${d.id}`, { status: 'fixed' as const, run: b.n, branch: null, verified: true, sha: d.sha }]);
-  const next = b.phase === 'fixing' && open[0] ? [[open[0], { status: 'fixing' as const, run: b.n, branch: null }]] : [];
+  const fixed = (b.defects ?? []).map((d) => [`${d.area} ${d.id}`, { status: 'fixed' as const, run: b.n, spot: true, branch: null, verified: true, sha: d.sha }]);
+  const next = b.phase === 'fixing' && open[0] ? [[open[0], { status: 'fixing' as const, run: b.n, spot: true, branch: null }]] : [];
   return {
     batches: [{ n: b.n, defects: [...done, ...open].map((id) => ({ id, size: null, recurrent: false })) }],
     ask: [],

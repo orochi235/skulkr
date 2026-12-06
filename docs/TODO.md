@@ -16,9 +16,6 @@ Open work on skulkr. Each entry says when it closes.
   (1,306). Codex's share of singletons is no higher overall (43.9% against Claude's 44.7%), but in ledgers both ran
   it is 54.3% against 44.1%, mostly finds Claude never re-sees. Closes when Codex-only areas' unseen estimates are
   checked against a Claude delve run on the same areas afterward, or the correlation is modeled.
-- [ ] (P3) A spot fix round's shelf tile says `(fix run N)` (2026-11-30): `shelfOf`
-  (`dashboard/src/saturation/HandFixes.tsx`) sets each tile's `run` to the round's number, and `FixShelf`'s title prints
-  it as a fix run's. Closes when a hand batch's tile names its spot fix round.
 - [ ] (P3) Weasel's verify pool (`saturate.verifyPool: { hold: 600, lanes: 2 }`, built 2026-11-30) has never been seen
   working: no log under `~/.local/state/weasel-skulkr/scour/` holds a `verify pool:` line, and no `verify-pool/`
   directory exists (checked 2026-12-06). Closes when a pooled verify shows in a fix run's log, or the pool is turned off

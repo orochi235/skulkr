@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { HandFixes, spotAreasOf, tileDefectOf, HandFixTimes, headTextOf, hmText, shelfOf, spanText } from './HandFixes';
-import { shelfCountsOf } from './FixShelf';
+import { FixShelf, shelfCountsOf } from './FixShelf';
 import type { HandFixBatch } from './saturation.types';
 
 const landed: HandFixBatch = { n: 5, phase: 'landed', start: '2026-11-30T19:38:04-05:00', fixedAt: '2026-11-30T19:51:57-05:00', landedAt: '2026-11-30T19:56:02-05:00', fixed: 12 };
@@ -82,6 +82,14 @@ describe('shelfOf', () => {
     expect(shelf.statuses['to do 1']?.status).toBe('fixing');
     expect(shelf.statuses['to do 2']).toBeUndefined();
     expect(shelfOf({ ...b, defects: [b.defects[0]!, { area: 'hud', id: 'D1', sha: 'b', at: '' }, { area: 'hud', id: 'D2', sha: 'c', at: '' }] }, 3).statuses['to do 1']).toBeUndefined();
+  });
+
+  it('names its tiles\' spot fix round, not a fix run', () => {
+    const b = { n: 9, phase: 'fixing' as const, start: null, fixedAt: null, landedAt: null, fixed: 1,
+      defects: [{ area: 'tiles', id: 'D9', sha: 'a', at: '' }] };
+    const { container } = render(<FixShelf shelf={shelfOf(b, 2)} />);
+    const titles = [...container.querySelectorAll('title')].map((t) => t.textContent);
+    expect(titles).toEqual(['tiles D9 · batch 9 · merging (spot fix round 9)', 'to do 1 · batch 9 · fixing (spot fix round 9)']);
   });
 });
 

@@ -135,6 +135,8 @@ export interface FixStatusEntry {
   readonly status: FixStatus;
   /** The fix run that gave it; null for a flag on a defect no run has touched. */
   readonly run: number | null;
+  /** Given by a spot fix round, `run` its number, rather than by a fix run (docs/scour.md "Spot fix rounds"). */
+  readonly spot?: boolean;
   /** For a defect flagged, the fix run's verdict the flag overrides. */
   readonly verdict?: FixStatus | null;
   readonly branch: string | null;
