@@ -291,7 +291,7 @@ lands nothing and records the branch as `ready`, for the repository's own batchi
   laid at the leader, the rider's branch rebuilt under its own run number and base (2026-12-06). A rider the batch left out, or whose leader went red
   or died, has its branch put back at its tip and lands alone. A spot fix rides or leads a train like any fix run, so
   whatever is in line lands in one batch, but as leader it waits only for the merge lock and combining landings, not for runs about to land
-  (2026-11-30). A leader's first gate runs with no preflight (`saturate.landPreflight: false`; repair cycles keep it, and so does a
+  (2026-11-30). A leader's first gate runs with no preflight (`saturate.landPreflight: false`; a repair cycle keeps it unless every repair passed its verify (README "Preflight"), and so does a
   landing carrying a guided fix run whose commits no verify passed: its checks run once, in the preflight, 2026-12-02),
   and `boardWhileCombining: false` turns off the combining hold; each leader notes its waits and landing in
   `<state>/scour/landings.jsonl`, which `scripts/landingWatch.mjs` reads to judge both (2026-11-30). Gating takes about 5–7 minutes after a preflight

@@ -185,6 +185,47 @@ describe('batchAndTest with checks', () => {
     expect(three.said).toContain('capstone: 1 repairs passed with no commit and main has not moved; not testing the same tree again');
     expect(three.report).toMatch(/^red: /);
   });
+
+  it("starts the first cycle's repairs beside main's check, and gates the repaired batch with no preflight", async () => {
+    const once = ['sh', '-c', `echo "$*" >> ${runs}; [ $(wc -l < ${runs}) -gt 1 ] && exit 0; echo "fleet-fail: core a.test.ts :: t"; exit 1`, 'gate'];
+    const { branch, night } = project(once, { failPrefix: 'fleet-fail:' });
+    const a = branch(3, 'a', 'a.test.ts');
+    let mainDone = false;
+    let release = () => {};
+    const preflights: unknown[] = [];
+    const checks = {
+      preflight: async (args: unknown) => (preflights.push(args), { ok: true }),
+      onMain: () => new Promise((resolve) => { release = () => { mainDone = true; resolve(null); }; }),
+      gateArgs: ['--no-checks'],
+    };
+    const seen: boolean[] = [];
+    const repair = async (_id: string, _files: string[], _log: string, _attempt: number, { onlyMain }: { onlyMain?: () => Promise<boolean> } = {}) => {
+      seen.push(mainDone);
+      release();
+      expect(await onlyMain!()).toBe(false);
+      return { ok: true, added: 1 };
+    };
+    const three = await night(3, [a], false, { checks, repair });
+    expect(seen).toEqual([false]);
+    expect(preflights).toHaveLength(1);
+    expect(runsIn()).toEqual(['--no-checks', '']);
+    expect(three.said).toContain('preflight: skipped after a repair cycle whose every verify passed, so the gate runs the checks');
+    expect(three.report).toMatch(/^main fast-forwarded/);
+  });
+
+  it("tells a repair started beside main's check when every failure laid at it is main's", async () => {
+    const { branch, night } = project(gate(true), { failPrefix: 'fleet-fail:' });
+    const a = branch(3, 'a', 'a.test.ts');
+    const answers: boolean[] = [];
+    const repair = async (_id: string, _files: string[], _log: string, _attempt: number, { onlyMain }: { onlyMain?: () => Promise<boolean> } = {}) => {
+      answers.push(await onlyMain!());
+      return { ok: false, mainToo: true };
+    };
+    const three = await night(3, [a], false, { checks: checks({ ok: true }, ['core a.test.ts :: t']), repair });
+    expect(answers).toEqual([true]);
+    expect(three.report).toMatch(/^main fast-forwarded/);
+    expect(three.report).not.toMatch(/left out/);
+  });
 });
 
 describe('an early landing', () => {
