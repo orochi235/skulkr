@@ -35,18 +35,24 @@ export const ignoredOf = (members: readonly string[], tiers: Readonly<Record<str
   return off === 0 ? 'none' : off === members.length ? 'all' : 'some';
 };
 
-/** Whether a tier rule on `prefix` reaches area `id`, as the CLI's tiers (`src/tiers.mjs`) read it: the id itself, an id
- *  under it at a dot, or a scour subarea (`apps.site_1`) of an area it reaches. */
-export const tierCovers = (prefix: string, id: string): boolean => {
-  const area = id.replace(/_\d+$/, '');
-  return id === prefix || id.startsWith(`${prefix}.`) || (area !== id && tierCovers(prefix, area));
+/** An area's computed id and the partition area it was cut from, where either is not its id, as `scour ls --json`'s
+ *  `computedIds` gives them (`computedIdsFor` in `src/scourIds.mjs`). */
+export type ComputedIds = Readonly<Record<string, { readonly slot: string; readonly partition: string }>>;
+
+const under = (prefix: string, id: string) => id === prefix || id.startsWith(`${prefix}.`);
+
+/** Whether a tier rule on `prefix` reaches area `id`, as the CLI's tiers (`src/tiers.mjs`) read it: under it at a dot by
+ *  its id, its computed id, or the partition area it was cut from (`computed`). */
+export const tierCovers = (prefix: string, id: string, computed: ComputedIds = {}): boolean => {
+  const c = computed[id];
+  return under(prefix, id) || (c !== undefined && (under(prefix, c.slot) || under(prefix, c.partition)));
 };
 
 /** The tier rules ignoring group `name` sets: the group's name as a prefix where it covers every member (so an area
  *  added under it later is ignored too), else each member. Taking it back sets the same ones, and each member still
  *  off, to normal. */
-export const tierTargetsOf = (name: string, members: readonly string[], tiers: Readonly<Record<string, string>>, off: boolean): string[] => {
-  const covers = members.length > 0 && members.every((id) => tierCovers(name, id));
+export const tierTargetsOf = (name: string, members: readonly string[], tiers: Readonly<Record<string, string>>, off: boolean, computed: ComputedIds = {}): string[] => {
+  const covers = members.length > 0 && members.every((id) => tierCovers(name, id, computed));
   const base = covers ? [name] : [...members];
   return off ? base : [...new Set([...base, ...members.filter((id) => tiers[id] === 'off')])];
 };

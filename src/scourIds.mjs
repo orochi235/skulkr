@@ -59,3 +59,11 @@ export const partitionAreaFor = (renames, id) => slotFor(renames, id).replace(/_
 
 /** The ids area `id` had before, under `former` (`formerIdsIn`'s). */
 export const aliasesFor = (former, id) => Object.keys(former).filter((old) => former[old] === id).sort();
+
+/** For each of `ids` (scour area ids) whose computed id or partition area is not itself, both, by id, looked up through
+ *  `renames`: what a reader without the table (the dashboard) needs to cover an area as tiers do. */
+export const computedIdsFor = (renames, ids) => Object.fromEntries(ids.flatMap((id) => {
+  const slot = slotFor(renames, id);
+  const partition = partitionAreaFor(renames, id);
+  return slot === id && partition === id ? [] : [[id, { slot, partition }]];
+}));

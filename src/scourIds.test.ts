@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aliasesFor, currentIdFor, formerIdsFrom, partitionAreaFor, slotFor } from './scourIds.mjs';
+import { aliasesFor, computedIdsFor, currentIdFor, formerIdsFrom, partitionAreaFor, slotFor } from './scourIds.mjs';
 
 describe('scour ids', () => {
   const renames = { 'text_3': 'text.runs', 'apps.chart.src.part2': 'apps.chart.theming' };
@@ -19,5 +19,13 @@ describe('scour ids', () => {
     expect(partitionAreaFor(renames, 'apps.chart.theming')).toBe('apps.chart.src.part2');
     expect(partitionAreaFor(renames, 'stroke_2')).toBe('stroke');
     expect(partitionAreaFor(renames, 'stroke')).toBe('stroke');
+  });
+
+  it("gives the dashboard each area's computed id and partition area where either is not its id", () => {
+    expect(computedIdsFor(renames, ['text.runs', 'stroke_2', 'stroke', 'apps.chart.theming'])).toEqual({
+      'text.runs': { slot: 'text_3', partition: 'text' },
+      stroke_2: { slot: 'stroke_2', partition: 'stroke' },
+      'apps.chart.theming': { slot: 'apps.chart.src.part2', partition: 'apps.chart.src.part2' },
+    });
   });
 });

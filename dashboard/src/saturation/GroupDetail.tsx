@@ -4,7 +4,7 @@ import { Checkbox } from '@weasel-js/ui/components/Checkbox';
 import { AreaName } from './areaNames';
 import type { BumpArea, BumpQueue, TierArea } from './BumpButtons';
 import { estimate } from './format';
-import { groupBumpsOf, ignoredOf, tierTargetsOf } from './groupPick';
+import { type ComputedIds, groupBumpsOf, ignoredOf, tierTargetsOf } from './groupPick';
 import type { FixQueueRow, ListedLedger } from './saturation.types';
 import s from './LedgerDetail.module.css';
 import b from './BumpButtons.module.css';
@@ -17,12 +17,13 @@ const TITLE: Record<BumpQueue, (n: number) => string> = {
 };
 
 /** The detail panel for a group picked by its title band on the map: its areas, and Scour, Fix, and Ignore for all of them. */
-export function GroupDetail({ name, members, ledgers, queue, fixQueue, tiers, onBump, onTier, onPick }: {
+export function GroupDetail({ name, members, ledgers, queue, fixQueue, tiers, computedIds = {}, onBump, onTier, onPick }: {
   name: string;
   /** The areas it holds (`groupMembersOf`). */
   members: readonly string[];
   ledgers: readonly ListedLedger[]; queue: readonly string[]; fixQueue: readonly FixQueueRow[];
   tiers: Readonly<Record<string, string>>;
+  computedIds?: ComputedIds;
   onBump: BumpArea | null; onTier: TierArea | null; onPick: (id: string) => void;
 }) {
   const [busy, setBusy] = useState<BumpQueue | 'tier' | null>(null);
@@ -40,7 +41,7 @@ export function GroupDetail({ name, members, ledgers, queue, fixQueue, tiers, on
   };
   const ignore = (off: boolean) => {
     setAsked(off);
-    act('tier', async () => { for (const id of tierTargetsOf(name, members, tiers, off)) await onTier!(id, off ? 'off' : 'normal'); });
+    act('tier', async () => { for (const id of tierTargetsOf(name, members, tiers, off, computedIds)) await onTier!(id, off ? 'off' : 'normal'); });
   };
   const sum = (key: 'open' | 'fixed') => members.reduce((n, id) => n + (byId.get(id)?.counts[key] ?? 0), 0);
   return (

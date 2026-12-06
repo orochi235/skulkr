@@ -28,8 +28,12 @@ describe('group picks', () => {
 
   it('ignores by the group prefix where it covers every member, else member by member', () => {
     expect(tierTargetsOf('ui', ['ui.a', 'ui.b'], {}, true)).toEqual(['ui']);
-    expect(tierTargetsOf('audio', ['audio_3', 'audio.x_1'], {}, true)).toEqual(['audio']);
-    expect(tierTargetsOf('audio', ['audio_3', 'audiox_1'], {}, true)).toEqual(['audio_3', 'audiox_1']);
+    const computed = { audio_3: { slot: 'audio_3', partition: 'audio' }, 'audio.x_1': { slot: 'audio.x_1', partition: 'audio.x' }, audiox_1: { slot: 'audiox_1', partition: 'audiox' } };
+    expect(tierTargetsOf('audio', ['audio_3', 'audio.x_1'], {}, true, computed)).toEqual(['audio']);
+    expect(tierTargetsOf('audio', ['audio_3', 'audiox_1'], {}, true, computed)).toEqual(['audio_3', 'audiox_1']);
+    // A renamed part is reached through its partition area, as the table says, never by parsing its id.
+    expect(tierTargetsOf('text', ['text.runs', 'text_1'], {}, true, { 'text.runs': { slot: 'text_3', partition: 'text' }, text_1: { slot: 'text_1', partition: 'text' } })).toEqual(['text']);
+    expect(tierTargetsOf('audio', ['audio_3'], {}, true)).toEqual(['audio_3']);
     expect(tierTargetsOf('ui', ['ui.a', 'ui.b'], { 'ui.b': 'off' }, false)).toEqual(['ui', 'ui.b']);
     expect(ignoredOf(['a', 'b'], { a: 'off' })).toBe('some');
     expect(ignoredOf(['a', 'b'], { a: 'off', b: 'off' })).toBe('all');

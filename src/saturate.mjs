@@ -73,7 +73,7 @@ import { nextLines, scourNext } from './scourSession.mjs';
 import { fixBatchesCommand } from './fixBatchStats.mjs';
 import { scourArmsCommand } from './scourArms.mjs';
 import { nameCommand, withAreaIds } from './scourNames.mjs';
-import { formerIdsIn, renamesIn } from './scourIds.mjs';
+import { computedIdsFor, formerIdsIn, renamesIn } from './scourIds.mjs';
 import { renameCommand, requireRenamed } from './scourRename.mjs';
 
 /** `--lanes N`, given, sets how many fix runs a drain keeps going (`lanes.mjs`), a drain already live included. */
@@ -365,8 +365,10 @@ export const saturateCommand = async (cfgIn, runner, root, argv, say = (line) =>
       const rulings = rulingsUnder(cfg, root);
       const fixQueue = fixQueueIn(cfg, list, undefined, rulings);
       const handFixes = withBatchSizes(handFixesIn(cfg, root), fixQueue);
-      const tiers = Object.fromEntries(tieredIn(tierRulesOf(cfg), [...new Set([...Object.keys(areaLines), ...list.map((l) => l.id)])], renamesIn(cfg, root)));
-      say(JSON.stringify({ ledgers: list, queue: queue.ids, planned: queue.planned, delveCut: queue.cut, subareas: subareasAt(cfg, root, cfg.git.main), areaLines, tiers, areaTargets: areaTargetsAt(cfg, root, cfg.git.main), fixQueue, history: scourHistoryIn(cfg, list, runs, ledgerOf, handFixes), landings, waiting: waitingBranchesIn(cfg, root, list, runs, landings), bumps: bumpsOf(cfg), handFixes, ejected: ejectedListedIn(cfg, list, runs, rulings), fixDrain: liveDrainOf(cfg, 'fix'), delveDrain: liveDelveDrainOf(cfg), splitQueue: splitQueueIn(cfg, root), splitDrain: liveSplitDrainOf(cfg), account: accountLabelFor(configDir()), asOf: new Date().toISOString() }));
+      const ids = [...new Set([...Object.keys(areaLines), ...list.map((l) => l.id)])];
+      const renames = renamesIn(cfg, root);
+      const tiers = Object.fromEntries(tieredIn(tierRulesOf(cfg), ids, renames));
+      say(JSON.stringify({ ledgers: list, queue: queue.ids, planned: queue.planned, delveCut: queue.cut, subareas: subareasAt(cfg, root, cfg.git.main), areaLines, tiers, areaTargets: areaTargetsAt(cfg, root, cfg.git.main), fixQueue, history: scourHistoryIn(cfg, list, runs, ledgerOf, handFixes), landings, waiting: waitingBranchesIn(cfg, root, list, runs, landings), bumps: bumpsOf(cfg), handFixes, ejected: ejectedListedIn(cfg, list, runs, rulings), fixDrain: liveDrainOf(cfg, 'fix'), delveDrain: liveDelveDrainOf(cfg), splitQueue: splitQueueIn(cfg, root), splitDrain: liveSplitDrainOf(cfg), computedIds: computedIdsFor(renames, ids), account: accountLabelFor(configDir()), asOf: new Date().toISOString() }));
     } else {
       for (const line of ledgerListLines(list)) say(line);
     }
