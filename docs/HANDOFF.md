@@ -23,9 +23,18 @@ Rounds (run, area, state): 240 svg.smil fixing; 241 ui.testing fixing.
 
 ## Next (2026-12-06, session 01SfWvng)
 
-- **Mike (2026-12-06 ~00:05): "start on the todos we added, starting with the priority slider".** The slider is done
-  (`4fc5ec3`, verified on the live dashboard). Guided-run tracking is built (`scour guide ls`, the Landing panel's
-  "Guided runs"). Live-card liveness is done (`bf5683a`, verified on a live delve card). **Next: the rest of that day's TODO entries** (kouhai t-979).
+- **Mike (2026-12-06 ~00:05): "start on the todos we added, starting with the priority slider"; then (~00:30) "more
+  todo entries".** The list is kouhai t-979. Done: priority slider, guided-run tracking, live-card liveness, per-source
+  pricing (`ec98d3f`), the partition writer (`6b25e6c`), fix hero cost (`0cb136d`), pass readouts (`4053ba8`); the
+  unscheduled fix ruling was already closed by `b623d1b`. **Next: the spot round's shelf tile label** (TODO P3 "A spot
+  fix round's shelf tile says `(fix run N)`": `shelfOf` in `dashboard/src/saturation/HandFixes.tsx` sets `run: b.n`,
+  and `FixShelf.tsx`'s tile title prints it as a fix run; give a hand tile its own label), then the verify pool entry
+  (needs a real run to watch, so likely stays open).
+- **Per-source pricing moved weasel's limits** (2026-12-06, README "Pricing by source"): Claude delves $0.86 → $2.48,
+  Codex $0.86 → $0.24; weasel's lanes delve with Codex, and the same 217 of 503 queued areas stop either way. Mike has
+  not seen these numbers yet; tell him if he hasn't acknowledged them. Reverse by reverting `ec98d3f`.
+- **Mike (2026-12-06 ~00:55): "the counts in svg.smil's queue row are wrong"** — fixed in `c350c39` (live fix rows'
+  Open/Batches now give the area's figures, run progress beside the phase), verified on the live dashboard.
 - **The eval harness** (kouhai t-978, Mike: "yes" to running it, then "spawn a new tab for the eval harness") is
   session skulkr-cd's, in worktree `.worktrees/review-trial`. Fleet runs of it still need Mike's go, naming the nodes.
 - **The dashboard can't be typechecked or tested on the fleet**: nodes build it against published weasel 2.0.0, not
