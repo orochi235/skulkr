@@ -29,6 +29,7 @@ import { SpendTally } from './SpendTally';
 import { HeaderStats, headerStatsOf } from './HeaderStats';
 import type { FixQueueRow, QueueKind, SaturationLedger, SplitQueueRow } from './saturation.types';
 import { queueIdsFor, readQueueMode, ScourQueue, type QueueMode } from './ScourQueue';
+import { HistoryPanel } from './HistoryList';
 import { SATURATION_LIVE_POLL_MS, SATURATION_POLL_MS, useSaturation } from './useSaturation';
 import { useSaturationArea } from './useSaturationArea';
 import { useWholeLedgers } from './useWholeLedgers';
@@ -48,6 +49,7 @@ const MAP = { min: 120, max: 2000, initial: 360 } as const;
 const DETAIL_MIN = 96;
 const QUEUE = { min: 80, max: 600, initial: 160 } as const;
 const LANDING = { min: 60, max: 600, initial: 140 } as const;
+const HISTORY = { min: 60, max: 600, initial: 160 } as const;
 const NOW = { min: 80, max: 1600, initial: 340 } as const;
 
 const NO_QUEUE: readonly string[] = [];
@@ -121,6 +123,7 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
   const [mapHeight, setMapHeight, keepMapHeight] = useViewerPref('saturation.map', MAP.initial, readSize);
   const [queueHeight, setQueueHeight, keepQueueHeight] = useViewerPref('saturation.queue', QUEUE.initial, readSize);
   const [landingHeight, setLandingHeight, keepLandingHeight] = useViewerPref('saturation.landing', LANDING.initial, readSize);
+  const [historyHeight, setHistoryHeight, keepHistoryHeight] = useViewerPref('saturation.history', HISTORY.initial, readSize);
   const [nowHeight, setNowHeight, keepNowHeight] = useViewerPref('saturation.now', NOW.initial, readSize);
   const [queueMode, setQueueMode, keepQueueMode] = useViewerPref<QueueMode>('saturation.queueMode', 'delve', readQueueMode);
   const root = useRef<HTMLDivElement>(null);
@@ -133,8 +136,9 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
     root.current?.style.setProperty('--saturation-map-height', `${mapHeight}px`);
     root.current?.style.setProperty('--saturation-queue-height', `${queueHeight}px`);
     root.current?.style.setProperty('--saturation-landing-height', `${landingHeight}px`);
+    root.current?.style.setProperty('--saturation-history-height', `${historyHeight}px`);
     root.current?.style.setProperty('--saturation-now-height', `${nowHeight}px`);
-  }, [listWidth, mapHeight, queueHeight, landingHeight, nowHeight]);
+  }, [listWidth, mapHeight, queueHeight, landingHeight, historyHeight, nowHeight]);
 
   const ledgers = state.status === 'ready' ? state.ledgers : [];
   const listed = state.status === 'ready' ? state : null;
@@ -219,12 +223,17 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
             <div className={[s.left, landing && s.withLanding].filter(Boolean).join(' ')}>
               <ScourQueue
                 mode={queueMode} onMode={(m) => { setQueueMode(m); keepQueueMode(m); }}
-                queue={queue} planned={state.status === 'ready' ? state.planned : 0} cut={state.status === 'ready' ? state.delveCut : []} fixQueue={fixQueue} splitQueue={splitQueue} history={state.history} ledgers={ledgers} {...(bumps ? { bumps } : {})} picked={picked} onPick={pick}
+                queue={queue} planned={state.status === 'ready' ? state.planned : 0} cut={state.status === 'ready' ? state.delveCut : []} fixQueue={fixQueue} splitQueue={splitQueue} ledgers={ledgers} {...(bumps ? { bumps } : {})} picked={picked} onPick={pick}
                 {...(bumpArea ? { onOrder: bumpArea } : {})} {...(runAreas ? { onRun: runAreas } : {})} reveal={reveal} drains={{ fix: state.status === 'ready' ? state.fixDrain ?? null : null, delve: state.status === 'ready' ? state.delveDrain ?? null : null, split: state.status === 'ready' ? state.splitDrain : null }}
               />
               <ResizeHandle
                 orientation="horizontal" value={queueHeight} min={QUEUE.min} max={QUEUE.max}
                 onInput={setQueueHeight} onChange={keepQueueHeight} aria-label="Resize the queue"
+              />
+              <HistoryPanel rows={state.history} picked={picked} onPick={pick} />
+              <ResizeHandle
+                orientation="horizontal" value={historyHeight} min={HISTORY.min} max={HISTORY.max}
+                onInput={setHistoryHeight} onChange={keepHistoryHeight} aria-label="Resize the history"
               />
               {landing && <>
                 <LandingPanel

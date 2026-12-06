@@ -16,18 +16,18 @@
   gap: var(--wzl-space-2);
 }
 
-/* The queue, then the landing panel and hand-fix times where shown, each with its seam, then the area list, which takes the
+/* The queue, the history, then the landing panel where shown, each with its seam, then the area list, which takes the
    rest. */
 .left {
   display: grid;
-  grid-template-rows: min(var(--saturation-queue-height, 160px), 60%) auto minmax(0, 1fr);
+  grid-template-rows: min(var(--saturation-queue-height, 160px), 40%) auto min(var(--saturation-history-height, 160px), 30%) auto minmax(0, 1fr);
   gap: var(--wzl-space-2);
   min-height: 0;
   min-width: 0;
 }
 
 .left.withLanding {
-  grid-template-rows: min(var(--saturation-queue-height, 160px), 45%) auto min(var(--saturation-landing-height, 140px), 35%) auto minmax(0, 1fr);
+  grid-template-rows: min(var(--saturation-queue-height, 160px), 35%) auto min(var(--saturation-history-height, 160px), 25%) auto min(var(--saturation-landing-height, 140px), 25%) auto minmax(0, 1fr);
 }
 
 .right {

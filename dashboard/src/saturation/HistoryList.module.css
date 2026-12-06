@@ -1,4 +1,8 @@
 /* The queue's list, its head and rows, with columns for a run: when, delve or fix, area, outcome, spend. */
+.pane { composes: pane from './ScourQueue.module.css'; }
+.head { composes: head from './ScourQueue.module.css'; }
+.title { composes: title from './ScourQueue.module.css'; }
+.count { composes: count from './ScourQueue.module.css'; }
 .scroll { composes: scroll from './ScourQueue.module.css'; }
 .list { composes: list from './ScourQueue.module.css'; }
 .columns { composes: columns from './ScourQueue.module.css'; }

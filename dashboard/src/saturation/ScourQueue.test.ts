@@ -48,8 +48,8 @@ describe('the live delves the Delve list heads', () => {
 
 describe('the Split mode', () => {
   it('shows only while a parent waits to split, and numbers the parents on the map', () => {
-    expect(modesFor(false).map((m) => m.value)).toEqual(['delve', 'fix', 'history']);
-    expect(modesFor(true).map((m) => m.value)).toEqual(['delve', 'fix', 'split', 'history']);
+    expect(modesFor(false).map((m) => m.value)).toEqual(['delve', 'fix']);
+    expect(modesFor(true).map((m) => m.value)).toEqual(['delve', 'fix', 'split']);
     expect(queueIdsFor('split', ['d'], [], [{ area: 'p', parts: ['p_1', 'p_2'], open: 2, held: null }])).toEqual(['p']);
   });
 });

@@ -49,6 +49,20 @@ const tagOf = (r: ScourHistoryRow, numbers: ReadonlyMap<ScourHistoryRow, number>
 /** The most rows the History tab lists. */
 const SHOWN = 100;
 
+/** The left column's History pane, between the queue and the area list: its head counts the runs, its list is
+ *  `HistoryList`'s. */
+export function HistoryPanel({ rows, picked, onPick }: { rows: readonly ScourHistoryRow[]; picked: string | null; onPick: (id: string) => void }) {
+  return (
+    <section className={s.pane} aria-label="Scour history">
+      <header className={s.head}>
+        <h2 className={s.title}>History</h2>
+        <span className={s.count}>{rows.length.toLocaleString('en-US')} runs</span>
+      </header>
+      <HistoryList rows={rows} picked={picked} onPick={onPick} />
+    </section>
+  );
+}
+
 /** The runs scour has done, those running first, then the newest `SHOWN`: when, delve or fix, the area led by its
  *  run's tag (a fix run's number, a delve's within its area), the outcome and the spend. A row picks its ledger. */
 export function HistoryList({ rows, picked, onPick }: { rows: readonly ScourHistoryRow[]; picked: string | null; onPick: (id: string) => void }) {

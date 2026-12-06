@@ -1,6 +1,5 @@
 import { SegmentedBar } from '@weasel-js/ui/components/Segmented';
-import { HistoryList } from './HistoryList';
-import type { FixQueueRow, ListedLedger, QueueBumps, QueueKind, ScourHistoryRow, SplitQueueRow } from './saturation.types';
+import type { FixQueueRow, ListedLedger, QueueBumps, QueueKind, SplitQueueRow } from './saturation.types';
 import s from './ScourQueue.module.css';
 import type { OrderQueue } from './QueueRows';
 import { FixList } from './FixList';
@@ -11,12 +10,12 @@ export { fixingCellsOf } from './queueMarks';
 import type { QueueSort } from './queueOrder';
 import { useEffect, useRef, useState } from 'react';
 
-export type QueueMode = QueueKind | 'history';
+export type QueueMode = QueueKind;
 
-const MODES = [{ value: 'delve', label: 'Delve' }, { value: 'fix', label: 'Fix' }, { value: 'split', label: 'Split' }, { value: 'history', label: 'History' }] as const satisfies readonly { value: QueueMode; label: string }[];
+const MODES = [{ value: 'delve', label: 'Delve' }, { value: 'fix', label: 'Fix' }, { value: 'split', label: 'Split' }] as const satisfies readonly { value: QueueMode; label: string }[];
 
 /** A stored queue mode, when it is one. */
-export const readQueueMode = (stored: string): QueueMode | undefined => (stored === 'delve' || stored === 'fix' || stored === 'split' || stored === 'history' ? stored : undefined);
+export const readQueueMode = (stored: string): QueueMode | undefined => (stored === 'delve' || stored === 'fix' || stored === 'split' ? stored : undefined);
 
 /** The modes the switch offers: Split only while a parent waits to split or its drain runs. */
 export const modesFor = (splitting: boolean) => MODES.filter((m) => m.value !== 'split' || splitting);
@@ -24,17 +23,17 @@ export const modesFor = (splitting: boolean) => MODES.filter((m) => m.value !== 
 /** The areas a mode's queue numbers, in its order, for the map's numbers. Fix leaves out its live runs, which its list
  *  marks `▸` and numbers none, so the map and the list agree. History numbers none. */
 export const queueIdsFor = (mode: QueueMode, queue: readonly string[], fixQueue: readonly FixQueueRow[], splitQueue: readonly SplitQueueRow[] = []): readonly string[] =>
-  mode === 'fix' ? fixQueue.filter((r) => !r.running).map((r) => r.area) : mode === 'split' ? splitQueue.map((r) => r.area) : mode === 'history' ? [] : queue;
+  mode === 'fix' ? fixQueue.filter((r) => !r.running).map((r) => r.area) : mode === 'split' ? splitQueue.map((r) => r.area) : queue;
 
 /**
- * Two queues and a history, one shown at a time by the switch in its head: Delve, the areas `scour run` would delve, in
+ * Three queues, one shown at a time by the switch in its head: Delve, the areas `scour run` would delve, in
  * its order, each with its size in lines after its name and its defects already known, the `planned` ones a live `scour
  * run` has still to delve first, then those above its cut (`DelveList`); Fix, the fix queue (`skulkr scour queue`), its
- * live runs first (`FixList`); and History, the delves and fix runs done, newest first. A row picks its area. Its column
+ * live runs first (`FixList`); and Split, the delved parents waiting to split. A row picks its area. Its column
  * heads scroll with its rows, pinned at the top, so the two share one width, and sort the view by their column; with
  * `onOrder` and no sort, dragging a queued row reorders its queue.
  */
-export function ScourQueue({ mode: chosen, onMode, queue, planned = 0, cut = [], fixQueue, splitQueue = [], history = [], ledgers, bumps = NO_BUMPS, picked, onPick, onOrder, onRun, drains = NO_DRAINS, reveal = 0 }: {
+export function ScourQueue({ mode: chosen, onMode, queue, planned = 0, cut = [], fixQueue, splitQueue = [], ledgers, bumps = NO_BUMPS, picked, onPick, onOrder, onRun, drains = NO_DRAINS, reveal = 0 }: {
   mode: QueueMode; onMode: (mode: QueueMode) => void;
   queue: readonly string[]; planned?: number;
   /** The areas above the delve queue's cut. */
@@ -42,7 +41,7 @@ export function ScourQueue({ mode: chosen, onMode, queue, planned = 0, cut = [],
   fixQueue: readonly FixQueueRow[];
   /** The delved parents waiting to split. */
   splitQueue?: readonly SplitQueueRow[];
-  history?: readonly ScourHistoryRow[]; ledgers: readonly ListedLedger[];
+  ledgers: readonly ListedLedger[];
   /** The areas `skulkr scour bump` put at each queue's head, each row marked with a bolt. */
   bumps?: QueueBumps;
   picked: string | null; onPick: (id: string) => void;
@@ -73,16 +72,16 @@ export function ScourQueue({ mode: chosen, onMode, queue, planned = 0, cut = [],
     if (row) row.scrollIntoView({ block: 'nearest' });
     else pane.current?.querySelector<HTMLElement>('[role="option"]')?.scrollIntoView({ block: 'nearest' });
   }, [reveal, mode, queue, fixQueue]);
-  const count = mode === 'fix' ? fixQueue.length : mode === 'split' ? splitQueue.length : mode === 'history' ? history.length : delving.length + queue.length;
+  const count = mode === 'fix' ? fixQueue.length : mode === 'split' ? splitQueue.length : delving.length + queue.length;
   return (
     <section ref={pane} className={s.pane} aria-label="Scour queue">
       <header className={s.head}>
         <h2 className={s.title}>Queue</h2>
         <SegmentedBar aria-label="Queue mode" size="sm" items={modesFor(splitting)} value={mode} onChange={(v) => v && onMode(v)} />
-        <span className={s.count}>{count.toLocaleString('en-US')} {mode === 'history' ? 'runs' : mode === 'split' ? 'parents' : 'areas'}</span>
-        {mode !== 'history' && <DrainState drain={drains[mode] ?? null} />}
+        <span className={s.count}>{count.toLocaleString('en-US')} {mode === 'split' ? 'parents' : 'areas'}</span>
+        <DrainState drain={drains[mode] ?? null} />
       </header>
-      {mode === 'history' ? <HistoryList rows={history} picked={picked} onPick={onPick} /> : mode === 'split'
+      {mode === 'split'
         ? <SplitList rows={splitQueue} picked={picked} onPick={onPick} onRun={runFor('split')} {...sortFor('split')} />
         : mode === 'fix'
         ? <FixList rows={fixQueue} ledgers={ledgers} runs={fixRunsOf(ledgers)} bumped={bumps.fix} picked={picked} onPick={onPick} onOrder={orderFor('fix')} onRun={runFor('fix')} {...sortFor('fix')} />
