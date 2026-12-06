@@ -206,6 +206,8 @@ export interface ScourLive {
   readonly landingRepairs?: ScourLanding['repairs'];
   /** A fix run's batches, each its plan number and the defects it sends (null for a delve, or a run from before them). */
   readonly batches?: readonly { readonly n: number; readonly ids: readonly string[] }[] | null;
+  /** A fix run's spend on its batches back so far; null for a delve, none from an older service. */
+  readonly spentUsd?: number | null;
   readonly jobs: readonly ScourJob[];
   /** The last lines of its `scour.log`, each led by its ISO time. */
   readonly log: readonly string[];

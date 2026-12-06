@@ -130,10 +130,10 @@ const fixJobsIn = (runDir) => {
 };
 
 /** The batches a fix run canceled after them ended with, null for any other. */
-const haltedAtOf = (runDir) => {
-  const record = readJson(join(runDir, 'record.json'));
-  return record?.halted ? record.batches.length : null;
-};
+const haltedAtOf = (record) => (record?.halted ? record.batches.length : null);
+
+/** What a fix run's batches back so far cost, from its record; 0 before any is back. */
+const spentOf = (record) => (record?.batches ?? []).reduce((sum, b) => sum + (b.costUsd ?? 0), 0);
 
 const VERIFYING = /^skulkr: verifying the fixer/;
 const ON_FLEET = /^skulkr: on the fleet as (\S+)/;
@@ -188,7 +188,8 @@ export const liveScourOf = (cfg, id, n = 8) => {
   const log = scourLogOf(cfg, id);
   // A fix run keeps its jobs in its own run directory (`fix-<N>`), one per batch, keyed `b<k>`.
   // A canceled fix run has no more batches than it ended with, so what is left of it is its landing.
-  const haltedAt = lease.jobs ? haltedAtOf(join(scourStateDirOf(cfg), lease.jobs)) : null;
+  const record = lease.jobs ? readJson(join(scourStateDirOf(cfg), lease.jobs, 'record.json')) : null;
+  const haltedAt = haltedAtOf(record);
   const jobs = lease.jobs ? fixJobsIn(join(scourStateDirOf(cfg), lease.jobs)) : jobsIn(dir);
   return {
     pid: lease.pid,
@@ -208,6 +209,8 @@ export const liveScourOf = (cfg, id, n = 8) => {
     batches: lease.batches ?? null,
     // A fix run's lease names its run directory, `fix-<N>`; its branches are `<prefix><N>-…` (`scour59`).
     run: Number(/^fix-(\d+)$/.exec(lease.jobs ?? '')?.[1]) || null,
+    // A fix run's spend on the batches back so far (a batch's cost is known once it ends); null for a delve.
+    spentUsd: lease.jobs ? spentOf(record) : null,
     jobs,
     log: existsSync(log) && statSync(log).mtimeMs >= Date.parse(lease.at) ? lastLines(log, n) : [],
   };

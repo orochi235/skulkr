@@ -159,6 +159,7 @@ export const fixStatsOf = (l: SaturationLedger, max: number | null): Stat[] => {
   return [
     ['batch', max ? `${Math.min(under, max)}/${max}` : String(under), STAT_TONE.light],
     ...(commits ? [['commit', `${Math.min(commits.done + 1, commits.of)}/${commits.of}`, STAT_TONE.light] satisfies Stat] : []),
+    ...(l.running?.spentUsd != null ? [['spent', usd(l.running.spentUsd), STAT_TONE.light, 'What its batches back so far cost: a batch\'s cost is known once it ends.'] satisfies Stat] : []),
     ...(shelf ? shelfCountsOf(shelf, landedRunsOf(l)) : []).map(([status, n]): Stat => [status === 'checking' ? 'verifying' : status, String(n), shelfToneOf(status)]),
   ];
 };

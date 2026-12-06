@@ -80,6 +80,15 @@ describe('fixStatsOf', () => {
     ]);
   });
 
+  it("shows what a live run's batches back so far cost, and nothing from a service that does not say", () => {
+    const fix = { lastRun: { n: 3, started: null, finished: null }, batches: [], ask: [], statuses: {} };
+    const running = (spentUsd?: number | null) => ({ does: 'fix', jobs: [], log: [], max: 2, ...(spentUsd === undefined ? {} : { spentUsd }) });
+    const words = (l: unknown) => fixStatsOf(l as SaturationLedger, 2).map(([word, value]) => `${word} ${value}`);
+    expect(words({ fix, running: running(1.5) })).toContain('spent $1.50');
+    expect(words({ fix, running: running(0) })).toContain('spent $0.00');
+    expect(words({ fix, running: running() }).some((w) => w.startsWith('spent'))).toBe(false);
+  });
+
   it('numbers the batch under way, and stays on the last once every batch is back', () => {
     const batches = [{ defects: [{ id: 'D1' }] }, { defects: [{ id: 'D2' }] }];
     const ledger = (d2: string) => ({ fix: { lastRun: { n: 3, started: null, finished: null }, batches, ask: [], statuses: {

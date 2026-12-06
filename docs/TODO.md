@@ -16,9 +16,6 @@ Open work on skulkr. Each entry says when it closes.
   (1,306). Codex's share of singletons is no higher overall (43.9% against Claude's 44.7%), but in ledgers both ran
   it is 54.3% against 44.1%, mostly finds Claude never re-sees. Closes when Codex-only areas' unseen estimates are
   checked against a Claude delve run on the same areas afterward, or the correlation is modeled.
-- [ ] (P3) A live fix run's hero shows no cost (Mike, 2026-12-01; kouhai t-814): `fixStatsOf`
-  (`dashboard/src/saturation/RunRow.tsx`) lists batch, commit, and shelf counts only, though the run's record carries
-  `costUsd`. Closes when the live fix card shows what the run has spent.
 - [ ] (P3) The dashboard's pass readouts count every pass, not those since the code last moved: `passStatOf`
   (`LedgerHero.tsx`) and `delvingText` (`DelveList.tsx`) read `occasions + 1`, while the stop rule's limits count
   `stats.own` (`estimateOf`, `src/saturation.mjs`, since 2026-12-03). GradientEditor read "pass 10/…" after fix run 132
