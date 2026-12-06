@@ -51,9 +51,10 @@ from `~/src/weasel`). Each round: `scour guide <area>` opens it on the plan's ba
 
 - **Watch the landings, then verify each branch is in `main`** (`git -C ~/src/weasel merge-base --is-ancestor
   <branch> main`, or the batch's `Merge branch '<branch>'` in `git log main`) before trusting a `fixed` record:
-  these started before the left-out fix below, so they run the old code. In flight: one train carrying 235
-  Keycaps.diagram, 233 stroke.trim, 232 text.measure, 236 ItemList, 238 part5_1; 239 TokenPanel.scale and 237
-  part4_3 waiting for the merge lock. Logs: `land<N>.log` in the session scratchpad
+  these started before the left-out fix below, so they run the old code. 232 text.measure, 235 Keycaps.diagram,
+  236 ItemList and 238 part5_1 landed at weasel `2dbcd16982` (branches gone). 233 stroke.trim was left out ("not
+  repairable this round"); its branch `scour233-stroke_4-b1` stays and lands again. 239 TokenPanel.scale and 237
+  part4_3 were waiting for the merge lock; their branches are not in `main` yet. Logs: `land<N>.log` in the session scratchpad
   `/private/tmp/claude-501/s/391373678709/scratchpad/`. 230 + 231 landed at weasel `c9b45def2f`, verified.
 - **234 Timeline.view: landing** (Mike ~23:40: "ok on the first two": keep `TimeRuler`'s `onSeek` optional), log
   `land234.log`.
