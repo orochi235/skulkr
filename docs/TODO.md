@@ -23,14 +23,6 @@ Open work on skulkr. Each entry says when it closes.
   `~/.local/state/weasel-skulkr/scour/landings.jsonl` on 2026-12-05: `landMin` median 7.6 clean, 10–35 red. Closes when
   the next few red landings' `landMin` and the lock wait (`waitedMin.lock`) of landings queued behind them are read
   against that.
-- [ ] (P2) A per-area priority from 1 to 5 in place of tiers (Mike, 2026-12-05: "can we add a detent slider to each
-  region that gives it a priority between 1 (high) and 5?", "we also want lenses to represent priority"). Designed,
-  unbuilt: priorities replace `src/tiers.mjs`'s pin/normal/low (pin→1, normal→3 default, low→5; `off` stays); queues
-  and round planning sort by priority first; 1 keeps pin's "picked until it settles", 5 keeps low's
-  `saturate.minPasses` delve cap, 2 and 4 only order; `skulkr tier <prefix> 1..5|off` with the old words as aliases; a
-  five-stop slider in the dashboard's area and group details posting to `tenantTierPath`; a `saturationPriority` lens
-  in `dashboard/src/audits/heatMetrics.ts` replacing AreaDetail's tier line; a CLAUDE.md parity line. Waits on Mike:
-  does 1 keep pin's every-round pick or only sort first (proposed: keep)? Closes when built.
 - [ ] (P2) The per-defect limit's going rate takes one median over every source's passes (`goingRateOf` in
   `src/scourPrice.mjs`), so with weasel's delves on Codex (2026-12-05) a Codex-priced rate stops Claude delves early and a Claude-priced one lets Codex delves run long. Codex's
   singletons may also inflate Chao2's unseen count: `animator.engine_5`'s rose from 5.7 to 19.1 over five Codex

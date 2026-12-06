@@ -72,8 +72,9 @@ from `~/src/weasel`). Each round: `scour guide <area>` opens it on the plan's ba
 
 Unanswered; each changes what gets built or ruled.
 
-- **Priority 1 and pin**: TODO "A per-area priority from 1 to 5" is designed and waits on whether priority 1 keeps
-  pin's every-round pick or only sorts first (proposed: keep).
+- **Priority 1 and pin**: built (`4fc5ec3`) with priority 1 keeping pin's every-round pick, my default; confirm or say
+  "sort only". Weasel's eight former pins (`cursor`, `history`, `registry`, `renderer.cache`, `routing.*`) are now
+  priority 1, so they also head `scour run` and the fix queue, which pins never did. Lower them if that's unwanted.
 - **font_3 D8**: weasel landing 213's capstone repair removed the fix (`warnNoFallbackOnce`) while the record says
   fixed. Dismiss it, or reopen it with the warning restored and no double warning? Decides whether `font_3` returns
   to the fix queue.
