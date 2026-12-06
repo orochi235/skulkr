@@ -11,12 +11,8 @@ Commit each verified change on `main` without asking (Mike, 2026-11-27).
 
 ### Next, word for word
 
-- **Re-land guided fix 229 (`svg.part2_2`)**, still mine (skulkr-ba left it to this session). Branch
-  `scour229-svg.part2_2-b1` at `623cc98acf`, local only, 36 commits. Fix its two failures first (`check:proto-index` at
-  `packages/svg/src/patterns.ts:140,143`: use `getOwn`/`setOwn` from `@weasel-js/registry`; 2 tests in
-  `fromKit.trim.test.ts`). Its record predates skulkr-ba's fix `2062b56` and still reads as landed: correct its
-  `record.json` landing by hand or go through `scour fix svg.part2_2 --land` (`relandFix`). Details in the 22:45
-  section below.
+- **Guided fix 229 (`svg.part2_2`) belongs to skulkr-ba** (Mike: "take it over", 2026-12-06): it fixes the branch
+  and re-lands it. Leave its branch and record alone.
 - **Rulings form**, https://claude.ai/artifact/LPoD5q9KPHGmNDNksDoVAd. Ingest with `db_list` collection `answers` and
   `skulkr scour rule` (skill `skills/skulkr-rule`), then delete each recorded question's card from the page's `Q` array
   and its `answers/<id>` document (Mike: "delete the ones i've disposed of"); cards keep their q-numbers. Open: q01
