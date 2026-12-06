@@ -94,6 +94,10 @@ export const fixSizeOf = (value) => {
 };
 
 export const defectsBatchOf = (plan, ids) => {
+  if (ids.length > SIZE_LIMIT) {
+    const cut = plan.batches.map((b) => `${b.n}: ${b.defects.map((d) => d.id).join(',')}`).join('; ');
+    throw new Error(`--defects names ${ids.length} defects; a batch holds at most ${SIZE_LIMIT}. Send them as the plan's batches (--batch k)${cut ? `: ${cut}` : ''}`);
+  }
   const all = plan.batches.flatMap((b) => b.defects.map((d) => ({ d, n: b.n })));
   const picked = ids.map((id) => all.find((x) => x.d.id === id) ?? (() => { throw new Error(`no batch holds ${id}`); })());
   return { n: picked[0].n, defects: picked.map((x) => x.d), files: [...new Set(picked.flatMap((x) => x.d.files ?? []))] };

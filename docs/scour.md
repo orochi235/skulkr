@@ -181,7 +181,9 @@ their verify and checks on the fleet (`runner: 'local'`, so `checksOnFleet` hold
 - **Fixed elsewhere** (2026-11-27): the plan leaves out every defect the registry records `fixed` (a round's fixer
   or a hand fix closed it), and the Scour page's shelf and fix queue plan the same way (`registryFixedIn`).
 - **Sending defects again** (2026-11-27): `--defects D37,D22,…` makes one batch of exactly those defects, numbered as
-  the first one's batch, for what a batch left unfixed.
+  the first one's batch, for what a batch left unfixed. It refuses more than 16, a batch's cap, and names the plan's
+  batches to send instead (2026-12-05), as `scour guide` does too: one guided fix had taken all 35 of an area's open
+  defects as a single batch.
 - **Stacking** (2026-11-27, `src/scourFixBase.mjs`): an area's fixes build on each other, so its newest
   `scour<N>-<area>-b<k>` branch holds all of them and lands alone. Each batch is fixed on the tip of the run's last
   batch that applied and did not fail its verify (a failed one keeps its branch, for a look, but nothing builds on it).
