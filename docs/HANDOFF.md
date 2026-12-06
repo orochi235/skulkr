@@ -38,6 +38,26 @@ Commit each verified change on `main` without asking (Mike, 2026-11-27).
 - Mike asked how a fix is tested on its way to `main`; the answer is a page, "How a fix reaches main",
   https://claude.ai/artifact/4CdqT64oyB88ozJqgMsH1Y (per-fixer verify, per-batch gate, what runs twice).
 
+## Landing speed (2026-12-06 ~23:55, session 01SfWvnc): guided verify and capstone cycle built; one question open
+
+Mike asked (~23:00) "can you look at recent merge jobs and see why they had test failures? also measure how long
+each failure cost in real time", then "make those changes", then (23:40) "how the FUCK have we not landed a branch in
+that whole time?" and "yes, coordinate with a8 and build it". The number: minutes a red landing holds the merge lock,
+from `landMin` in `~/.local/state/weasel-skulkr/scour/landings.jsonl` (clean median 7.6, red 10–35 on 2026-12-05).
+
+Built on `main` (`git log --oneline 0bc0d55^..HEAD`): a guided run's `--land` verifies its commits before boarding
+and skips the landing preflight once that passes (docs/scour.md "Guided fix runs"); the first capstone cycle's repairs
+start beside `main`'s check, and the gate after an all-passing repair cycle runs the checks itself with no preflight
+(README "Preflight"); weasel's fixer brief names `getOwn`/`setOwn`. Landings already running when these landed use
+the old code. None has yet been measured on a real landing: read `landings.jsonl` after the next few red ones.
+
+### Next, word for word
+
+- **Asked Mike, unanswered (~23:45):** "if your run fails and you have to drop out and repair, should you have to
+  forfeit the merge lock if someone else is waiting?" My recommendation: yes, release the lock for the repair's model
+  and verify (about 9 minutes of 235's 25) when another landing waits, and take it back at the head of the line; the
+  retest after a repair already re-gates, merging in whatever landed meanwhile. Unbuilt; build only on his go.
+
 ## Parallel (2026-12-06 ~23:30, session skulkr-ba): guided fixes 230–239; left-out landing bug fixed; renames built, unmerged
 
 Mike (~22:00): "let's do some guided fix rounds", then (on the queue's top) "the top 4 in the queue to start next
