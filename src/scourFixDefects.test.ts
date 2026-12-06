@@ -15,6 +15,6 @@ describe('--defects', () => {
   it("refuses more than a batch holds, naming the plan's batches to send instead", () => {
     const plan = planOf([16, 16, 3]);
     const ids = plan.batches.flatMap((b) => b.defects.map((d) => d.id));
-    expect(() => defectsBatchOf(plan, ids)).toThrow(/names 35 defects; a batch holds at most 16.*--batch k\): 1: D1,.*; 3: D33,D34,D35/);
+    expect(() => defectsBatchOf(plan, ids)).toThrow(/names 35 defects; a batch holds at most 32.*--batch k\): 1: D1,.*; 3: D33,D34,D35/);
   });
 });

@@ -7,8 +7,8 @@ import { isRecurrent } from './triageFields.mjs';
 /** The most defects one fixer is handed unless `--size` says otherwise. */
 export const BATCH_MAX = 16;
 
-/** The largest `--size`: past 8 only for measuring what batch size costs (docs/scour.md "Whether batching saves"). */
-export const SIZE_LIMIT = 16;
+/** The largest `--size` and `--defects` batch: a full-size round takes an area's whole open list in one fixer (Mike, 2026-12-06). */
+export const SIZE_LIMIT = 32;
 
 /** A `where` or `fix` entry's file: `src/a.ts:120 (fn)` and `` `src/a.ts` (`fn`) `` are `src/a.ts`. */
 export const fileOf = (where) => String(where ?? '').replace(/`/g, '').trim().split(/[\s:(]/)[0] ?? '';
