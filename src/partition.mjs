@@ -1,5 +1,6 @@
 /**
- * Splits the project's source into audit areas of at most `partition.maxFiles` files, by directory. An area's id
+ * Splits the project's source into audit areas of at most `partition.maxFiles` files (and, when it is set,
+ * `partition.maxLines` lines), by directory. An area's id
  * is its directory's path (through the config's `areaId`), so regenerating keeps the id of every directory whose
  * shape did not change.
  *
@@ -9,20 +10,23 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
-const tree = () => ({ files: [], dirs: new Map(), count: 0 });
+const tree = () => ({ files: [], dirs: new Map(), count: 0, lines: 0 });
 
-const build = (cfg, paths) => {
+const build = (cfg, paths, linesOf) => {
   const roots = new Map();
   for (const path of paths) {
     const root = path.match(cfg.partition.rootRe)[1];
     if (!roots.has(root)) roots.set(root, tree());
+    const lines = linesOf(path);
     let node = roots.get(root);
     node.count++;
+    node.lines += lines;
     const parts = path.slice(root.length + 1).split('/');
     for (const part of parts.slice(0, -1)) {
       if (!node.dirs.has(part)) node.dirs.set(part, tree());
       node = node.dirs.get(part);
       node.count++;
+      node.lines += lines;
     }
     node.files.push(path);
   }
@@ -31,34 +35,71 @@ const build = (cfg, paths) => {
 
 const allFiles = (node) => [...node.files, ...[...node.dirs.values()].flatMap(allFiles)];
 
-const chunk = (max, id, files) => {
-  if (files.length <= max) return [{ id, files }];
-  const parts = Math.ceil(files.length / max);
-  const size = Math.ceil(files.length / parts);
-  return Array.from({ length: parts }, (_, i) => ({ id: `${id}.part${i + 1}`, files: files.slice(i * size, (i + 1) * size) }));
+const fits = (p, files, lines) => files <= p.maxFiles && !(lines > p.maxLines);
+
+const chunk = (p, id, files, linesOf) => {
+  const total = files.reduce((s, f) => s + linesOf(f), 0);
+  if (fits(p, files.length, total)) return [{ id, files }];
+  const parts = Math.max(Math.ceil(files.length / p.maxFiles), p.maxLines ? Math.ceil(total / p.maxLines) : 1);
+  if (!p.maxLines) {
+    const size = Math.ceil(files.length / parts);
+    return Array.from({ length: parts }, (_, i) => ({ id: `${id}.part${i + 1}`, files: files.slice(i * size, (i + 1) * size) }));
+  }
+  // Fill parts in path order toward an even share of the lines; a file longer than `maxLines` is a part alone.
+  const target = total / parts;
+  const cut = [];
+  let part = [];
+  let partLines = 0;
+  const flush = () => {
+    cut.push(part);
+    part = [];
+    partLines = 0;
+  };
+  for (const file of files) {
+    const n = linesOf(file);
+    if (part.length > 0 && partLines + n > p.maxLines) flush();
+    part.push(file);
+    partLines += n;
+    if (part.length >= p.maxFiles || partLines >= target) flush();
+  }
+  if (part.length > 0) flush();
+  return cut.map((f, i) => ({ id: `${id}.part${i + 1}`, files: f }));
 };
 
-const split = (p, dir, node) => {
-  if (node.count <= p.maxFiles) return [{ id: p.areaId(dir), files: allFiles(node).sort() }];
+const split = (p, dir, node, linesOf) => {
+  if (fits(p, node.count, node.lines)) return [{ id: p.areaId(dir), files: allFiles(node).sort() }];
   const own = [...node.files];
   const areas = [];
   for (const [name, child] of [...node.dirs].sort(([a], [b]) => (a < b ? -1 : 1))) {
     if (child.count < p.minFiles) own.push(...allFiles(child));
-    else areas.push(...split(p, `${dir}/${name}`, child));
+    else areas.push(...split(p, `${dir}/${name}`, child, linesOf));
   }
-  return own.length > 0 ? [...chunk(p.maxFiles, p.areaId(dir), own.sort()), ...areas] : areas;
+  return own.length > 0 ? [...chunk(p, p.areaId(dir), own.sort(), linesOf), ...areas] : areas;
 };
 
-/** The areas `paths` (repo-relative, any order) fall into, sorted by id. */
-export const partition = (cfg, paths) => {
-  const roots = build(cfg, [...new Set(paths)].filter(cfg.partition.isSource).sort());
-  return [...roots].flatMap(([dir, node]) => split(cfg.partition, dir, node)).sort((a, b) => (a.id < b.id ? -1 : 1));
+/** The areas `paths` (repo-relative, any order) fall into, sorted by id; `lines` maps a path to its line count, which
+ *  only `partition.maxLines` reads. */
+export const partition = (cfg, paths, lines = new Map()) => {
+  const linesOf = (path) => lines.get(path) ?? 0;
+  const roots = build(cfg, [...new Set(paths)].filter(cfg.partition.isSource).sort(), linesOf);
+  return [...roots].flatMap(([dir, node]) => split(cfg.partition, dir, node, linesOf)).sort((a, b) => (a.id < b.id ? -1 : 1));
 };
 
 export const partitionAt = (cfg, root, ref = 'HEAD') => {
   const spec = cfg.partition.pathspec;
   const out = execFileSync('git', ['ls-tree', '-r', '--name-only', '-z', ref, ...(spec.length ? ['--', ...spec] : [])], { cwd: root, encoding: 'utf8', maxBuffer: 1 << 28 });
-  return partition(cfg, out.split('\0').filter(Boolean));
+  return partition(cfg, out.split('\0').filter(Boolean), cfg.partition.maxLines ? linesAt(root, ref, spec) : undefined);
+};
+
+/** Each file's line count at `ref`, from `git grep -c` (which leaves out empty files). */
+const linesAt = (root, ref, spec) => {
+  const out = execFileSync('git', ['grep', '-c', '-I', '-e', '', ref, '--', ...(spec.length ? spec : ['.'])], { cwd: root, encoding: 'utf8', maxBuffer: 1 << 28 });
+  const lines = new Map();
+  for (const row of out.split('\n')) {
+    const at = row.lastIndexOf(':');
+    if (at > 0) lines.set(row.slice(ref.length + 1, at), Number(row.slice(at + 1)));
+  }
+  return lines;
 };
 
 export const writePartition = (cfg, root, areas) => {

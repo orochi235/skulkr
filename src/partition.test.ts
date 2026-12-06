@@ -1,8 +1,10 @@
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { resolveConfig } from './config.mjs';
-import { partition as partitionWith, partitionCommand } from './partition.mjs';
+import { partition as partitionWith, partitionAt, partitionCommand } from './partition.mjs';
 import { project } from './scourTestKit.ts';
 import { weaselConfig } from '../test/weaselConfig.ts';
 
@@ -71,6 +73,35 @@ describe('the default config', () => {
     const custom = resolveConfig({ partition: { roots: ['lib/*'], extensions: ['py'], maxFiles: 2, minFiles: 1, areaId: (d: string) => d.split('/').at(-1) } });
     const areas = partitionWith(custom, [...files('lib/one', 3, 'py'), ...files('lib/two', 1, 'py'), 'lib/two/x.ts']);
     expect(areas.map((a) => [a.id, a.files.length])).toEqual([['one.part1', 2], ['one.part2', 1], ['two', 1]]);
+  });
+});
+
+describe('maxLines', () => {
+  const capped = resolveConfig({ partition: { maxFiles: 10, minFiles: 3, maxLines: 100 } });
+
+  it('cuts a directory under maxFiles by its lines, giving a file past the cap an area of its own', () => {
+    const paths = files('src', 6);
+    const lines = new Map(paths.map((p, i) => [p, i === 2 ? 250 : 40]));
+    const areas = partitionWith(capped, paths, lines);
+    expect(areas.map((a) => a.files.map((f: string) => lines.get(f)))).toEqual([[40, 40], [250], [40, 40], [40]]);
+    expect(areas.map((a) => a.id)).toEqual(['src.part1', 'src.part2', 'src.part3', 'src.part4']);
+  });
+
+  it('reads each file\'s lines from the commit', () => {
+    const root = mkdtempSync(join(tmpdir(), 'skulkr-lines-'));
+    try {
+      mkdirSync(join(root, 'src/a'), { recursive: true });
+      writeFileSync(join(root, 'src/a/long.ts'), 'x\n'.repeat(150));
+      writeFileSync(join(root, 'src/a/short.ts'), 'x\n'.repeat(10));
+      writeFileSync(join(root, 'src/b.ts'), 'x\n'.repeat(10));
+      const git = (...args: string[]) => execFileSync('git', ['-C', root, ...args], { stdio: 'ignore' });
+      git('init', '-q', '-b', 'main');
+      git('add', '.');
+      git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'files');
+      expect(partitionAt(capped, root).map((a) => a.files)).toEqual([['src/a/long.ts'], ['src/a/short.ts', 'src/b.ts']]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 });
 

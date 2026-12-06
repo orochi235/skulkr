@@ -43,6 +43,8 @@ export const DEFAULTS = {
     /** Regular expressions (or strings of one) a path must not match. */
     exclude: [/\.test\.[^/]+$/, /\.d\.ts$/, /(^|\/)(fixtures|vendor|__tests__)\//],
     maxFiles: 50,
+    /** Unset, an area's size is counted in files alone; set, an area also holds at most this many lines. */
+    maxLines: undefined,
     minFiles: 10,
     /** An area's id from its directory; the default joins the path with dots. */
     areaId: (dir) => dir.replace(/\//g, '.'),
