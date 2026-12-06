@@ -30,8 +30,9 @@ from `~/src/weasel`). Each round: `scour guide <area>` opens it on the plan's ba
   `.changeset/inline-range-no-default-value.md` on weasel `main`: `'@weasel-js/ui': major`, `<!-- entry: breaking -->`,
   and a body showing the migration (pass `value` and drop `defaultValue`), per weasel `docs/releasing.md` "Writing a
   changeset"; `npm run check:changesets` must pass. Commit on weasel `main`.
-- **Asked Mike, unanswered:** clear `plot.part1_2`'s name before the rename migration; halt or land long-open guided runs
-  160 and 211.
+- **Asked Mike, unanswered:** clear `plot.part1_2`'s name before the rename migration. Guided runs 160 and 211 had
+  landed inside runs 162's and 207's landings; their state records now say so (Mike: "yes"), and skulkr `9262b32`
+  writes that for carried runs from now on.
 - **Scour renames** (Mike: "can we make the renames permanent?", then "yes", incl. bare partition areas): built on
   skulkr branch `scour-renames` (`.worktrees/scour-renames`, `8406476..eccd312`), unmerged. Merging makes every
   scour command but `name`/`rename` refuse until `skulkr scour rename --apply` runs, so merge and apply together
