@@ -7,12 +7,24 @@ For the next session in skulkr. Updated 2026-12-05 ~10:30 local (session 133ead2
 On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. Live jobs: `pgrep -fl "skulkr.mjs scour"`.
 Commit each verified change on `main` without asking (Mike, 2026-11-27).
 
-## Latest (2026-12-05 ~23:30 local, session 01SfWvng): questions triaged, form answers ingested, files panel built
+## Latest (2026-12-06 ~00:00, session 01SfWvng): train repair fixed, landing pulse built; guided-run tracking next
 
 ### Next, word for word
 
-- **Guided fix 229 (`svg.part2_2`) belongs to skulkr-ba** (Mike: "take it over", 2026-12-06): it fixes the branch
-  and re-lands it. Leave its branch and record alone.
+- **Guided runs lost across handoffs** (kouhai t-970). Mike (~23:35): "this is getting really fucking stupid. we
+  keep losing track of guided fixes in the midst of a handoff or other work". Build one place that lists every guided
+  run not in `main`, with its state (fixing, landing, not landed, dropped) and its holder, flagging any whose holding
+  session is dead. The holder lives in the area's `lock` (`<state>/scour/<area>/lock`: `pid`, `configDir`, `guided`),
+  the run in `<state>/scour/fix-<N>/record.json`; `openGuidedRunOf` (`scourGuide.mjs`) and `heldAlive` (`lease.mjs`)
+  already answer most of it. Shape: a `scour guide ls` (same rows as JSON for the dashboard), its rows on the Scour
+  page, and a line in this doc's State section telling each session to run it first.
+- **Liveness on every live card** (rest of kouhai t-971). Mike: "there also STILL isn't a good way to see what these
+  jobs are doing on the dashboard", "i at least need to be able to tell at a glance that something is happening behind
+  an operation", "i have no way of looking at this and knowing whether it updated 10 seconds ago or 10 minutes ago, let
+  alone wtf it did". Landings have it now (below); a guided run still fixing, and other live cards (`RunRow.tsx`
+  `LiveRun`), do not. Reuse `freshnessOf` and `Activity` from `dashboard/src/saturation/LandingPanel.tsx`; each live
+  ledger already carries `running.log` (timestamped lines).
+- **Guided fix 229 (`svg.part2_2`) belongs to skulkr-ba** (Mike: "take it over"): leave its branch and record alone.
 - **Rulings form**, https://claude.ai/artifact/LPoD5q9KPHGmNDNksDoVAd. Ingest with `db_list` collection `answers` and
   `skulkr scour rule` (skill `skills/skulkr-rule`), then delete each recorded question's card from the page's `Q` array
   and its `answers/<id>` document (Mike: "delete the ones i've disposed of"); cards keep their q-numbers. Open: q01
@@ -22,7 +34,17 @@ Commit each verified change on `main` without asking (Mike, 2026-11-27).
   agents propose a ruling per defect (fix with direction, dismiss, filed with a weasel TODO entry, or ask), then
   record them serially; asks go on the form.
 
-### Done this session
+### Done this session (2026-12-06)
+
+- Train repair (`e78d3f5`, Mike: "fix the train bug"): a capstone failure laid at a landing train's rider is repaired,
+  its branch rebuilt under its own run and base, instead of `left out, not repairable this round`. Landings started
+  before it (233's `stroke_4`, dropped from 235's train) still run the old code.
+- Landing pulse (`6729855`, its dashboard half inside skulkr-ba's `4be7837`, which swept in the files): each landing
+  card shows a dot by log age (green <2 min, amber <10, red), "updated … ago", "landing for …", its last 8 lines with
+  clock times, and each lane `left out` or `repaired`.
+- Rulings form: the 11 recorded questions' cards and answers deleted.
+
+### Done earlier (2026-12-05)
 
 - 43 new `ui.components` design-sized defects triaged: 37 recorded in weasel (35 fix, 1 dismiss, 1 filed:
   Timeline_2 D9, weasel TODO `0abeb2cfac`), 6 to the form as q28–q33. Weasel `main` holds these rulings, unpushed.
