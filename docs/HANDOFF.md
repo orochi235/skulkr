@@ -19,7 +19,7 @@ defects". Areas taken by `open` on `scour queue ls --tenant weasel`, highest fir
 `scour guide <area> --land --tenant weasel` detached, log `land<run>.log` beside them. A failing verify is the round's to
 fix (resume the fixer with the log), never dropped.
 
-Rounds (run, area, state): 240 svg.smil landing; 241 ui.testing landed (29b04a954d); 242 labkit.loupe.lens.api landing; 243 svg.readers fixing; 244 labkit.state.records fixing. Landings detached; `wait.sh <pid> <run>` in the scratchpad tails one. Fixer briefs: tests one file per local call, tsc on the fleet (a hook refuses both here).
+Rounds (run, area, state): 240 svg.smil, 243 svg.readers landed (bd0a9a2dcd); 241 ui.testing landed (29b04a954d); 242 labkit.loupe.lens.api landed (baa96dacae); 244 labkit.state.records landing; 245 forge.vite.entries fixing; 246 ui.components.part6 fixing.smil landing; 241 ui.testing landed (29b04a954d); 242 labkit.loupe.lens.api landing; 243 svg.readers fixing; 244 labkit.state.records fixing. Landings detached; `wait.sh <pid> <run>` in the scratchpad tails one. Fixer briefs: tests one file per local call, tsc on the fleet (a hook refuses both here).
 
 ## Next (2026-12-06, session 01SfWvng)
 
