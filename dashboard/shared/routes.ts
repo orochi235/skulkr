@@ -11,7 +11,7 @@ export const tenantAreaPath = (name: string): string => `api/t/${encodeURICompon
  *  partition area cut into scour subareas answers its parts' files together. */
 export const tenantFilesPath = (name: string): string => `api/t/${encodeURIComponent(name)}/files`;
 
-/** Where a POST opens one file of tenant `name`'s repository in the editor on the server's machine: `<path>?path=<file>`. */
+/** Where a POST opens one file of tenant `name`'s repository in the editor on the server's machine: `<path>?path=<file>`, `&line=<n>` to open it there. */
 export const tenantOpenPath = (name: string): string => `api/t/${encodeURIComponent(name)}/open`;
 
 /** Where a POST pins (`?id=<area>&on=1`) or unpins (`on=0`) an area in tenant `name`. */

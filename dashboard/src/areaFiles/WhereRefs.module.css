@@ -1,0 +1,10 @@
+.ref {
+  cursor: pointer;
+  border-radius: var(--wzl-radius-sm);
+}
+
+.ref:hover { text-decoration: underline; }
+
+.ref:focus-visible { outline: 2px solid var(--wzl-focus-ring); outline-offset: 1px; }
+
+.failed { display: block; color: var(--wzl-danger); }

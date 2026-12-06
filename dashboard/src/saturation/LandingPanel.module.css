@@ -126,3 +126,55 @@
   overflow: auto;
   padding: var(--wzl-space-2);
 }
+
+/* A landing's pulse: a dot by how long since its log moved, when it did, and how long it has been landing. */
+.pulse {
+  composes: numeric from '@weasel-js/theme/numeric.module.css';
+  display: flex;
+  align-items: baseline;
+  gap: var(--wzl-space-2);
+  margin: 0;
+  padding-inline: var(--wzl-space-2);
+  font-size: var(--wzl-font-size-xs);
+  color: var(--wzl-fg-muted);
+}
+
+.for { margin-inline-start: auto; text-align: end; }
+
+.dot {
+  flex: none;
+  inline-size: 7px;
+  block-size: 7px;
+  border-radius: 50%;
+  align-self: center;
+}
+
+.fresh { background: var(--wzl-success); animation: beat 1.6s ease-in-out infinite; }
+.quiet { background: var(--wzl-warning); }
+.stale { background: var(--wzl-danger); }
+
+@keyframes beat { 50% { opacity: 0.35; } }
+
+@media (prefers-reduced-motion: reduce) { .fresh { animation: none; } }
+
+/* Its newest lines, oldest first, each led by its clock time. */
+.steps {
+  margin: 2px 0 var(--wzl-space-1);
+  padding: 0 var(--wzl-space-2);
+  list-style: none;
+  font-family: var(--wzl-font-mono);
+  font-size: var(--wzl-font-size-xs);
+  color: var(--wzl-fg-muted);
+}
+
+.steps li {
+  display: grid;
+  grid-template-columns: 8ch minmax(0, 1fr);
+  gap: var(--wzl-space-2);
+}
+
+.steps time { font-variant-numeric: tabular-nums; }
+
+.steps li > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.steps li:last-child { color: var(--wzl-fg); }

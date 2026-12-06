@@ -25,11 +25,11 @@ export const filesUrlFor = (base: string, name: string): ((id: string) => string
   SNAPSHOT ? null : (id) => `${base}${tenantFilesPath(name)}?id=${enc(id)}`;
 
 /** Where a POST opens one file of tenant `name`'s repository in the editor; null for a snapshot. */
-export const openUrlFor = (base: string, name: string): ((path: string) => string) | null =>
-  SNAPSHOT ? null : (path) => `${base}${tenantOpenPath(name)}?path=${enc(path)}`;
+export const openUrlFor = (base: string, name: string): ((path: string, line?: number | null) => string) | null =>
+  SNAPSHOT ? null : (path, line) => `${base}${tenantOpenPath(name)}?path=${enc(path)}${line ? `&line=${line}` : ''}`;
 
 /** Where the page reads an area's files and opens one in tenant `name`; null for a snapshot. */
-export const areaFilesUrlsFor = (base: string, name: string): { files: (id: string) => string; open: (path: string) => string } | null => {
+export const areaFilesUrlsFor = (base: string, name: string): { files: (id: string) => string; open: (path: string, line?: number | null) => string } | null => {
   const files = filesUrlFor(base, name);
   const open = openUrlFor(base, name);
   return files && open ? { files, open } : null;

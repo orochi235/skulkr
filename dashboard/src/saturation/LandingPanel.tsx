@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react';
 import { Button, DialogTrigger } from 'react-aria-components';
 import { Popover, PopoverDialog } from '@weasel-js/ui/components/Popover';
-import type { Stamp } from '@dash/audits/liveTime';
+import { duration, relative } from '@weasel-js/quantity';
+import { LiveQuantity } from '@weasel-js/ui/components/LiveQuantity';
+import { agoReading, elapsedReading, type Stamp } from '@dash/audits/liveTime';
 import type { HandFixBatch, SaturationLedger, ScourLanding, WaitingBranch } from './saturation.types';
 import { spotBranchOf, spotNowOf } from './HandFixes';
 import { LiveRun, ridersOf } from './RunRow';
@@ -19,6 +21,40 @@ export const landingsByStage = (landings: readonly ScourLanding[]): ScourLanding
  *  landing line. */
 export const nowOf = (l: ScourLanding): string =>
   l.repairs?.length ? l.repairs.map((r) => `${r.kind} repair of ${r.area}: ${r.now ?? r.phase}`).join(' · ') : l.line;
+
+const AGO = relative();
+const ELAPSED = duration();
+
+/** How long since a landing's log last gained a line, at the snapshot: `fresh` under two minutes, `quiet` under ten,
+ *  else `stale`, a gate or repair that may have hung. */
+export const freshnessOf = (at: string, stamp: Stamp): 'fresh' | 'quiet' | 'stale' => {
+  const ms = stamp.asOf - Date.parse(at);
+  return ms < 120_000 ? 'fresh' : ms < 600_000 ? 'quiet' : 'stale';
+};
+
+const clockOf = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+
+/** A landing's pulse, when its log last moved and how long it has been landing, then its newest lines with their times. */
+function Activity({ landing: l, stamp }: { landing: ScourLanding; stamp: Stamp }) {
+  if (!l.at) return null;
+  const fresh = freshnessOf(l.at, stamp);
+  const ago = agoReading(l.at, stamp);
+  const landing = elapsedReading(l.since, null, true, stamp);
+  return (
+    <>
+      <p className={s.pulse}>
+        <span className={`${s.dot} ${s[fresh]}`} aria-hidden />
+        {ago && <span>updated <LiveQuantity reading={ago} display={AGO} /></span>}
+        {landing && <span className={s.for}>landing for <LiveQuantity reading={landing} display={ELAPSED} /></span>}
+      </p>
+      {l.steps && l.steps.length > 0 && (
+        <ol className={s.steps} aria-label={`${l.area}'s landing, its newest lines`}>
+          {l.steps.map((x, k) => <li key={k}><time dateTime={x.at}>{clockOf(x.at)}</time><span title={x.text}>{x.text}</span></li>)}
+        </ol>
+      )}
+    </>
+  );
+}
 
 /** A row that picks `area` when clicked or keyed. */
 function Pick({ area, onPick, className, children }: { area: string | null; onPick: (id: string) => void; className: string; children: ReactNode }) {
@@ -97,10 +133,12 @@ export function LandingPanel({ landings, waiting, live = [], spot, stamp, onPick
           <div key={l.pid} className={s.batch}>
             <BatchHead landing={l} run={stamp ? live.find((x) => x.id === l.area) : undefined} landings={landings} stamp={stamp!} onPick={onPick} onPickDefect={onPickDefect} />
             <p className={s.now} title={l.line}>{nowOf(l)}</p>
+            {stamp && <Activity landing={l} stamp={stamp} />}
             <ul className={s.list}>
               {l.lanes.map((x) => (
                 <Pick key={x.branch} area={x.area} onPick={onPick} className={s.row}>
                   <span className={s.area}>{x.area ? <AreaName id={x.area} /> : x.branch}</span>
+                  {x.out && <span className={x.out === 'left out' ? s.stuck : s.ready}>{x.out}</span>}
                   <span className={s.figure}>{x.commits === null ? '' : `${x.commits.toLocaleString()} commits`}</span>
                 </Pick>
               ))}

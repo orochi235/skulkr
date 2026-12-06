@@ -37,6 +37,9 @@
   --wzl-tree-row-h: 22px;
 }
 
+/* A file row opens it in the editor, which nothing on a tree row says. */
+.opens { cursor: pointer; }
+
 .name { font-family: var(--wzl-font-mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .lines {

@@ -50,8 +50,9 @@ npm run serve # the same page built: one bundle, so it loads in a fraction of th
 With no tenant registered it reads the one project the CLI finds: `SKULKR_CONFIG` names its config and `SKULKR_ROOT`
 its root; with neither, `.skulkr/config.mjs` or `skulkr.config.mjs` in the directory the server starts in. Under emilia: `emilia up dev` from this directory.
 
-An area's Files panel lists its files as a tree; clicking a file opens it in the editor on the server's machine:
-VS Code by default, or the command `SKULKR_EDITOR` names (`code -g`, `webstorm`), with the file's path after it.
+An area's Files panel lists its files as a tree, and a defect's Where cell names files at lines; clicking either opens
+the file in the editor on the server's machine: VS Code by default, at the line, or the command `SKULKR_EDITOR` names
+(`code -g`), with `<path>:<line>` after it.
 
 ## weasel
 

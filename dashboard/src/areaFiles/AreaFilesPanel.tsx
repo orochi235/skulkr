@@ -1,47 +1,35 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { Tree, treeBranchIds, type TreeNode } from '@weasel-js/ui/components/Tree';
-import { useAreaFilesUrl, useOpenFileUrl } from './areaFilesContext';
+import { useAreaFilesUrl } from './areaFilesContext';
+import { useOpenFile } from './useOpenFile';
 import { fileTreeOf, type FileTreeNode } from './fileTree';
 import { commonDirOf, useAreaFiles } from './useAreaFiles';
 import s from './AreaFilesPanel.module.css';
 
 const linesText = (n: number | null) => (n === null ? '–' : n.toLocaleString('en-US'));
 
-const treeNodeOf = (n: FileTreeNode): TreeNode => ({
+/** `n` as a tree row; a file is marked as opening in the editor where `opens`. */
+const treeNodeOf = (n: FileTreeNode, opens: boolean): TreeNode => ({
   id: n.id,
   label: <span className={s.name}>{n.name}</span>,
   textValue: n.name,
   trailing: <span className={s.lines}>{linesText(n.lines)}</span>,
-  ...(n.children ? { children: n.children.map(treeNodeOf) } : { tooltip: `${n.id} — open in the editor` }),
+  ...(n.children ? { children: n.children.map((c) => treeNodeOf(c, opens)) }
+    : opens ? { tooltip: `${n.id} — open in the editor`, className: s.opens } : { tooltip: n.id }),
 });
-
-/** POSTs `url`, which opens a file in the editor; answers why it could not, or null. */
-async function openAt(url: string): Promise<string | null> {
-  try {
-    const res = await fetch(url, { method: 'POST' });
-    return res.ok ? null : (await res.text()).slice(0, 200) || String(res.status);
-  } catch (e) {
-    return (e as Error).message;
-  }
-}
 
 /** Area `id`'s files at `main`, as a tree of their directories with the lines each holds, scrolling on its own; a file
  *  activated opens in the editor. Nothing where the page cannot read files, as a snapshot. */
 export function AreaFilesPanel({ id }: { id: string }) {
   const urlOf = useAreaFilesUrl();
-  const openUrlOf = useOpenFileUrl();
+  const { open: openFile, failed } = useOpenFile();
   const state = useAreaFiles(urlOf ? urlOf(id) : null);
-  const [failed, setFailed] = useState<string | null>(null);
   const files = state.status === 'ready' ? state.files : null;
   const dir = files ? commonDirOf(files) : '';
-  const nodes = useMemo(() => (state.status === 'ready' ? fileTreeOf(state.files, state.lines, dir).map(treeNodeOf) : []), [state, dir]);
+  const nodes = useMemo(() => (state.status === 'ready' ? fileTreeOf(state.files, state.lines, dir).map((n) => treeNodeOf(n, !!openFile)) : []), [state, dir, openFile]);
   const total = state.status === 'ready' ? state.files.reduce((n, f) => n + (state.lines[f] ?? 0), 0) : 0;
   if (!urlOf) return null;
-  const open = (path: string) => {
-    if (!openUrlOf || path.endsWith('/')) return;
-    setFailed(null);
-    void openAt(openUrlOf(path)).then((why) => why && setFailed(`Couldn't open ${path}: ${why}`));
-  };
+  const open = (path: string) => { if (!path.endsWith('/')) openFile?.(path); };
   return (
     <section className={s.panel} aria-label={`${id}, its files`}>
       <header className={s.head}>

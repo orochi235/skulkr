@@ -4,8 +4,8 @@
  * from `skulkr defects <area>`, the end of an area's newest job log in the running round at `<base>api/t/<name>/tail?id=<area>`
  * and the end of the running round's `night.log` at `<base>api/t/<name>/log` (both read here, not through the CLI, as
  * they are asked for every few seconds), and a POST to `<base>api/t/<name>/pin?id=<area>&on=1|0` runs `skulkr pin|unpin <area>`
- * and answers once the map has been built again, a POST to `<base>api/t/<name>/open?path=<file>` opens a repository file
- * in the editor (`SKULKR_EDITOR`, else VS Code); `<base>api/t/<name>/events` pushes the map as it changes (`feed.ts`). It runs the pipeline's CLI in a child process, since building a map asks the runner
+ * and answers once the map has been built again, a POST to `<base>api/t/<name>/open?path=<file>&line=<n>` opens a repository
+ * file in the editor, at the line where given (`SKULKR_EDITOR`, else VS Code); `<base>api/t/<name>/events` pushes the map as it changes (`feed.ts`). It runs the pipeline's CLI in a child process, since building a map asks the runner
  * for its jobs and may wait seconds on it, and the server must keep answering meanwhile; requests for one tenant's
  * map that arrive while its build runs share it.
  *
@@ -24,7 +24,7 @@ import { STALE_HEADER, TENANTS_PATH, parseTenantPath } from '../shared/routes.ts
 import { createFeed } from './feed.ts';
 import { createScourFeed } from './scourFeed.ts';
 import { createAreaFiles } from './areaFiles.ts';
-import { OpenRefusal, createEditorLauncher, createOpenFile, editorCommandFor } from './openFile.ts';
+import { OpenRefusal, createEditorLauncher, createOpenFile } from './openFile.ts';
 import { jobTailOf, nightLogTailOf } from './jobTail.ts';
 import { listedLedgerOf } from '../src/saturation/fixStatus.ts';
 import type { SaturationLedger } from '../src/saturation/saturation.types.ts';
@@ -341,7 +341,7 @@ export function createRoutes(options: SkulkrRunnerOptions, cli: SkulkrRunner = c
     const list = JSON.parse((await keptTenants()).text) as DashTenant[];
     const pick = list.find((t) => t.name === tenant)?.registered ? ['--tenant', tenant] : [];
     return (JSON.parse(await run(['config', ...pick])) as { root: string }).root;
-  }, options.launchEditor ?? createEditorLauncher(editorCommandFor(options.env ?? process.env)));
+  }, options.launchEditor ?? createEditorLauncher(options.env ?? process.env));
   const json = (res: ServerResponse, body: Promise<string | KeptAnswer>) => body.then((answer) => {
     const { text, error } = typeof answer === 'string' ? { text: answer, error: null } : answer;
     res.setHeader('Content-Type', 'application/json');
@@ -393,7 +393,8 @@ export function createRoutes(options: SkulkrRunnerOptions, cli: SkulkrRunner = c
       const mapArgs = tenantArgs(list, tenant, 'map', null);
       if (!mapArgs) throw new Refusal(400, `no tenant ${tenant}; this dashboard reads ${list.map((t) => t.name).join(', ')}`);
       if (what === 'open') {
-        await openFile(tenant, new URLSearchParams(query).get('path') ?? '').catch((e: Error) => {
+        const asked = new URLSearchParams(query);
+        await openFile(tenant, asked.get('path') ?? '', asked.get('line')).catch((e: Error) => {
           throw e instanceof OpenRefusal ? new Refusal(e.status, e.message) : e;
         });
         return JSON.stringify({ ok: true });

@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it, vi } from 'vitest';
-import { createOpenFile, editorCommandFor } from './openFile.ts';
+import { createOpenFile, editorArgsFor } from './openFile.ts';
 
 const root = mkdtempSync(join(tmpdir(), 'skulkr-open-'));
 mkdirSync(join(root, 'src'));
@@ -15,19 +15,23 @@ describe('createOpenFile', () => {
     const launch = vi.fn().mockResolvedValue(undefined);
     const open = createOpenFile(rootOf, launch);
     await open('w', 'src/a.ts');
-    expect(launch).toHaveBeenCalledWith(join(root, 'src/a.ts'));
+    expect(launch).toHaveBeenCalledWith(join(root, 'src/a.ts'), null);
+    await open('w', 'src/a.ts', '12');
+    expect(launch).toHaveBeenLastCalledWith(join(root, 'src/a.ts'), 12);
+    await expect(open('w', 'src/a.ts', '0')).rejects.toMatchObject({ status: 400 });
     await expect(open('w', '../etc/passwd')).rejects.toMatchObject({ status: 400 });
     await expect(open('w', '/etc/passwd')).rejects.toMatchObject({ status: 400 });
     await expect(open('w', 'src')).rejects.toMatchObject({ status: 404 });
     await expect(open('w', 'src/nope.ts')).rejects.toMatchObject({ status: 404 });
     expect(rootOf).toHaveBeenCalledTimes(1);
-    expect(launch).toHaveBeenCalledTimes(1);
+    expect(launch).toHaveBeenCalledTimes(2);
   });
 });
 
-describe('editorCommandFor', () => {
-  it('splits SKULKR_EDITOR, else opens VS Code', () => {
-    expect(editorCommandFor({ SKULKR_EDITOR: ' code  -g ' })).toEqual(['code', '-g']);
-    expect(editorCommandFor({})).toEqual(['/usr/bin/open', '-a', 'Visual Studio Code']);
+describe('editorArgsFor', () => {
+  it("hands SKULKR_EDITOR the file as path:line, else opens VS Code's URL", () => {
+    expect(editorArgsFor({ SKULKR_EDITOR: ' code  -g ' }, '/r/a.ts', 9)).toEqual(['code', '-g', '/r/a.ts:9']);
+    expect(editorArgsFor({}, '/r/my a.ts', null)).toEqual(['/usr/bin/open', 'vscode://file/r/my%20a.ts']);
+    expect(editorArgsFor({}, '/r/a.ts', 9)).toEqual(['/usr/bin/open', 'vscode://file/r/a.ts:9']);
   });
 });

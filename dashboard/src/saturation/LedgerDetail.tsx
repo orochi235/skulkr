@@ -19,6 +19,7 @@ import { EjectGlyph } from './EjectGlyph';
 import { SpotGlyph } from './SpotGlyph';
 import { liveDelvePassesOf } from './delveStart';
 import { FilesSplit } from '@dash/areaFiles/FilesSplit';
+import { WhereRefs } from '@dash/areaFiles/WhereRefs';
 import s from './LedgerDetail.module.css';
 
 const NO_EJECTED: ReadonlyMap<string, EjectedDefect> = new Map();
@@ -34,7 +35,7 @@ const COLUMNS: readonly DataGridColumn<SaturationDefect>[] = [
   { id: 'id', header: 'ID', accessor: (d) => Number(d.id.slice(1)), render: (d) => <span data-defect={d.id}>{d.id}</span>, className: s.id },
   { id: 'severity', header: 'Severity', accessor: (d) => severityRank(d.severity), render: (d) => d.severity || '–' },
   { id: 'claim', header: 'Defect', render: (d) => <InlineMarkdown text={d.claim} />, className: s.claim },
-  { id: 'where', header: 'Where', render: (d) => <InlineMarkdown text={d.where} />, className: s.where },
+  { id: 'where', header: 'Where', render: (d) => <WhereRefs text={d.where} />, className: s.where },
   { id: 'sightings', header: 'Seen', numeric: true, render: (d) => (d.recurrent ? <><span className={s.recurrent} role="img" aria-label="recurrent" title="Recurrent: most passes keep finding it"><SpotGlyph /></span> {d.sightings}</> : d.sightings) },
   { id: 'sources', header: 'By', accessor: (d) => (d.onlyBy ? `${d.onlyBy} only` : d.sources.join(', ')), sortable: false },
   { id: 'status', header: 'Status', accessor: (d) => d.registry?.status ?? 'not landed', render: statusOf },

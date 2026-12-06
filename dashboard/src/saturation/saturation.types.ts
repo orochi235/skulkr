@@ -314,8 +314,12 @@ export interface ScourLanding {
   readonly repairs?: readonly ScourRepair[];
   readonly line: string;
   readonly since: string;
+  /** When its log last gained a line, and its newest lines; none before its first landing line or from an older service. */
+  readonly at?: string;
+  readonly steps?: readonly { readonly at: string; readonly text: string }[];
   readonly batch: string | null;
-  readonly lanes: readonly { readonly area: string | null; readonly branch: string; readonly commits: number | null }[];
+  /** Each branch it lands; `out`, what its capstone did to it, once a line says (none from an older service). */
+  readonly lanes: readonly { readonly area: string | null; readonly branch: string; readonly commits: number | null; readonly out?: 'left out' | 'repaired' | null }[];
 }
 
 /** An area's fix branch waiting to land (`scour ls --json`'s `waiting`): `ready` when its run was told `--ready`, else
