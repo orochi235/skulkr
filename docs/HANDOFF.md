@@ -10,16 +10,36 @@ On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. **First, from `~/sr
 Commit each verified change on `main` without asking (Mike, 2026-11-27). Other sessions (skulkr-ba, skulkr-af) work
 in this checkout: stage by file, never a directory.
 
-## Overnight guided fixes (2026-12-06, session 01SfWvnd)
+## Overnight guided fixes (2026-12-06, sessions skulkr-a2 then its successor)
 
-Mike (~00:50): "do up to 20 guided fix rounds overnight, passing the baton as necessary. favor areas with lots of open
-defects". Areas taken by `open` on `scour queue ls --tenant weasel`, highest first, two fixers at once. Each round:
-`scour guide <area>` from `~/src/weasel`, brief filled by `fill.sh <run> <area>` from `guided-brief.md` (both in
-`/private/tmp/claude-501/s/316628281817/scratchpad/`), one background fixer subagent per worktree, then
-`scour guide <area> --land --tenant weasel` detached, log `land<run>.log` beside them. A failing verify is the round's to
-fix (resume the fixer with the log), never dropped.
+Mike (2026-12-06 ~00:50), word for word: "i'm going to bed. do up to 20 guided fix rounds overnight, passing the baton
+as necessary. favor areas with lots of open defects". The number it moves: open defects on `scour queue ls --tenant
+weasel` (run from `~/src/weasel`); pick the area with the most open, skipping ones `guided-fixing` or `landing`.
 
-Rounds (run, area, state): landed 240-250 (0b00cdf6f4); landing 251 ui.components.Along.textRuns, 252 svg.readers b2, 253 geom.snap; fixing 254 ui.components.part7, 255 ui.components.part9_2.format, 250 svg.smil b2, 251 ui.components.Along.textRuns; fixing 252 svg.readers b2, 253 geom.snap.state.records, 246 ui.components.part6, 247 routing…channels, 248 forge.shell.tree; fixing 249 quantity.format, 250 svg.smil batch 2.smil, 243 svg.readers landed (bd0a9a2dcd); 241 ui.testing landed (29b04a954d); 242 labkit.loupe.lens.api landed (baa96dacae); 244 labkit.state.records landing; 245 forge.vite.entries fixing; 246 ui.components.part6 fixing.smil landing; 241 ui.testing landed (29b04a954d); 242 labkit.loupe.lens.api landing; 243 svg.readers fixing; 244 labkit.state.records fixing. Landings detached; `wait.sh <pid> <run>` in the scratchpad tails one. Fixer briefs: tests one file per local call, tsc on the fleet (a hook refuses both here).
+**Rounds so far, 240-255 (16 of the 20).** Landed on weasel `main`: 240-251 and 253. Read the rest with `scour guide ls
+--tenant weasel`: 252 `svg.readers` (second batch) landing after a declared-imports fix; 254 `ui.components.part7`
+landing; 255 `ui.components.part9_2` fixing, its fixer a subagent of skulkr-a2, which stays open until 255 lands.
+**The successor runs 256-259**, then stops: four more rounds makes 20.
+
+How a round runs (each step a call from `~/src/weasel`, `S=/Users/mike/src/skulkr/bin/skulkr.mjs`):
+
+1. `node $S scour guide <area> --tenant weasel` opens run N on the plan's first batch and prints its worktree.
+2. `/private/tmp/claude-501/s/316628281817/scratchpad/fill.sh N <area>` writes `brief-N.md` from `guided-brief.md`
+   beside it; a background general-purpose subagent is told only "Read your brief at <path> and do exactly what it
+   says." Two fixers at once.
+3. On its report: rule what it calls not a defect (`scour rule <area> Dn dismiss --why …`) or already fixed (`… fixed
+   --why … --in <sha>`); file what it found and left in weasel's `docs/TODO.md` (commit only that file: other
+   sessions commit in `~/src/weasel`); then `nohup node $S scour guide <area> --land --tenant weasel > …/landN.log 2>&1 &`
+   and open the next area at once.
+4. A verify failure prints `land: not started`; find the failing test in the run's
+   `~/.local/state/weasel-skulkr/scour/fix-N/jobs/*/verify-guided-*/verify.log`, SendMessage the fixer the failure
+   (its worktree is usually gone: tell it to re-add it on the same branch and run `node scripts/link-workspaces.mjs`),
+   then `scour guide <area>` (takes it back up) and `--land` again.
+
+Verify failures so far, each now a line of the brief: browser tests the fixer never ran (241, 240, 251), `check:part-caches`
+(247), `check:imports` (252). Hooks here refuse multi-file local vitest and local `tsc`; the brief sends those to the
+fleet. Filed in weasel's TODO from fixers' reports: CSS finite iterations unrolled, three SVG text import gaps, an
+animated stroke losing its authored width, `assignRef` dropping a callback ref's cleanup.
 
 ## Next (2026-12-06, session 01SfWvng)
 
