@@ -252,6 +252,8 @@ weasel cutover.
   - the per-defect limit, the going rate, the opening price, and each area's next defect priced by the passes of the
     sources the delve runs, and `ls`, the dashboard, and the queue pricing each area by the sources its next delve
     would run (`delveRulesFor`; README "Pricing by source", 2026-12-06).
+  - under the local runner only, a verify job of its own (a guided landing's, a repair's) starting its GUI part on the
+    fleet beside its plain part, as a fixer's job does, rather than after the plain part passes (Mike, 2026-12-06).
   Everything else stays at parity.
 - Never run a real round from here against a project without being asked: a run spends money and fast-forwards
   that project's `main`.

@@ -132,6 +132,12 @@ describe('verify and repair job lines', () => {
     expect(shell).toContain('.skulkr/in/progress.mjs --commits 1 --checks .skulkr/in/checks.json --proof .skulkr/out/checks.passed');
   });
 
+  it("start a verify job's GUI part beside its plain part on the fleet, as a fixer's job does", () => {
+    const local = verifyShell({ ...weaselConfig(), runner: 'local' }, 'core');
+    expect(local).toContain('GUI_PID=$!');
+    expect(at(local, 'GUI_PID=$!')).toBeLessThan(at(local, ' related --run --maxWorkers=4'));
+  });
+
   it("run the GUI part's own command with no probe in a GUI verify job", () => {
     const shell = verifyShell(cfg, 'core', { gui: true });
     expect(shell).not.toContain('claude -p');

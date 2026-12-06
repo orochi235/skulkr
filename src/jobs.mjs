@@ -164,7 +164,8 @@ export const verifyShell = (cfg, area, { gui = false } = {}) => {
   const verify = verifyOf(cfg);
   return [
     'set -e', ...prelude(cfg), fresh, ...treeLines(cfg), ...applyLines(area), 'set +e',
-    ...verifyLines(verify, gui ? { command: verify.gui.command, probe: null, fleet: verifiesOnFleet(cfg), gui } : { fleet: verifiesOnFleet(cfg) }),
+    // The GUI part beside the plain one, as a fixer's job runs it, so a landing's verify takes the longer of the two.
+    ...verifyLines(verify, gui ? { command: verify.gui.command, probe: null, fleet: verifiesOnFleet(cfg), gui } : { fleet: verifiesOnFleet(cfg), alongside: true }),
     'exit 0',
   ].join('\n');
 };
