@@ -7,7 +7,45 @@ For the next session in skulkr. Updated 2026-12-05 ~10:30 local (session 133ead2
 On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. Live jobs: `pgrep -fl "skulkr.mjs scour"`.
 Commit each verified change on `main` without asking (Mike, 2026-11-27).
 
-## Latest (2026-12-05 ~21:30, session 01SfWvnd): guided fix 227 landed; README brought in line
+## Latest (2026-12-05 ~22:00, session 01SfWvng): guided fixes 225, 226, 228 landed; 229 fixing; questions triaged; priority slider designed
+
+### Next, word for word
+
+- **Guided fix 229 `svg.paintServers`** (`svg.part2_2`, Mike: "start another guided fix"): 35 defects on
+  `scour229-svg.part2_2-b1`, worktree `~/src/weasel/.worktrees/audit-scour-guide229`, fixed by three subagents one at
+  a time. Briefs `/private/tmp/claude-501/s/921742625439/scratchpad/fixer-svg-{A,B,C}.md` (scratch; regenerate from
+  `fixer.md` there if lost). A (9) is committed; B (13: D13 D15 D16 D17 D18 D19 D21 D22 D23 D25 D26 D34 D37) was
+  running when this was written — check `git -C ~/src/weasel log --oneline main..scour229-svg.part2_2-b1` for
+  `Defect:` trailers. Then C (D3 D4 D5 D7 D8 D9 D20 D27 D28 D30 D31 D32 D36), then from `~/src/weasel`:
+  `skulkr scour guide svg.paintServers --land --tenant weasel`. D2 is q23 on the form.
+- **Priority slider, designed, unbuilt** (Mike ~21:50: "can we add a detent slider to each region that gives it a
+  priority between 1 (high) and 5?" and "we also want lenses to represent priority"). Region = scour area. Design as
+  pitched: priorities 1–5 replace tiers' pin/normal/low (`src/tiers.mjs`; pin→1, normal→3 default, low→5; `off` stays,
+  the Ignore button); queues and round planning sort by priority first; 1 keeps pin's "picked until it settles" and
+  queue places, 5 keeps low's `saturate.minPasses` delve cap, 2 and 4 only order; `skulkr tier <prefix> 1..5|off`
+  with pin/normal/low as aliases; a five-stop "Priority" slider in the dashboard's area detail and group detail
+  (group sets every member), posting to the existing `tenantTierPath`; a `saturationPriority` lens in
+  `dashboard/src/audits/heatMetrics.ts` (linear 1–5, 1 hot, off = none) on both maps, replacing AreaDetail's tier line;
+  a CLAUDE.md parity line. **Asked, unanswered:** should 1 keep pin's every-round behavior or only sort first (my
+  pick: keep). Get his answer, then build.
+- **Rulings form** "Scour rulings to make", https://claude.ai/artifact/LPoD5q9KPHGmNDNksDoVAd (slug
+  `9d0c7970-bb82-4836-8aed-1b6197ebba8e`), now q01–q27. `db_list` collection `answers`; refs are in the page's `Q`
+  array. Recorded so far: q02 (prefs-schema_3 D7 fix). q01 holds only a partial note ("i need "): leave it. Record
+  answers with `skulkr scour rule` (skill `skills/skulkr-rule`); q26/q27 came from guided fixes 225/228, q27's option a
+  is what landed (D19's fix), so "a" needs no code change, only a dismiss/fixed ruling on plot.part1_2 D28.
+
+### Done this session
+
+- 225 `prefs.store` (34 of 37) and 228 `plot.gantt` (31 of 36) landed together at weasel `4202c87db8`; 226 (geom D46)
+  at `1c5a9c5c89`. 225's gate went red on `resamplePath`'s cap test timing out: quadratic `arcRun.locate` and
+  `jointsIn`, fixed on weasel `main` `df40058334` (3.3 s → 63 ms at 12,000 segments).
+- Triage of every design-sized defect not already asked (Mike ~21:40: "do another pass through the open questions
+  list"): 118 ruled, 114 recorded (102 fix, 6 dismiss, 4 filed in weasel TODO `e2613ad63f`, 2 fixed), 4 to the form.
+  Count of what awaits a ruling: each `scour ls --json` ledger's `fix.ask`.
+- Filed in weasel `docs/TODO.md`: plot drag previews' auto domain (`5b15580a4e`), labkit alias shadowing
+  (`1c0bd82749`), five plot compilers' `push(...)` spread (`d183fee0b5`).
+
+## Earlier (2026-12-05 ~21:30, session 01SfWvnd): guided fix 227 landed; README brought in line
 
 ### Next, word for word
 
