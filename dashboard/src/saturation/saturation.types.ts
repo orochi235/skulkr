@@ -322,6 +322,41 @@ export interface ScourLanding {
   readonly lanes: readonly { readonly area: string | null; readonly branch: string; readonly commits: number | null; readonly out?: 'left out' | 'repaired' | null }[];
 }
 
+/** Who holds a scour area's lock: a Claude Code or Codex `session` when it names one, else its `pid`. */
+export interface LockHolder {
+  readonly pid: number | null;
+  readonly session: string | null;
+  readonly configDir: string | null;
+  readonly since: string | null;
+}
+
+/** A guided fix run `main` does not hold yet (`scour ls --json`'s `guided.runs`, `skulkr scour guide ls`): `alive`,
+ *  whether `holder`, the area's lock, still runs; `landing`, the report of a landing that ended without its branch. */
+export interface GuidedRun {
+  readonly run: number;
+  readonly area: string;
+  readonly branch: string | null;
+  readonly state: 'fixing' | 'landing' | 'not landed' | 'left out' | 'orphaned' | 'landed, unrecorded';
+  readonly holder: LockHolder | null;
+  readonly alive: boolean;
+  readonly landing: string | null;
+  readonly since: string;
+}
+
+/** An area lock whose holder is dead (`scour ls --json`'s `guided.stale`); `run`, the fix run it held, if one. */
+export interface StaleLock {
+  readonly area: string;
+  readonly does: string | null;
+  readonly run: number | null;
+  readonly holder: LockHolder | null;
+}
+
+/** `scour ls --json`'s `guided`. */
+export interface GuidedList {
+  readonly runs: readonly GuidedRun[];
+  readonly stale: readonly StaleLock[];
+}
+
 /** An area's fix branch waiting to land (`scour ls --json`'s `waiting`): `ready` when its run was told `--ready`, else
  *  its landing failed or stopped; `at`, when that run finished. */
 export interface WaitingBranch {

@@ -138,10 +138,16 @@ get (`src/scourGuideVerify.mjs`, 2026-12-06): on the 2026-12-05 landings, 8 of 1
 the verify runs, each costing a capstone cycle of 10–25 minutes under the lock. A failing verify starts no landing and
 runs no repair, the session being the fixer: the run stays open, its log path printed, for the session to fix and
 `--land` again. Passing, the landing's first gate skips the preflight, as a verified fixer's does; one that timed out
-or never ran lands with the preflight. A verify that passed at the branch's tip is not run again. A landing that does not land, red or unable to move `main`, leaves the run open, so `scour guide <area>`
+or never ran lands with the preflight. A verify that passed at the branch's tip is not run again. A landing that does not land, red or unable to move `main`, or that lands `main` but leaves the run's own branch out, leaves the run open, so `scour guide <area>`
 takes the branch back up and `--land` lands it again. A session that dies lets go of the area; the next
 `scour guide <area>` from any session takes the open run back up. `skulkr scour halt <area>` drops it, its record marked
 `dropped`, its branch kept and its defects open again.
+
+`skulkr scour guide ls [--json]` lists every guided run still open, oldest first: its run, area, age, holder and state,
+`fixing` or `landing` while a live session or `--land` holds the area, `not landed` or `left out` once a landing ended
+without its branch (with the landing's report), `orphaned` when its holder died mid-fix, and `landed, unrecorded` when
+`main` holds the branch though the record does not say so. Below them it lists area locks whose holder is dead. A
+session picking up after a handoff runs it first; the Scour page shows the same rows.
 
 When process inspection is unavailable, a Codex launcher can pass `CODEX_SESSION_PID` alongside
 `CODEX_THREAD_ID`. Use the PID of the session or a lease owner that stays alive for the guided work.

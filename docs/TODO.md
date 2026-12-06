@@ -2,15 +2,6 @@
 
 Open work on skulkr. Each entry says when it closes.
 
-- [ ] (P1) Guided runs get lost across handoffs and parallel work (Mike, 2026-12-05: "we keep losing track of guided
-  fixes in the midst of a handoff or other work"; kouhai t-970). Wanted: one place listing every guided run not in
-  `main`, with its state (fixing, landing, not landed, dropped) and its holder, flagging any whose holding session is
-  dead. The holder is the area's `lock` (`<state>/scour/<area>/lock`: `pid`, `configDir`, `guided`), the run
-  `<state>/scour/fix-<N>/record.json`; `openGuidedRunOf` (`src/scourGuide.mjs`) and `heldAlive` (`src/lease.mjs`)
-  answer most of it. Shape: `scour guide ls` (rows as JSON too), the same rows on the Scour page, and a line in
-  `docs/HANDOFF.md`'s State section telling each session to run it first. Dead holders exist today: weasel's
-  `animator_3`, `audio.9c4522d635`, `core.canvas.part1.9c4522d635`, and `forge.shell.part1_1` locks name exited pids
-  (2026-12-06). Closes when `scour guide ls` and the Scour page list them.
 - [ ] (P1) A live card shows no sign of life except a landing's (Mike, 2026-12-05: "i have no way of looking at this
   and knowing whether it updated 10 seconds ago or 10 minutes ago, let alone wtf it did"; kouhai t-971). Landing cards
   have a log-age dot, "updated … ago", and their last lines (`freshnessOf` and `Activity` in

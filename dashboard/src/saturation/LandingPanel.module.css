@@ -96,7 +96,10 @@
 }
 
 .ready,
-.stuck { font-size: var(--wzl-font-size-xs); }
+.stuck,
+.quiet { font-size: var(--wzl-font-size-xs); }
+
+.quiet { color: var(--wzl-fg-muted); }
 
 .ready { color: var(--wzl-success); }
 

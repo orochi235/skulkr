@@ -233,7 +233,7 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
               />
               {landing && <>
                 <LandingPanel
-                  landings={state.landings} waiting={state.waiting} live={liveInOrder(ledgers)} stamp={state.stamp} onPick={pick} onPickDefect={pickDefect}
+                  landings={state.landings} waiting={state.waiting} guided={state.guided} live={liveInOrder(ledgers)} stamp={state.stamp} onPick={pick} onPickDefect={pickDefect}
                   {...(spotLanding ? { spot: { batch: spotLanding, card: <SpotCard batch={spotLanding} ledgers={spotLedgers} onPickDefect={pickDefect} stamp={state.stamp} /> } } : {})}
                 />
                 <ResizeHandle

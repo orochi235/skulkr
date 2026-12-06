@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { LandingPanel, landingsByStage, nowOf } from './LandingPanel';
-import type { SaturationLedger, ScourLanding, WaitingBranch } from './saturation.types';
+import type { GuidedList, SaturationLedger, ScourLanding, WaitingBranch } from './saturation.types';
 import type { Stamp } from '@dash/audits/liveTime';
 
 const landing: ScourLanding = {
@@ -39,6 +39,27 @@ describe('LandingPanel', () => {
     expect(within(card).getByText(/preflight: started/)).toBeInTheDocument();
   });
 
+  it('lists the guided runs still open, flagging a dead holder, and the stale locks', () => {
+    const onPick = vi.fn();
+    const holder = (pid: number) => ({ pid, session: null, configDir: null, since: '2026-12-06T04:00:00Z' });
+    const guided: GuidedList = {
+      runs: [
+        { run: 229, area: 'svg.part2_2', branch: 'scour229-svg.part2_2-b1', state: 'landing', holder: holder(3250), alive: true, landing: null, since: '2026-12-06T01:57:44Z' },
+        { run: 233, area: 'stroke_4', branch: 'scour233-stroke_4-b1', state: 'left out', holder: holder(89514), alive: false, landing: 'main fast-forwarded; left out stroke_4-b1', since: '2026-12-06T02:00:00Z' },
+      ],
+      stale: [{ area: 'animator_3', does: 'ingest', run: null, holder: holder(3177) }],
+    };
+    render(<LandingPanel landings={[]} waiting={[]} guided={guided} onPick={onPick} />);
+    const pane = screen.getByRole('region', { name: 'Landing' });
+    expect(within(pane).getByText('Guided runs')).toBeInTheDocument();
+    expect(within(pane).getByText('pid 3250')).toBeInTheDocument();
+    expect(within(pane).getByText('pid 89514, dead')).toBeInTheDocument();
+    expect(within(pane).getByText('left out')).toHaveAttribute('title', 'main fast-forwarded; left out stroke_4-b1');
+    expect(within(pane).getByText('pid 3177, dead')).toBeInTheDocument();
+    fireEvent.click(within(pane).getByText('stroke_4'));
+    expect(onPick.mock.calls).toEqual([['stroke_4']]);
+  });
+
   it('says when no batch is landing', () => {
     render(<LandingPanel landings={[]} waiting={[]} onPick={() => {}} />);
     expect(screen.getByText('No batch landing now.')).toBeInTheDocument();
@@ -51,7 +72,7 @@ describe('the landings\' order', () => {
     const sorted = landingsByStage([at(1, 'waiting', '3'), at(2, 'gate', '1'), at(3, 'combining', '2'), at(4, 'gate', '2'), at(5, 'repairing', '1')]);
     expect(sorted.map((l) => l.pid)).toEqual([5, 4, 2, 3, 1]);
     render(<LandingPanel landings={[at(2, 'gate', '1')]} waiting={[]} onPick={() => {}} />);
-    expect(screen.getByText('gate').textContent).toBe('5gate');
+    expect(screen.getByText('gate').textContent).toBe('6gate');
   });
   it("says what a repairing landing waits on: each repair's area and its newest line", () => {
     const repairing: ScourLanding = { ...landing, stage: 'repairing', line: 'capstone: 6 failures; a-b1 5; 1 unattributed',

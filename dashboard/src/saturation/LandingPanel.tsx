@@ -4,9 +4,11 @@ import { Popover, PopoverDialog } from '@weasel-js/ui/components/Popover';
 import { duration, relative } from '@weasel-js/quantity';
 import { LiveQuantity } from '@weasel-js/ui/components/LiveQuantity';
 import { agoReading, elapsedReading, type Stamp } from '@dash/audits/liveTime';
-import type { HandFixBatch, SaturationLedger, ScourLanding, WaitingBranch } from './saturation.types';
+import type { GuidedList, HandFixBatch, SaturationLedger, ScourLanding, WaitingBranch } from './saturation.types';
 import { spotBranchOf, spotNowOf } from './HandFixes';
 import { LiveRun, ridersOf } from './RunRow';
+import { GuidedRuns } from './GuidedRuns';
+import { Pick } from './PickRow';
 import { AreaName } from './areaNames';
 import { RunTag } from './RunTag';
 import s from './LandingPanel.module.css';
@@ -53,17 +55,6 @@ function Activity({ landing: l, stamp }: { landing: ScourLanding; stamp: Stamp }
         </ol>
       )}
     </>
-  );
-}
-
-/** A row that picks `area` when clicked or keyed. */
-function Pick({ area, onPick, className, children }: { area: string | null; onPick: (id: string) => void; className: string; children: ReactNode }) {
-  if (!area) return <li className={className}>{children}</li>;
-  return (
-    <li className={`${className} ${s.pickable}`}>
-      <div role="button" tabIndex={0} className={s.fill} onClick={() => onPick(area)}
-        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPick(area); } }}>{children}</div>
-    </li>
   );
 }
 
@@ -116,10 +107,10 @@ function SpotLanding({ batch: b, card, stamp, onPickDefect }: {
 }
 
 /** The Scour page's landing panel: a spot fix round landing by hand (`spot`), then each landing batch live fix runs lead, its step and branches, then the fix branches
- *  waiting to land, oldest first; landings go furthest along first; a row picks its area, and a batch's head opens its
+ *  waiting to land, oldest first, then the guided runs still open (`GuidedRuns`); landings go furthest along first; a row picks its area, and a batch's head opens its
  *  run's card from `live`, the ledgers live scour processes hold. */
-export function LandingPanel({ landings, waiting, live = [], spot, stamp, onPick, onPickDefect = () => {} }: {
-  landings: readonly ScourLanding[]; waiting: readonly WaitingBranch[]; live?: readonly SaturationLedger[];
+export function LandingPanel({ landings, waiting, guided = { runs: [], stale: [] }, live = [], spot, stamp, onPick, onPickDefect = () => {} }: {
+  landings: readonly ScourLanding[]; waiting: readonly WaitingBranch[]; guided?: GuidedList; live?: readonly SaturationLedger[];
   spot?: { batch: HandFixBatch; card: ReactNode }; stamp?: Stamp;
   onPick: (id: string) => void; onPickDefect?: (area: string, id: string) => void;
 }) {
@@ -159,6 +150,7 @@ export function LandingPanel({ landings, waiting, live = [], spot, stamp, onPick
             </ul>
           </>
         )}
+        <GuidedRuns guided={guided} onPick={onPick} />
       </div>
     </section>
   );

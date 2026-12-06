@@ -13,25 +13,25 @@ import { readJson, writeJson } from './json.mjs';
 import { heldAlive, leaseAt } from './lease.mjs';
 import { freezeCommitOf, ledgerOf } from './ledger.mjs';
 import { claimFixRunIn, fixBatchesFor, landFixRun, scourFindingsMarkdown } from './scourFix.mjs';
-import { landed } from './scourCycles.mjs';
 import { stackBranchFor } from './scourFixBase.mjs';
 import { fixRunsIn } from './scourFixStatus.mjs';
+import { guideListLines, guidedLandedOf, guidedListIn } from './scourGuideList.mjs';
 import { GUIDED, guidedCommitsOf, guidedDefectsOf } from './scourGuideLog.mjs';
 import { addGuideTree, guideLines, holdFor, jobDirOf, lockOf, requireSession } from './scourGuideRun.mjs';
 import { areaNamesAt, nameOf } from './scourNames.mjs';
 import { takeOverFixRun } from './scourTakeover.mjs';
 import { filesOf } from './scourTriage.mjs';
 
-export const GUIDE_USAGE = 'usage: skulkr scour guide <area> [--defects D1,… | --batch k | --take] | guide <area> say "…" | guide <area> --land';
+export const GUIDE_USAGE = 'usage: skulkr scour guide ls [--json] | guide <area> [--defects D1,… | --batch k | --take] | guide <area> say "…" | guide <area> --land';
 
 /** The guided run on `id` still open (unfinished, or finished without landing, and not dropped), with its batch's `GUIDED` record; null for none. */
 export const openGuidedRunOf = (cfg, id) => {
   // A landing that did not land, red or not fast-forwarded, keeps it open, so the session can land again (Mike, 2026-12-02).
-  const run = fixRunsIn(cfg).filter((r) => r.record?.guided && r.record.area === id && !r.record.dropped
-    && (!r.record.finished || !landed(r.record.landing))).at(-1);
-  if (!run) return null;
-  const guide = readJson(join(jobDirOf(run, id, run.record.guide.n), GUIDED));
-  return guide ? { ...run, guide } : null;
+  // One that landed `main` but left its own branch out stays open too.
+  const open = fixRunsIn(cfg).filter((r) => r.record?.guided && r.record.area === id && !r.record.dropped)
+    .map((r) => ({ ...r, guide: readJson(join(jobDirOf(r, id, r.record.guide.n), GUIDED)) }))
+    .filter((r) => !r.record.finished || !guidedLandedOf(r.record, r.guide)).at(-1);
+  return open?.guide ? open : null;
 };
 
 /** Opens a guided run on `id` over the batch `args` picks (`--defects`, `--batch`, else the plan's first), or takes back
@@ -138,9 +138,18 @@ export const dropGuide = (cfg, root, id, say) => {
   return open;
 };
 
+/** `scour guide ls`: the open guided runs and stale locks (`scourGuideList.mjs`), as lines or, with `--json`, one object. */
+const listGuides = (cfg, root, args, say) => {
+  const listed = guidedListIn(cfg, root);
+  if (args.json) say(JSON.stringify(listed));
+  else for (const line of guideListLines(listed)) say(line);
+  return listed;
+};
+
 /** `skulkr scour guide …`, `env` being the one Claude Code gives the commands it runs. */
 export const scourGuide = (cfg, runner, root, words, args, say, env = process.env) => {
   const [id, verb, ...text] = words;
+  if (id === 'ls' && verb === undefined) return listGuides(cfg, root, args, say);
   if (!id || (verb !== undefined && verb !== 'say')) throw new Error(GUIDE_USAGE);
   if (verb === 'say') return sayGuide(cfg, id, text.join(' '), say, env);
   if (args.land) return landGuide(cfg, runner, root, id, args, say, env);
