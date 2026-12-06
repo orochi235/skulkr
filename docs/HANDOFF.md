@@ -7,6 +7,20 @@ For the next session in skulkr. Updated 2026-12-05 ~10:30 local (session 133ead2
 On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. Live jobs: `pgrep -fl "skulkr.mjs scour"`.
 Commit each verified change on `main` without asking (Mike, 2026-11-27).
 
+## Parallel (2026-12-06, session skulkr-ba): guided fixes 230–239; scour renames built, unmerged
+
+- **Scour area renames, built on branch `scour-renames`** (worktree `.worktrees/scour-renames`, 5 commits
+  `8406476..eccd312`, unmerged; Mike: "can we make the renames permanent?", yes to bare partition areas too). Names
+  become ids; `skulkr scour rename [--apply]` migrates. **Merging makes every scour command but `name` and `rename`
+  refuse until `--apply` runs**, so merge and apply together in a quiet window: no open guided run, landing, held
+  ledger, or drain. Before `--apply`: clear or rename `plot.part1_2`'s name (`plot.gantt` is now a real area); ask
+  Mike about long-open guided runs 160 and 211 (halt or land). Registry `d-` ids stay stable via `firstArea`.
+- **Guided fixes opened from `~/src/weasel`** (land each with `scour guide <area> --land --tenant weasel`): 230
+  CurveEditor.views + 231 text.runs landing together; 232 text.measure, 233 stroke.trim, 235 Keycaps.diagram in one
+  train behind it; 236 ItemList landing; **234 Timeline.view done, held for Mike: keep `TimeRuler`'s `onSeek` optional
+  (fixer's version, my pick) or handle the hold inside Timeline**; 237 part4_3, 238 part5_1, 239 TokenPanel.scale
+  fixing. After any landing, check the branch reached `main` before trusting a `fixed` record (229's bug).
+
 ## Latest (2026-12-06 ~22:45, session 01SfWvng): 229 left out at landing, branch restored; 37 rulings recorded; queue multi-select built
 
 ### Next, word for word
