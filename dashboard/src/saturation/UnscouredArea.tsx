@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { AreaFilesPanel } from '@dash/areaFiles/AreaFilesPanel';
 import type { AuditArea } from '@dash/audits/skulkrMap.types';
 import { AreaName } from './areaNames';
 import { estimate, linesText } from './format';
@@ -96,6 +97,7 @@ export function UnscouredArea({ info, places, actions }: { info: UnscouredInfo; 
           {info.rounds && <FactList title={info.parent ? `Rounds · ${info.parent}` : 'Rounds'} facts={unscouredRoundsOf(info.rounds)} />}
         </div>
       </header>
+      <AreaFilesPanel id={info.id} />
     </section>
   );
 }

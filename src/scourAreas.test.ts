@@ -105,4 +105,11 @@ describe('scour areas', () => {
     expect(said).toEqual(['src/a.ts', 'src/b.ts']);
     expect(() => scourAreasCommand(cfg, root, ['src'], {}, () => {})).toThrow(/no scour area named src/);
   });
+
+  it("gives each file's lines in --json", () => {
+    const { root, cfg } = splitProject();
+    const said: string[] = [];
+    scourAreasCommand(cfg, root, ['src_1'], { json: true }, (l: string) => said.push(l));
+    expect(JSON.parse(said.join('\n')).areas[0].fileLines).toEqual({ 'src/a.ts': 450, 'src/b.ts': 450 });
+  });
 });

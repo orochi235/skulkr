@@ -18,6 +18,7 @@ import type { EjectedDefect, FixShelf as FixShelfData, SaturationDefect, Saturat
 import { EjectGlyph } from './EjectGlyph';
 import { SpotGlyph } from './SpotGlyph';
 import { liveDelvePassesOf } from './delveStart';
+import { FilesSplit } from '@dash/areaFiles/FilesSplit';
 import s from './LedgerDetail.module.css';
 
 const NO_EJECTED: ReadonlyMap<string, EjectedDefect> = new Map();
@@ -177,6 +178,7 @@ export function LedgerDetail({ ledger, picked: pick, onPickDefect, places = null
         </div>
         <DefectCallout ledger={ledger} id={traced} at={pointer} />
       </header>
+      <FilesSplit id={ledger.area}>
       <div ref={scroll} className={s.scroll}>
         {groups.map((g) => (
           <div key={g.label}>
@@ -188,6 +190,7 @@ export function LedgerDetail({ ledger, picked: pick, onPickDefect, places = null
           </div>
         ))}
       </div>
+      </FilesSplit>
     </section>
   );
 }

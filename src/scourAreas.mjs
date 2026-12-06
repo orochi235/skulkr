@@ -80,9 +80,19 @@ export const areaLinesAt = (cfg, root, ref = 'HEAD') => {
   const commit = gitIn(root)('rev-parse', '--verify', `${ref}^{commit}`);
   const key = `lines\0${root}\0${commit}\0${JSON.stringify(cfg.saturate?.subareas ?? null)}`;
   if (cache.has(key)) return cache.get(key);
-  const areas = scourAreasAt(cfg, root, commit);
-  const lines = linesByFileAt(root, commit, areas.flatMap((a) => a.files));
-  const out = Object.fromEntries(areas.map((a) => [a.id, a.files.reduce((n, f) => n + (lines.get(f) ?? 0), 0)]));
+  const lines = fileLinesAt(cfg, root, commit);
+  const out = Object.fromEntries(scourAreasAt(cfg, root, commit).map((a) => [a.id, a.files.reduce((n, f) => n + (lines.get(f) ?? 0), 0)]));
+  if (cache.size >= 8) cache.delete(cache.keys().next().value);
+  cache.set(key, out);
+  return out;
+};
+
+/** The lines each of scour's areas' files holds at `ref`, by path. Counted once per commit. */
+export const fileLinesAt = (cfg, root, ref = 'HEAD') => {
+  const commit = gitIn(root)('rev-parse', '--verify', `${ref}^{commit}`);
+  const key = `fileLines\0${root}\0${commit}\0${JSON.stringify(cfg.saturate?.subareas ?? null)}`;
+  if (cache.has(key)) return cache.get(key);
+  const out = linesByFileAt(root, commit, scourAreasAt(cfg, root, commit).flatMap((a) => a.files));
   if (cache.size >= 8) cache.delete(cache.keys().next().value);
   cache.set(key, out);
   return out;
@@ -100,7 +110,8 @@ export const areaTargetsAt = (cfg, root, ref = 'HEAD') => Object.fromEntries(sco
 /**
  * `skulkr scour areas [areas…] [--at <sha>] [--json]`: scour's areas at `main` (or `--at`), subareas included, for a
  * reviewer outside skulkr (the Codex skill) to pick an area and read its files. Bare, one line per area: its id, its
- * lines, its file count and the partition area it is part of; naming areas, their files one per line; `--json`, both.
+ * lines, its file count and the partition area it is part of; naming areas, their files one per line; `--json`, both,
+ * with each file's lines as `fileLines`.
  * Reads no ledger, so it does not break a reviewer's blindness.
  * @param {any} cfg @param {string} root @param {string[]} ids @param {{ at?: string, json?: boolean }} args
  * @param {(line: string) => void} say
@@ -111,7 +122,10 @@ export const scourAreasCommand = (cfg, root, ids, { at, json }, say) => {
   const lines = areaLinesAt(cfg, root, commit);
   const picked = ids.length === 0 ? all : ids.map((id) => requireScourAreaAt(cfg, root, id, commit));
   const out = picked.map((a) => ({ id: a.id, ...(a.parent ? { parent: a.parent } : {}), lines: lines[a.id] ?? 0, files: a.files }));
-  if (json) say(JSON.stringify({ commit, areas: out }, null, 1));
+  if (json) {
+    const byFile = fileLinesAt(cfg, root, commit);
+    say(JSON.stringify({ commit, areas: out.map((a) => ({ ...a, fileLines: Object.fromEntries(a.files.map((f) => [f, byFile.get(f) ?? 0])) })) }, null, 1));
+  }
   else if (ids.length > 0) for (const a of out) for (const f of a.files) say(f);
   else {
     const width = Math.max(0, ...out.map((a) => a.id.length));

@@ -405,9 +405,9 @@ export function createRoutes(options: SkulkrRunnerOptions, cli: SkulkrRunner = c
       if (what === 'files') {
         if (!id || id.startsWith('-')) throw new Refusal(400, `no area ${JSON.stringify(id)}`);
         const { head } = JSON.parse((await map.kept()).text) as { head: string };
-        const files = await areaFiles(tenantArgs(list, tenant, 'files', null)!, head, id);
-        if (!files) throw new Refusal(404, `no area ${JSON.stringify(id)} in ${tenant}`);
-        return JSON.stringify({ files });
+        const found = await areaFiles(tenantArgs(list, tenant, 'files', null)!, head, id);
+        if (!found) throw new Refusal(404, `no area ${JSON.stringify(id)} in ${tenant}`);
+        return JSON.stringify(found);
       }
       // A bump names any areas of the partition, ledger or not, first first (a drag sends the queue's new head); the
       // CLI refuses one it does not know.
