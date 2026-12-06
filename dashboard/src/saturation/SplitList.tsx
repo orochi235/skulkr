@@ -24,20 +24,20 @@ export function SplitList({ rows, picked, onPick, sort, onSort, onRun }: {
   const run = rows.filter((r) => r.run).map((r) => r.area);
   const rest = rows.filter((r) => !r.run).map((r) => r.area);
   const byArea = new Map(rows.map((r) => [r.area, r]));
-  const { queued, shown, error, listProps, rowProps, dragging } = useQueueCut({ run, rest, lead: NO_LEAD, onRun, onOrder: undefined, onPick, sort, view: (ids) => sortedRows(ids, sort, (id, c) => (c === 'area' ? nameOf(id) : c === 'open' ? byArea.get(id)?.open : byArea.get(id)?.parts.length)) });
+  const { queued, shown, error, listProps, rowProps, dragging, selected, select } = useQueueCut({ run, rest, lead: NO_LEAD, onRun, onOrder: undefined, picked, onPick, sort, view: (ids) => sortedRows(ids, sort, (id, c) => (c === 'area' ? nameOf(id) : c === 'open' ? byArea.get(id)?.open : byArea.get(id)?.parts.length)) });
   if (rows.length === 0) return <p className={s.empty}>Nothing waits to split.</p>;
   const items: ItemListRow[] = [
     ...shown.map((id): ItemListRow => {
       const row = byArea.get(id)!;
       const i = queued.indexOf(id);
       return {
-        id, selected: id === picked, dragging: dragging(id),
+        id, selected: selected(id), dragging: dragging(id),
         label: queueCells(i + 1, <span className={`${s.area} ${s.sized}`}><span className={s.name}><AreaName id={id} /></span>{row.held && <span className={s.size}>held · {row.held}</span>}</span>, <><span className={s.num}>{row.open}</span><span className={s.num}>{row.parts.length}</span></>, { title: splitTitleOf(row) }),
         ...rowProps(id, i),
       };
     }),
   ];
-  return <QueueFrame label="Split queue" columns={SPLIT_COLUMNS} sort={sort} onSort={onSort} error={error} rows={items} listProps={listProps} queued={queued.length} onPick={onPick} />;
+  return <QueueFrame label="Split queue" columns={SPLIT_COLUMNS} sort={sort} onSort={onSort} error={error} rows={items} listProps={listProps} queued={queued.length} select={select} />;
 }
 
 const NO_LEAD: readonly string[] = [];

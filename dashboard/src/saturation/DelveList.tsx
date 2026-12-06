@@ -46,7 +46,7 @@ export function DelveList({ queue, planned, cut, delving, ledgers, bumped, spott
   const sides = delveSidesOf(queue, planned, cut);
   const lead = [...delving.map((l) => l.id), ...sides.planned];
   const byArea = new Map(ledgers.filter((l) => l.id === l.area).map((l) => [l.area, l]));
-  const { queued, shown, error, listProps, rowProps, dragging } = useQueueCut({ run: sides.run, rest: sides.rest, lead, onRun, onOrder, onPick, sort, view: (ids) => sortedRows(ids, sort, (id, c) => (c === 'area' ? nameOf(id) : delveFigureOf(byArea.get(id), c))) });
+  const { queued, shown, error, listProps, rowProps, dragging, selected, select } = useQueueCut({ run: sides.run, rest: sides.rest, lead, onRun, onOrder, picked, onPick, sort, view: (ids) => sortedRows(ids, sort, (id, c) => (c === 'area' ? nameOf(id) : delveFigureOf(byArea.get(id), c))) });
   if (queue.length === 0 && delving.length === 0) return <p className={s.empty}>Nothing to delve: every area has stopped or is held.</p>;
   const areaCell = (id: string) => {
     const ledger = byArea.get(id);
@@ -68,19 +68,19 @@ export function DelveList({ queue, planned, cut, delving, ledgers, bumped, spott
   };
   const items: ItemListRow[] = [
     ...delving.map((l): ItemListRow => ({
-      id: l.id, selected: l.id === picked,
+      id: l.id, selected: selected(l.id),
       label: queueCells('▸', <span className={`${s.area} ${s.sized}`}><span className={s.name}><AreaName id={l.id} /></span><span className={`${s.size} ${s.fixing}`}>{delvingText(l)}</span></span>, figures(l.id, byArea.get(l.id) ?? l), { title: `${l.id}: delving now` }),
     })),
     ...sides.planned.map((id): ItemListRow => ({
-      id, selected: id === picked,
+      id, selected: selected(id),
       label: queueCells('·', areaCell(id), figures(id), { title: `${queueTitleOf(id, byArea.get(id))}; planned by a live scour run` }),
     })),
     ...shown.map((id): ItemListRow => {
       const i = queued.indexOf(id);
-      return { id, selected: id === picked, dragging: dragging(id), label: queueCells(i + 1, areaCell(id), figures(id), { title: queueTitleOf(id, byArea.get(id)) }), ...rowProps(id, i) };
+      return { id, selected: selected(id), dragging: dragging(id), label: queueCells(i + 1, areaCell(id), figures(id), { title: queueTitleOf(id, byArea.get(id)) }), ...rowProps(id, i) };
     }),
   ];
-  return <QueueFrame label="Delve queue" className={s.threeFigures} columns={DELVE_COLUMNS} sort={sort} onSort={onSort} error={error} rows={items} listProps={listProps} queued={queued.length} onPick={onPick} />;
+  return <QueueFrame label="Delve queue" className={s.threeFigures} columns={DELVE_COLUMNS} sort={sort} onSort={onSort} error={error} rows={items} listProps={listProps} queued={queued.length} select={select} />;
 }
 
 /** A row a landed spot fix bumped: a radio button, the map's spot-fix mark, before its area. */

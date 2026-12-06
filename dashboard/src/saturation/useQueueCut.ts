@@ -5,6 +5,7 @@ import { afterQueueDrag, runAboveCut } from './queueCut';
 import f from './QueueCut.module.css';
 import type { OrderQueue } from './QueueRows';
 import type { QueueSort } from './queueOrder';
+import { useQueueSelection } from './useQueueSelection';
 
 /** The cut's slot among the rows a drag measures. */
 const CUT_SLOT = '\u0000cut';
@@ -16,12 +17,13 @@ export type RunAreas = (ids: readonly string[]) => Promise<void>;
  * A queue split by a cut, as an `ItemList` draws it: `run` above it, `rest` below, `lead` the rows heading the list that
  * no cut or drag takes (its status row first). Dragging the cut sets the areas above it (`onRun`); a queued row drags
  * across it too, and one landing below bumps the rows from the cut through it (`onOrder`). A move shows at once and
- * spins the cut until the next `run` and `rest` arrive. A double click on a row below the cut moves it to the head of the rows below. Sorted by a column (`view`), each side
+ * spins the cut until the next `run` and `rest` arrive. Rows select several at once (`useQueueSelection`), and a drag
+ * moves every selected row. A double click on a row below the cut moves it to the head of the rows below. Sorted by a column (`view`), each side
  * is sorted on its own, so the cut stays and drags; no row drags. `shown` is the queued rows as the list draws them.
  */
-export function useQueueCut({ run: runNow, rest: restNow, lead, onRun, onOrder, onPick, sort, view }: {
+export function useQueueCut({ run: runNow, rest: restNow, lead, onRun, onOrder, picked, onPick, sort, view }: {
   run: readonly string[]; rest: readonly string[]; lead: readonly string[];
-  onRun: RunAreas | undefined; onOrder: OrderQueue | undefined; onPick: (id: string) => void; sort: QueueSort;
+  onRun: RunAreas | undefined; onOrder: OrderQueue | undefined; picked: string | null; onPick: (id: string) => void; sort: QueueSort;
   view: (ids: readonly string[]) => string[];
 }) {
   // A move just made, shown until the next rows arrive.
@@ -41,6 +43,7 @@ export function useQueueCut({ run: runNow, rest: restNow, lead, onRun, onOrder, 
     Promise.all(calls).catch((e: Error) => { setMoved(null); setError(e.message); });
   };
   const cut = shown.rest[0];
+  const selection = useQueueSelection({ picked, order: [...lead, ...shown.run, ...shown.rest], onPick });
   const reorder = (dragged: readonly string[], target: number) => {
     const next = afterQueueDrag(run, rest, dragged, target);
     const calls = [];
@@ -68,10 +71,11 @@ export function useQueueCut({ run: runNow, rest: restNow, lead, onRun, onOrder, 
   const slotOf = (i: number) => (cut !== undefined && i >= run.length ? i + 1 : i);
   const drag = useReorderDragList({
     items: [...run, ...(cut === undefined ? [] : [CUT_SLOT]), ...rest].map((id) => ({ id, label: id })),
-    selectedIds: [],
+    // Dragging a selected row drags every selected queued row with it.
+    selectedIds: selection.ids.filter((id) => queued.includes(id)),
     rowSelector: "[data-queued], [role='separator']",
     // The drag captures the pointer on the list, so a press that never drags reaches the row only through here.
-    onPress: (id) => onPick(id),
+    onPress: (id, mods) => selection.press(id, mods),
     onReorder: (dragged, target) => reorder(dragged, target),
   });
   const target = drag.state.targetIndex;
@@ -101,5 +105,8 @@ export function useQueueCut({ run: runNow, rest: restNow, lead, onRun, onOrder, 
   };
   /** A queued row's drag props, with its place `i` among the queued rows. */
   const rowProps = (id: string, i: number) => (movable ? { rowProps: { ...drag.rowProps(id, slotOf(i)), 'data-queued': true, 'data-area': id } } : {});
-  return { queued, shown: [...shown.run, ...shown.rest], error, listProps, rowProps, dragging: (id: string) => drag.state.draggedIds?.includes(id) };
+  return {
+    queued, shown: [...shown.run, ...shown.rest], error, listProps, rowProps, dragging: (id: string) => drag.state.draggedIds?.includes(id),
+    selected: selection.isSelected, select: { press: selection.press, range: selection.range },
+  };
 }

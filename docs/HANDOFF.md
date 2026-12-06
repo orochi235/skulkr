@@ -281,7 +281,7 @@ was deleted** by weasel `929d8c21ed` (draw moved onto `@weasel-js/svg`); each de
   `0182cce398` taking `*.pbt.test.*` out of routine runs. Relaunched; landed at weasel `5b3525567b` over three
   failures `main` has too (two draw IndexedDB persistence tests, `kitActionParams.test.tsx`).
 - Mike: "also the queues should support multi/range select" — the dashboard queues; filed in kouhai as
-  `#queue-multi-select` (t-939), not built.
+  `#queue-multi-select` (t-939); built 2026-12-06 (`useQueueSelection.ts`).
 - Mike: "when one of those lands, start another guided fix". Done: guided fix 213 on `font_3` (font.registry), 12 of
   13 fixed in `d81a05c446` and `1ee5447f97`; D2 ruled `fixed` by `48b15e2312`.
 

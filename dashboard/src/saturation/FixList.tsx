@@ -26,14 +26,14 @@ export function FixList({ rows, ledgers, runs, bumped, picked, onPick, sort, onS
   const sides = useMemo(() => fixSidesOf(rows), [rows]);
   const lead = sides.live;
   const byArea = new Map(rows.map((r) => [r.area, r]));
-  const { queued, shown, error, listProps, rowProps, dragging } = useQueueCut({ run: sides.run, rest: sides.rest, lead, onRun, onOrder, onPick, sort, view: (ids) => sortedRows(ids, sort, (id, c) => (c === 'area' ? nameOf(id) : c === 'open' ? byArea.get(id)?.open : byArea.get(id)?.batches)) });
+  const { queued, shown, error, listProps, rowProps, dragging, selected, select } = useQueueCut({ run: sides.run, rest: sides.rest, lead, onRun, onOrder, picked, onPick, sort, view: (ids) => sortedRows(ids, sort, (id, c) => (c === 'area' ? nameOf(id) : c === 'open' ? byArea.get(id)?.open : byArea.get(id)?.batches)) });
   const ledgerOf = new Map(ledgers.map((l) => [l.id, l]));
   if (rows.length === 0) return <p className={s.empty}>Nothing to fix: add areas with <code>skulkr scour queue add</code>.</p>;
   const items: ItemListRow[] = [
     ...sides.live.map((area): ItemListRow => {
       const live = fixingCellsOf(byArea.get(area)!);
       return {
-        id: area, selected: area === picked,
+        id: area, selected: selected(area),
         label: queueCells('▸', <span className={`${s.area} ${s.sized}`}>{runs.has(area) && <RunTag run={runs.get(area)!} lead />}<span className={s.name}><AreaName id={area} /></span><span className={`${s.size} ${s.fixing}`}>{live.step}</span></span>, <><span className={s.num}>{live.defects ?? '–'}</span><span className={s.num}>{live.batch}</span></>, { title: `${area}: fixing now` }),
       };
     }),
@@ -41,11 +41,11 @@ export function FixList({ rows, ledgers, runs, bumped, picked, onPick, sort, onS
       const row = byArea.get(id);
       const i = queued.indexOf(id);
       return {
-        id, selected: id === picked, dragging: dragging(id),
+        id, selected: selected(id), dragging: dragging(id),
         label: queueCells(i + 1, <span className={`${s.area} ${s.sized}`}>{bumped.includes(id) && <BumpMark />}<span className={s.name}><AreaName id={id} /></span><StatusMarks spot={row?.spotDefect} ledger={ledgerOf.get(id)} /></span>, <><span className={s.num}>{row?.open ?? '–'}</span><span className={s.num}>{row?.batches ?? '–'}</span></>),
         ...rowProps(id, i),
       };
     }),
   ];
-  return <QueueFrame label="Fix queue" columns={FIX_COLUMNS} sort={sort} onSort={onSort} error={error} rows={items} listProps={listProps} queued={queued.length} onPick={onPick} />;
+  return <QueueFrame label="Fix queue" columns={FIX_COLUMNS} sort={sort} onSort={onSort} error={error} rows={items} listProps={listProps} queued={queued.length} select={select} />;
 }
