@@ -43,6 +43,9 @@ from `~/src/weasel`). Each round: `scour guide <area>` opens it on the plan's ba
   `~/.local/state/weasel-skulkr/scour/fix-229/record.json` (backup `/private/tmp/claude-501/s/078060361235/scratchpad/record-229.bak.json`)
   and relaunched at 2026-12-06 ~00:05, detached (`nohup`), appending to `land229.log`. Once landed, verify the branch is in `main` and the record's
   `landing` names no `left out`.
+- **237 `part4_3` re-landing** (`scour guide ui.components.part4_3 --land`, log `land237.log` in this session's
+  scratchpad): its verify failed 2 PropertyField stop tests left stale by its own D6 (`74144aae52`, marks placed from
+  `--wzl-range-start`); expectations updated at `6f8d70396c`. Still retag D20 after it lands (below).
 - **Watch the landings, then verify each branch is in `main`** (`git -C ~/src/weasel merge-base --is-ancestor
   <branch> main`, or the batch's `Merge branch '<branch>'` in `git log main`) before trusting a `fixed` record:
   these started before the left-out fix below, so they run the old code. 232 text.measure, 235 Keycaps.diagram,
