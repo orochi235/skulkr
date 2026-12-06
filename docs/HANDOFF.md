@@ -59,8 +59,23 @@ animated stroke losing its authored width, `assignRef` dropping a callback ref's
   unscheduled fix ruling was already closed by `b623d1b`; the spot round's shelf tile label (`7447482`). **Next:** the verify pool entry
   (needs a real run to watch, so likely stays open).
 - **Per-source pricing moved weasel's limits** (2026-12-06, README "Pricing by source"): Claude delves $0.86 → $2.48,
-  Codex $0.86 → $0.24; weasel's lanes delve with Codex, and the same 217 of 503 queued areas stop either way. Mike has
-  not seen these numbers yet; tell him if he hasn't acknowledged them. Reverse by reverting `ec98d3f`.
+  Codex $0.86 → $0.24. Told Mike 2026-12-06 ~01:00; no reply on it. Reverse by reverting `ec98d3f`.
+- **Mike (~10:00): "start a guided fix on all of the open defects in forge.shell.tree", then "also another on
+  editing.actions.resize".** Done by agents as guided fixes 273, 276 (forge) and 274, 277 (resize); 273, 274, 277
+  landed; 276 was riding 277's train at handoff. Check with `skulkr scour guide ls --tenant weasel`: if 276 is still
+  open, `skulkr scour guide forge.shell.tree --land --tenant weasel`. Dismissed as already fixed: forge D17, D18, D36;
+  resize D22.
+- **Mike: "how do we get sessions to stop running shit in the wrong order"; "everything should be able to overlap if
+  there's free capacity. that's the entire point".** Built: guided defects files open with the fixer brief's
+  "Before reporting" checks (`1ecb4d9`); a verify job's GUI part runs beside its plain part (`56fde71`); a landing's
+  leader no longer waits for runs about to land, `saturate.landWait` 0 (`42abaae`). Decided against: `--land` running
+  touched tests first, since 268's failure was an untouched test only `vitest related` finds.
+- **Mike: "we can't add permanent tests for every single stupid corner case we find where passing NaN to a string
+  function does something weird"; then "yes to all".** Built: both fixer briefs keep a reproduction as a test only
+  when it pins relied-on behavior (`a30f23d`); the global CLAUDE.md says so (chezmoi `7c84d42`); weasel's first prune
+  of 96 degenerate-input tests landed (`ce688cefdc`). **Open, needs Mike's go:** a second prune pass over ~700
+  candidates (ui, audio, guides, forge, path-tools, labkit, stroke). The first pass's scripts were in a scratchpad and
+  are gone; it treated a docstring's NaN promise written by the same defect fix as no contract.
 - **Mike (2026-12-06 ~00:55): "the counts in svg.smil's queue row are wrong"** — fixed in `c350c39` (live fix rows'
   Open/Batches now give the area's figures, run progress beside the phase), verified on the live dashboard.
 - **The eval harness** (kouhai t-978, Mike: "yes" to running it, then "spawn a new tab for the eval harness") is
