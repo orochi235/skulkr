@@ -132,10 +132,11 @@ Unanswered; each changes what gets built or ruled.
   `at`. Each is one revert or ruling if he reads it differently.
 - **Codex reports on `off`-tier ledgers**: ten took one before the tier check existed, and `apps.site.demos.part4_2`
   still holds one unfolded. Remove them or leave them (stats only)?
-- **Model and effort evals** (kouhai t-978): `scripts/reviewTrial.mjs` is built (`--help`). Smoke run (one pass per
-  config, apps.draw.src.svg, local): `~/.local/state/weasel-skulkr/trials/review-smoke-2026-12-06b.jsonl`; `--dry
-  --prices <that>` prices the default matrix (3 areas × 8 configs × 3 passes) at about $184. Mike approved teitou,
-  studio, and msb-uai for the Claude jobs, Codex here (2026-12-06); the run waits on his go for the dollars. Unmatched
-  findings still need adjudicating (no judge pass yet): Codex passes left 9–17 each, Claude's 1.
+- **Model and effort evals** (kouhai t-978, done): `scripts/reviewTrial.mjs` runs the passes and
+  `scripts/reviewTrialJudge.mjs` adjudicates their unmatched findings (both `--help`). Mike dropped the full matrix
+  (2026-12-06): the smoke run (one pass per config, apps.draw.src.svg, local) plus the judge is the eval. Raw passes
+  `~/.local/state/weasel-skulkr/trials/review-smoke-2026-12-06b.jsonl`, verdicts beside it as `.judge.jsonl`; the
+  scored table is `reviewTrial.mjs --summary <passes> --judged <verdicts>`. The judge's false-positive rate is
+  unmeasured: that ledger holds no dismissed defects to mix in.
 - **Weasel branch `guided-fixes-1`**: 7 unmerged commits from the parked `apps.forge` round, superseded (the registry
   marks its D1–D9 fixed). Delete it?
