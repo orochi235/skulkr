@@ -58,7 +58,7 @@ export const priceByOf = (given) => {
  * Under `kloc`, spend over defects per thousand lines, from ledgers whose `lines` are known; with none, `fallback`
  * scaled to the median known area, or as given where no ledger's lines are known.
  */
-export const openingPriceOf = (ledgers, fallback, priceBy = 'defect', sources = undefined) => {
+export const openingPriceOf = (ledgers, fallback, priceBy = 'defect', sources = /** @type {string[] | undefined} */ (undefined)) => {
   const kloc = priceBy === 'kloc';
   const firstOf = (ledger) => (sources ? inOrder(ledger).filter((o) => sources.includes(o.source)) : inOrder(ledger)).slice(0, WINDOW);
   const priced = sources && ledgers.some((l) => firstOf(l).length >= WINDOW) ? firstOf : (ledger) => inOrder(ledger).slice(0, WINDOW);
@@ -118,6 +118,9 @@ export const limitSpecOf = (given) => {
  * fewer (with no `root`, assumed so). The median, not the cheapest, so one area's run of cheap passes cannot set every
  * delve's limit (Mike, 2026-12-05: animator.engine_5's Codex passes took it from about $0.55 to $0.19); only ledgers
  * with a pass by one of `sources`, each priced by those passes.
+ * @param {any} cfg
+ * @param {string | undefined} root
+ * @param {{ factor: number, openingUsd: number, priceBy?: string, sources?: string[] }} opts
  */
 export const goingRateOf = (cfg, root, { factor, openingUsd, priceBy = 'defect', sources }) => {
   const dir = scourStateDirOf(cfg);
@@ -166,7 +169,7 @@ export const scourRuleOf = (cfg, root, { max = cfg.saturate.max, perDefect, usd,
  * undefined under two passes and Infinity when no new defect is expected. Under `priceBy` `kloc` it is per defect per
  * thousand lines, `usd × lines / 1000`, and undefined where `ledger.lines` is not known.
  */
-export const nextPriceOf = (ledger, factor = 1, priceBy = 'defect', sources = undefined) => {
+export const nextPriceOf = (ledger, factor = 1, priceBy = 'defect', sources = /** @type {string[] | undefined} */ (undefined)) => {
   const occasions = inOrder(ledger);
   const theirs = sources ? occasions.filter((o) => sources.includes(o.source)) : [];
   const last = (theirs.length ? theirs : occasions).slice(-WINDOW);
