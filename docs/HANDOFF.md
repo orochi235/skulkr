@@ -10,6 +10,17 @@ On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. **First, from `~/sr
 Commit each verified change on `main` without asking (Mike, 2026-11-27). Other sessions (skulkr-ba, skulkr-af) work
 in this checkout: stage by file, never a directory.
 
+## Overnight guided fixes (2026-12-06, session 01SfWvnd)
+
+Mike (~00:50): "do up to 20 guided fix rounds overnight, passing the baton as necessary. favor areas with lots of open
+defects". Areas taken by `open` on `scour queue ls --tenant weasel`, highest first, two fixers at once. Each round:
+`scour guide <area>` from `~/src/weasel`, brief filled by `fill.sh <run> <area>` from `guided-brief.md` (both in
+`/private/tmp/claude-501/s/316628281817/scratchpad/`), one background fixer subagent per worktree, then
+`scour guide <area> --land --tenant weasel` detached, log `land<run>.log` beside them. A failing verify is the round's to
+fix (resume the fixer with the log), never dropped.
+
+Rounds (run, area, state): 240 svg.smil fixing; 241 ui.testing fixing.
+
 ## Next (2026-12-06, session 01SfWvng)
 
 - **Mike (2026-12-06 ~00:05): "start on the todos we added, starting with the priority slider".** The slider is done
