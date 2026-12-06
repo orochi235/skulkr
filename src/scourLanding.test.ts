@@ -21,10 +21,38 @@ describe('the landing a fix run leads', () => {
       'record: .skulkr/scour/fix-47/, .skulkr/defects/ committed on batch/2026-11-29-scour47 at db17638c58',
       'preflight: passed on db17638c58',
     ));
-    expect(landing).toEqual({
-      stage: 'gate', line: 'preflight: passed on db17638c58', since: at(2), batch: 'batch/2026-11-29-scour47',
-      lanes: [{ branch: 'scour47-a-b1', commits: 22 }, { branch: 'scour46-b.c-b2', commits: 3 }],
+    expect(landing).toMatchObject({
+      stage: 'gate', line: 'preflight: passed on db17638c58', since: at(2), at: at(5), batch: 'batch/2026-11-29-scour47',
+      lanes: [{ branch: 'scour47-a-b1', commits: 22, out: null }, { branch: 'scour46-b.c-b2', commits: 3, out: null }],
     });
+    expect(landing?.steps.map((l: { text: string }) => l.text)).toEqual([
+      'batch 1: 1 fixed; 1 commits on scour47-a-b1; verify passed; $0.56',
+      'land: scour47-a-b1, 22 commits from fix runs 47, onto main',
+      'land: scour46-b.c-b2, 3 commits from fix runs 45, 46, onto main',
+      'record: .skulkr/scour/fix-47/, .skulkr/defects/ committed on batch/2026-11-29-scour47 at db17638c58',
+      'preflight: passed on db17638c58',
+    ]);
+  });
+
+  it("marks each lane its capstone repaired or left out, by branch or by id (weasel's train 235)", () => {
+    const landing = landingOfLog(log(
+      'scour fix 235 on k at c4d6: landing only',
+      'land: scour235-k-b1, 15 commits from fix runs 235, onto main',
+      'land: scour233-stroke_4-b1, 18 commits from fix runs 233, onto main',
+      'land: scour232-text_2-b1, 16 commits from fix runs 232, onto main',
+      'land: scour236-list-b1, 15 commits from fix runs 236, onto main',
+      'gate: test:batch failed (1); its log is x.log',
+      'capstone: 3 failures; k-b1 1, stroke_4-b1 1, list-b1 1',
+      'repair scour233-stroke_4-b1 capstone: left out, not repairable this round',
+      'repair list-b1 capstone on studio: 0 commits, 3.0 min; verify failed: 1 tests',
+      'repair k-b1 capstone on local: 1 commits, 8.9 min; verify passed',
+      'patch k-b1: 16 commits on scour235-k-b1',
+    ));
+    expect(landing?.lanes.map((x: { branch: string, out: string | null }) => [x.branch, x.out])).toEqual([
+      ['scour235-k-b1', 'repaired'], ['scour233-stroke_4-b1', 'left out'], ['scour232-text_2-b1', null], ['scour236-list-b1', 'left out'],
+    ]);
+    expect(landing?.steps).toHaveLength(8);
+    expect(landing?.at).toBe(at(10));
   });
 
   it('is merging once its gate passes, and while it waits on the main checkout; back at the gate on a failure', () => {
@@ -43,7 +71,7 @@ describe('the landing a fix run leads', () => {
     const rides = log('scour fix 3 on a: 1 batches', 'train: scour3-a-b1 joins b\'s landing (pid 9)');
     expect(landingOfLog(rides)).toBeNull();
     expect(landingOfLog([...rides, `${at(5)} train: not landed with b (red); landing alone`, `${at(6)} land: scour3-a-b1, 2 commits from fix runs 3, onto main`])?.lanes)
-      .toEqual([{ branch: 'scour3-a-b1', commits: 2 }]);
+      .toEqual([{ branch: 'scour3-a-b1', commits: 2, out: null }]);
   });
 
   it('names a fix branch\'s area', () => {

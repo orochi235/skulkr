@@ -16,6 +16,17 @@ const LANE = /^land: (\S+), (\d+) commits from fix runs [\d, ]+, onto /;
 const JOINS = /^train: (\S+) joins (\S+)'s landing/;
 const ALONE = /^train: .*; landing alone$/;
 const BATCH = /committed on (batch\/\S+) at /;
+/** Lines naming a branch, or its id (`stroke_4-b1` for `scour233-stroke_4-b1`), that its batch or capstone left out:
+ *  a merge it would not take, a branch it would not repair, a repair not started, failing its verify, or not applying. */
+const OUT = [
+  /^batch: (\S+)\b.* left out: /,
+  /^repair (\S+) capstone(?:-\d+)?: (?:left out|not started)/,
+  /^repair (\S+) capstone(?:-\d+)?(?: on \S+: .*; verify (?!passed)| failed)/,
+  /^patch (\S+): the capstone repair did not apply/,
+];
+const PATCHED = /^patch \S+: \d+ commits on (\S+)$/;
+/** The landing's newest lines it shows as what it did. */
+const STEPS = 8;
 
 /** The stage running after each landing line, the first that matches: a step's line is written when it ends, so a
  *  `record:` line means the preflight is running, a `preflight:` line the gate, and a gate that passed (or lands over
@@ -40,7 +51,9 @@ const stageOf = (text) => STAGES.find(([, re]) => re.test(text))?.[0] ?? null;
  * The landing a fix run's log (`<iso> <text>` lines) shows it leading: `stage` and `line`, its newest landing line and
  * that line's stage; `since`, when its first landing line was written; `batch`, the batch branch once its record says;
  * `lanes`, each branch its `land:` lines merge (`{ branch, commits }`). Null while it has not reached its landing, or
- * when it rides another run's (`train: … joins`) and has not fallen back to landing alone.
+ * when it rides another run's (`train: … joins`) and has not fallen back to landing alone. `at` is when it last wrote
+ * any line, `steps` its newest lines (`{ at, text }`), and each lane's `out` is `left out` or `repaired` once a line
+ * says so.
  */
 export const landingOfLog = (lines) => {
   const read = lines.map((l) => {
@@ -54,12 +67,23 @@ export const landingOfLog = (lines) => {
   const tail = read.slice(from + 1).filter((l) => stageOf(l.text));
   if (!tail.length) return null;
   const last = tail.at(-1);
+  const after = read.slice(from + 1).filter((l) => l.at.length > 0);
+  const named = (branch, token) => token === branch || branch.replace(/^\D+\d+-/, '') === token;
+  const outOf = (branch) => {
+    const marks = after.flatMap((l) => {
+      if (OUT.some((re) => named(branch, re.exec(l.text)?.[1]))) return ['left out'];
+      const p = PATCHED.exec(l.text);
+      return p && p[1] === branch ? ['repaired'] : [];
+    });
+    return marks.includes('left out') ? 'left out' : marks.at(-1) ?? null;
+  };
   return {
-    stage: stageOf(last.text), line: last.text, since: tail[0].at,
+    stage: stageOf(last.text), line: last.text, since: tail[0].at, at: after.at(-1).at,
+    steps: after.slice(-STEPS),
     batch: tail.map((l) => BATCH.exec(l.text)?.[1]).filter(Boolean).at(-1) ?? null,
     lanes: tail.flatMap((l) => {
       const m = LANE.exec(l.text);
-      return m ? [{ branch: m[1], commits: Number(m[2]) }] : [];
+      return m ? [{ branch: m[1], commits: Number(m[2]), out: outOf(m[1]) }] : [];
     }),
   };
 };
