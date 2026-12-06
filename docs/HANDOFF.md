@@ -7,6 +7,29 @@ For the next session in skulkr. Updated 2026-12-05 ~10:30 local (session 133ead2
 On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. Live jobs: `pgrep -fl "skulkr.mjs scour"`.
 Commit each verified change on `main` without asking (Mike, 2026-11-27).
 
+## Latest (2026-12-05 ~21:30, session 01SfWvnd): guided fix 227 landing; README brought in line
+
+### Next, word for word
+
+- Mike (~20:20): "start a guided fix on something with a lot of open defects". Picked the fix queue's top,
+  `ui.components.Prefs.part2` (42 open, 3 batches; `scour ls --tenant weasel --json`, `fixQueue[].open`).
+  **Guided fix 227, batch 1** (16 defects): all fixed on `scour227-ui.components.Prefs.part2-b1` in worktree
+  `~/src/weasel/.worktrees/audit-scour-guide227`, one commit per fix with a changeset, plus a weasel `docs/fleet.md`
+  citation fix. `--land` was started in the background (log
+  `/private/tmp/claude-501/s/334509347509/scratchpad/land227.log`); at handoff it was waiting on the merge lock held
+  by fix 225 (`prefs_2`). Check it with `scour ls` / the log; if it went red, `scour guide ui.components.Prefs.part2
+  --tenant weasel` takes the run back up, fix, `--land` again. **Once it lands, open batches 2 and 3** the same way
+  (same area, so only after). Kouhai t-954 tracks this.
+- Choices in 227 Mike may ask about: D12 was already fixed by weasel `2dae452eed` (commit only adds a test);
+  `prefObjectOf` and `prefStringHeld` are new `@weasel-js/prefs` exports (changesets `minor`) so read and write share
+  one function; D38 fixed in `createValuesSource.update` (hands an edit the default it shows), not in `prefField`.
+- Mike (~20:25): "also let's update the readme; a lot of it looks stale". Done in `4875583` (README) and `3678ec2`
+  (help text and comments it found wrong). Not done: README's dashboard section lists only some server routes
+  (left to `dashboard/README.md`); whether weasel's old `skulk` onto service still runs was not checked
+  (`~/.config/onto/services/skulk/` exists).
+- Weasel tests: the hook refuses more than one test file locally. The branch's touched test files were each run alone;
+  the full set runs in the landing's gate.
+
 ## Latest (2026-12-05 ~12:45, session 01SfWvnb): guided fix 218 red on one lint; delve sources; area names
 
 ### Next, word for word
