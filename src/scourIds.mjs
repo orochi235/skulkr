@@ -80,10 +80,19 @@ export const formerIdsIn = (cfg, root) => {
 /** The id `id` goes by now under `former` (`formerIdsIn`'s): its new id where it had one, else itself. */
 export const currentIdFor = (former, id) => (Object.hasOwn(former, id) ? former[id] : id);
 
+/** Each table's current ids to the computed ids renamed to them, the first slot winning: tiers and the fix queue ask
+ *  per area, per rule, and inside sorts, where a scan of the whole table each time cost `saturate ls` 8 s (2026-12-06). */
+const slotsOf = new WeakMap();
+
 /** The computed id behind the current id `id` under `renames` (`renamesIn`'s): the one renamed to it, else itself. */
 export const slotFor = (renames, id) => {
-  for (const [slot, to] of Object.entries(renames)) if (to === id) return slot;
-  return id;
+  let slots = slotsOf.get(renames);
+  if (!slots) {
+    slots = new Map();
+    for (const [slot, to] of Object.entries(renames)) if (!slots.has(to)) slots.set(to, slot);
+    slotsOf.set(renames, slots);
+  }
+  return slots.get(id) ?? id;
 };
 
 /** The partition area the scour area `id` was cut from, looked up through `renames`: a computed id names its part
