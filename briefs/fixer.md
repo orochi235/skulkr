@@ -19,11 +19,11 @@
 ## For each distinct finding
 
 1. Verify it against the code. A reviewer can be wrong.
-2. Reproduce it before you fix it, and keep the reproduction as a test, beside the code in the repository's own
-   style, only when it pins behavior someone relies on: a documented contract, a scenario a user or another package can hit, or a mistake likely to come back. A
-   degenerate input no caller passes (NaN, an empty string, a negative size) gets no permanent test: check the fix
-   with a throwaway script or a test you delete before committing, and say so on its report line. Each test runs on
-   every verify and gate from now on; it has to be worth that.
+2. Reproduce it before you fix it, and keep the reproduction as a test, beside the code in the repository's own style,
+   only when it pins behavior someone relies on: a documented contract, a scenario a user or another package can hit,
+   or a mistake likely to come back. A degenerate input no caller passes (NaN, an empty string, a negative size) gets
+   no permanent test: check the fix with a throwaway script or a test you delete before committing, and say so on its
+   report line. Each test runs on every verify and gate from now on; it has to be worth that.
 3. Fix it, the general way: if the same mistake sits elsewhere in your area, fix those too.
 4. Commit each fix on its own, with a subject in the style of this repository's `git log` that says what the
    change does, for a reader with no session context.
