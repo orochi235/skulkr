@@ -7,7 +7,7 @@ For the next session in skulkr. Updated 2026-12-05 ~10:30 local (session 133ead2
 On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. Live jobs: `pgrep -fl "skulkr.mjs scour"`.
 Commit each verified change on `main` without asking (Mike, 2026-11-27).
 
-## Latest (2026-12-05 ~21:30, session 01SfWvnd): guided fix 227 landing; README brought in line
+## Latest (2026-12-05 ~21:30, session 01SfWvnd): guided fix 227 landed; README brought in line
 
 ### Next, word for word
 
@@ -15,11 +15,11 @@ Commit each verified change on `main` without asking (Mike, 2026-11-27).
   `ui.components.Prefs.part2` (42 open, 3 batches; `scour ls --tenant weasel --json`, `fixQueue[].open`).
   **Guided fix 227, batch 1** (16 defects): all fixed on `scour227-ui.components.Prefs.part2-b1` in worktree
   `~/src/weasel/.worktrees/audit-scour-guide227`, one commit per fix with a changeset, plus a weasel `docs/fleet.md`
-  citation fix. `--land` was started in the background (log
-  `/private/tmp/claude-501/s/334509347509/scratchpad/land227.log`); at handoff it was waiting on the merge lock held
-  by fix 225 (`prefs_2`). Check it with `scour ls` / the log; if it went red, `scour guide ui.components.Prefs.part2
-  --tenant weasel` takes the run back up, fix, `--land` again. **Once it lands, open batches 2 and 3** the same way
-  (same area, so only after). Kouhai t-954 tracks this.
+  citation fix. **Landed at `abd1dd9178`** (log `/private/tmp/claude-501/s/334509347509/scratchpad/land227.log`):
+  the capstone laid one failure at the branch and repaired it in one commit; one more,
+  `packages/geom/src/paths/resamplePath.test.ts`, went unattributed and the rerun was green. **Next: open batches 2
+  and 3** with `skulkr scour guide ui.components.Prefs.part2 --tenant weasel` from `~/src/weasel`. Kouhai t-954 tracks
+  this.
 - Choices in 227 Mike may ask about: D12 was already fixed by weasel `2dae452eed` (commit only adds a test);
   `prefObjectOf` and `prefStringHeld` are new `@weasel-js/prefs` exports (changesets `minor`) so read and write share
   one function; D38 fixed in `createValuesSource.update` (hands an edit the default it shows), not in `prefField`.
