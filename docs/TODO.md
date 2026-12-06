@@ -2,6 +2,14 @@
 
 Open work on skulkr. Each entry says when it closes.
 
+- [ ] (P1) A red landing's capstone cycle runs every step in series under the merge lock, and checks twice: weasel's
+  235 train (2026-12-05, file times in `fix-235/`) went red at 23:19:46 and spent 3:45 on `main`'s check before
+  starting the repair, 2 minutes in the repair's model, 6:48 in the repair's verify on the fleet, 2 minutes
+  rebuilding, 3:00 in a preflight re-running the checks that verify had just passed, then the full gate again: 25
+  minutes holding the lock while three guided runs waited behind it. Run `main`'s check beside the repair, and skip
+  the rebuilt batch's preflight where every repair's verify passed the checks at its tip. Closes when a one-repair
+  capstone cycle runs no step twice and no independent step in series.
+
 - [ ] (P3) On the Scour page, a ledger's header (hero, stop gates, cycles, passes chart) is taller than the room the
   map leaves it in a window around 1100 px tall, so the defects list and the Files panel beside it get 0 px and show
   nothing until the map's seam is dragged up (seen 2026-12-05, `animator.engine_1`: detail 307 px, all of it header).
