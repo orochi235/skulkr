@@ -303,7 +303,7 @@ lands nothing and records the branch as `ready`, for the repository's own batchi
 - **After it lands**, the area's fix branches `main` now holds are deleted, so the next run starts from `main`.
 - **Landing train** (2026-11-29, `src/scourTrain.mjs`: two fixes kept landing at once, each gated in turn). The
   first fix run to reach its landing opens `<state>/scour/landing-train.json` and waits while another live fix run is
-  verifying its last batch or is a `--land` run on its way, up to `saturate.landWait` seconds (420, about one gate; 0 turns trains off), and only for a run due within that: one verifying on the fleet is due at the median finished verify in the runner's job listing less its time so far, and the leader says which runs it did not wait for (`etasOf`, 2026-11-30), then until the merge lock is free
+  verifying its last batch or is a `--land` run on its way, up to `saturate.landWait` seconds (0 since 2026-12-06, Mike: "everything should be able to overlap if there's free capacity"; it was 420, and a verified landing sat idle for a rider; `saturate.trains: false` turns trains off), and only for a run due within that: one verifying on the fleet is due at the median finished verify in the runner's job listing less its time so far, and the leader says which runs it did not wait for (`etasOf`, 2026-11-30), then until the merge lock is free
   and no other landing is combining its batch, which it does before taking the lock (2026-11-30). Until then it is
   boarding: a run reaching its landing while the train is open adds its branch and waits; the leader lands every branch in
   one batch, gated once, committing each area's record and ledger. A capstone failure laid at a rider is repaired as one

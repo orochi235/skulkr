@@ -92,7 +92,7 @@ export const commitFixRecord = (cfg, tree, { runs, area }) => {
 export const landFixBranch = async ({ ctx, cfg, root, area, branch, runs, say, train = true, waitMs = (cfg.saturate.landWait ?? 0) * 1000, pollMs, runner = null }) => {
   const git = gitIn(root);
   const tip = git('rev-parse', `${branch}^{commit}`);
-  if (!train || !cfg.saturate.landWait) return landBranches({ ctx, cfg, root, lanes: [{ area, branch }], runs, say });
+  if (!train || cfg.saturate.trains === false) return landBranches({ ctx, cfg, root, lanes: [{ area, branch }], runs, say });
   const leader = trainOf(cfg);
   if (leader && await joinTrain(cfg, { area, branch, tip })) {
     say(`train: ${branch} joins ${leader.leader.area}'s landing (pid ${leader.pid})`);

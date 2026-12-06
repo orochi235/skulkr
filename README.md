@@ -788,7 +788,7 @@ job, its verify and up to two repairs, and stacks on the last batch that applied
 branch holds every fix and lands alone. Without `--fleet`, fixers run on this machine and their verify on the fleet. The run
 holds the ledger, so no delve takes the area meanwhile. Once its batches end it lands that branch through the rounds'
 batch with conflict repair, gate, capstone and fast-forward of `main`, committing its record, the area's ledger and the
-registry; runs that reach their landing within `saturate.landWait` seconds (420) of each other land in one batch,
+registry; runs that reach their landing while another waits for the merge lock land in one batch,
 gated once. docs/scour.md "Building the fix stage", "Landing" and "Verify pool" have the rest.
 
 **The fix queue.** Queued areas go in this order: bumped ones first; then areas no fix run has landed for; then areas

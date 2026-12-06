@@ -254,6 +254,8 @@ weasel cutover.
     would run (`delveRulesFor`; README "Pricing by source", 2026-12-06).
   - under the local runner only, a verify job of its own (a guided landing's, a repair's) starting its GUI part on the
     fleet beside its plain part, as a fixer's job does, rather than after the plain part passes (Mike, 2026-12-06).
+  - a landing's leader no longer waiting for fix runs about to land (`saturate.landWait` 0, was 420), only for the merge
+    lock and combining landings, riders still boarding meanwhile (Mike, 2026-12-06).
   Everything else stays at parity.
 - Never run a real round from here against a project without being asked: a run spends money and fast-forwards
   that project's `main`.
