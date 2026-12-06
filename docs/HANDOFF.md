@@ -64,8 +64,10 @@ from `~/src/weasel`). Each round: `scour guide <area>` opens it on the plan's ba
   again: `skulkr scour fix svg.part2_2 --land` (`relandFix` in `src/scourFix.mjs`) is untested on a run already
   recorded as landed. Batch C's open gap is filed in weasel TODO ("Baking a turn or skew leaves a group's own
   box-relative paint unmapped").
-- **The skulkr bug behind it**, filed P1 at the top of `docs/TODO.md` (`ebb758e`): a left-out branch's defects must stay
-  open, its branch kept, its report saying nothing landed.
+- **The skulkr bug behind it** is fixed by skulkr-ba on `main` (`2062b56`): a landing commits records only for lanes it
+  merged, keeps a dropped branch, and records `left out: <branch> is not in main; …`, which reads as not landed. 229
+  predates it: its record still carries the old landing string and reads as landed, so `--land` will not treat it as
+  open until its `record.json` landing is corrected by hand or it goes through `relandFix`.
 - **skulkr-ba** (another session) runs guided fixes 230 (`ui.components.CurveEditor.views`) and 231 (`text.runs`) and
   is building permanent area ids on skulkr branch `scour-renames` (`.worktrees/scour-renames`); its migration waits
   for every open run, 229 included. Tell it before changing scourAreas, areaIds, scourNames, or `partitionAreaOf`
