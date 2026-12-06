@@ -11,8 +11,17 @@ in this checkout: stage by file, never a directory.
 
 ## Next (2026-12-06, session 01SfWvng)
 
-- **Guided-run tracking, then live-card liveness**: TODO's P1 entries "Guided runs get lost across handoffs" and "A
-  live card shows no sign of life" (kouhai t-970, t-971). Mike asked for both; the first is next.
+- **Mike (2026-12-06 ~00:05): "start on the todos we added, starting with the priority slider".** The slider is done
+  (`4fc5ec3`, verified on the live dashboard). Guided-run tracking (`scour guide ls`) belongs to skulkr-ba, which has
+  it uncommitted in `src/scourGuideList.mjs`; leave it alone. **Next: live-card liveness**, TODO P1 "A live card shows
+  no sign of life" (kouhai t-971): reuse `freshnessOf` and `Activity` (`dashboard/src/saturation/LandingPanel.tsx`) on
+  `LiveRun` (`RunRow.tsx`), whose ledger has `running.log` (timestamped lines; `timedLines` already reads them). Then
+  the rest of that day's TODO entries (kouhai t-979).
+- **The eval harness** (kouhai t-978, Mike: "yes" to running it, then "spawn a new tab for the eval harness") is
+  session skulkr-cd's, in worktree `.worktrees/review-trial`. Fleet runs of it still need Mike's go, naming the nodes.
+- **The dashboard can't be typechecked or tested on the fleet**: nodes build it against published weasel 2.0.0, not
+  the alpo-linked checkout (46 errors, none in this session's files), the gap onto's TODO P1 "A job does not carry the
+  libraries its repository reads through alpo" names. Run its test files here one at a time.
 - **Rulings form**, https://claude.ai/artifact/LPoD5q9KPHGmNDNksDoVAd. Ingest with `db_list` collection `answers` and
   `skulkr scour rule` (skill `skills/skulkr-rule`), then delete each recorded question's card from the page's `Q` array
   and its `answers/<id>` document (Mike: "delete the ones i've disposed of"); cards keep their q-numbers. Open: q01
