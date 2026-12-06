@@ -22,15 +22,15 @@ export const addGuideTree = (cfg, root, n, ref, branch) => {
   return tree;
 };
 
-/** Holds `id`'s ledger for `session` (`requireSession`), as `scour next` does, for guided run `n` over `batch`: kept
- *  when this session holds it, taken when no live process does. */
-export const holdFor = (cfg, id, session, n, batch) => {
+/** Holds `id`'s ledger for `session` (`requireSession`), as `scour next` does, for guided run `n` over `batches`
+ *  (`{ n, ids }` each): kept when this session holds it, taken when no live process does. */
+export const holdFor = (cfg, id, session, n, batches) => {
   const { pid } = session;
   const held = leaseAt(lockOf(cfg, id));
   if (held?.pid === pid && heldAlive(held)) return;
   if (heldAlive(held)) throw new Error(`another skulkr scour is working on ${id} (pid ${held.pid})`);
   rmSync(lockOf(cfg, id), { force: true });
-  const about = { saturate: id, does: 'fix', guided: true, configDir: configDir(), max: 1, jobs: `fix-${n}`, batches: [batch], session: session.id, agent: session.kind, pid };
+  const about = { saturate: id, does: 'fix', guided: true, configDir: configDir(), max: batches.length, jobs: `fix-${n}`, batches, session: session.id, agent: session.kind, pid };
   if (!takeLease(lockOf(cfg, id), about)) throw new Error(`another skulkr scour is working on ${id}`);
 };
 
@@ -41,11 +41,14 @@ export const requireSession = (env) => {
   return session;
 };
 
-/** What `scour guide` tells the session of its run. */
-export const guideLines = (run, guide) => [
+/** What `scour guide` tells the session of its run, `later` the batches after this one. */
+export const guideLines = (run, guide, later = []) => [
   `guided fix ${run.n} on ${guide.area}: ${guide.ids.join(' ')}`,
   `branch: ${guide.branch} at ${guide.base.slice(0, 10)}`,
   `worktree: ${guide.tree}`,
   `defects: ${join(jobDirOf(run, guide.area, guide.n), 'scour.md')}`,
-  'commit each fix there with a `Defect: <id>` trailer; `skulkr scour guide <area> say "…"` for the Scour page; `--land` when done',
+  'commit each fix there with a `Defect: <id>` trailer; `skulkr scour guide <area> say "…"` for the Scour page',
+  later.length
+    ? `then \`--next\` for batch ${later[0].n} (${later.map((b) => b.ids.length).reduce((a, b) => a + b, 0)} defects in ${later.length} batches left), and \`--land\` after the last`
+    : '`--land` when done',
 ];

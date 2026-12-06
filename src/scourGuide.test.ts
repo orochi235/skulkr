@@ -187,6 +187,39 @@ describe('skulkr scour guide', () => {
     expect(git('show', 'main:allow.json')).toBe('{}');
   });
 
+  it("takes every batch the plan makes, stacks each on the last one's tip at `--next`, and verifies and lands them all at once", async () => {
+    const { cfg, root, git, guide, commit } = guidable();
+    cfg.checks = { verify: { command: 'run {files}' } };
+    const { runner: fixing } = fixingRunner();
+    const runner = {
+      ...fixing,
+      run: async (job: { to: string; task: string }, opts: { cwd: string }) => {
+        if (!/verify/.test(job.task)) return fixing.run(job, opts);
+        mkdirSync(job.to, { recursive: true });
+        for (const [f, v] of [['exit', '0'], ['verify.exit', '0'], ['verify.log', 'ok\n']]) writeFileSync(join(job.to, f), v);
+        return { status: 0 };
+      },
+    };
+    const { r, said } = await guide('src', '--size', '1');
+    expect(liveScourOf(cfg, 'src')).toMatchObject({ max: 3, batches: [{ n: 1 }, { n: 2 }, { n: 3 }] });
+    expect(said.join('\n')).toMatch(/`--next` for batch 2 \(2 defects in 2 batches left\)/);
+    commit(r.guide.tree, 'a.ts', 'fix one\n\nDefect: D1');
+    const { r: second } = await guide('src', '--next');
+    expect(second.guide).toMatchObject({ n: 2, branch: 'scour1-src-b2', base: git('rev-parse', 'scour1-src-b1'), tree: r.guide.tree });
+    commit(second.guide.tree, 'b.ts', 'fix two\n\nDefect: D2');
+    await guide('src', '--next');
+    await expect(guide('src', '--next')).rejects.toThrow("batch 3 is guided fix 1's last");
+    const said2: string[] = [];
+    const tip = git('rev-parse', 'scour1-src-b3').slice(0, 10);
+    const landed: any = await saturateCommand(cfg, runner, root, ['guide', 'src', '--land'], (l: string) => said2.push(l), { env });
+    expect(landed.landing).toMatch(/^main fast-forwarded/);
+    expect(landed.batches.map((b: any) => b.verdicts.map((v: any) => v.verdict))).toEqual([['fixed'], ['fixed'], ['not fixed']]);
+    expect(git('show', 'main:src/a.ts') && git('show', 'main:src/b.ts')).toContain('export const y');
+    const mbox = readFileSync(join(r.dir, 'jobs', 'src~b3', `guided-${tip}.mbox`), 'utf8');
+    expect(mbox).toContain('fix one');
+    expect(mbox).toContain('fix two');
+  });
+
   it('refuses to land a branch with no commits', async () => {
     const { guide } = guidable();
     await guide('src', '--defects', 'D1');

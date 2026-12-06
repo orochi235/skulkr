@@ -112,7 +112,7 @@ export const takeOverFixRun = async (cfg, root, id, say, env, { waitMs = 90_000 
   const { finished: _f, stopped: _s, halted: _h, landing: _l, ...stopped } = readJson(join(run.dir, 'record.json'));
   const record = { ...stopped, guided: true, guide: { n: batch.n, at }, takenOver: { at, by, fixerCommits: kept } };
   writeJson(join(run.dir, 'record.json'), record, 1);
-  holdFor(cfg, id, self, n, { n: batch.n, ids: batch.ids });
+  holdFor(cfg, id, self, n, lease.batches.slice(0, run.record.batches.length + 1));
   const tree = addGuideTree(cfg, root, n, branch, branch);
   const guide = { area: id, aliases: aliasesFor(formerIdsIn(cfg, root), id), n: batch.n, ids: batch.ids, branch, base, tree, root, defects: defects.map((d) => ({ id: d.id, recurrent: d.recurrent, files: filesOf(d, ledger.files) })) };
   const dir = jobDirOf(run, id, batch.n);

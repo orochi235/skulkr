@@ -34,10 +34,12 @@ export const verifyGuidedBatch = async (ctx, record, runDir, id, attempt = 1) =>
   if (b.verify?.ok && b.verify.tip === tip) return null;
   const back = { commit: ctx.commit, base: ctx.base, frozenTree: ctx.frozenTree };
   const frozen = gitIn(ctx.frozen);
-  const on = guidedBaseOf(git, b.on, tip, ctx.cfg.git.main);
+  // Batches stack, each on the last one's tip, so the run's first guided batch's base starts every guided commit.
+  const own = record.batches.filter((x) => x.guided && x.branch);
+  const on = guidedBaseOf(git, own[0].on, tip, ctx.cfg.git.main);
   frozen('checkout', '--quiet', '--detach', on);
   Object.assign(ctx, { commit: on, base: baseOf(git, on, ctx.cfg), frozenTree: frozen('rev-parse', 'HEAD^{tree}') });
-  const area = { id: `${id}~b${b.n}`, files: [...new Set(b.defects.flatMap((d) => d.files ?? []))] };
+  const area = { id: `${id}~b${b.n}`, files: [...new Set(own.flatMap((x) => x.defects.flatMap((d) => d.files ?? [])))] };
   const label = `guided-${tip.slice(0, 10)}${attempt > 1 ? `-r${attempt}` : ''}`;
   const dir = join(runDir, 'jobs', area.id, label);
   mkdirSync(dir, { recursive: true });

@@ -117,8 +117,9 @@ How a round is run (Mike, 2026-11-30):
 ### Guided fix runs
 
 `skulkr scour guide <area>` makes the Claude Code or Codex session running it the fixer (a Codex session found as the nearest `codex` process above the command, `src/agentSession.mjs`) of a fix run, so a fix done by hand
-shows on the Scour page and lands as a fix run's does (`src/scourGuide.mjs`, 2026-12-02). It claims run `fix-<N>` and
-one batch, the defects `--defects` names, batch `--batch k`, or the plan's first, and makes branch
+shows on the Scour page and lands as a fix run's does (`src/scourGuide.mjs`, 2026-12-02). It claims run `fix-<N>` and,
+as a fix run does, every batch the plan makes (Mike, 2026-12-06), or the batches `--batch k,…` names, or one batch of
+the defects `--defects` names. It opens the first, making branch
 `scour<N>-<area>-b<k>` in worktree `.worktrees/<prefix>-scour-guide<N>`, readied by the config's
 `setup.worktree` shell line (weasel's links its workspaces). It holds the area for the
 session's Claude Code process, as `scour next` does, so no delve or fix run starts on it meanwhile, and prints the
@@ -132,9 +133,14 @@ one `Defect: <area> D3` line per defect as a hand fix does. The Scour page reads
 `written` once a commit names it; nothing else signals. `scour guide <area> say "…"` adds a `skulkr: says:` line, the
 live row's latest line, and its first defect id marks that defect `writing`. The live row reads `fixing`, as a fix run's does.
 
+`scour guide <area> --next` records the batch the session finished and opens the next on branch
+`scour<N>-<area>-b<k+1>` from its tip, in the same worktree, with its own defects file (`src/scourGuideBatch.mjs`).
+Batches stack as a fix run's do, so the last branch holds every batch's fixes. It refuses a worktree with uncommitted
+changes, and at the last batch.
+
 `scour guide <area> --land` records the batch: `fixed` at the first commit naming each defect, `not fixed` for the
-rest, and lands the branch as `scour fix --land` would, through gate, repairs and fast-forward, so the
-registry closes what it fixed. First, before waiting for the merge lock, the branch's commits get the verify a fixer's
+rest. Batches the session never opened stay open defects. It lands the last branch as `scour fix --land` would, through gate, repairs and fast-forward, so the
+registry closes what it fixed. First, before waiting for the merge lock, every batch's commits get the verify a fixer's
 get (`src/scourGuideVerify.mjs`, 2026-12-06): on the 2026-12-05 landings, 8 of 11 red guided landings failed a check
 the verify runs, each costing a capstone cycle of 10–25 minutes under the lock. A failing verify starts no landing and
 runs no repair, the session being the fixer: the run stays open, its log path printed, for the session to fix and
