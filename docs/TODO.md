@@ -2,6 +2,11 @@
 
 Open work on skulkr. Each entry says when it closes.
 
+- [ ] (P2) The dashboard's `npm run typecheck` fails on `main` with 13 errors across `areaData.ts`, `Treemap.tsx`,
+  `Cycles.tsx`, `DelveChart.tsx`, `LedgerDetail.tsx`, `LedgerHero.tsx`, and three test files (seen 2026-12-06 at
+  7ad40fe), some from commits 35 hours old, so nothing runs it on the dashboard's commits. Closes when it passes and a
+  check that commits already run covers the dashboard.
+
 - [ ] (P3) The landing speedups of 2026-12-06 are barely measured on real landings: a guided `--land` verifying before
   it boards and skipping the preflight, the first capstone cycle's repairs beside `main`'s check, and a red landing
   lending the merge lock while its repairs run (`lendMergeLock` in `src/runs.mjs`). Baseline from
