@@ -8,7 +8,7 @@
  *   skulkr registry             writes the defect registry, .skulkr/defects/, from the record, uncommitted
  *   skulkr q <sql> [--json]     queries the index of the record, built first when stale
  *   skulkr night [flags]        one run (a round); `--dry` prints its plan
- *   skulkr partition [--ref R]  rewrites the partition file
+ *   skulkr partition [--ref R] [--write]  writes the partition file; once committed, only with --write
  *   skulkr map [--out FILE] [--cached-jobs]   the dashboard's JSON
  *   skulkr fetch [--every S]    keeps the fleet listings `map --cached-jobs` reads fresh, until stdin closes
  *   skulkr defects <area>       one area's defects, every round's, as JSON

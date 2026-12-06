@@ -13,7 +13,7 @@ export const USAGE = `usage: skulkr <init|night|partition|map|fetch|defects|regi
 const COMMANDS = {
   init: 'usage: skulkr init — write .skulkr/config.mjs, guessed from the repository',
   night: `usage: skulkr night ${CONFIG} [--areas K] [--only a,b] [--nodes a,b] [--dry] [--no-merge] [--trial preload] [--anyway] [--sweep] [--scheduled] [--fix-only [a,b]] [--local] [--local-fix] [--resume N] [--cap-usd N] [--budget-review N] [--budget-match N] [--budget-fix N]`,
-  partition: `usage: skulkr partition ${CONFIG} [--ref R] — write .skulkr/partition.json`,
+  partition: `usage: skulkr partition ${CONFIG} [--ref R] [--write] — write .skulkr/partition.json, once it is committed only with --write`,
   map: `usage: skulkr map ${CONFIG} [--out FILE] [--cached-jobs] — print the dashboard's map as JSON`,
   fetch: `usage: skulkr fetch ${CONFIG} [--every S] — keep the fleet listings \`map --cached-jobs\` reads fresh, until stdin closes`,
   defects: `usage: skulkr defects <area> ${CONFIG} — an area's defects as JSON`,
@@ -39,7 +39,7 @@ const FLAGS = {
     values: ['--areas', '--only', '--nodes', '--resume', '--trial', '--cap-usd', '--budget-review', '--budget-match', '--budget-fix'],
     optional: ['--fix-only'],
   },
-  partition: { values: ['--ref'] },
+  partition: { flags: ['--write'], values: ['--ref'] },
   map: { flags: ['--cached-jobs'], values: ['--out'] },
   fetch: { values: ['--every'] },
   q: { flags: ['--json'] },

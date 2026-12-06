@@ -1,6 +1,9 @@
-import { describe, expect, it } from 'vitest';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it, vi } from 'vitest';
 import { resolveConfig } from './config.mjs';
-import { partition as partitionWith } from './partition.mjs';
+import { partition as partitionWith, partitionCommand } from './partition.mjs';
+import { project } from './scourTestKit.ts';
 import { weaselConfig } from '../test/weaselConfig.ts';
 
 const cfg = weaselConfig();
@@ -68,5 +71,29 @@ describe('the default config', () => {
     const custom = resolveConfig({ partition: { roots: ['lib/*'], extensions: ['py'], maxFiles: 2, minFiles: 1, areaId: (d: string) => d.split('/').at(-1) } });
     const areas = partitionWith(custom, [...files('lib/one', 3, 'py'), ...files('lib/two', 1, 'py'), 'lib/two/x.ts']);
     expect(areas.map((a) => [a.id, a.files.length])).toEqual([['one.part1', 2], ['one.part2', 1], ['two', 1]]);
+  });
+});
+
+describe('skulkr partition', () => {
+  it('writes the partition file while it is uncommitted, and after only with --write', () => {
+    const { root, cfg, git } = project();
+    const path = join(root, cfg.partition.path);
+    const said: string[] = [];
+    const log = vi.spyOn(console, 'log').mockImplementation((l: string) => { said.push(l); });
+    try {
+      partitionCommand(cfg, root, []);
+      expect(existsSync(path)).toBe(true);
+      git('add', cfg.partition.path);
+      git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'partition');
+      writeFileSync(path, '[]\n');
+      git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qam', 'empty it');
+      partitionCommand(cfg, root, []);
+      expect(readFileSync(path, 'utf8')).toBe('[]\n');
+      expect(said.at(-1)).toContain('not written');
+      partitionCommand(cfg, root, ['--write']);
+      expect(readFileSync(path, 'utf8')).not.toBe('[]\n');
+    } finally {
+      log.mockRestore();
+    }
   });
 });

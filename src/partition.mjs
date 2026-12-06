@@ -68,11 +68,24 @@ export const writePartition = (cfg, root, areas) => {
   return at;
 };
 
-/** `skulkr partition`: rewrites the partition file at `ref`. */
+/** Whether `path` is committed in the repository at `root`. */
+const isTracked = (root, path) => {
+  try {
+    execFileSync('git', ['-C', root, 'ls-files', '--error-unmatch', '--', path], { stdio: 'ignore' });
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+/** `skulkr partition`: writes the partition file at `ref` while a project adopts skulkr; once it is committed, says what
+ *  it would write and leaves it, unless `--write`: `root` is the project's main checkout, where a stray change stalls
+ *  a landing's fast-forward, and each round's record rewrites the file in its batch. */
 export const partitionCommand = (cfg, root, argv) => {
   const refAt = argv.indexOf('--ref');
   const areas = partitionAt(cfg, root, refAt < 0 ? 'HEAD' : argv[refAt + 1]);
-  const at = writePartition(cfg, root, areas);
+  const write = argv.includes('--write') || !isTracked(root, cfg.partition.path);
+  const at = write ? writePartition(cfg, root, areas) : join(root, cfg.partition.path);
   const sizes = areas.map((a) => a.files.length);
-  console.log(`partition: ${areas.length} areas, ${sizes.reduce((s, n) => s + n, 0)} files, ${Math.min(...sizes)}–${Math.max(...sizes)} per area → ${at}`);
+  console.log(`partition: ${areas.length} areas, ${sizes.reduce((s, n) => s + n, 0)} files, ${Math.min(...sizes)}–${Math.max(...sizes)} per area ${write ? `→ ${at}` : `(not written: ${at} is committed, and each round's record rewrites it; --write to write it anyway)`}`);
 };
