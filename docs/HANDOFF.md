@@ -64,9 +64,14 @@ animated stroke losing its authored width, `assignRef` dropping a callback ref's
   Codex $0.86 → $0.24. Told Mike 2026-12-06 ~01:00; no reply on it. Reverse by reverting `ec98d3f`.
 - **Mike (~10:00): "start a guided fix on all of the open defects in forge.shell.tree", then "also another on
   editing.actions.resize".** Done by agents as guided fixes 273, 276 (forge) and 274, 277 (resize); 273, 274, 277
-  landed; 276 was riding 277's train at handoff. Check with `skulkr scour guide ls --tenant weasel`: if 276 is still
-  open, `skulkr scour guide forge.shell.tree --land --tenant weasel`. Dismissed as already fixed: forge D17, D18, D36;
-  resize D22.
+  landed, 276 at `4787bd6d89`. Dismissed as already fixed: forge D17, D18, D36; resize D22.
+- **Mike: "start another 4 guided fix rounds", then "the next three ... prefs.edit.schema,
+  ui.components.Properties.fields, and ui.components.Button".** All seven landed on weasel `main` (2026-12-06):
+  278 react.hooks, 279 path-tools.girth, 280 path-tools.pen.actions, 281 hud.menu.layout, 282 prefs.edit.schema,
+  283 Properties.fields, 284 Button, the last at `410d7647e0`. Ruled: girth D9 dismiss, Button D12 fixed in
+  `33a47084b3`. 282's D7 fixer first tagged a `major` changeset; reworked to `patch` (`keyProblem` takes node or key).
+  Fixers run in a subagent can't run multi-file vitest or package lint here (a hook refuses them), so the guided
+  `--land` verify is their first real check: 280, 281 (twice) and 282 failed it and were repaired.
 - **Mike: "how do we get sessions to stop running shit in the wrong order"; "everything should be able to overlap if
   there's free capacity. that's the entire point".** Built: guided defects files open with the fixer brief's
   "Before reporting" checks (`1ecb4d9`); a verify job's GUI part runs beside its plain part (`56fde71`); a landing's
