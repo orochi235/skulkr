@@ -147,6 +147,13 @@ const noteLanding = (cfg, entry) => {
 export const landPreflightFor = (cfg, lanes, runs) =>
   lanes.some((l) => runs.some((r) => l.carried.includes(r.n) && r.record?.guided)) || cfg.saturate.landPreflight;
 
+/** Commits the records of the lanes the batch merged; a lane left out records nothing, so its defects stay open. */
+export const recordMerged = (cfg, tree, lanes, runs) => {
+  if (!lanes.length) return { tip: gitIn(tree)('rev-parse', 'HEAD'), path: 'no record, every branch left out' };
+  return lanes.map((r) => commitFixRecord(cfg, tree, { runs: runs.filter((x) => r.carried.includes(x.n)), area: r.area }))
+    .reduce((a, b) => ({ tip: b.tip, path: a.path ? `${a.path}, ${b.path}` : b.path }), { tip: '', path: '' });
+};
+
 /** Puts `branch` back at `tip` when a landing that did not take it deleted or moved it. */
 const restoreBranch = (git, branch, tip) => {
   try { git('branch', '-f', branch, tip); } catch { /* checked out somewhere: leave it */ }
@@ -187,8 +194,7 @@ const landBranches = async ({ ctx, cfg, root, lanes, runs, say }) => {
     resolve: cfg.conflicts?.repair ? conflictRepairer(land, { root }) : undefined,
     baseline: verifyOf(cfg) ? gateBaseline(land) : undefined,
     checks: firstGateUnchecked(checksFor(land), landPreflightFor(cfg, read, runs)),
-    record: (tree) => read.map((r) => commitFixRecord(cfg, tree, { runs: runs.filter((x) => r.carried.includes(x.n)), area: r.area }))
-      .reduce((a, b) => ({ tip: b.tip, path: a.path ? `${a.path}, ${b.path}` : b.path }), { tip: '', path: '' }),
+    record: (tree, merged) => recordMerged(cfg, tree, read.filter((r) => merged.includes(r.branch)), runs),
     leftOut: null,
     lockLabel: label,
     cleanWaitMs: (cfg.saturate.landCleanWait ?? 0) * 1000,

@@ -2,14 +2,6 @@
 
 Open work on skulkr. Each entry says when it closes.
 
-- [ ] (P1) A guided landing whose capstone leaves its only branch out records every defect fixed and deletes the
-  branch (weasel guided fix 229, 2026-12-06): `skulkr scour guide svg.paintServers --land` left
-  `scour229-svg.part2_2-b1` out after its capstone repair failed `fromKit.trim.test.ts`, fast-forwarded `main` to the
-  record commit alone, and that record marks all 35 defects `fixed` and `verified` on the branch, so the fix queue no
-  longer lists the area; then it deleted the branch (restored by hand from its tip `623cc98acf`). Closes when a left-out
-  branch's defects stay open in the record and the queue, its branch is kept, and the report says nothing landed, with a
-  test.
-
 - [ ] (P2) Eject probes gave readings their trees cannot explain (weasel landing 202, 2026-12-04): with the first 16 of
   24 commits, `typecheck` passed though those commits held `dragAction.test.ts:196`'s TS4104 cast, and with 17 it
   failed, so the eject reverted quantity's `5d245d0455`, which touches no plot file. Suspect the probe tree's checks

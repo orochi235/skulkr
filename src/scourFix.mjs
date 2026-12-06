@@ -28,7 +28,7 @@ import { landFixBranch } from './scourLand.mjs';
 import { queueAreaToFix, settleSpotFix } from './scourSpot.mjs';
 import { NOT_LAUNCHED_EXIT, dropFromFixQueue, openTestFor } from './scourFixQueue.mjs';
 import { revertedDefectsOf, trailerFixesOf, withLandingRead, withTrailersRead, withRevertsRead } from './scourReverts.mjs';
-import { landed } from './scourCycles.mjs';
+import { holds, landed, landingOf } from './scourCycles.mjs';
 import { releaseFinished } from './scourRelease.mjs';
 import { HALTED, isHalted } from './scourHalt.mjs';
 import { BATCH_MAX, SIZE_LIMIT, fixPlanFor, fixPlanLines, filesOf } from './scourTriage.mjs';
@@ -295,7 +295,9 @@ const fixBatches = async (cfg, runner, root, id, ledger, batches, n, runDir, arg
       say(`ready: ${newest} holds the area's fixes; --ready, so ${cfg.git.main} is untouched`);
     } else {
       keep();
-      record.landing = await landFixBranch({ ctx, cfg, root, area: id, branch: newest, runs: fixRunsIn(cfg), say, runner, ...(args.spot ? { waitMs: 0 } : {}) });
+      const tip = gitIn(root)('rev-parse', `${newest}^{commit}`);
+      const report = await landFixBranch({ ctx, cfg, root, area: id, branch: newest, runs: fixRunsIn(cfg), say, runner, ...(args.spot ? { waitMs: 0 } : {}) });
+      record.landing = landingOf(report, holds(gitIn(root), cfg.git.main, tip), newest);
       Object.assign(record, withLandingRead(record, readJson(join(runDir, 'record.json'))));
       // When `main` took the branch: a leader's just now; a rider's within a poll of its leader posting the result.
       if (landed(record.landing)) {

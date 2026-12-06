@@ -110,7 +110,7 @@ const mergeCycles = (a, b) => {
  * the failures at is reverted on its branch and the batch rebuilt and preflighted again, without the gate, while each
  * test fails fewer.
  */
-export const batchAndTest = async ({ cfg, root, git, round, commit, date, nightDir, branches, results, sweep, outcomes, merge, say, setStep, repair, resolve = /** @type {any} */ (undefined), mayRepair = /** @type {(started: number) => string} */ (() => ''), baseline, checks = /** @type {any} */ (undefined), early = false, lockLabel = `round ${round}`, eject = /** @type {any} */ (undefined), record = /** @type {((tree: string) => { tip: string, path: string }) | undefined} */ (undefined), leftOut = /** @type {string | null} */ (cfg.state), onLanded = /** @type {(landed: { tip: string, areas: string[] }) => void} */ (() => {}), cleanWaitMs = 0 }) => {
+export const batchAndTest = async ({ cfg, root, git, round, commit, date, nightDir, branches, results, sweep, outcomes, merge, say, setStep, repair, resolve = /** @type {any} */ (undefined), mayRepair = /** @type {(started: number) => string} */ (() => ''), baseline, checks = /** @type {any} */ (undefined), early = false, lockLabel = `round ${round}`, eject = /** @type {any} */ (undefined), record = /** @type {((tree: string, merged: string[]) => { tip: string, path: string }) | undefined} */ (undefined), leftOut = /** @type {string | null} */ (cfg.state), onLanded = /** @type {(landed: { tip: string, areas: string[] }) => void} */ (() => {}), cleanWaitMs = 0 }) => {
   const idOf = cfg.names.idOf;
   const fixCommits = new Map(results.map((a) => [a.id, a.fixCommits]));
   const main = cfg.git.main;
@@ -168,7 +168,7 @@ export const batchAndTest = async ({ cfg, root, git, round, commit, date, nightD
       if (area) area.fixCommits = [];
     }
     if (early) return { batch: made, tip: gitIn(made.tree)('rev-parse', 'HEAD') };
-    const { tip, path } = record?.(made.tree)
+    const { tip, path } = record?.(made.tree, made.merged)
       ?? { tip: commitRecord(cfg, made.tree, { round, commit, date, nightDir, areas: results, sweep, outcomes }), path: `${cfg.record.dir}/round-${round}/` };
     say(`record: ${path} committed on ${made.name} at ${tip.slice(0, 10)}`);
     return { batch: made, tip };
@@ -292,8 +292,9 @@ export const batchAndTest = async ({ cfg, root, git, round, commit, date, nightD
       const laidAt = (b) => cycle.byBranch[b] ?? cycle.byBranch[idOf(b)] ?? [];
       const unproven = (b) => laidAt(b).length > 0 && laidAt(b).every((f) => already.has(f));
       const unrepaired = [...(cycle?.skipped ?? []), ...(cycle?.unrepairable ?? [])];
-      const kept = unrepaired.filter(unproven);
-      for (const b of [...batch.merged, batch.name, ...(cycle?.dropped ?? []), ...unrepaired.filter((b) => !kept.includes(b))]) tryDelete(git, b);
+      // A scour landing (`leftOut: null`) keeps a dropped branch: its fixes stay open and it lands again.
+      const kept = leftOut === null ? [...unrepaired, ...(cycle?.dropped ?? [])] : unrepaired.filter(unproven);
+      for (const b of [...batch.merged, batch.name, ...(cycle?.dropped ?? []), ...unrepaired].filter((b) => !kept.includes(b))) tryDelete(git, b);
       for (const b of (cycle?.skipped ?? []).filter((b) => kept.includes(b))) left.push({ branch: b, round, why: 'its capstone repair never started, and every failure laid at it is one main already has' });
     } else if (early) {
       tryDelete(git, batch.name);

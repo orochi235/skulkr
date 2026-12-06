@@ -253,6 +253,12 @@ lands nothing and records the branch as `ready`, for the repository's own batchi
   never landed by hand, read "not landed" after their fixes were on `main` (2026-11-29). `leftOut: null`, so a landing neither
   retries rounds' left-out branches nor records its own. A branch that does not land stays the area's newest, and the
   next fix run stacks on it.
+- **Left-out lanes** (2026-12-06): `record(tree, merged)` hears which branches the batch merged and commits only
+  their lanes' records (`recordMerged`), so a lane the batch or the capstone left out lands no record and its defects
+  stay open. A dropped scour branch is kept, never deleted as a round's is, and a run whose branch `main` does not hold
+  records its landing as `left out: <branch> is not in main; …` (`landingOf`), which `landed` never reads as landed, so
+  `scour guide <area> --land` or `scour fix <area> --land` lands it again. Weasel's guided fix 229 landed its record
+  alone with all 35 defects `fixed`, and lost its branch, before this.
 - **Reverted fixes** (2026-12-03): before copying a run's record, the landing reads the batch's `This reverts commit
   <sha>` lines above `main`, and a `fixed` verdict whose commit one takes back becomes `not fixed (its fix <sha> was
   reverted before it landed)`, in the committed record and the run's own (`scourReverts.mjs:withRevertedShasRead`).
