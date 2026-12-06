@@ -58,6 +58,12 @@ Commit each verified change on `main` without asking (Mike, 2026-11-27).
   `read_artifact`). Record each answer with `skulkr scour rule <area> <ids…> fix|dismiss|filed --why "<the option,
   plus his note>"` from `~/src/weasel` (skill `skills/skulkr-rule`); a `filed` one gets a weasel TODO entry first.
   q01 covers prefs-schema_2 D8 and prefs-schema_4 D13; q14 is geom.paths.part2_3 D12, q15 core.core.layers_2 D9.
+- Mike (~19:50, session 01SfWvnd): "do a pass through all of the open questions and resolve any that you can, then
+  let's add the rest to that artifact". Of 234 more awaiting a ruling, 225 ruled (204 fix, 7 dismiss, 12 filed in
+  weasel `docs/TODO.md` `4a32446aef`, 2 fixed); the other 9 are q16–q22 on the form (q16 = geom.paths.part1_2 D22 +
+  part1_4 D18; q22 = renderer.part1_3 D7 + part1_4 D2). Not triaged: renderer.part2_2, part2_3 and part2_4, whose
+  Codex delves were still running; rule them once those stop (`scour rule <area>`). Triage brief and rows:
+  `/private/tmp/claude-501/s/181285418761/scratchpad/` (`brief.md`, `rulings<1-10>.tsv`).
 - **224 `geom.paths.simplify`** (`geom.paths.part2_2`; Mike ~16:20: "let's also do a guided fix round on
   geom.paths.simplify"): 11 fixed in 8 commits, D43 ruled fixed (`579d21332d`), landed at `4247c9f5a9`. D46 is not fixed by `37770ded90` and is now ruled `fix` with a direction, so the area has one open defect.
   `segmentEnds` now returns a one-anchor loop (path-tools' actions reach loops), and `solveLS`'s floor change shifts
