@@ -90,9 +90,11 @@ from `~/src/weasel`). Each round: `scour guide <area>` opens it on the plan's ba
 
 - **229 `svg.part2_2` is now mine (skulkr-ba; Mike: "take it over"), re-landing.** `scour fix svg.part2_2 --land
   --tenant weasel` from `~/src/weasel`, log `/private/tmp/claude-501/s/078060361235/scratchpad/land229.log`. Branch
-  `scour229-svg.part2_2-b1` at `9c34be2fa1`: `main` merged in, then `b313b2c38e` (patterns.ts `getOwn`/`setOwn`) and
-  `9c34be2fa1` (the two `fromKit.trim` failures, bisected to D32's `fdd8207c80`: kitLeaf now hands
-  `strokeTrimOnPath` the stroke's unscaled trim). Once landed, verify the branch is in `main` and the record's
+  `scour229-svg.part2_2-b1` at `5d47c915d3`: the old tip `623cc98acf` plus `bf783bd9c6` (patterns.ts
+  `getOwn`/`setOwn`) and `5d47c915d3` (the two `fromKit.trim` failures, bisected to D32's `fdd8207c80`: kitLeaf now
+  hands `strokeTrimOnPath` the stroke's unscaled trim). A first try with `main` merged in failed the guided verify
+  (TODO "A guided branch that merged `main`"); never merge `main` into a guided branch. skulkr-af restarted 233,
+  234, 237 and 239's landings on skulkr `191865a` under this session's id; don't relaunch them. Once landed, verify the branch is in `main` and the record's
   `landing` names no `left out`.
 - **Watch the landings, then verify each branch is in `main`** (`git -C ~/src/weasel merge-base --is-ancestor
   <branch> main`, or the batch's `Merge branch '<branch>'` in `git log main`) before trusting a `fixed` record:

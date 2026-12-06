@@ -2,6 +2,12 @@
 
 Open work on skulkr. Each entry says when it closes.
 
+- [ ] (P2) A guided branch that merged `main` can never pass its landing's verify: `verifyGuidedBatch`
+  (`src/scourGuideVerify.mjs`) replays `git format-patch <batch on>..<tip>` with `git am`, which takes in every
+  commit the merge brought and fails on one (weasel 229, 2026-12-06: patch 305 of 384 did not apply). Rebuilding the
+  branch without the merge worked. Closes when the verify replays only the branch's own commits, or refuses a merged
+  branch with that advice.
+
 - [ ] (P3) On the Scour page, a ledger's header (hero, stop gates, cycles, passes chart) is taller than the room the
   map leaves it in a window around 1100 px tall, so the defects list and the Files panel beside it get 0 px and show
   nothing until the map's seam is dragged up (seen 2026-12-05, `animator.engine_1`: detail 307 px, all of it header).
