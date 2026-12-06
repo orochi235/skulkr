@@ -10,6 +10,11 @@ Open work on skulkr. Each entry says when it closes.
   7ad40fe), some from commits 35 hours old, so nothing runs it on the dashboard's commits. Closes when it passes and a
   check that commits already run covers the dashboard.
 
+- [ ] (P2) Guided worktrees vanish while their run is still open: weasel guided fixes 280 and 281 lost
+  `.worktrees/audit-scour-guide<N>` after their `--land` failed its verify (2026-12-06), though docs/scour.md "Guided
+  fix runs" says the run stays open for the session to fix. Nothing in skulkr's `src/` removes a `-scour-guide` tree
+  (read 2026-12-06), so the remover is outside it (another session's tidy, a hook) or a path not yet found. Closes when
+  the remover is found and kept off open guided trees, or `scour guide <area>` re-creates a missing tree on take-up.
 - [ ] (P3) The landing speedups of 2026-12-06 are barely measured on real landings: a guided `--land` verifying before
   it boards and skipping the preflight, the first capstone cycle's repairs beside `main`'s check, and a red landing
   lending the merge lock while its repairs run (`lendMergeLock` in `src/runs.mjs`). Baseline from
