@@ -16,7 +16,7 @@ describe("the fix queue's cut", () => {
   const cfgIn = () => {
     const state = mkdtempSync(join(tmpdir(), 'skulkr-cut-'));
     dirs.push(state);
-    return { state, file: join(state, 'config.mjs'), saturate: { spotFix: 'run', stopSeen: 5 } };
+    return { state, file: join(state, 'config.mjs'), record: { dir: '.skulkr' }, saturate: { spotFix: 'run', stopSeen: 5 } };
   };
 
   it('puts the areas above the cut first, in its order, marked run', () => {
