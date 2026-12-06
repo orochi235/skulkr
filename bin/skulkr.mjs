@@ -214,7 +214,7 @@ const main = async () => {
     case 'sat':
       tolerateClosedOutput();
       {
-        // Fleet mode bills each node's signed-in account; otherwise Claude's passes are the running session's subagents.
+        // Fleet mode bills each node's signed-in account; otherwise passes run as `claude -p` jobs on this machine.
         const fleet = rest.includes('--fleet');
         // `ls` and `queue` read the configured runner too, for the progress of a fix run's verify on the fleet.
         const runner = fleet || rest[0] === 'ls' || rest[0] === 'queue' ? await loadRunner(cfg) : createLocalRunner(cfg);

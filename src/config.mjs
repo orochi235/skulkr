@@ -1,7 +1,7 @@
 /**
  * A project's settings: the defaults below, overlaid by the project's `skulkr.config.mjs`, and the values
  * derived from them (regular expressions, names, paths) that the rest of the pipeline reads. Nothing else
- * in `src/` holds a project-specific value. README.md "The config file" says what each setting does.
+ * in `src/` holds a project-specific value. README.md "Adopting it" says what each setting does.
  */
 import { existsSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';

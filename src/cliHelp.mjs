@@ -13,9 +13,9 @@ export const USAGE = `usage: skulkr <init|night|partition|map|fetch|defects|regi
 const COMMANDS = {
   init: 'usage: skulkr init — write .skulkr/config.mjs, guessed from the repository',
   night: `usage: skulkr night ${CONFIG} [--areas K] [--only a,b] [--nodes a,b] [--dry] [--no-merge] [--trial preload] [--anyway] [--sweep] [--scheduled] [--fix-only [a,b]] [--local] [--local-fix] [--resume N] [--cap-usd N] [--budget-review N] [--budget-match N] [--budget-fix N]`,
-  partition: `usage: skulkr partition ${CONFIG} — write .skulkr/partition.json`,
-  map: `usage: skulkr map ${CONFIG} [--cached-jobs] — print the dashboard's map as JSON`,
-  fetch: `usage: skulkr fetch ${CONFIG} — bring back what the round's fleet jobs wrote`,
+  partition: `usage: skulkr partition ${CONFIG} [--ref R] — write .skulkr/partition.json`,
+  map: `usage: skulkr map ${CONFIG} [--out FILE] [--cached-jobs] — print the dashboard's map as JSON`,
+  fetch: `usage: skulkr fetch ${CONFIG} [--every S] — keep the fleet listings \`map --cached-jobs\` reads fresh, until stdin closes`,
   defects: `usage: skulkr defects <area> ${CONFIG} — an area's defects as JSON`,
   registry: `usage: skulkr registry ${CONFIG} — write .skulkr/defects/ from the rounds and landed ledgers`,
   q: `usage: skulkr q <sql> [--json] ${CONFIG} — query the record's SQLite index`,

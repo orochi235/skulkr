@@ -1,6 +1,6 @@
 /**
  * weasel's skulkr config: reproduces the nightly audit weasel's own `scripts/skulk` ran up to round 49. At cutover it
- * becomes `skulkr.config.mjs` at weasel's root, with `weasel/` beside this file moved to `scripts/audit/` and the
+ * becomes `.skulkr/config.mjs` in weasel, with `weasel/` beside this file moved to `scripts/audit/` and the
  * `./weasel/` paths below changed to match (README.md "Moving weasel over").
  */
 import { icons } from './weasel/icons.mjs';

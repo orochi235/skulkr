@@ -1,5 +1,5 @@
 /**
- * Each area's icon on the map, from the config's `icons` (README "The config file"): an icon named for the area or a
+ * Each area's icon on the map, from the config's `icons` (README "Adopting it"): an icon named for the area or a
  * group holding it, the most specific first, else the icon of the one package all its files lie in. The map carries
  * each icon's glyph, an SVG body on a 20×20 viewBox, since the dashboard draws whatever icon a config names.
  */
