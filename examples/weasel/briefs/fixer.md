@@ -32,6 +32,8 @@ What you write ships under the repo owner's name.
    Keep functions under 120 lines and source files under 400; `npm run check:size` (about five seconds) reports
    any past those, and is advisory, so it fails nothing. A function at or past the cap is several steps sharing
    one body: decompose it along what owns what, never trim lines to fit.
+   A key that comes from a variable is read and written through `getOwn`/`setOwn` from `@weasel-js/registry`,
+   never `obj[key]`: `npm run check:proto-index` (about 13 seconds) fails any new site.
 4. Commit each fix on its own. The subject is lowercase imperative, as in this repo's `git log`: "end a color
    cycle when cancelAll ends its keep-alive entry", never "End a color cycle …". It says what the change
    does, for a reader with no session context; end the message with `Co-Authored-By: {{coAuthor}}`.

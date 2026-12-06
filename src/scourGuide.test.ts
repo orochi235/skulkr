@@ -110,7 +110,7 @@ describe('skulkr scour guide', () => {
     writeFixQueue(cfg, ['src']);
     Object.assign(cfg.gate, { command: ['false'] });
     const { r: red } = await guide('src', '--land');
-    expect(red.landing).toMatch(/^red:/);
+    expect(red.landing).toMatch(/^left out: scour1-src-b1 is not in main; red:/);
     expect(bumpsOf(cfg).fix).toEqual(['src']);
     const { r: again } = await guide('src');
     expect(existsSync(again.guide.tree)).toBe(true);
@@ -121,6 +121,49 @@ describe('skulkr scour guide', () => {
     await expect(guide('src', '--land')).rejects.toThrow('has no guided fix open');
     expect([bumpsOf(cfg).fix, fixQueueOf(cfg)]).toEqual([[], []]);
     expect(git('show', 'main:src/a.ts')).toContain('export const y');
+  });
+
+  it('verifies the guided commits before the landing waits for the merge lock, and refuses to land them failing', async () => {
+    const { cfg, root, git, guide, commit } = guidable();
+    cfg.checks = { verify: { command: 'run {files}' } };
+    let exit = '1';
+    const verified: string[] = [];
+    const { runner: fixing } = fixingRunner();
+    const runner = {
+      ...fixing,
+      run: async (job: { to: string; task: string }, opts: { cwd: string }) => {
+        if (!/verify/.test(job.task)) return fixing.run(job, opts);
+        verified.push(job.task);
+        mkdirSync(job.to, { recursive: true });
+        writeFileSync(join(job.to, 'exit'), '0');
+        writeFileSync(join(job.to, 'verify.exit'), exit);
+        writeFileSync(join(job.to, 'verify.log'), exit === '0' ? 'ok\n' : 'check:proto-index: 1 new site\n');
+        return { status: 0 };
+      },
+    };
+    const land = () => {
+      const said: string[] = [];
+      return saturateCommand(cfg, runner, root, ['guide', 'src', '--land'], (l: string) => said.push(l), { env }).then((r: any) => ({ r, said }));
+    };
+    const { r } = await guide('src', '--defects', 'D1');
+    commit(r.guide.tree, 'a.ts', 'fix one\n\nDefect: D1');
+    const before = git('rev-parse', 'main');
+    const { r: refused, said } = await land();
+    expect(said.join('\n')).toMatch(/land: not started, the guided commits fail their verify/);
+    expect(refused.landing).toBeUndefined();
+    expect(refused.batches[0].verify).toMatchObject({ ok: false });
+    expect(git('rev-parse', 'main')).toBe(before);
+    expect(openGuidedRunOf(cfg, 'src')).not.toBeNull();
+
+    const { r: again } = await guide('src');
+    expect(existsSync(again.guide.tree)).toBe(true);
+    commit(again.guide.tree, 'b.ts', 'read the field as an own key\n\nDefect: D1');
+    exit = '0';
+    const tip = git('rev-parse', 'scour1-src-b1');
+    const { r: green } = await land();
+    expect(green.landing).toMatch(/^main fast-forwarded/);
+    expect(green.batches[0].verify).toMatchObject({ ok: true, tip });
+    expect(verified).toHaveLength(2);
   });
 
   it("lands what the config's gate.fit commits on the batch before the gate, saying so", async () => {

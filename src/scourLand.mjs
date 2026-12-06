@@ -142,11 +142,14 @@ const noteLanding = (cfg, entry) => {
 };
 
 /**
- * Whether a landing's first gate takes the preflight: `saturate.landPreflight`, unless a lane carries a guided fix run,
- * whose commits no verify checked, so the preflight's checks are their first and the gate is spared them (2026-12-02).
+ * Whether a landing's first gate takes the preflight: `saturate.landPreflight`, unless a lane carries a guided fix run
+ * whose commits no verify passed, so the preflight's checks are their first and the gate is spared them (2026-12-02).
+ * A guided run's `--land` verifies first (`scourGuideVerify.mjs`), so only one whose verify timed out or never ran
+ * takes it (2026-12-06).
  */
 export const landPreflightFor = (cfg, lanes, runs) =>
-  lanes.some((l) => runs.some((r) => l.carried.includes(r.n) && r.record?.guided)) || cfg.saturate.landPreflight;
+  lanes.some((l) => runs.some((r) => l.carried.includes(r.n) && r.record?.guided
+    && (r.record.batches ?? []).some((b) => b.guided && b.branch && b.verify?.ok !== true))) || cfg.saturate.landPreflight;
 
 /** Commits the records of the lanes the batch merged; a lane left out records nothing, so its defects stay open. */
 export const recordMerged = (cfg, tree, lanes, runs) => {

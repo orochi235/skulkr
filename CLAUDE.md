@@ -233,6 +233,9 @@ weasel cutover.
   - weasel's fixer, and every shipped fixer, repair and conflict brief, running its test files in one call, on the
     fleet under the local runner (`{{onFleetTests}}`), rather than one call per file here: per-file vitest startups
     on a loaded controller took 7 minutes for one fixer's check (Mike, 2026-12-05).
+  - a guided fix run's `--land` running the fixer verify on its branch before waiting for the merge lock, refusing to
+    land on a failure it owns, and its landing skipping the preflight once that verify passed; weasel's fixer brief
+    naming `getOwn`/`setOwn` and `check:proto-index` (docs/scour.md "Guided fix runs", Mike, 2026-12-06).
   Everything else stays at parity.
 - Never run a real round from here against a project without being asked: a run spends money and fast-forwards
   that project's `main`.

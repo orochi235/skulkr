@@ -122,8 +122,13 @@ one `Defect: <area> D3` line per defect as a hand fix does. The Scour page reads
 live row's latest line, and its first defect id marks that defect `writing`. The live row reads `guided-fixing`.
 
 `scour guide <area> --land` records the batch: `fixed` at the first commit naming each defect, `not fixed` for the
-rest, and lands the branch as `scour fix --land` would, through preflight, gate, repairs and fast-forward, so the
-registry closes what it fixed. Its only cost is the gate; a landing that does not land, red or unable to move `main`, leaves the run open, so `scour guide <area>`
+rest, and lands the branch as `scour fix --land` would, through gate, repairs and fast-forward, so the
+registry closes what it fixed. First, before waiting for the merge lock, the branch's commits get the verify a fixer's
+get (`src/scourGuideVerify.mjs`, 2026-12-06): on the 2026-12-05 landings, 8 of 11 red guided landings failed a check
+the verify runs, each costing a capstone cycle of 10–25 minutes under the lock. A failing verify starts no landing and
+runs no repair, the session being the fixer: the run stays open, its log path printed, for the session to fix and
+`--land` again. Passing, the landing's first gate skips the preflight, as a verified fixer's does; one that timed out
+or never ran lands with the preflight. A verify that passed at the branch's tip is not run again. A landing that does not land, red or unable to move `main`, leaves the run open, so `scour guide <area>`
 takes the branch back up and `--land` lands it again. A session that dies lets go of the area; the next
 `scour guide <area>` from any session takes the open run back up. `skulkr scour halt <area>` drops it, its record marked
 `dropped`, its branch kept and its defects open again.
@@ -286,7 +291,7 @@ lands nothing and records the branch as `ready`, for the repository's own batchi
   or died, has its branch put back at its tip and lands alone. A spot fix rides or leads a train like any fix run, so
   whatever is in line lands in one batch, but as leader it waits only for the merge lock and combining landings, not for runs about to land
   (2026-11-30). A leader's first gate runs with no preflight (`saturate.landPreflight: false`; repair cycles keep it, and so does a
-  landing carrying a guided fix run, whose commits no verify checked: its checks run once, in the preflight, 2026-12-02),
+  landing carrying a guided fix run whose commits no verify passed: its checks run once, in the preflight, 2026-12-02),
   and `boardWhileCombining: false` turns off the combining hold; each leader notes its waits and landing in
   `<state>/scour/landings.jsonl`, which `scripts/landingWatch.mjs` reads to judge both (2026-11-30). Gating takes about 5–7 minutes after a preflight
   (fix runs 60–68's logs), so a pair saves one gate for at most a 3-minute wait.

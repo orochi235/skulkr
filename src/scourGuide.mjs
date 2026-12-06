@@ -110,7 +110,10 @@ const landGuide = async (cfg, runner, root, id, args, say, env) => {
   if (commits.length === 0) throw new Error(`${guide.branch} has no commits; \`skulkr scour halt ${id}\` drops the run`);
   const verdicts = guidedVerdictsOf(guide, commits);
   const started = Date.parse(open.record.guide.at ?? open.record.started);
-  const batch = { n: guide.n, on: guide.base, defects: guide.defects, verdicts, commits: commits.length, branch: guide.branch, verify: null, repairs: 0, costUsd: 0, minutes: (Date.now() - started) / 60_000, guided: true };
+  // A verify that passed at this tip (a landing gone red, landed again unchanged) stands; one at another tip is stale.
+  const prior = open.record.batches.find((b) => b.n === guide.n)?.verify;
+  const verify = prior?.tip && prior.tip.slice(0, 10) === commits.at(-1)?.sha ? prior : null;
+  const batch = { n: guide.n, on: guide.base, defects: guide.defects, verdicts, commits: commits.length, branch: guide.branch, verify, repairs: 0, costUsd: 0, minutes: (Date.now() - started) / 60_000, guided: true };
   const { finished: _finished, landing: _landing, ...record } = open.record;
   // A run taken over from its fixer keeps the batches the fixer finished.
   writeJson(join(open.dir, 'record.json'), { ...record, batches: [...record.batches.filter((b) => b.n !== guide.n), batch] }, 1);
