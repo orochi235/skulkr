@@ -2,6 +2,15 @@
 
 Open work on skulkr. Each entry says when it closes.
 
+- [ ] (P2) Guided fix runs reach their landing with weasel's ci checks never run (`verify: null`, docs/scour.md
+  "Landing train"), and the preflight is where they fail: of the 11 landings that went red on 2026-12-05, 8 failed a
+  check in `scripts/ci-checks.gate.ts` (`check:proto-index` in 4 — a fixer's `obj[key]` where weasel wants
+  `getOwn`/`setOwn` — then `lint`, `typecheck`, `check:engine-boundary`, `check:changesets`, `check:part-caches`), each
+  costing a capstone cycle of 10–25 minutes under the merge lock against a 7.6-minute clean landing (measured from
+  `<state>/scour/landings.jsonl`). Running the preflight's checks in the guided session before `--land`, and naming
+  `getOwn`/`setOwn` in the guided fixer brief, would catch most. Closes when a guided run's checks run before its
+  landing takes the lock.
+
 - [ ] (P2) Eject probes gave readings their trees cannot explain (weasel landing 202, 2026-12-04): with the first 16 of
   24 commits, `typecheck` passed though those commits held `dragAction.test.ts:196`'s TS4104 cast, and with 17 it
   failed, so the eject reverted quantity's `5d245d0455`, which touches no plot file. Suspect the probe tree's checks
