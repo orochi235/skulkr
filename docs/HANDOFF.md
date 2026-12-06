@@ -16,19 +16,17 @@ Mike (2026-12-06 ~00:50), word for word: "i'm going to bed. do up to 20 guided f
 as necessary. favor areas with lots of open defects". The number it moves: open defects on `scour queue ls --tenant
 weasel` (run from `~/src/weasel`); pick the area with the most open, skipping ones `guided-fixing` or `landing`.
 
-**Rounds 240-259 landed on weasel `main`.** Then Mike (2026-12-06, session skulkr-88), word for word: "add another 5
-guided fix rounds", then "ok, carry on, but add another 5 to the queue": **rounds 260-269 owed** (kouhai t-992). Read
-where each stands with `node $S scour guide ls --tenant weasel` and the `land<N>.log` files in the scratchpad below.
-260 (`routing.tools.reflection`) and 261 (`tiles`) were landing when this was written; 262 (`prefs.store`, D8 and D31
-under a ruling made at Mike's ask: "let's add the two remaining prefs.store defects to a batch somewhere") and 263
-(`svg.smil`, its second batch) were fixing, their fixers subagents of skulkr-88, which stays open until both land.
-**264-269 are the successor's**, the same way. The brief template now runs `check:unnameable` on the fleet when a
-fixer changes a public type (256 failed its verify on it).
-
-262 fixed both (prefs.store, a public `PrefsMigration` change with a minor changeset) and was landing at the last
-update; 263's fixer was still running. 260's verify failed (two `kitBindingCollisions.test.tsx` tests: its D14 tie bucketing
-newly reports doubleClick ties on diagram layers); its fixer was sent the failure. When it reports: `scour guide
-routing.tools.reflection` (takes it back up), then `--land` again.
+**Rounds 240-259, 261, and 262 landed on weasel `main`.** Then Mike (2026-12-06, session skulkr-88), word for word:
+"add another 5 guided fix rounds", then "ok, carry on, but add another 5 to the queue": **rounds 260-269 owed**
+(kouhai t-992). When skulkr-88 handed off, nothing was fixing; two landings ran as background processes, logs in the
+scratchpad below:
+- **260** (`routing.tools.reflection`), `land260b.log`, relanding after its fixer settled the verify failure (two
+  `kitBindingCollisions.test.tsx` false positives, weasel 9079d67679).
+- **263** (`svg.smil`, second batch), `land263.log`, 14 of 16 fixed; D3 dismissed and D57 ruled fixed.
+Check each with `tail -2` on its log: a `land: main fast-forwarded` line is done; `land: not started` is a verify
+failure (handle it as in step 4 below; its fixer is gone, so a fresh general-purpose subagent gets the failure, the
+branch, and the brief). **264-269 are the successor's**: open 264 on the queue's top area, two fixers at once. The brief
+template now runs `check:unnameable` on the fleet when a fixer changes a public type (256 failed its verify on it).
 
 **`skulkr scour carry`, built and run (t-995 done; skulkr 51f279f, 8b0fb7a, 4257279, 76e900e).** It carried 15
 ledgers on weasel; `svg.smil` was held by round 263 and carries on the next delve cut. Background, for the record: Mike: "plot.gantt didn't seem to pick up history when it was
