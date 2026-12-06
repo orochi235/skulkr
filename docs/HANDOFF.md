@@ -20,8 +20,11 @@ weasel` (run from `~/src/weasel`); pick the area with the most open, skipping on
 skulkr-88), word for word: "add another 5 guided fix rounds", then "ok, carry on, but add another 5 to the queue":
 **rounds 264-269 owed** (kouhai t-992). **Done (t-992):** 264, 265, 268, 269, 270, and 275 landed, the last at weasel d931f8478f.
 Mike (2026-12-06 ~11:50), word for word: "do another 20 rounds. pass the baton as needed" (**kouhai t-1002**, 20 rounds
-counted by rounds this chain runs, not run numbers). Rounds done: 0 of 20. Fixing: 285 `ui.components.Slider.hooks`,
-286 `ui.components.PanelCells.render`. Briefs in the
+counted by rounds this chain runs, not run numbers). Count so far: **285** `ui.components.Slider.hooks` (16/16,
+landing, `land285.log`) and **286** `ui.components.PanelCells.render` (fixing; skulkr-88 rules, lands, and then closes),
+so 2 of 20 started. The successor opens rounds 3-20, two fixers at once, on the queue's areas with the most open
+(`scour queue ls --tenant weasel | sort -k2 -nr`). Wait for a landing with `until grep -qE '^land: (main |not
+started|.*gave up)' <log>`; a branch that `joins … landing` lands in the other run's log instead. Briefs in the
 scratchpad below. **When context runs high, `pass-the-baton` unasked; never stop at a handoff.** The brief template runs `check:unnameable` on the fleet when a fixer changes a public type.
 
 **`skulkr scour carry`, built and run (t-995 done; skulkr 51f279f, 8b0fb7a, 4257279, 76e900e).** It carried 15
