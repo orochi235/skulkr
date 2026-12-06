@@ -193,20 +193,23 @@ export const mainRedText = (cfg, root, onMain, logText) => {
  * does with the `log` it was read from; a preflight whose every failure `main` has goes on to the gate, and its `onMain`
  * stays on the result, green or red. `gateless`, after an eject (which only removes code), answers green where the
  * preflight passes, or fails only as `main` does, with no gate; the gate runs only where it gave no verdict.
+ * `unchecked`, a reason, skips the preflight so the gate runs the checks itself. `deferMain` answers a red gate at once,
+ * its `own` the whole log and `mainLater` the promise of `{ own, onMain }` once `main`'s check is in.
  */
 /** `main`'s failures found in `log`, carrying it. */
 const withLog = (onMain, log) => (onMain ? { ...onMain, log } : onMain);
 
-export const testChecked = async ({ cfg, checks, batch, tip, rerun = /** @type {{ plain: string[], gui: string[] }} */ ({ plain: [], gui: [] }), tag, gate, say, gateless = false }) => {
+export const testChecked = async ({ cfg, checks, batch, tip, rerun = /** @type {{ plain: string[], gui: string[] }} */ ({ plain: [], gui: [] }), tag, gate, say, gateless = false, unchecked = '', deferMain = false }) => {
   if (!checks) return gate([]);
-  const pre = await checks.preflight({ tree: batch.tree, commit: tip, tests: rerun, label: `preflight${tag}-${tip.slice(0, 10)}`, force: gateless });
+  const pre = unchecked && !gateless ? { ok: false, unrun: true, skipped: unchecked }
+    : await checks.preflight({ tree: batch.tree, commit: tip, tests: rerun, label: `preflight${tag}-${tip.slice(0, 10)}`, force: gateless });
   let extra = [];
   let preMain = null;
   if (pre.ok) {
     say(`preflight: passed on ${tip.slice(0, 10)}${rerun.plain.length + rerun.gui.length ? `, with ${rerun.plain.length + rerun.gui.length} test files the last red result failed` : ''}${gateless ? '; an eject only removes code, so no gate' : ''}`);
     if (gateless) return { batch, tip, onMain: null };
     extra = checks.gateArgs;
-  } else if (pre.skipped) say('preflight: skipped on a first gate (saturate.landPreflight), so the gate runs the checks');
+  } else if (pre.skipped) say(`preflight: skipped ${typeof pre.skipped === 'string' ? pre.skipped : 'on a first gate (saturate.landPreflight)'}, so the gate runs the checks`);
   else if (pre.unrun) say('preflight: gave no verdict, so the gate runs the checks');
   else {
     const onMain = withLog(await checks.onMain(pre.log), pre.log);
@@ -225,8 +228,12 @@ export const testChecked = async ({ cfg, checks, batch, tip, rerun = /** @type {
   }
   const tested = await gate(extra);
   if (!tested.report) return { ...tested, onMain: preMain };
-  const onMain = withLog(await checks.onMain(tested.log), tested.log);
-  return { ...tested, own: onMain?.keys.length ? withoutKeys(tested.log, onMain.keys, cfg.gate) : tested.log, onMain: onMain ?? preMain };
+  const mainOf = async () => {
+    const onMain = withLog(await checks.onMain(tested.log), tested.log);
+    return { own: onMain?.keys.length ? withoutKeys(tested.log, onMain.keys, cfg.gate) : tested.log, onMain: onMain ?? preMain };
+  };
+  // Deferred, the caller starts its repairs on the whole log while `main`'s check runs (`land.mjs`).
+  return deferMain ? { ...tested, own: tested.log, onMain: preMain, mainLater: mainOf() } : { ...tested, ...(await mainOf()) };
 };
 
 

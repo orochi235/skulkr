@@ -196,6 +196,8 @@ export const batchAndTest = async ({ cfg, root, git, round, rounds = [round], co
     let flaky = 0;
     /** Whether the batch was last rebuilt by an eject, whose retest is the preflight alone. */
     let ejectedLast = false;
+    /** Why the next gate's preflight is skipped: every repair of the cycle before it passed its verify, checks and all. */
+    let unchecked = '';
     const step = eject ? 'eject' : 'capstone';
     for (;;) {
       const tag = `${early ? EARLY.replace('-', '.') : ''}${cycles === 0 ? '' : cycles === 1 ? `.${step}` : `.${step}${cycles}`}`;
@@ -206,17 +208,32 @@ export const batchAndTest = async ({ cfg, root, git, round, rounds = [round], co
         say(`fit: ${fitted}`);
       }
       tested = await testChecked({
-        cfg, checks, batch, tip: recorded, rerun, tag, say, gateless: ejectedLast,
+        cfg, checks, batch, tip: recorded, rerun, tag, say, gateless: ejectedLast, unchecked,
+        // The first cycle's repairs start beside `main`'s check rather than after it (`repairCapstone`'s `mainLater`).
+        deferMain: Boolean(repair && !eject && cycles === 0),
         gate: (extra) => gateOnFleet({ cfg, root, batch, nightDir, merge, say, setStep, round, tip: recorded, rebuild: build, tag, extra }),
       });
+      unchecked = '';
       batch = tested.batch ?? batch;
+      let early = null;
+      if (tested.mainLater) {
+        if (failuresIn(tested.log, cfg.gate)) {
+          setStep('repair');
+          early = repairCapstone({ cfg, root, round, rounds, commit, batch, logPath: tested.log, repair, say, mayRepair, attempt: 1, mainLater: tested.mainLater });
+        }
+        Object.assign(tested, await tested.mainLater);
+      }
       if (tested.onMain?.keys.length) say(`main: ${mainRedText(cfg, root, tested.onMain, readFileSync(tested.onMain.log, 'utf8'))}`);
       if (!tested.report) break;
       const own = tested.own ?? tested.log;
       rerun = testsToRerun(readFileSync(tested.log, 'utf8'), cfg);
       // One repair cycle per round, and another after it only while each leaves fewer failures than the one before.
       const failures = failuresIn(own, cfg.gate);
-      if (!failures || !(repair || eject)) break;
+      if (!failures || !(repair || eject)) {
+        // Every failure is `main`'s: the repairs started beside its check apply nothing.
+        if (early) await early;
+        break;
+      }
       if (cycles > 0 && !(failures < before)) break;
       if (cycles > 0) say(`${eject ? 'eject' : 'capstone'}: ${failures} failures, down from ${before}; ${eject ? 'ejecting' : 'repairing'} again`);
       before = failures;
@@ -240,7 +257,7 @@ export const batchAndTest = async ({ cfg, root, git, round, rounds = [round], co
         continue;
       }
       setStep('repair');
-      const now = await repairCapstone({ cfg, root, round, rounds, commit, batch, logPath: own, repair, say, mayRepair, attempt: cycles });
+      const now = await (early ?? repairCapstone({ cfg, root, round, rounds, commit, batch, logPath: own, repair, say, mayRepair, attempt: cycles }));
       cycle = mergeCycles(cycle, now);
       for (const id of now.repaired.map(idOf)) fixCommits.set(id, results.find((a) => a.id === id)?.fixCommits);
       for (const branch of [...now.dropped, ...now.skipped]) {
@@ -256,6 +273,9 @@ export const batchAndTest = async ({ cfg, root, git, round, rounds = [round], co
       landing = landing.filter((b) => !out.includes(b));
       ({ batch, tip: recorded } = await build());
       say(`capstone: rebuilt ${batch.name} with ${now.repaired.length} repaired and ${out.length} left out; testing again`);
+      // A repair's verify ran the checks on its branch, so the gate runs them beside the tests rather than a preflight
+      // running them first, again (Mike, 2026-12-06).
+      if (now.repaired.length && !now.dropped.length) unchecked = 'after a repair cycle whose every verify passed';
     }
     const retested = cycle && (cycle.repaired.length || cycle.dropped.length || cycle.skipped.length || cycle.unrepairable.length) ? !tested.report : undefined;
     let tried = earlier.size ? `; retried ${earlier.size} branches left out of earlier rounds, ${retried.merged} merged and ${retried.out} still left out` : '';

@@ -60,7 +60,7 @@ export const failureTextFor = (text, file) => {
  */
 /** `laneOf(id)` gives a branch's own `round` and `commit` where they differ from the landing's: a train's rider, rebuilt
  *  under its own fix run's name and base. */
-export const capstoneRepairer = (landing, { root, results, mboxOf = () => undefined, laneOf = (/** @type {string} */ _id) => /** @type {{ round?: number, commit?: string }} */ ({}) }) => async (id, files, log, attempt = 1) => {
+export const capstoneRepairer = (landing, { root, results, mboxOf = () => undefined, laneOf = (/** @type {string} */ _id) => /** @type {{ round?: number, commit?: string }} */ ({}) }) => async (id, files, log, attempt = 1, { onlyMain = /** @type {(() => Promise<boolean>) | undefined} */ (undefined) } = {}) => {
   const ctx = atLandingPriority(landing);
   // The first cycle's names are kept; a later cycle's job and verdict get their own.
   const label = attempt === 1 ? 'capstone' : `capstone-${attempt}`;
@@ -75,6 +75,12 @@ export const capstoneRepairer = (landing, { root, results, mboxOf = () => undefi
   const verify = { ...summaryOf(verdict), capstone: true };
   const summary = results.find((r) => r.id === id);
   if (summary) summary.verify = { ...summary.verify, ...verify, repairs: (summary.verify?.repairs ?? 0) + 1 };
+  // Started beside `main`'s check: a repair of failures `main` has too is no branch's to make, so it never applies,
+  // and failing, leaves nothing out.
+  if (await onlyMain?.()) {
+    ctx.say(`patch ${id}: not applied; every failure laid at it fails on ${cfg.git.main}'s tip too`);
+    return { ok: false, mainToo: true, verify };
+  }
   if (!verdict.ok) return { ok: false, verify };
   mkdirSync(join(nightDir, 'areas', id), { recursive: true });
   if (run.mbox !== own) copyFileSync(run.mbox, own);
@@ -107,7 +113,7 @@ export const repairRefusal = ({ stopped, used, started, fix, cap }) => {
  * branches failures were laid at, `byBranch`, the failing files laid at each, and `unattributed`, the failures no
  * branch reaches.
  */
-export const repairCapstone = async ({ cfg, root, round, rounds = [round], commit, batch, logPath, repair, say, mayRepair = /** @type {(started: number) => string} */ (() => ''), attempt = 1 }) => {
+export const repairCapstone = async ({ cfg, root, round, rounds = [round], commit, batch, logPath, repair, say, mayRepair = /** @type {(started: number) => string} */ (() => ''), attempt = 1, mainLater = /** @type {Promise<{ onMain: { where: string[] } | null }> | undefined} */ (undefined) }) => {
   const text = readFileSync(logPath, 'utf8');
   const where = failedWhereIn(text, cfg.gate);
   const failing = where.filter(isTestPath);
@@ -160,7 +166,11 @@ export const repairCapstone = async ({ cfg, root, round, rounds = [round], commi
     }
     started += 1;
     try {
-      return { branch, ...(await repair(idOf(branch), files, excerptFor(text, files), attempt)) };
+      const onlyMain = mainLater && (async () => {
+        const where = (await mainLater).onMain?.where ?? [];
+        return files.every((f) => where.includes(f));
+      });
+      return { branch, ...(await repair(idOf(branch), files, excerptFor(text, files), attempt, { onlyMain })) };
     } catch (error) {
       say(`repair ${idOf(branch)} capstone failed: ${error.stack ?? error}`);
       return { branch, ok: false };
@@ -170,7 +180,9 @@ export const repairCapstone = async ({ cfg, root, round, rounds = [round], commi
     repaired: tried.filter((t) => t.ok).map((t) => t.branch),
     // A repair that passed without a commit leaves its branch as it was: testing the batch again would test the same tree.
     changed: tried.filter((t) => t.ok && (t.added ?? 1) > 0).map((t) => t.branch),
-    dropped: tried.filter((t) => !t.ok && !t.earlier && !t.skipped).map((t) => t.branch),
+    dropped: tried.filter((t) => !t.ok && !t.earlier && !t.skipped && !t.mainToo).map((t) => t.branch),
+    // Repaired beside `main`'s check, for failures `main` has too: left as they were, in the batch.
+    mainToo: tried.filter((t) => t.mainToo).map((t) => t.branch),
     skipped: tried.filter((t) => t.skipped).map((t) => t.branch),
     unrepairable: tried.filter((t) => t.earlier).map((t) => t.branch),
     byBranch: Object.fromEntries([...byBranch].map(([b, files]) => [earlier(b) ? b : idOf(b), files])),
