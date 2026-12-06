@@ -5,14 +5,15 @@ codebase. Two Claude reviewers read each area without seeing each other's work, 
 Chapman's estimator says how many defects the area still holds, and a fixer fixes what they found on a branch.
 The branches merge into one batch, the batch runs the project's test gate, and a green batch fast-forwards
 `main`. A record of the round is committed beside the fixes. A dashboard draws the areas, the live runs, and the
-rounds so far.
+rounds so far. `skulkr scour` goes deeper on one area at a time: blind reviews of it until they stop finding new
+defects, then a fix run over what they found (see "Scour").
 
 This README is for whoever adopts skulkr in a project or runs it.
 
 ## Trying it
 
-You need Node 24 or later, git, and the [Claude Code](https://claude.com/claude-code) CLI, logged in: every model
-call is a `claude -p` job. By default each job runs on the machine you start the round from (see "Runners").
+You need Node 24 or later, git, and the [Claude Code](https://claude.com/claude-code) CLI, logged in: by default every
+model call is a `claude -p` job (see "Agents" for Codex). By default each job runs on the machine you start the round from (see "Runners").
 
     git clone <this repository> skulkr && (cd skulkr && npm link)   # puts `skulkr` on PATH; there is nothing to build
     cd ~/src/myproject
@@ -50,6 +51,7 @@ export default {
     outcome: {},                      // per run, the word of its closing `<word> passed|failed` log line; else the gate's own result
     jobs: {},                         // per run, a regex on its runner jobs' task names; a run without one takes the rest
     labels: {},                       // per run, its name on the dashboard; a run without one shows its key
+    failPrefix: undefined,            // what starts each failure line in its log (weasel's 'fleet-fail:'); unset, failures are not read
     blame: null,                      // or (logText, step) => paths: what a failed step's output blames; see "Verify and repair"
     fit: null,                        // or ({ root, tree }) => what it committed, or null: fits the batch to a check it fails only by a cap, before each gate
   },
@@ -94,11 +96,13 @@ export default {
   },
 
   runner: 'local',                    // or 'onto', a module path exporting createRunner(cfg), or a runner object
+  agent: 'claude',                    // or 'codex', or { review, match, fix }; see "Agents"
   localFix: { enabled: false, slots: 2 }, // fixers and repairs on this machine, as the starting account ("Local fixers")
   local: { enabled: false, agents: 6, override: {} }, // every job on this machine, nothing pushed ("Local mode")
   nodes: {
     list: [],                         // nodes jobs are offered to; the local runner's is ['local']; unused under onto
     local: null,                      // or { name, from: '00:00', until: '09:00', fixers: false }: a node usable only in a window
+    noFixers: [],                     // nodes fixers never run on
     reviewSlots: 6, fixSlots: 2,      // jobs at once per node; 6 each for a fleet runner; local reviews default to local.agents
   },
   concurrency: { review: 18, fix: 18 }, // jobs at once across the fleet, under a runner that places them (onto)
@@ -116,6 +120,9 @@ export default {
   maxUnmergedRounds: 0,               // stranded rounds allowed before a new one waits (see "Stranded rounds")
   budget: { review: 8, match: 1, ledgerMatch: 3, fix: 15, capUsd: 160, areaCapUsd: undefined, areaGuessUsd: 10, nightUsd: undefined }, // list-price dollars; areaCapUsd, when set, caps a run at that much per area in place of capUsd
   schedule: { startAt: '23:00', stopAt: '07:00', continuous: false }, // the service's start; when a scheduled or continuous run stops dispatching
+  early: { share: 0.5, left: 0.25, coresFree: 0.5 }, // or null; see "Early landings"
+  conflicts: { repair: true },        // a conflicting branch gets a repair job; see the "batch" step
+  keepNights: 30,                     // run directories kept; see "Where things go"
   state: undefined,                   // default ~/.local/state/skulkr/<name>
   sweep: null,                        // an extra check beside the reviews; see "A sweep"
   saturate: { max: 40, sources: ['claude'], stopNextNew: 0.2, matcher: 'claude' }, // `skulkr scour`; see "Scour"
@@ -153,7 +160,7 @@ Each step prints one line as it completes (`review 3/16 …`).
 | repair | Per area whose verify fails, up to two repair jobs on its commits, each verified again; an area still failing is left out of the batch. |
 | patch | Each mbox is applied with `git am` onto `audit<N>-<area>` at the frozen commit. One that does not apply is reported and left out. |
 | batch | Every branch merges into `batch/<date>-audit<N>` (a worktree), then every branch an earlier round left out. A merge that meets another git's lock (`index.lock': File exists`) is retried after 0.5, 1 and 2 seconds. A branch that conflicts gets a conflict repair (`conflicts: { repair: true }`, the default; it needs `checks.verify`): its merge is redone in a worktree beside the batch's (`batch-<date>-audit<N>-conflict`) with git's markers left in and committed as one commit, and a repair job (`briefs/conflict.md`, or the config's `briefs.conflict`) is given that commit on the batch's tip, with what each side changed in the conflicting files, told to resolve the markers keeping both sides' intent. A conflict confined to Markdown files skips the job: `git merge-file --union` keeps both sides' lines, and the merge commit carries a `Union-merged: <paths>` trailer (also noted in `<state>/scour/union-merges.jsonl`), so `git log --grep '^Union-merged:'` lists each for review, since a union can keep a duplicated or contradictory line (2026-11-30). Its commits are verified as a repair's are, over every file the merge changes, the batch's tip standing in for the frozen tree; passing, the branch is merged with that resolution, its outcome reading `merged after a conflict repair` and its `area.json` holding `conflictRepaired: true`, and a batch rebuilt later in the round reuses the resolution while it still applies. It starts only under the dollar cap (see "Limits"), and an early landing tries none. A branch whose conflict repair fails or does not start is left out as before, its why ending `; its conflict repair failed` or `not started`. One that still fails is left out, its outcome reading `left out: merge conflict in <paths>` or `left out: merge failed: <git's message>`, and recorded in the state directory's `left-out.json` until `main` holds it or the branch is deleted; the map gives each run `leftOut`, an `{ area, round, why }` per branch its log says was left out, and fails that area's patch step with the why; a `batch: <branch> merged after a conflict repair` line later in the log takes it back off, as does the branch being merged into `main` or its round's batch branch outside skulkr (by hand, after a red round), which the map reads from git: the lane's patch step is then done with `resolved` saying how, and the branch is gone from the run's and the map's `leftOut`. The round's record is committed there. Then the run waits for `merge.lock`, held by one run at a time from its gate through `main`'s fast-forward; holding it, it runs the preflight where one is configured (see "Preflight"), merges `main` in if another run has landed meanwhile, waits its turn in the fleet queue (step `fleet-wait`; see "Continuous rounds"), and runs the gate on the tip. |
-| merge | Green: local `main` fast-forwards to the batch and, with `git.push` (the default), is pushed to `git.remote`; a push that fails is reported and leaves `main` where it is. The branches are deleted. If `main` moved during the gate, it is merged in and lands without gating again: each side passed a gate alone, and the rare break between them is cheaper to fix than a gate per move. Only a merge that conflicts rebuilds the batch and gates it again, up to twice. A `main` that moves after that last catch-up, as a ruling committed during the landing does, takes the batch as a merge commit rather than a fast-forward, `main merged the batch at <sha>`; one that conflicts then leaves `main` as it was (2026-12-03). A red gate whose log names no failure (its `gate.failPrefix` lines) crashed or was killed rather than failed, and runs once more first. Red: one capstone repair cycle (see "Verify and repair"), and the gate once more; still red, the batch worktree and its branches stay, and the report names them and what was tried. |
+| merge | Green: local `main` fast-forwards to the batch and, with `git.push` (the default), is pushed to `git.remote`; a push that fails is reported and leaves `main` where it is. The branches are deleted. If `main` moved during the gate, it is merged in and lands without gating again: each side passed a gate alone, and the rare break between them is cheaper to fix than a gate per move. Only a merge that conflicts rebuilds the batch and gates it again, up to twice. A `main` that moves after that last catch-up, as a ruling committed during the landing does, takes the batch as a merge commit rather than a fast-forward, `main merged the batch at <sha>`; one that conflicts then leaves `main` as it was (2026-12-03). A red gate whose log names no failure (its `gate.failPrefix` lines) crashed or was killed rather than failed, and runs once more first. Red: a capstone repair cycle (see "Verify and repair"), and the gate once more, with another cycle while each leaves fewer failures; still red, the batch worktree and its branches stay, and the report names them and what was tried. |
 
 The record, in `<record.dir>/round-<N>/`: per area `files.txt`, `A.md`, `B.md`, `match.json`, `fix.md` and
 `area.json` (counts, estimate, the previous pass's estimate this one tests, findings in files changed since, fix
@@ -266,7 +273,7 @@ easy and hard ones, and a fix can add a defect the model does not count. The map
 
 **Reuse and holds.** A reviewer whose area, file list, and commit match a finished review of an earlier run (a
 stopped round, say) is not run again: that review is copied in, and the log says so. While any gate holds the fleet
-queue, no run starts a new review, since a gate is a suite-sized fleet run and the runner's queue has no priorities;
+queue, no run starts a new review, since a gate is a suite-sized fleet run that new reviews would crowd;
 reviews already running, fixers, and verify steps go on.
 
 **Limits.** Each job's model is stopped at `claude.timeoutMin` and the runner stops the job ten minutes later, so
@@ -293,7 +300,7 @@ with `checks.verify` set, it runs the project's verify step itself on what each 
 
 | Part | What happens |
 |---|---|
-| `command` | Runs at the end of the fixer's own job, after the model exits, on the committed tree (uncommitted edits are dropped first). `{files}` is the files the fixer's commits changed; `{related}` is the same as one `--related=<file>` each. Bounded by `timeoutMin` (default 20). |
+| `command` | Runs at the end of the fixer's own job, after the model exits, on the committed tree (uncommitted edits are dropped first). `{files}` is the files the fixer's commits changed; `{related}` is the same as one `--related=<file>` each; `{base}` is the commit they changed since. Bounded by `timeoutMin` (default 20). |
 | `gui` | `{ probe, command }` for tests that need a node's GUI session. `probe` runs beside `command` and prints the test files the GUI part would run, one a line; when it lists one, or fails, `command` runs in an `onto do --gui` job: where the fixer's or repair's job sends its verify to the fleet, the probe runs first and `command` starts beside the plain part, its verdict under `.skulkr/out/gui/`; otherwise in a job of its own on the area's commits once the plain part passes. With no `probe`, the GUI part runs for any change. |
 | verdict | The command's exit status and vitest's `Test Files` counts: it passes only on exit 0 with no file failed, so a file whose setup or teardown throws fails even when every test in it passes. The counts are summed over every vitest run the command makes. A failing file that fails on the frozen commit too, with every test failing in it there as well, is set aside as `baseline`; a file of checks (weasel's `ci-checks.gate.ts`) is so set aside only for the checks the frozen commit fails. The verdict passes only when such files are all that failed and they account for the whole failure, so an unhandled error or a non-zero exit beyond the counted files still fails. |
 | `fixup` | `{ command, message }` (`checks.fixup`): runs over the files a fixer's or repair's commits changed (`{files}`) before they are handed back, and what it changes is committed as one commit with `message`, so a finding a linter can fix is fixed rather than failed. |
@@ -319,8 +326,7 @@ labkit's files, the one package biome lints, and `eslint --fix` on the other sou
 ## Preflight
 
 With `checks.preflight` set, the fleet gate runs only tests (2026-11-22): the checks run before it, and a red result
-is checked on `main` before any branch is blamed for it. Every gate failure on 2026-11-22 was one `main` already had or
-a check no earlier step ran, and the capstone had blamed audit branches for each.
+is checked on `main` before any branch is blamed for it, since a failure `main` already has is no audit branch's.
 
 | Part | What happens |
 |---|---|
@@ -391,7 +397,7 @@ shows with each one's round.
 
 Every defect the project's rounds and landed saturation ledgers found, one JSON line each, in
 `<record.dir>/defects/<area>.jsonl` under the area now holding its cited files. It is written from the record by the
-rule above, never by hand: a round's record commit and each `saturate land` write it again, and `skulkr registry`
+rule above, never by hand: a round's record commit and each `scour land` write it again, and `skulkr registry`
 writes it in the checkout, uncommitted. A line:
 
 | Field | Holds |
@@ -412,7 +418,7 @@ handed to a fixer, so open findings and carried findings are the same with or wi
 `<record.dir>/cache/skulkr.db`, a SQLite database (`node:sqlite`) built from the committed record and ignored by git
 (`.skulkr/.gitignore`). It is built again whenever the record's tree at `HEAD`, or any change to it not yet committed,
 differs from what it was built from, so it is never edited and never out of date. `skulkr q <sql> [--json]` queries
-it; `saturate ls` reads each landed ledger's defects' registry lines from it. `map` reads the record itself.
+it; `scour ls` reads each landed ledger's defects' registry lines from it. `map` reads the record itself.
 
 | Table | A row per |
 |---|---|
@@ -580,52 +586,27 @@ registry"). `docs/scour.md` holds the fix stage's design and detail.
     skulkr scour rule <area> D7 dismiss --why "…"
     skulkr scour land --all                    # commit every ledger to main
 
-The whole command line:
-
-    skulkr scour next <area> [--agent <id>] [--metered] [--release] [--max 40] [--per-defect 4x|<$>] [--price-by defect|kloc] [--at <sha>]
-    skulkr scour [delve] <area> [--fleet] [--account <config dir>] [--metered] [--sources claude,codex] [--max 40] [--per-defect 4x|<$>] [--price-by defect|kloc] [--usd <n>] [--at <sha>] [--fresh]
-    skulkr scour run [areas…] [--fleet] [--account <config dir>] [--metered] [--by finish|cheapest|spread] [--usd <n>] [--passes 10] [--per-defect 4x|<$>] [--price-by defect|kloc] [--fresh]
-    skulkr scour run --cut
-    skulkr scour cut [areas…] [--clear]
-    skulkr scour fold <area>
-    skulkr scour ingest <area> <report.md> --source <name> [--at <sha>]
-    skulkr scour import <area> <dir> --at <sha> [--fresh]
-    skulkr scour fix <area> [--dry] [--batch k,…] [--defects D1,…] [--size 16] [--on <ref>] [--ready] [--spot]
-    skulkr scour fix <area>… --land
-    skulkr scour fix --queue [--lanes 1] [--ready]
-    skulkr scour guide <area> [--defects D1,… | --batch k | --take] | guide <area> say "…" | guide <area> --land
-    skulkr scour queue add|drop <area>… | queue run [areas…] [--lanes N] | queue ls
-    skulkr scour bump <area>… [--fix] [--clear]
-    skulkr scour lanes [--delves N] [--fix-runs N] [--delve-refill on|off] [--fix-refill on|off] [--json]
-    skulkr scour halt <area>… [--clear]
-    skulkr scour flag <area> <ids…> [--clear]
-    skulkr scour rule <area> [<ids…> fix|dismiss|filed|fixed --why "…" [--in <where filed, or the fixing commit>]]
-    skulkr scour batches [--json]
-    skulkr scour arms [--json]
-    skulkr scour land <area>… | --all
-    skulkr scour ls [--json] | ls --ids [--source <name>]
-    skulkr scour areas [areas…] [--at <sha>] [--json]
-    skulkr scour report <area>
-    skulkr scour rm <area>
-    skulkr scour name [<area> <name> | <area> --clear | --file <path>]
+`skulkr scour --help` prints the whole command line.
 
 | Command | Does |
 |---|---|
 | `next` | Session mode's bookkeeping: prints the next task for a subagent (below) |
 | `delve` | Delves one area until its stop rule holds; `delve` may be left out |
 | `run` | Delves several areas within one budget ("Choosing the next pass") |
-| `cut [areas…]` | Sets the areas above the delve queue's cut, the ones the delve drain delves, and starts a drain if none is live; `--clear` puts the cut back at the top; alone, prints the cut (docs/scour.md "Delve queue cut") |
+| `cut [areas…]` | Sets the areas above the delve queue's cut, the ones the delve drain delves, and starts a drain if none is live; `--sources` sets the sources they review with, `--clear` puts the cut back at the top; alone, prints the cut (docs/scour.md "Delve queue cut") |
 | `run --cut` | The delve drain: whenever fewer delves than its lanes say are live, starts `scour delve` on the next area above the cut, logging to `<state>/scour/delve-<area>.log`; ends once the cut is empty and its delves have ended |
-| `fold` | Folds reports left unfolded, as after a matcher failure |
-| `ingest`, `import` | Bring in a report, or a whole experiment, made elsewhere |
-| `fix` | A fix run over the area's open defects; `--dry` prints the plan, `--batch` runs only those batches, `--defects` sends exactly those defects as one batch (with `--size`, plans them at that size), `--size` caps a batch (1 to 16), `--on` sets the base, `--ready` leaves the branch for the repository's own batching, `--spot` fixes one defect as a spot fix |
+| `split` | Cuts delved parents into the subareas `saturate.subareas.arms` gives them; `split ls`, `split cut` and `split --queue` work its queue as `cut` and `run --cut` work the delve queue's (docs/scour.md "Subareas", "Queues") |
+| `areas` | Lists scour's areas, subareas included, or the files of those named ("Ledgers") |
+| `fold` | Folds reports left unfolded, as after a matcher failure; `--matcher` here and on `delve`, `run` and `ingest` overrides `saturate.matcher` |
+| `ingest`, `import` | Bring in a report, or a whole experiment, made elsewhere ("Ledgers") |
+| `fix` | A fix run over the area's open defects; `--dry` prints the plan, `--batch` runs only those batches, `--defects` sends exactly those defects as one batch (with `--size`, plans them at that size), `--size` caps a batch (1 to 16), `--on` sets the base, `--ready` leaves the branch for the repository's own batching, `--spot` fixes one defect as a spot fix, `--local-fix` runs its fixers here ("Local fixers") |
 | `fix … --land` | Lands an area's newest fix branch with no fixing, for a run whose landing crashed, stopped or went red; several areas start at once and ride one landing train |
-| `guide` | A guided fix run: a fix run whose fixer is the Claude Code or Codex session running it, landed through the gate with `--land` (docs/scour.md "Guided fix runs") |
+| `guide` | A guided fix run: a fix run whose fixer is the Claude Code or Codex session running it, landed through the gate with `--land`; `--take` turns the area's live fix run into one (docs/scour.md "Guided fix runs", "Taking over a fix run") |
 | `queue run [areas…]` | Sets the areas above the fix queue's cut, the ones the drain runs, and starts a drain if none is live; no areas puts the cut back at the top (docs/scour.md "Fix queue") |
 | `fix --queue` | The drain: whenever fewer fix runs than its lanes say are live and still fixing (`--lanes N` sets them first), starts the next area above the cut as a detached process logging to `<state>/scour/fix-<area>.log`; ends once nothing above the cut is queued and its runs have ended |
 | `queue` | Adds, drops or lists the fix queue's areas, live runs first |
 | `bump` | Puts areas at the head of the delve queue, or the fix queue with `--fix` (queuing them); `--clear` takes the bump back |
-| `lanes` | Prints the drains' lanes, or sets those its flags name: `--delves` and `--fix-runs`, how many delves and fix runs the drains keep going (at least one; `saturate.delves`, 2, and `saturate.fixLanes`, 1), and `--delve-refill`/`--fix-refill off`, a drain that starts no more as its runs end. Kept in `<state>/limits.json` and read again at every check, so a live drain follows; the dashboard's Runs prefs set them too (docs/scour.md "Lanes") |
+| `lanes` | Prints the drains' lanes, or sets those its flags name: `--delves` and `--fix-runs`, how many delves and fix runs the drains keep going (at least one; `saturate.delves`, 2, and `saturate.fixLanes`, 1), `--delve-refill`/`--fix-refill off`, a drain that starts no more as its runs end, and `--delve-sources`, the sources a queued delve reviews with. Kept in `<state>/limits.json` and read again at every check, so a live drain follows; the dashboard's Runs prefs set them too (docs/scour.md "Lanes") |
 | `halt` | Cancels an area's live delve after its current pass, or its fix run after its current batch, and drops a guided fix run (docs/scour.md "Canceling"); `--clear` takes it back |
 | `flag` | Sends defects whose fix run verdict is in doubt back to a fixer, kept in `<state>/scour/flags.json` |
 | `rule` | Lists what on the area awaits a ruling, or records one ("Rulings") |
@@ -701,9 +682,7 @@ Chance read the same estimate (Mike, 2026-12-04; `core.core.geometry` read 0.4 u
 One gate stands apart: once a delve has found a single defect `saturate.stopSeen` times (5), it stops, even before
 `minPasses`, so that defect is fixed before it fills later passes (2026-11-30); 0 turns it off. See "Spot fixes".
 
-A delve no longer stops as `ready to fix` once an area holds 5 known defects per thousand lines: that cut dense areas
-off at their fifth pass while each pass still found new defects, so it was removed (2026-11-28). Ledgers stopped that
-way before still say so.
+A stop reason of `ready to fix`, on a ledger stopped before 2026-11-28, comes from a density gate since removed.
 
 **Per thousand lines.** Areas differ in size by five times and more, so the unseen estimate is held to a density,
 and `ls`, the report, the Scour page's ledger panel and Passes table, and its map lenses also give found, unseen and
@@ -796,25 +775,18 @@ batch with conflict repair, gate, capstone and fast-forward of `main`, committin
 registry; runs that reach their landing within `saturate.landWait` seconds (420) of each other land in one batch,
 gated once. docs/scour.md "Building the fix stage", "Landing" and "Verify pool" have the rest.
 
-**The fix queue.** `queue ls` lists live fix runs first, by batch and defects worked through (`fixing 2/3 · 9/17`),
-then each queued area with its open defects, batches and blocking defects (those seen `stopSeen` times that no ruling
-has closed). Queued areas go in this order: bumped ones first; then areas no fix run has landed for; then areas whose
-delve stopped with at least `saturate.fixFirstMin` (3) open defects; then the most open defects; then queued order.
-A delve that stops by its rule with defects open queues its area at the end (Mike, 2026-12-04), below the cut. An area
-tiered `off` is never taken from the queue. `fix --queue` drains it in that order, and a run past fixing that
-only waits to land gives up its lane (2026-11-30). A fix run started by hand takes its area off the queue.
+**The fix queue.** Queued areas go in this order: bumped ones first; then areas no fix run has landed for; then areas
+whose delve stopped with at least `saturate.fixFirstMin` (3) open defects; then the most open defects; then queued
+order. A delve that stops by its rule with defects open queues its area at the end, below the cut (Mike, 2026-12-04).
+An area tiered `off` is never taken from the queue, and a fix run started by hand takes its area off it. `queue ls`
+and the drain: docs/scour.md "Fix queue".
 
 **Spot fixes.** A delve stopped by `stopSeen` in an area with fewer than `saturate.spotWhole` (3) open defects starts
-`skulkr scour fix <area> --defects <id> --spot` as its own process (one with more is queued whole at the head of the fix
-queue), logging to `<state>/scour/spot-<area>.log`. Once it lands, or the defect is ruled not a defect or a duplicate,
-the ledger records it in `spotFixes`, that defect's earlier sightings stop counting toward the gate, and the area heads
-the delve queue; nothing starts that delve on its own. A spot fix that settles nothing queues the whole area at the head
-of the fix queue, and its defect is not spot-fixed again. With `saturate.spotFix: 'hand'` (`'run'` by default), no
-spot fix run starts: the area is held on the fix queue, which the drain passes by, until a ruling closes the defect. A
-standing ruling (`fixed` once its `--in` commit is in `main`, `dismiss` or `filed`), a fix run that settled the defect,
-or the registry recording it fixed settles a spot the same way, at once from `scour rule` and at each check of a fix
-drain. `saturate.handFixes` describes batches fixed by hand, spot fix rounds, for the Scour page. docs/scour.md "Spot
-fixes" and "Spot fix rounds".
+`skulkr scour fix <area> --defects <id> --spot` as its own process; one with more is queued whole at the head of the
+fix queue. Once the defect is fixed or ruled closed, its earlier sightings stop counting toward the gate and the area
+heads the delve queue. With `saturate.spotFix: 'hand'` (`'run'` by default) no spot fix run starts: the area is held
+on the fix queue until a ruling closes the defect. `saturate.handFixes` describes batches fixed by hand for the Scour
+page. docs/scour.md "Spot fixes" and "Spot fix rounds" have the rest.
 
 **Rulings.** `skulkr scour rule <area>` lists what on the area awaits a ruling: each fix run's `question` and each
 design-sized defect set aside to ask. `skulkr scour rule <area> <ids…> <ruling> --why "…"` records one per id as a line
@@ -923,7 +895,7 @@ requests, one JSON object a line on stdin, each echoing its `id`:
 | `{"ping":true}` | `pong`, skulkr's commit (`build`), and the tenants hosted; with `tenant`, that project checkout's commit |
 | `{"status":true}` | `runs`: every live run's round, step, areas, flags, dollars used against its cap and per area and per file (`usdPerArea`, `usdPerFile`), and `behind`, what a waiting one waits for; `last`: the summary of the run that ended last; `continuous`: the mode, what the next round waits on (`next`), and `nightUsd`, `spentUsd`, `leftUsd`, `estimateUsd`, and `estimateUsdPerArea`; `queues`: the round in its model steps (`model`) and the fleet queue's holder and waiters (`fleet`) |
 | `{"plan":true}` | what a run started now would pick |
-| `{"start":true}` | starts a run now, beside any already running; takes `areas`, `only`, `nodes`, `capUsd`, `budget` (`{review, match, fix}`), `merge: false`, `sweep: true`, `fixOnly` (`true` or a list of areas), and `resume` (a round number); answers `started: false` and `error` when its run could not be spawned |
+| `{"start":true}` | starts a run now, beside any already running; takes `areas`, `only`, `nodes`, `capUsd`, `budget` (`{review, match, fix}`), `merge: false`, `sweep: true`, `anyway: true`, `trial`, `fixOnly` (`true` or a list of areas), and `resume` (a round number; `{"resume":N}` alone does the same); answers `started: false` and `error` when its run could not be spawned |
 | `{"start":true,"continuous":true}` | turns continuous mode on until the night's `stopAt`, and starts its first round if the queues and budget allow; takes no other field. `"continuous":false` turns it off |
 | `{"stop":true}` | with `round`, that run; without, every live run and continuous mode until the night's `stopAt`: no new jobs start, running ones finish, then each run patches, batches, and records what completed |
 
@@ -1019,8 +991,7 @@ when started by hand. A tenant added `--read-only` is shown and its live rounds 
 the service never starts or stops one: its rounds run under another service.
 
 On the machine this was extracted on, weasel is registered from `examples/weasel.config.mjs` (root `~/src/weasel`,
-state `~/.local/state/weasel-skulkr`), read-only since 2026-11-25 so its scheduled rounds stop (it was the `skulkr` service there that ran weasel's rounds), and weasel's
-own `skulk` service is down (2026-11-21). What is left of the cutover is in "Moving weasel over".
+state `~/.local/state/weasel-skulkr`), read-only since 2026-11-25 so the service starts none of its rounds. What is left of the cutover is in "Moving weasel over".
 
 ## The dashboard
 
@@ -1106,20 +1077,16 @@ LaunchAgent, so install from a shell where `node` and `onto` resolve, and set ei
 
 ## Moving weasel over
 
-weasel still runs its own copy (`scripts/skulk/`, and the audits page in WeaselDraw). `examples/weasel.config.mjs`
-reproduces it: on weasel's tree at round 49 the partition, the dry-run plan, and the map JSON come out identical
-to the originals' (`project` aside, a field the map gained). Cutting over, with no run live
-(`onto call skulk '{"id":1,"status":true}'`, weasel's own service, shows none):
+weasel's own copy (`scripts/skulk/` and WeaselDraw's audits page) was deleted from weasel on 2026-11-20, and its old
+state directory is gone. `examples/weasel.config.mjs` is weasel's live config, run from this
+repository, and reproduces what `scripts/skulk` did (on weasel's tree at round 49 the partition, the dry-run plan, and
+the map JSON came out identical, `project` aside). What is left:
 
 | Step | Detail |
 |---|---|
-| Add the config | `examples/weasel.config.mjs` → weasel's `.skulkr/config.mjs`; `examples/weasel/briefs/` and `examples/weasel/sweep.mjs` → weasel's `scripts/audit/`, and the config's `./weasel/` paths → `./scripts/audit/`. `examples/weasel/sweep.test.ts` goes with them (its imports then point at the skulkr checkout) or stays here. |
-| Delete from weasel | `scripts/skulk/` (code, tests, briefs, README); `apps/draw/src/dev/audits/`; `apps/draw/vite-plugin-skulk-map.ts` and its plugin in `apps/draw/vite.config.ts`; the `#/dev/audits` route in `apps/draw/src/main.tsx` and `apps/draw/src/dev/devRoutes.ts`, and its row in `RegistryInspector.test.tsx`; the `vite-plugin-skulk-map.ts` mention in `scripts/lib/fleet-triggers.mjs`. |
-| Repoint docs | `docs/fleet.md` cites `scripts/skulk/README.md` for the control sweep; the config's round README intro and ledger row say "run by `scripts/skulk`" and cite `scripts/skulk/usage.mjs` — change the text to skulkr if wanted. Rows already in `docs/hardening.md` stay as written. |
-| State | weasel's state is in `~/.local/state/weasel-skulk`; the config's `state` is `~/.local/state/weasel-skulkr`, so move the directory across. `runs/`, `nights/`, `limits.json`, and the locks keep their format; `slots/` names the old trees, and with no run live it can be emptied. Node trees are renamed (`weasel-skulkr-r<k>`, `weasel-skulkr-f<k>`), so each node syncs fresh ones and the old `weasel-skulk-r<k>`, `weasel-skulk-f<k>` can go. |
-| The onto service | It changes from weasel's tree and `WEASEL_ROOT` to skulkr's tree and `SKULKR_CONFIG`: `onto sync --in skulkr orochi` from `~/src/skulkr`, then `onto service up skulkr --in skulkr --here --prefer orochi --env SKULKR_CONFIG=$HOME/src/weasel/skulkr.config.mjs --env SKULKR_BIN=$HOME/src/skulkr/bin/skulkr.mjs --about "Runs the nightly blind-pair audit of weasel." -- bash -lc 'exec node bin/skulkr.mjs service'`, which writes `~/.config/onto/services/skulkr/`; then take down weasel's own `skulk` service, and its `weasel-skulk` service tree can go. Requests are unchanged; each reply also names its `tenant`. To host every tenant instead, leave out `SKULKR_CONFIG`: the service then reads the registry. |
-| The dashboard | Already reads weasel as a tenant; re-register it from its new config: `skulkr tenants rm weasel`, then `skulkr tenants add ~/src/weasel/.skulkr/config.mjs` (no `--read-only`, now that this host runs its rounds). The config's `root: '~/src/weasel'` line goes: unset is the repository holding the config. |
-| Log wording | The gate's log line reads `gate: test:batch passed` where weasel's read `fleet: test:batch passed`, and its log is `<batch>.test-batch.log` as before. Nothing parses it. |
+| Move the config | `examples/weasel.config.mjs` → weasel's `.skulkr/config.mjs`; `examples/weasel/` (briefs, `sweep.mjs`, `steps.mjs`, `icons.mjs`) → weasel's `scripts/audit/`, and the config's `./weasel/` paths → `./scripts/audit/`. Its tests go with them (their imports then point at the skulkr checkout) or stay here. The `root: '~/src/weasel'` line goes: unset is the repository holding the config. |
+| Repoint text | The config's header names `scripts/skulk`; weasel's `docs/fleet.md` cites skulkr's README for the control sweep, now "A sweep". |
+| Re-register | `skulkr tenants rm weasel`, then `skulkr tenants add ~/src/weasel/.skulkr/config.mjs`, without `--read-only` once the service is to start its rounds. |
 
 ## Developing
 
