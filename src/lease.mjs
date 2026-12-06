@@ -111,6 +111,9 @@ const reclaim = (path) => {
   return true;
 };
 
+/** Removes the lease at `path` when its holder is dead, as a taker would before taking it. Answers whether it did. */
+export const clearDeadLease = (path) => reclaim(path);
+
 /**
  * Takes the lease at `path` for this process, recording `{ pid, at, ...about }`. Answers a `release`
  * function, or `undefined` when a live process holds it.

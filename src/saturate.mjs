@@ -58,7 +58,7 @@ import { scourFix } from './scourFix.mjs';
 import { delveEntryFor, recordDelve, scourHistoryIn } from './scourHistory.mjs';
 import { dropSpentFromFixQueue } from './scourSpent.mjs';
 import { fixRunsIn } from './scourFixStatus.mjs';
-import { guidedListIn } from './scourGuideList.mjs';
+import { clearStaleLocks, guidedListIn } from './scourGuideList.mjs';
 import { landingsIn, waitingBranchesIn } from './scourLanding.mjs';
 import { tieredIn, tierRulesOf } from './tiers.mjs';
 import { lanesOf, setLanes } from './lanes.mjs';
@@ -368,6 +368,7 @@ export const saturateCommand = async (cfg0, runner, root, argv, say = (line) => 
         const leader = list.find((l) => l.running?.pid === g.pid);
         if (leader) Object.assign(leader.running, { landing: g.stage, landingRepairs: g.repairs });
       }
+      clearStaleLocks(cfg);
       const rulings = rulingsUnder(cfg, root);
       const fixQueue = fixQueueIn(cfg, list, undefined, rulings);
       const handFixes = withBatchSizes(handFixesIn(cfg, root), fixQueue);

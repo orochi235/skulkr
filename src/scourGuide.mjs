@@ -15,7 +15,7 @@ import { freezeCommitOf, ledgerOf } from './ledger.mjs';
 import { claimFixRunIn, fixBatchesFor, landFixRun, scourFindingsMarkdown } from './scourFix.mjs';
 import { stackBranchFor } from './scourFixBase.mjs';
 import { fixRunsIn } from './scourFixStatus.mjs';
-import { guideListLines, guidedLandedOf, guidedListIn } from './scourGuideList.mjs';
+import { clearStaleLocks, guideListLines, guidedLandedOf, guidedListIn } from './scourGuideList.mjs';
 import { GUIDED, guidedCommitsOf, guidedDefectsOf } from './scourGuideLog.mjs';
 import { addGuideTree, guideLines, holdFor, jobDirOf, lockOf, requireSession } from './scourGuideRun.mjs';
 import { areaNamesAt, nameOf } from './scourNames.mjs';
@@ -140,6 +140,7 @@ export const dropGuide = (cfg, root, id, say) => {
 
 /** `scour guide ls`: the open guided runs and stale locks (`scourGuideList.mjs`), as lines or, with `--json`, one object. */
 const listGuides = (cfg, root, args, say) => {
+  clearStaleLocks(cfg);
   const listed = guidedListIn(cfg, root);
   if (args.json) say(JSON.stringify(listed));
   else for (const line of guideListLines(listed)) say(line);

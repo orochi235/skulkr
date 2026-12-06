@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { writeLedger } from './ledger.mjs';
@@ -57,7 +57,9 @@ describe('skulkr scour guide ls', () => {
     expect(openGuidedRunOf(cfg, 'src')?.n).toBe(1);
     const after = (await guide('ls', '--json')).r;
     expect(after.runs).toEqual([expect.objectContaining({ run: 1, state: 'left out', alive: false })]);
-    expect(after.stale).toEqual([expect.objectContaining({ area: 'src', does: 'fix', run: 1 })]);
+    // Listing clears a lock whose holder is dead.
+    expect(after.stale).toEqual([]);
+    expect(existsSync(lockOf(cfg, 'src'))).toBe(false);
   });
 
   it('says when nothing is open', () => {

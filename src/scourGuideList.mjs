@@ -5,7 +5,7 @@
  */
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { heldAlive, leaseAt } from './lease.mjs';
+import { clearDeadLease, heldAlive, leaseAt } from './lease.mjs';
 import { gitIn } from './batch.mjs';
 import { holds, landed } from './scourCycles.mjs';
 import { fixRunsIn } from './scourFixStatus.mjs';
@@ -50,8 +50,16 @@ export const guidedRunsIn = (cfg, runs = fixRunsIn(cfg), inMain = () => false) =
     return [{ run: r.n, area, branch, state, holder: holderOf(own), alive, landing: r.record.landing ?? null, since: r.record.started ?? r.began }];
   });
 
+/** Removes each area lock under the scour state whose holder is dead, so none waits for the next command on its area
+ *  (Mike, 2026-12-06: "get rid of the fucking stale locks"). `scour ls` and `scour guide ls` run it before listing. */
+export const clearStaleLocks = (cfg) => {
+  const dir = scourStateDirOf(cfg);
+  if (!existsSync(dir)) return 0;
+  return readdirSync(dir).filter((area) => existsSync(join(dir, area, 'lock')) && clearDeadLease(join(dir, area, 'lock'))).length;
+};
+
 /** Each area lock under the scour state whose holder is dead: `{ area, does, run, holder }`, a fix run's `run` its
- *  number. Nothing clears these but the next command on the area. */
+ *  number; none once `clearStaleLocks` has run, but one whose holder died since. */
 export const staleLocksIn = (cfg) => {
   const dir = scourStateDirOf(cfg);
   if (!existsSync(dir)) return [];
