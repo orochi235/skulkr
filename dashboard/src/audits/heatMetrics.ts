@@ -7,6 +7,8 @@ export const HEAT_METRICS = ['left', 'density', 'fixed', 'found', 'queue', 'prio
 /** What the saturation page's map can shade by besides: its areas' saturation ledgers, which the audit map lacks. */
 export const SATURATION_METRICS = ['saturation', 'saturationNextNew', 'saturationUnseen', 'saturationUnseenPerKloc', 'saturationOpen', 'saturationFixed', 'saturationFixedPerKloc', 'saturationFixHours', 'saturationDefects', 'saturationDefectsPerKloc', 'saturationTotal', 'saturationReviews', 'saturationSpend', 'saturationSpendPerKloc', 'saturationKloc'] as const;
 export type HeatMetric = (typeof HEAT_METRICS)[number] | (typeof SATURATION_METRICS)[number];
+/** What the saturation page's map can color by: its ledgers' metrics and the priority set by hand. */
+export const SCOUR_COLOR_METRICS: readonly HeatMetric[] = [...SATURATION_METRICS, 'priority'];
 /** Every metric, each with a ramp the viewer may choose. */
 export const ALL_METRICS: readonly HeatMetric[] = [...SATURATION_METRICS, ...HEAT_METRICS];
 

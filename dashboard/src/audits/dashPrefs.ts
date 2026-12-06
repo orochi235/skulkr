@@ -2,7 +2,7 @@
 import { pref, type PrefPath, type PrefsMigration } from '@weasel-js/prefs';
 import { usePref, usePrefsStore } from '@weasel-js/prefs/react';
 import { PREFS_PREFIX, laneStorage } from './laneStorage';
-import { ALL_METRICS, HEAT_METRIC_SPECS, HEAT_METRICS, SATURATION_METRICS, type HeatMetric } from './heatMetrics';
+import { ALL_METRICS, HEAT_METRIC_SPECS, HEAT_METRICS, SATURATION_METRICS, SCOUR_COLOR_METRICS, type HeatMetric } from './heatMetrics';
 import { SCHEME_RAMPS } from './heatSchemes';
 
 /** What the Scour page's map raises its areas by: one of its metrics, or nothing. */
@@ -87,7 +87,7 @@ export const DASH_PREFS = pref.group('Dashboard', {
     }),
   }),
   saturation: pref.group('Scour page', {
-    colorBy: pref.enum<HeatMetric>('Color by', 'saturation', metricOptions(SATURATION_METRICS), {
+    colorBy: pref.enum<HeatMetric>('Color by', 'saturation', metricOptions(SCOUR_COLOR_METRICS), {
       description: "What the map shades its areas by; the legend under the map switches it too.",
     }),
     heightBy: pref.enum<HeightMetric>('Height by', 'saturationOpen', [{ value: 'flat', label: 'Flat' }, ...metricOptions(SATURATION_METRICS)], {

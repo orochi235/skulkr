@@ -3,7 +3,7 @@ import { asNodeId } from '@weasel-js/core';
 import { useSelection } from '@weasel-js/editing';
 import { createAuditScene } from '@dash/audits/auditScene';
 import { useDashPref, type HeightMetric } from '@dash/audits/dashPrefs';
-import { HEAT_METRIC_SPECS, SATURATION_METRICS } from '@dash/audits/heatMetrics';
+import { HEAT_METRIC_SPECS, SATURATION_METRICS, SCOUR_COLOR_METRICS } from '@dash/audits/heatMetrics';
 import { Treemap } from '@dash/audits/Treemap';
 import { useAuditPalette } from '@dash/audits/useAuditPalette';
 import type { AuditArea, FixMark, QueueFlag } from '@dash/audits/skulkrMap.types';
@@ -168,7 +168,7 @@ export function SaturationMap({ areas, shownAs = NO_ALIASES, lines = NO_LINES, i
       {doesProbes}
       <Treemap
         scene={scene} selection={selection} areas={sized} palette={colors} phases={NO_PHASES} liveColors={liveColors} onHover={() => {}} pointAt={pointAt} lit={pointAt?.id ?? null}
-        colorByPref="saturation.colorBy" metrics={SATURATION_METRICS} bare numbered byOnes framesPickable rises={rises} {...(icons ? { glyphs: icons } : {})}
+        colorByPref="saturation.colorBy" metrics={SCOUR_COLOR_METRICS} bare numbered byOnes framesPickable rises={rises} {...(icons ? { glyphs: icons } : {})}
         legendExtra={(<>
           <select className={s.legendSelect} aria-label="Size the map by" value={sizeBy} onChange={(e) => setSizeBy(e.currentTarget.value as 'files' | 'lines')}>
             <option value="files">size: files</option>
