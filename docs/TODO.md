@@ -2,6 +2,63 @@
 
 Open work on skulkr. Each entry says when it closes.
 
+- [ ] (P1) Guided runs get lost across handoffs and parallel work (Mike, 2026-12-05: "we keep losing track of guided
+  fixes in the midst of a handoff or other work"; kouhai t-970). Wanted: one place listing every guided run not in
+  `main`, with its state (fixing, landing, not landed, dropped) and its holder, flagging any whose holding session is
+  dead. The holder is the area's `lock` (`<state>/scour/<area>/lock`: `pid`, `configDir`, `guided`), the run
+  `<state>/scour/fix-<N>/record.json`; `openGuidedRunOf` (`src/scourGuide.mjs`) and `heldAlive` (`src/lease.mjs`)
+  answer most of it. Shape: `scour guide ls` (rows as JSON too), the same rows on the Scour page, and a line in
+  `docs/HANDOFF.md`'s State section telling each session to run it first. Dead holders exist today: weasel's
+  `animator_3`, `audio.9c4522d635`, `core.canvas.part1.9c4522d635`, and `forge.shell.part1_1` locks name exited pids
+  (2026-12-06). Closes when `scour guide ls` and the Scour page list them.
+- [ ] (P1) A live card shows no sign of life except a landing's (Mike, 2026-12-05: "i have no way of looking at this
+  and knowing whether it updated 10 seconds ago or 10 minutes ago, let alone wtf it did"; kouhai t-971). Landing cards
+  have a log-age dot, "updated … ago", and their last lines (`freshnessOf` and `Activity` in
+  `dashboard/src/saturation/LandingPanel.tsx`, `6729855`); a guided run still fixing and the other live cards
+  (`LiveRun` in `RunRow.tsx`) do not, though each live ledger carries `running.log`. Closes when every live card shows
+  the same.
+- [ ] (P3) The landing speedups of 2026-12-06 are unmeasured on real landings: a guided `--land` verifying before it
+  boards and skipping the preflight, the first capstone cycle's repairs beside `main`'s check, and a red landing
+  lending the merge lock while its repairs run (`lendMergeLock` in `src/runs.mjs`). Baseline from
+  `~/.local/state/weasel-skulkr/scour/landings.jsonl` on 2026-12-05: `landMin` median 7.6 clean, 10–35 red. Closes when
+  the next few red landings' `landMin` and the lock wait (`waitedMin.lock`) of landings queued behind them are read
+  against that.
+- [ ] (P2) A per-area priority from 1 to 5 in place of tiers (Mike, 2026-12-05: "can we add a detent slider to each
+  region that gives it a priority between 1 (high) and 5?", "we also want lenses to represent priority"). Designed,
+  unbuilt: priorities replace `src/tiers.mjs`'s pin/normal/low (pin→1, normal→3 default, low→5; `off` stays); queues
+  and round planning sort by priority first; 1 keeps pin's "picked until it settles", 5 keeps low's
+  `saturate.minPasses` delve cap, 2 and 4 only order; `skulkr tier <prefix> 1..5|off` with the old words as aliases; a
+  five-stop slider in the dashboard's area and group details posting to `tenantTierPath`; a `saturationPriority` lens
+  in `dashboard/src/audits/heatMetrics.ts` replacing AreaDetail's tier line; a CLAUDE.md parity line. Waits on Mike:
+  does 1 keep pin's every-round pick or only sort first (proposed: keep)? Closes when built.
+- [ ] (P2) The per-defect limit's going rate takes one median over every source's passes (`goingRateOf` in
+  `src/scourPrice.mjs`), so with weasel's delves on Codex (2026-12-05; a median Codex pass $0.16 against Claude's
+  $0.90) a Codex-priced rate stops Claude delves early and a Claude-priced one lets Codex delves run long. Codex's
+  singletons may also inflate Chao2's unseen count: `animator.engine_5`'s rose from 5.7 to 19.1 over five Codex
+  passes, each finding one defect nobody else saw. Closes when the going rate is priced per source (or the choice not
+  to is recorded with numbers), and Codex's share of singletons is measured against Claude's.
+- [ ] (P2) A `fix` ruling on an area whose delve never stopped leaves the defect unscheduled: weasel's `hud_1` D1 and
+  `text-dom_2` D1 were ruled `fix` on 2026-12-02 (weasel `dbdb946f84`, `639866d9ce`), each the area's only open defect
+  on a ledger with 0 passes, and neither was in `fix-queue.json` on 2026-12-05, while `devtools.page_2`, ruled the same
+  day, was. Closes when a `fix` ruling queues its area whatever its delve state, or the queue says why it holds it back.
+- [ ] (P3) Something wrote `.skulkr/partition.json` into weasel's main checkout (2026-12-02 15:32), stalling fix 150's
+  fast-forward. Candidates: `writePartition` (`src/partition.mjs`), which `src/batch.mjs` calls, and `skulkr partition`
+  run from the checkout. Closes when no skulkr command writes into a tenant's main checkout.
+- [ ] (P3) A live fix run's hero shows no cost (Mike, 2026-12-01; kouhai t-814): `fixStatsOf`
+  (`dashboard/src/saturation/RunRow.tsx`) lists batch, commit, and shelf counts only, though the run's record carries
+  `costUsd`. Closes when the live fix card shows what the run has spent.
+- [ ] (P3) The dashboard's pass readouts count every pass, not those since the code last moved: `passStatOf`
+  (`LedgerHero.tsx`) and `delvingText` (`DelveList.tsx`) read `occasions + 1`, while the stop rule's limits count
+  `stats.own` (`estimateOf`, `src/saturation.mjs`, since 2026-12-03). GradientEditor read "pass 10/…" after fix run 132
+  (Mike, 2026-12-01: "it doesn't think the first pass of the next round is pass 10"). Closes when both readouts number
+  passes from the last code move (`movedAfterOf`).
+- [ ] (P3) A spot fix round's shelf tile says `(fix run N)` (2026-11-30): `shelfOf`
+  (`dashboard/src/saturation/HandFixes.tsx`) sets each tile's `run` to the round's number, and `FixShelf`'s title prints
+  it as a fix run's. Closes when a hand batch's tile names its spot fix round.
+- [ ] (P3) Weasel's verify pool (`saturate.verifyPool: { hold: 600, lanes: 2 }`, built 2026-11-30) has never been seen
+  working: no log under `~/.local/state/weasel-skulkr/scour/` holds a `verify pool:` line, and no `verify-pool/`
+  directory exists (checked 2026-12-06). Closes when a pooled verify shows in a fix run's log, or the pool is turned off
+  as unused now that weasel fixes through guided runs.
 - [ ] (P2) A guided branch that merged `main` can never pass its landing's verify: `verifyGuidedBatch`
   (`src/scourGuideVerify.mjs`) replays `git format-patch <batch on>..<tip>` with `git am`, which takes in every
   commit the merge brought and fails on one (weasel 229, 2026-12-06: patch 305 of 384 did not apply). Rebuilding the
@@ -114,11 +171,6 @@ Open work on skulkr. Each entry says when it closes.
   `main` already holds (`0 commits from fix runs`, a duplicate ledger record, a second preflight and gate). Seen on
   `apps.chart.src.pipeline` riding `diagram-elk` to weasel `bb518c2c74`. Closes when the leader keeps its results until
   every rider has read them, or a rider checks `main` for its tip before landing alone.
-- [ ] (P1) A scour landing that gates but cannot fast-forward `main` strands its batch (2026-11-30): `batch.mjs`
-  `fastForwardMain` refuses while the main checkout has tracked changes, and the landing ends with `land: not
-  fast-forwarded: the main checkout has uncommitted changes` and nothing retries it. Fix 39 `apps.theme-editor` gated
-  on 2026-11-29 and has sat on `batch/2026-11-29-scour39` since. Closes when the landing waits and retries the
-  fast-forward (or a later landing picks such a batch up), and the dashboard says why the run has not landed.
 - [ ] (P3) The ledger hero and live readout draw their own `StatRow` (`dashboard/src/saturation/LedgerHero.tsx`), a copy
   of the one weasel's `ui` extracted from it (2026-11-27); a fix to one, like dropping the 4ch floor (2026-11-29), has
   to be made twice. Closes when the Scour page renders weasel's `StatRow`, its hung `$`/`%` and tones moved there.
@@ -259,7 +311,9 @@ Open work on skulkr. Each entry says when it closes.
   verify and its repairs, capstone failures laid at the branch, and calibration's later finds. Missing: (1) a way to
   hand a session the same work, e.g. `skulkr brief <round> <area>` printing the fixer's brief and findings as it was
   dispatched; (2) the session's cost, summed from its transcript's per-reply `usage` (`~/.claude*/projects/<cwd>/
-  <session>.jsonl`); (3) its outcome put through the same verify, and the two diffs scored side by side. Closes when
+  <session>.jsonl`); (3) its outcome put through the same verify, and the two diffs scored side by side. Measured so far
+  (2026-11-30, by transcript): spot fix round 13 by hand cost $0.36 per fixed defect against $0.35 over 121 skulkr
+  fix runs; batch 2 by hand $0.51 against $0.89 per spot fix run. Closes when
   one area has been fixed both ways and the comparison reads from a command.
 - [ ] (P2) A red gate step whose output names only files no branch changed goes unattributed, so the capstone
   repair has nothing to hand a fixer and the round stays red. Round 78 (2026-11-23): icons-plugin's fixer made

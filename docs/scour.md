@@ -47,8 +47,8 @@ queues its area at the fix queue's end, below the cut, unless it is queued alrea
 
 ### Spot fixes
 
-**By hand for weasel since 2026-11-30** (`saturate.spotFix: 'hand'`): Mike chose hand-fixed batches of 12 (HANDOFF.md
-"Inline spot-fix experiment") over spot fix runs, which cost $0.72 and 48 wall minutes per fixed defect against a
+**By hand for weasel since 2026-11-30** (`saturate.spotFix: 'hand'`): Mike chose hand-fixed batches of 12 (below, "Spot fix rounds")
+over spot fix runs, which cost $0.72 and 48 wall minutes per fixed defect against a
 whole-area fix's $0.34 and 6. The delve still pauses at `stopSeen`, and its area goes on the fix queue, drawn with the
 spot icon, and History draws it on the delve that paused, read from its stop reason (`spotDefect`, 2026-12-04). A spot defect holds back only the delve: the drain fixes an area above the cut whole, its spot defect
 among the rest, and lets its hold go (2026-12-01). Below the cut, the `fixed` ruling of the hand fix settles it as
@@ -103,6 +103,16 @@ seeded there from the handoff's times. The times are wall-clock: idle stretches 
 spike) count. `saturate ls --json` and `skulkr map` carry them as `handFixes`. On the Scour page the newest batch is a
 card in the top row while it fixes; while it lands, the Landing panel lists it first (`by hand`, its branch, `batch 16 ·
 11/12 · 2h03m · landing`, a row per defect) and its head opens that card. The left column's pane lists each batch's times.
+
+How a round is run (Mike, 2026-11-30):
+
+- Only blocking defects count. A defect that needs a design call is skipped: filed in weasel's `docs/TODO.md` and
+  ruled `filed`, or its area stays held.
+- At most 12 fixes a batch; then land it and pass the baton to a fresh session.
+- Before each fleet run, run `npx eslint`, `npx biome lint`, and `check:size` on the changed files. A red fleet run is
+  the round's to fix; never hand the merge off.
+- When ruling from `Defect:` trailers, leave out reverted commits.
+- Run `npm ci` in a worktree under `nice -n 20` and `taskpolicy -b`.
 
 ### Guided fix runs
 
@@ -612,6 +622,9 @@ partition and the cut, so a stored rename would be undone, and recorded ids woul
 
 ## Decided
 
+- A defect sighted again after its fix landed is a recurrence in principle, but not tracked as one: the History chart
+  grays those sightings, and a fix's tests are what guard it (Mike, 2026-12-01: "a lot of effort for something that
+  hopefully won't happen again").
 - The workflow is called **scour**: it both searches an area thoroughly and scrubs it clean. `skulkr scour` is the
   command, `saturate` and `sat` its aliases; "saturated" still names the stop rule's condition (2026-11-25).
 - Scour runs as stages that each run on their own: delve, fold, triage, fix (2026-11-25; first drafted as scan and sort).
