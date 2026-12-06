@@ -53,15 +53,13 @@ from `~/src/weasel`). Each round: `scour guide <area>` opens it on the plan's ba
 - **237 `part4_3` re-landing** (`scour guide ui.components.part4_3 --land`, log `land237.log` in this session's
   scratchpad): its verify failed 2 PropertyField stop tests left stale by its own D6 (`74144aae52`, marks placed from
   `--wzl-range-start`); expectations updated at `6f8d70396c`. Still retag D20 after it lands (below).
-- **Watch the landings, then verify each branch is in `main`** (`git -C ~/src/weasel merge-base --is-ancestor
-  <branch> main`, or the batch's `Merge branch '<branch>'` in `git log main`) before trusting a `fixed` record:
-  these started before the left-out fix below, so they run the old code. 232 text.measure, 235 Keycaps.diagram,
-  236 ItemList and 238 part5_1 landed at weasel `2dbcd16982` (branches gone). 233 stroke.trim was left out ("not
-  repairable this round"); its branch `scour233-stroke_4-b1` stays and lands again. 239 TokenPanel.scale and 237
-  part4_3 were waiting for the merge lock; their branches are not in `main` yet. Logs: `land<N>.log` in the session scratchpad
-  `/private/tmp/claude-501/s/391373678709/scratchpad/`. 230 + 231 landed at weasel `c9b45def2f`, verified.
-- **234 Timeline.view: landing** (Mike ~23:40: "ok on the first two": keep `TimeRuler`'s `onSeek` optional), log
-  `land234.log`.
+- **Every guided landing of 230–239 is on weasel `main`** (checked 2026-12-06 ~00:45 by `git log main`): 230 + 231
+  at `c9b45def2f`; 232, 235, 236 and 238 at `2dbcd16982`; 229 at `e73ff0fb7e`; 233 at `e93c6a95af` after a capstone
+  repair; 234, 239 and 237 as one train at `7f8111c26c`. Mike asked "can you restart the landings?" (~23:54), so
+  skulkr-af restarted 233/234/237/239 under skulkr-ba's `CLAUDE_PID` on the merge-lock lending code (README "merge"
+  step): 233 went red, gave the lock to 229 while repairing, and took it back. While a red landing repairs, any
+  landing may take the lock; only once the repairs end does it go first (skulkr-af's reading of the plan, unconfirmed
+  by Mike). The number to watch: `waitedMin.lock` in `landings.jsonl` for landings queued behind a red one.
 - **After 237 lands, retag its D20 changeset `breaking`** (Mike ~23:40, same answer):
   `.changeset/inline-range-no-default-value.md` on weasel `main`: `'@weasel-js/ui': major`, `<!-- entry: breaking -->`,
   and a body showing the migration (pass `value` and drop `defaultValue`), per weasel `docs/releasing.md` "Writing a
