@@ -52,7 +52,7 @@ from `~/src/weasel`). Each round: `scour guide <area>` opens it on the plan's ba
   `landing` names no `left out`.
 - **237 `part4_3` re-landing** (`scour guide ui.components.part4_3 --land`, log `land237.log` in this session's
   scratchpad): its verify failed 2 PropertyField stop tests left stale by its own D6 (`74144aae52`, marks placed from
-  `--wzl-range-start`); expectations updated at `6f8d70396c`. Still retag D20 after it lands (below).
+  `--wzl-range-start`); expectations updated at `6f8d70396c`. 
 - **Every guided landing of 230–239 is on weasel `main`** (checked 2026-12-06 ~00:45 by `git log main`): 230 + 231
   at `c9b45def2f`; 232, 235, 236 and 238 at `2dbcd16982`; 229 at `e73ff0fb7e`; 233 at `e93c6a95af` after a capstone
   repair; 234, 239 and 237 as one train at `7f8111c26c`. Mike asked "can you restart the landings?" (~23:54), so
@@ -60,10 +60,8 @@ from `~/src/weasel`). Each round: `scour guide <area>` opens it on the plan's ba
   step): 233 went red, gave the lock to 229 while repairing, and took it back. While a red landing repairs, any
   landing may take the lock; only once the repairs end does it go first (skulkr-af's reading of the plan, unconfirmed
   by Mike). The number to watch: `waitedMin.lock` in `landings.jsonl` for landings queued behind a red one.
-- **After 237 lands, retag its D20 changeset `breaking`** (Mike ~23:40, same answer):
-  `.changeset/inline-range-no-default-value.md` on weasel `main`: `'@weasel-js/ui': major`, `<!-- entry: breaking -->`,
-  and a body showing the migration (pass `value` and drop `defaultValue`), per weasel `docs/releasing.md` "Writing a
-  changeset"; `npm run check:changesets` must pass. Commit on weasel `main`.
+- **237's D20 changeset stays `patch`/`fix`** (Mike, 2026-12-06: "we do NOT want a major"); weasel's
+  `check:changesets` makes `breaking` mean `major`, so it is not retagged.
 - **Asked Mike, unanswered:** clear `plot.part1_2`'s name before the rename migration. Guided runs 160 and 211 had
   landed inside runs 162's and 207's landings; their state records now say so (Mike: "yes"), and skulkr `9262b32`
   writes that for carried runs from now on.
