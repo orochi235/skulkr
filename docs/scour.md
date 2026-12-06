@@ -259,6 +259,10 @@ lands nothing and records the branch as `ready`, for the repository's own batchi
   records its landing as `left out: <branch> is not in main; …` (`landingOf`), which `landed` never reads as landed, so
   `scour guide <area> --land` or `scour fix <area> --land` lands it again. Weasel's guided fix 229 landed its record
   alone with all 35 defects `fixed`, and lost its branch, before this.
+- **Carried runs** (2026-12-06): a landing sets `landing: landed with fix-<N>: …` on each run its landed lanes carried
+  whose own record does not read as landed (`noteCarriedLandings`), so a guided run that stopped and was stacked on
+  no longer counts as open. Weasel's guided runs 160 and 211 landed inside runs 162's and 207's landings and read as
+  open until then.
 - **Reverted fixes** (2026-12-03): before copying a run's record, the landing reads the batch's `This reverts commit
   <sha>` lines above `main`, and a `fixed` verdict whose commit one takes back becomes `not fixed (its fix <sha> was
   reverted before it landed)`, in the committed record and the run's own (`scourReverts.mjs:withRevertedShasRead`).

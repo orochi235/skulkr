@@ -26,6 +26,7 @@ import { verifyOf } from './verify.mjs';
 import { writeJson } from './json.mjs';
 import { createEjector } from './scourEject.mjs';
 import { revertedShasIn, withRevertedShasRead } from './scourReverts.mjs';
+import { holds, landed } from './scourCycles.mjs';
 
 /** `cfg` with scour's names in place of the rounds': its branches, batches, trees and jobs all read `scour`. */
 export const scourCfgOf = (cfg) => {
@@ -154,6 +155,22 @@ export const recordMerged = (cfg, tree, lanes, runs) => {
     .reduce((a, b) => ({ tip: b.tip, path: a.path ? `${a.path}, ${b.path}` : b.path }), { tip: '', path: '' });
 };
 
+/**
+ * Sets `landing` on each run a landed lane carried whose own record does not read as landed, so a run that stopped and
+ * was carried by a later run's landing (a guided run stacked on) is no longer open. A run landing now writes its own
+ * after this.
+ */
+export const noteCarriedLandings = (git, main, lanes, runs, by, report) => {
+  if (!landed(report)) return;
+  for (const lane of lanes) {
+    if (!lane.fixCommits.length || !holds(git, main, lane.fixCommits.at(-1))) continue;
+    for (const run of runs.filter((r) => lane.carried.includes(r.n) && r.record && !landed(r.record.landing))) {
+      const path = join(run.dir, 'record.json');
+      writeJson(path, { ...JSON.parse(readFileSync(path, 'utf8')), landing: `landed with fix-${by}: ${report}` }, 1);
+    }
+  }
+};
+
 /** Puts `branch` back at `tip` when a landing that did not take it deleted or moved it. */
 const restoreBranch = (git, branch, tip) => {
   try { git('branch', '-f', branch, tip); } catch { /* checked out somewhere: leave it */ }
@@ -199,6 +216,7 @@ const landBranches = async ({ ctx, cfg, root, lanes, runs, say }) => {
     lockLabel: label,
     cleanWaitMs: (cfg.saturate.landCleanWait ?? 0) * 1000,
   });
+  noteCarriedLandings(git, main, read, runs, round, report);
   for (const { area } of read) {
     for (const b of fixBranchesOf(area, runs)) {
       try {
