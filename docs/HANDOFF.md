@@ -22,7 +22,7 @@ skulkr-88), word for word: "add another 5 guided fix rounds", then "ok, carry on
 Mike (2026-12-06 ~11:50), word for word: "do another 20 rounds. pass the baton as needed" (**kouhai t-1002**, 20 rounds
 counted by rounds this chain runs, not run numbers). Count so far: **285** `ui.components.Slider.hooks` (16/16,
 landing, `land285.log`) and **286** `ui.components.PanelCells.render` (fixing; skulkr-88 rules, lands, and then closes),
-**287** `forge.vite.entries` and **288** `labkit.trial.hooks` (287 landing, 288 fixing, session skulkr-dd), **289** `geom.paths.fairing` (fixing), so 5 of 20 started. The successor opens rounds 3-20, two fixers at once, on the queue's areas with the most open
+**287** `forge.vite.entries` and **288** `labkit.trial.hooks` (landing, session skulkr-dd), **289** `geom.paths.fairing` and **290** `ui.components.ToolbarDock` (fixing), so 6 of 20 started. The successor opens rounds 3-20, two fixers at once, on the queue's areas with the most open
 (`scour queue ls --tenant weasel | sort -k2 -nr`). Wait for a landing with `until grep -qE '^land: (main |not
 started|.*gave up)' <log>`; a branch that `joins … landing` lands in the other run's log instead. Briefs in the
 scratchpad below. **When context runs high, `pass-the-baton` unasked; never stop at a handoff.** The brief template runs `check:unnameable` on the fleet when a fixer changes a public type.
