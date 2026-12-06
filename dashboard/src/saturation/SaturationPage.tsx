@@ -36,7 +36,7 @@ import { UnscouredArea, unscouredInfoOf } from './UnscouredArea';
 import { QueuePlaces } from './QueuePlaces';
 import { queuePlacesOf } from './queueCut';
 import s from './SaturationPage.module.css';
-import { AreaName, AreaNamesProvider } from './areaNames';
+import { AreaName } from './areaNames';
 import { PointAtProvider } from './pointAt';
 import { GroupDetail } from './GroupDetail';
 import { useAskedBump, withAskedBump } from './bumpOverlay';
@@ -55,7 +55,7 @@ const NO_QUEUE: readonly string[] = [];
 const NO_FIX_QUEUE: readonly FixQueueRow[] = [];
 const NO_SPLITS: readonly SplitQueueRow[] = [];
 const NO_SUBAREAS: readonly ScourSubarea[] = [];
-const NO_NAMES: Readonly<Record<string, string>> = {};
+const NO_TIERS: Readonly<Record<string, string>> = {};
 const NO_WHOLE: readonly SaturationLedger[] = [];
 
 /** Each saturation ledger of a tenant beside the picked one's distinct defects. */
@@ -174,8 +174,7 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
   }, [map, subareas, ledgers, listedTiers]);
   // A group picked by its title band on the map: the areas under it, nested by name as the map nests them.
   const group = groupNameOf(picked);
-  const areaNames = state.status === 'ready' ? state.names : NO_NAMES;
-  const groupMembers = useMemo(() => (group !== null && shown ? groupMembersOf(group, shown.areas.map((a) => ({ ...a, name: areaNames[a.id] ?? a.name })), shown.shownAs) : []), [group, shown, areaNames]);
+  const groupMembers = useMemo(() => (group !== null && shown ? groupMembersOf(group, shown.areas, shown.shownAs) : []), [group, shown]);
   // A picked area no delve has read yet: what scour and rounds know of it, in place of a ledger's detail.
   const unscoured = useMemo(() => (state.status !== 'ready' || !picked || ledger || !areaIds.includes(picked) ? null
     : unscouredInfoOf(picked, subareas, state.areaLines, state.areaTargets, queue, state.planned, map.status === 'ready' ? map.map.areas : [])), [state, picked, ledger, areaIds, subareas, queue, map]);
@@ -202,7 +201,6 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
   ) : null;
   return (
     <Shell title={titleFor(tenant)} heading={heading} nav={dev && !SNAPSHOT ? <PageSwitch tenant={tenant} current="saturation" /> : null} header={header}>
-      <AreaNamesProvider names={state.status === 'ready' ? state.names : NO_NAMES}>
       <PointAtProvider>
       <AreaFilesUrl.Provider value={filesUrlOf}>
       <div ref={root} className={s.root}>
@@ -263,7 +261,7 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
               )}
               {ledger && !wholeLedger ? <p className={s.note}>Reading <AreaName id={ledger.id} />…</p>
                 : ledger && wholeLedger ? <LedgerDetail ledger={wholeLedger} ejected={state.status === 'ready' ? state.ejected : undefined} ledgers={whole ?? []} history={state.status === 'ready' ? state.history : []} picked={defectPick} onPickDefect={pickDefect} places={placesOf(ledger.area, ledger.running !== null && ledger.running.does !== 'fix')} actions={bumpAndShow && <BumpButtons ledger={ledger} queue={queue} fixQueue={fixQueue} onBump={bumpAndShow} tier={state.status === 'ready' ? state.tiers[ledger.area] : undefined} {...(tierArea ? { onTier: tierArea } : {})} />} />
-                : group !== null ? <GroupDetail name={group} members={groupMembers} ledgers={ledgers} queue={queue} fixQueue={fixQueue} tiers={state.status === 'ready' ? state.tiers : NO_NAMES} onBump={bumpAndShow} onTier={tierArea} onPick={pick} />
+                : group !== null ? <GroupDetail name={group} members={groupMembers} ledgers={ledgers} queue={queue} fixQueue={fixQueue} tiers={state.status === 'ready' ? state.tiers : NO_TIERS} onBump={bumpAndShow} onTier={tierArea} onPick={pick} />
                 : unscoured ? <UnscouredArea info={unscoured} places={placesOf(unscoured.id, false)} actions={bumpAndShow && <BumpButtons ledger={{ area: unscoured.id, running: null, stopped: null }} queue={queue} fixQueue={fixQueue} onBump={bumpAndShow} queues={['delve']} tier={state.status === 'ready' ? state.tiers[unscoured.id] : undefined} {...(tierArea ? { onTier: tierArea } : {})} />} />
                 : <p className={s.note}>{picked ? <><AreaName id={picked} /> has no saturation ledger.</> : 'Pick an area for its defects.'}</p>}
             </div>
@@ -272,7 +270,6 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
       </div>
       </AreaFilesUrl.Provider>
       </PointAtProvider>
-      </AreaNamesProvider>
     </Shell>
   );
 }

@@ -57,15 +57,15 @@ const finish = (path: string, label: string, d: Draft): LedgerTreeNode => {
 };
 
 /**
- * The ledgers as a tree by their areas' dotted parts (of each one's name, by `nameOf`, the row keeping its id), with a
+ * The ledgers as a tree by their areas' dotted parts, with a
  * row as well for each of `areas` that has no ledger. A
  * set-aside ledger has no row: its defects are its parts' now (docs/scour.md "Subareas").
  */
-export function ledgerTreeOf(ledgers: readonly ListedLedger[], areas: readonly string[] = [], nameOf: (id: string) => string = (id) => id): readonly LedgerTreeNode[] {
+export function ledgerTreeOf(ledgers: readonly ListedLedger[], areas: readonly string[] = []): readonly LedgerTreeNode[] {
   const root = draft();
   const reach = (area: string) => {
     let at = root;
-    for (const part of segmentsOf(nameOf(area))) {
+    for (const part of segmentsOf(area)) {
       if (!at.kids.has(part)) at.kids.set(part, draft());
       at = at.kids.get(part)!;
     }

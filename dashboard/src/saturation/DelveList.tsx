@@ -1,6 +1,6 @@
 import type { ItemListRow } from '@weasel-js/ui/components/ItemList';
 import { QuantityText } from '@weasel-js/ui/components/QuantityText';
-import { AreaName, useAreaName } from './areaNames';
+import { AreaName } from './areaNames';
 import { estimate, linesText, usd, WHOLE_PERCENT } from './format';
 import { KlocTint } from './KlocTint';
 import { delveSidesOf } from './queueCut';
@@ -42,11 +42,10 @@ export function DelveList({ queue, planned, cut, delving, ledgers, bumped, spott
   bumped: readonly string[]; spotted: readonly string[]; picked: string | null; onPick: (id: string) => void;
   sort: QueueSort; onSort: (sort: QueueSort) => void; onOrder: OrderQueue | undefined; onRun: RunAreas | undefined;
 }) {
-  const nameOf = useAreaName();
   const sides = delveSidesOf(queue, planned, cut);
   const lead = [...delving.map((l) => l.id), ...sides.planned];
   const byArea = new Map(ledgers.filter((l) => l.id === l.area).map((l) => [l.area, l]));
-  const { queued, shown, error, listProps, rowProps, dragging, selected, select } = useQueueCut({ run: sides.run, rest: sides.rest, lead, onRun, onOrder, picked, onPick, sort, view: (ids) => sortedRows(ids, sort, (id, c) => (c === 'area' ? nameOf(id) : delveFigureOf(byArea.get(id), c))) });
+  const { queued, shown, error, listProps, rowProps, dragging, selected, select } = useQueueCut({ run: sides.run, rest: sides.rest, lead, onRun, onOrder, picked, onPick, sort, view: (ids) => sortedRows(ids, sort, (id, c) => (c === 'area' ? id : delveFigureOf(byArea.get(id), c))) });
   if (queue.length === 0 && delving.length === 0) return <p className={s.empty}>Nothing to delve: every area has stopped or is held.</p>;
   const areaCell = (id: string) => {
     const ledger = byArea.get(id);

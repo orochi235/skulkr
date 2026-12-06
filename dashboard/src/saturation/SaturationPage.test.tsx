@@ -27,14 +27,14 @@ const LEDGERS = [
   ledger('geom.booleans', 1.2, []),
 ];
 
-function serve(ledgers: readonly SaturationLedger[] = LEDGERS, queue: readonly string[] = [], fixQueue: readonly FixQueueRow[] = [], names: Readonly<Record<string, string>> = {}) {
+function serve(ledgers: readonly SaturationLedger[] = LEDGERS, queue: readonly string[] = [], fixQueue: readonly FixQueueRow[] = []) {
   vi.stubGlobal('fetch', vi.fn(async (url: string) => (String(url).endsWith('api/tenants')
     ? new Response('[{"name":"weasel"}]', { status: 200 })
     : String(url).endsWith('/map')
       ? new Response(JSON.stringify(fixture), { status: 200 })
       : String(url).includes('/ledger?')
         ? new Response(JSON.stringify({ ledgers: new URL(String(url), 'http://x').searchParams.getAll('id').flatMap((id) => ledgers.filter((l) => l.id === id)) }), { status: 200 })
-        : new Response(JSON.stringify({ ledgers: ledgers.map(listedLedgerOf), queue, fixQueue, names }), { status: 200 }))));
+        : new Response(JSON.stringify({ ledgers: ledgers.map(listedLedgerOf), queue, fixQueue }), { status: 200 }))));
 }
 
 afterEach(() => {
@@ -171,18 +171,6 @@ describe('SaturationPage', () => {
     await vi.waitFor(() => expect(shown).toHaveBeenCalled());
     expect(shown.mock.contexts.at(-1)).toHaveAttribute('aria-selected', 'true');
     delete (Element.prototype as Partial<Element>).scrollIntoView;
-  });
-
-  it('shows a named area by its name, its id on hover, and picks it by its id', async () => {
-    serve(LEDGERS, ['geom.booleans'], [], { 'geom.booleans': 'booleans' });
-    window.location.hash = '#weasel/scour';
-    renderWithIcons(<WeaselProvider><SaturationPage base="/test/" /></WeaselProvider>);
-    const list = within(await screen.findByRole('region', { name: 'Scour queue' })).getByRole('listbox', { name: 'Delve queue' });
-    const name = within(list).getByText('booleans');
-    expect(name).toHaveAttribute('title', 'geom.booleans');
-    fireEvent.click(name);
-    expect(window.location.hash).toBe('#weasel/scour/geom.booleans');
-    expect(await screen.findByRole('heading', { name: 'booleans' })).toBeInTheDocument();
   });
 
   it("switches the queue to the fix queue, its live run first by phase and that step's count, then its defects and batch in the columns, the rest by open defects and batches", async () => {
