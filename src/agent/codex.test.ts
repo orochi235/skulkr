@@ -39,8 +39,8 @@ describe('the codex agent', () => {
 
   it('refuses a config that names codex for a role it cannot run, or leaves its model unpriced', () => {
     expect(() => requireAgents(resolveConfig(priced))).not.toThrow();
-    expect(() => requireAgents(resolveConfig({ ...priced, agent: { review: 'codex', fix: 'codex' } }))).toThrow('codex needs `codex.models.fix`');
-    expect(() => requireAgents(resolveConfig({ agent: { review: 'codex' } }))).toThrow('codex needs `codex.models.review`');
+    expect(() => requireAgents(resolveConfig({ agent: { review: 'codex', match: 'codex', fix: 'codex' } }))).not.toThrow();
+    expect(() => requireAgents(resolveConfig({ agent: { review: 'codex' }, codex: { models: { review: '' } } }))).toThrow('codex needs `codex.models.review`');
     expect(() => requireAgents(resolveConfig({ agent: { review: 'codex' }, codex: { models: { review: 'gpt-y' } } }))).toThrow("codex.prices['gpt-y']");
   });
 

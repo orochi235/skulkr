@@ -24,7 +24,7 @@ describe('the ledger matcher', () => {
   it('takes --matcher for one command, and refuses a matcher the config cannot run', () => {
     const cfg = resolveConfig({});
     expect(saturateArgsOf(cfg, ['fold', 'src', '--matcher', 'codex']).matcher).toBe('codex');
-    expect(() => requireLedgerMatcher({ ...cfg, saturate: { ...cfg.saturate, matcher: 'codex' } })).toThrow(/ledger matcher: codex needs `codex.models.match`/);
+    expect(() => requireLedgerMatcher({ ...cfg, codex: { ...cfg.codex, models: { ...cfg.codex.models, match: '' } }, saturate: { ...cfg.saturate, matcher: 'codex' } })).toThrow(/ledger matcher: codex needs `codex.models.match`/);
     expect(() => requireLedgerMatcher({ ...cfg, saturate: { ...cfg.saturate, matcher: 'gemini' } })).toThrow(/no agent named gemini/);
   });
 });

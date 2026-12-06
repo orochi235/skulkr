@@ -280,14 +280,15 @@ export const DEFAULTS = {
     ignoreUserConfig: true,
     /** The model each role runs; a role run on Codex must name one, and price it in `prices`. `ledgerMatch`: the
      *  ledger matcher's, where `saturate.matcher` is `codex`; unset, the `match` model. */
-    models: { review: undefined, match: undefined, fix: undefined, ledgerMatch: undefined },
+    models: { review: 'gpt-6.2-sol', match: 'gpt-6.2-sol', fix: 'gpt-6.2-sol', ledgerMatch: undefined },
     /** `model_reasoning_effort` by role; unset takes the model's default. */
     effort: { review: undefined, match: undefined, fix: undefined },
     /**
      * Dollars per million tokens by model, `{ input, cachedInput, output }`: Codex reports tokens but no cost, so
      * a job's `costUsd`, and the night's cap, come from these. A cache write is priced as input.
+     *  gpt-6.2-sol at the $2/$0.10/$10 most trackers list; one snippet of OpenAI's page read $1/$0.05/$5 (2026-12-05).
      */
-    prices: {},
+    prices: { 'gpt-6.2-sol': { input: 2, cachedInput: 0.1, output: 10 } },
     /** Each role's brief template in place of the config's `briefs`; unset: the shipped `briefs/codex/` one. */
     briefs: {},
     timeoutMin: 45,
