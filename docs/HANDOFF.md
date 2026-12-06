@@ -93,7 +93,10 @@ Unanswered; each changes what gets built or ruled.
   `at`. Each is one revert or ruling if he reads it differently.
 - **Codex reports on `off`-tier ledgers**: ten took one before the tier check existed, and `apps.site.demos.part4_2`
   still holds one unfolded. Remove them or leave them (stats only)?
-- **Model and effort evals** (kouhai `#model-effort-review-evals`): unbuilt; they run at fleet scale, so they need his
-  go.
+- **Model and effort evals** (kouhai t-978): `scripts/reviewTrial.mjs` is built (`--help`). The smoke run stopped after
+  one pass (opus medium, apps.draw.src.part2_4, $1.48, 3.2 min) because that job wrote only five-minute cache, the
+  sign of metered usage; raw pass in `~/.local/state/weasel-skulkr/trials/review-smoke-2026-12-06.jsonl`. Waits on
+  Mike: whether usage is metered right now, then the rest of the smoke run, then fleet nodes for the full matrix.
+  Unmatched findings still need adjudicating (no judge pass yet).
 - **Weasel branch `guided-fixes-1`**: 7 unmerged commits from the parked `apps.forge` round, superseded (the registry
   marks its D1–D9 fixed). Delete it?
