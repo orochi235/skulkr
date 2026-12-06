@@ -1,8 +1,9 @@
-import { readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { areaLinesAt, areaTargetsAt, armOf, cutOf, emptyScourLedgerAt, scourAreasAt, scourAreasCommand } from './scourAreas.mjs';
+import { areaLinesAt, areaTargetsAt, armOf, cutOf, emptyScourLedgerAt, renameClashesIn, scourAreasAt, scourAreasCommand } from './scourAreas.mjs';
 import { pinCut } from './scourCuts.mjs';
+import { namesFileOf } from './scourIds.mjs';
 import { project } from './scourTestKit.ts';
 
 const lines = (n: number) => 'x\n'.repeat(n);
@@ -80,6 +81,35 @@ describe('scourAreasAt', () => {
   });
 });
 
+
+describe('scourAreasAt under the rename table', () => {
+  it('gives a renamed part and a renamed whole area their names as ids, the computed ones kept as slot, and pins by slot', () => {
+    const { root, cfg, git } = project(['src', 'lib']);
+    for (const f of ['a', 'b', 'c', 'd']) writeFileSync(join(root, `src/${f}.ts`), lines(450));
+    mkdirSync(join(root, '.skulkr/scour'), { recursive: true });
+    writeFileSync(join(root, namesFileOf(cfg)), JSON.stringify({ src_2: 'src.tail', lib: 'library', src: 'source' }));
+    git('add', '.');
+    git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'more');
+    const split = { ...cfg, saturate: { ...cfg.saturate, subareas: { arms: [1000] } } };
+    expect(scourAreasAt(split, root).map((a: any) => [a.id, a.slot, a.parent])).toEqual([
+      ['library', 'lib', undefined],
+      ['src.tail', 'src_2', 'source'],
+      ['src_1', undefined, 'source'],
+    ]);
+    expect(scourAreasAt(cfg, root).map((a: any) => a.id)).toEqual(['library', 'source']);
+    expect(Object.keys(areaLinesAt(split, root))).toEqual(['library', 'src.tail', 'src_1']);
+  });
+
+  it("keeps an area's computed id where another area's computed id has come to be its name", () => {
+    const { root, cfg, git } = project(['src', 'lib']);
+    mkdirSync(join(root, '.skulkr/scour'), { recursive: true });
+    writeFileSync(join(root, namesFileOf(cfg)), JSON.stringify({ src: 'lib' }));
+    git('add', '.');
+    git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'names');
+    expect(scourAreasAt(cfg, root).map((a: any) => a.id)).toEqual(['lib', 'src']);
+    expect(renameClashesIn({ src: 'lib', x_1: 'y' }, [{ id: 'lib' }, { id: 'src' }, { id: 'x_1', parent: 'x' }])).toEqual([['src', 'lib']]);
+  });
+});
 
 describe('scour areas', () => {
   const splitProject = () => {

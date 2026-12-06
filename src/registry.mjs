@@ -11,6 +11,7 @@ import { recordsIn } from './carryRecords.mjs';
 import { defectGraphOf } from './defectGraph.mjs';
 import { diskRecords } from './recordFiles.mjs';
 import { fixWordsUnder, STATUS, withFixWord } from './registryFixes.mjs';
+import { partitionAreaFor, renamesIn } from './scourIds.mjs';
 import { landedLedgersUnder } from './scourPaths.mjs';
 
 /** The registry's directory, relative to the project's root. */
@@ -39,11 +40,13 @@ export const entryOf = (o) => ({
 
 /**
  * The landed saturation ledgers under `root`, each placed ahead of the first round in `records` reviewed at or after
- * its commit (`before`; Infinity for none), as `defectGraphOf` reads them.
+ * its commit (`before`; Infinity for none), as `defectGraphOf` reads them: each of the partition area the rename table
+ * says it was cut from, its defects' ids made from the id it first landed under (`firstArea`), so a rename keeps them.
  */
 export const landedLedgersIn = (cfg, git, root, records) => {
   const landed = landedLedgersUnder(cfg, root);
   if (landed.length === 0) return [];
+  const renames = renamesIn(cfg, root);
   const commits = [...new Map(records.filter((r) => r.area?.commit).map((r) => [r.round, r.area.commit]))].sort(([x], [y]) => x - y);
   const after = new Map();
   const isAfter = (base, commit) => {
@@ -60,7 +63,9 @@ export const landedLedgersIn = (cfg, git, root, records) => {
   };
   return landed.map(({ short, ledger }) => {
     const before = commits.find(([, commit]) => isAfter(ledger.commit, commit))?.[0] ?? Infinity;
-    return { key: `${ledger.area}@${short}`, area: ledger.area, commit: ledger.commit, before, defects: ledger.defects };
+    const key = `${ledger.area}@${short}`;
+    const idKey = ledger.firstArea && ledger.firstArea !== ledger.area ? { idKey: `${ledger.firstArea}@${short}` } : {};
+    return { key, ...idKey, area: ledger.area, home: partitionAreaFor(renames, ledger.area), commit: ledger.commit, before, defects: ledger.defects };
   });
 };
 

@@ -8,7 +8,6 @@
 import { SAME_LIKENESS, VERDICT_LIKENESS, fixOf, givenIn, likeness, pathsOf } from './carry.mjs';
 import { parseSections, severityOf } from './findings.mjs';
 import { triageFieldsOf } from './triageFields.mjs';
-import { partitionAreaOf } from './scourAreas.mjs';
 
 const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 /** Whether `text` names `id`: a bare `r56-2` only where no area qualifies it, as `x/r56-2` does. */
@@ -71,7 +70,9 @@ const severitiesIn = (rec) => new Map(['A', 'B'].flatMap((side) => parseSections
  * last reported, `resolved` `{ round, area, verdict, sha }` for the fixer that did, and `saturation` the ledger
  * defects that are this one (`{ ledger, defect, occasions, sources }`).
  *
- * A ledger (`{ key, area, commit, before, defects }`, `before` the first round reviewed at or after its commit) is read
+ * A ledger (`{ key, area, home, idKey, commit, before, defects }`, `home` the partition area it is of, `idKey` the key its
+ * defects' ids are made from where a rename left it apart from `key`, and `before` the first round reviewed at or after
+ * its commit) is read
  * ahead of that round. A round finding like one of its defects takes the defect over, and a fixer's words close one,
  * but a defect only a ledger reported is never handed to a fixer nor counted among a fixer's findings, so with or
  * without ledgers the round defects come out the same.
@@ -100,8 +101,8 @@ export const defectGraphOf = (records, { cited, areas, ledgers = /** @type {any[
   const readLedgers = (upTo) => {
     while (pending.length && pending[0].before <= upTo) {
       const ledger = pending.shift();
-      // A subarea's ledger (`<area>_<n>`) holds its partition area's defects, a split parent's among them.
-      const home = partitionAreaOf(ledger.area);
+      // A subarea's ledger holds its partition area's defects, a split parent's among them.
+      const home = ledger.home ?? ledger.area;
       for (const d of ledger.defects) {
         const sighting = { ledger: ledger.key, defect: d.id, occasions: d.sightings, sources: Object.keys(d.sources ?? {}).filter((s) => d.sources[s].length) };
         // Within its own area only: a ledger's `where` may name a bare file, which shares a path with anything.
@@ -113,7 +114,7 @@ export const defectGraphOf = (records, { cited, areas, ledgers = /** @type {any[
         }
         const paths = pathsOf(d.where, cited);
         unclaimed.push({
-          id: `${ledger.key}/${d.id}`, area: home, to: holder?.(paths) ?? home, claim: d.claim, where: d.where, from: 'saturation',
+          id: `${ledger.idKey ?? ledger.key}/${d.id}`, area: home, to: holder?.(paths) ?? home, claim: d.claim, where: d.where, from: 'saturation',
           severity: d.severity ?? '', round: null, rounds: [], paths, acted: false, resolved: null,
           first: { ledger: ledger.key, commit: ledger.commit }, saturation: [sighting], triage: triageFieldsOf(d),
         });

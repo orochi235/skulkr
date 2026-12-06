@@ -11,7 +11,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { accountLabelFor, configDir } from './account.mjs';
 import { gitIn } from './batch.mjs';
-import { areaIdFor, namedIn } from './scourNames.mjs';
+import { currentIdFor, formerIdsIn } from './scourIds.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
 
 const startsFileOf = (cfg) => join(scourStateDirOf(cfg), 'hand-fixes.json');
@@ -105,9 +105,9 @@ export const handFixesIn = (cfg, root) => {
       .split('\n').filter(Boolean).map((l) => l.split(SEP)).reverse();
   } catch { return null; }
   const starts = handFixStartsOf(cfg);
-  // A `Defect: <area> <id>` line may name the area by its name (`stroke.outline`) rather than its id (`stroke_2`).
-  const names = namedIn(cfg, root);
-  const byId = (b) => ({ ...b, defects: b.defects?.map((d) => ({ ...d, area: areaIdFor(names, d.area) })) });
+  // A `Defect: <area> <id>` line may name the area by an id it had before a rename (`stroke_2` for `stroke.outline`).
+  const former = formerIdsIn(cfg, root);
+  const byId = (b) => ({ ...b, defects: b.defects?.map((d) => ({ ...d, area: currentIdFor(former, d.area) })) });
   const batches = merges.map(([sha, at], i) => {
     const n = i + 1;
     return { n, phase: 'landed', start: starts[n]?.start ?? null, account: accountLabelFor(starts[n]?.configDir), ...fixesOf(git, `${sha}^1..${sha}^2`), landedAt: at };

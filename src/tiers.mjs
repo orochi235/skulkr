@@ -5,11 +5,11 @@
  * `pin` forces an area into every round until it settles; `low` puts it after every normal area and caps a delve at
  * `saturate.minPasses`; `off` keeps it out of rounds and of any scour that does not name it. A prefix covers itself and
  * every id under it (`diagram-formats` covers `diagram-formats.drawXml`), and an area covers its scour subareas
- * (`apps.site` covers `apps.site_1`); the longest matching prefix wins.
+ * (`apps.site` covers `apps.site_1`, and whatever the rename table renamed that to); the longest matching prefix wins.
  */
 import { join } from 'node:path';
-import { partitionAreaOf } from './areaIds.mjs';
 import { readJson, writeJson } from './json.mjs';
+import { partitionAreaFor, renamesIn, slotFor } from './scourIds.mjs';
 
 export const LEVELS = ['pin', 'normal', 'low', 'off'];
 
@@ -38,19 +38,24 @@ export const tierRulesOf = (cfg) => {
   return new Map(Array.isArray(pins) ? pins.filter((id) => typeof id === 'string').map((id) => [id, 'pin']) : []);
 };
 
-const covers = (prefix, id) => id === prefix || id.startsWith(`${prefix}.`) || (partitionAreaOf(id) !== id && covers(prefix, partitionAreaOf(id)));
+const under = (prefix, id) => id === prefix || id.startsWith(`${prefix}.`);
+
+/** Whether a rule on `prefix` covers area `id`: under it by its id, its computed id (through `renames`, the rename
+ *  table), or the partition area it was cut from. */
+const covers = (prefix, id, renames) => under(prefix, id) || under(prefix, slotFor(renames, id)) || under(prefix, partitionAreaFor(renames, id));
 
 /** The level `rules` give area `id`: its longest covering prefix's, else `normal`. */
-export const tierIn = (rules, id) => {
+export const tierIn = (rules, id, renames = {}) => {
   let best;
-  for (const prefix of rules.keys()) if (covers(prefix, id) && (best === undefined || prefix.length > best.length)) best = prefix;
+  for (const prefix of rules.keys()) if (covers(prefix, id, renames) && (best === undefined || prefix.length > best.length)) best = prefix;
   return best === undefined ? 'normal' : rules.get(best);
 };
 
-/** `tierIn` over `cfg`'s rules as read now, as a function of an area id. */
+/** `tierIn` over `cfg`'s rules and the rename table under `cfg.root`, as read now, as a function of an area id. */
 export const tierFor = (cfg) => {
   const rules = tierRulesOf(cfg);
-  return (id) => tierIn(rules, id);
+  const renames = renamesIn(cfg, cfg.root);
+  return (id) => tierIn(rules, id, renames);
 };
 
 /**
@@ -69,5 +74,5 @@ export const setTier = (cfg, prefix, level) => {
   return true;
 };
 
-/** The ids among `ids` some rule covers, each with its level: what `skulkr tier ls` prints. */
-export const tieredIn = (rules, ids) => ids.map((id) => [id, tierIn(rules, id)]).filter(([, level]) => level !== 'normal');
+/** The ids among `ids` some rule covers (through `renames`, the rename table), each with its level. */
+export const tieredIn = (rules, ids, renames = {}) => ids.map((id) => [id, tierIn(rules, id, renames)]).filter(([, level]) => level !== 'normal');

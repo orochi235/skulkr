@@ -9,17 +9,20 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { gitIn } from './batch.mjs';
+import { currentIdFor, formerIdsIn } from './scourIds.mjs';
 
 export const RULINGS = ['fix', 'dismiss', 'filed', 'fixed'];
 
 /** The rulings file, relative to the project's root. */
 export const rulingsFileOf = (cfg) => `${cfg.record.dir}/scour/rulings.jsonl`;
 
-/** Every ruling under `root`, oldest first; none without a root or a file. */
+/** Every ruling under `root`, oldest first, each on the id its area has now; none without a root or a file. */
 export const rulingsUnder = (cfg, root) => {
   const path = root ? join(root, rulingsFileOf(cfg)) : null;
   if (!path || !existsSync(path)) return [];
-  return readFileSync(path, 'utf8').split('\n').filter((l) => l.trim()).map((l) => JSON.parse(l));
+  const former = formerIdsIn(cfg, root);
+  return readFileSync(path, 'utf8').split('\n').filter((l) => l.trim()).map((l) => JSON.parse(l))
+    .map((r) => (Object.hasOwn(former, r.area) ? { ...r, area: currentIdFor(former, r.area) } : r));
 };
 
 /** The standing ruling on each of `ledger`'s defects, by id: the last of `rulings` on its area and frozen commit. */

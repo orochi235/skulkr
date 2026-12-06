@@ -139,12 +139,12 @@ export const scourQueueIn = (cfg, root, list) => {
 
 const fixed = (n, digits) => (n === null ? '–' : n.toFixed(digits));
 
-/** The list as terminal lines, one per ledger shown by `nameOf` (scourNames.mjs), the numbers right-aligned. */
-export const ledgerListLines = (list, nameOf = (id) => id) => {
-  const width = Math.max(4, ...list.map((l) => nameOf(l.id).length));
+/** The list as terminal lines, one per ledger, the numbers right-aligned. */
+export const ledgerListLines = (list) => {
+  const width = Math.max(4, ...list.map((l) => l.id.length));
   const usd = (n) => (n === null ? '–' : `$${n.toFixed(2)}`);
   const cells = (l) => [
-    nameOf(l.id).padEnd(width),
+    l.id.padEnd(width),
     String(l.lines ?? '–').padStart(6),
     String(l.occasions).padStart(3),
     String(l.distinct).padStart(8),

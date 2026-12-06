@@ -1,13 +1,14 @@
 /**
- * Scour's areas: the partition's, each cut into subareas past its target size (docs/scour.md "Subareas"). Rounds read
- * the partition alone. With `saturate.subareas.arms` unset, scour's areas are the partition's.
+ * Scour's areas: the partition's, each cut into subareas past its target size (docs/scour.md "Subareas"), each going by
+ * the id the rename table gives it (docs/scour.md "Names"). Rounds read the partition alone. With
+ * `saturate.subareas.arms` unset, scour's areas are the partition's, renamed.
  */
 import { createHash } from 'node:crypto';
-import { subareaIdOf } from './areaIds.mjs';
 import { gitIn } from './batch.mjs';
 import { emptyLedger, freezeCommitOf } from './ledger.mjs';
 import { partitionAt } from './partition.mjs';
 import { pinnedCutsOf, pinnedRunsOf } from './scourCuts.mjs';
+import { currentIdFor, renamesIn, subareaIdOf } from './scourIds.mjs';
 import { linesByFileAt } from './scourLines.mjs';
 
 /** The arm `id` falls in, from a hash of its id: a target line count, or null for an area left whole. */
@@ -32,30 +33,59 @@ export const cutOf = (files, linesOfFile, target, tolerance = 1) => {
   return runs.filter((r) => r.length);
 };
 
-export { subareaIdOf, partitionAreaOf } from './areaIds.mjs';
-
 const cache = new Map();
+
+/** `area` under `renames`: its id the table's, its computed one kept as `slot` where they differ, and its parent's
+ *  renamed alike. */
+const renamedIn = (renames, area) => {
+  const id = currentIdFor(renames, area.id);
+  const parent = area.parent && currentIdFor(renames, area.parent);
+  return { ...area, id, ...(id !== area.id ? { slot: area.id } : {}), ...(parent ? { parent } : {}) };
+};
+
+/** The renames among `renames` whose new id is no area's computed id among `computed` (`{ id, parent }`), which keeps it:
+ *  `renameClashesIn` lists the rest. */
+const usableRenamesIn = (renames, computed) => {
+  const clashes = new Set(renameClashesIn(renames, computed).map(([slot]) => slot));
+  return Object.fromEntries(Object.entries(renames).filter(([slot]) => !clashes.has(slot)));
+};
+
+/** Each `[slot, name]` of `renames` whose name is the computed id of an area among `computed` (`{ id, parent }`) that is
+ *  not renamed itself: a partition that came to make the name after it was set. */
+export const renameClashesIn = (renames, computed) => {
+  const ids = new Set(computed.flatMap((a) => [a.id, ...(a.parent ? [a.parent] : [])]));
+  return Object.entries(renames).filter(([slot, name]) => name !== slot && ids.has(name) && !Object.hasOwn(renames, name));
+};
+
+/** `computed` (scour's areas by computed id) under `renames`, sorted by id. */
+const renamedAllIn = (renames, computed) => {
+  const usable = usableRenamesIn(renames, computed);
+  return computed.map((a) => renamedIn(usable, a)).sort((a, b) => (a.id < b.id ? -1 : 1));
+};
 
 /**
  * Scour's areas at `ref`, sorted by id: `{ id, files }`, and with arms set, the area's `target` (null for a control),
- * and on a subarea its `parent`. An area whose cut is pinned (`scourCuts.mjs`) keeps it; the rest are cut at `ref`.
+ * and on a subarea its `parent`. An area the rename table under `root` renames goes by its new id, its computed one
+ * kept as `slot`, unless another area's computed id is that name (`renameClashesIn`). An area whose cut is pinned
+ * (`scourCuts.mjs`, by computed id) keeps it; the rest are cut at `ref`.
  */
 export const scourAreasAt = (cfg, root, ref = 'HEAD') => {
   const areas = partitionAt(cfg, root, ref);
+  const renames = renamesIn(cfg, root);
   const arms = cfg.saturate?.subareas?.arms;
-  if (!arms?.length) return areas;
+  if (!arms?.length) return renamedAllIn(renames, areas);
   const tolerance = cfg.saturate.subareas.tolerance ?? 1;
   const commit = gitIn(root)('rev-parse', '--verify', `${ref}^{commit}`);
   const pins = pinnedCutsOf(cfg);
-  const key = `${root}\0${commit}\0${JSON.stringify(arms)}\0${tolerance}\0${JSON.stringify(pins)}`;
+  const key = `${root}\0${commit}\0${JSON.stringify(arms)}\0${tolerance}\0${JSON.stringify(pins)}\0${JSON.stringify(renames)}`;
   if (cache.has(key)) return cache.get(key);
   const lines = linesByFileAt(root, commit, areas.flatMap((a) => a.files));
-  const out = areas.flatMap((a) => {
+  const out = renamedAllIn(renames, areas.flatMap((a) => {
     const target = armOf(a.id, arms);
     const runs = pins[a.id] ? pinnedRunsOf(a.files, pins[a.id]) : cutOf(a.files, lines, target, tolerance);
     if (runs.length === 1) return [{ ...a, target }];
     return runs.map((files, i) => ({ id: subareaIdOf(a.id, i + 1), files, target, parent: a.id }));
-  }).sort((a, b) => (a.id < b.id ? -1 : 1));
+  }));
   if (cache.size >= 8) cache.delete(cache.keys().next().value);
   cache.set(key, out);
   return out;
@@ -78,7 +108,7 @@ export const emptyScourLedgerAt = (cfg, root, id, commit) => {
  *  map to size by. Counted once per commit. */
 export const areaLinesAt = (cfg, root, ref = 'HEAD') => {
   const commit = gitIn(root)('rev-parse', '--verify', `${ref}^{commit}`);
-  const key = `lines\0${root}\0${commit}\0${JSON.stringify(cfg.saturate?.subareas ?? null)}`;
+  const key = `lines\0${root}\0${commit}\0${JSON.stringify(cfg.saturate?.subareas ?? null)}\0${JSON.stringify(renamesIn(cfg, root))}`;
   if (cache.has(key)) return cache.get(key);
   const areas = scourAreasAt(cfg, root, commit);
   const lines = linesByFileAt(root, commit, areas.flatMap((a) => a.files));

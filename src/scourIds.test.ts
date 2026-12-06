@@ -1,0 +1,23 @@
+import { describe, expect, it } from 'vitest';
+import { aliasesFor, currentIdFor, formerIdsFrom, partitionAreaFor, slotFor } from './scourIds.mjs';
+
+describe('scour ids', () => {
+  const renames = { 'text_3': 'text.runs', 'apps.chart.src.part2': 'apps.chart.theming' };
+
+  it('maps every former id to the id it has now, following a name renamed again', () => {
+    const former = formerIdsFrom({ text_3: 'text.lines' }, { 'text.runs': 'text.lines', 'text.old': 'text.runs' });
+    expect(former).toEqual({ text_3: 'text.lines', 'text.runs': 'text.lines', 'text.old': 'text.lines' });
+    expect(currentIdFor(former, 'text.old')).toBe('text.lines');
+    expect(currentIdFor(former, 'text.lines')).toBe('text.lines');
+    expect(currentIdFor(former, 'constructor')).toBe('constructor');
+    expect(aliasesFor(former, 'text.lines')).toEqual(['text.old', 'text.runs', 'text_3']);
+  });
+
+  it('looks a partition area up through the table rather than parsing the id', () => {
+    expect(slotFor(renames, 'text.runs')).toBe('text_3');
+    expect(partitionAreaFor(renames, 'text.runs')).toBe('text');
+    expect(partitionAreaFor(renames, 'apps.chart.theming')).toBe('apps.chart.src.part2');
+    expect(partitionAreaFor(renames, 'stroke_2')).toBe('stroke');
+    expect(partitionAreaFor(renames, 'stroke')).toBe('stroke');
+  });
+});
