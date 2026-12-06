@@ -17,7 +17,7 @@ import { readSize, useViewerPref } from '@dash/audits/viewerPref';
 import { BumpButtons, type BumpArea, type TierArea } from './BumpButtons';
 import { LedgerDetail, type DefectPick } from './LedgerDetail';
 import { LandingPanel } from './LandingPanel';
-import { HandFixes, HandFixTimes, SpotCard, spotAreasOf, spotLandingOf } from './HandFixes';
+import { HandFixes, SpotCard, spotAreasOf, spotLandingOf } from './HandFixes';
 import { LedgerList } from './LedgerList';
 import { SaturationMap, fixMarkOf, queueFlagsOf, spotRoundPillsOf } from './SaturationMap';
 import { withSubareas, withListedTiers } from './subareaMap';
@@ -47,7 +47,6 @@ const MAP = { min: 120, max: 2000, initial: 360 } as const;
 /** What the map leaves the detail under it, at the least: room for its header. Matches `.right`'s rows. */
 const DETAIL_MIN = 96;
 const QUEUE = { min: 80, max: 600, initial: 160 } as const;
-const HAND = { min: 60, max: 600, initial: 200 } as const;
 const LANDING = { min: 60, max: 600, initial: 140 } as const;
 const NOW = { min: 80, max: 1600, initial: 340 } as const;
 
@@ -122,7 +121,6 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
   const [mapHeight, setMapHeight, keepMapHeight] = useViewerPref('saturation.map', MAP.initial, readSize);
   const [queueHeight, setQueueHeight, keepQueueHeight] = useViewerPref('saturation.queue', QUEUE.initial, readSize);
   const [landingHeight, setLandingHeight, keepLandingHeight] = useViewerPref('saturation.landing', LANDING.initial, readSize);
-  const [handHeight, setHandHeight, keepHandHeight] = useViewerPref('saturation.hand', HAND.initial, readSize);
   const [nowHeight, setNowHeight, keepNowHeight] = useViewerPref('saturation.now', NOW.initial, readSize);
   const [queueMode, setQueueMode, keepQueueMode] = useViewerPref<QueueMode>('saturation.queueMode', 'delve', readQueueMode);
   const root = useRef<HTMLDivElement>(null);
@@ -135,9 +133,8 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
     root.current?.style.setProperty('--saturation-map-height', `${mapHeight}px`);
     root.current?.style.setProperty('--saturation-queue-height', `${queueHeight}px`);
     root.current?.style.setProperty('--saturation-landing-height', `${landingHeight}px`);
-    root.current?.style.setProperty('--saturation-hand-height', `${handHeight}px`);
     root.current?.style.setProperty('--saturation-now-height', `${nowHeight}px`);
-  }, [listWidth, mapHeight, queueHeight, landingHeight, handHeight, nowHeight]);
+  }, [listWidth, mapHeight, queueHeight, landingHeight, nowHeight]);
 
   const ledgers = state.status === 'ready' ? state.ledgers : [];
   const listed = state.status === 'ready' ? state : null;
@@ -219,7 +216,7 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
         )}
         {state.status === 'ready' && ledgers.length > 0 && (
           <div className={s.main}>
-            <div className={[s.left, landing && s.withLanding, handFixes && s.withHand].filter(Boolean).join(' ')}>
+            <div className={[s.left, landing && s.withLanding].filter(Boolean).join(' ')}>
               <ScourQueue
                 mode={queueMode} onMode={(m) => { setQueueMode(m); keepQueueMode(m); }}
                 queue={queue} planned={state.status === 'ready' ? state.planned : 0} cut={state.status === 'ready' ? state.delveCut : []} fixQueue={fixQueue} splitQueue={splitQueue} history={state.history} ledgers={ledgers} {...(bumps ? { bumps } : {})} picked={picked} onPick={pick}
@@ -239,15 +236,6 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
                   onInput={setLandingHeight} onChange={keepLandingHeight} aria-label="Resize the landing panel"
                 />
               </>}
-              {handFixes && (
-                <>
-                  <HandFixTimes data={handFixes} stamp={state.stamp} />
-                  <ResizeHandle
-                    orientation="horizontal" value={handHeight} min={HAND.min} max={HAND.max}
-                    onInput={setHandHeight} onChange={keepHandHeight} aria-label="Resize the hand-fix times"
-                  />
-                </>
-              )}
               <LedgerList ledgers={ledgers} areas={areaIds} picked={picked} onPick={(id) => pick(id === picked ? null : id)} />
             </div>
             <ResizeHandle value={listWidth} min={LIST.min} max={LIST.max} onInput={setListWidth} onChange={keepListWidth} aria-label="Resize the ledger list" />

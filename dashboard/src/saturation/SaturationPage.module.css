@@ -30,14 +30,6 @@
   grid-template-rows: min(var(--saturation-queue-height, 160px), 45%) auto min(var(--saturation-landing-height, 140px), 35%) auto minmax(0, 1fr);
 }
 
-.left.withHand {
-  grid-template-rows: min(var(--saturation-queue-height, 160px), 45%) auto min(var(--saturation-hand-height, 200px), 35%) auto minmax(0, 1fr);
-}
-
-.left.withLanding.withHand {
-  grid-template-rows: min(var(--saturation-queue-height, 160px), 40%) auto min(var(--saturation-landing-height, 140px), 30%) auto min(var(--saturation-hand-height, 200px), 30%) auto minmax(0, 1fr);
-}
-
 .right {
   display: grid;
   /* The map's handle sets its height; the detail under it keeps room for its header. */

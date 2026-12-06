@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { HandFixes, spotAreasOf, tileDefectOf, HandFixTimes, headTextOf, hmText, shelfOf, spanText } from './HandFixes';
+import { HandFixes, spotAreasOf, tileDefectOf, headTextOf, shelfOf, spanText } from './HandFixes';
 import { FixShelf, shelfCountsOf } from './FixShelf';
 import type { HandFixBatch } from './saturation.types';
 
@@ -23,12 +23,6 @@ describe('hand-fix card', () => {
     expect(headTextOf(landed, 12, now)).toBe('batch 5 · 12/12 · landed 17m58s');
   });
 
-  it('lists each earlier batch with its fixes and its fixing, landing and whole times', () => {
-    render(<HandFixTimes data={{ per: 12, batches: [landed, live] }} stamp={{ asOf: Date.parse('2026-11-30T22:00:30-05:00'), arrived: performance.now() }} />);
-    expect(screen.getByLabelText('Spot fix round times').querySelector('header')!.textContent).toBe('Spot fix roundsbatch 8 · 5/12 · 24m · fixing');
-    const cells = screen.getByRole('table').querySelectorAll('tr')[1]!.querySelectorAll('td');
-    expect([...cells].map((c) => c.textContent)).toEqual(['5', '12', '14m', '4m', '18m']);
-  });
 });
 
 describe('HandFixes', () => {
@@ -93,11 +87,3 @@ describe('shelfOf', () => {
   });
 });
 
-describe('hmText', () => {
-  it('spells spans in hours and minutes only, days folded into hours', () => {
-    expect(hmText(545)).toBe('9m');
-    expect(hmText(4164)).toBe('1h09m');
-    expect(hmText(2 * 86_400 + 3 * 3600 + 3 * 60)).toBe('51h03m');
-    expect(hmText(null)).toBe('–');
-  });
-});

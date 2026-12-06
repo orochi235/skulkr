@@ -7,7 +7,6 @@ import { RunCard, RunClock } from './RunCard';
 import { timedLines } from './RunRow';
 import { Pulse, lastLineAtOf } from './Pulse';
 import type { FixShelf as FixShelfData, HandFixBatch, HandFixes as HandFixesData, SaturationLedger } from './saturation.types';
-import s from './HandFixes.module.css';
 
 /** Seconds in their two most significant units, the second left out at zero: `9m05s`, `1h09m`, `2d03h`, `1d`; a
  *  dash for none. */
@@ -18,13 +17,6 @@ export const spanText = (seconds: number | null): string => {
   const lead = Math.max(0, parts.findIndex(([n]) => n > 0));
   const next = parts[lead + 1];
   return `${parts[lead]![0]}${parts[lead]![1]}${next && next[0] > 0 ? `${String(next[0]).padStart(2, '0')}${next[1]}` : ''}`;
-};
-
-/** Seconds as hours and minutes, to the nearest minute, days folded into hours: `9m`, `1h09m`, `49h03m`; a dash for none. */
-export const hmText = (seconds: number | null): string => {
-  if (seconds === null || !Number.isFinite(seconds)) return '–';
-  const m = Math.round(Math.max(0, seconds) / 60);
-  return m >= 60 ? `${Math.floor(m / 60)}h${String(m % 60).padStart(2, '0')}m` : `${m}m`;
 };
 
 /** Seconds from ISO `from` to `to`, null where either is missing. */
@@ -143,38 +135,4 @@ export function HandFixes({ data, ...rest }: {
 }) {
   const newest = data.batches.at(-1);
   return newest?.phase === 'fixing' ? <SpotCard batch={newest} {...rest} /> : null;
-}
-
-/** The left column's hand-fix pane: the newest batch in its head, then a row for each batch before it, newest first,
- *  with its fixes and its fixing, landing and whole times. */
-export function HandFixTimes({ data, stamp }: { data: HandFixesData; stamp: Stamp }) {
-  const newest = data.batches.at(-1);
-  if (!newest) return null;
-  const earlier = data.batches.slice(0, -1).toReversed();
-  return (
-    <section className={s.pane} aria-label="Spot fix round times">
-      <header className={s.head}><h2 className={s.title}>Spot fix rounds</h2><span className={s.live}>{headTextOf(newest, newest.phase === 'landed' ? null : newest.size ?? null, nowOf(stamp))}</span></header>
-      <div className={s.scroll}>
-        <table className={s.table}>
-          <thead>
-            <tr><th className={s.name}>batch</th><th>fixed</th><th>fixing</th><th>landing</th><th>total</th></tr>
-          </thead>
-          <tbody>
-            {earlier.map((b) => {
-              const t = timesOf(b);
-              return (
-                <tr key={b.n}>
-                  <td className={s.name}>{b.n}</td>
-                  <td>{b.fixed.toLocaleString('en-US')}</td>
-                  <td>{hmText(t.fixing)}</td>
-                  <td>{hmText(t.landing)}</td>
-                  <td>{hmText(t.total)}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-    </section>
-  );
 }
