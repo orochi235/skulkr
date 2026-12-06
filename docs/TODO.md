@@ -2,14 +2,6 @@
 
 Open work on skulkr. Each entry says when it closes.
 
-- [ ] (P1) A landing train never repairs a rider's branch: `landBranches` (`scourLand.mjs`) passes the leader's run
-  number as `round`, so `repairCapstone`'s `earlier` reads every rider as an earlier round's branch and drops it as
-  `left out, not repairable this round`. Seen 2026-12-05 in 235's train: `check:unnameable` failed in
-  `@weasel-js/stroke`, laid at 233's `scour233-stroke_4-b1`, which was dropped without a repair while the leader's
-  Keycaps failure was repaired. The rider then lands alone and pays a second gate. A fix also has to rebuild the
-  rider's branch under its own run number and base (`capstoneRepairer`'s `applyFix` uses the leader's `round` and
-  `commit`). Closes when a capstone failure laid at a rider is repaired in the train's batch.
-
 - [ ] (P3) On the Scour page, a ledger's header (hero, stop gates, cycles, passes chart) is taller than the room the
   map leaves it in a window around 1100 px tall, so the defects list and the Files panel beside it get 0 px and show
   nothing until the map's seam is dragged up (seen 2026-12-05, `animator.engine_1`: detail 307 px, all of it header).

@@ -198,7 +198,7 @@ const landBranches = async ({ ctx, cfg, root, lanes, runs, say }) => {
     mkdirSync(join(ctx.nightDir, 'areas', id), { recursive: true });
     writeFileSync(join(ctx.nightDir, 'areas', id, 'fix.mbox'), `${git('format-patch', '--stdout', `${base}..${branch}`)}\n`);
     const fixCommits = git('rev-list', '--reverse', `${base}..${branch}`).split('\n').filter(Boolean);
-    return { area, branch, id, fixCommits, carried: runsIn(git, runs, area, branch, base) };
+    return { area, branch, id, base, round: scour.names.branchOf(branch)?.round, fixCommits, carried: runsIn(git, runs, area, branch, base) };
   });
   gitIn(ctx.frozen)('checkout', '--quiet', '--detach', commit);
   const land = { ...ctx, cfg: scour, root, round, commit, frozenTree: gitIn(ctx.frozen)('rev-parse', 'HEAD^{tree}') };
@@ -206,10 +206,13 @@ const landBranches = async ({ ctx, cfg, root, lanes, runs, say }) => {
   for (const r of read) say(`land: ${r.branch}, ${r.fixCommits.length} commits from fix runs ${r.carried.join(', ')}, onto ${main}`);
   const label = read.map((r) => `scour fix ${r.carried.join(', ')} on ${r.area}`).join('; ');
   const report = await batchAndTest({
-    cfg: scour, root, git, round, commit, date: new Date().toISOString().slice(0, 10), nightDir: ctx.nightDir,
+    cfg: scour, root, git, round, rounds: read.map((r) => r.round), commit, date: new Date().toISOString().slice(0, 10), nightDir: ctx.nightDir,
     branches: read.map((r) => r.branch), results, sweep: undefined, outcomes: {}, merge: true, say, setStep: () => {},
     // Ejecting stands in for the capstone repair unless the config asks for it (docs/scour.md "Ejecting").
-    repair: verifyOf(cfg) && cfg.saturate.landRepair === 'capstone' ? capstoneRepairer(land, { root, results }) : undefined,
+    repair: verifyOf(cfg) && cfg.saturate.landRepair === 'capstone' ? capstoneRepairer(land, { root, results, laneOf: (id) => {
+      const r = read.find((x) => x.id === id);
+      return r ? { round: r.round, commit: r.base } : {};
+    } }) : undefined,
     eject: cfg.saturate.landRepair === 'eject' && checksFor(land) ? createEjector(land, { root, round, lanes: read.map(({ branch, area }) => ({ branch, area })) }) : undefined,
     resolve: cfg.conflicts?.repair ? conflictRepairer(land, { root }) : undefined,
     baseline: verifyOf(cfg) ? gateBaseline(land) : undefined,

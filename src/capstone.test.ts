@@ -243,6 +243,33 @@ describe('a red capstone', () => {
     expect(leftOutIn(state)).toEqual([]);
   });
 
+  it("repairs a landing train's rider, a branch of another of the batch's own runs, rather than leaving it out", async () => {
+    const r = round({ docs: { 'docs/d.md': 'e' } });
+    r.git('checkout', '-q', '-b', 'audit6-src', r.commit);
+    writeFileSync(join(r.root, 'src/a.ts'), 'broken');
+    r.git('commit', '-qam', 'fix src in run 6');
+    r.git('checkout', '-q', 'main');
+    const asked: string[] = [];
+    const said: string[] = [];
+    const cfg = resolveConfig({ name: 't', state: scratch(), git: { push: false }, gate: { name: 'test', command: ['bash', '-c', GATE], cwd: 'batch', failPrefix: 'fleet-fail:' } });
+    const report = await batchAndTest({
+      cfg, root: r.root, git: r.git, round: 5, rounds: [5, 6], commit: r.commit, date: '2026-11-20', nightDir: scratch(),
+      branches: [...r.branches, 'audit6-src'], results: [summary('docs'), summary('src')], sweep: undefined, outcomes: {}, merge: true,
+      say: (l: string) => said.push(l), setStep: () => {}, baseline: undefined,
+      repair: async (id: string) => {
+        asked.push(id);
+        r.git('checkout', '-q', 'audit6-src');
+        writeFileSync(join(r.root, 'src/a.ts'), 'fixed');
+        r.git('commit', '-qam', 'repair');
+        r.git('checkout', '-q', 'main');
+        return { ok: true };
+      },
+    });
+    expect(asked).toEqual(['src']);
+    expect(said.join('\n')).not.toContain('not repairable');
+    expect(report).toMatch(/^main fast-forwarded to \w+/);
+  });
+
   it("keeps an earlier round's blamed branch for a retry when the batch lands only over failures main already has", async () => {
     const r = round({ docs: { 'docs/d.md': 'e' } });
     r.git('checkout', '-q', '-b', 'audit4-src', r.commit);

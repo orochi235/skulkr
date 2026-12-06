@@ -58,7 +58,9 @@ export const failureTextFor = (text, file) => {
  * answers the commits of a branch that is not an area's, the sweep's. Answers `{ ok, commits?, added?, verify }`, `added`
  * the commits the repair made.
  */
-export const capstoneRepairer = (landing, { root, results, mboxOf = () => undefined }) => async (id, files, log, attempt = 1) => {
+/** `laneOf(id)` gives a branch's own `round` and `commit` where they differ from the landing's: a train's rider, rebuilt
+ *  under its own fix run's name and base. */
+export const capstoneRepairer = (landing, { root, results, mboxOf = () => undefined, laneOf = (/** @type {string} */ _id) => /** @type {{ round?: number, commit?: string }} */ ({}) }) => async (id, files, log, attempt = 1) => {
   const ctx = atLandingPriority(landing);
   // The first cycle's names are kept; a later cycle's job and verdict get their own.
   const label = attempt === 1 ? 'capstone' : `capstone-${attempt}`;
@@ -76,7 +78,8 @@ export const capstoneRepairer = (landing, { root, results, mboxOf = () => undefi
   if (!verdict.ok) return { ok: false, verify };
   mkdirSync(join(nightDir, 'areas', id), { recursive: true });
   if (run.mbox !== own) copyFileSync(run.mbox, own);
-  const applied = applyFix(cfg, root, { round, area: id, commit, mbox: own });
+  const lane = laneOf(id);
+  const applied = applyFix(cfg, root, { round: lane.round ?? round, area: id, commit: lane.commit ?? commit, mbox: own });
   if (applied.error) {
     ctx.say(`patch ${id}: the capstone repair did not apply: ${applied.error}`);
     return { ok: false, verify };
@@ -104,7 +107,7 @@ export const repairRefusal = ({ stopped, used, started, fix, cap }) => {
  * branches failures were laid at, `byBranch`, the failing files laid at each, and `unattributed`, the failures no
  * branch reaches.
  */
-export const repairCapstone = async ({ cfg, root, round, commit, batch, logPath, repair, say, mayRepair = /** @type {(started: number) => string} */ (() => ''), attempt = 1 }) => {
+export const repairCapstone = async ({ cfg, root, round, rounds = [round], commit, batch, logPath, repair, say, mayRepair = /** @type {(started: number) => string} */ (() => ''), attempt = 1 }) => {
   const text = readFileSync(logPath, 'utf8');
   const where = failedWhereIn(text, cfg.gate);
   const failing = where.filter(isTestPath);
@@ -142,7 +145,8 @@ export const repairCapstone = async ({ cfg, root, round, commit, batch, logPath,
   const laid = [...byBranch].map(([b, files]) => `${idOf(b)} ${files.length}`).join(', ');
   say(`capstone: ${where.length} failures; ${laid || 'none laid at a branch'}${unattributed.length + unblamed.length ? `; ${unattributed.length + unblamed.length} unattributed` : ''}`);
   // A branch an earlier round left out has its commits in that round's night, not this one's: none to repair here.
-  const earlier = (branch) => cfg.names.branchOf(branch)?.round !== round;
+  // `rounds` are the batch's own: a landing train's riders, each its own fix run, are repaired too.
+  const earlier = (branch) => !rounds.includes(cfg.names.branchOf(branch)?.round);
   let started = 0;
   const tried = await Promise.all([...byBranch].map(async ([branch, files]) => {
     if (earlier(branch)) {

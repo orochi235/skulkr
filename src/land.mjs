@@ -110,7 +110,7 @@ const mergeCycles = (a, b) => {
  * the failures at is reverted on its branch and the batch rebuilt and preflighted again, without the gate, while each
  * test fails fewer.
  */
-export const batchAndTest = async ({ cfg, root, git, round, commit, date, nightDir, branches, results, sweep, outcomes, merge, say, setStep, repair, resolve = /** @type {any} */ (undefined), mayRepair = /** @type {(started: number) => string} */ (() => ''), baseline, checks = /** @type {any} */ (undefined), early = false, lockLabel = `round ${round}`, eject = /** @type {any} */ (undefined), record = /** @type {((tree: string, merged: string[]) => { tip: string, path: string }) | undefined} */ (undefined), leftOut = /** @type {string | null} */ (cfg.state), onLanded = /** @type {(landed: { tip: string, areas: string[] }) => void} */ (() => {}), cleanWaitMs = 0 }) => {
+export const batchAndTest = async ({ cfg, root, git, round, rounds = [round], commit, date, nightDir, branches, results, sweep, outcomes, merge, say, setStep, repair, resolve = /** @type {any} */ (undefined), mayRepair = /** @type {(started: number) => string} */ (() => ''), baseline, checks = /** @type {any} */ (undefined), early = false, lockLabel = `round ${round}`, eject = /** @type {any} */ (undefined), record = /** @type {((tree: string, merged: string[]) => { tip: string, path: string }) | undefined} */ (undefined), leftOut = /** @type {string | null} */ (cfg.state), onLanded = /** @type {(landed: { tip: string, areas: string[] }) => void} */ (() => {}), cleanWaitMs = 0 }) => {
   const idOf = cfg.names.idOf;
   const fixCommits = new Map(results.map((a) => [a.id, a.fixCommits]));
   const main = cfg.git.main;
@@ -240,7 +240,7 @@ export const batchAndTest = async ({ cfg, root, git, round, commit, date, nightD
         continue;
       }
       setStep('repair');
-      const now = await repairCapstone({ cfg, root, round, commit, batch, logPath: own, repair, say, mayRepair, attempt: cycles });
+      const now = await repairCapstone({ cfg, root, round, rounds, commit, batch, logPath: own, repair, say, mayRepair, attempt: cycles });
       cycle = mergeCycles(cycle, now);
       for (const id of now.repaired.map(idOf)) fixCommits.set(id, results.find((a) => a.id === id)?.fixCommits);
       for (const branch of [...now.dropped, ...now.skipped]) {
