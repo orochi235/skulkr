@@ -27,7 +27,11 @@ What you write ships under the repo owner's name.
 
 1. Verify it against the code. A reviewer can be wrong; a finding contradicted by `docs/unruled.md` is not a
    defect.
-2. Reproduce it with a test that fails before the fix (plain example test beside the code).
+2. Reproduce it before you fix it, and keep the reproduction as a test only when it pins behavior someone relies on:
+   a documented contract, a scenario a user or another package can hit, or a mistake likely to come back. A
+   degenerate input no caller passes (NaN, an empty string, a negative size) gets no permanent test: check the fix
+   with a throwaway script or a test you delete before committing, and say so on its report line. Each test runs on
+   every verify and gate from now on; it has to be worth that.
 3. Fix it, the general way: if the same mistake sits elsewhere in your area, fix those too.
    Keep functions under 120 lines and source files under 400; `npm run check:size` (about five seconds) reports
    any past those, and is advisory, so it fails nothing. A function at or past the cap is several steps sharing
