@@ -29,7 +29,7 @@ import { useAuditPalette } from './useAuditPalette';
 import { useSkulkrMap } from './useSkulkrMap';
 import { usePickHistory } from '@dash/pickHistory';
 import { AreaFilesUrl } from '@dash/areaFiles/areaFilesContext';
-import { SNAPSHOT, areaUrlFor, eventsUrlFor, filesUrlFor, logUrlFor, mapUrl, pinUrlFor, tailUrlFor, tenantsUrl } from '@dash/dataSource';
+import { SNAPSHOT, areaUrlFor, eventsUrlFor, areaFilesUrlsFor, logUrlFor, mapUrl, pinUrlFor, tailUrlFor, tenantsUrl } from '@dash/dataSource';
 import { AppTitle } from '@dash/AppTitle';
 import { TenantTitle } from '@dash/tenants/TenantTitle';
 import { titleFor } from '@dash/title';
@@ -252,7 +252,7 @@ export function AuditsPage({ source = {} }: { source?: AuditsSource } = {}) {
   const [asOfRound, chooseAsOf] = useAsOfRound(tenant);
   const [asked, setAsked] = useState(0);
   const eventsUrl = tenant === null || !dev ? null : eventsUrlFor(base, tenant);
-  const filesUrlOf = useMemo(() => (tenant === null || !dev ? null : filesUrlFor(base, tenant)), [base, tenant, dev]);
+  const filesUrlOf = useMemo(() => (tenant === null || !dev ? null : areaFilesUrlsFor(base, tenant)), [base, tenant, dev]);
   const state = useSkulkrMap({ url: tenant === null ? null : mapUrl(base, tenant), everyMs: SNAPSHOT ? Infinity : everyMs, dev, asked, eventsUrl });
   const pinUrl = useMemo(() => (tenant === null ? null : pinUrlFor(base, tenant)), [base, tenant]);
   const pinArea = useMemo(() => (pinUrl ? createPinArea(pinUrl, () => setAsked((n) => n + 1)) : undefined), [pinUrl]);

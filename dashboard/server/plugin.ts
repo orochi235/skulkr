@@ -4,7 +4,8 @@
  * from `skulkr defects <area>`, the end of an area's newest job log in the running round at `<base>api/t/<name>/tail?id=<area>`
  * and the end of the running round's `night.log` at `<base>api/t/<name>/log` (both read here, not through the CLI, as
  * they are asked for every few seconds), and a POST to `<base>api/t/<name>/pin?id=<area>&on=1|0` runs `skulkr pin|unpin <area>`
- * and answers once the map has been built again; `<base>api/t/<name>/events` pushes the map as it changes (`feed.ts`). It runs the pipeline's CLI in a child process, since building a map asks the runner
+ * and answers once the map has been built again, a POST to `<base>api/t/<name>/open?path=<file>` opens a repository file
+ * in the editor (`SKULKR_EDITOR`, else VS Code); `<base>api/t/<name>/events` pushes the map as it changes (`feed.ts`). It runs the pipeline's CLI in a child process, since building a map asks the runner
  * for its jobs and may wait seconds on it, and the server must keep answering meanwhile; requests for one tenant's
  * map that arrive while its build runs share it.
  *
@@ -23,6 +24,7 @@ import { STALE_HEADER, TENANTS_PATH, parseTenantPath } from '../shared/routes.ts
 import { createFeed } from './feed.ts';
 import { createScourFeed } from './scourFeed.ts';
 import { createAreaFiles } from './areaFiles.ts';
+import { OpenRefusal, createEditorLauncher, createOpenFile, editorCommandFor } from './openFile.ts';
 import { jobTailOf, nightLogTailOf } from './jobTail.ts';
 import { listedLedgerOf } from '../src/saturation/fixStatus.ts';
 import type { SaturationLedger } from '../src/saturation/saturation.types.ts';
@@ -39,6 +41,8 @@ export interface SkulkrRunnerOptions {
   readonly cwd?: string;
   /** How a child is started; tests swap it. */
   readonly exec?: typeof execFile;
+  /** How a file is opened in the editor; tests swap it. */
+  readonly launchEditor?: import('./openFile.ts').EditorLauncher;
   /** `false` keeps no map on disk between server runs. */
   readonly cache?: boolean;
   /** The event feed's timings and watcher; tests swap them. */
@@ -333,6 +337,11 @@ export function createRoutes(options: SkulkrRunnerOptions, cli: SkulkrRunner = c
   // One per area asked for, so viewers asking for one area at once share its run.
   const areaRuns = new Map<string, () => Promise<string>>();
   const keptTenants = createKeptMap(() => listTenants(run).then((list) => JSON.stringify(list)), null);
+  const openFile = createOpenFile(async (tenant) => {
+    const list = JSON.parse((await keptTenants()).text) as DashTenant[];
+    const pick = list.find((t) => t.name === tenant)?.registered ? ['--tenant', tenant] : [];
+    return (JSON.parse(await run(['config', ...pick])) as { root: string }).root;
+  }, options.launchEditor ?? createEditorLauncher(editorCommandFor(options.env ?? process.env)));
   const json = (res: ServerResponse, body: Promise<string | KeptAnswer>) => body.then((answer) => {
     const { text, error } = typeof answer === 'string' ? { text: answer, error: null } : answer;
     res.setHeader('Content-Type', 'application/json');
@@ -349,7 +358,7 @@ export function createRoutes(options: SkulkrRunnerOptions, cli: SkulkrRunner = c
     const route = parseTenantPath(path);
     const listing = path.endsWith(`/${TENANTS_PATH}`);
     if (!route && !listing) return next();
-    const method = route?.what === 'pin' || route?.what === 'bump' || route?.what === 'run' || route?.what === 'tier' ? 'POST' : 'GET';
+    const method = route?.what === 'pin' || route?.what === 'open' || route?.what === 'bump' || route?.what === 'run' || route?.what === 'tier' ? 'POST' : 'GET';
     if (req.method !== method && !(route?.what === 'lanes' && req.method === 'POST')) {
       res.statusCode = 405;
       res.end(`${method} only`);
@@ -383,6 +392,12 @@ export function createRoutes(options: SkulkrRunnerOptions, cli: SkulkrRunner = c
     void json(res, tenants.then(async (list) => {
       const mapArgs = tenantArgs(list, tenant, 'map', null);
       if (!mapArgs) throw new Refusal(400, `no tenant ${tenant}; this dashboard reads ${list.map((t) => t.name).join(', ')}`);
+      if (what === 'open') {
+        await openFile(tenant, new URLSearchParams(query).get('path') ?? '').catch((e: Error) => {
+          throw e instanceof OpenRefusal ? new Refusal(e.status, e.message) : e;
+        });
+        return JSON.stringify({ ok: true });
+      }
       if (what === 'saturation') {
         const answer = await saturationOf(tenant, tenantArgs(list, tenant, 'saturation', null)!)();
         return { ...answer, text: summed(answer.text) };

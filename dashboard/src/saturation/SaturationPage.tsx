@@ -5,7 +5,7 @@ import { usePickHistory } from '@dash/pickHistory';
 import { Shell } from '@dash/Shell';
 import { AppTitle } from '@dash/AppTitle';
 import { AreaFilesUrl } from '@dash/areaFiles/areaFilesContext';
-import { SNAPSHOT, filesUrlFor, bumpUrlFor, lanesUrlFor, runUrlFor, ledgerUrlFor, tierUrlFor, mapUrl, saturationUrl, scourEventsUrlFor, tenantsUrl } from '@dash/dataSource';
+import { SNAPSHOT, areaFilesUrlsFor, bumpUrlFor, lanesUrlFor, runUrlFor, ledgerUrlFor, tierUrlFor, mapUrl, saturationUrl, scourEventsUrlFor, tenantsUrl } from '@dash/dataSource';
 import { useScourPush } from './useScourPush';
 import { useSkulkrMap } from '@dash/audits/useSkulkrMap';
 import { PageSwitch } from '@dash/pageView';
@@ -158,7 +158,7 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
   const wholeIds = useMemo(() => (ledger ? [ledger.id, ...ledgers.filter((l) => l.area === ledger.area && l.id !== ledger.id).map((l) => l.id)] : []), [ledger, ledgers]);
   const ledgerUrlOf = useMemo(() => (tenant === null ? null : ledgerUrlFor(base, tenant)), [base, tenant]);
   const whole = useWholeLedgers(ledgerUrlOf, wholeIds, ledgers);
-  const filesUrlOf = useMemo(() => (tenant === null ? null : filesUrlFor(base, tenant)), [base, tenant]);
+  const filesUrlOf = useMemo(() => (tenant === null ? null : areaFilesUrlsFor(base, tenant)), [base, tenant]);
   const wholeLedger = (ledger && whole?.find((l) => l.id === ledger.id)) ?? null;
   // The spot round card's callouts read its areas' defects, which the listing leaves out.
   const spotIds = useMemo(() => spotAreasOf(hand), [hand]);

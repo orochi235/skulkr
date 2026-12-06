@@ -1,4 +1,4 @@
-import { TENANTS_PATH, tenantAreaPath, tenantFilesPath, tenantLedgerPath, tenantSaturationPath, tenantEventsPath, tenantScourEventsPath, tenantMapPath, tenantPinPath, tenantBumpPath, tenantRunPath, tenantTierPath, tenantLanesPath, tenantTailPath, tenantLogPath } from '@shared/routes';
+import { TENANTS_PATH, tenantAreaPath, tenantFilesPath, tenantOpenPath, tenantLedgerPath, tenantSaturationPath, tenantEventsPath, tenantScourEventsPath, tenantMapPath, tenantPinPath, tenantBumpPath, tenantRunPath, tenantTierPath, tenantLanesPath, tenantTailPath, tenantLogPath } from '@shared/routes';
 import type { QueueKind } from './saturation/saturation.types';
 
 /**
@@ -23,6 +23,17 @@ export const areaUrlFor = (base: string, name: string) => (id: string): string =
 /** Where it reads one area's source files in tenant `name`; null for a snapshot, which keeps none. */
 export const filesUrlFor = (base: string, name: string): ((id: string) => string) | null =>
   SNAPSHOT ? null : (id) => `${base}${tenantFilesPath(name)}?id=${enc(id)}`;
+
+/** Where a POST opens one file of tenant `name`'s repository in the editor; null for a snapshot. */
+export const openUrlFor = (base: string, name: string): ((path: string) => string) | null =>
+  SNAPSHOT ? null : (path) => `${base}${tenantOpenPath(name)}?path=${enc(path)}`;
+
+/** Where the page reads an area's files and opens one in tenant `name`; null for a snapshot. */
+export const areaFilesUrlsFor = (base: string, name: string): { files: (id: string) => string; open: (path: string) => string } | null => {
+  const files = filesUrlFor(base, name);
+  const open = openUrlFor(base, name);
+  return files && open ? { files, open } : null;
+};
 
 /** Where a POST pins or unpins one area in tenant `name`; null for a snapshot, which pins nothing. */
 export const pinUrlFor = (base: string, name: string): ((id: string, on: boolean) => string) | null =>

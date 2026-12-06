@@ -32,9 +32,19 @@
 
 .scroll { flex: 1 1 0; min-height: 0; overflow: auto; }
 
-.scroll table { font-size: var(--wzl-font-size-sm); }
+.tree {
+  --wzl-tree-font-size: var(--wzl-font-size-xs);
+  --wzl-tree-row-h: 22px;
+}
 
-.name { font-family: var(--wzl-font-mono); font-size: var(--wzl-font-size-xs); overflow-wrap: anywhere; }
+.name { font-family: var(--wzl-font-mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.lines {
+  composes: numeric from '@weasel-js/theme/numeric.module.css';
+  min-width: 6ch;
+  text-align: end;
+  color: var(--wzl-fg-muted);
+}
 
 .note { margin: 0; font-size: var(--wzl-font-size-sm); color: var(--wzl-fg-muted); }
 

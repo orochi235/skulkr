@@ -50,6 +50,9 @@ npm run serve # the same page built: one bundle, so it loads in a fraction of th
 With no tenant registered it reads the one project the CLI finds: `SKULKR_CONFIG` names its config and `SKULKR_ROOT`
 its root; with neither, `.skulkr/config.mjs` or `skulkr.config.mjs` in the directory the server starts in. Under emilia: `emilia up dev` from this directory.
 
+An area's Files panel lists its files as a tree; clicking a file opens it in the editor on the server's machine:
+VS Code by default, or the command `SKULKR_EDITOR` names (`code -g`, `webstorm`), with the file's path after it.
+
 ## weasel
 
 The page is built on weasel (`@weasel-js/*`), pinned to 2.0.0 from npm. The map's loupe (F2, or the loupe button in

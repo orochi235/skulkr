@@ -11,6 +11,9 @@ export const tenantAreaPath = (name: string): string => `api/t/${encodeURICompon
  *  partition area cut into scour subareas answers its parts' files together. */
 export const tenantFilesPath = (name: string): string => `api/t/${encodeURIComponent(name)}/files`;
 
+/** Where a POST opens one file of tenant `name`'s repository in the editor on the server's machine: `<path>?path=<file>`. */
+export const tenantOpenPath = (name: string): string => `api/t/${encodeURIComponent(name)}/open`;
+
 /** Where a POST pins (`?id=<area>&on=1`) or unpins (`on=0`) an area in tenant `name`. */
 export const tenantPinPath = (name: string): string => `api/t/${encodeURIComponent(name)}/pin`;
 
@@ -52,10 +55,10 @@ export const tenantLedgerPath = (name: string): string => `api/t/${encodeURIComp
 export const STALE_HEADER = 'X-Skulkr-Build-Error';
 
 /** What a tenant route serves. */
-export type TenantRoute = 'map' | 'area' | 'files' | 'pin' | 'bump' | 'run' | 'tier' | 'lanes' | 'tail' | 'log' | 'events' | 'scour-events' | 'saturation' | 'ledger';
+export type TenantRoute = 'map' | 'area' | 'files' | 'open' | 'pin' | 'bump' | 'run' | 'tier' | 'lanes' | 'tail' | 'log' | 'events' | 'scour-events' | 'saturation' | 'ledger';
 
-/** A tenant route's parts: `{ tenant, what }` for `…/api/t/<name>/<map|area|files|pin|bump|run|tier|lanes|tail|log|events|scour-events|saturation|ledger>`, else null. */
+/** A tenant route's parts: `{ tenant, what }` for `…/api/t/<name>/<map|area|files|open|pin|bump|run|tier|lanes|tail|log|events|scour-events|saturation|ledger>`, else null. */
 export function parseTenantPath(path: string): { readonly tenant: string; readonly what: TenantRoute } | null {
-  const m = /\/api\/t\/([^/]+)\/(map|area|files|pin|bump|run|tier|lanes|tail|log|events|scour-events|saturation|ledger)$/.exec(path);
+  const m = /\/api\/t\/([^/]+)\/(map|area|files|open|pin|bump|run|tier|lanes|tail|log|events|scour-events|saturation|ledger)$/.exec(path);
   return m ? { tenant: decodeURIComponent(m[1]!), what: m[2] as TenantRoute } : null;
 }
