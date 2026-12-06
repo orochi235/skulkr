@@ -52,7 +52,9 @@ export interface SkulkrRunnerOptions {
   readonly feed?: Partial<Pick<import('./feed.ts').FeedOptions, 'watch' | 'debounceMs' | 'gapMs' | 'everyMs'>>;
 }
 
-const MAP_TIMEOUT_MS = 120_000;
+/** Long enough that a loaded machine's build finishes: at 120 s every build was killed under load, so the page kept
+ *  the same map for 20 minutes and more (2026-12-06). One build of each kind runs at a time, so a slow one never piles up. */
+const MAP_TIMEOUT_MS = 600_000;
 
 /** Why a CLI run that printed nothing to stderr failed: killed at the timeout, by a signal, or its exit code. */
 const failureOf = (error: ExecFileException): string =>
@@ -73,8 +75,8 @@ const foreground = (pid: number | undefined) => {
 export function createSkulkrRunner({ bin = SKULKR_BIN, env = process.env, cwd, exec = execFile }: SkulkrRunnerOptions = {}): SkulkrRunner {
   const dir = cwd ?? env.SKULKR_ROOT ?? process.cwd();
   return (args) => new Promise((done, fail) => {
-    // A map takes seconds, and a minute or more on a machine a round has loaded; past this it is killed, and the page
-    // keeps the map before it.
+    // A map takes seconds, and minutes on a machine a round has loaded; past this it is killed, and the page keeps the
+    // map before it.
     const child = exec(process.execPath, [bin, ...args], { cwd: dir, env, maxBuffer: 32 * 1024 * 1024, timeout: MAP_TIMEOUT_MS },
       (error, stdout, stderr) => (error ? fail(new Error(String(stderr).trim() || failureOf(error))) : done(String(stdout))));
     foreground(child?.pid);
