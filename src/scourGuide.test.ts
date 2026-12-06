@@ -9,7 +9,7 @@ import { bump, bumpsOf } from './scourBumps.mjs';
 import { fixQueueOf, writeFixQueue } from './scourFixQueue.mjs';
 import { fixShelfOf } from './scourFixStatus.mjs';
 import { openGuidedRunOf } from './scourGuide.mjs';
-import { commitLinesOf, guidedDefectsOf } from './scourGuideLog.mjs';
+import { commitLinesOf, guidedCommittedAtIn, guidedDefectsOf } from './scourGuideLog.mjs';
 import { fixingRunner, project, scratch } from './scourTestKit.ts';
 
 let fleetWas: string | undefined;
@@ -56,7 +56,9 @@ describe('skulkr scour guide', () => {
     expect(fixShelfOf(cfg, ledger, undefined, {}, new Set(), live!.batches)!.statuses).toMatchObject({ D1: { stage: 'analyzing' }, D2: { stage: 'analyzing' } });
 
     await guide('src', 'say', 'taking up D1');
+    expect(guidedCommittedAtIn(join(r.dir, 'jobs', 'src~b1'))).toBeNull();
     commit(r.guide.tree, 'a.ts', 'fix one\n\nDefect: src D1');
+    expect(Date.now() - guidedCommittedAtIn(join(r.dir, 'jobs', 'src~b1'))!).toBeLessThan(60_000);
     const shelf = fixShelfOf(cfg, ledger, undefined, {}, new Set(), live!.batches)!;
     expect(shelf.statuses).toMatchObject({ D1: { stage: 'written' }, D2: { stage: 'analyzing' } });
     expect(commitsIn(join(r.dir, 'jobs', 'src~b1'))).toEqual({ done: 1, of: 2 });

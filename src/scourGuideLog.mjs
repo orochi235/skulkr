@@ -45,6 +45,19 @@ export const guidedCommitsOf = (guide) => {
   }
 };
 
+/** When job directory `dir`'s guided run last committed on its branch past its base, in ms; null for a job not guided,
+ *  one with no commits yet, or where git cannot say. Its session commits without writing to `fix.log`. */
+export const guidedCommittedAtIn = (dir) => {
+  const guide = readJson(join(dir, GUIDED));
+  if (!guide) return null;
+  try {
+    const out = execFileSync('git', ['-C', guide.root, 'log', '-1', '--format=%ct', `${guide.base}..refs/heads/${guide.branch}`], { encoding: 'utf8', timeout: 10_000, stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+    return out ? Number(out) * 1000 : null;
+  } catch {
+    return null;
+  }
+};
+
 /** Job directory `dir`'s `fix.log` as a fixer's would read: with a guided run's commit lines after its own, read from
  *  its branch. Null with no log. */
 export const fixLogTextIn = (dir) => {

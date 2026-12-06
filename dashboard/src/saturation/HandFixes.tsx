@@ -5,6 +5,7 @@ import { STAT_TONE, shelfToneOf, type Stat } from './LedgerHero';
 import { AccountBadge } from './AccountBadge';
 import { RunCard, RunClock } from './RunCard';
 import { timedLines } from './RunRow';
+import { Pulse, lastLineAtOf } from './Pulse';
 import type { FixShelf as FixShelfData, HandFixBatch, HandFixes as HandFixesData, SaturationLedger } from './saturation.types';
 import s from './HandFixes.module.css';
 
@@ -127,6 +128,7 @@ export function SpotCard({ batch, ledgers, onPickDefect, stamp }: {
       clock={<RunClock word="batch" tip="Since the batch branch was made." reading={elapsedReading(batch.start, null, true, stamp)} />}
       stats={{ label: 'This batch', stats: handStatsOf(batch, per, shelf) }}
       chart={<FixShelf shelf={shelf} landed={NO_LANDED} onPickDefect={pick} traced={traced} onTrace={setTraced} />}
+      pulse={batch.start && <Pulse at={lastLineAtOf(handLogOf(batch)) ?? batch.start} stamp={stamp} />}
       log={batch.start ? timedLines(handLogOf(batch)) : []}
     >
       {hovered && <DefectCallout ledger={hovered.ledger} id={hovered.id} at={at} />}

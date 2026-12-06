@@ -2,12 +2,6 @@
 
 Open work on skulkr. Each entry says when it closes.
 
-- [ ] (P1) A live card shows no sign of life except a landing's (Mike, 2026-12-05: "i have no way of looking at this
-  and knowing whether it updated 10 seconds ago or 10 minutes ago, let alone wtf it did"; kouhai t-971). Landing cards
-  have a log-age dot, "updated … ago", and their last lines (`freshnessOf` and `Activity` in
-  `dashboard/src/saturation/LandingPanel.tsx`, `6729855`); a guided run still fixing and the other live cards
-  (`LiveRun` in `RunRow.tsx`) do not, though each live ledger carries `running.log`. Closes when every live card shows
-  the same.
 - [ ] (P3) The landing speedups of 2026-12-06 are unmeasured on real landings: a guided `--land` verifying before it
   boards and skipping the preflight, the first capstone cycle's repairs beside `main`'s check, and a red landing
   lending the merge lock while its repairs run (`lendMergeLock` in `src/runs.mjs`). Baseline from

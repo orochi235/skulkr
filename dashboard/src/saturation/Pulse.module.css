@@ -1,0 +1,29 @@
+/* A live card's pulse: a dot by how long since it moved, when it did, and anything else timed at the line's end. */
+.pulse {
+  composes: numeric from '@weasel-js/theme/numeric.module.css';
+  display: flex;
+  align-items: baseline;
+  gap: var(--wzl-space-2);
+  margin: 0;
+  padding-inline: var(--wzl-space-2);
+  font-size: var(--wzl-font-size-xs);
+  color: var(--wzl-fg-muted);
+}
+
+.end { margin-inline-start: auto; text-align: end; }
+
+.dot {
+  flex: none;
+  inline-size: 7px;
+  block-size: 7px;
+  border-radius: 50%;
+  align-self: center;
+}
+
+.fresh { background: var(--wzl-success); animation: beat 1.6s ease-in-out infinite; }
+.quiet { background: var(--wzl-warning); }
+.stale { background: var(--wzl-danger); }
+
+@keyframes beat { 50% { opacity: 0.35; } }
+
+@media (prefers-reduced-motion: reduce) { .fresh { animation: none; } }

@@ -25,11 +25,11 @@ export function RunClock({ word, tip, reading, onClick }: { word: string; tip?: 
  * One card in the Scour page's top row, the frame every kind of run is drawn in so they stay alike: a header of its pill
  * (what it does, in that kind's color), its title (a button with `onTitle`), `marks` (pass pills, a stage), muted `facts`,
  * the clock pushed to the corner, `about`, and `below` (lines of their own under the title); then its figures in a box
- * with `chart` beside them, its job lines, and the newest of its log.
+ * with `chart` beside them, its job lines, its `pulse` (when it last moved), and the newest of its log.
  */
-export function RunCard({ label, pill, title, onTitle, marks, facts, clock, about, below, stats, chart, jobs, log, children, host }: {
+export function RunCard({ label, pill, title, onTitle, marks, facts, clock, about, below, stats, chart, jobs, pulse, log, children, host }: {
   label?: string; pill: string; title: ReactNode; onTitle?: () => void; marks?: ReactNode; facts?: ReactNode; clock: ReactNode; about?: ReactNode;
-  below?: ReactNode; stats?: { label: string; stats: readonly Stat[] } | null; chart?: ReactNode; jobs?: ReactNode; log?: readonly string[];
+  below?: ReactNode; stats?: { label: string; stats: readonly Stat[] } | null; chart?: ReactNode; jobs?: ReactNode; pulse?: ReactNode; log?: readonly string[];
   /** Drawn last, over the card: a callout. */
   children?: ReactNode;
   host?: HTMLAttributes<HTMLElement>;
@@ -52,6 +52,7 @@ export function RunCard({ label, pill, title, onTitle, marks, facts, clock, abou
         {chart && <div className={s.chart}>{chart}</div>}
       </div>}
       {jobs}
+      {pulse}
       {log && log.length > 0 && <pre className={s.log}>{log.join('\n')}</pre>}
       {children}
     </article>

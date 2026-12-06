@@ -12,7 +12,7 @@ import { isHalted } from './scourHalt.mjs';
 import { parseFindings } from './findings.mjs';
 import { lineTextOf, loggedFindings } from './progress.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
-import { fixLogTextIn } from './scourGuideLog.mjs';
+import { fixLogTextIn, guidedCommittedAtIn } from './scourGuideLog.mjs';
 
 /** The scour process's own log in a ledger's directory, started over by each process that holds the ledger. */
 export const scourLogOf = (cfg, area) => join(ledgerDirOf(cfg, area), 'scour.log');
@@ -78,7 +78,8 @@ export const newestLogIn = (dir) => {
 /**
  * Each job a scour process has out, from its occasion directories under `jobs/`: the occasion's key, when its
  * directory was made (`started`, the pass or batch's start), the step its
- * newest log is for (`review`, `match1`, …), when that log last changed, its last line worth reading, its last few
+ * newest log is for (`review`, `match1`, …), when that log last changed (or a guided run last committed, if later), its
+ * last line worth reading, its last few
  * `skulkr:` lines (`recent`), and onto's
  * progress counter where the job prints one.
  */
@@ -107,7 +108,7 @@ const jobsIn = (dir) => {
       key: occasion.name,
       started,
       step: newest.f.replace(/\.log$/, ''),
-      at: new Date(newest.mtimeMs).toISOString(),
+      at: new Date(Math.max(newest.mtimeMs, guidedCommittedAtIn(join(root, occasion.name)) ?? 0)).toISOString(),
       line: lines.findLast((l) => !PROGRESS.test(l)) ?? null,
       recent: recentOf(lines),
       progress: counter ? { done: Number(counter[1]), of: Number(counter[2]) } : null,

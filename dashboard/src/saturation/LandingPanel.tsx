@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
 import { Button, DialogTrigger } from 'react-aria-components';
 import { Popover, PopoverDialog } from '@weasel-js/ui/components/Popover';
-import { duration, relative } from '@weasel-js/quantity';
+import { duration } from '@weasel-js/quantity';
 import { LiveQuantity } from '@weasel-js/ui/components/LiveQuantity';
-import { agoReading, elapsedReading, type Stamp } from '@dash/audits/liveTime';
+import { elapsedReading, type Stamp } from '@dash/audits/liveTime';
 import type { GuidedList, HandFixBatch, SaturationLedger, ScourLanding, WaitingBranch } from './saturation.types';
 import { spotBranchOf, spotNowOf } from './HandFixes';
 import { LiveRun, ridersOf } from './RunRow';
@@ -14,6 +14,7 @@ import { RunTag } from './RunTag';
 import s from './LandingPanel.module.css';
 import { LANDING_STAGES } from './landingStages';
 import { StageBadge } from './StageBadge';
+import { Pulse } from './Pulse';
 
 /** `landings`, furthest along first (by `LANDING_STAGES`), the newest first within a stage. */
 export const landingsByStage = (landings: readonly ScourLanding[]): ScourLanding[] =>
@@ -24,31 +25,17 @@ export const landingsByStage = (landings: readonly ScourLanding[]): ScourLanding
 export const nowOf = (l: ScourLanding): string =>
   l.repairs?.length ? l.repairs.map((r) => `${r.kind} repair of ${r.area}: ${r.now ?? r.phase}`).join(' · ') : l.line;
 
-const AGO = relative();
 const ELAPSED = duration();
-
-/** How long since a landing's log last gained a line, at the snapshot: `fresh` under two minutes, `quiet` under ten,
- *  else `stale`, a gate or repair that may have hung. */
-export const freshnessOf = (at: string, stamp: Stamp): 'fresh' | 'quiet' | 'stale' => {
-  const ms = stamp.asOf - Date.parse(at);
-  return ms < 120_000 ? 'fresh' : ms < 600_000 ? 'quiet' : 'stale';
-};
 
 const clockOf = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
 
-/** A landing's pulse, when its log last moved and how long it has been landing, then its newest lines with their times. */
+/** A landing's pulse (`Pulse`), with how long it has been landing, then its newest lines with their times. */
 function Activity({ landing: l, stamp }: { landing: ScourLanding; stamp: Stamp }) {
   if (!l.at) return null;
-  const fresh = freshnessOf(l.at, stamp);
-  const ago = agoReading(l.at, stamp);
   const landing = elapsedReading(l.since, null, true, stamp);
   return (
     <>
-      <p className={s.pulse}>
-        <span className={`${s.dot} ${s[fresh]}`} aria-hidden />
-        {ago && <span>updated <LiveQuantity reading={ago} display={AGO} /></span>}
-        {landing && <span className={s.for}>landing for <LiveQuantity reading={landing} display={ELAPSED} /></span>}
-      </p>
+      <Pulse at={l.at} stamp={stamp} end={landing && <>landing for <LiveQuantity reading={landing} display={ELAPSED} /></>} />
       {l.steps && l.steps.length > 0 && (
         <ol className={s.steps} aria-label={`${l.area}'s landing, its newest lines`}>
           {l.steps.map((x, k) => <li key={k}><time dateTime={x.at}>{clockOf(x.at)}</time><span title={x.text}>{x.text}</span></li>)}

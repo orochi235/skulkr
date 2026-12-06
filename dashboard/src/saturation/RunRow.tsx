@@ -18,6 +18,7 @@ import { mostCommonOf } from './mostCommon';
 import { STAT_TONE, leftStatOf, nextDefectStatOf, nextNewStatOf, passStatOf, shelfToneOf, type Stat } from './LedgerHero';
 import type { ListedLedger, ScourHistoryRow, ScourJob, ScourLanding, ScourLive, SaturationLedger, Tally } from './saturation.types';
 import { StageBadge } from './StageBadge';
+import { Pulse, lastMovedOf } from './Pulse';
 import { RunCard, RunClock } from './RunCard';
 import { AreaFilesHover } from '@dash/areaFiles/AreaFilesHover';
 import s from './RunRow.module.css';
@@ -232,6 +233,7 @@ export function LiveRun({ ledger: l, delve, start = null, riders = [], onPick, o
         : <DelveChart ledger={l} max={r.max} live={r.does === 'delve'} onPickDefect={pickDefect} traced={traced} onTrace={setTraced} fold={fold}
           from={start ?? 1} />}
       jobs={r.jobs.length > 0 && <ul className={s.jobs}>{r.jobs.map((j) => <JobLine key={j.key} job={j} />)}</ul>}
+      pulse={<Pulse at={lastMovedOf(r)} stamp={stamp} />}
       log={[...jobLinesOf(r.jobs), ...timedLines(r.log)]}
     >
       <DefectCallout ledger={l} id={traced} at={at} />
