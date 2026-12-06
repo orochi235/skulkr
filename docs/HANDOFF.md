@@ -18,8 +18,10 @@ weasel` (run from `~/src/weasel`); pick the area with the most open, skipping on
 
 **Rounds 240-263 landed on weasel `main`** (260 at 9a1121d107, 263 at f82237be7a). Mike (2026-12-06, session
 skulkr-88), word for word: "add another 5 guided fix rounds", then "ok, carry on, but add another 5 to the queue":
-**rounds 264-269 owed** (kouhai t-992). **Done (t-992):** 264, 265, 268, 269, 270, and 275 landed, the last at weasel d931f8478f; another session ran 266,
-267, and 271-274. Nothing is owed here until Mike queues more. Briefs in the
+**rounds 264-269 owed** (kouhai t-992). **Done (t-992):** 264, 265, 268, 269, 270, and 275 landed, the last at weasel d931f8478f.
+Mike (2026-12-06 ~11:50), word for word: "do another 20 rounds. pass the baton as needed" (**kouhai t-1002**, 20 rounds
+counted by rounds this chain runs, not run numbers). Rounds done: 0 of 20. Fixing: 285 `ui.components.Slider.hooks`,
+286 `ui.components.PanelCells.render`. Briefs in the
 scratchpad below. **When context runs high, `pass-the-baton` unasked; never stop at a handoff.** The brief template runs `check:unnameable` on the fleet when a fixer changes a public type.
 
 **`skulkr scour carry`, built and run (t-995 done; skulkr 51f279f, 8b0fb7a, 4257279, 76e900e).** It carried 15
