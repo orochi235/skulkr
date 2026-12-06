@@ -25,7 +25,13 @@ under a ruling made at Mike's ask: "let's add the two remaining prefs.store defe
 **264-269 are the successor's**, the same way. The brief template now runs `check:unnameable` on the fleet when a
 fixer changes a public type (256 failed its verify on it).
 
-**`skulkr scour carry`, building (kouhai t-995).** Mike: "plot.gantt didn't seem to pick up history when it was
+262 fixed both (prefs.store, a public `PrefsMigration` change with a minor changeset) and was landing at the last
+update; 263's fixer was still running. 260's verify failed (two `kitBindingCollisions.test.tsx` tests: its D14 tie bucketing
+newly reports doubleClick ties on diagram layers); its fixer was sent the failure. When it reports: `scour guide
+routing.tools.reflection` (takes it back up), then `--land` again.
+
+**`skulkr scour carry`, built and run (t-995 done; skulkr 51f279f, 8b0fb7a, 4257279, 76e900e).** It carried 15
+ledgers on weasel; `svg.smil` was held by round 263 and carries on the next delve cut. Background, for the record: Mike: "plot.gantt didn't seem to pick up history when it was
 renamed. can we make sure we fix this everywhere?" A recut moved files between areas and nothing moved their ledgers:
 41 of 505 weasel ledgers list files another area holds (`plot_2` → `plot.gantt`, `text_3` → `text.runs`). The design
 and brief: `/private/tmp/claude-501/s/717259512869/scratchpad/carry-brief.md` (copy it into `docs/scour.md` if the
