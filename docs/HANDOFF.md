@@ -39,7 +39,9 @@ skulkr-88 ended before it reported, check `git log --oneline -- src/scourCarry.m
 
 How a round runs (each step a call from `~/src/weasel`, `S=/Users/mike/src/skulkr/bin/skulkr.mjs`):
 
-1. `node $S scour guide <area> --tenant weasel` opens run N on the plan's first batch and prints its worktree.
+1. `node $S scour guide <area> --tenant weasel` opens run N over every batch the plan makes, at the first, and prints its
+   worktree. After a batch's fixer reports, `scour guide <area> --next` opens the next batch on its tip (a fresh fixer
+   per batch, `fill.sh` reading the newest `jobs/*/scour.md`); `--land` after the last lands them all (skulkr 4ade3e5).
 2. `/private/tmp/claude-501/s/316628281817/scratchpad/fill.sh N <area>` writes `brief-N.md` from `guided-brief.md`
    beside it; a background general-purpose subagent is told only "Read your brief at <path> and do exactly what it
    says." Two fixers at once.
