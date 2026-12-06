@@ -38,6 +38,7 @@ export const isDefectClosed = (entry: FixStatusEntry | undefined, registry: { re
   isFixSettled(entry, registry, landed)
   || (entry?.verified === true && (entry.status === 'not a defect' || entry.status === 'duplicate'))
   || entry?.status === 'filed'
+  || entry?.status === 'moved'
   || (registry !== null && registry.status !== 'open');
 
 /** A ledger's headline counts: defects found, fixed (every closed one: settled by a fix, or closed without one, as stale,

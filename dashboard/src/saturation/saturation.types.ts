@@ -126,7 +126,7 @@ export type ListedLedger = Omit<SaturationLedger, 'defects' | 'passes' | 'fix'> 
 };
 
 /** What a fix run said of a defect, or that its batch is out now. */
-export type FixStatus = 'fixing' | 'fixed' | 'not a defect' | 'question' | 'not fixed' | 'duplicate' | 'unread' | 'flagged' | 'filed';
+export type FixStatus = 'fixing' | 'fixed' | 'not a defect' | 'question' | 'not fixed' | 'duplicate' | 'unread' | 'flagged' | 'filed' | 'moved';
 
 /** Where a defect being fixed stands in its batch's job (`src/scourFixStage.mjs`). */
 export type FixStage = 'analyzing' | 'writing' | 'written' | 'checking' | 'repairing';

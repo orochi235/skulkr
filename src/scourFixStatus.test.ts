@@ -3,7 +3,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { writeLedger } from './ledger.mjs';
 import { fixWorkOf } from './scourFixQueue.mjs';
-import { fixShelfOf, openTestFor, registryFixedIn, registryLinesIn, withRegistryFixes } from './scourFixStatus.mjs';
+import { fixShelfOf, fixStatusesFor, openTestFor, registryFixedIn, registryLinesIn, withRegistryFixes } from './scourFixStatus.mjs';
 import { BATCH_MAX, fixPlanFor } from './scourTriage.mjs';
 import { project } from './scourTestKit.ts';
 
@@ -63,6 +63,7 @@ describe('a fix plan beside the registry', () => {
     writeLedger(cfg, ledger);
     expect(ledger.defects.map(openTestFor(ledger, []))).toEqual([true, false]);
     expect(fixWorkOf(cfg, 'src', [], new Set())?.open).toBe(1);
+    expect(fixStatusesFor(ledger, [])).toEqual({ D2: { status: 'moved', run: null, branch: null, why: 'moved to lib D4' } });
   });
 
   it('leaves out the defects the registry records fixed, on the shelf and in the queue alike', () => {

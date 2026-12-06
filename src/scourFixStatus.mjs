@@ -106,6 +106,8 @@ export const fixStatusesFor = (ledger, runs) => {
       out[`b${m[1]}`] = { status: 'fixing', run: run.n, branch: null };
     }
   }
+  // A defect `scour carry` moved to the area now holding its file is closed here (docs/scour.md "Carry").
+  for (const d of ledger.defects ?? []) if (d.movedTo) out[d.id] = { status: 'moved', run: null, branch: null, why: `moved to ${d.movedTo.area} ${d.movedTo.id}` };
   return out;
 };
 

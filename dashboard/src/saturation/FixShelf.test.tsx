@@ -52,6 +52,7 @@ describe('FixShelf', () => {
     expect(isFixSettled(undefined, { status: 'fixed' }, new Set([1]))).toBe(true);
     expect(isDefectClosed({ status: 'not a defect', run: 1, branch: 'b', verified: true }, null, new Set([1]))).toBe(true);
     expect(isDefectClosed({ status: 'question', run: 1, branch: 'b', verified: true }, { status: 'open' }, new Set([1]))).toBe(false);
+    expect(isDefectClosed({ status: 'moved', run: null, branch: null }, null, new Set())).toBe(true);
     const filed = { status: 'filed' as const, run: 1, branch: null, ruled: { ruling: 'filed' as const, date: '2026-11-28', in: 'docs/TODO.md' } };
     expect(isDefectClosed(filed, { status: 'open' }, new Set([1]))).toBe(true);
     expect(isDefectHeld({ ask: ['D1', 'D2'], statuses: { D1: filed } }, 'D1')).toBe(false);
