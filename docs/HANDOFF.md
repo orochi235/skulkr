@@ -26,9 +26,7 @@ Rounds (run, area, state): 240 svg.smil fixing; 241 ui.testing fixing.
 - **Mike (2026-12-06 ~00:05): "start on the todos we added, starting with the priority slider"; then (~00:30) "more
   todo entries".** The list is kouhai t-979. Done: priority slider, guided-run tracking, live-card liveness, per-source
   pricing (`ec98d3f`), the partition writer (`6b25e6c`), fix hero cost (`0cb136d`), pass readouts (`4053ba8`); the
-  unscheduled fix ruling was already closed by `b623d1b`. **Next: the spot round's shelf tile label** (TODO P3 "A spot
-  fix round's shelf tile says `(fix run N)`": `shelfOf` in `dashboard/src/saturation/HandFixes.tsx` sets `run: b.n`,
-  and `FixShelf.tsx`'s tile title prints it as a fix run; give a hand tile its own label), then the verify pool entry
+  unscheduled fix ruling was already closed by `b623d1b`; the spot round's shelf tile label (`7447482`). **Next:** the verify pool entry
   (needs a real run to watch, so likely stays open).
 - **Per-source pricing moved weasel's limits** (2026-12-06, README "Pricing by source"): Claude delves $0.86 → $2.48,
   Codex $0.86 → $0.24; weasel's lanes delve with Codex, and the same 217 of 503 queued areas stop either way. Mike has
