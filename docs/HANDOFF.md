@@ -67,11 +67,9 @@ from `~/src/weasel`). Each round: `scour guide <area>` opens it on the plan's ba
 - **Asked Mike, unanswered:** clear `plot.part1_2`'s name before the rename migration. Guided runs 160 and 211 had
   landed inside runs 162's and 207's landings; their state records now say so (Mike: "yes"), and skulkr `9262b32`
   writes that for carried runs from now on.
-- **Scour renames** (Mike: "can we make the renames permanent?", then "yes", incl. bare partition areas): built on
-  skulkr branch `scour-renames` (`.worktrees/scour-renames`, `8406476..eccd312`), unmerged. Merging makes every
-  scour command but `name`/`rename` refuse until `skulkr scour rename --apply` runs, so merge and apply together
-  when no guided run, landing, held ledger or drain is open (229 included). Dry run: `scour rename`. Registry `d-`
-  ids stay stable via `firstArea`.
+- **Scour renames: merged and applied (2026-12-06 ~00:50, skulkr-af).** Mike: "now". Merged at skulkr `53449e4`,
+  applied at weasel `e68e1f58b0` (unpushed until the next landing pushes `main`). Mike chose to clear `text_3`'s and
+  `plot.part1_2`'s names, since the re-cut makes real `text.runs` and `plot.gantt` areas; the old ledgers keep their ids.
 
 ## Open with Mike
 
