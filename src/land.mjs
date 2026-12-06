@@ -215,11 +215,11 @@ export const batchAndTest = async ({ cfg, root, git, round, rounds = [round], co
       });
       unchecked = '';
       batch = tested.batch ?? batch;
-      let early = null;
+      let beside = null;
       if (tested.mainLater) {
         if (failuresIn(tested.log, cfg.gate)) {
           setStep('repair');
-          early = repairCapstone({ cfg, root, round, rounds, commit, batch, logPath: tested.log, repair, say, mayRepair, attempt: 1, mainLater: tested.mainLater });
+          beside = repairCapstone({ cfg, root, round, rounds, commit, batch, logPath: tested.log, repair, say, mayRepair, attempt: 1, mainLater: tested.mainLater });
         }
         Object.assign(tested, await tested.mainLater);
       }
@@ -231,7 +231,7 @@ export const batchAndTest = async ({ cfg, root, git, round, rounds = [round], co
       const failures = failuresIn(own, cfg.gate);
       if (!failures || !(repair || eject)) {
         // Every failure is `main`'s: the repairs started beside its check apply nothing.
-        if (early) await early;
+        if (beside) await beside;
         break;
       }
       if (cycles > 0 && !(failures < before)) break;
@@ -257,7 +257,7 @@ export const batchAndTest = async ({ cfg, root, git, round, rounds = [round], co
         continue;
       }
       setStep('repair');
-      const now = await (early ?? repairCapstone({ cfg, root, round, rounds, commit, batch, logPath: own, repair, say, mayRepair, attempt: cycles }));
+      const now = await (beside ?? repairCapstone({ cfg, root, round, rounds, commit, batch, logPath: own, repair, say, mayRepair, attempt: cycles }));
       cycle = mergeCycles(cycle, now);
       for (const id of now.repaired.map(idOf)) fixCommits.set(id, results.find((a) => a.id === id)?.fixCommits);
       for (const branch of [...now.dropped, ...now.skipped]) {
