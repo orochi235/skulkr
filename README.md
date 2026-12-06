@@ -716,6 +716,14 @@ So while fresh areas remain the limit sits at four times the opening price ($1.4
 itself once every area has been delved and the cheap defects are gone. It is priced again before each pass, and the
 progress line, `ls --json`'s `limit`, the stop reason and the Scour page say what it is and how it was set.
 
+**Pricing by source** (2026-12-06). Every price is for the reviewers the command runs (`--sources`, else
+`saturate.sources`): a ledger's next defect costs the average of its last five passes by those sources, the opening
+price pools each ledger's first five passes by them, and the going rate is the median over the areas they have delved.
+The new defects a pass should find stay the area's, whoever found them. A ledger they never ran on is priced by every
+pass, and a source with no ledger of its own goes by every source's. On weasel (2026-12-06) a Codex pass cost $0.23
+and found 3.2 new defects, a Claude pass $0.91 and 1.1: one pooled rate put the limit at $0.86, where Claude's own
+is $2.48 and Codex's $0.24.
+
 **Pricing by density.** `saturate.priceBy: 'kloc'`, or `--price-by kloc` on `scour next`, `delve` and `run`, prices the
 next defect per defect per thousand lines: its price times the area's lines over 1,000, what the next pass costs for
 each defect per thousand lines it removes. A pass costs much the same whatever an area's size, so a big area finds

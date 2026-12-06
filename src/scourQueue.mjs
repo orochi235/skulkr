@@ -11,27 +11,27 @@ import { fixRunsIn } from './scourFixStatus.mjs';
 import { LOW, allNormal, byLevel } from './tiers.mjs';
 
 /**
- * Each candidate's next defect: its ledger's price from two passes on, the pooled opening price before, in
- * `pricing.priceBy`'s unit; `stopped` where its own stop rule already holds; `known`, its defects found per thousand lines;
+ * Each candidate's next defect, priced by `ruleFor(id)` (`scourRuleOf`'s): its ledger's price from two passes on, the
+ * pooled opening price before, in the rule's unit; `stopped` where its own stop rule already holds; `known`, its defects found per thousand lines;
  * `begun`, whether its ledger holds a pass; `tier`, its level from `tier` (an area id's, `tiers.mjs`); `cycled`, whether
  * it is in `cycled` (`cycledIn`, a fix run has landed for it). An `off` area is stopped, and so is a `low` one whose ledger holds `saturate.minPasses` passes.
  */
-export const candidatePricesOf = (cfg, root, ids, rule, pricing, tier = allNormal, cycled = cycledIn(fixRunsIn(cfg))) => ids.map((id) => {
+export const candidatePricesOf = (cfg, root, ids, ruleFor, tier = allNormal, cycled = cycledIn(fixRunsIn(cfg))) => ids.map((id) => {
   const level = tier(id);
   if (level === 'off') return { id, usd: undefined, stopped: 'tier off', known: 0, begun: false, tier: level, cycled: cycled.has(id) };
   const ledger = ledgerOf(cfg, id);
   const own = ledger ? estimateOf(ledger).own : 0;
   const low = level === LOW && own >= (cfg.saturate.minPasses ?? 0) ? `priority 5: ${own} passes` : null;
-  return { ...candidateOf(cfg, root, id, ledger, rule, pricing), tier: level, cycled: cycled.has(id), ...(low ? { stopped: low } : {}) };
+  return { ...candidateOf(cfg, root, id, ledger, ruleFor(id)), tier: level, cycled: cycled.has(id), ...(low ? { stopped: low } : {}) };
 });
 
-const candidateOf = (cfg, root, id, ledger, rule, pricing) => {
-  if (!ledger) return { id, usd: pricing.openingUsd, stopped: null, known: 0, begun: false };
+const candidateOf = (cfg, root, id, ledger, rule) => {
+  if (!ledger) return { id, usd: rule.openingUsd, stopped: null, known: 0, begun: false };
   const begun = ledger.occasions.length > 0;
   const lines = ledgerLinesOf(cfg, root, ledger, id);
   const known = lines ? ledger.defects.length / (lines / 1000) : 0;
-  if (ledger.occasions.length < 2) return { id, usd: pricing.openingUsd, stopped: null, known, begun };
-  const price = nextPriceOf({ ...ledger, lines }, pricing.factor, pricing.priceBy);
+  if (ledger.occasions.length < 2) return { id, usd: rule.openingUsd, stopped: null, known, begun };
+  const price = nextPriceOf({ ...ledger, lines }, rule.factor, rule.priceBy, rule.sources);
   return { id, usd: price.usd, stopped: stopReason(estimateOf(ledger), rule, { price, lines }), known, begun };
 };
 

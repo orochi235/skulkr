@@ -53,16 +53,19 @@ export const priceByOf = (given) => {
 };
 
 /**
- * What a new defect cost over the first passes of every ledger that has had them, pooled; `fallback` with none.
+ * What a new defect cost over the first passes of every ledger that has had them, pooled; `fallback` with none. With
+ * `sources`, over each ledger's first passes by them, where any ledger has had enough.
  * Under `kloc`, spend over defects per thousand lines, from ledgers whose `lines` are known; with none, `fallback`
  * scaled to the median known area, or as given where no ledger's lines are known.
  */
-export const openingPriceOf = (ledgers, fallback, priceBy = 'defect') => {
+export const openingPriceOf = (ledgers, fallback, priceBy = 'defect', sources = undefined) => {
   const kloc = priceBy === 'kloc';
+  const firstOf = (ledger) => (sources ? inOrder(ledger).filter((o) => sources.includes(o.source)) : inOrder(ledger)).slice(0, WINDOW);
+  const priced = sources && ledgers.some((l) => firstOf(l).length >= WINDOW) ? firstOf : (ledger) => inOrder(ledger).slice(0, WINDOW);
   let spent = 0;
   let found = 0;
   for (const ledger of ledgers) {
-    const first = inOrder(ledger).slice(0, WINDOW);
+    const first = priced(ledger);
     if (first.length < WINDOW || (kloc && !ledger.lines)) continue;
     spent += costOf(first);
     const fresh = first.reduce((sum, o) => sum + newAt(ledger, o.n), 0);
@@ -83,13 +86,14 @@ export const stateLedgersOf = (cfg) => {
 };
 
 /**
- * The pricing every price in a command goes by: the calibration `factor`, `priceBy`, the unit, and `openingUsd`, a
- * fresh area's price in it.
+ * The pricing every price in a command goes by: the calibration `factor`, `priceBy`, the unit, `sources`, the reviewers
+ * whose passes price a pass (`nextPriceOf`), and `openingUsd`, a fresh area's price in it.
  */
-export const pricingOf = (cfg, ledgers = stateLedgersOf(cfg), priceBy = cfg.saturate.priceBy ?? 'defect') => ({
+export const pricingOf = (cfg, ledgers = stateLedgersOf(cfg), priceBy = cfg.saturate.priceBy ?? 'defect', sources = cfg.saturate.sources) => ({
   factor: calibrationOf(ledgers).factor,
   priceBy,
-  openingUsd: openingPriceOf(ledgers, cfg.saturate.openingUsdPerDefect, priceBy),
+  sources,
+  openingUsd: openingPriceOf(ledgers, cfg.saturate.openingUsdPerDefect, priceBy, sources),
 });
 
 /**
@@ -112,9 +116,10 @@ export const limitSpecOf = (given) => {
  * passes or more (a price from fewer is noise: ui.components.Timeline stopped rich on 2026-11-26 under a rate set by
  * another delve's second pass), and no more than the opening price while any area of the partition under `root` has
  * fewer (with no `root`, assumed so). The median, not the cheapest, so one area's run of cheap passes cannot set every
- * delve's limit (Mike, 2026-12-05: animator.engine_5's Codex passes took it from about $0.55 to $0.19).
+ * delve's limit (Mike, 2026-12-05: animator.engine_5's Codex passes took it from about $0.55 to $0.19); only ledgers
+ * with a pass by one of `sources`, each priced by those passes.
  */
-export const goingRateOf = (cfg, root, { factor, openingUsd, priceBy = 'defect' }) => {
+export const goingRateOf = (cfg, root, { factor, openingUsd, priceBy = 'defect', sources }) => {
   const dir = scourStateDirOf(cfg);
   const deep = (existsSync(dir) ? readdirSync(dir) : []).flatMap((id) => {
     const ledger = ledgerOf(cfg, id);
@@ -128,38 +133,43 @@ export const goingRateOf = (cfg, root, { factor, openingUsd, priceBy = 'defect' 
       fresh = scourAreasAt(cfg, root, cfg.git.main).some((a) => !delved.has(a.id));
     } catch { /* no partition to read: assumed fresh */ }
   }
-  const prices = deep.map((l) => nextPriceOf(l, factor, priceBy).usd).filter((p) => p !== undefined && Number.isFinite(p));
+  // Priced by `sources`' own passes: a Codex pass cost a quarter of a Claude one on 2026-12-06 (README "Pricing by source").
+  const theirs = sources ? deep.filter((l) => l.occasions.some((o) => sources.includes(o.source))) : deep;
+  const ran = theirs.length ? theirs : deep;
+  const prices = ran.map((l) => nextPriceOf(l, factor, priceBy, sources).usd).filter((p) => p !== undefined && Number.isFinite(p));
   return Math.min(medianOf(prices) ?? Infinity, fresh ? openingUsd : Infinity);
 };
 
 /**
- * The stop rule for a scour command's flags (`max`, `perDefect`, `usd`, `priceBy`), priced by `cfg`'s ledgers; `root`
+ * The stop rule for a scour command's flags (`max`, `perDefect`, `usd`, `priceBy`, `sources`), priced by `cfg`'s ledgers
+ * and the passes of `sources`, the reviewers the command runs; `root`
  * is the project, whose partition says whether fresh areas remain. Its `limit` says how the per-defect limit was set:
  * `{ usd }`, or `{ usd, times, goingUsd }` for a multiple of the going rate, each in the unit `priceBy` names; its
  * `openingUsd` is `pricingOf`'s, a fresh area's price in that unit.
  * @param {any} cfg @param {string | undefined} root
- * @param {{ max?: number, perDefect?: string | number | { times: number }, usd?: number, priceBy?: string }} [flags] @param {any[]} [ledgers]
+ * @param {{ max?: number, perDefect?: string | number | { times: number }, usd?: number, priceBy?: string, sources?: string[] }} [flags] @param {any[]} [ledgers]
  */
-export const scourRuleOf = (cfg, root, { max = cfg.saturate.max, perDefect, usd, priceBy } = {}, ledgers = undefined) => {
-  const pricing = pricingOf(cfg, ledgers, priceByOf(priceBy ?? cfg.saturate.priceBy ?? 'defect'));
+export const scourRuleOf = (cfg, root, { max = cfg.saturate.max, perDefect, usd, priceBy, sources = cfg.saturate.sources } = {}, ledgers = undefined) => {
+  const pricing = pricingOf(cfg, ledgers, priceByOf(priceBy ?? cfg.saturate.priceBy ?? 'defect'), sources);
   const spec = limitSpecOf(perDefect ?? cfg.saturate.stopUsdPerDefect);
   const limit = spec.times === undefined ? spec : (() => {
     const goingUsd = goingRateOf(cfg, root, pricing);
     return { usd: spec.times * goingUsd, times: spec.times, goingUsd };
   })();
-  return { ...stopRuleOf(cfg, max, { perDefect: limit.usd, usd, factor: pricing.factor, priceBy: pricing.priceBy }), limit, openingUsd: pricing.openingUsd };
+  return { ...stopRuleOf(cfg, max, { perDefect: limit.usd, usd, factor: pricing.factor, priceBy: pricing.priceBy }), sources, limit, openingUsd: pricing.openingUsd };
 };
 
 
 /**
- * The price of `ledger`'s next defect: `usd`, the average cost of its last five passes over the new defects its next
- * pass should find (`expectedNew`, Chao2's expectation times `factor`), and `passUsd`, that average. `usd` is
+ * The price of `ledger`'s next defect: `usd`, the average cost of its last five passes (by `sources`, where any are
+ * given and it has some) over the new defects its next pass should find (`expectedNew`, Chao2's expectation times `factor`), and `passUsd`, that average. `usd` is
  * undefined under two passes and Infinity when no new defect is expected. Under `priceBy` `kloc` it is per defect per
  * thousand lines, `usd × lines / 1000`, and undefined where `ledger.lines` is not known.
  */
-export const nextPriceOf = (ledger, factor = 1, priceBy = 'defect') => {
+export const nextPriceOf = (ledger, factor = 1, priceBy = 'defect', sources = undefined) => {
   const occasions = inOrder(ledger);
-  const last = occasions.slice(-WINDOW);
+  const theirs = sources ? occasions.filter((o) => sources.includes(o.source)) : [];
+  const last = (theirs.length ? theirs : occasions).slice(-WINDOW);
   const passUsd = last.length ? costOf(last) / last.length : undefined;
   // The chance a finding is new reads the inherited passes too; the sightings a pass makes, only the ledger's own.
   const own = chao2(occasions, ledger.defects);

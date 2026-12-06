@@ -3,8 +3,8 @@ import { chao2 } from './saturation.mjs';
 import { calibrationOf, nextPriceOf, openingPriceOf, passRowsOf } from './scourPrice.mjs';
 
 /** A ledger whose occasion i (from 1) cost `costs[i-1]` and saw the defects in `seen[i-1]`. */
-const ledgerOf = (seen: string[][], costs = seen.map(() => 1)) => {
-  const occasions = seen.map((_, i) => ({ n: i + 1, source: 'claude', costUsd: costs[i] }));
+const ledgerOf = (seen: string[][], costs = seen.map(() => 1), sources = seen.map(() => 'claude')) => {
+  const occasions = seen.map((_, i) => ({ n: i + 1, source: sources[i], costUsd: costs[i] }));
   const ids = [...new Set(seen.flat())];
   const defects = ids.map((id) => {
     const sightings = seen.flatMap((s, i) => (s.includes(id) ? [i + 1] : []));
@@ -40,6 +40,15 @@ describe('nextPriceOf', () => {
     expect(nextPriceOf(ledgerOf(SEEN), 1, 'kloc').usd).toBeUndefined();
     expect(nextPriceOf({ ...ledgerOf(SEEN), lines: 4000 }, 1, 'defect').usd).toBe(perDefect);
   });
+
+  it('prices a pass by the given sources\' own passes, or by every pass where it has none of theirs', () => {
+    const mixed = ledgerOf(SEEN, [1, 1, 0.25, 0.25, 0.25], ['claude', 'claude', 'codex', 'codex', 'codex']);
+    expect(nextPriceOf(mixed, 1, 'defect', ['claude']).passUsd).toBeCloseTo(1, 10);
+    expect(nextPriceOf(mixed, 1, 'defect', ['codex']).passUsd).toBeCloseTo(0.25, 10);
+    expect(nextPriceOf(mixed, 1, 'defect', ['gemini']).passUsd).toBeCloseTo(0.55, 10);
+    expect(nextPriceOf(mixed).passUsd).toBeCloseTo(0.55, 10);
+    expect(nextPriceOf(mixed, 1, 'defect', ['claude']).expectedNew).toBe(nextPriceOf(mixed).expectedNew);
+  });
 });
 
 describe('calibrationOf', () => {
@@ -65,6 +74,16 @@ describe('openingPriceOf', () => {
     // The worked example finds 13 defects in its first five passes; a ledger with four passes is left out.
     expect(openingPriceOf([ledgerOf(SEEN, [2, 2, 2, 2, 5]), ledgerOf(SEEN.slice(0, 4))], 0.4)).toBeCloseTo(13 / 13, 10);
     expect(openingPriceOf([ledgerOf(SEEN.slice(0, 4))], 0.4)).toBe(0.4);
+  });
+
+  it('pools only the given sources\' first passes, where any ledger has had five, else every source\'s', () => {
+    const twice = [...SEEN, ...SEEN.map((s) => s.map((id) => `${id}2`))];
+    const codexFirst = ledgerOf(twice, [...SEEN.map(() => 0.25), ...SEEN.map(() => 1)], [...SEEN.map(() => 'codex'), ...SEEN.map(() => 'claude')]);
+    // Its first five passes found 13 defects; its five Claude passes after them, 13 more of their own.
+    expect(openingPriceOf([codexFirst], 0.4, 'defect', ['codex'])).toBeCloseTo(1.25 / 13, 10);
+    expect(openingPriceOf([codexFirst], 0.4, 'defect', ['claude'])).toBeCloseTo(5 / 13, 10);
+    expect(openingPriceOf([codexFirst], 0.4)).toBeCloseTo(1.25 / 13, 10);
+    expect(openingPriceOf([codexFirst], 0.4, 'defect', ['gemini'])).toBeCloseTo(1.25 / 13, 10);
   });
 
   it('pools spend over defects per thousand lines under kloc, from ledgers whose lines are known', () => {

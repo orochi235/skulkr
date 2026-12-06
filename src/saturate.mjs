@@ -150,7 +150,7 @@ export const saturateArea = async (cfg, runner, root, id, args, tell) => {
     try {
       for (let pass = 0; ; pass++) {
         const rule = ruleNow();
-        const price = nextPriceOf(ledger, rule.factor, rule.priceBy);
+        const price = nextPriceOf(ledger, rule.factor, rule.priceBy, rule.sources);
         const stats = estimateOf(ledger);
         const stop = stopReason(stats, rule, { price, spentUsd: spentOn(ledger) - startUsd, lines: ledger.lines });
         if (stop) {

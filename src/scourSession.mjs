@@ -254,7 +254,7 @@ export const scourNext = async (cfg, root, id, args, tell, env = process.env) =>
         continue;
       }
       const rule = ruleNow();
-      const stop = stopReason(estimateOf(ledger), rule, { price: nextPriceOf(ledger, rule.factor, rule.priceBy), lines: ledger.lines }) ?? (isHalted(cfg, id) ? HALTED : null);
+      const stop = stopReason(estimateOf(ledger), rule, { price: nextPriceOf(ledger, rule.factor, rule.priceBy, rule.sources), lines: ledger.lines }) ?? (isHalted(cfg, id) ? HALTED : null);
       if (!stop) return give(reviewTask(cfg, root, ledger, say));
       say(`saturate ${id}: stopped, ${stop}`);
       say(`saturate ${id}: report at ${writeReport(cfg, id, ledger, rule)}`);

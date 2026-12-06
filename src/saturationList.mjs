@@ -10,7 +10,8 @@ import { ledgerOf } from './ledger.mjs';
 import { queryIndex } from './recordIndex.mjs';
 import { estimateOf, limitText, sourcesOf, stopReason, trippedGatesOf } from './saturation.mjs';
 import { scourAreasAt } from './scourAreas.mjs';
-import { nextPriceOf, passRowsOf, pricingOf, scourRuleOf } from './scourPrice.mjs';
+import { delveRulesFor } from './scourDelveCut.mjs';
+import { nextPriceOf, passRowsOf, scourRuleOf } from './scourPrice.mjs';
 import { bumpsOf, withBumpsFirst } from './scourBumps.mjs';
 import { plannedIn } from './scourPlans.mjs';
 import { cutOf } from './scourCut.mjs';
@@ -30,7 +31,7 @@ import { rulingsOn, rulingsUnder } from './scourRulings.mjs';
 export const ledgerSummaryOf = (cfg, id, ledger, registered = () => new Map(), rule = scourRuleOf(cfg, undefined)) => {
   const inRegistry = registryLinesOf(ledger, registered);
   const stats = estimateOf(ledger);
-  const price = nextPriceOf(ledger, rule.factor, rule.priceBy);
+  const price = nextPriceOf(ledger, rule.factor, rule.priceBy, rule.sources);
   const costUsd = ledger.occasions.reduce((sum, o) => sum + (o.costUsd ?? 0), 0);
   const inheritedPasses = ledger.carried?.occasions?.length ?? 0;
   return {
@@ -109,12 +110,12 @@ export const ledgerListOf = (cfg, root) => {
     const ledger = ledgerOf(cfg, id);
     return ledger ? [[id, ledger.lines === undefined ? { ...ledger, lines: ledgerLinesOf(cfg, root, ledger, id) } : ledger]] : [];
   });
-  const rule = scourRuleOf(cfg, root, {}, ledgers.map(([, ledger]) => ledger));
+  const ruleFor = delveRulesFor(cfg, root, ledgers.map(([, ledger]) => ledger));
   const runs = fixRunsIn(cfg);
   const rulings = rulingsUnder(cfg, root);
   const lastCommits = lastCommitsFor(cfg, root, ledgers.map(([id, ledger]) => ({ id, files: ledger.files })));
   return ledgers.map(([id, ledger]) => {
-    const summary = ledgerSummaryOf(cfg, id, ledger, registered, rule);
+    const summary = ledgerSummaryOf(cfg, id, ledger, registered, ruleFor(ledger.area));
     const running = liveScourOf(cfg, id);
     const shelf = id === ledger.area ? fixShelfOf(cfg, ledger, runs, undefined, registryFixedIn(registryLinesIn(summary.defects)), running?.batches, rulingsOn(ledger, rulings)) : null;
     return { ...summary, lastCommit: lastCommits[id] ?? null, running, fix: withRegistryFixes(shelf, summary.defects), fixSpend: fixSpendOf(runs, id), fixLandings: fixLandingsOf(runs, id, ledger.occasions) };
@@ -133,7 +134,7 @@ export const scourQueueIn = (cfg, root, list) => {
   const planned = plannedIn(cfg).filter((id) => !held.has(id) && known.includes(id));
   const cut = cutOf(cfg, 'delve').filter((id) => !held.has(id) && known.includes(id) && !planned.includes(id));
   const first = new Set([...planned, ...cut]);
-  const ranked = withBumpsFirst(scourQueueOf(candidatePricesOf(cfg, root, known, scourRuleOf(cfg, root), pricingOf(cfg), tierFor(cfg)), (id) => held.has(id)).map((c) => c.id), bumpsOf(cfg).delve);
+  const ranked = withBumpsFirst(scourQueueOf(candidatePricesOf(cfg, root, known, delveRulesFor(cfg, root), tierFor(cfg)), (id) => held.has(id)).map((c) => c.id), bumpsOf(cfg).delve);
   return { planned, cut, ids: [...first, ...ranked.filter((id) => !first.has(id))] };
 };
 

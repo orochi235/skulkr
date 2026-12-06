@@ -51,6 +51,18 @@ describe('goingRateOf', () => {
     writeLedger(cfg, { ...cheap, occasions: cheap.occasions.map((o) => ({ ...o, costUsd: 0.1 })) });
     expect(goingRateOf(cfg, root, { factor: 1, openingUsd: 99 })).toBeCloseTo(nextPriceOf(ledgerOf('b', SEEN)).usd!, 10);
   });
+
+  it("prices by the given sources' passes, from the areas they delved, or every area where they delved none", () => {
+    const { root, cfg } = project(['a', 'b', 'c']);
+    const codex = (area: string) => { const l = ledgerOf(area, SEEN); return { ...l, occasions: l.occasions.map((o) => ({ ...o, source: 'codex', costUsd: 0.25 })) }; };
+    writeLedger(cfg, ledgerOf('a', SEEN));
+    writeLedger(cfg, codex('b'));
+    writeLedger(cfg, codex('c'));
+    const claude = nextPriceOf(ledgerOf('a', SEEN)).usd!;
+    expect(goingRateOf(cfg, root, { factor: 1, openingUsd: 99, sources: ['claude'] })).toBeCloseTo(claude, 10);
+    expect(goingRateOf(cfg, root, { factor: 1, openingUsd: 99, sources: ['codex'] })).toBeCloseTo(claude / 4, 10);
+    expect(goingRateOf(cfg, root, { factor: 1, openingUsd: 99, sources: ['gemini'] })).toBeCloseTo(claude / 4, 10);
+  });
 });
 
 describe('scourRuleOf', () => {

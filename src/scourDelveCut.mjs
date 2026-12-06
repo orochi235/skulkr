@@ -9,6 +9,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { lanesOf, liveScoursIn } from './lanes.mjs';
 import { scourAreasAt } from './scourAreas.mjs';
+import { scourRuleOf } from './scourPrice.mjs';
 import { bump, bumpsOf } from './scourBumps.mjs';
 import { cutOf, drainCut, liveDrainOf, spawnScour, startDrainOf, writeCut, writeJson } from './scourCut.mjs';
 import { requireSources } from './saturateJobs.mjs';
@@ -28,9 +29,22 @@ export const cutSourcesOf = (cfg) => {
 const writeCutSources = (cfg, map) => writeJson(sourcesFileOf(cfg), map);
 
 /** The sources `area`'s delve reviews with: its own from the cut, else the lanes' `delveSources`, read now. */
-export const delveSourcesFor = (cfg, area) => {
-  const own = cutSourcesOf(cfg)[area];
-  return Array.isArray(own) && own.length ? own : lanesOf(cfg).delveSources;
+export const delveSourcesFor = (cfg, area) => sourcesIn(cutSourcesOf(cfg), lanesOf(cfg).delveSources, area);
+
+const sourcesIn = (cut, lane, area) => (Array.isArray(cut[area]) && cut[area].length ? cut[area] : lane);
+
+/** Each area's stop rule as its next delve would price it (README "Pricing by source"): `scourRuleOf` for
+ *  `delveSourcesFor`'s sources, priced once per set of sources over `ledgers`. */
+export const delveRulesFor = (cfg, root, ledgers = undefined) => {
+  const rules = new Map();
+  const cut = cutSourcesOf(cfg);
+  const lane = lanesOf(cfg).delveSources;
+  return (area) => {
+    const sources = sourcesIn(cut, lane, area);
+    const key = sources.join(',');
+    if (!rules.has(key)) rules.set(key, scourRuleOf(cfg, root, { sources }, ledgers));
+    return rules.get(key);
+  };
 };
 
 /** The live delve drain's pid, or null. */

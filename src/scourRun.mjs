@@ -5,7 +5,7 @@
 import { ledgerOf } from './ledger.mjs';
 import { scourAreasAt } from './scourAreas.mjs';
 import { saturateArea } from './saturate.mjs';
-import { pricingOf, scourRuleOf } from './scourPrice.mjs';
+import { scourRuleOf } from './scourPrice.mjs';
 import { priceUnitFor } from './saturation.mjs';
 import { bump, bumpsOf, withBumpsFirst } from './scourBumps.mjs';
 import { candidatePricesOf, scourQueueOf } from './scourQueue.mjs';
@@ -61,7 +61,7 @@ const runAreas = async (cfg, runner, root, args, say, plan) => {
   };
   const byPrice = () => {
     const rule = scourRuleOf(cfg, root, args);
-    return withBumpsFirst(scourQueueOf(candidatePricesOf(cfg, root, ids, rule, pricingOf(cfg, undefined, rule.priceBy), tier)).filter((c) => !canceled.has(c.id)), bumpsOf(cfg).delve, (c) => c.id);
+    return withBumpsFirst(scourQueueOf(candidatePricesOf(cfg, root, ids, () => rule, tier)).filter((c) => !canceled.has(c.id)), bumpsOf(cfg).delve, (c) => c.id);
   };
   say(`scour run by ${by}: ${ids.length} ${ids.length === 1 ? 'area' : 'areas'}, ${Number.isFinite(budget) ? `$${budget.toFixed(2)} to spend` : 'no budget'}`);
   if (by === 'cheapest') {

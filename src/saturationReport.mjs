@@ -54,7 +54,7 @@ const defectTable = (ledger) => {
 /** The report's Markdown for `ledger`, under the stop rule `rule` (`stopRuleOf`). */
 export const reportText = (ledger, rule) => {
   const sources = [...new Set(ledger.occasions.map((o) => o.source))];
-  const price = nextPriceOf(ledger, rule.factor, rule.priceBy);
+  const price = nextPriceOf(ledger, rule.factor, rule.priceBy, rule.sources);
   const stop = stopReason(estimatesOf(ledger).combined, rule, { price, lines: ledger.lines });
   const unit = priceUnitFor(rule.priceBy);
   const unpriced = rule.priceBy === 'kloc' && !ledger.lines && ledger.occasions.length >= 2 ? " The next defect has no price: the area's lines are not known, so no price limit stops it." : '';

@@ -249,6 +249,9 @@ weasel cutover.
     marks an area off the default `(priority N)`. With no rules, nothing changes.
   - a guided fix run's `--land` refusing a verify that timed out or never ran, after running one that never ran once
     more in a fresh job, rather than landing it with the preflight (docs/scour.md "Guided fix runs", Mike, 2026-12-06).
+  - the per-defect limit, the going rate, the opening price, and each area's next defect priced by the passes of the
+    sources the delve runs, and `ls`, the dashboard, and the queue pricing each area by the sources its next delve
+    would run (`delveRulesFor`; README "Pricing by source", 2026-12-06).
   Everything else stays at parity.
 - Never run a real round from here against a project without being asked: a run spends money and fast-forwards
   that project's `main`.

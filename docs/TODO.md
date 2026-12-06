@@ -2,19 +2,20 @@
 
 Open work on skulkr. Each entry says when it closes.
 
-- [ ] (P3) The landing speedups of 2026-12-06 are unmeasured on real landings: a guided `--land` verifying before it
-  boards and skipping the preflight, the first capstone cycle's repairs beside `main`'s check, and a red landing
+- [ ] (P3) The landing speedups of 2026-12-06 are barely measured on real landings: a guided `--land` verifying before
+  it boards and skipping the preflight, the first capstone cycle's repairs beside `main`'s check, and a red landing
   lending the merge lock while its repairs run (`lendMergeLock` in `src/runs.mjs`). Baseline from
-  `~/.local/state/weasel-skulkr/scour/landings.jsonl` on 2026-12-05: `landMin` median 7.6 clean, 10–35 red. Closes when
-  the next few red landings' `landMin` and the lock wait (`waitedMin.lock`) of landings queued behind them are read
+  `~/.local/state/weasel-skulkr/scour/landings.jsonl` on 2026-12-05: `landMin` median 7.6 clean, 10–35 red. Read
+  2026-12-06 01:00: one red landing since (stroke_4, 26.3 min), which lent the lock to fix 229 for 8 minutes. Closes
+  when a few more red landings' `landMin` and the lock wait (`waitedMin.lock`) of landings queued behind them are read
   against that.
-- [ ] (P2) The per-defect limit's going rate takes one median over every source's passes (`goingRateOf` in
-  `src/scourPrice.mjs`), so with weasel's delves on Codex (2026-12-05) a Codex-priced rate stops Claude delves early and a Claude-priced one lets Codex delves run long. Codex's
-  singletons may also inflate Chao2's unseen count: `animator.engine_5`'s rose from 5.7 to 19.1 over five Codex
-  passes, each finding one defect nobody else saw. The handoff's "$0.16 against $0.90" per pass was wrong (the
-  hand-run Codex passes recorded only the Claude matcher's cost); Codex passes priced on their own tokens ran
-  $0.22–0.25 on 2026-12-05. Closes when the going rate is priced per source (or the choice not
-  to is recorded with numbers), and Codex's share of singletons is measured against Claude's.
+- [ ] (P2) Codex re-sees its own findings far more than another reviewer does, so Chao2 may read a Codex-only area as
+  nearer saturation than it is (measured 2026-12-06 over weasel's ledgers; prices went per source the same day, README
+  "Pricing by source"). Of the defects Codex found first, its next three Codex passes re-saw 81.6% (2,125), but the
+  next three Claude passes only 27.0% (137); Claude's own finds were re-seen 41.9% by the next three Claude passes
+  (1,306). Codex's share of singletons is no higher overall (43.9% against Claude's 44.7%), but in ledgers both ran
+  it is 54.3% against 44.1%, mostly finds Claude never re-sees. Closes when Codex-only areas' unseen estimates are
+  checked against a Claude delve run on the same areas afterward, or the correlation is modeled.
 - [ ] (P2) A `fix` ruling on an area whose delve never stopped leaves the defect unscheduled: weasel's `hud_1` D1 and
   `text-dom_2` D1 were ruled `fix` on 2026-12-02 (weasel `dbdb946f84`, `639866d9ce`), each the area's only open defect
   on a ledger with 0 passes, and neither was in `fix-queue.json` on 2026-12-05, while `devtools.page_2`, ruled the same
