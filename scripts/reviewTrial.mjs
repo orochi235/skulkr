@@ -12,6 +12,7 @@ import { createLocalRunner } from '../src/runner/local.mjs';
 import { loadRunner } from '../src/runner/index.mjs';
 import { createSaturateContext, matchReport, requireSources, runReview } from '../src/saturateJobs.mjs';
 import { onStopSignal } from '../src/scourTeardown.mjs';
+import { localScourConfigOf } from '../src/saturate.mjs';
 import { candidatesUnder, isMature, scoreOf, spread } from './reviewTrialKey.mjs';
 
 const USAGE = `usage: node scripts/reviewTrial.mjs --tenant <name> [options]
@@ -34,12 +35,13 @@ to --out as it finishes, with every raw measurement; the summary is computed fro
   --dry               print the matrix and an estimated cost; run nothing
   --summary <file>    print the summary of an earlier --out; run nothing
   --fleet             run on the configured runner, not this machine: needs Mike's go for the run, naming the nodes
+  --account <dir>     the Claude config dir local jobs run as (default: the account that started this, as a local delve)
   --metered           run on even when a job shows metered usage (five-minute cache only); by default the run stops
   --keep              keep the scratch state (jobs' logs and prompts) instead of deleting it
   -h, --help          this`;
 
 const BOOLEANS = ['dry', 'fleet', 'keep', 'metered'];
-const VALUES = ['tenant', 'configs', 'n', 'areas', 'ledgers', 'min-passes', 'min-resolved', 'min-key', 'at-once', 'out', 'prices', 'summary'];
+const VALUES = ['account', 'tenant', 'configs', 'n', 'areas', 'ledgers', 'min-passes', 'min-resolved', 'min-key', 'at-once', 'out', 'prices', 'summary'];
 const flags = {};
 for (let i = 2; i < process.argv.length; i++) {
   const a = process.argv[i];
@@ -148,7 +150,10 @@ const scratch = join(cfg.state, 'trials', `review-${stamp}`);
 mkdirSync(scratch, { recursive: true });
 mkdirSync(join(out, '..'), { recursive: true });
 writeFileSync(join(scratch, 'limits.json'), `${JSON.stringify({ review: atOnce, agents: atOnce })}\n`);
-const trialCfg = { ...cfg, state: scratch, saturate: { ...cfg.saturate, guardMetered: !flags.metered } };
+// Locally, jobs run as a local delve's do: as this account, never the config's fleet account, on Claude Code's own
+// cache lifetime so the metered guard can read it.
+const runCfg = flags.fleet ? { ...cfg, saturate: { ...cfg.saturate, guardMetered: !flags.metered } } : localScourConfigOf(cfg, { account: flags.account, metered: flags.metered });
+const trialCfg = { ...runCfg, state: scratch };
 const runner = flags.fleet ? await loadRunner(cfg) : createLocalRunner(cfg);
 console.log(`raw passes to ${out}; scratch state ${scratch}${flags.fleet ? '; ON THE FLEET' : ''}`);
 
