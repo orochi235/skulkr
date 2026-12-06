@@ -18,3 +18,12 @@ export const projectVars = (cfg, role) => ({
   // The agent running the role: the instructions file it loads on its own, and who its commits name as co-author.
   instructions: briefAgentOf(cfg, role).instructions, coAuthor: briefAgentOf(cfg, role).coAuthor,
 });
+
+/**
+ * The fixer brief's "Before reporting" section, retitled and filled for a guided fix's session (docs/scour.md "Guided
+ * fix runs"): its test files run in the session's own worktree, so no fleet prefix. Empty when the brief has none.
+ */
+export const guidedChecksOf = (cfg) => {
+  const section = /^## Before reporting\n([\s\S]*?)(?=^## |(?![\s\S]))/m.exec(brief(cfg, 'fixer'))?.[1]?.trim();
+  return section ? `## Before \`--land\`\n\n${fill(section, { ...projectVars(cfg, 'fixer'), onFleet: '', onFleetTests: '' })}\n\n` : '';
+};

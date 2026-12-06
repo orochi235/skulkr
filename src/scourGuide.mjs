@@ -8,6 +8,7 @@
 import { appendFileSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { removeWorktree } from './batch.mjs';
+import { guidedChecksOf } from './brief.mjs';
 import { loggingSay } from './delveLive.mjs';
 import { readJson, writeJson } from './json.mjs';
 import { heldAlive, leaseAt } from './lease.mjs';
@@ -65,7 +66,7 @@ const openGuide = (cfg, root, id, args, say, env) => {
   const guide = { area: id, aliases: aliasesFor(formerIdsIn(cfg, root), id), n: b.n, ids, branch, base, tree, root, defects: b.defects.map((d) => ({ id: d.id, recurrent: d.recurrent, files: filesOf(d, ledger.files) })) };
   const dir = jobDirOf(run, id, b.n);
   mkdirSync(dir, { recursive: true });
-  writeFileSync(join(dir, 'scour.md'), scourFindingsMarkdown(b.defects));
+  writeFileSync(join(dir, 'scour.md'), `${guidedChecksOf(cfg)}${scourFindingsMarkdown(b.defects)}`);
   writeJson(join(dir, GUIDED), guide, 1);
   writeFileSync(join(dir, 'fix.log'), `skulkr: guided by ${session.label}\n`);
   const record = { run: n, area: id, commit: base, on, ledgerCommit: ledger.commit, size: ids.length, guided: true, guide: { n: b.n }, started: new Date().toISOString(), batches: [] };

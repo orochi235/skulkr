@@ -1,7 +1,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { resolveConfig } from '../src/config.mjs';
-import { brief, fill, projectVars } from '../src/brief.mjs';
+import { brief, fill, guidedChecksOf, projectVars } from '../src/brief.mjs';
 
 /** The variables `area.mjs` fills in each brief, beside the project's (`projectVars`). */
 const FILLED: Record<string, string[]> = {
@@ -38,6 +38,15 @@ describe('briefs', () => {
     }
     const weasel = { briefs: { fixer: new URL('../examples/weasel/briefs/fixer.md', import.meta.url).pathname } };
     expect(as(weasel, 'fixer')).toContain('`.skulkr/in/on-fleet test 10 tests -- npx vitest run --maxWorkers=1 <file> <file> …`');
+  });
+
+  it("give a guided fix's session the fixer brief's checks, run in its own worktree", () => {
+    const weasel = resolveConfig({ runner: 'local', name: 'weasel', briefs: { fixer: new URL('../examples/weasel/briefs/fixer.md', import.meta.url).pathname } });
+    for (const cfg of [resolveConfig({}), weasel]) {
+      const text = guidedChecksOf(cfg);
+      expect(text).toMatch(/^## Before `--land`\n\n- The test files you touched/);
+      expect(text).not.toMatch(/\{\{|on-fleet|^## Report/m);
+    }
   });
 
   it('resolve a project brief against the config file\'s directory', () => {
