@@ -14,10 +14,11 @@ export interface Cycle {
 
 const at = (r: ScourHistoryRow) => r.started ?? r.ended ?? '';
 
-/** `area`'s cycles, oldest first, from History's rows, its set-aside ledgers' delves included: delves gather until a fix run closes them; a fix run with no delve
- *  before it is a cycle of its own. */
-export const cyclesOf = (rows: readonly ScourHistoryRow[], area: string): Cycle[] => {
-  const mine = rows.filter((r) => (r.area ?? r.ledger) === area).toSorted((a, b) => at(a).localeCompare(at(b)));
+/** `area`'s cycles, oldest first, from History's rows, its set-aside ledgers' delves included, and those of the area
+ *  `from` whose passes its ledger carries (`carriedFrom`): delves gather until a fix run closes them; a fix run with no
+ *  delve before it is a cycle of its own. */
+export const cyclesOf = (rows: readonly ScourHistoryRow[], area: string, from: string | null = null): Cycle[] => {
+  const mine = rows.filter((r) => (r.area ?? r.ledger) === area || (from !== null && (r.area ?? r.ledger) === from)).toSorted((a, b) => at(a).localeCompare(at(b)));
   const cycles: Cycle[] = [];
   let delves: ScourHistoryRow[] = [];
   for (const r of mine) {
@@ -57,10 +58,10 @@ const passesOf = (r: ScourHistoryRow) => (r.to ?? 0) - (r.from ?? 0) + 1;
 /** The area's cycles as a table, set as the yield grid is: each delve's passes, new defects and spend, then its fix run's
  *  fixed of planned and spend; a stretch a spot fix ended is marked as the map marks one, by its label. A cycle with a delve is picked by clicking its row or its number, as the dropdown picks
  *  it; `picked` is marked. */
-export function Cycles({ rows, area, picked = null, onPick }: {
-  rows: readonly ScourHistoryRow[]; area: string; picked?: number | null; onPick?: (i: number | null) => void;
+export function Cycles({ rows, area, from = null, picked = null, onPick }: {
+  rows: readonly ScourHistoryRow[]; area: string; from?: string | null; picked?: number | null; onPick?: (i: number | null) => void;
 }) {
-  const cycles = cyclesOf(rows, area);
+  const cycles = cyclesOf(rows, area, from);
   if (cycles.length === 0) return null;
   const now = new Date();
   const options = cycleOptionsOf(cycles, area);

@@ -123,7 +123,8 @@ export function LedgerDetail({ ledger, picked: pick, onPickDefect, places = null
   /** The defects whose fixes a landing ejected, every area's (`scour ls --json`'s `ejected`). */
   ejected?: readonly EjectedDefect[] | undefined;
 }) {
-  const cycleOptions = useMemo(() => cycleOptionsOf(cyclesOf(history, ledger.id), ledger.id), [history, ledger.id]);
+  const carriedFrom = ledger.carriedFrom ?? null;
+  const cycleOptions = useMemo(() => cycleOptionsOf(cyclesOf(history, ledger.id, carriedFrom), ledger.id), [history, ledger.id, carriedFrom]);
   const [cycle, setCycle] = useState<number | null>(null);
   useEffect(() => setCycle(null), [ledger.id]);
   const option = cycle === null ? null : cycleOptions[cycle] ?? null;
@@ -170,7 +171,7 @@ export function LedgerDetail({ ledger, picked: pick, onPickDefect, places = null
             )}
           </div>
           <GateChart ledger={ledger} />
-          <Cycles rows={history} area={ledger.id} picked={cycle} onPick={setCycle} />
+          <Cycles rows={history} area={ledger.id} from={carriedFrom} picked={cycle} onPick={setCycle} />
           <section className={s.legend} aria-label="Legend">
             <div><h3 className={s.legendTitle}>Passes</h3><DelveKey codex={hasCodexPass(ledger)} held={hasHeldDefect(ledger)} /></div>
             {ledger.fix && ledger.fix.batches.length > 0 && <div className={s.legendFixes}><h3 className={s.legendTitle}>Fixes</h3><FixShelfKey /></div>}

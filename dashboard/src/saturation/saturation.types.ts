@@ -57,6 +57,8 @@ export interface SaturationLedger {
   readonly own?: number;
   /** A part's passes carried from its parent's ledger, ahead of its own (absent from older servers). */
   readonly inheritedPasses?: number;
+  /** The area whose passes it carries: a part's parent, or the main donor a carry gave it a ledger from. */
+  readonly carriedFrom?: string;
   /** Occasions by source. */
   readonly sources: Readonly<Record<string, number>>;
   readonly costUsd: number;

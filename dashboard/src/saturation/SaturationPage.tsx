@@ -155,8 +155,9 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
   const hand = state.status === 'ready' ? state.handFixes : null;
   const spotRound = useMemo(() => spotRoundPillsOf(hand, fixQueue), [hand, fixQueue]);
   const ledger = ledgers.find((l) => l.id === picked) ?? null;
-  // The listing sums each ledger up; the picked one's detail, and its set-aside ledgers' for its cycles, is asked for whole.
-  const wholeIds = useMemo(() => (ledger ? [ledger.id, ...ledgers.filter((l) => l.area === ledger.area && l.id !== ledger.id).map((l) => l.id)] : []), [ledger, ledgers]);
+  // The listing sums each ledger up; the picked one's detail, and for its cycles its set-aside ledgers' and those of the
+  // area whose passes it carries, is asked for whole.
+  const wholeIds = useMemo(() => (ledger ? [ledger.id, ...ledgers.filter((l) => (l.area === ledger.area || l.area === ledger.carriedFrom) && l.id !== ledger.id).map((l) => l.id)] : []), [ledger, ledgers]);
   const ledgerUrlOf = useMemo(() => (tenant === null ? null : ledgerUrlFor(base, tenant)), [base, tenant]);
   const whole = useWholeLedgers(ledgerUrlOf, wholeIds, ledgers);
   const filesUrlOf = useMemo(() => (tenant === null ? null : areaFilesUrlsFor(base, tenant)), [base, tenant]);

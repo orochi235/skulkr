@@ -34,7 +34,7 @@ describe('carryPlanOf', () => {
     const areas = [{ id: 'svg.smil', files: ['s/a.ts'] }, { id: 'svg.readers', files: ['s/b.ts', 's/r.ts'] }];
     const plan = carryPlanOf([['svg.smil', smil], ['svg.readers', readers]], areas, [], allOpen);
     expect(plan.donors).toMatchObject([{ id: 'svg.smil', retires: false, to: ['svg.readers'] }]);
-    expect([...plan.donors[0].movedTo]).toEqual([['D1', { area: 'svg.readers', id: 'D8' }]]);
+    expect([...plan.donors[0]!.movedTo!]).toEqual([['D1', { area: 'svg.readers', id: 'D8' }]]);
     expect(plan.receivers).toEqual([{ id: 'svg.readers', fresh: false, defects: [expect.objectContaining({ id: 'D8', claim: 'claim D1', carried: expect.objectContaining({ area: 'svg.smil', id: 'D1' }) })] }]);
     // Marked moved, the donor's defect is closed there.
     const marked = { ...smil.defects[0], movedTo: { area: 'svg.readers', id: 'D8' } };
@@ -51,7 +51,7 @@ describe('carryPlanOf', () => {
     const plan = carryPlanOf([['text_3', a], ['text.styles', b]], areas, [], allOpen);
     expect(plan.donors.map((d: any) => [d.id, d.retires])).toEqual([['text_3', false], ['text.styles', true]]);
     const [r] = plan.receivers;
-    expect(r.carried.area).toBe('text_3');
+    expect(r.carried?.area).toBe('text_3');
     expect(r.defects.map((d: any) => [d.id, d.carried.area])).toEqual([['D1', 'text_3'], ['D2', 'text.styles']]);
     const all = withInherited({ ...r, occasions: [] });
     expect(all.defects.map((d: any) => d.sightings)).toEqual([[-3, -2], []]);

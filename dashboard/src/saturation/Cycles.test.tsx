@@ -18,6 +18,19 @@ describe('an area\'s cycles', () => {
     expect(cycles.map((c) => [c.delves.map((d) => d.from), c.fix?.run ?? null])).toEqual([[[1, 6], 7], [[1], null]]);
   });
 
+  it("takes in the delves and fix runs of the area whose passes its ledger carries", () => {
+    const rows = [
+      row({ started: '1', ledger: 'plot_2.c0ffee0000', area: 'plot_2', from: 1, to: 6 }),
+      row({ started: '2', kind: 'fix', ledger: null, area: 'plot_2', run: 228 }),
+      row({ started: '3', kind: 'split', ledger: 'plot_2', area: 'plot_2' }),
+      row({ started: '4', ledger: 'plot.gantt', area: 'plot.gantt', from: 1, to: 2 }),
+      row({ started: '5', ledger: 'other', area: 'other', from: 1, to: 2 }),
+    ];
+    const cycles = cyclesOf(rows, 'plot.gantt', 'plot_2');
+    expect(cycles.map((c) => [c.delves.map((d) => d.ledger), c.fix?.run ?? null])).toEqual([[['plot_2.c0ffee0000'], 228], [['plot.gantt'], null]]);
+    expect(cyclesOf(rows, 'plot.gantt')).toHaveLength(1);
+  });
+
   it('makes a fix run with no delve before it a cycle of its own', () => {
     expect(cyclesOf([row({ kind: 'fix', ledger: null, area: 'a', run: 3 })], 'a')).toEqual([{ delves: [], fix: expect.objectContaining({ run: 3 }) }]);
   });
