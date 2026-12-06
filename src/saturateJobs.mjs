@@ -99,7 +99,7 @@ const taskOf = (cfg, area, key, step) => `${cfg.name}-saturate-${area}-${key}-${
 
 /**
  * One blind review of `area` (`{ id, files }`) by `source`, a round's reviewer job exactly: the config's reviewer brief,
- * its files preloaded where `review.preload` and the agent allow. Answers `{ text, findings, finished, costUsd, minutes }`.
+ * its files preloaded where `review.preload` and the agent allow. Answers `{ text, findings, finished, costUsd, minutes, usage }`, `usage` the job's raw usage record.
  */
 export const runReview = async (ctx, area, key, source) => {
   const cfg = sourceConfigOf(ctx.cfg, source);
@@ -117,7 +117,7 @@ export const runReview = async (ctx, area, key, source) => {
     about: `Blind ${source} review ${key} of area ${area.id} for saturation: lists defects without fixing.`,
   });
   const text = reviewText(readIf(join(to, 'findings.md')), run.reply);
-  return { text, findings: parseFindings(text), finished: run.launched && isFinished(text), costUsd: run.usage?.costUsd ?? 0, minutes: run.minutes ?? 0 };
+  return { text, findings: parseFindings(text), finished: run.launched && isFinished(text), costUsd: run.usage?.costUsd ?? 0, minutes: run.minutes ?? 0, usage: run.usage };
 };
 
 /** One ledger matcher job, its reply unchecked. */
@@ -134,24 +134,26 @@ const runLedgerMatch = async (ctx, area, key, attempt, prompt) => {
     task: taskOf(cfg, area.id, key, `match${attempt}`), logPath: join(to, '..', `match${attempt}.log`),
     about: `Matches saturation occasion ${key} of area ${area.id} against its ledger of defects.`,
   });
-  return { reply: run.reply ?? '', costUsd: run.usage?.costUsd ?? 0, minutes: run.minutes ?? 0, models: run.usage?.models ?? [] };
+  return { reply: run.reply ?? '', costUsd: run.usage?.costUsd ?? 0, minutes: run.minutes ?? 0, models: run.usage?.models ?? [], usage: run.usage };
 };
 
 /**
  * The ledger matcher's checked answer for a report (`{ findings }` parsed, or `{ raw }` to enumerate), tried once
- * more on a reply that does not check out. Answers `{ match, costUsd, minutes, matcher }`, `matcher` the models the reply came from; throws after the second bad reply.
+ * more on a reply that does not check out. Answers `{ match, costUsd, minutes, matcher, usages }`, `matcher` the models the reply came from and `usages` each attempt's raw usage record; throws after the second bad reply.
  */
 export const matchReport = async (ctx, area, key, ledger, report) => {
   const prompt = ledgerMatchPrompt(fill(readFileSync(ctx.cfg.briefPath('ledgerMatch'), 'utf8'), projectVars(ctx.cfg, 'matcher')), ledger, report);
   let costUsd = 0;
   let minutes = 0;
+  const usages = [];
   const errors = [];
   for (let attempt = 1; attempt <= 2; attempt++) {
     const run = await runLedgerMatch(ctx, area, key, attempt, prompt);
     costUsd += run.costUsd;
     minutes += run.minutes;
+    usages.push(run.usage);
     try {
-      return { match: matchOf(run.reply, ledger, report.findings), costUsd, minutes, ...(run.models.length ? { matcher: run.models.join(',') } : {}) };
+      return { match: matchOf(run.reply, ledger, report.findings), costUsd, minutes, usages, ...(run.models.length ? { matcher: run.models.join(',') } : {}) };
     } catch (error) {
       errors.push(error.message);
       ctx.say(`ledger match ${key}: attempt ${attempt} unusable (${error.message})`);
