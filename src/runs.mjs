@@ -6,7 +6,7 @@
 import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { readJson, writeJson as writeJsonAt } from './json.mjs';
-import { heldAlive } from './lease.mjs';
+import { dropClaim, heldAlive, readyLease, waitForLease, waitersOf, yieldLease } from './lease.mjs';
 
 export const runsDir = (state) => join(state, 'runs');
 export const runDir = (round, state) => join(runsDir(state), String(round));
@@ -19,6 +19,41 @@ export const lockHolderOf = (holder) => {
   const who = holder.label ?? (holder.round !== undefined ? `round ${holder.round}` : holder.saturate ? `the landing of ${holder.saturate}` : 'a process');
   return { who, line: Number.isInteger(holder.pid) ? `${who} (pid ${holder.pid})` : who };
 };
+/**
+ * Waits for the merge lock for `about` (`{ round, label }`, or `{ saturate }`), saying once, after `prefix`, who holds
+ * it, and answers its release.
+ */
+export const waitForMerge = (state, about, { say, setStep = (_step, _extra) => {}, prefix = 'batch' }) =>
+  waitForLease(mergeLock(state), about, {
+    onWait: (lease) => {
+      const holder = lockHolderOf(lease);
+      say(`${prefix}: waiting for the merge lock${holder ? `, held by ${holder.line}` : ''}`);
+      if (holder) setStep('merge-wait', { behind: holder.who });
+    },
+  });
+
+/**
+ * Runs `work`, a promise, without the merge lock that `release` holds when another landing waits for it, then takes it
+ * back ahead of any landing that has not given it up (README "merge" step). Answers `{ result, release }`, the
+ * release now holding it.
+ */
+export const lendMergeLock = async (state, about, release, work, { say, setStep, prefix }) => {
+  const [waiter] = waitersOf(mergeLock(state));
+  if (!waiter) return { result: await work, release };
+  yieldLease(mergeLock(state), release, about);
+  say(`${prefix}: gave up the merge lock to ${lockHolderOf(waiter).who} while repairing`);
+  try {
+    const result = await work;
+    readyLease(mergeLock(state));
+    setStep('merge-wait');
+    const again = await waitForMerge(state, about, { say, setStep, prefix });
+    say(`${prefix}: took the merge lock back`);
+    return { result, release: again };
+  } finally {
+    dropClaim(mergeLock(state));
+  }
+};
+
 /** Held from reading what other runs hold through writing this run's status, so two plans never pick one area. */
 export const planLock = (state) => join(state, 'plan.lock');
 

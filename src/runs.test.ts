@@ -1,10 +1,11 @@
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir, uptime } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
+import { leaseAt, takeLease, waitForLease } from './lease.mjs';
 import {
-  areasHeld, claimRound, claimedRounds, clearStatus, lastFinished, lastStartedAt, liveRuns, nightsAt, pruneRuns, requestStop, runDir,
+  areasHeld, claimRound, lendMergeLock, mergeLock, claimedRounds, clearStatus, lastFinished, lastStartedAt, liveRuns, nightsAt, pruneRuns, requestStop, runDir,
   stopRequested, writeStatus, writeSummary,
 } from './runs.mjs';
 
@@ -114,5 +115,68 @@ describe('nightsAt', () => {
     writeSummary(54, { commit: 'c2', nightDir: '/n/54' }, dir);
     writeStatus(55, { commit: 'c1', nightDir: '/n/55' }, dir);
     expect(nightsAt('c1', dir, 55)).toEqual(['/n/53', '/n/52']);
+  });
+});
+
+describe('lending the merge lock', () => {
+  /** Writes a record for a live process other than this one (the test runner's parent) under `dir`. */
+  const other = (dir: string, record: object) => {
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, `${process.ppid}.json`), JSON.stringify({ pid: process.ppid, at: new Date().toISOString(), ...record }));
+  };
+  const quiet = { say: () => {}, setStep: () => {}, prefix: 'capstone' };
+
+  it('keeps the lock through the work when no landing waits', async () => {
+    const dir = state();
+    const release = takeLease(mergeLock(dir), { round: 1 })!;
+    const held: unknown[] = [];
+    const work = Promise.resolve().then(() => held.push(leaseAt(mergeLock(dir))?.round));
+    const lent = await lendMergeLock(dir, { round: 1 }, release, work, quiet);
+    expect(held).toEqual([1]);
+    expect(lent.release).toBe(release);
+    release();
+  });
+
+  it('gives the lock up while the work runs when a landing waits, and takes it back after', async () => {
+    const dir = state();
+    const path = mergeLock(dir);
+    const release = takeLease(path, { round: 1 })!;
+    other(`${path}.waiting`, { round: 2 });
+    const said: string[] = [];
+    let during: unknown;
+    const work = Promise.resolve().then(() => {
+      during = { lock: leaseAt(path), claims: readdirSync(`${path}.next`) };
+      return 'repaired';
+    });
+    const lent = await lendMergeLock(dir, { round: 1 }, release, work, { ...quiet, say: (l: string) => said.push(l) });
+    expect(during).toEqual({ lock: undefined, claims: [`${process.pid}.json`] });
+    expect(lent.result).toBe('repaired');
+    expect(leaseAt(path)).toMatchObject({ pid: process.pid, round: 1 });
+    expect(readdirSync(`${path}.next`)).toEqual([]);
+    expect(said).toEqual(['capstone: gave up the merge lock to round 2 while repairing', 'capstone: took the merge lock back']);
+    lent.release();
+  });
+
+  it('lets a waiter in ahead of a claim still repairing, and none ahead of a ready one', async () => {
+    const path = mergeLock(state());
+    other(`${path}.next`, { yielded: new Date().toISOString(), ready: false });
+    const release = takeLease(path)!;
+    expect(release).toBeTypeOf('function');
+    release();
+    other(`${path}.next`, { yielded: new Date().toISOString(), ready: true });
+    expect(takeLease(path)).toBeUndefined();
+  });
+
+  it('announces a waiter while it waits, and clears it once it takes the lock', async () => {
+    const path = mergeLock(state());
+    writeFileSync(path, JSON.stringify({ pid: process.ppid, at: new Date().toISOString(), round: 1 }));
+    let seen: string[] = [];
+    const waiting = waitForLease(path, { round: 2 }, { pollMs: 5, onWait: () => (seen = readdirSync(`${path}.waiting`)) });
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    rmSync(path);
+    const release = await waiting;
+    expect(seen).toEqual([`${process.pid}.json`]);
+    expect(readdirSync(`${path}.waiting`)).toEqual([]);
+    release();
   });
 });

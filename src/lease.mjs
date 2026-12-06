@@ -4,9 +4,9 @@
  * plan lock are all leases.
  */
 import { execFileSync } from 'node:child_process';
-import { linkSync, mkdirSync, openSync, renameSync, rmSync, writeSync, closeSync } from 'node:fs';
+import { linkSync, mkdirSync, openSync, readdirSync, renameSync, rmSync, writeSync, closeSync } from 'node:fs';
 import { uptime } from 'node:os';
-import { dirname } from 'node:path';
+import { dirname, join } from 'node:path';
 import { sleep } from './after.mjs';
 import { readJson, writeJson } from './json.mjs';
 
@@ -116,11 +116,15 @@ const reclaim = (path) => {
  * function, or `undefined` when a live process holds it.
  */
 export const takeLease = (path, about = {}) => {
+  // A holder that gave the lease up to a waiter, and has finished what it gave it up for, goes first.
+  const first = claimsOf(path).find((c) => c.ready);
+  if (first && first.pid !== process.pid) return undefined;
   mkdirSync(dirname(path), { recursive: true });
   const holder = { pid: process.pid, at: new Date().toISOString(), ...about };
   for (let tries = 0; tries < 2; tries++) {
     try {
       create(path, holder);
+      rmSync(claimFile(path), { force: true });
       let held = true;
       return () => {
         if (!held) return;
@@ -144,10 +148,57 @@ export const amendLease = (path, about) => {
 /** Waits for the lease at `path`, polling every `pollMs`, and answers its `release`. `onWait(holder)` hears once that it waits. */
 /** @param {string} path @param {object} [about] @param {{ pollMs?: number, onWait?: (holder: any) => void }} [opts] */
 export const waitForLease = async (path, about = {}, { pollMs = 15_000, onWait } = {}) => {
-  for (let waited = false; ; waited = true) {
-    const release = takeLease(path, about);
-    if (release) return release;
-    if (!waited) onWait?.(leaseAt(path));
-    await sleep(pollMs);
+  const waiting = join(`${path}.waiting`, `${process.pid}.json`);
+  try {
+    for (let waited = false; ; waited = true) {
+      const release = takeLease(path, about);
+      if (release) return release;
+      if (!waited) {
+        // Announced, so a holder about to spend a while not needing the lease can give it up (`yieldLease`).
+        writeJson(waiting, { pid: process.pid, at: new Date().toISOString(), ...about });
+        onWait?.(leaseAt(path));
+      }
+      await sleep(pollMs);
+    }
+  } finally {
+    rmSync(waiting, { force: true });
   }
 };
+
+/** The live records in directory `dir`, one per process, oldest first by `key`. */
+const liveIn = (dir, key) => {
+  let names;
+  try {
+    names = readdirSync(dir);
+  } catch {
+    return [];
+  }
+  return names.filter((n) => /^\d+\.json$/.test(n)).map((n) => readJson(join(dir, n))).filter(heldAlive)
+    .sort((a, b) => Date.parse(a[key]) - Date.parse(b[key]));
+};
+
+/** The live processes waiting for the lease at `path`, other than this one, longest waiting first. */
+export const waitersOf = (path) => liveIn(`${path}.waiting`, 'at').filter((w) => w.pid !== process.pid);
+
+const claimFile = (path, pid = process.pid) => join(`${path}.next`, `${pid}.json`);
+/** The live claims on the lease at `path` by holders that gave it up, first given up first. */
+const claimsOf = (path) => liveIn(`${path}.next`, 'yielded');
+
+/**
+ * Gives up the lease at `path`, held through `release`, while this process does something that does not need it, and
+ * claims it back: once `readyLease` says that is done, no other process takes it before this one. Until then any may.
+ */
+export const yieldLease = (path, release, about = {}) => {
+  const at = new Date().toISOString();
+  writeJson(claimFile(path), { pid: process.pid, at, yielded: at, ready: false, ...about });
+  release();
+};
+
+/** Marks this process's claim on the lease at `path` ready, so it takes the lease ahead of any process without one. */
+export const readyLease = (path) => {
+  const claim = readJson(claimFile(path));
+  if (claim) writeJson(claimFile(path), { ...claim, ready: true });
+};
+
+/** Drops this process's claim on the lease at `path`, if it has one. */
+export const dropClaim = (path) => rmSync(claimFile(path), { force: true });

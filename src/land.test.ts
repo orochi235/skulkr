@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -7,6 +7,8 @@ import { resolveConfig } from './config.mjs';
 import { batchAndTest } from './land.mjs';
 import { freshLog } from './gateRun.mjs';
 import { leftOutIn } from './leftOut.mjs';
+import { leaseAt } from './lease.mjs';
+import { mergeLock } from './runs.mjs';
 
 const dirs: string[] = [];
 const temp = (prefix: string) => {
@@ -210,6 +212,44 @@ describe('batchAndTest with checks', () => {
     expect(preflights).toHaveLength(1);
     expect(runsIn()).toEqual(['--no-checks', '']);
     expect(three.said).toContain('preflight: skipped after a repair cycle whose every verify passed, so the gate runs the checks');
+    expect(three.report).toMatch(/^main fast-forwarded/);
+  });
+
+  it('gives the merge lock to a waiting landing while it repairs, and lands after it', async () => {
+    const once = ['sh', '-c', `echo "$*" >> ${runs}; [ $(wc -l < ${runs}) -gt 1 ] && exit 0; echo "fleet-fail: core a.test.ts :: t"; exit 1`, 'gate'];
+    const { cfg, root, git, branch, night } = project(once, { failPrefix: 'fleet-fail:' });
+    const a = branch(3, 'a', 'a.test.ts');
+    const lock = mergeLock(cfg.state);
+    mkdirSync(`${lock}.waiting`, { recursive: true });
+    writeFileSync(join(`${lock}.waiting`, `${process.ppid}.json`), JSON.stringify({ pid: process.ppid, at: new Date().toISOString(), round: 4 }));
+    const held: unknown[] = [];
+    const repair = async () => {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      held.push(leaseAt(lock));
+      // The waiter lands, and leaves the queue.
+      writeFileSync(join(root, 'waiter.txt'), 'round 4');
+      git('add', 'waiter.txt');
+      git('commit', '-q', '-m', 'round 4 landed');
+      rmSync(`${lock}.waiting`, { recursive: true });
+      return { ok: true, added: 1 };
+    };
+    const three = await night(3, [a], false, { repair });
+    expect(held).toEqual([undefined]);
+    expect(three.said).toContain('capstone: gave up the merge lock to round 4 while repairing');
+    expect(three.report).toMatch(/^main fast-forwarded/);
+    expect(git('log', '--format=%s', 'main')).toMatch(/round 4 landed/);
+    expect(leaseAt(lock)).toBeUndefined();
+  });
+
+  it('keeps the merge lock while it repairs when no landing waits', async () => {
+    const once = ['sh', '-c', `echo "$*" >> ${runs}; [ $(wc -l < ${runs}) -gt 1 ] && exit 0; echo "fleet-fail: core a.test.ts :: t"; exit 1`, 'gate'];
+    const { cfg, branch, night } = project(once, { failPrefix: 'fleet-fail:' });
+    const a = branch(3, 'a', 'a.test.ts');
+    const held: unknown[] = [];
+    const repair = async () => (held.push(leaseAt(mergeLock(cfg.state))?.pid), { ok: true, added: 1 });
+    const three = await night(3, [a], false, { repair });
+    expect(held).toEqual([process.pid]);
+    expect(three.said.join('\n')).not.toMatch(/gave up the merge lock/);
     expect(three.report).toMatch(/^main fast-forwarded/);
   });
 

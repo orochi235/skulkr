@@ -12,8 +12,7 @@ import { resolveConflicts } from './conflict.mjs';
 import { alreadyFailing, failuresIn, gateOnFleet } from './gateRun.mjs';
 import { mainRedText, testChecked, testsToRerun } from './preflight.mjs';
 import { leftOutIn, leftOutWhy, recordLeftOut, retryable } from './leftOut.mjs';
-import { waitForLease } from './lease.mjs';
-import { lockHolderOf, mergeLock } from './runs.mjs';
+import { lendMergeLock, waitForMerge } from './runs.mjs';
 /** What an early landing's batch branch, worktree and gate logs end in (README "Early landings"). */
 export const EARLY = '-early';
 
@@ -176,13 +175,8 @@ export const batchAndTest = async ({ cfg, root, git, round, rounds = [round], co
   let { batch, tip: recorded } = await build();
 
   setStep('merge-wait');
-  const release = await waitForLease(mergeLock(cfg.state), { round, label: lockLabel }, {
-    onWait: (lease) => {
-      const holder = lockHolderOf(lease);
-      say(`batch: waiting for the merge lock${holder ? `, held by ${holder.line}` : ''}`);
-      if (holder) setStep('merge-wait', { behind: holder.who });
-    },
-  });
+  const lockAbout = { round, label: lockLabel };
+  let release = await waitForMerge(cfg.state, lockAbout, { say, setStep });
   try {
     let tested;
     let cycle;
@@ -257,7 +251,12 @@ export const batchAndTest = async ({ cfg, root, git, round, rounds = [round], co
         continue;
       }
       setStep('repair');
-      const now = await (beside ?? repairCapstone({ cfg, root, round, rounds, commit, batch, logPath: own, repair, say, mayRepair, attempt: cycles }));
+      const repairing = beside ?? repairCapstone({ cfg, root, round, rounds, commit, batch, logPath: own, repair, say, mayRepair, attempt: cycles });
+      // A landing that waits lands while these repair, and this one takes the lock back next (README "merge" step).
+      const lent = await lendMergeLock(cfg.state, lockAbout, release, repairing, { say, setStep, prefix: 'capstone' });
+      if (lent.release !== release) setStep('repair');
+      release = lent.release;
+      const now = lent.result;
       cycle = mergeCycles(cycle, now);
       for (const id of now.repaired.map(idOf)) fixCommits.set(id, results.find((a) => a.id === id)?.fixCommits);
       for (const branch of [...now.dropped, ...now.skipped]) {

@@ -47,26 +47,13 @@ start beside `main`'s check, and the gate after an all-passing repair cycle runs
 (README "Preflight"); weasel's fixer brief names `getOwn`/`setOwn`. Landings already running when these landed use
 the old code. None has yet been measured on a real landing: read `landings.jsonl` after the next few red ones.
 
-### Next, word for word
+### Built after the handoff (2026-12-06, session 01SfWvnc)
 
-- **Build: a red landing gives up the merge lock while it repairs, when another landing waits** (Mike asked ~23:45
-  "if your run fails and you have to drop out and repair, should you have to forfeit the merge lock if someone else
-  is waiting?"; I said yes; Mike: "go", which approves the plan below, written and not built).
-  Plan, all in `src/lease.mjs`, `src/runs.mjs` and `batchAndTest` in `src/land.mjs` (`waitForLease` at its
-  `merge-wait` step, the capstone `setStep('repair')`):
-  1. A waiter announces itself: `waitForLease` on the merge lock writes `<state>/merge.waiting/<pid>.json`
-     (round, label, since), removed once it takes the lock or exits; one whose process is dead counts as gone.
-  2. At the capstone's `setStep('repair')`, if any live waiter exists, release the lock, say
-     `capstone: gave up the merge lock to <label> while repairing`, and write `<state>/merge.next.json`
-     `{ pid, round }`; run the repairs; then wait for the lock again (step `merge-wait`).
-  3. `takeLease` on the merge lock refuses any taker but the `merge.next` pid while that pid is alive and the file
-     exists, unless the lock is free and no repair is still running (the claimant clears `merge.next` when it
-     takes the lock back). So the repairing run lands next, ahead of newcomers, without blocking the waiter it let in.
-  4. After taking it back: `main` has moved, so the rebuild (`build()`) already merges `main` in and the retest
-     re-gates; a conflict there goes to conflict repair as any rebuild's does. Nothing else changes.
-  5. Tests in `src/land.test.ts`: a red landing with a live waiter releases during repair and lands after the waiter;
-     with no waiter it keeps the lock. Docs: README "merge" step and "Preflight", and the `CLAUDE.md` parity list.
-  The number: lock wait (`waitedMin.lock`) of landings queued behind a red one in `landings.jsonl`.
+- **A red landing lends the merge lock while its capstone repairs run** when another landing waits
+  (`lendMergeLock` in `src/runs.mjs`, waiters and claims in `src/lease.mjs`; README "merge" step). One reading of
+  the plan I chose: while the repairs run, *any* landing may take the lock, not only the waiter that prompted it, so
+  the lock never sits idle; once they end, the claimant goes ahead of every landing without a claim. Not yet seen on
+  a real landing. The number: lock wait (`waitedMin.lock`) of landings queued behind a red one in `landings.jsonl`.
 
 ## Parallel (2026-12-06 ~23:30, session skulkr-ba): guided fixes 230–239; left-out landing bug fixed; renames built, unmerged
 
