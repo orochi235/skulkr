@@ -7,8 +7,8 @@ import { fixBranchesOf, stackBranchFor } from './scourFixBase.mjs';
 import { fixRunsIn } from './scourFixStatus.mjs';
 import { fixingRunner, project } from './scourTestKit.ts';
 
-const run = (n: number, area: string, batches: { n: number; branch: string | null; ok?: boolean }[]) => ({
-  n, dir: '', jobs: [] as string[], record: { area, batches: batches.map((b) => ({ n: b.n, branch: b.branch, verify: b.ok === undefined ? null : { ok: b.ok } })) },
+const run = (n: number, area: string, batches: { n: number; branch: string | null; ok?: boolean; tip?: string }[]) => ({
+  n, dir: '', jobs: [] as string[], record: { area, batches: batches.map((b) => ({ n: b.n, branch: b.branch, verify: b.ok === undefined ? null : { ok: b.ok, ...(b.tip ? { tip: b.tip } : {}) } })) },
 });
 
 describe('stacking scour fix batches', () => {
@@ -29,6 +29,19 @@ describe('stacking scour fix batches', () => {
     expect(stackBranchFor(cfg, root, 'src', runs)).toBe('scour2-src-b1');
     expect(stackBranchFor(cfg, root, 'src', [runs[0]])).toBeNull();
     expect(stackBranchFor(cfg, root, 'src', [run(3, 'src', [{ n: 1, branch: 'scour3-src-b1' }])])).toBeNull();
+  });
+
+  it('takes a branch whose verify failed once its tip has moved past the failed one', () => {
+    const { root, cfg, git } = project();
+    git('checkout', '-q', '-b', 'scour4-src-b1');
+    writeFileSync(join(root, 'src', 'y.ts'), 'export const y = 1;\n');
+    git('add', '.');
+    git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'y');
+    const failed = git('rev-parse', 'HEAD');
+    git('checkout', '-q', 'main');
+    const at = (tip: string) => [run(4, 'src', [{ n: 1, branch: 'scour4-src-b1', ok: false, tip }])];
+    expect(stackBranchFor(cfg, root, 'src', at(failed))).toBeNull();
+    expect(stackBranchFor(cfg, root, 'src', at('0'.repeat(40)))).toBe('scour4-src-b1');
   });
 
   it('fixes each batch on the last one\'s branch, and a later run on the area\'s newest branch', async () => {

@@ -59,18 +59,6 @@ Open work on skulkr. Each entry says when it closes.
   working: no log under `~/.local/state/weasel-skulkr/scour/` holds a `verify pool:` line, and no `verify-pool/`
   directory exists (checked 2026-12-06). Closes when a pooled verify shows in a fix run's log, or the pool is turned off
   as unused now that weasel fixes through guided runs.
-- [ ] (P2) A guided branch that merged `main` can never pass its landing's verify: `verifyGuidedBatch`
-  (`src/scourGuideVerify.mjs`) replays `git format-patch <batch on>..<tip>` with `git am`, which takes in every
-  commit the merge brought and fails on one (weasel 229, 2026-12-06: patch 305 of 384 did not apply). Rebuilding the
-  branch without the merge worked. Closes when the verify replays only the branch's own commits, or refuses a merged
-  branch with that advice.
-
-- [ ] (P2) A failed guided verify hides its branch from `scour fix <area> --land` even after the branch's tip moves:
-  `fixBranchesOf` (`src/scourFixBase.mjs`) marks the batch not `ok` from `verify.ok === false` without comparing
-  `verify.tip` to the branch's tip, so the command answers "has no unlanded fix branch" (weasel 229, 2026-12-06;
-  cleared by deleting the batch's `verify` from `record.json` by hand). Closes when a verdict for an older tip no
-  longer counts.
-
 - [ ] (P3) On the Scour page, a ledger's header (hero, stop gates, cycles, passes chart) is taller than the room the
   map leaves it in a window around 1100 px tall, so the defects list and the Files panel beside it get 0 px and show
   nothing until the map's seam is dragged up (seen 2026-12-05, `animator.engine_1`: detail 307 px, all of it header).

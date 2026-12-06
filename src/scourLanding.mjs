@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { gitIn } from './batch.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
 import { liveScourOf, scourLogOf } from './delveLive.mjs';
-import { fixBranchesOf } from './scourFixBase.mjs';
+import { branchTipIn, fixBranchesOf } from './scourFixBase.mjs';
 import { runsIn } from './scourLand.mjs';
 import { trainOf } from './scourTrain.mjs';
 
@@ -177,7 +177,7 @@ export const waitingBranchesIn = (cfg, root, list, runs, landings = []) => {
   const landing = new Set(landings.flatMap((l) => l.lanes.map((x) => x.branch)));
   const areas = [...new Set(runs.map((r) => r.record?.area).filter((a) => a && !live.has(a)))];
   return areas.flatMap((area) => {
-    const newest = fixBranchesOf(area, runs).find((b) => b.ok);
+    const newest = fixBranchesOf(area, runs, branchTipIn(git)).find((b) => b.ok);
     if (!newest || !unmerged.has(newest.branch) || landing.has(newest.branch)) return [];
     const base = git('merge-base', newest.branch, main);
     const carried = new Set(runsIn(git, runs, area, newest.branch, base));
