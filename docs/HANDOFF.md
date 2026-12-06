@@ -18,9 +18,8 @@ weasel` (run from `~/src/weasel`); pick the area with the most open, skipping on
 
 **Rounds 240-263 landed on weasel `main`** (260 at 9a1121d107, 263 at f82237be7a). Mike (2026-12-06, session
 skulkr-88), word for word: "add another 5 guided fix rounds", then "ok, carry on, but add another 5 to the queue":
-**rounds 264-269 owed** (kouhai t-992). Mine: 264 and 265 landed; 268 `svg.properties` relanding (`land268b.log`, after a test fix); 269
-`ui.components.Timeline.state` landing (`land269.log`); 270 `apps.draw.src.replay` and 275 `ui.components.part8_2`
-fixing, the last owed. Another session ran 266, 267, and 271-274. **When every one has landed, t-992 is done.** Briefs in the
+**rounds 264-269 owed** (kouhai t-992). Mine: 264, 265, 268, 269 (with 268 at ddc8dccbf9), and 270 (a7f8d2386f) landed; **275 `ui.components.part8_2`
+fixing, the last owed**. Another session ran 266, 267, and 271-274. **When 275 lands, t-992 is done.** Briefs in the
 scratchpad below. **When context runs high, `pass-the-baton` unasked; never stop at a handoff.** The brief template runs `check:unnameable` on the fleet when a fixer changes a public type.
 
 **`skulkr scour carry`, built and run (t-995 done; skulkr 51f279f, 8b0fb7a, 4257279, 76e900e).** It carried 15
