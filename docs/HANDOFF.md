@@ -7,19 +7,44 @@ For the next session in skulkr. Updated 2026-12-05 ~10:30 local (session 133ead2
 On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. Live jobs: `pgrep -fl "skulkr.mjs scour"`.
 Commit each verified change on `main` without asking (Mike, 2026-11-27).
 
-## Parallel (2026-12-06, session skulkr-ba): guided fixes 230–239; scour renames built, unmerged
+## Parallel (2026-12-06 ~23:30, session skulkr-ba): guided fixes 230–239; left-out landing bug fixed; renames built, unmerged
 
-- **Scour area renames, built on branch `scour-renames`** (worktree `.worktrees/scour-renames`, 5 commits
-  `8406476..eccd312`, unmerged; Mike: "can we make the renames permanent?", yes to bare partition areas too). Names
-  become ids; `skulkr scour rename [--apply]` migrates. **Merging makes every scour command but `name` and `rename`
-  refuse until `--apply` runs**, so merge and apply together in a quiet window: no open guided run, landing, held
-  ledger, or drain. Before `--apply`: clear or rename `plot.part1_2`'s name (`plot.gantt` is now a real area); ask
-  Mike about long-open guided runs 160 and 211 (halt or land). Registry `d-` ids stay stable via `firstArea`.
-- **Guided fixes opened from `~/src/weasel`** (land each with `scour guide <area> --land --tenant weasel`): 230
-  CurveEditor.views + 231 text.runs landing together; 232 text.measure, 233 stroke.trim, 235 Keycaps.diagram in one
-  train behind it; 236 ItemList landing; **234 Timeline.view done, held for Mike: keep `TimeRuler`'s `onSeek` optional
-  (fixer's version, my pick) or handle the hold inside Timeline**; 237 part4_3, 238 part5_1, 239 TokenPanel.scale
-  fixing. After any landing, check the branch reached `main` before trusting a `fixed` record (229's bug).
+Mike (~22:00): "let's do some guided fix rounds", then (on the queue's top) "the top 4 in the queue to start next
+look like they're in ui.components". The number moved: open defects on `skulkr scour queue ls --tenant weasel` (run
+from `~/src/weasel`). Each round: `scour guide <area>` opens it on the plan's batch (skulkr-a8 asked: no hand-picked
+`--defects` lists), fixer subagents one at a time per worktree from a brief made by `sed` over
+`fixer.md`'s template (session scratchpad, regenerable: worktree, branch, defects file, ids, onto task name), then
+`scour guide <area> --land --tenant weasel` in the background and the next area opened while it lands.
+
+### Next, word for word
+
+- **Watch the landings, then verify each branch is in `main`** (`git -C ~/src/weasel merge-base --is-ancestor
+  <branch> main`, or the batch's `Merge branch '<branch>'` in `git log main`) before trusting a `fixed` record:
+  these started before the left-out fix below, so they run the old code. In flight: one train carrying 235
+  Keycaps.diagram, 233 stroke.trim, 232 text.measure, 236 ItemList, 238 part5_1; 239 TokenPanel.scale and 237
+  part4_3 waiting for the merge lock. Logs: `land<N>.log` in the session scratchpad
+  `/private/tmp/claude-501/s/391373678709/scratchpad/`. 230 + 231 landed at weasel `c9b45def2f`, verified.
+- **234 Timeline.view: done, not landed, waits on Mike.** Its fixer made `TimeRuler`'s `onSeek` optional (minor `api`
+  changeset) so a held timeline passes none; the alternative is handling the hold inside `Timeline` alone. My pick:
+  keep it. Land with `scour guide ui.components.Timeline.view --land --tenant weasel` once he answers.
+- **Asked Mike, unanswered:** retag 237's D20 changeset (`InlineRange` props drop `defaultValue`, a type break)
+  `breaking` (my pick); clear `plot.part1_2`'s name before the rename migration; halt or land long-open guided runs
+  160 and 211.
+- **Scour renames** (Mike: "can we make the renames permanent?", then "yes", incl. bare partition areas): built on
+  skulkr branch `scour-renames` (`.worktrees/scour-renames`, `8406476..eccd312`), unmerged. Merging makes every
+  scour command but `name`/`rename` refuse until `skulkr scour rename --apply` runs, so merge and apply together
+  when no guided run, landing, held ledger or drain is open (229 included). Dry run: `scour rename`. Registry `d-`
+  ids stay stable via `firstArea`.
+
+### Done this session
+
+- Left-out landing bug (Mike: "can we fix the bug?"), skulkr `2062b56`: a landing records only lanes the batch
+  merged, keeps a dropped scour branch, and records a run whose branch `main` lacks as `left out: …`, which `landed`
+  reads as not landed (docs/scour.md "Landing", "Left-out lanes"). 229 itself stays with skulkr-a8; its old record
+  still reads as landed, told to it.
+- Mike kept 231's new Markdown reader rule (unmatched markers: fewest made literal in one pass, `docs/unruled.md`).
+- Filed in weasel `docs/TODO.md`: graph-lane curve marks over the label column (`5fdac4d9be`), Slider drag back to
+  start never closing its edit (`feb61d6d62`).
 
 ## Latest (2026-12-06 ~22:45, session 01SfWvng): 229 left out at landing, branch restored; 37 rulings recorded; queue multi-select built
 
