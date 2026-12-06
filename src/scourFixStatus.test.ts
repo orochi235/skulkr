@@ -3,7 +3,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { writeLedger } from './ledger.mjs';
 import { fixWorkOf } from './scourFixQueue.mjs';
-import { fixShelfOf, registryFixedIn, registryLinesIn, withRegistryFixes } from './scourFixStatus.mjs';
+import { fixShelfOf, openTestFor, registryFixedIn, registryLinesIn, withRegistryFixes } from './scourFixStatus.mjs';
 import { BATCH_MAX, fixPlanFor } from './scourTriage.mjs';
 import { project } from './scourTestKit.ts';
 
@@ -57,6 +57,14 @@ describe("a running run's batches", () => {
 });
 
 describe('a fix plan beside the registry', () => {
+  it('closes a defect carried to the area now holding its file', () => {
+    const { cfg, git } = project();
+    const ledger = { area: 'src', commit: git('rev-parse', 'main'), files: ['src/f.ts'], occasions: [{}], defects: [{ id: 'D1', claim: 'c', where: 'src/f.ts:1', sightings: [1] }, { id: 'D2', claim: 'c', where: 'src/g.ts:1', sightings: [1], movedTo: { area: 'lib', id: 'D4' } }] };
+    writeLedger(cfg, ledger);
+    expect(ledger.defects.map(openTestFor(ledger, []))).toEqual([true, false]);
+    expect(fixWorkOf(cfg, 'src', [], new Set())?.open).toBe(1);
+  });
+
   it('leaves out the defects the registry records fixed, on the shelf and in the queue alike', () => {
     const { cfg, git } = project();
     const defect = (k: number) => ({ id: `D${k}`, claim: `claim ${k}`, where: `src/f.ts:${k}`, sightings: [1] });

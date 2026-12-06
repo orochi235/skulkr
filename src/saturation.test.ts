@@ -194,6 +194,11 @@ describe("a part's inherited passes", () => {
     expect(stopReason(stats, { max: 2, minPasses: 0, stopNextNew: 0 })).toMatch(/limit of 2/);
   });
 
+  it("sights on the inherited passes only the defects carried from the donor they came from", () => {
+    const mixed = { ...part, defects: [...part.defects, { id: 'D4', sightings: [], carried: { area: 'text.styles', commit: 'd', id: 'D1', sightings: [1, 2] } }] };
+    expect(withInherited(mixed).defects.map((d: { sightings: number[] }) => d.sightings)).toEqual([[-3, -1, 2], [-2], [1], []]);
+  });
+
   it('leaves a ledger with nothing inherited as it is', () => {
     const plain = { occasions: [{ n: 1 }], defects: [] };
     expect(withInherited(plain)).toBe(plain);

@@ -25,10 +25,22 @@ export const rulingsUnder = (cfg, root) => {
     .map((r) => (Object.hasOwn(former, r.area) ? { ...r, area: currentIdFor(former, r.area) } : r));
 };
 
-/** The standing ruling on each of `ledger`'s defects, by id: the last of `rulings` on its area and frozen commit. */
+const isOn = (r, area, commit) => r.area === area && (!r.commit || !commit || r.commit === commit);
+
+/** The standing ruling on each of `ledger`'s defects, by id: the last of `rulings` on its area and frozen commit; for a
+ *  defect carried from another ledger (`carried`, by a split or a carry) with none of its own, the last on the defect it
+ *  was there, under its id here. */
 export const rulingsOn = (ledger, rulings) => {
   const out = /** @type {Record<string, any>} */ ({});
-  for (const r of rulings) if (r.area === ledger.area && (!r.commit || !ledger.commit || r.commit === ledger.commit)) out[r.id] = r;
+  for (const r of rulings) if (isOn(r, ledger.area, ledger.commit)) out[r.id] = r;
+  const carried = (ledger.defects ?? []).filter((d) => d.carried?.area && !out[d.id]);
+  if (!carried.length) return out;
+  const from = new Set(carried.map((d) => d.carried.area));
+  const theirs = rulings.filter((r) => from.has(r.area));
+  for (const d of carried) {
+    const r = theirs.findLast((x) => x.id === d.carried.id && isOn(x, d.carried.area, d.carried.commit));
+    if (r) out[d.id] = { ...r, id: d.id };
+  }
   return out;
 };
 

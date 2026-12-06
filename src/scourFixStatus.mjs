@@ -130,9 +130,10 @@ const readOr = (path) => {
 };
 
 /** Whether a defect is still open, by its fix `statuses` (`fixStatusesFor`'s), `ruled` (`rulingsOn`'s) and
- *  `fixedElsewhere`: a ruling to fix reopens it, one to dismiss or file closes it. */
+ *  `fixedElsewhere`: a ruling to fix reopens it, one to dismiss or file closes it. One carried to the area now holding
+ *  its file (`movedTo`, `scourCarry.mjs`) is closed here. */
 const openTestOn = (statuses, ruled, fixedElsewhere) =>
-  (d) => !fixedElsewhere.has(d.id) && (ruled[d.id] ? ruled[d.id].ruling === 'fix' : !SETTLED.has(statuses[d.id]?.status));
+  (d) => !d.movedTo && !fixedElsewhere.has(d.id) && (ruled[d.id] ? ruled[d.id].ruling === 'fix' : !SETTLED.has(statuses[d.id]?.status));
 
 /** Whether a defect of `ledger` is still open: no fix run (`runs`) settled it and the registry does not record it fixed
  *  (`fixedElsewhere`), unless `rulings` (`rulingsUnder`'s) send it back to fix; a ruling to dismiss or file closes it. */

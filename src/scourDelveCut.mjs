@@ -15,6 +15,7 @@ import { cutOf, drainCut, liveDrainOf, spawnScour, startDrainOf, writeCut, write
 import { requireSources } from './saturateJobs.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
 import { splitPendingIn } from './scourSplit.mjs';
+import { carryPendingIn } from './scourCarry.mjs';
 
 const sourcesFileOf = (cfg) => join(scourStateDirOf(cfg), 'delve-sources.json');
 
@@ -70,6 +71,8 @@ export const drainDelveCut = async (cfg, { root, say, lanes = () => lanesOf(cfg)
       const live = liveDelves().length;
       // A parent whose fix run held it at the last split (or newly cut) splits now, so its parts' figures are their own.
       await splitPendingIn(cfg, root).then(({ split }) => split.length && say(`delve cut: split ${split.map((x) => x.parent).join(', ')}`), (e) => say(`delve cut: split failed: ${e.message}`));
+      // And a ledger whose files another area holds now carries its open defects there.
+      await carryPendingIn(cfg, root).then(({ carried }) => carried.length && say(`delve cut: carried ${carried.map((x) => `${x.from} → ${x.to.join(', ')}`).join('; ')}`), (e) => say(`delve cut: carry failed: ${e.message}`));
       writeCut(cfg, 'delve', cutOf(cfg, 'delve').filter((id) => id !== area));
       if (bumpsOf(cfg).delve.includes(area)) bump(cfg, 'delve', [area], true);
       const sources = delveSourcesFor(cfg, area);

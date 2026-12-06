@@ -14,6 +14,7 @@ import { registeredIn, registryLinesOf } from './saturationList.mjs';
 import { rulingsUnder } from './scourRulings.mjs';
 import { resolvedFile } from './scourTriage.mjs';
 import { appendHistory } from './scourHistory.mjs';
+import { carryPendingIn } from './scourCarry.mjs';
 
 /**
  * Each part's share of `parent`'s ledger, by part id: `{ defects, carried }`. `parts` are `{ id, files }`; a defect goes
@@ -42,7 +43,8 @@ export const queueAfterSplit = (queue, parent, carrying) => queue.flatMap((id) =
 /**
  * The new ledger for scour area `id` at `commit`. A subarea whose parent has a ledger splits it: every part without a
  * ledger gets its share written, the parent's place in the fix queue goes to the parts carrying its defects, and the
- * parent's ledger is set aside to `<parent>.<its commit>`, so nothing fixes or delves it again. Otherwise it is empty.
+ * parent's ledger is set aside to `<parent>.<its commit>`, so nothing fixes or delves it again. Otherwise ledgers whose
+ * files it now holds carry into it (`carryPendingIn`), or it is empty.
  * A part's first ledger pins its parent's cut, so no later commit moves files between the parts.
  */
 export const startScourLedger = async (cfg, root, id, commit) => {
@@ -50,7 +52,11 @@ export const startScourLedger = async (cfg, root, id, commit) => {
   const { parent } = requireScourAreaAt(cfg, root, id, commit);
   // Cuts are pinned by the parent's computed id, which a rename leaves alone.
   if (parent) pinCut(cfg, slotFor(renamesIn(cfg, root), parent), scourAreasAt(cfg, root, commit).filter((a) => a.parent === parent).map((a) => a.files));
-  if (!parent || !ledgerOf(cfg, parent)) return empty;
+  if (!parent || !ledgerOf(cfg, parent)) {
+    // An area whose files other ledgers cover takes their open defects in them, and its main donor's passes.
+    const { carried } = await carryPendingIn(cfg, root, { into: id, commit });
+    return carried.length ? ledgerOf(cfg, id) ?? empty : empty;
+  }
   const started = new Date().toISOString();
   const mine = await withLedgerHeld(cfg, parent, { about: { does: 'split' } }, async (held) => {
     if (!held) return empty;

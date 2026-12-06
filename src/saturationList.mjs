@@ -44,6 +44,7 @@ export const ledgerSummaryOf = (cfg, id, ledger, registered = () => new Map(), r
     // The passes the stop rule counts: those since a spot fix last changed the area's code (`estimateOf`).
     own: stats.own,
     ...(inheritedPasses ? { inheritedPasses } : {}),
+    ...(ledger.carried?.area ? { carriedFrom: ledger.carried.area } : {}),
     sources: Object.fromEntries(sourcesOf(ledger).map((s) => [s, ledger.occasions.filter((o) => o.source === s).length])),
     costUsd,
     distinct: ledger.defects.length,
@@ -68,20 +69,21 @@ export const ledgerSummaryOf = (cfg, id, ledger, registered = () => new Map(), r
       claim: d.claim,
       where: d.where,
       severity: d.severity ?? '',
-      sightings: d.sightings.length + inheritedOf(d),
-      ...(inheritedOf(d) ? { inherited: inheritedOf(d) } : {}),
-      recurrent: isRecurrent(d.sightings.length + inheritedOf(d), ledger.occasions.length + inheritedPasses, cfg.saturate.recurrent),
+      sightings: d.sightings.length + inheritedOf(d, ledger),
+      ...(inheritedOf(d, ledger) ? { inherited: inheritedOf(d, ledger) } : {}),
+      recurrent: isRecurrent(d.sightings.length + inheritedOf(d, ledger), ledger.occasions.length + inheritedPasses, cfg.saturate.recurrent),
       seenAt: [...d.sightings],
       firstOccasion: d.firstOccasion ?? null,
       sources: Object.keys(d.sources ?? {}).filter((s) => d.sources[s].length),
-      onlyBy: d.sightings.length + inheritedOf(d) ? null : d.source ?? null,
+      onlyBy: d.sightings.length + inheritedOf(d, ledger) ? null : d.source ?? null,
       registry: inRegistry.get(d.id) ?? null,
     })),
   };
 };
 
-/** The sightings a part's defect carries from its parent's passes (`withInherited`). */
-const inheritedOf = (d) => d.carried?.sightings?.length ?? 0;
+/** The sightings a part's defect carries from its parent's passes (`withInherited`): none for one carried from another
+ *  donor than the ledger's passes came from. */
+const inheritedOf = (d, ledger) => (d.carried?.area && d.carried.area === ledger.carried?.area ? d.carried.sightings?.length ?? 0 : 0);
 
 /** A landed ledger's registry lines by defect id, from `registered` (`registeredIn`'s). */
 export const registryLinesOf = (ledger, registered) => registered(`${ledger.area}@${ledger.commit.slice(0, 10)}`);

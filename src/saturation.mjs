@@ -33,7 +33,8 @@ export const chao2 = (occasions, defects) => {
 };
 
 /**
- * `ledger` as its estimates read it: a part split from a delved parent (`scourSplit.mjs`) holds its parent's passes
+ * `ledger` as its estimates read it: a part split from a delved parent (`scourSplit.mjs`), or an area a carry gave a
+ * ledger (`scourCarry.mjs`), holds its parent's or main donor's passes
  * first, numbered from `-k` to `-1` ahead of its own, each marked `inherited`, and each defect it carries sighted on
  * them where the parent saw it. Any other ledger as it is.
  */
@@ -45,7 +46,8 @@ export const withInherited = (ledger) => {
   return {
     ...ledger,
     occasions: [...passes.map((o) => ({ ...o, n: at(o.n), inherited: true })), ...ledger.occasions],
-    defects: ledger.defects.map((d) => (d.carried?.sightings?.length ? { ...d, sightings: [...d.carried.sightings.map(at), ...d.sightings] } : d)),
+    // A defect carried from another donor than the passes' (`scourCarry.mjs`) was never seen on them.
+    defects: ledger.defects.map((d) => (d.carried?.sightings?.length && d.carried.area === ledger.carried.area ? { ...d, sightings: [...d.carried.sightings.map(at), ...d.sightings] } : d)),
   };
 };
 

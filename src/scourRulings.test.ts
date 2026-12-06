@@ -90,4 +90,24 @@ describe('scour rule', () => {
     expect(() => ruleDefects(cfg, root, ledger, ['D1'], 'fixed', { why: 'x', where: undefined }, () => {})).toThrow(/--in/);
     expect(rulingsUnder(cfg, root)).toEqual([]);
   });
+
+  it('gives a carried defect with no ruling of its own the last ruling on the defect it was in its donor', () => {
+    const rulings = [
+      { area: 'old', commit: 'c1', id: 'D3', ruling: 'dismiss', why: 'first', date: '1' },
+      { area: 'old', commit: 'c1', id: 'D3', ruling: 'fix', why: 'the CSS way', date: '2' },
+      { area: 'old', commit: 'c0', id: 'D4', ruling: 'dismiss', why: 'an earlier ledger', date: '3' },
+      { area: 'new', commit: 'c2', id: 'D2', ruling: 'filed', why: 'its own', in: 'x', date: '4' },
+    ];
+    const ledger = {
+      area: 'new', commit: 'c2', defects: [
+        { id: 'D1', carried: { area: 'old', commit: 'c1', id: 'D3' } },
+        { id: 'D2', carried: { area: 'old', commit: 'c1', id: 'D3' } },
+        { id: 'D3', carried: { area: 'old', commit: 'c1', id: 'D4' } },
+      ],
+    };
+    const on = rulingsOn(ledger, rulings);
+    expect(on.D1).toMatchObject({ id: 'D1', ruling: 'fix', why: 'the CSS way' });
+    expect(on.D2).toMatchObject({ ruling: 'filed', why: 'its own' });
+    expect(on.D3).toBeUndefined();
+  });
 });

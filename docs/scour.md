@@ -620,6 +620,27 @@ its arm's target is not cut. At the plan, the 238 scour areas had a median of 2.
 - Ends when the arms' defects-per-dollar curves separate or each holds about 15 areas; the best arm becomes the
   default target and arms stop being assigned.
 
+### Carry
+
+A recut can move a ledger's files to an unrelated area, not only into its own parts (2026-12-06: 41 of weasel's 505
+ledgers listed files another area held). `skulkr scour carry [areas…]` (`src/scourCarry.mjs`) moves each such ledger's
+open defects to the area that holds their file now; `scour split` still handles a delved parent's own parts, and a
+carry leaves a parent and its parts alone until the split has run.
+
+- **What moves:** each open defect whose `where` names a moved file, numbered after the receiver's highest, with no
+  sightings of its own and its donor's id and sightings under `carried`, as a split carries one.
+- **A receiver with no ledger** gets one, even with nothing open to carry, holding its main donor's passes as
+  `carried.occasions` (the donor that moved it the most files, more passes on a tie). Only that donor's defects are
+  sighted on those passes; another donor's count from the receiver's own.
+- **A donor whose area is gone or empty retires:** set aside to `<area>.<commit>` as a split sets a parent aside, its
+  other open defects to the area that took most of its files, its fix-queue place to the receivers that took
+  defects. A donor that stays keeps its moved defects, each marked `movedTo` and closed, so its estimate is unchanged.
+- **Rulings and history follow:** a carried defect with no ruling of its own stands under its donor's last ruling on
+  it (`rulingsOn`), as a split part's now does. Each carry adds a `split` line with `moved: true` to `history.jsonl`,
+  and the dashboard's Cycles for a receiver include its main donor's delves and fix runs.
+- **When:** by hand, before each delve the delve drain starts, and when an area's first ledger starts. A ledger a live
+  process holds is skipped, as split skips one.
+
 ## Names
 
 A scour area's name is its id (Mike reversed the 2026-12-02 ruling on 2026-12-05: names are ids). An area's computed

@@ -602,6 +602,7 @@ registry"). `docs/scour.md` holds the fix stage's design and detail.
 | `cut [areas…]` | Sets the areas above the delve queue's cut, the ones the delve drain delves, and starts a drain if none is live; `--sources` sets the sources they review with, `--clear` puts the cut back at the top; alone, prints the cut (docs/scour.md "Delve queue cut") |
 | `run --cut` | The delve drain: whenever fewer delves than its lanes say are live, starts `scour delve` on the next area above the cut, logging to `<state>/scour/delve-<area>.log`; ends once the cut is empty and its delves have ended |
 | `split` | Cuts delved parents into the subareas `saturate.subareas.arms` gives them; `split ls`, `split cut` and `split --queue` work its queue as `cut` and `run --cut` work the delve queue's (docs/scour.md "Subareas", "Queues") |
+| `carry [areas…]` | Moves the open defects of each ledger whose files another area holds now to that area, retiring a ledger whose area is gone or empty (docs/scour.md "Carry") |
 | `areas` | Lists scour's areas, subareas included, or the files of those named ("Ledgers") |
 | `fold` | Folds reports left unfolded, as after a matcher failure; `--matcher` here and on `delve`, `run` and `ingest` overrides `saturate.matcher` |
 | `ingest`, `import` | Bring in a report, or a whole experiment, made elsewhere ("Ledgers") |
