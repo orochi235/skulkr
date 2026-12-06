@@ -140,5 +140,10 @@ Unanswered; each changes what gets built or ruled.
   `~/.local/state/weasel-skulkr/trials/review-smoke-2026-12-06b.jsonl`, verdicts beside it as `.judge.jsonl`; the
   scored table is `reviewTrial.mjs --summary <passes> --judged <verdicts>`. The judge's false-positive rate is
   unmeasured: that ledger holds no dismissed defects to mix in.
+- **Fix trial** (built 2026-12-06): `scripts/fixTrial.mjs` (`--help`, `--list` for the 25 cases) replays past one-defect
+  scour fixes per fixer configuration, scored by the reference fix's hidden tests, verify, and a judge. Smoke run on
+  fix-133/D5, all eight configurations, local fixers, tests on the fleet:
+  `~/.local/state/weasel-skulkr/trials/fix-smoke-2026-12-06.jsonl` (`--summary <that>`). A case's hidden-test check
+  took about 8 minutes, a pass about 20.
 - **Weasel branch `guided-fixes-1`**: 7 unmerged commits from the parked `apps.forge` round, superseded (the registry
   marks its D1–D9 fixed). Delete it?
