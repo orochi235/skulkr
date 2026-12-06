@@ -26,7 +26,7 @@ const guidable = () => {
   writeLedger(p.cfg, { area: 'src', commit: p.git('rev-parse', 'main'), files: ['src/x.ts'], occasions: Array.from({ length: 10 }, () => ({})), defects: [1, 2].map(defect) });
   const guide = async (...argv: string[]) => {
     const said: string[] = [];
-    const r = await saturateCommand(p.cfg, fixingRunner().runner, p.root, ['guide', ...argv], (l: string) => said.push(l), { env, json: argv.includes('--json') });
+    const r = await saturateCommand(p.cfg, fixingRunner().runner, p.root, ['guide', ...argv], (l: string) => said.push(l), { env });
     return { r, said };
   };
   return { ...p, guide };
@@ -51,7 +51,7 @@ describe('skulkr scour guide ls', () => {
     expect(r.runs[0].holder.session).toBe('session-1');
 
     // A landing that landed `main` and left this run's branch out: the run stays open, its holder gone.
-    const record = join(r.runs[0] && openGuidedRunOf(cfg, 'src').dir, 'record.json');
+    const record = join(openGuidedRunOf(cfg, 'src')!.dir, 'record.json');
     writeFileSync(record, JSON.stringify({ ...JSON.parse(readFileSync(record, 'utf8')), finished: new Date().toISOString(), landing: 'main fast-forwarded to abc; capstone repair: left out src-b1, whose repair still failed' }));
     writeFileSync(lockOf(cfg, 'src'), JSON.stringify({ pid: 999_999, at: new Date().toISOString(), does: 'fix', jobs: 'fix-1', guided: true }));
     expect(openGuidedRunOf(cfg, 'src')?.n).toBe(1);
