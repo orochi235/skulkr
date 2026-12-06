@@ -68,6 +68,7 @@ export function useSkulkrMap(options: UseSkulkrMapOptions): SkulkrMapState {
   const [held, setHeld] = useState<{ url: string | null; state: SkulkrMapState }>(() => ({ url, state: start }));
   useEffect(() => {
     if (!dev || url === null) return;
+    let last: Stamp | null = start.status === 'ready' ? start.stamp : null;
     const setState = (next: SkulkrMapState | ((was: SkulkrMapState) => SkulkrMapState)) =>
       setHeld((h) => ({ url, state: typeof next === 'function' ? next(h.url === url ? h.state : startOf(url)) : next }));
     let live = true;
@@ -86,7 +87,7 @@ export function useSkulkrMap(options: UseSkulkrMapOptions): SkulkrMapState {
         if (!live) return;
         keepMap(url, map);
         const stale = res.headers.get(STALE_HEADER);
-        const stamp = stampOf(map.generated);
+        const stamp = (last = stampOf(map.generated, last));
         setState(stale ? { status: 'ready', map, stamp, error: decodeURIComponent(stale) } : { status: 'ready', map, stamp });
       } catch (e) {
         if (!live) return;
@@ -100,7 +101,7 @@ export function useSkulkrMap(options: UseSkulkrMapOptions): SkulkrMapState {
         try {
           const map = JSON.parse(text) as SkulkrMap;
           keepMap(url, map);
-          setState({ status: 'ready', map, stamp: stampOf(map.generated) });
+          setState({ status: 'ready', map, stamp: (last = stampOf(map.generated, last)) });
         } catch {
           // A torn push is followed by the next one.
         }

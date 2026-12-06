@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { agoReading, elapsedReading } from './liveTime';
+import { agoReading, elapsedReading, stampOf } from './liveTime';
 import { startedText } from './runData';
 
 const stamp = { asOf: Date.parse('2026-11-22T22:44:59.000Z'), arrived: 1000 };
@@ -32,5 +32,13 @@ describe('startedText', () => {
     const at = new Date(2026, 10, 22, 14, 32).toISOString();
     expect(startedText(at, new Date(2026, 10, 22, 18, 0).getTime())).toMatch(/^2:32\sPM$/);
     expect(startedText(at, new Date(2026, 10, 23, 9, 0).getTime())).toMatch(/^Nov 22, 2:32\sPM$/);
+  });
+});
+
+describe('stampOf', () => {
+  it('keeps the first stamp while the server answers the same snapshot again, so running clocks do not replay', () => {
+    const first = stampOf('2026-12-06T18:13:00.000Z');
+    expect(stampOf('2026-12-06T18:13:00.000Z', first)).toBe(first);
+    expect(stampOf('2026-12-06T18:37:45.000Z', first)).not.toBe(first);
   });
 });

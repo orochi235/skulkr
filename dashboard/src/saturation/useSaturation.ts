@@ -33,6 +33,7 @@ export function useSaturation(url: string | null, everyMs: number = SATURATION_P
     if (!url) return undefined;
     let live = true;
     let stop = () => {};
+    let last: Stamp | null = null;
     const ask = async () => {
       try {
         const res = await fetch(url, { cache: 'no-store' });
@@ -40,7 +41,7 @@ export function useSaturation(url: string | null, everyMs: number = SATURATION_P
         const body = await res.json() as { ledgers?: unknown; queue?: unknown; planned?: unknown; delveCut?: unknown; delveDrain?: unknown; fixQueue?: unknown; history?: unknown; subareas?: unknown; areaLines?: unknown; areaTargets?: unknown; tiers?: unknown; landings?: unknown; waiting?: unknown; guided?: unknown; bumps?: unknown; handFixes?: unknown; ejected?: unknown; fixDrain?: unknown; splitQueue?: unknown; splitDrain?: unknown; computedIds?: unknown; account?: unknown; asOf?: unknown } | null;
         if (!Array.isArray(body?.ledgers) || !Array.isArray(body.queue)) throw new Error('the server answered something other than ledgers and a queue');
         // A service older than `asOf` is read as of now, on this page's clock.
-        const stamp = stampOf(typeof body.asOf === 'string' ? body.asOf : new Date().toISOString());
+        const stamp = (last = stampOf(typeof body.asOf === 'string' ? body.asOf : new Date().toISOString(), last));
         const planned = Array.isArray(body.planned) ? body.planned.length : 0;
         const fixQueue = Array.isArray(body.fixQueue) ? body.fixQueue as FixQueueRow[] : [];
         const bumps = bumpsIn(body.bumps);

@@ -11,8 +11,12 @@ export interface Stamp {
   readonly arrived: number;
 }
 
-/** The stamp of a snapshot built at `asOf` and arriving now. */
-export const stampOf = (asOf: string): Stamp => ({ asOf: Date.parse(asOf), arrived: performance.now() });
+/** The stamp of a snapshot built at `asOf` and arriving now; `kept` when it is that snapshot's, so a server answering
+ *  the same kept snapshot again does not send every running clock back to the snapshot's time. */
+export const stampOf = (asOf: string, kept?: Stamp | null): Stamp => {
+  const at = Date.parse(asOf);
+  return kept && kept.asOf === at ? kept : { asOf: at, arrived: performance.now() };
+};
 
 const PER_MS = 1 / 1000;
 
