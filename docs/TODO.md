@@ -2,6 +2,9 @@
 
 Open work on skulkr. Each entry says when it closes.
 
+- [ ] (P2) The root `npm run typecheck` fails on `main` with 11 errors in `src/scourLimit.test.ts` and
+  `src/scourPrice.test.ts`, from ec98d3f ("price the per-defect limit by the delve's own sources"): a call missing the
+  now-required `sources`, and an argument typed `undefined` (seen 2026-12-06 on the fleet). Closes when it passes.
 - [ ] (P2) The dashboard's `npm run typecheck` fails on `main` with 13 errors across `areaData.ts`, `Treemap.tsx`,
   `Cycles.tsx`, `DelveChart.tsx`, `LedgerDetail.tsx`, `LedgerHero.tsx`, and three test files (seen 2026-12-06 at
   7ad40fe), some from commits 35 hours old, so nothing runs it on the dashboard's commits. Closes when it passes and a
