@@ -56,7 +56,7 @@ import { limitSpecOf, nextPriceOf, priceByOf, scourRuleOf } from './scourPrice.m
 import { scourRun } from './scourRun.mjs';
 import { scourFix } from './scourFix.mjs';
 import { delveEntryFor, recordDelve, scourHistoryIn } from './scourHistory.mjs';
-import { dropSpentFromFixQueue } from './scourSpent.mjs';
+import { dropSpentFromFixQueue, queueRuledToFix } from './scourSpent.mjs';
 import { fixRunsIn } from './scourFixStatus.mjs';
 import { clearStaleLocks, guidedListIn } from './scourGuideList.mjs';
 import { landingsIn, waitingBranchesIn } from './scourLanding.mjs';
@@ -266,7 +266,7 @@ export const saturateCommand = async (cfgIn, runner, root, argv, say = (line) =>
     const refill = () => lanesOf(cfg).fixRefill;
     const next = () => fixQueueIn(cfg, ledgerListOf(cfg, root), undefined, rulingsUnder(cfg, root)).find((r) => !r.running)?.area;
     const stamped = withStamps(say);
-    return drainFixQueue(cfg, { lanes, refill, ready: args.ready, next, settle: () => { settleRuledSpots(cfg, root, stamped); dropSpentFromFixQueue(cfg, root, stamped); }, root, say: stamped });
+    return drainFixQueue(cfg, { lanes, refill, ready: args.ready, next, settle: () => { settleRuledSpots(cfg, root, stamped); dropSpentFromFixQueue(cfg, root, stamped); queueRuledToFix(cfg, root, stamped); }, root, say: stamped });
   }
   if (first === 'queue') {
     const [verb, ...ids] = rest;
@@ -345,6 +345,7 @@ export const saturateCommand = async (cfgIn, runner, root, argv, say = (line) =>
     const ruled = ruleDefects(cfg, root, ledger, ids, ruling, { why: args.why, where: args.in }, say);
     settleRuledSpots(cfg, root, say);
     dropSpentFromFixQueue(cfg, root, say);
+    queueRuledToFix(cfg, root, say);
     return ruled;
   }
   if (first === 'land') {

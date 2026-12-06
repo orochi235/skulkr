@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 import { writeLedger } from './ledger.mjs';
 import { fixQueueOf, setFixHold, writeFixQueue } from './scourFixQueue.mjs';
 import { rulingsFileOf } from './scourRulings.mjs';
-import { dropSpentFromFixQueue } from './scourSpent.mjs';
+import { dropSpentFromFixQueue, queueRuledToFix } from './scourSpent.mjs';
 import { project } from './scourTestKit.ts';
 
 describe('dropSpentFromFixQueue', () => {
@@ -27,5 +27,26 @@ describe('dropSpentFromFixQueue', () => {
     expect(fixQueueOf(p.cfg)).toEqual(['busy', 'held']);
     expect(said).toEqual(['fix queue: dropped spent, nothing left to fix']);
     expect(dropSpentFromFixQueue(p.cfg, p.root, () => {})).toEqual([]);
+  });
+});
+
+describe('queueRuledToFix', () => {
+  it('queues an area never delved to a stop whose defect is ruled fix, leaving one whose fix ruling was overruled', () => {
+    const p = project();
+    const commit = p.git('rev-parse', 'HEAD');
+    for (const area of ['fresh', 'overruled', 'queued']) writeLedger(p.cfg, {
+      area, commit, files: [`${area}/x.ts`], occasions: [],
+      defects: [{ id: 'D1', sightings: [], claim: 'c', where: `${area}/x.ts:1` }],
+    });
+    const file = join(p.root, rulingsFileOf(p.cfg));
+    mkdirSync(dirname(file), { recursive: true });
+    const rule = (area: string, ruling: string) => `${JSON.stringify({ area, commit, id: 'D1', ruling, why: 'w', date: '2026-12-02' })}\n`;
+    writeFileSync(file, rule('fresh', 'fix') + rule('overruled', 'fix') + rule('overruled', 'dismiss') + rule('queued', 'fix'));
+    writeFixQueue(p.cfg, ['queued']);
+    const said: string[] = [];
+    expect(queueRuledToFix(p.cfg, p.root, (l: string) => said.push(l))).toEqual(['fresh']);
+    expect(fixQueueOf(p.cfg)).toEqual(['queued', 'fresh']);
+    expect(said).toEqual(['fix queue: queued fresh, its defect ruled fix still open']);
+    expect(queueRuledToFix(p.cfg, p.root, () => {})).toEqual([]);
   });
 });

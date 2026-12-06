@@ -402,6 +402,11 @@ order (2026-11-28; the minimum, so a finished area's leftovers wait behind big o
 also lists its blocking defects, those seen `saturate.stopSeen` times since their last spot fix that no ruling has closed,
 most-seen first (`blocking` in the JSON, 2026-11-30): closing all of them is what clears the row's spot mark.
 
+An area also joins the queue's end, whatever its delve's state, once it holds a defect whose standing ruling is `fix`
+and that is still open (`queueRuledToFix` in `src/scourSpent.mjs`, 2026-12-06): `scour rule` and each check of the
+drain queue it, so a ruling on an area never delved to a stop (weasel's `hud.host` D1, 0 passes) is fixed rather than
+waiting on a delve that will not queue it.
+
 A cut splits the queued rows (Mike, 2026-12-01): the drain runs the areas above it, and nothing takes those below.
 `skulkr scour queue run <area>…` queues any of them that left the queue and sets the areas above it, in `<state>/scour/fix-run.json` (`src/scourCut.mjs`), and
 starts a drain, detached and logging to `<state>/scour/fix-drain.log`, unless one is live (`fix-drain.json` holds its

@@ -16,10 +16,6 @@ Open work on skulkr. Each entry says when it closes.
   (1,306). Codex's share of singletons is no higher overall (43.9% against Claude's 44.7%), but in ledgers both ran
   it is 54.3% against 44.1%, mostly finds Claude never re-sees. Closes when Codex-only areas' unseen estimates are
   checked against a Claude delve run on the same areas afterward, or the correlation is modeled.
-- [ ] (P2) A `fix` ruling on an area whose delve never stopped leaves the defect unscheduled: weasel's `hud_1` D1 and
-  `text-dom_2` D1 were ruled `fix` on 2026-12-02 (weasel `dbdb946f84`, `639866d9ce`), each the area's only open defect
-  on a ledger with 0 passes, and neither was in `fix-queue.json` on 2026-12-05, while `devtools.page_2`, ruled the same
-  day, was. Closes when a `fix` ruling queues its area whatever its delve state, or the queue says why it holds it back.
 - [ ] (P3) Something wrote `.skulkr/partition.json` into weasel's main checkout (2026-12-02 15:32), stalling fix 150's
   fast-forward. Candidates: `writePartition` (`src/partition.mjs`), which `src/batch.mjs` calls, and `skulkr partition`
   run from the checkout. Closes when no skulkr command writes into a tenant's main checkout.
