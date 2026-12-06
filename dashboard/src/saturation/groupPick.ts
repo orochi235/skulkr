@@ -35,11 +35,17 @@ export const ignoredOf = (members: readonly string[], tiers: Readonly<Record<str
   return off === 0 ? 'none' : off === members.length ? 'all' : 'some';
 };
 
-/** Whether a tier rule on `prefix` reaches area `id`, as the CLI's tiers (`src/tiers.mjs`) read it: the id itself, an id
- *  under it at a dot, or a scour subarea (`apps.site_1`) of an area it reaches. */
-export const tierCovers = (prefix: string, id: string): boolean => {
-  const area = id.replace(/_\d+$/, '');
-  return id === prefix || id.startsWith(`${prefix}.`) || (area !== id && tierCovers(prefix, area));
+/** An area's computed id and the partition area it was cut from, where either is not its id, as `scour ls --json`'s
+ *  `computedIds` gives them (`computedIdsFor` in `src/scourIds.mjs`). */
+export type ComputedIds = Readonly<Record<string, { readonly slot: string; readonly partition: string }>>;
+
+const under = (prefix: string, id: string) => id === prefix || id.startsWith(`${prefix}.`);
+
+/** Whether a tier rule on `prefix` reaches area `id`, as the CLI's tiers (`src/tiers.mjs`) read it: under it at a dot by
+ *  its id, its computed id, or the partition area it was cut from (`computed`). */
+export const tierCovers = (prefix: string, id: string, computed: ComputedIds = {}): boolean => {
+  const c = computed[id];
+  return under(prefix, id) || (c !== undefined && (under(prefix, c.slot) || under(prefix, c.partition)));
 };
 
 /** The most common listed level among `members` (`3`, the default, for one with none), ties to the first met. */
@@ -53,9 +59,9 @@ export const groupLevelOf = (members: readonly string[], tiers: Readonly<Record<
 
 /** The tier rules setting group `name` to one level sets: the group's name as a prefix where it covers every member (so
  *  an area added under it later gets it too), and each member whose level differs from the group's most common one,
- *  taken to hold a rule of its own; else each member. */
-export const tierTargetsOf = (name: string, members: readonly string[], tiers: Readonly<Record<string, string>>): string[] => {
-  const covers = members.length > 0 && members.every((id) => tierCovers(name, id));
+ *  taken to hold a rule of its own; else each member. A renamed part is reached through `computed`, the rename table. */
+export const tierTargetsOf = (name: string, members: readonly string[], tiers: Readonly<Record<string, string>>, computed: ComputedIds = {}): string[] => {
+  const covers = members.length > 0 && members.every((id) => tierCovers(name, id, computed));
   if (!covers) return [...members];
   const common = groupLevelOf(members, tiers);
   return [name, ...members.filter((id) => (tiers[id] ?? '3') !== common)];

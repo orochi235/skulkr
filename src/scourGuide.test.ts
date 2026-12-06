@@ -9,7 +9,7 @@ import { bump, bumpsOf } from './scourBumps.mjs';
 import { fixQueueOf, writeFixQueue } from './scourFixQueue.mjs';
 import { fixShelfOf } from './scourFixStatus.mjs';
 import { openGuidedRunOf } from './scourGuide.mjs';
-import { commitLinesOf, guidedCommittedAtIn, guidedDefectsOf } from './scourGuideLog.mjs';
+import { aliasesOf, commitLinesOf, guidedCommittedAtIn, guidedDefectsOf } from './scourGuideLog.mjs';
 import { fixingRunner, project, scratch } from './scourTestKit.ts';
 
 let fleetWas: string | undefined;
@@ -242,9 +242,10 @@ describe('reading a guided branch', () => {
     const ids = ['D1', 'D2', 'D3'];
     expect(guidedDefectsOf('x\n\nDefect: D1, D2', 'a', ids)).toEqual(['D1', 'D2']);
     expect(guidedDefectsOf('x\n\nDefect: a D3\nDefect: b D2', 'a', ids)).toEqual(['D3']);
-    // A hand fix may name the area by its name rather than its id.
-    expect(guidedDefectsOf('x\n\nDefect: stroke.outline D3', 'stroke_2', ids, 'stroke.outline')).toEqual(['D3']);
-    expect(guidedDefectsOf('x\n\nDefect: stroke.outline D3', 'stroke_2', ids)).toEqual([]);
+    // A hand fix may name the area by an id it had before a rename.
+    expect(guidedDefectsOf('x\n\nDefect: stroke_2 D3', 'stroke.outline', ids, ['stroke_2'])).toEqual(['D3']);
+    expect(guidedDefectsOf('x\n\nDefect: stroke_2 D3', 'stroke.outline', ids)).toEqual([]);
+    expect(aliasesOf({ area: 'stroke_2', name: 'stroke.outline' })).toEqual(['stroke.outline']);
     expect(guidedDefectsOf('x\n\nDefect: D9', 'a', ids)).toEqual([]);
   });
 

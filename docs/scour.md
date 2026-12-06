@@ -572,7 +572,7 @@ Rounds keep `partitionAt`, so the partition and weasel's parity are untouched.
 
 | | |
 |---|---|
-| Id | `core.canvas.part1_2`, part 2 of that area (Mike, 2026-11-28: `_`, safe in paths, refs and URLs, and in no area id, so it always means a part); its fix batches `core.canvas.part1_2~b1`, its branches `scour36-core.canvas.part1_2-b1` |
+| Id | `core.canvas.part1_2`, part 2 of that area (Mike, 2026-11-28: `_`, safe in paths, refs and URLs, and in no area id, so it always means a part), unless the rename table gives it a name ("Names"); its fix batches `core.canvas.part1_2~b1`, its branches `scour36-core.canvas.part1_2-b1` |
 | Cut | the area's files in path order, into the fewest runs of at most about the target's lines, as even as the files allow (each file goes to the run its middle line falls in); an area within `saturate.subareas.tolerance` (1.25) times its target is left whole, so a fix that adds a few lines does not cut it in two (Mike, 2026-12-02) |
 | Computed | at the commit where a part first starts a ledger, then pinned in `<state>/scour/cuts.json` (`src/scourCuts.mjs`): no later commit, a fix's included, moves files between parts. A file new to the area joins the part holding the file before it in path order; a deleted one leaves its part, and an emptied part keeps its number (Mike, 2026-11-29: no recutting during fixes; a recut, if any, belongs later in the pipeline, and none exists yet) |
 | Fix, landing | unchanged: a subarea is an area to both; landed under `.skulkr/scour/<subarea>/` |
@@ -617,17 +617,20 @@ its arm's target is not cut. At the plan, the 238 scour areas had a median of 2.
 
 ## Names
 
-An area's name is what the dashboard and the CLI's listings show in place of its id (`src/scourNames.mjs`). Ids stay
-the key everywhere: ledgers, cuts, queues, bumps, tiers, rulings, the registry's `d-` ids, branch names, logs and
-hand-fix trailers. Renaming storage was ruled out (Mike, 2026-12-02): scour ids are computed on every read from the
-partition and the cut, so a stored rename would be undone, and recorded ids would break.
+A scour area's name is its id (Mike reversed the 2026-12-02 ruling on 2026-12-05: names are ids). An area's computed
+id is its partition area's, `_<n>` added for a part; the rename table, `.skulkr/scour/names.json` (computed id → id,
+committed), gives it another, and that one is its id everywhere: ledgers, queues, bumps, branches, logs, guide output,
+rulings and the dashboard (`src/scourIds.mjs`). The computed id stays an internal key: pinned cuts and tier rules keep
+it, so rounds, which read the partition alone, are untouched.
 
 | | |
 |---|---|
-| Set | `skulkr scour name <area> <name>`, or `--clear`; `scour name --file <path>` sets every `<area> <name>` line of a list, all or none, in one commit; `scour name` alone lists every name, a default marked `(default)`. Kept in `.skulkr/scour/names.json` (id → name) and committed alone, as a ruling is. A name is one word, refused where it is another area's id or name, a scour command's word or a defect id |
-| Default | with no entry: where a partition directory has two or more chunks (`diagram.part1`, `diagram.part2`, …) and every one is cut into parts, those parts are numbered in one run, `diagram.part1_1 … diagram.part2_2` → `diagram_1 … diagram_4` (kouhai t-852). A directory any of whose numbers is already an id keeps its ids |
-| Read | every scour command resolves a name given as an area to its id (`withAreaIds`), as do `skulkr pin`, `unpin`, `tier` and `defects` (which reads a subarea as the partition area its rounds reviewed). A `Defect: <area> D3` trailer may give either: a guided run matches its area's id or the name it had when opened, and hand-fix batches read a name back to its id (2026-12-05). `scour ls` and `scour queue ls` print names |
-| Dashboard | `scour ls --json` carries `names`; every area the Scour page draws shows through `<AreaName>` (`dashboard/src/saturation/areaNames.tsx`), its id on hover. The map and the ledger list nest an area by its name, so `diagram_1 … diagram_10` sit as `part 1 … part 10` under `diagram`. Hover texts that already spell out an area keep its id |
+| Set | `skulkr scour name <area> <name>`, or `--clear` to go back to the computed id; `scour name --file <path>` renames every `<area> <name>` line of a list, all or none; `scour name` alone lists the table. The table and the area's moved ledgers are committed together, and its state moves with it, refused while anything live holds scour's state. A name is one word of letters, digits, `.`, `_` and `-`, refused where it is or was an area's id, a scour command's word or a defect id, or ends as a derived id does (`_<n>`, `-b<n>`, `.<commit>`) |
+| Former ids | every id an area had stays readable, as `record.dir` reads `formerDirs`: a computed id the table renames, and a name renamed again or cleared (`.skulkr/scour/former-ids.json`, old → new). Command words, rulings, committed fix records, and `Defect: <area> D3` trailers of hand fixes and guided runs resolve through them |
+| Registry ids | a scour defect's `d-` id is a hash of its ledger's key, `<area>@<commit>`. A moved ledger keeps the id it first landed under as `firstArea`, and the registry hashes that, so no `d-` id changes; its sightings name the ledger by its id now |
+| Clash | a name another area has since come to have as its computed id (a recut that made a partition area of it) does not apply: that area keeps the id, and `scour rename` names the clash and refuses until the name changes |
+| Rename | `skulkr scour rename` lists every move the table asks for: state ledger directories (set-aside ones too), area logs, fix runs' per-batch directories, the area-keyed state JSON, and landed ledgers. `--apply` makes them, the record's part in one commit with the registry written again, and freezes into the table the names scour used to give by default (a partition directory whose two or more chunks are each cut has its parts numbered in one run, `diagram_1 … diagram_n`). It refuses while a drain, a landing, a held ledger or an open guided run is live. Every other scour command refuses while moves are pending |
+| Dashboard | shows ids, which are names; `<AreaName>` points the map at an area on hover |
 
 ## Decided
 

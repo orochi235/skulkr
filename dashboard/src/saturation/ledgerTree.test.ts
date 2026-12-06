@@ -26,13 +26,6 @@ describe('ledgerTreeOf', () => {
     expect(ancestorIdsOf(tree, 'core.canvas.nodeShapes.9c4522d635')).toEqual([]);
   });
 
-  it("nests named areas by their names, each row keeping its area's id", () => {
-    const names: Record<string, string> = { 'd.part1_1': 'd_1', 'd.part1_2': 'd_2', 'd.part2_1': 'd_3' };
-    const tree = ledgerTreeOf([ledger('d.part1_1', 1, null), ledger('d.part1_2', 2, null), ledger('d.part2_1', 3, null)], [], (id) => names[id] ?? id);
-    expect(shape(tree)).toEqual([['d', 6, null, [['part 1', 1, null], ['part 2', 2, null], ['part 3', 3, null]]]]);
-    expect(tree[0]!.children.map((n) => n.id)).toEqual(['d.part1_1', 'd.part1_2', 'd.part2_1']);
-  });
-
   it('sums open and fixed defects up the tree', () => {
     const tree = ledgerTreeOf([ledger('a.x', 3, null), ledger('a.y', 2, null)]);
     expect([tree[0]!.open, tree[0]!.fixed]).toEqual([tree[0]!.children[0]!.open + tree[0]!.children[1]!.open, tree[0]!.children[0]!.fixed + tree[0]!.children[1]!.fixed]);

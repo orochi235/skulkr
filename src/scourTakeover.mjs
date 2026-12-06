@@ -15,7 +15,7 @@ import { defectsBatchOf, fixBatchesFor, scourFindingsMarkdown } from './scourFix
 import { fixRunsIn } from './scourFixStatus.mjs';
 import { GUIDED } from './scourGuideLog.mjs';
 import { addGuideTree, guideLines, holdFor, jobDirOf, lockOf, requireSession } from './scourGuideRun.mjs';
-import { areaNamesAt, nameOf } from './scourNames.mjs';
+import { aliasesFor, formerIdsIn } from './scourIds.mjs';
 import { filesOf } from './scourTriage.mjs';
 
 const signal = (pid, sig) => {
@@ -114,7 +114,7 @@ export const takeOverFixRun = async (cfg, root, id, say, env, { waitMs = 90_000 
   writeJson(join(run.dir, 'record.json'), record, 1);
   holdFor(cfg, id, self, n, { n: batch.n, ids: batch.ids });
   const tree = addGuideTree(cfg, root, n, branch, branch);
-  const guide = { area: id, name: nameOf(areaNamesAt(cfg, root), id), n: batch.n, ids: batch.ids, branch, base, tree, root, defects: defects.map((d) => ({ id: d.id, recurrent: d.recurrent, files: filesOf(d, ledger.files) })) };
+  const guide = { area: id, aliases: aliasesFor(formerIdsIn(cfg, root), id), n: batch.n, ids: batch.ids, branch, base, tree, root, defects: defects.map((d) => ({ id: d.id, recurrent: d.recurrent, files: filesOf(d, ledger.files) })) };
   const dir = jobDirOf(run, id, batch.n);
   writeFileSync(join(dir, 'scour.md'), scourFindingsMarkdown(defects));
   writeJson(join(dir, GUIDED), guide, 1);

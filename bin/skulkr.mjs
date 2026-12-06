@@ -35,11 +35,11 @@ import { queryIndex, rowsText } from '../src/recordIndex.mjs';
 import { mapCommand } from '../src/map.mjs';
 import { runNight } from '../src/night.mjs';
 import { partitionAt, partitionCommand } from '../src/partition.mjs';
-import { partitionAreaOf } from '../src/areaIds.mjs';
 import { DEFAULT_LEVEL, LEVELS, LEVEL_WORDS, PINNED, levelOf, setTier, tierIn, tierRulesOf } from '../src/tiers.mjs';
 import { loadRunner } from '../src/runner/index.mjs';
 import { createLocalRunner } from '../src/runner/local.mjs';
 import { saturateCommand } from '../src/saturate.mjs';
+import { partitionAreaFor, renamesIn, slotFor } from '../src/scourIds.mjs';
 import { withAreaIds } from '../src/scourNames.mjs';
 import { serve } from '../src/service.mjs';
 import { trialCommand } from '../src/trial.mjs';
@@ -110,14 +110,18 @@ const tierCommand = (cfg, root, words) => {
     }
     return;
   }
-  const [prefix, level] = [...withAreaIds(cfg, root, words.slice(0, 1)), ...words.slice(1)];
+  const [prefix, level] = [ruleKeyFor(cfg, root, words[0]), ...words.slice(1)];
   if (words.length !== 2 || !levelOf(level)) throw new Error(`usage: skulkr tier [<prefix> <${[...LEVELS, ...Object.keys(LEVEL_WORDS)].join('|')}>]`);
-  setLevel(cfg, ids, rules, prefix, level);
+  setLevel(cfg, root, ids, rules, prefix, level);
 };
 
-const setLevel = (cfg, ids, rules, prefix, level) => {
+/** What a tier rule on the area `word` names keys by: the computed id behind any id the area has had, so rounds,
+ *  which see the partition alone, read it too. */
+const ruleKeyFor = (cfg, root, word) => slotFor(renamesIn(cfg, root), withAreaIds(cfg, root, [word])[0]);
+
+const setLevel = (cfg, root, ids, rules, prefix, level) => {
   // A scour subarea (`apps.site_1`) is named by its partition area's id and its part.
-  const named = partitionAreaOf(prefix);
+  const named = partitionAreaFor(renamesIn(cfg, root), prefix);
   const covered = ids.filter((id) => id === named || id.startsWith(`${named}.`));
   if (covered.length === 0 && !rules.has(prefix)) throw new Error(`no area named ${prefix} or under it; see ${cfg.partition.path}`);
   const changed = setTier(cfg, prefix, level);
@@ -127,7 +131,7 @@ const setLevel = (cfg, ids, rules, prefix, level) => {
 /** `skulkr pin|unpin <area>`: `skulkr tier <area> 1|3`. */
 const pinCommand = (cfg, root, verb, id) => {
   if (!id) throw new Error(`usage: skulkr ${verb} <area>`);
-  setLevel(cfg, partitionAt(cfg, root, cfg.git.main).map((a) => a.id), tierRulesOf(cfg), id, verb === 'pin' ? PINNED : DEFAULT_LEVEL);
+  setLevel(cfg, root, partitionAt(cfg, root, cfg.git.main).map((a) => a.id), tierRulesOf(cfg), ruleKeyFor(cfg, root, id), verb === 'pin' ? PINNED : DEFAULT_LEVEL);
 };
 
 const COMMAND_NAMES = Object.fromEntries(['init', 'night', 'partition', 'map', 'fetch', 'defects', 'registry', 'q', 'tier', 'pin', 'unpin', 'scour', 'saturate', 'sat', 'trial', 'service', 'config', 'tenants', 'menu'].map((c) => [c, true]));
@@ -208,7 +212,7 @@ const main = async () => {
       return 0;
     case 'pin':
     case 'unpin':
-      pinCommand(cfg, root(), command, withAreaIds(cfg, root(), rest.slice(0, 1))[0]);
+      pinCommand(cfg, root(), command, rest[0]);
       return 0;
     case 'scour':
     case 'saturate':

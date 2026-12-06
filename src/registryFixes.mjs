@@ -6,18 +6,23 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { batchVerifiedOf, withVerdictsRead } from './scourFixStatus.mjs';
 import { rulingsUnder } from './scourRulings.mjs';
+import { currentIdFor, formerIdsIn } from './scourIds.mjs';
 
 /** A ledger's key as the registry's sightings name it: `<area>@<its commit's first 10>`. */
 const keyOf = (area, commit) => `${area}@${String(commit).slice(0, 10)}`;
 
-/** Every fix run's record committed under `root`, oldest first. */
+/** Every fix run's record committed under `root`, oldest first, each on the id its area has now. */
 const fixRecordsUnder = (cfg, root) => {
   const dir = join(root, cfg.record.dir, 'scour');
   if (!existsSync(dir)) return [];
+  const former = formerIdsIn(cfg, root);
   return readdirSync(dir).flatMap((name) => {
     const n = Number(/^fix-(\d+)$/.exec(name)?.[1]);
     if (!n) return [];
-    try { return [withVerdictsRead(JSON.parse(readFileSync(join(dir, name, 'record.json'), 'utf8')))]; } catch { return []; }
+    try {
+      const r = withVerdictsRead(JSON.parse(readFileSync(join(dir, name, 'record.json'), 'utf8')));
+      return [Object.hasOwn(former, r.area) ? { ...r, area: currentIdFor(former, r.area) } : r];
+    } catch { return []; }
   }).sort((a, b) => a.run - b.run);
 };
 

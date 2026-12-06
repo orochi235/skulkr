@@ -4,7 +4,7 @@ import { fixSidesOf } from './queueCut';
 import type { OrderQueue } from './QueueRows';
 import { QueueFrame, queueCells } from './QueueFrame';
 import { sortedRows, type QueueSort } from './queueOrder';
-import { AreaName, useAreaName } from './areaNames';
+import { AreaName } from './areaNames';
 import { RunTag } from './RunTag';
 import type { FixQueueRow, ListedLedger } from './saturation.types';
 import { BumpMark, StatusMarks, fixingCellsOf } from './queueMarks';
@@ -22,11 +22,10 @@ export function FixList({ rows, ledgers, runs, bumped, picked, onPick, sort, onS
   rows: readonly FixQueueRow[]; ledgers: readonly ListedLedger[]; runs: ReadonlyMap<string, number>; bumped: readonly string[]; picked: string | null; onPick: (id: string) => void;
   sort: QueueSort; onSort: (sort: QueueSort) => void; onOrder: OrderQueue | undefined; onRun: RunAreas | undefined;
 }) {
-  const nameOf = useAreaName();
   const sides = useMemo(() => fixSidesOf(rows), [rows]);
   const lead = sides.live;
   const byArea = new Map(rows.map((r) => [r.area, r]));
-  const { queued, shown, error, listProps, rowProps, dragging, selected, select } = useQueueCut({ run: sides.run, rest: sides.rest, lead, onRun, onOrder, picked, onPick, sort, view: (ids) => sortedRows(ids, sort, (id, c) => (c === 'area' ? nameOf(id) : c === 'open' ? byArea.get(id)?.open : byArea.get(id)?.batches)) });
+  const { queued, shown, error, listProps, rowProps, dragging, selected, select } = useQueueCut({ run: sides.run, rest: sides.rest, lead, onRun, onOrder, picked, onPick, sort, view: (ids) => sortedRows(ids, sort, (id, c) => (c === 'area' ? id : c === 'open' ? byArea.get(id)?.open : byArea.get(id)?.batches)) });
   const ledgerOf = new Map(ledgers.map((l) => [l.id, l]));
   if (rows.length === 0) return <p className={s.empty}>Nothing to fix: add areas with <code>skulkr scour queue add</code>.</p>;
   const items: ItemListRow[] = [

@@ -1,60 +1,58 @@
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { areaIdFor, areaNamesAt, defaultNamesFor, nameCommand, nameOf, namesFileOf, withAreaIds } from './scourNames.mjs';
+import { formerIdsFileOf, formerIdsIn, namesFileOf, renamesIn } from './scourIds.mjs';
+import { nameCommand, requireNameable, withAreaIds } from './scourNames.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
 import { project } from './scourTestKit.ts';
 
-const part = (parent: string, n: number) => ({ id: `${parent}_${n}`, parent, files: [] });
+const ledgerAt = (cfg: any, id: string) => {
+  const dir = join(scourStateDirOf(cfg), id);
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, 'ledger.json'), JSON.stringify({ area: id, commit: 'c0ffee', files: [], occasions: [], defects: [] }, null, 1));
+};
 
-describe('defaultNamesFor', () => {
-  it("numbers a directory's parts in one run when every chunk of it is cut", () => {
-    const areas = [part('diagram.part1', 1), part('diagram.part1', 2), part('diagram.part2', 1), part('diagram.part2', 2)];
-    expect(defaultNamesFor(areas)).toEqual({
-      'diagram.part1_1': 'diagram_1', 'diagram.part1_2': 'diagram_2', 'diagram.part2_1': 'diagram_3', 'diagram.part2_2': 'diagram_4',
-    });
-  });
-  it('orders chunks and parts by number, not as text', () => {
-    const areas = [...Array.from({ length: 10 }, (_, i) => part(`d.part${i + 1}`, 1)), part('d.part1', 2)];
-    const names = defaultNamesFor(areas);
-    expect(names['d.part1_2']).toBe('d_2');
-    expect(names['d.part10_1']).toBe('d_11');
-  });
-  it('names nothing where a chunk is whole, a directory has one chunk, or a name is taken', () => {
-    expect(defaultNamesFor([part('c.part1', 1), part('c.part1', 2), { id: 'c.part2', files: [] }])).toEqual({});
-    expect(defaultNamesFor([part('c.part1', 1), part('c.part1', 2)])).toEqual({});
-    expect(defaultNamesFor([part('src', 1), part('src', 2)])).toEqual({});
-    expect(defaultNamesFor([part('c.part1', 1), part('c.part2', 1)], new Set(['c_2']))).toEqual({});
+describe('requireNameable', () => {
+  it('refuses a name a path, a branch or a derived id cannot carry', () => {
+    const taken = new Set(['lib']);
+    expect(() => requireNameable('src', 'a/b', taken)).toThrow(/one word/);
+    expect(() => requireNameable('src', 'a..b', taken)).toThrow(/one word/);
+    expect(() => requireNameable('src', 'src_2', taken)).toThrow(/derives/);
+    expect(() => requireNameable('src', 'src-b1', taken)).toThrow(/derives/);
+    expect(() => requireNameable('src', 'rename', taken)).toThrow(/command's word/);
+    expect(() => requireNameable('src', 'lib', taken)).toThrow(/is an area's id/);
+    expect(() => requireNameable('src', 'src.outline', taken)).not.toThrow();
   });
 });
 
-describe('names', () => {
-  it('resolves a name to its id and shows an id by its name', () => {
-    const names = { 'a.part1_1': 'a_1' };
-    expect(nameOf(names, 'a.part1_1')).toBe('a_1');
-    expect(nameOf(names, 'b')).toBe('b');
-    expect(areaIdFor(names, 'a_1')).toBe('a.part1_1');
-    expect(areaIdFor(names, 'b')).toBe('b');
-  });
-
-  it('sets, refuses, resolves and clears a hand-set name, committing the file', () => {
+describe('scour name', () => {
+  it("renames an area's id, moving its ledger with it, and reads the old id as the new one", () => {
     const { root, cfg, git } = project(['src', 'lib']);
-    const said: string[] = [];
-    const say = (l: string) => said.push(l);
+    ledgerAt(cfg, 'src');
+    writeFileSync(join(scourStateDirOf(cfg), 'fix-queue.json'), '["src","lib"]\n');
+    const say = () => {};
     nameCommand(cfg, root, ['src', 'sources'], {}, say);
-    expect(JSON.parse(readFileSync(join(root, namesFileOf(cfg)), 'utf8'))).toEqual({ src: 'sources' });
+    expect(renamesIn(cfg, root)).toEqual({ src: 'sources' });
     expect(git('log', '-1', '--format=%s')).toBe('name src sources on scour');
     expect(git('status', '--porcelain')).toBe('');
-    expect(areaNamesAt(cfg, root)).toEqual({ src: 'sources' });
-    expect(() => nameCommand(cfg, root, ['lib', 'src'], {}, say)).toThrow(/is an area's id/);
-    expect(() => nameCommand(cfg, root, ['lib', 'sources'], {}, say)).toThrow(/already names src/);
+    expect(existsSync(join(scourStateDirOf(cfg), 'src'))).toBe(false);
+    expect(JSON.parse(readFileSync(join(scourStateDirOf(cfg), 'sources', 'ledger.json'), 'utf8'))).toMatchObject({ area: 'sources', firstArea: 'src' });
+    expect(JSON.parse(readFileSync(join(scourStateDirOf(cfg), 'fix-queue.json'), 'utf8'))).toEqual(['sources', 'lib']);
+    expect(withAreaIds(cfg, root, ['fix', 'src', 'D1'])).toEqual(['fix', 'sources', 'D1']);
+    expect(() => nameCommand(cfg, root, ['lib', 'src'], {}, say)).toThrow(/or was one/);
+    expect(() => nameCommand(cfg, root, ['lib', 'sources'], {}, say)).toThrow(/is an area's id/);
     expect(() => nameCommand(cfg, root, ['lib', 'fix'], {}, say)).toThrow(/command's word/);
     expect(() => nameCommand(cfg, root, ['nope', 'x'], {}, say)).toThrow(/no scour area/);
-    expect(withAreaIds(cfg, root, ['fix', 'sources', 'D1'])).toEqual(['fix', 'src', 'D1']);
-    mkdirSync(join(scourStateDirOf(cfg), 'lib'), { recursive: true });
-    expect(withAreaIds(cfg, root, ['lib'])).toEqual(['lib']);
-    nameCommand(cfg, root, ['sources'], { clear: true }, say);
-    expect(areaNamesAt(cfg, root)).toEqual({});
+
+    nameCommand(cfg, root, ['sources', 'source'], {}, say);
+    expect(formerIdsIn(cfg, root)).toEqual({ src: 'source', sources: 'source' });
+    expect(JSON.parse(readFileSync(join(root, formerIdsFileOf(cfg)), 'utf8'))).toEqual({ sources: 'source' });
+    expect(existsSync(join(scourStateDirOf(cfg), 'source', 'ledger.json'))).toBe(true);
+
+    nameCommand(cfg, root, ['source'], { clear: true }, say);
+    expect(renamesIn(cfg, root)).toEqual({});
+    expect(formerIdsIn(cfg, root)).toEqual({ sources: 'src', source: 'src' });
+    expect(JSON.parse(readFileSync(join(scourStateDirOf(cfg), 'src', 'ledger.json'), 'utf8'))).toMatchObject({ area: 'src', firstArea: 'src' });
     expect(git('log', '-1', '--format=%s')).toBe("clear src's name on scour");
   });
 
@@ -65,14 +63,15 @@ describe('names', () => {
     writeFileSync(list, '# names\nsrc sources\n\nlib library\n');
     const commits = git('rev-list', '--count', 'HEAD');
     nameCommand(cfg, root, [], { file: list }, say);
-    expect(areaNamesAt(cfg, root)).toEqual({ src: 'sources', lib: 'library' });
+    expect(renamesIn(cfg, root)).toEqual({ src: 'sources', lib: 'library' });
     expect(git('log', '-1', '--format=%s')).toBe('name 2 areas on scour');
     expect(Number(git('rev-list', '--count', 'HEAD'))).toBe(Number(commits) + 1);
-    writeFileSync(list, 'lib library2\nsources library2\n');
-    expect(() => nameCommand(cfg, root, [], { file: list }, say)).toThrow(/already names lib/);
-    expect(areaNamesAt(cfg, root)).toEqual({ src: 'sources', lib: 'library' });
+    writeFileSync(list, 'library lib2\nsources lib2\n');
+    expect(() => nameCommand(cfg, root, [], { file: list }, say)).toThrow(/2 names refused|or was one/);
+    expect(renamesIn(cfg, root)).toEqual({ src: 'sources', lib: 'library' });
     writeFileSync(list, 'src\n');
     expect(() => nameCommand(cfg, root, [], { file: list }, say)).toThrow(/wants "<area> <name>"/);
     expect(() => nameCommand(cfg, root, ['src', 'x'], { file: list }, say)).toThrow(/usage/);
+    expect(JSON.parse(readFileSync(join(root, namesFileOf(cfg)), 'utf8'))).toEqual({ lib: 'library', src: 'sources' });
   });
 });

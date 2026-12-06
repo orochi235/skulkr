@@ -7,6 +7,7 @@ import { renameSync, existsSync } from 'node:fs';
 import { freezeCommitOf, ledgerDirOf, ledgerOf, withLedgerHeld, writeLedger } from './ledger.mjs';
 import { emptyScourLedgerAt, requireScourAreaAt, scourAreasAt } from './scourAreas.mjs';
 import { pinCut } from './scourCuts.mjs';
+import { renamesIn, slotFor } from './scourIds.mjs';
 import { fixQueueOf, openTestFor, writeFixQueue } from './scourFixQueue.mjs';
 import { fixRunsIn, registryFixedIn } from './scourFixStatus.mjs';
 import { registeredIn, registryLinesOf } from './saturationList.mjs';
@@ -47,7 +48,8 @@ export const queueAfterSplit = (queue, parent, carrying) => queue.flatMap((id) =
 export const startScourLedger = async (cfg, root, id, commit) => {
   const empty = emptyScourLedgerAt(cfg, root, id, commit);
   const { parent } = requireScourAreaAt(cfg, root, id, commit);
-  if (parent) pinCut(cfg, parent, scourAreasAt(cfg, root, commit).filter((a) => a.parent === parent).map((a) => a.files));
+  // Cuts are pinned by the parent's computed id, which a rename leaves alone.
+  if (parent) pinCut(cfg, slotFor(renamesIn(cfg, root), parent), scourAreasAt(cfg, root, commit).filter((a) => a.parent === parent).map((a) => a.files));
   if (!parent || !ledgerOf(cfg, parent)) return empty;
   const started = new Date().toISOString();
   const mine = await withLedgerHeld(cfg, parent, { about: { does: 'split' } }, async (held) => {

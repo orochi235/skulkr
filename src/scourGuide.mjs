@@ -16,9 +16,9 @@ import { claimFixRunIn, fixBatchesFor, landFixRun, scourFindingsMarkdown } from 
 import { stackBranchFor } from './scourFixBase.mjs';
 import { fixRunsIn } from './scourFixStatus.mjs';
 import { clearStaleLocks, guideListLines, guidedLandedOf, guidedListIn } from './scourGuideList.mjs';
-import { GUIDED, guidedCommitsOf, guidedDefectsOf } from './scourGuideLog.mjs';
+import { GUIDED, aliasesOf, guidedCommitsOf, guidedDefectsOf } from './scourGuideLog.mjs';
 import { addGuideTree, guideLines, holdFor, jobDirOf, lockOf, requireSession } from './scourGuideRun.mjs';
-import { areaNamesAt, nameOf } from './scourNames.mjs';
+import { aliasesFor, formerIdsIn } from './scourIds.mjs';
 import { takeOverFixRun } from './scourTakeover.mjs';
 import { filesOf } from './scourTriage.mjs';
 
@@ -62,7 +62,7 @@ const openGuide = (cfg, root, id, args, say, env) => {
   const base = freezeCommitOf(cfg, root, on);
   const branch = `scour${n}-${id}-b${b.n}`;
   const tree = addGuideTree(cfg, root, n, base, branch);
-  const guide = { area: id, name: nameOf(areaNamesAt(cfg, root), id), n: b.n, ids, branch, base, tree, root, defects: b.defects.map((d) => ({ id: d.id, recurrent: d.recurrent, files: filesOf(d, ledger.files) })) };
+  const guide = { area: id, aliases: aliasesFor(formerIdsIn(cfg, root), id), n: b.n, ids, branch, base, tree, root, defects: b.defects.map((d) => ({ id: d.id, recurrent: d.recurrent, files: filesOf(d, ledger.files) })) };
   const dir = jobDirOf(run, id, b.n);
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, 'scour.md'), scourFindingsMarkdown(b.defects));
@@ -96,7 +96,7 @@ const sayGuide = (cfg, id, text, say, env) => {
 /** Each of `guide`'s defects' verdict from its branch's commits (`messages`, oldest first): `fixed` at the first commit
  *  naming it, else `not fixed`, as a fixer's report line reads. */
 export const guidedVerdictsOf = (guide, commits) => guide.ids.map((id) => {
-  const by = commits.find((c) => guidedDefectsOf(c.message, guide.area, guide.ids, guide.name).includes(id));
+  const by = commits.find((c) => guidedDefectsOf(c.message, guide.area, guide.ids, aliasesOf(guide)).includes(id));
   return by
     ? { id, verdict: 'fixed', line: `[${id}] (scour): fixed ${by.sha} (guided)`, sha: by.sha }
     : { id, verdict: 'not fixed', line: `[${id}] (scour): not fixed (the guided session committed no fix for it)`, sha: null };

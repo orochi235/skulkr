@@ -4,7 +4,7 @@ import { Checkbox } from '@weasel-js/ui/components/Checkbox';
 import { AreaName } from './areaNames';
 import type { BumpArea, BumpQueue, TierArea } from './BumpButtons';
 import { estimate } from './format';
-import { groupBumpsOf, ignoredOf, tierTargetsOf } from './groupPick';
+import { type ComputedIds, groupBumpsOf, ignoredOf, tierTargetsOf } from './groupPick';
 import { PrioritySlider } from './PrioritySlider';
 import { priorityOf, type TierLevel } from './priority';
 import type { FixQueueRow, ListedLedger } from './saturation.types';
@@ -20,12 +20,13 @@ const TITLE: Record<BumpQueue, (n: number) => string> = {
 
 /** The detail panel for a group picked by its title band on the map: its areas, and Scour, Fix, a priority, and Ignore
  *  for all of them. */
-export function GroupDetail({ name, members, ledgers, queue, fixQueue, tiers, onBump, onTier, onPick }: {
+export function GroupDetail({ name, members, ledgers, queue, fixQueue, tiers, computedIds = {}, onBump, onTier, onPick }: {
   name: string;
   /** The areas it holds (`groupMembersOf`). */
   members: readonly string[];
   ledgers: readonly ListedLedger[]; queue: readonly string[]; fixQueue: readonly FixQueueRow[];
   tiers: Readonly<Record<string, string>>;
+  computedIds?: ComputedIds;
   onBump: BumpArea | null; onTier: TierArea | null; onPick: (id: string) => void;
 }) {
   const [busy, setBusy] = useState<BumpQueue | 'tier' | null>(null);
@@ -43,7 +44,7 @@ export function GroupDetail({ name, members, ledgers, queue, fixQueue, tiers, on
   };
   // A priority leaves an ignored member ignored; Ignore and taking it back reach every member.
   const setLevel = (level: TierLevel, reachOff: boolean) => act('tier', async () => {
-    for (const id of tierTargetsOf(name, members, tiers)) if (reachOff || id === name || tiers[id] !== 'off') await onTier!(id, level);
+    for (const id of tierTargetsOf(name, members, tiers, computedIds)) if (reachOff || id === name || tiers[id] !== 'off') await onTier!(id, level);
   });
   const ignore = (off: boolean) => {
     setAsked(off);
