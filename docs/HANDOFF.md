@@ -7,7 +7,41 @@ For the next session in skulkr. Updated 2026-12-05 ~10:30 local (session 133ead2
 On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. Live jobs: `pgrep -fl "skulkr.mjs scour"`.
 Commit each verified change on `main` without asking (Mike, 2026-11-27).
 
-## Latest (2026-12-05 ~22:00, session 01SfWvng): guided fixes 225, 226, 228 landed; 229 fixing; questions triaged; priority slider designed
+## Latest (2026-12-06 ~22:45, session 01SfWvng): 229 left out at landing, branch restored; 37 rulings recorded; queue multi-select built
+
+### Next, word for word
+
+- **Re-land guided fix 229 (`svg.part2_2`).** The landing (`--land`, log
+  `/private/tmp/claude-501/s/342855667019/scratchpad/land229.log`) left its only branch out: the preflight failed
+  weasel's `check:proto-index` at `packages/svg/src/patterns.ts:140` (`source[field]`) and `:143` (`spec[field]`), from
+  D23's commit `6032728c94` (fix with `getOwn`/`setOwn` from `@weasel-js/registry`); the capstone repair then still
+  failed 2 tests in `packages/svg/src/fromKit.trim.test.ts`. `main` got only the record commit `fe9450636a` (pushed),
+  which marks all 35 defects fixed and verified, so `svg.part2_2` is off the fix queue though nothing landed. Skulkr
+  deleted the branch; **restored by hand** as `scour229-svg.part2_2-b1` at `623cc98acf` (36 commits, local only, not
+  pushed). Fix both failures on it in a fresh worktree (tests on the fleet with `onto do`), then find how to land it
+  again: `skulkr scour fix svg.part2_2 --land` (`relandFix` in `src/scourFix.mjs`) is untested on a run already
+  recorded as landed. Batch C's open gap is filed in weasel TODO ("Baking a turn or skew leaves a group's own
+  box-relative paint unmapped").
+- **The skulkr bug behind it**, filed P1 at the top of `docs/TODO.md` (`ebb758e`): a left-out branch's defects must stay
+  open, its branch kept, its report saying nothing landed.
+- **skulkr-ba** (another session) runs guided fixes 230 (`ui.components.CurveEditor.views`) and 231 (`text.runs`) and
+  is building permanent area ids on skulkr branch `scour-renames` (`.worktrees/scour-renames`); its migration waits
+  for every open run, 229 included. Tell it before changing scourAreas, areaIds, scourNames, or `partitionAreaOf`
+  callers on `main`.
+- **Priority slider** (below, 22:00) still waits on Mike's answer.
+
+### Done this session
+
+- Fixers' test step: briefs run touched test files in one call, on the fleet under the local runner
+  (`{{onFleetTests}}`, `d9c8021`; Mike: "change it"); local per-file vitest took a guided fixer 7 minutes.
+- `--defects` refuses more than 16 (`1723851`; 229 had been opened by hand as one batch of 35).
+- Rulings: 37 recorded (31 fix, 5 filed, 1 dismiss) from four triage agents; filed in weasel TODO `99204033ce` and the
+  titlebar entry after it. Two `fix` rulings add public API (PanelCells_2 D14, ItemList D23): Mike may overrule.
+  The form (q01–q27, https://claude.ai/artifact/LPoD5q9KPHGmNDNksDoVAd) still waits on him; only q02 answered.
+- Queue multi-select (Mike: "yes. weasel's ui supports all this already, right? we just didn't have it enabled?"):
+  `78badfd`, `useQueueSelection.ts`; kouhai t-939 settled.
+
+## Earlier (2026-12-05 ~22:00, session 01SfWvng): guided fixes 225, 226, 228 landed; 229 fixing; questions triaged; priority slider designed
 
 ### Next, word for word
 
