@@ -166,7 +166,9 @@ export const settleRuledSpots = (cfg, root, say, registered = null, only = null)
       if (!ledger) break;
       const { id, count } = mostSeenOf(ledger);
       if (!id || count < stopSeen) break;
-      const r = rulingsOn(ledger, all)[id] ?? null;
+      // A `fix` ruling directs a fixer and settles nothing, so the run or registry that fixed it still decides.
+      const ruled = rulingsOn(ledger, all)[id] ?? null;
+      const r = ruled && RULED_VERDICT[ruled.ruling] ? ruled : null;
       const run = r ? null : fixStatusesFor(ledger, runs)[id];
       const byRun = run && (run.status === 'fixed' ? landedRuns.has(run.run) : SETTLED_UNFIXED.has(run.status) && run.verified) ? run.status : null;
       const reg = r || byRun ? null : registryLinesOf(ledger, registered ??= registeredIn(cfg, root)).get(id);

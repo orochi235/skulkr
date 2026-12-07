@@ -262,6 +262,8 @@ weasel cutover.
   - under the local runner only, a job's fleet hand-off named after the local job running it
     (`weasel-scour-fix-311-<area>-b1-verify-<sha>`, was `weasel-verify-<sha>`; a scour run's job tasks lost their `audit` prefix the same day), so the fleet's listing shows its
     round and area (Mike, 2026-12-06).
+  - a spot defect with a `fix` ruling settled by the landed fix run or registry entry that fixed it, where the ruling
+    used to hold its area on the fix queue for a spot fix (docs/scour.md "Spot fixes", Mike, 2026-12-06).
   Everything else stays at parity.
 - Never run a real round from here against a project without being asked: a run spends money and fast-forwards
   that project's `main`.

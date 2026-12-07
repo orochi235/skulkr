@@ -10,14 +10,6 @@ On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. **First, from `~/sr
 Commit each verified change on `main` without asking (Mike, 2026-11-27). Other sessions (skulkr-ba, skulkr-af) work
 in this checkout: stage by file, never a directory.
 
-## First: drop carried-away areas from the fix queue (Mike, 2026-12-06 ~23:30)
-
-Mike, word for word: "why does text_3 have a spot fix flag?", then "write a handoff starting with the fix". **Build it before anything else.**
-
-The bug: `text_3`'s delve stopped at `stopSeen` (D4 found 5 times, 2026-12-06 02:44), so it was queued for a spot fix. A recut since took `text_3` off the map (weasel's text areas are now `text`, `text.layout`, `text.runs`, …) and `scour carry` moved its ledger to the areas holding its files (`text.runs` has `carriedFrom: 'text_3'`). The fix queue's stored list still names `text_3`, so `scour ls --json`'s `fixQueue` shows `{area: 'text_3', spot: true, spotDefect: 'D4', open: 0}` and the drain could start a spot fix on an area that no longer exists.
-
-The fix, in `src/scourFixQueue.mjs` (the queue's rows and `start`): when the queue is read, an entry whose area is no partition area or subarea any more (`scourAreasAt`) is replaced by the areas its ledger was carried to (ledgers whose `carried.area`/`carriedFrom` names it), each queued in its place, or dropped when none; never spot-fixed under the old id. The dashboard already resolves an old id the same way (`carriedPickOf` in `dashboard/src/saturation/groupPick.ts`, a5878f5); share the rule if it fits. Pin it with a test in the fix queue's test file (a queued area recut away is replaced by its carried parts). Check `text_3` and any other stale entry leave `scour queue ls --tenant weasel`. This is a parity change: add a line to CLAUDE.md's weasel parity list.
-
 ## Overnight guided fixes (2026-12-06, sessions skulkr-a2 then its successor)
 
 Mike (2026-12-06 ~00:50), word for word: "i'm going to bed. do up to 20 guided fix rounds overnight, passing the baton

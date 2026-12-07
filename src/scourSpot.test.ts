@@ -197,6 +197,15 @@ describe('spot fixes', () => {
     expect(ledgerOf(p.cfg, 'src').spotFixes).toEqual([expect.objectContaining({ id: 'D1', run: null, verdict: 'fixed', after: 5 })]);
   });
 
+  it('settles a spot defect a landed fix run fixed though a ruling directed its fix', () => {
+    const p = pausedProject();
+    writeRulings(p, [{ area: 'src', commit: p.commit, id: 'D1', ruling: 'fix', why: 'do it this way' }]);
+    const dir = join(p.cfg.state, 'scour', 'fix-9');
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, 'record.json'), JSON.stringify({ run: 9, area: 'src', commit: p.commit, batches: [{ n: 1, branch: 'scour9-src-b1', verify: { ok: true }, verdicts: [{ id: 'D1', verdict: 'fixed', line: '[D1] x: fixed abc' }] }], landedAt: new Date().toISOString() }));
+    expect(settleRuledSpots(p.cfg, p.root, () => {})).toEqual(['src']);
+  });
+
   it('settles a spot defect fixed by a run whose landing was backfilled as merged by hand', () => {
     const p = pausedProject();
     const dir = join(p.cfg.state, 'scour', 'fix-9');
