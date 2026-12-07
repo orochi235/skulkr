@@ -47,7 +47,7 @@ guided fix queue are from weasel's routing area": rounds 3-8 of the 10 go, most 
 `routing.tools.reflection` (12), `routing.interactions.dispatcher.matching` (11), and
 `routing.interactions.actions.bindings` (3). The last two rounds go back to the queue's most open.
 
-**State at skulkr session d342d87b's handoff (2026-12-07 ~10:45):** landed 335 (7c37574347), 336 (fc33f76b9d). Landing:
+**skulkr-72 (session d342d87b) closed at ~11:40 and skulkr-bf holds all of t-1029**, 338's relanding included (`land338b.log`), plus the `scour carry --closed` rerun once the routing runs land (docs/TODO.md). Earlier state, at 10:45: landed 335 (7c37574347), 336 (fc33f76b9d). Landing:
 337 (`land337.log`), 338 (`land338.log`; its D22 is a question for Mike, reverted on the branch). Fixing, subagents of
 d342d87b, which stays alive to relay their reports: 339 `routing.interactions.actions.invoke`, 340
 `routing.tools.reflection`. Still to open: 341 `routing.interactions.dispatcher.matching`, 342
