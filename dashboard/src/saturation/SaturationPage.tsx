@@ -41,7 +41,7 @@ import { AreaName } from './areaNames';
 import { PointAtProvider } from './pointAt';
 import { GroupDetail } from './GroupDetail';
 import { useAskedBump, withAskedBump } from './bumpOverlay';
-import { groupMembersOf, groupNameOf } from './groupPick';
+import { carriedPickOf, groupMembersOf, groupNameOf } from './groupPick';
 
 const LIST = { min: 280, max: 900, initial: 460 } as const;
 const MAP = { min: 120, max: 2000, initial: 360 } as const;
@@ -174,6 +174,9 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
     const cut = withSubareas(map.map.areas, subareas, ledgers);
     return listedTiers ? { ...cut, areas: withListedTiers(cut.areas, listedTiers) } : cut;
   }, [map, subareas, ledgers, listedTiers]);
+  // A pick of an area carried into parts since (an old link, a history row) goes to the group of its parts.
+  const carried = picked && shown ? carriedPickOf(picked, ledgers, shown.areas, shown.shownAs) : null;
+  useEffect(() => { if (carried) pick(carried); }, [carried, pick]);
   // A group picked by its title band on the map: the areas under it, nested by name as the map nests them.
   const group = groupNameOf(picked);
   const groupMembers = useMemo(() => (group !== null && shown ? groupMembersOf(group, shown.areas, shown.shownAs) : []), [group, shown]);

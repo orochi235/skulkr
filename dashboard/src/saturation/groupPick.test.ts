@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { groupBumpsOf, groupLevelOf, groupMembersOf, groupNameOf, groupPickOf, ignoredOf, tierTargetsOf } from './groupPick';
+import { carriedPickOf, groupBumpsOf, groupLevelOf, groupMembersOf, groupNameOf, groupPickOf, ignoredOf, tierTargetsOf } from './groupPick';
 import type { FixQueueRow, ListedLedger } from './saturation.types';
 
 const ledger = (area: string, open: number, running: 'fix' | 'delve' | null = null) =>
@@ -24,6 +24,17 @@ describe('group picks', () => {
     expect(groupMembersOf('ui.components.Prefs', areas, new Map([['ui.components.Prefs.part2', 'ui.components.Prefs']])))
       .toEqual(['ui.components.Prefs.part1', 'ui.components.Prefs']);
     expect(groupMembersOf('nothing', areas, new Map())).toEqual([]);
+  });
+
+  it('sends a pick of an area carried into parts to the cell or frame its parts share', () => {
+    const carried = (id: string, from: string) => ({ ...ledger(id, 0), carriedFrom: from }) as ListedLedger;
+    const parts = ['svg.part4_1', 'svg.part4_2', 'svg.part4_3', 'svg.part4_4'].map((id) => carried(id, 'svg.smil'));
+    const areas = [{ id: 'svg.part3', files: 3 }, { id: 'svg.part4', files: 4 }, { id: 'ui.a.b', files: 1 }, { id: 'ui.a.c', files: 1 }];
+    expect(carriedPickOf('svg.smil', [ledger('svg.smil', 0), ...parts], areas, new Map())).toBe('svg.part4');
+    expect(carriedPickOf('ui.old', [carried('ui.a.b', 'ui.old'), carried('ui.a.c', 'ui.old')], areas, new Map())).toBe(groupPickOf('ui.a'));
+    expect(carriedPickOf('x.old', [carried('ui.a.b', 'x.old')], areas, new Map())).toBe('ui.a.b');
+    expect(carriedPickOf('svg.part4', parts, areas, new Map())).toBeNull();
+    expect(carriedPickOf('svg.gone', parts, areas, new Map())).toBeNull();
   });
 
   it('ignores by the group prefix where it covers every member, else member by member', () => {

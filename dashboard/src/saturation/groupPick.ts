@@ -1,5 +1,5 @@
 /** A group picked on the Scour map: a frame's title band, its pick the frame's node id (`frameIdOf`). */
-import { areaTree, leavesOf, type AreaTreeNode, type TreeArea } from '@dash/audits/areaTree';
+import { areaTree, joinSegment, leavesOf, segmentsOf, type AreaTreeNode, type TreeArea } from '@dash/audits/areaTree';
 import { frameIdOf } from '@dash/audits/auditScene';
 import type { FixQueueRow, ListedLedger } from './saturation.types';
 import { trackerOf } from './subareaMap';
@@ -27,6 +27,24 @@ const frameIn = (nodes: readonly AreaTreeNode[], name: string): AreaTreeNode | n
 export const groupMembersOf = (name: string, areas: readonly TreeArea[], shownAs: ReadonlyMap<string, string>): string[] => {
   const frame = frameIn(areaTree(areas), name);
   return frame ? [...new Set(leavesOf([frame]).map((id) => trackerOf(id, shownAs)))] : [];
+};
+
+/** Where a pick of `id` goes once `id` is no cell of the map (`areas`, with `shownAs`) and a carry moved its ledger
+ *  into other areas: its one part, else the deepest cell or group frame its parts' ids share; null for an id still on
+ *  the map, a group's pick, or one nothing was carried from. */
+export const carriedPickOf = (id: string, ledgers: readonly ListedLedger[], areas: readonly TreeArea[], shownAs: ReadonlyMap<string, string>): string | null => {
+  if (groupNameOf(id) !== null || areas.some((a) => a.id === id) || shownAs.has(id)) return null;
+  const parts = ledgers.filter((l) => l.carriedFrom === id && l.id === l.area).map((l) => l.id);
+  if (parts.length <= 1) return parts[0] ?? null;
+  const segs = parts.map(segmentsOf);
+  let common = 0;
+  while (segs.every((p) => p[common] !== undefined && p[common] === segs[0]![common])) common++;
+  for (let k = common; k > 0; k--) {
+    const name = segs[0]!.slice(0, k).reduce(joinSegment, '');
+    if (areas.some((a) => a.id === name)) return name;
+    if (groupMembersOf(name, areas, shownAs).length) return groupPickOf(name);
+  }
+  return parts[0]!;
 };
 
 /** How many of `members` are ignored (tier `off`): none, some, or all. */
