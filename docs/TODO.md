@@ -10,6 +10,12 @@ Open work on skulkr. Each entry says when it closes.
   7ad40fe), some from commits 35 hours old, so nothing runs it on the dashboard's commits. Closes when it passes and a
   check that commits already run covers the dashboard.
 
+- [ ] (P3) A capstone failure in weasel's `scripts/core-inventory.test.ts` is laid at no branch: core re-exports other
+  packages, so a branch that adds an export (fix 306's `PathBreak`, in geom) changes neither the test's imports nor
+  `packages/core/exports.inventory.json`, which its message names (2026-12-06; the guided brief now has fixers run
+  `inventory:core -- --update`). Fixing it means blaming by the export names the diff lists (`+ @weasel-js/core
+  PathBreak (type)`) and the branch that declares them, which `gate.blame` cannot do from the log alone. Closes when
+  such a failure is laid at its branch.
 - [ ] (P3) The landing speedups of 2026-12-06 are barely measured on real landings: a guided `--land` verifying before
   it boards and skipping the preflight, the first capstone cycle's repairs beside `main`'s check, and a red landing
   lending the merge lock while its repairs run (`lendMergeLock` in `src/runs.mjs`). Baseline from
