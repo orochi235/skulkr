@@ -124,7 +124,7 @@ the defects `--defects` names. It opens the first, making branch
 `setup.worktree` shell line (weasel's links its workspaces). It holds the area for the
 session's Claude Code process, as `scour next` does, so no delve or fix run starts on it meanwhile, and prints the
 branch, the worktree and the defects file, `jobs/<area>~b<k>/scour.md` in the run's directory. The defects file opens with the fixer
-brief's "Before reporting" checks, retitled "Before `--land`", its tests run in the session's worktree (2026-12-06). The branch starts where
+brief's "Before reporting" checks, retitled "Before `--land`", its tests and whole-repo checks run on the fleet by a plain `onto do` after committing where the project has one (the onto runner, or the local runner's fleet checks), else in the session's worktree (Mike, 2026-12-06: a guided session runs on the machine driving the round). The branch starts where
 a `scour fix` run would ("Stacking"): on the area's newest unlanded fix branch, else `main`'s tip, so landing it carries
 the earlier fixes too; a dropped guided run's branch is never stacked on.
 

@@ -40,11 +40,15 @@ describe('briefs', () => {
     expect(as(weasel, 'fixer')).toContain('`.skulkr/in/on-fleet test 10 tests -- npx vitest run --maxWorkers=1 <file> <file> …`');
   });
 
-  it("give a guided fix's session the fixer brief's checks, run in its own worktree", () => {
-    const weasel = resolveConfig({ runner: 'local', name: 'weasel', briefs: { fixer: new URL('../examples/weasel/briefs/fixer.md', import.meta.url).pathname } });
-    for (const cfg of [resolveConfig({}), weasel]) {
-      const text = guidedChecksOf(cfg);
-      expect(text).toMatch(/^## Before `--land`\n\n- The test files you touched/);
+  it("give a guided fix's session the fixer brief's checks, on the fleet by onto where the project has one", () => {
+    const fixer = new URL('../examples/weasel/briefs/fixer.md', import.meta.url).pathname;
+    const plain = guidedChecksOf(resolveConfig({ runner: 'local', name: 'demo', local: { fleetChecks: false } }));
+    expect(plain).toMatch(/^## Before `--land`\n\n- The test files you touched/);
+    expect(plain).not.toMatch(/\{\{|on-fleet|onto do|^## Report/m);
+    for (const runner of ['local', 'onto']) {
+      const text = guidedChecksOf(resolveConfig({ runner, name: 'weasel', briefs: { fixer } }));
+      expect(text).toMatch(/^## Before `--land`\n\nCommit first: /);
+      expect(text).toContain('`onto do --kind test --task weasel-guided-tests --expect 10m --about "guided fix" -- npx vitest run --maxWorkers=1 <file> <file> …`');
       expect(text).not.toMatch(/\{\{|on-fleet|^## Report/m);
     }
   });
