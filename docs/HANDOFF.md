@@ -110,35 +110,15 @@ Verify failures so far, each now a line of the brief: browser tests the fixer ne
 fleet. Filed in weasel's TODO from fixers' reports: CSS finite iterations unrolled, three SVG text import gaps, an
 animated stroke losing its authored width, `assignRef` dropping a callback ref's cleanup.
 
-Mike (2026-12-07 ~14:50), word for word: "let's do 10 guided fixes on weasel" (**kouhai t-1046**): 10 rounds,
-350-359, same method as t-1029 (two fixers at once, the queue's most-open areas). The number it moves: open defects on
-`scour queue ls --tenant weasel`. **Settle t-1046 once 359 lands.**
-
-State at skulkr-33f1's handoff (~16:25), each checkable with `scour guide ls --tenant weasel` and the `land<N>.log`s in
-`/private/tmp/claude-501/s/316628281817/scratchpad/`:
-
-| Run | Area | State |
-|---|---|---|
-| 350, 351, 353 | `editing.tools`, `forge.shell.issues`, `labkit.loupe.lens.api` | on `main` |
-| 352 (+354 joined) | `labkit.canvas.camera` (+`labkit.state.records`) | landing, `land352b.log` |
-| 355, 356 | `prefs-schema.status`, `quantity.catalog` | landing, `land355.log`, `land356.log` |
-| 357, 358 | `ui.components.part4_2`, `apps.draw.src.replay` | fixing; fixers were subagents of skulkr-33f1 |
-| 359 | most open on the queue (`labkit.annotations.panels` or `labkit.config.hooks`, 21) | not opened |
-
-**First:** 357's and 358's fixers die with skulkr-33f1. If `guide ls` shows either `orphaned`, take it up with
-`node $S scour guide <area> --tenant weasel` and start a fresh fixer on its existing brief (`brief-357.md`,
-`brief-358.md`), adding: "your branch already has commits; `git log main..HEAD` shows the defects done; finish the rest".
-Then open 359 (`open.sh <area>`).
-
-Tell Mike, unruled: the fixers' own calls in weasel's `docs/unruled.md`: 350 D13 (the dispatcher asks every
-double-click's `enabled` gate at the press point, past its ruling), 352 D7 (duplicate contribution id between a camera
-and its host throws), 354 D38 (a singleton re-adds a removed trial from its initial config), 355 D5 (against its
-ruling's wording: the nearest owner decides what stays live). The brief now runs `audit:jsdoc` when a fixer exports
-(352's verify failed on it).
+**kouhai t-1046 done (2026-12-07 ~17:30):** Mike's "let's do 10 guided fixes on weasel", rounds 350-359, all on
+weasel `main`, the last (359 `labkit.annotations.panels`) at 179494b564. Told Mike, awaiting his ruling: the fixers'
+own calls in weasel's `docs/unruled.md`, 350 D13, 352 D7, 354 D38, 355 D5, and 357's D7 (a mark after punctuation
+closes only before a space, line end or punctuation), D8 (balanced brackets in a link label), D1/D13/D18 (HistoryList
+re-reveals on any resize). 359 added `onTargetsChange` to `<AnnotationTargets>` (minor changeset).
 
 Also skulkr-33f1 (Mike's asks, 2026-12-07): priority ramp 100/90/75/55/30 (11b2698); the map's breath back to every
 frame (e881884; "it still looks choppy" after, with load 75 on 12 cores, unmeasured: check frame stats once the load
-drops); History rows keyed by time too (6182111). An "orphaned" label on 353 cleared by itself and no cause was found.
+drops); History rows keyed by time too (6182111).
 
 ## Next (2026-12-06, session 01SfWvng)
 
