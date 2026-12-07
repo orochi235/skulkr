@@ -110,19 +110,35 @@ Verify failures so far, each now a line of the brief: browser tests the fixer ne
 fleet. Filed in weasel's TODO from fixers' reports: CSS finite iterations unrolled, three SVG text import gaps, an
 animated stroke losing its authored width, `assignRef` dropping a callback ref's cleanup.
 
-Mike (2026-12-07 ~14:50), word for word: "let's do 10 guided fixes on weasel" (**kouhai t-1046**): 10 rounds, same
-method as t-1029, counted by rounds this chain runs, on the queue's most-open areas. Opened: 350 `editing.tools`, 351
-`forge.shell.issues` (22 open each), 352 `labkit.canvas.camera`, 353 `labkit.loupe.lens.api`. 350 (21/22) and 351
-(20/22) landing (`land350.log`, `land351.log`). 350's D13 went past its ruling: the dispatcher now asks every
-double-click's `enabled` gate at the press point (recorded in weasel's `docs/unruled.md`); tell Mike. Later: 351 landed
-(d9adc5b9c3); 350 (drag fix ff3d2c5f3d), 352 (relanded after test stubs and JSDoc), 353, 354 landing; 355
-`prefs-schema.status`, 356 `quantity.catalog` fixing. Fixers' own calls in `docs/unruled.md`: 352 D7, 354 D38. The brief
-now runs `audit:jsdoc` when a fixer exports something. Then (skulkr-33f1, ~16:20): 350 (aa1fba759d), 351, 353 (411a453109)
-on `main`; 352 with 354 joined, 355, 356 landing (`land352b.log`, `land355.log`, `land356.log`); 357
-`ui.components.part4_2` and 358 `apps.draw.src.replay` fixing, as subagents of skulkr-33f1. One round left: 359, next
-by open (`labkit.annotations.panels` or `labkit.config.hooks`, 21). 355's D5 went against its ruling's wording (nearest
-owner decides; in `docs/unruled.md`): tell Mike. Next by open: `labkit.canvas.camera`, `labkit.loupe.lens.api`,
-`labkit.state.records`, `prefs-schema.status`, `quantity.catalog`, `ui.components.part4_2` (22 each).
+Mike (2026-12-07 ~14:50), word for word: "let's do 10 guided fixes on weasel" (**kouhai t-1046**): 10 rounds,
+350-359, same method as t-1029 (two fixers at once, the queue's most-open areas). The number it moves: open defects on
+`scour queue ls --tenant weasel`. **Settle t-1046 once 359 lands.**
+
+State at skulkr-33f1's handoff (~16:25), each checkable with `scour guide ls --tenant weasel` and the `land<N>.log`s in
+`/private/tmp/claude-501/s/316628281817/scratchpad/`:
+
+| Run | Area | State |
+|---|---|---|
+| 350, 351, 353 | `editing.tools`, `forge.shell.issues`, `labkit.loupe.lens.api` | on `main` |
+| 352 (+354 joined) | `labkit.canvas.camera` (+`labkit.state.records`) | landing, `land352b.log` |
+| 355, 356 | `prefs-schema.status`, `quantity.catalog` | landing, `land355.log`, `land356.log` |
+| 357, 358 | `ui.components.part4_2`, `apps.draw.src.replay` | fixing; fixers were subagents of skulkr-33f1 |
+| 359 | most open on the queue (`labkit.annotations.panels` or `labkit.config.hooks`, 21) | not opened |
+
+**First:** 357's and 358's fixers die with skulkr-33f1. If `guide ls` shows either `orphaned`, take it up with
+`node $S scour guide <area> --tenant weasel` and start a fresh fixer on its existing brief (`brief-357.md`,
+`brief-358.md`), adding: "your branch already has commits; `git log main..HEAD` shows the defects done; finish the rest".
+Then open 359 (`open.sh <area>`).
+
+Tell Mike, unruled: the fixers' own calls in weasel's `docs/unruled.md`: 350 D13 (the dispatcher asks every
+double-click's `enabled` gate at the press point, past its ruling), 352 D7 (duplicate contribution id between a camera
+and its host throws), 354 D38 (a singleton re-adds a removed trial from its initial config), 355 D5 (against its
+ruling's wording: the nearest owner decides what stays live). The brief now runs `audit:jsdoc` when a fixer exports
+(352's verify failed on it).
+
+Also skulkr-33f1 (Mike's asks, 2026-12-07): priority ramp 100/90/75/55/30 (11b2698); the map's breath back to every
+frame (e881884; "it still looks choppy" after, with load 75 on 12 cores, unmeasured: check frame stats once the load
+drops); History rows keyed by time too (6182111). An "orphaned" label on 353 cleared by itself and no cause was found.
 
 ## Next (2026-12-06, session 01SfWvng)
 
