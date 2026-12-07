@@ -226,7 +226,7 @@ export const createLocalRunner = (cfg, { graceMs } = {}) => {
           entry.progress = progress;
           record(file, entry);
         };
-        status = await runShell(job.shell, { cwd: tree.dir, env: job.env, log, timeoutMs: durationMs(job.timeout), graceMs, onSpawn, onProgress });
+        status = await runShell(job.shell, { cwd: tree.dir, env: { ...job.env, SKULKR_TASK: job.task }, log, timeoutMs: durationMs(job.timeout), graceMs, onSpawn, onProgress });
         const out = join(tree.dir, job.out);
         if (existsSync(out)) cpSync(out, job.to, { recursive: true });
       } catch (error) {

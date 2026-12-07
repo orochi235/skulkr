@@ -259,6 +259,9 @@ weasel cutover.
   - `saturate.minPasses` 3, was 5, and a landed fix run moving its area's ledger onto the landed code, its own passes
     restarting there as after a spot fix, so a delve after a fix run reviews the fixed code and runs its minimum
     again (README "Delving", Mike, 2026-12-06).
+  - under the local runner only, a job's fleet hand-off named after the local job running it
+    (`weasel-auditscour-fix-311-<area>-b1-verify-<sha>`, was `weasel-verify-<sha>`), so the fleet's listing shows its
+    round and area (Mike, 2026-12-06).
   Everything else stays at parity.
 - Never run a real round from here against a project without being asked: a run spends money and fast-forwards
   that project's `main`.

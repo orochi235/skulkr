@@ -220,13 +220,13 @@ describe('verifyLines on the fleet', () => {
     return { dir, base };
   };
   /** Runs the lines with `onto` as `script` (none when null) and answers verify.exit, verify.log and what onto got. */
-  const run = (script: string | null) => {
+  const run = (script: string | null, env: Record<string, string> = {}) => {
     const { dir, base } = tree();
     const bin = mkdtempSync(join(tmpdir(), 'skulkr-fake-onto-'));
     dirs.push(bin);
     if (script !== null) writeFileSync(join(bin, 'onto'), `#!/bin/bash\necho "$@" > ${join(bin, 'args')}\n${script}\n`, { mode: 0o755 });
     const lines = verifyLines({ command: 'echo "ran here: {files}"; exit 4' }, { fleet: 'proj', probe: null });
-    execFileSync('bash', ['-c', ['mkdir -p .skulkr/out', 'set +e', ...lines].join('\n')], { cwd: dir, env: { ...process.env, BASE: base, SKULKR_FLEET_RETRY_SECONDS: '0', PATH: `${bin}:/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin` } });
+    execFileSync('bash', ['-c', ['mkdir -p .skulkr/out', 'set +e', ...lines].join('\n')], { cwd: dir, env: { ...process.env, SKULKR_TASK: '', ...env, BASE: base, SKULKR_FLEET_RETRY_SECONDS: '0', PATH: `${bin}:/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin` } });
     const out = (f: string) => readFileSync(join(dir, '.skulkr/out', f), 'utf8').trim();
     return { exit: out('verify.exit'), log: out('verify.log'), args: existsSync(join(bin, 'args')) ? readFileSync(join(bin, 'args'), 'utf8') : '', remote: git(dir, 'remote', 'get-url', 'fleet') };
   };
@@ -240,6 +240,11 @@ describe('verifyLines on the fleet', () => {
     expect(r.args).toContain('--kind test');
     expect(r.args).toContain('--env VERIFY_FILES=a.ts');
     expect(r.remote).toBe('git@example.com:me/project.git');
+  });
+
+  it("names the fleet task after the local job running it, so the fleet's listing shows the round and area", () => {
+    const r = run('exit 0', { SKULKR_TASK: 'proj-auditscour fix 311-anim.offsets~b1-verify' });
+    expect(r.args).toMatch(/--task proj-auditscour-fix-311-anim\.offsets-b1-verify-[0-9a-f]{10} /);
   });
 
   it('asks the fleet three times where onto fails before its job runs, then fails without running it here', () => {
