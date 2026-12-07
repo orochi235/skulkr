@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ComputedIds } from './groupPick';
 import { after } from '@weasel-js/registry';
 import type { FixQueueRow, ListedLedger, QueueBumps, ScourHistoryRow, ScourLanding, ScourSubarea, SplitQueueRow, WaitingBranch, GuidedList, HandFixes, EjectedDefect } from './saturation.types';
@@ -29,6 +29,9 @@ export const SATURATION_LIVE_POLL_MS = 5_000;
  *  once whenever `asked` changes. */
 export function useSaturation(url: string | null, everyMs: number = SATURATION_POLL_MS, asked = 0): SaturationState {
   const [state, setState] = useState<{ url: string | null; value: SaturationState }>({ url, value: { status: 'loading' } });
+  // The last answer read into the state: one the same to the byte changes nothing, and every row re-rendered for it
+  // kept a tab busy without a break while runs were live (2026-12-07).
+  const lastBody = useRef<{ url: string; text: string } | null>(null);
   useEffect(() => {
     if (!url) return undefined;
     let live = true;
@@ -38,7 +41,9 @@ export function useSaturation(url: string | null, everyMs: number = SATURATION_P
       try {
         const res = await fetch(url, { cache: 'no-store' });
         if (!res.ok) throw new Error(`${res.status} ${(await res.text()).slice(0, 200)}`);
-        const body = await res.json() as { ledgers?: unknown; queue?: unknown; planned?: unknown; delveCut?: unknown; delveDrain?: unknown; fixQueue?: unknown; history?: unknown; subareas?: unknown; areaLines?: unknown; areaTargets?: unknown; tiers?: unknown; landings?: unknown; waiting?: unknown; guided?: unknown; bumps?: unknown; handFixes?: unknown; ejected?: unknown; fixDrain?: unknown; splitQueue?: unknown; splitDrain?: unknown; computedIds?: unknown; account?: unknown; asOf?: unknown } | null;
+        const text = await res.text();
+        if (lastBody.current?.url === url && lastBody.current.text === text) return;
+        const body = JSON.parse(text) as { ledgers?: unknown; queue?: unknown; planned?: unknown; delveCut?: unknown; delveDrain?: unknown; fixQueue?: unknown; history?: unknown; subareas?: unknown; areaLines?: unknown; areaTargets?: unknown; tiers?: unknown; landings?: unknown; waiting?: unknown; guided?: unknown; bumps?: unknown; handFixes?: unknown; ejected?: unknown; fixDrain?: unknown; splitQueue?: unknown; splitDrain?: unknown; computedIds?: unknown; account?: unknown; asOf?: unknown } | null;
         if (!Array.isArray(body?.ledgers) || !Array.isArray(body.queue)) throw new Error('the server answered something other than ledgers and a queue');
         // A service older than `asOf` is read as of now, on this page's clock.
         const stamp = (last = stampOf(typeof body.asOf === 'string' ? body.asOf : new Date().toISOString(), last));
@@ -63,9 +68,11 @@ export function useSaturation(url: string | null, everyMs: number = SATURATION_P
         const splitQueue = Array.isArray(body.splitQueue) ? body.splitQueue as SplitQueueRow[] : [];
         const splitDrain = typeof body.splitDrain === 'number' ? body.splitDrain : null;
         const computedIds = body.computedIds && typeof body.computedIds === 'object' ? body.computedIds as ComputedIds : {};
+        if (live) lastBody.current = { url, text };
         if (live) setState({ url, value: { status: 'ready', ledgers: body.ledgers as ListedLedger[], queue: body.queue as string[], planned, delveCut, delveDrain, fixQueue, fixDrain, splitQueue, splitDrain, history, subareas, areaLines, areaTargets, tiers, landings, waiting, guided, bumps, handFixes, ejected, computedIds, account, stamp } });
       } catch (e) {
         const error = (e as Error).message;
+        lastBody.current = null;
         if (live) setState((was) => ({ url, value: was.url === url && was.value.status === 'ready' ? { ...was.value, error } : { status: 'failed', error } }));
       }
     };

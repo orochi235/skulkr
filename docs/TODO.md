@@ -248,9 +248,15 @@ Open work on skulkr. Each entry says when it closes.
   1440×900; at 1440×1500 the pane is 350px and picks show). Closes when the defects table keeps a usable minimum
   height, or the column scrolls, at 900px with two live runs.
 
-- [ ] (P2) The dashboard's Scour page keeps a headless Chromium tab at 150–180% CPU while nobody touches it
-  (2026-11-26, measured with `ps` on two headless browsers left open on it). Closes when an idle Scour page costs
-  next to nothing.
+- [ ] (P1) The dashboard's Scour page keeps a tab at 150–180% CPU while nobody touches it, whenever an area is live
+  (2026-11-26; profiled 2026-12-07 over CDP on the dev server). Fixed so far: a poll answering the same listing no
+  longer re-renders every row (it did every 5 s; four polls in a row were byte-identical), and the map's breath steps
+  12 times a second rather than every frame. Left: each breath step repaints the whole treemap, 100–550 ms a frame,
+  about 85% of it weasel's renderer re-tessellating every cell's strokes (`drawStream`, `ribbonMesh`,
+  `expandPolyline`) though only the live cells changed; with no area live the page is near idle. Ways out: draw the
+  breath on its own layer over the live cells, or have weasel keep a layer's meshes while its commands are unchanged.
+  Also left: a listing that did change still re-renders every `DelveList` row (no memo boundary per row). Closes when
+  a Scour page with live areas costs next to nothing.
 
 - [ ] (P2) A local fixer's usage record reads its tokens from the job's last turn alone: scour fix 1's fixer, ten
   minutes and two commits, recorded 1 turn, 331 output tokens and 0.01M weighted tokens, while its `claude.json`
