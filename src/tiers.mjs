@@ -1,12 +1,16 @@
 /**
- * Tiers: each area's priority, 1 (highest) to 5, or `off`, set by the user per area id or id prefix and kept in
- * `<state>/tiers.json` as `{ prefix: level }`. README.md, "Tiers", is its documentation.
+ * Tiers: each area's priority, 1 (highest) to 5, and whether it is ignored (`off`), set by the user per area id or id
+ * prefix and kept in `<state>/tiers.json` as `{ prefix: rule }`. README.md, "Tiers", is its documentation.
+ *
+ * A rule carries a priority, an ignore stance, or both: `"2"`, `"off"`, `"off 2"`, or `"on"` (taking back an `off` a
+ * shorter prefix sets). The two resolve apart, each by the longest covering prefix that has one, so an ignored area
+ * keeps a priority it takes up again once it is no longer ignored.
  *
  * Every queue and round orders areas by priority first. `1` (formerly `pin`) also forces an area into every round
  * until it settles; `5` (formerly `low`) also caps a delve at `saturate.minPasses`; `off` keeps it out of rounds and
  * of any scour that does not name it; `3` is the default. A prefix covers itself and every id under it
  * (`diagram-formats` covers `diagram-formats.drawXml`), and an area covers its scour subareas (`apps.site` covers
- * `apps.site_1`, and whatever the rename table renamed that to); the longest matching prefix wins.
+ * `apps.site_1`, and whatever the rename table renamed that to).
  */
 import { join } from 'node:path';
 import { readJson, writeJson } from './json.mjs';
@@ -45,14 +49,30 @@ export const allNormal = () => DEFAULT_LEVEL;
 export const tiersPath = (cfg) => join(cfg.state, 'tiers.json');
 const pinsPath = (cfg) => join(cfg.state, 'pins.json');
 
+/** A stored rule's words as `{ priority?, off? }`: a level or former word, `off`, `on`, or `off`/`on` and a priority;
+ *  undefined for anything else. */
+export const ruleOf = (word) => {
+  const rule = {};
+  for (const w of String(word).trim().split(/\s+/)) {
+    if (w === 'off' || w === 'on') { if ('off' in rule) return undefined; rule.off = w === 'off'; continue; }
+    const level = levelOf(w);
+    if (!level || 'priority' in rule) return undefined;
+    rule.priority = level;
+  }
+  return 'off' in rule || 'priority' in rule ? rule : undefined;
+};
+
+/** `rule` as it is stored: its stance, then its priority. */
+const wordOf = (rule) => [...('off' in rule ? [rule.off ? 'off' : 'on'] : []), ...(rule.priority ? [rule.priority] : [])].join(' ');
+
 /**
- * The tier rules, `prefix → level`, read fresh each call: `tiers.json`, else the pins of `pins.json` (the list this file
- * replaced, 2026-11-28) as `pin`; empty when neither holds a usable value.
+ * The tier rules, `prefix → rule` (`"2"`, `"off"`, `"off 2"`, `"on"`), read fresh each call: `tiers.json`, else the pins
+ * of `pins.json` (the list this file replaced, 2026-11-28) as `1`; empty when neither holds a usable value.
  */
 export const tierRulesOf = (cfg) => {
   const rules = readJson(tiersPath(cfg));
   if (rules && typeof rules === 'object' && !Array.isArray(rules)) {
-    return new Map(Object.entries(rules).flatMap(([prefix, word]) => { const level = levelOf(word); return level ? [[prefix, level]] : []; }));
+    return new Map(Object.entries(rules).flatMap(([prefix, word]) => { const rule = ruleOf(word); return rule ? [[prefix, wordOf(rule)]] : []; }));
   }
   const pins = readJson(pinsPath(cfg));
   return new Map(Array.isArray(pins) ? pins.filter((id) => typeof id === 'string').map((id) => [id, PINNED]) : []);
@@ -64,11 +84,32 @@ const under = (prefix, id) => id === prefix || id.startsWith(`${prefix}.`);
  *  table), or the partition area it was cut from. */
 const covers = (prefix, id, renames) => under(prefix, id) || under(prefix, slotFor(renames, id)) || under(prefix, partitionAreaFor(renames, id));
 
-/** The level `rules` give area `id`: its longest covering prefix's, else the default. */
-export const tierIn = (rules, id, renames = {}) => {
+/** The longest prefix among `rules` covering `id` whose rule has `field`; undefined for none. */
+const decidingIn = (rules, id, field, renames) => {
   let best;
-  for (const prefix of rules.keys()) if (covers(prefix, id, renames) && (best === undefined || prefix.length > best.length)) best = prefix;
-  return best === undefined ? DEFAULT_LEVEL : rules.get(best);
+  for (const [prefix, word] of rules) if (field in ruleOf(word) && covers(prefix, id, renames) && (best === undefined || prefix.length > best.length)) best = prefix;
+  return best;
+};
+
+/** The priority `rules` give area `id`, whether or not it is ignored: its longest covering priority's, else the default. */
+export const priorityIn = (rules, id, renames = {}) => {
+  const prefix = decidingIn(rules, id, 'priority', renames);
+  return prefix === undefined ? DEFAULT_LEVEL : ruleOf(rules.get(prefix)).priority;
+};
+
+/** Whether `rules` ignore area `id`: its longest covering stance, else not. */
+export const ignoredIn = (rules, id, renames = {}) => {
+  const prefix = decidingIn(rules, id, 'off', renames);
+  return prefix !== undefined && ruleOf(rules.get(prefix)).off;
+};
+
+/** The level `rules` give area `id`: `off` where it is ignored, else its priority. */
+export const tierIn = (rules, id, renames = {}) => (ignoredIn(rules, id, renames) ? 'off' : priorityIn(rules, id, renames));
+
+/** Area `id`'s level as the dashboard lists it: its priority, `off`, or `off` and a priority off the default. */
+export const listedIn = (rules, id, renames = {}) => {
+  const priority = priorityIn(rules, id, renames);
+  return ignoredIn(rules, id, renames) ? (priority === DEFAULT_LEVEL ? 'off' : `off ${priority}`) : priority;
 };
 
 /** `tierIn` over `cfg`'s rules and the rename table under `cfg.root`, as read now, as a function of an area id. */
@@ -78,28 +119,48 @@ export const tierFor = (cfg) => {
   return (id) => tierIn(rules, id, renames);
 };
 
+/** `priorityIn` as `tierFor` reads it. */
+export const priorityFor = (cfg) => {
+  const rules = tierRulesOf(cfg);
+  const renames = renamesIn(cfg, cfg.root);
+  return (id) => priorityIn(rules, id, renames);
+};
+
 const sortedOf = (rules) => [...rules].sort(([a], [b]) => (a < b ? -1 : 1));
 
+/** What `word` sets: `{ priority }` for a level or former word, `{ off: true }` for `off`, `{ off: false }` for `on`. */
+const settingOf = (word) => {
+  if (word === 'on') return { off: false };
+  const level = levelOf(word);
+  if (!level) throw new Error(`a priority is one of ${LEVELS.join(', ')} or on (or ${Object.keys(LEVEL_WORDS).join(', ')}), not ${word}`);
+  return level === 'off' ? { off: true } : { priority: level };
+};
+
 /**
- * Sets `prefix` to `word` (a level or a former word); answers whether anything changed. The default removes `prefix`'s
- * rule, unless a shorter prefix would then give it another level: there it stays, to override that one. With `cascade`,
- * the rules under `prefix` (through `renames`, the rename table) go too, so every area it covers takes the new level;
- * an `off` one stays unless the new level is `off`.
+ * Sets `prefix`'s priority, or ignores it (`off`) or takes that back (`on`), leaving the other as it was; answers
+ * whether anything changed. A priority at the default, or `on`, is dropped from `prefix`'s rule unless a shorter
+ * prefix would then give it another: there it stays, to override that one. With `cascade`, the rules under `prefix`
+ * (through `renames`, the rename table) lose the same part, priority or stance, so every area it covers takes it.
  */
 export const setTier = (cfg, prefix, word, { cascade = false, renames = {} } = {}) => {
-  const level = levelOf(word);
-  if (!level) throw new Error(`a priority is one of ${LEVELS.join(', ')} (or ${Object.keys(LEVEL_WORDS).join(', ')}), not ${word}`);
-  const rules = tierRulesOf(cfg);
-  const was = JSON.stringify(sortedOf(rules));
-  if (cascade) for (const [key, had] of [...rules]) if (key !== prefix && covers(prefix, key, renames) && (level === 'off' || had !== 'off')) rules.delete(key);
-  rules.delete(prefix);
-  if (level !== DEFAULT_LEVEL || tierIn(rules, prefix) !== DEFAULT_LEVEL) rules.set(prefix, level);
-  const sorted = sortedOf(rules);
+  const setting = settingOf(String(word));
+  const field = 'off' in setting ? 'off' : 'priority';
+  const rules = new Map([...tierRulesOf(cfg)].map(([key, w]) => [key, ruleOf(w)]));
+  const was = JSON.stringify(sortedOf([...rules].map(([key, rule]) => [key, wordOf(rule)])));
+  if (cascade) for (const [key, rule] of rules) if (key !== prefix && covers(prefix, key, renames)) delete rule[field];
+  const own = { ...rules.get(prefix) };
+  delete own[field];
+  rules.set(prefix, own);
+  const asWords = (m) => new Map([...m].filter(([, rule]) => Object.keys(rule).length).map(([key, rule]) => [key, wordOf(rule)]));
+  const inherited = field === 'off' ? ignoredIn(asWords(rules), prefix) : priorityIn(asWords(rules), prefix);
+  const fallback = field === 'off' ? false : DEFAULT_LEVEL;
+  if (setting[field] !== fallback || inherited !== fallback) own[field] = setting[field];
+  const sorted = sortedOf(asWords(rules));
   if (JSON.stringify(sorted) === was) return false;
   writeJson(tiersPath(cfg), Object.fromEntries(sorted), 1);
   return true;
 };
 
-/** The ids among `ids` some rule covers (through `renames`, the rename table), each with its level: what `skulkr tier
- *  ls` prints. */
-export const tieredIn = (rules, ids, renames = {}) => ids.map((id) => [id, tierIn(rules, id, renames)]).filter(([, level]) => level !== DEFAULT_LEVEL);
+/** The ids among `ids` off the default (through `renames`, the rename table), each with its level as `listedIn` gives
+ *  it: what the dashboard reads. */
+export const tieredIn = (rules, ids, renames = {}) => ids.map((id) => [id, listedIn(rules, id, renames)]).filter(([, level]) => level !== DEFAULT_LEVEL);

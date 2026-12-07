@@ -6,7 +6,7 @@ import type { BumpArea, BumpQueue, TierArea } from './BumpButtons';
 import { estimate } from './format';
 import { type ComputedIds, groupBumpsOf, ignoredOf, tierTargetsOf } from './groupPick';
 import { PrioritySlider } from './PrioritySlider';
-import { priorityOf, type TierLevel } from './priority';
+import { ignoredBy, priorityOf, type TierLevel } from './priority';
 import type { FixQueueRow, ListedLedger } from './saturation.types';
 import s from './LedgerDetail.module.css';
 import b from './BumpButtons.module.css';
@@ -42,17 +42,17 @@ export function GroupDetail({ name, members, ledgers, queue, fixQueue, tiers, co
     setError(null);
     ask().catch((e: Error) => { setAsked(null); setError(e.message); }).finally(() => setBusy(null));
   };
-  // A priority leaves an ignored member ignored; Ignore and taking it back reach every member. Setting the group's own
-  // prefix cascades to the rules under it (`setTier` in `src/tiers.mjs`).
-  const setLevel = (level: TierLevel, reachOff: boolean) => act('tier', async () => {
-    for (const id of tierTargetsOf(name, members, computedIds)) if (reachOff || id === name || tiers[id] !== 'off') await onTier!(id, level);
+  // A priority and Ignore each leave the other as it was. Setting the group's own prefix cascades to the rules under it
+  // (`setTier` in `src/tiers.mjs`).
+  const setLevel = (level: TierLevel) => act('tier', async () => {
+    for (const id of tierTargetsOf(name, members, computedIds)) await onTier!(id, level);
   });
   const ignore = (off: boolean) => {
     setAsked(off);
-    setLevel(off ? 'off' : '3', true);
+    setLevel(off ? 'off' : 'on');
   };
-  // The slider shows the members' one priority, or none when they differ; the ignored ones aside.
-  const levels = new Set(members.filter((id) => tiers[id] !== 'off').map((id) => priorityOf(tiers[id])));
+  // The slider shows the members' one priority, ignored or not, or none when they differ.
+  const levels = new Set(members.map((id) => priorityOf(tiers[id])));
   const priority = levels.size === 1 ? [...levels][0]! : null;
   const sum = (key: 'open' | 'fixed') => members.reduce((n, id) => n + (byId.get(id)?.counts[key] ?? 0), 0);
   return (
@@ -69,8 +69,8 @@ export function GroupDetail({ name, members, ledgers, queue, fixQueue, tiers, co
                 </Button>
               ))}
               {onTier && (
-                <PrioritySlider value={priority} disabled={busy !== null || members.length === 0 || ignored === 'all'}
-                  onChange={(p) => setLevel(String(p) as TierLevel, false)} />
+                <PrioritySlider value={priority} disabled={busy !== null || members.length === 0}
+                  onChange={(p) => setLevel(String(p) as TierLevel)} />
               )}
               {onTier && (
                 <Checkbox isSelected={shownOff} indeterminate={asked === null && ignored === 'some'} disabled={busy !== null || members.length === 0} onChange={ignore}>
@@ -83,7 +83,7 @@ export function GroupDetail({ name, members, ledgers, queue, fixQueue, tiers, co
         </div>
         <p className={s.facts}>
           {members.length} {members.length === 1 ? 'area' : 'areas'} · {sum('open')} open · {sum('fixed')} fixed
-          {ignored !== 'none' && ` · ${ignored === 'all' ? 'all' : members.filter((id) => tiers[id] === 'off').length} ignored`}
+          {ignored !== 'none' && ` · ${ignored === 'all' ? 'all' : members.filter((id) => ignoredBy(tiers[id])).length} ignored`}
         </p>
       </header>
       <div className={s.scroll}>
@@ -98,7 +98,7 @@ export function GroupDetail({ name, members, ledgers, queue, fixQueue, tiers, co
                   <td className={g.num}>{l ? l.counts.open : '–'}</td>
                   <td className={g.num}>{l ? l.counts.fixed : '–'}</td>
                   <td className={g.num}>{l ? estimate(l.unseen) : '–'}</td>
-                  <td className={g.num}>{tiers[id] === 'off' ? 'off' : priorityOf(tiers[id])}</td>
+                  <td className={g.num}>{ignoredBy(tiers[id]) ? `off ${priorityOf(tiers[id])}` : priorityOf(tiers[id])}</td>
                 </tr>
               );
             })}

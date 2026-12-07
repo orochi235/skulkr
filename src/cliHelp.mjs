@@ -19,7 +19,7 @@ const COMMANDS = {
   defects: `usage: skulkr defects <area> ${CONFIG} — an area's defects as JSON`,
   registry: `usage: skulkr registry ${CONFIG} — write .skulkr/defects/ from the rounds and landed ledgers`,
   q: `usage: skulkr q <sql> [--json] ${CONFIG} — query the record's SQLite index`,
-  tier: `usage: skulkr tier [ls | <area or prefix> <1|2|3|4|5|off>] ${CONFIG} — an area's priority, 1 highest, 3 the default (pin, normal and low are 1, 3 and 5)`,
+  tier: `usage: skulkr tier [ls | <area or prefix> <1|2|3|4|5|off|on>] ${CONFIG} — an area's priority, 1 highest, 3 the default (pin, normal and low are 1, 3 and 5); off ignores it and on takes that back, each keeping its priority`,
   pin: `usage: skulkr pin <area> ${CONFIG} — pick the area first until it settles`,
   unpin: `usage: skulkr unpin <area> ${CONFIG}`,
   scour: SATURATE_USAGE,

@@ -225,7 +225,13 @@ lists the rules (2026-11-28; five priorities in place of `pin`, `normal` and `lo
 taken as 1, 3 and 5). A prefix covers itself and every id under it at a dot (`diagram-formats` covers
 `diagram-formats.drawXml`, not `diagram-formatsx`), and an area covers its scour subareas (`apps.site` covers
 `apps.site_1`, which a rule can also name alone; 2026-12-03), so a rule outlives a recut partition; the longest
-covering prefix wins, and the default stays as a rule only where it overrides a shorter one. Setting a prefix cascades: the rules under it go, so every area it covers takes the new level, but for an `off` one, which only `off` replaces (2026-12-06; the dashboard's group priority sets the group's prefix). Rounds, `scour run`, and
+covering prefix wins, and the default stays as a rule only where it overrides a shorter one. A priority and ignoring
+are apart (2026-12-07): `skulkr tier <prefix> off` ignores the areas and `on` takes that back, each keeping their
+priority, and setting a priority leaves an ignored area ignored, so an ignored area's priority can be set and holds once
+it is taken back. A rule holds either or both (`"2"`, `"off"`, `"off 2"`, or `"on"`, which overrides a shorter
+prefix's `off`), each part resolved by its own longest covering prefix. Setting a prefix cascades: the rules under it
+lose that part, priority or stance, so every area it covers takes it (2026-12-06; the dashboard's group priority sets
+the group's prefix). Rounds, `scour run`, and
 the fix queue all take areas by priority first (a bump still goes ahead in the scour queues). Beyond that order:
 
 | Priority | Rounds | `scour run` over the partition |
@@ -236,7 +242,7 @@ the fix queue all take areas by priority first (a bump still goes ahead in the s
 | `off` | never | never |
 
 The dashboard sets a priority with a five-stop slider in an area's and a group's detail panel, beside Ignore (`off`),
-and its maps shade by priority under the `priority` lens.
+the slider live on an ignored area too, and its maps shade by priority under the `priority` lens.
 
 Areas named on `scour run`'s command line, and `scour delve <area>`, ignore tiers. The rules live in
 `<state>/tiers.json` as `{ prefix: level }`, beside `limits.json`, so setting one commits nothing; a `pins.json` from
@@ -245,7 +251,7 @@ before tiers is read as priority 1 rules until the first write. `skulkr pin <are
 themselves; one a live run or an unmerged branch holds waits as any other does. A real round's plan unpins each pinned
 area that has settled and says so (`unpinned <id>: settled`); a dry plan marks the pinned picks `(pinned)` and other
 picks off the default `(priority N)`. The map gives a pinned area `pinned: true`, one off the default `priority`, and an
-off one `tier: 'off'`; the dashboard draws a pin in a
+off one `tier: 'off'` beside any priority it keeps; the dashboard draws a pin in a
 pinned cell's bottom-right corner, at the queue number's size and left of it, washes a priority 5 cell half to gray and an
 off one nearly all the way, and gives the area panel a pin toggle and a line naming its priority or `off`.
 

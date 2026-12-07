@@ -12,7 +12,7 @@ import { fleetOf } from './gate.mjs';
 import { areaIcons, iconsFor } from './icons.mjs';
 import { partitionAt } from './partition.mjs';
 import { correctedLeftOf } from './calibration.mjs';
-import { DEFAULT_LEVEL, PINNED, tierFor } from './tiers.mjs';
+import { DEFAULT_LEVEL, PINNED, priorityFor, tierFor } from './tiers.mjs';
 import { COVERED, areaLocksFor, areaStats, calibrationFor, chapman, drawnPassOf, incompleteByRound, lastByRoundIn, lastDrawnPassIn, passOf, passesIn, pickAreas } from './rounds.mjs';
 import { openFindingsIn } from './carryRecords.mjs';
 import { recutsIn } from './recuts.mjs';
@@ -221,6 +221,7 @@ export const buildMap = (cfg, root, runner) => {
   const corrected = (p) => ({ ...p, leftCorrected: correctedLeftOf(p, calibration) });
   const locks = areaLocksFor(cfg, git);
   const tier = tierFor(cfg);
+  const priority = priorityFor(cfg);
   const { picked, settled } = pickAreas({ areas, passes, covered, staleLines, calibration, depletion: depletion.byArea, count: Infinity, inFlight: new Set(locks.keys()), tier });
   const settledSet = new Set(settled);
   const merged = mergedIn(cfg, git);
@@ -255,7 +256,8 @@ export const buildMap = (cfg, root, runner) => {
       // Held by an earlier round's unmerged branch, rather than by a live run, which `status` already says.
       ...(locks.has(area.id) && !run ? { locked: locks.get(area.id) } : {}),
       ...(tier(area.id) === PINNED ? { pinned: true } : {}),
-      ...(tier(area.id) === 'off' ? { tier: 'off' } : tier(area.id) !== DEFAULT_LEVEL ? { priority: Number(tier(area.id)) } : {}),
+      ...(tier(area.id) === 'off' ? { tier: 'off' } : {}),
+      ...(priority(area.id) !== DEFAULT_LEVEL ? { priority: Number(priority(area.id)) } : {}),
       ...(open.get(area.id)?.length ? { openFindings: open.get(area.id).length, open: open.get(area.id).map(({ round, claim, where }) => ({ round, claim, where })) } : {}),
       ...(icons.byArea.has(area.id) ? { icon: icons.byArea.get(area.id) } : {}),
       _raw: own,

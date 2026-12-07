@@ -29,8 +29,9 @@ import { jobTailOf, nightLogTailOf } from './jobTail.ts';
 import { listedLedgerOf } from '../src/saturation/fixStatus.ts';
 import type { SaturationLedger } from '../src/saturation/saturation.types.ts';
 
-/** The levels the tier route takes: a priority (1 highest, 3 the default) or `off`, and `normal`, the CLI's word for 3. */
-const TIER_LEVELS = ['1', '2', '3', '4', '5', 'off', 'normal'];
+/** The levels the tier route takes: a priority (1 highest, 3 the default), `off` or `on` (ignoring an area or taking
+ *  that back, keeping its priority), and `normal`, the CLI's word for 3. */
+const TIER_LEVELS = ['1', '2', '3', '4', '5', 'off', 'on', 'normal'];
 
 /** The pipeline's CLI, beside the dashboard in its repository. */
 export const SKULKR_BIN = fileURLToPath(new URL('../../bin/skulkr.mjs', import.meta.url));

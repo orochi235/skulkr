@@ -2,7 +2,7 @@ import { Button } from '@weasel-js/ui/components/Button';
 import { Checkbox } from '@weasel-js/ui/components/Checkbox';
 import { useState } from 'react';
 import { PrioritySlider } from './PrioritySlider';
-import { DEFAULT_PRIORITY, priorityOf, type TierLevel } from './priority';
+import { ignoredBy, priorityOf, type TierLevel } from './priority';
 import type { FixQueueRow, SaturationLedger } from './saturation.types';
 import s from './BumpButtons.module.css';
 
@@ -61,8 +61,10 @@ export function BumpButtons({ ledger, queue, fixQueue, onBump, queues = BOTH, ti
   };
   // The level asked for, shown until the listing catches up with it (or the ask fails).
   const [asked, setAsked] = useState<{ id: string; level: TierLevel } | null>(null);
-  const listed: TierLevel = tier === 'off' ? 'off' : String(priorityOf(tier)) as TierLevel;
-  const shown = asked?.id === ledger.area && asked.level !== listed ? asked.level : listed;
+  // A priority and the ignore stance are apart: an ask of either shows over the listing.
+  const askedHere = asked?.id === ledger.area ? asked.level : null;
+  const shownOff = askedHere === 'off' || askedHere === 'on' ? askedHere === 'off' : ignoredBy(tier);
+  const shownPriority = askedHere !== null && askedHere !== 'off' && askedHere !== 'on' ? Number(askedHere) : priorityOf(tier);
   const setLevel = (level: TierLevel) => {
     const id = ledger.area;
     start(id, 'tier');
@@ -80,8 +82,8 @@ export function BumpButtons({ ledger, queue, fixQueue, onBump, queues = BOTH, ti
       ))}
       {onTier && (
         <>
-          <PrioritySlider value={shown === 'off' ? DEFAULT_PRIORITY : Number(shown)} disabled={busy !== null || shown === 'off'} onChange={(p) => setLevel(String(p) as TierLevel)} />
-          <Checkbox isSelected={shown === 'off'} disabled={busy !== null} onChange={(on) => setLevel(on ? 'off' : String(DEFAULT_PRIORITY) as TierLevel)}>
+          <PrioritySlider value={shownPriority} disabled={busy !== null} onChange={(p) => setLevel(String(p) as TierLevel)} />
+          <Checkbox isSelected={shownOff} disabled={busy !== null} onChange={(on) => setLevel(on ? 'off' : 'on')}>
             <span title="Tier off: no delve or fix queue takes it; a run named for it still does">Ignore</span>
           </Checkbox>
         </>

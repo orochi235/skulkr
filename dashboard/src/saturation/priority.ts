@@ -1,7 +1,8 @@
 /** An area's priority as the dashboard reads and sets it: the CLI's tiers (`src/tiers.mjs`, README "Tiers"). */
 
-/** What the tier route sets: a priority, 1 highest, or `off`. */
-export type TierLevel = '1' | '2' | '3' | '4' | '5' | 'off';
+/** What the tier route sets: a priority, 1 highest, or `off` to ignore an area and `on` to take that back, either
+ *  keeping its priority. */
+export type TierLevel = '1' | '2' | '3' | '4' | '5' | 'off' | 'on';
 
 export const PRIORITIES = [1, 2, 3, 4, 5] as const;
 export const DEFAULT_PRIORITY = 3;
@@ -9,11 +10,14 @@ export const DEFAULT_PRIORITY = 3;
 /** The words levels had before priorities (2026-12-06), as an older listing may still give them. */
 const FORMER: Readonly<Record<string, number>> = { pin: 1, normal: 3, low: 5 };
 
-/** The priority a listed level gives, the default for none; null for `off`. */
-export const priorityOf = (level: string | undefined): number | null => {
-  if (level === 'off') return null;
-  if (level === undefined) return DEFAULT_PRIORITY;
-  const n = FORMER[level] ?? Number(level);
+/** Whether a listed level (`off`, or `off` and a priority, as `listedIn` in `src/tiers.mjs` gives it) ignores its area. */
+export const ignoredBy = (level: string | undefined): boolean => level === 'off' || (level?.startsWith('off ') ?? false);
+
+/** The priority a listed level gives, ignored or not; the default for none. */
+export const priorityOf = (level: string | undefined): number => {
+  const word = level === undefined || level === 'off' ? undefined : ignoredBy(level) ? level.slice(4) : level;
+  if (word === undefined) return DEFAULT_PRIORITY;
+  const n = FORMER[word] ?? Number(word);
   return PRIORITIES.includes(n as 1) ? n : DEFAULT_PRIORITY;
 };
 

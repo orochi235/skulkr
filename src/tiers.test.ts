@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { levelOf, setTier, tierIn, tierRulesOf, tiersPath } from './tiers.mjs';
+import { levelOf, listedIn, priorityIn, setTier, tierIn, tierRulesOf, tiersPath } from './tiers.mjs';
 
 const dirs: string[] = [];
 afterEach(() => {
@@ -55,18 +55,35 @@ describe('tiers', () => {
     expect(() => setTier(cfg, 'a', 'loud')).toThrow(/one of 1, 2, 3, 4, 5, off/);
   });
 
-  it('cascades a rule over the rules under it, keeping an ignored one unless it too is off', () => {
+  it('cascades a priority or a stance over the rules under it, leaving the other part', () => {
     const cfg = cfgIn();
     writeFileSync(tiersPath(cfg), JSON.stringify({ routing: '3', 'routing.tools': '1', 'routing.interactions': '1', 'routing.old': 'off', geom_1: '2', routingx: '1' }));
     const renames = { geom_1: 'geom.booleans' };
     expect(setTier(cfg, 'routing', '2', { cascade: true })).toBe(true);
     expect(JSON.parse(readFileSync(tiersPath(cfg), 'utf8'))).toEqual({ routing: '2', 'routing.old': 'off', geom_1: '2', routingx: '1' });
     expect(setTier(cfg, 'routing', 'off', { cascade: true })).toBe(true);
-    expect(JSON.parse(readFileSync(tiersPath(cfg), 'utf8'))).toEqual({ routing: 'off', geom_1: '2', routingx: '1' });
+    expect(JSON.parse(readFileSync(tiersPath(cfg), 'utf8'))).toEqual({ routing: 'off 2', geom_1: '2', routingx: '1' });
     // A renamed subarea's rule is under its partition area.
     expect(setTier(cfg, 'geom', '4', { cascade: true, renames })).toBe(true);
-    expect(JSON.parse(readFileSync(tiersPath(cfg), 'utf8'))).toEqual({ geom: '4', routing: 'off', routingx: '1' });
+    expect(JSON.parse(readFileSync(tiersPath(cfg), 'utf8'))).toEqual({ geom: '4', routing: 'off 2', routingx: '1' });
     expect(setTier(cfg, 'geom', '4', { cascade: true, renames })).toBe(false);
+  });
+
+  it('keeps an ignored area\'s priority apart from its stance', () => {
+    const cfg = cfgIn();
+    setTier(cfg, 'pdf', 'off');
+    expect(setTier(cfg, 'pdf', '2')).toBe(true);
+    let rules = tierRulesOf(cfg);
+    expect([tierIn(rules, 'pdf.text'), priorityIn(rules, 'pdf.text'), listedIn(rules, 'pdf.text')]).toEqual(['off', '2', 'off 2']);
+    expect(setTier(cfg, 'pdf', 'on')).toBe(true);
+    expect(JSON.parse(readFileSync(tiersPath(cfg), 'utf8'))).toEqual({ pdf: '2' });
+    // `on` under an ignored prefix stays, to override it; a priority alone does not take it back.
+    setTier(cfg, 'pdf', 'off');
+    setTier(cfg, 'pdf.text', '4');
+    setTier(cfg, 'pdf.fonts', 'on');
+    rules = tierRulesOf(cfg);
+    expect([listedIn(rules, 'pdf.text'), tierIn(rules, 'pdf.fonts'), tierIn(rules, 'pdf.other')]).toEqual(['off 4', '2', 'off']);
+    expect(Object.fromEntries(rules)).toEqual({ pdf: 'off 2', 'pdf.fonts': 'on', 'pdf.text': '4' });
   });
 
   it('reads the former words as priorities', () => {

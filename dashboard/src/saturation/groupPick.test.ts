@@ -46,7 +46,7 @@ describe('group picks', () => {
     expect(tierTargetsOf('text', ['text.runs', 'text_1'], { 'text.runs': { slot: 'text_3', partition: 'text' }, text_1: { slot: 'text_1', partition: 'text' } })).toEqual(['text']);
     expect(tierTargetsOf('audio', ['audio_3'])).toEqual(['audio_3']);
     expect(ignoredOf(['a', 'b'], { a: 'off' })).toBe('some');
-    expect(ignoredOf(['a', 'b'], { a: 'off', b: 'off' })).toBe('all');
+    expect(ignoredOf(['a', 'b'], { a: 'off', b: 'off 2' })).toBe('all');
     expect(ignoredOf(['a'], { a: 'low' })).toBe('none');
   });
 

@@ -3,6 +3,7 @@ import { areaTree, joinSegment, leavesOf, segmentsOf, type AreaTreeNode, type Tr
 import { frameIdOf } from '@dash/audits/auditScene';
 import type { FixQueueRow, ListedLedger } from './saturation.types';
 import { trackerOf } from './subareaMap';
+import { ignoredBy } from './priority';
 
 const PREFIX = frameIdOf('');
 
@@ -49,7 +50,7 @@ export const carriedPickOf = (id: string, ledgers: readonly ListedLedger[], area
 
 /** How many of `members` are ignored (tier `off`): none, some, or all. */
 export const ignoredOf = (members: readonly string[], tiers: Readonly<Record<string, string>>): 'none' | 'some' | 'all' => {
-  const off = members.filter((id) => tiers[id] === 'off').length;
+  const off = members.filter((id) => ignoredBy(tiers[id])).length;
   return off === 0 ? 'none' : off === members.length ? 'all' : 'some';
 };
 
@@ -67,7 +68,7 @@ export const tierCovers = (prefix: string, id: string, computed: ComputedIds = {
 };
 
 /** The tier rules setting group `name` to one level sets: the group's name as a prefix where it covers every member (so
- *  an area added under it later gets it too; the CLI clears the members' own rules under it, `off` ones aside), else
+ *  an area added under it later gets it too; the CLI clears that part, priority or stance, of the members' rules under it), else
  *  each member. A renamed part is reached through `computed`, the rename table. */
 export const tierTargetsOf = (name: string, members: readonly string[], computed: ComputedIds = {}): string[] =>
   members.length > 0 && members.every((id) => tierCovers(name, id, computed)) ? [name] : [...members];

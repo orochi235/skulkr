@@ -1,5 +1,5 @@
 /** The Scour page's map cut into subareas (docs/scour.md "Subareas"): each split area drawn as a frame of its parts. */
-import { DEFAULT_PRIORITY, priorityOf } from './priority';
+import { DEFAULT_PRIORITY, ignoredBy, priorityOf } from './priority';
 import type { AuditArea } from '@dash/audits/skulkrMap.types';
 import type { ListedLedger, ScourSubarea } from './saturation.types';
 
@@ -54,7 +54,6 @@ export const withListedTiers = (areas: readonly AuditArea[], tiers: Readonly<Rec
   areas.map((a) => {
     const level = tiers[a.id];
     const { tier: _was, priority: _had, ...rest } = a;
-    if (level === 'off') return { ...rest, tier: 'off' };
     const priority = priorityOf(level);
-    return priority !== null && priority !== DEFAULT_PRIORITY ? { ...rest, priority } : rest;
+    return { ...rest, ...(ignoredBy(level) ? { tier: 'off' as const } : {}), ...(priority !== DEFAULT_PRIORITY ? { priority } : {}) };
   });

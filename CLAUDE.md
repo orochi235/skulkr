@@ -264,6 +264,8 @@ weasel cutover.
     round and area (Mike, 2026-12-06).
   - a spot defect with a `fix` ruling settled by the landed fix run or registry entry that fixed it, where the ruling
     used to hold its area on the fix queue for a spot fix (docs/scour.md "Spot fixes", Mike, 2026-12-06).
+  - an area's priority and its ignoring apart (README "Tiers", Mike, 2026-12-07): `tier <prefix> off` and `on` keep its
+    priority, a priority leaves it ignored, and the map gives an off area its priority beside `tier: 'off'`.
   Everything else stays at parity.
 - Never run a real round from here against a project without being asked: a run spends money and fast-forwards
   that project's `main`.

@@ -87,7 +87,7 @@ function PinToggle({ area, onPin }: { area: AuditArea; onPin: (id: string, on: b
         title={pinned ? 'Stop forcing it into every round' : 'Pick it in every round until it settles'}>
         {pinned ? 'Pinned' : 'Pin'}
       </Button>
-      {(area.tier || area.priority) && <span className={s.tier}>{area.tier === 'off' ? 'Tier off: never picked' : priorityText(area.priority!)}</span>}
+      {(area.tier || area.priority) && <span className={s.tier}>{area.tier === 'off' ? `Tier off: never picked${area.priority ? `; ${priorityText(area.priority)} once taken back` : ''}` : priorityText(area.priority!)}</span>}
       {error?.id === area.id && <span className={s.pinError} role="alert">{error.text}</span>}
     </div>
   );
