@@ -112,7 +112,9 @@ animated stroke losing its authored width, `assignRef` dropping a callback ref's
 
 Mike (2026-12-07 ~14:50), word for word: "let's do 10 guided fixes on weasel" (**kouhai t-1046**): 10 rounds, same
 method as t-1029, counted by rounds this chain runs, on the queue's most-open areas. Opened: 350 `editing.tools`, 351
-`forge.shell.issues` (22 open each). Next by open: `labkit.canvas.camera`, `labkit.loupe.lens.api`,
+`forge.shell.issues` (22 open each), 352 `labkit.canvas.camera`, 353 `labkit.loupe.lens.api`. 350 (21/22) and 351
+(20/22) landing (`land350.log`, `land351.log`). 350's D13 went past its ruling: the dispatcher now asks every
+double-click's `enabled` gate at the press point (recorded in weasel's `docs/unruled.md`); tell Mike. Next by open: `labkit.canvas.camera`, `labkit.loupe.lens.api`,
 `labkit.state.records`, `prefs-schema.status`, `quantity.catalog`, `ui.components.part4_2` (22 each).
 
 ## Next (2026-12-06, session 01SfWvng)
