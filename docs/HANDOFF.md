@@ -47,15 +47,21 @@ guided fix queue are from weasel's routing area": rounds 3-8 of the 10 go, most 
 `routing.tools.reflection` (12), `routing.interactions.dispatcher.matching` (11), and
 `routing.interactions.actions.bindings` (3). The last two rounds go back to the queue's most open.
 
-**skulkr-72 (session d342d87b) closed at ~11:40 and skulkr-bf holds all of t-1029**, 338's relanding included (`land338b.log`), plus the `scour carry --closed` rerun once the routing runs land (docs/TODO.md). Earlier state, at 10:45: landed 335 (7c37574347), 336 (fc33f76b9d). Landing:
-337 (`land337.log`), 338 (`land338.log`; its D22 is a question for Mike, reverted on the branch). Fixing, subagents of
-d342d87b, which stays alive to relay their reports: 339 `routing.interactions.actions.invoke`, 340
-`routing.tools.reflection`. Still to open: 341 `routing.interactions.dispatcher.matching`, 342
-`routing.interactions.actions.bindings`, then two from the queue's most open (343, 344). Open questions for Mike:
-336's D21 (a typed trailing break vs the browser's holder in `text-dom.typing`) and 338's D22 (type-only `enabled`
-for drags in flight); both left unruled. Also this session: queue-drag bolts (6400f4a, 2d8e349; every current bump
-marked kept, backups `bumps.json.before-bolt-reset` beside each tenant's file, delete once the queues look right),
-`partition.tolerance` (177f825; blits stays at 1, Mike 2026-12-07).
+**Done (skulkr-bf, 2026-12-07 ~12:30): t-1029 settled, 335-344 all on weasel `main`, 342 last at 840f0e6e79.** Rounds
+337-342 went to the routing areas above; 343 `path-tools.constraints`, 344 `labkit.clock.hooks`. Built on the way: a
+conflict repair's patch kept untrimmed, so one ending on a blank context line applies (864a121; it had left 342 out).
+Open questions for Mike, all unruled: 336's D21 (a typed trailing break vs the browser's holder in `text-dom.typing`),
+338's D22 (type-only `enabled` for drags in flight), the fixers' own calls in weasel's `docs/unruled.md` (339 D13,
+D16, D17 `History.dropBranch`; 342 D5, D6; 343 D15), and `routing.interactions.actions.bindings`' design-sized D8-D12,
+D21. Also from skulkr-72: queue-drag bolts (6400f4a, 2d8e349; backups `bumps.json.before-bolt-reset` beside each
+tenant's file, delete once the queues look right), `partition.tolerance` (177f825; blits stays at 1, Mike 2026-12-07).
+
+**Also skulkr-bf, 2026-12-07, Mike's asks:** "history should be sorted by age" (the Scour page's History pane: running
+runs by start, 4a09ae1); "i think it's fine if every split gives its entire pass history to each of its children",
+then "go": a split's part or a carry's fresh receiver counts its parent's passes since that parent's code last moved
+toward `minPasses`/`max` (5a95371, c8a358a, c5e66e4; parity list); "change the filed status to canary yellow"
+(db938bc). The fixer brief template (`/private/tmp/claude-501/s/316628281817/scratchpad/guided-brief.md`) now runs
+`kitActionParams.test.tsx` when a fixer touches a file its allowlist names, and `open.sh` skips design-sized `ask` ids.
 
 **Rulings (Mike 2026-12-06 ~22:20: "questions waiting for a ruling").** Four triage agents proposed a ruling for each of weasel's 107 design-sized defects (`/private/tmp/claude-501/s/604739476870/scratchpad/triage/g1-g4.jsonl`); `record.py g<N>.jsonl` there files TODO entries and records them. g1 recorded; g2-g4 were recording at handoff (check `scour rule --tenant weasel` for what is left; rerunning record.py on a group re-rules nothing harmful but re-tries every line). **Done (skulkr-c1, 22:45): the questions are on the rulings form** (q35 corners under uneven scale, q36 313's D9; the rest repeat cards q01, q10, q20, q21, q23, q31, q34 under new area names, added to their refs). Was: (`triage/g<N>.asks.json`, plus 313's D9). Group them: svg.paintServers D2, svg.smil D115, D116, and svg.part4_4 D4 are one decision (the published `NamespacedElement`/`NamespaceMeta` type vs its lossless round-trip promise); geom.paths.transform D31 and D40 are one (round corners under uneven scale); prefs-schema.kinds D8 is the form's existing q01 (map keys with a dot), so add its options to q01's card rather than a new card. A third session (not skulkr-5c) was ruling blits' questions from `/private/tmp/claude-501/s/020066237074/scratchpad/rulings/`; none overlap weasel's.
 
