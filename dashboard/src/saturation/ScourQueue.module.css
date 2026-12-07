@@ -102,11 +102,11 @@
   cursor: pointer;
 }
 
-/* The place column fits the list's widest place number: a tabular digit is about 0.52 of the rows' font. */
-.digits1 { --place-w: calc(0.6 * var(--queue-size)); }
-.digits2 { --place-w: calc(1.1 * var(--queue-size)); }
-.digits3 { --place-w: calc(1.6 * var(--queue-size)); }
-.digits4 { --place-w: calc(2.1 * var(--queue-size)); }
+/* The place column fits the list's widest place number, in the figures' font: a tabular digit is about 0.52 of it. */
+.digits1 { --place-w: calc(0.6 * var(--figure-size)); }
+.digits2 { --place-w: calc(1.1 * var(--figure-size)); }
+.digits3 { --place-w: calc(1.6 * var(--figure-size)); }
+.digits4 { --place-w: calc(2.1 * var(--figure-size)); }
 
 /* One grid for the heads and every row; the figure columns' widths in the figures' font, each wide enough for its head. */
 .cells {
@@ -135,7 +135,10 @@
   text-align: end;
 }
 
-.place { color: var(--wzl-fg-muted); }
+.place {
+  font-size: var(--figure-size);
+  color: var(--wzl-fg-muted);
+}
 
 /* The delve queue's Left figures in light blue, by request; deeper in light mode to read on white. */
 .left { color: var(--sk-estimate); }
