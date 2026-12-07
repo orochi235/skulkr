@@ -32,14 +32,10 @@ Mike (2026-12-06 ~18:50), word for word: "let's do another 10 guided area fixes"
 
 Mike (2026-12-07 ~00:50), word for word: "let's do another 10 overnight. pass the baton as needed" (**kouhai t-1026**): 10 more rounds after t-1012's 16, same method, counted by rounds this chain runs; open them as fixer slots free, two fixers at all times, on the queue's areas with the most open (`scour queue ls --tenant weasel`).
 
-**State (skulkr-72, 2026-12-07 ~04:00):** t-1026's 10 are all opened (325-334). On weasel `main`: 325-331. Landing:
-**332 `ui.components.transport`** (`land332d.log`: its branch merged `main` to resolve a conflict with 331's overlay
-frames, skulkr 5547fb1 lets a merged branch verify), and **334 `geom.paths.corners`** with **333
-`ui.components.Segmented`** riding its train (`land334b.log`). skulkr-78 has closed; its guide locks are stale, so
-`scour guide <area>` retakes are ours. Once 332-334 are in `main`, settle t-1026 and tell Mike in one line. Built this
-chain: a guided `--land` reverifies its own branch after a flaky failure at its tip (7b5244e). Wait patterns must
-include `left out`: a guided branch left out of its batch still ends `land: main fast-forwarded`. Leftovers filed in
-weasel's TODO and PERF (`crossingsAmong` 2x slower after 334's D7). 332's repair replaced the Transport and ZoomControl
+**Done (skulkr-72, 2026-12-07 ~04:00): t-1026 settled, 325-334 all on weasel `main`, 332 last at 652223b240.** Built
+on the way: a guided `--land` reverifies its own branch after a flaky failure at its tip (7b5244e), and verifies a
+branch that merged `main` as one commit of its tip (5547fb1). Wait patterns must include `left out`: a guided branch
+left out of its batch still ends `land: main fast-forwarded`. 332's repair replaced the Transport and ZoomControl
 stories' `useArgs` with `useArgState`: a click in the story no longer updates forge's controls panel. Still open: form
 question q37 (labkit.trial.history D14), recorded when Mike answers.
 
