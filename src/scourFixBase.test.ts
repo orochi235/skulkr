@@ -12,6 +12,11 @@ const run = (n: number, area: string, batches: { n: number; branch: string | nul
 });
 
 describe('stacking scour fix batches', () => {
+  it('counts a branch whose verify never ran as unfailed, at any tip', () => {
+    const r = { n: 5, dir: '', jobs: [] as string[], record: { area: 'a', batches: [{ n: 1, branch: 'scour5-a-b1', verify: { ok: false, unrun: true, tip: 'abc' } }] } };
+    expect(fixBranchesOf('a', [r], (() => 'abc') as never)).toMatchObject([{ branch: 'scour5-a-b1', ok: true }]);
+  });
+
   it('lists an area\'s fix branches newest first, by run and then batch', () => {
     const runs = [run(1, 'a', [{ n: 6, branch: 'scour1-a-b6' }]), run(2, 'a', [{ n: 1, branch: 'scour2-a-b1' }, { n: 2, branch: null }, { n: 3, branch: 'scour2-a-b3', ok: false }]), run(3, 'b', [{ n: 1, branch: 'scour3-b-b1' }])];
     expect(fixBranchesOf('a', runs).map((b: { branch: string }) => b.branch)).toEqual(['scour2-a-b3', 'scour2-a-b1', 'scour1-a-b6']);

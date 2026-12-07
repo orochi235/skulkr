@@ -198,7 +198,7 @@ export const verifyAndRepair = async (ctx, area, fixed, dir) => {
 
 /** A verdict as the area's record keeps it. */
 export const summaryOf = (v) => ({
-  ok: v.ok, ...(v.ok ? {} : { why: v.why }), ...(v.timedOut ? { timedOut: true } : {}), files: v.files?.length ?? 0, ...(v.counts ? { testFiles: v.counts } : {}),
+  ok: v.ok, ...(v.ok ? {} : { why: v.why }), ...(v.timedOut ? { timedOut: true } : {}), ...(v.unrun ? { unrun: true } : {}), files: v.files?.length ?? 0, ...(v.counts ? { testFiles: v.counts } : {}),
   ...(v.failedFiles?.length ? { failedFiles: v.failedFiles.slice(0, 20) } : {}), ...(v.guiRan ? { gui: true } : {}),
   ...(v.baseline?.length ? { baseline: v.baseline.slice(0, 20) } : {}),
 });

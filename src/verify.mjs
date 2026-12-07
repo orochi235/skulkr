@@ -92,6 +92,9 @@ export const checksOnFleet = (cfg) => cfg.runner === 'local' && cfg.local?.fleet
 /** What a brief puts before a check's command to run it on the fleet where {@link checksOnFleet}, else nothing. */
 export const onFleetPrefix = (cfg, kind, minutes, name) => (checksOnFleet(cfg) ? `${ON_FLEET} ${kind} ${minutes} ${name} -- ` : '');
 
+/** {@link onFleetScript}'s exit when the fleet would not take the job: it never ran. */
+export const FLEET_REFUSED = 75;
+
 /** Where a local runner's job keeps {@link onFleetScript}. */
 export const ON_FLEET = `${JOB_IN}/on-fleet`;
 
@@ -126,7 +129,7 @@ if [ -n "$url" ] && command -v onto >/dev/null; then
     if [ "$s" = 0 ] || grep -qE ${q(ONTO_RAN)} "$out"; then rm -f "$out"; exit "$s"; fi
     [ "$try" = 3 ] || { echo "skulkr: the fleet did not take $name (try $try of 3); asking again"; sleep "\${SKULKR_FLEET_RETRY_SECONDS:-60}"; }
   done
-  rm -f "$out"; echo "skulkr: the fleet did not take $name in 3 tries; not running it here"; exit 75
+  rm -f "$out"; echo "skulkr: the fleet did not take $name in 3 tries; not running it here"; exit ${FLEET_REFUSED}
 fi
 exec "$@"
 `;
@@ -217,11 +220,14 @@ export const unhandledIn = (text) => /Unhandled Errors?\b|^\s*Errors\s+\d+ error
 
 /**
  * The verdict of one verify run from its exit status and log: `{ ok, exit, counts, failedFiles, why, timedOut? }`. It
- * passes only on exit 0 with no failed file counted; a run that left no exit status is `{ ok: false, unrun: true }`.
+ * passes only on exit 0 with no failed file counted; a run that left no exit status, or the fleet would not take, is `{ ok: false, unrun: true }`.
  */
 export const verdictOf = (exitText, log) => {
   const exit = Number.parseInt(String(exitText).trim(), 10);
   if (!Number.isInteger(exit)) return { ok: false, unrun: true, exit: undefined, counts: undefined, failedFiles: [], why: 'no verdict came home' };
+  if (exit === FLEET_REFUSED && /^skulkr: the fleet did not take /m.test(log)) {
+    return { ok: false, unrun: true, exit, counts: undefined, failedFiles: [], why: /^onto do: (.+)$/m.exec(log)?.[1] ?? 'the fleet did not take it' };
+  }
   const counts = fileCountsOf(log);
   const tests = testCountsOf(log);
   const affected = affectedOf(log);

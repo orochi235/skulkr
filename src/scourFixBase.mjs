@@ -13,7 +13,7 @@ export const fixBranchesOf = (area, runs, tipOf = () => null) => runs
   .filter((r) => r.record?.area === area && !r.record.dropped)
   .flatMap((r) => r.record.batches.filter((b) => b.branch).map((b) => {
     const now = b.verify?.ok === false && b.verify.tip ? tipOf(b.branch) : null;
-    return { run: r.n, n: b.n, branch: b.branch, ok: b.verify?.ok !== false || (now !== null && now !== b.verify.tip) };
+    return { run: r.n, n: b.n, branch: b.branch, ok: b.verify?.ok !== false || Boolean(b.verify.unrun) || (now !== null && now !== b.verify.tip) };
   }))
   .sort((a, b) => b.run - a.run || b.n - a.n);
 

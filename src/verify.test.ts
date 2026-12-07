@@ -36,6 +36,11 @@ describe('verdictOf', () => {
     expect(verdictOf('0', ' Test Files  1 failed | 2 passed (3)').ok).toBe(false);
   });
 
+  it('reads a job the fleet would not take as one that never ran, not a failure', () => {
+    const log = 'onto do: task name "x" is 70 characters; the limit is 64\nskulkr: the fleet did not take verify in 3 tries; not running it here';
+    expect(verdictOf('75', log)).toMatchObject({ ok: false, unrun: true, why: 'task name "x" is 70 characters; the limit is 64' });
+  });
+
   it('passes on exit 0 with no failed file, and with no tests related at all', () => {
     expect(verdictOf('0', ' Test Files  3 passed (3)\n      Tests  12 passed (12)')).toMatchObject({ ok: true, counts: { failed: 0, passed: 3, total: 3 } });
     expect(verdictOf('0', 'No affected test files found')).toMatchObject({ ok: true, counts: undefined });
