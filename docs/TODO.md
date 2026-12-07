@@ -117,6 +117,13 @@ Open work on skulkr. Each entry says when it closes.
 - [ ] (P3) `scourLand.test.ts`'s "leaves main and the branch alone when the gate is red" times out at 5 s (5.2–5.9 s
   measured 2026-12-02, at `HEAD` too, under load from two fleet landings and an agent's test runs). Closes when it
   passes in an idle run, or its timeout is raised with a reason.
+- [ ] (P1) The dashboard's typecheck fails on `main` (18f83c9, 2026-12-07), in files the day's queue, fix-shelf and
+  delve work touched: `FixShelf.tsx` has no color for the `moved` status, `Cycles.tsx` and `DelveChart.tsx` take a
+  `number | null` as a number, `areaData.ts` and two tests build an `AuditArea` whose `last` lacks `date` and
+  `distinct`, and `LedgerDetail.tsx` and `LedgerHero.tsx` have one error each. `AuditsPage.test.tsx`'s "opens an area
+  picked from the queue" also fails, finding no `core.ops` button in the round 41 lanes. Closes when
+  `npm run typecheck` and that test pass.
+
 - [ ] (P1) A drain runs on the dashboard's Claude account, always (Mike, 2026-12-02: "we should always put the drain
   and the dashboard on the same account"). Today a drain keeps whatever `CLAUDE_CONFIG_DIR` the process that started it
   had (`startDrainOf` in `src/scourCut.mjs`), so restarting the dashboard on another account left the fix drain on
