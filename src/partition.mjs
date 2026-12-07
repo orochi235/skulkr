@@ -9,7 +9,7 @@
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { groupByImports, importsAt } from './partitionGroups.mjs';
+import { groupByImports, importsAt, namesOf } from './partitionGroups.mjs';
 
 const tree = () => ({ files: [], dirs: new Map(), count: 0, lines: 0 });
 
@@ -38,10 +38,14 @@ const allFiles = (node) => [...node.files, ...[...node.dirs.values()].flatMap(al
 
 const fits = (p, files, lines) => files <= p.maxFiles && !(lines > p.maxLines);
 
-const chunk = (p, id, files, linesOf, imports) => {
+const chunk = (p, id, files, linesOf, imports, taken) => {
   const total = files.reduce((s, f) => s + linesOf(f), 0);
   if (fits(p, files.length, total)) return [{ id, files }];
-  if (imports) return groupByImports(files, p, linesOf, imports).map((f, i) => ({ id: `${id}.part${i + 1}`, files: f }));
+  if (imports) {
+    const parts = groupByImports(files, p, linesOf, imports);
+    const names = namesOf(parts, linesOf, imports, taken);
+    return parts.map((f, i) => ({ id: `${id}.${names[i]}`, files: f }));
+  }
   const parts = Math.max(Math.ceil(files.length / p.maxFiles), p.maxLines ? Math.ceil(total / p.maxLines) : 1);
   if (!p.maxLines) {
     const size = Math.ceil(files.length / parts);
@@ -76,7 +80,8 @@ const split = (p, dir, node, linesOf, imports) => {
     if (child.count < p.minFiles) own.push(...allFiles(child));
     else areas.push(...split(p, `${dir}/${name}`, child, linesOf, imports));
   }
-  return own.length > 0 ? [...chunk(p, p.areaId(dir), own.sort(), linesOf, imports), ...areas] : areas;
+  const taken = new Set(areas.map((a) => a.id.slice(p.areaId(dir).length + 1).split('.')[0]));
+  return own.length > 0 ? [...chunk(p, p.areaId(dir), own.sort(), linesOf, imports, taken), ...areas] : areas;
 };
 
 /** The areas `paths` (repo-relative, any order) fall into, sorted by id; `lines` maps a path to its line count, which

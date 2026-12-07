@@ -80,3 +80,20 @@ export const groupByImports = (files, { maxFiles, maxLines = Infinity }, linesOf
   }
   return bins.map((b) => b.members.sort((x, y) => x - y).map((i) => files[i])).sort((x, y) => (x[0] < y[0] ? -1 : 1));
 };
+
+/**
+ * A name for each part, from its hub: the file with the most imports to and from the rest of its part, then the
+ * longest. A name `taken` (a sibling directory's) or already given falls to the part's next file in that order.
+ */
+export const namesOf = (parts, linesOf, imports, taken = new Set()) => {
+  const used = new Set(taken);
+  return parts.map((files) => {
+    const inPart = new Set(files);
+    const ties = (f) => [...(imports.get(f) ?? [])].filter((t) => inPart.has(t)).length + files.filter((g) => imports.get(g)?.has(f)).length;
+    const stem = (f) => f.split('/').at(-1).replace(/\.[^.]+$/, '');
+    const ranked = [...files].sort((a, b) => ties(b) - ties(a) || linesOf(b) - linesOf(a) || (a < b ? -1 : 1));
+    const name = ranked.map(stem).find((n) => !used.has(n)) ?? `part${used.size + 1}`;
+    used.add(name);
+    return name;
+  });
+};

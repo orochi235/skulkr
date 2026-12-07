@@ -116,6 +116,7 @@ describe("chunkBy: 'imports'", () => {
   it('puts files that import each other in one part, where path order would split them', () => {
     const paths = ['src/a.ts', 'src/b.ts', 'src/c.ts', 'src/d.ts'];
     const imports = new Map([['src/a.ts', new Set(['src/c.ts'])], ['src/b.ts', new Set(['src/d.ts'])]]);
+    expect(partitionWith(byImports, paths, undefined, imports).map((a) => a.id)).toEqual(['src.a', 'src.b']);
     expect(partitionWith(byImports, paths, undefined, imports).map((a) => a.files)).toEqual([
       ['src/a.ts', 'src/c.ts'],
       ['src/b.ts', 'src/d.ts'],
