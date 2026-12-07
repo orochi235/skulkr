@@ -253,8 +253,8 @@ themselves; one a live run or an unmerged branch holds waits as any other does. 
 area that has settled and says so (`unpinned <id>: settled`); a dry plan marks the pinned picks `(pinned)` and other
 picks off the default `(priority N)`. The map gives a pinned area `pinned: true`, one off the default `priority`, and an
 off one `tier: 'off'` beside any priority it keeps; the dashboard draws a pin in a
-pinned cell's bottom-right corner, at the queue number's size and left of it, washes a priority 5 cell half to gray and an
-off one nearly all the way, and gives the area panel a pin toggle and a line naming its priority or `off`.
+pinned cell's bottom-right corner, at the queue number's size and left of it, washes each cell to gray by its priority (color at
+100% saturation for 1, 85% for 2, down to 40% for 5; Mike, 2026-12-07) and an off one nearly all the way, and gives the area panel a pin toggle and a line naming its priority or `off`.
 
 **History follows files.** A pass belongs to the files it read (its `files.txt`, also `files` in its `area.json`),
 not to its area's name, so a recut partition keeps what was learned. An area inherits every pass that read any of
