@@ -81,7 +81,7 @@ const split = (p, dir, node, linesOf, imports) => {
 
 /** The areas `paths` (repo-relative, any order) fall into, sorted by id; `lines` maps a path to its line count, which
  *  only `partition.maxLines` reads, and `imports` each path to those it imports, which only `chunkBy: 'imports'` reads. */
-export const partition = (cfg, paths, lines = new Map(), imports = undefined) => {
+export const partition = (cfg, paths, lines = new Map(), imports = /** @type {Map<string, Set<string>> | undefined} */ (undefined)) => {
   const linesOf = (path) => lines.get(path) ?? 0;
   const roots = build(cfg, [...new Set(paths)].filter(cfg.partition.isSource).sort(), linesOf);
   const areas = [...roots].flatMap(([dir, node]) => split(cfg.partition, dir, node, linesOf, cfg.partition.chunkBy === 'imports' ? imports ?? new Map() : undefined)).sort((a, b) => (a.id < b.id ? -1 : 1));
