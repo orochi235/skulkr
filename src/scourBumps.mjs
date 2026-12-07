@@ -37,7 +37,7 @@ export const withBumped = (list, bumped, clear = false) => (clear ? list.filter(
  *  `spot` marks a delve bump as a landed spot fix's, for the fix drain to resume; any other bump of the area unmarks it.
  *  `keep` names those of `bumped` bumped only to hold their place above the rest, which stay unmarked unless already
  *  bumped by hand; a bump of an area not in `keep` marks it. */
-export const bump = (cfg, which, bumped, clear = false, { spot = false, keep = [] } = {}) => {
+export const bump = (cfg, which, bumped, clear = false, { spot = false, keep = /** @type {string[]} */ ([]) } = {}) => {
   const bumps = bumpsOf(cfg);
   const marked = which !== 'delve' ? bumps.spot : spot && !clear ? withBumped(bumps.spot, bumped) : withBumped(bumps.spot, bumped, true);
   const byHand = bumps[which].filter((id) => !bumps.kept[which].includes(id));

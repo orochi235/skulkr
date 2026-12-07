@@ -14,6 +14,10 @@ export interface AskedBump {
 
 export const ASKED_BUMP_MS = 90_000;
 
+/** Queue `which`'s bumps drawn with a bolt: those put at the head by hand, not those a drag carried along. */
+export const markedBumpsOf = (bumps: QueueBumps, which: 'delve' | 'fix'): readonly string[] =>
+  bumps[which].filter((id) => !bumps.kept?.[which].includes(id));
+
 const startsWith = (list: readonly string[], head: readonly string[]) => head.every((id, i) => list[i] === id);
 
 /** Whether `bumps` already shows `asked`, or it is too old to keep. */

@@ -1,5 +1,6 @@
 import { SegmentedBar } from '@weasel-js/ui/components/Segmented';
-import { markedBumpsOf, type FixQueueRow, type ListedLedger, type QueueBumps, type QueueKind, type SplitQueueRow } from './saturation.types';
+import { markedBumpsOf } from './bumpOverlay';
+import type { FixQueueRow, ListedLedger, QueueBumps, QueueKind, SplitQueueRow } from './saturation.types';
 import s from './ScourQueue.module.css';
 import type { OrderQueue } from './QueueRows';
 import { FixList } from './FixList';
