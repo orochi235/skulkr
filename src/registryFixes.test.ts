@@ -53,6 +53,15 @@ describe('the registry reading scour fix runs', () => {
     expect(withFixWord(entry('D1'), words).status).toBe('fixed');
   });
 
+  it('leaves open a defect a guided batch committed no fix for, where an unguided fixer\'s not fixed declines it', () => {
+    const words = project([
+      run(3, '2026-11-01', [{ n: 1, verify: null, guided: true, commits: 0, branch: 'b', verdicts: [verdict('D1', '[D1] (scour): not fixed (the guided session committed no fix for it)')] }]),
+      run(4, '2026-11-02', [{ n: 1, commits: 0, verdicts: [verdict('D2', '[D2] x (scour): not fixed')] }]),
+    ]);
+    expect(withFixWord(entry('D1'), words).status).toBe('open');
+    expect(withFixWord(entry('D2'), words).status).toBe('declined');
+  });
+
   it('lets a later ruling outrank a run, and a later run outrank a ruling', () => {
     const words = project(
       [run(3, '2026-11-01', [{ n: 1, commits: 0, verdicts: [verdict('D1', '[D1] x (scour): question'), verdict('D2', '[D2] x (scour): question')] }]),

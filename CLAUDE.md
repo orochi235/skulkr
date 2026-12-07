@@ -278,6 +278,8 @@ weasel cutover.
   - a split's part or a carry's fresh receiver counting its parent's passes since that parent's code last moved toward
     the stop rule's pass limits (`minPasses`, `max`) until its own code moves, so it delves no minimum again
     (docs/scour.md "Subareas", Mike, 2026-12-07).
+  - a guided batch's `not fixed`, which says only that no commit named the defect, leaving its registry line open
+    rather than `declined` (Mike, 2026-12-07).
   Everything else stays at parity.
 - Never run a real round from here against a project without being asked: a run spends money and fast-forwards
   that project's `main`.

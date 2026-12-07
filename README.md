@@ -440,7 +440,7 @@ writes it in the checkout, uncommitted. A line:
 |---|---|
 | `id` | `d-` and 10 hex of a hash of its first sighting, so it never changes and parallel branches never collide |
 | `area`, `claim`, `where`, `files`, `severity` | as its first sighting gave them; `files` the paths `where` cites |
-| `status` | `open`, or what the fixer who last acted on it said: `fixed`, `dismissed` (not a defect), `duplicate`, `question`, `declined` (not fixed), or `closed` when no verdict line matches; or a scour ruling's `dismissed` or `filed` (docs/scour.md "Close") |
+| `status` | `open`, or what the fixer who last acted on it said: `fixed`, `dismissed` (not a defect), `duplicate`, `question`, `declined` (not fixed; a guided batch's `not fixed`, which says only that no commit named it, leaves it open), or `closed` when no verdict line matches; or a scour ruling's `dismissed` or `filed` (docs/scour.md "Close") |
 | `resolved` | `{ round, area, verdict, sha }`: that fixer's round and area, and the commit its verdict names; `{ fix, area, verdict, sha }` for a scour fix run's, `{ ruling, date, why, in }` for a ruling's |
 | `first` | `{ round, commit, date }`, or `{ ledger, commit }` for one only a ledger found |
 | `sightings` | each round that reported it (the first with its area and reviewer), and each ledger defect that is it: `{ ledger: '<area>@<commit>', defect, occasions, sources }` |

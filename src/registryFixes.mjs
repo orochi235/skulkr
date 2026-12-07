@@ -43,7 +43,8 @@ export const fixRunTipsUnder = (cfg, root) => {
 /**
  * The last word on each ledger defect, by `<ledger key>/<defect id>`: the latest fix run's verdict on it, or a ruling
  * made after that run started. A `fixed` from a batch whose verify did not pass is no word at all, since its commits
- * did not land, unless the batch was guided; nor is a verdict its line could not be read.
+ * did not land, unless the batch was guided; nor is a guided batch's `not fixed`, which says only that no commit named
+ * the defect, not that its fixer declined it; nor is a verdict its line could not be read.
  */
 export const fixWordsUnder = (cfg, root) => {
   const words = new Map();
@@ -52,7 +53,7 @@ export const fixWordsUnder = (cfg, root) => {
     for (const b of r.batches ?? []) {
       const landed = batchVerifiedOf(b);
       for (const v of b.verdicts ?? []) {
-        if (!v.verdict || (v.verdict === 'fixed' && !landed)) continue;
+        if (!v.verdict || (v.verdict === 'fixed' && !landed) || (v.verdict === 'not fixed' && b.guided)) continue;
         words.set(`${ledgerKeyOf(r.area, r.ledgerCommit)}/${v.id}`, { at: r.started ?? '', fix: r.run, area: r.area, verdict: v.verdict, sha: v.sha ?? null });
       }
     }
