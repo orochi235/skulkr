@@ -27,6 +27,7 @@ import { registeredIn, registryLinesOf } from './saturationList.mjs';
 import { landFixBranch } from './scourLand.mjs';
 import { refusalText, refusesLanding, verifyGuidedBatchRetried } from './scourGuideVerify.mjs';
 import { queueAreaToFix, settleSpotFix } from './scourSpot.mjs';
+import { moveLedgerAfterFix } from './scourMove.mjs';
 import { NOT_LAUNCHED_EXIT, dropFromFixQueue, openTestFor } from './scourFixQueue.mjs';
 import { revertedDefectsOf, trailerFixesOf, withLandingRead, withTrailersRead, withRevertsRead } from './scourReverts.mjs';
 import { holdsChanges, landed, landingOf } from './scourCycles.mjs';
@@ -307,7 +308,10 @@ const fixBatches = async (cfg, runner, root, id, ledger, batches, n, runDir, arg
       // When `main` took the branch: a leader's just now; a rider's within a poll of its leader posting the result.
       if (landed(record.landing)) {
         record.landedAt = new Date().toISOString();
-        if (!args.spot && !seed?.spot) releaseFinished(cfg, 'fix', id);
+        if (!args.spot && !seed?.spot) {
+          releaseFinished(cfg, 'fix', id);
+          moveLedgerAfterFix(cfg, root, id, n, say);
+        }
       }
     }
     // A `--land` of a spot fix's branch settles its defect too, read off the run's record.

@@ -55,9 +55,9 @@ export const withInherited = (ledger) => {
  *  files, else (recorded before that) any move of `reviewAt`. */
 const changedCode = (f) => (f.changed ?? (Boolean(f.to) && f.from !== f.to));
 
-/** The pass after which `ledger`'s passes last began reading other code: its latest spot fix that changed the area's
- *  files (docs/scour.md "Spot fixes"); 0 for none. */
-export const movedAfterOf = (ledger) => Math.max(0, ...(ledger.spotFixes ?? []).filter(changedCode).map((f) => f.after));
+/** The pass after which `ledger`'s passes last began reading other code: its latest spot fix or landed fix run
+ *  (`fixMoves`, `scourMove.mjs`) that changed the area's files (docs/scour.md "Spot fixes"); 0 for none. */
+export const movedAfterOf = (ledger) => Math.max(0, ...[...(ledger.spotFixes ?? []), ...(ledger.fixMoves ?? [])].filter(changedCode).map((f) => f.after));
 
 /** `ledger` with its inherited passes (`withInherited`), less every pass before its code last moved (`movedAfterOf`):
  *  a defect closed by then can never be sighted again, so those passes would keep it a singleton and swell Chao2

@@ -16,17 +16,6 @@ Open work on skulkr. Each entry says when it closes.
   `inventory:core -- --update`). Fixing it means blaming by the export names the diff lists (`+ @weasel-js/core
   PathBreak (type)`) and the branch that declares them, which `gate.blame` cannot do from the log alone. Closes when
   such a failure is laid at its branch.
-- [ ] (P1) A delve after a full fix run reviews the code from before the fix: only a spot fix moves a ledger's
-  `reviewAt` to `main` (`scourSpot.mjs`); a landed fix run leaves the state ledger at its frozen `commit`, so the next
-  delve re-reads fixed code and re-sights fixed defects (found 2026-12-06; 34 delves since 2026-11-30 followed a landing
-  on the same ledger). Fixing it means a landing moving `reviewAt` as a spot fix does, and deciding whether `own`
-  restarts there (a fresh `minPasses` after every fix run). Closes when a delve after a fix run reviews the landed code.
-  The re-delve experiment (Mike asked, 2026-12-06) says re-reading the landed code pays: 3 forced Codex passes on 8
-  areas a guided fix cleared, their `reviewAt` moved by hand to weasel d793f27767 (old ledgers beside as
-  `ledger.pre-refix.json`), found 115 new defects in 24 passes (4.8 a pass, $0.13 each), against 27 (1.1 a pass, $0.46)
-  on 8 never-fixed areas. By `git blame` of each cited line at d793f27767, 43 of the 115 sit on a line a `Defect:`
-  commit last wrote (code the fixes wrote or touched) and 72 on older code: 3.0 a pass, still 2.7 times the control's,
-  whose 27 all sit on older code. So clearing an area's defects uncovers older ones, not only the fixes' own.
 - [ ] (P3) The landing speedups of 2026-12-06 are barely measured on real landings: a guided `--land` verifying before
   it boards and skipping the preflight, the first capstone cycle's repairs beside `main`'s check, and a red landing
   lending the merge lock while its repairs run (`lendMergeLock` in `src/runs.mjs`). Baseline from

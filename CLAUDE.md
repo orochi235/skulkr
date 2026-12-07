@@ -256,6 +256,9 @@ weasel cutover.
     fleet beside its plain part, as a fixer's job does, rather than after the plain part passes (Mike, 2026-12-06).
   - a landing's leader no longer waiting for fix runs about to land (`saturate.landWait` 0, was 420), only for the merge
     lock and combining landings, riders still boarding meanwhile (Mike, 2026-12-06).
+  - `saturate.minPasses` 3, was 5, and a landed fix run moving its area's ledger onto the landed code, its own passes
+    restarting there as after a spot fix, so a delve after a fix run reviews the fixed code and runs its minimum
+    again (README "Delving", Mike, 2026-12-06).
   Everything else stays at parity.
 - Never run a real round from here against a project without being asked: a run spends money and fast-forwards
   that project's `main`.

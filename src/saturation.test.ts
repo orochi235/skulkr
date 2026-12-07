@@ -230,6 +230,8 @@ describe('passes on the current code', () => {
   it('takes a spot fix that left the area\'s own files alone as no move', () => {
     expect(movedAfterOf({ ...ledger, spotFixes: [{ id: 'Y', after: 2, from: 'c', to: 'd', changed: false }] })).toBe(0);
     expect(movedAfterOf({ ...ledger, spotFixes: [{ id: 'Y', after: 2, from: 'c', to: 'd', changed: true }] })).toBe(2);
+    // A landed fix run moves the ledger too, and the later move wins.
+    expect(movedAfterOf({ ...ledger, spotFixes: [{ id: 'Y', after: 2, from: 'c', to: 'd', changed: true }], fixMoves: [{ run: 9, after: 4, from: 'd', to: 'e', changed: true }] })).toBe(4);
   });
 
   it('counts only those passes toward the pass limits, so a delve after the move runs its minimum again', () => {
