@@ -146,7 +146,7 @@ describe('SaturationPage', () => {
     renderWithIcons(<WeaselProvider><SaturationPage base="/test/" /></WeaselProvider>);
     const pane = await screen.findByRole('region', { name: 'Scour queue' });
     const list = within(pane).getByRole('listbox', { name: 'Delve queue' });
-    expect(within(list).getAllByRole('option').map((li) => li.textContent)).toEqual(['1geom.booleans(2.4k)015%15 percent1', '2ui.menu–––']);
+    expect(within(list).getAllByRole('option').map((li) => li.textContent)).toEqual(['1geom.booleans(2.4k)015%15 percent10', '2ui.menu––––']);
     // The cut sits above the first row, nothing above it to delve.
     expect(within(list).getByRole('separator', { name: 'drag to set active items' })).toBeInTheDocument();
     expect(within(pane).getAllByRole('button').map((b) => b.textContent)).not.toContain('Lines');
@@ -183,7 +183,7 @@ describe('SaturationPage', () => {
     const pane = await screen.findByRole('region', { name: 'Scour queue' });
     fireEvent.click(within(pane).getByRole('radio', { name: 'Fix' }));
     const list = within(pane).getByRole('listbox', { name: 'Fix queue' });
-    expect(within(list).getAllByRole('option').map((li) => li.textContent)).toEqual(['▸core.animationverifying 208/1,812–3/8','1geom.booleans51']);
+    expect(within(list).getAllByRole('option').map((li) => li.textContent)).toEqual(['▸core.animationverifying 208/1,812 · batch 3/8–0–1', '1geom.booleans5010']);
     // The cut sits under the live run, nothing above it to run.
     expect(within(list).getByRole('separator', { name: 'drag to set active items' })).toBeInTheDocument();
     expect(within(pane).getByText('2 areas')).toBeInTheDocument();

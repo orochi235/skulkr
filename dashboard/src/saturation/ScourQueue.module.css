@@ -1,6 +1,8 @@
 /* The rows' font, on the theme root: a dragged row's ghost portals there, outside the pane. */
 :global(.app-theme) {
   --queue-size: calc(var(--wzl-font-size-md) + 1px);
+  /* A row's figures, set smaller than its area so more columns fit. */
+  --figure-size: calc(var(--queue-size) - 3px);
 }
 
 /* A row label's wrapper, carrying the list's grid sizes without a box of its own. */
@@ -106,10 +108,10 @@
 .digits3 { --place-w: calc(1.6 * var(--queue-size)); }
 .digits4 { --place-w: calc(2.1 * var(--queue-size)); }
 
-/* One grid for the heads and every row; the figure columns' widths in the rows' font, as the tree's are. */
+/* One grid for the heads and every row; the figure columns' widths in the figures' font, each wide enough for its head. */
 .cells {
   display: grid;
-  grid-template-columns: var(--place-w) minmax(0, 1fr) var(--figure-columns, calc(3.4 * var(--queue-size)) calc(4.2 * var(--queue-size)));
+  grid-template-columns: var(--place-w) minmax(0, 1fr) var(--figure-columns, calc(3.2 * var(--figure-size)) calc(3.2 * var(--figure-size)));
   gap: var(--wzl-space-2);
   align-items: baseline;
   padding: 1px var(--wzl-space-2) 1px var(--wzl-space-1);
@@ -144,8 +146,19 @@
   white-space: nowrap;
 }
 
-/* Delve's figure columns: open, chance, left; its size rides after the area's name. */
-.threeFigures { --figure-columns: calc(2.6 * var(--queue-size)) calc(3.6 * var(--queue-size)) calc(2.6 * var(--queue-size)); }
+/* A figure cell (`Figure`): the figures' font. A queue's figures pack closer, the area kept clear of the first. */
+.figure { font-size: var(--figure-size); }
+.queue .cells { column-gap: var(--wzl-space-1); }
+.queue .cells > :nth-child(2) { margin-inline-end: var(--wzl-space-2); }
+
+/* Delve's figure columns: open, chance, left, fixed; its size rides after the area's name. */
+.delveFigures { --figure-columns: calc(2.2 * var(--figure-size)) calc(3.6 * var(--figure-size)) calc(2.4 * var(--figure-size)) calc(2.2 * var(--figure-size)); }
+
+/* Fix's figure columns: open, questions, batches, fixed. */
+.fixFigures { --figure-columns: calc(2.2 * var(--figure-size)) calc(2.2 * var(--figure-size)) calc(2.4 * var(--figure-size)) calc(2.2 * var(--figure-size)); }
+
+/* An icon head's glyph, set on the figures' baseline. */
+.headGlyph { vertical-align: -1px; }
 
 /* An area with its marks and size after it: the name gives way, and what follows it wraps to a line of its own. */
 .sized {

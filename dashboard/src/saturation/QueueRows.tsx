@@ -1,3 +1,6 @@
+import { Icon } from '@weasel-js/ui/components/Icon';
+import { icon } from '../icons.gen';
+import { toneClassOf, type StatTone } from './HeaderStats';
 import { nextSort, type QueueSort } from './queueOrder';
 import s from './ScourQueue.module.css';
 
@@ -5,10 +8,14 @@ import s from './ScourQueue.module.css';
  *  server's reason. */
 export type OrderQueue = (head: readonly string[]) => Promise<void>;
 
+/** A queue column: its id, its word, whether it holds figures, the icon its head shows in place of the word, and the
+ *  top bar's tone for the count it holds. */
+export type QueueColumn = { id: string; label: string; num?: boolean; glyph?: Parameters<typeof icon>[0]; tone?: StatTone };
+
 /** A queue's column heads, every one but the place column a sort button cycling ascending, descending and the
- *  queue's own order, the sorted one marked with its direction. */
+ *  queue's own order, the sorted one marked with its direction; a column with a glyph shows it, its word on hover. */
 export function QueueHead({ columns, sort, onSort }: {
-  columns: readonly { id: string; label: string; num?: boolean }[]; sort: QueueSort; onSort: (sort: QueueSort) => void;
+  columns: readonly QueueColumn[]; sort: QueueSort; onSort: (sort: QueueSort) => void;
 }) {
   return (
     <div className={`${s.cells} ${s.columns}`}>
@@ -18,8 +25,10 @@ export function QueueHead({ columns, sort, onSort }: {
         return (
           <button key={c.id} type="button" className={`${s.sort}${c.num ? ` ${s.num}` : ''}${dir ? ` ${s.sorted}` : ''}`}
             aria-sort={dir === 'asc' ? 'ascending' : dir === 'desc' ? 'descending' : 'none'}
-            title={dir === 'desc' ? 'Back to queue order' : `Sort by ${c.label.toLowerCase()}`} onClick={() => onSort(nextSort(sort, c.id))}>
-            {c.label}{dir === 'asc' ? ' ↑' : dir === 'desc' ? ' ↓' : ''}
+            aria-label={c.glyph ? c.label : undefined}
+            title={`${c.glyph ? `${c.label} · ` : ''}${dir === 'desc' ? 'Back to queue order' : `Sort by ${c.label.toLowerCase()}`}`}
+            onClick={() => onSort(nextSort(sort, c.id))}>
+            {c.glyph ? <Icon name={icon(c.glyph)} size={12} className={c.tone ? `${s.headGlyph} ${toneClassOf(c.tone)}` : s.headGlyph} /> : c.label}{dir === 'asc' ? ' ↑' : dir === 'desc' ? ' ↓' : ''}
           </button>
         );
       })}

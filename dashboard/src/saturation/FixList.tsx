@@ -1,8 +1,9 @@
 import type { ItemListRow } from '@weasel-js/ui/components/ItemList';
 import { useMemo } from 'react';
 import { fixSidesOf } from './queueCut';
-import type { OrderQueue } from './QueueRows';
-import { QueueFrame, queueCells } from './QueueFrame';
+import type { OrderQueue, QueueColumn } from './QueueRows';
+import { STAT_GLYPH } from './HeaderStats';
+import { Figure, QueueFrame, queueCells } from './QueueFrame';
 import { sortedRows, type QueueSort } from './queueOrder';
 import { AreaName } from './areaNames';
 import { RunTag } from './RunTag';
@@ -15,7 +16,18 @@ import s from './ScourQueue.module.css';
 const openOf = (row: FixQueueRow | undefined) => (row?.running ? row.areaOpen : row?.open) ?? null;
 const batchesOf = (row: FixQueueRow | undefined) => (row?.running ? row.areaBatches : row?.batches) ?? null;
 
-const FIX_COLUMNS = [{ id: 'area', label: 'Area' }, { id: 'open', label: 'Open', num: true }, { id: 'batches', label: 'Batches', num: true }];
+const FIX_COLUMNS: readonly QueueColumn[] = [
+  { id: 'area', label: 'Area' }, { id: 'open', label: 'Open', num: true, glyph: STAT_GLYPH.open, tone: 'found' },
+  { id: 'questions', label: 'Questions', num: true, glyph: STAT_GLYPH.questions }, { id: 'batches', label: 'Batches', num: true, glyph: 'ui:layers' },
+  { id: 'fixed', label: 'Fixed', num: true, glyph: STAT_GLYPH.fixed, tone: 'fixed' },
+];
+
+/** A fix row's sortable figures: its area's open defects, its open questions (`isDefectHeld`), its batches, and its
+ *  defects fixed or closed. */
+export const fixFigureOf = (row: FixQueueRow | undefined, ledger: ListedLedger | undefined, column: string): number | null | undefined =>
+  column === 'open' ? openOf(row) : column === 'fixed' ? ledger?.counts.fixed : column === 'questions' ? ledger?.counts.questions
+    : column === 'batches' ? batchesOf(row) : undefined;
+
 
 /**
  * The fix queue as an `ItemList`: its live runs, then the queued areas, split by a cut the drain runs the areas above
@@ -29,15 +41,16 @@ export function FixList({ rows, ledgers, runs, bumped, picked, onPick, sort, onS
   const sides = useMemo(() => fixSidesOf(rows), [rows]);
   const lead = sides.live;
   const byArea = new Map(rows.map((r) => [r.area, r]));
-  const { queued, shown, error, listProps, rowProps, dragging, selected, select } = useQueueCut({ run: sides.run, rest: sides.rest, lead, onRun, onOrder, picked, onPick, sort, view: (ids) => sortedRows(ids, sort, (id, c) => (c === 'area' ? id : c === 'open' ? openOf(byArea.get(id)) : batchesOf(byArea.get(id)))) });
   const ledgerOf = new Map(ledgers.map((l) => [l.id, l]));
+  const { queued, shown, error, listProps, rowProps, dragging, selected, select } = useQueueCut({ run: sides.run, rest: sides.rest, lead, onRun, onOrder, picked, onPick, sort, view: (ids) => sortedRows(ids, sort, (id, c) => (c === 'area' ? id : fixFigureOf(byArea.get(id), ledgerOf.get(id), c))) });
+  const figures = (id: string) => <>{FIX_COLUMNS.slice(1).map((c) => <Figure key={c.id} tone={c.tone}>{fixFigureOf(byArea.get(id), ledgerOf.get(id), c.id) ?? '–'}</Figure>)}</>;
   if (rows.length === 0) return <p className={s.empty}>Nothing to fix: add areas with <code>skulkr scour queue add</code>.</p>;
   const items: ItemListRow[] = [
     ...sides.live.map((area): ItemListRow => {
       const live = fixingCellsOf(byArea.get(area)!);
       return {
         id: area, selected: selected(area),
-        label: queueCells('▸', <span className={`${s.area} ${s.sized}`}>{runs.has(area) && <RunTag run={runs.get(area)!} lead />}<span className={s.name}><AreaName id={area} /></span><span className={`${s.size} ${s.fixing}`}>{live.step}{live.defects ? ` ${live.defects}` : ''} · batch {live.batch}</span></span>, <><span className={s.num}>{openOf(byArea.get(area)) ?? '–'}</span><span className={s.num}>{batchesOf(byArea.get(area)) ?? '–'}</span></>, { title: `${area}: fixing now` }),
+        label: queueCells('▸', <span className={`${s.area} ${s.sized}`}>{runs.has(area) && <RunTag run={runs.get(area)!} lead />}<span className={s.name}><AreaName id={area} /></span><span className={`${s.size} ${s.fixing}`}>{live.step}{live.defects ? ` ${live.defects}` : ''} · batch {live.batch}</span></span>, figures(area), { title: `${area}: fixing now` }),
       };
     }),
     ...shown.map((id): ItemListRow => {
@@ -45,10 +58,10 @@ export function FixList({ rows, ledgers, runs, bumped, picked, onPick, sort, onS
       const i = queued.indexOf(id);
       return {
         id, selected: selected(id), dragging: dragging(id),
-        label: queueCells(i + 1, <span className={`${s.area} ${s.sized}`}>{bumped.includes(id) && <BumpMark />}<span className={s.name}><AreaName id={id} /></span><StatusMarks spot={row?.spotDefect} ledger={ledgerOf.get(id)} /></span>, <><span className={s.num}>{row?.open ?? '–'}</span><span className={s.num}>{row?.batches ?? '–'}</span></>),
+        label: queueCells(i + 1, <span className={`${s.area} ${s.sized}`}>{bumped.includes(id) && <BumpMark />}<span className={s.name}><AreaName id={id} /></span><StatusMarks spot={row?.spotDefect} ledger={ledgerOf.get(id)} /></span>, figures(id)),
         ...rowProps(id, i),
       };
     }),
   ];
-  return <QueueFrame label="Fix queue" columns={FIX_COLUMNS} sort={sort} onSort={onSort} error={error} rows={items} listProps={listProps} queued={queued.length} select={select} />;
+  return <QueueFrame label="Fix queue" className={s.fixFigures} columns={FIX_COLUMNS} sort={sort} onSort={onSort} error={error} rows={items} listProps={listProps} queued={queued.length} select={select} />;
 }

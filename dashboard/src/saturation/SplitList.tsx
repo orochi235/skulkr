@@ -1,12 +1,14 @@
 import type { ItemListRow } from '@weasel-js/ui/components/ItemList';
 import { AreaName } from './areaNames';
-import { QueueFrame, queueCells } from './QueueFrame';
+import { STAT_GLYPH } from './HeaderStats';
+import type { QueueColumn } from './QueueRows';
+import { Figure, QueueFrame, queueCells } from './QueueFrame';
 import { sortedRows, type QueueSort } from './queueOrder';
 import type { SplitQueueRow } from './saturation.types';
 import { useQueueCut, type RunAreas } from './useQueueCut';
 import s from './ScourQueue.module.css';
 
-const SPLIT_COLUMNS = [{ id: 'area', label: 'Parent' }, { id: 'open', label: 'Open', num: true }, { id: 'parts', label: 'Parts', num: true }];
+const SPLIT_COLUMNS: readonly QueueColumn[] = [{ id: 'area', label: 'Parent' }, { id: 'open', label: 'Open', num: true, glyph: STAT_GLYPH.open, tone: 'found' }, { id: 'parts', label: 'Parts', num: true }];
 
 /** A waiting parent's hover text: its parts, and what holds it. */
 const splitTitleOf = (r: SplitQueueRow): string =>
@@ -31,7 +33,7 @@ export function SplitList({ rows, picked, onPick, sort, onSort, onRun }: {
       const i = queued.indexOf(id);
       return {
         id, selected: selected(id), dragging: dragging(id),
-        label: queueCells(i + 1, <span className={`${s.area} ${s.sized}`}><span className={s.name}><AreaName id={id} /></span>{row.held && <span className={s.size}>held · {row.held}</span>}</span>, <><span className={s.num}>{row.open}</span><span className={s.num}>{row.parts.length}</span></>, { title: splitTitleOf(row) }),
+        label: queueCells(i + 1, <span className={`${s.area} ${s.sized}`}><span className={s.name}><AreaName id={id} /></span>{row.held && <span className={s.size}>held · {row.held}</span>}</span>, <><Figure tone="found">{row.open}</Figure><Figure>{row.parts.length}</Figure></>, { title: splitTitleOf(row) }),
         ...rowProps(id, i),
       };
     }),

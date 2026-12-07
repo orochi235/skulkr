@@ -1,7 +1,8 @@
 import { ItemList, type ItemListRow } from '@weasel-js/ui/components/ItemList';
 import type { EventModifiers } from '@weasel-js/gestures';
 import type { ReactNode } from 'react';
-import { QueueHead } from './QueueRows';
+import { QueueHead, type QueueColumn } from './QueueRows';
+import { toneClassOf, type StatTone } from './HeaderStats';
 import type { QueueSort } from './queueOrder';
 import { placeClassFor } from './queueMarks';
 import s from './ScourQueue.module.css';
@@ -14,18 +15,23 @@ export const queueCells = (place: ReactNode, area: ReactNode, figures: ReactNode
   </span>
 );
 
+/** A queue row's figure: right-aligned and tabular, a size under the area's, in its column's tone. */
+export function Figure({ className, tone, children }: { className?: string | undefined; tone?: StatTone | undefined; children: ReactNode }) {
+  return <span className={[s.num, s.figure, tone && toneClassOf(tone), className].filter(Boolean).join(' ')}>{children}</span>;
+}
+
 /**
  * One queue split by a cut (Fix, Delve, Split): its column heads, a move's error, and its rows as an `ItemList`, with
  * the cut and drag `useQueueCut` gives (`listProps`). `queued` counts the numbered rows, which size the place column.
  */
 export function QueueFrame({ label, columns, sort, onSort, error, rows, listProps, queued, className, select }: {
-  label: string; columns: readonly { id: string; label: string; num?: boolean }[]; sort: QueueSort; onSort: (sort: QueueSort) => void;
+  label: string; columns: readonly QueueColumn[]; sort: QueueSort; onSort: (sort: QueueSort) => void;
   error: string | null; rows: readonly ItemListRow[]; listProps: { className?: string | undefined }; queued: number; className?: string;
   /** A row pressed with its modifiers, and a range Shift+arrow keys reach: `useQueueCut`'s `select`. */
   select: { press: (id: string, mods: EventModifiers) => void; range: (ids: string[]) => void };
 }) {
   // The list's grid sizes, on each row's label too: a dragged row's ghost copies the label outside this list.
-  const grid = [className, placeClassFor(queued)].filter(Boolean).join(' ');
+  const grid = [s.queue, className, placeClassFor(queued)].filter(Boolean).join(' ');
   const scoped = rows.map((row) => ({ ...row, label: <span className={`${s.scope} ${grid}`}>{row.label}</span> }));
   return (
     <div className={`${s.scroll} ${grid}`}>

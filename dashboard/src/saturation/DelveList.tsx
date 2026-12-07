@@ -4,24 +4,26 @@ import { AreaName } from './areaNames';
 import { estimate, linesText, usd, WHOLE_PERCENT } from './format';
 import { KlocTint } from './KlocTint';
 import { delveSidesOf } from './queueCut';
-import { QueueFrame, queueCells } from './QueueFrame';
+import { Figure, QueueFrame, queueCells } from './QueueFrame';
 import { BumpMark, StatusMarks } from './queueMarks';
 import { sortedRows, type QueueSort } from './queueOrder';
-import type { OrderQueue } from './QueueRows';
+import type { OrderQueue, QueueColumn } from './QueueRows';
+import { STAT_GLYPH } from './HeaderStats';
 import { nextNewFigureClassOf, passUnderWayOf } from './LedgerHero';
 import type { ListedLedger } from './saturation.types';
 import { SpotGlyph } from './SpotGlyph';
 import { useQueueCut, type RunAreas } from './useQueueCut';
 import s from './ScourQueue.module.css';
 
-const DELVE_COLUMNS = [
-  { id: 'area', label: 'Area' }, { id: 'open', label: 'Open', num: true }, { id: 'chance', label: 'Chance', num: true }, { id: 'left', label: 'Left', num: true },
+const DELVE_COLUMNS: readonly QueueColumn[] = [
+  { id: 'area', label: 'Area' }, { id: 'open', label: 'Open', num: true, glyph: STAT_GLYPH.open, tone: 'found' }, { id: 'chance', label: 'Chance', num: true },
+  { id: 'left', label: 'Left', num: true }, { id: 'fixed', label: 'Fixed', num: true, glyph: STAT_GLYPH.fixed, tone: 'fixed' },
 ];
 
-/** A delve row's sortable figures: its open defects, the chance its next pass finds a new one, and Chao2's estimate of
- *  the defects left unseen. */
+/** A delve row's sortable figures: its open defects, the chance its next pass finds a new one, Chao2's estimate of the
+ *  defects left unseen, and those fixed or closed. */
 export const delveFigureOf = (ledger: ListedLedger | undefined, column: string): number | null | undefined =>
-  column === 'open' ? ledger?.counts.open : column === 'chance' ? ledger?.nextNew : column === 'left' ? ledger?.unseen : undefined;
+  column === 'open' ? ledger?.counts.open : column === 'fixed' ? ledger?.counts.fixed : column === 'chance' ? ledger?.nextNew : column === 'left' ? ledger?.unseen : undefined;
 
 /** A queued area's row's hover text: its next defect's price where its ledger has one, else that it is ranked at the
  *  project's opening price. */
@@ -60,9 +62,10 @@ export function DelveList({ queue, planned, cut, delving, ledgers, bumped, spott
   const figures = (id: string, ledger: ListedLedger | undefined = byArea.get(id)) => {
     return (
       <>
-        <span className={s.num}>{ledger?.counts.open ?? '–'}</span>
-        <span className={s.num}>{ledger?.nextNew == null ? '–' : <span className={nextNewFigureClassOf(ledger)}><QuantityText value={ledger.nextNew} display={WHOLE_PERCENT} /></span>}</span>
-        <span className={`${s.num} ${s.left}`}>{estimate(ledger?.unseen ?? null, 0)}</span>
+        <Figure tone="found">{ledger?.counts.open ?? '–'}</Figure>
+        <Figure>{ledger?.nextNew == null ? '–' : <span className={nextNewFigureClassOf(ledger)}><QuantityText value={ledger.nextNew} display={WHOLE_PERCENT} /></span>}</Figure>
+        <Figure className={s.left}>{estimate(ledger?.unseen ?? null, 0)}</Figure>
+        <Figure tone="fixed">{ledger?.counts.fixed ?? '–'}</Figure>
       </>
     );
   };
@@ -80,7 +83,7 @@ export function DelveList({ queue, planned, cut, delving, ledgers, bumped, spott
       return { id, selected: selected(id), dragging: dragging(id), label: queueCells(i + 1, areaCell(id), figures(id), { title: queueTitleOf(id, byArea.get(id)) }), ...rowProps(id, i) };
     }),
   ];
-  return <QueueFrame label="Delve queue" className={s.threeFigures} columns={DELVE_COLUMNS} sort={sort} onSort={onSort} error={error} rows={items} listProps={listProps} queued={queued.length} select={select} />;
+  return <QueueFrame label="Delve queue" className={s.delveFigures} columns={DELVE_COLUMNS} sort={sort} onSort={onSort} error={error} rows={items} listProps={listProps} queued={queued.length} select={select} />;
 }
 
 /** A row a landed spot fix bumped: a radio button, the map's spot-fix mark, before its area. */
