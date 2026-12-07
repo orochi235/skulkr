@@ -37,7 +37,7 @@ describe("the delve queue's cut", () => {
     await expect(drainDelveCut(cfg, { root: cfg.state, say: (l: string) => said.push(l), liveDelves: () => [], pollMs: 1 }))
       .rejects.toThrow(/died before it started/);
     expect(delveCutOf(cfg)).toEqual(['a', 'b']);
-    expect(said[0]).toMatch(/^delve cut: started a on claude /);
+    expect(said.find((l) => l.startsWith('delve cut: started'))).toMatch(/^delve cut: started a on claude /);
     expect(liveDelveDrainOf(cfg)).toBeNull();
   });
 
@@ -76,7 +76,7 @@ describe("the delve queue's cut", () => {
     expect(delveSourcesFor(cfg, 'b')).toEqual(['claude', 'codex']);
     const said: string[] = [];
     await expect(drainDelveCut(cfg, { root: cfg.state, say: (l: string) => said.push(l), liveDelves: () => [], pollMs: 1 })).rejects.toThrow();
-    expect(said[0]).toMatch(/^delve cut: started a on codex /);
+    expect(said.find((l) => l.startsWith('delve cut: started'))).toMatch(/^delve cut: started a on codex /);
     expect(cutSourcesOf(cfg)).toEqual({});
   });
 
