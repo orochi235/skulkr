@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { render } from '@testing-library/react';
-import { GateChart, gatesOf } from './GateChart';
+import { fixMarksOf, GateChart, gatesOf } from './GateChart';
 import type { SaturationLedger, SaturationPass } from './saturation.types';
 
 const pass = (n: number, f: Partial<SaturationPass>): SaturationPass => ({
@@ -33,10 +33,13 @@ describe('GateChart', () => {
     expect(render(<GateChart ledger={ledger(null, [pass(1, {})])} />).container.innerHTML).toBe('');
   });
 
-  it('marks a fix run that landed between two charted passes, and none past the last', () => {
+  it('marks every landed fix run: between passes, after the last, before the axis, and side by side at one spot', () => {
     const passes = [2, 3, 4].map((n) => pass(n, { unseen: 2, nextNew: 0.5, nextUsd: 1 }));
-    const fixLandings = [{ run: 38, after: 3 }, { run: 40, after: 4 }];
+    const fixLandings = [{ run: 36, after: 0 }, { run: 38, after: 3 }, { run: 39, after: 3 }, { run: 40, after: 4 }];
     const { container } = render(<GateChart ledger={{ ...ledger(null, passes), fixLandings }} />);
-    expect([...container.querySelectorAll('line title')].map((t) => t.textContent)).toEqual(['Fix run 38 landed after pass 3']);
+    expect([...container.querySelectorAll('line title')].map((t) => t.textContent)).toEqual([
+      'Fix run 36 landed before the first pass', 'Fix run 38 landed after pass 3', 'Fix run 39 landed after pass 3', 'Fix run 40 landed after pass 4',
+    ]);
+    expect(fixMarksOf(fixLandings, 4).map((f) => [f.at, f.nudge])).toEqual([[2, 0], [3.5, -0.5], [3.5, 0.5], [4.5, 0]]);
   });
 });

@@ -48,6 +48,21 @@ const TICKS = [{ at: -2, text: '¼' }, { at: 0, text: '1' }, { at: 2, text: '4' 
 /** The first pass a gate has a figure for, where the x axis starts. */
 const FIRST = 2;
 
+/** The room between fix lines that landed after the same pass, in px. */
+const FIX_GAP = 3;
+
+/** Each landed fix run as a line on a chart whose passes run from `FIRST` to `last`: halfway past the pass it landed
+ *  after, held to the axis's start, and spread `FIX_GAP` apart from the others at that spot (`nudge`, in gaps). */
+export const fixMarksOf = (landings: readonly { run: number; after: number }[], last: number) => {
+  const at = (after: number) => Math.max(FIRST, Math.min(after, last) + 0.5);
+  const spots = new Map<number, number[]>();
+  for (const f of landings) spots.set(at(f.after), [...(spots.get(at(f.after)) ?? []), f.run]);
+  return landings.map((f) => {
+    const runs = spots.get(at(f.after))!;
+    return { run: f.run, after: f.after, at: at(f.after), nudge: runs.indexOf(f.run) - (runs.length - 1) / 2 };
+  });
+};
+
 /** A ratio's y in a chart `h` tall. */
 const yIn = (h: number) => (r: number) => {
   const v = Math.min(HI, Math.max(LO, Math.log2(Math.max(r, 2 ** LO))));
@@ -69,7 +84,7 @@ const useFillHeight = (ref: RefObject<HTMLElement | null>, min: number): number 
 
 /** Each stop gate's figure per pass, over its own threshold on one log axis, so a line under the `stop` rule at 1 is a
  *  gate that would stop the delve there; passes before the rule's first are shaded, and each landed fix run is a
- *  dashed line between the passes it fell between. Nothing under two passes. */
+ *  dashed line between the passes it fell between (`fixMarksOf`). Nothing under two passes. */
 export function GateChart({ ledger }: { ledger: SaturationLedger }) {
   const fill = useRef<HTMLDivElement>(null);
   const H = useFillHeight(fill, MIN_H);
@@ -77,7 +92,10 @@ export function GateChart({ ledger }: { ledger: SaturationLedger }) {
   const passes = ledger.passes.filter((p) => p.n >= FIRST);
   if (passes.length < 1) return null;
   const last = Math.max(ledger.passes.at(-1)!.n, FIRST);
-  const xOf = (n: number) => PAD_L + ((n - FIRST) / Math.max(1, last - FIRST)) * (W - PAD_L - 4);
+  const fixes = fixMarksOf(ledger.fixLandings ?? [], last);
+  // A run that landed after the last pass gets room right of it.
+  const end = Math.max(last, ...fixes.map((f) => f.at));
+  const xOf = (n: number) => PAD_L + ((n - FIRST) / Math.max(1, end - FIRST)) * (W - PAD_L - 4);
   const gates = gatesOf(ledger);
   const minPasses = ledger.stops?.minPasses ?? 0;
   const gatesToStop = ledger.stops?.gates ?? 1;
@@ -94,9 +112,10 @@ export function GateChart({ ledger }: { ledger: SaturationLedger }) {
             <text className={s.tick} x={PAD_L - 4} y={yOf(2 ** t.at) + 4}>{t.text}</text>
           </g>
         ))}
-        {(ledger.fixLandings ?? []).filter((f) => f.after >= FIRST && f.after < last).map((f) => (
-          <line key={f.run} className={s.fix} x1={xOf(f.after + 0.5)} x2={xOf(f.after + 0.5)} y1={PAD_T} y2={H - PAD_B}><title>{`Fix run ${f.run} landed after pass ${f.after}`}</title></line>
-        ))}
+        {fixes.map((f) => {
+          const x = xOf(f.at) + f.nudge * FIX_GAP;
+          return <line key={f.run} className={s.fix} x1={x} x2={x} y1={PAD_T} y2={H - PAD_B}><title>{f.after === 0 ? `Fix run ${f.run} landed before the first pass` : `Fix run ${f.run} landed after pass ${f.after}`}</title></line>;
+        })}
         <text className={s.passTick} x={xOf(FIRST)} y={H - 1}>{FIRST}</text>
         <text className={s.passTick} x={xOf(last)} y={H - 1}>{last}</text>
         {gates.map((g) => {
@@ -111,7 +130,7 @@ export function GateChart({ ledger }: { ledger: SaturationLedger }) {
       </div>
       <span className={s.key}>
         {gates.map((g) => <span key={g.key} className={g.className}><span className={s.swatch} />{g.label}</span>)}
-        {(ledger.fixLandings ?? []).some((f) => f.after >= FIRST && f.after < last) && <span className={s.fixKey}>┊ fix landed</span>}
+        {fixes.length > 0 && <span className={s.fixKey}>┊ fix landed</span>}
       </span>
     </section>
   );
