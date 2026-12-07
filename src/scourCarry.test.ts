@@ -72,7 +72,7 @@ describe('carryPlanOf', () => {
     const areas = [{ id: 'plot.gantt', files: ['g/a.ts'] }, { id: 'plot.bars', files: ['g/b.ts'] }];
     const plan = carryPlanOf([['plot_2', old]], areas, [], () => (d: any) => d.id === 'D2');
     expect(plan.donors[0]).toMatchObject({ to: ['plot.gantt', 'plot.bars'], taking: ['plot.bars'] });
-    const gantt = plan.receivers.find((r: any) => r.id === 'plot.gantt');
+    const gantt = plan.receivers.find((r: any) => r.id === 'plot.gantt')!;
     expect(gantt.defects[0].carried).toEqual({ area: 'plot_2', commit: old.commit, id: 'D1', sightings: [1], from: was.carried });
   });
 
