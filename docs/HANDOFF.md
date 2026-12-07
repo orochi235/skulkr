@@ -58,8 +58,11 @@ tenant's file, delete once the queues look right), `partition.tolerance` (177f82
 
 Mike (2026-12-07 ~12:45), word for word: "do 5 guided fix sessions using the top 4 items in the weasel fix queue",
 then "*top 5": one round each on the fix queue's top five (`scour queue ls --tenant weasel`): `routing` (345, landing),
-`routing.interactions.dispatcher.gestures` (346, landed 89c4a83012), `symmetry` (347), `svg.part4_5` (348, landing), `plot.gitgraph` (349). Two fixers at once,
-same method as t-1029.
+`routing.interactions.dispatcher.gestures` (346, landed 89c4a83012), `symmetry` (347, landing), `svg.part4_5` (348, landing), `plot.gitgraph` (349, fixing). Two fixers at once,
+same method as t-1029. Fixed on the way (2026-12-07): every `scour rule` hung in `settleRuledSpots` on the set-aside
+ledger `core.canvas.part1.9c4522d635` (cb08608); the stray `core.canvas.part1/` state dir it made is in this session's
+scratchpad, its delve bump removed (`bumps.json.before` beside it). Landing logs: `land345.log`-`land349.log` in the
+guided scratchpad.
 
 **Also skulkr-bf, 2026-12-07, Mike's asks:** "history should be sorted by age" (the Scour page's History pane: running
 runs by start, 4a09ae1); "i think it's fine if every split gives its entire pass history to each of its children",
