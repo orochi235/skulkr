@@ -8,6 +8,14 @@ Open work on skulkr. Each entry says when it closes.
   ingested by hand from `splitReportOf`'s output. Closes when ingest checks every part's hold before staging any, or
   stages the free parts and names a command that ingests only the held ones later.
 
+- [ ] (P2) Collapse the partition's cut and scour's subareas into one way of cutting areas (Mike, 2026-12-07: "we
+  should probably collapse those two concepts"). Today the partition (`partition.maxFiles`, `maxLines`, `chunkBy`,
+  `tolerance`) is recomputed at every command's start, with no pin, so a fix that pushes a directory past a cap recuts
+  it and strands its ledgers until `scour carry` runs; subareas (`saturate.subareas`, `src/scourAreas.mjs`) cut on top of
+  it by line target and arm, pinned in `cuts.json`. Two size rules, two id schemes (`.hub` and `_N`), two ways a
+  ledger moves. Rounds read only the partition, and weasel's rounds must keep their partition until its cutover.
+  Closes when one cut, pinned once made, serves rounds and scour.
+
 - [ ] (P2) The root `npm run typecheck` fails on `main` with 11 errors in `src/scourLimit.test.ts` and
   `src/scourPrice.test.ts`, from ec98d3f ("price the per-defect limit by the delve's own sources"): a call missing the
   now-required `sources`, and an argument typed `undefined` (seen 2026-12-06 on the fleet). Closes when it passes.

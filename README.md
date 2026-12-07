@@ -42,6 +42,7 @@ export default {
     maxLines: undefined,              // and, when set, at most this many lines (a longer file is an area alone)
     chunkBy: 'path',                  // a directory over the caps is cut in path order; 'imports' keeps files that import each other together
     minFiles: 10,                     // a smaller subdirectory is read with its parent's own files
+    tolerance: 1,                     // how far over the caps a directory may go and stay whole (1.25: a quarter)
     areaId: (dir) => dir.replace(/\//g, '.'), // an area's id from its directory
   },
 

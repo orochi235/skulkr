@@ -92,6 +92,15 @@ describe('maxLines', () => {
     expect(areas.map((a) => a.id)).toEqual(['src.part1', 'src.part2', 'src.part3', 'src.part4']);
   });
 
+  it('leaves whole a directory within the tolerance of its caps, and cuts one past it', () => {
+    const tolerant = resolveConfig({ partition: { maxFiles: 10, minFiles: 3, maxLines: 100, tolerance: 1.25 } });
+    const paths = files('src', 4);
+    expect(partitionWith(tolerant, paths, new Map(paths.map((p) => [p, 30]))).map((a) => a.id)).toEqual(['src']);
+    expect(partitionWith(tolerant, paths, new Map(paths.map((p) => [p, 35]))).length).toBeGreaterThan(1);
+    const twelve = files('src', 12);
+    expect(partitionWith(tolerant, twelve).map((a) => a.id)).toEqual(['src']);
+  });
+
   it('reads each file\'s lines from the commit', () => {
     const root = mkdtempSync(join(tmpdir(), 'skulkr-lines-'));
     try {

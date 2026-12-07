@@ -38,9 +38,13 @@ const allFiles = (node) => [...node.files, ...[...node.dirs.values()].flatMap(al
 
 const fits = (p, files, lines) => files <= p.maxFiles && !(lines > p.maxLines);
 
+/** Whether a directory or a run of files stays one area: within `partition.tolerance` times either cap, so a change
+ *  that adds a few lines or a file does not cut it in two (as scour's subareas, `saturate.subareas.tolerance`). */
+const staysWhole = (p, files, lines) => fits({ ...p, maxFiles: p.maxFiles * p.tolerance, maxLines: p.maxLines && p.maxLines * p.tolerance }, files, lines);
+
 const chunk = (p, id, files, linesOf, imports, taken) => {
   const total = files.reduce((s, f) => s + linesOf(f), 0);
-  if (fits(p, files.length, total)) return [{ id, files }];
+  if (staysWhole(p, files.length, total)) return [{ id, files }];
   if (imports) {
     const parts = groupByImports(files, p, linesOf, imports);
     const names = namesOf(parts, linesOf, imports, taken);
@@ -73,7 +77,7 @@ const chunk = (p, id, files, linesOf, imports, taken) => {
 };
 
 const split = (p, dir, node, linesOf, imports) => {
-  if (fits(p, node.count, node.lines)) return [{ id: p.areaId(dir), files: allFiles(node).sort() }];
+  if (staysWhole(p, node.count, node.lines)) return [{ id: p.areaId(dir), files: allFiles(node).sort() }];
   const own = [...node.files];
   const areas = [];
   for (const [name, child] of [...node.dirs].sort(([a], [b]) => (a < b ? -1 : 1))) {
