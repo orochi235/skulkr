@@ -1,4 +1,5 @@
 import { scopedIcon } from '@weasel-js/icons';
 
-/** The dashboard's `icon()`. It draws no glyphs of its own, so every name is qualified: `icon('ui:page')`. */
-export const icon = scopedIcon<never>('skulkr-dashboard');
+/** The dashboard's `icon()`: its own glyphs (`icons.ts`) by bare name, `icon('beaker')`, and every other qualified,
+ *  `icon('ui:page')`. */
+export const icon = scopedIcon<'beaker'>('skulkr-dashboard');

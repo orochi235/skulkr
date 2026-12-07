@@ -7,6 +7,7 @@ import { lastCommitsFor } from './areaLastCommit.mjs';
 import { gitIn } from './batch.mjs';
 import { liveScourOf } from './delveLive.mjs';
 import { ledgerOf } from './ledger.mjs';
+import { experimentOf } from './scourExperiment.mjs';
 import { queryIndex } from './recordIndex.mjs';
 import { estimateOf, limitText, sourcesOf, stopReason, trippedGatesOf } from './saturation.mjs';
 import { scourAreasAt } from './scourAreas.mjs';
@@ -122,7 +123,7 @@ export const ledgerListOf = (cfg, root) => {
     const summary = ledgerSummaryOf(cfg, id, ledger, registered, ruleFor(ledger.area));
     const running = liveScourOf(cfg, id);
     const shelf = id === ledger.area ? fixShelfOf(cfg, ledger, runs, undefined, registryFixedIn(registryLinesIn(summary.defects)), running?.batches, rulingsOn(ledger, rulings)) : null;
-    return { ...summary, lastCommit: lastCommits[id] ?? null, running, fix: withRegistryFixes(shelf, summary.defects), fixSpend: fixSpendOf(runs, id), fixLandings: fixLandingsOf(runs, id, ledger.occasions) };
+    return { ...summary, lastCommit: lastCommits[id] ?? null, running, fix: withRegistryFixes(shelf, summary.defects), fixSpend: fixSpendOf(runs, id), fixLandings: fixLandingsOf(runs, id, ledger.occasions), experiment: experimentOf(cfg, id) };
   });
 };
 

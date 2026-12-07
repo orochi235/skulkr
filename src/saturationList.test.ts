@@ -7,6 +7,7 @@ import { loggingSay } from './delveLive.mjs';
 import { takeLease } from './lease.mjs';
 import { allNew, emptyLedger, ledgerDirOf, withOccasion, writeLedger } from './ledger.mjs';
 import { ledgerListLines, ledgerListOf } from './saturationList.mjs';
+import { experimentCommand } from './scourExperiment.mjs';
 
 const dirs: string[] = [];
 afterEach(() => {
@@ -33,6 +34,19 @@ describe('skulkr saturate ls', () => {
     expect(only.priceBy).toBe('defect');
     expect(ledgerListLines([only])).toHaveLength(2);
     expect(only.running).toBeNull();
+  });
+
+  it("carries an area's experiment tag, set by `scour experiment` beside the ledger, and drops it once cleared", () => {
+    const state = mkdtempSync(join(tmpdir(), 'skulkr-satls-'));
+    dirs.push(state);
+    const cfg = resolveConfig({ name: 'proj', state });
+    const occ = (n: number) => ({ n, source: 'claude', kind: 'review', file: '', costUsd: 0.5, minutes: 1, at: `2026-11-25T0${n}:00:00Z` });
+    writeLedger(cfg, withOccasion(emptyLedger('src', 'c0ffee', ['src/x.ts']), occ(1), allNew([{ claim: 'A', where: 'src/x.ts:1', body: '' }])));
+    expect(ledgerListOf(cfg)[0].experiment).toBeNull();
+    experimentCommand(cfg, ['src', 're-delve'], { fromPass: '1' }, () => {});
+    expect(ledgerListOf(cfg)[0].experiment).toMatchObject({ name: 're-delve', kind: 'delve', fromPass: 1 });
+    experimentCommand(cfg, ['src'], { clear: true }, () => {});
+    expect(ledgerListOf(cfg)[0].experiment).toBeNull();
   });
 
   it('gives the price and limit per defect/kloc under priceBy kloc, and no price where the lines are not known', () => {

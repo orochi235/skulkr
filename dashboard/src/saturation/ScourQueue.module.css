@@ -220,6 +220,15 @@
   color: var(--wzl-warning);
 }
 
+/* An experiment's beaker, right after its row's area. */
+.experiment {
+  display: inline-flex;
+  flex: none;
+  margin-inline-start: var(--wzl-space-1);
+  vertical-align: -1px;
+  color: var(--wzl-accent);
+}
+
 /* A queued row's status marks, after its area: a paused delve's radio button and a tripped stop gate's flag. */
 .marks {
   display: inline-flex;

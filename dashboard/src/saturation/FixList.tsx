@@ -8,7 +8,7 @@ import { sortedRows, type QueueSort } from './queueOrder';
 import { AreaName } from './areaNames';
 import { RunTag } from './RunTag';
 import type { FixQueueRow, ListedLedger } from './saturation.types';
-import { BumpMark, StatusMarks, fixingCellsOf } from './queueMarks';
+import { BumpMark, ExperimentMark, StatusMarks, fixingCellsOf } from './queueMarks';
 import { useQueueCut, type RunAreas } from './useQueueCut';
 import s from './ScourQueue.module.css';
 
@@ -50,7 +50,7 @@ export function FixList({ rows, ledgers, runs, bumped, picked, onPick, sort, onS
       const live = fixingCellsOf(byArea.get(area)!);
       return {
         id: area, selected: selected(area),
-        label: queueCells('▸', <span className={`${s.area} ${s.sized}`}>{runs.has(area) && <RunTag run={runs.get(area)!} lead />}<span className={s.name}><AreaName id={area} /></span><span className={`${s.size} ${s.fixing}`}>{live.step}{live.defects ? ` ${live.defects}` : ''} · batch {live.batch}</span></span>, figures(area), { title: `${area}: fixing now` }),
+        label: queueCells('▸', <span className={`${s.area} ${s.sized}`}>{runs.has(area) && <RunTag run={runs.get(area)!} lead />}<span className={s.name}><AreaName id={area} /></span><ExperimentMark ledger={ledgerOf.get(area)} /><span className={`${s.size} ${s.fixing}`}>{live.step}{live.defects ? ` ${live.defects}` : ''} · batch {live.batch}</span></span>, figures(area), { title: `${area}: fixing now` }),
       };
     }),
     ...shown.map((id): ItemListRow => {
@@ -58,7 +58,7 @@ export function FixList({ rows, ledgers, runs, bumped, picked, onPick, sort, onS
       const i = queued.indexOf(id);
       return {
         id, selected: selected(id), dragging: dragging(id),
-        label: queueCells(i + 1, <span className={`${s.area} ${s.sized}`}>{bumped.includes(id) && <BumpMark />}<span className={s.name}><AreaName id={id} /></span><StatusMarks spot={row?.spotDefect} ledger={ledgerOf.get(id)} /></span>, figures(id)),
+        label: queueCells(i + 1, <span className={`${s.area} ${s.sized}`}>{bumped.includes(id) && <BumpMark />}<span className={s.name}><AreaName id={id} /></span><ExperimentMark ledger={ledgerOf.get(id)} /><StatusMarks spot={row?.spotDefect} ledger={ledgerOf.get(id)} /></span>, figures(id)),
         ...rowProps(id, i),
       };
     }),

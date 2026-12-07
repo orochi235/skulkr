@@ -32,6 +32,17 @@ export function BumpMark() {
   );
 }
 
+/** A row's experiment mark, right after its area: a beaker, the experiment's name on hover; nothing for none. */
+export function ExperimentMark({ ledger }: { ledger?: Pick<ListedLedger, 'experiment'> | undefined }) {
+  const name = ledger?.experiment?.name;
+  if (!name) return null;
+  return (
+    <span className={s.experiment} title={`Experiment: ${name}`} role="img" aria-label={`experiment ${name}`}>
+      <Icon name={icon('beaker')} size={11} />
+    </span>
+  );
+}
+
 /** A queued row's status marks after its area: a radio button where its delve paused for a spot fix, and a flag where a
  *  stop gate tripped at its last pass, each saying why on hover. */
 export function StatusMarks({ spot, ledger }: { spot?: string | undefined; ledger?: ListedLedger | undefined }) {

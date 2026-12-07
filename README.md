@@ -845,6 +845,15 @@ run's verdict (2026-12-05).
 The registry reads rulings and committed fix records at its next rewrite ("The defect registry"); a defect takes the
 last word on its newest ledger sighting.
 
+### Experiments
+
+`--experiment <name>` on `scour delve`, `scour run`, `scour fix`, or `scour guide` tags each area the job starts on as
+part of that experiment; the dashboard's queue panels show a beaker after a tagged area, its name on hover. For a job
+already running, `skulkr scour experiment <area> <name>` tags it from the ledger's newest pass, or from an earlier one
+with `--from-pass N`; `<area> --clear` removes the tag, and `<area>` alone says what it carries. The tag is
+`experiment.json` beside the ledger, never a field of it, so tagging a live delve cannot race its ledger writes, and
+it stays until cleared (2026-12-06).
+
 ### Ledgers
 
 `ingest` files a report written elsewhere, in any Markdown shape, as one occasion (Codex's

@@ -5,7 +5,7 @@ import { estimate, linesText, usd, WHOLE_PERCENT } from './format';
 import { KlocTint } from './KlocTint';
 import { delveSidesOf } from './queueCut';
 import { Figure, QueueFrame, queueCells } from './QueueFrame';
-import { BumpMark, StatusMarks } from './queueMarks';
+import { BumpMark, ExperimentMark, StatusMarks } from './queueMarks';
 import { sortedRows, type QueueSort } from './queueOrder';
 import type { OrderQueue, QueueColumn } from './QueueRows';
 import { STAT_GLYPH } from './HeaderStats';
@@ -54,7 +54,7 @@ export function DelveList({ queue, planned, cut, delving, ledgers, bumped, spott
     const ledger = byArea.get(id);
     return (
       <span className={`${s.area} ${s.sized}`}>
-        {spotted.includes(id) ? <SpotMark /> : bumped.includes(id) && <BumpMark />}<span className={s.name}><AreaName id={id} /></span><StatusMarks ledger={ledger} />
+        {spotted.includes(id) ? <SpotMark /> : bumped.includes(id) && <BumpMark />}<span className={s.name}><AreaName id={id} /></span><ExperimentMark ledger={ledger} /><StatusMarks ledger={ledger} />
         {ledger?.lines != null && <KlocTint lines={ledger.lines} className={s.size}>({linesText(ledger.lines)})</KlocTint>}
       </span>
     );
@@ -72,7 +72,7 @@ export function DelveList({ queue, planned, cut, delving, ledgers, bumped, spott
   const items: ItemListRow[] = [
     ...delving.map((l): ItemListRow => ({
       id: l.id, selected: selected(l.id),
-      label: queueCells('▸', <span className={`${s.area} ${s.sized}`}><span className={s.name}><AreaName id={l.id} /></span><span className={`${s.size} ${s.fixing}`}>{delvingText(l)}</span></span>, figures(l.id, byArea.get(l.id) ?? l), { title: `${l.id}: delving now` }),
+      label: queueCells('▸', <span className={`${s.area} ${s.sized}`}><span className={s.name}><AreaName id={l.id} /></span><ExperimentMark ledger={byArea.get(l.id) ?? l} /><span className={`${s.size} ${s.fixing}`}>{delvingText(l)}</span></span>, figures(l.id, byArea.get(l.id) ?? l), { title: `${l.id}: delving now` }),
     })),
     ...sides.planned.map((id): ItemListRow => ({
       id, selected: selected(id),
