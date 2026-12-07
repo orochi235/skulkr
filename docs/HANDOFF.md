@@ -116,6 +116,10 @@ own calls in weasel's `docs/unruled.md`, 350 D13, 352 D7, 354 D38, 355 D5, and 3
 closes only before a space, line end or punctuation), D8 (balanced brackets in a link label), D1/D13/D18 (HistoryList
 re-reveals on any resize). 359 added `onTargetsChange` to `<AnnotationTargets>` (minor changeset).
 
+Mike (2026-12-07 ~17:45), word for word: "do 10 more guided fixes, passing the baton as needed" (**kouhai t-1051**):
+rounds 360-369, same method. 360 `ui.components.tools` and 361 `ui.components.Timeline.tracks` opened by skulkr-9f,
+their fixers its subagents. **Settle t-1051 once 369 lands.**
+
 Also skulkr-33f1 (Mike's asks, 2026-12-07): priority ramp 100/90/75/55/30 (11b2698); the map's breath back to every
 frame (e881884; "it still looks choppy" after, with load 75 on 12 cores, unmeasured: check frame stats once the load
 drops); History rows keyed by time too (6182111).
