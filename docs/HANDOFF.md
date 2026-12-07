@@ -41,8 +41,11 @@ question q37 (labkit.trial.history D14), recorded when Mike answers.
 
 Mike (2026-12-07 ~09:30), word for word: "let's do another 10 guided fixes in weasel" (**kouhai t-1029**): 10 rounds,
 same method as t-1026, counted by rounds this chain runs. Opened: 335 `ui.components.TokenPanel.panel`, 336
-`text-dom.typing` (22 open each). Next by open (22 each): `ui.components.part4_2`, `symmetry`, `routing.tools.options`,
-`quantity.catalog`, `prefs-schema.status`, `labkit.state.records`, `labkit.loupe.lens.api`, `labkit.canvas.camera`.
+`text-dom.typing` (22 open each). Mike (2026-12-07 ~09:40), word for word: "make sure that the next 6 pulls for the
+guided fix queue are from weasel's routing area": rounds 3-8 of the 10 go, most open first, to `routing.tools.options`
+(22), `routing.interactions.dispatcher.channels` (20), `routing.interactions.actions.invoke` (19),
+`routing.tools.reflection` (12), `routing.interactions.dispatcher.matching` (11), and
+`routing.interactions.actions.bindings` (3). The last two rounds go back to the queue's most open.
 
 **Rulings (Mike 2026-12-06 ~22:20: "questions waiting for a ruling").** Four triage agents proposed a ruling for each of weasel's 107 design-sized defects (`/private/tmp/claude-501/s/604739476870/scratchpad/triage/g1-g4.jsonl`); `record.py g<N>.jsonl` there files TODO entries and records them. g1 recorded; g2-g4 were recording at handoff (check `scour rule --tenant weasel` for what is left; rerunning record.py on a group re-rules nothing harmful but re-tries every line). **Done (skulkr-c1, 22:45): the questions are on the rulings form** (q35 corners under uneven scale, q36 313's D9; the rest repeat cards q01, q10, q20, q21, q23, q31, q34 under new area names, added to their refs). Was: (`triage/g<N>.asks.json`, plus 313's D9). Group them: svg.paintServers D2, svg.smil D115, D116, and svg.part4_4 D4 are one decision (the published `NamespacedElement`/`NamespaceMeta` type vs its lossless round-trip promise); geom.paths.transform D31 and D40 are one (round corners under uneven scale); prefs-schema.kinds D8 is the form's existing q01 (map keys with a dot), so add its options to q01's card rather than a new card. A third session (not skulkr-5c) was ruling blits' questions from `/private/tmp/claude-501/s/020066237074/scratchpad/rulings/`; none overlap weasel's.
 
