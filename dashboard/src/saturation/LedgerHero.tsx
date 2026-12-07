@@ -80,7 +80,8 @@ export const passUnderWayOf = (ledger: Pick<SaturationLedger, 'occasions' | 'own
 export const passStatOf = (ledger: SaturationLedger, max: number | null): Stat => {
   const cap = max ?? ledger.stops?.max ?? null;
   const pass = passUnderWayOf(ledger);
-  const moved = ledger.own !== undefined && ledger.own < ledger.occasions ? ` Counted from its code's last change; ${ledger.occasions} passes in all.` : '';
+  const moved = ledger.own !== undefined && ledger.own < ledger.occasions ? ` Counted from its code's last change; ${ledger.occasions} passes in all.`
+    : ledger.own !== undefined && ledger.own > ledger.occasions ? ` Counting ${ledger.own - ledger.occasions} passes it inherited${ledger.carriedFrom ? ` from ${ledger.carriedFrom}` : ''}.` : '';
   return ['pass', String(pass), toneAt(undefined, cap !== null && pass >= cap), `${cap ? `The pass under way. A delve stops after pass ${cap}.` : 'The pass under way.'}${moved}`];
 };
 
