@@ -16,6 +16,11 @@ Open work on skulkr. Each entry says when it closes.
   `inventory:core -- --update`). Fixing it means blaming by the export names the diff lists (`+ @weasel-js/core
   PathBreak (type)`) and the branch that declares them, which `gate.blame` cannot do from the log alone. Closes when
   such a failure is laid at its branch.
+- [ ] (P3) `src/scourLand.test.ts` "leaves main and the branch alone when the gate is red, and with --ready" failed once
+  in a full `onto test` (5.5 s, 2026-12-06) and passed alone on the fleet right after: a timing-sensitive test. Closes
+  when what it waits on is found and it passes under a loaded node.
+- [ ] (P3) `dashboard/src/saturation/SaturationPage.test.tsx` "draws the map above the defects" fails on an unexpected
+  `"priority"` entry (seen 2026-12-06 by the queue-columns change, which did not touch it). Closes when it passes.
 - [ ] (P3) The landing speedups of 2026-12-06 are barely measured on real landings: a guided `--land` verifying before
   it boards and skipping the preflight, the first capstone cycle's repairs beside `main`'s check, and a red landing
   lending the merge lock while its repairs run (`lendMergeLock` in `src/runs.mjs`). Baseline from
