@@ -129,7 +129,7 @@ describe('SaturationPage', () => {
     expect(within(screen.getByRole('combobox', { name: 'Color the map by' })).getAllByRole('option').map((o) => o.textContent)).toEqual([
       'saturation', 'chance next review finds a new defect', 'defects not found yet (est.)', 'defects not found yet per 1,000 lines (est.)', 'defects open', 'defects fixed',
       'defects fixed per 1,000 lines', 'hours since a fix run', 'defects found',
-      'defects found per 1,000 lines', 'defects it holds (est.)', 'reviews', 'spend', 'spend per 1,000 lines', 'thousands of lines',
+      'defects found per 1,000 lines', 'defects it holds (est.)', 'reviews', 'spend', 'spend per 1,000 lines', 'thousands of lines', 'priority',
     ]);
   });
 
