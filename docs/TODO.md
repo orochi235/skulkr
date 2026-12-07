@@ -28,7 +28,11 @@ Open work on skulkr. Each entry says when it closes.
   never fixed (`renderer.culling`, `plot.marks`, `path-tools.constraints`, `labkit.annotations.panels`,
   `kernel3d.camera`, `gestures.grammar`, `text.synthetic`, `ui.components.Badge.component`). It asks whether clearing an
   area's defects lets Codex find more, faster, than a longer `minPasses` would. Count only passes whose `reviewed` is
-  d793f27767 in the treatment ledgers. Closes when the yields are compared and the answer recorded.
+  d793f27767 in the treatment ledgers (the passes after the last occasion in each `ledger.pre-refix.json`). Measured
+  2026-12-06, 24 passes a group: fixed areas found 117 new (4.9 a pass; 56, 36, 25 by pass; 38% of findings new; $0.13
+  a defect), unfixed 28 (1.2 a pass; 10, 6, 12; 13%; $0.46). Closes when a sample of the fixed areas' new defects is
+  classed by whether their cited lines are in a fix commit's diff (new code) or older (hidden by the repeats), and the
+  answer recorded.
 - [ ] (P3) The landing speedups of 2026-12-06 are barely measured on real landings: a guided `--land` verifying before
   it boards and skipping the preflight, the first capstone cycle's repairs beside `main`'s check, and a red landing
   lending the merge lock while its repairs run (`lendMergeLock` in `src/runs.mjs`). Baseline from
