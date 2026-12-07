@@ -50,7 +50,8 @@ export const verifyGuidedBatch = async (ctx, record, runDir, id, attempt = 1) =>
   const on = guidedBaseOf(git, own[0].on, tip, ctx.cfg.git.main);
   frozen('checkout', '--quiet', '--detach', on);
   Object.assign(ctx, { commit: on, base: baseOf(git, on, ctx.cfg), frozenTree: frozen('rev-parse', 'HEAD^{tree}') });
-  const area = { id: `${id}~b${b.n}`, files: [...new Set(own.flatMap((x) => x.defects.flatMap((d) => d.files ?? [])))] };
+  // A guided group's branch carries its other areas' fixes too (`groupFiles`, `scourGuideGroup.mjs`).
+  const area = { id: `${id}~b${b.n}`, files: [...new Set([...own.flatMap((x) => x.defects.flatMap((d) => d.files ?? [])), ...(record.groupFiles ?? [])])] };
   // A tip whose verify failed before gets a fresh job name, so the runner reruns it rather than reusing the failed job.
   const round = (b.verify?.tip === tip ? (b.verify.round ?? 1) : 0) + attempt;
   const label = `guided-${tip.slice(0, 10)}${round > 1 ? `-r${round}` : ''}`;

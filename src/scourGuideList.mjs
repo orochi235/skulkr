@@ -21,7 +21,7 @@ export const leftOutOf = (landing, branchId) => typeof landing === 'string'
 
 /** Whether guided run `record` (with its `guide`, `GUIDED`'s) landed: its landing landed `main` and took its branch. */
 export const guidedLandedOf = (record, guide) => landed(record.landing)
-  && !(guide && leftOutOf(record.landing, `${guide.area}-b${guide.n}`));
+  && !(guide && leftOutOf(record.landing, guide.group ? guide.branch.replace(/^scour\d+-/, '') : `${guide.area}-b${guide.n}`));
 
 /** A lease's holder as a row shows it: its Claude Code or Codex session when it names one, else its pid. */
 const holderOf = (lease) => (lease ? { pid: lease.pid ?? null, session: lease.session ?? null, configDir: lease.configDir ?? null, since: lease.at ?? null } : null);
@@ -31,7 +31,8 @@ const holderOf = (lease) => (lease ? { pid: lease.pid ?? null, session: lease.se
  * holder, alive, landing, since }`. `state` is `landing` while a live `--land` holds the area, `fixing` while a live
  * session does, `not landed` once a landing ended without landing it (`landing` says how), `left out` once one landed `main`
  * without its branch, and `orphaned` when nothing
- * live holds an unfinished run; `alive` whether `holder` (the area's lock, null when there is none) still runs.
+ * live holds an unfinished run; `alive` whether `holder` (the area's lock, null when there is none) still runs. A
+ * guided group's member also has `with`, the group's other areas.
  * `inMain(branch, base)`, given, answers whether `main` holds a branch that has moved past `base`: a row whose branch it holds reads `landed, unrecorded`.
  */
 export const guidedRunsIn = (cfg, runs = fixRunsIn(cfg), inMain = () => false) => runs
@@ -47,7 +48,8 @@ export const guidedRunsIn = (cfg, runs = fixRunsIn(cfg), inMain = () => false) =
     const state = branch && inMain(branch, guide.base) ? 'landed, unrecorded'
       : alive ? (own.landing ? 'landing' : 'fixing')
         : r.record.finished ? (landed(r.record.landing) ? 'left out' : 'not landed') : 'orphaned';
-    return [{ run: r.n, area, branch, state, holder: holderOf(own), alive, landing: r.record.landing ?? null, since: r.record.started ?? r.began }];
+    const others = (r.record.group ?? []).filter((m) => m.run !== r.n).map((m) => m.area);
+    return [{ run: r.n, area, branch, state, holder: holderOf(own), alive, landing: r.record.landing ?? null, since: r.record.started ?? r.began, ...(others.length ? { with: others } : {}) }];
   });
 
 /** Removes each area lock under the scour state whose holder is dead, so none waits for the next command on its area
@@ -96,6 +98,7 @@ export const guideListLines = ({ runs, stale }, now = Date.now()) => {
   const lines = runs.map((r) => [
     String(r.run).padStart(4), r.area.padEnd(width), r.state.padEnd(18), ageOf(r.since, now).padStart(4),
     `${whoOf(r.holder)}${r.holder && !r.alive ? ' (dead)' : ''}`,
+    ...(r.with ? [`with ${r.with.join(', ')}`] : []),
     (r.state === 'not landed' || r.state === 'left out') && r.landing ? `: ${r.landing}` : '',
   ].join('  ').trimEnd());
   if (stale.length) {

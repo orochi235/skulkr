@@ -21,7 +21,9 @@ export function GuidedRuns({ guided, onPick }: { guided: GuidedList; onPick: (id
       {guided.runs.length > 0 && <ul className={s.list}>
         {guided.runs.map((r) => (
           <Pick key={r.run} area={r.area} onPick={onPick} className={s.row}>
-            <span className={s.area} title={r.branch ?? undefined}><RunTag run={r.run} lead /><AreaName id={r.area} /></span>
+            <span className={s.area} title={r.branch ?? undefined}>
+              <RunTag run={r.run} lead /><AreaName id={r.area} />{r.with?.length ? <span className={s.quiet}> with {r.with.join(', ')}</span> : null}
+            </span>
             <span className={s[TONE[r.state]]} title={r.landing ?? undefined}>{r.state}</span>
             <span className={r.holder && !r.alive ? s.stuck : s.figure} title={r.holder?.configDir ?? undefined}>
               {holderName(r.holder)}{r.holder && !r.alive ? ', dead' : ''}

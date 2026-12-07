@@ -164,6 +164,22 @@ When process inspection is unavailable, a Codex launcher can pass `CODEX_SESSION
 `CODEX_THREAD_ID`. Use the PID of the session or a lease owner that stays alive for the guided work.
 Pass the same PID when opening the run, posting progress, and landing.
 
+#### Guided groups
+
+`skulkr scour guide <area> <area>…` opens a guided group (`src/scourGuideGroup.mjs`, Mike, 2026-12-07): one session,
+one worktree and one branch, `scour<N>-group-b1` from `main`'s tip (N the first area's run), while each area keeps its
+own fix run, record, defects file and hold, so ledgers, the registry and the Scour page stay per area. Each record's
+`group` lists every member's run and area. Each area's run takes up to 32 of its planned defects in one batch;
+`--defects`, `--batch` and `--next` don't apply. An area with an unlanded fix branch is refused: one shared branch
+cannot stack on several. Defect ids repeat across areas, so a member counts only `Defect: <area> D3` lines, a bare
+`Defect: D3` counting for none; each defects file opens by saying so. Opening prints each area's run, ids and defects
+file, then the branch and worktree. `say` works on any member. `scour guide <member> --land` records every member's
+verdicts, verifies the branch once at its tip (the others take that verify), and lands every member in one batch, the
+branch merged once; it leads its own landing train or lands alone, never riding another's. A landing that does not land
+leaves every member open, and `scour guide <member>` takes the whole group back up. `scour halt <member>` drops the whole
+group. `guide ls` and the Scour page's guided rows add `with <other areas>`. Each member's cost is the session's,
+split by its share of the group's defects.
+
 ### Taking over a fix run
 
 `skulkr scour guide <area> --take` turns the area's live fix run into a guided run under its own number

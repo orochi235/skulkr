@@ -89,11 +89,13 @@ export const commitFixRecord = (cfg, tree, { runs, area }) => {
  * listing says are due within it (`etasOf`); it waits for the merge lock regardless.
  * Answers the landing's report, as a round's batch step words it.
  */
-export const landFixBranch = async ({ ctx, cfg, root, area, branch, runs, say, train = true, waitMs = (cfg.saturate.landWait ?? 0) * 1000, pollMs, runner = null }) => {
+export const landFixBranch = async ({ ctx, cfg, root, area, branch, runs, say, train = true, waitMs = (cfg.saturate.landWait ?? 0) * 1000, pollMs, runner = null, lanes: extra = [] }) => {
   const git = gitIn(root);
   const tip = git('rev-parse', `${branch}^{commit}`);
-  if (!train || cfg.saturate.trains === false) return landBranches({ ctx, cfg, root, lanes: [{ area, branch }], runs, say });
-  const leader = trainOf(cfg);
+  // `extra`, a guided group's other areas on the same branch, land in this batch: such a landing leads or lands alone, never rides.
+  const own = [{ area, branch }, ...extra];
+  if (!train || cfg.saturate.trains === false) return landBranches({ ctx, cfg, root, lanes: own, runs, say });
+  const leader = extra.length ? null : trainOf(cfg);
   if (leader && await joinTrain(cfg, { area, branch, tip })) {
     say(`train: ${branch} joins ${leader.leader.area}'s landing (pid ${leader.pid})`);
     const result = await awaitResult(cfg, area, leader, { pollMs });
@@ -103,14 +105,15 @@ export const landFixBranch = async ({ ctx, cfg, root, area, branch, runs, say, t
     restoreBranch(git, branch, tip);
     return landBranches({ ctx, cfg, root, lanes: [{ area, branch }], runs: fixRunsIn(cfg), say });
   }
-  if (!await openTrain(cfg, { area, branch })) return landBranches({ ctx, cfg, root, lanes: [{ area, branch }], runs, say });
+  if (!await openTrain(cfg, { area, branch })) return landBranches({ ctx, cfg, root, lanes: own, runs, say });
   try {
     const waited = { soon: 0, lock: 0, combining: 0 };
     const boarded = Date.now();
-    const riders = await gatherRiders(cfg, area, { waitMs, pollMs, say, waited, jobs: () => runner?.jobs?.(new Date(Date.now() - 86_400_000).toISOString()) ?? [], combining: () => (cfg.saturate.boardWhileCombining === false ? [] : combiningIn(cfg, area)) });
+    const skip = extra.map((l) => l.area);
+    const riders = await gatherRiders(cfg, area, { waitMs, pollMs, say, waited, skip, jobs: () => runner?.jobs?.(new Date(Date.now() - 86_400_000).toISOString()) ?? [], combining: () => (cfg.saturate.boardWhileCombining === false ? [] : combiningIn(cfg, area).filter((id) => !skip.includes(id))) });
     const landStart = Date.now();
     if (riders.length) say(`train: landing ${riders.map((r) => r.area).join(', ')} in the same batch`);
-    const report = await landBranches({ ctx, cfg, root, lanes: [{ area, branch }, ...riders], runs: riders.length ? fixRunsIn(cfg) : runs, say });
+    const report = await landBranches({ ctx, cfg, root, lanes: [...own, ...riders], runs: riders.length ? fixRunsIn(cfg) : runs, say });
     const mainTip = git('rev-parse', cfg.git.main);
     const landed = (sha) => {
       try { git('merge-base', '--is-ancestor', sha, mainTip); return true; } catch { return false; }
@@ -202,18 +205,20 @@ const landBranches = async ({ ctx, cfg, root, lanes, runs, say }) => {
   });
   gitIn(ctx.frozen)('checkout', '--quiet', '--detach', commit);
   const land = { ...ctx, cfg: scour, root, round, commit, frozenTree: gitIn(ctx.frozen)('rev-parse', 'HEAD^{tree}') };
-  const results = read.map(({ id, fixCommits }) => ({ id, fixCommits }));
+  // A guided group lands one branch for several areas: it merges once, and each area records its own runs.
+  const merging = read.filter((r, i) => read.findIndex((x) => x.branch === r.branch) === i);
+  const results = merging.map(({ id, fixCommits }) => ({ id, fixCommits }));
   for (const r of read) say(`land: ${r.branch}, ${r.fixCommits.length} commits from fix runs ${r.carried.join(', ')}, onto ${main}`);
   const label = read.map((r) => `scour fix ${r.carried.join(', ')} on ${r.area}`).join('; ');
   const report = await batchAndTest({
-    cfg: scour, root, git, round, rounds: read.map((r) => r.round), commit, date: new Date().toISOString().slice(0, 10), nightDir: ctx.nightDir,
-    branches: read.map((r) => r.branch), results, sweep: undefined, outcomes: {}, merge: true, say, setStep: () => {},
+    cfg: scour, root, git, round, rounds: merging.map((r) => r.round), commit, date: new Date().toISOString().slice(0, 10), nightDir: ctx.nightDir,
+    branches: merging.map((r) => r.branch), results, sweep: undefined, outcomes: {}, merge: true, say, setStep: () => {},
     // Ejecting stands in for the capstone repair unless the config asks for it (docs/scour.md "Ejecting").
     repair: verifyOf(cfg) && cfg.saturate.landRepair === 'capstone' ? capstoneRepairer(land, { root, results, laneOf: (id) => {
       const r = read.find((x) => x.id === id);
       return r ? { round: r.round, commit: r.base } : {};
     } }) : undefined,
-    eject: cfg.saturate.landRepair === 'eject' && checksFor(land) ? createEjector(land, { root, round, lanes: read.map(({ branch, area }) => ({ branch, area })) }) : undefined,
+    eject: cfg.saturate.landRepair === 'eject' && checksFor(land) ? createEjector(land, { root, round, lanes: merging.map(({ branch, area }) => ({ branch, area })) }) : undefined,
     resolve: cfg.conflicts?.repair ? conflictRepairer(land, { root }) : undefined,
     baseline: verifyOf(cfg) ? gateBaseline(land) : undefined,
     checks: firstGateUnchecked(checksFor(land), landPreflightFor(cfg, read, runs)),

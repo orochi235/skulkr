@@ -346,7 +346,8 @@ export interface LockHolder {
 }
 
 /** A guided fix run `main` does not hold yet (`scour ls --json`'s `guided.runs`, `skulkr scour guide ls`): `alive`,
- *  whether `holder`, the area's lock, still runs; `landing`, the report of a landing that ended without its branch. */
+ *  whether `holder`, the area's lock, still runs; `landing`, the report of a landing that ended without its branch;
+ *  `with`, a guided group's other areas (absent for a run of one area). */
 export interface GuidedRun {
   readonly run: number;
   readonly area: string;
@@ -356,6 +357,7 @@ export interface GuidedRun {
   readonly alive: boolean;
   readonly landing: string | null;
   readonly since: string;
+  readonly with?: readonly string[];
 }
 
 /** An area lock whose holder is dead (`scour ls --json`'s `guided.stale`); `run`, the fix run it held, if one. */

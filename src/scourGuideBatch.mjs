@@ -10,7 +10,7 @@ import { guidedChecksOf } from './brief.mjs';
 import { guidedCostOf } from './guidedCost.mjs';
 import { readJson, writeJson } from './json.mjs';
 import { scourFindingsMarkdown } from './scourFix.mjs';
-import { GUIDED, aliasesOf, guidedCommitsOf, guidedDefectsOf } from './scourGuideLog.mjs';
+import { GUIDED, guideDefectsOf, guidedCommitsOf } from './scourGuideLog.mjs';
 import { addGuideTree, jobDirOf } from './scourGuideRun.mjs';
 
 /** The run directory's list of the run's batches, each `{ n, ids, defects }`, `defects` the ledger's with their `files`. */
@@ -21,12 +21,13 @@ export const PLANNED = 'guided-batches.json';
 export const leaseBatchesOf = (run, guide) => readJson(join(run.dir, PLANNED))?.map(({ n, ids }) => ({ n, ids })) ?? [{ n: guide.n, ids: guide.ids }];
 
 /** Writes batch `b` (`{ n, defects }`, each defect with its `files`) of guided run `run` on `id`: its defects file, its
- *  `GUIDED` record over `branch` from `base` in worktree `tree`, and its log's first line. Answers the record. */
-export const writeGuideBatch = (cfg, run, id, b, { aliases, branch, base, tree, root, first }) => {
-  const guide = { area: id, aliases, n: b.n, ids: b.defects.map((d) => d.id), branch, base, tree, root, defects: b.defects.map((d) => ({ id: d.id, recurrent: d.recurrent, files: d.files })) };
+ *  `GUIDED` record over `branch` from `base` in worktree `tree`, and its log's first line. Answers the record. A guided
+ *  group's member (`group`, its members' `{ run, area }`) carries `group`, its defects file opening with `head`. */
+export const writeGuideBatch = (cfg, run, id, b, { aliases, branch, base, tree, root, first, group = null, head = '' }) => {
+  const guide = { area: id, aliases, n: b.n, ids: b.defects.map((d) => d.id), branch, base, tree, root, defects: b.defects.map((d) => ({ id: d.id, recurrent: d.recurrent, files: d.files })), ...(group ? { group } : {}) };
   const dir = jobDirOf(run, id, b.n);
   mkdirSync(dir, { recursive: true });
-  writeFileSync(join(dir, 'scour.md'), `${guidedChecksOf(cfg)}${scourFindingsMarkdown(b.defects)}`);
+  writeFileSync(join(dir, 'scour.md'), `${head}${guidedChecksOf(cfg)}${scourFindingsMarkdown(b.defects)}`);
   writeJson(join(dir, GUIDED), guide, 1);
   writeFileSync(join(dir, 'fix.log'), `${first}\n`);
   return guide;
@@ -35,7 +36,7 @@ export const writeGuideBatch = (cfg, run, id, b, { aliases, branch, base, tree, 
 /** Each of `guide`'s defects' verdict from its branch's commits (`messages`, oldest first): `fixed` at the first commit
  *  naming it, else `not fixed`, as a fixer's report line reads. */
 export const guidedVerdictsOf = (guide, commits) => guide.ids.map((id) => {
-  const by = commits.find((c) => guidedDefectsOf(c.message, guide.area, guide.ids, aliasesOf(guide)).includes(id));
+  const by = commits.find((c) => guideDefectsOf(c.message, guide).includes(id));
   return by
     ? { id, verdict: 'fixed', line: `[${id}] (scour): fixed ${by.sha} (guided)`, sha: by.sha }
     : { id, verdict: 'not fixed', line: `[${id}] (scour): not fixed (the guided session committed no fix for it)`, sha: null };

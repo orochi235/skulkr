@@ -154,13 +154,13 @@ export const awaitResult = async (cfg, area, leader, { pollMs = 15_000 } = {}) =
  * As the train's leader: waits while another fix run lands soon (`soonToLandIn`) and is due before `waitMs` is up
  * (`etasOf` over `jobs()`, a runner's job listing; one with no estimate counts as due), then until the merge
  * lock is free and no other landing is combining (`combining`, answering those areas), and closes the train. Answers
- * the riders that joined.
+ * the riders that joined. `skip` names areas landing in the leader's own batch (a guided group's), never waited for.
  */
-export const gatherRiders = async (cfg, area, { waitMs, pollMs = 15_000, say, jobs = () => /** @type {any[]} */ ([]), combining = () => /** @type {string[]} */ ([]), waited = { soon: 0, lock: 0, combining: 0 } }) => {
+export const gatherRiders = async (cfg, area, { waitMs, pollMs = 15_000, say, jobs = () => /** @type {any[]} */ ([]), combining = () => /** @type {string[]} */ ([]), waited = { soon: 0, lock: 0, combining: 0 }, skip = /** @type {string[]} */ ([]) }) => {
   const until = Date.now() + waitMs;
   let told = '';
   for (;;) {
-    const riders = (trainOf(cfg)?.riders ?? []).map((r) => r.area);
+    const riders = [...(trainOf(cfg)?.riders ?? []).map((r) => r.area), ...skip];
     const near = soonToLandIn(cfg, area, riders);
     const etas = near.length ? etasOf(cfg, near, jobs()) : {};
     const soon = near.filter((id) => etas[id] === null || Date.now() + etas[id] * 1000 <= until);

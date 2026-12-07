@@ -199,11 +199,13 @@ const relandFix = (cfg, runner, root, id, args, say) => {
 };
 
 /** Lands fix run `run`'s branches (`fixRunsIn`'s entry) as its own landing, with no fixing: its directory, its record,
- *  its number. `again` marks the record relanded, for a landing that crashed or was stopped before. */
-export const landFixRun = (cfg, runner, root, id, run, args, say, { again = false } = {}) => {
+ *  its number. `again` marks the record relanded, for a landing that crashed or was stopped before. `group`, a guided
+ *  group's other members (`scourGuideGroup.mjs`): `lanes` land in the same batch, `verified(record)` hears a verify
+ *  that let the landing start, `landed(record)` a landing that landed, and `ended(record)` the end, landed or not. */
+export const landFixRun = (cfg, runner, root, id, run, args, say, { again = false, group = null } = {}) => {
   const seed = JSON.parse(readFileSync(join(run.dir, 'record.json'), 'utf8'));
   return withLedgerHeld(cfg, id, { about: { does: 'fix', max: seed.batches.length, jobs: `fix-${run.n}`, landing: true, ...(seed.guided ? { guided: true } : {}) } },
-    () => fixBatches(cfg, runner, root, id, ledgerOf(cfg, id), [], run.n, run.dir, args, loggingSay(cfg, id, say), seed, again));
+    () => fixBatches(cfg, runner, root, id, ledgerOf(cfg, id), [], run.n, run.dir, args, loggingSay(cfg, id, say), seed, again, group));
 };
 
 /** Moves the run's frozen tree to `tip`, and its jobs with it: what they sync from, check against, and are told. */
@@ -214,7 +216,7 @@ const moveTo = (ctx, tip, base) => {
 
 /** Fix run `n`'s `batches` of ledger `id`, one at a time, recorded in `runDir`, then its landing. `seed` is the run's
  *  record when `--land` lands an earlier run's branch, which this run then keeps instead of starting one. */
-const fixBatches = async (cfg, runner, root, id, ledger, batches, n, runDir, args, say, seed = null, again = true) => {
+const fixBatches = async (cfg, runner, root, id, ledger, batches, n, runDir, args, say, seed = null, again = true, group = null) => {
   const reverify = { reverify: seed?.guided ? n : null };
   const stacked = args.on === undefined ? stackBranchFor(cfg, root, id, fixRunsIn(cfg), reverify) : null;
   const on = args.on ?? stacked ?? cfg.git.main;
@@ -302,8 +304,9 @@ const fixBatches = async (cfg, runner, root, id, ledger, batches, n, runDir, arg
       say(refusalText(verdict, id));
     } else {
       keep();
+      group?.verified(record);
       const tip = gitIn(root)('rev-parse', `${newest}^{commit}`);
-      const report = await landFixBranch({ ctx, cfg, root, area: id, branch: newest, runs: fixRunsIn(cfg), say, runner, ...(args.spot ? { waitMs: 0 } : {}) });
+      const report = await landFixBranch({ ctx, cfg, root, area: id, branch: newest, runs: fixRunsIn(cfg), say, runner, ...(args.spot ? { waitMs: 0 } : {}), ...(group ? { lanes: group.lanes } : {}) });
       record.landing = landingOf(report, holdsChanges(gitIn(root), cfg.git.main, tip), newest);
       Object.assign(record, withLandingRead(record, readJson(join(runDir, 'record.json'))));
       // When `main` took the branch: a leader's just now; a rider's within a poll of its leader posting the result.
@@ -313,6 +316,7 @@ const fixBatches = async (cfg, runner, root, id, ledger, batches, n, runDir, arg
           releaseFinished(cfg, 'fix', id);
           moveLedgerAfterFix(cfg, root, id, n, say);
         }
+        group?.landed(record);
       }
     }
     // A `--land` of a spot fix's branch settles its defect too, read off the run's record.
@@ -323,6 +327,7 @@ const fixBatches = async (cfg, runner, root, id, ledger, batches, n, runDir, arg
     removeWorktree(root, frozen);
     record.finished = new Date().toISOString();
     keep();
+    group?.ended(record);
   }
   return record;
 };

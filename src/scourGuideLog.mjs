@@ -17,18 +17,22 @@ export const GUIDED = 'guided.json';
 export const aliasesOf = (guide) => [...(guide.aliases ?? []), ...(guide.name ? [guide.name] : [])];
 
 /** The defects a commit `message` names that are among `ids`: `Defect: D3, D7` as a fixer writes it, or one
- *  `Defect: <area> D3` line per defect as a hand fix does, for `area` only, named by its id or one of its `aliases`. */
-export const guidedDefectsOf = (message, area, ids, aliases = []) => {
+ *  `Defect: <area> D3` line per defect as a hand fix does, for `area` only, named by its id or one of its `aliases`.
+ *  `qualified`, for a guided group's member, counts only the second form: ids repeat across a group's areas. */
+export const guidedDefectsOf = (message, area, ids, aliases = [], qualified = false) => {
   const own = [...String(message).matchAll(/^Defect: (\S+) (D\d+)\s*$/gm)].filter(([, a]) => a === area || aliases.includes(a)).map(([, , id]) => id);
-  return [...new Set([...trailerDefectsOf(message), ...own])].filter((id) => ids.includes(id));
+  return [...new Set([...(qualified ? [] : trailerDefectsOf(message)), ...own])].filter((id) => ids.includes(id));
 };
+
+/** The defects commit `message` names among guided batch `guide`'s (`GUIDED`'s record), by `guidedDefectsOf`. */
+export const guideDefectsOf = (message, guide) => guidedDefectsOf(message, guide.area, guide.ids, aliasesOf(guide), Boolean(guide.group));
 
 /** The `skulkr: commit N/M for …` lines a fixer's log would hold for `messages` (oldest first): N counts the defects
  *  committed so far of the `ids` handed, M. A commit naming none of them adds no line. */
-export const commitLinesOf = (messages, area, ids, aliases = []) => {
+export const commitLinesOf = (messages, area, ids, aliases = [], qualified = false) => {
   const done = new Set();
   return messages.flatMap((m) => {
-    const of = guidedDefectsOf(m, area, ids, aliases);
+    const of = guidedDefectsOf(m, area, ids, aliases, qualified);
     if (!of.length) return [];
     for (const id of of) done.add(id);
     return [`skulkr: commit ${done.size}/${ids.length} for ${of.join(' ')}`];
@@ -70,7 +74,7 @@ export const fixLogTextIn = (dir) => {
   const text = readFileSync(path, 'utf8');
   const guide = readJson(join(dir, GUIDED));
   if (!guide) return text;
-  const lines = commitLinesOf(guidedCommitsOf(guide).map((c) => c.message), guide.area, guide.ids, aliasesOf(guide));
+  const lines = commitLinesOf(guidedCommitsOf(guide).map((c) => c.message), guide.area, guide.ids, aliasesOf(guide), Boolean(guide.group));
   return lines.length ? `${text.replace(/\n?$/, '\n')}${lines.join('\n')}\n` : text;
 };
 
@@ -87,7 +91,7 @@ export const guidedProgressIn = (dir, jobs) => {
   let fixed = 0;
   for (const g of guides) {
     defects += g.ids.length;
-    fixed += new Set(guidedCommitsOf(g).flatMap((c) => guidedDefectsOf(c.message, g.area, g.ids, aliasesOf(g)))).size;
+    fixed += new Set(guidedCommitsOf(g).flatMap((c) => guideDefectsOf(c.message, g))).size;
   }
   return { batches: guides.length, defects, fixed };
 };

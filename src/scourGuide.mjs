@@ -19,11 +19,12 @@ import { clearStaleLocks, guideListLines, guidedLandedOf, guidedListIn } from '.
 import { PLANNED, advanceGuide, guidedVerdictsOf, leaseBatchesOf, recordGuideBatch, writeGuideBatch } from './scourGuideBatch.mjs';
 import { GUIDED, guidedCommitsOf } from './scourGuideLog.mjs';
 import { addGuideTree, guideLines, holdFor, jobDirOf, lockOf, requireSession } from './scourGuideRun.mjs';
+import { dropGroup, landGroup, openGroup, takeUpGroup } from './scourGuideGroup.mjs';
 import { aliasesFor, formerIdsIn } from './scourIds.mjs';
 import { takeOverFixRun } from './scourTakeover.mjs';
 import { filesOf } from './scourTriage.mjs';
 
-export const GUIDE_USAGE = 'usage: skulkr scour guide ls [--json] | guide <area> [--defects D1,… | --batch k,… | --take] | guide <area> say "…" | guide <area> --next | guide <area> --land [--agent <id>]';
+export const GUIDE_USAGE = 'usage: skulkr scour guide ls [--json] | guide <area> [--defects D1,… | --batch k,… | --take] | guide <area> <area>… (a group) | guide <area> say "…" | guide <area> --next | guide <area> --land [--agent <id>]';
 
 /** The guided run on `id` still open (unfinished, or finished without landing, and not dropped), with its batch's `GUIDED` record; null for none. */
 export const openGuidedRunOf = (cfg, id) => {
@@ -48,6 +49,7 @@ const openGuide = (cfg, root, id, args, say, env) => {
   const open = openGuidedRunOf(cfg, id);
   if (open) {
     if (args.defects !== undefined || args.batch !== undefined) throw new Error(`${id} has guided fix ${open.n} open; land it or \`skulkr scour halt ${id}\` first`);
+    if (open.record.group) return takeUpGroup(cfg, root, open, say, env);
     holdFor(cfg, id, session, open.n, leaseBatchesOf(open, open.guide));
     if (!existsSync(open.guide.tree)) addGuideTree(cfg, root, open.n, open.guide.branch, open.guide.branch);
     loggingSay(cfg, id, say, { keep: true })(`guided fix ${open.n}: taken up by ${session.label}`);
@@ -112,6 +114,7 @@ const sayGuide = (cfg, id, text, say, env) => {
  *  its branch holding every batch's fixes. Batches never opened stay open defects. */
 const landGuide = async (cfg, runner, root, id, args, say, env) => {
   const open = requireOwnGuide(cfg, id, env);
+  if (open.record.group) return landGroup(cfg, runner, root, open, args, say, env);
   const { guide } = open;
   const { record } = recordGuideBatch(open, { cfg, agent: args.agent, env });
   const own = record.batches.filter((b) => b.guided);
@@ -131,6 +134,7 @@ const landGuide = async (cfg, runner, root, id, args, say, env) => {
 export const dropGuide = (cfg, root, id, say) => {
   const open = openGuidedRunOf(cfg, id);
   if (!open) throw new Error(`${id} has no guided fix open`);
+  if (open.record.group) return dropGroup(cfg, root, open, say);
   const held = leaseAt(lockOf(cfg, id));
   if (held?.landing && heldAlive(held)) throw new Error(`${id}'s guided fix is landing; there is nothing left to drop`);
   if (existsSync(open.guide.tree)) removeWorktree(root, open.guide.tree);
@@ -153,7 +157,11 @@ const listGuides = (cfg, root, args, say) => {
 export const scourGuide = (cfg, runner, root, words, args, say, env = process.env) => {
   const [id, verb, ...text] = words;
   if (id === 'ls' && verb === undefined) return listGuides(cfg, root, args, say);
-  if (!id || (verb !== undefined && verb !== 'say')) throw new Error(GUIDE_USAGE);
+  if (id && verb !== undefined && verb !== 'say') {
+    if (args.land || args.next || args.take) throw new Error(`${GUIDE_USAGE}\n--land, --next and --take name one area; a group's --land names any of its areas`);
+    return openGroup(cfg, root, words, args, say, env);
+  }
+  if (!id) throw new Error(GUIDE_USAGE);
   if (verb === 'say') return sayGuide(cfg, id, text.join(' '), say, env);
   if (args.land) return landGuide(cfg, runner, root, id, args, say, env);
   if (args.next) return nextGuide(cfg, root, id, say, env);
