@@ -2,6 +2,17 @@
 
 Open work on skulkr. Each entry says when it closes.
 
+- [ ] (P2) A guided group's member is still a plain fix run to `scour fix` (2026-12-07, found building groups,
+  `src/scourGuideGroup.mjs`): `scour fix <member> --land` lands that area alone, and after a failed group landing a new
+  `scour fix <member>` stacks on the group branch, carrying the other areas' fixes into its own. Closes when `scour fix`
+  on a member refuses or acts on the whole group.
+
+- [ ] (P3) An eject from a guided group's landing is credited to its lead area only (2026-12-07,
+  `src/scourGuideGroup.mjs`). Closes when the eject names the member whose defect the ejected commit carries.
+
+- [ ] (P3) `src/scourLand.test.ts` "leaves main and the branch alone when the gate is red" failed once locally and
+  passed three runs after and on the fleet (2026-12-07). Closes when the cause is found and fixed.
+
 - [ ] (P2) `scour ingest` of a cut area's report stops at the first part another scour holds, leaving the parts before
   it ingested and those after it not, with no way to redo only the rest: rerunning the parent ingests the early parts
   twice. Seen 2026-12-06 with `routing.interactions.dispatcher` while guided run 313 held `.gestures`; `.matching` was
