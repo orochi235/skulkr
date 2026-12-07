@@ -16,6 +16,19 @@ Open work on skulkr. Each entry says when it closes.
   `inventory:core -- --update`). Fixing it means blaming by the export names the diff lists (`+ @weasel-js/core
   PathBreak (type)`) and the branch that declares them, which `gate.blame` cannot do from the log alone. Closes when
   such a failure is laid at its branch.
+- [ ] (P1) A delve after a full fix run reviews the code from before the fix: only a spot fix moves a ledger's
+  `reviewAt` to `main` (`scourSpot.mjs`); a landed fix run leaves the state ledger at its frozen `commit`, so the next
+  delve re-reads fixed code and re-sights fixed defects (found 2026-12-06; 34 delves since 2026-11-30 followed a landing
+  on the same ledger). Fixing it means a landing moving `reviewAt` as a spot fix does, and deciding whether `own`
+  restarts there (a fresh `minPasses` after every fix run). Closes when a delve after a fix run reviews the landed code.
+- [ ] (P2) The re-delve experiment (Mike, 2026-12-06): 3 forced Codex passes (`scour delve --passes 3 --force`) on 8
+  areas a guided fix cleared (`geom.paths.transform`, `ui.testing`, `prefs.store`, `svg.properties`,
+  `ui.components.Properties.fields`, `prefs.edit.schema`, `prefs.edit.conditions`, `geom.paths.contours`; their
+  ledgers' `reviewAt` set by hand to weasel d793f27767, the old ledgers kept beside as `ledger.pre-refix.json`) against 8
+  never fixed (`renderer.culling`, `plot.marks`, `path-tools.constraints`, `labkit.annotations.panels`,
+  `kernel3d.camera`, `gestures.grammar`, `text.synthetic`, `ui.components.Badge.component`). It asks whether clearing an
+  area's defects lets Codex find more, faster, than a longer `minPasses` would. Count only passes whose `reviewed` is
+  d793f27767 in the treatment ledgers. Closes when the yields are compared and the answer recorded.
 - [ ] (P3) The landing speedups of 2026-12-06 are barely measured on real landings: a guided `--land` verifying before
   it boards and skipping the preflight, the first capstone cycle's repairs beside `main`'s check, and a red landing
   lending the merge lock while its repairs run (`lendMergeLock` in `src/runs.mjs`). Baseline from
