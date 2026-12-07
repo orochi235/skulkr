@@ -4,9 +4,9 @@ import { toneClassOf, type StatTone } from './HeaderStats';
 import { nextSort, type QueueSort } from './queueOrder';
 import s from './ScourQueue.module.css';
 
-/** Sets a queue's order from its head: `head` goes first, in that order (`skulkr scour bump`); rejects with the
- *  server's reason. */
-export type OrderQueue = (head: readonly string[]) => Promise<void>;
+/** Sets a queue's order from its head: `head` goes first, in that order (`skulkr scour bump`), those in `keep` only
+ *  holding their place, unmarked; rejects with the server's reason. */
+export type OrderQueue = (head: readonly string[], keep?: readonly string[]) => Promise<void>;
 
 /** A queue column: its id, its word, whether it holds figures, the icon its head shows in place of the word, and the
  *  top bar's tone for the count it holds. */

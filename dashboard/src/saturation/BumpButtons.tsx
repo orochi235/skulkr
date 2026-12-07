@@ -9,7 +9,7 @@ import s from './BumpButtons.module.css';
 export type BumpQueue = 'delve' | 'fix';
 
 /** Puts areas at the head of a queue, in the order given; rejects with the server's reason. */
-export type BumpArea = (ids: readonly string[], queue: BumpQueue) => Promise<void>;
+export type BumpArea = (ids: readonly string[], queue: BumpQueue, keep?: readonly string[]) => Promise<void>;
 
 /** Sets an area's priority, or `off` to ignore it (README "Tiers"); rejects with the server's reason. */
 export type TierArea = (id: string, tier: TierLevel) => Promise<void>;

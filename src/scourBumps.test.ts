@@ -27,11 +27,25 @@ describe('bumps', () => {
 
   it('keeps each queue apart and reads back empty with no file', () => {
     const cfg = cfgIn();
-    expect(bumpsOf(cfg)).toEqual({ delve: [], fix: [], spot: [] });
+    expect(bumpsOf(cfg)).toEqual({ delve: [], fix: [], spot: [], kept: { delve: [], fix: [] } });
     bump(cfg, 'delve', ['a']);
     bump(cfg, 'fix', ['b']);
     bump(cfg, 'fix', ['c']);
-    expect(bumpsOf(cfg)).toEqual({ delve: ['a'], fix: ['c', 'b'], spot: [] });
+    expect(bumpsOf(cfg)).toEqual({ delve: ['a'], fix: ['c', 'b'], spot: [], kept: { delve: [], fix: [] } });
+  });
+
+  it("keeps a dragged row's carried rows in order unmarked, never unmarking one bumped by hand", () => {
+    const cfg = cfgIn();
+    bump(cfg, 'delve', ['a']);
+    // A drag of `a` down below `b` and `c`: all three ranked, only `a` marked.
+    bump(cfg, 'delve', ['b', 'c', 'a'], false, { keep: ['b', 'c'] });
+    expect(bumpsOf(cfg).delve).toEqual(['b', 'c', 'a']);
+    expect(bumpsOf(cfg).kept.delve).toEqual(['b', 'c']);
+    // `a` carried by a later drag stays marked; `c` bumped by hand is marked; a cleared one leaves `kept`.
+    bump(cfg, 'delve', ['a', 'c'], false, { keep: ['a'] });
+    expect(bumpsOf(cfg).kept.delve).toEqual(['b']);
+    bump(cfg, 'delve', ['b'], true);
+    expect(bumpsOf(cfg)).toEqual({ delve: ['a', 'c'], fix: [], spot: [], kept: { delve: [], fix: [] } });
   });
 
   it('heads the fix queue with a bumped area', () => {
@@ -56,7 +70,7 @@ describe('spot bumps', () => {
     bump(cfg, 'delve', ['b']);
     expect(bumpsOf(cfg).spot).toEqual(['a']);
     bump(cfg, 'delve', ['a']);
-    expect(bumpsOf(cfg)).toEqual({ delve: ['a', 'b'], fix: [], spot: [] });
+    expect(bumpsOf(cfg)).toEqual({ delve: ['a', 'b'], fix: [], spot: [], kept: { delve: [], fix: [] } });
     bump(cfg, 'delve', ['b'], false, { spot: true });
     bump(cfg, 'delve', ['b'], true);
     expect(bumpsOf(cfg).spot).toEqual([]);

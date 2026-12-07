@@ -1,5 +1,5 @@
 import { SegmentedBar } from '@weasel-js/ui/components/Segmented';
-import type { FixQueueRow, ListedLedger, QueueBumps, QueueKind, SplitQueueRow } from './saturation.types';
+import { markedBumpsOf, type FixQueueRow, type ListedLedger, type QueueBumps, type QueueKind, type SplitQueueRow } from './saturation.types';
 import s from './ScourQueue.module.css';
 import type { OrderQueue } from './QueueRows';
 import { FixList } from './FixList';
@@ -46,7 +46,7 @@ export function ScourQueue({ mode: chosen, onMode, queue, planned = 0, cut = [],
   bumps?: QueueBumps;
   picked: string | null; onPick: (id: string) => void;
   /** Sets a queue's order from its head (`skulkr scour bump`); without it, rows don't drag. */
-  onOrder?: (head: readonly string[], queue: 'delve' | 'fix') => Promise<void>;
+  onOrder?: (head: readonly string[], queue: 'delve' | 'fix', keep?: readonly string[]) => Promise<void>;
   /** Sets the areas above a queue's cut; without it, no cut is drawn. */
   onRun?: (ids: readonly string[], queue: QueueKind) => Promise<void>;
   /** Each queue's live drain's pid, null when none runs. */
@@ -60,7 +60,7 @@ export function ScourQueue({ mode: chosen, onMode, queue, planned = 0, cut = [],
   // Split hides while nothing waits to split; a stored choice of it shows Delve until something does.
   const mode = chosen === 'split' && !splitting ? 'delve' : chosen;
   const sortFor = (which: QueueKind) => ({ sort: sorts[which], onSort: (sort: QueueSort) => setSorts((was) => ({ ...was, [which]: sort })) });
-  const orderFor = (which: 'delve' | 'fix'): OrderQueue | undefined => onOrder && ((head) => onOrder(head, which));
+  const orderFor = (which: 'delve' | 'fix'): OrderQueue | undefined => onOrder && ((head, keep) => onOrder(head, which, keep));
   const runFor = (which: QueueKind): RunAreas | undefined => onRun && ((ids) => onRun(ids, which));
   const delving = liveDelvesOf(ledgers);
   const pane = useRef<HTMLElement>(null);
@@ -84,8 +84,8 @@ export function ScourQueue({ mode: chosen, onMode, queue, planned = 0, cut = [],
       {mode === 'split'
         ? <SplitList rows={splitQueue} picked={picked} onPick={onPick} onRun={runFor('split')} {...sortFor('split')} />
         : mode === 'fix'
-        ? <FixList rows={fixQueue} ledgers={ledgers} runs={fixRunsOf(ledgers)} bumped={bumps.fix} picked={picked} onPick={onPick} onOrder={orderFor('fix')} onRun={runFor('fix')} {...sortFor('fix')} />
-        : <DelveList queue={queue} planned={planned} cut={cut} delving={delving} ledgers={ledgers} bumped={bumps.delve} spotted={bumps.spot ?? []} picked={picked} onPick={onPick} onOrder={orderFor('delve')} onRun={runFor('delve')} {...sortFor('delve')} />}
+        ? <FixList rows={fixQueue} ledgers={ledgers} runs={fixRunsOf(ledgers)} bumped={markedBumpsOf(bumps, 'fix')} picked={picked} onPick={onPick} onOrder={orderFor('fix')} onRun={runFor('fix')} {...sortFor('fix')} />
+        : <DelveList queue={queue} planned={planned} cut={cut} delving={delving} ledgers={ledgers} bumped={markedBumpsOf(bumps, 'delve')} spotted={bumps.spot ?? []} picked={picked} onPick={onPick} onOrder={orderFor('delve')} onRun={runFor('delve')} {...sortFor('delve')} />}
     </section>
   );
 }

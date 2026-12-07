@@ -439,7 +439,9 @@ export function createRoutes(options: SkulkrRunnerOptions, cli: SkulkrRunner = c
         const ids = params.getAll('id');
         const bad = ids.length ? ids.find((x) => !x || x.startsWith('-')) : '';
         if (bad !== undefined) throw new Refusal(400, `no area ${JSON.stringify(bad)}`);
-        await run(tenantArgs(list, tenant, queue === 'fix' ? 'bump-fix' : 'bump-delve', ids)!);
+        // `keep`: the head's rows a drag carried along, ranked but unmarked.
+        const keep = params.getAll('keep').filter((x) => ids.includes(x));
+        await run([...tenantArgs(list, tenant, queue === 'fix' ? 'bump-fix' : 'bump-delve', ids)!, ...(keep.length ? ['--keep', keep.join(',')] : [])]);
         // Answered once the bump is written, as a tier is: the rebuild can wait behind another for half a minute, and the
         // page shows the new order meanwhile, then asks again when the scour feed says the listing changed.
         void saturationOf(tenant, tenantArgs(list, tenant, 'saturation', null)!).rebuild().catch(() => {});

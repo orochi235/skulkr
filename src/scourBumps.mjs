@@ -1,7 +1,8 @@
 /**
  * Bumps: areas put at the head of the delve queue or the fix queue by hand (`skulkr scour bump`, the Scour page's
- * buttons), newest bump first, kept in `<state>/scour/bumps.json` as `{ delve: [ids], fix: [ids], spot: [ids] }`, `spot`
- * marking the delve bumps a landed spot fix made, whose delve the fix drain resumes. docs/scour.md,
+ * buttons), newest bump first, kept in `<state>/scour/bumps.json` as `{ delve: [ids], fix: [ids], spot: [ids], kept:
+ * { delve: [ids], fix: [ids] } }`, `spot` marking the delve bumps a landed spot fix made, whose delve the fix drain
+ * resumes, and `kept` the bumps a drag made only to keep rows above the one it moved, which the page draws unmarked. docs/scour.md,
  * "Bumps", is its documentation.
  */
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
@@ -17,8 +18,9 @@ export const bumpsOf = (cfg) => {
   try {
     const raw = JSON.parse(readFileSync(fileOf(cfg), 'utf8'));
     const delve = ids(raw?.delve);
-    return { delve, fix: ids(raw?.fix), spot: ids(raw?.spot).filter((id) => delve.includes(id)) };
-  } catch { return { delve: [], fix: [], spot: [] }; }
+    const fix = ids(raw?.fix);
+    return { delve, fix, spot: ids(raw?.spot).filter((id) => delve.includes(id)), kept: { delve: ids(raw?.kept?.delve).filter((id) => delve.includes(id)), fix: ids(raw?.kept?.fix).filter((id) => fix.includes(id)) } };
+  } catch { return { delve: [], fix: [], spot: [], kept: { delve: [], fix: [] } }; }
 };
 
 const writeBumps = (cfg, bumps) => {
@@ -32,11 +34,16 @@ const writeBumps = (cfg, bumps) => {
 export const withBumped = (list, bumped, clear = false) => (clear ? list.filter((id) => !bumped.includes(id)) : [...new Set([...bumped, ...list])]);
 
 /** Bumps `bumped` in queue `which` ('delve' or 'fix'), or clears their bumps; answers the queue's bump list after.
- *  `spot` marks a delve bump as a landed spot fix's, for the fix drain to resume; any other bump of the area unmarks it. */
-export const bump = (cfg, which, bumped, clear = false, { spot = false } = {}) => {
+ *  `spot` marks a delve bump as a landed spot fix's, for the fix drain to resume; any other bump of the area unmarks it.
+ *  `keep` names those of `bumped` bumped only to hold their place above the rest, which stay unmarked unless already
+ *  bumped by hand; a bump of an area not in `keep` marks it. */
+export const bump = (cfg, which, bumped, clear = false, { spot = false, keep = [] } = {}) => {
   const bumps = bumpsOf(cfg);
   const marked = which !== 'delve' ? bumps.spot : spot && !clear ? withBumped(bumps.spot, bumped) : withBumped(bumps.spot, bumped, true);
-  const next = { ...bumps, [which]: withBumped(bumps[which], bumped, clear), spot: marked };
+  const byHand = bumps[which].filter((id) => !bumps.kept[which].includes(id));
+  const kept = clear ? bumps.kept[which].filter((id) => !bumped.includes(id))
+    : [...bumps.kept[which].filter((id) => !bumped.includes(id) || keep.includes(id)), ...keep.filter((id) => bumped.includes(id) && !byHand.includes(id) && !bumps.kept[which].includes(id))];
+  const next = { ...bumps, [which]: withBumped(bumps[which], bumped, clear), spot: marked, kept: { ...bumps.kept, [which]: kept } };
   writeBumps(cfg, next);
   return next[which];
 };

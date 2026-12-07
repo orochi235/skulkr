@@ -424,4 +424,10 @@ export interface QueueBumps {
   readonly fix: readonly string[];
   /** The delve bumps a landed spot fix made, whose delve the fix drain resumes; none from an older service. */
   readonly spot?: readonly string[];
+  /** Each queue's bumps a drag made only to keep rows above the row it moved: ranked, but drawn with no bolt. */
+  readonly kept?: { readonly delve: readonly string[]; readonly fix: readonly string[] };
 }
+
+/** Queue `which`'s bumps drawn with a bolt: those put at the head by hand, not those a drag carried along. */
+export const markedBumpsOf = (bumps: QueueBumps, which: 'delve' | 'fix'): readonly string[] =>
+  bumps[which].filter((id) => !bumps.kept?.[which].includes(id));

@@ -6,6 +6,8 @@ import type { FixQueueRow, QueueBumps } from './saturation.types';
 export interface AskedBump {
   readonly queue: BumpQueue;
   readonly ids: readonly string[];
+  /** Those of `ids` a drag carried along, ranked but unmarked. */
+  readonly keep?: readonly string[];
   /** When it was asked, ms: one the listing still does not show after `ASKED_BUMP_MS` is let go. */
   readonly at: number;
 }
@@ -31,7 +33,12 @@ const toHead = (list: readonly string[], ids: readonly string[], keep: number): 
 export const withAskedBump = (asked: AskedBump | null, queue: readonly string[], planned: number, fixQueue: readonly FixQueueRow[], bumps: QueueBumps) => {
   if (!asked) return { queue, fixQueue, bumps };
   const lead = [...asked.ids, ...bumps[asked.queue].filter((id) => !asked.ids.includes(id))];
-  const shownBumps = { ...bumps, [asked.queue]: lead };
+  // As `skulkr scour bump --keep` marks them: a carried row stays marked if it was bumped by hand.
+  const kept = bumps.kept?.[asked.queue] ?? [];
+  const byHand = bumps[asked.queue].filter((id) => !kept.includes(id));
+  const keep = asked.keep ?? [];
+  const shownKept = [...kept.filter((id) => !asked.ids.includes(id) || keep.includes(id)), ...keep.filter((id) => !byHand.includes(id) && !kept.includes(id))];
+  const shownBumps = { ...bumps, [asked.queue]: lead, kept: { delve: bumps.kept?.delve ?? [], fix: bumps.kept?.fix ?? [], [asked.queue]: shownKept } };
   if (asked.queue === 'delve') return { queue: toHead(queue, asked.ids, planned), fixQueue, bumps: shownBumps };
   const running = fixQueue.filter((r) => r.running);
   const waiting = fixQueue.filter((r) => !r.running);

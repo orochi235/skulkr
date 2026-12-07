@@ -77,10 +77,10 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
   const [askedBump, setAskedBump] = useAskedBump(state.status === 'ready' ? state.bumps : null);
   const bumpArea = useMemo((): BumpArea | null => {
     const urlOf = tenant === null ? null : bumpUrlFor(base, tenant);
-    return urlOf && (async (ids, queue) => {
-      const res = await fetch(urlOf(ids, queue), { method: 'POST' });
+    return urlOf && (async (ids, queue, keep = []) => {
+      const res = await fetch(urlOf(ids, queue, keep), { method: 'POST' });
       if (!res.ok) throw new Error((await res.text()).slice(0, 200) || `${res.status}`);
-      setAskedBump({ queue, ids, at: Date.now() });
+      setAskedBump({ queue, ids, keep, at: Date.now() });
       setAsked((n) => n + 1);
     });
   }, [base, tenant]);

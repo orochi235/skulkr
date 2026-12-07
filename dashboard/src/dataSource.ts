@@ -40,9 +40,10 @@ export const areaFilesUrlsFor = (base: string, name: string): { files: (id: stri
 export const pinUrlFor = (base: string, name: string): ((id: string, on: boolean) => string) | null =>
   SNAPSHOT ? null : (id, on) => `${base}${tenantPinPath(name)}?id=${enc(id)}&on=${on ? 1 : 0}`;
 
-/** Where a POST bumps areas, in order, to the head of tenant `name`'s delve or fix queue; null for a snapshot. */
-export const bumpUrlFor = (base: string, name: string): ((ids: readonly string[], queue: 'delve' | 'fix') => string) | null =>
-  SNAPSHOT ? null : (ids, queue) => `${base}${tenantBumpPath(name)}?${ids.map((id) => `id=${enc(id)}`).join('&')}&queue=${queue}`;
+/** Where a POST bumps areas, in order, to the head of tenant `name`'s delve or fix queue, those in `keep` only holding
+ *  their place, unmarked; null for a snapshot. */
+export const bumpUrlFor = (base: string, name: string): ((ids: readonly string[], queue: 'delve' | 'fix', keep?: readonly string[]) => string) | null =>
+  SNAPSHOT ? null : (ids, queue, keep = []) => `${base}${tenantBumpPath(name)}?${[...ids.map((id) => `id=${enc(id)}`), ...keep.map((id) => `keep=${enc(id)}`)].join('&')}&queue=${queue}`;
 
 /** Where a POST sets the areas above one of tenant `name`'s queues' cuts; null for a snapshot. */
 export const runUrlFor = (base: string, name: string): ((ids: readonly string[], queue: QueueKind) => string) | null =>

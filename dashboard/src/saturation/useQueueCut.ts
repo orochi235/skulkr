@@ -48,7 +48,8 @@ export function useQueueCut({ run: runNow, rest: restNow, lead, onRun, onOrder, 
     const next = afterQueueDrag(run, rest, dragged, target);
     const calls = [];
     if (onRun && next.run.join('\n') !== run.join('\n')) calls.push(onRun(next.run));
-    if (onOrder && next.bump?.length) calls.push(onOrder(next.bump));
+    // Only the dragged rows are bumped by hand; those above them in the head are carried, to keep their places.
+    if (onOrder && next.bump?.length) calls.push(onOrder(next.bump, next.bump.filter((id) => !dragged.includes(id))));
     set(next.run, calls, next.order);
   };
   /** A row below the cut moved to the head of the rows below it, as a drop just under the cut would. */
