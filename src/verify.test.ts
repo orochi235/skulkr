@@ -247,6 +247,13 @@ describe('verifyLines on the fleet', () => {
     expect(r.args).toMatch(/--task proj-scour-fix-311-anim\.offsets-b1-verify-[0-9a-f]{10} /);
   });
 
+  it("cuts a long job's name so the fleet task fits onto's 64 characters", () => {
+    const r = run('exit 0', { SKULKR_TASK: 'weasel-scour-fix-312-geom.booleans.crossings~b1-verify' });
+    const task = /--task (\S+)/.exec(r.args)?.[1] ?? '';
+    expect(task.length).toBeLessThanOrEqual(64);
+    expect(task).toMatch(/^weasel-scour-fix-312-geom\.booleans\.cross\S*-verify-[0-9a-f]{10}$/);
+  });
+
   it('asks the fleet three times where onto fails before its job runs, then fails without running it here', () => {
     const r = run('echo "onto do: no node has room"; exit 1');
     expect(r.exit).toBe('75');

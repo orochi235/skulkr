@@ -100,7 +100,7 @@ export const ON_FLEET = `${JOB_IN}/on-fleet`;
  * [--gui] -- <command…>`: under the project's `origin` URL, added to the tree as its `fleet` remote since onto syncs
  * only to a remote the tree names, so commits never pushed reach the node all the same; its task named
  * `<job>-<name>-<sha>`, where `<job>` is the local runner's task for the job running it (`SKULKR_TASK`, each run of other
- * characters than letters, digits, `.`, `_` and `-` made one `-`, less a trailing `-verify`) so the fleet's listing names the round and area, else `<project>`; announced as `skulkr: on the fleet as <task>` on fd 3 where the caller opens it (the job's own
+ * characters than letters, digits, `.`, `_` and `-` made one `-`, less a trailing `-verify`, and cut so the whole name fits onto's 64 characters) so the fleet's listing names the round and area, else `<project>`; announced as `skulkr: on the fleet as <task>` on fd 3 where the caller opens it (the job's own
  * log, which the dashboard's tail reads it from, as onto holds a job's output until it ends), and `VERIFY_*` and
  * `PREFLIGHT_TESTS` passed along. Where `onto` is missing or `origin` is no URL, it runs the command here. Where onto
  * fails before its job runs (no node has room), it asks again, three tries a minute apart
@@ -114,6 +114,7 @@ url=$(git -C "$(git remote get-url origin)" remote get-url origin 2>/dev/null); 
 if [ -n "$url" ] && command -v onto >/dev/null; then
   git remote get-url fleet >/dev/null 2>&1 || git remote add fleet "$url" 2>/dev/null  # a run beside this one may add it first
   base=$(printf %s "\${SKULKR_TASK:-${project}}" | tr -c 'A-Za-z0-9._-' - | tr -s -); base=\${base%-verify}
+  base=\${base:0:$((64 - \${#name} - 12))}; base=\${base%-}  # onto refuses a task name past 64 characters
   out=$(mktemp) task="$base-$name-$(git rev-parse --short=10 HEAD)"
   { echo "skulkr: on the fleet as $task" >&3; } 2>/dev/null
   for try in 1 2 3; do
