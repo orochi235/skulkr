@@ -26,7 +26,7 @@ describe('splitLedgerOf', () => {
     const [d] = shares.get('src_2')!.defects;
     expect(d).toMatchObject({ claim: 'claim D2', sightings: [], sources: {}, carried: { area: 'src', commit: 'c0ffee0000', sightings: [2] } });
     expect(d).not.toHaveProperty('firstOccasion');
-    expect(shares.get('src_1')!.carried).toEqual({ area: 'src', commit: 'c0ffee0000', occasions: parent.occasions });
+    expect(shares.get('src_1')!.carried).toEqual({ area: 'src', commit: 'c0ffee0000', occasions: parent.occasions, after: 0 });
   });
   it('resolves a bare file name to the part file it is the tail of', () => {
     expect(splitLedgerOf(parent, parts).get('src_2')!.defects.map((d: any) => d.carried.id)).toEqual(['D2', 'D3']);
