@@ -82,7 +82,10 @@ const split = (p, dir, node, linesOf) => {
 export const partition = (cfg, paths, lines = new Map()) => {
   const linesOf = (path) => lines.get(path) ?? 0;
   const roots = build(cfg, [...new Set(paths)].filter(cfg.partition.isSource).sort(), linesOf);
-  return [...roots].flatMap(([dir, node]) => split(cfg.partition, dir, node, linesOf)).sort((a, b) => (a.id < b.id ? -1 : 1));
+  const areas = [...roots].flatMap(([dir, node]) => split(cfg.partition, dir, node, linesOf)).sort((a, b) => (a.id < b.id ? -1 : 1));
+  const twice = areas.filter((a, i) => i > 0 && areas[i - 1].id === a.id).map((a) => a.id);
+  if (twice.length > 0) throw new Error(`partition.areaId names two directories ${[...new Set(twice)].join(', ')}: each area needs its own id`);
+  return areas;
 };
 
 export const partitionAt = (cfg, root, ref = 'HEAD') => {

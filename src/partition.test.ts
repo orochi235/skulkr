@@ -76,6 +76,11 @@ describe('the default config', () => {
   });
 });
 
+it('refuses an areaId that gives two directories one id', () => {
+  const flat = resolveConfig({ partition: { maxFiles: 2, minFiles: 1, areaId: () => 'same' } });
+  expect(() => partitionWith(flat, [...files('src/a', 2), ...files('src/b', 2)])).toThrow(/names two directories same/);
+});
+
 describe('maxLines', () => {
   const capped = resolveConfig({ partition: { maxFiles: 10, minFiles: 3, maxLines: 100 } });
 
