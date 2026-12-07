@@ -1,11 +1,11 @@
 /** How the audit map's nodes paint: an area's cell, and the frame of the package holding it. */
 import { resolvePaintPattern, textCommandFromRuns, type DrawCommand, type NodeShapeEntry, type PosedPaint, type RectPose } from '@weasel-js/core';
 import { circlePath, pathFromD, type Path } from '@weasel-js/geom';
-import { glyphCommands, glyphPathsOf, type GlyphPath } from './glyph';
+import { glyphCommands, type GlyphPath } from './glyph';
+import { cornerMarkCommandsIn } from './cornerMarks';
 import type { FixMark, QueueFlag } from './skulkrMap.types';
 import { mixOf, shadeOf } from './heat';
 import { framePadOf, iconBoxIn } from './mapLayout';
-import { FIX_GLYPHS, FLAG_GLYPHS, LOCK_WIDTH, PIN_WIDTH, padlockShapeAt, pinShapeAt } from './markShapes';
 import { surfaceMixAt } from './breath';
 
 /** The room one pip (a pass dot, the open circle) takes along a cell's top edge, and between rows. */
@@ -120,34 +120,6 @@ const LINE = 15;
  *  width is estimated from Oswald's average character, with room to spare. */
 const chip = (x: number, y: number, s: string, size: number, color: string): DrawCommand[] =>
   filled({ kind: 'rect', x, y, width: s.length * size * 0.52 + 4, height: size + 3 }, { color });
-
-/** The width `n` digits take at `size`, roughly: enough to set a number against the right edge. */
-const digitsWidth = (n: number, size: number) => String(n).length * size * 0.5;
-
-/** The size a queue number is set at in a cell `p`: 13px, or as large as fits a cell too small for that, down to 6. */
-function queueSizeIn(queue: number, p: { width: number; height: number }): number {
-  let size = 13;
-  while (size > 6 && (digitsWidth(queue, size) > p.width - 2 || size > p.height - 2)) size -= 1;
-  return size;
-}
-
-/** The map's pin at `cx`, `top`, `size` tall (`pinShapeAt`). */
-function pinAt(cx: number, top: number, size: number, color: string): DrawCommand[] {
-  const { head, needle } = pinShapeAt(cx, top, size);
-  return [
-    { kind: 'path', path: circlePath(head.cx, head.cy, head.r, 16), fill: { paint: { color } } },
-    { kind: 'path', path: pathFromD(`M ${needle.x} ${needle.from} V ${needle.to}`), stroke: { paint: { color }, width: needle.width } },
-  ];
-}
-
-/** The map's padlock at `cx`, `top`, `size` tall (`padlockShapeAt`). */
-function padlockAt(cx: number, top: number, size: number, color: string): DrawCommand[] {
-  const { body, shackle } = padlockShapeAt(cx, top, size);
-  return [
-    { kind: 'path', path: rect(body), fill: { paint: { color } } },
-    { kind: 'path', path: pathFromD(shackle.d), stroke: { paint: { color }, width: shackle.width } },
-  ];
-}
 
 function filled(path: Path, paint: PosedPaint): DrawCommand[] {
   const resolved = resolvePaintPattern(paint);
@@ -278,22 +250,7 @@ function paintFlat(d: AuditCellData, p: RectPose): DrawCommand[] {
     if (d.backing) texts.push(...chip(p.x + 2, y - 1, line, 12, d.backing));
     texts.push(text(p.x + 4, y, line, d.ink, d.font, 12));
   });
-  // The queue number, the wrench, the pin and the padlock share the cell's bottom-right corner and its size, right to
-  // left; with no number shown, the wrench takes its place.
-  const flags = d.flags ?? [];
-  const corner = d.queue !== undefined || d.pinned || d.locked || d.fix || flags.length ? queueSizeIn(d.queue ?? 0, p) : 0;
-  const numberWidth = d.queue !== undefined ? digitsWidth(d.queue, corner) : 0;
-  const wrenchWidth = (d.fix ? corner : 0) + flags.length * corner;
-  const pinWidth = d.pinned ? corner * PIN_WIDTH : 0;
-  const lockWidth = d.locked ? corner * LOCK_WIDTH : 0;
-  const inset = Math.min(4, (p.width - numberWidth - wrenchWidth - pinWidth - lockWidth) / 2);
-  const top = p.y + p.height - corner - Math.min(4, (p.height - corner) / 2);
-  const right = p.x + p.width - inset;
-  if (d.queue !== undefined) texts.push(text(right - numberWidth, top, String(d.queue), d.ink, d.numericFont, corner, 700));
-  if (d.fix) texts.push(glyphCommands(glyphPathsOf(FIX_GLYPHS[d.fix]), { x: right - numberWidth - corner, y: top, size: corner }, d.ink, 1));
-  flags.forEach((f, i) => texts.push(glyphCommands(glyphPathsOf(FLAG_GLYPHS[f]), { x: right - numberWidth - (d.fix ? corner : 0) - (i + 1) * corner, y: top, size: corner }, d.ink, 1)));
-  if (d.pinned) texts.push(...pinAt(right - numberWidth - wrenchWidth - pinWidth * 0.6, top, corner, d.ink));
-  if (d.locked) texts.push(...padlockAt(right - numberWidth - wrenchWidth - pinWidth - lockWidth * 0.55, top, corner, d.ink));
+  texts.push(...cornerMarkCommandsIn(d, p, d.ink, d.numericFont));
   // The clip keeps a label inside its own cell where its width was only estimated.
   if (texts.length > 0) out.push({ kind: 'group', clip: rect(p, 1), children: texts });
   return out;
