@@ -14,7 +14,8 @@ Open work on skulkr. Each entry says when it closes.
   it and strands its ledgers until `scour carry` runs; subareas (`saturate.subareas`, `src/scourAreas.mjs`) cut on top of
   it by line target and arm, pinned in `cuts.json`. Two size rules, two id schemes (`.hub` and `_N`), two ways a
   ledger moves. Rounds read only the partition, and weasel's rounds must keep their partition until its cutover.
-  Closes when one cut, pinned once made, serves rounds and scour.
+  blits stays at `partition.tolerance` 1 until then (Mike, 2026-12-07): at 1.25 its 20 delved parts would merge into
+  10 areas and their delve passes start over. Closes when one cut, pinned once made, serves rounds and scour.
 
 - [ ] (P2) The root `npm run typecheck` fails on `main` with 11 errors in `src/scourLimit.test.ts` and
   `src/scourPrice.test.ts`, from ec98d3f ("price the per-defect limit by the delve's own sources"): a call missing the
