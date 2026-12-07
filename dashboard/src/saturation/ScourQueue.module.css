@@ -136,7 +136,7 @@
 .place { color: var(--wzl-fg-muted); }
 
 /* The delve queue's Left figures in light blue, by request; deeper in light mode to read on white. */
-.left { color: light-dark(#0284c7, lightskyblue); }
+.left { color: var(--sk-estimate); }
 
 .area {
   overflow: hidden;
