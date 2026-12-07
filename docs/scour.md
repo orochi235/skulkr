@@ -605,8 +605,10 @@ In the registry a landed part's carried defect is the defect it was in its lande
 under `carried`, and it takes that defect's fix word where its own sighting has none (`defectGraph.mjs`,
 `withFixWord`). The unseen estimate, the stop rule's gates and the chance a pass finds something
 new read the carried passes ahead of the part's own, each carried defect sighted where the parent saw it
-(`withInherited` in `saturation.mjs`); the stop rule's pass limits (`minPasses`, `max`), the cost of a pass, and
-`scour arms` count the part's own passes alone (Mike, 2026-11-29). The dashboard shows a carried defect as "seen in 2
+(`withInherited` in `saturation.mjs`). The stop rule's pass limits (`minPasses`, `max`) count the carried passes since
+the parent's code last moved (`carried.after`) beside the part's own until the part's code moves, so a part is as far
+along as its parent was (Mike, 2026-12-07); the cost of a pass and `scour arms` count the part's own passes alone
+(Mike, 2026-11-29). The dashboard shows a carried defect as "seen in 2
 of 16 passes (2 before the split)". The parent's
 place in the fix queue goes to the parts carrying an open defect, and its ledger is set aside to `<area>.<commit>`, so
 nothing fixes or delves it again: the fix queue reads past one and `queue add`, `queue run` and `bump --fix` refuse it

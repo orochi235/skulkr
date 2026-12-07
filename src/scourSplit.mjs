@@ -1,7 +1,7 @@
 /**
  * Splitting an already-delved area's ledger among its subareas (docs/scour.md "Subareas"). Each part takes the parent's
  * defects whose `where` falls in its files, open or closed, numbered afresh with no sightings of its own
- * (`scourCarried.mjs`), and keeps the parent's passes as `carried`; estimates read them through `withInherited` (`saturation.mjs`), pass limits do not.
+ * (`scourCarried.mjs`), and keeps the parent's passes as `carried`; estimates read them through `withInherited` (`saturation.mjs`), and pass limits count those since the parent's code last moved.
  */
 import { renameSync, existsSync } from 'node:fs';
 import { freezeCommitOf, ledgerDirOf, ledgerOf, withLedgerHeld, writeLedger } from './ledger.mjs';
@@ -16,6 +16,7 @@ import { resolvedFile } from './scourTriage.mjs';
 import { appendHistory } from './scourHistory.mjs';
 import { carryPendingIn } from './scourCarry.mjs';
 import { carriedDefectOf } from './scourCarried.mjs';
+import { movedAfterOf } from './saturation.mjs';
 
 /**
  * Each part's share of `parent`'s ledger, by part id: `{ defects, carried, open }`. `parts` are `{ id, files }`; every
@@ -33,7 +34,7 @@ export const splitLedgerOf = (parent, parts, open = () => true) => {
     share.defects.push(carriedDefectOf(d, parent, `D${share.defects.length + 1}`));
     if (open(d)) share.open += 1;
   }
-  const carried = { area: parent.area, commit: parent.commit, occasions: parent.occasions };
+  const carried = { area: parent.area, commit: parent.commit, occasions: parent.occasions, after: movedAfterOf(parent) };
   return new Map([...shares].map(([id, { defects, open: n }]) => [id, { defects, carried, open: n }]));
 };
 

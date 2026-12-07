@@ -187,11 +187,15 @@ describe("a part's inherited passes", () => {
     expect(all.defects.map((d: { sightings: number[] }) => d.sightings)).toEqual([[-3, -1, 2], [-2], [1]]);
   });
 
-  it('estimates over every pass, but counts only its own toward the pass limits', () => {
+  it('estimates over every pass, and counts its inherited ones toward the pass limits', () => {
     const stats = estimateOf(part);
-    expect([stats.m, stats.S, stats.Q1, stats.Q2, stats.own]).toEqual([5, 3, 2, 0, 2]);
-    expect(stopReason(stats, { max: 5, minPasses: 3, stopNextNew: 1 })).toBeNull();
-    expect(stopReason(stats, { max: 2, minPasses: 0, stopNextNew: 0 })).toMatch(/limit of 2/);
+    expect([stats.m, stats.S, stats.Q1, stats.Q2, stats.own]).toEqual([5, 3, 2, 0, 5]);
+    expect(stopReason(stats, { max: 6, minPasses: 6, stopNextNew: 1 })).toBeNull();
+    expect(stopReason(stats, { max: 5, minPasses: 0, stopNextNew: 0 })).toMatch(/limit of 5/);
+  });
+
+  it("counts only the parent's passes since its own code last moved", () => {
+    expect(estimateOf({ ...part, carried: { ...part.carried, after: 2 } }).own).toBe(3);
   });
 
   it("sights on the inherited passes only the defects carried from the donor they came from", () => {
@@ -249,5 +253,6 @@ describe('passes on the current code', () => {
       spotFixes: [{ id: 'D2', after: 1, from: 'c', to: 'd' }],
     };
     expect(withCurrentPasses(part).occasions.map((o: { n: number }) => o.n)).toEqual([2, 3]);
+    expect(estimateOf(part).own).toBe(2);
   });
 });

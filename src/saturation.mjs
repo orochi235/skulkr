@@ -68,15 +68,25 @@ export const withCurrentPasses = (ledger) => {
   return after > 0 ? { ...all, occasions: all.occasions.filter((o) => o.n > after) } : all;
 };
 
+/** The passes the stop rule's pass limits count: `ledger`'s own since its code last moved, and while it has not moved,
+ *  the passes it inherited from its parent or main donor since that one's code last moved (`carried.after`), so a
+ *  split's part or a carry's fresh receiver is as far along as its parent (Mike, 2026-12-07). */
+const passesSinceMoveOf = (ledger, after) => {
+  const own = ledger.occasions.filter((o) => o.n > after).length;
+  const carried = ledger.carried;
+  if (after > 0 || !carried?.occasions?.length) return own;
+  return own + carried.occasions.filter((o) => o.n > (carried.after ?? 0)).length;
+};
+
 /** Chao2 over every pass `ledger` has had, inherited ones included: a move of its code discards none (Mike,
- *  2026-12-03, reversing 2026-12-02's cut to the passes since); `own`, its own passes since its code last moved, which
- *  the stop rule's pass limits count, so a delve after the code moves runs its minimum again (Mike, 2026-12-03); and
- *  `total`, every pass it ever had. */
+ *  2026-12-03, reversing 2026-12-02's cut to the passes since); `own`, the passes the stop rule's pass limits count
+ *  (`passesSinceMoveOf`), so a delve after the code moves runs its minimum again (Mike, 2026-12-03); and `total`, every
+ *  pass it ever had. */
 export const estimateOf = (ledger) => {
   const all = withInherited(ledger);
   const most = mostSeenOf(ledger);
   const after = movedAfterOf(ledger);
-  const own = ledger.occasions.filter((o) => o.n > after).length;
+  const own = passesSinceMoveOf(ledger, after);
   return { ...mixedEstimateOf(all, chao2(all.occasions, all.defects)), own, total: ledger.occasions.length, mostSeen: most.count, mostSeenId: most.id };
 };
 
@@ -207,8 +217,8 @@ export const limitText = ({ stopUsdPerDefect, limit, priceBy }) => (limit?.times
  * Why saturation should stop, given the combined estimate `stats`, the rule (`stopRuleOf`), the next defect's `price`
  * (`nextPriceOf`, in the rule's unit), `spentUsd`, what this command has spent, and `lines`, the area's lines; null to
  * go on. Unseen defects are held to `stopUnseenPerKloc` per thousand lines, or under one where the lines are not known.
- * `max` and `minPasses` count the ledger's own passes on its current code (`stats.own`, from `estimateOf`), not
- * inherited ones or those before a spot fix moved the code.
+ * `max` and `minPasses` count the ledger's passes on its current code, inherited ones included until its own code
+ * moves (`stats.own`, from `estimateOf`).
  */
 export const stopReason = (stats, rule, { price, spentUsd, lines } = {}) => {
   const { max, minPasses = 0, stopGates = 1, stopNextNew, stopUnseenPerKloc, stopUsdPerDefect, usd } = rule;

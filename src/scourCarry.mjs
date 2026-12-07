@@ -12,6 +12,7 @@ import { appendHistory } from './scourHistory.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
 import { rulingsUnder } from './scourRulings.mjs';
 import { carriedDefectOf } from './scourCarried.mjs';
+import { movedAfterOf } from './saturation.mjs';
 import { queueAfterSplit } from './scourSplit.mjs';
 import { resolvedFile } from './scourTriage.mjs';
 import { registeredIn, registryLinesOf } from './saturationList.mjs';
@@ -100,7 +101,7 @@ export const carryPlanOf = (ledgers, areas, parents, isOpenOf, { held = new Set(
       movedTo.get(donor.id).set(d.id, { area: id, id: to });
       return carriedDefectOf(d, donor.ledger, to);
     }));
-    return { id, fresh, defects, ...(main ? { carried: { area: main.ledger.area, commit: main.ledger.commit, occasions: main.ledger.occasions } } : {}) };
+    return { id, fresh, defects, ...(main ? { carried: { area: main.ledger.area, commit: main.ledger.commit, occasions: main.ledger.occasions, after: movedAfterOf(main.ledger) } } : {}) };
   });
   return {
     donors: donors.map((d) => ({ id: d.id, retires: d.retires, to: d.to, taking: [...d.taking], movedTo: movedTo.get(d.id) })),
