@@ -43,7 +43,7 @@ export const soloVerify = async (ctx, area, mbox, { gui, label, extra }) => {
     kind: 'test', expect: 'none', gui, shell: verifyShell(ctx.cfg, area.id, { gui }), to, env: nodeEnv(ctx, extra),
     task: ctx.cfg.names.task(ctx.round, area.id, 'verify'), logPath: join(to, '..', `verify-${label}${gui ? '-gui' : ''}.log`),
     timeoutMin: timeoutOf(ctx.cfg, { model: false }),
-    about: `Runs ${gui ? 'the browser part of ' : ''}the verify step on audit round ${ctx.round}'s fixes to area ${area.id}.`,
+    about: `Runs ${gui ? 'the browser part of ' : ''}the verify step on ${ctx.cfg.names.roundWords(ctx.round)}'s fixes to area ${area.id}.`,
   });
   return { ...verdictIn(to), dir: to, gui };
 };
@@ -71,7 +71,7 @@ export const baselineFailures = async (ctx, area, verdict) => {
       kind: 'test', expect: 'none', gui: Boolean(verdict.gui), shell: baselineShell(ctx.cfg, { gui: verdict.gui }), to,
       env: nodeEnv(ctx, unknown), task: ctx.cfg.names.task(ctx.round, area.id, 'verify'), logPath: `${to}.log`,
       timeoutMin: timeoutOf(ctx.cfg, { model: false }),
-      about: `Checks whether the tests that failed on audit round ${ctx.round}'s fixes to ${area.id} fail on the frozen tree without them.`,
+      about: `Checks whether the tests that failed on ${ctx.cfg.names.roundWords(ctx.round)}'s fixes to ${area.id} fail on the frozen tree without them.`,
     }).then(() => verdictIn(to), (error) => {
       ctx.say(`verify ${area.id}: the frozen-tree check failed (${error.message ?? error}); its files stay the area's`);
       return { unrun: true };
@@ -152,7 +152,7 @@ export const repairJob = async (ctx, area, { mbox, log, label, attempt, extra = 
   const run = await dispatch(ctx, area, 'repair', {
     kind: 'fix', expect: 'none', shell: repairShell(ctx.cfg, area.id, ctx.budget.fix, ctx.localFix, { verify: !ctx.verifyPool }), to, env: nodeEnv(ctx, extra),
     task: ctx.cfg.names.task(ctx.round, area.id, 'repair'), logPath: join(to, '..', `repair-${label}.log`), timeoutMin: timeoutOf(ctx.cfg),
-    about: about ?? `Repairs audit round ${ctx.round}'s fixes to area ${area.id}, whose tests fail, without weakening the tests.`,
+    about: about ?? `Repairs ${ctx.cfg.names.roundWords(ctx.round)}'s fixes to area ${area.id}, whose tests fail, without weakening the tests.`,
   });
   const stopped = stoppedBeforeModel(to);
   if (stopped) ctx.say(`repair ${area.id}: ${stopped}`);

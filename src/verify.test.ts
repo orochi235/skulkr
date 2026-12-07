@@ -243,8 +243,8 @@ describe('verifyLines on the fleet', () => {
   });
 
   it("names the fleet task after the local job running it, so the fleet's listing shows the round and area", () => {
-    const r = run('exit 0', { SKULKR_TASK: 'proj-auditscour fix 311-anim.offsets~b1-verify' });
-    expect(r.args).toMatch(/--task proj-auditscour-fix-311-anim\.offsets-b1-verify-[0-9a-f]{10} /);
+    const r = run('exit 0', { SKULKR_TASK: 'proj-scour-fix-311-anim.offsets~b1-verify' });
+    expect(r.args).toMatch(/--task proj-scour-fix-311-anim\.offsets-b1-verify-[0-9a-f]{10} /);
   });
 
   it('asks the fleet three times where onto fails before its job runs, then fails without running it here', () => {

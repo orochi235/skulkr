@@ -402,6 +402,9 @@ export const merge = (base, over) => {
   return out;
 };
 
+/** A round as task and tree names carry it: `<prefix><n>`, or a label hyphenated (`scour-fix-311`). */
+const roundTagOf = (prefix, round) => (/^\d+$/.test(String(round)) ? `${prefix}${round}` : String(round).trim().replace(/\s+/g, '-'));
+
 const escape = (s) => s.replace(/[.+?^${}()|[\]\\]/g, '\\$&');
 
 /**
@@ -428,8 +431,13 @@ export const namesFor = (name, naming) => {
   return {
     area: (round, area) => `${prefix}${round}-${area}`,
     batch: (date, round) => fillBatch(batchPattern, date, round),
-    /** A runner job's task name, led by the project's name so a fleet listing says whose job it is. */
-    task: (round, area, step) => `${name}-${prefix}${round}-${area}-${step}`,
+    /** A runner job's task name, led by the project's name so a fleet listing says whose job it is; a run labeled
+     *  rather than numbered (`scour fix 311`) goes by its label, hyphenated, with no prefix. */
+    task: (round, area, step) => `${name}-${roundTagOf(prefix, round)}-${area}-${step}`,
+    /** A round as task and tree names carry it (`audit82`, `scour-fix-311`). */
+    roundTag: (round) => roundTagOf(prefix, round),
+    /** How a job's `about` names its round: `audit round 82`, or a labeled run's label. */
+    roundWords: (round) => (/^\d+$/.test(String(round)) ? `audit round ${round}` : String(round)),
     frozen: (round) => `${prefix}${round}-frozen-night`,
     am: (round, area) => `${prefix}${round}-am-${area}`,
     batchTree: (date, round) => fillBatch(batchPattern, date, round).replaceAll('/', '-'),

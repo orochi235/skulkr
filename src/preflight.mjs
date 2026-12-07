@@ -92,7 +92,7 @@ const runPart = async (ctx, { tree, commit, tests, label, gui, steps = [] }) => 
       kind: 'test', expect: 'none', gui, shell: preflightShell(cfg, { gui, steps }), to, logPath: `${to}.log`,
       env: { FROZEN_TREE: git('rev-parse', `${commit}^{tree}`), PREFLIGHT_TESTS: tests.join(' '), ...landingEnv },
       task: cfg.names.task(ctx.round, 'gate', 'verify'), timeoutMin: (preflightOf(cfg).timeoutMin ?? 20) + 15,
-      about: `Runs ${gui ? 'the browser tests the last red gate failed' : 'the checks'} on audit round ${ctx.round}'s batch, or ${cfg.git.main}'s tip, before the fleet gate.`,
+      about: `Runs ${gui ? 'the browser tests the last red gate failed' : 'the checks'} on ${cfg.names.roundWords(ctx.round)}'s batch, or ${cfg.git.main}'s tip, before the fleet gate.`,
     });
   } catch (error) {
     ctx.say(`preflight ${label}: did not run (${error.message ?? error})`);
@@ -138,7 +138,7 @@ export const failingOnMain = async (ctx, logPath) => {
   const tests = testsToRerun(text, cfg);
   const { steps, unchecked } = stepsToRerun(text, cfg);
   if (unchecked.length) ctx.say(`main: not checked on ${cfg.git.main}'s tip, so the batch's: ${unchecked.join('; ')}`);
-  const tree = addWorktree(root, `${cfg.naming.prefix}${ctx.round}-main-check`, tip);
+  const tree = addWorktree(root, `${cfg.names.roundTag(ctx.round)}-main-check`, tip);
   try {
     const ran = await runPreflight(ctx, { tree, commit: tip, tests, steps, label: `main-${tip.slice(0, 10)}` });
     if (ran.unrun) {

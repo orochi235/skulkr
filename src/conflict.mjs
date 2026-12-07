@@ -204,7 +204,7 @@ export const conflictRepairer = (landing, { root }) => async (branch, { batch, l
     });
     const run = await repairJob(sub, area, {
       mbox: marked.mbox, log: `merging ${branch} into ${batch.name} conflicts in ${marked.paths.join(', ')}\n`, label, attempt: label,
-      extra: marked.paths, prompt, about: `Resolves the merge conflict between audit round ${ctx.round}'s ${branch} and ${batch.name}.`,
+      extra: marked.paths, prompt, about: `Resolves the merge conflict between ${cfg.names.roundWords(ctx.round)}'s ${branch} and ${batch.name}.`,
     });
     const verdict = await checkedIn(sub, area, run.to, run.mbox, `repair-${label}`, marked.paths);
     ctx.say(`repair ${id} conflict on ${run.node}: ${run.added} commits, ${run.minutes.toFixed(1)} min; verify ${verdict.ok ? 'passed' : verdictText(verdict)}`);

@@ -26,6 +26,14 @@ describe('resolveConfig', () => {
     expect(cfg.names.step.exec('sweep7-ui-match')?.slice(1)).toEqual(['ui', 'match']);
   });
 
+  it("names a scour run's jobs by its label, with no round prefix", () => {
+    const cfg = resolveConfig({ name: 'demo', naming: { prefix: 'sweep' } });
+    expect(cfg.names.task(7, 'ui', 'fix')).toBe('demo-sweep7-ui-fix');
+    expect(cfg.names.task('scour fix 311', 'ui~b1', 'verify')).toBe('demo-scour-fix-311-ui~b1-verify');
+    expect(cfg.names.roundWords('scour fix 311')).toBe('scour fix 311');
+    expect(cfg.names.roundWords(7)).toBe('audit round 7');
+  });
+
   it('spots cited paths under the partition\'s top directories, or any path when a root has none', () => {
     const where = 'packages/core/src/a.ts:3 and lib/b.py:9';
     expect([...where.matchAll(weaselConfig().citedRe)].map((m) => m[1])).toEqual(['packages/core/src/a.ts']);

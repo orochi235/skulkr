@@ -48,7 +48,7 @@ const review = async (ctx, area, side, { prompt = 'review.md', stdin = false } =
   const run = await dispatch(ctx, area, `review-${side}`, {
     kind: 'review', expect: agentFor(ctx.cfg, 'review').reviewExpect(ctx.cfg), shell: reviewShell(ctx.cfg, area.id, ctx.budget.review, prompt, stdin), to,
     task: ctx.cfg.names.task(ctx.round, area.id, side), logPath: join(to, '..', `${side}.log`),
-    about: `Blind reviewer ${side} for audit round ${ctx.round}, area ${area.id}: reads its files and lists defects without fixing.`,
+    about: `Blind reviewer ${side} for ${ctx.cfg.names.roundWords(ctx.round)}, area ${area.id}: reads its files and lists defects without fixing.`,
   });
   const text = reviewText(readIf(join(to, 'findings.md')), run.reply);
   const findings = parseFindings(text);
@@ -66,7 +66,7 @@ const match = async (ctx, area, a, b, tag = '') => {
   const run = await dispatch(ctx, area, step, {
     kind: 'review', expect: 'none', shell: matchShell(ctx.cfg, area.id, ctx.budget.match, `${step}.md`), to,
     task: ctx.cfg.names.task(ctx.round, area.id, step), logPath: join(to, '..', `${step}.log`),
-    about: `Pairs the two blind reviewers' findings for audit round ${ctx.round}, area ${area.id}.`,
+    about: `Pairs the two blind reviewers' findings for ${ctx.cfg.names.roundWords(ctx.round)}, area ${area.id}.`,
   });
   let pairs = [];
   try {
@@ -96,7 +96,7 @@ export const fix = async (ctx, area, findings, source = reviewedSource(ctx, area
     kind: 'fix', expect: 'none', shell: fixShell(ctx.cfg, area.id, ctx.budget.fix, findings, ctx.localFix, { verify: !ctx.verifyPool }), to, timeoutMin: timeoutOf(ctx.cfg),
     env: { FROZEN_TREE: ctx.frozenTree, ...ctx.identity },
     task: ctx.cfg.names.task(ctx.round, area.id, 'fix'), logPath: join(to, '..', 'fix.log'),
-    about: `Fixer for audit round ${ctx.round}, area ${area.id}: verifies, tests and fixes its findings.`,
+    about: `Fixer for ${ctx.cfg.names.roundWords(ctx.round)}, area ${area.id}: verifies, tests and fixes its findings.`,
   });
   const mbox = join(to, 'fix.mbox');
   const patches = patchesIn(mbox);

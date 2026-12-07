@@ -27,7 +27,7 @@ describe('withJobProgress', () => {
     expect(l.running.jobs[0].progress).toEqual({ done: 208, of: 1812 });
   });
   it("gives a local job the runner's tests and checks for its batch and step", () => {
-    const progress = new Map([['weasel-auditscour fix 10-routing.tools~b1-fix', { done: 1, total: 8, tests: { done: 24, total: 24, failed: 1 }, checks: { done: 1, total: 2 } }]]);
+    const progress = new Map([['weasel-scour-fix-10-routing.tools~b1-fix', { done: 1, total: 8, tests: { done: 24, total: 24, failed: 1 }, checks: { done: 1, total: 2 } }]]);
     const [l] = withJobProgress([ledger([job('fix', 'skulkr: says: x', { done: 1, of: 8 })])], progress);
     expect(l.running.jobs[0]).toMatchObject({ progress: { done: 1, of: 8 }, tests: { done: 24, total: 24, failed: 1 }, checks: { done: 1, total: 2 } });
   });
