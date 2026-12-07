@@ -163,7 +163,8 @@ export const settleRuledSpots = (cfg, root, say, registered = null, only = null)
     // One defect at a time: settling one can leave another past the gate.
     for (;;) {
       const ledger = ledgerOf(cfg, area);
-      if (!ledger) break;
+      // A set-aside ledger (`<area>.<commit>`) would be settled onto its area's and read back unchanged, forever.
+      if (!ledger || ledger.area !== area) break;
       const { id, count } = mostSeenOf(ledger);
       if (!id || count < stopSeen) break;
       // A `fix` ruling directs a fixer and settles nothing, so the run or registry that fixed it still decides.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ledgerOf, reviewCommitOf, writeLedger } from './ledger.mjs';
+import { ledgerDirOf, ledgerOf, reviewCommitOf, writeLedger } from './ledger.mjs';
 import { blockingOf, mostSeenOf, spotDefectOf } from './saturation.mjs';
 import { bumpsOf } from './scourBumps.mjs';
 import { dropFromFixQueue, fixHoldsOf, fixQueueOf, setFixHold, writeFixQueue } from './scourFixQueue.mjs';
@@ -131,6 +131,19 @@ describe('spot fixes', () => {
     expect(fixQueueOf(p.cfg)).toEqual([]);
     // Settled once: a second check finds nothing past the gate.
     expect(settleRuledSpots(p.cfg, p.root, () => {})).toEqual([]);
+  });
+
+  it('leaves a set-aside ledger alone, rather than writing it over its area\'s again and again', () => {
+    const p = pausedProject();
+    const tip = fixBranch(p, true);
+    const aside = `src.${p.commit.slice(0, 10)}`;
+    const dir = ledgerDirOf(p.cfg, aside);
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, 'ledger.json'), JSON.stringify(ledgerOf(p.cfg, 'src')));
+    writeFixQueue(p.cfg, [aside]);
+    writeRulings(p, [{ area: 'src', commit: p.commit, id: 'D1', ruling: 'fixed', why: 'by hand', in: tip }]);
+    expect(settleRuledSpots(p.cfg, p.root, () => {}, null, [aside])).toEqual([]);
+    expect(ledgerOf(p.cfg, 'src').spotFixes).toBeUndefined();
   });
 
   it('settles only the areas named, given some', () => {
