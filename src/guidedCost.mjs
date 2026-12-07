@@ -58,6 +58,8 @@ export const fixerTranscriptsOf = (tree, opened, env = process.env) => {
  * What guided batch `guide` cost, in dollars: its fixers' transcripts priced by `prices`, or subagent `agent`'s when
  * named; null when none is found, so a reader shows its cost as unknown rather than free. `jobDir` is the batch's job
  * directory, whose `guided.json` was written when it opened.
+ * @param {{ guide: { tree: string }, jobDir: string, guidedFile: string, prices: Record<string, any>, agent?: string, env?: NodeJS.ProcessEnv }} options
+ * @returns {number | null}
  */
 export const guidedCostOf = ({ guide, jobDir, guidedFile, prices, agent, env = process.env }) => {
   const paths = agent
