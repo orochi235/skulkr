@@ -32,24 +32,16 @@ Mike (2026-12-06 ~18:50), word for word: "let's do another 10 guided area fixes"
 
 Mike (2026-12-07 ~00:50), word for word: "let's do another 10 overnight. pass the baton as needed" (**kouhai t-1026**): 10 more rounds after t-1012's 16, same method, counted by rounds this chain runs; open them as fixer slots free, two fixers at all times, on the queue's areas with the most open (`scour queue ls --tenant weasel`).
 
-**State at skulkr-78's handoff (2026-12-07 ~02:15):** t-1012 settled (322-324 landed; 324 at 5c1345bce5). Toward
-t-1026's 10, opened 325-333 (9 of 10). Landed on weasel `main`: 325 `svg.smil` (4abc175bc9), 326 `ui.testing`
-(255c52aa34), 327 `svg.part4_2` (b3da5ef221), 329 `text.synthetic` (b4c9736ac1). Landing: **330 `svg.part4_1`**
-(`land330.log`), **331 `ui.overlays`** (`land331.log`). Fixing, their fixers subagents of skulkr-78, which stays alive to
-relay their reports: **332 `ui.components.transport`**, **333 `ui.components.Segmented`**. One round left to open (the
-queue's next by open: `geom.paths.corners`). **328 `svg.part4_3` is stranded, and fixing that is the first job:** its
-verify at 00613cd509 failed only on the flaky `LabLightbox.browser.test.tsx` pixel check (already in weasel's TODO, P2),
-and `--land` now says `land: no verified fix branch to land`, because `stackBranchFor` (`src/scourFixBase.mjs`) skips a
-branch whose verify failed at its current tip, so a flaky failure strands a guided branch until a new commit. Fix it in
-skulkr (a guided `--land` reruns the verify on a tip whose verify failed, since it verifies before the lock anyway), then
-`scour guide svg.part4_3` (takes it back up) and `--land` (`land328d.log`). Its fixer reported 26 of 28 (D3, D6
-dismissed, ruled). Rulings recorded this chain: svg.smil D107 fixed in 3a4584ad48, ui.testing D16 fixed in 7f11d4c5f1.
-Filed in weasel's TODO: svg biome errors (c3b2a06a73), ui/gestures' duplicate fixed-descendant checks (63ad47a658).
-Fixers' calls without a ruling went to weasel's `docs/unruled.md` (330: dash interpolation; 331: React Aria portal
-container). Also built this chain (Mike, 2026-12-07 ~00:50, word for word: "i should be able to set priority on
-ignored areas"): a tier rule holds a priority and an ignore stance apart (skulkr 236087e); the dashboard's tier route
-takes `on` only after its dev server restarts. Still open: form question q37 (labkit.trial.history D14), recorded when
-Mike answers.
+**State (skulkr-72, 2026-12-07 ~04:00):** t-1026's 10 are all opened (325-334). On weasel `main`: 325-331. Landing:
+**332 `ui.components.transport`** (`land332d.log`: its branch merged `main` to resolve a conflict with 331's overlay
+frames, skulkr 5547fb1 lets a merged branch verify), and **334 `geom.paths.corners`** with **333
+`ui.components.Segmented`** riding its train (`land334b.log`). skulkr-78 has closed; its guide locks are stale, so
+`scour guide <area>` retakes are ours. Once 332-334 are in `main`, settle t-1026 and tell Mike in one line. Built this
+chain: a guided `--land` reverifies its own branch after a flaky failure at its tip (7b5244e). Wait patterns must
+include `left out`: a guided branch left out of its batch still ends `land: main fast-forwarded`. Leftovers filed in
+weasel's TODO and PERF (`crossingsAmong` 2x slower after 334's D7). 332's repair replaced the Transport and ZoomControl
+stories' `useArgs` with `useArgState`: a click in the story no longer updates forge's controls panel. Still open: form
+question q37 (labkit.trial.history D14), recorded when Mike answers.
 
 **Rulings (Mike 2026-12-06 ~22:20: "questions waiting for a ruling").** Four triage agents proposed a ruling for each of weasel's 107 design-sized defects (`/private/tmp/claude-501/s/604739476870/scratchpad/triage/g1-g4.jsonl`); `record.py g<N>.jsonl` there files TODO entries and records them. g1 recorded; g2-g4 were recording at handoff (check `scour rule --tenant weasel` for what is left; rerunning record.py on a group re-rules nothing harmful but re-tries every line). **Done (skulkr-c1, 22:45): the questions are on the rulings form** (q35 corners under uneven scale, q36 313's D9; the rest repeat cards q01, q10, q20, q21, q23, q31, q34 under new area names, added to their refs). Was: (`triage/g<N>.asks.json`, plus 313's D9). Group them: svg.paintServers D2, svg.smil D115, D116, and svg.part4_4 D4 are one decision (the published `NamespacedElement`/`NamespaceMeta` type vs its lossless round-trip promise); geom.paths.transform D31 and D40 are one (round corners under uneven scale); prefs-schema.kinds D8 is the form's existing q01 (map keys with a dot), so add its options to q01's card rather than a new card. A third session (not skulkr-5c) was ruling blits' questions from `/private/tmp/claude-501/s/020066237074/scratchpad/rulings/`; none overlap weasel's.
 
