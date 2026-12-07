@@ -56,6 +56,11 @@ D16, D17 `History.dropBranch`; 342 D5, D6; 343 D15), and `routing.interactions.a
 D21. Also from skulkr-72: queue-drag bolts (6400f4a, 2d8e349; backups `bumps.json.before-bolt-reset` beside each
 tenant's file, delete once the queues look right), `partition.tolerance` (177f825; blits stays at 1, Mike 2026-12-07).
 
+Mike (2026-12-07 ~12:45), word for word: "do 5 guided fix sessions using the top 4 items in the weasel fix queue",
+then "*top 5": one round each on the fix queue's top five (`scour queue ls --tenant weasel`): `routing` (345),
+`routing.interactions.dispatcher.gestures` (346), `symmetry`, `svg.part4_5`, `plot.gitgraph`. Two fixers at once,
+same method as t-1029.
+
 **Also skulkr-bf, 2026-12-07, Mike's asks:** "history should be sorted by age" (the Scour page's History pane: running
 runs by start, 4a09ae1); "i think it's fine if every split gives its entire pass history to each of its children",
 then "go": a split's part or a carry's fresh receiver counts its parent's passes since that parent's code last moved
