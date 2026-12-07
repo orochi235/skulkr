@@ -21,18 +21,12 @@ Open work on skulkr. Each entry says when it closes.
   delve re-reads fixed code and re-sights fixed defects (found 2026-12-06; 34 delves since 2026-11-30 followed a landing
   on the same ledger). Fixing it means a landing moving `reviewAt` as a spot fix does, and deciding whether `own`
   restarts there (a fresh `minPasses` after every fix run). Closes when a delve after a fix run reviews the landed code.
-- [ ] (P2) The re-delve experiment (Mike, 2026-12-06): 3 forced Codex passes (`scour delve --passes 3 --force`) on 8
-  areas a guided fix cleared (`geom.paths.transform`, `ui.testing`, `prefs.store`, `svg.properties`,
-  `ui.components.Properties.fields`, `prefs.edit.schema`, `prefs.edit.conditions`, `geom.paths.contours`; their
-  ledgers' `reviewAt` set by hand to weasel d793f27767, the old ledgers kept beside as `ledger.pre-refix.json`) against 8
-  never fixed (`renderer.culling`, `plot.marks`, `path-tools.constraints`, `labkit.annotations.panels`,
-  `kernel3d.camera`, `gestures.grammar`, `text.synthetic`, `ui.components.Badge.component`). It asks whether clearing an
-  area's defects lets Codex find more, faster, than a longer `minPasses` would. Count only passes whose `reviewed` is
-  d793f27767 in the treatment ledgers (the passes after the last occasion in each `ledger.pre-refix.json`). Measured
-  2026-12-06, 24 passes a group: fixed areas found 117 new (4.9 a pass; 56, 36, 25 by pass; 38% of findings new; $0.13
-  a defect), unfixed 28 (1.2 a pass; 10, 6, 12; 13%; $0.46). Closes when a sample of the fixed areas' new defects is
-  classed by whether their cited lines are in a fix commit's diff (new code) or older (hidden by the repeats), and the
-  answer recorded.
+  The re-delve experiment (Mike asked, 2026-12-06) says re-reading the landed code pays: 3 forced Codex passes on 8
+  areas a guided fix cleared, their `reviewAt` moved by hand to weasel d793f27767 (old ledgers beside as
+  `ledger.pre-refix.json`), found 115 new defects in 24 passes (4.8 a pass, $0.13 each), against 27 (1.1 a pass, $0.46)
+  on 8 never-fixed areas. By `git blame` of each cited line at d793f27767, 43 of the 115 sit on a line a `Defect:`
+  commit last wrote (code the fixes wrote or touched) and 72 on older code: 3.0 a pass, still 2.7 times the control's,
+  whose 27 all sit on older code. So clearing an area's defects uncovers older ones, not only the fixes' own.
 - [ ] (P3) The landing speedups of 2026-12-06 are barely measured on real landings: a guided `--land` verifying before
   it boards and skipping the preflight, the first capstone cycle's repairs beside `main`'s check, and a red landing
   lending the merge lock while its repairs run (`lendMergeLock` in `src/runs.mjs`). Baseline from
