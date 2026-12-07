@@ -8,7 +8,7 @@ export function StageBadge({ stage, repairs = [] }: { stage: ScourLanding['stage
   const [r] = repairs;
   return (
     <span className={`${s.stage} ${s[stage]}`} title={r ? repairs.map((x) => `waiting on a ${x.kind} repair of ${x.area}'s branch, ${x.phase}`).join('; ') : undefined}>
-      <span className={s.stageIndex}>{LANDING_STAGES.indexOf(stage) + 1}</span>{stage}{r && ` · ${r.kind === 'conflict' ? 'conflict ' : ''}${r.phase}`}
+      <span className={s.stageIndex}>{LANDING_STAGES.indexOf(stage)}</span>{stage}{r && ` · ${r.kind === 'conflict' ? 'conflict ' : ''}${r.phase}`}
     </span>
   );
 }
