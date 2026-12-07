@@ -4,6 +4,7 @@ import { auditNodeSpecs, backToFront, createAuditScene, frameIdOf, syncAuditScen
 import { AUDIT_PAINTER, backHatchSegmentsIn, outline, pipCountOf, pipsPerRowIn, type AuditCellData } from './auditPainter';
 import { ICON, layoutMap } from './mapLayout';
 import { phasesOf } from './phases';
+import { breathIdOf, breathe } from './breathLayer';
 import { rampAt } from './heat';
 import fixture from './fixture.map.json';
 import type { SkulkrMap } from './skulkrMap.types';
@@ -69,6 +70,19 @@ describe('the audit scene', () => {
     expect(cellOf(scene, 'core.ops').live).toBe(PALETTE.phase.fix);
     expect(cellOf(scene, 'core.debug').live).toBe(PALETTE.phase.reviewed);
     expect(cellOf(scene, 'geom').live).toBeUndefined();
+  });
+
+  it("breathes a live cell's copy on the breath layer, leaving the map's layer unchanged", () => {
+    const scene = createAuditScene();
+    syncAuditScene(scene, auditNodeSpecs(map.areas, layoutMap(map.areas, 900, 400), PALETTE, phasesOf(map.runs)));
+    const copy = scene.get(breathIdOf('core.ops'))!;
+    expect(copy).toMatchObject({ layer: 'breath', parent: null, pickable: false });
+    expect(scene.nodesOnLayer('breath').map((n) => n.id)).toEqual(expect.arrayContaining([breathIdOf('core.debug')]));
+    expect(scene.get(breathIdOf('geom'))).toBeUndefined();
+    const mapBefore = scene.nodesOnLayer('map').map((n) => n.data);
+    breathe(scene, [breathIdOf('core.ops')], 0.25);
+    expect((scene.get(breathIdOf('core.ops'))!.data as AuditCellData).pulse).toBe(0.25);
+    expect(scene.nodesOnLayer('map').map((n) => n.data)).toEqual(mapBefore);
   });
 
   it("breathes and glows a live area in the color its page names, over its phase's", () => {

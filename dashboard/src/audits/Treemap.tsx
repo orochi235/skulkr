@@ -5,10 +5,11 @@ import type { Hud } from '@weasel-js/hud';
 import { useAnimator } from '@weasel-js/animator/react';
 import { usePrefersReducedMotion, watchResize } from '@weasel-js/react';
 import * as presets from '@weasel-js/editing/presets';
-import { auditNodeSpecs, breathe, flashRecut, syncAuditScene, type AuditPalette, type AuditScene } from './auditScene';
+import { auditNodeSpecs, flashRecut, syncAuditScene, type AuditPalette, type AuditScene } from './auditScene';
 import { layoutMap } from './mapLayout';
 import { MapArrow, pointedBoxIn } from './MapArrow';
 import { breathAt, clockNow } from './breath';
+import { breathIdOf, breathe } from './breathLayer';
 import { heatScaleOf, type HeatScale } from './areaData';
 import { HeatLegend } from './HeatLegend';
 import { LockMark } from './Marks';
@@ -22,10 +23,13 @@ import type { AuditArea } from './skulkrMap.types';
 import s from './Treemap.module.css';
 
 const FEATURES = [presets.pick];
-const SELECTION_OPTIONS = { mode: 'single' } as const;
 // The selection traces each cell's silhouette, so a raised one is outlined as the block it is drawn as; cells drawn over
-// it cover it, the covered part still showing faintly through them.
-const LAYERS = { selectionOverlay: { outline: { follow: 'shape' as const, width: 2, mask: { hidden: 0.35 } } } };
+// it cover it, the covered part still showing faintly through them. The map's painter reads only its nodes, so each
+// scene layer is kept while nothing on it changes: the map holds still while the live cells breathe over it.
+const LAYERS = {
+  scene: { cache: true },
+  selectionOverlay: { outline: { follow: 'shape' as const, width: 2, mask: { hidden: 0.35 } } },
+};
 
 export interface TreemapProps {
   readonly scene: AuditScene;
@@ -84,7 +88,7 @@ const NO_GLYPHS: Readonly<Record<string, string>> = {};
 /** How long a recut area's outline takes to fade, from the moment it shows. */
 const RECUT_FADE_MS = 1800;
 const FRAME_LEG_MS = 3_600_000;
-/** The breath's steps a second: each repaints the whole map, which took a tab's every core at the display's rate. */
+/** The breath's steps a second: each redraws the live cells' copies over the map (`breathLayer.ts`). */
 const BREATH_STEPS_PER_S = 12;
 const HALF_STOPS = Array.from({ length: MAX_HALVES + 1 }, (_, i) => i);
 
@@ -169,7 +173,7 @@ export function Treemap({ scene, selection, areas, palette, phases, estimates, o
 
   // Keyed by the ids themselves, so a map refresh that leaves the same cells live does not restart the breath.
   const liveKey = areas.filter((a) => a.status === 'tonight').map((a) => a.id).join('\n');
-  const liveIds = useMemo(() => (liveKey ? liveKey.split('\n').map(asNodeId) : []), [liveKey]);
+  const liveIds = useMemo(() => (liveKey ? liveKey.split('\n').map(breathIdOf) : []), [liveKey]);
   const animator = useAnimator();
   const still = usePrefersReducedMotion();
   useEffect(() => {
@@ -220,7 +224,6 @@ export function Treemap({ scene, selection, areas, palette, phases, estimates, o
           scene={scene}
           features={FEATURES}
           selection={selection}
-          selectionOptions={SELECTION_OPTIONS}
           layers={LAYERS}
           backgroundFill={{ color: palette.panel }}
           animator={animator}

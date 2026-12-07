@@ -8,6 +8,7 @@ import { grayOf, heatColorOf, rampAt } from './heat';
 import type { MapCell, MapFrame } from './mapLayout';
 import type { AuditPhase } from './phases';
 import type { AuditArea } from './skulkrMap.types';
+import { breathSpecFor } from './breathLayer';
 
 /** The colors the map paints in, read off the page's theme. */
 export interface AuditPalette {
@@ -29,12 +30,13 @@ export interface AuditPalette {
   readonly font: { readonly ui: string; readonly numeric: string };
 }
 
-export type AuditLayer = 'map';
+/** The map, and over it the copies of its live cells that breathe (`breathLayer.ts`). */
+export type AuditLayer = 'map' | 'breath';
 export type AuditScene = Scene<AuditNodeData, AuditLayer, RectPose>;
 
 /** An empty map, its painter registered with it. */
 export function createAuditScene(): AuditScene {
-  const scene = createScene<AuditNodeData, AuditLayer, RectPose>({ systemLayers: [{ id: 'map' }] });
+  const scene = createScene<AuditNodeData, AuditLayer, RectPose>({ systemLayers: [{ id: 'map' }, { id: 'breath' }] });
   nodeShapesOf(scene).register(AUDIT_PAINTER);
   return scene;
 }
@@ -50,6 +52,8 @@ export const frameIdOf = (name: string): NodeId => asNodeId(`package:${name}`);
 export interface AuditNodeSpec {
   readonly id: NodeId;
   readonly parent: NodeId | null;
+  /** The map's own layer when absent. */
+  readonly layer?: AuditLayer;
   readonly pickable: boolean;
   readonly pose: RectPose;
   readonly data: AuditNodeData;
@@ -195,6 +199,7 @@ export function auditNodeSpecs(
   const byId = new Map(areas.map((a) => [a.id, a]));
   const frameBox = new Map(layout.frames.map((f) => [f.name, f]));
   const out: AuditNodeSpec[] = [];
+  const breaths: AuditNodeSpec[] = [];
   // Frames come in the order the layout made them, each after its parent; cells after every frame.
   for (const f of layout.frames) {
     const parent = f.parent === null ? undefined : frameBox.get(f.parent);
@@ -218,8 +223,9 @@ export function auditNodeSpecs(
       id: asNodeId(c.id), parent: rises || c.parent === null ? null : frameIdOf(c.parent), pickable: true,
       pose: poseIn(c, parent), data: rise > 0 ? { ...shown, rise } : shown,
     });
+    if (data.live) breaths.push(breathSpecFor(c.id, poseIn(c, undefined), rise > 0 ? { ...shown, rise } : shown));
   }
-  return out;
+  return [...out, ...breaths];
 }
 
 /** Whether `b` sits where `a`'s walls and lid rise into, above or to the right of it, so `a` must be drawn after `b`. */
@@ -265,7 +271,7 @@ export function syncAuditScene(scene: AuditScene, specs: readonly AuditNodeSpec[
     for (const spec of specs) {
       const node = scene.get(spec.id);
       if (!node) {
-        scene.add({ id: spec.id, kind: 'mark', layer: 'map', parent: spec.parent, pose: spec.pose, data: spec.data, ...(spec.pickable ? {} : { pickable: false }) });
+        scene.add({ id: spec.id, kind: 'mark', layer: spec.layer ?? 'map', parent: spec.parent, pose: spec.pose, data: spec.data, ...(spec.pickable ? {} : { pickable: false }) });
         continue;
       }
       if (node.parent !== spec.parent) scene.move(spec.id, spec.parent);
@@ -296,16 +302,6 @@ export function flashRecut(scene: AuditScene, ids: readonly NodeId[], color: str
       if (node?.data.kind !== 'audit-cell') continue;
       const { recut: _, ...rest } = node.data;
       scene.update(id, { data: opacity > 0 ? { ...rest, recut: { color, opacity } } : rest });
-    }
-  });
-}
-
-/** Set the breath (`breath.ts`) on every cell a live run holds. */
-export function breathe(scene: AuditScene, ids: readonly NodeId[], pulse: number): void {
-  scene.untracked(() => {
-    for (const id of ids) {
-      const node = scene.get(id);
-      if (node?.data.kind === 'audit-cell' && node.data.pulse !== pulse) scene.update(id, { data: { ...node.data, pulse } });
     }
   });
 }

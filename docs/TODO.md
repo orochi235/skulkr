@@ -265,10 +265,13 @@ Open work on skulkr. Each entry says when it closes.
 - [ ] (P1) The dashboard's Scour page keeps a tab at 150–180% CPU while nobody touches it, whenever an area is live
   (2026-11-26; profiled 2026-12-07 over CDP on the dev server). Fixed so far: a poll answering the same listing no
   longer re-renders every row (it did every 5 s; four polls in a row were byte-identical), and the map's breath steps
-  12 times a second rather than every frame. Left: each breath step repaints the whole treemap, 100–550 ms a frame,
-  about 85% of it weasel's renderer re-tessellating every cell's strokes (`drawStream`, `ribbonMesh`,
-  `expandPolyline`) though only the live cells changed; with no area live the page is near idle. Ways out: draw the
-  breath on its own layer over the live cells, or have weasel keep a layer's meshes while its commands are unchanged.
+  12 times a second rather than every frame. Each breath step used to repaint the whole treemap, 100–550 ms a frame,
+  mostly weasel re-tessellating every cell's strokes, because a scene canvas layer had no `deps` and so was neither
+  cached nor retained. Now (2026-12-07, unmeasured: the machine sat at load 50–60) the live cells breathe as copies on
+  their own `breath` layer (`breathLayer.ts`), and the map's scene slot sets weasel's new `cache: true`, so the map
+  layer should be kept while only the copies change. That option is on weasel branch `scene-layer-cache` (632ae376c0),
+  ready for weasel's next batch; the dashboard's alpo link serves that worktree until it merges, then goes back to
+  `~/src/weasel`. Left: measure a Scour page with live areas, idle and busy, against the numbers above.
   Also left: a listing that did change still re-renders every `DelveList` row (no memo boundary per row). Closes when
   a Scour page with live areas costs next to nothing.
 
