@@ -46,8 +46,8 @@
 
 .question { --tile: var(--wzl-warning); }
 
-/* Ruled out of the pipeline and tracked elsewhere. */
-.filed { --tile: var(--wzl-info); }
+/* Ruled out of the pipeline and tracked elsewhere: canary yellow, by request, so it stands out from the question's amber. */
+.filed { --tile: #ffef00; }
 
 .notFixed { --tile: var(--wzl-danger); }
 
