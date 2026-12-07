@@ -110,6 +110,11 @@ Verify failures so far, each now a line of the brief: browser tests the fixer ne
 fleet. Filed in weasel's TODO from fixers' reports: CSS finite iterations unrolled, three SVG text import gaps, an
 animated stroke losing its authored width, `assignRef` dropping a callback ref's cleanup.
 
+Mike (2026-12-07 ~14:50), word for word: "let's do 10 guided fixes on weasel" (**kouhai t-1046**): 10 rounds, same
+method as t-1029, counted by rounds this chain runs, on the queue's most-open areas. Opened: 350 `editing.tools`, 351
+`forge.shell.issues` (22 open each). Next by open: `labkit.canvas.camera`, `labkit.loupe.lens.api`,
+`labkit.state.records`, `prefs-schema.status`, `quantity.catalog`, `ui.components.part4_2` (22 each).
+
 ## Next (2026-12-06, session 01SfWvng)
 
 - **Mike (2026-12-06 ~00:05): "start on the todos we added, starting with the priority slider"; then (~00:30) "more
