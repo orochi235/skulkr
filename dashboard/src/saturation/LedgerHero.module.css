@@ -48,8 +48,10 @@
 /* A stat set at its start, label and figure both, where the rest end-align. */
 .start { align-items: flex-start; }
 
-/* An estimated count: set in sky blue, apart from the counted ones. */
-.estimate .value { color: var(--sk-estimate); }
+/* An estimated count: set in sky blue, apart from the counted ones. A `.figure` outside the hero takes its tone itself
+ * (`nextNewFigureClassOf`). */
+.estimate .value,
+.estimate.figure { color: var(--sk-estimate); }
 
 /* A hung `%` (`heroPercentOf`), in the digits' own color, as tall in ink as the hung `$` and level with it. At weight
  * 400 the `$`'s ink is 0.961 of its em and the `%`'s 0.821, so the `%` is set 55% × 1.17; at line-height 1 their
@@ -74,8 +76,9 @@
 }
 .stat:has(.usd) { margin-inline-start: calc(var(--wzl-font-size-xl) * 1.1 * 0.2); }
 
-/* A next defect priced past the limit a delve stops at. */
-.over .value { color: var(--wzl-warning); }
+/* A figure past the threshold a delve stops at. */
+.over .value,
+.over.figure { color: var(--wzl-warning); }
 
 /* The opening price standing in for an area's own, which needs two passes: lighter, in the counts' color, not the estimate's. */
 .opening .value {

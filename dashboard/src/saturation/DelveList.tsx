@@ -8,7 +8,7 @@ import { QueueFrame, queueCells } from './QueueFrame';
 import { BumpMark, StatusMarks } from './queueMarks';
 import { sortedRows, type QueueSort } from './queueOrder';
 import type { OrderQueue } from './QueueRows';
-import { passUnderWayOf } from './LedgerHero';
+import { nextNewFigureClassOf, passUnderWayOf } from './LedgerHero';
 import type { ListedLedger } from './saturation.types';
 import { SpotGlyph } from './SpotGlyph';
 import { useQueueCut, type RunAreas } from './useQueueCut';
@@ -61,7 +61,7 @@ export function DelveList({ queue, planned, cut, delving, ledgers, bumped, spott
     return (
       <>
         <span className={s.num}>{ledger?.counts.open ?? '–'}</span>
-        <span className={s.num}>{ledger?.nextNew == null ? '–' : <QuantityText value={ledger.nextNew} display={WHOLE_PERCENT} />}</span>
+        <span className={s.num}>{ledger?.nextNew == null ? '–' : <span className={nextNewFigureClassOf(ledger)}><QuantityText value={ledger.nextNew} display={WHOLE_PERCENT} /></span>}</span>
         <span className={`${s.num} ${s.left}`}>{estimate(ledger?.unseen ?? null, 0)}</span>
       </>
     );

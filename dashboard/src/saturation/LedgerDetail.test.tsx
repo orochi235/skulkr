@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { defectGroupsOf, fixFactsOf, tableGroupsOf } from './LedgerDetail';
-import { leftStatOf, limitStatOf, nextDefectStatOf, nextNewStatOf, passStatOf } from './LedgerHero';
+import { leftStatOf, limitStatOf, nextDefectStatOf, nextNewFigureClassOf, nextNewStatOf, passStatOf } from './LedgerHero';
 import { heroCountsOf } from './fixStatus';
 import type { SaturationLedger } from './saturation.types';
 import hero from './LedgerHero.module.css';
@@ -72,6 +72,12 @@ describe("the hero's thresholds", () => {
     expect(amber(passStatOf(at({ occasions: 8 }), null)[2])).toBe(false);
     expect(amber(passStatOf(at({}), null)[2])).toBe(true);
     expect(amber(nextNewStatOf(at({ nextNew: 0.1, stops: undefined }), 'x')[2])).toBe(false);
+  });
+
+  it("colors the delve queue's chance as the hero's next new: amber under the stop rule's, sky blue above", () => {
+    expect(amber(nextNewFigureClassOf(at({})))).toBe(false);
+    expect(nextNewFigureClassOf(at({})).split(' ')).toContain(hero.estimate);
+    expect(amber(nextNewFigureClassOf(at({ nextNew: 0.1 })))).toBe(true);
   });
 });
 

@@ -54,13 +54,23 @@ export const heroUsdOf = (n: number | null): ReactNode =>
 /** A chance as a hero figure: in whole percent, its `%` hung out of flow so the digits alone take the cell. */
 const heroPercentOf = (n: number | null): ReactNode => (n === null ? '–' : <QuantityText value={n} display={WHOLE_PERCENT} hang />);
 
+/** Whether a ledger's chance of a new finding next pass is under the stop rule's. */
+export const nextNewPastOf = (ledger: Pick<SaturationLedger, 'nextNew' | 'stops'>): boolean => {
+  const stop = ledger.stops?.nextNew;
+  return ledger.nextNew !== null && stop != null && ledger.nextNew < stop;
+};
+
+/** The classes that color a ledger's next-new chance outside the hero (the delve queue's Chance) as the hero does: sky
+ *  blue, amber once under the stop rule's. */
+export const nextNewFigureClassOf = (ledger: Pick<SaturationLedger, 'nextNew' | 'stops'>): string =>
+  `${s.figure} ${toneAt(s.estimate, nextNewPastOf(ledger))}`;
+
 /** The chance the next pass finds something new, in tone `tone`, label and figure set at its start; amber once it is
  *  under the stop rule's. */
 export const nextNewStatOf = (ledger: SaturationLedger, tone: string): Stat => {
   const stop = ledger.stops?.nextNew;
-  const past = ledger.nextNew !== null && stop != null && ledger.nextNew < stop;
   const what = 'The estimated chance that the next pass finds a defect no pass has found yet.';
-  return ['next new', heroPercentOf(ledger.nextNew), `${toneAt(tone, past)} ${s.start}`, stop != null ? `${what} A delve stops once this is under ${percent(stop)}.` : what];
+  return ['next new', heroPercentOf(ledger.nextNew), `${toneAt(tone, nextNewPastOf(ledger))} ${s.start}`, stop != null ? `${what} A delve stops once this is under ${percent(stop)}.` : what];
 };
 
 /** The pass under way in a live delve, amber at the last one its `max` allows. */
