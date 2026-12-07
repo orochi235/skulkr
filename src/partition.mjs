@@ -9,6 +9,7 @@
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { groupByImports, importsAt } from './partitionGroups.mjs';
 
 const tree = () => ({ files: [], dirs: new Map(), count: 0, lines: 0 });
 
@@ -37,9 +38,10 @@ const allFiles = (node) => [...node.files, ...[...node.dirs.values()].flatMap(al
 
 const fits = (p, files, lines) => files <= p.maxFiles && !(lines > p.maxLines);
 
-const chunk = (p, id, files, linesOf) => {
+const chunk = (p, id, files, linesOf, imports) => {
   const total = files.reduce((s, f) => s + linesOf(f), 0);
   if (fits(p, files.length, total)) return [{ id, files }];
+  if (imports) return groupByImports(files, p, linesOf, imports).map((f, i) => ({ id: `${id}.part${i + 1}`, files: f }));
   const parts = Math.max(Math.ceil(files.length / p.maxFiles), p.maxLines ? Math.ceil(total / p.maxLines) : 1);
   if (!p.maxLines) {
     const size = Math.ceil(files.length / parts);
@@ -66,23 +68,23 @@ const chunk = (p, id, files, linesOf) => {
   return cut.map((f, i) => ({ id: `${id}.part${i + 1}`, files: f }));
 };
 
-const split = (p, dir, node, linesOf) => {
+const split = (p, dir, node, linesOf, imports) => {
   if (fits(p, node.count, node.lines)) return [{ id: p.areaId(dir), files: allFiles(node).sort() }];
   const own = [...node.files];
   const areas = [];
   for (const [name, child] of [...node.dirs].sort(([a], [b]) => (a < b ? -1 : 1))) {
     if (child.count < p.minFiles) own.push(...allFiles(child));
-    else areas.push(...split(p, `${dir}/${name}`, child, linesOf));
+    else areas.push(...split(p, `${dir}/${name}`, child, linesOf, imports));
   }
-  return own.length > 0 ? [...chunk(p, p.areaId(dir), own.sort(), linesOf), ...areas] : areas;
+  return own.length > 0 ? [...chunk(p, p.areaId(dir), own.sort(), linesOf, imports), ...areas] : areas;
 };
 
 /** The areas `paths` (repo-relative, any order) fall into, sorted by id; `lines` maps a path to its line count, which
- *  only `partition.maxLines` reads. */
-export const partition = (cfg, paths, lines = new Map()) => {
+ *  only `partition.maxLines` reads, and `imports` each path to those it imports, which only `chunkBy: 'imports'` reads. */
+export const partition = (cfg, paths, lines = new Map(), imports = undefined) => {
   const linesOf = (path) => lines.get(path) ?? 0;
   const roots = build(cfg, [...new Set(paths)].filter(cfg.partition.isSource).sort(), linesOf);
-  const areas = [...roots].flatMap(([dir, node]) => split(cfg.partition, dir, node, linesOf)).sort((a, b) => (a.id < b.id ? -1 : 1));
+  const areas = [...roots].flatMap(([dir, node]) => split(cfg.partition, dir, node, linesOf, cfg.partition.chunkBy === 'imports' ? imports ?? new Map() : undefined)).sort((a, b) => (a.id < b.id ? -1 : 1));
   const twice = areas.filter((a, i) => i > 0 && areas[i - 1].id === a.id).map((a) => a.id);
   if (twice.length > 0) throw new Error(`partition.areaId names two directories ${[...new Set(twice)].join(', ')}: each area needs its own id`);
   return areas;
@@ -91,7 +93,9 @@ export const partition = (cfg, paths, lines = new Map()) => {
 export const partitionAt = (cfg, root, ref = 'HEAD') => {
   const spec = cfg.partition.pathspec;
   const out = execFileSync('git', ['ls-tree', '-r', '--name-only', '-z', ref, ...(spec.length ? ['--', ...spec] : [])], { cwd: root, encoding: 'utf8', maxBuffer: 1 << 28 });
-  return partition(cfg, out.split('\0').filter(Boolean), cfg.partition.maxLines ? linesAt(root, ref, spec) : undefined);
+  const paths = out.split('\0').filter(Boolean);
+  const sources = cfg.partition.chunkBy === 'imports' ? paths.filter(cfg.partition.isSource) : [];
+  return partition(cfg, paths, cfg.partition.maxLines ? linesAt(root, ref, spec) : undefined, sources.length ? importsAt(root, ref, sources) : undefined);
 };
 
 /** Each file's line count at `ref`, from `git grep -c` (which leaves out empty files). */

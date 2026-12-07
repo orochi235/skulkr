@@ -45,6 +45,8 @@ export const DEFAULTS = {
     maxFiles: 50,
     /** Unset, an area's size is counted in files alone; set, an area also holds at most this many lines. */
     maxLines: undefined,
+    /** How a directory over the caps is cut into parts: `'path'`, runs in path order; `'imports'`, files that import each other together. */
+    chunkBy: 'path',
     minFiles: 10,
     /** An area's id from its directory; the default joins the path with dots. */
     areaId: (dir) => dir.replace(/\//g, '.'),

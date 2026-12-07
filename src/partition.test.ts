@@ -110,6 +110,44 @@ describe('maxLines', () => {
   });
 });
 
+describe("chunkBy: 'imports'", () => {
+  const byImports = resolveConfig({ partition: { maxFiles: 2, minFiles: 3, chunkBy: 'imports' } });
+
+  it('puts files that import each other in one part, where path order would split them', () => {
+    const paths = ['src/a.ts', 'src/b.ts', 'src/c.ts', 'src/d.ts'];
+    const imports = new Map([['src/a.ts', new Set(['src/c.ts'])], ['src/b.ts', new Set(['src/d.ts'])]]);
+    expect(partitionWith(byImports, paths, undefined, imports).map((a) => a.files)).toEqual([
+      ['src/a.ts', 'src/c.ts'],
+      ['src/b.ts', 'src/d.ts'],
+    ]);
+    expect(partitionWith(resolveConfig({ partition: { maxFiles: 2, minFiles: 3 } }), paths).map((a) => a.files)).toEqual([
+      ['src/a.ts', 'src/b.ts'],
+      ['src/c.ts', 'src/d.ts'],
+    ]);
+  });
+
+  it('reads the imports from the commit', () => {
+    const root = mkdtempSync(join(tmpdir(), 'skulkr-imports-'));
+    try {
+      mkdirSync(join(root, 'src'), { recursive: true });
+      writeFileSync(join(root, 'src/a.ts'), "import { c } from './c.js';\n");
+      writeFileSync(join(root, 'src/b.ts'), "export * from './d';\n");
+      writeFileSync(join(root, 'src/c.ts'), 'export const c = 1;\n');
+      writeFileSync(join(root, 'src/d.ts'), 'export const d = 1;\n');
+      const git = (...args: string[]) => execFileSync('git', ['-C', root, ...args], { stdio: 'ignore' });
+      git('init', '-q', '-b', 'main');
+      git('add', '.');
+      git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'files');
+      expect(partitionAt(byImports, root).map((a) => a.files)).toEqual([
+        ['src/a.ts', 'src/c.ts'],
+        ['src/b.ts', 'src/d.ts'],
+      ]);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+});
+
 describe('skulkr partition', () => {
   it('writes the partition file while it is uncommitted, and after only with --write', () => {
     const { root, cfg, git } = project();

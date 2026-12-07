@@ -40,6 +40,7 @@ export default {
     exclude: [/\.test\./, /(^|\/)fixtures\//], // regular expressions a source path must not match
     maxFiles: 50,                     // an area holds at most this many files
     maxLines: undefined,              // and, when set, at most this many lines (a longer file is an area alone)
+    chunkBy: 'path',                  // a directory over the caps is cut in path order; 'imports' keeps files that import each other together
     minFiles: 10,                     // a smaller subdirectory is read with its parent's own files
     areaId: (dir) => dir.replace(/\//g, '.'), // an area's id from its directory
   },
