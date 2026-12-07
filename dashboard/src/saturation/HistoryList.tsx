@@ -78,7 +78,7 @@ export function HistoryList({ rows, picked, onPick }: { rows: readonly ScourHist
         {rows.slice(0, SHOWN).map((r) => {
           const id = r.ledger ?? r.area ?? r.areas?.[0] ?? '';
           return (
-            <li key={`${r.kind}-${r.run ?? r.round ?? ''}-${id}-${r.from ?? ''}`} className={id === picked ? `${s.row} ${s.picked}` : s.row}>
+            <li key={`${r.kind}-${r.run ?? r.round ?? ''}-${id}-${r.from ?? ''}-${r.ended ?? r.started ?? ''}`} className={id === picked ? `${s.row} ${s.picked}` : s.row}>
               <button type="button" className={`${s.cells} ${s.pick}`} title={historyTitleOf(r)} onClick={() => id && onPick(id)}>
                 <span className={`${s.num} ${s.when}`}>{ageText(r.running ? r.started : r.ended ?? r.started, now.getTime())}</span>
                 <DoesPill does={r.kind === 'fix' && r.spot ? 'spot' : r.kind === 'fix' && r.guided ? 'guided' : r.kind} className={s.kind} />
