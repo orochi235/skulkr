@@ -215,7 +215,8 @@ const moveTo = (ctx, tip, base) => {
 /** Fix run `n`'s `batches` of ledger `id`, one at a time, recorded in `runDir`, then its landing. `seed` is the run's
  *  record when `--land` lands an earlier run's branch, which this run then keeps instead of starting one. */
 const fixBatches = async (cfg, runner, root, id, ledger, batches, n, runDir, args, say, seed = null, again = true) => {
-  const stacked = args.on === undefined ? stackBranchFor(cfg, root, id) : null;
+  const reverify = { reverify: seed?.guided ? n : null };
+  const stacked = args.on === undefined ? stackBranchFor(cfg, root, id, fixRunsIn(cfg), reverify) : null;
   const on = args.on ?? stacked ?? cfg.git.main;
   const commit = freezeCommitOf(cfg, root, on);
   const git = gitIn(root);
@@ -289,7 +290,7 @@ const fixBatches = async (cfg, runner, root, id, ledger, batches, n, runDir, arg
       say(`batch ${b.n}: ${tally || 'no verdicts read'}; ${result.commits} commits${applied ? ` on ${branch}` : ''}; verify ${result.verify?.ok === false ? 'failed' : result.verify ? 'passed' : 'not run'}; $${costUsd.toFixed(2)}`);
     }
     // The area's newest branch holds every unlanded fix, this run's and any it stacked on.
-    const newest = stackBranchFor(cfg, root, id);
+    const newest = stackBranchFor(cfg, root, id, fixRunsIn(cfg), reverify);
     const tip = newest ? git('rev-parse', newest) : null;
     let verdict;
     if (!newest) say('land: no verified fix branch to land');

@@ -40,7 +40,9 @@ export const verifyGuidedBatch = async (ctx, record, runDir, id, attempt = 1) =>
   frozen('checkout', '--quiet', '--detach', on);
   Object.assign(ctx, { commit: on, base: baseOf(git, on, ctx.cfg), frozenTree: frozen('rev-parse', 'HEAD^{tree}') });
   const area = { id: `${id}~b${b.n}`, files: [...new Set(own.flatMap((x) => x.defects.flatMap((d) => d.files ?? [])))] };
-  const label = `guided-${tip.slice(0, 10)}${attempt > 1 ? `-r${attempt}` : ''}`;
+  // A tip whose verify failed before gets a fresh job name, so the runner reruns it rather than reusing the failed job.
+  const round = (b.verify?.tip === tip ? (b.verify.round ?? 1) : 0) + attempt;
+  const label = `guided-${tip.slice(0, 10)}${round > 1 ? `-r${round}` : ''}`;
   const dir = join(runDir, 'jobs', area.id, label);
   mkdirSync(dir, { recursive: true });
   const mbox = join(runDir, 'jobs', area.id, `${label}.mbox`);
@@ -48,7 +50,7 @@ export const verifyGuidedBatch = async (ctx, record, runDir, id, attempt = 1) =>
   try {
     ctx.say(`verify ${b.branch}: checking the guided commits before the landing`);
     const verdict = await checkedIn(ctx, area, dir, mbox, label);
-    b.verify = { ...summaryOf(verdict), tip };
+    b.verify = { ...summaryOf(verdict), tip, ...(round > 1 ? { round } : {}) };
     ctx.say(`verify ${b.branch}: ${verdict.ok ? 'passed' : verdictText(verdict)}`);
     return verdict;
   } finally {
