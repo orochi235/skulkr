@@ -24,8 +24,9 @@ afterEach(() => {
   for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true });
 });
 
-/** A checkout whose two area branches each add a test at the end of one file, so the second conflicts with the first. */
-const round = () => {
+/** A checkout whose two area branches each add a test after the first line of one file, so the second conflicts with the
+ *  first; `tail` follows the line in every version. */
+const round = (tail = '') => {
   const root = scratch();
   const git = gitIn(root);
   git('init', '-q', '-b', 'main');
@@ -37,11 +38,11 @@ const round = () => {
     git('add', '-A');
     git('commit', '-q', '-m', message);
   };
-  put('one\n', 'base');
+  put(`one\n${tail}`, 'base');
   const commit = git('rev-parse', 'HEAD');
   for (const id of ['part1', 'part2']) {
     git('checkout', '-q', '-b', `audit5-${id}`, commit);
-    put(`one\n${id} test\n`, `fix ${id}`);
+    put(`one\n${id} test\n${tail}`, `fix ${id}`);
   }
   git('checkout', '-q', 'main');
   return { root, git, commit, branches: ['audit5-part1', 'audit5-part2'] };
@@ -85,6 +86,14 @@ describe('a conflict repair', () => {
     expect(git('log', '-1', '--format=%P %s').split(' ').length).toBeGreaterThan(2);
     expect(git('log', '-1', '--format=%s')).toBe(`Merge branch 'audit5-part2' into ${made.name}`);
     expect(said).toEqual(['batch: audit5-part2 merged after a conflict repair of src/api.test.ts']);
+  });
+
+  it('merges a resolution whose patch ends on a blank line of context', async () => {
+    const r = round('\n');
+    const made = makeBatch(cfgFor(scratch()), r.root, { round: 5, date: '2026-11-23', commit: r.commit, branches: r.branches });
+    const merged = await resolveConflicts({ made, kept: new Map(), resolve: keepBoth(r.root, scratch()), say: () => {} });
+    expect(merged).toEqual(['audit5-part2']);
+    expect(readFileSync(join(made.tree, 'src/api.test.ts'), 'utf8')).toBe('one\npart1 test\npart2 test\n\n');
   });
 
   it('reuses a kept resolution on a rebuilt batch rather than repairing again', async () => {

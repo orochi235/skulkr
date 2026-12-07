@@ -14,6 +14,9 @@ import { JOB_IN } from './config.mjs';
 import { atLandingPriority, checkedIn, repairJob, summaryOf } from './repair.mjs';
 import { verdictText, verifyOf } from './verify.mjs';
 
+/** git in `cwd`, its output untrimmed, for a patch. */
+const patchIn = (cwd) => gitIn(cwd, { trim: false });
+
 const BOT = ['-c', 'user.name=skulkr', '-c', 'user.email=skulkr@localhost'];
 const tryGit = (git, ...args) => {
   try {
@@ -77,7 +80,7 @@ export const resolutionIn = (tree, mbox, paths) => {
   if (commits.length < 2) return { error: 'the repair committed nothing' };
   const marked = markedIn(tree, paths);
   if (marked.length) return { error: `conflict markers left in ${marked.join(', ')}` };
-  return { patch: git('diff', '--binary', commits[0], 'HEAD') };
+  return { patch: patchIn(tree)('diff', '--binary', commits[0], 'HEAD') };
 };
 
 /** The paths each union resolution (by patch) settled, so a rebuilt batch reusing it keeps its trailer. */
@@ -126,7 +129,7 @@ export const unionResolution = (root, marked, branch) => {
       writeFileSync(join(marked.tree, path), `${git('merge-file', '--union', '-p', ...files)}\n`);
     }
     git('add', '--', ...marked.paths);
-    return { patch: git('diff', '--cached', '--binary', marked.snapshot) };
+    return { patch: patchIn(marked.tree)('diff', '--cached', '--binary', marked.snapshot) };
   } finally {
     tryGit(git, 'reset', '-q', '--hard', marked.tip);
     rmSync(dir, { recursive: true, force: true });
@@ -195,8 +198,8 @@ export const conflictRepairer = (landing, { root }) => async (branch, { batch, l
     const inDir = join(marked.tree, JOB_IN, id);
     mkdirSync(inDir, { recursive: true });
     const commit = ctx.commit;
-    writeFileSync(join(inDir, 'ours.patch'), gitIn(root)('diff', commit, marked.tip, '--', ...marked.paths));
-    writeFileSync(join(inDir, 'theirs.patch'), gitIn(root)('diff', `${gitIn(root)('merge-base', commit, branch)}`, branch, '--', ...marked.paths));
+    writeFileSync(join(inDir, 'ours.patch'), patchIn(root)('diff', commit, marked.tip, '--', ...marked.paths));
+    writeFileSync(join(inDir, 'theirs.patch'), patchIn(root)('diff', `${gitIn(root)('merge-base', commit, branch)}`, branch, '--', ...marked.paths));
     const paths = marked.paths.map((p) => `\`${p}\``).join(', ');
     const prompt = fill(brief(cfg, 'conflict'), {
       ...projectVars(cfg, 'conflict'), round: ctx.round, area: id, branch, batch: batch.name, paths,

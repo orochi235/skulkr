@@ -21,11 +21,13 @@ const sleep = (ms) => {
 };
 
 /** A git command in `cwd`, run again after each of `LOCK_RETRY_MS` while another git (a `status` refreshing the index)
- *  holds a lock, which git refuses before doing anything. */
-export const gitIn = (cwd, { retryMs = LOCK_RETRY_MS, wait = sleep } = {}) => (...args) => {
+ *  holds a lock, which git refuses before doing anything. Its output trimmed, but with `trim: false`, which a patch
+ *  needs: trimming drops a last context line that is a lone space, and `git apply` calls the patch corrupt. */
+export const gitIn = (cwd, { retryMs = LOCK_RETRY_MS, wait = sleep, trim = true } = {}) => (...args) => {
   for (let attempt = 0; ; attempt++) {
     try {
-      return execFileSync('git', args, { cwd, encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+      const out = execFileSync('git', args, { cwd, encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'pipe'] });
+      return trim ? out.trim() : out;
     } catch (e) {
       if (!LOCKED.test(String(e.stderr ?? '')) || attempt >= retryMs.length) throw e;
       wait(retryMs[attempt]);
