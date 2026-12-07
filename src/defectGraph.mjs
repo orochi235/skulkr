@@ -8,6 +8,7 @@
 import { SAME_LIKENESS, VERDICT_LIKENESS, fixOf, givenIn, likeness, pathsOf } from './carry.mjs';
 import { parseSections, severityOf } from './findings.mjs';
 import { triageFieldsOf } from './triageFields.mjs';
+import { carriedLinksOf, ledgerKeyOf } from './scourCarried.mjs';
 
 const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 /** Whether `text` names `id`: a bare `r56-2` only where no area qualifies it, as `x/r56-2` does. */
@@ -75,7 +76,8 @@ const severitiesIn = (rec) => new Map(['A', 'B'].flatMap((side) => parseSections
  * its commit) is read
  * ahead of that round. A round finding like one of its defects takes the defect over, and a fixer's words close one,
  * but a defect only a ledger reported is never handed to a fixer nor counted among a fixer's findings, so with or
- * without ledgers the round defects come out the same.
+ * without ledgers the round defects come out the same. A ledger defect a split or a carry moved (`carried`) from a
+ * landed ledger is the defect it was there, its sighting here naming those it was carried from (`carried`).
  */
 export const defectGraphOf = (records, { cited, areas, ledgers = /** @type {any[]} */ ([]) } = {}) => {
   const holder = areas && createHolderLookup(areas);
@@ -98,13 +100,33 @@ export const defectGraphOf = (records, { cited, areas, ledgers = /** @type {any[
     return [...byArea.get(rec.id), ...all.filter((o) => o.area !== rec.id && held(o.paths, o) === rec.id)];
   };
   const pending = [...ledgers].sort((x, y) => x.before - y.before);
+  const landed = new Set(ledgers.map((l) => l.key));
+  // Ledger defects a split or a carry moved from a landed ledger, joined to the defect they were there once all are read.
+  const moved = [];
+  const unclaim = (ledger, d, sighting) => {
+    const home = ledger.home ?? ledger.area;
+    const paths = pathsOf(d.where, cited);
+    unclaimed.push({
+      id: `${ledger.idKey ?? ledger.key}/${d.id}`, area: home, to: holder?.(paths) ?? home, claim: d.claim, where: d.where, from: 'saturation',
+      severity: d.severity ?? '', round: null, rounds: [], paths, acted: false, resolved: null,
+      first: { ledger: ledger.key, commit: ledger.commit }, saturation: [sighting], triage: triageFieldsOf(d),
+    });
+  };
   const readLedgers = (upTo) => {
     while (pending.length && pending[0].before <= upTo) {
       const ledger = pending.shift();
       // A subarea's ledger holds its partition area's defects, a split parent's among them.
       const home = ledger.home ?? ledger.area;
       for (const d of ledger.defects) {
-        const sighting = { ledger: ledger.key, defect: d.id, occasions: d.sightings, sources: Object.keys(d.sources ?? {}).filter((s) => d.sources[s].length) };
+        const links = carriedLinksOf(d).map((c) => [ledgerKeyOf(c.area, c.commit), c.id]);
+        const sighting = {
+          ledger: ledger.key, defect: d.id, occasions: d.sightings, sources: Object.keys(d.sources ?? {}).filter((s) => d.sources[s].length),
+          ...(links.length ? { carried: links.map(([key, id]) => `${key}/${id}`) } : {}),
+        };
+        if (links.some(([key]) => landed.has(key))) {
+          moved.push({ ledger, d, sighting });
+          continue;
+        }
         // Within its own area only: a ledger's `where` may name a bare file, which shares a path with anything.
         const known = all.find((o) => !o.acted && (o.area === home || o.to === home) && sameDefect(o, d, cited));
         if (known) {
@@ -112,14 +134,25 @@ export const defectGraphOf = (records, { cited, areas, ledgers = /** @type {any[
           known.triage ??= triageFieldsOf(d);
           continue;
         }
-        const paths = pathsOf(d.where, cited);
-        unclaimed.push({
-          id: `${ledger.idKey ?? ledger.key}/${d.id}`, area: home, to: holder?.(paths) ?? home, claim: d.claim, where: d.where, from: 'saturation',
-          severity: d.severity ?? '', round: null, rounds: [], paths, acted: false, resolved: null,
-          first: { ledger: ledger.key, commit: ledger.commit }, saturation: [sighting], triage: triageFieldsOf(d),
-        });
+        unclaim(ledger, d, sighting);
       }
     }
+  };
+  /** Each moved defect joined to the one it was, a chain's nearest landed link first; one whose link names no defect
+   *  read stands alone. */
+  const joinMoved = () => {
+    let left = moved;
+    for (;;) {
+      const bySighting = new Map([...all, ...unclaimed].flatMap((o) => o.saturation.map((s) => [`${s.ledger}/${s.defect}`, o])));
+      const next = left.filter((x) => {
+        const o = x.sighting.carried.map((k) => bySighting.get(k)).find(Boolean);
+        if (o) o.saturation.push(x.sighting);
+        return !o;
+      });
+      if (next.length === left.length) break;
+      left = next;
+    }
+    for (const x of left) unclaim(x.ledger, x.d, x.sighting);
   };
   const resolve = (o, rec, fix) => {
     o.acted = true;
@@ -174,6 +207,7 @@ export const defectGraphOf = (records, { cited, areas, ledgers = /** @type {any[
     for (const o of unclaimed) if (!o.acted && held(o.paths, o) === rec.id && answers(fix, o)) resolve(o, rec, fix);
   }
   readLedgers(Infinity);
+  joinMoved();
   return [...all, ...unclaimed];
 };
 

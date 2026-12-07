@@ -9,6 +9,7 @@ import { FLAGGED, scourFlagsOf } from './scourFlags.mjs';
 import { fixStagesIn } from './scourFixStage.mjs';
 import { fixPlanFor } from './scourTriage.mjs';
 import { clearedIn, rulingStatusOf, rulingsOn } from './scourRulings.mjs';
+import { carriedLinksOf, ledgerKeyOf } from './scourCarried.mjs';
 
 export const VERDICTS = ['not a defect', 'not fixed', 'duplicate', 'question', 'fixed'];
 
@@ -81,7 +82,8 @@ export const batchVerifiedOf = (b) => b.verify?.ok === true || b.guided === true
  * `why`, the fixer's reason for any verdict but `fixed` where it gave one.
  * A batch with a job out in an unfinished run that has not recorded it is entered as `b<k>`, `fixing`. A defect no run
  * has touched has no entry. A run on an earlier ledger of the area counts for nothing: a fresh ledger numbers its
- * defects from D1 again.
+ * defects from D1 again. A defect carried in from another ledger (`carried`) that no run here touched takes the status
+ * the runs gave it there, marked `carried` with its id there.
  */
 export const fixStatusesFor = (ledger, runs) => {
   const { area } = ledger;
@@ -108,6 +110,19 @@ export const fixStatusesFor = (ledger, runs) => {
   }
   // A defect `scour carry` moved to the area now holding its file is closed here (docs/scour.md "Carry").
   for (const d of ledger.defects ?? []) if (d.movedTo) out[d.id] = { status: 'moved', run: null, branch: null, why: `moved to ${d.movedTo.area} ${d.movedTo.id}` };
+  // One carried here from another ledger, with no word of its own, stands as the runs left it where it was found.
+  const donors = new Map();
+  for (const d of ledger.defects ?? []) {
+    if (out[d.id] || d.movedTo) continue;
+    for (const c of carriedLinksOf(d)) {
+      const key = ledgerKeyOf(c.area, c.commit);
+      if (!donors.has(key)) donors.set(key, fixStatusesFor({ area: c.area, commit: c.commit, defects: [] }, runs));
+      const was = donors.get(key)[c.id];
+      if (!was) continue;
+      out[d.id] = { ...was, carried: { area: c.area, id: c.id } };
+      break;
+    }
+  }
   return out;
 };
 

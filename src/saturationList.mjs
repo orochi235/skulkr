@@ -26,6 +26,7 @@ import { isRecurrent } from './triageFields.mjs';
 import { fixLandingsOf, fixSpendOf } from './fixSpend.mjs';
 import { fixRunsIn, fixShelfOf, registryFixedIn, registryLinesIn, withRegistryFixes } from './scourFixStatus.mjs';
 import { rulingsOn, rulingsUnder } from './scourRulings.mjs';
+import { carriedLinksOf, ledgerKeyOf } from './scourCarried.mjs';
 
 /**
  * One ledger's summary and defects; `id` is its directory, an area or a set-aside `<area>.<commit>`. `registered`
@@ -88,8 +89,19 @@ export const ledgerSummaryOf = (cfg, id, ledger, registered = () => new Map(), r
  *  donor than the ledger's passes came from. */
 const inheritedOf = (d, ledger) => (d.carried?.area && d.carried.area === ledger.carried?.area ? d.carried.sightings?.length ?? 0 : 0);
 
-/** A landed ledger's registry lines by defect id, from `registered` (`registeredIn`'s). */
-export const registryLinesOf = (ledger, registered) => registered(`${ledger.area}@${ledger.commit.slice(0, 10)}`);
+/** A landed ledger's registry lines by defect id, from `registered` (`registeredIn`'s); a defect carried in from another
+ *  ledger with no line of its own, the line of the defect it was there. */
+export const registryLinesOf = (ledger, registered) => {
+  const own = registered(ledgerKeyOf(ledger.area, ledger.commit));
+  const carried = (ledger.defects ?? []).filter((d) => d.carried?.area && !own.has(d.id));
+  if (!carried.length) return own;
+  const out = new Map(own);
+  for (const d of carried) {
+    const line = carriedLinksOf(d).map((c) => registered(ledgerKeyOf(c.area, c.commit)).get(c.id)).find(Boolean);
+    if (line) out.set(d.id, line);
+  }
+  return out;
+};
 
 /** For a landed ledger's key, its defects' registry lines by defect id, read from the index of the record under `root`. */
 export const registeredIn = (cfg, root) => {

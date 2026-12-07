@@ -7,9 +7,8 @@ import { join } from 'node:path';
 import { batchVerifiedOf, withVerdictsRead } from './scourFixStatus.mjs';
 import { rulingsUnder } from './scourRulings.mjs';
 import { currentIdFor, formerIdsIn } from './scourIds.mjs';
+import { ledgerKeyOf } from './scourCarried.mjs';
 
-/** A ledger's key as the registry's sightings name it: `<area>@<its commit's first 10>`. */
-const keyOf = (area, commit) => `${area}@${String(commit).slice(0, 10)}`;
 
 /** Every fix run's record committed under `root`, oldest first, each on the id its area has now. */
 const fixRecordsUnder = (cfg, root) => {
@@ -54,12 +53,12 @@ export const fixWordsUnder = (cfg, root) => {
       const landed = batchVerifiedOf(b);
       for (const v of b.verdicts ?? []) {
         if (!v.verdict || (v.verdict === 'fixed' && !landed)) continue;
-        words.set(`${keyOf(r.area, r.ledgerCommit)}/${v.id}`, { at: r.started ?? '', fix: r.run, area: r.area, verdict: v.verdict, sha: v.sha ?? null });
+        words.set(`${ledgerKeyOf(r.area, r.ledgerCommit)}/${v.id}`, { at: r.started ?? '', fix: r.run, area: r.area, verdict: v.verdict, sha: v.sha ?? null });
       }
     }
   }
   for (const r of rulingsUnder(cfg, root)) {
-    const key = `${keyOf(r.area, r.commit)}/${r.id}`;
+    const key = `${ledgerKeyOf(r.area, r.commit)}/${r.id}`;
     if ((words.get(key)?.at ?? '') > r.date) continue;
     words.set(key, { at: r.date, area: r.area, ruling: r.ruling, why: r.why, ...(r.in ? { in: r.in } : {}) });
   }
@@ -72,14 +71,16 @@ export const STATUS = { fixed: 'fixed', 'not a defect': 'dismissed', duplicate: 
 const RULED = { fix: 'open', dismiss: 'dismissed', filed: 'filed', fixed: 'fixed' };
 
 /**
- * `entry` (a registry line) with the last word `words` (`fixWordsUnder`'s) holds on its newest ledger sighting: a
- * defect a later ledger found again is not closed by a fix of an earlier one. A defect already recorded fixed keeps
+ * `entry` (a registry line) with the last word `words` (`fixWordsUnder`'s) holds on its newest ledger sighting, or on
+ * the defects that sighting was carried from: a defect a later ledger found again is not closed by a fix of an earlier
+ * one. A defect already recorded fixed keeps
  * that.
  */
 export const withFixWord = (entry, words) => {
   if (entry.status === 'fixed') return entry;
   const sighting = entry.sightings.filter((s) => s.ledger).at(-1);
-  const word = sighting && words.get(`${sighting.ledger}/${sighting.defect}`);
+  // A sighting a split or a carry moved here has the word of the defect it was, where it has none of its own.
+  const word = sighting && [`${sighting.ledger}/${sighting.defect}`, ...(sighting.carried ?? [])].map((k) => words.get(k)).find(Boolean);
   if (!word) return entry;
   const ruled = word.ruling && { ruling: word.ruling, date: word.at, why: word.why, ...(word.in ? { in: word.in } : {}) };
   const status = ruled ? RULED[word.ruling] : STATUS[word.verdict] ?? 'closed';

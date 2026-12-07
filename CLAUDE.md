@@ -270,6 +270,11 @@ weasel cutover.
     fresh job, rather than stranding it on `no verified fix branch to land` after a flaky failure (2026-12-07).
   - a guided branch that merged `main` verified as one commit of its tip on the `main` it merged, rather than its own
     commits replayed there, which do not apply where the merge resolved a conflict (2026-12-07).
+  - a split or a carry moving every defect of its donor, closed ones too, each closing in its receiver as it closed in
+    its donor (a fix run's verdict, a ruling, or the registry's line there), and the fix queue taking only receivers of
+    an open one; the registry reading a landed ledger's carried defect as the one it was in its landed donor, its fix
+    word read through it; and `scour carry --closed` bringing what earlier ones left behind (docs/scour.md "Carry",
+    Mike, 2026-12-07).
   Everything else stays at parity.
 - Never run a real round from here against a project without being asked: a run spends money and fast-forwards
   that project's `main`.

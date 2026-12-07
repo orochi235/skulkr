@@ -632,7 +632,7 @@ registry"). `docs/scour.md` holds the fix stage's design and detail.
 | `cut [areas…]` | Sets the areas above the delve queue's cut, the ones the delve drain delves, and starts a drain if none is live; `--sources` sets the sources they review with, `--clear` puts the cut back at the top; alone, prints the cut (docs/scour.md "Delve queue cut") |
 | `run --cut` | The delve drain: whenever fewer delves than its lanes say are live, starts `scour delve` on the next area above the cut, logging to `<state>/scour/delve-<area>.log`; ends once the cut is empty and its delves have ended |
 | `split` | Cuts delved parents into the subareas `saturate.subareas.arms` gives them; `split ls`, `split cut` and `split --queue` work its queue as `cut` and `run --cut` work the delve queue's (docs/scour.md "Subareas", "Queues") |
-| `carry [areas…]` | Moves the open defects of each ledger whose files another area holds now to that area, retiring a ledger whose area is gone or empty (docs/scour.md "Carry") |
+| `carry [areas…]` | Moves the defects, open and closed, of each ledger whose files another area holds now to that area, retiring a ledger whose area is gone or empty; `carry --closed` brings over what earlier splits and carries left behind (docs/scour.md "Carry") |
 | `areas` | Lists scour's areas, subareas included, or the files of those named ("Ledgers") |
 | `fold` | Folds reports left unfolded, as after a matcher failure; `--matcher` here and on `delve`, `run` and `ingest` overrides `saturate.matcher` |
 | `ingest`, `import` | Bring in a report, or a whole experiment, made elsewhere ("Ledgers") |
@@ -914,7 +914,7 @@ ledger needs no matcher: all its findings are new.
 **The ledger** lives in `<state>/scour/<area>/` (`saturation/` before 2026-11-25, moved there by the first `skulkr scour` command run after): `ledger.json` (the commit, the area's files and lines, each occasion's
 source, kind, findings, cost and minutes, each distinct defect with the occasions and sources that saw it, and its
 spot fixes) and `reviews/<NN>-<source>.md`, each raw report as it came. Every estimate is recomputed from these, never
-stored. A subarea's first ledger takes its parent's open defects (docs/scour.md "Subareas").
+stored. A subarea's first ledger takes its parent's defects, open and closed (docs/scour.md "Subareas").
 
 **Landing a ledger.** The ledger lives in the state directory, on one machine. `skulkr scour land <area>` (or a
 set-aside `<area>.<commit>`) commits it to the project's `main` as `<record.dir>/scour/<area>/<commit>/`, holding

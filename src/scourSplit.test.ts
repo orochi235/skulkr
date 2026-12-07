@@ -17,10 +17,12 @@ const parent = {
 const parts = [{ id: 'src_1', files: ['src/a.ts'] }, { id: 'src_2', files: ['src/b.ts'] }];
 
 describe('splitLedgerOf', () => {
-  it("gives each part the open defects its files hold, numbered afresh, with the parent's sightings carried", () => {
-    const shares = splitLedgerOf(parent, parts, (d: any) => d.id !== 'D3');
+  it("gives each part the defects its files hold, closed ones too, numbered afresh, with the parent's sightings carried", () => {
+    const shares = splitLedgerOf(parent, parts, (d: any) => d.id !== 'D3' && d.id !== 'D2');
     expect(shares.get('src_1')!.defects.map((d: any) => [d.id, d.carried.id])).toEqual([['D1', 'D1'], ['D2', 'D4']]);
-    expect(shares.get('src_2')!.defects.map((d: any) => [d.id, d.carried.id])).toEqual([['D1', 'D2']]);
+    expect(shares.get('src_2')!.defects.map((d: any) => [d.id, d.carried.id])).toEqual([['D1', 'D2'], ['D2', 'D3']]);
+    // Only a part with an open defect takes its parent's place in the fix queue.
+    expect([shares.get('src_1')!.open, shares.get('src_2')!.open]).toEqual([2, 0]);
     const [d] = shares.get('src_2')!.defects;
     expect(d).toMatchObject({ claim: 'claim D2', sightings: [], sources: {}, carried: { area: 'src', commit: 'c0ffee0000', sightings: [2] } });
     expect(d).not.toHaveProperty('firstOccasion');

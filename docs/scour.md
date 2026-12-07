@@ -594,15 +594,21 @@ Rounds keep `partitionAt`, so the partition and weasel's parity are untouched.
 | Dashboard | `scour ls --json` lists `subareas`; the Scour map draws a split area as a frame of its parts, labeled `part N` (`dashboard/src/saturation/subareaMap.ts`), each part its own box. While the parent's own ledger is still live and no part has one, the map draws the parent as one cell until it splits, and a queue row naming a part leads to it (Mike, 2026-12-02). `scour ls --json`'s `areaLines` gives every area's lines, and the legend's `size: lines` sizes each cell by them in place of files (2026-11-29). `areaTargets` gives each area's arm target (null for a control); picking an area with no ledger shows what scour and rounds know of it — files, lines, target and cut, delve queue place, tier, and its partition area's rounds — with a Scour button (`UnscouredArea.tsx`, 2026-11-29). The ledger list nests parts under their parent |
 
 **An already-delved area** splits its ledger when the first of its parts starts one (`startScourLedger`), or sooner: `skulkr scour split [parents…]` splits every delved parent none of whose parts has a ledger, skipping one a live process holds, and the delve drain does the same before each delve it starts (2026-12-01; until then each part showed the whole parent's figures and the parent's Scour button sat disabled). The split: every part
-without a ledger takes the parent's open defects (no fix run settled them, no ruling closed them, the registry does not
-hold them fixed) whose `where` names one of its files, or the first part when it names none of theirs. Each is
-numbered afresh with no sightings, its parent's id and sightings under `carried`, and the parent's passes are kept as
-the ledger's `carried.occasions`. The unseen estimate, the stop rule's gates and the chance a pass finds something
+without a ledger takes the parent's defects, open and closed alike (Mike, 2026-12-07: until then only open ones moved,
+and a part showed none of what its parent's fix runs had fixed), whose `where` names one of its files, or the first
+part when it names none of theirs. Each is numbered afresh with no sightings, its parent's id and sightings under
+`carried` (with any earlier carry's under `carried.from`), and the parent's passes are kept as the ledger's
+`carried.occasions`. A carried defect closes as it closed where it was found, read through `carried`, never copied:
+a fix run's verdict on it there (`fixStatusesFor`, marked `carried` on the shelf), a ruling on it there
+(`rulingsOn`), or the registry's line for it there (`registryLinesOf`), unless the part has a word of its own on it.
+In the registry a landed part's carried defect is the defect it was in its landed parent, one more sighting naming it
+under `carried`, and it takes that defect's fix word where its own sighting has none (`defectGraph.mjs`,
+`withFixWord`). The unseen estimate, the stop rule's gates and the chance a pass finds something
 new read the carried passes ahead of the part's own, each carried defect sighted where the parent saw it
 (`withInherited` in `saturation.mjs`); the stop rule's pass limits (`minPasses`, `max`), the cost of a pass, and
 `scour arms` count the part's own passes alone (Mike, 2026-11-29). The dashboard shows a carried defect as "seen in 2
 of 16 passes (2 before the split)". The parent's
-place in the fix queue goes to the parts carrying its defects, and its ledger is set aside to `<area>.<commit>`, so
+place in the fix queue goes to the parts carrying an open defect, and its ledger is set aside to `<area>.<commit>`, so
 nothing fixes or delves it again: the fix queue reads past one and `queue add`, `queue run` and `bump --fix` refuse it
 (2026-12-01). It stays for pricing, delve history and landing. The registry reads a part's ledger as its partition area's.
 
@@ -634,22 +640,30 @@ its arm's target is not cut. At the plan, the 238 scour areas had a median of 2.
 
 A recut can move a ledger's files to an unrelated area, not only into its own parts (2026-12-06: 41 of weasel's 505
 ledgers listed files another area held). `skulkr scour carry [areas…]` (`src/scourCarry.mjs`) moves each such ledger's
-open defects to the area that holds their file now; `scour split` still handles a delved parent's own parts, and a
+defects, open and closed, to the area that holds their file now; `scour split` still handles a delved parent's own parts, and a
 carry leaves a parent and its parts alone until the split has run.
 
-- **What moves:** each open defect whose `where` names a moved file, numbered after the receiver's highest, with no
-  sightings of its own and its donor's id and sightings under `carried`, as a split carries one.
+- **What moves:** each defect whose `where` names a moved file, open or closed (Mike, 2026-12-07), numbered after the
+  receiver's highest, with no sightings of its own and its donor's id and sightings under `carried`, as a split carries
+  one; it closes in the receiver as it closed in the donor ("Subareas"), and counts in the receiver's estimates as an
+  open carried defect does.
 - **A receiver with no ledger** gets one, even with nothing open to carry, holding its main donor's passes as
   `carried.occasions` (the donor that moved it the most files, more passes on a tie). Only that donor's defects are
   sighted on those passes; another donor's count from the receiver's own.
 - **A donor whose area is gone or empty retires:** set aside to `<area>.<commit>` as a split sets a parent aside, its
-  other open defects to the area that took most of its files, its fix-queue place to the receivers that took
+  other defects to the area that took most of its files, its fix-queue place to the receivers that took open
   defects. A donor that stays keeps its moved defects, each marked `movedTo` and closed, so its estimate is unchanged.
 - **Rulings and history follow:** a carried defect with no ruling of its own stands under its donor's last ruling on
   it (`rulingsOn`), as a split part's now does. Each carry adds a `split` line with `moved: true` to `history.jsonl`,
   and the dashboard's Cycles for a receiver include its main donor's delves and fix runs.
 - **When:** by hand, before each delve the delve drain starts, and when an area's first ledger starts. A ledger a live
   process holds is skipped, as split skips one.
+- **What earlier splits and carries left behind:** `skulkr scour carry --closed` (`src/scourCarryClosed.mjs`) brings
+  each set-aside donor's defects that no ledger holds as carried from it to the live ledger of the area holding its
+  file now (else the one holding most of its files), as a carry does, and is safe to run again. A donor is the
+  set-aside ledger of a `split` line in `history.jsonl` (the `-<ms>` directory beside the line's end where a clash gave
+  it one), or one another ledger names under `carried`; a fresh delve's set-aside ledger is neither. A receiver
+  another process holds is skipped, and an area with no live ledger is reported and left alone.
 
 ## Names
 

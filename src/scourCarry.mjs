@@ -1,6 +1,6 @@
 /**
  * Carrying ledgers across recuts (docs/scour.md "Carry"): when a file a ledger covers is held by another area now, its
- * open defects in that file go to the area holding it, and an area left with no files retires, set aside as a split sets
+ * defects in that file, open or closed, go to the area holding it, and an area left with no files retires, set aside as a split sets
  * a parent aside. `scour split` (`scourSplit.mjs`) carries a delved parent into its own parts; this carries the rest.
  */
 import { existsSync, readdirSync, renameSync } from 'node:fs';
@@ -11,6 +11,7 @@ import { fixRunsIn, registryFixedIn } from './scourFixStatus.mjs';
 import { appendHistory } from './scourHistory.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
 import { rulingsUnder } from './scourRulings.mjs';
+import { carriedDefectOf } from './scourCarried.mjs';
 import { queueAfterSplit } from './scourSplit.mjs';
 import { resolvedFile } from './scourTriage.mjs';
 import { registeredIn, registryLinesOf } from './saturationList.mjs';
@@ -18,25 +19,28 @@ import { registeredIn, registryLinesOf } from './saturationList.mjs';
 /** A ledger directory set aside by a split, a carry or a fresh delve: `<area>.<10 hex>`, `-<ms>` after it on a clash. */
 const SET_ASIDE = /\.[0-9a-f]{10}(-\d+)?$/;
 
-const numberOf = (d) => Number(String(d.id).slice(1)) || 0;
+export const numberOf = (d) => Number(String(d.id).slice(1)) || 0;
 
-/** `d` as the area it moves to holds it, numbered `id`: no sightings of its own, its donor's under `carried`. */
-const carriedDefectOf = (d, donor, id) => {
-  const { sightings = [], sources: _, firstOccasion: __, movedTo: ___, ...rest } = d;
-  return { ...rest, id, sightings: [], sources: {}, carried: { area: donor.area, commit: donor.commit, id: d.id, sightings } };
+/** Who holds each file among scour's `areas` now: a part of a parent in `unsplit` (cut, its ledger standing) holds none. */
+export const ownersOf = (areas, unsplit) => {
+  const owner = new Map();
+  for (const a of areas) if (!(a.parent && unsplit.has(a.parent))) for (const f of a.files) owner.set(f, a.id);
+  return owner;
 };
 
 /**
  * What a carry does, at no cost and with nothing written: over the live `ledgers` (`[id, ledger]`), scour's `areas` now
  * (`{ id, files, parent? }`), the `parents` cut into parts (split's to carry, so neither donors nor, while their own
- * ledger stands, their parts' receivers), and `isOpenOf(ledger)`, which of its defects are open. `held` names ledgers not
+ * ledger stands, their parts' receivers), and `isOpenOf(ledger)`, which of its defects are open, which says only which
+ * receivers join the fix queue. `held` names ledgers not
  * to touch: a donor among them, or one carrying into one, is left out; so is one `isDonor({ id, to })` refuses.
  * @param {{ held?: Set<string>, isDonor?: (d: { id: string, to: string[] }) => boolean }} [opts]
  *
  * Answers `{ donors, receivers }`. A donor is a ledger some of whose files another area holds now: `retires` when its
- * area is gone or holds no files, `to` the areas taking its files, `taking` those taking a defect, `movedTo` each carried
- * defect's new place by its id here. Each open defect whose `where` names a moved file goes to the area holding it; a
- * retiring donor's others go to the area that took most of its files. A receiver is `{ id, fresh, defects, carried }`:
+ * area is gone or holds no files, `to` the areas taking its files, `taking` those taking an open defect, `movedTo` each
+ * carried defect's new place by its id here. Each defect whose `where` names a moved file goes to the area holding it,
+ * open or closed, keeping how it closed through `carried` (`scourCarried.mjs`); a retiring donor's others go to the area
+ * that took most of its files. A receiver is `{ id, fresh, defects, carried }`:
  * one with no ledger (`fresh`) takes `carried` from its main donor, the one that moved it the most files (more passes on
  * a tie), and its defects numbered from D1; one with a ledger, its defects numbered after its highest.
  * A donor with nothing to carry, no retirement, and no receiver to start is no donor: a carry run twice does nothing more.
@@ -46,8 +50,7 @@ export const carryPlanOf = (ledgers, areas, parents, isOpenOf, { held = new Set(
   const byLedger = new Map(live);
   const cut = new Set(parents);
   const unsplit = new Set([...cut].filter((p) => byLedger.has(p)));
-  const owner = new Map();
-  for (const a of areas) if (!(a.parent && unsplit.has(a.parent))) for (const f of a.files) owner.set(f, a.id);
+  const owner = ownersOf(areas, unsplit);
   const filesOf = new Map(areas.map((a) => [a.id, a.files.length]));
 
   const donors = [];
@@ -64,15 +67,18 @@ export const carryPlanOf = (ledgers, areas, parents, isOpenOf, { held = new Set(
     const top = [...files].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0][0];
     const open = isOpenOf(ledger);
     const carries = new Map();
+    const taking = new Set();
     for (const d of ledger.defects) {
-      if (d.movedTo || !open(d)) continue;
+      if (d.movedTo) continue;
       const to = moved.get(resolvedFile(d.where, ledger.files)) ?? (retires ? top : undefined);
-      if (to) carries.set(to, [...(carries.get(to) ?? []), d]);
+      if (!to) continue;
+      carries.set(to, [...(carries.get(to) ?? []), d]);
+      if (open(d)) taking.add(to);
     }
     const to = [...files.keys()];
     if ([...carries.keys()].some((r) => held.has(r))) continue;
     if (!retires && !carries.size && to.every((r) => byLedger.has(r))) continue;
-    donors.push({ id, ledger, retires, files, carries, to });
+    donors.push({ id, ledger, retires, files, carries, taking, to });
   }
 
   const receivers = new Map();
@@ -97,7 +103,7 @@ export const carryPlanOf = (ledgers, areas, parents, isOpenOf, { held = new Set(
     return { id, fresh, defects, ...(main ? { carried: { area: main.ledger.area, commit: main.ledger.commit, occasions: main.ledger.occasions } } : {}) };
   });
   return {
-    donors: donors.map((d) => ({ id: d.id, retires: d.retires, to: d.to, taking: [...d.carries.keys()], movedTo: movedTo.get(d.id) })),
+    donors: donors.map((d) => ({ id: d.id, retires: d.retires, to: d.to, taking: [...d.taking], movedTo: movedTo.get(d.id) })),
     receivers: out,
   };
 };
@@ -189,7 +195,7 @@ export const scourCarryCommand = async (cfg, root, ids, say) => {
   const missing = ids.filter((id) => !ledgerOf(cfg, id) || ledgerOf(cfg, id).area !== id);
   if (missing.length) throw new Error(`scour carry: ${missing.join(', ')} ${missing.length > 1 ? 'have' : 'has'} no live ledger`);
   const done = await carryPendingIn(cfg, root, { only: ids });
-  for (const c of done.carried) say(`carried ${c.from} → ${c.to.join(', ')}: ${c.defects} open defect${c.defects === 1 ? '' : 's'}${c.retired ? `; ${c.from} retired` : ''}`);
+  for (const c of done.carried) say(`carried ${c.from} → ${c.to.join(', ')}: ${c.defects} defect${c.defects === 1 ? '' : 's'}${c.retired ? `; ${c.from} retired` : ''}`);
   for (const s of done.skipped) say(`skipped ${s.area}: ${s.why}`);
   if (!done.carried.length && !done.skipped.length) say('no ledger lists files another area holds now');
   return done;

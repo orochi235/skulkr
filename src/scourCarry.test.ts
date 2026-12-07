@@ -13,7 +13,7 @@ const ledger = (area: string, files: string[], defects: object[], k = 2) => ({ a
 const allOpen = () => () => true;
 
 describe('carryPlanOf', () => {
-  it("retires a donor whose area is gone into an area with no ledger, which takes its open defects and passes", () => {
+  it("retires a donor whose area is gone into an area with no ledger, which takes its defects, closed ones too, and passes", () => {
     const old = ledger('plot_2', ['g/a.ts', 'g/b.ts'], [defect('D1', 'g/a.ts:3', [1, 2]), defect('D2', 'g/b.ts:9', [2]), defect('D3', 'prose', [1]), defect('D4', 'g/a.ts:1', [1])], 6);
     const isOpenOf = () => (d: any) => d.id !== 'D4';
     const plan = carryPlanOf([['plot_2', old]], [{ id: 'plot.gantt', files: ['g/a.ts', 'g/b.ts'] }], [], isOpenOf);
@@ -21,7 +21,7 @@ describe('carryPlanOf', () => {
     const [r] = plan.receivers;
     expect(r).toMatchObject({ id: 'plot.gantt', fresh: true, carried: { area: 'plot_2', commit: old.commit, occasions: old.occasions } });
     // A retiring donor's defect naming no file goes to the area that took most of its files.
-    expect(r.defects.map((d: any) => [d.id, d.carried.id, d.carried.sightings])).toEqual([['D1', 'D1', [1, 2]], ['D2', 'D2', [2]], ['D3', 'D3', [1]]]);
+    expect(r.defects.map((d: any) => [d.id, d.carried.id, d.carried.sightings])).toEqual([['D1', 'D1', [1, 2]], ['D2', 'D2', [2]], ['D3', 'D3', [1]], ['D4', 'D4', [1]]]);
     expect(r.defects[0]).toMatchObject({ sightings: [], sources: {} });
     expect(r.defects[0]).not.toHaveProperty('firstOccasion');
     // The receiver's estimate reads the donor's passes, its carried defects sighted on them.
@@ -64,6 +64,16 @@ describe('carryPlanOf', () => {
     expect(carryPlanOf([['src', parent], ['lib', near]], areas, ['src'], allOpen)).toEqual({ donors: [], receivers: [] });
     // Once split (its ledger set aside), the part takes the drifted file.
     expect(carryPlanOf([['src.c0ffee0000', parent], ['lib', near]], areas, ['src'], allOpen).receivers.map((r: any) => r.id)).toEqual(['src_2']);
+  });
+
+  it('queues only the receivers taking an open defect, and keeps where a carried defect was carried from before', () => {
+    const was = { ...defect('D1', 'g/a.ts:3', [1]), carried: { area: 'plot', commit: 'p0', id: 'D9', sightings: [1] } };
+    const old = ledger('plot_2', ['g/a.ts', 'g/b.ts'], [was, defect('D2', 'g/b.ts:9', [2])]);
+    const areas = [{ id: 'plot.gantt', files: ['g/a.ts'] }, { id: 'plot.bars', files: ['g/b.ts'] }];
+    const plan = carryPlanOf([['plot_2', old]], areas, [], () => (d: any) => d.id === 'D2');
+    expect(plan.donors[0]).toMatchObject({ to: ['plot.gantt', 'plot.bars'], taking: ['plot.bars'] });
+    const gantt = plan.receivers.find((r: any) => r.id === 'plot.gantt');
+    expect(gantt.defects[0].carried).toEqual({ area: 'plot_2', commit: old.commit, id: 'D1', sightings: [1], from: was.carried });
   });
 
   it('leaves out a held donor, and one carrying into a held ledger', () => {

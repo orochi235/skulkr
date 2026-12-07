@@ -1,7 +1,7 @@
 /**
  * Splitting an already-delved area's ledger among its subareas (docs/scour.md "Subareas"). Each part takes the parent's
- * open defects whose `where` falls in its files, numbered afresh with no sightings of its own, and keeps the parent's
- * passes as `carried`; estimates read them through `withInherited` (`saturation.mjs`), pass limits do not.
+ * defects whose `where` falls in its files, open or closed, numbered afresh with no sightings of its own
+ * (`scourCarried.mjs`), and keeps the parent's passes as `carried`; estimates read them through `withInherited` (`saturation.mjs`), pass limits do not.
  */
 import { renameSync, existsSync } from 'node:fs';
 import { freezeCommitOf, ledgerDirOf, ledgerOf, withLedgerHeld, writeLedger } from './ledger.mjs';
@@ -15,27 +15,30 @@ import { rulingsUnder } from './scourRulings.mjs';
 import { resolvedFile } from './scourTriage.mjs';
 import { appendHistory } from './scourHistory.mjs';
 import { carryPendingIn } from './scourCarry.mjs';
+import { carriedDefectOf } from './scourCarried.mjs';
 
 /**
- * Each part's share of `parent`'s ledger, by part id: `{ defects, carried }`. `parts` are `{ id, files }`; a defect goes
- * to the part holding the file its `where` names, or to the first part when it names none of theirs; `open` says which
- * defects to carry.
+ * Each part's share of `parent`'s ledger, by part id: `{ defects, carried, open }`. `parts` are `{ id, files }`; every
+ * defect goes to the part holding the file its `where` names, or to the first part when it names none of theirs; `open`
+ * says which are open, and a share's `open` how many of its defects are.
  * @param {(d: any) => boolean} [open]
  */
 export const splitLedgerOf = (parent, parts, open = () => true) => {
   const owner = new Map(parts.flatMap((p) => p.files.map((f) => [f, p.id])));
   const known = parts.flatMap((p) => p.files);
-  const shares = new Map(parts.map((p) => [p.id, []]));
+  const shares = new Map(parts.map((p) => [p.id, { defects: [], open: 0 }]));
   for (const d of parent.defects) {
-    if (!open(d)) continue;
-    const to = owner.get(resolvedFile(d.where, known)) ?? parts[0].id;
-    const { sightings = [], sources: _, firstOccasion: __, ...rest } = d;
-    const share = shares.get(to);
-    share.push({ ...rest, id: `D${share.length + 1}`, sightings: [], sources: {}, carried: { area: parent.area, commit: parent.commit, id: d.id, sightings } });
+    if (d.movedTo) continue;
+    const share = shares.get(owner.get(resolvedFile(d.where, known)) ?? parts[0].id);
+    share.defects.push(carriedDefectOf(d, parent, `D${share.defects.length + 1}`));
+    if (open(d)) share.open += 1;
   }
   const carried = { area: parent.area, commit: parent.commit, occasions: parent.occasions };
-  return new Map([...shares].map(([id, defects]) => [id, { defects, carried }]));
+  return new Map([...shares].map(([id, { defects, open: n }]) => [id, { defects, carried, open: n }]));
 };
+
+/** A part's share as its ledger holds it, without the count of its open defects. */
+const ledgerShareOf = ({ open: _, ...share }) => share;
 
 /** The fix queue with `parent` replaced, in its place, by those of `parts` that carry a defect. */
 export const queueAfterSplit = (queue, parent, carrying) => queue.flatMap((id) => (id === parent ? carrying.filter((p) => !queue.includes(p)) : [id]));
@@ -65,15 +68,15 @@ export const startScourLedger = async (cfg, root, id, commit) => {
     const shares = splitLedgerOf(held, parts, openTestFor(held, fixRunsIn(cfg), fixedElsewhere, rulingsUnder(cfg, root)));
     for (const p of parts) {
       if (p.id === id || ledgerOf(cfg, p.id)) continue;
-      writeLedger(cfg, { ...emptyScourLedgerAt(cfg, root, p.id, commit), ...shares.get(p.id) });
+      writeLedger(cfg, { ...emptyScourLedgerAt(cfg, root, p.id, commit), ...ledgerShareOf(shares.get(p.id)) });
     }
     const queue = fixQueueOf(cfg);
-    if (queue.includes(parent)) writeFixQueue(cfg, queueAfterSplit(queue, parent, parts.filter((p) => shares.get(p.id).defects.length).map((p) => p.id)));
+    if (queue.includes(parent)) writeFixQueue(cfg, queueAfterSplit(queue, parent, parts.filter((p) => shares.get(p.id).open).map((p) => p.id)));
     appendHistory(cfg, {
       kind: 'split', ledger: parent, area: parent, commit: held.commit, parts: parts.map((p) => p.id),
       defects: parts.reduce((n, p) => n + shares.get(p.id).defects.length, 0), started, ended: new Date().toISOString(), usd: 0,
     });
-    return { ...empty, ...shares.get(id) };
+    return { ...empty, ...ledgerShareOf(shares.get(id)) };
   });
   const was = ledgerOf(cfg, parent);
   if (was) {

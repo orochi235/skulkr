@@ -10,6 +10,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { gitIn } from './batch.mjs';
 import { currentIdFor, formerIdsIn } from './scourIds.mjs';
+import { carriedLinksOf } from './scourCarried.mjs';
 
 export const RULINGS = ['fix', 'dismiss', 'filed', 'fixed'];
 
@@ -29,17 +30,21 @@ const isOn = (r, area, commit) => r.area === area && (!r.commit || !commit || r.
 
 /** The standing ruling on each of `ledger`'s defects, by id: the last of `rulings` on its area and frozen commit; for a
  *  defect carried from another ledger (`carried`, by a split or a carry) with none of its own, the last on the defect it
- *  was there, under its id here. */
+ *  was there, or where it was before that (`carriedLinksOf`), under its id here. */
 export const rulingsOn = (ledger, rulings) => {
   const out = /** @type {Record<string, any>} */ ({});
   for (const r of rulings) if (isOn(r, ledger.area, ledger.commit)) out[r.id] = r;
   const carried = (ledger.defects ?? []).filter((d) => d.carried?.area && !out[d.id]);
   if (!carried.length) return out;
-  const from = new Set(carried.map((d) => d.carried.area));
+  const from = new Set(carried.flatMap((d) => carriedLinksOf(d).map((c) => c.area)));
   const theirs = rulings.filter((r) => from.has(r.area));
   for (const d of carried) {
-    const r = theirs.findLast((x) => x.id === d.carried.id && isOn(x, d.carried.area, d.carried.commit));
-    if (r) out[d.id] = { ...r, id: d.id };
+    for (const c of carriedLinksOf(d)) {
+      const r = theirs.findLast((x) => x.id === c.id && isOn(x, c.area, c.commit));
+      if (!r) continue;
+      out[d.id] = { ...r, id: d.id };
+      break;
+    }
   }
   return out;
 };
