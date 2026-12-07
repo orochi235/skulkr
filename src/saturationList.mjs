@@ -5,6 +5,8 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { lastCommitsFor } from './areaLastCommit.mjs';
 import { gitIn } from './batch.mjs';
+import { commitDatesIn } from './commitDates.mjs';
+import { fixRunTipsUnder } from './registryFixes.mjs';
 import { liveScourOf } from './delveLive.mjs';
 import { ledgerOf } from './ledger.mjs';
 import { experimentOf } from './scourExperiment.mjs';
@@ -27,7 +29,7 @@ import { rulingsOn, rulingsUnder } from './scourRulings.mjs';
 
 /**
  * One ledger's summary and defects; `id` is its directory, an area or a set-aside `<area>.<commit>`. `registered`
- * answers, for a landed ledger's key, each of its defects' registry line by defect id (`{ id, status, sha }`).
+ * answers, for a landed ledger's key, each of its defects' registry line by defect id (`{ id, status, sha, date }`).
  */
 export const ledgerSummaryOf = (cfg, id, ledger, registered = () => new Map(), rule = scourRuleOf(cfg, undefined)) => {
   const inRegistry = registryLinesOf(ledger, registered);
@@ -92,13 +94,29 @@ export const registryLinesOf = (ledger, registered) => registered(`${ledger.area
 /** For a landed ledger's key, its defects' registry lines by defect id, read from the index of the record under `root`. */
 export const registeredIn = (cfg, root) => {
   let rows = [];
+  let rounds = [];
   try {
-    rows = queryIndex(cfg, gitIn(root), root, 'select s.ledger, s.ledger_defect, d.id, d.status, d.resolved_sha from sightings s join defects d on d.id = s.defect where s.ledger is not null');
+    const git = gitIn(root);
+    rows = queryIndex(cfg, git, root, 'select s.ledger, s.ledger_defect, d.id, d.status, d.resolved_sha, d.resolved_date, d.resolved_fix, d.resolved_round from sightings s join defects d on d.id = s.defect where s.ledger is not null');
+    rounds = queryIndex(cfg, git, root, 'select round, max(date) as date from passes group by round');
   } catch { /* no record to index */ }
+  // When each closed defect was closed: a fix run's, when the run landed (its newest verified batch tip, since a fixer's
+  // own commits can be rebased away); else its commit's date, its ruling's, or its round's.
+  const closed = rows.filter((r) => r.status !== 'open');
+  const fixRuns = closed.some((r) => r.resolved_fix != null) ? fixRunTipsUnder(cfg, root) : new Map();
+  const unrun = closed.filter((r) => r.resolved_fix == null || !fixRuns.get(r.resolved_fix)?.tips.length);
+  const dated = commitDatesIn(root, [...unrun.map((r) => r.resolved_sha), ...[...fixRuns.values()].flatMap((f) => f.tips)]);
+  const roundDates = new Map(rounds.map((r) => [r.round, r.date]));
+  const resolvedDateOf = (r) => {
+    if (r.status === 'open') return null;
+    const run = r.resolved_fix == null ? null : fixRuns.get(r.resolved_fix);
+    const landed = (run?.tips ?? []).map((t) => dated.get(t)).filter(Boolean).sort().at(-1);
+    return landed ?? dated.get(r.resolved_sha) ?? r.resolved_date ?? run?.started ?? roundDates.get(r.resolved_round) ?? null;
+  };
   const byLedger = new Map();
   for (const r of rows) {
     if (!byLedger.has(r.ledger)) byLedger.set(r.ledger, new Map());
-    byLedger.get(r.ledger).set(r.ledger_defect, { id: r.id, status: r.status, sha: r.resolved_sha });
+    byLedger.get(r.ledger).set(r.ledger_defect, { id: r.id, status: r.status, sha: r.resolved_sha, date: resolvedDateOf(r) });
   }
   return (key) => byLedger.get(key) ?? new Map();
 };

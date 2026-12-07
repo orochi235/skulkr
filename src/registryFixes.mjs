@@ -26,6 +26,21 @@ const fixRecordsUnder = (cfg, root) => {
   }).sort((a, b) => a.run - b.run);
 };
 
+/** Each committed fix run's batch tips that passed their verify (commits that landed), and its start, by run: its
+ *  records read as they are, with no verdict parsing or renames, since only dates are wanted. */
+export const fixRunTipsUnder = (cfg, root) => {
+  const dir = join(root, cfg.record.dir, 'scour');
+  if (!existsSync(dir)) return new Map();
+  return new Map(readdirSync(dir).flatMap((name) => {
+    const n = Number(/^fix-(\d+)$/.exec(name)?.[1]);
+    if (!n) return [];
+    try {
+      const r = JSON.parse(readFileSync(join(dir, name, 'record.json'), 'utf8'));
+      return [[n, { tips: (r.batches ?? []).flatMap((b) => (b.verify?.ok && b.verify.tip ? [b.verify.tip] : [])), started: r.started ?? null }]];
+    } catch { return []; }
+  }));
+};
+
 /**
  * The last word on each ledger defect, by `<ledger key>/<defect id>`: the latest fix run's verdict on it, or a ruling
  * made after that run started. A `fixed` from a batch whose verify did not pass is no word at all, since its commits

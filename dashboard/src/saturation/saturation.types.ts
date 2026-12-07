@@ -18,8 +18,9 @@ export interface SaturationDefect {
   /** The source that found it outside any occasion, for a defect no occasion reported; else null. */
   readonly onlyBy: string | null;
   /** Its line in the project's defect registry, once its ledger has landed: the registry's id, its status (`open`,
-   *  `fixed`, …) and the commit that resolved it; null before. */
-  readonly registry: { readonly id: string; readonly status: string; readonly sha: string | null } | null;
+   *  `fixed`, …), the commit that resolved it, and when it was resolved (that commit's date, else its ruling's; absent
+   *  from older servers); null before. */
+  readonly registry: { readonly id: string; readonly status: string; readonly sha: string | null; readonly date?: string | null } | null;
 }
 
 /** One pass of a ledger: what it found and cost, and the estimates and spend as they stood after it. */

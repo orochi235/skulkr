@@ -109,6 +109,22 @@ function statusOf(d: SaturationDefect) {
   return d.registry.sha ? <>{d.registry.status} <code>{d.registry.sha.slice(0, 10)}</code></> : d.registry.status;
 }
 
+/** When a resolved defect was resolved, `2026-12-06 21:40` on the viewer's clock: the date of its registry line, else
+ *  of the ruling over its fix-run verdict; null where neither says. */
+export const resolvedAtOf = (d: SaturationDefect, shelf: FixShelfData | null | undefined): string | null => {
+  const at = d.registry?.date ?? shelf?.statuses[d.id]?.ruled?.date ?? null;
+  const t = at ? new Date(at) : null;
+  if (!t || Number.isNaN(t.getTime())) return null;
+  const two = (n: number) => String(n).padStart(2, '0');
+  return `${t.getFullYear()}-${two(t.getMonth() + 1)}-${two(t.getDate())} ${two(t.getHours())}:${two(t.getMinutes())}`;
+};
+
+/** A resolved table's columns: `columns` and, last, when each defect was resolved. */
+export const resolvedColumnsFor = (columns: readonly DataGridColumn<SaturationDefect>[], shelf: FixShelfData | null | undefined): readonly DataGridColumn<SaturationDefect>[] => [
+  ...columns,
+  { id: 'resolvedAt', header: 'Resolved', numeric: true, accessor: (d) => resolvedAtOf(d, shelf) ?? '', render: (d) => resolvedAtOf(d, shelf) ?? '–', className: s.date },
+];
+
 /** A picked defect, with its area; `n` counts picks, so picking the same defect again scrolls to it again. */
 export type DefectPick = { area: string; id: string; n: number };
 
@@ -150,7 +166,10 @@ export function LedgerDetail({ ledger, picked: pick, onPickDefect, places = null
   const aside = useMemo(() => (cycle !== null ? [] : [...new Set(cycleOptions.map((o) => o.ledger))]
     .flatMap((id) => (id && id !== ledger.id ? ledgers.filter((l) => l.id === id) : []))), [cycle, cycleOptions, ledger.id, ledgers]);
   const groups = useMemo(() => tableGroupsOf(tabled, ledger, passes, aside), [tabled, passes, aside, ledger]);
-  const columnsOf = useMemo(() => new Map([...new Set(groups.map((g) => g.of))].map((l) => [l, columnsFor(l.fix, landedRunsOf(l), new Map(ejected.filter((e) => e.area === l.id).map((e) => [e.id, e])))])), [groups, ejected]);
+  const columnsOf = useMemo(() => new Map([...new Set(groups.map((g) => g.of))].map((l) => {
+    const open = columnsFor(l.fix, landedRunsOf(l), new Map(ejected.filter((e) => e.area === l.id).map((e) => [e.id, e])));
+    return [l, { open, closed: resolvedColumnsFor(open, l.fix) }] as const;
+  })), [groups, ejected]);
   const pickDefect = useCallback((id: string) => onPickDefect(ledger.id, id), [onPickDefect, ledger.id]);
   return (
     <section className={s.detail} aria-label={`${ledger.area}'s defects`}>
@@ -186,7 +205,7 @@ export function LedgerDetail({ ledger, picked: pick, onPickDefect, places = null
           <div key={g.label}>
             {groups.length > 1 && <h3 className={s.group}>{g.label} · <span className={s.num}>{g.rows.length}</span></h3>}
             <DataGrid
-              rows={g.rows} columns={columnsOf.get(g.of)!} defaultSort={{ columnId: 'sightings', direction: 'desc' }} empty="No defects."
+              rows={g.rows} columns={columnsOf.get(g.of)![g.closed ? 'closed' : 'open']} defaultSort={{ columnId: g.closed ? 'resolvedAt' : 'sightings', direction: 'desc' }} empty="No defects."
               rowClassName={(d) => [g.of === ledger && d.id === picked?.id ? s.picked : '', g.closed ? s.closed : ''].filter(Boolean).join(' ') || undefined}
             />
           </div>

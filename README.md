@@ -452,7 +452,7 @@ it; `scour ls` reads each landed ledger's defects' registry lines from it. `map`
 | Table | A row per |
 |---|---|
 | `areas`, `files` | area of the partition, and each of its files |
-| `defects`, `defect_files` | registry line (`status`, `verdict`, `resolved_round`, `resolved_fix`, `resolved_ruling`, `resolved_sha`, `first_round`, `first_ledger`, …), and each path it cites |
+| `defects`, `defect_files` | registry line (`status`, `verdict`, `resolved_round`, `resolved_fix`, `resolved_ruling`, `resolved_sha`, `resolved_date` (a ruling's), `first_round`, `first_ledger`, …), and each path it cites |
 | `sightings` | report of a defect: a round's (`round`, `area`, `reviewer`) or a ledger's (`ledger`, `ledger_defect`, `occasions`, `sources`) |
 | `passes` | round's area record: its counts, Chapman's estimate, `cost_usd`, `commit`, `date` |
 | `jobs` | job in a round's `usage.jsonl` |

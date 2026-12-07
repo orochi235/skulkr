@@ -154,3 +154,6 @@
 
 /* An ejected fix's mark, in the header's ejected red. */
 .ejected { display: inline-flex; margin-inline-start: 0.3em; vertical-align: -1px; color: light-dark(#dc2626, #f87171); }
+
+/* A resolved date: its digits line up down the column, and it never wraps. */
+.date { composes: numeric from '@weasel-js/theme/numeric.module.css'; white-space: nowrap; text-align: end; }

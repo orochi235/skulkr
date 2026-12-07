@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { defectGroupsOf, fixFactsOf, tableGroupsOf } from './LedgerDetail';
+import { defectGroupsOf, fixFactsOf, resolvedAtOf, tableGroupsOf } from './LedgerDetail';
 import { leftStatOf, limitStatOf, nextDefectStatOf, nextNewFigureClassOf, nextNewStatOf, passStatOf } from './LedgerHero';
 import { heroCountsOf } from './fixStatus';
 import type { SaturationLedger } from './saturation.types';
 import hero from './LedgerHero.module.css';
 
-const defect = (id: string, registry: { id: string; status: string; sha: null } | null = null) => ({
+const defect = (id: string, registry: { id: string; status: string; sha: string | null; date?: string | null } | null = null) => ({
   id, claim: `claim ${id}`, where: 'x.ts:1', severity: '', sightings: 1, seenAt: [1], firstOccasion: 1, sources: ['claude'], onlyBy: null, registry,
 });
 
@@ -21,6 +21,14 @@ describe("the defects table's groups", () => {
       ['Unresolved', 'a', 1], ['Unresolved, set aside in a.e368628b30', 'a.e368628b30', 2],
     ]);
     expect(tableGroupsOf(area, area, [1, 1], [aside]).map((g) => g.of.id)).toEqual(['a']);
+  });
+
+  it("dates a resolved defect by its registry line, else by the ruling over its fix verdict, on the viewer's clock", () => {
+    const at = new Date(2026, 11, 6, 21, 4).toISOString();
+    const shelf = { batches: [], ask: [], statuses: { D2: { status: 'not a defect', run: null, branch: null, verified: true, ruled: { ruling: 'dismiss', date: at } } } } as const;
+    expect(resolvedAtOf(defect('D1', { id: 'R1', status: 'fixed', sha: 'abc', date: at }), null)).toBe('2026-12-06 21:04');
+    expect(resolvedAtOf(defect('D2'), shelf as never)).toBe('2026-12-06 21:04');
+    expect(resolvedAtOf(defect('D3', { id: 'R3', status: 'fixed', sha: null }), shelf as never)).toBeNull();
   });
 
   it('puts the unresolved first and the resolved after, by fix verdict or registry status', () => {
