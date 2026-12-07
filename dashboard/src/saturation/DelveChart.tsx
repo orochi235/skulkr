@@ -4,12 +4,9 @@ import { isDefectClosed, isDefectHeld, isDefectMerging, landedRunsOf, settledAtF
 import type { SaturationDefect, SaturationLedger } from './saturation.types';
 import s from './DelveChart.module.css';
 import { useSharedBreath } from '@dash/audits/breath';
+import { DEPTH, PITCH, TILE_H, TILE_W, sideOf, topOf } from './delveGeometry';
+import { StackFold, StackRefold, buttonPropsOf, stackPiecesOf } from './StackFold';
 
-const PITCH = 38;
-const TILE_W = 28;
-const TILE_H = 7;
-/** How far a tile's top and side faces recede, up and to the right. */
-const DEPTH = 8;
 const AXIS = 13;
 /** The fewest passes a live delve's axis spans. */
 const FRESH = 5;
@@ -55,8 +52,8 @@ function Tile({ tile, x, y, className, title, onEnter, onLeave, onPick }: TilePr
     <g data-tile={tile} className={onPick ? `${className} ${s.pickable}` : className} onPointerEnter={onEnter} onPointerLeave={onLeave} onClick={onPick}>
       {title !== null && <title>{title}</title>}
       <rect className={s.front} x={x} y={y} width={TILE_W} height={TILE_H} />
-      <polygon className={s.top} points={`${x},${y} ${x + DEPTH},${y - DEPTH} ${x + TILE_W + DEPTH},${y - DEPTH} ${x + TILE_W},${y}`} />
-      <polygon className={s.side} points={`${x + TILE_W},${y} ${x + TILE_W + DEPTH},${y - DEPTH} ${x + TILE_W + DEPTH},${y + TILE_H - DEPTH} ${x + TILE_W},${y + TILE_H}`} />
+      <polygon className={s.top} points={topOf(x, y)} />
+      <polygon className={s.side} points={sideOf(x, y)} />
     </g>
   );
 }
@@ -84,6 +81,9 @@ export const columnsOf = (span: number, folds: (pass: number) => boolean, open: 
   return columns;
 };
 
+/** `was` with `key` taken out if it held it, else put in. */
+const flipped = <T,>(was: ReadonlySet<T>, key: T): ReadonlySet<T> => { const next = new Set(was); if (!next.delete(key)) next.add(key); return next; };
+
 const rangeOf = (from: number, to: number) => (from === to ? `${from}` : `${from}–${to}`);
 
 /** A ledger's passes along the axis, each a stack of tiles, one per defect it reported, by whether it was new, and the
@@ -96,14 +96,16 @@ export function DelveChart({ ledger, max = null, live = false, onPickDefect, tra
    *  shelf), whose callout stands in for its tiles' native tooltips; without them the chart keeps its own. */
   traced?: string | null;
   onTrace?: (id: string | null) => void;
-  /** Fold each run of passes whose findings are all resolved into one column a click unfolds. */
+  /** Fold each run of passes whose findings are all resolved into one column a click unfolds, and each tall run of
+   *  resolved findings in a pass's stack into one tile. */
   fold?: boolean;
   /** The first pass drawn, numbered 1 on the axis: a live delve's card draws only its own passes. */
   from?: number;
 }) {
   const [own, setOwn] = useState<string | null>(null);
   const [open, setOpen] = useState<ReadonlySet<number>>(new Set());
-  useEffect(() => setOpen(new Set()), [ledger.id]);
+  const [openRuns, setOpenRuns] = useState<ReadonlySet<string>>(new Set());
+  useEffect(() => { setOpen(new Set()); setOpenRuns(new Set()); }, [ledger.id]);
   const chart = useRef<SVGSVGElement>(null);
   useSharedBreath(chart);
   const traced = tracedGiven !== undefined ? tracedGiven : own;
@@ -130,7 +132,9 @@ export function DelveChart({ ledger, max = null, live = false, onPickDefect, tra
   const passes = columns.flatMap((c) => ('pass' in c && c.pass <= done ? [c.pass] : []));
   // A pass out stacks a neutral tile per finding written so far; they take their colors when the pass folds.
   const found = new Map(out.map((pass) => [pass, foundOutOf(ledger, pass)]));
-  const tallest = Math.max(1, ...passes.map((pass) => stacks[pass - 1]!.length), ...found.values());
+  const piles = new Map(passes.map((pass) => [pass, stackPiecesOf(stacks[pass - 1]!.map(({ defect }) => fold && settledAt(defect, pass)),
+    (j) => openRuns.has(`${pass}:${j}`))]));
+  const tallest = Math.max(1, ...[...piles.values()].map((p) => p.slots), ...found.values());
   const base = DEPTH + tallest * TILE_H + 2;
   const width = columns.length * PITCH;
   const height = base + AXIS;
@@ -139,7 +143,8 @@ export function DelveChart({ ledger, max = null, live = false, onPickDefect, tra
     : [1, ...Array.from({ length: Math.floor(columns.length / 5) }, (_, i) => (i + 1) * 5)].filter((t) => t <= columns.length).map((t) => [t - 1, `${t}`]);
   const colX = (k: number) => k * PITCH;
   const ground = (x: number, y = base) => `${x},${y} ${x + DEPTH},${y - DEPTH} ${x + TILE_W + DEPTH},${y - DEPTH} ${x + TILE_W},${y}`;
-  const toggle = (from: number) => setOpen((was) => { const next = new Set(was); if (!next.delete(from)) next.add(from); return next; });
+  const toggle = (from: number) => setOpen((was) => flipped(was, from));
+  const toggleRun = (key: string) => setOpenRuns((was) => flipped(was, key));
   // Each unfolded run once, by its first pass, with the columns it spans, for the bar that folds it again.
   const opened = [...new Set(columns.flatMap((c) => ('pass' in c && c.opened !== null ? [c.opened] : [])))]
     .map((from) => ({ from, ks: columns.flatMap((c, k) => ('pass' in c && c.opened === from ? [k] : [])) }));
@@ -153,8 +158,7 @@ export function DelveChart({ ledger, max = null, live = false, onPickDefect, tra
         const n = c.to - c.from + 1;
         const label = `passes ${rangeOf(shown(c.from), shown(c.to))} folded, every finding resolved · click to unfold`;
         return (
-          <g key={`fold-${c.from}`} className={s.fold} role="button" tabIndex={0} aria-label={label} onClick={() => toggle(c.from)}
-            onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), toggle(c.from))}>
+          <g key={`fold-${c.from}`} className={s.fold} {...buttonPropsOf(label, () => toggle(c.from))}>
             <title>{label}</title>
             {Array.from({ length: Math.min(3, n) }, (_, i) => <polygon key={i} points={ground(colX(k), base - i * 3)} />)}
           </g>
@@ -164,8 +168,7 @@ export function DelveChart({ ledger, max = null, live = false, onPickDefect, tra
         const label = `fold passes ${rangeOf(shown(first), shown(first) + ks.length - 1)} again`;
         return (
           <rect key={`open-${first}`} className={s.unfold} x={colX(ks[0]!)} y={base + 1} width={colX(ks.at(-1)!) + TILE_W - colX(ks[0]!)} height={2}
-            role="button" tabIndex={0} aria-label={label} onClick={() => toggle(first)}
-            onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), toggle(first))}>
+            {...buttonPropsOf(label, () => toggle(first))}>
             <title>{label}</title>
           </rect>
         );
@@ -184,14 +187,29 @@ export function DelveChart({ ledger, max = null, live = false, onPickDefect, tra
         <Tile key={`${c.pass}-found-${j}`} tile={`${c.pass}:found-${j + 1}`} x={colX(k)} y={base - (j + 1) * TILE_H} className={s.found}
           title={`pass ${shown(c.pass)} · found ${j + 1} of ${found.get(c.pass)}, matched when the pass folds`} onEnter={() => {}} onLeave={() => {}} />
       )) : null))}
-      {columns.map((c, k) => ('pass' in c && c.pass <= done ? stacks[c.pass - 1]!.map(({ defect, novelty }, j) => (
-        <Tile key={`${c.pass}-${defect.id}`} tile={`${c.pass}:${defect.id}`} x={colX(k)} y={base - (j + 1) * TILE_H}
-          className={[s[novelty], defect.id === traced ? s.traced : '', ledger.passes[c.pass - 1]?.source === 'codex' ? s.codex : '',
-            settledAt(defect, c.pass) ? s.settled : '', merging(defect) ? s.merging : '', held(defect) ? (novelty === 'again' ? s.heldAgain : s.held) : '', defect.sightings > HOT ? s.hot : ''].filter(Boolean).join(' ')}
-          title={onTrace ? null : tileTitleOf(defect, c.pass, novelty, from)}
-          onEnter={() => setTraced(defect.id)} onLeave={() => setTraced(null)}
-          onPick={onPickDefect ? () => onPickDefect(defect.id) : undefined} />
-      )) : null))}
+      {columns.map((c, k) => ('pass' in c && c.pass <= done ? piles.get(c.pass)!.pieces.map((piece) => {
+        const stack = stacks[c.pass - 1]!;
+        const y = base - (piece.slot + 1) * TILE_H;
+        if ('fold' in piece) {
+          const n = piece.fold.to - piece.fold.from + 1;
+          return <StackFold key={`${c.pass}-fold-${piece.fold.from}`} x={colX(k)} y={y} onToggle={() => toggleRun(`${c.pass}:${piece.fold.from}`)}
+            label={`pass ${shown(c.pass)} · ${n} resolved findings folded · click to unfold`} />;
+        }
+        if ('opened' in piece) {
+          const n = piece.opened.to - piece.opened.from + 1;
+          return <StackRefold key={`${c.pass}-open-${piece.opened.from}`} x={colX(k)} top={base - (piece.slot + n) * TILE_H} bottom={base - piece.slot * TILE_H}
+            onToggle={() => toggleRun(`${c.pass}:${piece.opened.from}`)} label={`fold pass ${shown(c.pass)}'s ${n} resolved findings again`} />;
+        }
+        const { defect, novelty } = stack[piece.tile]!;
+        return (
+          <Tile key={`${c.pass}-${defect.id}`} tile={`${c.pass}:${defect.id}`} x={colX(k)} y={y}
+            className={[s[novelty], defect.id === traced ? s.traced : '', ledger.passes[c.pass - 1]?.source === 'codex' ? s.codex : '',
+              settledAt(defect, c.pass) ? s.settled : '', merging(defect) ? s.merging : '', held(defect) ? (novelty === 'again' ? s.heldAgain : s.held) : '', defect.sightings > HOT ? s.hot : ''].filter(Boolean).join(' ')}
+            title={onTrace ? null : tileTitleOf(defect, c.pass, novelty, from)}
+            onEnter={() => setTraced(defect.id)} onLeave={() => setTraced(null)}
+            onPick={onPickDefect ? () => onPickDefect(defect.id) : undefined} />
+        );
+      }) : null))}
     </svg>
   );
 }

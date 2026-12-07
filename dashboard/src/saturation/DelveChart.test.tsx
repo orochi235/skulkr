@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { DelveChart, DelveKey, spanOf, stacksOf } from './DelveChart';
+import { TALL_RESOLVED } from './StackFold';
 import { unsettledFoundOf } from './fixStatus';
 import type { SaturationLedger } from './saturation.types';
 
@@ -90,6 +91,20 @@ describe('DelveChart', () => {
     expect(folds(container)).toEqual(['fold passes 1–2 again']);
     fireEvent.click(container.querySelector('[role="button"]')!);
     expect(tiledPasses(container)).toEqual(['3']);
+  });
+
+  it('folds a tall run of resolved findings in a stack into one tile a click unfolds and the bar beside it folds again', () => {
+    const many = Array.from({ length: 10 }, (_, i) => defect(`D${i + 1}`, [1]));
+    const statuses = Object.fromEntries(many.slice(0, TALL_RESOLVED).map((d) => [d.id, { status: 'fixed' as const, run: 1, branch: 'b', verified: true }]));
+    const tall = { ...ledger, occasions: 1, defects: many, fix: { batches: [], ask: [], statuses }, fixLandings: [{ run: 1, after: 0 }] };
+    const { container } = render(<DelveChart ledger={tall} fold />);
+    expect(container.querySelectorAll('g[data-tile]')).toHaveLength(10 - TALL_RESOLVED);
+    expect(folds(container)).toEqual([`pass 1 · ${TALL_RESOLVED} resolved findings folded · click to unfold`]);
+    fireEvent.click(container.querySelector('[role="button"]')!);
+    expect(container.querySelectorAll('g[data-tile]')).toHaveLength(10);
+    expect(folds(container)).toEqual([`fold pass 1's ${TALL_RESOLVED} resolved findings again`]);
+    const short = { ...tall, fix: { ...tall.fix, statuses: Object.fromEntries(Object.entries(statuses).slice(1)) } };
+    expect(folds(render(<DelveChart ledger={short} fold />).container)).toEqual([]);
   });
 
   it('folds no pass that still holds an open defect, whatever fix landed after it', () => {
