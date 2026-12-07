@@ -26,6 +26,17 @@ const guidedBatchOf = (record) => record.batches.filter((b) => b.guided && b.bra
  *  `main` it merged, so the patches are the branch's own commits and not `main`'s. */
 export const guidedBaseOf = (git, on, tip, main) => (git('rev-list', '--merges', `${on}..${tip}`) ? git('merge-base', tip, main) : on);
 
+/** The patches a guided branch is verified as, replayed on `guidedBaseOf`'s base: its own commits, or, for a branch that
+ *  merged `main`, one commit of its tip's tree, since a commit from before a merge whose conflicts it resolved does not
+ *  apply on the `main` it merged (fix 332, 2026-12-07). */
+export const guidedPatchesOf = (git, on, tip, main) => {
+  if (!git('rev-list', '--merges', `${on}..${tip}`)) return git('format-patch', '--stdout', '--no-merges', `${on}..${tip}`);
+  const base = git('merge-base', tip, main);
+  const squash = git('-c', 'user.name=skulkr', '-c', 'user.email=skulkr@localhost', 'commit-tree', `${tip}^{tree}`, '-p', base,
+    '-m', `the guided commits of ${tip.slice(0, 10)}, past the main they merged`);
+  return git('format-patch', '--stdout', `${base}..${squash}`);
+};
+
 export const verifyGuidedBatch = async (ctx, record, runDir, id, attempt = 1) => {
   const b = guidedBatchOf(record);
   if (!b || !verifyOf(ctx.cfg)) return null;
@@ -46,7 +57,7 @@ export const verifyGuidedBatch = async (ctx, record, runDir, id, attempt = 1) =>
   const dir = join(runDir, 'jobs', area.id, label);
   mkdirSync(dir, { recursive: true });
   const mbox = join(runDir, 'jobs', area.id, `${label}.mbox`);
-  writeFileSync(mbox, `${git('format-patch', '--stdout', '--no-merges', `${on}..${tip}`)}\n`);
+  writeFileSync(mbox, `${guidedPatchesOf(git, own[0].on, tip, ctx.cfg.git.main)}\n`);
   try {
     ctx.say(`verify ${b.branch}: checking the guided commits before the landing`);
     const verdict = await checkedIn(ctx, area, dir, mbox, label);

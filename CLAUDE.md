@@ -268,6 +268,8 @@ weasel cutover.
     priority, a priority leaves it ignored, and the map gives an off area its priority beside `tier: 'off'`.
   - a guided fix run's `--land` taking its own branch whose verify failed at its current tip and verifying it again in a
     fresh job, rather than stranding it on `no verified fix branch to land` after a flaky failure (2026-12-07).
+  - a guided branch that merged `main` verified as one commit of its tip on the `main` it merged, rather than its own
+    commits replayed there, which do not apply where the merge resolved a conflict (2026-12-07).
   Everything else stays at parity.
 - Never run a real round from here against a project without being asked: a run spends money and fast-forwards
   that project's `main`.
