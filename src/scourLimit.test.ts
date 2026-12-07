@@ -31,7 +31,8 @@ describe('limitSpecOf', () => {
 
 describe('goingRateOf', () => {
   it('is the opening price while an area of the partition has fewer than two passes, then the median next defect', () => {
-    const { root, cfg } = project(['lib', 'src']);
+    const { root, cfg: base } = project(['lib', 'src']);
+    const cfg = { ...base, saturate: { ...base.saturate, minPasses: 5 } };
     const pricing = { factor: 1, openingUsd: 0.25 };
     writeLedger(cfg, ledgerOf('src', SEEN));
     expect(goingRateOf(cfg, root, pricing)).toBe(0.25);

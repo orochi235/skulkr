@@ -203,7 +203,7 @@ describe('skulkr saturate', () => {
   it('pauses a delve that has found one defect stopSeen times, and without a config file queues the area whole', async () => {
     const { root, cfg: base } = project();
     // Its 3 open defects would queue it whole by `spotWhole` alone; off, the spot fix path runs.
-    const cfg = { ...base, saturate: { ...base.saturate, spotWhole: 0 } };
+    const cfg = { ...base, saturate: { ...base.saturate, spotWhole: 0, minPasses: 5 } };
     const lines: string[] = [];
     await saturateCommand(cfg, fakeRunner([['A', 'B'], ['A'], ['A', 'C'], ['A'], ['A']]), root, ['src', '--max', '9'], (l) => lines.push(l));
     expect(ledgerOf(cfg, 'src').occasions).toHaveLength(5);
@@ -212,7 +212,8 @@ describe('skulkr saturate', () => {
   });
 
   it("resumes a spot-fixed ledger at the commit its passes now review, its fixed defect's old sightings not counted", async () => {
-    const { root, cfg, git } = project();
+    const { root, cfg: base, git } = project();
+    const cfg = { ...base, saturate: { ...base.saturate, minPasses: 5 } };
     await saturateCommand(cfg, fakeRunner([['A', 'B'], ['A'], ['A', 'C'], ['A'], ['A']]), root, ['src', '--max', '9'], () => {});
     writeFileSync(join(root, 'src', 'x.ts'), 'export const x = 2;\n');
     git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qam', 'fix D1');
