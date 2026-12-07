@@ -169,7 +169,8 @@ const main = async () => {
   }
   const cfg = await loadConfig(opts);
   if (command === 'config') {
-    console.log(JSON.stringify(cfg, (k, v) => (v instanceof RegExp ? String(v) : typeof v === 'function' ? '[function]' : v), 1));
+    // `root` as every command finds it, so a reader opening the project's files needs no fallback of its own.
+    console.log(JSON.stringify({ ...cfg, root: mainCheckout(cfg) }, (k, v) => (v instanceof RegExp ? String(v) : typeof v === 'function' ? '[function]' : v), 1));
     return 0;
   }
   const root = () => mainCheckout(cfg);

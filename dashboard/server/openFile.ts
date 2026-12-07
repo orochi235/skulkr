@@ -40,7 +40,9 @@ export function createOpenFile(rootOf: (tenant: string) => Promise<string>, laun
     if (line !== null && !/^[1-9]\d{0,6}$/.test(line)) throw new OpenRefusal(400, `line is a whole number, not ${JSON.stringify(line)}`);
     let root = roots.get(tenant);
     if (!root) roots.set(tenant, root = rootOf(tenant).catch((e: unknown) => (roots.delete(tenant), Promise.reject(e))));
-    const base = resolve(await root);
+    const at = await root;
+    if (!at) throw (roots.delete(tenant), new OpenRefusal(500, `no repository root for ${tenant}`));
+    const base = resolve(at);
     const abs = resolve(base, path);
     if (!abs.startsWith(base + sep)) throw new OpenRefusal(400, `${path} is outside ${tenant}'s repository`);
     if (!statSync(abs, { throwIfNoEntry: false })?.isFile()) throw new OpenRefusal(404, `no file ${path} in ${tenant}`);
