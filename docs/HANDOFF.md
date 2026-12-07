@@ -26,6 +26,8 @@ Mike (2026-12-06 ~18:15), word for word: "let's start two more full-size (i.e. m
 
 Also landed this session in skulkr (Mike's complaints, 2026-12-06): Codex runs on `gpt-6.2-sol` by default so no config names it (eca1c68); the dashboard's builds get 10 minutes, not 120 s (9a68b8c); a repeated snapshot keeps its stamp so clocks stop replaying (ca0fee2); `slotFor` inverts the rename table once (c4d7a7b), `saturate ls` 35-51 s to 9 s. Next on the dashboard's speed: the builds' remaining cost is synchronous `git` calls (3.6-4.7 s per build, `node --cpu-prof`). A Codex session (app-server daemon) twice started `scour run --fleet` over every weasel area; Mike had it killed (18:40). If it appears again, ask him.
 
+Mike (2026-12-06 ~18:50), word for word: "let's do another 10 guided area fixes". Not started when skulkr-dd handed off: open 10 more rounds, two fixers at once, on the queue's areas with the most open (skip `guided-fixing` and `landing`), counting rounds this chain runs. An area with more than 16 open takes all of them in one run (`scour guide <area> --defects <every id from scour fix <area> --dry>`, cap 32). The number it moves: open defects on `scour queue ls --tenant weasel`.
+
 Wait for a landing with `until grep -qE '^land: (main |not started|.*gave up)|joins .* landing' <log>`; a branch that `joins … landing` lands in the other run's log instead. Briefs and `fill.sh` are in `/private/tmp/claude-501/s/316628281817/scratchpad/`; fixer briefs now say never `git push`. **When context runs high, `pass-the-baton` unasked; never stop at a handoff.**
 
 **`skulkr scour carry`, built and run (t-995 done; skulkr 51f279f, 8b0fb7a, 4257279, 76e900e).** It carried 15
