@@ -145,6 +145,27 @@ the config, unless the config's `root` or `--root` says otherwise. `skulkr confi
 same ones. The reviewer brief's closing `<!-- done: … -->` line, its `## Files read` section, and the fixer
 brief's `tally:` line are read back by the pipeline, so a replacement must keep them.
 
+### Cutting the areas
+
+The process to follow when adopting any project (Mike, 2026-12-06, from adopting blits). An area is what two
+reviewers each read end to end, so its size sets what a pass costs and finds; scour's first read of the arms favors
+about 1,000 lines ("Subareas").
+
+1. **Measure areas in lines, not files.** `skulkr partition` reports files per area. blits' first cut, 50 files an
+   area, left areas of 10k lines where `src/` was one flat directory of long files.
+2. **Fix the project's directories first.** Areas follow directories, so a flat tree cuts into arbitrary runs of
+   names. Where one directory holds dozens of unrelated files, propose reorganizing the project by topic (the
+   owner's call, and a change to their repository) before tuning the cut: folders give the areas their names.
+3. **Cap both:** `maxFiles: 10`, `maxLines: 1000`, `minFiles: 3`.
+4. **Set `chunkBy: 'imports'`**, so a directory still over the caps splits into parts of files that import each
+   other, each named for its hub file (`core.history.seek.restored`) rather than numbered.
+5. **Keep ids short.** An `areaId` that drops grouping levels (blits: `src/engine/lanes` → `core.lanes`) reads
+   better; skulkr refuses one that gives two directories the same id.
+6. **Raise `areasPerRound` to match.** blits went from 4 to 16 when its 25 areas became 133.
+7. **Recut between runs.** Each command computes the areas from the config when it starts, so a run started before
+   a recut keeps the old areas, and a later command naming one of them fails. After a recut, `skulkr scour carry`
+   and `skulkr scour split` move any ledger whose files changed areas.
+
 ## A run
 
 `skulkr night` runs one round. Several may run at once, each with its own flags; a run's id is its round number.
