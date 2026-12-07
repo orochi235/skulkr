@@ -2,6 +2,12 @@
 
 Open work on skulkr. Each entry says when it closes.
 
+- [ ] (P2) `scour ingest` of a cut area's report stops at the first part another scour holds, leaving the parts before
+  it ingested and those after it not, with no way to redo only the rest: rerunning the parent ingests the early parts
+  twice. Seen 2026-12-06 with `routing.interactions.dispatcher` while guided run 313 held `.gestures`; `.matching` was
+  ingested by hand from `splitReportOf`'s output. Closes when ingest checks every part's hold before staging any, or
+  stages the free parts and names a command that ingests only the held ones later.
+
 - [ ] (P2) The root `npm run typecheck` fails on `main` with 11 errors in `src/scourLimit.test.ts` and
   `src/scourPrice.test.ts`, from ec98d3f ("price the per-defect limit by the delve's own sources"): a call missing the
   now-required `sources`, and an argument typed `undefined` (seen 2026-12-06 on the fleet). Closes when it passes.
