@@ -124,7 +124,7 @@ const setLevel = (cfg, root, ids, rules, prefix, level) => {
   const named = partitionAreaFor(renamesIn(cfg, root), prefix);
   const covered = ids.filter((id) => id === named || id.startsWith(`${named}.`));
   if (covered.length === 0 && !rules.has(prefix)) throw new Error(`no area named ${prefix} or under it; see ${cfg.partition.path}`);
-  const changed = setTier(cfg, prefix, level);
+  const changed = setTier(cfg, prefix, level, { cascade: true, renames: renamesIn(cfg, root) });
   console.log(changed ? `${prefix}: ${levelOf(level)} (${covered.length} ${covered.length === 1 ? 'area' : 'areas'})` : `${prefix} was already ${levelOf(level)}`);
 };
 

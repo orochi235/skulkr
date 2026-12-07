@@ -78,20 +78,25 @@ export const tierFor = (cfg) => {
   return (id) => tierIn(rules, id, renames);
 };
 
+const sortedOf = (rules) => [...rules].sort(([a], [b]) => (a < b ? -1 : 1));
+
 /**
  * Sets `prefix` to `word` (a level or a former word); answers whether anything changed. The default removes `prefix`'s
- * rule, unless a shorter prefix would then give it another level: there it stays, to override that one.
+ * rule, unless a shorter prefix would then give it another level: there it stays, to override that one. With `cascade`,
+ * the rules under `prefix` (through `renames`, the rename table) go too, so every area it covers takes the new level;
+ * an `off` one stays unless the new level is `off`.
  */
-export const setTier = (cfg, prefix, word) => {
+export const setTier = (cfg, prefix, word, { cascade = false, renames = {} } = {}) => {
   const level = levelOf(word);
   if (!level) throw new Error(`a priority is one of ${LEVELS.join(', ')} (or ${Object.keys(LEVEL_WORDS).join(', ')}), not ${word}`);
   const rules = tierRulesOf(cfg);
-  const before = tierIn(rules, prefix);
-  const had = rules.get(prefix);
+  const was = JSON.stringify(sortedOf(rules));
+  if (cascade) for (const [key, had] of [...rules]) if (key !== prefix && covers(prefix, key, renames) && (level === 'off' || had !== 'off')) rules.delete(key);
   rules.delete(prefix);
   if (level !== DEFAULT_LEVEL || tierIn(rules, prefix) !== DEFAULT_LEVEL) rules.set(prefix, level);
-  if (rules.get(prefix) === had && tierIn(rules, prefix) === before) return false;
-  writeJson(tiersPath(cfg), Object.fromEntries([...rules].sort(([a], [b]) => (a < b ? -1 : 1))), 1);
+  const sorted = sortedOf(rules);
+  if (JSON.stringify(sorted) === was) return false;
+  writeJson(tiersPath(cfg), Object.fromEntries(sorted), 1);
   return true;
 };
 

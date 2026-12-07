@@ -55,6 +55,20 @@ describe('tiers', () => {
     expect(() => setTier(cfg, 'a', 'loud')).toThrow(/one of 1, 2, 3, 4, 5, off/);
   });
 
+  it('cascades a rule over the rules under it, keeping an ignored one unless it too is off', () => {
+    const cfg = cfgIn();
+    writeFileSync(tiersPath(cfg), JSON.stringify({ routing: '3', 'routing.tools': '1', 'routing.interactions': '1', 'routing.old': 'off', geom_1: '2', routingx: '1' }));
+    const renames = { geom_1: 'geom.booleans' };
+    expect(setTier(cfg, 'routing', '2', { cascade: true })).toBe(true);
+    expect(JSON.parse(readFileSync(tiersPath(cfg), 'utf8'))).toEqual({ routing: '2', 'routing.old': 'off', geom_1: '2', routingx: '1' });
+    expect(setTier(cfg, 'routing', 'off', { cascade: true })).toBe(true);
+    expect(JSON.parse(readFileSync(tiersPath(cfg), 'utf8'))).toEqual({ routing: 'off', geom_1: '2', routingx: '1' });
+    // A renamed subarea's rule is under its partition area.
+    expect(setTier(cfg, 'geom', '4', { cascade: true, renames })).toBe(true);
+    expect(JSON.parse(readFileSync(tiersPath(cfg), 'utf8'))).toEqual({ geom: '4', routing: 'off', routingx: '1' });
+    expect(setTier(cfg, 'geom', '4', { cascade: true, renames })).toBe(false);
+  });
+
   it('reads the former words as priorities', () => {
     expect([levelOf('pin'), levelOf('normal'), levelOf('low'), levelOf(2), levelOf('off'), levelOf('6')]).toEqual(['1', '3', '5', '2', 'off', undefined]);
   });

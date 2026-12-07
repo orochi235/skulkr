@@ -42,9 +42,10 @@ export function GroupDetail({ name, members, ledgers, queue, fixQueue, tiers, co
     setError(null);
     ask().catch((e: Error) => { setAsked(null); setError(e.message); }).finally(() => setBusy(null));
   };
-  // A priority leaves an ignored member ignored; Ignore and taking it back reach every member.
+  // A priority leaves an ignored member ignored; Ignore and taking it back reach every member. Setting the group's own
+  // prefix cascades to the rules under it (`setTier` in `src/tiers.mjs`).
   const setLevel = (level: TierLevel, reachOff: boolean) => act('tier', async () => {
-    for (const id of tierTargetsOf(name, members, tiers, computedIds)) if (reachOff || id === name || tiers[id] !== 'off') await onTier!(id, level);
+    for (const id of tierTargetsOf(name, members, computedIds)) if (reachOff || id === name || tiers[id] !== 'off') await onTier!(id, level);
   });
   const ignore = (off: boolean) => {
     setAsked(off);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { carriedPickOf, groupBumpsOf, groupLevelOf, groupMembersOf, groupNameOf, groupPickOf, ignoredOf, tierTargetsOf } from './groupPick';
+import { carriedPickOf, groupBumpsOf, groupMembersOf, groupNameOf, groupPickOf, ignoredOf, tierTargetsOf } from './groupPick';
 import type { FixQueueRow, ListedLedger } from './saturation.types';
 
 const ledger = (area: string, open: number, running: 'fix' | 'delve' | null = null) =>
@@ -38,16 +38,13 @@ describe('group picks', () => {
   });
 
   it('ignores by the group prefix where it covers every member, else member by member', () => {
-    expect(tierTargetsOf('ui', ['ui.a', 'ui.b'], {})).toEqual(['ui']);
+    expect(tierTargetsOf('ui', ['ui.a', 'ui.b'])).toEqual(['ui']);
     const computed = { audio_3: { slot: 'audio_3', partition: 'audio' }, 'audio.x_1': { slot: 'audio.x_1', partition: 'audio.x' }, audiox_1: { slot: 'audiox_1', partition: 'audiox' } };
-    expect(tierTargetsOf('audio', ['audio_3', 'audio.x_1'], {}, computed)).toEqual(['audio']);
-    expect(tierTargetsOf('audio', ['audio_3', 'audiox_1'], {}, computed)).toEqual(['audio_3', 'audiox_1']);
+    expect(tierTargetsOf('audio', ['audio_3', 'audio.x_1'], computed)).toEqual(['audio']);
+    expect(tierTargetsOf('audio', ['audio_3', 'audiox_1'], computed)).toEqual(['audio_3', 'audiox_1']);
     // A renamed part is reached through its partition area, as the table says, never by parsing its id.
-    expect(tierTargetsOf('text', ['text.runs', 'text_1'], {}, { 'text.runs': { slot: 'text_3', partition: 'text' }, text_1: { slot: 'text_1', partition: 'text' } })).toEqual(['text']);
-    expect(tierTargetsOf('audio', ['audio_3'], {})).toEqual(['audio_3']);
-    expect(tierTargetsOf('ui', ['ui.a', 'ui.b'], { 'ui.b': 'off' })).toEqual(['ui', 'ui.b']);
-    expect(tierTargetsOf('ui', ['ui.a', 'ui.b', 'ui.c'], { 'ui.a': '5', 'ui.b': '5', 'ui.c': '2' })).toEqual(['ui', 'ui.c']);
-    expect(groupLevelOf(['a', 'b', 'c'], { a: '2' })).toBe('3');
+    expect(tierTargetsOf('text', ['text.runs', 'text_1'], { 'text.runs': { slot: 'text_3', partition: 'text' }, text_1: { slot: 'text_1', partition: 'text' } })).toEqual(['text']);
+    expect(tierTargetsOf('audio', ['audio_3'])).toEqual(['audio_3']);
     expect(ignoredOf(['a', 'b'], { a: 'off' })).toBe('some');
     expect(ignoredOf(['a', 'b'], { a: 'off', b: 'off' })).toBe('all');
     expect(ignoredOf(['a'], { a: 'low' })).toBe('none');

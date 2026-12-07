@@ -66,24 +66,11 @@ export const tierCovers = (prefix: string, id: string, computed: ComputedIds = {
   return under(prefix, id) || (c !== undefined && (under(prefix, c.slot) || under(prefix, c.partition)));
 };
 
-/** The most common listed level among `members` (`3`, the default, for one with none), ties to the first met. */
-export const groupLevelOf = (members: readonly string[], tiers: Readonly<Record<string, string>>): string | null => {
-  const counts = new Map<string, number>();
-  for (const id of members) counts.set(tiers[id] ?? '3', (counts.get(tiers[id] ?? '3') ?? 0) + 1);
-  let best: string | null = null;
-  for (const [level, n] of counts) if (best === null || n > counts.get(best)!) best = level;
-  return best;
-};
-
 /** The tier rules setting group `name` to one level sets: the group's name as a prefix where it covers every member (so
- *  an area added under it later gets it too), and each member whose level differs from the group's most common one,
- *  taken to hold a rule of its own; else each member. A renamed part is reached through `computed`, the rename table. */
-export const tierTargetsOf = (name: string, members: readonly string[], tiers: Readonly<Record<string, string>>, computed: ComputedIds = {}): string[] => {
-  const covers = members.length > 0 && members.every((id) => tierCovers(name, id, computed));
-  if (!covers) return [...members];
-  const common = groupLevelOf(members, tiers);
-  return [name, ...members.filter((id) => (tiers[id] ?? '3') !== common)];
-};
+ *  an area added under it later gets it too; the CLI clears the members' own rules under it, `off` ones aside), else
+ *  each member. A renamed part is reached through `computed`, the rename table. */
+export const tierTargetsOf = (name: string, members: readonly string[], computed: ComputedIds = {}): string[] =>
+  members.length > 0 && members.every((id) => tierCovers(name, id, computed)) ? [name] : [...members];
 
 /** Of `members`, those a group's Scour and Fix buttons bump: in the delve queue and not delving, in its order; and with
  *  open defects and not fixing, in the fix queue's order, then the rest. */

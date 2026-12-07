@@ -225,7 +225,7 @@ lists the rules (2026-11-28; five priorities in place of `pin`, `normal` and `lo
 taken as 1, 3 and 5). A prefix covers itself and every id under it at a dot (`diagram-formats` covers
 `diagram-formats.drawXml`, not `diagram-formatsx`), and an area covers its scour subareas (`apps.site` covers
 `apps.site_1`, which a rule can also name alone; 2026-12-03), so a rule outlives a recut partition; the longest
-covering prefix wins, and the default stays as a rule only where it overrides a shorter one. Rounds, `scour run`, and
+covering prefix wins, and the default stays as a rule only where it overrides a shorter one. Setting a prefix cascades: the rules under it go, so every area it covers takes the new level, but for an `off` one, which only `off` replaces (2026-12-06; the dashboard's group priority sets the group's prefix). Rounds, `scour run`, and
 the fix queue all take areas by priority first (a bump still goes ahead in the scour queues). Beyond that order:
 
 | Priority | Rounds | `scour run` over the partition |
