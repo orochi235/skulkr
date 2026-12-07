@@ -28,7 +28,7 @@ Open work on skulkr. Each entry says when it closes.
   "Pricing by source"). Of the defects Codex found first, its next three Codex passes re-saw 81.6% (2,125), but the
   next three Claude passes only 27.0% (137); Claude's own finds were re-seen 41.9% by the next three Claude passes
   (1,306). Codex's share of singletons is no higher overall (43.9% against Claude's 44.7%), but in ledgers both ran
-  it is 54.3% against 44.1%, mostly finds Claude never re-sees. Closes when Codex-only areas' unseen estimates are
+  it is 54.3% against 44.1%, mostly finds Claude never re-sees. `scripts/minPassesProbe.mjs` shows the effect on stopping (2026-12-06, 189 Codex delves over two days): where the next-new gate trips before `saturate.minPasses`, it predicts 13% new and the next pass finds 17-22%, about 2-3 new defects a pass at $0.10-0.14 each, under the $0.25 limit; the floor is what keeps those delves going. Closes when Codex-only areas' unseen estimates are
   checked against a Claude delve run on the same areas afterward, or the correlation is modeled.
 - [ ] (P3) Weasel's verify pool (`saturate.verifyPool: { hold: 600, lanes: 2 }`, built 2026-11-30) has never been seen
   working: no log under `~/.local/state/weasel-skulkr/scour/` holds a `verify pool:` line, and no `verify-pool/`
