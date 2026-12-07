@@ -117,7 +117,11 @@ method as t-1029, counted by rounds this chain runs, on the queue's most-open ar
 double-click's `enabled` gate at the press point (recorded in weasel's `docs/unruled.md`); tell Mike. Later: 351 landed
 (d9adc5b9c3); 350 (drag fix ff3d2c5f3d), 352 (relanded after test stubs and JSDoc), 353, 354 landing; 355
 `prefs-schema.status`, 356 `quantity.catalog` fixing. Fixers' own calls in `docs/unruled.md`: 352 D7, 354 D38. The brief
-now runs `audit:jsdoc` when a fixer exports something. Next by open: `labkit.canvas.camera`, `labkit.loupe.lens.api`,
+now runs `audit:jsdoc` when a fixer exports something. Then (skulkr-33f1, ~16:20): 350 (aa1fba759d), 351, 353 (411a453109)
+on `main`; 352 with 354 joined, 355, 356 landing (`land352b.log`, `land355.log`, `land356.log`); 357
+`ui.components.part4_2` and 358 `apps.draw.src.replay` fixing, as subagents of skulkr-33f1. One round left: 359, next
+by open (`labkit.annotations.panels` or `labkit.config.hooks`, 21). 355's D5 went against its ruling's wording (nearest
+owner decides; in `docs/unruled.md`): tell Mike. Next by open: `labkit.canvas.camera`, `labkit.loupe.lens.api`,
 `labkit.state.records`, `prefs-schema.status`, `quantity.catalog`, `ui.components.part4_2` (22 each).
 
 ## Next (2026-12-06, session 01SfWvng)
