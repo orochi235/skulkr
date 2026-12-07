@@ -23,7 +23,7 @@ import { aliasesFor, formerIdsIn } from './scourIds.mjs';
 import { takeOverFixRun } from './scourTakeover.mjs';
 import { filesOf } from './scourTriage.mjs';
 
-export const GUIDE_USAGE = 'usage: skulkr scour guide ls [--json] | guide <area> [--defects D1,… | --batch k,… | --take] | guide <area> say "…" | guide <area> --next | guide <area> --land';
+export const GUIDE_USAGE = 'usage: skulkr scour guide ls [--json] | guide <area> [--defects D1,… | --batch k,… | --take] | guide <area> say "…" | guide <area> --next | guide <area> --land [--agent <id>]';
 
 /** The guided run on `id` still open (unfinished, or finished without landing, and not dropped), with its batch's `GUIDED` record; null for none. */
 export const openGuidedRunOf = (cfg, id) => {
@@ -113,7 +113,7 @@ const sayGuide = (cfg, id, text, say, env) => {
 const landGuide = async (cfg, runner, root, id, args, say, env) => {
   const open = requireOwnGuide(cfg, id, env);
   const { guide } = open;
-  const { record } = recordGuideBatch(open);
+  const { record } = recordGuideBatch(open, { cfg, agent: args.agent, env });
   const own = record.batches.filter((b) => b.guided);
   const commits = own.reduce((k, b) => k + b.commits, 0);
   if (commits === 0) throw new Error(`${guide.branch} has no commits; \`skulkr scour halt ${id}\` drops the run`);

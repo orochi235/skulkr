@@ -7,6 +7,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { guidedChecksOf } from './brief.mjs';
+import { guidedCostOf } from './guidedCost.mjs';
 import { readJson, writeJson } from './json.mjs';
 import { scourFindingsMarkdown } from './scourFix.mjs';
 import { GUIDED, aliasesOf, guidedCommitsOf, guidedDefectsOf } from './scourGuideLog.mjs';
@@ -40,9 +41,10 @@ export const guidedVerdictsOf = (guide, commits) => guide.ids.map((id) => {
     : { id, verdict: 'not fixed', line: `[${id}] (scour): not fixed (the guided session committed no fix for it)`, sha: null };
 });
 
-/** Records open guided run `open`'s current batch on its record, verdicts read from its branch; answers the record
+/** Records open guided run `open`'s current batch on its record, verdicts read from its branch and its cost from its
+ *  fixer's transcript (`guidedCost.mjs`; subagent `agent`'s when named, null when none is found); answers the record
  *  written (without `finished` and `landing`, so a landing that went red lands again), the batch's verdicts and commits. */
-export const recordGuideBatch = (open) => {
+export const recordGuideBatch = (open, { cfg, agent, env } = {}) => {
   const { guide } = open;
   const commits = guidedCommitsOf(guide);
   const verdicts = guidedVerdictsOf(guide, commits);
@@ -50,12 +52,24 @@ export const recordGuideBatch = (open) => {
   // A verify that passed at this tip (a landing gone red, landed again unchanged) stands; one at another tip is stale.
   const prior = open.record.batches.find((b) => b.n === guide.n)?.verify;
   const verify = prior?.tip && prior.tip.slice(0, 10) === commits.at(-1)?.sha ? prior : null;
-  const batch = { n: guide.n, on: guide.base, defects: guide.defects, verdicts, commits: commits.length, branch: guide.branch, verify, repairs: 0, costUsd: 0, minutes: (Date.now() - started) / 60_000, guided: true };
+  const batch = { n: guide.n, on: guide.base, defects: guide.defects, verdicts, commits: commits.length, branch: guide.branch, verify, repairs: 0, costUsd: batchCostOf(open, cfg, agent, env), minutes: (Date.now() - started) / 60_000, guided: true };
   const { finished: _finished, landing: _landing, ...rest } = open.record;
   // A run taken over from its fixer keeps the batches the fixer finished.
   const record = { ...rest, batches: [...rest.batches.filter((b) => b.n !== guide.n), batch] };
   writeJson(join(open.dir, 'record.json'), record, 1);
   return { record, verdicts, commits };
+};
+
+/** What open run `open`'s current batch's fixer cost, or null when unknown: a price missing for its model leaves it
+ *  unknown rather than stopping the landing. */
+const batchCostOf = (open, cfg, agent, env) => {
+  if (!cfg?.claude?.prices) return null;
+  try {
+    return guidedCostOf({ guide: open.guide, jobDir: jobDirOf(open, open.guide.area, open.guide.n), guidedFile: GUIDED, prices: cfg.claude.prices, agent, env });
+  } catch (error) {
+    if (agent) throw error;
+    return null;
+  }
 };
 
 /** The batch `PLANNED` lists after open run `open`'s current one; undefined at the last. */
@@ -72,7 +86,7 @@ export const advanceGuide = (cfg, root, open, session) => {
   if (!next) throw new Error(`batch ${guide.n} is guided fix ${open.n}'s last; \`skulkr scour guide ${guide.area} --land\` lands it`);
   const git = (tree, ...argv) => execFileSync('git', ['-C', tree, ...argv], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
   if (existsSync(guide.tree) && git(guide.tree, 'status', '--porcelain')) throw new Error(`${guide.tree} has uncommitted changes; commit or discard them before \`--next\``);
-  const { record } = recordGuideBatch(open);
+  const { record } = recordGuideBatch(open, { cfg });
   const tip = git(root, 'rev-parse', `refs/heads/${guide.branch}`);
   const branch = `scour${open.n}-${guide.area}-b${next.n}`;
   // The same tree keeps its readied install; a missing one is made again.

@@ -13,6 +13,7 @@ import { parseFindings } from './findings.mjs';
 import { lineTextOf, loggedFindings } from './progress.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
 import { fixLogTextIn, guidedCommittedAtIn } from './scourGuideLog.mjs';
+import { openBatchCostOf } from './guidedCost.mjs';
 
 /** The scour process's own log in a ledger's directory, started over by each process that holds the ledger. */
 export const scourLogOf = (cfg, area) => join(ledgerDirOf(cfg, area), 'scour.log');
@@ -133,7 +134,13 @@ const fixJobsIn = (runDir) => {
 const haltedAtOf = (record) => (record?.halted ? record.batches.length : null);
 
 /** What a fix run's batches back so far cost, from its record; 0 before any is back. */
-const spentOf = (record) => (record?.batches ?? []).reduce((sum, b) => sum + (b.costUsd ?? 0), 0);
+/** A fix run's spend on its batches back so far, and for a guided run what its open batch's fixer has spent (`open`);
+ *  null for a guided run none of whose fixers' costs is known yet. */
+const spentOf = (record, guided, open) => {
+  const known = (record?.batches ?? []).filter((b) => b.costUsd != null);
+  if (guided && known.length === 0 && open == null) return null;
+  return known.reduce((sum, b) => sum + b.costUsd, open ?? 0);
+};
 
 const VERIFYING = /^skulkr: verifying the fixer/;
 const ON_FLEET = /^skulkr: on the fleet as (\S+)/;
@@ -210,7 +217,7 @@ export const liveScourOf = (cfg, id, n = 8) => {
     // A fix run's lease names its run directory, `fix-<N>`; its branches are `<prefix><N>-…` (`scour59`).
     run: Number(/^fix-(\d+)$/.exec(lease.jobs ?? '')?.[1]) || null,
     // A fix run's spend on the batches back so far (a batch's cost is known once it ends); null for a delve.
-    spentUsd: lease.jobs ? spentOf(record) : null,
+    spentUsd: lease.jobs ? spentOf(record, Boolean(lease.guided), lease.guided ? openBatchCostOf(cfg, join(scourStateDirOf(cfg), lease.jobs), id, record) : null) : null,
     jobs,
     log: existsSync(log) && statSync(log).mtimeMs >= Date.parse(lease.at) ? lastLines(log, n) : [],
   };

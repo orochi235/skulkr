@@ -8,7 +8,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 
 /** The config directories a transcript may sit under: `$CLAUDE_CONFIG_DIR` first, then the default. */
-const configDirsOf = (env = process.env) => [...new Set([env.CLAUDE_CONFIG_DIR, join(homedir(), '.claude')].filter(Boolean))];
+export const configDirsOf = (env = process.env) => [...new Set([env.CLAUDE_CONFIG_DIR, join(homedir(), '.claude')].filter(Boolean))];
 
 /** The session directories under `dirs`' projects: `session`'s alone when it is given. */
 const sessionDirsIn = (dirs, session) => dirs.flatMap((dir) => {

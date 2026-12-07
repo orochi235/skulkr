@@ -51,7 +51,7 @@ describe('skulkr scour guide', () => {
     expect(r.record).toMatchObject({ guided: true, area: 'src', batches: [] });
     expect(existsSync(r.guide.tree)).toBe(true);
     const live = liveScourOf(cfg, 'src');
-    expect(live).toMatchObject({ does: 'fix', guided: true, max: 1, batches: [{ n: 1, ids: ['D1', 'D2'] }], spentUsd: 0 });
+    expect(live).toMatchObject({ does: 'fix', guided: true, max: 1, batches: [{ n: 1, ids: ['D1', 'D2'] }], spentUsd: null });
     const ledger = JSON.parse(readFileSync(join(cfg.state, 'scour', 'src', 'ledger.json'), 'utf8'));
     expect(fixShelfOf(cfg, ledger, undefined, {}, new Set(), live!.batches)!.statuses).toMatchObject({ D1: { stage: 'analyzing' }, D2: { stage: 'analyzing' } });
 
