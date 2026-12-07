@@ -101,9 +101,10 @@ function textWidth(s: string, font: string, size: number, weight = 400): number 
   measurer.font = `${weight} ${size}px ${font}`;
   return measurer.measureText(s).width;
 }
-/** How far a cell is washed to gray by its priority, 15% more per step below 1 (the map omits the default, 3), and an
- *  ignored one nearly all the way, so the areas that take the budget stand out. */
-const grayOfTier = (area: AuditArea): number => (area.tier === 'off' ? 0.85 : 0.15 * ((area.priority ?? 3) - 1));
+/** How far a cell is washed to gray by its priority (the map omits the default, 3), keeping 100, 90, 75, 55, and 30% of its
+ *  color for 1 to 5, and an ignored one nearly all the way, so the areas that take the budget stand out. */
+const GRAY_BY_PRIORITY = [0, 0.1, 0.25, 0.45, 0.7];
+const grayOfTier = (area: AuditArea): number => (area.tier === 'off' ? 0.85 : (GRAY_BY_PRIORITY[(area.priority ?? 3) - 1] ?? 0));
 
 /** A label line's height. */
 const LINE = 15;
