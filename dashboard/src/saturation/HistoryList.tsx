@@ -63,7 +63,7 @@ export function HistoryPanel({ rows, picked, onPick }: { rows: readonly ScourHis
   );
 }
 
-/** The runs scour has done, those running first, then the newest `SHOWN`: when, delve or fix, the area led by its
+/** The newest `SHOWN` runs scour has done, by age (a running one's from its start): how long ago, delve or fix, the area led by its
  *  run's tag (a fix run's number, a delve's within its area), the outcome and the spend. A row picks its ledger. */
 export function HistoryList({ rows, picked, onPick }: { rows: readonly ScourHistoryRow[]; picked: string | null; onPick: (id: string) => void }) {
   if (rows.length === 0) return <p className={s.empty}>No delve or fix run yet.</p>;
@@ -80,7 +80,7 @@ export function HistoryList({ rows, picked, onPick }: { rows: readonly ScourHist
           return (
             <li key={`${r.kind}-${r.run ?? r.round ?? ''}-${id}-${r.from ?? ''}`} className={id === picked ? `${s.row} ${s.picked}` : s.row}>
               <button type="button" className={`${s.cells} ${s.pick}`} title={historyTitleOf(r)} onClick={() => id && onPick(id)}>
-                <span className={`${s.num} ${s.when}`}>{r.running ? 'now' : ageText(r.ended ?? r.started, now.getTime())}</span>
+                <span className={`${s.num} ${s.when}`}>{ageText(r.running ? r.started : r.ended ?? r.started, now.getTime())}</span>
                 <DoesPill does={r.kind === 'fix' && r.spot ? 'spot' : r.kind === 'fix' && r.guided ? 'guided' : r.kind} className={s.kind} />
                 <span className={s.area}>{tagOf(r, numbers)}{r.spotDefect && <SeenOutMark defect={r.spotDefect} />}{r.kind === 'spot' ? (r.areas ?? []).join(', ') : <AreaName id={id} />}</span>
                 <span className={`${s.num} ${r.running ? s.live : ''}`}>{resultText(r)}</span>
