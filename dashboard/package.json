@@ -45,7 +45,7 @@
     "react-dom": "^19.3.1"
   },
   "devDependencies": {
-    "@msb235/alpo": "^0.4.1",
+    "@msb235/alpo": "^0.4.3",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
