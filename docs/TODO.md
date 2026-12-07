@@ -21,11 +21,9 @@ Open work on skulkr. Each entry says when it closes.
   `task="proj-$name-` in the on-fleet script, which since 6636733 and 352c96a (2026-12-06) builds `task="$base-$name-…"`
   from the local job's task (`src/verify.mjs`, `onFleetScript`). Seen in `onto test` at f9b588f (2026-12-07). Closes
   when the test pins the new name and passes.
-- [ ] (P2) Run `skulkr scour carry --closed` again for blits and weasel once their guided fix runs let go: on
-  2026-12-07 it skipped receivers those runs held (blits: `apps.playground.blits.stage`, `core.history.tape`,
-  `core.mix.debug`; weasel: `labkit.clock.hooks`, `routing.interactions.actions.bindings`,
-  `routing.interactions.actions.invoke`, `routing.interactions.dispatcher.channels`, `routing.tools.reflection`).
-  Closes when a run moves nothing and skips nothing, and the backups beside each tenant's `scour/`
+- [ ] (P2) Run `skulkr scour carry --closed --tenant blits` again once `core.mix.debug.tap` is free: the rerun of
+  2026-12-07 ~12:30 carried weasel's five held receivers and the rest of blits', and skipped that one, held by a
+  running scour. Closes when a run for each tenant moves nothing and skips nothing, and the backups beside each tenant's `scour/`
   (`scour.bak-2026-12-07-carry-closed`) are deleted.
 - [ ] (P2) The dashboard's `npm run typecheck` fails on `main` with 13 errors across `areaData.ts`, `Treemap.tsx`,
   `Cycles.tsx`, `DelveChart.tsx`, `LedgerDetail.tsx`, `LedgerHero.tsx`, and three test files (seen 2026-12-06 at
