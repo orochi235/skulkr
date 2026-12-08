@@ -84,7 +84,8 @@ export const scourAreasAt = (cfg, root, ref = 'HEAD', renames = renamesIn(cfg, r
     const target = armOf(a.id, arms);
     const runs = pins[a.id] ? pinnedRunsOf(a.files, pins[a.id]) : cutOf(a.files, lines, target, tolerance);
     if (runs.length === 1) return [{ ...a, target }];
-    return runs.map((files, i) => ({ id: subareaIdOf(a.id, i + 1), files, target, parent: a.id }));
+    // A pinned part its files all left keeps its number but is no area: nothing delves or fixes an empty one.
+    return runs.flatMap((files, i) => (files.length ? [{ id: subareaIdOf(a.id, i + 1), files, target, parent: a.id }] : []));
   }));
   if (cache.size >= 8) cache.delete(cache.keys().next().value);
   cache.set(key, out);
@@ -96,6 +97,19 @@ export const requireScourAreaAt = (cfg, root, id, commit) => {
   const found = scourAreasAt(cfg, root, commit).find((a) => a.id === id);
   if (!found) throw new Error(`no scour area named ${id} at ${commit.slice(0, 10)}; see ${cfg.partition.path}`);
   return found;
+};
+
+/** The files the scour area `id` holds at `cfg.git.main`'s tip, none when it is no area there. */
+export const areaFilesAt = (cfg, root, id) => scourAreasAt(cfg, root, cfg.git.main).find((a) => a.id === id)?.files ?? [];
+
+/** Whether the scour area `id` holds any file at `cfg.git.main`'s tip, so a drain skips an area with nothing in it. */
+export const holdsFilesAt = (cfg, root, id) => areaFilesAt(cfg, root, id).length > 0;
+
+/** `areaFilesAt`, throwing when it is none, so no delve or fix starts on an area with nothing in it. */
+export const requireAreaFilesAt = (cfg, root, id) => {
+  const files = areaFilesAt(cfg, root, id);
+  if (!files.length) throw new Error(`${id} holds no files at ${cfg.git.main}: nothing to delve or fix there`);
+  return files;
 };
 
 /** A new, empty ledger for the scour area `id` at `commit`, carrying its arm's `target` and its `parent` where it has them. */

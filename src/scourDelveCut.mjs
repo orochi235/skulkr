@@ -8,7 +8,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { lanesOf, liveScoursIn } from './lanes.mjs';
-import { scourAreasAt } from './scourAreas.mjs';
+import { holdsFilesAt, scourAreasAt } from './scourAreas.mjs';
 import { scourRuleOf } from './scourPrice.mjs';
 import { bump, bumpsOf } from './scourBumps.mjs';
 import { cutOf, drainCut, liveDrainOf, spawnScour, startDrainOf, writeCut, writeJson } from './scourCut.mjs';
@@ -75,6 +75,7 @@ export const drainDelveCut = async (cfg, { root, say, lanes = () => lanesOf(cfg)
       await carryPendingIn(cfg, root).then(({ carried }) => carried.length && say(`delve cut: carried ${carried.map((x) => `${x.from} → ${x.to.join(', ')}`).join('; ')}`), (e) => say(`delve cut: carry failed: ${e.message}`));
       writeCut(cfg, 'delve', cutOf(cfg, 'delve').filter((id) => id !== area));
       if (bumpsOf(cfg).delve.includes(area)) bump(cfg, 'delve', [area], true);
+      if (!holdsFilesAt(cfg, root, area)) { say(`delve cut: ${area} holds no files; dropped`); return null; }
       const sources = delveSourcesFor(cfg, area);
       const own = cutSourcesOf(cfg);
       if (area in own) {

@@ -1,7 +1,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { areaLinesAt, areaTargetsAt, armOf, cutOf, emptyScourLedgerAt, renameClashesIn, scourAreasAt, scourAreasCommand } from './scourAreas.mjs';
+import { areaLinesAt, areaTargetsAt, armOf, cutOf, emptyScourLedgerAt, holdsFilesAt, renameClashesIn, requireAreaFilesAt, scourAreasAt, scourAreasCommand } from './scourAreas.mjs';
 import { pinCut } from './scourCuts.mjs';
 import { namesFileOf } from './scourIds.mjs';
 import { project } from './scourTestKit.ts';
@@ -78,6 +78,21 @@ describe('scourAreasAt', () => {
       ['src_1', ['src/a.ts', 'src/b.ts', 'src/bb.ts']],
       ['src_2', ['src/c.ts', 'src/d.ts', 'src/x.ts']],
     ]);
+  });
+
+  it('drops a pinned part its files all left, the parts after it keeping their numbers, and refuses it to a delve or fix', () => {
+    const { root, cfg, git } = project();
+    const commit = (m: string) => { git('add', '-A'); git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', m); };
+    for (const f of ['a', 'b', 'c', 'd']) writeFileSync(join(root, `src/${f}.ts`), lines(450));
+    commit('more');
+    const split = { ...cfg, saturate: { ...cfg.saturate, subareas: { arms: [1000] } } };
+    pinCut(split, 'src', scourAreasAt(split, root).map((a: { files: string[] }) => a.files));
+    git('rm', '-q', 'src/a.ts', 'src/b.ts');
+    commit('empty src_1');
+    expect(scourAreasAt(split, root).map((a: { id: string }) => a.id)).toEqual(['src_2']);
+    expect(holdsFilesAt(split, root, 'src_1')).toBe(false);
+    expect(() => requireAreaFilesAt(split, root, 'src_1')).toThrow(/src_1 holds no files/);
+    expect(requireAreaFilesAt(split, root, 'src_2')).toEqual(['src/c.ts', 'src/d.ts', 'src/x.ts']);
   });
 });
 

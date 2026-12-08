@@ -42,7 +42,7 @@ import {
 import { liveSplitDrainOf, scourSplitCommand, splitQueueIn } from './scourSplitQueue.mjs';
 import { scourCarryCommand } from './scourCarry.mjs';
 import { scourCarryClosedCommand } from './scourCarryClosed.mjs';
-import { areaLinesAt, areaTargetsAt, scourAreasAt, scourAreasCommand, subareasAt } from './scourAreas.mjs';
+import { areaLinesAt, areaTargetsAt, requireAreaFilesAt, scourAreasAt, scourAreasCommand, subareasAt } from './scourAreas.mjs';
 import { foldReports, ingestReport } from './scourIngest.mjs';
 import { pad, withFrozen } from './scourFrozen.mjs';
 import { loggingSay, withJobProgress } from './delveLive.mjs';
@@ -143,6 +143,7 @@ const spentOn = (ledger) => ledger.occasions.reduce((sum, o) => sum + (o.costUsd
  */
 export const saturateArea = async (cfg, runner, root, id, args, tell) => {
   requireSources(cfg, args.sources);
+  requireAreaFilesAt(cfg, root, id);
   // The going rate moves as passes land, so the rule is priced again before each use. `--force` with `--passes` runs
   // that many whatever the gates and pass limits say, `--usd` still holding (an experiment's fixed pass count).
   const forced = Boolean(args.force && args.passes !== undefined);

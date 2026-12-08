@@ -18,6 +18,7 @@ import { registeredIn, registryLinesOf } from './saturationList.mjs';
 import { fixPlanFor } from './scourTriage.mjs';
 import { cutOf, drainCut, spawnScour, withRunFirst, writeCut } from './scourCut.mjs';
 import { clearedIn, ruledOutIn, rulingsOn, rulingsUnder } from './scourRulings.mjs';
+import { holdsFilesAt } from './scourAreas.mjs';
 
 /** Verdicts that take a defect out of a later fix run's hands. */
 
@@ -269,6 +270,7 @@ export const drainFixQueue = async (cfg, { lanes = () => 1, refill = () => true,
       dropFromFixQueue(cfg, [area]);
       writeCut(cfg, 'fix', cutOf(cfg, 'fix').filter((id) => id !== area));
       if (live.includes(area)) { say(`fix queue: ${area} already has a live fix run; dropped`); return null; }
+      if (!holdsFilesAt(cfg, root, area)) { say(`fix queue: ${area} holds no files; dropped`); return null; }
       // An area its delve paused for one defect found again and again gets a spot fix of that defect alone, unless spot
       // fixes are by hand: the pause holds back only its delve, so the area is fixed whole and its hold lets go.
       const hand = cfg.saturate.spotFix === 'hand';

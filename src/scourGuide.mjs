@@ -23,6 +23,7 @@ import { dropGroup, landGroup, openGroup, takeUpGroup } from './scourGuideGroup.
 import { aliasesFor, formerIdsIn } from './scourIds.mjs';
 import { takeOverFixRun } from './scourTakeover.mjs';
 import { filesOf } from './scourTriage.mjs';
+import { requireAreaFilesAt } from './scourAreas.mjs';
 
 export const GUIDE_USAGE = 'usage: skulkr scour guide ls [--json] | guide <area> [--defects D1,… | --batch k,… | --take] | guide <area> <area>… (a group) | guide <area> say "…" | guide <area> --next | guide <area> --land [--agent <id>]';
 
@@ -58,6 +59,7 @@ const openGuide = (cfg, root, id, args, say, env) => {
   }
   const ledger = ledgerOf(cfg, id);
   if (!ledger) throw new Error(`${id} has no scour ledger`);
+  requireAreaFilesAt(cfg, root, id);
   const { plan, batches } = fixBatchesFor(cfg, root, id, ledger, args);
   if (batches.length === 0) throw new Error(`${id}: nothing to fix${plan.ask.length ? `; ${plan.ask.map((d) => d.id).join(', ')} to ask` : ''}`);
   const planned = batches.map((b) => ({ n: b.n, ids: b.defects.map((d) => d.id), defects: b.defects.map((d) => ({ ...d, files: filesOf(d, ledger.files) })) }));

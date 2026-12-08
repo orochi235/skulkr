@@ -29,6 +29,7 @@ import { HALTED, isHalted } from './scourHalt.mjs';
 import { releaseFinished } from './scourRelease.mjs';
 import { writeReport } from './saturationReport.mjs';
 import { readIf } from './text.mjs';
+import { requireAreaFilesAt } from './scourAreas.mjs';
 
 const MATCH_ATTEMPTS = 2;
 const SOURCE = 'claude';
@@ -219,6 +220,7 @@ export const scourNext = async (cfg, root, id, args, tell, env = process.env) =>
     throw new Error('scour next hands its passes to the Claude Code session that runs it, and none is running this (a Codex session cannot); use the skulkr-scour skill from a Claude Code session, or delve with --fleet');
   }
   if (args.release) return releaseSession(cfg, root, id, pid, tell);
+  requireAreaFilesAt(cfg, root, id);
   return withSessionHold(cfg, id, pid, { max: args.max, session: env.CLAUDE_CODE_SESSION_ID ?? null }, async (first, release) => {
     const say = loggingSay(cfg, id, tell, { keep: !first });
     const wanted = args.at === undefined ? undefined : freezeCommitOf(cfg, root, args.at);

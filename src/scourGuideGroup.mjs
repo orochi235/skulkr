@@ -21,6 +21,7 @@ import { aliasesFor, formerIdsIn } from './scourIds.mjs';
 import { releaseFinished } from './scourRelease.mjs';
 import { moveLedgerAfterFix } from './scourMove.mjs';
 import { filesOf } from './scourTriage.mjs';
+import { requireAreaFilesAt } from './scourAreas.mjs';
 
 /** The most defects a group takes from one area, all in its one batch. */
 export const GROUP_MAX = 32;
@@ -81,6 +82,7 @@ export const openGroup = (cfg, root, ids, args, say, env) => {
   const planned = ids.map((id) => {
     const ledger = ledgerOf(cfg, id);
     if (!ledger) throw new Error(`${id} has no scour ledger`);
+    requireAreaFilesAt(cfg, root, id);
     // A shared branch cannot stack on each area's own unlanded fixes.
     const stacked = stackBranchFor(cfg, root, id);
     if (stacked) throw new Error(`${id} has an unlanded fix branch, ${stacked}; land it (\`skulkr scour fix ${id} --land\`) before grouping ${id}`);

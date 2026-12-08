@@ -34,6 +34,7 @@ import { holdsChanges, landed, landingOf } from './scourCycles.mjs';
 import { releaseFinished } from './scourRelease.mjs';
 import { HALTED, isHalted } from './scourHalt.mjs';
 import { BATCH_MAX, SIZE_LIMIT, fixPlanFor, fixPlanLines, filesOf } from './scourTriage.mjs';
+import { requireAreaFilesAt } from './scourAreas.mjs';
 
 
 /** Claims the next fix run: one past the highest `fix-<N>` in the scour state directory, its directory made here.
@@ -168,6 +169,7 @@ const fixArea = async (cfg, runner, root, id, args, say) => {
   const ledger = ledgerOf(cfg, id);
   if (!ledger) throw new Error(`${id} has no scour ledger`);
   if (args.land && !args.dry) return relandFix(cfg, runner, root, id, args, say);
+  if (!args.dry) requireAreaFilesAt(cfg, root, id);
   const { plan, batches } = fixBatchesFor(cfg, root, id, ledger, args);
   if (args.dry) {
     for (const line of fixPlanLines(id, plan)) say(line);
