@@ -1,0 +1,55 @@
+import { AreaName } from './areaNames';
+import { FixShelf } from './FixShelf';
+import { landedRunsOf } from './fixStatus';
+import type { Stat } from './LedgerHero';
+import type { GuidedRun, SaturationLedger } from './saturation.types';
+import s from './RunRow.module.css';
+
+/** The live ledgers of each guided group (docs/scour.md "Guided groups"), by the id of the one whose card stands for it:
+ *  those whose runs share a branch in `runs` (`scour ls --json`'s `guided.runs`), the lowest run first. A run of one
+ *  area, or a group with one area live, has none. */
+export const guidedGroupsIn = (live: readonly SaturationLedger[], runs: readonly GuidedRun[]): ReadonlyMap<string, readonly SaturationLedger[]> => {
+  const branchOf = new Map(runs.filter((r) => r.branch && r.with?.length).map((r) => [r.run, r.branch!]));
+  const byBranch = new Map<string, SaturationLedger[]>();
+  for (const l of live) {
+    const branch = l.running?.run != null ? branchOf.get(l.running.run) : undefined;
+    if (branch) byBranch.set(branch, [...(byBranch.get(branch) ?? []), l]);
+  }
+  return new Map([...byBranch.values()].filter((g) => g.length > 1)
+    .map((g) => [...g].sort((a, b) => a.running!.run! - b.running!.run!))
+    .map((g) => [g[0]!.id, g]));
+};
+
+/** The ids of every group member but the one whose card stands for its group. */
+export const groupedAwayIn = (groups: ReadonlyMap<string, readonly SaturationLedger[]>): ReadonlySet<string> =>
+  new Set([...groups.values()].flatMap((g) => g.slice(1).map((l) => l.id)));
+
+/** A group's figures: the lead's batch, commit and spend, and each status count summed over its areas. */
+export const groupStatsOf = (each: readonly (readonly Stat[])[]): Stat[] => {
+  const own = new Set(['batch', 'commit', 'spent']);
+  const out = new Map<string, Stat>();
+  for (const stats of each) {
+    for (const st of stats) {
+      const was = out.get(st[0]);
+      if (!was) out.set(st[0], st);
+      else if (!own.has(st[0])) out.set(st[0], [st[0], String(Number(was[1]) + Number(st[1])), was[2], was[3]]);
+    }
+  }
+  return [...out.values()];
+};
+
+/** Each of a group's areas' fix shelves, one under another, each led by its area's name. */
+export function GroupShelves({ members, onPickDefect, traced, onTrace }: {
+  members: readonly SaturationLedger[]; onPickDefect: (area: string, id: string) => void; traced: string | null; onTrace: (id: string | null) => void;
+}) {
+  return (
+    <div className={s.shelves}>
+      {members.filter((l) => l.fix).map((l) => (
+        <div key={l.id}>
+          <div className={s.shelfArea}><AreaName id={l.id} /></div>
+          <FixShelf shelf={l.fix!} landed={landedRunsOf(l)} onPickDefect={(id) => onPickDefect(l.id, id)} traced={traced} onTrace={onTrace} />
+        </div>
+      ))}
+    </div>
+  );
+}

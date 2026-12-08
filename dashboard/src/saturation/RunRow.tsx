@@ -16,7 +16,8 @@ import { isWhole, landedRunsOf, unsettledFoundOf } from './fixStatus';
 import { PassPill } from './PassPill';
 import { mostCommonOf } from './mostCommon';
 import { STAT_TONE, leftStatOf, nextDefectStatOf, nextNewStatOf, passStatOf, shelfToneOf, type Stat } from './LedgerHero';
-import type { ListedLedger, ScourHistoryRow, ScourJob, ScourLanding, ScourLive, SaturationLedger, Tally } from './saturation.types';
+import { GroupShelves, groupStatsOf, groupedAwayIn, guidedGroupsIn } from './guidedGroup';
+import type { GuidedList, ListedLedger, ScourHistoryRow, ScourJob, ScourLanding, ScourLive, SaturationLedger, Tally } from './saturation.types';
 import { StageBadge } from './StageBadge';
 import { Pulse, lastMovedOf } from './Pulse';
 import { RunCard, RunClock } from './RunCard';
@@ -202,8 +203,10 @@ export const pillOf = (l: Pick<SaturationLedger, 'running'>): string => {
  *  lines, and its figures and chart, a hovered tile's defect called out over it and a clicked one picked in the ledger's
  *  own pane; a landing fix run (`pillOf`'s `land`) shows no job pills, figures or chart, its job lines and the Landing
  *  panel standing in for them, and opens only as the Landing panel's callout. */
-export function LiveRun({ ledger: l, delve, start = null, riders = [], onPick, onPickDefect, stamp }: {
+export function LiveRun({ ledger: l, delve, start = null, riders: landingRiders = [], group, onPick, onPickDefect, stamp }: {
   ledger: SaturationLedger; delve?: number;
+  /** A guided group's live ledgers, this one first (`guidedGroupsIn`): the card stands for them all. */
+  group?: readonly SaturationLedger[];
   /** A live delve's first pass (`liveDelveStartOf`), where its chart starts; null for any other run. */
   start?: number | null; riders?: readonly Rider[]; onPick: (id: string) => void; onPickDefect: (area: string, id: string) => void; stamp: Stamp;
 }) {
@@ -214,6 +217,7 @@ export function LiveRun({ ledger: l, delve, start = null, riders = [], onPick, o
   const [fold] = useDashPref('saturation.collapseResolved');
   const { hostEvents, traced, setTraced, at } = useDefectCallout<HTMLElement>();
   const pickDefect = (id: string) => onPickDefect(l.id, id);
+  const riders = [...landingRiders, ...(group ?? []).slice(1).map((m): Rider => ({ area: m.id, run: m.running?.run ?? null, commits: null }))];
   return (
     <RunCard
       host={hostEvents} pill={pill} title={<AreaName id={l.id} />} onTitle={() => onPick(l.id)}
@@ -228,8 +232,10 @@ export function LiveRun({ ledger: l, delve, start = null, riders = [], onPick, o
           <span className={s.facts}>{x.run != null && <RunTag run={x.run} lead />}{x.commits != null && `${x.commits} ${x.commits === 1 ? 'commit' : 'commits'}`}</span>
         </span>
       ))}
-      stats={pill !== 'land' ? { label: 'This scour', stats: liveStatsOf(run, start ?? 1) } : null}
-      chart={r.does === 'fix'
+      stats={pill !== 'land' ? { label: 'This scour', stats: group ? groupStatsOf(group.map((m) => liveStatsOf(withSpotShelf(m)))) : liveStatsOf(run, start ?? 1) } : null}
+      chart={group
+        ? <GroupShelves members={group} onPickDefect={onPickDefect} traced={traced} onTrace={setTraced} />
+        : r.does === 'fix'
         ? run.fix && <FixShelf shelf={run.fix} landed={landedRunsOf(l)} onPickDefect={pickDefect} traced={traced} onTrace={setTraced} />
         : <DelveChart ledger={l} max={r.max} live={r.does === 'delve'} onPickDefect={pickDefect} traced={traced} onTrace={setTraced} fold={fold}
           from={start ?? 1} />}
@@ -270,19 +276,24 @@ export const cardedIn = (ledgers: readonly ListedLedger[], landings: readonly Sc
 /** Each ledger a live scour process holds, as a `LiveRun`, but for one riding another's landing (`landings`), listed on
  *  its leader's card, and a landing run, which the Landing panel holds: `onPick` picks its area, `onPickDefect` one of
  *  its defects. */
-export function RunRow({ ledgers, history = [], landings = [], stamp, onPick, onPickDefect, lead }: {
-  ledgers: readonly ListedLedger[]; history?: readonly ScourHistoryRow[]; landings?: readonly ScourLanding[]; stamp: Stamp; onPick: (id: string) => void; onPickDefect: (area: string, id: string) => void;
+export function RunRow({ ledgers, history = [], landings = [], guided, stamp, onPick, onPickDefect, lead }: {
+  ledgers: readonly ListedLedger[]; history?: readonly ScourHistoryRow[]; landings?: readonly ScourLanding[];
+  /** The open guided runs, whose groups each get one card (`guidedGroupsIn`). */
+  guided?: GuidedList; stamp: Stamp; onPick: (id: string) => void; onPickDefect: (area: string, id: string) => void;
   /** A card drawn ahead of the runs': the hand-fix batches'. */
   lead?: ReactNode;
 }) {
   const riders = ridersOf(landings);
-  const live = cardedIn(ledgers, landings);
+  const carded = cardedIn(ledgers, landings);
+  const groups = guidedGroupsIn(carded, guided?.runs ?? []);
+  const away = groupedAwayIn(groups);
+  const live = carded.filter((l) => !away.has(l.id));
   if (!live.length && !lead) return null;
   const delves = liveDelveNumbersFor(history, live.filter((l) => l.running!.does === 'delve').map((l) => ({ area: l.area, since: l.running!.since })));
   return (
     <section className={s.now} aria-label="Scouring now">
       {lead}
-      {live.map((l) => <LiveRun key={l.id} ledger={l} delve={delves.get(l.area)} start={liveDelveStartOf(l, history)} riders={riders.get(l.id)} onPick={onPick} onPickDefect={onPickDefect} stamp={stamp} />)}
+      {live.map((l) => <LiveRun key={l.id} ledger={l} delve={delves.get(l.area)} start={liveDelveStartOf(l, history)} riders={riders.get(l.id)} group={groups.get(l.id)} onPick={onPick} onPickDefect={onPickDefect} stamp={stamp} />)}
     </section>
   );
 }
