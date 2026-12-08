@@ -59,7 +59,7 @@ describe("the fix queue's cut", () => {
     writeFixQueue(cfg, ['a', 'b']);
     writeFixRun(cfg, ['b']);
     const said: string[] = [];
-    await expect(drainFixQueue(cfg, { liveFixes: () => [], landing: () => false, root: cfg.state, say: (l: string) => said.push(l), pollMs: 1 }))
+    await expect(drainFixQueue(cfg, { liveFixes: () => [], landing: () => false, holds: () => true, root: cfg.state, say: (l: string) => said.push(l), pollMs: 1 }))
       .rejects.toThrow(/died before it started/);
     expect(fixQueueOf(cfg)).toEqual(['b', 'a']);
     expect(fixRunOf(cfg)).toEqual(['b']);
@@ -71,7 +71,7 @@ describe("the fix queue's cut", () => {
     writeFixQueue(cfg, ['a', 'b']);
     writeFixRun(cfg, ['gone']);
     const said: string[] = [];
-    await drainFixQueue(cfg, { liveFixes: () => [], landing: () => false, root: cfg.state, say: (l: string) => said.push(l), pollMs: 1 });
+    await drainFixQueue(cfg, { liveFixes: () => [], landing: () => false, holds: () => true, root: cfg.state, say: (l: string) => said.push(l), pollMs: 1 });
     expect(fixQueueOf(cfg)).toEqual(['a', 'b']);
     expect(fixRunOf(cfg)).toEqual([]);
     expect(said).toEqual([]);
@@ -87,7 +87,7 @@ describe("the fix queue's cut", () => {
     writeFixQueue(cfg, ['a']);
     writeFixRun(cfg, ['a']);
     const said: string[] = [];
-    await expect(drainFixQueue(cfg, { liveFixes: () => [], landing: () => false, root: cfg.state, say: (l: string) => said.push(l), pollMs: 1 }))
+    await expect(drainFixQueue(cfg, { liveFixes: () => [], landing: () => false, holds: () => true, root: cfg.state, say: (l: string) => said.push(l), pollMs: 1 }))
       .rejects.toThrow(/died before it started/);
     expect(said[0]).toMatch(/^fix queue: started a \(/);
     expect(fixHoldsOf(cfg)).toEqual({});
