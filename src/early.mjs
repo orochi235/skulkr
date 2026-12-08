@@ -50,7 +50,7 @@ export const watchEarly = async ({ ctx, early, picked, results, done, land }) =>
     const ready = readyIn(nightDir, results);
     const why = earlyRefusal({
       early, picked, ready: ready.length, finished: results.length, spare: runner.spare?.() ?? null,
-      fleet: readFleet(fleetDir()), mergeHeld: heldAlive(leaseAt(mergeLock(cfg.state))),
+      fleet: readFleet(fleetDir(cfg.name)), mergeHeld: heldAlive(leaseAt(mergeLock(cfg.state))),
     });
     if (why) continue;
     say(`early: landing ${ready.length} of ${picked} areas while the rest finish`);

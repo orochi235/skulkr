@@ -115,7 +115,7 @@ export const landFixBranch = async ({ ctx, cfg, root, area, branch, runs, say, t
     const round = scourCfgOf(cfg).names.branchOf(branch)?.round;
     // Boarding for the fleet (docs/scour.md "Landing train"): the gate is taken before the train closes.
     const fleet = cfg.saturate.boardForFleet === false ? null : async () => {
-      const release = await waitForFleet(fleetDir(), { tenant: cfg.name, round }, {
+      const release = await waitForFleet(fleetDir(cfg.name), { tenant: cfg.name, round }, {
         pollMs,
         onWait: ({ holder, ahead }) => {
           const behind = holder ? `${holder.tenant} round ${holder.round}` : ahead[0] ? `${ahead[0].tenant} round ${ahead[0].round}` : 'another gate';

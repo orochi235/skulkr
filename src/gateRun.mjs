@@ -96,7 +96,7 @@ export const alreadyFailing = async (cfg, logPath, baseline) => {
 /** The gate on the batch, in its turn in the fleet queue, which it holds only while it runs. */
 export const gateOnFleet = async ({ cfg, setStep, round, say, ...test }) => {
   setStep('fleet-wait');
-  const releaseFleet = await waitForFleet(fleetDir(), { tenant: cfg.name, round }, {
+  const releaseFleet = await waitForFleet(fleetDir(cfg.name), { tenant: cfg.name, round }, {
     onWait: ({ holder, ahead }) => {
       const behind = holder ? `${holder.tenant} round ${holder.round}` : ahead[0] ? `${ahead[0].tenant} round ${ahead[0].round}` : undefined;
       say(`batch: waiting for the fleet${behind ? `, behind ${behind}` : ''}${ahead.length ? ` (${ahead.length} ahead)` : ''}`);

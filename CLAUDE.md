@@ -287,6 +287,8 @@ weasel cutover.
     landing while another tenant's gate runs in its batch (docs/scour.md "Landing train", Mike, 2026-12-07).
   - a landing's fast-forward carrying uncommitted edits in the main checkout along, refused only where they touch a
     file the landing changes or it takes a merge commit (README "Landing", Mike, 2026-12-07).
+  - each tenant's gates queued in a fleet queue of its own, so weasel's landing gate and review holds no longer wait on
+    another tenant's gate (README "Continuous mode", Mike, 2026-12-07).
   Everything else stays at parity.
 - Never run a real round from here against a project without being asked: a run spends money and fast-forwards
   that project's `main`.

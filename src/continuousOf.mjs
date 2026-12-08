@@ -1,6 +1,6 @@
 /** A tenant's continuous mode as its state on disk says now: what the service decides from, and what status shows. */
 import { budgetNight, modeOf, nextContinuous, queuesOf, roundEstimate, spentSince } from './continuous.mjs';
-import { readFleet } from './fleet.mjs';
+import { fleetDir, readFleet } from './fleet.mjs';
 import { strandedHoldFor, strandedRoundsFor } from './stranded.mjs';
 import { finishedRuns, lastWords, liveRuns, readContinuous, readIdle } from './runs.mjs';
 import { capFor } from './args.mjs';
@@ -41,6 +41,6 @@ export const continuousOf = (cfg, { now = new Date(), pending = 0, readOnly = fa
       nightUsd, spentUsd: cents(spentUsd), leftUsd: nightUsd === null ? null : cents(Math.max(0, nightUsd - spentUsd)),
       estimateUsd: cents(estimate.usd), estimateUsdPerArea: cents(estimate.perAreaUsd), estimateFrom: estimate.from, since: night.from.toISOString(),
     },
-    queues: queuesOf({ runs: live, fleet: fleet ?? readFleet() }),
+    queues: queuesOf({ runs: live, fleet: fleet ?? readFleet(fleetDir(cfg.name)) }),
   };
 };

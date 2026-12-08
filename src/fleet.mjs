@@ -1,6 +1,7 @@
 /**
- * The fleet queue: one batch gate at a time across every tenant this host serves, and every run started by hand,
- * since a gate is a suite-sized fleet run. A lease (`lease.mjs`) holds the gate; a run waiting for it leaves a ticket,
+ * The fleet queue: one batch gate at a time per tenant, across every run of it however started, since a gate is a
+ * suite-sized fleet run; each tenant queues in its own directory, so one tenant's gate never waits on another's
+ * (Mike, 2026-12-07). A lease (`lease.mjs`) holds the gate; a run waiting for it leaves a ticket,
  * and the oldest live ticket takes the lease next, so rounds take the fleet in the order they reached it.
  *
  *   <dir>/gate.lease            the holder: { pid, at, tenant, round }
@@ -12,8 +13,8 @@ import { join } from 'node:path';
 import { sleep } from './after.mjs';
 import { heldAlive, leaseAt, takeLease } from './lease.mjs';
 
-/** The fleet queue's directory: `SKULKR_FLEET`, else `~/.local/state/skulkr/fleet`, beside the tenants' own state. */
-export const fleetDir = (env = process.env) => env.SKULKR_FLEET ?? join(homedir(), '.local', 'state', 'skulkr', 'fleet');
+/** Tenant `tenant`'s fleet queue directory, under `SKULKR_FLEET`, else `~/.local/state/skulkr/fleet`. */
+export const fleetDir = (tenant, env = process.env) => join(env.SKULKR_FLEET ?? join(homedir(), '.local', 'state', 'skulkr', 'fleet'), tenant);
 
 const leasePath = (dir) => join(dir, 'gate.lease');
 const waitingDir = (dir) => join(dir, 'waiting');
@@ -39,7 +40,7 @@ const tickets = (dir) => {
 const about = ({ file: _file, pid: _pid, ...rest }) => rest;
 
 /** Who holds the gate (`{ tenant, round, at }` or null) and who waits for it, oldest first. */
-export const readFleet = (dir = fleetDir()) => {
+export const readFleet = (dir) => {
   const held = leaseAt(leasePath(dir));
   return { holder: heldAlive(held) ? about(held) : null, waiting: tickets(dir).map(about) };
 };
@@ -104,4 +105,4 @@ export const waitForFleet = async (dir, who, { pollMs = 15_000, onWait } = {}) =
  * The gate a new job of `role` waits behind, or null: while any gate runs, no new review starts, since a gate is a
  * suite-sized fleet run and the runner's queue has no priorities. Fixers and verify steps go on.
  */
-export const gateAhead = (role, dir = fleetDir()) => (role === 'review' ? readFleet(dir).holder : null);
+export const gateAhead = (role, dir) => (role === 'review' ? readFleet(dir).holder : null);

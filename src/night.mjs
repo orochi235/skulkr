@@ -15,7 +15,7 @@ import { gateBaseline } from './repair.mjs';
 import { conflictRepairer } from './conflict.mjs';
 import { startHeartbeat } from './heartbeat.mjs';
 import { checksFor } from './preflight.mjs';
-import { gateAhead } from './fleet.mjs';
+import { fleetDir, gateAhead } from './fleet.mjs';
 import { areasAtOnce, startAreas } from './admit.mjs';
 import { addWorktree, gitIn, mainCheckout, removeWorktree } from './batch.mjs';
 import { JOB_IN, LOCAL_ENV, nextClock } from './config.mjs';
@@ -131,7 +131,7 @@ const runContext = ({ cfg, runner, root, p, args, status, frozen, say, setStep }
     },
     acquire: async (role) => {
       for (let told = false; ;) {
-        const gate = gateAhead(role);
+        const gate = gateAhead(role, fleetDir(cfg.name));
         if (gate) {
           if (!told) say(`review: holding new reviews while ${gate.tenant} round ${gate.round}'s gate runs`);
           told = true;

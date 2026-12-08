@@ -156,7 +156,7 @@ group's live runs draw one card, a fix shelf per area (cc4e923, `guidedGroup.tsx
 check a live group on `#blits/scour`. The dashboard can't typecheck on the fleet (`klocQuality.ts` imports a
 `@weasel-js/quantity` the node lacks); RunRow and page tests pass here. Mike asked "is that offer still open to create
 separate channels on the fleet for weasel and blits jobs?" (reversing the "no" below): answered yes (a queue per
-tenant in `gateOnFleet`'s `waitForFleet`; cost: two gates share the fleet at once); **build it on his go**.
+tenant; cost: two gates share the fleet at once); built, see the fleet queue paragraph below.
 
 Names drift (Mike, 2026-12-07 ~22:10: "it looks like svg.smil decomposed into a bunch of svg.part4_3 or whatever. would
 have been nice to keep the smil label on those if it applies"; then "ok" to the plan): names sit on computed ids, and a
@@ -176,8 +176,9 @@ landing train boards while its leader waits for the fleet gate (a6faafe, docs/sc
 reaching the merge lock during another tenant's gate share one batch. Landings started before a6faafe run the old code;
 check the next new landing's log for `train: boarding while waiting for the fleet` and riders joining it.
 
-Decided against (Mike, 2026-12-07 ~21:10, "no"): a fleet gate slot per tenant. Gates stay one at a time across
-tenants (`gateOnFleet`), so weasel's landings wait behind blits's. 370 D44 (a key may be any JS identifier) is in
+A fleet gate queue per tenant: Mike first said no (~21:10), then "go on the per-tenant fleet channels" (~22:55); built
+(`fleetDir(tenant)`), so weasel's landings no longer wait behind blits's. Landings started before it still share the old
+queue directory until they finish. 370 D44 (a key may be any JS identifier) is in
 `docs/unruled.md` for Mike.
 
 Told Mike, awaiting his ruling (weasel `docs/unruled.md`): 361 D3 (seeking ruler is a "Playhead" slider), 360 D5 and

@@ -996,7 +996,7 @@ fleet run. Continuous mode overlaps the two, keeping a tenant's rounds coming th
 | Queue | Holds | A round waiting on it |
 |---|---|---|
 | model | at most one round per tenant in its model steps (`freeze`, `review`, and a capstone `repair`) | the next continuous round starts once the last reaches `patch`, and not while a round's capstone repair runs |
-| fleet | at most one gate across every tenant and every run, however started | sits at step `fleet-wait`, its status `behind` naming the holder |
+| fleet | at most one gate per tenant, across every run of it however started (each tenant's own queue) | sits at step `fleet-wait`, its status `behind` naming the holder |
 
 The fleet queue is on disk, in `~/.local/state/skulkr/fleet/` (`SKULKR_FLEET` names another): `gate.lease` is the
 holder, a lease like the slots', and `waiting/` holds a ticket per waiting run, taken oldest first. A run whose
@@ -1043,7 +1043,7 @@ Rounds of different tenants never do their model work at once, since they share 
 asked to start, while another's round is in its model steps waits until that round reaches its patch step (or ends
 its capstone repair), and its
 `status` reply lists that under `waiting` (`behind` names the tenant it waits on), beside `nextStart`, its next
-scheduled start. A scheduled start still waiting at its own `stopAt` is skipped until the next `startAt`. Their gates take turns in the fleet queue. A tenant's own rounds may still run beside each other
+scheduled start. A scheduled start still waiting at its own `stopAt` is skipped until the next `startAt`. Each tenant's gates take turns in its own fleet queue, so one tenant's gate never waits on another's. A tenant's own rounds may still run beside each other
 when started by hand. A tenant added `--read-only` is shown and its live rounds hold the fleet like any other's, but
 the service never starts or stops one: its rounds run under another service.
 
