@@ -180,8 +180,10 @@ export const fixQueueIn = (cfg, list, runs = fixRunsIn(cfg), rulings = []) => {
   const live = new Set(running.map((r) => r.area));
   const elsewhere = (id) => registryFixedIn(registryLinesIn(list.find((l) => l.id === id)?.defects ?? []));
   // A live row's own `open` and `batches` are its run's; the area's whole, as a queued row gives them, ride beside.
+  // Its run's own verdicts count only once it lands and the row goes, so its defects stay counted while they merge.
   for (const r of running) {
-    const work = fixWorkOf(cfg, r.area, runs, elsewhere(r.area), rulings);
+    const own = list.find((l) => l.id === r.area)?.fix?.lastRun?.n;
+    const work = fixWorkOf(cfg, r.area, runs.filter((x) => x.n !== own), elsewhere(r.area), rulings);
     r.areaOpen = work?.open ?? null;
     r.areaBatches = work?.batches ?? null;
   }
