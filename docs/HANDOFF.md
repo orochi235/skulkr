@@ -41,7 +41,7 @@ can-undo from the engine? each breaks a caller), D18 (widen core's published `Re
 
 **Fixed (t-1080, 7414649):** the fix queue lists every area with defects open to fix, queued or not; blits shows 35.
 
-**Close the trivial open defects (kouhai t-1082):** Mike (2026-12-08 ~18:40), word for word: "can we go through the
+**Close the trivial open defects (kouhai t-1081):** Mike (2026-12-08 ~18:40), word for word: "can we go through the
 list of open defects and remove those that we decided earlier today are trivial?", then "actually, close, not remove".
 Close = `skulkr scour rule <area> <ids…> dismiss --why "<which rule>"` (skulkr-rule skill), never deleting anything.
 "Trivial" is this morning's brief decision, which differs by tenant:
