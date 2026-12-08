@@ -39,7 +39,7 @@ takes its run back up, or `--take`; fix the rest in a fresh subagent from the br
 background. Questions for Mike from 408: D9 (should `History` answer depth and entries from the open journal, or
 can-undo from the engine? each breaks a caller), D18 (widen core's published `ResolvedPaintFields`?).
 
-**The fix queue leaves out most areas with open defects (kouhai t-1081, Mike 2026-12-08):** "every area with open
+**The fix queue leaves out most areas with open defects (kouhai t-1080, Mike 2026-12-08):** "every area with open
 defects should show up in the skulkr fix queue. blits is the one where it doesn't seem to". Measured: blits `scour ls
 --json` has 35 areas whose `fix.batches` is non-empty; `scour queue ls --tenant blits` lists 6. Not yet read why
 (`src/scourFixQueue.mjs`): likely areas join only on an event (a delve's stop) rather than the queue being derived from
