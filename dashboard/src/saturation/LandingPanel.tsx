@@ -144,7 +144,7 @@ export function LandingPanel({ landings, waiting, guided = { runs: [], stale: []
             <h3 className={s.sub}>Waiting to land</h3>
             <ul className={s.list}>
               {waiting.map((w) => (
-                <Pick key={w.branch} area={w.area} onPick={onPick} className={s.row}>
+                <Pick key={`${w.area} ${w.branch}`} area={w.area} onPick={onPick} className={s.row}>
                   <span className={s.area} title={w.branch}><RunTag run={w.run} lead /><AreaName id={w.area} /></span>
                   <span className={w.ready ? s.ready : s.stuck} title={w.ready ? 'Fixed with --ready: lands with `skulkr scour fix <area> --land`' : 'Its run ended without landing it: the landing failed or was stopped'}>{w.ready ? 'ready' : 'not landed'}</span>
                   <span className={s.figure}>{w.fixed.toLocaleString()} fixed</span>
