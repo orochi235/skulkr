@@ -131,8 +131,8 @@ Opus 5.5), the gap filed in docs/TODO.md. The blits `panel.ui.Plots` hero check 
 under load 82.
 
 **t-1051 and t-1054 settled: guided rounds 360-379 all on weasel main** (377 at 3fc59d84c2, 2026-12-07 ~23:50; 1,799
-open on `scour queue ls --tenant weasel`). Told Mike, awaiting his ruling: 377's D4 changeset is `major` (renderer,
-core) against `guided-brief.md`'s "never a major"; 379 D16 (a span past the last command cut to fit with a one-time dev
+open on `scour queue ls --tenant weasel`). 377 D4's `major` changeset stays (Mike, 2026-12-07: "we'll end up
+shipping a minor when this is all ready": the release sets the level, not a changeset). Awaiting his ruling: 379 D16 (a span past the last command cut to fit with a one-time dev
 warning, in weasel `docs/unruled.md`). **The svg names are not applied:** `scour name --file` refuses while weasel's fix
 drain (pid 33186) runs, and the drain starts its next run as each ends, so it needs pausing or a gap.
 
