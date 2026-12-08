@@ -4,7 +4,7 @@
  * first (`minGroup: 0`) when nothing is above it.
  */
 import { movedOrder } from './queueOrder';
-import type { FixQueueRow } from './saturation.types';
+import type { FixQueueRow, ListedLedger } from './saturation.types';
 
 /** A fix queue's rows by side of the cut: live runs, those above it (`run`), and the rest; `cut` the first of the rest,
  *  null when every queued area is above it. */
@@ -64,4 +64,13 @@ export const queuePlacesOf = (id: string, delve: { queue: readonly string[]; pla
   if (f.live.includes(id)) out.push({ queue: 'fix', place: 'now', above: true });
   else if (fixAt >= 0) out.push({ queue: 'fix', place: fixAt + 1, above: f.run.includes(id) });
   return out;
+};
+
+/** The areas with open defects the fix queue has no row for, most open first: each area's own ledger (not one a recut
+ *  moved aside), and why it waits: a live delve holds it, its delve has not stopped, or nothing queued it. */
+export const unqueuedOf = (rows: readonly FixQueueRow[], ledgers: readonly ListedLedger[]): { area: string; why: string }[] => {
+  const listed = new Set(rows.map((r) => r.area));
+  return ledgers.filter((l) => l.id === l.area && !listed.has(l.id) && l.counts.open > 0)
+    .sort((a, b) => b.counts.open - a.counts.open)
+    .map((l) => ({ area: l.id, why: l.running?.does === 'delve' ? 'delving' : l.stopped === null ? 'delve unfinished' : 'not queued' }));
 };

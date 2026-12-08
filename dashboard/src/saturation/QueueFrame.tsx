@@ -24,11 +24,13 @@ export function Figure({ className, tone, children }: { className?: string | und
  * One queue split by a cut (Fix, Delve, Split): its column heads, a move's error, and its rows as an `ItemList`, with
  * the cut and drag `useQueueCut` gives (`listProps`). `queued` counts the numbered rows, which size the place column.
  */
-export function QueueFrame({ label, columns, sort, onSort, error, rows, listProps, queued, className, select }: {
+export function QueueFrame({ label, columns, sort, onSort, error, rows, listProps, queued, className, select, tail }: {
   label: string; columns: readonly QueueColumn[]; sort: QueueSort; onSort: (sort: QueueSort) => void;
   error: string | null; rows: readonly ItemListRow[]; listProps: { className?: string | undefined }; queued: number; className?: string;
   /** A row pressed with its modifiers, and a range Shift+arrow keys reach: `useQueueCut`'s `select`. */
   select: { press: (id: string, mods: EventModifiers) => void; range: (ids: string[]) => void };
+  /** Rows under the queue, apart from its cut and drag, with their heading: areas it should hold and does not. */
+  tail?: { label: string; rows: readonly ItemListRow[] } | undefined;
 }) {
   // The list's grid sizes, on each row's label too: a dragged row's ghost copies the label outside this list.
   const grid = [s.queue, className, placeClassFor(queued)].filter(Boolean).join(' ');
@@ -46,6 +48,18 @@ export function QueueFrame({ label, columns, sort, onSort, error, rows, listProp
         onAction={(id, _i, mods) => select.press(id, mods)}
         onSelectRange={select.range}
       />
+      {tail && tail.rows.length > 0 && (
+        <>
+          <p className={s.tailHead}>{tail.label}</p>
+          <ItemList
+            className={f.list}
+            rows={tail.rows.map((row) => ({ ...row, label: <span className={`${s.scope} ${grid}`}>{row.label}</span> }))}
+            selectionMode="multiple"
+            containerProps={{ 'aria-label': tail.label }}
+            onAction={(id, _i, mods) => select.press(id, mods)}
+          />
+        </>
+      )}
     </div>
   );
 }

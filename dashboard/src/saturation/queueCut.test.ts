@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { afterQueueDrag, delveSidesOf, fixSidesOf, queuePlacesOf, runAboveCut } from './queueCut';
-import type { FixQueueRow } from './saturation.types';
+import { afterQueueDrag, delveSidesOf, fixSidesOf, queuePlacesOf, runAboveCut, unqueuedOf } from './queueCut';
+import type { FixQueueRow, ListedLedger } from './saturation.types';
 
 const row = (area: string, more: Partial<FixQueueRow> = {}): FixQueueRow => ({ area, running: false, done: 0, batches: 1, open: 3, ...more });
 
@@ -50,5 +50,17 @@ describe("the fix queue's cut", () => {
   it("splits the delve queue into planned, above the cut and below, keeping the listing's order", () => {
     expect(delveSidesOf(['p', 'a', 'b', 'c'], 1, ['a'])).toEqual({ planned: ['p'], run: ['a'], rest: ['b', 'c'] });
     expect(delveSidesOf(['a', 'b'], 0, [])).toEqual({ planned: [], run: [], rest: ['a', 'b'] });
+  });
+});
+
+describe('the areas the fix queue leaves out', () => {
+  const ledger = (id: string, open: number, more: Partial<ListedLedger> = {}) =>
+    ({ id, area: id, counts: { open }, running: null, stopped: 'gate', ...more }) as unknown as ListedLedger;
+
+  it('lists every area with open defects and no row, most open first, with why it waits', () => {
+    expect(unqueuedOf([row('q')], [
+      ledger('q', 5), ledger('clean', 0), ledger('a', 2), ledger('b', 7, { stopped: null }),
+      ledger('c', 1, { running: { does: 'delve' } as ListedLedger['running'] }), ledger('a.15b8b28999', 9, { area: 'a' }),
+    ])).toEqual([{ area: 'b', why: 'delve unfinished' }, { area: 'a', why: 'not queued' }, { area: 'c', why: 'delving' }]);
   });
 });

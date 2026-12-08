@@ -1,6 +1,6 @@
 import type { ItemListRow } from '@weasel-js/ui/components/ItemList';
 import { useMemo } from 'react';
-import { fixSidesOf } from './queueCut';
+import { fixSidesOf, unqueuedOf } from './queueCut';
 import type { OrderQueue, QueueColumn } from './QueueRows';
 import { STAT_GLYPH } from './HeaderStats';
 import { Figure, QueueFrame, queueCells } from './QueueFrame';
@@ -25,7 +25,7 @@ const FIX_COLUMNS: readonly QueueColumn[] = [
 /** A fix row's sortable figures: its area's open defects, its open questions (`DefectState.held`), its batches, and its
  *  defects fixed or closed. */
 export const fixFigureOf = (row: FixQueueRow | undefined, ledger: ListedLedger | undefined, column: string): number | null | undefined =>
-  column === 'open' ? openOf(row) : column === 'fixed' ? ledger?.counts.fixed : column === 'questions' ? ledger?.counts.questions
+  column === 'open' ? (row ? openOf(row) : ledger?.counts.open) : column === 'fixed' ? ledger?.counts.fixed : column === 'questions' ? ledger?.counts.questions
     : column === 'batches' ? batchesOf(row) : undefined;
 
 
@@ -44,7 +44,12 @@ export function FixList({ rows, ledgers, runs, bumped, picked, onPick, sort, onS
   const ledgerOf = new Map(ledgers.map((l) => [l.id, l]));
   const { queued, shown, error, listProps, rowProps, dragging, selected, select } = useQueueCut({ run: sides.run, rest: sides.rest, lead, onRun, onOrder, picked, onPick, sort, view: (ids) => sortedRows(ids, sort, (id, c) => (c === 'area' ? id : fixFigureOf(byArea.get(id), ledgerOf.get(id), c))) });
   const figures = (id: string) => <>{FIX_COLUMNS.slice(1).map((c) => <Figure key={c.id} tone={c.tone}>{fixFigureOf(byArea.get(id), ledgerOf.get(id), c.id) ?? '–'}</Figure>)}</>;
-  if (rows.length === 0) return <p className={s.empty}>Nothing to fix: add areas with <code>skulkr scour queue add</code>.</p>;
+  const unqueued = useMemo(() => unqueuedOf(rows, ledgers), [rows, ledgers]);
+  if (rows.length === 0 && unqueued.length === 0) return <p className={s.empty}>Nothing to fix: add areas with <code>skulkr scour queue add</code>.</p>;
+  const tail: ItemListRow[] = unqueued.map(({ area, why }) => ({
+    id: area, selected: selected(area),
+    label: queueCells('·', <span className={`${s.area} ${s.sized}`}><span className={s.name}><AreaName id={area} /></span><span className={s.size}>{why}</span></span>, figures(area), { title: `${area}: open defects, ${why}` }),
+  }));
   const items: ItemListRow[] = [
     ...sides.live.map((area): ItemListRow => {
       const live = fixingCellsOf(byArea.get(area)!);
@@ -63,5 +68,5 @@ export function FixList({ rows, ledgers, runs, bumped, picked, onPick, sort, onS
       };
     }),
   ];
-  return <QueueFrame label="Fix queue" className={s.fixFigures} columns={FIX_COLUMNS} sort={sort} onSort={onSort} error={error} rows={items} listProps={listProps} queued={queued.length} select={select} />;
+  return <QueueFrame label="Fix queue" className={s.fixFigures} columns={FIX_COLUMNS} sort={sort} onSort={onSort} error={error} rows={items} listProps={listProps} queued={queued.length} select={select} tail={{ label: 'Not queued', rows: tail }} />;
 }

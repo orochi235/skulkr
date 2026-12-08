@@ -258,3 +258,10 @@
   font-size: 64.4%;
   vertical-align: 0.44em;
 }
+
+/* The heading over a queue's tail: the areas it should hold and does not. */
+.tailHead {
+  margin: 0.6em 0 0.2em;
+  font-size: 0.85em;
+  color: var(--wzl-fg-muted);
+}
