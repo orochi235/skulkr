@@ -52,6 +52,18 @@ describe('fastForwardMain', () => {
     expect(said).toBe(`main fast-forwarded to ${tip.slice(0, 10)}`);
   });
 
+  it('fast-forwards over uncommitted changes to files the batch leaves alone, and keeps them', () => {
+    const { dir, git } = repo('main.txt', 'batch.txt');
+    git('checkout', '-q', 'batch');
+    git('checkout', '-q', '-b', 'tip', 'main');
+    git('merge', '-q', 'batch');
+    const tip = git('rev-parse', 'HEAD');
+    git('checkout', '-q', 'main');
+    writeFileSync(join(dir, 'main.txt'), 'edited');
+    expect(fastForwardMain(dir, tip, 'main')).toBe(`main fast-forwarded to ${tip.slice(0, 10)}`);
+    expect(git('status', '--porcelain')).toBe('M main.txt');
+  });
+
   it('merges the tip into a main that moved since the batch caught up, as a clean catch-up would have', () => {
     const { dir, git } = repo('main.txt', 'batch.txt');
     const tip = git('rev-parse', 'batch');
@@ -79,7 +91,7 @@ describe('waitForMainCheckout', () => {
     writeFileSync(join(dir, 'main.txt'), 'edited');
     const said: string[] = [];
     setTimeout(() => git('checkout', '--', 'main.txt'), 30);
-    await waitForMainCheckout(dir, 'main', { ms: 5000, pollMs: 5, say: (l: string) => said.push(l) });
+    await waitForMainCheckout(dir, 'main', { ms: 5000, pollMs: 5, say: (l: string) => said.push(l), tip: git('rev-parse', 'batch') });
     expect(said).toEqual(['land: waiting: the main checkout has uncommitted changes']);
     expect(fastForwardMain(dir, git('rev-parse', 'batch'), 'main')).toMatch(/^main merged the batch/);
   });

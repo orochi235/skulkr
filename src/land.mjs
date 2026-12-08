@@ -297,7 +297,7 @@ export const batchAndTest = async ({ cfg, root, git, round, rounds = [round], co
     } else if (tested.report) return `${tested.report}${tried}`;
     removeWorktree(root, batch.tree);
     if (!merge) return `green; --no-merge, so ${cfg.git.main} is untouched and ${batch.name} and its branches are kept${tried}`;
-    if (cleanWaitMs) await waitForMainCheckout(root, cfg.git.main, { ms: cleanWaitMs, say });
+    if (cleanWaitMs) await waitForMainCheckout(root, cfg.git.main, { ms: cleanWaitMs, say, tip: tested.tip });
     let result = fastForwardMain(root, tested.tip, cfg.git.main);
     if (result.startsWith(`${cfg.git.main} fast-forwarded`) || result.startsWith(`${cfg.git.main} merged`)) {
       if (cfg.git.push) result += ` and ${pushMain(root, cfg.git.main, cfg.git.remote)}`;

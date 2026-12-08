@@ -241,20 +241,26 @@ const rejoinLedger = (git, tree, main, ledger) => {
   return tryGit(git, 'add', ledger.path).ok && tryGit(git, 'commit', '--no-edit', '-q').ok;
 };
 
-/** Why the main checkout at `root` cannot take a fast-forward of `main` now, as a clause; null when it can. */
-export const mainCheckoutBlockIn = (root, main = 'main') => {
+/** Whether landing `tip` takes a merge commit rather than a fast-forward: `main` moved after the batch last caught up. */
+const needsMergeFor = (git, main, tip) =>
+  tip != null && !tryGit(git, 'merge-base', '--is-ancestor', main, tip).ok && !tryGit(git, 'merge-base', '--is-ancestor', tip, main).ok;
+
+/** Why the main checkout at `root` cannot take `tip` onto `main` now, as a clause; null when it can. Uncommitted
+ *  changes block only a merge commit, whose abort could not keep them: a fast-forward carries them along, and git
+ *  refuses it, naming the files, only where the batch changes them too (sessions share the checkout; Mike, 2026-12-07). */
+export const mainCheckoutBlockIn = (root, main = 'main', tip = null) => {
   const git = gitIn(root);
   if (git('rev-parse', '--abbrev-ref', 'HEAD') !== main) return `the main checkout is not on ${main}`;
-  if (git('status', '--porcelain', '--untracked-files=no')) return 'the main checkout has uncommitted changes';
+  if (needsMergeFor(git, main, tip) && git('status', '--porcelain', '--untracked-files=no')) return 'the main checkout has uncommitted changes';
   return null;
 };
 
 /** Waits, up to `ms`, for the main checkout to take a fast-forward (`mainCheckoutBlockIn`), saying each new reason it
  *  waits on as a `land: waiting:` line. */
-export const waitForMainCheckout = async (root, main, { ms, pollMs = 30_000, say }) => {
+export const waitForMainCheckout = async (root, main, { ms, pollMs = 30_000, say, tip = null }) => {
   const until = Date.now() + ms;
   let said = null;
-  for (let why = mainCheckoutBlockIn(root, main); why && Date.now() < until; why = mainCheckoutBlockIn(root, main)) {
+  for (let why = mainCheckoutBlockIn(root, main, tip); why && Date.now() < until; why = mainCheckoutBlockIn(root, main, tip)) {
     if (why !== said) say(`land: waiting: ${why}`);
     said = why;
     await new Promise((r) => setTimeout(r, pollMs));
@@ -262,16 +268,17 @@ export const waitForMainCheckout = async (root, main, { ms, pollMs = 30_000, say
 };
 
 /**
- * Moves `main` to `tip` when that is a fast-forward and the main checkout is on `main` and clean. Where `main` moved
+ * Moves `main` to `tip` when that is a fast-forward and the main checkout is on `main`, keeping its uncommitted
+ * changes where the batch leaves their files alone. Where `main` moved
  * after the batch last caught up (a ruling committed meanwhile), it merges `tip` into `main` instead, as a clean
  * catch-up would have, and leaves `main` as it was when that conflicts. Answers what happened, in a sentence for the
  * report.
  */
 export const fastForwardMain = (root, tip, main = 'main', { retryMs = LOCK_RETRY_MS, wait = sleep } = {}) => {
   const git = gitIn(root);
-  const blocked = mainCheckoutBlockIn(root, main);
+  const blocked = mainCheckoutBlockIn(root, main, tip);
   if (blocked) return `not fast-forwarded: ${blocked}`;
-  if (!tryGit(git, 'merge-base', '--is-ancestor', main, tip).ok && !tryGit(git, 'merge-base', '--is-ancestor', tip, main).ok) {
+  if (needsMergeFor(git, main, tip)) {
     const run = mergeIn(git, ['--no-ff', '--no-edit', '-m', `Merge the batch into ${main}, which moved during its landing`, tip], { retryMs, wait });
     if (run.ok) return `${main} merged the batch at ${git('rev-parse', 'HEAD').slice(0, 10)}, since ${main} moved during the landing`;
     if (run.conflict) tryGit(git, 'merge', '--abort');

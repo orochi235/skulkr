@@ -2,16 +2,6 @@
 
 Open work on skulkr. Each entry says when it closes.
 
-- [ ] (P1) A gated train can't land while anyone has uncommitted edits in the main checkout, and the landings queued
-  behind it stall (2026-12-07, Mike, after blits' guided runs 121–134 were merged by hand in minutes: "why are we
-  making it so complicated via skulkr?"). blits' train led by `core.color.blend-modes` gated 6 runs at once, then
-  ended `not fast-forwarded: the main checkout has uncommitted changes` after 38 min (14.5 of them waiting on the
-  lock; `~/.local/state/skulkr/blits/scour/landings.jsonl`, 01:47Z); its runs and the next landings then sat until
-  Mike had them stopped. Several sessions share blits' and weasel's checkouts, so it is rarely clean.
-  Fix: when the batch's files don't overlap the dirty ones, push the batch to origin and `git update-ref` the local
-  `main`, then refresh the checkout with `git read-tree -m -u` (or `git merge --ff-only` once it is clean); refuse
-  only on an overlap, naming the files. Closes when a train lands with unrelated uncommitted edits in the checkout.
-
 - [ ] (P2) A fix run's record names no model, so cost per model can't be read off it (2026-12-07, Mike: "do we have a
   handle on how much fixes cost with each model we've used?"). `claude -p` fixers' `jobs/*/fix/claude.json` carry
   `modelUsage` (all Opus 5.5 so far: 280 jobs, $487, $0.34 per defect fixed, 2026-11-27..12-04); a guided batch's

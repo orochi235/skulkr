@@ -300,9 +300,9 @@ describe('an early landing', () => {
     const { root, git, branch, night } = project();
     const before = git('rev-parse', 'main');
     const a = branch(3, 'a', 'a.txt');
-    writeFileSync(join(root, 'shared.txt'), 'edited by hand');
+    writeFileSync(join(root, 'a.txt'), 'made by hand');
     const three = await night(3, [a], true);
-    expect(three.report).toBe("not fast-forwarded: the main checkout has uncommitted changes; its branches wait for the round's batch");
+    expect(three.report).toMatch(/^not fast-forwarded: .*would be overwritten by merge: a\.txt; its branches wait for the round's batch$/);
     expect(git('rev-parse', 'main')).toBe(before);
     expect(three.landed).toEqual([]);
     expect(git('branch', '--list', a)).not.toBe('');

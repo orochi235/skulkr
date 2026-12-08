@@ -925,7 +925,8 @@ on a branch `<prefix>-scour-<area>` from `main` that `main` fast-forwards to und
 fix run's landing lands its area's ledger too, since the registry closes only defects it holds (2026-11-29). A ledger landed under `<record.dir>/saturation/`, as every one was before 2026-11-25, is still read there, and moves to
 `scour/` in the commit that next lands it. Landing the same ledger again replaces that directory, so it can land part way and land again when it
 stops; a ledger already landed unchanged commits nothing. When `main` cannot fast-forward (the main checkout off
-`main`, or with uncommitted changes), the branch is kept and named. Rounds' history, calibration and queue read no
+`main`, uncommitted changes to files the landing changes, or any uncommitted change where `main` moved and the
+landing takes a merge commit), the branch is kept and named; uncommitted edits elsewhere ride along (2026-12-07). Rounds' history, calibration and queue read no
 landed ledger; the registry does.
 
 **The report**, `report.md` in the ledger's directory, holds the yield by occasion
