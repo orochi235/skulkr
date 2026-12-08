@@ -44,14 +44,14 @@ const laterOf = (open) => {
 };
 
 /** Opens a guided run on `id` over the batches `args` picks (`--defects`, `--batch`, else every batch the plan makes),
- *  at the first of them, or takes back the open one; answers it. */
+ *  at the first of them, or takes back the open one, from a live session too with `--take`; answers it. */
 const openGuide = (cfg, root, id, args, say, env) => {
   const session = requireSession(env);
   const open = openGuidedRunOf(cfg, id);
   if (open) {
     if (args.defects !== undefined || args.batch !== undefined) throw new Error(`${id} has guided fix ${open.n} open; land it or \`skulkr scour halt ${id}\` first`);
     if (open.record.group) return takeUpGroup(cfg, root, open, say, env);
-    holdFor(cfg, id, session, open.n, leaseBatchesOf(open, open.guide));
+    holdFor(cfg, id, session, open.n, leaseBatchesOf(open, open.guide), { force: Boolean(args.take) });
     if (!existsSync(open.guide.tree)) addGuideTree(cfg, root, open.n, open.guide.branch, open.guide.branch);
     loggingSay(cfg, id, say, { keep: true })(`guided fix ${open.n}: taken up by ${session.label}`);
     for (const line of guideLines(open, open.guide, laterOf(open))) say(line);
@@ -167,6 +167,6 @@ export const scourGuide = (cfg, runner, root, words, args, say, env = process.en
   if (verb === 'say') return sayGuide(cfg, id, text.join(' '), say, env);
   if (args.land) return landGuide(cfg, runner, root, id, args, say, env);
   if (args.next) return nextGuide(cfg, root, id, say, env);
-  if (args.take) return takeOverFixRun(cfg, root, id, say, env);
+  if (args.take && !openGuidedRunOf(cfg, id)) return takeOverFixRun(cfg, root, id, say, env);
   return openGuide(cfg, root, id, args, say, env);
 };

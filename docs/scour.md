@@ -190,6 +190,9 @@ listed. Then the run is stopped, which takes the fixer down with it. A fixer on 
 run finished stay on its record, and the guided branch stacks on them as its next batch would have. The batches it
 never started are open again. A run that is already landing is refused.
 
+On an area whose guided run is open, `--take` takes that run up for this session even while another live session
+holds it, so a session can hand its guided run to another (2026-12-07).
+
 ## Stages
 
 | Stage | Takes | Writes | Core action | UI expression(s) | User sees? | Exists today |

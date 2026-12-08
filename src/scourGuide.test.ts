@@ -83,6 +83,17 @@ describe('skulkr scour guide', () => {
     await expect(guide('src', '--defects', 'D2')).rejects.toThrow('has guided fix 1 open');
   });
 
+  it('hands an open guided run to this session at `--take` while another live session holds it', async () => {
+    const { cfg, guide } = guidable();
+    const { r } = await guide('src', '--defects', 'D1');
+    const lock = join(cfg.state, 'scour', 'src', 'lock');
+    writeFileSync(lock, JSON.stringify({ ...JSON.parse(readFileSync(lock, 'utf8')), pid: process.ppid, session: 'session-0' }));
+    await expect(guide('src')).rejects.toThrow('another skulkr scour is working on src');
+    const { r: taken } = await guide('src', '--take');
+    expect(taken.n).toBe(r.n);
+    expect(JSON.parse(readFileSync(lock, 'utf8'))).toMatchObject({ pid: process.pid, session: 'session-1', guided: true });
+  });
+
   it('refuses an area another live process holds', async () => {
     const { cfg, guide } = guidable();
     mkdirSync(join(cfg.state, 'scour', 'src'), { recursive: true });
