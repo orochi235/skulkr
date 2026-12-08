@@ -28,12 +28,22 @@ lands. Open questions for Mike: 399 D6 (a lab-element option on routing's publis
 description: mount `autoValue` twice again, or a separate string prop?). 406 D2 added optional `radiusY` to geom's
 published `KneadPathOptions` unasked (2e79549a1d).
 
-**Third ten (kouhai t-1079):** Mike: "let's do another 10 guided fixes". Open, a fixer subagent each: 408
-`core.core.scene.history`, 409 `font.registry`, 410 `gestures_3`, 411 `gestures.grammar`, 412 `path-tools.fillet`.
-Next five, as these report: `prefs-schema.conditions`, `ui.components.part2_1`, `path-tools.outlines`,
-`quantity.format`, `ui.components.Along.textRuns` (skipped `geom.paths.transform` and `ui.components.Badge.component`
-for their blocking defects). Open with `examples/weasel/guided/open.sh <area>`; on a report, rule its already-fixed
-defects (`skulkr-rule`), file leftovers in weasel `docs/TODO.md`, then `scour guide <area> --land --tenant weasel`.
+**Third ten (kouhai t-1079):** Mike: "let's do another 10 guided fixes". 408 `core.core.scene.history` reported (15 of
+18; D10 ruled dismiss) and is landing (`land408.log`). Fixing, a subagent each: 409 `font.registry`, 410 `gestures_3`,
+411 `gestures.grammar`, 412 `path-tools.fillet`, 413 `prefs-schema.conditions`. Still to open: `ui.components.part2_1`,
+`path-tools.outlines`, `quantity.format`, `ui.components.Along.textRuns` (skipped `geom.paths.transform` and
+`ui.components.Badge.component` for their blocking defects). A fixer that dies with its session: `scour guide <area>`
+takes its run back up, or `--take`; fix the rest in a fresh subagent from the brief (`examples/weasel/guided/fill.sh
+<run> <area>`). Open with `examples/weasel/guided/open.sh <area>`; on a report, rule its already-fixed defects
+(`skulkr-rule`), file leftovers in weasel `docs/TODO.md`, then `scour guide <area> --land --tenant weasel` in the
+background. Questions for Mike from 408: D9 (should `History` answer depth and entries from the open journal, or
+can-undo from the engine? each breaks a caller), D18 (widen core's published `ResolvedPaintFields`?).
+
+**The fix queue leaves out most areas with open defects (kouhai t-1081, Mike 2026-12-08):** "every area with open
+defects should show up in the skulkr fix queue. blits is the one where it doesn't seem to". Measured: blits `scour ls
+--json` has 35 areas whose `fix.batches` is non-empty; `scour queue ls --tenant blits` lists 6. Not yet read why
+(`src/scourFixQueue.mjs`): likely areas join only on an event (a delve's stop) rather than the queue being derived from
+open defects. Fix it here, not filed (Mike's complaint rule).
 
 Decided today (Mike): reviewers and fixers steer away from runtime checks for inputs the types exclude, toward
 type-level fixes (briefs 0bc7992; "they also slowed library perf by 10-20% from all of the extra checks"); fixers fix
