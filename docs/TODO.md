@@ -43,6 +43,10 @@ Open work on skulkr. Each entry says when it closes.
   2026-12-07 ~12:30 carried weasel's five held receivers and the rest of blits', and skipped that one, held by a
   running scour. Closes when a run for each tenant moves nothing and skips nothing, and the backups beside each tenant's `scour/`
   (`scour.bak-2026-12-07-carry-closed`) are deleted.
+- [ ] (P1) The dashboard's vite dev server stops seeing file edits: after an edit, `/src/...` keeps serving the old
+  module until a restart (`emilia restart skulkr/dashboard`), while `?t=<now>` serves the new one (seen 2026-12-08,
+  twice, on `FixList`/`queueCut` and `LedgerList`). An open page then fails on a missing export. Suspect the alpo
+  plugin's watch over `~/src/weasel`. Closes when an edit reaches a reloaded page without a restart.
 - [ ] (P2) The dashboard's `npm run typecheck` fails on `main` with 13 errors across `areaData.ts`, `Treemap.tsx`,
   `Cycles.tsx`, `DelveChart.tsx`, `LedgerDetail.tsx`, `LedgerHero.tsx`, and three test files (seen 2026-12-06 at
   7ad40fe), some from commits 35 hours old, so nothing runs it on the dashboard's commits. Closes when it passes and a

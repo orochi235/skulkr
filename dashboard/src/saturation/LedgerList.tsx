@@ -4,6 +4,7 @@ import { Tree, filterTree, treeBranchIds, type TreeNode } from '@weasel-js/ui/co
 import { usePointAt } from './pointAt';
 import { groupPickOf } from './groupPick';
 import { estimate, usd } from './format';
+import { toneClassOf } from './HeaderStats';
 import { ancestorIdsOf, ledgerTreeOf, type LedgerTreeNode } from './ledgerTree';
 import type { ListedLedger } from './saturation.types';
 import s from './LedgerList.module.css';
@@ -21,8 +22,8 @@ const treeNodeOf = (n: LedgerTreeNode): TreeNode => ({
   trailing: (
     <span className={`${s.figures} ${s.values}${n.children.length ? '' : ` ${s.leaf}`}`}>
       <span className={s.within}>{n.within || ''}</span>
-      <span className={s.open}>{n.ledgers === 0 ? '–' : n.open}</span>
-      <span className={s.fixed}>{n.ledgers === 0 ? '–' : n.fixed}</span>
+      <span className={`${s.open} ${toneClassOf('found')}`}>{n.ledgers === 0 ? '–' : n.open || ''}</span>
+      <span className={`${s.fixed} ${toneClassOf('fixed')}`}>{n.ledgers === 0 ? '–' : n.fixed || ''}</span>
       <span className={s.unseen}>{estimate(n.unseen)}</span>
     </span>
   ),
@@ -65,7 +66,7 @@ export function LedgerList({ ledgers, areas, picked, onPick }: {
       <div ref={scroll} className={s.scroll}>
         <div className={s.head} aria-hidden="true">
           <span>Area</span>
-          <span className={s.figures}><span className={s.within}>Areas</span><span className={s.open}>Open</span><span className={s.fixed}>Fixed</span><span className={s.unseen}>Unseen</span></span>
+          <span className={s.figures}><span className={s.within}>Areas</span><span className={`${s.open} ${toneClassOf('found')}`}>Open</span><span className={`${s.fixed} ${toneClassOf('fixed')}`}>Fixed</span><span className={s.unseen}>Unseen</span></span>
         </div>
         <Tree
           aria-label="Ledgers by area" className={s.tree} nodes={nodes} empty="No ledger matches." guides pressFolds={false}
