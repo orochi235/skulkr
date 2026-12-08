@@ -18,7 +18,8 @@
 
 ## For each distinct finding
 
-1. Verify it against the code. A reviewer can be wrong.
+1. Verify it against the code. A reviewer can be wrong. A finding about a value the declared types allow but no code
+   in the repository or documented use produces is `not a defect (input the types exclude)`.
 2. Reproduce it before you fix it, and keep the reproduction as a test, beside the code in the repository's own style,
    only when it pins behavior someone relies on: a documented contract, a scenario a user or another package can hit,
    or a mistake likely to come back. A degenerate input no caller passes (NaN, an empty string, a negative size) gets
@@ -27,8 +28,12 @@
 3. Fix it, the general way: if the same mistake sits elsewhere in your area, fix those too.
 4. Commit each fix on its own, with a subject in the style of this repository's `git log` that says what the
    change does, for a reader with no session context.
-5. A finding that needs a behavior call nobody has made: make the strict call (misuse throws or warns), and say
-   so in your report as a question.
+5. Fix misuse in the types before the runtime: a discriminated union, separate variants, a narrower parameter. A check
+   that throws or warns goes only where untrusted input enters (loading or parsing a spec), once, and never on a path
+   that runs every frame or every sample: there it costs every caller to catch one who doesn't exist. A fix that
+   changes a published type is a question, not a reason to add a check.
+6. A finding that needs a behavior call nobody has made: make the strict call in the types where you can, and say so
+   in your report as a question.
 
 ## Carried findings
 
