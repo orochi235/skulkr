@@ -8,7 +8,7 @@ import { gitIn } from './batch.mjs';
 import { commitDatesIn } from './commitDates.mjs';
 import { fixRunTipsUnder } from './registryFixes.mjs';
 import { liveScourOf } from './delveLive.mjs';
-import { ledgerOf } from './ledger.mjs';
+import { ledgerOf, reviewCommitOf } from './ledger.mjs';
 import { experimentOf } from './scourExperiment.mjs';
 import { queryIndex } from './recordIndex.mjs';
 import { estimateOf, limitText, sourcesOf, stopReason, trippedGatesOf } from './saturation.mjs';
@@ -42,6 +42,8 @@ export const ledgerSummaryOf = (cfg, id, ledger, registered = () => new Map(), r
     id,
     area: ledger.area,
     commit: ledger.commit,
+    // Where its passes review now: `commit` is the ledger's identity and never moves; a landed fix or spot fix moves this.
+    reviewAt: reviewCommitOf(ledger),
     files: ledger.files.length,
     lines: ledger.lines ?? null,
     occasions: ledger.occasions.length,

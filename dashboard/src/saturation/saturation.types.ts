@@ -48,6 +48,8 @@ export interface SaturationLedger {
   readonly id: string;
   readonly area: string;
   readonly commit: string;
+  /** The commit its passes review now: `commit` until a landed fix or spot fix moves it; absent from an older snapshot. */
+  readonly reviewAt?: string;
   /** When a commit on `main` last touched the ledger's files; null where none did, absent from an older snapshot. */
   readonly lastCommit?: string | null;
   readonly files: number;
