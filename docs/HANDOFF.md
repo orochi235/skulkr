@@ -130,17 +130,11 @@ in its area's open count until it lands (28ab20e). Mike asked about fix cost per
 Opus 5.5), the gap filed in docs/TODO.md. The blits `panel.ui.Plots` hero check is still unseen: the browser timed out
 under load 82.
 
-**t-1051 settled (360-369 all on weasel main).** State at skulkr-28's handoff (2026-12-07 ~22:50): 370-376 landed.
-**378** `renderer.effects` verified and is gating (`land378.log`). **379** `renderer.culling` (D7, D8, D18 ruled fixed;
-D16 the fixer's own call in weasel `docs/unruled.md`: a span past the last command is cut to fit with a one-time dev
-warning) failed its verify on a stale `packages/svg/src/fromKit.test.ts` assertion, repaired at 818f5e499a, relanding
-(`land379b.log`). **377** `renderer.patterns` failed its verify on
-`packages/text-tools/src/node/textPaint.browser.test.ts` ("paints a mesh gradient on 12px text rather than black",
-cause unknown); a repair fixer, skulkr-28's subagent, works from `brief-377-verify.md`. skulkr-28 stays alive to relay
-its report; if it dies first, take 377 (`scour guide renderer.patterns --take`), check `git log main..scour377-renderer.patterns-b1`
-for a repair commit, and finish or restart from that brief. Then `--land` 377. **Settle t-1054 once 377, 378, 379
-land**, then apply the svg names below and tell Mike: 377's D4 changeset is `major` (renderer, core), per its ruling and
-weasel's honest-levels rule, against `guided-brief.md`'s "never a major"; 379 D16; and the 13 other drifted names.
+**t-1051 and t-1054 settled: guided rounds 360-379 all on weasel main** (377 at 3fc59d84c2, 2026-12-07 ~23:50; 1,799
+open on `scour queue ls --tenant weasel`). Told Mike, awaiting his ruling: 377's D4 changeset is `major` (renderer,
+core) against `guided-brief.md`'s "never a major"; 379 D16 (a span past the last command cut to fit with a one-time dev
+warning, in weasel `docs/unruled.md`). **The svg names are not applied:** `scour name --file` refuses while weasel's fix
+drain (pid 33186) runs, and the drain starts its next run as each ends, so it needs pausing or a gap.
 
 **Delve questions pass (Mike 2026-12-07 ~22:30: "let's do a pass on new delve questions in blits and weasel"):** done.
 59 design-sized defects nobody had triaged (36 weasel, 23 blits) were ruled from four triage agents' proposals
