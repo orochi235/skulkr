@@ -130,13 +130,33 @@ in its area's open count until it lands (28ab20e). Mike asked about fix cost per
 Opus 5.5), the gap filed in docs/TODO.md. The blits `panel.ui.Plots` hero check is still unseen: the browser timed out
 under load 82.
 
-**t-1051 settled (360-369 all on weasel main).** State at skulkr-60's handoff (2026-12-07 ~22:30): 370-376 landed (370-372
-as one train, the first that boarded while waiting for the fleet: a6faafe verified). Landing: 377 `renderer.patterns`
-(`land377.log`) and 378 `renderer.effects` (`land378.log`). Fixing: 379 `renderer.culling`, its fixer a subagent of
-skulkr-60: when `guide ls` shows it `orphaned`, `--take` it and restart on a copy of `brief-379.md` with the
-"your branch may already have commits" paragraph (see `brief-372b.md`). On its report: rule not-defects, `--land`,
-watch. **Settle t-1054 once 379 lands**, then apply the svg names below. 377's D4 changeset is `major` (renderer, core),
-per its ruling and weasel's honest-levels rule, against `guided-brief.md`'s "never a major": tell Mike.
+**t-1051 settled (360-369 all on weasel main).** State at skulkr-28's handoff (2026-12-07 ~22:50): 370-376 landed.
+**378** `renderer.effects` verified and is gating (`land378.log`). **379** `renderer.culling` (D7, D8, D18 ruled fixed;
+D16 the fixer's own call in weasel `docs/unruled.md`: a span past the last command is cut to fit with a one-time dev
+warning) failed its verify on a stale `packages/svg/src/fromKit.test.ts` assertion, repaired at 818f5e499a, relanding
+(`land379b.log`). **377** `renderer.patterns` failed its verify on
+`packages/text-tools/src/node/textPaint.browser.test.ts` ("paints a mesh gradient on 12px text rather than black",
+cause unknown); a repair fixer, skulkr-28's subagent, works from `brief-377-verify.md`. skulkr-28 stays alive to relay
+its report; if it dies first, take 377 (`scour guide renderer.patterns --take`), check `git log main..scour377-renderer.patterns-b1`
+for a repair commit, and finish or restart from that brief. Then `--land` 377. **Settle t-1054 once 377, 378, 379
+land**, then apply the svg names below and tell Mike: 377's D4 changeset is `major` (renderer, core), per its ruling and
+weasel's honest-levels rule, against `guided-brief.md`'s "never a major"; 379 D16; and the 13 other drifted names.
+
+**Delve questions pass (Mike 2026-12-07 ~22:30: "let's do a pass on new delve questions in blits and weasel"):** done.
+59 design-sized defects nobody had triaged (36 weasel, 23 blits) were ruled from four triage agents' proposals
+(`/private/tmp/claude-501/s/042659140912/scratchpad/triage/`, `record.mjs` there records a group). Two go to Mike,
+not yet asked: weasel routing D43 (a duplicate menu key across merged menus: both rows edit one setting, drop the later,
+or today's `snap~1`; recommended both edit one) and routing.interactions.dispatcher.gestures D43 (`resolveAll` omits
+claim-barred bindings: add a `barred` verdict to the published union, or narrow the doc; recommended the verdict).
+
+**Also skulkr-28 (Mike's asks, 2026-12-07):** History's result for a fix run counts a `fixed` ruling, as the area's
+shelf does ("the result column in history for guided fix jobs bears no resemblance to the numbers when you click on
+that area", f8e6163); "can we combine the multiple areas combined into one run into a single fix widget?": a guided
+group's live runs draw one card, a fix shelf per area (cc4e923, `guidedGroup.tsx`), **not yet seen on the page**:
+check a live group on `#blits/scour`. The dashboard can't typecheck on the fleet (`klocQuality.ts` imports a
+`@weasel-js/quantity` the node lacks); RunRow and page tests pass here. Mike asked "is that offer still open to create
+separate channels on the fleet for weasel and blits jobs?" (reversing the "no" below): answered yes (a queue per
+tenant in `gateOnFleet`'s `waitForFleet`; cost: two gates share the fleet at once); **build it on his go**.
 
 Names drift (Mike, 2026-12-07 ~22:10: "it looks like svg.smil decomposed into a bunch of svg.part4_3 or whatever. would
 have been nice to keep the smil label on those if it applies"; then "ok" to the plan): names sit on computed ids, and a
