@@ -146,6 +146,10 @@ and 370 `prefs.edit.schema` fixing. `scour guide <area> --take` now hands over a
 (D22), `useFrameSchedule` exported from labkit's lite entry (D4); 368's `crossed: true` on a cross-view hover-off in
 `@weasel-js/gestures` (D80, minor).
 
+Decided against (Mike, 2026-12-07 ~21:10, "no"): a fleet gate slot per tenant. Gates stay one at a time across
+tenants (`gateOnFleet`), so weasel's landings wait behind blits's. 370 D44 (a key may be any JS identifier) is in
+`docs/unruled.md` for Mike.
+
 Told Mike, awaiting his ruling (weasel `docs/unruled.md`): 361 D3 (seeking ruler is a "Playhead" slider), 360 D5 and
 D15. 363's D19 removed an unreleased `inert` on `RootProps` (the body sits in a `<Disabled>` scope instead).
 
