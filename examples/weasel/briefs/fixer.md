@@ -26,8 +26,8 @@ What you write ships under the repo owner's name.
 ## For each distinct finding
 
 1. Verify it against the code. A reviewer can be wrong; a finding contradicted by `docs/unruled.md` is not a
-   defect. A finding about a value the declared types allow but no code in the repository or documented use
-   produces is `not a defect (input the types exclude)`.
+   defect. A finding about a value weasel should not accept is fixed by
+   narrowing the type that admits it, not by a runtime check; a value the narrowed types still accept must work.
 2. Reproduce it before you fix it, and keep the reproduction as a test only when it pins behavior someone relies on:
    a documented contract, a scenario a user or another package can hit, or a mistake likely to come back. A
    degenerate input no caller passes (NaN, an empty string, a negative size) gets no permanent test: check the fix
