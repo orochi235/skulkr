@@ -115,7 +115,6 @@ export function DelveChart({ ledger, max = null, live = false, onPickDefect, tra
   const shown = (pass: number) => pass - from + 1;
   const stacks = stacksOf(ledger.defects, done);
   const states = defectStatesOf(ledger);
-  const settled = (d: SaturationDefect) => stateAt(states, d.id).closed;
   const settledAt = settledAtFor(ledger);
   const held = (d: SaturationDefect) => stateAt(states, d.id).held;
   const merging = (d: SaturationDefect) => stateAt(states, d.id).merging;

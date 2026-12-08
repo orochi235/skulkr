@@ -81,7 +81,7 @@ describe('shelfOf', () => {
   it('names its tiles\' spot fix round, not a fix run', () => {
     const b = { n: 9, phase: 'fixing' as const, start: null, fixedAt: null, landedAt: null, fixed: 1,
       defects: [{ area: 'tiles', id: 'D9', sha: 'a', at: '' }] };
-    const { container } = render(<FixShelf shelf={shelfOf(b, 2)} />);
+    const { container } = render(<FixShelf shelf={shelfOf(b, 2)} states={defectStatesOf({ fix: shelfOf(b, 2), defects: [] }, new Set())} />);
     const titles = [...container.querySelectorAll('title')].map((t) => t.textContent);
     expect(titles).toEqual(['tiles D9 · batch 9 · merging (spot fix round 9)', 'to do 1 · batch 9 · fixing (spot fix round 9)']);
   });

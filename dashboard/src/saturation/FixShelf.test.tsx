@@ -51,7 +51,7 @@ describe('FixShelf', () => {
   });
 
   it("keeps a traced defect's whole batch in color", () => {
-    const { container } = render(<FixShelf shelf={shelf} traced="D2" />);
+    const { container } = render(<FixShelf shelf={shelf} states={statesOf(shelf)} traced="D2" />);
     const groups = [...container.querySelectorAll('svg > g')];
     expect(groups.map((g) => g.getAttribute('class') ?? '')).toEqual([expect.stringContaining('tracedGroup'), '']);
   });
