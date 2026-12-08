@@ -135,6 +135,10 @@ Open work on skulkr. Each entry says when it closes.
 - [ ] (P3) `scourLand.test.ts`'s "leaves main and the branch alone when the gate is red" times out at 5 s (5.2–5.9 s
   measured 2026-12-02, at `HEAD` too, under load from two fleet landings and an agent's test runs). Closes when it
   passes in an idle run, or its timeout is raised with a reason.
+- [ ] (P2) The dashboard's suite fails on the fleet: 18 files, `TypeError: pref.ramp is not a function` (2026-12-07).
+  The node installs `@weasel-js/*` 2.0.0 from npm, and the dashboard uses unreleased weasel through an alpo link to
+  `~/src/weasel` that only this machine has. Closes when a weasel release carries `pref.ramp`, `selection`, and the scene
+  slot `cache` (82e446b511) and the dashboard pins it.
 - [ ] (P1) The dashboard's typecheck fails on `main` (18f83c9, 2026-12-07), in files the day's queue, fix-shelf and
   delve work touched: `FixShelf.tsx` has no color for the `moved` status, `Cycles.tsx` and `DelveChart.tsx` take a
   `number | null` as a number, `areaData.ts` and two tests build an `AuditArea` whose `last` lacks `date` and
