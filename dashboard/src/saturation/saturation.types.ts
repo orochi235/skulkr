@@ -102,6 +102,8 @@ export interface SaturationLedger {
   readonly fixSpend?: { readonly usd: number; readonly fixed: number } | null;
   /** Each fix run that landed for this ledger, and the pass it landed after. */
   readonly fixLandings?: readonly { readonly run: number; readonly after: number }[];
+  /** The landed runs on another area its carried defects took their fix status from. */
+  readonly carriedLandings?: readonly number[];
   /** The experiment its job is part of (`skulkr scour experiment`), from pass `fromPass` on; null or none for none. */
   readonly experiment?: { readonly name: string; readonly kind: 'delve' | 'fix'; readonly fromPass: number | null; readonly at: string } | null;
   /** Each settled spot or hand fix: its defect, its verdict, and the pass it settled after (docs/scour.md "Spot fixes"). */

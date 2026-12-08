@@ -131,3 +131,20 @@ describe('fixLandingsOf', () => {
     expect(fixLandingsOf(runs, 'a', occasions)).toEqual([{ run: 5, after: 2 }]);
   });
 });
+
+describe('carriedLandingsOf', () => {
+  it('gives the landed runs on a former area that carried defects took their fix from', async () => {
+    const { carriedLandingsOf } = await import('./fixSpend.mjs');
+    const runs = [
+      { n: 25, record: { area: 'p', finished: '2026-12-07T16:15:00Z', landing: 'main fast-forwarded to c7a and pushed to origin' } },
+      { n: 26, record: { area: 'p', finished: '2026-12-07T17:00:00Z', landing: 'gate red' } },
+      { n: 30, record: { area: 'p.x', finished: '2026-12-07T18:00:00Z', landing: 'main fast-forwarded to d8b' } },
+    ];
+    const statuses = {
+      D1: { status: 'fixed', run: 25, carried: { area: 'p', id: 'D1' } },
+      D2: { status: 'fixed', run: 26, carried: { area: 'p', id: 'D2' } },
+      D3: { status: 'fixed', run: 30 },
+    };
+    expect(carriedLandingsOf(runs, statuses)).toEqual([25]);
+  });
+});

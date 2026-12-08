@@ -17,9 +17,10 @@ export const shelfStatusOf = (entry: FixStatusEntry | undefined, landed: Readonl
     : entry.status === 'not a defect' && !entry.ruled && entry.why?.startsWith('(no longer applies)') ? 'stale'
     : entry.status;
 
-/** The fix runs that landed for a ledger, by number: a fix counts as done only once its run is on `main`. */
-export const landedRunsOf = (ledger: { readonly fixLandings?: readonly { readonly run: number }[] }): ReadonlySet<number> =>
-  new Set((ledger.fixLandings ?? []).map((f) => f.run));
+/** The fix runs that landed for a ledger, by number, its carried defects' runs on their former area included: a fix
+ *  counts as done only once its run is on `main`. */
+export const landedRunsOf = (ledger: { readonly fixLandings?: readonly { readonly run: number }[]; readonly carriedLandings?: readonly number[] }): ReadonlySet<number> =>
+  new Set([...(ledger.fixLandings ?? []).map((f) => f.run), ...(ledger.carriedLandings ?? [])]);
 
 /** Whether a defect's fix is done with: fixed on a verified branch whose run has landed (`landed`, `landedRunsOf`'s), ruled
  *  fixed outside a fix run, or fixed in the registry. A fix waiting to land leaves its defect open. */

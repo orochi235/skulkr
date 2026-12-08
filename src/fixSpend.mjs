@@ -9,3 +9,10 @@ export const fixSpendOf = (runs, area) => runs.filter((r) => r.record?.area === 
 export const fixLandingsOf = (runs, area, occasions) => runs
   .filter((r) => r.record?.area === area && r.record.finished && landed(r.record.landing))
   .map((r) => ({ run: r.n, after: Math.max(0, ...occasions.filter((o) => o.at && o.at <= r.record.finished).map((o) => o.n)) }));
+
+/** The landed fix runs a ledger's carried defects took their status from (`fixStatusesFor`'s `carried` entries): runs on
+ *  the area they were carried from, which `fixLandingsOf` leaves out, so a fix landed there reads landed here too. */
+export const carriedLandingsOf = (runs, statuses) => {
+  const named = new Set(Object.values(statuses ?? {}).filter((s) => s?.carried && s.run != null).map((s) => s.run));
+  return runs.filter((r) => named.has(r.n) && r.record?.finished && landed(r.record.landing)).map((r) => r.n).sort((a, b) => a - b);
+};
