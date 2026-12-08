@@ -67,6 +67,17 @@ describe('the fix queue', () => {
     expect(fixQueueIn(cfg, [{ id: 'src', area: 'src', fix: { lastRun: { n: 7 } } }], runs).find((r: { area: string }) => r.area === 'src')?.open).toBe(1);
   });
 
+  it('lists an unqueued area with defects open to fix after the queued ones, but not one tiered off or with none open', () => {
+    const { cfg, git } = project();
+    const defect = (k: number) => ({ id: `D${k}`, claim: `claim ${k}`, where: `src/f.ts:${k}`, sightings: [1] });
+    for (const area of ['src', 'lib', 'docs']) writeLedger(cfg, { area, commit: git('rev-parse', 'main'), files: ['src/f.ts'], occasions: Array.from({ length: 10 }, () => ({})), defects: [defect(1), defect(2)] });
+    writeFixQueue(cfg, ['docs']);
+    setTier(cfg, 'lib', 'off');
+    const shelf = { batches: [{ n: 1, defects: [{ id: 'D1' }, { id: 'D2' }] }], ask: [] };
+    const list = ['src', 'lib', 'docs'].map((id) => ({ id, area: id, fix: shelf })).concat([{ id: 'gone', area: 'gone', fix: { batches: [], ask: [] } }]);
+    expect(fixQueueIn(cfg, list, []).map((r: { area: string; open: number }) => [r.area, r.open])).toEqual([['docs', 2], ['src', 2]]);
+  });
+
   it('drops an area with its bump, leaving the rest queued and bumped', () => {
     const cfg = cfgIn();
     writeFixQueue(cfg, ['a', 'b', 'c']);

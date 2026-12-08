@@ -310,6 +310,8 @@ export const saturateCommand = async (cfgIn, runner, root, argv, say = (line) =>
     } else if (verb !== 'ls' && verb !== undefined) throw new Error(SATURATE_USAGE);
     const rows = fixQueueIn(cfg, withJobProgress(ledgerListOf(cfg, root), progressNow(runner)), undefined, rulingsUnder(cfg, root));
     for (const line of fixQueueLines(rows)) say(line);
+    const kept = verb === 'drop' ? ids.filter((id) => rows.some((r) => r.area === id && !r.running)) : [];
+    if (kept.length) say(`${kept.join(', ')} still ${kept.length === 1 ? 'lists' : 'list'}, with defects open to fix: \`skulkr tier <area> off\` keeps an area off the queue`);
     return rows;
   }
   if (first === 'lanes') return lanesCommand(cfg, rest, args, say);

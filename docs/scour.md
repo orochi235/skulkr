@@ -440,6 +440,10 @@ and that is still open (`queueRuledToFix` in `src/scourSpent.mjs`, 2026-12-06): 
 drain queue it, so a ruling on an area never delved to a stop (weasel's `hud.host` D1, 0 passes) is fixed rather than
 waiting on a delve that will not queue it.
 
+Every area with defects open to fix lists too, queued or not, after the queued ones in the same order (Mike,
+2026-12-08): a fix run that leaves defects, or a delve that never stops, queues nothing, and `queue ls` once showed
+blits 6 of its 35 such areas. `queue drop` on one only gives up its queued place; `skulkr tier <area> off` keeps it off.
+
 A cut splits the queued rows (Mike, 2026-12-01): the drain runs the areas above it, and nothing takes those below.
 `skulkr scour queue run <area>…` queues any of them that left the queue and sets the areas above it, in `<state>/scour/fix-run.json` (`src/scourCut.mjs`), and
 starts a drain, detached and logging to `<state>/scour/fix-drain.log`, unless one is live (`fix-drain.json` holds its

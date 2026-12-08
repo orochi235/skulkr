@@ -293,6 +293,8 @@ weasel cutover.
     should not accept as a type to narrow; and its fixer narrowing types before adding a runtime check, a check only
     where untrusted input enters and never on a per-frame, per-render, or per-element path, and fixing a defect where its
     wrong value or state first arises rather than guarding where it does harm (Mike, 2026-12-08).
+  - every area with defects open to fix listed on the fix queue (`queue ls`, the Scour page, the drain's pick among
+    the areas above the cut), queued or not, after the queued ones (docs/scour.md "Fix queue", Mike, 2026-12-08).
   Everything else stays at parity.
 - Never run a real round from here against a project without being asked: a run spends money and fast-forwards
   that project's `main`.

@@ -190,6 +190,12 @@ export const fixQueueIn = (cfg, list, runs = fixRunsIn(cfg), rulings = []) => {
   // An area tiered off is never taken from the queue (README "Tiers"); `scour fix <area>` still fixes it, named.
   const tier = tierFor(cfg);
   const work = new Map(fixQueueOf(cfg).filter((id) => !live.has(id) && tier(id) !== 'off').map((id) => [id, fixWorkOf(cfg, id, runs, elsewhere(id), rulings)]));
+  // Every area with defects open to fix lists, queued or not, after the queued ones (Mike, 2026-12-08): a run that leaves
+  // some, or a delve that never stopped, queues nothing.
+  for (const id of openUnqueuedIn(cfg, list, work, live, tier)) {
+    const w = fixWorkOf(cfg, id, runs, elsewhere(id), rulings);
+    if (w?.open) work.set(id, w);
+  }
   const complete = (id) => Boolean(list.find((l) => l.id === id)?.stopped);
   const cycled = cycledIn(runs);
   // Priority first, then the queue's own order (README "Tiers"); a bump still goes ahead of both.
@@ -197,6 +203,12 @@ export const fixQueueIn = (cfg, list, runs = fixRunsIn(cfg), rulings = []) => {
     .map((id) => ({ area: id, running: false, ...spotFieldsFor(cfg, id, work.get(id)?.open), blocking: blockingIn(cfg, id, rulings), done: 0, complete: complete(id), cycled: cycled.has(id), ...(work.get(id) ?? { open: null, batches: null }) }));
   return [...running, ...withRunFirst(queued, cutOf(cfg, 'fix'))];
 };
+
+/** The whole-area ledgers in `list` whose fix shelf still holds a batch or a question, not in `work`, held by a live
+ *  run, set aside, or tiered off. */
+const openUnqueuedIn = (cfg, list, work, live, tier) => list
+  .filter((l) => l.id === l.area && (l.fix?.batches?.length || l.fix?.ask?.length) && !work.has(l.id) && !live.has(l.id) && tier(l.id) !== 'off' && !isSetAside(cfg, l.id))
+  .map((l) => l.id);
 
 /** A queued area's spot fix fields, `spot` and `spotDefect`, when its delve paused for one defect. */
 const spotFieldsFor = (cfg, area, open) => {
