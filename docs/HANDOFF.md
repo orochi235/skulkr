@@ -124,34 +124,32 @@ areas skipping fixing/landing ones). The number it moves: open defects on `scour
 Then Mike (2026-12-07 ~20:00): "let's add another ten to the end of the queue": rounds 370-379, same method, after 369
 (kouhai #ten-more-guided-370s; settle it once 379 lands).
 
-State at skulkr-f7's handoff (2026-12-07 ~20:15): 360, 361, 362 landed. 363 `ui.components.MotifFrame_2`, 364
-`ui.components.CurveEditor.functions`: each failed its landing verify (`land363b.log`, `land364.log`, both `land: not
-started`); run step 4 (find the failing tests in `fix-N/jobs/*/verify-guided-*/verify.log`, a fresh repair subagent on
-a `brief-N-verify.md` like `brief-363-verify.md`, re-`guide` the area, `--land` again). 363 already had one repair
-(116cb0a901, 011337508c, 20c98af977). 365 `labkit.config.hooks` landing (`land365.log`; D7 dismissed, D9 ruled fixed).
-366 `ui.components.Keycaps.legends` and 367 `labkit.loupe.lite` fixing, their fixers subagents of skulkr-f7: when `guide
-ls` shows them `orphaned`, take them up and start a fresh fixer on `brief-36N.md` with the "your branch already has
-commits" line (see `brief-364b.md`). Then 368-379.
-
 Also skulkr-f7 (2026-12-07): no delve, fix or guided run on an area holding no files (f5d648f; an emptied pinned part is
 no area); a guided run taken back after a failed verify shows fixing, not landing (ebba425); a live run's defects stay
 in its area's open count until it lands (28ab20e). Mike asked about fix cost per model: answered from the records (all
 Opus 5.5), the gap filed in docs/TODO.md. The blits `panel.ui.Plots` hero check is still unseen: the browser timed out
 under load 82.
 
-State at skulkr-22's handoff (2026-12-07 ~21:20): landed 363, 364, 365, 366, 368, 369. Landing: 367 (`land367b.log`,
-its flaky LabLightbox test fixed in 566b40ac06) and 371 (`land371.log`; 371 D41 in `docs/unruled.md`). **370
-`prefs.edit.schema` failed its verify** (`land370.log`: `packages/prefs/src/edit/assetSetEdit.test.ts`): run step 4
-(failing test in `fix-370/jobs/*/verify-guided-*/verify.log`, a `brief-370-verify.md` like `brief-367-verify.md`, `scour
-guide prefs.edit.schema`, a repair subagent, `--land`). Fixing: 372 `apps.ui-lab.compose`, 373
-`routing.interactions.dispatcher.matching`. Next from the queue: `ui.components.part4_1`, then on down, through 379.
-Watch landings with `scratchpad/watch-land.sh <log>…` as a background Bash (it exits on the first outcome). `guided-brief.md`
-now has a fleet `npm run lint -w` step. `scour guide <area> --take` now hands over a guided run another live session
-holds (339bb51). For Mike: 367 D19 in `docs/unruled.md` (a replaced `onLens` is told null, its replacement the shown
-lens); 367's minor changesets: `LoupeInputApi.pickAtPointer` optional client point (D8), `useGestureDispatcher`
-`wheelFirst` (D22), `useFrameSchedule` exported from labkit's lite entry (D4); 368's `crossed: true` on a cross-view
-hover-off in `@weasel-js/gestures` (D80, minor). Weasel's delve cap reads 3 (limits.json changed 17:57), against the
-memory "hold it at 0": asked Mike, no answer yet; no delve was running.
+**t-1051 settled (360-369 all on weasel main).** State at skulkr-60's handoff (2026-12-07 ~22:30): 370-376 landed (370-372
+as one train, the first that boarded while waiting for the fleet: a6faafe verified). Landing: 377 `renderer.patterns`
+(`land377.log`) and 378 `renderer.effects` (`land378.log`). Fixing: 379 `renderer.culling`, its fixer a subagent of
+skulkr-60: when `guide ls` shows it `orphaned`, `--take` it and restart on a copy of `brief-379.md` with the
+"your branch may already have commits" paragraph (see `brief-372b.md`). On its report: rule not-defects, `--land`,
+watch. **Settle t-1054 once 379 lands**, then apply the svg names below. 377's D4 changeset is `major` (renderer, core),
+per its ruling and weasel's honest-levels rule, against `guided-brief.md`'s "never a major": tell Mike.
+
+Names drift (Mike, 2026-12-07 ~22:10: "it looks like svg.smil decomposed into a bunch of svg.part4_3 or whatever. would
+have been nice to keep the smil label on those if it applies"; then "ok" to the plan): names sit on computed ids, and a
+path-order cut of a growing directory shifts their files. Built f41b65d: `scour rename` lists `drift` lines (16 in
+weasel). Names are never moved onto other files (their rulings and trailers would resolve wrong); drifted areas get new
+names. Once nothing holds scour's state (`scour rename` shows no `busy`), from ~/src/weasel: `node $S scour name --file
+/private/tmp/claude-501/s/316628281817/scratchpad/svg-names.txt --tenant weasel` (svg.smil → svg.io, svg.part4_1 →
+svg.smil.elements, svg.part4_2 → svg.smil.timing), then `scour rename --apply` if it lists moves. Asked Mike whether to
+rename the other 13 drifted names; no answer yet.
+
+Built at blits-b1's relay of Mike's ask (2026-12-07): a landing fast-forwards over uncommitted edits in the main checkout
+that the batch leaves alone (860c2ef); a merge-commit landing still waits for a clean checkout. skulkr main is ahead of
+origin, unpushed (`git log --oneline @{u}..HEAD`).
 
 Built at Mike's ask (2026-12-07 ~21:15, "we should, however, look into coalescing batches when this happens"): a scour
 landing train boards while its leader waits for the fleet gate (a6faafe, docs/scour.md "Landing train"), so landings
