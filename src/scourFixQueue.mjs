@@ -170,8 +170,9 @@ export const fixQueueIn = (cfg, list, runs = fixRunsIn(cfg), rulings = []) => {
     const job = l.running.jobs[0];
     const done = run?.record?.batches?.length ?? 0;
     const max = l.running.max ?? null;
-    // Every batch back: the run is landing them (stack, preflight, gate), which no batch job reports.
-    const landing = max !== null && done >= max;
+    // Every batch back: the run is landing them (stack, preflight, gate), which no batch job reports. A guided run's
+    // batches are all back once its fixer reports, and one taken back after a failed verify is fixing again: its lease says.
+    const landing = l.running.guided ? Boolean(l.running.landing) : max !== null && done >= max;
     const phase = landing ? 'landing' : phaseOf(job?.step);
     return { area: l.area, running: true, spot: Boolean(l.running.spot), guided: Boolean(l.running.guided), done, batches: max, open: null, phase, progress: landing ? null : job?.progress ?? null, defects: runDefectsOf(l.running.batches, done, phase, job?.commits ?? null) };
   });
