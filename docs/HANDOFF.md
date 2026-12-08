@@ -15,10 +15,9 @@ in this checkout: stage by file, never a directory.
 Mike (2026-12-08 ~13:40), word for word: "let's do 5 guided fixes on weasel areas with the most defects" (**kouhai
 t-1070**). The number: each area's open defects on `scour queue ls --tenant weasel`. Rounds: 393
 `labkit.config.nodes` (landed, weasel cc4e70052f), 395 `guides.layout.strategies` (landed, 8e2f2df107), 394
-`labkit.config.resolve` and 396 `hud.react` (landing together after 394's verify failure was fixed), 397
-`ui.components.actions` (landing). Logs: `/private/tmp/claude-501/s/498546743324/scratchpad/land394b.log`, `land396.log`, `land397.log`. **Next:** wait each with
-the grep below; on a failed verify follow step 4 (the fixers are gone: fix it in a fresh subagent on the same branch);
-then settle t-1070 and tell Mike. Every rule call and leftover is recorded (rulings, weasel TODO d7e488a5c5).
+`labkit.config.resolve` and 396 `hud.react` (landed together at f9f6f63e02 after a conflict repair), 397
+`ui.components.actions` (landed at d7e4d1431a, 18 of 20; D3 and D8 open). All five done and t-1070 settled
+(session skulkr-bf). Every rule call and leftover is recorded (rulings, weasel TODO d7e488a5c5).
 
 Decided today (Mike): reviewers and fixers steer away from runtime checks for inputs the types exclude, toward
 type-level fixes (briefs 0bc7992; "they also slowed library perf by 10-20% from all of the extra checks"); fixers fix
