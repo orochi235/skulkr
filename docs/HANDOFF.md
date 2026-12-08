@@ -20,12 +20,20 @@ t-1070**). The number: each area's open defects on `scour queue ls --tenant weas
 (session skulkr-bf). Every rule call and leftover is recorded (rulings, weasel TODO d7e488a5c5).
 
 **Ten more (kouhai t-1075):** Mike (2026-12-08 ~15:40): "let's do another 10 on the areas with the most open defects".
-Wave 1 open, a fixer subagent each: 398 `labkit.annotations.part2`, 399 `labkit.lab.page`, 400 `labkit.lab.workspace`,
-401 `prefs-schema.scope`, 402 `ui.components.part6`. Wave 2, to open as wave 1 lands: `ui.components.Properties.fields`,
-`geom.paths.anchors`, `kernel3d.camera`, `path-tools.knead`, `ui-canvas.inspector` (`geom.paths.transform` skipped:
-10 of its 18 open are blocking). Open with `examples/weasel/guided/open.sh <area>`; land with `scour guide <area>
---land --tenant weasel` from ~/src/weasel once its fixer reports, recording its questions as rulings or in weasel's
-`docs/unruled.md`.
+Landed on weasel `main`: 399-407 (402 after msb-uai got its Playwright browser; 406 after a flaky
+`LabLightbox.browser.test.tsx`, weasel TODO 7722e14112). **398 `labkit.annotations.part2` still landing** (log
+`land398.log` in this session's scratchpad, /private/tmp/claude-501/s/416300363788/scratchpad/); settle t-1075 once it
+lands. Open questions for Mike: 399 D6 (a lab-element option on routing's published `useGestureDispatcher` options?),
+399 D14 (zoom keys at the camera's limit: gray the menu and let the browser zoom, or keep current?), 403 D35 (the field
+description: mount `autoValue` twice again, or a separate string prop?). 406 D2 added optional `radiusY` to geom's
+published `KneadPathOptions` unasked (2e79549a1d).
+
+**Third ten (kouhai t-1079):** Mike: "let's do another 10 guided fixes". Open, a fixer subagent each: 408
+`core.core.scene.history`, 409 `font.registry`, 410 `gestures_3`, 411 `gestures.grammar`, 412 `path-tools.fillet`.
+Next five, as these report: `prefs-schema.conditions`, `ui.components.part2_1`, `path-tools.outlines`,
+`quantity.format`, `ui.components.Along.textRuns` (skipped `geom.paths.transform` and `ui.components.Badge.component`
+for their blocking defects). Open with `examples/weasel/guided/open.sh <area>`; on a report, rule its already-fixed
+defects (`skulkr-rule`), file leftovers in weasel `docs/TODO.md`, then `scour guide <area> --land --tenant weasel`.
 
 Decided today (Mike): reviewers and fixers steer away from runtime checks for inputs the types exclude, toward
 type-level fixes (briefs 0bc7992; "they also slowed library perf by 10-20% from all of the extra checks"); fixers fix
