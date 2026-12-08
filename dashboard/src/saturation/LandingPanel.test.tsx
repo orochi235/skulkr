@@ -83,3 +83,13 @@ describe('the landings\' order', () => {
     expect(screen.getByText('capstone repair of a: on the fleet as weasel-verify-74c03cece7')).toBeInTheDocument();
   });
 });
+
+describe('laneFixedOf', () => {
+  it("counts the defects a lane's own run fixed in its live area, none where unknown", async () => {
+    const { laneFixedOf } = await import('./LandingPanel');
+    const live = [{ id: 'a', fix: { statuses: { D1: { status: 'fixed', run: 7 }, D2: { status: 'fixed', run: 6 }, D3: { status: 'question', run: 7 }, D4: { status: 'fixed', run: 7 } } } }] as never;
+    expect(laneFixedOf('a', 'scour7-a-b1', live)).toBe(2);
+    expect(laneFixedOf('b', 'scour7-b-b1', live)).toBeNull();
+    expect(laneFixedOf('a', 'audit7-a', live)).toBeNull();
+  });
+});

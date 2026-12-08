@@ -93,6 +93,19 @@ function SpotLanding({ batch: b, card, stamp, onPickDefect }: {
   );
 }
 
+/** How many defects lane `branch`'s fix run (`scour<N>-…`) fixed in `area`, by its live ledger's shelf (`live`); null
+ *  where the branch names no run or its area is not live. */
+export const laneFixedOf = (area: string | null, branch: string, live: readonly SaturationLedger[]): number | null => {
+  const run = Number(/^scour(\d+)-/.exec(branch)?.[1]);
+  const shelf = live.find((l) => l.id === area)?.fix;
+  if (!run || !shelf) return null;
+  return Object.values(shelf.statuses).filter((e) => e.run === run && e.status === 'fixed').length;
+};
+
+/** The figures a landing lane shows: its run's fixes (`laneFixedOf`) and its commits, each where known. */
+const laneFiguresOf = (fixed: number | null, commits: number | null): string =>
+  [fixed === null ? '' : `${fixed.toLocaleString()} fixed`, commits === null ? '' : `${commits.toLocaleString()} commits`].filter(Boolean).join(' · ');
+
 /** The Scour page's landing panel: a spot fix round landing by hand (`spot`), then each landing batch live fix runs lead, its step and branches, then the fix branches
  *  waiting to land, oldest first, then the guided runs still open (`GuidedRuns`); landings go furthest along first; a row picks its area, and a batch's head opens its
  *  run's card from `live`, the ledgers live scour processes hold. */
@@ -117,7 +130,7 @@ export function LandingPanel({ landings, waiting, guided = { runs: [], stale: []
                 <Pick key={x.branch} area={x.area} onPick={onPick} className={s.row}>
                   <span className={s.area}>{x.area ? <AreaName id={x.area} /> : x.branch}</span>
                   {x.out && <span className={x.out === 'left out' ? s.stuck : s.ready}>{x.out}</span>}
-                  <span className={s.figure}>{x.commits === null ? '' : `${x.commits.toLocaleString()} commits`}</span>
+                  <span className={s.figure}>{laneFiguresOf(laneFixedOf(x.area, x.branch, live), x.commits)}</span>
                 </Pick>
               ))}
             </ul>
