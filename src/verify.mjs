@@ -14,7 +14,7 @@ import { q, readIf } from './text.mjs';
 /** What a timed-out command exits with: perl's alarm is SIGALRM. */
 export const TIMED_OUT = 142;
 /** How long the GUI probe may take before it counts as saying a GUI job is needed. */
-const PROBE_SECONDS = 300;
+const PROBE_SECONDS = 600;
 
 /** The config's verify step, or undefined when it names none. */
 export const verifyOf = (cfg) => (cfg.checks?.verify?.command ? cfg.checks.verify : undefined);
@@ -45,18 +45,20 @@ export const verifyLines = (verify, { command = verify.command, probe = verify.g
   'else',
   ...(fleet && alongside && verify.gui?.command
     ? [
-      ...probeLines(probe), ...onFleetLines(fleet), ...guiAlongsideLines(verify, fleet, probe),
+      ...onFleetLines(fleet), ...probeLines(probe, fleet), ...guiAlongsideLines(verify, fleet, probe),
       `  ${fleetRun(filled(command), verify.timeoutMin ?? 20, { gui })}`, '  if [ -n "$GUI_PID" ]; then wait "$GUI_PID"; fi',
     ]
     : [
       ...(fleet ? fleetRunLines(filled(command), verify.timeoutMin ?? 20, { gui, project: fleet }) : [`  ${localRun(filled(command), verify.timeoutMin ?? 20)}`]),
-      ...probeLines(probe),
+      ...probeLines(probe, fleet),
     ]),
   'fi',
 ];
 
-const probeLines = (probe) =>
-  (probe ? [`  perl -e 'alarm shift; exec @ARGV' ${PROBE_SECONDS} bash -c ${q(filled(probe))} > ${JOB_OUT}/gui.txt 2> ${JOB_OUT}/gui.err; echo $? > ${JOB_OUT}/gui.exit`] : []);
+/** The GUI probe's lines: on the fleet where the verify runs there (Mike, 2026-12-07: a vitest startup per landing here
+ *  pegged the machine running the round), a refusal reading as needing the GUI part. Expects {@link onFleetLines}. */
+const probeLines = (probe, fleet = /** @type {string | false} */ (false)) =>
+  (probe ? [`  perl -e 'alarm shift; exec @ARGV' ${PROBE_SECONDS} ${fleet ? `${ON_FLEET} test ${Math.ceil(PROBE_SECONDS / 60)} gui-probe -- ` : ''}bash -c ${q(filled(probe))} > ${JOB_OUT}/gui.txt 2> ${JOB_OUT}/gui.err; echo $? > ${JOB_OUT}/gui.exit`] : []);
 
 /** Where a model job puts the GUI part it ran beside its own verify: `verify.log` and `verify.exit` under it. */
 export const GUI_OUT = 'gui';
@@ -123,7 +125,7 @@ if [ -n "$url" ] && command -v onto >/dev/null; then
   for try in 1 2 3; do
     onto do --kind "$kind" --task "$task" --expect "\${minutes}m" --timeout "\${minutes}m" \\
       --about "skulkr: ${project} $name, off the machine running the round" --repo "$url" $gui \\
-      --env VERIFY_FILES="$VERIFY_FILES" --env VERIFY_RELATED="$VERIFY_RELATED" --env VERIFY_PROVEN="$VERIFY_PROVEN" \\
+      --env VERIFY_FILES="$VERIFY_FILES" --env VERIFY_RELATED="$VERIFY_RELATED" --env VERIFY_PROVEN="$VERIFY_PROVEN" --env VERIFY_BASE="$VERIFY_BASE" \\
       --env PREFLIGHT_TESTS="$PREFLIGHT_TESTS" -- "$@" 2>&1 | tee "$out"
     s=\${PIPESTATUS[0]}
     if [ "$s" = 0 ] || grep -qE ${q(ONTO_RAN)} "$out"; then rm -f "$out"; exit "$s"; fi

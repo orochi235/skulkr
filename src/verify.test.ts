@@ -139,6 +139,13 @@ describe('verifyLines', () => {
     expect(lines).toContain('export VERIFY_FILES VERIFY_RELATED VERIFY_PROVEN VERIFY_BASE');
     expect(lines).toContain(`bash -c 'npx vitest list --changed $VERIFY_BASE' > .skulkr/out/gui.txt`);
   });
+
+  it('runs the probe on the fleet where the verify runs there', () => {
+    const lines = verifyLines({ command: 'x', gui: { probe: 'npx vitest list --changed {base}', command: 'y' }, timeoutMin: 3 }, { fleet: 'weasel' }).join('\n');
+    expect(lines).toContain(`.skulkr/in/on-fleet test 10 gui-probe -- bash -c 'npx vitest list --changed $VERIFY_BASE' > .skulkr/out/gui.txt`);
+    expect(lines.indexOf('SKULKR_ON_FLEET')).toBeLessThan(lines.indexOf('gui-probe'));
+    expect(lines).toContain('--env VERIFY_BASE="$VERIFY_BASE"');
+  });
 });
 
 describe('failureExcerpt', () => {
@@ -291,6 +298,7 @@ describe('verifyLines alongside', () => {
     // Each part waits up to 2 s for the other to have started: run one after the other, the first times out.
     writeFileSync(join(bin, 'onto'), [
       '#!/bin/bash',
+      'case "$*" in *gui-probe*) while [ "$1" != -- ]; do shift; done; shift; exec "$@" ;; esac',
       `m=${bin}; case "$*" in *--gui*) me=gui other=plain ;; *) me=plain other=gui ;; esac`,
       'touch "$m/$me"; for i in $(seq 20); do [ -e "$m/$other" ] && break; sleep 0.1; done',
       '[ -e "$m/$other" ] && echo "onto do: job exited 0 on n ($me beside $other)" || echo "onto do: job exited 0 on n ($me alone)"',
