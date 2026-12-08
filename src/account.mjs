@@ -36,7 +36,14 @@ export const accountLabelFor = (dir, overrides = overridesAt(accountsPath())) =>
   return m ? m[1].toUpperCase() : null;
 };
 
-/** A lease's badge: `GPT` where its jobs run on Codex, else its Claude account's label (`accountLabelFor`). */
-export const leaseBadgeOf = (lease, overrides = /** @type {Record<string, string> | undefined} */ (undefined)) =>
+/** What a lease's holder `does`, for each holder that runs model jobs, to the role those jobs take. A carry, split,
+ *  ingest or other bookkeeping holder runs none, so it has no agent and no badge. */
+export const JOB_ROLES = /** @type {Record<string, string>} */ ({ delve: 'review', fold: 'match', fix: 'fix' });
+
+/** A lease's badge: `GPT` where its jobs run on Codex, else its Claude account's label (`accountLabelFor`); null for a
+ *  holder that runs no model jobs. */
+export const leaseBadgeOf = (lease, overrides = /** @type {Record<string, string> | undefined} */ (undefined)) => {
+  if (lease?.does && !Object.hasOwn(JOB_ROLES, lease.does)) return null;
   // A guided lease from before 2026-12-05 records the session's display name, `Codex`.
-  (lease?.agent?.toLowerCase() === 'codex' ? 'GPT' : accountLabelFor(lease?.configDir, ...(overrides === undefined ? [] : [overrides])));
+  return lease?.agent?.toLowerCase() === 'codex' ? 'GPT' : accountLabelFor(lease?.configDir, ...(overrides === undefined ? [] : [overrides]));
+};

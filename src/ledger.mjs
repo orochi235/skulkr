@@ -5,7 +5,7 @@
  */
 import { existsSync, mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { configDir } from './account.mjs';
+import { JOB_ROLES, configDir } from './account.mjs';
 import { agentFor } from './agent/index.mjs';
 import { gitIn } from './batch.mjs';
 import { firstJson, severityOf } from './findings.mjs';
@@ -72,8 +72,9 @@ export const removeLedger = (cfg, area) => {
 
 /** The agent a lease's jobs run on, for the card's badge: a fix run's fixers', else the reviewers'. */
 const leaseAgentOf = (cfg, does) => {
+  if (!Object.hasOwn(JOB_ROLES, does)) return undefined;
   try {
-    return agentFor(cfg, does === 'fix' ? 'fix' : 'review').name;
+    return agentFor(cfg, JOB_ROLES[does]).name;
   } catch {
     return undefined;
   }
