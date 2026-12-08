@@ -139,12 +139,24 @@ in its area's open count until it lands (28ab20e). Mike asked about fix cost per
 Opus 5.5), the gap filed in docs/TODO.md. The blits `panel.ui.Plots` hero check is still unseen: the browser timed out
 under load 82.
 
-skulkr-22 (2026-12-07 ~20:35): 364, 365 landed; 363 (third verify try), 366, 367, 368 landing; 369 `ui.components.part9_2`
-and 370 `prefs.edit.schema` fixing. `scour guide <area> --take` now hands over a guided run another live session holds
-(339bb51). For Mike: 367 D19 in `docs/unruled.md` (a replaced `onLens` is told null, its replacement the shown lens);
-367's minor changesets: `LoupeInputApi.pickAtPointer` optional client point (D8), `useGestureDispatcher` `wheelFirst`
-(D22), `useFrameSchedule` exported from labkit's lite entry (D4); 368's `crossed: true` on a cross-view hover-off in
-`@weasel-js/gestures` (D80, minor).
+State at skulkr-22's handoff (2026-12-07 ~21:20): landed 363, 364, 365, 366, 368, 369. Landing: 367 (`land367b.log`,
+its flaky LabLightbox test fixed in 566b40ac06) and 371 (`land371.log`; 371 D41 in `docs/unruled.md`). **370
+`prefs.edit.schema` failed its verify** (`land370.log`: `packages/prefs/src/edit/assetSetEdit.test.ts`): run step 4
+(failing test in `fix-370/jobs/*/verify-guided-*/verify.log`, a `brief-370-verify.md` like `brief-367-verify.md`, `scour
+guide prefs.edit.schema`, a repair subagent, `--land`). Fixing: 372 `apps.ui-lab.compose`, 373
+`routing.interactions.dispatcher.matching`. Next from the queue: `ui.components.part4_1`, then on down, through 379.
+Watch landings with `scratchpad/watch-land.sh <log>…` as a background Bash (it exits on the first outcome). `guided-brief.md`
+now has a fleet `npm run lint -w` step. `scour guide <area> --take` now hands over a guided run another live session
+holds (339bb51). For Mike: 367 D19 in `docs/unruled.md` (a replaced `onLens` is told null, its replacement the shown
+lens); 367's minor changesets: `LoupeInputApi.pickAtPointer` optional client point (D8), `useGestureDispatcher`
+`wheelFirst` (D22), `useFrameSchedule` exported from labkit's lite entry (D4); 368's `crossed: true` on a cross-view
+hover-off in `@weasel-js/gestures` (D80, minor). Weasel's delve cap reads 3 (limits.json changed 17:57), against the
+memory "hold it at 0": asked Mike, no answer yet; no delve was running.
+
+Built at Mike's ask (2026-12-07 ~21:15, "we should, however, look into coalescing batches when this happens"): a scour
+landing train boards while its leader waits for the fleet gate (a6faafe, docs/scour.md "Landing train"), so landings
+reaching the merge lock during another tenant's gate share one batch. Landings started before a6faafe run the old code;
+check the next new landing's log for `train: boarding while waiting for the fleet` and riders joining it.
 
 Decided against (Mike, 2026-12-07 ~21:10, "no"): a fleet gate slot per tenant. Gates stay one at a time across
 tenants (`gateOnFleet`), so weasel's landings wait behind blits's. 370 D44 (a key may be any JS identifier) is in
