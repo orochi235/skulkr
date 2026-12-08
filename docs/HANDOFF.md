@@ -121,6 +121,8 @@ rounds 360-369, same method (the "How a round runs" steps above; `open.sh <area>
 subagent told only "Read your brief at <path> and do exactly what it says.", two fixers at once, the queue's most-open
 areas skipping fixing/landing ones). The number it moves: open defects on `scour queue ls --tenant weasel`.
 **Settle t-1051 once 369 lands.**
+Then Mike (2026-12-07 ~20:00): "let's add another ten to the end of the queue": rounds 370-379, same method, after 369
+(kouhai #ten-more-guided-370s; settle it once 379 lands).
 
 State at skulkr-9f's handoff (~19:30): 360 `ui.components.tools`, 361 `ui.components.Timeline.tracks` landed or
 landing (`land360.log`, `land361.log`); 362 `ui.components.Select` and 363 `ui.components.MotifFrame_2` landing
