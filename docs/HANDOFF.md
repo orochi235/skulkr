@@ -19,6 +19,14 @@ t-1070**). The number: each area's open defects on `scour queue ls --tenant weas
 `ui.components.actions` (landed at d7e4d1431a, 18 of 20; D3 and D8 open). All five done and t-1070 settled
 (session skulkr-bf). Every rule call and leftover is recorded (rulings, weasel TODO d7e488a5c5).
 
+**Ten more (kouhai t-1075):** Mike (2026-12-08 ~15:40): "let's do another 10 on the areas with the most open defects".
+Wave 1 open, a fixer subagent each: 398 `labkit.annotations.part2`, 399 `labkit.lab.page`, 400 `labkit.lab.workspace`,
+401 `prefs-schema.scope`, 402 `ui.components.part6`. Wave 2, to open as wave 1 lands: `ui.components.Properties.fields`,
+`geom.paths.anchors`, `kernel3d.camera`, `path-tools.knead`, `ui-canvas.inspector` (`geom.paths.transform` skipped:
+10 of its 18 open are blocking). Open with `examples/weasel/guided/open.sh <area>`; land with `scour guide <area>
+--land --tenant weasel` from ~/src/weasel once its fixer reports, recording its questions as rulings or in weasel's
+`docs/unruled.md`.
+
 Decided today (Mike): reviewers and fixers steer away from runtime checks for inputs the types exclude, toward
 type-level fixes (briefs 0bc7992; "they also slowed library perf by 10-20% from all of the extra checks"); fixers fix
 where the wrong value first arises, not with late guards (cb86caa); weasel overrides the first part as an engine,
