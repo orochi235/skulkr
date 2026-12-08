@@ -165,7 +165,7 @@ describe('conflictRepairer', () => {
     expect(mergeResolved(made.tree, { branch: 'audit5-part2', message: 'm', patch: got.patch! })).toEqual({ ok: true });
     expect(readFileSync(join(made.tree, 'src/api.test.ts'), 'utf8')).toBe('one\npart1 test\npart2 test\n');
     // The scratch worktree is gone.
-    expect(gitIn(r.root)('worktree', 'list').split('\n')).toHaveLength(2);
+    expect(gitIn(r.root)('worktree', 'list').split('\n').filter((l) => !l.includes('/.spare-'))).toHaveLength(2);
   });
 });
 

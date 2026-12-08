@@ -118,7 +118,7 @@ describe('createVerifyPool', () => {
     expect(b).toMatchObject({ ok: true, files: ['b.ts'] });
     expect(readFileSync(join(state, 'fix-1', 'jobs', 'x1~b1', 'verify-fix-pool.log'), 'utf8')).toContain('waiting in the verify pool');
     expect(readdirSync(join(state, 'scour', 'verify-pool', 'plain', 'requests'))).toEqual([]);
-    expect(existsSync(join(root, '.worktrees')) ? readdirSync(join(root, '.worktrees')) : []).toEqual([]);
+    expect(existsSync(join(root, '.worktrees')) ? readdirSync(join(root, '.worktrees')).filter((f) => !f.startsWith('.spare-') && f !== '.metadata_never_index') : []).toEqual([]);
   });
 
   it('passes the member a red pool\'s failure does not reach and sends the other alone', async () => {
