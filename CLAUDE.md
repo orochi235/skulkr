@@ -283,6 +283,8 @@ weasel cutover.
   - the GUI probe run on the fleet where the verify runs there, and a removed worktree kept as one of up to 4 spares
     under `.worktrees/.spare-<k>` that the next tree is checked out from (`src/treePool.mjs`; Mike, 2026-12-07: "everything
     should be running on the fucking fleet").
+  - a scour landing train boarding until its leader takes the fleet gate, and so landing the runs that reach their
+    landing while another tenant's gate runs in its batch (docs/scour.md "Landing train", Mike, 2026-12-07).
   Everything else stays at parity.
 - Never run a real round from here against a project without being asked: a run spends money and fast-forwards
   that project's `main`.

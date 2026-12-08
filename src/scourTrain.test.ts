@@ -106,6 +106,19 @@ describe('the landing train', () => {
     expect(trainOf(cfg).open).toBe(false);
   });
 
+  it('as leader, keeps boarding while it waits for the fleet, and lands a run that joins meanwhile', async () => {
+    const cfg = cfgIn();
+    await openTrain(cfg, { area: 'a', branch: 'scour1-a-b1' });
+    const fleet = async () => {
+      const train = JSON.parse(readFileSync(trainFile(cfg), 'utf8'));
+      expect(train.open).toBe(true);
+      writeFileSync(trainFile(cfg), JSON.stringify({ ...train, riders: [{ area: 'b', branch: 'scour2-b-b1', tip: 'abc' }] }));
+    };
+    const riders = await gatherRiders(cfg, 'a', { waitMs: 0, pollMs: 5, say: () => {}, fleet });
+    expect(riders.map((r: { area: string }) => r.area)).toEqual(['b']);
+    expect(trainOf(cfg).open).toBe(false);
+  });
+
   /** Area `b`'s fix run 74, its one batch verifying on the fleet as `weasel-verify-abc`. */
   const verifyingRun = (cfg: { state: string }) => {
     const dir = join(cfg.state, 'scour', 'b');

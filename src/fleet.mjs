@@ -44,6 +44,23 @@ export const readFleet = (dir = fleetDir()) => {
   return { holder: heldAlive(held) ? about(held) : null, waiting: tickets(dir).map(about) };
 };
 
+/** A gate this process took ahead of its batch (`handFleetToGate`), for its next `waitForFleet` to take as its own. */
+let handed = null;
+
+/**
+ * Hands `release`, the gate this process holds, to its next `waitForFleet`, which answers it at once: a landing train
+ * takes the gate while it still boards, so riders join for as long as another tenant's gate runs. Answers a release
+ * that frees the gate if no `waitForFleet` took it.
+ */
+export const handFleetToGate = (release) => {
+  handed = release;
+  return () => {
+    if (handed !== release) return;
+    handed = null;
+    release();
+  };
+};
+
 /**
  * Waits for the gate, in turn, and answers its `release`. `who` (`{ tenant, round }`) is recorded in the ticket and
  * the lease. `onWait({ holder, ahead })` hears that it waits, with what is ahead of it, and again whenever the holder
@@ -51,6 +68,11 @@ export const readFleet = (dir = fleetDir()) => {
  */
 /** @param {string} dir @param {object} who @param {{ pollMs?: number, onWait?: (q: { holder: any, ahead: any[] }) => void }} [opts] */
 export const waitForFleet = async (dir, who, { pollMs = 15_000, onWait } = {}) => {
+  if (handed) {
+    const release = handed;
+    handed = null;
+    return release;
+  }
   const at = new Date();
   const mine = join(waitingDir(dir), `${String(at.getTime()).padStart(15, '0')}-${process.pid}-${Math.random().toString(36).slice(2, 8)}.json`);
   const ticket = JSON.stringify({ pid: process.pid, at: at.toISOString(), ...who });

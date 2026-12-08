@@ -155,8 +155,10 @@ export const awaitResult = async (cfg, area, leader, { pollMs = 15_000 } = {}) =
  * (`etasOf` over `jobs()`, a runner's job listing; one with no estimate counts as due), then until the merge
  * lock is free and no other landing is combining (`combining`, answering those areas), and closes the train. Answers
  * the riders that joined. `skip` names areas landing in the leader's own batch (a guided group's), never waited for.
+ * `fleet`, when given, then takes the fleet gate while the train still boards (`handFleetToGate`), so the riders
+ * reaching their landing while another tenant's gate runs share this batch rather than each waiting out a gate alone.
  */
-export const gatherRiders = async (cfg, area, { waitMs, pollMs = 15_000, say, jobs = () => /** @type {any[]} */ ([]), combining = () => /** @type {string[]} */ ([]), waited = { soon: 0, lock: 0, combining: 0 }, skip = /** @type {string[]} */ ([]) }) => {
+export const gatherRiders = async (cfg, area, { waitMs, pollMs = 15_000, say, jobs = () => /** @type {any[]} */ ([]), combining = () => /** @type {string[]} */ ([]), waited = { soon: 0, lock: 0, combining: 0 }, skip = /** @type {string[]} */ ([]), fleet = /** @type {null | (() => Promise<unknown>)} */ (null) }) => {
   const until = Date.now() + waitMs;
   let told = '';
   for (;;) {
@@ -180,6 +182,13 @@ export const gatherRiders = async (cfg, area, { waitMs, pollMs = 15_000, say, jo
   const unannounce = announceWait(mergeLock(cfg.state), { label: `${area}'s landing train` });
   try {
     await waitForLockAndCombining(cfg, { pollMs, say, combining, waited });
+    if (fleet) {
+      const t = Date.now();
+      await fleet();
+      waited.fleet = (waited.fleet ?? 0) + Date.now() - t;
+      // The merge lock again: a round may have taken it while the train waited for the fleet.
+      await waitForLockAndCombining(cfg, { pollMs, say, combining, waited });
+    }
   } finally {
     unannounce();
   }

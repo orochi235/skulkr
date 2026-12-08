@@ -20,6 +20,7 @@ import { fixRecordDirOf, formerLandedDirOf, landedDirOf, scourStateDirOf } from 
 import { fixRunsIn } from './scourFixStatus.mjs';
 import { awaitResult, dropTrain, gatherRiders, joinTrain, openTrain, postResults, trainOf } from './scourTrain.mjs';
 import { combiningIn } from './scourLanding.mjs';
+import { fleetDir, handFleetToGate, waitForFleet } from './fleet.mjs';
 import { ledgerOf } from './ledger.mjs';
 import { writeLanded } from './saturateLand.mjs';
 import { verifyOf } from './verify.mjs';
@@ -106,11 +107,24 @@ export const landFixBranch = async ({ ctx, cfg, root, area, branch, runs, say, t
     return landBranches({ ctx, cfg, root, lanes: [{ area, branch }], runs: fixRunsIn(cfg), say });
   }
   if (!await openTrain(cfg, { area, branch })) return landBranches({ ctx, cfg, root, lanes: own, runs, say });
+  let freeFleet = () => {};
   try {
-    const waited = { soon: 0, lock: 0, combining: 0 };
+    const waited = { soon: 0, lock: 0, combining: 0, fleet: 0 };
     const boarded = Date.now();
     const skip = extra.map((l) => l.area);
-    const riders = await gatherRiders(cfg, area, { waitMs, pollMs, say, waited, skip, jobs: () => runner?.jobs?.(new Date(Date.now() - 86_400_000).toISOString()) ?? [], combining: () => (cfg.saturate.boardWhileCombining === false ? [] : combiningIn(cfg, area).filter((id) => !skip.includes(id))) });
+    const round = scourCfgOf(cfg).names.branchOf(branch)?.round;
+    // Boarding for the fleet (docs/scour.md "Landing train"): the gate is taken before the train closes.
+    const fleet = cfg.saturate.boardForFleet === false ? null : async () => {
+      const release = await waitForFleet(fleetDir(), { tenant: cfg.name, round }, {
+        pollMs,
+        onWait: ({ holder, ahead }) => {
+          const behind = holder ? `${holder.tenant} round ${holder.round}` : ahead[0] ? `${ahead[0].tenant} round ${ahead[0].round}` : 'another gate';
+          say(`train: boarding while waiting for the fleet, behind ${behind}`);
+        },
+      });
+      freeFleet = handFleetToGate(release);
+    };
+    const riders = await gatherRiders(cfg, area, { waitMs, pollMs, say, waited, skip, fleet, jobs: () => runner?.jobs?.(new Date(Date.now() - 86_400_000).toISOString()) ?? [], combining: () => (cfg.saturate.boardWhileCombining === false ? [] : combiningIn(cfg, area).filter((id) => !skip.includes(id))) });
     const landStart = Date.now();
     if (riders.length) say(`train: landing ${riders.map((r) => r.area).join(', ')} in the same batch`);
     const report = await landBranches({ ctx, cfg, root, lanes: [...own, ...riders], runs: riders.length ? fixRunsIn(cfg) : runs, say });
@@ -127,6 +141,7 @@ export const landFixBranch = async ({ ctx, cfg, root, area, branch, runs, say, t
     });
     return report;
   } finally {
+    freeFleet();
     dropTrain(cfg);
   }
 };
