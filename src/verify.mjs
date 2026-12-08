@@ -150,9 +150,12 @@ const fleetRunLines = (command, minutes, { gui = false, project = 'skulkr' } = {
  * script's progress line to the job's output (fd 3); one run beside it keeps that line in its own log, so the
  * job's output names the plain part's fleet job alone.
  */
+/** Minutes a check sent to the fleet may wait in its queue on top of its own bound; the job running it allows for them. */
+export const FLEET_QUEUE_MIN = 15;
+
 const fleetRun = (command, minutes, { gui = false, out = JOB_OUT } = {}) => {
   const progress = out === JOB_OUT ? `3>&1 > ${out}/verify.log 2>&1` : `> ${out}/verify.log 2>&1 3>&1`;
-  return `perl -e 'alarm shift; exec @ARGV' ${(minutes + 15) * 60} ${ON_FLEET} test ${minutes} verify${gui ? '-gui --gui' : ''} -- bash -c ${q(command)} ${progress}; echo $? > ${out}/verify.exit`;
+  return `perl -e 'alarm shift; exec @ARGV' ${(minutes + FLEET_QUEUE_MIN) * 60} ${ON_FLEET} test ${minutes} verify${gui ? '-gui --gui' : ''} -- bash -c ${q(command)} ${progress}; echo $? > ${out}/verify.exit`;
 };
 
 /** A test file's path in a line of runner output. */

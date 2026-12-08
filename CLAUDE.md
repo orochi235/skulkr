@@ -295,6 +295,9 @@ weasel cutover.
     wrong value or state first arises rather than guarding where it does harm (Mike, 2026-12-08).
   - every area with defects open to fix listed on the fix queue (`queue ls`, the Scour page), queued or not, after the
     queued ones and below the cut, so the drain takes none it did not (docs/scour.md "Fix queue", Mike, 2026-12-08).
+  - under the local runner only, a verify job's own timeout outlasting its fleet check's alarm and that alarm's queue
+    allowance (60 minutes for weasel's, was 45), so a check that runs long reads as timed out rather than never
+    launched and launched again (2026-12-08).
   Everything else stays at parity.
 - Never run a real round from here against a project without being asked: a run spends money and fast-forwards
   that project's `main`.

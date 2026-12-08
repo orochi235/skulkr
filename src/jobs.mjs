@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { CHECKS_PROOF, JOB_IN, JOB_OUT } from './config.mjs';
 import { sleep } from './after.mjs';
 import { q, readIf } from './text.mjs';
-import { checksOnFleet as verifiesOnFleet, onFleetLines, verifyLines, verifyOf } from './verify.mjs';
+import { FLEET_QUEUE_MIN, checksOnFleet as verifiesOnFleet, onFleetLines, verifyLines, verifyOf } from './verify.mjs';
 import { agentFor, requireAgents } from './agent/index.mjs';
 
 export const BUSY_WAIT_MS = 30_000;
@@ -185,7 +185,10 @@ export const baselineShell = (cfg, { gui = false } = {}) => {
 
 /** A job's runner timeout in minutes: its model's, plus the verify step's where the job runs one. */
 export const timeoutOf = (cfg, { model = true, verify = Boolean(verifyOf(cfg)) } = {}) =>
-  (model ? agentFor(cfg, 'fix').timeoutMin(cfg) : 0) + (verify ? (verifyOf(cfg).timeoutMin ?? 20) + 5 : 0) + 10;
+  (model ? agentFor(cfg, 'fix').timeoutMin(cfg) : 0)
+  // On the fleet the check's own alarm allows for its queue, and it must fire first: a job killed before it leaves no
+  // verdict and reads as never launched, so it is launched again (398, 2026-12-08).
+  + (verify ? (verifyOf(cfg).timeoutMin ?? 20) + 5 + (verifiesOnFleet(cfg) ? FLEET_QUEUE_MIN : 0) : 0) + 10;
 
 /** One runner job from `cwd`, tried again while its tree is busy; its output goes to `logPath`. Answers `{ status, refused, noRoom, node? }`. */
 export const runUntilFree = async (runner, job, { cwd, logPath, waitMs = BUSY_WAIT_MS }) => {

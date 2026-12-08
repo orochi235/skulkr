@@ -150,6 +150,12 @@ describe('verify and repair job lines', () => {
     expect(timeoutOf(cfg, { model: false })).toBe(30 + 5 + 10);
     expect(timeoutOf(resolveConfig({}))).toBe(45 + 10);
   });
+
+  it("outlast a fleet check's own alarm, queue allowance included, so a check that runs long leaves its verdict", () => {
+    const local = { ...weaselConfig(), runner: 'local' };
+    const alarm = Number(/alarm shift; exec @ARGV' (\d+) /.exec(verifyShell(local, 'core', { gui: true }))![1]) / 60;
+    expect(timeoutOf(local, { model: false })).toBeGreaterThan(alarm);
+  });
 });
 
 describe('installLines', () => {
