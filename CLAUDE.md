@@ -291,7 +291,8 @@ weasel cutover.
     another tenant's gate (README "Continuous rounds", Mike, 2026-12-07).
   - weasel's reviewer taking every value the declared types accept as valid input, however unusual, and a value weasel
     should not accept as a type to narrow; and its fixer narrowing types before adding a runtime check, a check only
-    where untrusted input enters and never on a per-frame, per-render, or per-element path (Mike, 2026-12-08).
+    where untrusted input enters and never on a per-frame, per-render, or per-element path, and fixing a defect where its
+    wrong value or state first arises rather than guarding where it does harm (Mike, 2026-12-08).
   Everything else stays at parity.
 - Never run a real round from here against a project without being asked: a run spends money and fast-forwards
   that project's `main`.

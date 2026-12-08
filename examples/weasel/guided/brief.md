@@ -25,8 +25,8 @@ What you write ships under the repo owner's name.
 ## For each defect
 
 1. Verify it against the code. A reviewer can be wrong; a finding contradicted by `docs/unruled.md` is not a defect.
-   A finding about a value the declared types allow but no code in the repository or documented use produces is
-   `not a defect (input the types exclude)`.
+   weasel is an engine: a value its declared types accept is valid input, however unusual, and must work. A finding
+   about a value weasel should not accept is fixed by narrowing the type that admits it, not by a runtime check.
 2. Reproduce it with a test that fails before the fix (plain example test beside the code), and keep the test only
    when it pins behavior someone relies on. A degenerate input no caller passes (NaN, an empty string, a negative size)
    gets a throwaway check, never a committed test.
