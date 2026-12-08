@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { defectGroupsOf, fixFactsOf, resolvedAtOf, tableGroupsOf } from './LedgerDetail';
 import { leftStatOf, limitStatOf, nextDefectStatOf, nextNewFigureClassOf, nextNewStatOf, passStatOf } from './LedgerHero';
-import { heroCountsOf } from './fixStatus';
+import { defectStatesOf, heroCountsOf } from './fixStatus';
 import type { SaturationLedger } from './saturation.types';
 import hero from './LedgerHero.module.css';
 
@@ -113,8 +113,9 @@ describe("the hero's price figures", () => {
     const shelf = {
       batches: [{ n: 1, defects: [{ id: 'D3', size: 'line', recurrent: false }, { id: 'D4', size: 'line', recurrent: false }] }],
       ask: [],
-      statuses: { D1: { status: 'fixed', run: 1, branch: 'b' }, D2: { status: 'fixed', run: 1, branch: 'b' }, D3: { status: 'fixed', run: 2, branch: 'c' } },
+      statuses: { D1: { status: 'fixed', run: 1, branch: 'b', verified: true }, D2: { status: 'fixed', run: 1, branch: 'b', verified: true }, D3: { status: 'fixed', run: 2, branch: 'c', verified: true } },
     } as const;
-    expect(fixFactsOf(shelf as never)).toBe('Fix plan · 1 batches · 1 of 2 fixed');
+    expect(fixFactsOf(shelf as never, defectStatesOf({ fix: shelf, defects: [], fixLandings: [{ run: 1 }, { run: 2 }] }))).toBe('Fix plan · 1 batches · 1 of 2 fixed');
+    expect(fixFactsOf(shelf as never, defectStatesOf({ fix: shelf, defects: [] }))).toBe('Fix plan · 1 batches · 0 of 2 fixed, 1 merging');
   });
 });

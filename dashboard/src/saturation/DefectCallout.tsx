@@ -2,7 +2,7 @@ import { useState, type PointerEvent } from 'react';
 import { InlineMarkdown } from '@weasel-js/ui/components/InlineMarkdown';
 import { Tooltip } from '@weasel-js/ui/components/Tooltip';
 import { FixStatusChip } from './FixShelf';
-import { landedRunsOf, shelfStatusOf } from './fixStatus';
+import { stateAt, type DefectStates } from './fixStatus';
 import type { SaturationLedger } from './saturation.types';
 import s from './DefectCallout.module.css';
 
@@ -23,8 +23,8 @@ const OFFSET = 14;
 
 /** The traced defect's row in brief, above the pointer at `at` (client coordinates), or below it where there is no
  *  room above, so a tile hovered on either chart reads without a click and a scroll. */
-export function DefectCallout({ ledger, id, at }: {
-  ledger: SaturationLedger; id: string | null; at: { x: number; y: number } | null;
+export function DefectCallout({ ledger, states, id, at }: {
+  ledger: SaturationLedger; states: DefectStates; id: string | null; at: { x: number; y: number } | null;
 }) {
   const d = id ? ledger.defects.find((x) => x.id === id) : undefined;
   if (!d || !at) return null;
@@ -34,7 +34,7 @@ export function DefectCallout({ ledger, id, at }: {
       <div className={s.head}>
         <span className={s.id}>{d.id}</span>
         {d.severity && <span>{d.severity}</span>}
-        {ledger.fix && <FixStatusChip status={shelfStatusOf(entry, landedRunsOf(ledger))} />}
+        {ledger.fix && <FixStatusChip status={stateAt(states, d.id).tile} />}
       </div>
       <p className={s.claim}><InlineMarkdown text={d.claim} /></p>
       <p className={s.where}><InlineMarkdown text={d.where} /></p>

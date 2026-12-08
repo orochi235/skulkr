@@ -25,7 +25,7 @@
 /* A finding of a pass still out, before the fold says whether it is new. */
 .found { --tile: color-mix(in srgb, var(--wzl-fg) 35%, var(--wzl-surface)); }
 
-/* A defect waiting on a person's decision, not a fixer (`isDefectHeld`), at its first sighting; repeats stay gray. */
+/* A defect waiting on a person's decision, not a fixer (`DefectState.held`), at its first sighting; repeats stay gray. */
 .held { --tile: var(--sk-held); }
 
 /* A defect found over five times (`HOT`), in every pass that found it, until a fix settles it; traced, it is hot again. */
@@ -46,8 +46,8 @@
 .tracing .traced.again.heldAgain { --tile: var(--sk-held); }
 .tracing .traced.hot { --tile: #ff1f1f; }
 
-/* A defect whose fix is settled (`isFixSettled`) steps back unless it is the one traced; one fixed on a branch waiting
-   to land (`isDefectMerging`) steps halfway. */
+/* A defect whose fix is settled (`DefectState.closed`) steps back unless it is the one traced; one fixed on a branch waiting
+   to land (`DefectState.merging`) steps halfway. */
 .settled:not(.traced) { opacity: 0.3; }
 .merging:not(.traced) { opacity: 0.6; }
 

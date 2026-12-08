@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { AboutButton } from '@dash/AboutButton';
-import { isDefectClosed, isDefectHeld, isDefectMerging, landedRunsOf, settledAtFor } from './fixStatus';
+import { defectStatesOf, settledAtFor, stateAt } from './fixStatus';
 import type { SaturationDefect, SaturationLedger } from './saturation.types';
 import s from './DelveChart.module.css';
 import { useSharedBreath } from '@dash/audits/breath';
@@ -114,11 +114,11 @@ export function DelveChart({ ledger, max = null, live = false, onPickDefect, tra
   if (done === 0 && from === 1) return null;
   const shown = (pass: number) => pass - from + 1;
   const stacks = stacksOf(ledger.defects, done);
-  const landed = landedRunsOf(ledger);
-  const settled = (d: SaturationDefect) => isDefectClosed(ledger.fix?.statuses[d.id], d.registry, landed);
+  const states = defectStatesOf(ledger);
+  const settled = (d: SaturationDefect) => stateAt(states, d.id).closed;
   const settledAt = settledAtFor(ledger);
-  const held = (d: SaturationDefect) => !settled(d) && isDefectHeld(ledger.fix, d.id);
-  const merging = (d: SaturationDefect) => isDefectMerging(ledger.fix?.statuses[d.id], d.registry, landed);
+  const held = (d: SaturationDefect) => stateAt(states, d.id).held;
+  const merging = (d: SaturationDefect) => stateAt(states, d.id).merging;
   const reset = resetAfterOf(ledger);
   // A pass folds only once every finding in it is crossed out: a landed fix folds nothing it left open.
   const folds = (pass: number) => fold && pass <= done && (stacks[pass - 1]!.length > 0 || pass <= reset)
@@ -248,8 +248,8 @@ export function DelveAbout({ ledger, picks = false }: { ledger: SaturationLedger
 
 /** Whether a ledger has an open defect waiting on a decision, whose tiles the key then explains. */
 export const hasHeldDefect = (ledger: SaturationLedger): boolean => {
-  const landed = landedRunsOf(ledger);
-  return ledger.defects.some((d) => !isDefectClosed(ledger.fix?.statuses[d.id], d.registry, landed) && isDefectHeld(ledger.fix, d.id));
+  const states = defectStatesOf(ledger);
+  return ledger.defects.some((d) => stateAt(states, d.id).held);
 };
 
 /** Whether a ledger has a Codex pass, whose tiles the key then explains. */

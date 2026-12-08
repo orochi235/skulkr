@@ -131,3 +131,9 @@
 }
 
 .tracing g:not(.tracedGroup) > .tile:not(.traced) .dot { fill: color-mix(in srgb, var(--wzl-fg) 25%, var(--wzl-surface)); }
+
+/* A fixer's `not fixed` the registry closed as declined: the danger red sunk toward the duplicate's gray, closed. */
+.declined { --tile: color-mix(in srgb, var(--wzl-danger) 45%, color-mix(in srgb, var(--wzl-fg) 55%, var(--wzl-surface))); }
+
+/* Carried to another area: the duplicate's gray, fainter. */
+.moved { --tile: color-mix(in srgb, var(--wzl-fg) 30%, var(--wzl-surface)); }

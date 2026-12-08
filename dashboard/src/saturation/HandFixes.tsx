@@ -7,6 +7,7 @@ import { RunCard, RunClock } from './RunCard';
 import { timedLines } from './RunRow';
 import { Pulse, lastLineAtOf } from './Pulse';
 import type { FixShelf as FixShelfData, HandFixBatch, HandFixes as HandFixesData, SaturationLedger } from './saturation.types';
+import { defectStatesOf, type DefectStates } from './fixStatus';
 
 /** Seconds in their two most significant units, the second left out at zero: `9m05s`, `1h09m`, `2d03h`, `1d`; a
  *  dash for none. */
@@ -58,6 +59,9 @@ export const shelfOf = (b: HandFixBatch, per: number | null): FixShelfData => {
 
 const NO_LANDED: ReadonlySet<number> = new Set();
 
+/** A hand-fix batch's shelf's states (`shelfOf`'s), no run of it landed: its fixes read merging until it lands. */
+const handStatesOf = (shelf: FixShelfData): DefectStates => defectStatesOf({ fix: shelf, defects: [] }, NO_LANDED);
+
 /** The hero's figures for a live batch, as a fix run's: the batch, its fixes of `per`, the mean time a fix, then a count
  *  for each status the shelf shows. How long it has run is its card's clock. */
 export const handStatsOf = (b: HandFixBatch, per: number | null, shelf: FixShelfData): Stat[] => {
@@ -66,7 +70,7 @@ export const handStatsOf = (b: HandFixBatch, per: number | null, shelf: FixShelf
     ['batch', String(b.n), STAT_TONE.light],
     ['fixed', `${b.fixed}${per ? `/${per}` : ''}`],
     ['avg. per fix', spanText(t.fixing !== null && b.fixed > 0 ? t.fixing / b.fixed : null)],
-    ...shelfCountsOf(shelf, NO_LANDED).map(([status, k]): Stat => [status, String(k), shelfToneOf(status)]),
+    ...shelfCountsOf(shelf, handStatesOf(shelf)).map(([status, k]): Stat => [status, String(k), shelfToneOf(status)]),
   ];
 };
 
@@ -119,11 +123,11 @@ export function SpotCard({ batch, ledgers, onPickDefect, stamp }: {
       host={hostEvents} label="Spot fix rounds" pill={batch.phase === 'landing' ? 'land' : 'spot'} title={spotBranchOf(batch)} facts={<>{batch.phase}<AccountBadge account={batch.account} /></>}
       clock={<RunClock word="batch" tip="Since the batch branch was made." reading={elapsedReading(batch.start, null, true, stamp)} />}
       stats={{ label: 'This batch', stats: handStatsOf(batch, per, shelf) }}
-      chart={<FixShelf shelf={shelf} landed={NO_LANDED} onPickDefect={pick} traced={traced} onTrace={setTraced} />}
+      chart={<FixShelf shelf={shelf} states={handStatesOf(shelf)} onPickDefect={pick} traced={traced} onTrace={setTraced} />}
       pulse={batch.start && <Pulse at={lastLineAtOf(handLogOf(batch)) ?? batch.start} stamp={stamp} />}
       log={batch.start ? timedLines(handLogOf(batch)) : []}
     >
-      {hovered && <DefectCallout ledger={hovered.ledger} id={hovered.id} at={at} />}
+      {hovered && <DefectCallout ledger={hovered.ledger} states={defectStatesOf(hovered.ledger)} id={hovered.id} at={at} />}
     </RunCard>
   );
 }

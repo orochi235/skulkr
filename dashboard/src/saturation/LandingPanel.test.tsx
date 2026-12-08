@@ -87,7 +87,8 @@ describe('the landings\' order', () => {
 describe('laneFixedOf', () => {
   it("counts the defects a lane's own run fixed in its live area, none where unknown", async () => {
     const { laneFixedOf } = await import('./LandingPanel');
-    const live = [{ id: 'a', fix: { statuses: { D1: { status: 'fixed', run: 7 }, D2: { status: 'fixed', run: 6 }, D3: { status: 'question', run: 7 }, D4: { status: 'fixed', run: 7 } } } }] as never;
+    const fixed = (run: number) => ({ status: 'fixed', run, branch: `scour${run}-a-b1`, verified: true });
+    const live = [{ id: 'a', defects: [], fix: { ask: [], statuses: { D1: fixed(7), D2: fixed(6), D3: { status: 'question', run: 7, branch: null }, D4: fixed(7) } } }] as never;
     expect(laneFixedOf('a', 'scour7-a-b1', live)).toBe(2);
     expect(laneFixedOf('b', 'scour7-b-b1', live)).toBeNull();
     expect(laneFixedOf('a', 'audit7-a', live)).toBeNull();

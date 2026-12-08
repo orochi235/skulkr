@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { HandFixes, spotAreasOf, tileDefectOf, headTextOf, shelfOf, spanText } from './HandFixes';
 import { FixShelf, shelfCountsOf } from './FixShelf';
+import { defectStatesOf } from './fixStatus';
 import type { HandFixBatch } from './saturation.types';
 
 const landed: HandFixBatch = { n: 5, phase: 'landed', start: '2026-11-30T19:38:04-05:00', fixedAt: '2026-11-30T19:51:57-05:00', landedAt: '2026-11-30T19:56:02-05:00', fixed: 12 };
@@ -65,8 +66,7 @@ describe('shelfOf', () => {
       defects: [{ area: 'tiles', id: 'D9', sha: 'a', at: '' }, { area: 'hud', id: 'D1', sha: 'b', at: '' }] };
     const shelf = shelfOf(b, 4);
     expect(shelf.batches[0]!.defects.map((d) => d.id)).toEqual(['tiles D9', 'hud D1', 'to do 1', 'to do 2']);
-    expect(shelfCountsOf(shelf)).toEqual([['waiting', 2], ['merging', 2]]);
-    expect(shelfCountsOf(shelf, new Set([9]))).toEqual([['waiting', 2], ['fixed', 2]]);
+    expect(shelfCountsOf(shelf, defectStatesOf({ fix: shelf, defects: [] }, new Set()))).toEqual([['waiting', 2], ['merging', 2]]);
   });
 
   it('marks the next fix fixing while the batch fixes, so its tile breathes', () => {

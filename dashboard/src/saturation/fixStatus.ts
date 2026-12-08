@@ -6,66 +6,119 @@ import type { FixStage, FixStatus, FixStatusEntry, HeroCounts, ListedLedger, Sat
 
 /** What a defect's tile is colored by: its fix status, its stage while its batch is out (`fixing` where none was
  *  read), `merging` once it is fixed on a verified branch whose run has not landed, `waiting` before any run has
- *  touched it, `stale` for a fixer's `not a defect (no longer applies)` no ruling stands over. */
-export type ShelfStatus = FixStatus | FixStage | 'waiting' | 'merging' | 'stale';
+ *  touched it, `stale` for a fixer's `not a defect (no longer applies)` no ruling stands over, `declined` for a
+ *  registry line a fixer's `not fixed` closed. */
+export type ShelfStatus = FixStatus | FixStage | 'waiting' | 'merging' | 'stale' | 'declined';
 
-/** The one answer to what a defect's tile and chip show, from its shelf entry and the ledger's `landed` fix runs
- *  (`landedRunsOf`); with no `landed` given, a fix waiting to land reads `fixed`. */
-export const shelfStatusOf = (entry: FixStatusEntry | undefined, landed: ReadonlySet<number> | null = null): ShelfStatus =>
-  !entry ? 'waiting' : entry.status === 'fixing' ? entry.stage ?? 'fixing'
-    : landed && entry.status === 'fixed' && entry.verified === true && entry.run !== null && !landed.has(entry.run) ? 'merging'
-    : entry.status === 'not a defect' && !entry.ruled && entry.why?.startsWith('(no longer applies)') ? 'stale'
-    : entry.status;
+/** Where one defect stands, decided once (`defectStatesOf`) for every view: its tile, and whether it is closed, closed by a
+ *  fix, waiting only on its run landing, out in a live fix batch, or open on a person's answer. */
+export interface DefectState {
+  readonly tile: ShelfStatus;
+  /** Fixed on a verified branch whose run landed, ruled fixed, or fixed in the registry. */
+  readonly settled: boolean;
+  /** Settled, or closed without a fix: no defect or a duplicate by a verified run or a ruling, filed, moved, or a registry
+   *  line past `open` and `question`. */
+  readonly closed: boolean;
+  /** Open, fixed on a verified branch whose run is not on `main`. */
+  readonly merging: boolean;
+  /** Open, out in a fix batch now. */
+  readonly fixing: boolean;
+  /** Open, waiting on a person: set aside to ask with no ruling yet, or answered with a question. */
+  readonly held: boolean;
+}
+
+/** The defects' states of a ledger by id (`defectStatesOf`); `stateAt` answers for an id it lacks. */
+export type DefectStates = ReadonlyMap<string, DefectState>;
+
+/** What a ledger needs for its defects' states. */
+export interface StateSource {
+  readonly fix?: { readonly ask: readonly string[]; readonly statuses: Readonly<Record<string, FixStatusEntry>> } | null;
+  readonly defects: readonly { readonly id: string; readonly registry: { readonly status: string } | null }[];
+  readonly fixLandings?: readonly { readonly run: number }[];
+  readonly carriedLandings?: readonly number[];
+}
 
 /** The fix runs that landed for a ledger, by number, its carried defects' runs on their former area included: a fix
  *  counts as done only once its run is on `main`. */
-export const landedRunsOf = (ledger: { readonly fixLandings?: readonly { readonly run: number }[]; readonly carriedLandings?: readonly number[] }): ReadonlySet<number> =>
+export const landedRunsOf = (ledger: Pick<StateSource, 'fixLandings' | 'carriedLandings'>): ReadonlySet<number> =>
   new Set([...(ledger.fixLandings ?? []).map((f) => f.run), ...(ledger.carriedLandings ?? [])]);
 
-/** Whether a defect's fix is done with: fixed on a verified branch whose run has landed (`landed`, `landedRunsOf`'s), ruled
- *  fixed outside a fix run, or fixed in the registry. A fix waiting to land leaves its defect open. */
-export const isFixSettled = (entry: FixStatusEntry | undefined, registry: { readonly status: string } | null, landed: ReadonlySet<number>): boolean =>
-  (entry?.status === 'fixed' && entry.branch !== null && entry.verified === true && entry.run !== null && landed.has(entry.run))
-  || entry?.ruled?.ruling === 'fixed' || registry?.status === 'fixed';
+/** Registry statuses that leave a defect open: `question` waits on a person, as the fix run's own question does. */
+const OPEN_IN_REGISTRY: ReadonlySet<string> = new Set(['open', 'question']);
 
-/** Whether a defect waits on a person's decision rather than a fixer: set aside to ask (design-sized) with no ruling
- *  yet, or answered with a question. */
-export const isDefectHeld = (fix: { readonly ask: readonly string[]; readonly statuses: Readonly<Record<string, FixStatusEntry>> } | null | undefined, id: string): boolean =>
-  Boolean(fix && ((fix.ask.includes(id) && !fix.statuses[id]?.ruled) || fix.statuses[id]?.status === 'question'));
+/** A closing registry status's tile, where the defect's own fix entry does not close it. */
+const REGISTRY_TILE: Readonly<Record<string, ShelfStatus>> = { fixed: 'fixed', dismissed: 'not a defect', duplicate: 'duplicate', declined: 'declined', filed: 'filed', moved: 'moved' };
 
-/** Whether a defect is closed: its fix settled, a verified run (or a ruling) calling it no defect or a duplicate, a
- *  ruling filing it elsewhere, or its registry line past `open`. */
-export const isDefectClosed = (entry: FixStatusEntry | undefined, registry: { readonly status: string } | null, landed: ReadonlySet<number>): boolean =>
-  isFixSettled(entry, registry, landed)
-  || (entry?.verified === true && (entry.status === 'not a defect' || entry.status === 'duplicate'))
-  || entry?.status === 'filed'
-  || entry?.status === 'moved'
-  || (registry !== null && registry.status !== 'open');
+/** A fix entry's own tile, before the registry or a landing has a say. */
+const entryTileOf = (entry: FixStatusEntry): ShelfStatus =>
+  entry.status === 'fixing' ? entry.stage ?? 'fixing'
+    : entry.status === 'not a defect' && !entry.ruled && entry.why?.startsWith('(no longer applies)') ? 'stale'
+    : entry.status === 'fixed' && entry.verified === false ? 'not fixed'
+    : entry.status;
 
-/** A ledger's headline counts: defects found, fixed (every closed one: settled by a fix, or closed without one, as stale,
- *  no defect, a duplicate or filed, Mike's ruling of 2026-12-02 for the statistics), of those closed without a fix
- *  (`ignored`), out in a fix batch now, fixed on a verified branch whose run has not landed (`merging`, still open),
- *  still open, open and waiting on a person's answer (`questions`, `isDefectHeld`), and the estimate of those no pass
- *  has found. */
-export const heroCountsOf = (ledger: SaturationLedger): HeroCounts => {
-  const statuses = ledger.fix?.statuses ?? {};
-  const landed = landedRunsOf(ledger);
-  let fixed = 0, fixing = 0, merging = 0, ignored = 0, questions = 0;
-  for (const d of ledger.defects) {
-    const at = statuses[d.id];
-    if (isFixSettled(at, d.registry, landed)) fixed++;
-    else if (isDefectClosed(at, d.registry, landed)) { fixed++; ignored++; }
-    else if (at?.status === 'fixing') fixing++;
-    else if (isDefectMerging(at, d.registry, landed)) merging++;
-    if (!isDefectClosed(at, d.registry, landed) && isDefectHeld(ledger.fix, d.id)) questions++;
-  }
-  // Open until resolved: a defect out in a fix batch, or fixed on a branch not yet landed, is still open.
-  return { found: ledger.distinct, fixed, fixing, merging, open: ledger.defects.length - fixed, ignored, questions, unseen: ledger.unseen };
+/** One defect's state, from its fix entry, its registry line, the ledger's ask list, and its landed runs. */
+export const defectStateFor = (entry: FixStatusEntry | undefined, registry: { readonly status: string } | null, ask: readonly string[], id: string, landed: ReadonlySet<number>): DefectState => {
+  const verifiedFix = entry?.status === 'fixed' && entry.verified === true && entry.run !== null;
+  const settled = (verifiedFix && entry.branch !== null && landed.has(entry.run!)) || entry?.ruled?.ruling === 'fixed' || registry?.status === 'fixed';
+  const entryCloses = (entry?.verified === true && (entry.status === 'not a defect' || entry.status === 'duplicate')) || entry?.status === 'filed' || entry?.status === 'moved';
+  const registryCloses = registry !== null && !OPEN_IN_REGISTRY.has(registry.status);
+  const closed = settled || entryCloses || registryCloses;
+  const merging = !closed && verifiedFix && !landed.has(entry.run!);
+  const fixing = !closed && entry?.status === 'fixing';
+  const held = !closed && ((ask.includes(id) && !entry?.ruled) || entry?.status === 'question' || registry?.status === 'question');
+  const tile: ShelfStatus = settled ? 'fixed'
+    : entryCloses ? entryTileOf(entry!)
+    : registryCloses ? REGISTRY_TILE[registry.status] ?? 'filed'
+    : merging ? 'merging'
+    : entry ? entryTileOf(entry)
+    : 'waiting';
+  return { tile, settled, closed, merging, fixing, held };
 };
 
-/** Whether a defect's fix waits only on its run landing: fixed on a verified branch whose run is not on `main`. */
-export const isDefectMerging = (entry: FixStatusEntry | undefined, registry: { readonly status: string } | null, landed: ReadonlySet<number>): boolean =>
-  !isDefectClosed(entry, registry, landed) && shelfStatusOf(entry, landed) === 'merging';
+/** Every defect's state in a ledger, by id: its defects', every fix entry's, and every one set aside to ask, the
+ *  ledger's landed runs deciding `merging` (`landed`, `landedRunsOf`'s unless given). The one answer every count, tile,
+ *  chip and chart reads. */
+export const defectStatesOf = (ledger: StateSource, landed: ReadonlySet<number> = landedRunsOf(ledger)): DefectStates => {
+  const statuses = ledger.fix?.statuses ?? {};
+  const ask = ledger.fix?.ask ?? [];
+  const registry = new Map(ledger.defects.map((d) => [d.id, d.registry]));
+  const ids = new Set([...ledger.defects.map((d) => d.id), ...Object.keys(statuses), ...ask]);
+  return new Map([...ids].map((id) => [id, defectStateFor(statuses[id], registry.get(id) ?? null, ask, id, landed)]));
+};
+
+const WAITING: DefectState = { tile: 'waiting', settled: false, closed: false, merging: false, fixing: false, held: false };
+
+/** Defect `id`'s state in `states`: one no run, ruling or registry line has touched waits. */
+export const stateAt = (states: DefectStates, id: string): DefectState => states.get(id) ?? WAITING;
+
+/** The tallies of defects `ids`: closed (every closed one, Mike's ruling of 2026-12-02 for the statistics, as `fixed`),
+ *  of those closed without a fix (`ignored`), out in a fix batch, merging, and held on a person's answer. */
+export const stateCountsOf = (states: DefectStates, ids: readonly string[]) => {
+  let fixed = 0, fixing = 0, merging = 0, ignored = 0, questions = 0;
+  for (const id of ids) {
+    const st = stateAt(states, id);
+    if (st.closed) { fixed++; if (!st.settled) ignored++; }
+    if (st.fixing) fixing++;
+    if (st.merging) merging++;
+    if (st.held) questions++;
+  }
+  return { fixed, fixing, merging, open: ids.length - fixed, ignored, questions };
+};
+
+/** The defects of a ledger's fix plan: its batches' in order, then those its last run gave a verdict without the plan
+ *  naming them (`extra`), as a guided group's fixer fixing past its batch does. */
+export const planIdsOf = (shelf: { readonly batches: readonly { readonly defects: readonly { readonly id: string }[] }[]; readonly statuses: Readonly<Record<string, FixStatusEntry>>; readonly lastRun?: { readonly n: number } | null }) => {
+  const batched = shelf.batches.flatMap((b) => b.defects.map((d) => d.id));
+  const inPlan = new Set(batched);
+  const run = shelf.lastRun?.n;
+  const extra = run === undefined ? [] : Object.entries(shelf.statuses).filter(([id, e]) => e.run === run && !inPlan.has(id)).map(([id]) => id);
+  return { batched, extra, all: [...batched, ...extra] };
+};
+
+/** A ledger's headline counts (`stateCountsOf` over every defect), with the defects found and the estimate of those no
+ *  pass has found. */
+export const heroCountsOf = (ledger: SaturationLedger, states: DefectStates = defectStatesOf(ledger)): HeroCounts =>
+  ({ found: ledger.distinct, ...stateCountsOf(states, ledger.defects.map((d) => d.id)), unseen: ledger.unseen });
 
 /** Whether a listed ledger carries its defects, passes and fix shelf: one a live scour process holds does. */
 export const isWhole = (ledger: ListedLedger): ledger is ListedLedger & SaturationLedger => 'defects' in ledger;
@@ -82,12 +135,12 @@ export const listedLedgerOf = (ledger: SaturationLedger): ListedLedger => {
   return summary as ListedLedger;
 };
 
-/** Whether `d`'s sighting in `pass` is settled, as the delve chart grays it: its fix closed (`isDefectClosed`), or a spot
+/** Whether `d`'s sighting in `pass` is settled, as the delve chart grays it: its fix closed (`DefectState.closed`), or a spot
  *  or hand fix settled it after that pass; a sighting after a spot fix is a recurrence. */
 export const settledAtFor = (ledger: SaturationLedger): ((d: SaturationLedger['defects'][number], pass: number) => boolean) => {
-  const landed = landedRunsOf(ledger);
+  const states = defectStatesOf(ledger);
   const after = new Map((ledger.spotFixes ?? []).map((f) => [f.id, f.after]));
-  return (d, pass) => isDefectClosed(ledger.fix?.statuses[d.id], d.registry, landed) || (after.get(d.id) ?? 0) >= pass;
+  return (d, pass) => stateAt(states, d.id).closed || (after.get(d.id) ?? 0) >= pass;
 };
 
 /** A delve's found count: the defects with a sighting no fix has settled, so a ledger whose every defect is fixed has

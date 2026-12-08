@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { useDashPref } from '@dash/audits/dashPrefs';
 import { minutesText } from '@dash/audits/runData';
 import { elapsedReading, type Stamp } from '@dash/audits/liveTime';
@@ -12,7 +12,7 @@ import { liveDelveNumbersFor } from './delveNumbers';
 import { AreaName } from './areaNames';
 import { RunTag } from './RunTag';
 import { FixShelf, shelfCountsOf } from './FixShelf';
-import { isWhole, landedRunsOf, unsettledFoundOf } from './fixStatus';
+import { defectStatesOf, isWhole, unsettledFoundOf } from './fixStatus';
 import { PassPill } from './PassPill';
 import { mostCommonOf } from './mostCommon';
 import { STAT_TONE, leftStatOf, nextDefectStatOf, nextNewStatOf, passStatOf, shelfToneOf, type Stat } from './LedgerHero';
@@ -122,13 +122,13 @@ const passTimeStatOf = (l: SaturationLedger, since: string): Stat => {
 };
 
 /** `l` with its fix plan cut to what a live spot fix works on, the defects its lease's batches name, since the plan's
- *  other batches are no part of the run; any other ledger as it is. */
+ *  other batches are no part of the run, and no last run to draw extra tiles from (`planIdsOf`); any other ledger as it is. */
 export const withSpotShelf = (l: SaturationLedger): SaturationLedger => {
   const r = l.running;
   if (!r?.spot || !l.fix || !r.batches) return l;
   const ids = new Set(r.batches.flatMap((b) => b.ids));
   const batches = l.fix.batches.map((b) => ({ ...b, defects: b.defects.filter((d) => ids.has(d.id)) })).filter((b) => b.defects.length > 0);
-  return { ...l, fix: { ...l.fix, batches, ask: [] } };
+  return { ...l, fix: { ...l.fix, batches, ask: [], lastRun: null } };
 };
 
 /** What a running fix run is doing: `fixing` while any batch is out, else `landing` once its log has reached the
@@ -161,7 +161,7 @@ export const fixStatsOf = (l: SaturationLedger, max: number | null): Stat[] => {
     ['batch', max ? `${Math.min(under, max)}/${max}` : String(under), STAT_TONE.light],
     ...(commits ? [['commit', `${Math.min(commits.done + 1, commits.of)}/${commits.of}`, STAT_TONE.light] satisfies Stat] : []),
     ...(l.running?.spentUsd != null ? [['spent', usd(l.running.spentUsd), STAT_TONE.light, 'What its batches back so far cost: a batch\'s cost is known once it ends.'] satisfies Stat] : []),
-    ...(shelf ? shelfCountsOf(shelf, landedRunsOf(l)) : []).map(([status, n]): Stat => [status === 'checking' ? 'verifying' : status, String(n), shelfToneOf(status)]),
+    ...(shelf ? shelfCountsOf(shelf, defectStatesOf(l)) : []).map(([status, n]): Stat => [status === 'checking' ? 'verifying' : status, String(n), shelfToneOf(status)]),
   ];
 };
 
@@ -217,6 +217,7 @@ export function LiveRun({ ledger: l, delve, start = null, riders: landingRiders 
   const [fold] = useDashPref('saturation.collapseResolved');
   const { hostEvents, traced, setTraced, at } = useDefectCallout<HTMLElement>();
   const pickDefect = (id: string) => onPickDefect(l.id, id);
+  const states = useMemo(() => defectStatesOf(l), [l]);
   const riders = [...landingRiders, ...(group ?? []).slice(1).map((m): Rider => ({ area: m.id, run: m.running?.run ?? null, commits: null }))];
   return (
     <RunCard
@@ -236,14 +237,14 @@ export function LiveRun({ ledger: l, delve, start = null, riders: landingRiders 
       chart={group
         ? <GroupShelves members={group} onPickDefect={onPickDefect} traced={traced} onTrace={setTraced} />
         : r.does === 'fix'
-        ? run.fix && <FixShelf shelf={run.fix} landed={landedRunsOf(l)} onPickDefect={pickDefect} traced={traced} onTrace={setTraced} />
+        ? run.fix && <FixShelf shelf={run.fix} states={states} onPickDefect={pickDefect} traced={traced} onTrace={setTraced} />
         : <DelveChart ledger={l} max={r.max} live={r.does === 'delve'} onPickDefect={pickDefect} traced={traced} onTrace={setTraced} fold={fold}
           from={start ?? 1} />}
       jobs={r.jobs.length > 0 && <ul className={s.jobs}>{r.jobs.map((j) => <JobLine key={j.key} job={j} />)}</ul>}
       pulse={<Pulse at={lastMovedOf(r)} stamp={stamp} />}
       log={[...jobLinesOf(r.jobs), ...timedLines(r.log)]}
     >
-      <DefectCallout ledger={l} id={traced} at={at} />
+      <DefectCallout ledger={l} states={states} id={traced} at={at} />
     </RunCard>
   );
 }

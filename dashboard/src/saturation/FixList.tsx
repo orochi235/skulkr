@@ -22,7 +22,7 @@ const FIX_COLUMNS: readonly QueueColumn[] = [
   { id: 'fixed', label: 'Fixed', num: true, glyph: STAT_GLYPH.fixed, tone: 'fixed' },
 ];
 
-/** A fix row's sortable figures: its area's open defects, its open questions (`isDefectHeld`), its batches, and its
+/** A fix row's sortable figures: its area's open defects, its open questions (`DefectState.held`), its batches, and its
  *  defects fixed or closed. */
 export const fixFigureOf = (row: FixQueueRow | undefined, ledger: ListedLedger | undefined, column: string): number | null | undefined =>
   column === 'open' ? openOf(row) : column === 'fixed' ? ledger?.counts.fixed : column === 'questions' ? ledger?.counts.questions

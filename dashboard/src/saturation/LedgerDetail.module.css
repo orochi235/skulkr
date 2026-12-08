@@ -106,7 +106,7 @@
   color: var(--wzl-fg-muted);
 }
 
-/* A closed defect's row (`isDefectClosed`) steps back. */
+/* A closed defect's row (`DefectState.closed`) steps back. */
 .closed { color: var(--wzl-fg-muted); }
 
 .closed .id { text-decoration: line-through; }

@@ -2,7 +2,7 @@ import { Focusable, Tooltip, TooltipTrigger } from '@weasel-js/ui/components/Too
 import { SegmentedBar } from '@weasel-js/ui/components/Segmented';
 import { AboutButton } from '@dash/AboutButton';
 import type { FixShelf as FixShelfData, FixStage } from './saturation.types';
-import { shelfStatusOf, type ShelfStatus } from './fixStatus';
+import { planIdsOf, stateAt, type DefectStates, type ShelfStatus } from './fixStatus';
 import { useRef } from 'react';
 import { useSharedBreath } from '@dash/audits/breath';
 import s from './FixShelf.module.css';
@@ -18,44 +18,43 @@ const LABEL = 13;
 /** Room above the tiles for a recurrent defect's dot. */
 const DOT = 6;
 
-const NO_RUNS: ReadonlySet<number> = new Set();
-
 const STAGE: Readonly<Record<FixStage | 'fixing', string>> = {
   fixing: s.fixing!, analyzing: s.analyzing!, writing: s.writing!, written: s.written!, checking: s.checking!, repairing: s.repairing!,
 };
 
 const CLASS: Readonly<Record<ShelfStatus, string>> = {
   ...STAGE, waiting: s.waiting!, merging: s.merging!, fixed: s.fixed!, 'not a defect': s.notDefect!, stale: s.stale!, question: s.question!,
-  'not fixed': s.notFixed!, duplicate: s.duplicate!, unread: s.unread!, 'flagged': s.flagged!, filed: s.filed!,
+  'not fixed': s.notFixed!, duplicate: s.duplicate!, unread: s.unread!, 'flagged': s.flagged!, filed: s.filed!, declined: s.declined!, moved: s.moved!,
 };
 
 /** The class that sets a status's tile color as `--tile`, for anything else that wears it. */
 export const tileClassOf = (status: ShelfStatus): string => CLASS[status];
 
-const KEY: readonly ShelfStatus[] = ['waiting', 'analyzing', 'writing', 'written', 'checking', 'repairing', 'merging', 'fixed', 'not a defect', 'stale', 'filed', 'flagged', 'question', 'not fixed', 'duplicate', 'unread'];
+const KEY: readonly ShelfStatus[] = ['waiting', 'analyzing', 'writing', 'written', 'checking', 'repairing', 'merging', 'fixed', 'not a defect', 'stale', 'filed', 'flagged', 'question', 'not fixed', 'declined', 'duplicate', 'moved', 'unread'];
 
-/** How many of the shelf's tiles stand at each status, in the key's order, leaving out a status no tile has. */
-export const shelfCountsOf = (shelf: FixShelfData, landed: ReadonlySet<number> = NO_RUNS): [ShelfStatus, number][] => {
-  const statuses = shelf.batches.flatMap((b) => b.defects.map((d) => shelfStatusOf(shelf.statuses[d.id], landed)));
-  return KEY.map((k) => [k, statuses.filter((st) => st === k).length] as [ShelfStatus, number]).filter(([, n]) => n > 0);
+/** How many of the shelf's tiles (`planIdsOf`'s) stand at each status, in the key's order, leaving out a status no tile has. */
+export const shelfCountsOf = (shelf: FixShelfData, states: DefectStates): [ShelfStatus, number][] => {
+  const tiles = planIdsOf(shelf).all.map((id) => stateAt(states, id).tile);
+  return KEY.map((k) => [k, tiles.filter((st) => st === k).length] as [ShelfStatus, number]).filter(([, n]) => n > 0);
 };
 
 /** How the shelf orders tiles within a group: as triage batched them, or by status in the key's order. */
 export type ShelfOrder = 'batch' | 'status';
 
-/** Whether a batch is done: every defect in it has a fix run's verdict. */
-const isBatchDone = (shelf: FixShelfData, defects: FixShelfData['batches'][number]['defects']) =>
-  defects.every((d) => { const at = shelf.statuses[d.id]; return at !== undefined && at.status !== 'fixing'; });
+/** Whether a defect has its verdict: touched, and not out in a batch. */
+const isDone = (states: DefectStates, id: string) => { const st = stateAt(states, id); return st.tile !== 'waiting' && !st.fixing; };
 
 /** Each group's tiles laid along the shelf, their x and status, the group's label and its x, and the shelf's width. By
- *  batch: a group per batch still to finish, then every done batch's defects in one group at the end. By status: one
- *  unlabeled group of every tile, in the key's order. */
-export const shelfLayoutOf = (shelf: FixShelfData, order: ShelfOrder = 'batch', landed: ReadonlySet<number> = NO_RUNS) => {
-  const tiles = (b: FixShelfData['batches'][number]) => b.defects.map((d) => ({ ...d, batch: b.n, status: shelfStatusOf(shelf.statuses[d.id], landed) }));
-  const done = shelf.batches.filter((b) => isBatchDone(shelf, b.defects));
+ *  batch: a group per batch still to finish, then the defects the last run gave a verdict outside the plan (`extra`),
+ *  then every done batch's defects in one group at the end. By status: one unlabeled group of every tile, in the key's order. */
+export const shelfLayoutOf = (shelf: FixShelfData, states: DefectStates, order: ShelfOrder = 'batch') => {
+  const tiles = (b: { n: number | null; defects: FixShelfData['batches'][number]['defects'] }) => b.defects.map((d) => ({ ...d, batch: b.n, status: stateAt(states, d.id).tile }));
+  const extra = { n: null, defects: planIdsOf(shelf).extra.map((id) => ({ id, size: null, recurrent: false })) };
+  const done = shelf.batches.filter((b) => b.defects.every((d) => isDone(states, d.id)));
   // By status the batches dissolve: one run of every tile, unlabeled.
-  const sets = order === 'status' ? [{ key: 'all', label: '', tiles: shelf.batches.flatMap(tiles) }] : [
+  const sets = order === 'status' ? [{ key: 'all', label: '', tiles: [...shelf.batches.flatMap(tiles), ...tiles(extra)] }] : [
     ...shelf.batches.filter((b) => !done.includes(b)).map((b) => ({ key: `b${b.n}`, label: `b${b.n}`, tiles: tiles(b) })),
+    ...(extra.defects.length ? [{ key: 'extra', label: 'extra', tiles: tiles(extra) }] : []),
     ...(done.length ? [{ key: 'done', label: 'done', tiles: done.flatMap(tiles) }] : []),
   ];
   let x = 0;
@@ -82,14 +81,14 @@ export function ShelfOrderSwitch({ order, onChange }: { order: ShelfOrder; onCha
 }
 
 /** The defects of a ledger's fix plan as tiles stood on end along a shelf, one group per batch, each colored by its fix status. */
-export function FixShelf({ shelf, landed = NO_RUNS, order = 'batch', onPickDefect, traced = null, onTrace }: {
+export function FixShelf({ shelf, states, order = 'batch', onPickDefect, traced = null, onTrace }: {
   shelf: FixShelfData; order?: ShelfOrder; onPickDefect?: (id: string) => void;
-  /** The ledger's landed fix runs (`landedRunsOf`), so a fix waiting to land reads `merging`. */
-  landed?: ReadonlySet<number>;
+  /** The ledger's defects' states (`defectStatesOf`), the one answer every view of them reads. */
+  states: DefectStates;
   /** The defect traced across the page's charts, lit here as the rest fade; `onTrace` hears a hover change it. */
   traced?: string | null; onTrace?: (id: string | null) => void;
 }) {
-  const { groups, width } = shelfLayoutOf(shelf, order, landed);
+  const { groups, width } = shelfLayoutOf(shelf, states, order);
   const base = DOT + DEPTH + BOOK_H;
   const total = groups.reduce((n, g) => n + g.books.length, 0);
   const tracing = traced !== null && groups.some((g) => g.books.some((b) => b.id === traced));
@@ -104,7 +103,7 @@ export function FixShelf({ shelf, landed = NO_RUNS, order = 'batch', onPickDefec
           {g.books.map((b) => {
             const top = base - b.h;
             const run = shelf.statuses[b.id];
-            const title = `${b.id} · batch ${b.batch} · ${b.status}${run?.verdict ? ` (fix run said ${run.verdict})` : ''}${run?.run ? ` (${run.spot ? 'spot fix round' : 'fix run'} ${run.run}${run.branch ? `, ${run.branch}` : ''})` : ''}${b.recurrent ? ' · recurrent' : ''}`;
+            const title = `${b.id} · ${b.batch === null ? 'outside the plan' : `batch ${b.batch}`} · ${b.status}${run?.verdict ? ` (fix run said ${run.verdict})` : ''}${run?.run ? ` (${run.spot ? 'spot fix round' : 'fix run'} ${run.run}${run.branch ? `, ${run.branch}` : ''})` : ''}${b.recurrent ? ' · recurrent' : ''}`;
             return (
               <g
                 key={b.id} data-tile={b.id} className={[s.tile, CLASS[b.status], b.status in STAGE ? s.out : '', b.id === traced ? s.traced : '', onPickDefect ? s.pickable : ''].filter(Boolean).join(' ')}
@@ -145,7 +144,8 @@ export function FixShelfAbout() {
         commit, written after, then checking (the fixer&apos;s checks and verify), and repairing only where a failing
         test is laid at its commits; a fixer&apos;s commit names its defects in a <code>Defect:</code> trailer. A dot
         above a tile marks a defect most reviews keep finding. A batch whose every defect has a verdict joins the done
-        group at the end. The switch orders each group&apos;s tiles by batch or by status. Click a tile to jump to its row.
+        group at the end; the defects a run gave a verdict outside its plan, as a fixer fixing past its batch does,
+        stand in an extra group before it. The switch orders each group&apos;s tiles by batch or by status. Click a tile to jump to its row.
       </p>
       <FixShelfKey />
     </AboutButton>

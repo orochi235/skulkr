@@ -7,7 +7,7 @@ import { InlineMarkdown } from '@weasel-js/ui/components/InlineMarkdown';
 import { DelveAbout, DelveChart, DelveKey, hasCodexPass, hasHeldDefect } from './DelveChart';
 import { GateChart } from './GateChart';
 import { FixShelf, FixShelfAbout, FixShelfKey, FixStatusChip, FixSwatch, ShelfOrderSwitch } from './FixShelf';
-import { isDefectClosed, landedRunsOf, shelfStatusOf } from './fixStatus';
+import { defectStatesOf, planIdsOf, stateAt, stateCountsOf, type DefectStates } from './fixStatus';
 import { LedgerHero } from './LedgerHero';
 import { PassTableButton } from './PassTable';
 import { AreaName } from './areaNames';
@@ -41,9 +41,9 @@ const COLUMNS: readonly DataGridColumn<SaturationDefect>[] = [
   { id: 'status', header: 'Status', accessor: (d) => d.registry?.status ?? 'not landed', render: statusOf },
 ];
 
-/** The table's columns, with a Fix column before Status where the ledger has a fix plan: each defect's fix-run status,
- *  the shelf's, which moves before the registry's does (that waits for a fix to land). */
-export const columnsFor = (shelf: FixShelfData | null | undefined, landed: ReadonlySet<number> | null = null, ejected: ReadonlyMap<string, EjectedDefect> = NO_EJECTED): readonly DataGridColumn<SaturationDefect>[] => {
+/** The table's columns, with a Fix column before Status where the ledger has a fix plan: each defect's tile (`states`,
+ *  the shelf's), which moves before the registry's status does (that waits for a fix to land). */
+export const columnsFor = (shelf: FixShelfData | null | undefined, states: DefectStates, ejected: ReadonlyMap<string, EjectedDefect> = NO_EJECTED): readonly DataGridColumn<SaturationDefect>[] => {
   // A row leads with its tile's color, so where its fix stands reads at the row's start, and an ejected fix's mark.
   const id: DataGridColumn<SaturationDefect> = {
     ...COLUMNS[0]!,
@@ -51,7 +51,7 @@ export const columnsFor = (shelf: FixShelfData | null | undefined, landed: Reado
       const out = ejected.get(d.id);
       return (
         <span data-defect={d.id}>
-          {shelf && <FixSwatch status={shelfStatusOf(shelf.statuses[d.id], landed)} />}{d.id}
+          {shelf && <FixSwatch status={stateAt(states, d.id).tile} />}{d.id}
           {out && <EjectMark at={out} />}
         </span>
       );
@@ -59,20 +59,21 @@ export const columnsFor = (shelf: FixShelfData | null | undefined, landed: Reado
   };
   if (!shelf) return [id, ...COLUMNS.slice(1)];
   const fix: DataGridColumn<SaturationDefect> = {
-    id: 'fix', header: 'Fix', accessor: (d) => shelf.statuses[d.id]?.status ?? '',
+    id: 'fix', header: 'Fix', accessor: (d) => stateAt(states, d.id).tile,
     render: (d) => {
+      const { tile } = stateAt(states, d.id);
       const at = shelf.statuses[d.id];
-      return at ? <FixStatusChip status={shelfStatusOf(at, landed)} branch={at.status === 'fixed' ? at.branch : null} /> : '–';
+      return tile === 'waiting' ? '–' : <FixStatusChip status={tile} branch={at?.status === 'fixed' ? at.branch : null} />;
     },
   };
   return [id, ...COLUMNS.slice(1, -1), fix, COLUMNS.at(-1)!];
 };
 
-/** A ledger's defects split by whether each is closed (`isDefectClosed`), the unresolved first; a group only where it
+/** A ledger's defects split by whether each is closed (`DefectState.closed`), the unresolved first; a group only where it
  *  has rows. Each is its own table, sorted on its own: weasel's DataGrid cannot group rows. */
 export const defectGroupsOf = (ledger: SaturationLedger) => {
-  const landed = landedRunsOf(ledger);
-  const closed = ledger.defects.filter((d) => isDefectClosed(ledger.fix?.statuses[d.id], d.registry, landed));
+  const states = defectStatesOf(ledger);
+  const closed = ledger.defects.filter((d) => stateAt(states, d.id).closed);
   const open = ledger.defects.filter((d) => !closed.includes(d));
   return [
     { label: 'Unresolved', closed: false, rows: open },
@@ -92,15 +93,14 @@ export const tableGroupsOf = (tabled: SaturationLedger, ledger: SaturationLedger
     .filter((g) => g.rows.length > 0);
 };
 
-/** The shelf's caption: its batches, and how many of its defects a fix run has fixed or has out now. */
-export const fixFactsOf = (shelf: FixShelfData): string => {
-  const planned = shelf.batches.flatMap((b) => b.defects.map((d) => d.id));
-  const total = planned.length;
-  // The plan's own defects: `statuses` also holds every earlier run's verdicts, on defects this plan leaves out.
-  const statuses = planned.flatMap((id) => (shelf.statuses[id] ? [shelf.statuses[id]] : []));
-  const fixed = statuses.filter((v) => v.status === 'fixed').length;
-  const fixing = statuses.filter((v) => v.status === 'fixing').length;
-  return `Fix plan · ${shelf.batches.length} batches · ${fixed} of ${total} fixed${fixing ? `, ${fixing} fixing` : ''}${shelf.ask.length ? ` · ${shelf.ask.length} to ask` : ''}`;
+/** The shelf's caption: its batches, and of its tiles (`planIdsOf`'s) how many are closed, merging, and out now, counted
+ *  as the hero counts the ledger (`stateCountsOf`). */
+export const fixFactsOf = (shelf: FixShelfData, states: DefectStates): string => {
+  const plan = planIdsOf(shelf);
+  const c = stateCountsOf(states, plan.all);
+  const extra = plan.extra.length ? ` + ${plan.extra.length} extra` : '';
+  const under = [c.merging ? `${c.merging} merging` : '', c.fixing ? `${c.fixing} fixing` : ''].filter(Boolean).join(', ');
+  return `Fix plan · ${shelf.batches.length} batches${extra} · ${c.fixed} of ${plan.all.length} fixed${under ? `, ${under}` : ''}${shelf.ask.length ? ` · ${shelf.ask.length} to ask` : ''}`;
 };
 
 /** A defect's registry status, with the commit that resolved it. */
@@ -156,6 +156,7 @@ export function LedgerDetail({ ledger, picked: pick, onPickDefect, places = null
   // The defect hovered on either chart, traced on both, its callout over the header.
   const { hostEvents, traced, setTraced, at: pointer } = useDefectCallout<HTMLElement>();
   const [shelfOrder, setShelfOrder] = useDashPref('saturation.shelfOrder');
+  const states = useMemo(() => defectStatesOf(ledger), [ledger]);
   const [fold, setFold] = useDashPref('saturation.collapseResolved');
   // Only a delve grows the chart toward its cap; a fix run's max counts batches, not passes.
   const delving = ledger.running !== null && ledger.running.does !== 'fix';
@@ -167,7 +168,7 @@ export function LedgerDetail({ ledger, picked: pick, onPickDefect, places = null
     .flatMap((id) => (id && id !== ledger.id ? ledgers.filter((l) => l.id === id) : []))), [cycle, cycleOptions, ledger.id, ledgers]);
   const groups = useMemo(() => tableGroupsOf(tabled, ledger, passes, aside), [tabled, passes, aside, ledger]);
   const columnsOf = useMemo(() => new Map([...new Set(groups.map((g) => g.of))].map((l) => {
-    const open = columnsFor(l.fix, landedRunsOf(l), new Map(ejected.filter((e) => e.area === l.id).map((e) => [e.id, e])));
+    const open = columnsFor(l.fix, defectStatesOf(l), new Map(ejected.filter((e) => e.area === l.id).map((e) => [e.id, e])));
     return [l, { open, closed: resolvedColumnsFor(open, l.fix) }] as const;
   })), [groups, ejected]);
   const pickDefect = useCallback((id: string) => onPickDefect(ledger.id, id), [onPickDefect, ledger.id]);
@@ -183,9 +184,9 @@ export function LedgerDetail({ ledger, picked: pick, onPickDefect, places = null
             {ledger.fix && ledger.fix.batches.length > 0 && (
               <section className={s.fixBox} aria-label="Fix plan">
                 <div className={s.titleRow}>
-                  <span className={s.facts}>{fixFactsOf(ledger.fix)}</span><FixShelfAbout /><span className={s.end}><ShelfOrderSwitch order={shelfOrder} onChange={setShelfOrder} /></span>
+                  <span className={s.facts}>{fixFactsOf(ledger.fix, states)}</span><FixShelfAbout /><span className={s.end}><ShelfOrderSwitch order={shelfOrder} onChange={setShelfOrder} /></span>
                 </div>
-                <FixShelf shelf={ledger.fix} landed={landedRunsOf(ledger)} order={shelfOrder} onPickDefect={pickDefect} traced={traced} onTrace={setTraced} />
+                <FixShelf shelf={ledger.fix} states={states} order={shelfOrder} onPickDefect={pickDefect} traced={traced} onTrace={setTraced} />
               </section>
             )}
           </div>
@@ -197,7 +198,7 @@ export function LedgerDetail({ ledger, picked: pick, onPickDefect, places = null
           </section>
           <div className={s.chart}><DelveChart ledger={ledger} max={delving ? ledger.running!.max : null} live={delving} onPickDefect={pickDefect} traced={traced} onTrace={setTraced} fold={fold} /><div className={s.chartFoot}><PassTableButton ledger={ledger} /><Checkbox isSelected={fold} onChange={setFold}>Fold resolved passes</Checkbox></div></div>
         </div>
-        <DefectCallout ledger={ledger} id={traced} at={pointer} />
+        <DefectCallout ledger={ledger} states={states} id={traced} at={pointer} />
       </header>
       <FilesSplit id={ledger.area}>
       <div ref={scroll} className={s.scroll}>

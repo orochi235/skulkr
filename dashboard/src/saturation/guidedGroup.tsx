@@ -1,6 +1,6 @@
 import { AreaName } from './areaNames';
 import { FixShelf } from './FixShelf';
-import { landedRunsOf } from './fixStatus';
+import { defectStatesOf } from './fixStatus';
 import type { Stat } from './LedgerHero';
 import type { GuidedRun, SaturationLedger } from './saturation.types';
 import s from './RunRow.module.css';
@@ -47,7 +47,7 @@ export function GroupShelves({ members, onPickDefect, traced, onTrace }: {
       {members.filter((l) => l.fix).map((l) => (
         <div key={l.id}>
           <div className={s.shelfArea}><AreaName id={l.id} /></div>
-          <FixShelf shelf={l.fix!} landed={landedRunsOf(l)} onPickDefect={(id) => onPickDefect(l.id, id)} traced={traced} onTrace={onTrace} />
+          <FixShelf shelf={l.fix!} states={defectStatesOf(l)} onPickDefect={(id) => onPickDefect(l.id, id)} traced={traced} onTrace={onTrace} />
         </div>
       ))}
     </div>
