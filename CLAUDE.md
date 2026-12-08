@@ -280,6 +280,9 @@ weasel cutover.
     (docs/scour.md "Subareas", Mike, 2026-12-07).
   - a guided batch's `not fixed`, which says only that no commit named the defect, leaving its registry line open
     rather than `declined` (Mike, 2026-12-07).
+  - the GUI probe run on the fleet where the verify runs there, and a removed worktree kept as one of up to 4 spares
+    under `.worktrees/.spare-<k>` that the next tree is checked out from (`src/treePool.mjs`; Mike, 2026-12-07: "everything
+    should be running on the fucking fleet").
   Everything else stays at parity.
 - Never run a real round from here against a project without being asked: a run spends money and fast-forwards
   that project's `main`.

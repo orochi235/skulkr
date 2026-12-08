@@ -4,13 +4,14 @@
  * fast-forwarded when it is green. The names come from the config's `naming`.
  */
 import { execFileSync, spawn } from 'node:child_process';
-import { cpSync, createWriteStream, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, createWriteStream, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { configBaseOf } from './config.mjs';
 import { partitionAt, writePartition } from './partition.mjs';
 import { appendRecordRow, roundReadme } from './record.mjs';
 import { writeRegistry } from './registry.mjs';
 import { landingEnv } from './runner/index.mjs';
+import { dropTree, keepSpare, takeSpare } from './treePool.mjs';
 
 /** How long a git command that met another git's lock waits before each retry. */
 export const LOCK_RETRY_MS = [500, 1000, 2000];
@@ -57,15 +58,15 @@ const tryGit = (git, ...args) => {
 export const addWorktree = (root, name, ref, branch) => {
   const path = join(root, '.worktrees', name);
   if (existsSync(path)) removeWorktree(root, path);
+  if (takeSpare(gitIn, root, path, ref, branch)) return path;
   // -B: a resumed round makes its branches again from the same commit and patches.
   gitIn(root)('worktree', 'add', ...(branch ? ['-B', branch] : ['--detach']), path, ref);
   return path;
 };
 
+/** The tree at `path` gone from where it was: kept as a spare for the next tree where there is room, else deleted. */
 export const removeWorktree = (root, path) => {
-  tryGit(gitIn(root), 'worktree', 'remove', '--force', path);
-  rmSync(path, { recursive: true, force: true });
-  tryGit(gitIn(root), 'worktree', 'prune');
+  if (!keepSpare(gitIn, root, path)) dropTree(gitIn, root, path);
 };
 
 /**
