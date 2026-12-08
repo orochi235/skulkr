@@ -17,10 +17,10 @@ describe("the defects table's groups", () => {
   it('shows every cycle with none picked, a set-aside ledger\'s defects under their own heads', () => {
     const area = { ...ledgerWith([defect('D1')]), id: 'a' } as SaturationLedger;
     const aside = { ...ledgerWith([defect('D1'), defect('D2')]), id: 'a.e368628b30' } as SaturationLedger;
-    expect(tableGroupsOf(area, area, null, [aside]).map((g) => [g.label, g.of.id, g.rows.length])).toEqual([
+    expect(tableGroupsOf(area, null, [aside]).map((g) => [g.label, g.of.id, g.rows.length])).toEqual([
       ['Unresolved', 'a', 1], ['Unresolved, set aside in a.e368628b30', 'a.e368628b30', 2],
     ]);
-    expect(tableGroupsOf(area, area, [1, 1], [aside]).map((g) => g.of.id)).toEqual(['a']);
+    expect(tableGroupsOf(area, [1, 1], [aside]).map((g) => g.of.id)).toEqual(['a']);
   });
 
   it("dates a resolved defect by its registry line, else by the ruling over its fix verdict, on the viewer's clock", () => {

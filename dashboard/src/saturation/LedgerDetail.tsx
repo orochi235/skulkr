@@ -82,8 +82,8 @@ export const defectGroupsOf = (ledger: SaturationLedger) => {
 };
 
 /** The table's groups, each with the ledger `of` it: `tabled`'s (the area's `ledger`, or a set-aside one a picked cycle
- *  read), cut to `passes` when one cycle of `ledger` is picked; with none, then each `aside` ledger's under its own heads. */
-export const tableGroupsOf = (tabled: SaturationLedger, ledger: SaturationLedger, passes: readonly [number, number] | null, aside: readonly SaturationLedger[]) => {
+ *  read), cut to `passes` when one cycle is picked; with none, then each `aside` ledger's under its own heads. */
+export const tableGroupsOf = (tabled: SaturationLedger, passes: readonly [number, number] | null, aside: readonly SaturationLedger[]) => {
   const all = defectGroupsOf(tabled).map((g) => ({ ...g, of: tabled }));
   if (!passes) {
     return [...all, ...aside.flatMap((l) => defectGroupsOf(l).map((g) => ({ ...g, label: `${g.label}, set aside in ${l.id}`, of: l })))];
@@ -166,7 +166,7 @@ export function LedgerDetail({ ledger, picked: pick, onPickDefect, places = null
   // With no cycle picked, every cycle's: the area's ledger, then each ledger a fresh delve set aside, under its own heads.
   const aside = useMemo(() => (cycle !== null ? [] : [...new Set(cycleOptions.map((o) => o.ledger))]
     .flatMap((id) => (id && id !== ledger.id ? ledgers.filter((l) => l.id === id) : []))), [cycle, cycleOptions, ledger.id, ledgers]);
-  const groups = useMemo(() => tableGroupsOf(tabled, ledger, passes, aside), [tabled, passes, aside, ledger]);
+  const groups = useMemo(() => tableGroupsOf(tabled, passes, aside), [tabled, passes, aside]);
   const columnsOf = useMemo(() => new Map([...new Set(groups.map((g) => g.of))].map((l) => {
     const open = columnsFor(l.fix, defectStatesOf(l), new Map(ejected.filter((e) => e.area === l.id).map((e) => [e.id, e])));
     return [l, { open, closed: resolvedColumnsFor(open, l.fix) }] as const;
