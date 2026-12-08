@@ -12,6 +12,7 @@ import { liveDrainOf } from './scourCut.mjs';
 import { landed as hasLanded } from './scourCycles.mjs';
 import { fixRunsIn } from './scourFixStatus.mjs';
 import { formerIdsAt, formerNamesIn, namesFileOf, renamesIn } from './scourIds.mjs';
+import { driftLinesFor, nameDriftAt } from './scourNameDrift.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
 import { renameClashesAt, renamePlanIn, renamesPendingIn, unfrozenDefaultsAt } from './scourRenamePlan.mjs';
 import { trainOf } from './scourTrain.mjs';
@@ -115,6 +116,7 @@ export const renameCommand = (cfg, root, words, { apply = false }, say) => {
   for (const { from, to } of plan.landed) say(`land    ${from} → ${to}`);
   for (const { path } of plan.rewrites) say(`rewrite ${path}`);
   for (const path of plan.conflicts) say(`taken   ${path}`);
+  for (const line of driftLinesFor(nameDriftAt(cfg, root))) say(line);
   const refusals = renameRefusalsIn(cfg);
   for (const why of refusals) say(`busy    ${why}`);
   say(`${countOf(Object.keys(defaults).length, 'default name')} to freeze, ${countOf(plan.moves.length, 'state path')} and ${countOf(plan.landed.length, 'landed ledger directory', 'landed ledger directories')} to move, ${countOf(plan.rewrites.length, 'file')} to rewrite`);
