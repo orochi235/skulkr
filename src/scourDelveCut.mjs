@@ -59,7 +59,7 @@ export const liveDelveDrainOf = (cfg) => liveDrainOf(cfg, 'delve');
  * ends is not replaced, and it ends with its last. A delve that dies before taking its lease puts its area back and
  * stops the drain.
  */
-export const drainDelveCut = async (cfg, { root, say, lanes = () => lanesOf(cfg).delves, refill = () => lanesOf(cfg).delveRefill, liveDelves = () => liveScoursIn(cfg, 'delve'), pollMs = 30_000 }) => {
+export const drainDelveCut = async (cfg, { root, say, lanes = () => lanesOf(cfg).delves, refill = () => lanesOf(cfg).delveRefill, liveDelves = () => liveScoursIn(cfg, 'delve'), holds = (area) => holdsFilesAt(cfg, root, area), pollMs = 30_000 }) => {
   if (!cfg.file) throw new Error('the delve drain starts its delves with --config, and this config has no file');
   const logOf = (area) => join(scourStateDirOf(cfg), `delve-${area}.log`);
   return drainCut(cfg, 'delve', {
@@ -75,7 +75,7 @@ export const drainDelveCut = async (cfg, { root, say, lanes = () => lanesOf(cfg)
       await carryPendingIn(cfg, root).then(({ carried }) => carried.length && say(`delve cut: carried ${carried.map((x) => `${x.from} → ${x.to.join(', ')}`).join('; ')}`), (e) => say(`delve cut: carry failed: ${e.message}`));
       writeCut(cfg, 'delve', cutOf(cfg, 'delve').filter((id) => id !== area));
       if (bumpsOf(cfg).delve.includes(area)) bump(cfg, 'delve', [area], true);
-      if (!holdsFilesAt(cfg, root, area)) { say(`delve cut: ${area} holds no files; dropped`); return null; }
+      if (!holds(area)) { say(`delve cut: ${area} holds no files; dropped`); return null; }
       const sources = delveSourcesFor(cfg, area);
       const own = cutSourcesOf(cfg);
       if (area in own) {

@@ -235,9 +235,9 @@ export const fixQueueLines = (rows) => {
  * delve: a spot fix's bump leaves its area heading the delve queue for someone to start. Ends once nothing above the cut
  * is queued and the runs it started have ended, so the cut is back at the top. With `refill()` false it starts none past
  * its first `lanes()`, and ends with its last.
- * @param {{ lanes?: () => number, refill?: () => boolean, ready?: boolean, liveFixes?: () => string[], landing?: (area: string) => boolean, next?: () => string | undefined, root: string, say: (line: string) => void, pollMs?: number }} opts
+ * @param {{ lanes?: () => number, refill?: () => boolean, ready?: boolean, liveFixes?: () => string[], landing?: (area: string) => boolean, next?: () => string | undefined, holds?: (area: string) => boolean, root: string, say: (line: string) => void, pollMs?: number }} opts
  */
-export const drainFixQueue = async (cfg, { lanes = () => 1, refill = () => true, ready = false, liveFixes = () => liveFixesIn(cfg), landing = (area) => isLanding(cfg, area), next = () => undefined, settle = () => undefined, root, say, pollMs = 30_000 }) => {
+export const drainFixQueue = async (cfg, { lanes = () => 1, refill = () => true, ready = false, liveFixes = () => liveFixesIn(cfg), landing = (area) => isLanding(cfg, area), next = () => undefined, settle = () => undefined, holds = (area) => holdsFilesAt(cfg, root, area), root, say, pollMs = 30_000 }) => {
   if (!cfg.file) throw new Error('the fix queue starts its runs with --config, and this config has no file');
   const logOf = (area) => join(scourStateDirOf(cfg), `fix-${area}.log`);
   return drainCut(cfg, 'fix', {
@@ -270,7 +270,7 @@ export const drainFixQueue = async (cfg, { lanes = () => 1, refill = () => true,
       dropFromFixQueue(cfg, [area]);
       writeCut(cfg, 'fix', cutOf(cfg, 'fix').filter((id) => id !== area));
       if (live.includes(area)) { say(`fix queue: ${area} already has a live fix run; dropped`); return null; }
-      if (!holdsFilesAt(cfg, root, area)) { say(`fix queue: ${area} holds no files; dropped`); return null; }
+      if (!holds(area)) { say(`fix queue: ${area} holds no files; dropped`); return null; }
       // An area its delve paused for one defect found again and again gets a spot fix of that defect alone, unless spot
       // fixes are by hand: the pause holds back only its delve, so the area is fixed whole and its hold lets go.
       const hand = cfg.saturate.spotFix === 'hand';

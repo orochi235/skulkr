@@ -34,11 +34,21 @@ describe("the delve queue's cut", () => {
     const cfg = { ...cfgIn(), file: '/nonexistent/config.mjs' };
     writeDelveCut(cfg, ['a', 'b']);
     const said: string[] = [];
-    await expect(drainDelveCut(cfg, { root: cfg.state, say: (l: string) => said.push(l), liveDelves: () => [], pollMs: 1 }))
+    await expect(drainDelveCut(cfg, { root: cfg.state, say: (l: string) => said.push(l), liveDelves: () => [], holds: () => true, pollMs: 1 }))
       .rejects.toThrow(/died before it started/);
     expect(delveCutOf(cfg)).toEqual(['a', 'b']);
     expect(said.find((l) => l.startsWith('delve cut: started'))).toMatch(/^delve cut: started a on claude /);
     expect(liveDelveDrainOf(cfg)).toBeNull();
+  });
+
+  it('drops an area holding no files from the cut without starting it', async () => {
+    const cfg = { ...cfgIn(), file: '/nonexistent/config.mjs' };
+    writeDelveCut(cfg, ['a']);
+    const said: string[] = [];
+    await drainDelveCut(cfg, { root: cfg.state, say: (l: string) => said.push(l), liveDelves: () => [], holds: () => false, pollMs: 1 });
+    expect(said).toContain('delve cut: a holds no files; dropped');
+    expect(said.some((l) => l.startsWith('delve cut: started'))).toBe(false);
+    expect(delveCutOf(cfg)).toEqual([]);
   });
 
   it('starts none past its first lanes with refills off, ending with its last', async () => {
@@ -75,7 +85,7 @@ describe("the delve queue's cut", () => {
     setLanes(cfg, { delveSources: ['claude', 'codex'] });
     expect(delveSourcesFor(cfg, 'b')).toEqual(['claude', 'codex']);
     const said: string[] = [];
-    await expect(drainDelveCut(cfg, { root: cfg.state, say: (l: string) => said.push(l), liveDelves: () => [], pollMs: 1 })).rejects.toThrow();
+    await expect(drainDelveCut(cfg, { root: cfg.state, say: (l: string) => said.push(l), liveDelves: () => [], holds: () => true, pollMs: 1 })).rejects.toThrow();
     expect(said.find((l) => l.startsWith('delve cut: started'))).toMatch(/^delve cut: started a on codex /);
     expect(cutSourcesOf(cfg)).toEqual({});
   });
