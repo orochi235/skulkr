@@ -10,7 +10,7 @@ On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. **First, from `~/sr
 Commit each verified change on `main` without asking (Mike, 2026-11-27). Other sessions (skulkr-ba, skulkr-af) work
 in this checkout: stage by file, never a directory.
 
-## Five guided fixes and the brief change (2026-12-08, session skulkr-e5)
+## Five guided fixes and the brief change (2026-12-08, session skulkr-c1)
 
 Mike (2026-12-08 ~13:40), word for word: "let's do 5 guided fixes on weasel areas with the most defects" (**kouhai
 t-1070**). The number: each area's open defects on `scour queue ls --tenant weasel`. Rounds: 393
