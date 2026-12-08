@@ -29,25 +29,23 @@ description: mount `autoValue` twice again, or a separate string prop?). 406 D2 
 published `KneadPathOptions` unasked (2e79549a1d).
 
 **Third ten (kouhai t-1079):** Mike: "let's do another 10 guided fixes". Landed: 408 (`main` 6ac3624647). Landing
-when skulkr-bf passed the baton (their `--land` processes were its children and may have died with it; if `scour guide
-ls --tenant weasel` shows one without a live pid, run `scour guide <area> --land --tenant weasel` from ~/src/weasel
-again): 398 `labkit.annotations.part2` (its verify had trouble launching: "did not launch on local (launch 1 of 3)"),
-409 `font.registry`, 410 `gestures_3`, 411 `gestures.grammar`, 412 `path-tools.fillet`. 413 `prefs-schema.conditions`
-was still fixing in a skulkr-bf subagent: take it with `scour guide prefs-schema.conditions --take --tenant weasel`,
-then a fresh fixer subagent on its brief (`examples/weasel/guided/fill.sh 413 prefs-schema.conditions`), told to pick
-up from the branch's existing commits. 414-417 are skulkr-c8's. Logs:
-/private/tmp/claude-501/s/416300363788/scratchpad/land<run>.log. Rulings are recorded for every already-fixed or
-not-a-defect finding so far. Questions for Mike: 408 D9 (scene `History` depth and entries from the open journal, or
+(session skulkr-64, logs `land<run>.log` in /private/tmp/claude-501/s/416300363788/scratchpad/, 413's in
+/private/tmp/claude-501/s/894241795770/scratchpad/): 409 `font.registry`, 410 `gestures_3`, 411 `gestures.grammar`,
+412 `path-tools.fillet`, 413 `prefs-schema.conditions` (D18 ruled fixed in 82c4a6e258). **398 `labkit.annotations.part2`
+is stopped:** its GUI verify loops in `AnnotationOptions.stories.tsx > Drawing Tool` ("Maximum update depth exceeded")
+until its timeout, and skulkr read each timeout as "did not launch" and relaunched it (fixed in 3094dc8). A fixer
+subagent is fixing the loop on its branch (worktree `.worktrees/audit-scour-guide398`); then `--land` it again.
+414-417 are skulkr-c8's. Questions for Mike: 408 D9 (scene `History` depth and entries from the open journal, or
 can-undo from the engine? each breaks a caller), 408 D18 (widen core's published `ResolvedPaintFields`?), 409 D22
 (change `glyphNeedsArea`'s published signature to take the full UV-to-pixel transform, for shear?), 412 D4 (the fixer
-judged it not a defect and declined the ruling's mechanism: re-rule dismiss, or apply it?).
+judged it not a defect and declined the ruling's mechanism: re-rule dismiss, or apply it?), 413 D9 (an empty group key
+now throws from `prefLeaves`, in weasel `docs/unruled.md`).
 
-**A landing that leaves its area's ledger where it was (kouhai t-1083; Mike 2026-12-08 ~19:00: "nothing ever updated
-the ledger and/or dashboard"):** 408 landed (`main` 6ac3624647; its log ends `land: main fast-forwarded to 6ac3624647
-and pushed to origin`), but its log has no `ledger: <area> moves to <sha>` line, which 394's and 397's had, and `scour
-ls --json` still shows `core.core.scene.history` at commit 24267f500e with `fixLandings [{run: 408, after: 11}]`. Find
-why the move was skipped (`src/scourMove.mjs`, `saturateLand.mjs`), fix it, move 408's ledger, and check the Scour
-page then shows the landing. Fix it in this session's successor, not filed (Mike's complaint rule).
+**408's ledger did move (t-1083, settled):** its log's `ledger: core.core.scene.history moves to 6ac3624647` came at
+18:08, then a spot settle moved it to 0d094b607a; the Scour page shows the area heading the delve queue with D9 and
+D18 open. What read as unmoved was `scour ls --json`'s `commit`, the ledger's identity, which never moves; the listing
+now carries `reviewAt` (985ce78). The dashboard's ~10-minute lag at the same time came under a load average near 100,
+with no failed build in its log.
 
 **Fixed (t-1080, 7414649):** the fix queue lists every area with defects open to fix, queued or not; blits shows 35.
 
