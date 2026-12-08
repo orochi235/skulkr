@@ -10,6 +10,33 @@ On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. **First, from `~/sr
 Commit each verified change on `main` without asking (Mike, 2026-11-27). Other sessions (skulkr-ba, skulkr-af) work
 in this checkout: stage by file, never a directory.
 
+## Five guided fixes and the brief change (2026-12-08, session skulkr-e5)
+
+Mike (2026-12-08 ~13:40), word for word: "let's do 5 guided fixes on weasel areas with the most defects" (**kouhai
+t-1070**). The number: each area's open defects on `scour queue ls --tenant weasel`. Rounds: 393
+`labkit.config.nodes` (landed, weasel cc4e70052f), 395 `guides.layout.strategies` (landed, 8e2f2df107), 394
+`labkit.config.resolve` and 396 `hud.react` (landing together after 394's verify failure was fixed), 397
+`ui.components.actions` (landing). Logs: `/private/tmp/claude-501/s/498546743324/scratchpad/land394b.log`, `land396.log`, `land397.log`. **Next:** wait each with
+the grep below; on a failed verify follow step 4 (the fixers are gone: fix it in a fresh subagent on the same branch);
+then settle t-1070 and tell Mike. Every rule call and leftover is recorded (rulings, weasel TODO d7e488a5c5).
+
+Decided today (Mike): reviewers and fixers steer away from runtime checks for inputs the types exclude, toward
+type-level fixes (briefs 0bc7992; "they also slowed library perf by 10-20% from all of the extra checks"); fixers fix
+where the wrong value first arises, not with late guards (cb86caa); weasel overrides the first part as an engine,
+every value its types accept must work (5aeb40f, another session). Declined: dev-only checks in blits ("nah, leave it
+for now"). A benchmark joins a gate only if it runs in seconds. The guided scripts now live in
+`examples/weasel/guided/` (54abd12, e9aa753).
+
+**Waiting on Mike:** should forge support dotted story arg names (394's fix makes one throw when its panel answers)?
+Which area's stop-gates chart shows the fix line at 5 instead of 4 (393's `labkit.config.nodes` is at 5 by design,
+landed after pass 5)? Which seam change he expected the dashboard to show (weasel is served live from ~/src/weasel
+main; its last seam look is 94ab53185b). Unruled fixer calls are in weasel's `docs/unruled.md` under "Audit scour fix
+393", "394"-era D10, "396", and 395's D5, D7, D20.
+
+Also: the dashboard's dev server misses file edits (TODO P1; `emilia restart skulkr/dashboard` until fixed). The
+reviewer-kind comparison (600 sampled findings, Haiku-labeled) is in `/private/tmp/claude-501/s/498546743324/scratchpad/cls/`; rerun it on post-brief findings
+after a few delves to see whether the change worked. blits has two unpushed commits (`git -C ~/src/blits log @{u}..`).
+
 ## Overnight guided fixes (2026-12-06, sessions skulkr-a2 then its successor)
 
 Mike (2026-12-06 ~00:50), word for word: "i'm going to bed. do up to 20 guided fix rounds overnight, passing the baton
