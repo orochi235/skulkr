@@ -26,7 +26,8 @@ What you write ships under the repo owner's name.
 ## For each distinct finding
 
 1. Verify it against the code. A reviewer can be wrong; a finding contradicted by `docs/unruled.md` is not a
-   defect.
+   defect. A finding about a value the declared types allow but no code in the repository or documented use
+   produces is `not a defect (input the types exclude)`.
 2. Reproduce it before you fix it, and keep the reproduction as a test only when it pins behavior someone relies on:
    a documented contract, a scenario a user or another package can hit, or a mistake likely to come back. A
    degenerate input no caller passes (NaN, an empty string, a negative size) gets no permanent test: check the fix
@@ -43,8 +44,13 @@ What you write ships under the repo owner's name.
    does, for a reader with no session context; end the message with `Co-Authored-By: {{coAuthor}}`.
    Each fix that a consumer could notice gets its own changeset — read "Writing a changeset" in
    `docs/releasing.md` first; `npm run check:changesets` must pass.
-5. A finding that needs a behavior call nobody has made: make the strict call (misuse throws or warns, with an
-   opt-in override), record it in `docs/unruled.md` in that file's format, and say so in your report.
+5. Fix misuse in the types before the runtime: a discriminated union, separate variants, a narrower parameter. A check
+   that throws or warns goes only where untrusted input enters (parsing, loading, a public entry point), once, and
+   never on a path that runs per frame, per render, or per element: there it costs every caller to catch one who
+   doesn't exist. A fix that changes a published type is a question, not a reason to add a check.
+6. A finding that needs a behavior call nobody has made: make the strict call, in the types where you can (misuse
+   throws or warns, with an opt-in override, where you can't), record it in `docs/unruled.md` in that file's format,
+   and say so in your report.
 
 ## Carried findings
 

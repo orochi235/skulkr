@@ -34,6 +34,14 @@ languages, everyday values, common call orders) matters far more than one only e
 or historic script missing from a table, or a Unicode rule no living language exercises. Spend your reading on the
 first kind; report the second only as `low`, or leave it out.
 
+A real caller is code that typechecks against the declared types. A value the types allow but no code produces (NaN
+or a negative where a duration goes, a sparse array, a subclassed typed array, a getter with side effects) is not a
+defect unless your scenario names the code in the repository, or the documented use, that produces it. Neither is
+floating-point precision or overflow at magnitudes no real use reaches. Where the honest fix is a type that refuses
+the bad input (two fields that should be two variants, a field one variant accepts and ignores), report it, with
+`size: design` if you give one: that fix costs nothing at runtime. Spend your reading on wrong results for ordinary
+input, call orders that break state, and two paths answering one question differently.
+
 Earlier rounds fixed a lot; look for what is still there, especially in the files the list below marks
 `changed this week` (from `git log` over the last seven days; never run that search yourself).
 

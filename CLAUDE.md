@@ -289,6 +289,9 @@ weasel cutover.
     file the landing changes or it takes a merge commit (README "Landing", Mike, 2026-12-07).
   - each tenant's gates queued in a fleet queue of its own, so weasel's landing gate and review holds no longer wait on
     another tenant's gate (README "Continuous rounds", Mike, 2026-12-07).
+  - weasel's reviewer taking a real caller as code that typechecks against the declared types, leaving out values no
+    code produces and precision no use reaches; and its fixer narrowing types before adding a runtime check, a check
+    only where untrusted input enters and never on a per-frame, per-render, or per-element path (Mike, 2026-12-08).
   Everything else stays at parity.
 - Never run a real round from here against a project without being asked: a run spends money and fast-forwards
   that project's `main`.
