@@ -91,5 +91,7 @@ describe('laneFixedOf', () => {
     expect(laneFixedOf('a', 'scour7-a-b1', live)).toBe(2);
     expect(laneFixedOf('b', 'scour7-b-b1', live)).toBeNull();
     expect(laneFixedOf('a', 'audit7-a', live)).toBeNull();
+    // A guided group's second run lands its group's branch, named for the first run.
+    expect(laneFixedOf('a', 'scour6-group-b1', live, 7)).toBe(2);
   });
 });

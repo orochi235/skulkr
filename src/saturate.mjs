@@ -393,8 +393,8 @@ export const saturateCommand = async (cfgIn, runner, root, argv, say = (line) =>
       const areaLines = areaLinesAt(cfg, root, cfg.git.main);
       const landings = landingsIn(cfg, list);
       for (const g of landings) {
-        const leader = list.find((l) => l.running?.pid === g.pid);
-        if (leader) Object.assign(leader.running, { landing: g.stage, landingRepairs: g.repairs });
+        // A guided group's areas share one landing process, so each of them wears its stage.
+        for (const l of list) if (l.running?.pid === g.pid) Object.assign(l.running, { landing: g.stage, landingRepairs: g.repairs });
       }
       clearStaleLocks(cfg);
       const rulings = rulingsUnder(cfg, root);

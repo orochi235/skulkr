@@ -93,10 +93,10 @@ function SpotLanding({ batch: b, card, stamp, onPickDefect }: {
   );
 }
 
-/** How many defects lane `branch`'s fix run (`scour<N>-…`) fixed in `area`, by its live ledger's shelf (`live`); null
- *  where the branch names no run or its area is not live. */
-export const laneFixedOf = (area: string | null, branch: string, live: readonly SaturationLedger[]): number | null => {
-  const run = Number(/^scour(\d+)-/.exec(branch)?.[1]);
+/** How many defects lane `branch`'s fix run (`lane`, else the branch's `scour<N>-…`) fixed in `area`, by its live
+ *  ledger's shelf (`live`); null where neither names a run or its area is not live. */
+export const laneFixedOf = (area: string | null, branch: string, live: readonly SaturationLedger[], lane?: number): number | null => {
+  const run = lane ?? Number(/^scour(\d+)-/.exec(branch)?.[1]);
   const shelf = live.find((l) => l.id === area)?.fix;
   if (!run || !shelf) return null;
   return Object.values(shelf.statuses).filter((e) => e.run === run && e.status === 'fixed').length;
@@ -127,10 +127,10 @@ export function LandingPanel({ landings, waiting, guided = { runs: [], stale: []
             {stamp && <Activity landing={l} stamp={stamp} />}
             <ul className={s.list}>
               {l.lanes.map((x) => (
-                <Pick key={x.branch} area={x.area} onPick={onPick} className={s.row}>
+                <Pick key={`${x.branch} ${x.run ?? ''}`} area={x.area} onPick={onPick} className={s.row}>
                   <span className={s.area}>{x.area ? <AreaName id={x.area} /> : x.branch}</span>
                   {x.out && <span className={x.out === 'left out' ? s.stuck : s.ready}>{x.out}</span>}
-                  <span className={s.figure}>{laneFiguresOf(laneFixedOf(x.area, x.branch, live), x.commits)}</span>
+                  <span className={s.figure}>{laneFiguresOf(laneFixedOf(x.area, x.branch, live, x.run), x.commits)}</span>
                 </Pick>
               ))}
             </ul>

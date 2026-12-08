@@ -336,7 +336,7 @@ export interface ScourLanding {
   readonly steps?: readonly { readonly at: string; readonly text: string }[];
   readonly batch: string | null;
   /** Each branch it lands; `out`, what its capstone did to it, once a line says (none from an older service). */
-  readonly lanes: readonly { readonly area: string | null; readonly branch: string; readonly commits: number | null; readonly out?: 'left out' | 'repaired' | null }[];
+  readonly lanes: readonly { readonly area: string | null; readonly branch: string; readonly run?: number; readonly commits: number | null; readonly out?: 'left out' | 'repaired' | null }[];
 }
 
 /** Who holds a scour area's lock: a Claude Code or Codex `session` when it names one, else its `pid`. */

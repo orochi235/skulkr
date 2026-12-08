@@ -13,7 +13,7 @@ import { branchTipIn, fixBranchesOf } from './scourFixBase.mjs';
 import { runsIn } from './scourLand.mjs';
 import { trainOf } from './scourTrain.mjs';
 
-const LANE = /^land: (\S+), (\d+) commits from fix runs [\d, ]+, onto /;
+const LANE = /^land: (\S+), (\d+) commits from fix runs ([\d, ]+), onto /;
 const JOINS = /^train: (\S+) joins (\S+)'s landing/;
 const ALONE = /^train: .*; landing alone$/;
 const BATCH = /committed on (batch\/\S+) at /;
@@ -53,7 +53,7 @@ const stageOf = (text) => STAGES.find(([, re]) => re.test(text))?.[0] ?? null;
 /**
  * The landing a fix run's log (`<iso> <text>` lines) shows it leading: `stage` and `line`, its newest landing line and
  * that line's stage; `since`, when its first landing line was written; `batch`, the batch branch once its record says;
- * `lanes`, each branch its `land:` lines merge (`{ branch, commits }`). Null while it has not reached its landing, or
+ * `lanes`, each branch its `land:` lines merge (`{ branch, run, commits }`, `run` the first fix run its line names). Null while it has not reached its landing, or
  * when it rides another run's (`train: … joins`) and has not fallen back to landing alone. `at` is when it last wrote
  * any line, `steps` its newest lines (`{ at, text }`), and each lane's `out` is `left out` or `repaired` once a line
  * says so.
@@ -86,7 +86,7 @@ export const landingOfLog = (lines) => {
     batch: tail.map((l) => BATCH.exec(l.text)?.[1]).filter(Boolean).at(-1) ?? null,
     lanes: tail.flatMap((l) => {
       const m = LANE.exec(l.text);
-      return m ? [{ branch: m[1], commits: Number(m[2]), out: outOf(m[1]) }] : [];
+      return m ? [{ branch: m[1], run: Number(m[3].split(',')[0]), commits: Number(m[2]), out: outOf(m[1]) }] : [];
     }),
   };
 };
@@ -101,6 +101,8 @@ export const landingsIn = (cfg, list) => {
   const train = trainOf(cfg);
   const former = formerIdsIn(cfg, cfg.root);
   const byBranch = new Map();
+  // A guided group lands one branch once per run, so a lane's run names its area.
+  const byRun = new Map(list.filter((l) => l.running?.run != null).map((l) => [l.running.run, l.area]));
   return list.filter((l) => l.running?.does === 'fix').flatMap((l) => {
     const path = scourLogOf(cfg, l.id);
     const led = train?.pid === l.running.pid ? [train.leader, ...train.riders] : [];
@@ -112,7 +114,7 @@ export const landingsIn = (cfg, list) => {
       : led.length ? led.map((r) => ({ branch: r.branch, commits: null })) : [];
     const run = l.running.run ?? null;
     const repairs = run === null ? [] : repairsIn(join(scourStateDirOf(cfg), `fix-${run}`, 'jobs'), landing, former);
-    return [{ ...landing, repairs, area: l.area, run, pid: l.running.pid, lanes:lanes.map((x) => ({ ...x, area: byBranch.get(x.branch) ?? areaOfBranch(x.branch, former) })) }];
+    return [{ ...landing, repairs, area: l.area, run, pid: l.running.pid, lanes:lanes.map((x) => ({ ...x, area: byBranch.get(x.branch) ?? byRun.get(x.run) ?? areaOfBranch(x.branch, former) })) }];
   }).sort((a, b) => b.since.localeCompare(a.since));
 };
 
