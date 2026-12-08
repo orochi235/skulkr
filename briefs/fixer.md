@@ -26,6 +26,10 @@
    no permanent test: check the fix with a throwaway script or a test you delete before committing, and say so on its
    report line. Each test runs on every verify and gate from now on; it has to be worth that.
 3. Fix it, the general way: if the same mistake sits elsewhere in your area, fix those too.
+   Fix the cause, not the symptom: find where the wrong value or state first arises (the code that produces it, the
+   type that admits it, the owner of the invariant it breaks) and fix it there, not with a guard where it finally does
+   harm. A check bolted on downstream leaves every other consumer exposed and costs every call; a fix at the source
+   repairs them all.
 4. Commit each fix on its own, with a subject in the style of this repository's `git log` that says what the
    change does, for a reader with no session context.
 5. Fix misuse in the types before the runtime: a discriminated union, separate variants, a narrower parameter. A check

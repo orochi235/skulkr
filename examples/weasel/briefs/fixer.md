@@ -34,6 +34,10 @@ What you write ships under the repo owner's name.
    with a throwaway script or a test you delete before committing, and say so on its report line. Each test runs on
    every verify and gate from now on; it has to be worth that.
 3. Fix it, the general way: if the same mistake sits elsewhere in your area, fix those too.
+   Fix the cause, not the symptom: find where the wrong value or state first arises (the code that produces it, the
+   type that admits it, the owner of the invariant it breaks) and fix it there, not with a guard where it finally does
+   harm. A check bolted on downstream leaves every other consumer exposed and costs every call; a fix at the source
+   repairs them all.
    Keep functions under 120 lines and source files under 400; `npm run check:size` (about five seconds) reports
    any past those, and is advisory, so it fails nothing. A function at or past the cap is several steps sharing
    one body: decompose it along what owns what, never trim lines to fit.

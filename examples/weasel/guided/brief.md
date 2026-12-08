@@ -30,7 +30,10 @@ What you write ships under the repo owner's name.
 2. Reproduce it with a test that fails before the fix (plain example test beside the code), and keep the test only
    when it pins behavior someone relies on. A degenerate input no caller passes (NaN, an empty string, a negative size)
    gets a throwaway check, never a committed test.
-3. Fix it, the general way: if the same mistake sits elsewhere in this area, fix those too. Keep functions under 120
+3. Fix it, the general way: if the same mistake sits elsewhere in this area, fix those too. Fix the cause, not the
+   symptom: find where the wrong value or state first arises (the code that produces it, the type that admits it, the
+   owner of the invariant it breaks) and fix it there, not with a guard where it finally does harm. A check bolted on
+   downstream leaves every other consumer exposed and costs every call; a fix at the source repairs them all. Keep functions under 120
    lines and files under 400 (`npm run check:size` is advisory; a function past the cap is decomposed along what owns
    what, never trimmed). A key from a variable is read and written through `getOwn`/`setOwn` from
    `@weasel-js/registry`, never `obj[key]` (`npm run check:proto-index` fails any new site).
