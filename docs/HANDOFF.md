@@ -28,16 +28,26 @@ lands. Open questions for Mike: 399 D6 (a lab-element option on routing's publis
 description: mount `autoValue` twice again, or a separate string prop?). 406 D2 added optional `radiusY` to geom's
 published `KneadPathOptions` unasked (2e79549a1d).
 
-**Third ten (kouhai t-1079):** Mike: "let's do another 10 guided fixes". 408 `core.core.scene.history` reported (15 of
-18; D10 ruled dismiss) and is landing (`land408.log`). Fixing, a subagent each: 409 `font.registry`, 410 `gestures_3`,
-411 `gestures.grammar`, 412 `path-tools.fillet`, 413 `prefs-schema.conditions`. Still to open: `ui.components.part2_1`,
-`path-tools.outlines`, `quantity.format`, `ui.components.Along.textRuns` (skipped `geom.paths.transform` and
-`ui.components.Badge.component` for their blocking defects). A fixer that dies with its session: `scour guide <area>`
-takes its run back up, or `--take`; fix the rest in a fresh subagent from the brief (`examples/weasel/guided/fill.sh
-<run> <area>`). Open with `examples/weasel/guided/open.sh <area>`; on a report, rule its already-fixed defects
-(`skulkr-rule`), file leftovers in weasel `docs/TODO.md`, then `scour guide <area> --land --tenant weasel` in the
-background. Questions for Mike from 408: D9 (should `History` answer depth and entries from the open journal, or
-can-undo from the engine? each breaks a caller), D18 (widen core's published `ResolvedPaintFields`?).
+**Third ten (kouhai t-1079):** Mike: "let's do another 10 guided fixes". Landed: 408 (`main` 6ac3624647). Landing
+when skulkr-bf passed the baton (their `--land` processes were its children and may have died with it; if `scour guide
+ls --tenant weasel` shows one without a live pid, run `scour guide <area> --land --tenant weasel` from ~/src/weasel
+again): 398 `labkit.annotations.part2` (its verify had trouble launching: "did not launch on local (launch 1 of 3)"),
+409 `font.registry`, 410 `gestures_3`, 411 `gestures.grammar`, 412 `path-tools.fillet`. 413 `prefs-schema.conditions`
+was still fixing in a skulkr-bf subagent: take it with `scour guide prefs-schema.conditions --take --tenant weasel`,
+then a fresh fixer subagent on its brief (`examples/weasel/guided/fill.sh 413 prefs-schema.conditions`), told to pick
+up from the branch's existing commits. 414-417 are skulkr-c8's. Logs:
+/private/tmp/claude-501/s/416300363788/scratchpad/land<run>.log. Rulings are recorded for every already-fixed or
+not-a-defect finding so far. Questions for Mike: 408 D9 (scene `History` depth and entries from the open journal, or
+can-undo from the engine? each breaks a caller), 408 D18 (widen core's published `ResolvedPaintFields`?), 409 D22
+(change `glyphNeedsArea`'s published signature to take the full UV-to-pixel transform, for shear?), 412 D4 (the fixer
+judged it not a defect and declined the ruling's mechanism: re-rule dismiss, or apply it?).
+
+**A landing that leaves its area's ledger where it was (kouhai t-1083; Mike 2026-12-08 ~19:00: "nothing ever updated
+the ledger and/or dashboard"):** 408 landed (`main` 6ac3624647; its log ends `land: main fast-forwarded to 6ac3624647
+and pushed to origin`), but its log has no `ledger: <area> moves to <sha>` line, which 394's and 397's had, and `scour
+ls --json` still shows `core.core.scene.history` at commit 24267f500e with `fixLandings [{run: 408, after: 11}]`. Find
+why the move was skipped (`src/scourMove.mjs`, `saturateLand.mjs`), fix it, move 408's ledger, and check the Scour
+page then shows the landing. Fix it in this session's successor, not filed (Mike's complaint rule).
 
 **Fixed (t-1080, 7414649):** the fix queue lists every area with defects open to fix, queued or not; blits shows 35.
 
