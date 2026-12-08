@@ -256,7 +256,11 @@ export const mainCheckoutBlockIn = (root, main = 'main', tip = null) => {
 };
 
 /** Waits, up to `ms`, for the main checkout to take a fast-forward (`mainCheckoutBlockIn`), saying each new reason it
- *  waits on as a `land: waiting:` line. */
+ *  waits on as a `land: waiting:` line.
+ * @param {string} root
+ * @param {string} main
+ * @param {{ ms: number, pollMs?: number, say: (line: string) => void, tip?: string | null }} opts
+ */
 export const waitForMainCheckout = async (root, main, { ms, pollMs = 30_000, say, tip = null }) => {
   const until = Date.now() + ms;
   let said = null;
