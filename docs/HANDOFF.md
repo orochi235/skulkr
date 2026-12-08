@@ -51,18 +51,9 @@ page then shows the landing. Fix it in this session's successor, not filed (Mike
 
 **Fixed (t-1080, 7414649):** the fix queue lists every area with defects open to fix, queued or not; blits shows 35.
 
-**Close the trivial open defects (kouhai t-1081):** Mike (2026-12-08 ~18:40), word for word: "can we go through the
-list of open defects and remove those that we decided earlier today are trivial?", then "actually, close, not remove".
-Close = `skulkr scour rule <area> <ids…> dismiss --why "<which rule>"` (skulkr-rule skill), never deleting anything.
-"Trivial" is this morning's brief decision, which differs by tenant:
-- blits and windease, the shipped brief (0bc7992, `briefs/`): a value the declared types allow but no code in the repo
-  or documented use produces (NaN or a negative where a duration goes, a sparse array, a subclassed typed array, a
-  getter with side effects), and floating-point precision or overflow at magnitudes no real use reaches.
-- weasel (5aeb40f, `examples/weasel/`): every value its types accept must work, so only a value no type can refuse (NaN,
-  a non-integer where a count goes) that throws or is ignored rather than corrupting state or output, and precision at
-  unreachable magnitudes. A defect whose honest fix is a narrower type is not trivial: it stays open.
-Read each defect's claim, scenario and cited code before closing; when unsure, leave it open. Skip areas a guided run
-holds (`scour guide ls --tenant <t>`). Report counts per tenant and a sample of what closed.
+**Closed the trivial open defects (kouhai t-1081, settled 2026-12-08):** dismissed by `scour rule` with the brief
+rule as `--why`: blits 25 of 230 open, weasel 30 (of 158 keyword candidates among 1,553 open), windease none (no
+scour ledgers). Held open as unsure: weasel path-tools.part3 D20, geom.snap D16 and D18, ui.components.part8_2 D11.
 
 Decided today (Mike): reviewers and fixers steer away from runtime checks for inputs the types exclude, toward
 type-level fixes (briefs 0bc7992; "they also slowed library perf by 10-20% from all of the extra checks"); fixers fix
