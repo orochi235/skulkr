@@ -2,6 +2,13 @@
 
 Open work on skulkr. Each entry says when it closes.
 
+- [ ] (P2) A fix run's record names no model, so cost per model can't be read off it (2026-12-07, Mike: "do we have a
+  handle on how much fixes cost with each model we've used?"). `claude -p` fixers' `jobs/*/fix/claude.json` carry
+  `modelUsage` (all Opus 5.5 so far: 280 jobs, $487, $0.34 per defect fixed, 2026-11-27..12-04); a guided batch's
+  `costUsd` comes from `guidedCostOf` (`src/guidedCost.mjs`), whose transcript read already has `models` but drops
+  them, and it is null for 150 of 205 guided runs (all before 2026-12-07). Closes when each batch records its models
+  and `scour ls` or the dashboard sums cost per defect fixed by model.
+
 - [ ] (P2) A guided group's member is still a plain fix run to `scour fix` (2026-12-07, found building groups,
   `src/scourGuideGroup.mjs`): `scour fix <member> --land` lands that area alone, and after a failed group landing a new
   `scour fix <member>` stacks on the group branch, carrying the other areas' fixes into its own. Closes when `scour fix`

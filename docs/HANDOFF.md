@@ -124,13 +124,20 @@ areas skipping fixing/landing ones). The number it moves: open defects on `scour
 Then Mike (2026-12-07 ~20:00): "let's add another ten to the end of the queue": rounds 370-379, same method, after 369
 (kouhai #ten-more-guided-370s; settle it once 379 lands).
 
-State at skulkr-9f's handoff (~19:30): 360 `ui.components.tools`, 361 `ui.components.Timeline.tracks` landed or
-landing (`land360.log`, `land361.log`); 362 `ui.components.Select` and 363 `ui.components.MotifFrame_2` landing
-(`land362.log`, `land363.log`); 364 `ui.components.CurveEditor.functions` fixing, its fixer a subagent of skulkr-9f,
-so it dies with skulkr-9f: when `scour guide ls --tenant weasel` shows 364 `orphaned`, take it up with
-`node $S scour guide ui.components.CurveEditor.functions --tenant weasel` and start a fresh fixer on `brief-364.md`
-adding "your branch already has commits; `git log main..HEAD` shows the defects done; finish the rest". Next up: 365
-(candidate `labkit.config.nodes` or `labkit.config.hooks`, 21 each). All rulings for 360-363's non-fixes are recorded.
+State at skulkr-f7's handoff (2026-12-07 ~20:15): 360, 361, 362 landed. 363 `ui.components.MotifFrame_2`, 364
+`ui.components.CurveEditor.functions`: each failed its landing verify (`land363b.log`, `land364.log`, both `land: not
+started`); run step 4 (find the failing tests in `fix-N/jobs/*/verify-guided-*/verify.log`, a fresh repair subagent on
+a `brief-N-verify.md` like `brief-363-verify.md`, re-`guide` the area, `--land` again). 363 already had one repair
+(116cb0a901, 011337508c, 20c98af977). 365 `labkit.config.hooks` landing (`land365.log`; D7 dismissed, D9 ruled fixed).
+366 `ui.components.Keycaps.legends` and 367 `labkit.loupe.lite` fixing, their fixers subagents of skulkr-f7: when `guide
+ls` shows them `orphaned`, take them up and start a fresh fixer on `brief-36N.md` with the "your branch already has
+commits" line (see `brief-364b.md`). Then 368-379.
+
+Also skulkr-f7 (2026-12-07): no delve, fix or guided run on an area holding no files (f5d648f; an emptied pinned part is
+no area); a guided run taken back after a failed verify shows fixing, not landing (ebba425); a live run's defects stay
+in its area's open count until it lands (28ab20e). Mike asked about fix cost per model: answered from the records (all
+Opus 5.5), the gap filed in docs/TODO.md. The blits `panel.ui.Plots` hero check is still unseen: the browser timed out
+under load 82.
 
 Told Mike, awaiting his ruling (weasel `docs/unruled.md`): 361 D3 (seeking ruler is a "Playhead" slider), 360 D5 and
 D15. 363's D19 removed an unreleased `inert` on `RootProps` (the body sits in a `<Disabled>` scope instead).
