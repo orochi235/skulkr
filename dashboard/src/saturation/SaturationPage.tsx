@@ -26,7 +26,7 @@ import { goingTextOf } from './LedgerHero';
 import { AccountBadge } from './AccountBadge';
 import { cardedIn, liveInOrder, RunRow } from './RunRow';
 import { SpendTally } from './SpendTally';
-import { HeaderStats, headerStatsOf } from './HeaderStats';
+import { HeaderStats, headerStatsOf, headerTotalsOf } from './HeaderStats';
 import type { FixQueueRow, QueueKind, SaturationLedger, SplitQueueRow } from './saturation.types';
 import { queueIdsFor, readQueueMode, ScourQueue, type QueueMode } from './ScourQueue';
 import { HistoryPanel } from './HistoryList';
@@ -183,16 +183,10 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
   // A picked area no delve has read yet: what scour and rounds know of it, in place of a ledger's detail.
   const unscoured = useMemo(() => (state.status !== 'ready' || !picked || ledger || !areaIds.includes(picked) ? null
     : unscouredInfoOf(picked, subareas, state.areaLines, state.areaTargets, queue, state.planned, map.status === 'ready' ? map.map.areas : [])), [state, picked, ledger, areaIds, subareas, queue, map]);
-  const totals = useMemo(() => ({
-    open: ledgers.reduce((n, l) => n + l.counts.open, 0),
-    fixed: ledgers.reduce((n, l) => n + l.counts.fixed, 0),
-    // A listing from before the count's field reads none.
-    questions: ledgers.reduce((n, l) => n + (l.counts.questions ?? 0), 0),
-  }), [ledgers]);
+  const totals = useMemo(() => headerTotalsOf(ledgers), [ledgers]);
 
   const heading = tenant !== null ? <TenantTitle names={names} current={tenant} onChoose={choose} /> : <AppTitle />;
   const going = goingTextOf(ledgers);
-  const scoured = ledgers.filter((l) => l.id === l.area).length;
   const spots = state.status === 'ready' ? state.fixQueue.filter((r) => r.spot).length : 0;
   const handFixes = state.status === 'ready' && state.handFixes?.batches.length ? state.handFixes : null;
   const spotFixing = handFixes?.batches.at(-1)?.phase === 'fixing';
@@ -200,7 +194,7 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
   const landing = state.status === 'ready' && (state.landings.length > 0 || state.waiting.length > 0 || spotLanding !== null);
   const header = state.status === 'ready' ? (
     <span className={s.stamp}>
-      <HeaderStats stats={headerStatsOf({ scoured, ...totals, spots, ejected: state.status === 'ready' ? state.ejected.length : 0, going: going || null })} tail={<SpendTally ledgers={ledgers} />} />
+      <HeaderStats stats={headerStatsOf({ ...totals, spots, ejected: state.status === 'ready' ? state.ejected.length : 0, going: going || null })} tail={<SpendTally ledgers={ledgers} />} />
       <AccountBadge account={state.account} />
     </span>
   ) : null;

@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { headerStatsOf } from './HeaderStats';
+import { headerStatsOf, headerTotalsOf } from './HeaderStats';
+
+describe('headerTotalsOf', () => {
+  it('counts only areas\' own ledgers, so a set-aside one does not count its carried defects again', () => {
+    const counts = (open: number, fixed: number) => ({ open, fixed, questions: 0 }) as never;
+    const totals = headerTotalsOf([
+      { id: 'a', area: 'a', counts: counts(2, 5) },
+      { id: 'a.44b8f7d83e', area: 'a', counts: counts(30, 4) },
+    ]);
+    expect(totals).toEqual({ scoured: 1, open: 2, fixed: 5, questions: 0 });
+  });
+});
 
 describe('headerStatsOf', () => {
   const base = { scoured: 3, open: 9, fixed: 4, questions: 0, spots: 0, going: null };

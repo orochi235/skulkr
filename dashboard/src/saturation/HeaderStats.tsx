@@ -1,5 +1,6 @@
 import { Icon } from '@weasel-js/ui/components/Icon';
 import type { ReactNode } from 'react';
+import type { ListedLedger } from './saturation.types';
 import { icon } from '../icons.gen';
 import s from './HeaderStats.module.css';
 import { EjectGlyph } from './EjectGlyph';
@@ -27,6 +28,19 @@ export interface HeaderStat {
 export const STAT_GLYPH = { scoured: 'ui:search', open: 'ui:warning', fixed: 'ui:check', questions: 'ui:unknown' } as const satisfies Record<string, Parameters<typeof icon>[0]>;
 
 const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
+
+/** The header's counts over each area's own ledger: one set aside by a split, carry or fresh delve has its defects in
+ *  its successor already, so counting it too would count them twice. */
+export const headerTotalsOf = (ledgers: readonly Pick<ListedLedger, 'id' | 'area' | 'counts'>[]) => {
+  const own = ledgers.filter((l) => l.id === l.area);
+  return {
+    scoured: own.length,
+    open: own.reduce((n, l) => n + l.counts.open, 0),
+    fixed: own.reduce((n, l) => n + l.counts.fixed, 0),
+    // A listing from before the count's field reads none.
+    questions: own.reduce((n, l) => n + (l.counts.questions ?? 0), 0),
+  };
+};
 
 /** The header's stats, each shown only where it has something to say. */
 export function headerStatsOf({ scoured, open, fixed, questions, spots, ejected = 0, going }: {
