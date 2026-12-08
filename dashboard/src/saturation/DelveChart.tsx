@@ -43,7 +43,7 @@ export const foundOutOf = (ledger: SaturationLedger, pass: number): number =>
 
 /** A tile's hover text: which pass, which defect, and for a repeat sighting, the pass that found it first. */
 export const tileTitleOf = (d: SaturationDefect, pass: number, novelty: Novelty, from = 1): string =>
-  `pass ${pass - from + 1} · ${d.id}, ${LABEL[novelty]}${novelty !== 'again' ? '' : d.firstOccasion < from ? ' in an earlier delve' : ` in pass ${d.firstOccasion - from + 1}`} · ${d.claim}`;
+  `pass ${pass - from + 1} · ${d.id}, ${LABEL[novelty]}${novelty !== 'again' || d.firstOccasion === null ? '' : d.firstOccasion < from ? ' in an earlier delve' : ` in pass ${d.firstOccasion - from + 1}`} · ${d.claim}`;
 
 type TileProps = { tile: string; x: number; y: number; className: string; title: string | null; onEnter: () => void; onLeave: () => void; onPick?: (() => void) | undefined };
 
