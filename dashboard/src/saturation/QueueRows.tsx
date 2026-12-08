@@ -13,7 +13,7 @@ export type OrderQueue = (head: readonly string[], keep?: readonly string[]) => 
 export type QueueColumn = { id: string; label: string; num?: boolean; glyph?: Parameters<typeof icon>[0]; tone?: StatTone };
 
 /** A queue's column heads, every one but the place column a sort button cycling ascending, descending and the
- *  queue's own order, the sorted one marked with its direction; a column with a glyph shows it, its word on hover. */
+ *  queue's own order, the sorted one marked with its direction before its title; a column with a glyph shows it, its word on hover. */
 export function QueueHead({ columns, sort, onSort }: {
   columns: readonly QueueColumn[]; sort: QueueSort; onSort: (sort: QueueSort) => void;
 }) {
@@ -28,7 +28,7 @@ export function QueueHead({ columns, sort, onSort }: {
             aria-label={c.glyph ? c.label : undefined}
             title={`${c.glyph ? `${c.label} · ` : ''}${dir === 'desc' ? 'Back to queue order' : `Sort by ${c.label.toLowerCase()}`}`}
             onClick={() => onSort(nextSort(sort, c.id))}>
-            {c.glyph ? <Icon name={icon(c.glyph)} size={12} className={c.tone ? `${s.headGlyph} ${toneClassOf(c.tone)}` : s.headGlyph} /> : c.label}{dir === 'asc' ? ' ↑' : dir === 'desc' ? ' ↓' : ''}
+            {dir === 'asc' ? '↑ ' : dir === 'desc' ? '↓ ' : ''}{c.glyph ? <Icon name={icon(c.glyph)} size={12} className={c.tone ? `${s.headGlyph} ${toneClassOf(c.tone)}` : s.headGlyph} /> : c.label}
           </button>
         );
       })}
