@@ -24,9 +24,16 @@ export const headAfterDrag = (shown: readonly string[], dragged: readonly string
 /** A view sort on a column, or none: the queue's own order. */
 export type QueueSort = { readonly column: string; readonly dir: 'asc' | 'desc' } | null;
 
-/** A column head's click: ascending, then descending, then the queue's own order. */
-export const nextSort = (sort: QueueSort, column: string): QueueSort =>
-  sort?.column !== column ? { column, dir: 'asc' } : sort.dir === 'asc' ? { column, dir: 'desc' } : null;
+/** The direction a column's first click sorts: a numeric column largest first, any other ascending (Mike, 2026-12-08).
+ *  The place column is the queue's own order, which no click sorts. */
+export const firstDirOf = (numeric: boolean): 'asc' | 'desc' => (numeric ? 'desc' : 'asc');
+
+/** A column head's click: its first direction (`firstDirOf`), then the other, then the queue's own order. */
+export const nextSort = (sort: QueueSort, column: string, numeric = false): QueueSort => {
+  const first = firstDirOf(numeric);
+  if (sort?.column !== column) return { column, dir: first };
+  return sort.dir === first ? { column, dir: first === 'asc' ? 'desc' : 'asc' } : null;
+};
 
 /** `rows` sorted by `valueOf` under `sort`, ties keeping queue order. A row with no value, shown as a dash, sorts as -1
  *  (Mike, 2026-12-05). */

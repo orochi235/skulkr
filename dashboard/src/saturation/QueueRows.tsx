@@ -1,7 +1,7 @@
 import { Icon } from '@weasel-js/ui/components/Icon';
 import { icon } from '../icons.gen';
 import { toneClassOf, type StatTone } from './HeaderStats';
-import { nextSort, type QueueSort } from './queueOrder';
+import { firstDirOf, nextSort, type QueueSort } from './queueOrder';
 import s from './ScourQueue.module.css';
 
 /** Sets a queue's order from its head: `head` goes first, in that order (`skulkr scour bump`), those in `keep` only
@@ -26,8 +26,8 @@ export function QueueHead({ columns, sort, onSort }: {
           <button key={c.id} type="button" className={`${s.sort}${c.num ? ` ${s.num}` : ''}${dir ? ` ${s.sorted}` : ''}`}
             aria-sort={dir === 'asc' ? 'ascending' : dir === 'desc' ? 'descending' : 'none'}
             aria-label={c.glyph ? c.label : undefined}
-            title={`${c.glyph ? `${c.label} · ` : ''}${dir === 'desc' ? 'Back to queue order' : `Sort by ${c.label.toLowerCase()}`}`}
-            onClick={() => onSort(nextSort(sort, c.id))}>
+            title={`${c.glyph ? `${c.label} · ` : ''}${dir !== null && dir !== firstDirOf(Boolean(c.num)) ? 'Back to queue order' : `Sort by ${c.label.toLowerCase()}`}`}
+            onClick={() => onSort(nextSort(sort, c.id, Boolean(c.num)))}>
             {dir === 'asc' ? '↑ ' : dir === 'desc' ? '↓ ' : ''}{c.glyph ? <Icon name={icon(c.glyph)} size={12} className={c.tone ? `${s.headGlyph} ${toneClassOf(c.tone)}` : s.headGlyph} /> : c.label}
           </button>
         );

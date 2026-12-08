@@ -27,6 +27,12 @@ describe('nextSort', () => {
     expect(nextSort({ column: 'open', dir: 'desc' }, 'open')).toBeNull();
     expect(nextSort({ column: 'open', dir: 'desc' }, 'area')).toEqual({ column: 'area', dir: 'asc' });
   });
+
+  it('starts a numeric column largest first, then ascending, then queue order', () => {
+    expect(nextSort(null, 'open', true)).toEqual({ column: 'open', dir: 'desc' });
+    expect(nextSort({ column: 'open', dir: 'desc' }, 'open', true)).toEqual({ column: 'open', dir: 'asc' });
+    expect(nextSort({ column: 'open', dir: 'asc' }, 'open', true)).toBeNull();
+  });
 });
 
 describe('sortedRows', () => {
