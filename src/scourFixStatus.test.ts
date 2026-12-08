@@ -64,6 +64,9 @@ describe('a fix plan beside the registry', () => {
     expect(ledger.defects.map(openTestFor(ledger, []))).toEqual([true, false]);
     expect(fixWorkOf(cfg, 'src', [], new Set())?.open).toBe(1);
     expect(fixStatusesFor(ledger, [])).toEqual({ D2: { status: 'moved', run: null, branch: null, why: 'moved to lib D4' } });
+    // A flag or `fix` ruling on it belongs to its receiver, so the donor's shelf still shows it moved.
+    const rulings = { D2: { id: 'D2', ruling: 'fix', why: 'real', date: '2026-12-07T00:00:00.000Z' } };
+    expect(fixShelfOf(cfg, ledger, [], { src: ['D2'] }, new Set(), null, rulings)?.statuses.D2?.status).toBe('moved');
   });
 
   it('leaves out the defects the registry records fixed, on the shelf and in the queue alike', () => {

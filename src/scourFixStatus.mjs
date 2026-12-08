@@ -189,14 +189,16 @@ export const fixShelfOf = (cfg, ledger, runs = fixRunsIn(cfg), flags = scourFlag
     }
     delete statuses[`b${b.n}`];
   }
-  // A person's flag outranks a fix run's verdict: the verdict is what is in doubt.
+  // A person's flag outranks a fix run's verdict: the verdict is what is in doubt. A moved defect is its receiver's to
+  // flag or rule, so neither reopens it here.
   for (const id of flags[ledger.area] ?? []) {
     const was = statuses[id];
+    if (was?.status === 'moved') continue;
     statuses[id] = { status: FLAGGED, run: was?.run ?? null, branch: was?.branch ?? null, verdict: was?.status ?? null, ...(was?.why ? { why: was.why } : {}) };
   }
   for (const r of Object.values(rulings)) {
     const was = statuses[r.id];
-    if (was?.status === 'fixing' || (was?.run != null && (startedOf(was.run) ?? '') > r.date)) continue;
+    if (was?.status === 'fixing' || was?.status === 'moved' || (was?.run != null && (startedOf(was.run) ?? '') > r.date)) continue;
     statuses[r.id] = rulingStatusOf(r, was);
   }
   return {
