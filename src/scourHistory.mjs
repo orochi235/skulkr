@@ -12,6 +12,7 @@ import { ledgerDirOf } from './ledger.mjs';
 import { splitHistoryOf } from './scourSplitHistory.mjs';
 import { guidedProgressIn } from './scourGuideLog.mjs';
 import { seenOutDefectIn } from './saturation.mjs';
+import { rulingsOn } from './scourRulings.mjs';
 
 /** The most lines `history.jsonl` keeps; older ones are dropped as a delve appends. */
 const KEEP = 2000;
@@ -158,10 +159,11 @@ export const withSpotDefect = (r) => {
   return spotDefect ? { ...r, spotDefect } : r;
 };
 
-/** A fix run (`fixRunsIn`'s) as a history row: its defects, how many it fixed, what it spent; `running` where its area's
+/** A fix run (`fixRunsIn`'s) as a history row: its defects, how many it fixed (its verdicts', or a `fixed` ruling's, as
+ *  `ruled` holds them by id, so the row agrees with the area's shelf), what it spent; `running` where its area's
  *  live fix process is this run. A landed run ends when `main` took it (`landedAt`), not when its process ended, which
  *  for a run riding another's landing, or one stopped and landed by hand, can be earlier. */
-export const fixEntryOf = ({ n, record }, running = false) => {
+export const fixEntryOf = ({ n, record }, running = false, ruled = /** @type {Record<string, any>} */ ({})) => {
   const batches = record?.batches ?? [];
   const verdicts = batches.flatMap((b) => b.verdicts ?? []);
   return {
@@ -175,7 +177,7 @@ export const fixEntryOf = ({ n, record }, running = false) => {
     ended: record?.landedAt ?? record?.finished ?? null,
     batches: batches.length,
     defects: batches.reduce((sum, b) => sum + (b.defects?.length ?? 0), 0),
-    fixed: verdicts.filter((v) => v.verdict === 'fixed').length,
+    fixed: verdicts.filter((v) => v.verdict === 'fixed' || ruled[v.id]?.ruling === 'fixed').length,
     usd: batches.reduce((sum, b) => sum + (b.costUsd ?? 0), 0),
     running,
   };
@@ -215,9 +217,9 @@ export const withGuidedProgress = (entry, run, progressIn = guidedProgressIn) =>
   return progress ? { ...entry, ...progress } : entry;
 };
 
-/** The history `scour ls --json` carries, over `list` (`ledgerListOf`'s), `runs` (`fixRunsIn`'s) and `handFixes`
- *  (`handFixesIn`'s, or null), its ledgers read with `ledgerOf`. */
-export const scourHistoryIn = (cfg, list, runs, ledgerOf, handFixes = null) => {
+/** The history `scour ls --json` carries, over `list` (`ledgerListOf`'s), `runs` (`fixRunsIn`'s), `handFixes`
+ *  (`handFixesIn`'s, or null) and `rulings` (`rulingsUnder`'s), its ledgers read with `ledgerOf`. */
+export const scourHistoryIn = (cfg, list, runs, ledgerOf, handFixes = null, rulings = []) => {
   const live = (does) => new Set(list.filter((l) => l.running?.does === does).map((l) => l.id));
   const fixing = live('fix');
   const newestRun = new Map(runs.filter((r) => r.record?.area).map((r) => [r.record.area, r.n]));
@@ -225,8 +227,10 @@ export const scourHistoryIn = (cfg, list, runs, ledgerOf, handFixes = null) => {
     const ledger = ledgerOf(cfg, l.id);
     return ledger ? [[l.id, ledger]] : [];
   });
+  const ledgerById = new Map(ledgers);
+  const ruledOn = (area) => (ledgerById.has(area) ? rulingsOn(ledgerById.get(area), rulings) : {});
   const fixes = [
-    ...runs.filter((r) => r.record).map((r) => withGuidedProgress(fixEntryOf(r, !r.record.finished && fixing.has(r.record.area) && newestRun.get(r.record.area) === r.n), r)),
+    ...runs.filter((r) => r.record).map((r) => withGuidedProgress(fixEntryOf(r, !r.record.finished && fixing.has(r.record.area) && newestRun.get(r.record.area) === r.n, ruledOn(r.record.area)), r)),
     ...(handFixes?.batches ?? []).map(spotRoundEntryOf),
   ];
   const bornAt = (id) => {
