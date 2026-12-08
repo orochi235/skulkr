@@ -139,6 +139,13 @@ in its area's open count until it lands (28ab20e). Mike asked about fix cost per
 Opus 5.5), the gap filed in docs/TODO.md. The blits `panel.ui.Plots` hero check is still unseen: the browser timed out
 under load 82.
 
+skulkr-22 (2026-12-07 ~20:35): 364, 365 landed; 363 (third verify try), 366, 367, 368 landing; 369 `ui.components.part9_2`
+and 370 `prefs.edit.schema` fixing. `scour guide <area> --take` now hands over a guided run another live session holds
+(339bb51). For Mike: 367 D19 in `docs/unruled.md` (a replaced `onLens` is told null, its replacement the shown lens);
+367's minor changesets: `LoupeInputApi.pickAtPointer` optional client point (D8), `useGestureDispatcher` `wheelFirst`
+(D22), `useFrameSchedule` exported from labkit's lite entry (D4); 368's `crossed: true` on a cross-view hover-off in
+`@weasel-js/gestures` (D80, minor).
+
 Told Mike, awaiting his ruling (weasel `docs/unruled.md`): 361 D3 (seeking ruler is a "Playhead" slider), 360 D5 and
 D15. 363's D19 removed an unreleased `inert` on `RootProps` (the body sits in a `<Disabled>` scope instead).
 
