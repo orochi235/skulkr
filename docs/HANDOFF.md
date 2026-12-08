@@ -117,8 +117,32 @@ closes only before a space, line end or punctuation), D8 (balanced brackets in a
 re-reveals on any resize). 359 added `onTargetsChange` to `<AnnotationTargets>` (minor changeset).
 
 Mike (2026-12-07 ~17:45), word for word: "do 10 more guided fixes, passing the baton as needed" (**kouhai t-1051**):
-rounds 360-369, same method. 360 `ui.components.tools` and 361 `ui.components.Timeline.tracks` opened by skulkr-9f,
-their fixers its subagents. **Settle t-1051 once 369 lands.**
+rounds 360-369, same method (the "How a round runs" steps above; `open.sh <area>`, a background general-purpose
+subagent told only "Read your brief at <path> and do exactly what it says.", two fixers at once, the queue's most-open
+areas skipping fixing/landing ones). The number it moves: open defects on `scour queue ls --tenant weasel`.
+**Settle t-1051 once 369 lands.**
+
+State at skulkr-9f's handoff (~19:30): 360 `ui.components.tools`, 361 `ui.components.Timeline.tracks` landed or
+landing (`land360.log`, `land361.log`); 362 `ui.components.Select` and 363 `ui.components.MotifFrame_2` landing
+(`land362.log`, `land363.log`); 364 `ui.components.CurveEditor.functions` fixing, its fixer a subagent of skulkr-9f,
+so it dies with skulkr-9f: when `scour guide ls --tenant weasel` shows 364 `orphaned`, take it up with
+`node $S scour guide ui.components.CurveEditor.functions --tenant weasel` and start a fresh fixer on `brief-364.md`
+adding "your branch already has commits; `git log main..HEAD` shows the defects done; finish the rest". Next up: 365
+(candidate `labkit.config.nodes` or `labkit.config.hooks`, 21 each). All rulings for 360-363's non-fixes are recorded.
+
+Told Mike, awaiting his ruling (weasel `docs/unruled.md`): 361 D3 (seeking ruler is a "Playhead" slider), 360 D5 and
+D15. 363's D19 removed an unreleased `inert` on `RootProps` (the body sits in a `<Disabled>` scope instead).
+
+**Guided groups (built 2026-12-07, Mike: "can we add support for combining multiple areas into a single fix round",
+then "go"):** `scour guide a b c` (skulkr 5a07d30, docs/scour.md "Guided groups"); `open-group.sh a b c` in the round
+scratchpad writes its brief but has never run against a real weasel open: the first group opened is its test. Gaps
+filed in docs/TODO.md (d7319ff).
+
+**Also this session:** queue place numbers in the figures' size (c096eee); sort arrows before head titles (2f9f23e);
+blits' `panel.ui.Plots` hero said 24 open against the queue's 10 because defects carried from `panel.ui` took their
+`fixed` status from run 25 on `panel.ui`, which the page never counted as landed: fixed by `carriedLandings`
+(ed36b7f), verified in `scour ls --json` (`carriedLandings: [25]`) but **not yet seen on the page** (the browser timed
+out under load 109): check the hero reads 10 at `#blits/scour/panel.ui.Plots`.
 
 Also skulkr-33f1 (Mike's asks, 2026-12-07): priority ramp 100/90/75/55/30 (11b2698); the map's breath back to every
 frame (e881884; "it still looks choppy" after, with load 75 on 12 cores, unmeasured: check frame stats once the load
