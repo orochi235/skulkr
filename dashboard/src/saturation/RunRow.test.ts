@@ -74,7 +74,7 @@ describe('fixStatsOf', () => {
       D7: { status: 'question', run: 2, branch: null }, D9: { status: 'fixed', run: 1, branch: 'c' },
     };
     const batches = [{ n: 1, defects: ['D1', 'D2', 'D3', 'D8'].map((id) => ({ id })) }, { n: 2, defects: ['D4', 'D5', 'D6', 'D7'].map((id) => ({ id })) }];
-    const l = { fix: { lastRun: { n: 3, started: null, finished: null }, batches, ask: [], statuses } } as unknown as SaturationLedger;
+    const l = { defects: [], fix: { lastRun: { n: 3, started: null, finished: null }, batches, ask: [], statuses } } as unknown as SaturationLedger;
     expect(fixStatsOf(l, 4).map(([word, value]) => `${word} ${value}`)).toEqual([
       'batch 1/4', 'waiting 1', 'analyzing 1', 'verifying 2', 'merging 1', 'not a defect 1', 'question 1', 'unread 1',
     ]);
@@ -84,14 +84,14 @@ describe('fixStatsOf', () => {
     const fix = { lastRun: { n: 3, started: null, finished: null }, batches: [], ask: [], statuses: {} };
     const running = (spentUsd?: number | null) => ({ does: 'fix', jobs: [], log: [], max: 2, ...(spentUsd === undefined ? {} : { spentUsd }) });
     const words = (l: unknown) => fixStatsOf(l as SaturationLedger, 2).map(([word, value]) => `${word} ${value}`);
-    expect(words({ fix, running: running(1.5) })).toContain('spent $1.50');
-    expect(words({ fix, running: running(0) })).toContain('spent $0.00');
-    expect(words({ fix, running: running() }).some((w) => w.startsWith('spent'))).toBe(false);
+    expect(words({ defects: [], fix, running: running(1.5) })).toContain('spent $1.50');
+    expect(words({ defects: [], fix, running: running(0) })).toContain('spent $0.00');
+    expect(words({ defects: [], fix, running: running() }).some((w) => w.startsWith('spent'))).toBe(false);
   });
 
   it('numbers the batch under way, and stays on the last once every batch is back', () => {
     const batches = [{ defects: [{ id: 'D1' }] }, { defects: [{ id: 'D2' }] }];
-    const ledger = (d2: string) => ({ fix: { lastRun: { n: 3, started: null, finished: null }, batches, ask: [], statuses: {
+    const ledger = (d2: string) => ({ defects: [], fix: { lastRun: { n: 3, started: null, finished: null }, batches, ask: [], statuses: {
       D1: { status: 'fixed', run: 3, branch: 'b', verified: true }, D2: { status: d2, run: 3, branch: null, stage: 'writing' },
     } } }) as unknown as SaturationLedger;
     const batch = (l: SaturationLedger) => fixStatsOf(l, 2).find(([word]) => word === 'batch')?.[1];
@@ -100,7 +100,7 @@ describe('fixStatsOf', () => {
   });
 
   it("numbers the batch under way by its job's key, for a run that numbers its batches its own way", () => {
-    const l = { running: { jobs: [{ key: 'b13' }] }, fix: { lastRun: { n: 3, started: null, finished: null }, batches: [{ defects: [{ id: 'D1' }] }], ask: [], statuses: {
+    const l = { defects: [], running: { jobs: [{ key: 'b13' }] }, fix: { lastRun: { n: 3, started: null, finished: null }, batches: [{ defects: [{ id: 'D1' }] }], ask: [], statuses: {
       D1: { status: 'fixing', run: 3, branch: null, stage: 'checking' },
     } } } as unknown as SaturationLedger;
     expect(fixStatsOf(l, 19).find(([word]) => word === 'batch')?.[1]).toBe('13/19');
@@ -108,7 +108,7 @@ describe('fixStatsOf', () => {
 
   it("shows the batch under way's commits after the batch while it fixes, and none while it lands", () => {
     const ledger = (last: string) => ({
-      running: { jobs: [{ key: 'b2', commits: { done: 3, of: 7 } }], log: [`2026-11-28T17:00:00.000Z ${last}`] },
+      defects: [], running: { jobs: [{ key: 'b2', commits: { done: 3, of: 7 } }], log: [`2026-11-28T17:00:00.000Z ${last}`] },
       fix: { lastRun: { n: 3, started: null, finished: null }, batches: [], ask: [], statuses: {} },
     }) as unknown as SaturationLedger;
     expect(fixStatsOf(ledger('batch 2: 7 defects'), 2).slice(0, 2).map(([word, value]) => `${word} ${value}`)).toEqual(['batch 2/2', 'commit 4/7']);
@@ -116,7 +116,7 @@ describe('fixStatsOf', () => {
 
   it('reads a run with no batch out as landing once its log reaches the landing, and its batch as the last', () => {
     const ledger = (jobs: { key: string }[], last: string) => ({
-      running: { jobs, log: [`2026-11-28T17:00:00.000Z ${last}`] }, fix: { lastRun: { n: 31, started: null, finished: null }, batches: [], ask: [], statuses: {} },
+      defects: [], running: { jobs, log: [`2026-11-28T17:00:00.000Z ${last}`] }, fix: { lastRun: { n: 31, started: null, finished: null }, batches: [], ask: [], statuses: {} },
     }) as unknown as SaturationLedger;
     expect(fixPhaseOf(ledger([{ key: 'b4' }], 'batch 4: 1 defects (D2) over 1 files'))).toBe('fixing');
     expect(fixPhaseOf(ledger([], 'batch 4: 1 defects (D2) over 1 files'))).toBe('fixing');
