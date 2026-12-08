@@ -51,8 +51,8 @@ describe('the fix queue', () => {
   it('reads a guided run as landing by its lease, so one taken back after a failed verify is fixing', () => {
     const { cfg } = project();
     const guided = (landing: boolean) => ({ id: 'src', area: 'src', fix: { lastRun: { n: 1 } }, running: { does: 'fix', max: 1, guided: true, landing, batches: [{ n: 1, ids: ['D1'] }], jobs: [] } });
-    expect(fixQueueIn(cfg, [guided(false)], [{ n: 1, record: { batches: [{}] } }])[0].phase).not.toBe('landing');
-    expect(fixQueueIn(cfg, [guided(true)], [{ n: 1, record: { batches: [{}] } }])[0].phase).toBe('landing');
+    expect(fixQueueIn(cfg, [guided(false)], [{ n: 1, dir: '', jobs: [], record: { batches: [{}] } }])[0].phase).not.toBe('landing');
+    expect(fixQueueIn(cfg, [guided(true)], [{ n: 1, dir: '', jobs: [], record: { batches: [{}] } }])[0].phase).toBe('landing');
   });
 
   it("keeps a live run's defects in its area's open count while they merge, its own verdicts counting once it lands", () => {
