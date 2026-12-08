@@ -68,7 +68,7 @@ guided scratchpad.
 runs by start, 4a09ae1); "i think it's fine if every split gives its entire pass history to each of its children",
 then "go": a split's part or a carry's fresh receiver counts its parent's passes since that parent's code last moved
 toward `minPasses`/`max` (5a95371, c8a358a, c5e66e4; parity list); "change the filed status to canary yellow"
-(db938bc). The fixer brief template (`/private/tmp/claude-501/s/316628281817/scratchpad/guided-brief.md`) now runs
+(db938bc). The fixer brief template (`examples/weasel/guided/brief.md`) now runs
 `kitActionParams.test.tsx` when a fixer touches a file its allowlist names, and `open.sh` skips design-sized `ask` ids.
 
 **Rulings (Mike 2026-12-06 ~22:20: "questions waiting for a ruling").** Four triage agents proposed a ruling for each of weasel's 107 design-sized defects (`/private/tmp/claude-501/s/604739476870/scratchpad/triage/g1-g4.jsonl`); `record.py g<N>.jsonl` there files TODO entries and records them. g1 recorded; g2-g4 were recording at handoff (check `scour rule --tenant weasel` for what is left; rerunning record.py on a group re-rules nothing harmful but re-tries every line). **Done (skulkr-c1, 22:45): the questions are on the rulings form** (q35 corners under uneven scale, q36 313's D9; the rest repeat cards q01, q10, q20, q21, q23, q31, q34 under new area names, added to their refs). Was: (`triage/g<N>.asks.json`, plus 313's D9). Group them: svg.paintServers D2, svg.smil D115, D116, and svg.part4_4 D4 are one decision (the published `NamespacedElement`/`NamespaceMeta` type vs its lossless round-trip promise); geom.paths.transform D31 and D40 are one (round corners under uneven scale); prefs-schema.kinds D8 is the form's existing q01 (map keys with a dot), so add its options to q01's card rather than a new card. A third session (not skulkr-5c) was ruling blits' questions from `/private/tmp/claude-501/s/020066237074/scratchpad/rulings/`; none overlap weasel's.
@@ -77,7 +77,7 @@ toward `minPasses`/`max` (5a95371, c8a358a, c5e66e4; parity list); "change the f
 
 **kouhai t-1011 and t-1012 (6 more after the 10). Count so far (skulkr-fa): 308 `ui.components.Menu` landing (23 of 24; D11 a Safari question), 309 `labkit.canvas.stack` landing (22 of 24; D4 and D24 dismissed), 310 `hud.menu.widget` and 311 `animator.engine.offsets` fixing. `geom.paths.contours` has none open.** `open.sh <area>` in the scratchpad opens a round over every open defect and writes its brief. The rest of the plan: open 10 more rounds, two fixers at once, on the queue's areas with the most open (skip `guided-fixing` and `landing`), counting rounds this chain runs. An area with more than 16 open takes all of them in one run (`scour guide <area> --defects <every id from scour fix <area> --dry>`, cap 32). The number it moves: open defects on `scour queue ls --tenant weasel`.
 
-Wait for a landing with `until grep -qE '^land: (main |not started|.*gave up)|joins .* landing' <log>`; a branch that `joins … landing` lands in the other run's log instead. Briefs and `fill.sh` are in `/private/tmp/claude-501/s/316628281817/scratchpad/`; fixer briefs now say never `git push`. **When context runs high, `pass-the-baton` unasked; never stop at a handoff.**
+Wait for a landing with `until grep -qE '^land: (main |not started|.*gave up)|joins .* landing' <log>`; a branch that `joins … landing` lands in the other run's log instead. `open.sh`, `fill.sh`, and the brief template are in `examples/weasel/guided/`; briefs are written to `$TMPDIR/skulkr-guided/`; fixer briefs now say never `git push`. **When context runs high, `pass-the-baton` unasked; never stop at a handoff.**
 
 **`skulkr scour carry`, built and run (t-995 done; skulkr 51f279f, 8b0fb7a, 4257279, 76e900e).** It carried 15
 ledgers on weasel; `svg.smil` was held by round 263 and carries on the next delve cut. Background, for the record: Mike: "plot.gantt didn't seem to pick up history when it was
@@ -93,8 +93,8 @@ How a round runs (each step a call from `~/src/weasel`, `S=/Users/mike/src/skulk
 1. `node $S scour guide <area> --tenant weasel` opens run N over every batch the plan makes, at the first, and prints its
    worktree. After a batch's fixer reports, `scour guide <area> --next` opens the next batch on its tip (a fresh fixer
    per batch, `fill.sh` reading the newest `jobs/*/scour.md`); `--land` after the last lands them all (skulkr 4ade3e5).
-2. `/private/tmp/claude-501/s/316628281817/scratchpad/fill.sh N <area>` writes `brief-N.md` from `guided-brief.md`
-   beside it; a background general-purpose subagent is told only "Read your brief at <path> and do exactly what it
+2. `examples/weasel/guided/fill.sh N <area>` writes `brief-N.md` from `brief.md` into
+   `$TMPDIR/skulkr-guided/` (`examples/weasel/guided/open.sh <area>` does steps 1 and 2 over every open defect); a background general-purpose subagent is told only "Read your brief at <path> and do exactly what it
    says." Two fixers at once.
 3. On its report: rule what it calls not a defect (`scour rule <area> Dn dismiss --why …`) or already fixed (`… fixed
    --why … --in <sha>`); file what it found and left in weasel's `docs/TODO.md` (commit only that file: other
