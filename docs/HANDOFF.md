@@ -28,8 +28,7 @@ for now"). A benchmark joins a gate only if it runs in seconds. The guided scrip
 
 **Waiting on Mike:** should forge support dotted story arg names (394's fix makes one throw when its panel answers)?
 Which area's stop-gates chart shows the fix line at 5 instead of 4 (393's `labkit.config.nodes` is at 5 by design,
-landed after pass 5)? Which seam change he expected the dashboard to show (weasel is served live from ~/src/weasel
-main; its last seam look is 94ab53185b). Unruled fixer calls are in weasel's `docs/unruled.md` under "Audit scour fix
+landed after pass 5)? Unruled fixer calls are in weasel's `docs/unruled.md` under "Audit scour fix
 393", "394"-era D10, "396", and 395's D5, D7, D20.
 
 Also: the dashboard's dev server misses file edits (TODO P1; `emilia restart skulkr/dashboard` until fixed). The

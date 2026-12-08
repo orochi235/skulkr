@@ -283,6 +283,13 @@ Open work on skulkr. Each entry says when it closes.
   Held at Mike's ask (2026-11-28): written up, not to be built yet. Closes when a fix run's questions reach a ruling
   with no one asking for one.
 
+- [ ] (P1) The dashboard serves `~/src/weasel/packages/*/dist`, and nothing rebuilds those builds when weasel's `main`
+  moves, so the dashboard shows weasel as of its last hand build. On 2026-12-08 every dist dated from 2026-12-03 09:02,
+  so weasel-ui's wider accent seam on hover (94ab53185b, that evening) never showed. Rebuilding one package isn't
+  enough: the new `ui` imports `subscribePortalHosts`, which the stale `gestures` lacks, and the page goes blank. The
+  fix that day was to rebuild every package on the fleet and copy the builds into place. Closes when a weasel landing,
+  or alpo's link, keeps the linked dists current, or when the dashboard serves weasel's source.
+
 - [ ] (P2) The dashboard runs on unreleased weasel (`dashboard/README.md`): `Tooltip`'s `anchorRect` (41906fd420, only on
   weasel's `batch/2026-11-27-scour`) and `LiveQuantity` (2e6a59c4be, on weasel `main`). Until a weasel release carries
   both: the hover cards draw at the window's top-left whenever the linked `~/src/weasel` dist lacks 41906fd420; the
