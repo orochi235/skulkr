@@ -69,8 +69,9 @@ What you write ships under the repo owner's name.
   lists, add `packages/editing/src/integration/core/canvas/SceneCanvas/kitActionParams.test.tsx` to the fleet test call
   above, and drop or add allowlist entries until it passes: a stale entry failed 339's and 343's landings.
 - On the files you changed: `npx eslint <files>`, `npx biome lint <files>`, `npm run check:proto-index`, `npm run check:part-caches`, and `npm run check:imports`; and
-  `npx tsc --noEmit -p packages/<pkg>` for each package you changed, on the fleet after committing (a hook refuses it
-  here): `onto do --kind typecheck --task weasel-guided__RUN__-tsc --expect 5m --about "guided fix __RUN__" -- npx tsc --noEmit -p packages/<pkg>`.
+  `npm run typecheck` (the root program and the browser tests', which `tsc -p packages/<pkg>` skips: 430's landing
+  failed on a browser test's type), on the fleet after committing (a hook refuses it here): `onto do --kind typecheck
+  --task weasel-guided__RUN__-tsc --expect 5m --about "guided fix __RUN__" -- npm run typecheck`.
   Also each changed package's lint, the one the landing's checks run, on the fleet (a hook refuses it here): `onto do
   --kind lint --task weasel-guided__RUN__-lint --expect 5m --about "guided fix __RUN__" -- npm run lint -w @weasel-js/<pkg>`.
   Fix each failure, in lines you changed or not: the landing fails on any.
