@@ -73,8 +73,9 @@ D14 a question for Mike: should published `SceneEditSummary` name nodes a reorde
 (diagram.effect, five areas; 16 of 16), 496 (forge.vite capture + modules), 498 (geom.paths fairing + measure; 7 of 11,
 rest ruled fixed), 500 (labkit.chrome bars + panes + shell), 503 (labkit.controls fields + matrix), 505
 (labkit.controls panel + panelRows, the tenth). 496 18 of 19, 500 20 of 20 (leftovers in weasel TODO 1a83667a9f),
-landing. 485 landed at 791b843860, 498 at 5e5e9ea6bb. All ten fixed; 473, 496, 500 (relanding after test fix
-3dc1f195ed), 503, 505 landing (pids 72308, 57982, 1728, 91223, 31020). 505's D7 ships a `major` changeset (fold keys
+landing. Landed: 485 (791b843860), 498 (5e5e9ea6bb), 496 (b374ce6b00), 503 (7c7730cfa6). Landing: 473 (pid 72308,
+starved of the merge lock since 18:09 by the polling race cfd5c99 fixes, for processes started after it), 500 (pid
+1728), 505 (pid 31020). `main` red on `ThemeEditor.reload.test.tsx` (4eb28a25fc, not this chain), set aside. 505's D7 ships a `major` changeset (fold keys
 `Advanced` → `#Advanced`), per Mike's 2026-12-06 ruling calling for the break; flag it to Mike. Landed: 471, 475, 491. 485 relanding after its fixer
 moved a test fixture (89baf08fa3). Landing logs `land<N>.log` in the scratchpad. Rule a fixer's "already fixed by X" as `fixed --in X`.
 
