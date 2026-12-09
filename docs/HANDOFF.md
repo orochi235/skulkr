@@ -70,31 +70,27 @@ subagent is told only "Read your brief at <path> and do exactly what it says."; 
 picks and runs `group.sh`; `--plan N` previews). Land with `scour drive <first area> --land`; rule with each defect's
 own area. Counted by groups this chain opens; settle t-1094 when the 10th lands.
 
-State at handoff (2026-12-09 ~15:40, skulkr-c8). Landing logs in
-`/private/tmp/claude-501/s/491649674231/scratchpad/land<N>.log`.
-- 439 SceneCanvas hooks, presets, props, providers, sceneHooks: 19 of 20 fixed; landing (`land439.log`)
-- 444 core.core.scene recording, nodes, poses, history: 13 of 18; landing (`land444.log`). history D9, D18 are 408's open questions
-- 448 apps.draw src_2, dev.inspector, dev.toolkit, document: 8 of 16, five dismissed, three questions in weasel
-  `docs/unruled.md` (90abbca211); landing (`land448.log`)
-- 452 apps.theme-editor's six src areas: fixing (subagent of skulkr-c8, which relays its report)
-- 458 core.core scene_1, scene.pathEffects, scene.tree: fixing (subagent of skulkr-c8)
-- Five more to open with `hybrid.mjs --open`, two fixers at once. Also landing: 420 `font.registry` (`land420b.log`),
-  relaunched after its first verify failed on a fleet node's webgpu setup import, not the fix.
+State at handoff (2026-12-09 ~16:30, the session after skulkr-c8). All ten groups are opened; landing logs for 452 on
+are in `/private/tmp/claude-501/s/858667021363/scratchpad/land<N>.log` (earlier ones in
+`/private/tmp/claude-501/s/491649674231/scratchpad/`).
+- On weasel `main`: 439, 444 (with 420 `font.registry`), 448, 452.
+- Landing: 458 core.core scene_1/pathEffects/tree (13 of 13), 461 routing.interactions.dispatcher (13 of 14; gestures D9
+  dismissed under Mike's 2026-11-09 ruling), 467 ui.components.PanelCells (11 of 13; render D18, D28 ruled fixed by
+  earlier commits). 458 and 452 run under skulkr-c8's lease (`CLAUDE_PID=94782`).
+- Fixing, subagents of the handing-off session (it relays their reports): 465 core.core.scene.history (D9, D18: 408's open
+  questions for Mike) + scene.serialization; 469 ui.components.Slider.geometry + hooks.
+- Settle t-1094 once the last of these lands (469 is the tenth group).
 
-Unfinished for Mike, in order of urgency:
-1. **The Scour page pegs a Chrome core while runs are live.** A trace (`.playwright-mcp/dash-trace.json.gz`) showed
-   3.3 s of React render in 12 s, the delve queue 1.4 s of it, from the 5 s live refresh re-rendering every row.
-   d97b03e keeps unchanged ledgers' identity (`keepUnchanged`) and caches delve queue row labels (`useRowCache`,
-   `src/saturation/rowCache.ts`), but a headless re-measure right after reload still read 9 frames in 10 s with
-   200-700 ms tasks (`dash-trace2.json.gz`; `prof.mjs` in the scratchpad aggregates a trace, its per-sample timing is
-   suspect). Next: find what still re-renders (other lists: FixList, the map; context churn from `stamp` changing every
-   refresh), measure in a tab after it settles, and keep going until a live refresh costs little.
-2. **Duplicates in the landing panel** (Mike: "duplicates in the landing panel, albeit with different id tags"):
-   likely a guided group's landing shown once per member run (439-443) since 99f8f7d keyed landing rows by pid and
-   area; one card per group, its members as "with" lines, is the likely fix. Check first.
-3. Mike's "i don't see the cycle change" (2dcfc2d, row highlight margin and rounded corners in `Cycles.module.css`):
-   unverified in a browser; check it renders, the page's load may have hidden it.
-4. Check the 3D glow occlusion (99190ed) in a browser; never seen.
+Scour page CPU (Mike, 2026-12-09): the listing rarely changes, so refresh renders were not the cost; the map's breath
+was, repainting every live cell (and 99190ed's raised copies) every frame. Now (787e35e) the breath layer draws once at
+full breath on a canvas of its own, faded by CSS `breathe` on the shared clock, and the HUD (loupe) has a canvas over it.
+`layerVisibility` keys are `scene:<layer>`. **Unverified in a browser:** check the live cells breathe, nothing else
+does, the loupe stays still and follows the pointer, and the tab's CPU is low (the shared Chrome kept timing out under
+load 140-200; `prof2.mjs` in the scratchpad above profiles a foreground headless tab over raw CDP). Fixed too: the
+Landing panel lists a guided group's landing once with its members as lanes (89d6d44, ea89b14); History lists running
+runs first (51ae8f8, Mike).
+
+Still unchecked in a browser: 2dcfc2d's cycles row highlight, 99190ed's glow occlusion.
 
 ## Five guided fixes and the brief change (2026-12-08, session skulkr-c1)
 
