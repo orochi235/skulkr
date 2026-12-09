@@ -16,7 +16,7 @@ import { defectStatesOf, isWhole, unsettledFoundOf } from './fixStatus';
 import { PassPill } from './PassPill';
 import { mostCommonOf } from './mostCommon';
 import { STAT_TONE, leftStatOf, nextDefectStatOf, nextNewStatOf, passStatOf, shelfToneOf, type Stat } from './LedgerHero';
-import { GroupShelves, groupStatsOf, groupedAwayIn, guidedGroupsIn } from './guidedGroup';
+import { GroupShelves, groupStatsOf, groupedAwayIn, guidedGroupsIn, sharedPrefixOf } from './guidedGroup';
 import type { GuidedList, ListedLedger, ScourHistoryRow, ScourJob, ScourLanding, ScourLive, SaturationLedger, Tally } from './saturation.types';
 import { StageBadge } from './StageBadge';
 import { Pulse, lastMovedOf } from './Pulse';
@@ -219,6 +219,9 @@ export function LiveRun({ ledger: l, delve, start = null, riders: landingRiders 
   const pickDefect = (id: string) => onPickDefect(l.id, id);
   const states = useMemo(() => defectStatesOf(l), [l]);
   const riders = [...landingRiders, ...(group ?? []).slice(1).map((m): Rider => ({ area: m.id, run: m.running?.run ?? null, commits: null }))];
+  // A group's members after the first drop the prefix they all share; a landing's riders keep their whole names.
+  const shared = group ? sharedPrefixOf(group.map((m) => m.id)) : '';
+  const members = new Set(group?.map((m) => m.id));
   return (
     <RunCard
       host={hostEvents} pill={pill} title={<AreaName id={l.id} />} onTitle={() => onPick(l.id)}
@@ -229,7 +232,7 @@ export function LiveRun({ ledger: l, delve, start = null, riders: landingRiders 
       below={riders.map((x) => (
         <span key={x.area} className={s.rider}>
           <span className={s.joined}>with</span>
-          <span className={s.area} role="button" tabIndex={0} onClick={() => onPick(x.area)} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onPick(x.area)}><AreaName id={x.area} /></span>
+          <span className={s.area} role="button" tabIndex={0} onClick={() => onPick(x.area)} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onPick(x.area)}><AreaName id={x.area} shown={members.has(x.area) ? x.area.slice(shared.length) : x.area} /></span>
           <span className={s.facts}>{x.run != null && <RunTag run={x.run} lead />}{x.commits != null && `${x.commits} ${x.commits === 1 ? 'commit' : 'commits'}`}</span>
         </span>
       ))}
