@@ -25,8 +25,8 @@
 .area { composes: title clickable from './RunCard.module.css'; }
 .facts { composes: facts from './RunCard.module.css'; }
 
-/* A guided group's fix shelves, one per area, each under its area's name. */
-.shelves { display: flex; flex-direction: column; gap: var(--wzl-space-2); }
+/* A guided group's fix shelves, one per area beside the next, each under its area's name, wrapping when the card is narrow. */
+.shelves { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--wzl-space-2) var(--wzl-space-4); }
 .shelfArea { color: var(--wzl-fg-muted); font-size: var(--wzl-font-size-sm); }
 
 /* The area's size: its kloc (`KlocTint`), then its file count with the page icon. */

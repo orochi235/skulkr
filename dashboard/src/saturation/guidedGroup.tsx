@@ -38,7 +38,7 @@ export const groupStatsOf = (each: readonly (readonly Stat[])[]): Stat[] => {
   return [...out.values()];
 };
 
-/** Each of a group's areas' fix shelves, one under another, each led by its area's name. */
+/** Each of a group's areas' fix shelves, side by side, each led by its area's name. */
 export function GroupShelves({ members, onPickDefect, traced, onTrace }: {
   members: readonly SaturationLedger[]; onPickDefect: (area: string, id: string) => void; traced: string | null; onTrace: (id: string | null) => void;
 }) {

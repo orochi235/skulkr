@@ -124,7 +124,7 @@ export function LandingPanel({ landings, waiting, guided = { runs: [], stale: []
         {spot && <SpotLanding batch={spot.batch} card={spot.card} stamp={stamp} onPickDefect={onPickDefect} />}
         {landings.length === 0 && !spot && <p className={s.empty}>No batch landing now.</p>}
         {landingsByStage(landings).map((l) => (
-          <div key={l.pid} className={s.batch}>
+          <div key={`${l.pid} ${l.area}`} className={s.batch}>
             <BatchHead landing={l} run={stamp ? live.find((x) => x.id === l.area) : undefined} landings={landings} stamp={stamp!} onPick={onPick} onPickDefect={onPickDefect} />
             <p className={s.now} title={l.line}>{nowOf(l)}</p>
             {stamp && <Activity landing={l} stamp={stamp} />}
