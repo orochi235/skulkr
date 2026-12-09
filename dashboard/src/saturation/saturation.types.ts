@@ -17,6 +17,8 @@ export interface SaturationDefect {
   readonly sources: readonly string[];
   /** The source that found it outside any occasion, for a defect no occasion reported; else null. */
   readonly onlyBy: string | null;
+  /** The area and id it was carried from, by a split or a carry (absent from older servers). */
+  readonly carried?: { readonly area: string; readonly id: string };
   /** Its line in the project's defect registry, once its ledger has landed: the registry's id, its status (`open`,
    *  `fixed`, …), the commit that resolved it, and when it was resolved (that commit's date, else its ruling's; absent
    *  from older servers); null before. */

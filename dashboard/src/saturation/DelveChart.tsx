@@ -4,8 +4,10 @@ import { defectStatesOf, settledAtFor, stateAt } from './fixStatus';
 import type { SaturationDefect, SaturationLedger } from './saturation.types';
 import s from './DelveChart.module.css';
 import { useSharedBreath } from '@dash/audits/breath';
-import { DEPTH, PITCH, TILE_H, TILE_W, sideOf, topOf } from './delveGeometry';
+import { DEPTH, PITCH, TILE_H, TILE_W } from './delveGeometry';
 import { StackFold, StackRefold, buttonPropsOf, stackPiecesOf } from './StackFold';
+import { Tile } from './DelveTile';
+import { CarriedColumn, carriedPiecesOf, unsightedOf } from './CarriedColumn';
 
 const AXIS = 13;
 /** The fewest passes a live delve's axis spans. */
@@ -44,19 +46,6 @@ export const foundOutOf = (ledger: SaturationLedger, pass: number): number =>
 /** A tile's hover text: which pass, which defect, and for a repeat sighting, the pass that found it first. */
 export const tileTitleOf = (d: SaturationDefect, pass: number, novelty: Novelty, from = 1): string =>
   `pass ${pass - from + 1} · ${d.id}, ${LABEL[novelty]}${novelty !== 'again' || d.firstOccasion === null ? '' : d.firstOccasion < from ? ' in an earlier delve' : ` in pass ${d.firstOccasion - from + 1}`} · ${d.claim}`;
-
-type TileProps = { tile: string; x: number; y: number; className: string; title: string | null; onEnter: () => void; onLeave: () => void; onPick?: (() => void) | undefined };
-
-function Tile({ tile, x, y, className, title, onEnter, onLeave, onPick }: TileProps) {
-  return (
-    <g data-tile={tile} className={onPick ? `${className} ${s.pickable}` : className} onPointerEnter={onEnter} onPointerLeave={onLeave} onClick={onPick}>
-      {title !== null && <title>{title}</title>}
-      <rect className={s.front} x={x} y={y} width={TILE_W} height={TILE_H} />
-      <polygon className={s.top} points={topOf(x, y)} />
-      <polygon className={s.side} points={sideOf(x, y)} />
-    </g>
-  );
-}
 
 /** The last pass a whole-area fix run landed after (`fixLandings`); 0 with none. A pass up to it that found nothing
  *  folds with the crossed-out passes around it. */
@@ -119,6 +108,10 @@ export function DelveChart({ ledger, max = null, live = false, onPickDefect, tra
   const held = (d: SaturationDefect) => stateAt(states, d.id).held;
   const merging = (d: SaturationDefect) => stateAt(states, d.id).merging;
   const reset = resetAfterOf(ledger);
+  // Defects no pass saw (carried in from another area's passes) stand in a column ahead of the passes.
+  const unsighted = from === 1 ? unsightedOf(ledger.defects) : [];
+  const lead = unsighted.length ? 1 : 0;
+  const inPile = carriedPiecesOf(unsighted, (d) => fold && stateAt(states, d.id).closed, (j) => openRuns.has(`in:${j}`));
   // A pass folds only once every finding in it is crossed out: a landed fix folds nothing it left open.
   const folds = (pass: number) => fold && pass <= done && (stacks[pass - 1]!.length > 0 || pass <= reset)
     && stacks[pass - 1]!.every(({ defect }) => settledAt(defect, pass));
@@ -133,14 +126,15 @@ export function DelveChart({ ledger, max = null, live = false, onPickDefect, tra
   const found = new Map(out.map((pass) => [pass, foundOutOf(ledger, pass)]));
   const piles = new Map(passes.map((pass) => [pass, stackPiecesOf(stacks[pass - 1]!.map(({ defect }) => fold && settledAt(defect, pass)),
     (j) => openRuns.has(`${pass}:${j}`))]));
-  const tallest = Math.max(1, ...[...piles.values()].map((p) => p.slots), ...found.values());
+  const tallest = Math.max(1, inPile.slots, ...[...piles.values()].map((p) => p.slots), ...found.values());
   const base = DEPTH + tallest * TILE_H + 2;
-  const width = columns.length * PITCH;
+  const width = (columns.length + lead) * PITCH;
   const height = base + AXIS;
   // Folding, each column keeps its own pass or range; else ticks every five along the span.
-  const ticks: [at: number, label: string][] = folding ? columns.map((c, k) => [k, 'from' in c ? rangeOf(shown(c.from), shown(c.to)) : `${shown(c.pass)}`])
+  const passTicks: [at: number, label: string][] = folding ? columns.map((c, k) => [k, 'from' in c ? rangeOf(shown(c.from), shown(c.to)) : `${shown(c.pass)}`])
     : [1, ...Array.from({ length: Math.floor(columns.length / 5) }, (_, i) => (i + 1) * 5)].filter((t) => t <= columns.length).map((t) => [t - 1, `${t}`]);
-  const colX = (k: number) => k * PITCH;
+  const ticks: [at: number, label: string][] = lead ? [[-1, 'in'], ...passTicks] : passTicks;
+  const colX = (k: number) => (k + lead) * PITCH;
   const ground = (x: number, y = base) => `${x},${y} ${x + DEPTH},${y - DEPTH} ${x + TILE_W + DEPTH},${y - DEPTH} ${x + TILE_W},${y}`;
   const toggle = (from: number) => setOpen((was) => flipped(was, from));
   const toggleRun = (key: string) => setOpenRuns((was) => flipped(was, key));
@@ -209,6 +203,11 @@ export function DelveChart({ ledger, max = null, live = false, onPickDefect, tra
             onPick={onPickDefect ? () => onPickDefect(defect.id) : undefined} />
         );
       }) : null))}
+      {lead > 0 && (
+        <CarriedColumn defects={unsighted} pieces={inPile.pieces} x={0} base={base} traced={traced} titled={!onTrace} setTraced={setTraced}
+          onPickDefect={onPickDefect} onToggleRun={(j) => toggleRun(`in:${j}`)}
+          tileClass={(d) => [stateAt(states, d.id).closed ? s.settled : '', merging(d) ? s.merging : '', held(d) ? s.heldAgain : '', d.sightings > HOT ? s.hot : ''].filter(Boolean).join(' ')} />
+      )}
     </svg>
   );
 }

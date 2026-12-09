@@ -43,8 +43,8 @@
 .pickable:hover td,
 .pickable:hover th { background: var(--wzl-surface-hover, color-mix(in srgb, var(--wzl-fg) 6%, transparent)); }
 
-.picked td,
-.picked th { background: color-mix(in srgb, var(--wzl-accent) 14%, transparent); }
+.grid .picked td,
+.grid .picked th { background: var(--wzl-secondary); color: var(--wzl-fg-inverse); }
 
 .pick {
   padding: 0;

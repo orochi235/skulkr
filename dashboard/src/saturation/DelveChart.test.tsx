@@ -120,6 +120,14 @@ describe('DelveChart', () => {
     expect(d1).toEqual(['1:D1:true', '2:D1:true', '3:D1:false']);
   });
 
+  it('stands each defect no pass saw, carried in from another area, in a column ahead of the passes', () => {
+    const carried = { ...defect('D4', []), firstOccasion: null, carried: { area: 'core.gpu', id: 'D39' } };
+    const { container } = render(<DelveChart ledger={{ ...ledger, defects: [...defects, carried], distinct: 4 }} />);
+    expect(tiledPasses(container)).toEqual(['1', '2', '3', 'in']);
+    expect(container.querySelector('g[data-tile="in:D4"] title')!.textContent).toBe('D4, carried in from core.gpu D39 · claim D4');
+    expect([...container.querySelectorAll('text')].map((t) => t.textContent)[0]).toBe('in');
+  });
+
   it('draws every pass with folding off', () => {
     const { container } = render(<DelveChart ledger={{ ...ledger, fixLandings: [{ run: 1, after: 2 }] }} />);
     expect(tiledPasses(container)).toEqual(['1', '2', '3']);
