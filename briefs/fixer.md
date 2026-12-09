@@ -38,6 +38,10 @@
    changes a published type is a question, not a reason to add a check.
 6. A finding that needs a behavior call nobody has made: make the strict call in the types where you can, and say so
    in your report as a question.
+7. Leave the code no slower. On a path that runs per frame, per sample, per element, or inside a loop, a fix adds no
+   allocation, copy, sort, scan, or lookup that was not there, and turns no constant-time step into one that grows
+   with its input. Where the correct fix would cost more there, do the work once, where the value arises, and reuse
+   it; if no fix keeps the cost, make it and say on its report line what it costs, as a question.
 
 ## Carried findings
 
