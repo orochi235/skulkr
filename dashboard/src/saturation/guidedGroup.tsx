@@ -38,15 +38,27 @@ export const groupStatsOf = (each: readonly (readonly Stat[])[]): Stat[] => {
   return [...out.values()];
 };
 
-/** Each of a group's areas' fix shelves, side by side, each led by its area's name. */
+/** The dotted segments every one of `ids` opens with, as `a.b.`, leaving each at least its last segment; '' for fewer than two. */
+export const sharedPrefixOf = (ids: readonly string[]): string => {
+  if (ids.length < 2) return '';
+  const split = ids.map((id) => id.split('.'));
+  const most = Math.min(...split.map((p) => p.length)) - 1;
+  let n = 0;
+  while (n < most && split.every((p) => p[n] === split[0]![n])) n++;
+  return n ? `${split[0]!.slice(0, n).join('.')}.` : '';
+};
+
+/** Each of a group's areas' fix shelves, side by side, each led by its area's name less the prefix they all share. */
 export function GroupShelves({ members, onPickDefect, traced, onTrace }: {
   members: readonly SaturationLedger[]; onPickDefect: (area: string, id: string) => void; traced: string | null; onTrace: (id: string | null) => void;
 }) {
+  const shown = members.filter((l) => l.fix);
+  const shared = sharedPrefixOf(shown.map((l) => l.id));
   return (
     <div className={s.shelves}>
-      {members.filter((l) => l.fix).map((l) => (
+      {shown.map((l) => (
         <div key={l.id}>
-          <div className={s.shelfArea}><AreaName id={l.id} /></div>
+          <div className={s.shelfArea}><AreaName id={l.id} shown={l.id.slice(shared.length)} /></div>
           <FixShelf shelf={l.fix!} states={defectStatesOf(l)} onPickDefect={(id) => onPickDefect(l.id, id)} traced={traced} onTrace={onTrace} />
         </div>
       ))}

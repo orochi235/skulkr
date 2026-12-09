@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { groupStatsOf, groupedAwayIn, guidedGroupsIn } from './guidedGroup';
+import { groupStatsOf, groupedAwayIn, guidedGroupsIn, sharedPrefixOf } from './guidedGroup';
 import type { GuidedRun, SaturationLedger } from './saturation.types';
 
 const ledger = (id: string, run: number) => ({ id, area: id, running: { run } }) as unknown as SaturationLedger;
@@ -19,5 +19,14 @@ describe('guidedGroupsIn', () => {
   it('sums the status counts and keeps the lead batch', () => {
     expect(groupStatsOf([[['batch', '1/1', 'a'], ['fixed', '5', 't']], [['batch', '1/1', 'a'], ['fixed', '4', 't'], ['question', '1', 'q']]]))
       .toEqual([['batch', '1/1', 'a'], ['fixed', '9', 't', undefined], ['question', '1', 'q']]);
+  });
+});
+
+describe('sharedPrefixOf', () => {
+  it('drops the segments every area shares, leaving each its last', () => {
+    expect(sharedPrefixOf(['core.core.scene.recording', 'core.core.scene.nodes'])).toBe('core.core.scene.');
+    expect(sharedPrefixOf(['apps.draw.src_2', 'apps.draw.src.dev.inspector'])).toBe('apps.draw.');
+    expect(sharedPrefixOf(['geom.a', 'geom'])).toBe('');
+    expect(sharedPrefixOf(['ui.a.b'])).toBe('');
   });
 });
