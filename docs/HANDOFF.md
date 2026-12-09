@@ -27,6 +27,10 @@ fix queue without batches and with questions apart from open (7828ae7), and the 
 no slower" step (0787f5e; not yet in weasel's briefs). Landing logs go in
 `/private/tmp/claude-501/s/021300622457/scratchpad/land<N>.log`.
 
+Then Mike (2026-12-08 ~23:45), word for word: "do another 10 drives when these finish": 10 more rounds after
+t-1089's ten, same method, counted by rounds this chain runs (kouhai t-1093). Settle
+it when the 20th lands.
+
 ## Five guided fixes and the brief change (2026-12-08, session skulkr-c1)
 
 Mike (2026-12-08 ~13:40), word for word: "let's do 5 guided fixes on weasel areas with the most defects" (**kouhai
