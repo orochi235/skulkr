@@ -3,13 +3,12 @@ import { SceneCanvas, asNodeId, registerCanvasFont, type SceneCanvasApi, type Se
 import { useHud, useHudContribution, useLoupe } from '@weasel-js/hud/react';
 import type { Hud } from '@weasel-js/hud';
 import { useAnimator } from '@weasel-js/animator/react';
-import { usePrefersReducedMotion, watchResize } from '@weasel-js/react';
+import { watchResize } from '@weasel-js/react';
 import * as presets from '@weasel-js/editing/presets';
 import { auditNodeSpecs, flashRecut, syncAuditScene, type AuditPalette, type AuditScene } from './auditScene';
 import { layoutMap } from './mapLayout';
 import { MapArrow, pointedBoxIn } from './MapArrow';
-import { breathAt, clockNow } from './breath';
-import { breathIdOf, breathe } from './breathLayer';
+import { useSharedBreath } from './breath';
 import { heatScaleOf, type HeatScale } from './areaData';
 import { HeatLegend } from './HeatLegend';
 import { LockMark } from './Marks';
@@ -30,6 +29,13 @@ const LAYERS = {
   scene: { cache: true },
   selectionOverlay: { outline: { follow: 'shape' as const, width: 2, mask: { hidden: 0.35 } } },
 };
+/** The map's canvas draws the map; the live cells' breathing copies get a canvas of their own over it, drawn once at
+ *  full breath and faded by a CSS animation, so the compositor breathes them and no script runs a frame. */
+const MAP_ONLY = { 'scene:breath': false };
+const BREATH_ONLY = { 'scene:map': false };
+const NO_LAYERS = { 'scene:map': false, 'scene:breath': false };
+const BREATH_LAYERS = { scene: { cache: true } };
+const NO_FEATURES: typeof FEATURES = [];
 
 export interface TreemapProps {
   readonly scene: AuditScene;
@@ -87,9 +93,6 @@ export interface TreemapProps {
 const NO_GLYPHS: Readonly<Record<string, string>> = {};
 /** How long a recut area's outline takes to fade, from the moment it shows. */
 const RECUT_FADE_MS = 1800;
-const FRAME_LEG_MS = 3_600_000;
-/** How often a live cell's breath is drawn again: 12.5 times a second. */
-const BREATH_STEP_MS = 80;
 const HALF_STOPS = Array.from({ length: MAX_HALVES + 1 }, (_, i) => i);
 
 export function Treemap({ scene, selection, areas, palette, phases, estimates, onHover, lit = null, areasPerRound = 16, glyphs = NO_GLYPHS, asOf = null, inColor = null, heat: heatGiven, recut = null, header, thermal, colorByPref = 'audits.colorBy', metrics = HEAT_METRICS, bare = false, numbered = !bare, byOnes = false, rises = null, legendExtra = null, liveColors = null, framesPickable = false, pointAt = null }: TreemapProps) {
@@ -172,30 +175,10 @@ export function Treemap({ scene, selection, areas, palette, phases, estimates, o
   }, [palette.font.ui, palette.font.numeric]);
 
   // Keyed by the ids themselves, so a map refresh that leaves the same cells live does not restart the breath.
-  const liveKey = areas.filter((a) => a.status === 'tonight').map((a) => a.id).join('\n');
-  const liveIds = useMemo(() => (liveKey ? liveKey.split('\n').map(breathIdOf) : []), [liveKey]);
+  const anyLive = areas.some((a) => a.status === 'tonight');
   const animator = useAnimator();
-  const still = usePrefersReducedMotion();
-  useEffect(() => {
-    if (still || liveIds.length === 0) return;
-    // The tween only ticks the frames, in hour-long legs: a leg's seam landed at one point in every breath and stuttered
-    // it. The breath reads the frame's time, the clock the fix shelf's CSS animation runs on, not when the tick ran.
-    // A breath step repaints every live cell and the raised cells over them: at every frame it held a core.
-    let step = -1;
-    const pulse = animator.tweenLoop({
-      from: 0, to: 1, ms: FRAME_LEG_MS, direction: 'restart', easing: 'linear',
-      onTick: () => {
-        const at = Math.floor(clockNow() / BREATH_STEP_MS);
-        if (at === step) return;
-        step = at;
-        breathe(scene, liveIds, breathAt(at * BREATH_STEP_MS));
-      },
-    });
-    return () => {
-      pulse.cancel();
-      breathe(scene, liveIds, 1);
-    };
-  }, [animator, still, scene, liveIds]);
+  const breathRef = useRef<HTMLDivElement>(null);
+  useSharedBreath(breathRef);
 
   const [flashes] = useDashPref('audits.recut');
   useEffect(() => {
@@ -220,7 +203,6 @@ export function Treemap({ scene, selection, areas, palette, phases, estimates, o
       >
         <SceneCanvas
           ref={canvasRef}
-          ambient={ambient}
           className={s.canvas}
           scene={scene}
           features={FEATURES}
@@ -229,7 +211,15 @@ export function Treemap({ scene, selection, areas, palette, phases, estimates, o
           backgroundFill={{ color: palette.panel }}
           animator={animator}
           onHover={onHover}
+          layerVisibility={MAP_ONLY}
         />
+        {anyLive && (
+          <div ref={breathRef} className={s.breath} aria-hidden>
+            <SceneCanvas className={s.canvas} scene={scene} features={NO_FEATURES} layers={BREATH_LAYERS} layerVisibility={BREATH_ONLY} />
+          </div>
+        )}
+        {/* The HUD (the loupe) over the breath, which would fade it with the live cells. */}
+        <SceneCanvas className={`${s.canvas} ${s.over}`} scene={scene} features={NO_FEATURES} layerVisibility={NO_LAYERS} ambient={ambient} />
         {pointedBox && pointAt && <MapArrow box={pointedBox} from={pointAt.from} host={hostRef} color={pointer} />}
         {canvasReady && <MapLoupe canvasRef={canvasRef} hud={hud} visible={loupe} onClose={closeLoupe} />}
       </div>

@@ -306,9 +306,7 @@ export function syncAuditScene(scene: AuditScene, specs: readonly AuditNodeSpec[
       }
       if (node.parent !== spec.parent) scene.move(spec.id, spec.parent);
       if (!samePose(node.pose, spec.pose)) scene.setPose(spec.id, spec.pose);
-      // The breath is the page's to drive between refreshes (`breathe`), so a refresh keeps where it stands.
-      const data = node.data.kind === 'audit-cell' && spec.data.kind === 'audit-cell' ? { ...spec.data, pulse: node.data.pulse } : spec.data;
-      if (!deepEqual(node.data, data)) scene.update(spec.id, { data });
+      if (!deepEqual(node.data, spec.data)) scene.update(spec.id, { data: spec.data });
     }
     // Every node still wanted has moved out from under those going, so removing them takes nothing kept.
     const gone = [...scene.nodes.values()].filter((n) => !wanted.has(n.id)).map((n) => n.id);
