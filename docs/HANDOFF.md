@@ -10,6 +10,30 @@ On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. **First, from `~/sr
 Commit each verified change on `main` without asking (Mike, 2026-11-27). Other sessions (skulkr-ba, skulkr-af) work
 in this checkout: stage by file, never a directory.
 
+## Dashboard serves stale code; group prefix truncation (2026-12-09 ~16:10, skulkr-d4)
+
+Mike, word for word (~16:00): "truncation STILL isn't working in stack view", then "i'm talking about common prefix
+truncation in hybrid delve status widgets". Those are the guided group cards on the Scour page
+(`http://localhost:5214/#blits/scour`): `sharedPrefixOf` in `dashboard/src/saturation/guidedGroup.tsx` (commit
+45a72ab, 15:15, by another session) drops the prefix a group's areas share from the "with" riders (`RunRow.tsx`) and
+the shelf captions (`GroupShelves`).
+
+Found: the dashboard's vite server does not see file edits. Appending a comment to
+`dashboard/src/saturation/areaNames.tsx` was never served, even right after `emilia restart dashboard`; only a restart
+picks up changes. So 45a72ab went unserved until the server restarted at 16:08, which is likely Mike's "STILL". Not
+yet confirmed on the page: the shared headless Chrome kept timing out. Suspects, unproven: alpo's recursive `fs.watch`
+on `~/src/weasel` (`dashboard/node_modules/@msb235/alpo/dist/vite.js`), and `vite-plugin-wake` (linked from
+`~/src/wake`) adding linked package roots to `server.watcher`. Next: find and fix the watcher, then confirm on the page
+that group cards show the shortened names, and fix the truncation if it is still wrong. A duplicate React key `80093`
+was logged at 15:58; `LandingPanel.tsx` keys landing rows by pid and area since 99f8f7d, so look for another list keyed
+by a pid. The ccm session "Skulkr Scour CPU fix and weasel hybrid drives" shares this checkout and "hybrid" is its
+word: ask it before reworking 45a72ab.
+
+Also this session, committed: the fix shelf puts a fix run's own closed defects under "done", not "extra" (fe2ca41);
+guided group shelves sit side by side (99f8f7d); carried-in defects count as no delve's or pass's new find, nor toward
+the opening price, while calibration still counts them (c6950ef, d102140; Mike: "you decide for each case"). Rounds
+429-438 all landed and t-1093 is settled.
+
 ## Ten drive rounds (2026-12-08 ~23:00, kouhai t-1089)
 
 Mike, word for word: "pick up 10 weasel drive rounds". Same method as "How a round runs" below: `open.sh <area>` on
