@@ -85,6 +85,20 @@ describe('the audit scene', () => {
     expect(scene.nodesOnLayer('map').map((n) => n.data)).toEqual(mapBefore);
   });
 
+  it("draws a raised cell in front of a live one again over its breath, so the glow stays hidden behind it", () => {
+    const cells = [
+      { id: 'core.ops', x: 0, y: 0, width: 40, height: 40, parent: null },
+      { id: 'geom', x: 0, y: 40, width: 40, height: 40, parent: null },
+      { id: 'ui.menu', x: 200, y: 200, width: 40, height: 40, parent: null },
+    ];
+    const rises = new Map([['core.ops', 20], ['geom', 20], ['ui.menu', 20]]);
+    const specs = auditNodeSpecs(map.areas, { frames: [], cells }, PALETTE, phasesOf(map.runs), null, Infinity, new Map(), {}, null, 1, undefined, null, false, rises);
+    const breath = specs.filter((s) => s.layer === 'breath');
+    expect(breath.map((s) => s.id)).toEqual([breathIdOf('core.ops'), breathIdOf('core.ops~geom')]);
+    expect(breath[1]!.data).toMatchObject({ rise: 20 });
+    expect((breath[1]!.data as AuditCellData).live).toBeUndefined();
+  });
+
   it("breathes and glows a live area in the color its page names, over its phase's", () => {
     const scene = createAuditScene();
     const layout = layoutMap(map.areas, 900, 400);

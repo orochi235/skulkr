@@ -201,7 +201,7 @@ export function auditNodeSpecs(
   const byId = new Map(areas.map((a) => [a.id, a]));
   const frameBox = new Map(layout.frames.map((f) => [f.name, f]));
   const out: AuditNodeSpec[] = [];
-  const breaths: AuditNodeSpec[] = [];
+  const cells: { c: MapCell; data: AuditCellData; rise: number }[] = [];
   // Frames come in the order the layout made them, each after its parent; cells after every frame.
   for (const f of layout.frames) {
     const parent = f.parent === null ? undefined : frameBox.get(f.parent);
@@ -225,9 +225,9 @@ export function auditNodeSpecs(
       id: asNodeId(c.id), parent: rises || c.parent === null ? null : frameIdOf(c.parent), pickable: true,
       pose: poseIn(c, parent), data: rise > 0 ? { ...shown, rise } : shown,
     });
-    if (data.live) breaths.push(breathSpecFor(c.id, poseIn(c, undefined), rise > 0 ? { ...shown, rise } : shown));
+    cells.push({ c, data: rise > 0 ? { ...shown, rise } : shown, rise });
   }
-  return [...out, ...breaths];
+  return [...out, ...breathSpecsIn(cells)];
 }
 
 /** Whether `b` sits where `a`'s walls and lid rise into, above or to the right of it, so `a` must be drawn after `b`. */
@@ -238,6 +238,31 @@ const behind = (b: Box, a: Box, rise: number): boolean => {
   const right = b.x >= a.x + a.width - 0.5 && b.x < a.x + a.width + dx && overlaps(b.y, b.y + b.height, a.y + dy, a.y + a.height);
   return above || right;
 };
+
+/** What a cell standing `rise` high covers on screen: its footprint and its lid, up and to the right. */
+const extentOf = (c: Box, rise: number) => {
+  const { dx, dy } = riseOffsetOf(rise);
+  return { x0: c.x, x1: c.x + c.width + dx, y0: c.y + dy, y1: c.y + c.height };
+};
+
+/**
+ * The breath layer's nodes for `cells`, in the map's draw order: each live cell's breathing copy, then a still copy of
+ * every raised cell drawn after it whose prism overlaps it, so a cell standing in front still hides the breath.
+ */
+const breathSpecsIn = (cells: readonly { c: MapCell; data: AuditCellData; rise: number }[]): AuditNodeSpec[] =>
+  cells.flatMap(({ c, data, rise }, i) => {
+    if (!data.live) return [];
+    const at = extentOf(c, rise);
+    const front = rise > 0 ? cells.slice(i + 1).filter((o) => {
+      if (o.rise === 0) return false;
+      const e = extentOf(o.c, o.rise);
+      return e.x0 < at.x1 && e.x1 > at.x0 && e.y0 < at.y1 && e.y1 > at.y0;
+    }) : [];
+    return [
+      breathSpecFor(c.id, poseIn(c, undefined), data),
+      ...front.map((o) => ({ ...breathSpecFor(`${c.id}~${o.c.id}`, poseIn(o.c, undefined), { ...o.data, live: undefined, pulse: undefined }) })),
+    ];
+  });
 
 /**
  * Cells in the order a raised map draws them. Flat ones first, since nothing of theirs leaves their own footprint;
