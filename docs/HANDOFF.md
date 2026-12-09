@@ -79,32 +79,18 @@ starved of the merge lock since 18:09 by the polling race cfd5c99 fixes, for pro
 `Advanced` → `#Advanced`), per Mike's 2026-12-06 ruling calling for the break; flag it to Mike. Landed: 471, 475, 491. 485 relanding after its fixer
 moved a test fixture (89baf08fa3). Landing logs `land<N>.log` in the scratchpad. Rule a fixer's "already fixed by X" as `fixed --in X`.
 
-## Ten hybrid drives (2026-12-09, kouhai ten-hybrid-drives)
+## Scour map breath, unverified (2026-12-09)
 
-Mike, word for word: "let's do another 10 drives, combining up to 10 related areas into one in order to get 16 or so
-defects into each". His shorthand for one: a **hybrid drive**, a guided group (docs/scour.md "Guided groups") of related
-small areas. `examples/weasel/guided/group.sh <area>…` opens one and writes its brief; a background general-purpose
-subagent is told only "Read your brief at <path> and do exactly what it says."; two at once. Each next group comes from `node examples/weasel/guided/hybrid.mjs --open` (it
-picks and runs `group.sh`; `--plan N` previews). Land with `scour drive <first area> --land`; rule with each defect's
-own area. Counted by groups this chain opens; settle t-1094 when the 10th lands.
-
-State at handoff (2026-12-09 ~16:30, the session after skulkr-c8). All ten groups are opened; landing logs for 452 on
-are in `/private/tmp/claude-501/s/858667021363/scratchpad/land<N>.log` (earlier ones in
-`/private/tmp/claude-501/s/491649674231/scratchpad/`).
-- On weasel `main`: 439, 444 (with 420 `font.registry`), 448, 452.
-- Landing: 458 core.core scene_1/pathEffects/tree (13 of 13), 461 routing.interactions.dispatcher (13 of 14; gestures D9
-  dismissed under Mike's 2026-11-09 ruling), 467 ui.components.PanelCells (11 of 13; render D18, D28 ruled fixed by
-  earlier commits). 458 and 452 run under skulkr-c8's lease (`CLAUDE_PID=94782`).
-- Fixing, subagents of the handing-off session (it relays their reports): 465 core.core.scene.history (D9, D18: 408's open
-  questions for Mike) + scene.serialization; 469 ui.components.Slider.geometry + hooks.
-- Settle t-1094 once the last of these lands (469 is the tenth group).
+The ten hybrid drives (t-1094) all landed on weasel `main` by 8bda861bb8. Open for Mike from them: 465's history D9
+and D18, round 408's questions, in weasel `docs/unruled.md`.
 
 Scour page CPU (Mike, 2026-12-09): the listing rarely changes, so refresh renders were not the cost; the map's breath
 was, repainting every live cell (and 99190ed's raised copies) every frame. Now (787e35e) the breath layer draws once at
 full breath on a canvas of its own, faded by CSS `breathe` on the shared clock, and the HUD (loupe) has a canvas over it.
 `layerVisibility` keys are `scene:<layer>`. **Unverified in a browser:** check the live cells breathe, nothing else
 does, the loupe stays still and follows the pointer, and the tab's CPU is low (the shared Chrome kept timing out under
-load 140-200; `prof2.mjs` in the scratchpad above profiles a foreground headless tab over raw CDP). Fixed too: the
+load 140-200, and at 18:00 hung on `/json/version` at load 70, behind the wedged fseventsd above; `prof4.mjs` in
+`/private/tmp/claude-501/s/858667021363/scratchpad/` profiles a foreground headless tab over raw CDP). Fixed too: the
 Landing panel lists a guided group's landing once with its members as lanes (89d6d44, ea89b14); History lists running
 runs first (51ae8f8, Mike).
 
