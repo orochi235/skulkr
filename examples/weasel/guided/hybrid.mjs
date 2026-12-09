@@ -22,9 +22,10 @@ const skulkr = (...a) => execFileSync('node', [S, ...a, '--tenant', 'weasel'], {
 const held = new Set(JSON.parse(skulkr('scour', 'drive', 'ls', '--json')).runs.map((r) => r.area));
 // Small areas only: one with BIG or more open defects gets a drive of its own.
 const areas = skulkr('scour', 'queue', 'ls').split('\n')
-  .map((l) => l.match(/^(\S+)\s+(\d+)\s/)).filter(Boolean)
-  .map(([, area, open]) => ({ area, open: Number(open) }))
-  .filter((a) => a.open > 0 && a.open < BIG && !held.has(a.area))
+  .map((l) => l.match(/^(\S+)\s+(\d+)\s+(\d+)/)).filter(Boolean)
+  // `open` counts questions too; an area with no batch holds only questions, nothing a fixer can take.
+  .map(([, area, open, batches]) => ({ area, open: Number(open), batches: Number(batches) }))
+  .filter((a) => a.open > 0 && a.batches > 0 && a.open < BIG && !held.has(a.area))
   .sort((a, b) => a.area.localeCompare(b.area));
 
 /** An area's family path: its dotted segments, a recut's `_N` suffix dropped. */
