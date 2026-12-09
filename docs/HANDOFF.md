@@ -67,7 +67,9 @@ Mike, word for word: "let's do 10 more hybrid fix rounds". Same method as below,
 settle t-1099 when the 10th lands. Briefs in `/private/tmp/claude-501/s/666685088703/scratchpad/guided/`
 (`SKULKR_GUIDED_OUT`). Opened: 471 (Timeline.state + view; 7 of 15, rest ruled; landing, `land471.log` there), 473 (animator.engine codec +
 handoff; 14 of 16, landing; D5 a question for Mike: blits velocity in mix time or voice time), 475 (core.canvas,
-ten areas), 485 (core.core, six areas), fixing. Rule a fixer's "already fixed by X" as `fixed --in X`.
+ten areas; 11 of 13, landing; questions for Mike: outlines D1 should published `NodeInkCtx` gain `trim`, reach D1
+damage boxes carry a pixel outset or the pyramid ask per level), 485 (core.core, six areas), 491 (diagram.effect, five
+areas), fixing. Rule a fixer's "already fixed by X" as `fixed --in X`.
 
 ## Ten hybrid drives (2026-12-09, kouhai ten-hybrid-drives)
 
