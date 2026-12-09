@@ -36,15 +36,17 @@
 /* A date reads as a label, not a figure. */
 .grid .when { font-size: inherit; color: var(--wzl-fg-muted); }
 
-.live td { color: var(--wzl-accent); }
 
 .pickable { cursor: pointer; }
 
 .pickable:hover td,
 .pickable:hover th { background: var(--wzl-surface-hover, color-mix(in srgb, var(--wzl-fg) 6%, transparent)); }
 
-.grid .picked td,
-.grid .picked th { background: var(--wzl-secondary); color: var(--wzl-fg-inverse); }
+.picked td,
+.picked th { background: color-mix(in srgb, var(--wzl-accent) 14%, transparent); }
+
+.grid .live td,
+.grid .live th { background: var(--wzl-secondary); color: var(--wzl-fg-inverse); }
 
 .pick {
   padding: 0;
