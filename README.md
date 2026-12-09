@@ -504,6 +504,15 @@ in their environment (`landingEnv`, `src/runner/index.mjs`), so every fleet call
 onto's queue: a landing holds the merge lock, and every run waiting to land waits on it (2026-11-30). An onto without
 `--priority` ignores it.
 
+### Jams
+
+`skulkr jams` (exit 1 on any) reads the locks a landing waits on, the merge lock, the tenant's fleet gate and a
+landing train's leader, from their files under the state directory, and names each cycle of processes waiting on one
+another: a deadlock, which no wait ends, and so needs one of them ended. It also names a lock held past
+`saturate.jamHoldMin` minutes (120). The service logs each jam as it appears and clears, its status carries them so
+the menu bar lists them among its problems, and `scour guide ls` prints them under its runs (2026-12-08, after
+weasel's 398 and 412 sat deadlocked on the merge lock and the fleet gate).
+
 ### Watching a run
 
 While jobs run, the run prints a heartbeat line for each, every 2 minutes when it has moved and every 10 when it has not

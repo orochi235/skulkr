@@ -7,7 +7,7 @@ weasel cutover.
 
 ## Layout
 
-- `bin/skulkr.mjs` — the one command (`init`, `night`, `partition`, `map`, `defects`, `tier`, `pin`, `unpin`, `saturate` or
+- `bin/skulkr.mjs` — the one command (`init`, `night`, `partition`, `map`, `defects`, `tier`, `pin`, `unpin`, `jams`, `saturate` or
   `sat`, `service`, `config`, `tenants`).
 - `src/defectGraph.mjs` — which findings are one defect, over rounds and landed saturation ledgers; `registry.mjs`
   writes it as `.skulkr/defects/`, `recordIndex.mjs` builds the SQLite index `skulkr q` reads.
@@ -303,6 +303,8 @@ weasel cutover.
     2026-12-08).
   - a train's rider landing alone after a red train keeping the capstone repair the train put on its branch, rather
     than reset to its tip from before boarding (2026-12-08).
+  - `skulkr jams`, and jams in the service's log and status, the menu bar's problems and `scour guide ls` (README
+    "Jams", 2026-12-08).
   Everything else stays at parity.
 - Never run a real round from here against a project without being asked: a run spends money and fast-forwards
   that project's `main`.

@@ -7,7 +7,7 @@ import { SATURATE_FLAGS, SATURATE_USAGE } from './saturate.mjs';
 
 const CONFIG = '[--config <file> | --tenant <name>] [--root <dir>]';
 
-export const USAGE = `usage: skulkr <init|night|partition|map|fetch|defects|registry|q|tier|pin|unpin|scour|trial|service|config|tenants|menu> ${CONFIG} [--local] …
+export const USAGE = `usage: skulkr <init|night|partition|map|fetch|defects|registry|q|tier|pin|unpin|scour|trial|service|config|tenants|menu|jams> ${CONFIG} [--local] …
        skulkr <command> --help`;
 
 const COMMANDS = {
@@ -27,6 +27,7 @@ const COMMANDS = {
   service: `usage: skulkr service ${CONFIG} — run the schedule, the dashboard's server, and every registered tenant's rounds`,
   config: `usage: skulkr config ${CONFIG} — print the resolved config as JSON`,
   tenants: 'usage: skulkr tenants ls [--json] | add <config> [--name n] [--read-only] | rm <name>',
+  jams: `usage: skulkr jams [--json] ${CONFIG} — landings deadlocked on each other's locks, and locks held past saturate.jamHoldMin minutes; exits 1 on any`,
   menu: 'usage: skulkr menu — the menu bar app\'s status, as JSON',
 };
 COMMANDS.saturate = COMMANDS.scour;
@@ -43,6 +44,7 @@ const FLAGS = {
   map: { flags: ['--cached-jobs'], values: ['--out'] },
   fetch: { values: ['--every'] },
   q: { flags: ['--json'] },
+  jams: { flags: ['--json'] },
   scour: SATURATE_FLAGS,
   tenants: { flags: ['--json', '--read-only'], values: ['--name'] },
 };

@@ -16,6 +16,7 @@ import { inModelSteps } from './continuous.mjs';
 import { continuousOf } from './continuousOf.mjs';
 import { createHost, readOnlyError } from './host.mjs';
 import { requestOf } from './serviceCore.mjs';
+import { jamLine, jamsIn } from './jams.mjs';
 import { clearIdle, lastFinished, lastStartedAt, liveRuns, requestStop, writeContinuous, writeIdle } from './runs.mjs';
 import { readTenants, tenantsPath } from './tenants.mjs';
 
@@ -126,6 +127,8 @@ export const createTenant = (name, cfg, { readOnly = false, runtime = { children
     name,
     readOnly,
     runtime,
+    /** Its landings' jams now, one line each (README "Jams"). */
+    jams: () => jamsIn(cfg).map(jamLine),
     startAt: cfg.schedule.startAt,
     stopAt: cfg.schedule.stopAt,
     /** A run this service started counts before it has claimed its round, so no second one starts beside it. */
@@ -151,7 +154,7 @@ export const createTenant = (name, cfg, { readOnly = false, runtime = { children
           const lastLine = children.get(r.pid)?.lastLine || (r.nightDir ? lastLineOf(join(r.nightDir, 'night.log')) : undefined);
           return lastLine ? { ...r, lastLine } : r;
         });
-        return { running: runs.length > 0, runs, last: lastFinished(state) ?? null };
+        return { running: runs.length > 0, runs, last: lastFinished(state) ?? null, jams: jamsIn(cfg).map(jamLine) };
       },
       plan: () =>
         new Promise((done) => {
@@ -236,11 +239,20 @@ export const serve = async (cfg) => {
   await source.refresh();
   const host = createHost({ tenants: source.current, log, build: () => commitIn(fileURLToPath(new URL('..', import.meta.url))) });
 
+  // A jam is logged once when it appears, and once more when it clears.
+  let jammed = new Set();
+  const watchJams = () => {
+    const now = new Set(source.current().flatMap((t) => { try { return t.jams?.().map((l) => `${t.name}: ${l}`) ?? []; } catch { return []; } }));
+    for (const line of now) if (!jammed.has(line)) log(line);
+    for (const line of jammed) if (!now.has(line)) log(`${line} — cleared`);
+    jammed = now;
+  };
   // The first tick only arms each schedule: a restart (every `onto sync`) never starts a round by itself.
   const loop = async () => {
     try {
       await source.refresh();
       host.tick();
+      watchJams();
     } catch (error) {
       log(`tick: ${error.stack ?? error}`);
     }

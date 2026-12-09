@@ -5,6 +5,7 @@
  * which is all the Scour page reads; `--land` records a verdict for each defect and lands the branch through the fix
  * landing, gate and all. No model job runs.
  */
+import { jamLine, jamsIn } from './jams.mjs';
 import { appendFileSync, existsSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { removeWorktree } from './batch.mjs';
@@ -151,7 +152,7 @@ const listGuides = (cfg, root, args, say) => {
   clearStaleLocks(cfg);
   const listed = guidedListIn(cfg, root);
   if (args.json) say(JSON.stringify(listed));
-  else for (const line of guideListLines(listed)) say(line);
+  else for (const line of [...guideListLines(listed), ...jamsIn(cfg).map(jamLine)]) say(line);
   return listed;
 };
 

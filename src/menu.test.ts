@@ -31,4 +31,9 @@ describe('menuOf', () => {
     const menu = menuOf([{ tenant: 'weasel', status: { runs: [], last } }, { tenant: 'other', status: null }]);
     expect(menu).toMatchObject({ title: 'No round running', live: 0, rows: [], problems: ['other: the skulkr service did not answer'] });
   });
+
+  it("lists a tenant's jams among its problems", () => {
+    const menu = menuOf([{ tenant: 'weasel', status: { runs: [], last, jams: ['jam: deadlock: …'] } }]);
+    expect(menu.problems).toEqual(['weasel: jam: deadlock: …']);
+  });
 });

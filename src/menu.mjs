@@ -37,6 +37,7 @@ export const menuOf = (answers, now = Date.now(), dashboard = dashboardUrl()) =>
       problems.push(`${tenant}: the skulkr service did not answer`);
       continue;
     }
+    for (const jam of status.jams ?? []) problems.push(`${tenant}: ${jam}`);
     for (const run of status.runs ?? []) {
       rows.push({ text: runText(tenant, run), detail: run.lastLine ?? '', started: `started ${clock(run.started)}` });
     }
