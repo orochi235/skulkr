@@ -105,6 +105,14 @@ describe('carryPendingIn', () => {
     expect(await carryPendingIn(cfg, root)).toEqual({ carried: [], skipped: [] });
   });
 
+  it("queues after a donor that keeps its area the receivers taking an open defect from it", async () => {
+    const { root, cfg, commit } = setUp();
+    writeLedger(cfg, { ...ledger('a', ['a/x.ts', 'b/x.ts'], [defect('D1', 'a/x.ts:1', [1]), defect('D2', 'b/x.ts:1', [1])]), commit });
+    writeFixQueue(cfg, ['z', 'a', 'y']);
+    await carryPendingIn(cfg, root);
+    expect(fixQueueOf(cfg)).toEqual(['z', 'a', 'b', 'y']);
+  });
+
   it('skips a donor another process holds', async () => {
     const { root, cfg, commit } = setUp();
     writeLedger(cfg, { ...ledger('old', ['a/x.ts'], [defect('D1', 'a/x.ts:1', [1])]), commit });

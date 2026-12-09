@@ -307,6 +307,8 @@ weasel cutover.
     "Jams", 2026-12-08).
   - a fix run whose landing ends red repairing its branch for the last gate's failures and landing again, up to
     `saturate.relands` (2) times (docs/scour.md "Landing", Mike, 2026-12-08).
+  - a carry's donor that keeps its area queuing on the fix queue, right after itself, the receivers taking open defects
+    from it, as a retiring donor's place goes to them (docs/scour.md "Carry", Mike, 2026-12-08).
   Everything else stays at parity.
 - Never run a real round from here against a project without being asked: a run spends money and fast-forwards
   that project's `main`.

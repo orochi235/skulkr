@@ -109,6 +109,11 @@ export const carryPlanOf = (ledgers, areas, parents, isOpenOf, { held = new Set(
   };
 };
 
+/** The fix queue after donor `d` (`carryPlanOf`'s) carries: its place goes to the receivers taking an open defect, after
+ *  itself where it keeps its area, as a split hands its parent's place to its parts. */
+export const queueAfterCarry = (queue, d) => (d.retires ? queueAfterSplit(queue, d.id, d.taking)
+  : queue.flatMap((id) => (id === d.id ? [id, ...d.taking.filter((r) => !queue.includes(r))] : [id])));
+
 /** Every live ledger in the state directory, `[id, ledger]`. */
 const liveLedgersOf = (cfg) => {
   const dir = scourStateDirOf(cfg);
@@ -172,8 +177,9 @@ export const carryPendingIn = async (cfg, root, { only = [], into, commit = free
       const defects = ledger.defects.map((d) => (moved.has(d.id) ? { ...d, movedTo: moved.get(d.id) } : d));
       writeLedger(cfg, { ...ledger, defects: [...defects, ...(added.get(id)?.defects ?? [])] });
     }
-    const retiring = donors.filter((x) => x.retires);
-    if (retiring.length) writeFixQueue(cfg, retiring.reduce((queue, d) => queueAfterSplit(queue, d.id, d.taking), fixQueueOf(cfg)));
+    const queue = fixQueueOf(cfg);
+    const queued = donors.reduce((q, d) => queueAfterCarry(q, d), queue);
+    if (queued.join('\n') !== queue.join('\n')) writeFixQueue(cfg, queued);
     const ended = new Date().toISOString();
     const carried = donors.map((d) => {
       const was = byId.get(d.id);

@@ -692,7 +692,8 @@ carry leaves a parent and its parts alone until the split has run.
   sighted on those passes; another donor's count from the receiver's own.
 - **A donor whose area is gone or empty retires:** set aside to `<area>.<commit>` as a split sets a parent aside, its
   other defects to the area that took most of its files, its fix-queue place to the receivers that took open
-  defects. A donor that stays keeps its moved defects, each marked `movedTo` and closed, so its estimate is unchanged.
+  defects. A donor that stays keeps its moved defects, each marked `movedTo` and closed, so its estimate is unchanged,
+  and keeps its fix-queue place, the receivers that took open defects from it queued right after it (Mike, 2026-12-08).
 - **Rulings and history follow:** a carried defect with no ruling of its own stands under its donor's last ruling on
   it (`rulingsOn`), as a split part's now does. Each carry adds a `split` line with `moved: true` to `history.jsonl`,
   and the dashboard's Cycles for a receiver include its main donor's delves and fix runs.
