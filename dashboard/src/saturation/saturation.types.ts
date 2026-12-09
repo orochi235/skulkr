@@ -349,7 +349,7 @@ export interface LockHolder {
   readonly since: string | null;
 }
 
-/** A guided fix run `main` does not hold yet (`scour ls --json`'s `guided.runs`, `skulkr scour guide ls`): `alive`,
+/** A guided fix run `main` does not hold yet (`scour ls --json`'s `guided.runs`, `skulkr scour drive ls`): `alive`,
  *  whether `holder`, the area's lock, still runs; `landing`, the report of a landing that ended without its branch;
  *  `with`, a guided group's other areas (absent for a run of one area). */
 export interface GuidedRun {

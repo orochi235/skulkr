@@ -26,7 +26,7 @@ const guidable = () => {
   writeLedger(p.cfg, { area: 'src', commit: p.git('rev-parse', 'main'), files: ['src/x.ts'], occasions: Array.from({ length: 10 }, () => ({})), defects: [1, 2].map(defect) });
   const guide = async (...argv: string[]) => {
     const said: string[] = [];
-    const r = await saturateCommand(p.cfg, fixingRunner().runner, p.root, ['guide', ...argv], (l: string) => said.push(l), { env });
+    const r = await saturateCommand(p.cfg, fixingRunner().runner, p.root, ['drive', ...argv], (l: string) => said.push(l), { env });
     return { r, said };
   };
   return { ...p, guide };
@@ -42,7 +42,7 @@ describe('leftOutOf', () => {
   });
 });
 
-describe('skulkr scour guide ls', () => {
+describe('skulkr scour drive ls', () => {
   it('lists an open guided run with its live holder, and one a landing left out as still open', async () => {
     const { cfg, guide } = guidable();
     await guide('src', '--defects', 'D1');

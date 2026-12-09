@@ -1,5 +1,5 @@
 /**
- * `skulkr scour guide ls` (docs/scour.md "Guided fix runs"): every guided run `main` does not hold yet, with what it is
+ * `skulkr scour drive ls` (docs/scour.md "Guided fix runs"): every guided run `main` does not hold yet, with what it is
  * doing and who holds it, so a session picking up after a handoff finds the runs it inherited; and the area locks whose
  * holder has died.
  */
@@ -53,7 +53,7 @@ export const guidedRunsIn = (cfg, runs = fixRunsIn(cfg), inMain = () => false) =
   });
 
 /** Removes each area lock under the scour state whose holder is dead, so none waits for the next command on its area
- *  (Mike, 2026-12-06: "get rid of the fucking stale locks"). `scour ls` and `scour guide ls` run it before listing. */
+ *  (Mike, 2026-12-06: "get rid of the fucking stale locks"). `scour ls` and `scour drive ls` run it before listing. */
 export const clearStaleLocks = (cfg) => {
   const dir = scourStateDirOf(cfg);
   if (!existsSync(dir)) return 0;

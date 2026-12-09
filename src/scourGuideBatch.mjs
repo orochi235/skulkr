@@ -79,12 +79,12 @@ export const nextBatchOf = (open) => {
   return planned[planned.findIndex((p) => p.n === open.guide.n) + 1] ?? undefined;
 };
 
-/** `scour guide <area> --next`: records open run `open`'s batch and opens the next on a branch from its tip, in the
+/** `scour drive <area> --next`: records open run `open`'s batch and opens the next on a branch from its tip, in the
  *  same worktree; answers the new batch's `GUIDED` record. */
 export const advanceGuide = (cfg, root, open, session) => {
   const { guide } = open;
   const next = nextBatchOf(open);
-  if (!next) throw new Error(`batch ${guide.n} is guided fix ${open.n}'s last; \`skulkr scour guide ${guide.area} --land\` lands it`);
+  if (!next) throw new Error(`batch ${guide.n} is guided fix ${open.n}'s last; \`skulkr scour drive ${guide.area} --land\` lands it`);
   const git = (tree, ...argv) => execFileSync('git', ['-C', tree, ...argv], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
   if (existsSync(guide.tree) && git(guide.tree, 'status', '--porcelain')) throw new Error(`${guide.tree} has uncommitted changes; commit or discard them before \`--next\``);
   const { record } = recordGuideBatch(open, { cfg });

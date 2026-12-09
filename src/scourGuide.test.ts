@@ -33,7 +33,7 @@ const guidable = () => {
   writeLedger(p.cfg, { area: 'src', commit: p.git('rev-parse', 'main'), files: ['src/x.ts'], occasions: Array.from({ length: 10 }, () => ({})), defects: [1, 2, 3].map(defect) });
   const guide = (...argv: string[]) => {
     const said: string[] = [];
-    return saturateCommand(p.cfg, fixingRunner().runner, p.root, ['guide', ...argv], (l: string) => said.push(l), { env }).then((r: any) => ({ r, said }));
+    return saturateCommand(p.cfg, fixingRunner().runner, p.root, ['drive', ...argv], (l: string) => said.push(l), { env }).then((r: any) => ({ r, said }));
   };
   const commit = (tree: string, file: string, message: string) => {
     writeFileSync(join(tree, 'src', file), `export const y = ${Math.random()};\n`);
@@ -43,7 +43,7 @@ const guidable = () => {
   return { ...p, guide, commit };
 };
 
-describe('skulkr scour guide', () => {
+describe('skulkr scour drive', () => {
   it('opens a fix run held by the session, shown live, its stages read from the branch', async () => {
     const { cfg, git, guide, commit } = guidable();
     const { r, said } = await guide('src', '--defects', 'D1,D2');
@@ -156,7 +156,7 @@ describe('skulkr scour guide', () => {
     };
     const land = () => {
       const said: string[] = [];
-      return saturateCommand(cfg, runner, root, ['guide', 'src', '--land'], (l: string) => said.push(l), { env }).then((r: any) => ({ r, said }));
+      return saturateCommand(cfg, runner, root, ['drive', 'src', '--land'], (l: string) => said.push(l), { env }).then((r: any) => ({ r, said }));
     };
     const { r } = await guide('src', '--defects', 'D1');
     commit(r.guide.tree, 'a.ts', 'fix one\n\nDefect: D1');
@@ -222,7 +222,7 @@ describe('skulkr scour guide', () => {
     await expect(guide('src', '--next')).rejects.toThrow("batch 3 is guided fix 1's last");
     const said2: string[] = [];
     const tip = git('rev-parse', 'scour1-src-b3').slice(0, 10);
-    const landed: any = await saturateCommand(cfg, runner, root, ['guide', 'src', '--land'], (l: string) => said2.push(l), { env });
+    const landed: any = await saturateCommand(cfg, runner, root, ['drive', 'src', '--land'], (l: string) => said2.push(l), { env });
     expect(landed.landing).toMatch(/^main fast-forwarded/);
     expect(landed.batches.map((b: any) => b.verdicts.map((v: any) => v.verdict))).toEqual([['fixed'], ['fixed'], ['not fixed']]);
     expect(git('show', 'main:src/a.ts') && git('show', 'main:src/b.ts')).toContain('export const y');

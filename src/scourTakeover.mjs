@@ -1,5 +1,5 @@
 /**
- * `skulkr scour guide <area> --take` (docs/scour.md "Taking over a fix run"): the area's live fix run becomes a guided
+ * `skulkr scour drive <area> --take` (docs/scour.md "Taking over a fix run"): the area's live fix run becomes a guided
  * run under its own number. The batch its fixer was working on becomes the guided batch, on the branch the fixer's
  * commits so far are fetched to; the batches it finished stay on its record, and those it never started are open again.
  */
@@ -87,7 +87,7 @@ const stopKeeping = async (cfg, root, lease, base, branch, waitMs) => {
   return { kept, loose, local: Boolean(tree) };
 };
 
-/** `scour guide <area> --take`: the area's live fix run, its fixer stopped, as a guided run this session holds. */
+/** `scour drive <area> --take`: the area's live fix run, its fixer stopped, as a guided run this session holds. */
 export const takeOverFixRun = async (cfg, root, id, say, env, { waitMs = 90_000 } = {}) => {
   const self = requireSession(env);
   const lease = leaseAt(lockOf(cfg, id));

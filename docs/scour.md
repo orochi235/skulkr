@@ -116,7 +116,7 @@ How a round is run (Mike, 2026-11-30):
 
 ### Guided fix runs
 
-`skulkr scour guide <area>` makes the Claude Code or Codex session running it the fixer (a Codex session found as the nearest `codex` process above the command, `src/agentSession.mjs`) of a fix run, so a fix done by hand
+`skulkr scour drive <area>` makes the Claude Code or Codex session running it the fixer (a Codex session found as the nearest `codex` process above the command, `src/agentSession.mjs`) of a fix run, so a fix done by hand
 shows on the Scour page and lands as a fix run's does (`src/scourGuide.mjs`, 2026-12-02). It claims run `fix-<N>` and,
 as a fix run does, every batch the plan makes (Mike, 2026-12-06), or the batches `--batch k,…` names, or one batch of
 the defects `--defects` names. It opens the first, making branch
@@ -130,15 +130,15 @@ the earlier fixes too; a dropped guided run's branch is never stacked on.
 
 The session commits its fixes on that branch, each with a `Defect:` trailer: `Defect: D3, D7` as a fixer writes it, or
 one `Defect: <area> D3` line per defect as a hand fix does. The Scour page reads the branch for each defect's stage,
-`written` once a commit names it; nothing else signals. `scour guide <area> say "…"` adds a `skulkr: says:` line, the
+`written` once a commit names it; nothing else signals. `scour drive <area> say "…"` adds a `skulkr: says:` line, the
 live row's latest line, and its first defect id marks that defect `writing`. The live row reads `fixing`, as a fix run's does.
 
-`scour guide <area> --next` records the batch the session finished and opens the next on branch
+`scour drive <area> --next` records the batch the session finished and opens the next on branch
 `scour<N>-<area>-b<k+1>` from its tip, in the same worktree, with its own defects file (`src/scourGuideBatch.mjs`).
 Batches stack as a fix run's do, so the last branch holds every batch's fixes. It refuses a worktree with uncommitted
 changes, and at the last batch.
 
-`scour guide <area> --land` records the batch: `fixed` at the first commit naming each defect, `not fixed` for the
+`scour drive <area> --land` records the batch: `fixed` at the first commit naming each defect, `not fixed` for the
 rest. A batch's cost (`src/guidedCost.mjs`, 2026-12-06) is its fixer's: the Claude Code subagent transcripts begun
 since the batch opened that name its worktree more than any other, or subagent `--agent <id>`'s; none found, it is
 unknown (null), not free. The live row's spend adds the open batch's fixer so far. Batches the session never opened stay open defects. It lands the last branch as `scour fix --land` would, through gate, repairs and fast-forward, so the
@@ -149,12 +149,12 @@ runs no repair, the session being the fixer: the run stays open, its log path pr
 `--land` again. Passing, the landing's first gate skips the preflight, as a verified fixer's does. A verify that never
 ran (its tree's install failed, say) runs once more in a fresh job; one that still gives no verdict, or times out,
 refuses the landing too, since the preflight does not run every check the verify does (fix 233's unexported type,
-2026-12-06). A verify that passed at the branch's tip is not run again. A landing that does not land, red or unable to move `main`, or that lands `main` but leaves the run's own branch out, leaves the run open, so `scour guide <area>`
+2026-12-06). A verify that passed at the branch's tip is not run again. A landing that does not land, red or unable to move `main`, or that lands `main` but leaves the run's own branch out, leaves the run open, so `scour drive <area>`
 takes the branch back up and `--land` lands it again. A session that dies lets go of the area; the next
-`scour guide <area>` from any session takes the open run back up. `skulkr scour halt <area>` drops it, its record marked
+`scour drive <area>` from any session takes the open run back up. `skulkr scour halt <area>` drops it, its record marked
 `dropped`, its branch kept and its defects open again.
 
-`skulkr scour guide ls [--json]` lists every guided run still open, oldest first: its run, area, age, holder and state,
+`skulkr scour drive ls [--json]` lists every guided run still open, oldest first: its run, area, age, holder and state,
 `fixing` or `landing` while a live session or `--land` holds the area, `not landed` or `left out` once a landing ended
 without its branch (with the landing's report), `orphaned` when its holder died mid-fix, and `landed, unrecorded` when
 `main` holds the branch though the record does not say so. Below them it lists area locks whose holder is dead. A
@@ -166,23 +166,23 @@ Pass the same PID when opening the run, posting progress, and landing.
 
 #### Guided groups
 
-`skulkr scour guide <area> <area>…` opens a guided group (`src/scourGuideGroup.mjs`, Mike, 2026-12-07): one session,
+`skulkr scour drive <area> <area>…` opens a guided group (`src/scourGuideGroup.mjs`, Mike, 2026-12-07): one session,
 one worktree and one branch, `scour<N>-group-b1` from `main`'s tip (N the first area's run), while each area keeps its
 own fix run, record, defects file and hold, so ledgers, the registry and the Scour page stay per area. Each record's
 `group` lists every member's run and area. Each area's run takes up to 32 of its planned defects in one batch;
 `--defects`, `--batch` and `--next` don't apply. An area with an unlanded fix branch is refused: one shared branch
 cannot stack on several. Defect ids repeat across areas, so a member counts only `Defect: <area> D3` lines, a bare
 `Defect: D3` counting for none; each defects file opens by saying so. Opening prints each area's run, ids and defects
-file, then the branch and worktree. `say` works on any member. `scour guide <member> --land` records every member's
+file, then the branch and worktree. `say` works on any member. `scour drive <member> --land` records every member's
 verdicts, verifies the branch once at its tip (the others take that verify), and lands every member in one batch, the
 branch merged once; it leads its own landing train or lands alone, never riding another's. A landing that does not land
-leaves every member open, and `scour guide <member>` takes the whole group back up. `scour halt <member>` drops the whole
+leaves every member open, and `scour drive <member>` takes the whole group back up. `scour halt <member>` drops the whole
 group. `guide ls` and the Scour page's guided rows add `with <other areas>`. Each member's cost is the session's,
 split by its share of the group's defects.
 
 ### Taking over a fix run
 
-`skulkr scour guide <area> --take` turns the area's live fix run into a guided run under its own number
+`skulkr scour drive <area> --take` turns the area's live fix run into a guided run under its own number
 (`src/scourTakeover.mjs`, 2026-12-03). The batch its fixer is working becomes the guided batch, on branch
 `scour<N>-<area>-b<k>`, the one the fixer would have made. When the fixer runs on this machine, its process group is
 frozen while its tree's `HEAD` is fetched to that branch, so what it committed is kept and what it left uncommitted is
@@ -233,7 +233,7 @@ their verify and checks on the fleet (`runner: 'local'`, so `checksOnFleet` hold
   or a hand fix closed it), and the Scour page's shelf and fix queue plan the same way (`registryFixedIn`).
 - **Sending defects again** (2026-11-27): `--defects D37,D22,…` makes one batch of exactly those defects, numbered as
   the first one's batch, for what a batch left unfixed. It refuses more than 16, a batch's cap, and names the plan's
-  batches to send instead (2026-12-05), as `scour guide` does too: one guided fix had taken all 35 of an area's open
+  batches to send instead (2026-12-05), as `scour drive` does too: one guided fix had taken all 35 of an area's open
   defects as a single batch.
 - **Stacking** (2026-11-27, `src/scourFixBase.mjs`): an area's fixes build on each other, so its newest
   `scour<N>-<area>-b<k>` branch holds all of them and lands alone. Each batch is fixed on the tip of the run's last
@@ -308,7 +308,7 @@ lands nothing and records the branch as `ready`, for the repository's own batchi
   their lanes' records (`recordMerged`), so a lane the batch or the capstone left out lands no record and its defects
   stay open. A dropped scour branch is kept, never deleted as a round's is, and a run whose branch `main` does not hold
   records its landing as `left out: <branch> is not in main; …` (`landingOf`), which `landed` never reads as landed, so
-  `scour guide <area> --land` or `scour fix <area> --land` lands it again. Weasel's guided fix 229 landed its record
+  `scour drive <area> --land` or `scour fix <area> --land` lands it again. Weasel's guided fix 229 landed its record
   alone with all 35 defects `fixed`, and lost its branch, before this.
 - **Carried runs** (2026-12-06): a landing sets `landing: landed with fix-<N>: …` on each run its landed lanes carried
   whose own record does not read as landed (`noteCarriedLandings`), so a guided run that stopped and was stacked on

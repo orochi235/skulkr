@@ -1,5 +1,5 @@
 /**
- * Guided groups, `skulkr scour guide <area> <area>…` (docs/scour.md "Guided groups"): one fixer session, worktree and
+ * Guided groups, `skulkr scour drive <area> <area>…` (docs/scour.md "Guided groups"): one fixer session, worktree and
  * branch over several areas, each keeping its own guided fix run (record, defects file, area hold), so ledgers, the
  * registry and the Scour page stay per area. Defect ids repeat across areas, so a member counts only the `Defect: <area>
  * D3` trailer form. `--land` from any member verifies the branch once and lands every member in one batch.
@@ -51,8 +51,8 @@ const groupLines = (members) => {
     ...members.map((m) => `${m.record.area}: guided fix ${m.n}, ${m.guide.ids.join(' ')}; defects: ${join(jobDirOf(m, m.record.area, m.guide.n), 'scour.md')}`),
     `branch: ${guide.branch} at ${guide.base.slice(0, 10)}`,
     `worktree: ${guide.tree}`,
-    `commit each fix there with one \`Defect: <area> <id>\` line per defect (a bare \`Defect: D3\` counts for no area); \`skulkr scour guide <area> say "…"\` for the Scour page`,
-    `\`skulkr scour guide ${areas[0]} --land\` lands every area`,
+    `commit each fix there with one \`Defect: <area> <id>\` line per defect (a bare \`Defect: D3\` counts for no area); \`skulkr scour drive <area> say "…"\` for the Scour page`,
+    `\`skulkr scour drive ${areas[0]} --land\` lands every area`,
   ];
 };
 
@@ -129,7 +129,7 @@ const splitCost = (members, recorded) => {
   });
 };
 
-/** `scour guide <member> --land` on a group: records each member's batch from the shared branch, then lands them all
+/** `scour drive <member> --land` on a group: records each member's batch from the shared branch, then lands them all
  *  through `open`'s landing, verified once at the branch's tip, the others' branches landing in the same batch. */
 export const landGroup = async (cfg, runner, root, open, args, say, env) => {
   const session = requireSession(env);

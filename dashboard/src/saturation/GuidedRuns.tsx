@@ -11,7 +11,7 @@ const TONE: Record<GuidedRun['state'], 'ready' | 'stuck' | 'quiet'> = {
 
 const holderName = (h: LockHolder | null) => (!h ? 'no holder' : h.session ? `session ${h.session.slice(0, 8)}` : `pid ${h.pid}`);
 
-/** The Landing panel's guided runs (`skulkr scour guide ls`): every guided run `main` does not hold, its state and
+/** The Landing panel's guided runs (`skulkr scour drive ls`): every guided run `main` does not hold, its state and
  *  holder, a dead holder flagged; then the area locks whose holder died. A row picks its area. */
 export function GuidedRuns({ guided, onPick }: { guided: GuidedList; onPick: (id: string) => void }) {
   if (!guided.runs.length && !guided.stale.length) return null;

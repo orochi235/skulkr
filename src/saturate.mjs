@@ -14,7 +14,7 @@
  *   skulkr scour ingest <area> <report.md> --source <name> [--at <sha>]
  *   skulkr scour import <area> <dir> --at <sha> [--fresh]
  *   skulkr scour fix <area> [--dry] [--batch k,…] [--defects D1,…] [--on <ref>] [--ready] [--spot] [--local-fix] [--experiment <name>] | <area> --land | --queue [--lanes N] [--ready] [--local-fix]
- *   skulkr scour guide <area> [--defects D1,… | --batch k,…] [--experiment <name>] | <area> <area>… | <area> --take | <area> say "…" | <area> --next | <area> --land
+ *   skulkr scour drive <area> [--defects D1,… | --batch k,…] [--experiment <name>] | <area> <area>… | <area> --take | <area> say "…" | <area> --next | <area> --land
  *   skulkr scour queue add|drop <area>… | run [areas…] [--lanes N] | ls
  *   skulkr scour bump <area>… [--fix] [--clear] [--keep <area>,…]
  *   skulkr scour lanes [--delves N] [--fix-runs N] [--delve-refill on|off] [--fix-refill on|off] [--delve-sources a,b] [--json]
@@ -254,15 +254,17 @@ export const saturateCommand = async (cfgIn, runner, root, argv, say = (line) =>
   requireLedgerMatcher(cfg);
   if (!args.words[0]) throw new Error(SATURATE_USAGE);
   moveFormerScourState(cfg);
+  // `guide`, its name until 2026-12-08, still drives: live landings, briefs and sessions run it.
+  if (args.words[0] === 'guide') args.words[0] = 'drive';
   if (args.words[0] === 'rename') return renameCommand(cfg, root, args.words.slice(1), args, say);
   // Before the check, since a name may need changing for a rename to go through.
   if (args.words[0] === 'name') return nameCommand(cfg, root, args.words.slice(1), args, say);
   requireRenamed(cfg, root, formerIdsIn(cfg, root));
   // A guided session's `say` text is prose, not area names.
-  const [first, ...rest] = args.words[0] === 'guide' && args.words[2] === 'say' ? [...withAreaIds(cfg, root, args.words.slice(0, 2)), ...args.words.slice(2)] : withAreaIds(cfg, root, args.words);
+  const [first, ...rest] = args.words[0] === 'drive' && args.words[2] === 'say' ? [...withAreaIds(cfg, root, args.words.slice(0, 2)), ...args.words.slice(2)] : withAreaIds(cfg, root, args.words);
   if (first === 'experiment') return experimentCommand(cfg, rest, args, say);
   tagFixRunFor(cfg, first, rest, args);
-  if (first === 'guide') return scourGuide(fleet ? cfg : { ...cfg, runner: 'local' }, runner, root, rest, args, say, env);
+  if (first === 'drive') return scourGuide(fleet ? cfg : { ...cfg, runner: 'local' }, runner, root, rest, args, say, env);
   if (first === 'next') {
     if (!rest[0]) throw new Error(SATURATE_USAGE);
     const step = await scourNext(cfg, root, rest[0], args, say);

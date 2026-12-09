@@ -98,7 +98,7 @@ Open work on skulkr. Each entry says when it closes.
   is fixed, and probes compare errors rather than step names.
 - [ ] (P2) Run skulkr on Codex alone (Mike, 2026-12-04: "i want skulkr to be as agnostic as possible so i can
   configure it to run with codex instead"). Codex runs review, match and fix jobs (`src/agent/codex.mjs`); usage-limit
-  waits, the metered watch and the card's badge (`GPT`) go through each job's agent; `scour next` and `scour guide`
+  waits, the metered watch and the card's badge (`GPT`) go through each job's agent; `scour next` and `scour drive`
   refuse outside a Claude Code session, and local mode refuses Codex (2026-12-04). The ledger matcher runs on
   `saturate.matcher` or `--matcher` (2026-12-04), though no Codex matcher has folded a real pass yet. Open: a Codex fixer has no checks proof, so its hand-back verifies every
   check; no fleet node has Codex installed, so a Codex fixer runs only under `--local-fix`; and the first real Codex
@@ -109,7 +109,7 @@ Open work on skulkr. Each entry says when it closes.
   its ledger, at `c1f6644a67`, cited only deleted paths, and guided fix 214 had to re-find each defect in the kit.
   214 left two (D6, D8) without a commit and its record read them `not fixed`, leaving them open for the next fixer;
   both turned out already handled in `@weasel-js/svg` and were ruled `fixed` at `929d8c21ed` by hand.
-  Closes when the queue, and `scour guide`/`scour fix`, flag an area whose ledger's files no longer exist at `main`,
+  Closes when the queue, and `scour drive`/`scour fix`, flag an area whose ledger's files no longer exist at `main`,
   and say where the defects' code went or ask for rulings, and a run's skipped defect citing a deleted file is asked
   about rather than recorded `not fixed`.
 - [ ] (P2) A capstone repair can undo a defect's fix and the record still says fixed: weasel landing 213 (2026-12-05)
@@ -126,7 +126,7 @@ Open work on skulkr. Each entry says when it closes.
 - [ ] (P3) A spot fix round's size counts every blocking defect in the fix queue, so areas the round skips on purpose
   (stroke.outline, defects waiting on a ruling) hold it below its cap: round 16 read 11/12 with nothing left to fix
   (`withBatchSizes` in `src/handFixes.mjs`). Closes when the size leaves out what the round cannot take.
-- [ ] (P3) Taking a red guided run back up (`scour guide core.core.ops` after 163's red preflight, 2026-12-03) threw
+- [ ] (P3) Taking a red guided run back up (`scour drive core.core.ops` after 163's red preflight, 2026-12-03) threw
   once from `addGuideTree`'s `setup.worktree` (weasel's `node scripts/link-workspaces.mjs`) and worked on the next
   call; the error went to stderr and was lost. The worktree had been removed by `--land` and was being re-added.
   Closes when the failure is reproduced and fixed, or `addGuideTree` puts the setup's stderr in the throw so the next
@@ -134,7 +134,7 @@ Open work on skulkr. Each entry says when it closes.
 - [ ] (P2) A resumed session cannot take its own guided run back while its old Claude Code process lives:
   `holdFor` (`src/scourGuideRun.mjs`) matches the lease by pid, and the resumed session has a new pid and session id.
   On 2026-12-04, runs 209 and 210 were held by the exited session's process, still alive because its landings were its
-  children, and the lease was rewritten by hand. Closes when `scour guide` can take a hold from a process with no live
+  children, and the lease was rewritten by hand. Closes when `scour drive` can take a hold from a process with no live
   fixer working the run (a `--take`-like flag, or a check that the holder is idle), refused while one is.
 - [ ] (P3) `scourLand.test.ts`'s "leaves main and the branch alone when the gate is red" times out at 5 s (5.2–5.9 s
   measured 2026-12-02, at `HEAD` too, under load from two fleet landings and an agent's test runs). Closes when it

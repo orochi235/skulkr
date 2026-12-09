@@ -510,7 +510,7 @@ onto's queue: a landing holds the merge lock, and every run waiting to land wait
 landing train's leader, from their files under the state directory, and names each cycle of processes waiting on one
 another: a deadlock, which no wait ends, and so needs one of them ended. It also names a lock held past
 `saturate.jamHoldMin` minutes (120). The service logs each jam as it appears and clears, its status carries them so
-the menu bar lists them among its problems, and `scour guide ls` prints them under its runs (2026-12-08, after
+the menu bar lists them among its problems, and `scour drive ls` prints them under its runs (2026-12-08, after
 weasel's 398 and 412 sat deadlocked on the merge lock and the fleet gate).
 
 ### Watching a run
@@ -863,7 +863,7 @@ last word on its newest ledger sighting.
 
 ### Experiments
 
-`--experiment <name>` on `scour delve`, `scour run`, `scour fix`, or `scour guide` tags each area the job starts on as
+`--experiment <name>` on `scour delve`, `scour run`, `scour fix`, or `scour drive` tags each area the job starts on as
 part of that experiment; the dashboard's queue panels show a beaker after a tagged area, its name on hover. For a job
 already running, `skulkr scour experiment <area> <name>` tags it from the ledger's newest pass, or from an earlier one
 with `--from-pass N`; `<area> --clear` removes the tag, and `<area>` alone says what it carries. The tag is

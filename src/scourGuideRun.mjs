@@ -37,17 +37,17 @@ export const holdFor = (cfg, id, session, n, batches, { force = false } = {}) =>
 /** The Claude Code or Codex session running this (`agentSessionOf`); throws outside one. */
 export const requireSession = (env) => {
   const session = agentSessionOf(env);
-  if (!session) throw new Error('scour guide makes the Claude Code or Codex session that runs it the fixer, and none is running this; run it from one');
+  if (!session) throw new Error('scour drive makes the Claude Code or Codex session that runs it the fixer, and none is running this; run it from one');
   return session;
 };
 
-/** What `scour guide` tells the session of its run, `later` the batches after this one. */
+/** What `scour drive` tells the session of its run, `later` the batches after this one. */
 export const guideLines = (run, guide, later = []) => [
   `guided fix ${run.n} on ${guide.area}: ${guide.ids.join(' ')}`,
   `branch: ${guide.branch} at ${guide.base.slice(0, 10)}`,
   `worktree: ${guide.tree}`,
   `defects: ${join(jobDirOf(run, guide.area, guide.n), 'scour.md')}`,
-  'commit each fix there with a `Defect: <id>` trailer; `skulkr scour guide <area> say "…"` for the Scour page',
+  'commit each fix there with a `Defect: <id>` trailer; `skulkr scour drive <area> say "…"` for the Scour page',
   later.length
     ? `then \`--next\` for batch ${later[0].n} (${later.map((b) => b.ids.length).reduce((a, b) => a + b, 0)} defects in ${later.length} batches left), and \`--land\` after the last`
     : '`--land` when done',

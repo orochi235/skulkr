@@ -1,5 +1,5 @@
 /**
- * Guided fix runs, `skulkr scour guide <area>` (docs/scour.md "Guided fix runs"): a fix run whose fixer is the Claude
+ * Guided fix runs, `skulkr scour drive <area>` (docs/scour.md "Guided fix runs"): a fix run whose fixer is the Claude
  * Code session running the command. Opening one claims a run and a branch as `scour fix` does and holds the area for
  * the session; the session commits on the branch's worktree, each commit's `Defect:` trailer naming what it fixed,
  * which is all the Scour page reads; `--land` records a verdict for each defect and lands the branch through the fix
@@ -26,7 +26,7 @@ import { takeOverFixRun } from './scourTakeover.mjs';
 import { filesOf } from './scourTriage.mjs';
 import { requireAreaFilesAt } from './scourAreas.mjs';
 
-export const GUIDE_USAGE = 'usage: skulkr scour guide ls [--json] | guide <area> [--defects D1,… | --batch k,… | --take] | guide <area> <area>… (a group) | guide <area> say "…" | guide <area> --next | guide <area> --land [--agent <id>]';
+export const GUIDE_USAGE = 'usage: skulkr scour drive ls [--json] | drive <area> [--defects D1,… | --batch k,… | --take] | drive <area> <area>… (a group) | drive <area> say "…" | drive <area> --next | drive <area> --land [--agent <id>]';
 
 /** The guided run on `id` still open (unfinished, or finished without landing, and not dropped), with its batch's `GUIDED` record; null for none. */
 export const openGuidedRunOf = (cfg, id) => {
@@ -87,12 +87,12 @@ const openGuide = (cfg, root, id, args, say, env) => {
 const requireOwnGuide = (cfg, id, env) => {
   const session = requireSession(env);
   const open = openGuidedRunOf(cfg, id);
-  if (!open) throw new Error(`${id} has no guided fix open; \`skulkr scour guide ${id}\` opens one`);
+  if (!open) throw new Error(`${id} has no guided fix open; \`skulkr scour drive ${id}\` opens one`);
   holdFor(cfg, id, session, open.n, leaseBatchesOf(open, open.guide));
   return { ...open, session };
 };
 
-/** `scour guide <area> --next`: records the batch the session finished and opens the next, stacked on its tip. */
+/** `scour drive <area> --next`: records the batch the session finished and opens the next, stacked on its tip. */
 const nextGuide = (cfg, root, id, say, env) => {
   const open = requireOwnGuide(cfg, id, env);
   const done = open.guide;
@@ -104,7 +104,7 @@ const nextGuide = (cfg, root, id, say, env) => {
   return run;
 };
 
-/** `scour guide <area> say "…"`: a line for the live row, as a fixer's `skulkr: says:`. */
+/** `scour drive <area> say "…"`: a line for the live row, as a fixer's `skulkr: says:`. */
 const sayGuide = (cfg, id, text, say, env) => {
   if (!text) throw new Error(GUIDE_USAGE);
   const open = requireOwnGuide(cfg, id, env);
@@ -113,7 +113,7 @@ const sayGuide = (cfg, id, text, say, env) => {
   return open;
 };
 
-/** `scour guide <area> --land`: records the batch from its branch and lands it as a fix run's landing (`landFixRun`),
+/** `scour drive <area> --land`: records the batch from its branch and lands it as a fix run's landing (`landFixRun`),
  *  its branch holding every batch's fixes. Batches never opened stay open defects. */
 const landGuide = async (cfg, runner, root, id, args, say, env) => {
   const open = requireOwnGuide(cfg, id, env);
@@ -147,7 +147,7 @@ export const dropGuide = (cfg, root, id, say) => {
   return open;
 };
 
-/** `scour guide ls`: the open guided runs and stale locks (`scourGuideList.mjs`), as lines or, with `--json`, one object. */
+/** `scour drive ls`: the open guided runs and stale locks (`scourGuideList.mjs`), as lines or, with `--json`, one object. */
 const listGuides = (cfg, root, args, say) => {
   clearStaleLocks(cfg);
   const listed = guidedListIn(cfg, root);
@@ -156,7 +156,7 @@ const listGuides = (cfg, root, args, say) => {
   return listed;
 };
 
-/** `skulkr scour guide …`, `env` being the one Claude Code gives the commands it runs. */
+/** `skulkr scour drive …`, `env` being the one Claude Code gives the commands it runs. */
 export const scourGuide = (cfg, runner, root, words, args, say, env = process.env) => {
   const [id, verb, ...text] = words;
   if (id === 'ls' && verb === undefined) return listGuides(cfg, root, args, say);

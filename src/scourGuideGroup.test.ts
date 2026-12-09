@@ -47,7 +47,7 @@ const groupable = () => {
   };
   const guide = (...argv: string[]) => {
     const said: string[] = [];
-    return saturateCommand(p.cfg, runner, p.root, ['guide', ...argv], (l: string) => said.push(l), { env }).then((r: any) => ({ r, said }));
+    return saturateCommand(p.cfg, runner, p.root, ['drive', ...argv], (l: string) => said.push(l), { env }).then((r: any) => ({ r, said }));
   };
   const commit = (tree: string, file: string, message: string) => {
     writeFileSync(join(tree, 'src', file), `export const y = ${Math.random()};\n`);
@@ -58,7 +58,7 @@ const groupable = () => {
   return { ...p, guide, commit, record, verified };
 };
 
-describe('skulkr scour guide <area> <area>…', () => {
+describe('skulkr scour drive <area> <area>…', () => {
   it('opens one run per area on one shared branch and worktree, each area held and its defects file saying the trailer rule', async () => {
     const { cfg, git, guide } = groupable();
     const { r, said } = await guide('src', 'lib');

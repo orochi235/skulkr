@@ -5,7 +5,7 @@ file only points at it. Check each claim against the tree, and cut a section onc
 
 ## State
 
-On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. **First, from `~/src/weasel`: `skulkr scour guide ls
+On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. **First, from `~/src/weasel`: `skulkr scour drive ls
 --tenant weasel`**, every guided run not in `main`, its state and holder, a dead holder flagged. Live jobs: `pgrep -fl "skulkr.mjs scour"`.
 Commit each verified change on `main` without asking (Mike, 2026-11-27). Other sessions (skulkr-ba, skulkr-af) work
 in this checkout: stage by file, never a directory.
@@ -134,7 +134,7 @@ toward `minPasses`/`max` (5a95371, c8a358a, c5e66e4; parity list); "change the f
 
 **Re-delve experiment: done.** Result in README "Delving" and CLAUDE.md's parity list. Mike (2026-12-06 ~21:45), word for word: "i was thinking 3 passes minimum": `saturate.minPasses` is 3, and a landed fix run moves its ledger onto the landed code (`src/scourMove.mjs`, `fixMoves`), skulkr c971b1a. Mike confirmed it is the minimum for every delve, and had the 16 areas' `experiment: re-delve` tags cleared (2026-12-06 ~22:20). Codex reviews: all ingested (2026-12-06 ~22:25) but `routing.interactions.dispatcher`'s share for `.gestures` (no findings; an occasion), held by run 313: once 313 lands, `scour ingest routing.interactions.dispatcher.gestures /private/tmp/claude-501/s/604739476870/scratchpad/dispatcher/routing.interactions.dispatcher.gestures.md --source codex --at 568f19b0a5 --tenant weasel`. Guided batches now record their fixer's cost from its subagent transcript (eefea0d), so the fix widget's spent readout works; runs landed before it read $0.
 
-**kouhai t-1011 and t-1012 (6 more after the 10). Count so far (skulkr-fa): 308 `ui.components.Menu` landing (23 of 24; D11 a Safari question), 309 `labkit.canvas.stack` landing (22 of 24; D4 and D24 dismissed), 310 `hud.menu.widget` and 311 `animator.engine.offsets` fixing. `geom.paths.contours` has none open.** `open.sh <area>` in the scratchpad opens a round over every open defect and writes its brief. The rest of the plan: open 10 more rounds, two fixers at once, on the queue's areas with the most open (skip `guided-fixing` and `landing`), counting rounds this chain runs. An area with more than 16 open takes all of them in one run (`scour guide <area> --defects <every id from scour fix <area> --dry>`, cap 32). The number it moves: open defects on `scour queue ls --tenant weasel`.
+**kouhai t-1011 and t-1012 (6 more after the 10). Count so far (skulkr-fa): 308 `ui.components.Menu` landing (23 of 24; D11 a Safari question), 309 `labkit.canvas.stack` landing (22 of 24; D4 and D24 dismissed), 310 `hud.menu.widget` and 311 `animator.engine.offsets` fixing. `geom.paths.contours` has none open.** `open.sh <area>` in the scratchpad opens a round over every open defect and writes its brief. The rest of the plan: open 10 more rounds, two fixers at once, on the queue's areas with the most open (skip `guided-fixing` and `landing`), counting rounds this chain runs. An area with more than 16 open takes all of them in one run (`scour drive <area> --defects <every id from scour fix <area> --dry>`, cap 32). The number it moves: open defects on `scour queue ls --tenant weasel`.
 
 Wait for a landing with `until grep -qE '^land: (main |not started|.*gave up)|joins .* landing' <log>`; a branch that `joins … landing` lands in the other run's log instead. `open.sh`, `fill.sh`, and the brief template are in `examples/weasel/guided/`; briefs are written to `$TMPDIR/skulkr-guided/`; fixer briefs now say never `git push`. **When context runs high, `pass-the-baton` unasked; never stop at a handoff.**
 
@@ -149,20 +149,20 @@ skulkr-88 ended before it reported, check `git log --oneline -- src/scourCarry.m
 
 How a round runs (each step a call from `~/src/weasel`, `S=/Users/mike/src/skulkr/bin/skulkr.mjs`):
 
-1. `node $S scour guide <area> --tenant weasel` opens run N over every batch the plan makes, at the first, and prints its
-   worktree. After a batch's fixer reports, `scour guide <area> --next` opens the next batch on its tip (a fresh fixer
+1. `node $S scour drive <area> --tenant weasel` opens run N over every batch the plan makes, at the first, and prints its
+   worktree. After a batch's fixer reports, `scour drive <area> --next` opens the next batch on its tip (a fresh fixer
    per batch, `fill.sh` reading the newest `jobs/*/scour.md`); `--land` after the last lands them all (skulkr 4ade3e5).
 2. `examples/weasel/guided/fill.sh N <area>` writes `brief-N.md` from `brief.md` into
    `$TMPDIR/skulkr-guided/` (`examples/weasel/guided/open.sh <area>` does steps 1 and 2 over every open defect); a background general-purpose subagent is told only "Read your brief at <path> and do exactly what it
    says." Two fixers at once.
 3. On its report: rule what it calls not a defect (`scour rule <area> Dn dismiss --why …`) or already fixed (`… fixed
    --why … --in <sha>`); file what it found and left in weasel's `docs/TODO.md` (commit only that file: other
-   sessions commit in `~/src/weasel`); then `nohup node $S scour guide <area> --land --tenant weasel > …/landN.log 2>&1 &`
+   sessions commit in `~/src/weasel`); then `nohup node $S scour drive <area> --land --tenant weasel > …/landN.log 2>&1 &`
    and open the next area at once.
 4. A verify failure prints `land: not started`; find the failing test in the run's
    `~/.local/state/weasel-skulkr/scour/fix-N/jobs/*/verify-guided-*/verify.log`, SendMessage the fixer the failure
    (its worktree is usually gone: tell it to re-add it on the same branch and run `node scripts/link-workspaces.mjs`),
-   then `scour guide <area>` (takes it back up) and `--land` again.
+   then `scour drive <area>` (takes it back up) and `--land` again.
 
 Verify failures so far, each now a line of the brief: browser tests the fixer never ran (241, 240, 251), `check:part-caches`
 (247), `check:imports` (252). Hooks here refuse multi-file local vitest and local `tsc`; the brief sends those to the
@@ -238,7 +238,7 @@ Told Mike, awaiting his ruling (weasel `docs/unruled.md`): 361 D3 (seeking ruler
 D15. 363's D19 removed an unreleased `inert` on `RootProps` (the body sits in a `<Disabled>` scope instead).
 
 **Guided groups (built 2026-12-07, Mike: "can we add support for combining multiple areas into a single fix round",
-then "go"):** `scour guide a b c` (skulkr 5a07d30, docs/scour.md "Guided groups"); `open-group.sh a b c` in the round
+then "go"):** `scour drive a b c` (skulkr 5a07d30, docs/scour.md "Guided groups"); `open-group.sh a b c` in the round
 scratchpad writes its brief but has never run against a real weasel open: the first group opened is its test. Gaps
 filed in docs/TODO.md (d7319ff).
 
@@ -302,10 +302,10 @@ drops); History rows keyed by time too (6182111).
 
 Mike (~22:00): "let's do some guided fix rounds", then (on the queue's top) "the top 4 in the queue to start next
 look like they're in ui.components". The number moved: open defects on `skulkr scour queue ls --tenant weasel` (run
-from `~/src/weasel`). Each round: `scour guide <area>` opens it on the plan's batch (skulkr-a8 asked: no hand-picked
+from `~/src/weasel`). Each round: `scour drive <area>` opens it on the plan's batch (skulkr-a8 asked: no hand-picked
 `--defects` lists), fixer subagents one at a time per worktree from a brief made by `sed` over
 `fixer.md`'s template (session scratchpad, regenerable: worktree, branch, defects file, ids, onto task name), then
-`scour guide <area> --land --tenant weasel` in the background and the next area opened while it lands.
+`scour drive <area> --land --tenant weasel` in the background and the next area opened while it lands.
 
 ### Next, word for word
 
@@ -319,7 +319,7 @@ from `~/src/weasel`). Each round: `scour guide <area>` opens it on the plan's ba
   `~/.local/state/weasel-skulkr/scour/fix-229/record.json` (backup `/private/tmp/claude-501/s/078060361235/scratchpad/record-229.bak.json`)
   and relaunched at 2026-12-06 ~00:05, detached (`nohup`), appending to `land229.log`. Once landed, verify the branch is in `main` and the record's
   `landing` names no `left out`.
-- **237 `part4_3` re-landing** (`scour guide ui.components.part4_3 --land`, log `land237.log` in this session's
+- **237 `part4_3` re-landing** (`scour drive ui.components.part4_3 --land`, log `land237.log` in this session's
   scratchpad): its verify failed 2 PropertyField stop tests left stale by its own D6 (`74144aae52`, marks placed from
   `--wzl-range-start`); expectations updated at `6f8d70396c`. 
 - **Every guided landing of 230–239 is on weasel `main`** (checked 2026-12-06 ~00:45 by `git log main`): 230 + 231

@@ -209,7 +209,7 @@ export const liveScourOf = (cfg, id, n = 8) => {
     landing: Boolean(lease.landing),
     // A spot fix (`scour fix --spot`): one defect its delve found again and again.
     spot: Boolean(lease.spot),
-    // A guided fix run (`scour guide`), whose fixer is a Claude Code session.
+    // A guided fix run (`scour drive`), whose fixer is a Claude Code session.
     guided: Boolean(lease.guided),
     // Asked to end after its current pass or batch (`scourHalt.mjs`).
     halted: isHalted(cfg, id),

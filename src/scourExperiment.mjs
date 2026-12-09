@@ -51,9 +51,9 @@ export const experimentCommand = (cfg, words, args, say) => {
   return experimentOf(cfg, area);
 };
 
-/** Tags the areas a `scour fix` or `scour guide` starting a run names, as `--experiment` asks; a delve tags itself. */
+/** Tags the areas a `scour fix` or `scour drive` starting a run names, as `--experiment` asks; a delve tags itself. */
 export const tagFixRunFor = (cfg, first, rest, args) => {
-  if (!args.experiment || (first !== 'fix' && first !== 'guide')) return;
+  if (!args.experiment || (first !== 'fix' && first !== 'drive')) return;
   const opening = first === 'fix' ? !args.queue && !args.land && !args.dry : rest[0] !== 'ls' && rest.length === 1 && !args.take && !args.next && !args.land;
   if (!opening) throw new Error(`--experiment tags a job as it starts; \`scour ${first} ${rest.join(' ')}\` starts none`);
   for (const area of rest) tagExperiment(cfg, area, args.experiment, { kind: 'fix', fromPass: null });

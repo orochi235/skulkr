@@ -53,7 +53,7 @@ What you write ships under the repo owner's name.
    or warns, with an opt-in override, where you can't), and record it in `docs/unruled.md` in that file's format,
    unless it is `size: design` with no ruling's direction: then skip it and report it as a question.
 7. After each commit, post progress for the Scour page, from `~/src/weasel`:
-   `node ~/src/skulkr/bin/skulkr.mjs scour guide __AREA__ say "D3: <a few words>" --tenant weasel`.
+   `node ~/src/skulkr/bin/skulkr.mjs scour drive __AREA__ say "D3: <a few words>" --tenant weasel`.
 
 ## Before reporting
 

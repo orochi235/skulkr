@@ -58,12 +58,12 @@ const liveFixRun = (lease: object = {}) => {
   writeFileSync(join(p.cfg.state, 'trees', 't1.lease'), JSON.stringify({ pid: run, at, group }));
   const guide = (...argv: string[]) => {
     const said: string[] = [];
-    return saturateCommand(p.cfg, fixingRunner().runner, p.root, ['guide', ...argv], (l: string) => said.push(l), { env }).then((r: any) => ({ r, said }));
+    return saturateCommand(p.cfg, fixingRunner().runner, p.root, ['drive', ...argv], (l: string) => said.push(l), { env }).then((r: any) => ({ r, said }));
   };
   return { ...p, run, group, runDir, guide };
 };
 
-describe('skulkr scour guide --take', () => {
+describe('skulkr scour drive --take', () => {
   it("stops the run and opens its batch as a guided one, keeping the fixer's commits", async () => {
     const { cfg, git, run, runDir, guide } = liveFixRun();
     const { r, said } = await guide('src', '--take');
