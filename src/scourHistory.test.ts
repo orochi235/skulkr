@@ -53,6 +53,11 @@ describe('delveEntryFor', () => {
     const ledger = { area: 'a', occasions: [occ(1, 0), occ(2, 3), occ(3, 6)], defects: [{ firstOccasion: 1 }, { firstOccasion: 3 }] };
     expect(delveEntryFor('a', ledger, { started: at(0), from: 1, why: 'done' })).toMatchObject({ from: 2, to: 3, found: 1, usd: 2, sources: ['claude'], why: 'done' });
   });
+  it('counts no carried-in defect as new, though a pass first saw it here', () => {
+    const ledger = { area: 'a', occasions: [occ(1, 0), occ(2, 3)], defects: [{ firstOccasion: 1 }, { firstOccasion: 2, carried: { area: 'b', id: 'D4' } }, { carried: { area: 'b', id: 'D5' } }] };
+    expect(delveEntryFor('a', ledger, { started: at(0), from: 0, why: 'done' }).found).toBe(1);
+    expect(derivedDelvesOf('a', ledger, () => false, null).map((r) => r.found)).toEqual([1]);
+  });
 });
 
 describe('fixEntryOf and scourHistoryOf', () => {

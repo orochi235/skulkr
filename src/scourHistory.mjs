@@ -53,6 +53,10 @@ export const appendHistory = (cfg, entry) => {
   if (lines.length > KEEP) writeFileSync(path, `${lines.slice(-KEEP).join('\n')}\n`);
 };
 
+/** The defects of `ledger` first seen in its passes `from` to `to`: a defect carried in from another area holds the
+ *  pass that first saw it here as its `firstOccasion`, though it was found before, so it is none of them. */
+const foundIn = (ledger, from, to) => ledger.defects.filter((d) => !d.carried && d.firstOccasion >= from && d.firstOccasion <= to).length;
+
 /** A delve's line from `ledger` as it ends, having started at `started` with `from` passes in. */
 export const delveEntryFor = (id, ledger, { started, from, why }) => {
   const passes = ledger.occasions.filter((o) => o.n > from);
@@ -64,7 +68,7 @@ export const delveEntryFor = (id, ledger, { started, from, why }) => {
     ended: new Date().toISOString(),
     from: from + 1,
     to: from + passes.length,
-    found: ledger.defects.filter((d) => (d.firstOccasion ?? 0) > from).length,
+    found: foundIn(ledger, from + 1, Infinity),
     usd: passes.reduce((sum, o) => sum + (o.costUsd ?? 0), 0),
     sources: [...new Set(passes.map((o) => o.source))],
     why: why ?? null,
@@ -106,7 +110,7 @@ export const derivedDelvesOf = (id, ledger, covered, logged) => {
       ended: last.at,
       from: first.n,
       to: last.n,
-      found: ledger.defects.filter((d) => d.firstOccasion >= first.n && d.firstOccasion <= last.n).length,
+      found: foundIn(ledger, first.n, last.n),
       usd: run.reduce((sum, o) => sum + (o.costUsd ?? 0), 0),
       sources: [...new Set(run.map((o) => o.source))],
       why: logged && logged.from === from && last.n === ledger.occasions.length ? logged.why : null,
