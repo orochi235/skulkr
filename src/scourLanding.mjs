@@ -114,7 +114,7 @@ export const landingsIn = (cfg, list) => {
       : led.length ? led.map((r) => ({ branch: r.branch, commits: null })) : [];
     const run = l.running.run ?? null;
     const repairs = run === null ? [] : repairsIn(join(scourStateDirOf(cfg), `fix-${run}`, 'jobs'), landing, former);
-    return [{ ...landing, repairs, area: l.area, run, pid: l.running.pid, lanes:lanes.map((x) => ({ ...x, area: byBranch.get(x.branch) ?? byRun.get(x.run) ?? areaOfBranch(x.branch, former) })) }];
+    return [{ ...landing, repairs, area: l.area, run, pid: l.running.pid, lanes:lanes.map((x) => ({ ...x, area: byRun.get(x.run) ?? byBranch.get(x.branch) ?? areaOfBranch(x.branch, former) })) }];
   });
   return oneLandingPerProcess(found).sort((a, b) => b.since.localeCompare(a.since));
 };
