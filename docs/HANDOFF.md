@@ -10,6 +10,15 @@ On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. **First, from `~/sr
 Commit each verified change on `main` without asking (Mike, 2026-11-27). Other sessions (skulkr-ba, skulkr-af) work
 in this checkout: stage by file, never a directory.
 
+## Ten drive rounds (2026-12-08 ~23:00, kouhai t-1089)
+
+Mike, word for word: "pick up 10 weasel drive rounds". Same method as "How a round runs" below: `open.sh <area>` on
+the fix queue's most-open areas (`scour queue ls --tenant weasel`, sorted by `open`, skipping fixing/landing), a
+background general-purpose subagent told only "Read your brief at <path> and do exactly what it says.", two fixers at
+once, counted by rounds this chain runs. Settle t-1089 once the 10th lands. Opened: 418
+`ui.components.Badge.component` (17), 419 `geom.paths.transform` (17), both fixing. Landing logs go in
+`/private/tmp/claude-501/s/021300622457/scratchpad/land<N>.log`.
+
 ## Five guided fixes and the brief change (2026-12-08, session skulkr-c1)
 
 Mike (2026-12-08 ~13:40), word for word: "let's do 5 guided fixes on weasel areas with the most defects" (**kouhai
