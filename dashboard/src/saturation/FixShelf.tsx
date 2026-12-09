@@ -45,17 +45,22 @@ export type ShelfOrder = 'batch' | 'status';
 const isDone = (states: DefectStates, id: string) => { const st = stateAt(states, id); return st.tile !== 'waiting' && !st.fixing; };
 
 /** Each group's tiles laid along the shelf, their x and status, the group's label and its x, and the shelf's width. By
- *  batch: a group per batch still to finish, then the defects the last run gave a verdict outside the plan (`extra`),
- *  then every done batch's defects in one group at the end. By status: one unlabeled group of every tile, in the key's order. */
+ *  batch: a group per batch still to finish, then the defects the last run gave a verdict outside the plan and its own
+ *  batches (`extra`), then every done batch's defects in one group at the end, with those the last run's batches handed
+ *  it that the plan has since closed. By status: one unlabeled group of every tile, in the key's order. */
 export const shelfLayoutOf = (shelf: FixShelfData, states: DefectStates, order: ShelfOrder = 'batch') => {
   const tiles = (b: { n: number | null; defects: FixShelfData['batches'][number]['defects'] }) => b.defects.map((d) => ({ ...d, batch: b.n, status: stateAt(states, d.id).tile }));
-  const extra = { n: null, defects: planIdsOf(shelf).extra.map((id) => ({ id, size: null, recurrent: false })) };
+  const plan = planIdsOf(shelf);
+  const loose = (ids: readonly string[]) => ({ n: null, defects: ids.map((id) => ({ id, size: null, recurrent: false })) });
+  const extra = loose(plan.extra);
+  const ran = loose(plan.ran);
   const done = shelf.batches.filter((b) => b.defects.every((d) => isDone(states, d.id)));
+  const doneTiles = [...done.flatMap(tiles), ...tiles(ran)];
   // By status the batches dissolve: one run of every tile, unlabeled.
-  const sets = order === 'status' ? [{ key: 'all', label: '', tiles: [...shelf.batches.flatMap(tiles), ...tiles(extra)] }] : [
+  const sets = order === 'status' ? [{ key: 'all', label: '', tiles: [...shelf.batches.flatMap(tiles), ...tiles(ran), ...tiles(extra)] }] : [
     ...shelf.batches.filter((b) => !done.includes(b)).map((b) => ({ key: `b${b.n}`, label: `b${b.n}`, tiles: tiles(b) })),
     ...(extra.defects.length ? [{ key: 'extra', label: 'extra', tiles: tiles(extra) }] : []),
-    ...(done.length ? [{ key: 'done', label: 'done', tiles: done.flatMap(tiles) }] : []),
+    ...(doneTiles.length ? [{ key: 'done', label: 'done', tiles: doneTiles }] : []),
   ];
   let x = 0;
   const groups = sets.map((set) => {

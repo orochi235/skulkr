@@ -105,14 +105,18 @@ export const stateCountsOf = (states: DefectStates, ids: readonly string[]) => {
   return { fixed, fixing, merging, open: ids.length - fixed, ignored, questions };
 };
 
-/** The defects of a ledger's fix plan: its batches' in order, then those its last run gave a verdict without the plan
- *  naming them (`extra`), as a guided group's fixer fixing past its batch does. */
-export const planIdsOf = (shelf: { readonly batches: readonly { readonly defects: readonly { readonly id: string }[] }[]; readonly statuses: Readonly<Record<string, FixStatusEntry>>; readonly lastRun?: { readonly n: number } | null }) => {
+/** The defects of a ledger's fix plan: its batches' in order; then those its last run gave a verdict that the plan no
+ *  longer names, since the verdict closed them, though the run's own batches did (`ran`); then those it gave a verdict
+ *  that neither names (`extra`), as a guided group's fixer fixing past its batch does. */
+export const planIdsOf = (shelf: { readonly batches: readonly { readonly defects: readonly { readonly id: string }[] }[]; readonly statuses: Readonly<Record<string, FixStatusEntry>>; readonly lastRun?: { readonly n: number; readonly ids?: readonly string[] } | null }) => {
   const batched = shelf.batches.flatMap((b) => b.defects.map((d) => d.id));
   const inPlan = new Set(batched);
   const run = shelf.lastRun?.n;
-  const extra = run === undefined ? [] : Object.entries(shelf.statuses).filter(([id, e]) => e.run === run && !inPlan.has(id)).map(([id]) => id);
-  return { batched, extra, all: [...batched, ...extra] };
+  const handed = new Set(shelf.lastRun?.ids ?? []);
+  const verdicts = run === undefined ? [] : Object.entries(shelf.statuses).filter(([id, e]) => e.run === run && !inPlan.has(id)).map(([id]) => id);
+  const ran = verdicts.filter((id) => handed.has(id));
+  const extra = verdicts.filter((id) => !handed.has(id));
+  return { batched, ran, extra, all: [...batched, ...ran, ...extra] };
 };
 
 /** A ledger's headline counts (`stateCountsOf` over every defect), with the defects found and the estimate of those no

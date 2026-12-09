@@ -130,13 +130,15 @@ export const fixStatusesFor = (ledger, runs) => {
 const isRunOn = (record, ledger) => record?.area === ledger.area && (!record.ledgerCommit || !ledger.commit || record.ledgerCommit === ledger.commit);
 
 /** The latest fix run (a flush) on `ledger` from the `runs` (`fixRunsIn`): its number, when it started, and when it
- *  finished, null while it runs; null when no run has touched the area. A run counts from its record, or before its
- *  first batch ends, from a job out on the area. */
+ *  finished, null while it runs, and the defects its record's batches handed its fixers (`ids`, none before the record);
+ *  null when no run has touched the area. A run counts from its record, or before its first batch ends, from a job out
+ *  on the area. */
 export const lastFixRunOf = (ledger, runs) => {
   const jobOn = new RegExp(`^${ledger.area.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}~b\\d+$`);
   const run = runs.filter((r) => isRunOn(r.record, ledger) || (!r.record && r.jobs.some((j) => jobOn.test(j)))).at(-1);
   if (!run) return null;
-  return { n: run.n, started: run.record?.started ?? null, finished: run.record?.finished ?? null };
+  const ids = (run.record?.batches ?? []).flatMap((b) => (b.defects ?? []).map((d) => d.id));
+  return { n: run.n, started: run.record?.started ?? null, finished: run.record?.finished ?? null, ids };
 };
 
 const SETTLED = new Set(['fixed', 'not a defect', 'duplicate']);

@@ -30,19 +30,19 @@ describe('defectStatesOf', () => {
     expect(row('D8')).toEqual(['waiting', false, false, true]);
   });
 
-  it('gives the shelf, its caption and the counts one answer over the plan, extra verdicts of its run included', () => {
+  it('gives the shelf, its caption and the counts one answer over the plan, with the verdicts of its last run', () => {
     const shelf = {
       batches: [{ n: 1, defects: ['D1', 'D2', 'D3'].map((id) => ({ id, size: null, recurrent: false })) }],
-      ask: [], lastRun: { n: 2, started: null, finished: null },
-      statuses: { D1: fixed(2), D2: { status: 'not fixed', run: 2, branch: 'b', verified: true } as FixStatusEntry, D3: fixed(1), D9: fixed(2) },
+      ask: [], lastRun: { n: 2, started: null, finished: null, ids: ['D1', 'D2', 'D8'] },
+      statuses: { D1: fixed(2), D2: { status: 'not fixed', run: 2, branch: 'b', verified: true } as FixStatusEntry, D3: fixed(1), D8: fixed(2), D9: fixed(2) },
     };
     const states = defectStatesOf({ fix: shelf, defects: [{ id: 'D2', registry: reg('declined') }], fixLandings: [{ run: 1 }] });
     const plan = planIdsOf(shelf);
-    expect(plan).toEqual({ batched: ['D1', 'D2', 'D3'], extra: ['D9'], all: ['D1', 'D2', 'D3', 'D9'] });
+    expect(plan).toEqual({ batched: ['D1', 'D2', 'D3'], ran: ['D8'], extra: ['D9'], all: ['D1', 'D2', 'D3', 'D8', 'D9'] });
     const counts = stateCountsOf(states, plan.all);
-    expect(counts).toMatchObject({ fixed: 2, merging: 2, open: 2, ignored: 1 });
+    expect(counts).toMatchObject({ fixed: 2, merging: 3, open: 3, ignored: 1 });
     const tiles = Object.fromEntries(shelfCountsOf(shelf, states));
     expect(tiles).toEqual({ merging: counts.merging, fixed: counts.fixed - counts.ignored, declined: counts.ignored });
-    expect(fixFactsOf(shelf, states)).toBe('Fix plan · 1 batches + 1 extra · 2 of 4 fixed, 2 merging');
+    expect(fixFactsOf(shelf, states)).toBe('Fix plan · 1 batches + 1 extra · 2 of 5 fixed, 3 merging');
   });
 });

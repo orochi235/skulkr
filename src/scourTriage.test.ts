@@ -175,11 +175,11 @@ describe("a ledger's last flush", () => {
   it('is the latest fix run on the area, finished or not, and none for an area no run touched', () => {
     const runs = [
       { n: 1, jobs: ['core~b1'], record: { area: 'core', started: 'a', finished: 'b' } },
-      { n: 2, jobs: ['other~b1'], record: { area: 'other', started: 'c', finished: null } },
+      { n: 2, jobs: ['other~b1'], record: { area: 'other', started: 'c', finished: null, batches: [{ n: 1, defects: [{ id: 'D4' }] }] } },
       { n: 3, jobs: ['core~b2'], record: null },
     ];
-    expect(lastFixRunOf({ area: 'core' }, runs)).toEqual({ n: 3, started: null, finished: null });
-    expect(lastFixRunOf({ area: 'other' }, runs)).toEqual({ n: 2, started: 'c', finished: null });
+    expect(lastFixRunOf({ area: 'core' }, runs)).toEqual({ n: 3, started: null, finished: null, ids: [] });
+    expect(lastFixRunOf({ area: 'other' }, runs)).toEqual({ n: 2, started: 'c', finished: null, ids: ['D4'] });
     expect(lastFixRunOf({ area: 'ui' }, runs)).toBeNull();
   });
 });
