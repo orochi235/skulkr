@@ -33,13 +33,12 @@ t-1070**). The number: each area's open defects on `scour queue ls --tenant weas
 camera's limit: gray the menu and let the browser zoom, or keep current?), 403 D35 (the field description: mount
 `autoValue` twice again, or a separate string prop?), 406 D2 (added optional `radiusY` to geom's published
 `KneadPathOptions` unasked, 2e79549a1d), 408 D9 (scene `History` depth and entries from the open journal, or can-undo
-from the engine? each breaks a caller), 408 D18 (widen core's published `ResolvedPaintFields`?), 409 D22 (change
-`glyphNeedsArea`'s published signature to take the full UV-to-pixel transform, for shear?), 412 D4 (the fixer judged it
+from the engine? each breaks a caller), 408 D18 (widen core's published `ResolvedPaintFields`?), 412 D4 (the fixer judged it
 not a defect and declined the ruling's mechanism: re-rule dismiss, or apply it?), 413 D9 (an empty group key now throws
 from `prefLeaves`, in weasel `docs/unruled.md`). Unaudited after 410's fix: D5 (8824371481) makes seven other
 `isInControlWithin` callers ignore a press on a `<label>` naming a control; a row that is itself such a label (as the
 prefs live preview's was) would stop dragging. 412's capstone repair 1cbfb6df32 (a quadratic fit check) missed its
-landing and was carried to weasel `main` by hand (9c9a9515e0, unpushed when written).
+landing and was carried to weasel `main` by hand (9c9a9515e0, unpushed when written). 409 D22 ruled `fix` (Mike, 2026-12-08: take the full UV-to-pixel transform), weasel 38dc3be689; guided fix 420 carries it.
 
 **Fixed (t-1080, 7414649):** the fix queue lists every area with defects open to fix, queued or not; blits shows 35.
 
