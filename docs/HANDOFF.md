@@ -16,9 +16,12 @@ Mike, word for word: "pick up 10 weasel drive rounds". Same method as "How a rou
 the fix queue's most-open areas (`scour queue ls --tenant weasel`, sorted by `open`, skipping fixing/landing), a
 background general-purpose subagent told only "Read your brief at <path> and do exactly what it says.", two fixers at
 once, counted by rounds this chain runs. Settle t-1089 once the 10th lands. **Done: t-1089 settled (418, 419, 421-428 on weasel `main`, 427 last at 69114051e0).** t-1093's ten so far (skulkr-f0):
-all ten opened (429-438). Landed: 429 (ea601d2074), 431 (with 427), 430 and 432 (85ab896b6a), 433 (744e9a87cc). Landing: 434,
-435, 436 (`land<N>.log`). Fixing, subagents of skulkr-f0: 437 `text.glyphs`, 438 `storage`. Settle t-1093 when 438
-and every other lands. Open questions for Mike: 418 D17 (badge ink flips to
+**Done: t-1093 settled (skulkr-d4).** All ten on weasel `main`: 429 (ea601d2074), 431 (with 427), 430 and 432
+(85ab896b6a), 433 (744e9a87cc), 434 (90338dc405), 437 and 438 (45600b68c1), 435 and 436 (c1db1f25c0, after a capstone
+repair). A guided `--land` started by another session is refused while that session holds the area's lease; start it
+with `CLAUDE_PID=<that session's pid>`. Notes for Mike from 438 (`storage`): writes after `close` are dropped and
+`close`/`flush` resolve false (D41); the IndexedDB channel is renamed, so tabs across that release don't hear each other
+(D25); `json.pbt.test.ts` was edited but not run. Open questions for Mike: 418 D17 (badge ink flips to
 dark at OKLab L 0.58, not 0.65; danger fills now get dark text); 423 D2 (should `mute` hide QuantityText's visible text
 from screen readers too?) and D13 (a drag handle advertises Alt+Arrow unaware of ancestors; a fix needs a new prop). Also this session (Mike's asks, all committed): the delve chart's `in` column of
 carried-in defects (c9ede96), the live cycle row in the secondary accent (9fe1828; Mike may want dark text on it), the
