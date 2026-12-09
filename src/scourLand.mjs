@@ -83,6 +83,15 @@ export const commitFixRecord = (cfg, tree, { runs, area }) => {
 };
 
 /**
+ * Whether `main` at `mainTip` holds rider `r` (`{ branch, tip }`): its branch as the batch merged it, which a capstone
+ * repair may have rebuilt past `tip`, or `tip` itself. Checking `tip` alone read a repaired rider as not landed, and it
+ * landed again alone (run 436).
+ */
+export const riderLandedIn = (git, r, mainTip) => [r.branch, r.tip].some((ref) => {
+  try { git('merge-base', '--is-ancestor', git('rev-parse', '--verify', '-q', `${ref}^{commit}`), mainTip); return true; } catch { return false; }
+});
+
+/**
  * Lands `branch`, area `area`'s newest fix branch, from fix run `ctx` (its jobs, its frozen tree, its run directory as
  * `nightDir`). `runs` are the fix runs on record (`fixRunsIn`). Rides an open landing train when there is one
  * (`scourTrain.mjs`), else leads one, landing every rider's branch in the same batch; `train: false` lands alone.
@@ -130,10 +139,7 @@ export const landFixBranch = async ({ ctx, cfg, root, area, branch, runs, say, t
     if (riders.length) say(`train: landing ${riders.map((r) => r.area).join(', ')} in the same batch`);
     const report = await landBranches({ ctx, cfg, root, onGate, lanes: [...own, ...riders], runs: riders.length ? fixRunsIn(cfg) : runs, say });
     const mainTip = git('rev-parse', cfg.git.main);
-    const landed = (sha) => {
-      try { git('merge-base', '--is-ancestor', sha, mainTip); return true; } catch { return false; }
-    };
-    await postResults(cfg, Object.fromEntries(riders.map((r) => [r.area, { landed: landed(r.tip), report }])));
+    await postResults(cfg, Object.fromEntries(riders.map((r) => [r.area, { landed: riderLandedIn(git, r, mainTip), report }])));
     noteLanding(cfg, {
       at: new Date().toISOString(), area, riders: riders.map((r) => r.area), boardMin: (landStart - boarded) / 60_000,
       waitedMin: Object.fromEntries(Object.entries(waited).map(([k, ms]) => [k, ms / 60_000])), landMin: (Date.now() - landStart) / 60_000,

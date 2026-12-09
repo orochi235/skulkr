@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { writeLedger } from './ledger.mjs';
 import { scourFix } from './scourFix.mjs';
-import { commitFixRecord, landPreflightFor, restoreBranch, scourCfgOf } from './scourLand.mjs';
+import { commitFixRecord, landPreflightFor, restoreBranch, riderLandedIn, scourCfgOf } from './scourLand.mjs';
 import { gitIn } from './batch.mjs';
 import { fixingRunner, project, scratch } from './scourTestKit.ts';
 
@@ -139,5 +139,21 @@ describe('restoreBranch', () => {
     git('branch', '-D', 'fix');
     restoreBranch(gitIn(root), 'fix', tip);
     expect(git('rev-parse', 'fix')).toBe(tip);
+  });
+});
+
+describe('riderLandedIn', () => {
+  it("reads a rider landed when main holds its branch as a capstone repair rebuilt it, though not its old tip", () => {
+    const { root, git } = project();
+    const commit = (file: string, msg: string) => { writeFileSync(join(root, 'src', file), `${msg}\n`); git('add', '.'); git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', msg); return git('rev-parse', 'HEAD'); };
+    git('checkout', '-qb', 'fix');
+    const tip = commit('a.ts', 'fix a');
+    git('checkout', '-qB', 'fix', 'main');
+    commit('a.ts', 'fix a, rewritten');
+    const repaired = commit('b.ts', 'repair b');
+    git('checkout', '-q', 'main');
+    expect(riderLandedIn(gitIn(root), { branch: 'fix', tip }, git('rev-parse', 'main'))).toBe(false);
+    git('merge', '-q', '--ff-only', repaired);
+    expect(riderLandedIn(gitIn(root), { branch: 'fix', tip }, git('rev-parse', 'main'))).toBe(true);
   });
 });
