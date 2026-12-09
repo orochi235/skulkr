@@ -39,7 +39,7 @@ export const ownersOf = (areas, unsplit) => {
  *
  * Answers `{ donors, receivers }`. A donor is a ledger some of whose files another area holds now: `retires` when its
  * area is gone or holds no files, `to` the areas taking its files, `taking` those taking an open defect, `movedTo` each
- * carried defect's new place by its id here. Each defect whose `where` names a moved file, on the ledger's list or not, goes to the area holding it,
+ * carried defect's new place by its id here. Each defect whose `where` names a moved file goes to the area holding it,
  * open or closed, keeping how it closed through `carried` (`scourCarried.mjs`); a retiring donor's others go to the area
  * that took most of its files. A receiver is `{ id, fresh, defects, carried }`:
  * one with no ledger (`fresh`) takes `carried` from its main donor, the one that moved it the most files (more passes on
@@ -57,12 +57,13 @@ export const carryPlanOf = (ledgers, areas, parents, isOpenOf, { held = new Set(
   const donors = [];
   for (const [id, ledger] of live) {
     if (cut.has(id) || held.has(id)) continue;
-    // Its files, and those its defects name off its list (one its delve read beyond them), by the area holding each now.
-    const named = ledger.defects.flatMap((d) => (d.movedTo ? [] : [resolvedFile(d.where, ledger.files)].filter(Boolean)));
-    const moved = new Map([...new Set([...(ledger.files ?? []), ...named])].flatMap((f) => (owner.get(f) && owner.get(f) !== id ? [[f, owner.get(f)]] : [])));
     const files = new Map();
-    for (const to of moved.values()) files.set(to, (files.get(to) ?? 0) + 1);
+    for (const f of ledger.files ?? []) {
+      const to = owner.get(f);
+      if (to && to !== id) files.set(to, (files.get(to) ?? 0) + 1);
+    }
     if (!files.size || !isDonor({ id, to: [...files.keys()] })) continue;
+    const moved = new Map((ledger.files ?? []).flatMap((f) => (owner.get(f) && owner.get(f) !== id ? [[f, owner.get(f)]] : [])));
     const retires = !filesOf.get(id);
     const top = [...files].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0][0];
     const open = isOpenOf(ledger);

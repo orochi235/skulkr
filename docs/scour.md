@@ -683,8 +683,7 @@ ledgers listed files another area held). `skulkr scour carry [areas…]` (`src/s
 defects, open and closed, to the area that holds their file now; `scour split` still handles a delved parent's own parts, and a
 carry leaves a parent and its parts alone until the split has run.
 
-- **What moves:** each defect whose `where` names a moved file, open or closed (Mike, 2026-12-07), a file off the
-  donor's own list as well as one on it (2026-12-08: weasel's `svg.smil` kept defects in files three other areas held), numbered after the
+- **What moves:** each defect whose `where` names a moved file, open or closed (Mike, 2026-12-07), numbered after the
   receiver's highest, with no sightings of its own and its donor's id and sightings under `carried`, as a split carries
   one; it closes in the receiver as it closed in the donor ("Subareas"), and counts in the receiver's estimates as an
   open carried defect does.
