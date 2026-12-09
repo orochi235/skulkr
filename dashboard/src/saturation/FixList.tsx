@@ -12,21 +12,25 @@ import { BumpMark, ExperimentMark, StatusMarks, fixingCellsOf } from './queueMar
 import { useQueueCut, type RunAreas } from './useQueueCut';
 import s from './ScourQueue.module.css';
 
-/** A row's area's open defects and batches: a live row's run counts its own, so it gives the area's beside them. */
+/** A row's area's open defects: a live row's run counts its own, so it gives the area's beside them. */
 const openOf = (row: FixQueueRow | undefined) => (row?.running ? row.areaOpen : row?.open) ?? null;
-const batchesOf = (row: FixQueueRow | undefined) => (row?.running ? row.areaBatches : row?.batches) ?? null;
 
 const FIX_COLUMNS: readonly QueueColumn[] = [
   { id: 'area', label: 'Area' }, { id: 'open', label: 'Open', num: true, glyph: STAT_GLYPH.open, tone: 'found' },
-  { id: 'questions', label: 'Questions', num: true, glyph: STAT_GLYPH.questions }, { id: 'batches', label: 'Batches', num: true, glyph: 'ui:layers' },
+  { id: 'questions', label: 'Questions', num: true, glyph: STAT_GLYPH.questions, tone: 'asked' },
   { id: 'fixed', label: 'Fixed', num: true, glyph: STAT_GLYPH.fixed, tone: 'fixed' },
 ];
 
-/** A fix row's sortable figures: its area's open defects, its open questions (`DefectState.held`), its batches, and its
- *  defects fixed or closed. */
-export const fixFigureOf = (row: FixQueueRow | undefined, ledger: ListedLedger | undefined, column: string): number | null | undefined =>
-  column === 'open' ? (row ? openOf(row) : ledger?.counts.open) : column === 'fixed' ? ledger?.counts.fixed : column === 'questions' ? ledger?.counts.questions
-    : column === 'batches' ? batchesOf(row) : undefined;
+/** A fix row's sortable figures: its area's open defects that wait on no question, its open questions
+ *  (`DefectState.held`), and its defects fixed or closed. */
+export const fixFigureOf = (row: FixQueueRow | undefined, ledger: ListedLedger | undefined, column: string): number | null | undefined => {
+  const questions = ledger?.counts.questions;
+  if (column === 'questions') return questions;
+  if (column === 'fixed') return ledger?.counts.fixed;
+  if (column !== 'open') return undefined;
+  const open = row ? openOf(row) : ledger?.counts.open;
+  return open == null ? open : Math.max(0, open - (questions ?? 0));
+};
 
 
 /**

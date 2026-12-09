@@ -158,7 +158,7 @@
 .delveFigures { --figure-columns: calc(2.2 * var(--figure-size)) calc(3.6 * var(--figure-size)) calc(2.4 * var(--figure-size)) calc(2.2 * var(--figure-size)); }
 
 /* Fix's figure columns: open, questions, batches, fixed. */
-.fixFigures { --figure-columns: calc(2.2 * var(--figure-size)) calc(2.2 * var(--figure-size)) calc(2.4 * var(--figure-size)) calc(2.2 * var(--figure-size)); }
+.fixFigures { --figure-columns: calc(2.2 * var(--figure-size)) calc(2.2 * var(--figure-size)) calc(2.2 * var(--figure-size)); }
 
 /* An icon head's glyph, set on the figures' baseline. */
 .headGlyph { vertical-align: -1px; }
