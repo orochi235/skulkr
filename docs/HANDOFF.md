@@ -61,6 +61,12 @@ Then Mike (2026-12-08 ~23:45), word for word: "do another 10 drives when these f
 t-1089's ten, same method, counted by rounds this chain runs (kouhai t-1093). Settle
 it when the 20th lands.
 
+## Ten more hybrid drives (2026-12-09 ~16:45, kouhai t-1099)
+
+Mike, word for word: "let's do 10 more hybrid fix rounds". Same method as below, counted by groups this chain opens;
+settle t-1099 when the 10th lands. Briefs in `/private/tmp/claude-501/s/666685088703/scratchpad/guided/`
+(`SKULKR_GUIDED_OUT`). Opened: 471 (Timeline.state + view), 473 (animator.engine codec + handoff), fixing.
+
 ## Ten hybrid drives (2026-12-09, kouhai ten-hybrid-drives)
 
 Mike, word for word: "let's do another 10 drives, combining up to 10 related areas into one in order to get 16 or so
