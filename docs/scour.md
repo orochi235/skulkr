@@ -166,7 +166,7 @@ Pass the same PID when opening the run, posting progress, and landing.
 
 #### Guided groups
 
-`skulkr scour drive <area> <area>…` opens a guided group (`src/scourGuideGroup.mjs`, Mike, 2026-12-07): one session,
+`skulkr scour drive <area> <area>…` opens a guided group (`src/scourGuideGroup.mjs`, Mike, 2026-12-07), a **hybrid drive** in shorthand when its areas are related small ones pooled to about 16 defects (Mike, 2026-12-09): one session,
 one worktree and one branch, `scour<N>-group-b1` from `main`'s tip (N the first area's run), while each area keeps its
 own fix run, record, defects file and hold, so ledgers, the registry and the Scour page stay per area. Each record's
 `group` lists every member's run and area. Each area's run takes up to 32 of its planned defects in one batch;
