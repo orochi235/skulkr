@@ -1,3 +1,4 @@
+import { keepUnchanged } from './rowCache';
 import { useEffect, useRef, useState } from 'react';
 import type { ComputedIds } from './groupPick';
 import { after } from '@weasel-js/registry';
@@ -32,6 +33,7 @@ export function useSaturation(url: string | null, everyMs: number = SATURATION_P
   // The last answer read into the state: one the same to the byte changes nothing, and every row re-rendered for it
   // kept a tab busy without a break while runs were live (2026-12-07).
   const lastBody = useRef<{ url: string; text: string } | null>(null);
+  const ledgerTexts = useRef(new Map<string, { text: string; item: ListedLedger }>());
   useEffect(() => {
     if (!url) return undefined;
     let live = true;
@@ -69,7 +71,7 @@ export function useSaturation(url: string | null, everyMs: number = SATURATION_P
         const splitDrain = typeof body.splitDrain === 'number' ? body.splitDrain : null;
         const computedIds = body.computedIds && typeof body.computedIds === 'object' ? body.computedIds as ComputedIds : {};
         if (live) lastBody.current = { url, text };
-        if (live) setState({ url, value: { status: 'ready', ledgers: body.ledgers as ListedLedger[], queue: body.queue as string[], planned, delveCut, delveDrain, fixQueue, fixDrain, splitQueue, splitDrain, history, subareas, areaLines, areaTargets, tiers, landings, waiting, guided, bumps, handFixes, ejected, computedIds, account, stamp } });
+        if (live) setState({ url, value: { status: 'ready', ledgers: keepUnchanged(ledgerTexts.current, body.ledgers as ListedLedger[], (l) => `${l.id} ${l.area}`), queue: body.queue as string[], planned, delveCut, delveDrain, fixQueue, fixDrain, splitQueue, splitDrain, history, subareas, areaLines, areaTargets, tiers, landings, waiting, guided, bumps, handFixes, ejected, computedIds, account, stamp } });
       } catch (e) {
         const error = (e as Error).message;
         lastBody.current = null;
