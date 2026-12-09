@@ -65,7 +65,8 @@ it when the 20th lands.
 
 Mike, word for word: "let's do 10 more hybrid fix rounds". Same method as below, counted by groups this chain opens;
 settle t-1099 when the 10th lands. Briefs in `/private/tmp/claude-501/s/666685088703/scratchpad/guided/`
-(`SKULKR_GUIDED_OUT`). Opened: 471 (Timeline.state + view), 473 (animator.engine codec + handoff), fixing.
+(`SKULKR_GUIDED_OUT`). Opened: 471 (Timeline.state + view; 7 of 15, rest ruled; landing, `land471.log` there), 473 (animator.engine codec +
+handoff), 475 (core.canvas, ten areas), fixing. Rule a fixer's "already fixed by X" as `fixed --in X`.
 
 ## Ten hybrid drives (2026-12-09, kouhai ten-hybrid-drives)
 
