@@ -25,6 +25,7 @@ import { clearedIn, rulingsOn, rulingsUnder } from './scourRulings.mjs';
 import { VERDICTS, fixRunsIn, registryFixedIn, scourVerdictsOf } from './scourFixStatus.mjs';
 import { registeredIn, registryLinesOf } from './saturationList.mjs';
 import { landFixBranch } from './scourLand.mjs';
+import { redGateFor, repairRedLanding } from './scourReland.mjs';
 import { refusalText, refusesLanding, verifyGuidedBatchRetried } from './scourGuideVerify.mjs';
 import { queueAreaToFix, settleSpotFix } from './scourSpot.mjs';
 import { moveLedgerAfterFix } from './scourMove.mjs';
@@ -307,10 +308,25 @@ const fixBatches = async (cfg, runner, root, id, ledger, batches, n, runDir, arg
     } else {
       keep();
       group?.verified(record);
-      const tip = gitIn(root)('rev-parse', `${newest}^{commit}`);
-      const report = await landFixBranch({ ctx, cfg, root, area: id, branch: newest, runs: fixRunsIn(cfg), say, runner, ...(args.spot ? { waitMs: 0 } : {}), ...(group ? { lanes: group.lanes } : {}) });
-      record.landing = landingOf(report, holdsChanges(gitIn(root), cfg.git.main, tip), newest);
-      Object.assign(record, withLandingRead(record, readJson(join(runDir, 'record.json'))));
+      // A landing that ends red repairs its branch and lands again (`scourReland.mjs`).
+      for (let attempt = 1; ; attempt++) {
+        const tip = gitIn(root)('rev-parse', `${newest}^{commit}`);
+        const gates = [];
+        const report = await landFixBranch({ ctx, cfg, root, area: id, branch: newest, runs: fixRunsIn(cfg), say, runner, onGate: (g) => gates.push(g), ...(args.spot ? { waitMs: 0 } : {}), ...(group ? { lanes: group.lanes } : {}) });
+        record.landing = landingOf(report, holdsChanges(gitIn(root), cfg.git.main, tip), newest);
+        Object.assign(record, withLandingRead(record, readJson(join(runDir, 'record.json'))));
+        const red = landed(record.landing) || attempt > (cfg.saturate.relands ?? 0) || isHalted(cfg, id) ? null : redGateFor(gates, newest);
+        if (!red) break;
+        keep();
+        const tried = await repairRedLanding(ctx, { root, id, branch: newest, red, attempt });
+        record.relands = [...(record.relands ?? []), { ...tried, at: new Date().toISOString() }];
+        keep();
+        if (!tried.ok) {
+          say(`reland ${attempt}: not landing again, ${tried.why}`);
+          break;
+        }
+        say(`reland ${attempt}: landing ${newest} again`);
+      }
       // When `main` took the branch: a leader's just now; a rider's within a poll of its leader posting the result.
       if (landed(record.landing)) {
         record.landedAt = new Date().toISOString();

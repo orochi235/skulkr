@@ -162,9 +162,10 @@ export const DEFAULTS = {
    * `verifyPool` (`{ hold, lanes }`, or false for none) lets fix runs under the local runner share a verify, holding up
    * to `hold` seconds while another fixer is near done (docs/scour.md "Verify pool"). `handFixes` (`{ branch, merges,
    * per }`, or null for none) names the branches and merge subjects of batches fixed by hand, `per` fixes a batch
-   * (docs/scour.md "Spot fix rounds").
+   * (docs/scour.md "Spot fix rounds"). `relands` is how many times a fix run whose landing ends red repairs its branch
+   * and lands again (docs/scour.md "Landing"); 0 never does.
    */
-  saturate: { max: 40, minPasses: 3, stopGates: 1, stopSeen: 5, spotFix: 'run', spotWhole: 3, recurrent: { share: 0.25, min: 5 }, sources: ['claude'], stopNextNew: 0.2, stopUnseenPerKloc: 1, stopUsdPerDefect: { times: 4 }, openingUsdPerDefect: 0.4, priceBy: 'defect', subareas: { arms: [], tolerance: 1.25 }, fixFirstMin: 3, fixLanes: 1, trains: true, landWait: 0, landCleanWait: 1800, landPreflight: false, landRepair: 'eject', ejectSteady: /\b(typecheck|tsc|lint)\b/, ejectDrop: /^\.changeset\/[^/]+\.md$/, boardWhileCombining: true, boardForFleet: true, jamHoldMin: 120, delves: 2, verifyPool: false, handFixes: null, matcher: 'claude' },
+  saturate: { max: 40, minPasses: 3, stopGates: 1, stopSeen: 5, spotFix: 'run', spotWhole: 3, recurrent: { share: 0.25, min: 5 }, sources: ['claude'], stopNextNew: 0.2, stopUnseenPerKloc: 1, stopUsdPerDefect: { times: 4 }, openingUsdPerDefect: 0.4, priceBy: 'defect', subareas: { arms: [], tolerance: 1.25 }, fixFirstMin: 3, fixLanes: 1, trains: true, landWait: 0, landCleanWait: 1800, landPreflight: false, landRepair: 'eject', ejectSteady: /\b(typecheck|tsc|lint)\b/, ejectDrop: /^\.changeset\/[^/]+\.md$/, boardWhileCombining: true, boardForFleet: true, jamHoldMin: 120, relands: 2, delves: 2, verifyPool: false, handFixes: null, matcher: 'claude' },
 
   /**
    * How a batch is tested. `{ref}` in the command is the batch branch; `cwd` is `root` or `batch` (its worktree).

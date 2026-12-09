@@ -88,14 +88,15 @@ export const commitFixRecord = (cfg, tree, { runs, area }) => {
  * (`scourTrain.mjs`), else leads one, landing every rider's branch in the same batch; `train: false` lands alone.
  * `waitMs` is how long a leader waits for runs about to land (a spot fix's 0), and only for those `runner`'s job
  * listing says are due within it (`etasOf`); it waits for the merge lock regardless.
- * Answers the landing's report, as a round's batch step words it.
+ * `onGate` hears each gate this process runs (`batchAndTest`'s). Answers the landing's report, as a round's batch step
+ * words it.
  */
-export const landFixBranch = async ({ ctx, cfg, root, area, branch, runs, say, train = true, waitMs = (cfg.saturate.landWait ?? 0) * 1000, pollMs, runner = null, lanes: extra = [] }) => {
+export const landFixBranch = async ({ ctx, cfg, root, area, branch, runs, say, train = true, waitMs = (cfg.saturate.landWait ?? 0) * 1000, pollMs, runner = null, lanes: extra = [], onGate = undefined }) => {
   const git = gitIn(root);
   const tip = git('rev-parse', `${branch}^{commit}`);
   // `extra`, a guided group's other areas on the same branch, land in this batch: such a landing leads or lands alone, never rides.
   const own = [{ area, branch }, ...extra];
-  if (!train || cfg.saturate.trains === false) return landBranches({ ctx, cfg, root, lanes: own, runs, say });
+  if (!train || cfg.saturate.trains === false) return landBranches({ ctx, cfg, root, onGate, lanes: own, runs, say });
   const leader = extra.length ? null : trainOf(cfg);
   if (leader && await joinTrain(cfg, { area, branch, tip })) {
     say(`train: ${branch} joins ${leader.leader.area}'s landing (pid ${leader.pid})`);
@@ -104,9 +105,9 @@ export const landFixBranch = async ({ ctx, cfg, root, area, branch, runs, say, t
     // The leader's batch left this branch out, went red, or died: land alone, from the branch as it was.
     say(`train: ${result ? `not landed with ${leader.leader.area} (${result.report})` : `${leader.leader.area}'s landing ended with no result`}; landing alone`);
     restoreBranch(git, branch, tip, cfg.git.main);
-    return landBranches({ ctx, cfg, root, lanes: [{ area, branch }], runs: fixRunsIn(cfg), say });
+    return landBranches({ ctx, cfg, root, onGate, lanes: [{ area, branch }], runs: fixRunsIn(cfg), say });
   }
-  if (!await openTrain(cfg, { area, branch })) return landBranches({ ctx, cfg, root, lanes: own, runs, say });
+  if (!await openTrain(cfg, { area, branch })) return landBranches({ ctx, cfg, root, onGate, lanes: own, runs, say });
   let freeFleet = () => {};
   try {
     const waited = { soon: 0, lock: 0, combining: 0, fleet: 0 };
@@ -127,7 +128,7 @@ export const landFixBranch = async ({ ctx, cfg, root, area, branch, runs, say, t
     const riders = await gatherRiders(cfg, area, { waitMs, pollMs, say, waited, skip, fleet, jobs: () => runner?.jobs?.(new Date(Date.now() - 86_400_000).toISOString()) ?? [], combining: () => (cfg.saturate.boardWhileCombining === false ? [] : combiningIn(cfg, area).filter((id) => !skip.includes(id))) });
     const landStart = Date.now();
     if (riders.length) say(`train: landing ${riders.map((r) => r.area).join(', ')} in the same batch`);
-    const report = await landBranches({ ctx, cfg, root, lanes: [...own, ...riders], runs: riders.length ? fixRunsIn(cfg) : runs, say });
+    const report = await landBranches({ ctx, cfg, root, onGate, lanes: [...own, ...riders], runs: riders.length ? fixRunsIn(cfg) : runs, say });
     const mainTip = git('rev-parse', cfg.git.main);
     const landed = (sha) => {
       try { git('merge-base', '--is-ancestor', sha, mainTip); return true; } catch { return false; }
@@ -207,7 +208,7 @@ export const restoreBranch = (git, branch, tip, main = 'main') => {
  * Lands `lanes` (`{ area, branch }`, each an area's newest fix branch; the first is `ctx`'s own) in one batch, then
  * deletes each area's fix branches `main` then holds.
  */
-const landBranches = async ({ ctx, cfg, root, lanes, runs, say }) => {
+const landBranches = async ({ ctx, cfg, root, lanes, runs, say, onGate }) => {
   const scour = scourCfgOf(cfg);
   const git = gitIn(root);
   const main = cfg.git.main;
@@ -247,6 +248,7 @@ const landBranches = async ({ ctx, cfg, root, lanes, runs, say }) => {
     leftOut: null,
     lockLabel: label,
     cleanWaitMs: (cfg.saturate.landCleanWait ?? 0) * 1000,
+    onGate,
   });
   noteCarriedLandings(git, main, read, runs, round, report);
   for (const { area } of read) {

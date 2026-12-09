@@ -354,6 +354,14 @@ lands nothing and records the branch as `ready`, for the repository's own batchi
   record, marked `relanded`) and lands as that run would have. Naming several areas (`scour fix a b --land`) starts
   each one's landing at once, its log in `<state>/scour/land-<area>.log`, and a `--land` run counts as landing soon to
   a train's leader until its log reaches its landing, so they share one batch and gate (2026-11-30).
+- **Red landings repair themselves** (`src/scourReland.mjs`, Mike, 2026-12-08). A fix run whose landing ends with its
+  branch not in `main`, after the last gate that tested the branch failed, hands that gate's failures (what `main`
+  fails too already set aside) to a repair job on the branch, on its base on `main`. When the repair's verify passes, its
+  commits go on the branch and the run lands it again, train and all; a repair that passes committing nothing lands the
+  branch as it is, since its failures were not its own alone. Up to `saturate.relands` times (2); the run's record keeps
+  each try under `relands` (`{ attempt, failures, ok, why, commits, verify, costUsd }`), and its log says `reland <k>:`.
+  It stops at a failed or timed-out verify, a repair that does not apply, a gate naming no failure, and `scour halt`.
+  Each try costs one repair job, at most `budget.fix` dollars, its verify, and one more landing's gate.
 - **Close** (2026-11-28): the registry reads every committed fix record and the rulings file. Each defect takes the
   last word on its newest ledger sighting: the latest run's verdict (a `fixed` only from a batch whose verify passed),
   or a ruling made after that run started. A defect a later ledger found again is not closed by a fix of an earlier

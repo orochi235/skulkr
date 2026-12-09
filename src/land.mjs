@@ -107,9 +107,10 @@ const mergeCycles = (a, b) => {
  * neither retries rounds' left-out branches nor leaves its own for them. `eject` (`scourEject.mjs:createEjector`), where
  * given, stands in for `repair`: a red result is run again, landing when it passes, and otherwise one fix commit it lays
  * the failures at is reverted on its branch and the batch rebuilt and preflighted again, without the gate, while each
- * test fails fewer.
+ * test fails fewer. `onGate({ log, red, merged })` hears each gate: its log with what `main` fails too set aside, and
+ * the branches it tested.
  */
-export const batchAndTest = async ({ cfg, root, git, round, rounds = [round], commit, date, nightDir, branches, results, sweep, outcomes, merge, say, setStep, repair, resolve = /** @type {any} */ (undefined), mayRepair = /** @type {(started: number) => string} */ (() => ''), baseline, checks = /** @type {any} */ (undefined), early = false, lockLabel = `round ${round}`, eject = /** @type {any} */ (undefined), record = /** @type {((tree: string, merged: string[]) => { tip: string, path: string }) | undefined} */ (undefined), leftOut = /** @type {string | null} */ (cfg.state), onLanded = /** @type {(landed: { tip: string, areas: string[] }) => void} */ (() => {}), cleanWaitMs = 0 }) => {
+export const batchAndTest = async ({ cfg, root, git, round, rounds = [round], commit, date, nightDir, branches, results, sweep, outcomes, merge, say, setStep, repair, resolve = /** @type {any} */ (undefined), mayRepair = /** @type {(started: number) => string} */ (() => ''), baseline, checks = /** @type {any} */ (undefined), early = false, lockLabel = `round ${round}`, eject = /** @type {any} */ (undefined), record = /** @type {((tree: string, merged: string[]) => { tip: string, path: string }) | undefined} */ (undefined), leftOut = /** @type {string | null} */ (cfg.state), onLanded = /** @type {(landed: { tip: string, areas: string[] }) => void} */ (() => {}), cleanWaitMs = 0, onGate = /** @type {(gate: { log: string, red: boolean, merged: string[] }) => void} */ (() => {}) }) => {
   const idOf = cfg.names.idOf;
   const fixCommits = new Map(results.map((a) => [a.id, a.fixCommits]));
   const main = cfg.git.main;
@@ -218,6 +219,7 @@ export const batchAndTest = async ({ cfg, root, git, round, rounds = [round], co
         Object.assign(tested, await tested.mainLater);
       }
       if (tested.onMain?.keys.length) say(`main: ${mainRedText(cfg, root, tested.onMain, readFileSync(tested.onMain.log, 'utf8'))}`);
+      onGate({ log: tested.own ?? tested.log, red: Boolean(tested.report), merged: [...batch.merged] });
       if (!tested.report) break;
       const own = tested.own ?? tested.log;
       rerun = testsToRerun(readFileSync(tested.log, 'utf8'), cfg);

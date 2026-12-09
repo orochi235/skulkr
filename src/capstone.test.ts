@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -59,14 +59,16 @@ const summary = (id: string) => ({
 
 const land = async (r: ReturnType<typeof round>, repair?: (id: string, files: string[], log: string, attempt: number) => Promise<{ ok: boolean }>, gate: object = {}, baseline?: (files: string[]) => Promise<string[]>, state = scratch(), mayRepair?: (started: number) => string) => {
   const said: string[] = [];
+  const gates: { log: string, red: boolean, merged: string[] }[] = [];
   const cfg = resolveConfig({ name: 't', state, git: { push: false }, gate: { name: 'test', command: ['bash', '-c', GATE], cwd: 'batch', failPrefix: 'fleet-fail:', ...gate } });
   const results = r.branches.map((b) => summary(b.replace('audit5-', '')));
   const outcomes: Record<string, string> = {};
   const report = await batchAndTest({
     cfg, root: r.root, git: r.git, round: 5, commit: r.commit, date: '2026-11-20', nightDir: scratch(), branches: r.branches, results,
     sweep: undefined, outcomes, merge: true, say: (l: string) => said.push(l), setStep: () => {}, repair, mayRepair, baseline,
+    onGate: (g: { log: string, red: boolean, merged: string[] }) => gates.push(g),
   });
-  return { report, said, results, outcomes };
+  return { report, said, results, outcomes, gates };
 };
 
 describe('a red capstone', () => {
@@ -316,9 +318,12 @@ describe('a red capstone', () => {
 
   it('stays red with no repair given, as before', async () => {
     const r = round({ src: { 'src/a.ts': 'broken' } });
-    const { report } = await land(r);
+    const { report, gates } = await land(r);
     expect(report).toMatch(/^red: batch\/2026-11-20-audit5 and its branches kept/);
     expect(report).not.toContain('capstone repair');
+    // The landing hears the red gate and what it tested, which a scour landing repairs from (`scourReland.mjs`).
+    expect(gates).toEqual([{ log: expect.any(String), red: true, merged: ['audit5-src'] }]);
+    expect(readFileSync(gates[0]!.log, 'utf8')).toContain('fleet-fail: core src/a.test.ts');
   });
 });
 
