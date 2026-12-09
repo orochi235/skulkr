@@ -76,6 +76,17 @@ describe('carryPlanOf', () => {
     expect(gantt.defects[0].carried).toEqual({ area: 'plot_2', commit: old.commit, id: 'D1', sightings: [1], from: was.carried });
   });
 
+  it("carries a defect whose file is off its ledger's list to the area holding that file now", () => {
+    const smil = ledger('svg.smil', ['s/a.ts'], [defect('D1', 's/a.ts:2', [1]), defect('D2', 's/meta.ts:4', [1]), defect('D3', 's/gone.ts:1', [1])]);
+    const areas = [{ id: 'svg.smil', files: ['s/a.ts'] }, { id: 'svg.paint', files: ['s/meta.ts'] }];
+    const plan = carryPlanOf([['svg.smil', smil]], areas, [], allOpen);
+    expect(plan.donors).toEqual([expect.objectContaining({ id: 'svg.smil', retires: false, to: ['svg.paint'], taking: ['svg.paint'] })]);
+    expect(plan.receivers).toEqual([expect.objectContaining({ id: 'svg.paint', defects: [expect.objectContaining({ id: 'D1', where: 's/meta.ts:4' })] })]);
+    // Carried once, it carries nothing more.
+    const after = { ...smil, defects: smil.defects.map((d: any) => (d.id === 'D2' ? { ...d, movedTo: { area: 'svg.paint', id: 'D1' } } : d)) };
+    expect(carryPlanOf([['svg.smil', after], ['svg.paint', ledger('svg.paint', ['s/meta.ts'], [])]], areas, [], allOpen).donors).toEqual([]);
+  });
+
   it('leaves out a held donor, and one carrying into a held ledger', () => {
     const smil = ledger('svg.smil', ['s/a.ts', 's/b.ts'], [defect('D1', 's/b.ts:2', [1])]);
     const readers = ledger('svg.readers', ['s/r.ts'], []);

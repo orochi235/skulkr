@@ -2,12 +2,6 @@
 
 Open work on skulkr. Each entry says when it closes.
 
-- [ ] (P2) A carry moves only defects whose `where` names a file on the donor's ledger file list (2026-12-08, weasel's
-  `svg.smil`): its open defects in `gradientStops.ts`, `metaXml.ts` and `types.ts`, files now in
-  `svg.groups`, `svg.paintServers` and `svg.part4_5`, stayed on `svg.smil`, and one in `supports.test.ts` names a file
-  no area holds. Closes when a carry places a defect by where its file is now, whatever the ledger's list says, and
-  says what to do with one whose file no area holds.
-
 - [ ] (P2) A fix run's record names no model, so cost per model can't be read off it (2026-12-07, Mike: "do we have a
   handle on how much fixes cost with each model we've used?"). `claude -p` fixers' `jobs/*/fix/claude.json` carry
   `modelUsage` (all Opus 5.5 so far: 280 jobs, $487, $0.34 per defect fixed, 2026-11-27..12-04); a guided batch's
