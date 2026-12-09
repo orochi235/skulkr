@@ -148,16 +148,25 @@ export const amendLease = (path, about) => {
   if (held?.pid === process.pid) writeJson(path, { ...held, ...about });
 };
 
-/** Waits for the lease at `path`, polling every `pollMs`, and answers its `release`. `onWait(holder)` hears once that it waits. */
+/** Whether a live waiter for the lease at `path` announced before this process did (any, before it announces), unless
+ *  this process gave the lease up and is ready to take it back, which goes first. */
+const queuedBehind = (path, since) =>
+  !claimsOf(path).some((c) => c.ready && c.pid === process.pid)
+  && waitersOf(path).some((w) => since === undefined || Date.parse(w.at) < since);
+
+/** Waits for the lease at `path`, polling every `pollMs`, and answers its `release`. Waiters take it in the order they
+ *  began waiting, so one cannot lose every race to later arrivals. `onWait(holder)` hears once that it waits. */
 /** @param {string} path @param {object} [about] @param {{ pollMs?: number, onWait?: (holder: any) => void }} [opts] */
 export const waitForLease = async (path, about = {}, { pollMs = 15_000, onWait } = {}) => {
   let unannounce = () => {};
+  let since;
   try {
     for (let waited = false; ; waited = true) {
-      const release = takeLease(path, about);
+      const release = queuedBehind(path, since) ? undefined : takeLease(path, about);
       if (release) return release;
       if (!waited) {
-        unannounce = announceWait(path, about);
+        since = Date.now();
+        unannounce = announceWait(path, about, since);
         onWait?.(leaseAt(path));
       }
       await sleep(pollMs);
@@ -171,9 +180,9 @@ export const waitForLease = async (path, about = {}, { pollMs = 15_000, onWait }
  * Says that this process waits for the lease at `path`, so a holder about to spend a while not needing it can give it
  * up (`yieldLease`). Answers a function that takes the announcement down.
  */
-export const announceWait = (path, about = {}) => {
+export const announceWait = (path, about = {}, at = Date.now()) => {
   const waiting = join(`${path}.waiting`, `${process.pid}.json`);
-  writeJson(waiting, { pid: process.pid, at: new Date().toISOString(), ...about });
+  writeJson(waiting, { pid: process.pid, at: new Date(at).toISOString(), ...about });
   return () => rmSync(waiting, { force: true });
 };
 

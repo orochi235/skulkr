@@ -112,6 +112,27 @@ describe('the merge lock', () => {
     second!();
   });
 
+  it('lets a longer waiter take a free lock first', async () => {
+    const path = mergeLock(state());
+    const other = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 10000)']);
+    try {
+      const ahead = join(`${path}.waiting`, `${other.pid}.json`);
+      mkdirSync(`${path}.waiting`, { recursive: true });
+      writeFileSync(ahead, JSON.stringify({ pid: other.pid, at: new Date(Date.now() - 1_000).toISOString(), round: 1 }));
+      let mine: (() => void) | undefined;
+      const waiting = waitForLease(path, { round: 2 }, { pollMs: 5 }).then((r) => (mine = r));
+      await new Promise((resolve) => setTimeout(resolve, 30));
+      expect(mine).toBeUndefined();
+      expect(leaseAt(path)).toBeUndefined();
+      rmSync(ahead);
+      await waiting;
+      expect(leaseAt(path)).toMatchObject({ round: 2 });
+      mine!();
+    } finally {
+      other.kill();
+    }
+  });
+
   it('names its holder with its pid, a hand-written label as given', () => {
     expect(lockHolderOf({ pid: 9, round: 51 })).toEqual({ who: 'round 51', line: 'round 51 (pid 9)' });
     expect(lockHolderOf({ pid: 9, round: 57, label: 'scour fix 57 on site' })?.line).toBe('scour fix 57 on site (pid 9)');
