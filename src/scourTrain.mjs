@@ -10,6 +10,7 @@ import { sleep } from './after.mjs';
 import { liveScourOf } from './delveLive.mjs';
 import { announceWait, heldAlive, leaseAt, waitForLease } from './lease.mjs';
 import { mergeLock } from './runs.mjs';
+import { freeHandedFleet } from './fleet.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
 
 const trainFileOf = (cfg) => join(scourStateDirOf(cfg), 'landing-train.json');
@@ -202,6 +203,8 @@ const waitForLockAndCombining = async (cfg, { pollMs, say, combining, waited }) 
     const why = heldAlive(lock) ? `the merge lock, held by ${lock.label ?? `pid ${lock.pid}`}`
       : others.length ? `${others.join(', ')}'s landing to finish combining` : '';
     if (!why) break;
+    // A gate the train took while boarding is never held against the merge lock's holder, which may wait for it.
+    if (heldAlive(lock)) freeHandedFleet();
     if (why !== said) say(`train: waiting for ${why}`);
     said = why;
     const t = Date.now();

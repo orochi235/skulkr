@@ -7,6 +7,7 @@ import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:
 import { join } from 'node:path';
 import { readJson, writeJson as writeJsonAt } from './json.mjs';
 import { dropClaim, heldAlive, readyLease, waitForLease, waitersOf, yieldLease } from './lease.mjs';
+import { freeHandedFleet } from './fleet.mjs';
 
 export const runsDir = (state) => join(state, 'runs');
 export const runDir = (round, state) => join(runsDir(state), String(round));
@@ -26,6 +27,8 @@ export const lockHolderOf = (holder) => {
 export const waitForMerge = (state, about, { say, setStep = (_step, _extra) => {}, prefix = 'batch' }) =>
   waitForLease(mergeLock(state), about, {
     onWait: (lease) => {
+      // Never hold the fleet gate while waiting here: the lock's holder may be waiting for that gate.
+      freeHandedFleet();
       const holder = lockHolderOf(lease);
       say(`${prefix}: waiting for the merge lock${holder ? `, held by ${holder.line}` : ''}`);
       if (holder) setStep('merge-wait', { behind: holder.who });

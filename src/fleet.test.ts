@@ -4,7 +4,7 @@ import { tmpdir, uptime } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { nextContinuous } from './continuous.mjs';
-import { gateAhead, handFleetToGate, readFleet, waitForFleet } from './fleet.mjs';
+import { freeHandedFleet, gateAhead, handFleetToGate, readFleet, waitForFleet } from './fleet.mjs';
 
 const dirs: string[] = [];
 afterEach(() => {
@@ -123,5 +123,18 @@ describe('handFleetToGate', () => {
     const again = await waitForFleet(dir, { tenant: 'blits', round: 2 });
     handFleetToGate(again)();
     expect(readFleet(dir).holder).toBeNull();
+  });
+
+  it('frees a handed gate before a wait for the merge lock, so the next wait queues for it again', async () => {
+    const dir = fleet();
+    const release = await waitForFleet(dir, { tenant: 'weasel', round: 398 });
+    const free = handFleetToGate(release);
+    freeHandedFleet();
+    expect(readFleet(dir).holder).toBeNull();
+    const next = await waitForFleet(dir, { tenant: 'weasel', round: 398 }, { pollMs: 5 });
+    expect(next).not.toBe(release);
+    free();
+    expect(readFleet(dir).holder).toMatchObject({ round: 398 });
+    next();
   });
 });

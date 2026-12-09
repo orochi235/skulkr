@@ -63,6 +63,18 @@ export const handFleetToGate = (release) => {
 };
 
 /**
+ * Frees a gate `handFleetToGate` holds for this process's next wait, which then waits for it in turn again. A landing
+ * calls it before it waits for the merge lock: a gate held while waiting for that lock deadlocks against a landing
+ * holding the lock and waiting for the gate (weasel's 398 and 412, 2026-12-08).
+ */
+export const freeHandedFleet = () => {
+  if (!handed) return;
+  const release = handed;
+  handed = null;
+  release();
+};
+
+/**
  * Waits for the gate, in turn, and answers its `release`. `who` (`{ tenant, round }`) is recorded in the ticket and
  * the lease. `onWait({ holder, ahead })` hears that it waits, with what is ahead of it, and again whenever the holder
  * changes.

@@ -346,7 +346,9 @@ lands nothing and records the branch as `ready`, for the repository's own batchi
   happens"): the gate is one at a time across tenants, so a landing used to close its train, take the merge lock, and
   wait out another tenant's gate alone while the next landings queued behind the lock, each to gate alone in turn. Now
   it says `train: boarding while waiting for the fleet, behind <tenant> round <n>` and boards meanwhile; its batch's
-  gate takes the gate it holds (`handFleetToGate`). `saturate.boardForFleet: false` turns it off.
+  gate takes the gate it holds (`handFleetToGate`). `saturate.boardForFleet: false` turns it off. It lets the gate go
+  whenever it has to wait for the merge lock, and its gate queues again: held, it deadlocked weasel's landings, 398
+  holding the gate behind the lock and 412 holding the lock behind the gate (`freeHandedFleet`, 2026-12-08).
 - **Landing again.** `skulkr scour fix <area> --land` lands the area's newest fix branch with no fixing, for a run
   whose landing crashed, was stopped or went red: it reopens the run that made the branch (its number, directory and
   record, marked `relanded`) and lands as that run would have. Naming several areas (`scour fix a b --land`) starts

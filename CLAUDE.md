@@ -298,6 +298,9 @@ weasel cutover.
   - under the local runner only, a verify job's own timeout outlasting its fleet check's alarm and that alarm's queue
     allowance (60 minutes for weasel's, was 45), so a check that runs long reads as timed out rather than never
     launched and launched again (2026-12-08).
+  - a landing train letting go of the fleet gate it took while boarding whenever it waits for the merge lock, so a
+    landing holding the lock and waiting for that gate no longer deadlocks it (docs/scour.md "Landing train",
+    2026-12-08).
   Everything else stays at parity.
 - Never run a real round from here against a project without being asked: a run spends money and fast-forwards
   that project's `main`.
