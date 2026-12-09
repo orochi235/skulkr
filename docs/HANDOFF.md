@@ -15,9 +15,10 @@ in this checkout: stage by file, never a directory.
 Mike, word for word: "pick up 10 weasel drive rounds". Same method as "How a round runs" below: `open.sh <area>` on
 the fix queue's most-open areas (`scour queue ls --tenant weasel`, sorted by `open`, skipping fixing/landing), a
 background general-purpose subagent told only "Read your brief at <path> and do exactly what it says.", two fixers at
-once, counted by rounds this chain runs. Settle t-1089 once the 10th lands. Opened: 418
-`ui.components.Badge.component` (17, fixing), 419 `geom.paths.transform` (15 of 15, landing), 421
-`ui.components.SwatchStrip` (16, fixing). Landing logs go in
+once, counted by rounds this chain runs. Settle t-1089 once the 10th lands. Landed: 419 (weasel ef95e62cf3). 418 `ui.components.Badge.component` (16 of 17): verify failed
+`LabLightbox.browser.test.tsx` (passes on main), sent back to its fixer, then `--land` again. 421
+`ui.components.SwatchStrip` and 422 `ui.components.Properties.list` landing; 423 `ui.components.part7` fixing. Open
+question for Mike: 418 D17 (badge ink flips to dark at OKLab L 0.58, not 0.65; danger fills now get dark text). Landing logs go in
 `/private/tmp/claude-501/s/021300622457/scratchpad/land<N>.log`.
 
 ## Five guided fixes and the brief change (2026-12-08, session skulkr-c1)
