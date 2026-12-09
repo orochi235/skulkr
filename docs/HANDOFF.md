@@ -19,7 +19,7 @@ once, counted by rounds this chain runs. Settle t-1089 once the 10th lands. Land
 (`land418b.log`; its first verify failed `LabLightbox.browser.test.tsx`, which passed 3 of 3 on its tip: flaky), 421
 `ui.components.SwatchStrip`, 422 `ui.components.Properties.list` (rulings recorded for all three). Fixing, their fixers
 subagents of the session that opened them (skulkr session in this checkout, alive to relay): 423 `ui.components.part7`,
-424 `ui.components.part1_2`. Five more rounds to open after these; the next by open: `svg.smil`, `geom.tessellate`,
+424 `ui.components.part1_2`. Four more rounds to open after these (418, 419, 421-424 are six of the ten); the next by open: `svg.smil`, `geom.tessellate`,
 `geom.paths.contours` (15 each). Open question for Mike: 418 D17 (badge ink flips to dark at OKLab L 0.58, not 0.65;
 danger fills now get dark text). Also this session (Mike's asks, all committed): the delve chart's `in` column of
 carried-in defects (c9ede96), the live cycle row in the secondary accent (9fe1828; Mike may want dark text on it), the
