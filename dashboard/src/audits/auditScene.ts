@@ -239,6 +239,9 @@ const behind = (b: Box, a: Box, rise: number): boolean => {
   return above || right;
 };
 
+/** A cell's data with no breath of its own. */
+const stillOf = ({ live: _live, ...data }: AuditCellData): AuditCellData => data;
+
 /** What a cell standing `rise` high covers on screen: its footprint and its lid, up and to the right. */
 const extentOf = (c: Box, rise: number) => {
   const { dx, dy } = riseOffsetOf(rise);
@@ -260,7 +263,7 @@ const breathSpecsIn = (cells: readonly { c: MapCell; data: AuditCellData; rise: 
     }) : [];
     return [
       breathSpecFor(c.id, poseIn(c, undefined), data),
-      ...front.map((o) => ({ ...breathSpecFor(`${c.id}~${o.c.id}`, poseIn(o.c, undefined), { ...o.data, live: undefined, pulse: undefined }) })),
+      ...front.map((o) => breathSpecFor(`${c.id}~${o.c.id}`, poseIn(o.c, undefined), stillOf(o.data))),
     ];
   });
 
