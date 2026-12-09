@@ -61,13 +61,13 @@ describe('delveEntryFor', () => {
 });
 
 describe('fixEntryOf and scourHistoryOf', () => {
-  it('sums a fix run and sorts runs by age, a running one by its start', () => {
+  it('sums a fix run and puts running runs first, then the newest', () => {
     const fix = fixEntryOf({ n: 3, record: { area: 'x', started: at(0), finished: at(30), batches: [
       { defects: [1, 2], costUsd: 1, verdicts: [{ verdict: 'fixed' }, { verdict: 'question' }] }, { defects: [3], costUsd: 0.5, verdicts: [{ verdict: 'fixed' }] },
     ] } });
     expect(fix).toMatchObject({ run: 3, batches: 2, defects: 3, fixed: 2, usd: 1.5, ended: at(30) });
     const rows = scourHistoryOf([{ kind: 'delve', started: at(0), ended: at(60) }, { kind: 'delve', started: at(5), ended: null, running: true }], [fix]);
-    expect(rows.map((r) => r.ended)).toEqual([at(60), at(30), null]);
+    expect(rows.map((r) => r.ended)).toEqual([null, at(60), at(30)]);
   });
   it('counts a defect a ruling calls fixed, as the area shelf does', () => {
     const run = { n: 4, record: { area: 'x', batches: [{ defects: [1, 2, 3], verdicts: [{ id: 'D1', verdict: 'fixed' }, { id: 'D2', verdict: 'not fixed' }, { id: 'D3', verdict: 'not fixed' }] }] } };

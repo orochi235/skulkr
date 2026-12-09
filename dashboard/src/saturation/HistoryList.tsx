@@ -63,7 +63,7 @@ export function HistoryPanel({ rows, picked, onPick }: { rows: readonly ScourHis
   );
 }
 
-/** The newest `SHOWN` runs scour has done, by age (a running one's from its start): how long ago, delve or fix, the area led by its
+/** The first `SHOWN` runs scour has done, running ones first (`scourHistoryOf`'s order): how long ago, delve or fix, the area led by its
  *  run's tag (a fix run's number, a delve's within its area), the outcome and the spend. A row picks its ledger. */
 export function HistoryList({ rows, picked, onPick }: { rows: readonly ScourHistoryRow[]; picked: string | null; onPick: (id: string) => void }) {
   if (rows.length === 0) return <p className={s.empty}>No delve or fix run yet.</p>;

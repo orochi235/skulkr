@@ -205,10 +205,11 @@ export const spotRoundEntryOf = ({ n, phase, start, landedAt, fixed, defects, si
   running: phase !== 'landed',
 });
 
-const keyOf = (r) => (r.running ? r.started : r.ended ?? r.started);
+// A running run sorts above every finished one (Mike, 2026-12-09), each part newest first.
+const keyOf = (r) => (r.running ? `~${r.started}` : r.ended ?? r.started);
 
-/** Delves and fix runs together, newest first by age: when each ended, or started for one still running or that never
- *  ended. All of them: an area's Cycles read its oldest. */
+/** Delves and fix runs together: those still running first, newest started first, then the rest newest first by when
+ *  each ended, or started for one that never did. All of them: an area's Cycles read its oldest. */
 export const scourHistoryOf = (delves, fixes) => [...delves, ...fixes]
   .filter((r) => r.started || r.ended)
   .sort((a, b) => (keyOf(a) < keyOf(b) ? 1 : keyOf(a) > keyOf(b) ? -1 : 0));
