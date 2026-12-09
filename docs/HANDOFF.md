@@ -38,19 +38,12 @@ it when the 20th lands.
 Mike, word for word: "let's do another 10 drives, combining up to 10 related areas into one in order to get 16 or so
 defects into each". His shorthand for one: a **hybrid drive**, a guided group (docs/scour.md "Guided groups") of related
 small areas. `examples/weasel/guided/group.sh <area>…` opens one and writes its brief; a background general-purpose
-subagent is told only "Read your brief at <path> and do exactly what it says."; two at once. Land with
-`scour drive <first area> --land`; rule with each defect's own area. Planned groups (open defects):
+subagent is told only "Read your brief at <path> and do exactly what it says."; two at once. Each next group comes from `node examples/weasel/guided/hybrid.mjs --open` (it
+picks and runs `group.sh`; `--plan N` previews). Land with `scour drive <first area> --land`; rule with each defect's
+own area. Counted by groups this chain opens; settle t-1094 when the 10th lands.
 
-1. 439 SceneCanvas hooks, presets, props, providers, sceneHooks (20): fixing
-2. 444 core.core.scene recording, nodes, poses, history (18): fixing
-3. core.core, core.core.geometry, layers.groups, layers.tiles, pages, viewport, scene.tree, scene.pathEffects (17)
-4. core.canvas deps_1, deps_2, nodeShapes.outlines, nodeShapes.painters, part1_2, part2_1, reach, readback, renderWorker, viewHooks (13)
-5. ui.components Badge.* (5), Keycaps.diagram, Keycaps.legends, CurveEditor.views, CurveEditor.keyframes (17)
-6. ui.components Slider.geometry, parts, readouts, Properties.controls, fields, rows (18)
-7. apps.theme-editor and its six src areas (17)
-8. apps.draw and src.dev.inspector, src.dev.toolkit, src.document, src.pages, src.shell, src.surfaces (16)
-9. routing.interactions actions.bindings, dispatcher_1, dispatcher.gestures, dispatcher.channels (18)
-10. diagram.effect audio, chart, image, runner (17)
+- 439 SceneCanvas hooks, presets, props, providers, sceneHooks (20): fixing
+- 444 core.core.scene recording, nodes, poses, history (18): fixing
 
 ## Five guided fixes and the brief change (2026-12-08, session skulkr-c1)
 
