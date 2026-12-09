@@ -2,12 +2,6 @@
 
 Open work on skulkr. Each entry says when it closes.
 
-- [ ] (P2) A defect carried into a ledger counts as new on the first of its passes that sights it (2026-12-09, found
-  fixing the Cycles table's New column): `ledger.mjs` gives it that pass as its `firstOccasion`, so `saturation.mjs`'s
-  per-pass `new` and `scourPrice.mjs`'s `newAt` count it, though another area found it first. blits' `core.testing`
-  passes 1-3 counted 23 new where 18 were. Those counts feed the stop rule and the next-defect price, so changing them
-  moves weasel's queue and stopping; ask Mike before doing so. Closes when he rules and the counts follow.
-
 - [ ] (P2) A fix run's record names no model, so cost per model can't be read off it (2026-12-07, Mike: "do we have a
   handle on how much fixes cost with each model we've used?"). `claude -p` fixers' `jobs/*/fix/claude.json` carry
   `modelUsage` (all Opus 5.5 so far: 280 jobs, $487, $0.34 per defect fixed, 2026-11-27..12-04); a guided batch's

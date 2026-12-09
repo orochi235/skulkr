@@ -179,7 +179,8 @@ export const yieldRows = (ledger) => {
     const stats = chao2(occasions.slice(0, i + 1), ledger.defects);
     return {
       ...o,
-      new: ledger.defects.filter((d) => d.firstOccasion === o.n).length,
+      // A carried defect's first sighting here is no find: another area found it.
+      new: ledger.defects.filter((d) => !d.carried && d.firstOccasion === o.n).length,
       stats,
       spentUsd,
       usdPerDefect: stats.S > 0 ? spentUsd / stats.S : undefined,

@@ -16,7 +16,10 @@ const WINDOW = 5;
 const CALIBRATE_FROM = 20;
 
 const inOrder = (ledger) => [...ledger.occasions].sort((a, b) => a.n - b.n);
+/** Defects first sighted on pass `n`, carried ones included: new to Chao2, which reads the ledger without its donor's passes. */
 const newAt = (ledger, n) => ledger.defects.filter((d) => d.firstOccasion === n).length;
+/** Defects pass `n` found: first sighted there and carried from no other area. */
+const foundAt = (ledger, n) => ledger.defects.filter((d) => !d.carried && d.firstOccasion === n).length;
 const costOf = (occasions) => occasions.reduce((sum, o) => sum + (o.costUsd ?? 0), 0);
 
 /** Chao2's expected new defects on the next pass: the chance a finding is new, times the sightings a pass makes. */
@@ -68,7 +71,7 @@ export const openingPriceOf = (ledgers, fallback, priceBy = 'defect', sources = 
     const first = priced(ledger);
     if (first.length < WINDOW || (kloc && !ledger.lines)) continue;
     spent += costOf(first);
-    const fresh = first.reduce((sum, o) => sum + newAt(ledger, o.n), 0);
+    const fresh = first.reduce((sum, o) => sum + foundAt(ledger, o.n), 0);
     found += kloc ? (fresh * 1000) / ledger.lines : fresh;
   }
   if (found > 0) return spent / found;
