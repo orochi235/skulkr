@@ -15,10 +15,16 @@ in this checkout: stage by file, never a directory.
 Mike, word for word: "pick up 10 weasel drive rounds". Same method as "How a round runs" below: `open.sh <area>` on
 the fix queue's most-open areas (`scour queue ls --tenant weasel`, sorted by `open`, skipping fixing/landing), a
 background general-purpose subagent told only "Read your brief at <path> and do exactly what it says.", two fixers at
-once, counted by rounds this chain runs. Settle t-1089 once the 10th lands. Landed: 419 (weasel ef95e62cf3). 418 `ui.components.Badge.component` (16 of 17): verify failed
-`LabLightbox.browser.test.tsx` (passes on main), sent back to its fixer, then `--land` again. 421
-`ui.components.SwatchStrip` and 422 `ui.components.Properties.list` landing; 423 `ui.components.part7` fixing. Open
-question for Mike: 418 D17 (badge ink flips to dark at OKLab L 0.58, not 0.65; danger fills now get dark text). Landing logs go in
+once, counted by rounds this chain runs. Settle t-1089 once the 10th lands. Landed: 419 (weasel ef95e62cf3). Landing (logs below): 418 `ui.components.Badge.component` relanding
+(`land418b.log`; its first verify failed `LabLightbox.browser.test.tsx`, which passed 3 of 3 on its tip: flaky), 421
+`ui.components.SwatchStrip`, 422 `ui.components.Properties.list` (rulings recorded for all three). Fixing, their fixers
+subagents of the session that opened them (skulkr session in this checkout, alive to relay): 423 `ui.components.part7`,
+424 `ui.components.part1_2`. Five more rounds to open after these; the next by open: `svg.smil`, `geom.tessellate`,
+`geom.paths.contours` (15 each). Open question for Mike: 418 D17 (badge ink flips to dark at OKLab L 0.58, not 0.65;
+danger fills now get dark text). Also this session (Mike's asks, all committed): the delve chart's `in` column of
+carried-in defects (c9ede96), the live cycle row in the secondary accent (9fe1828; Mike may want dark text on it), the
+fix queue without batches and with questions apart from open (7828ae7), and the default fixer brief's "leave the code
+no slower" step (0787f5e; not yet in weasel's briefs). Landing logs go in
 `/private/tmp/claude-501/s/021300622457/scratchpad/land<N>.log`.
 
 ## Five guided fixes and the brief change (2026-12-08, session skulkr-c1)
