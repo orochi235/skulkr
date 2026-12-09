@@ -35,7 +35,7 @@ published `KneadPathOptions` unasked (2e79549a1d).
 is stopped:** its GUI verify loops in `AnnotationOptions.stories.tsx > Drawing Tool` ("Maximum update depth exceeded")
 until its timeout, and skulkr read each timeout as "did not launch" and relaunched it (fixed in 3094dc8). A fixer
 subagent is fixing the loop on its branch (worktree `.worktrees/audit-scour-guide398`); then `--land` it again.
-414-417 are skulkr-c8's. Questions for Mike: 408 D9 (scene `History` depth and entries from the open journal, or
+414-417 (skulkr-c8) landed at weasel 2a927cea7b; its question 415 D5 is kouhai q-1084 (an outline tool's `enabled`: build `parts()` per check, or an inks-anything flag on core's `NodeOutline`?). Questions for Mike: 408 D9 (scene `History` depth and entries from the open journal, or
 can-undo from the engine? each breaks a caller), 408 D18 (widen core's published `ResolvedPaintFields`?), 409 D22
 (change `glyphNeedsArea`'s published signature to take the full UV-to-pixel transform, for shear?), 412 D4 (the fixer
 judged it not a defect and declined the ruling's mechanism: re-rule dismiss, or apply it?), 413 D9 (an empty group key
