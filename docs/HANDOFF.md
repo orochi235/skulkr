@@ -33,6 +33,25 @@ Then Mike (2026-12-08 ~23:45), word for word: "do another 10 drives when these f
 t-1089's ten, same method, counted by rounds this chain runs (kouhai t-1093). Settle
 it when the 20th lands.
 
+## Ten hybrid drives (2026-12-09, kouhai ten-hybrid-drives)
+
+Mike, word for word: "let's do another 10 drives, combining up to 10 related areas into one in order to get 16 or so
+defects into each". His shorthand for one: a **hybrid drive**, a guided group (docs/scour.md "Guided groups") of related
+small areas. `examples/weasel/guided/group.sh <area>…` opens one and writes its brief; a background general-purpose
+subagent is told only "Read your brief at <path> and do exactly what it says."; two at once. Land with
+`scour drive <first area> --land`; rule with each defect's own area. Planned groups (open defects):
+
+1. 439 SceneCanvas hooks, presets, props, providers, sceneHooks (20): fixing
+2. 444 core.core.scene recording, nodes, poses, history (18): fixing
+3. core.core, core.core.geometry, layers.groups, layers.tiles, pages, viewport, scene.tree, scene.pathEffects (17)
+4. core.canvas deps_1, deps_2, nodeShapes.outlines, nodeShapes.painters, part1_2, part2_1, reach, readback, renderWorker, viewHooks (13)
+5. ui.components Badge.* (5), Keycaps.diagram, Keycaps.legends, CurveEditor.views, CurveEditor.keyframes (17)
+6. ui.components Slider.geometry, parts, readouts, Properties.controls, fields, rows (18)
+7. apps.theme-editor and its six src areas (17)
+8. apps.draw and src.dev.inspector, src.dev.toolkit, src.document, src.pages, src.shell, src.surfaces (16)
+9. routing.interactions actions.bindings, dispatcher_1, dispatcher.gestures, dispatcher.channels (18)
+10. diagram.effect audio, chart, image, runner (17)
+
 ## Five guided fixes and the brief change (2026-12-08, session skulkr-c1)
 
 Mike (2026-12-08 ~13:40), word for word: "let's do 5 guided fixes on weasel areas with the most defects" (**kouhai
