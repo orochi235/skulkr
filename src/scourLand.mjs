@@ -103,7 +103,7 @@ export const landFixBranch = async ({ ctx, cfg, root, area, branch, runs, say, t
     if (result?.landed) return `landed with ${leader.leader.area}: ${result.report}`;
     // The leader's batch left this branch out, went red, or died: land alone, from the branch as it was.
     say(`train: ${result ? `not landed with ${leader.leader.area} (${result.report})` : `${leader.leader.area}'s landing ended with no result`}; landing alone`);
-    restoreBranch(git, branch, tip);
+    restoreBranch(git, branch, tip, cfg.git.main);
     return landBranches({ ctx, cfg, root, lanes: [{ area, branch }], runs: fixRunsIn(cfg), say });
   }
   if (!await openTrain(cfg, { area, branch })) return landBranches({ ctx, cfg, root, lanes: own, runs, say });
@@ -192,8 +192,14 @@ export const noteCarriedLandings = (git, main, lanes, runs, by, report) => {
   }
 };
 
-/** Puts `branch` back at `tip` when a landing that did not take it deleted or moved it. */
-const restoreBranch = (git, branch, tip) => {
+/** Puts `branch` back at `tip` when a landing that did not take it deleted or moved it, unless where it moved holds every
+ *  change `tip` made since `main`: a capstone repair rebuilt it with a fix added, which landing alone needs too. */
+export const restoreBranch = (git, branch, tip, main = 'main') => {
+  try {
+    const now = git('rev-parse', '--verify', '-q', `${branch}^{commit}`);
+    if (now === tip) return;
+    if (now && !git('cherry', now, tip, git('merge-base', main, tip)).split('\n').some((l) => l.startsWith('+'))) return;
+  } catch { /* gone: put it back */ }
   try { git('branch', '-f', branch, tip); } catch { /* checked out somewhere: leave it */ }
 };
 

@@ -3,7 +3,8 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { writeLedger } from './ledger.mjs';
 import { scourFix } from './scourFix.mjs';
-import { commitFixRecord, landPreflightFor, scourCfgOf } from './scourLand.mjs';
+import { commitFixRecord, landPreflightFor, restoreBranch, scourCfgOf } from './scourLand.mjs';
+import { gitIn } from './batch.mjs';
 import { fixingRunner, project, scratch } from './scourTestKit.ts';
 
 let fleetWas: string | undefined;
@@ -116,5 +117,27 @@ describe('commitFixRecord', () => {
     const committed = JSON.parse(git('show', 'HEAD:.skulkr/scour/fix-1/record.json'));
     expect(committed.batches[0].verdicts.map((v: { verdict: string }) => v.verdict)).toEqual(['not fixed', 'fixed']);
     expect(JSON.parse(readFileSync(join(dir, 'record.json'), 'utf8'))).toEqual(committed);
+  });
+});
+
+describe('restoreBranch', () => {
+  it("keeps a rider's branch a capstone repair rebuilt with a fix added, and puts back one moved elsewhere or deleted", () => {
+    const { root, git } = project();
+    const commit = (file: string, msg: string) => { writeFileSync(join(root, 'src', file), `${msg}\n`); git('add', '.'); git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', msg); return git('rev-parse', 'HEAD'); };
+    git('checkout', '-qb', 'fix');
+    const tip = commit('a.ts', 'fix a');
+    // A repair rebuilds the branch from main: the same change, rewritten, and the repair's commit after it.
+    git('checkout', '-qB', 'fix', 'main');
+    commit('a.ts', 'fix a');
+    const repaired = commit('b.ts', 'repair b');
+    git('checkout', '-q', 'main');
+    restoreBranch(gitIn(root), 'fix', tip);
+    expect(git('rev-parse', 'fix')).toBe(repaired);
+    git('branch', '-f', 'fix', 'main');
+    restoreBranch(gitIn(root), 'fix', tip);
+    expect(git('rev-parse', 'fix')).toBe(tip);
+    git('branch', '-D', 'fix');
+    restoreBranch(gitIn(root), 'fix', tip);
+    expect(git('rev-parse', 'fix')).toBe(tip);
   });
 });

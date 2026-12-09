@@ -301,6 +301,8 @@ weasel cutover.
   - a landing train letting go of the fleet gate it took while boarding whenever it waits for the merge lock, so a
     landing holding the lock and waiting for that gate no longer deadlocks it (docs/scour.md "Landing train",
     2026-12-08).
+  - a train's rider landing alone after a red train keeping the capstone repair the train put on its branch, rather
+    than reset to its tip from before boarding (2026-12-08).
   Everything else stays at parity.
 - Never run a real round from here against a project without being asked: a run spends money and fast-forwards
   that project's `main`.
