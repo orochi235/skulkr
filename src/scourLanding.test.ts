@@ -78,7 +78,7 @@ describe('the landing a fix run leads', () => {
     const rides = log('scour fix 3 on a: 1 batches', 'train: scour3-a-b1 joins b\'s landing (pid 9)');
     expect(landingOfLog(rides)).toBeNull();
     expect(landingOfLog([...rides, `${at(5)} train: not landed with b (red); landing alone`, `${at(6)} land: scour3-a-b1, 2 commits from fix runs 3, onto main`])?.lanes)
-      .toEqual([{ branch: 'scour3-a-b1', commits: 2, out: null }]);
+      .toEqual([{ branch: 'scour3-a-b1', run: 3, commits: 2, out: null }]);
   });
 
   it('names a fix branch\'s area', () => {
