@@ -18,16 +18,20 @@ truncation in hybrid delve status widgets". Those are the guided group cards on 
 45a72ab, 15:15, by another session) drops the prefix a group's areas share from the "with" riders (`RunRow.tsx`) and
 the shelf captions (`GroupShelves`).
 
-Found: the dashboard's vite server does not see file edits. Appending a comment to
-`dashboard/src/saturation/areaNames.tsx` was never served, even right after `emilia restart dashboard`; only a restart
-picks up changes. So 45a72ab went unserved until the server restarted at 16:08, which is likely Mike's "STILL". Not
-yet confirmed on the page: the shared headless Chrome kept timing out. Suspects, unproven: alpo's recursive `fs.watch`
-on `~/src/weasel` (`dashboard/node_modules/@msb235/alpo/dist/vite.js`), and `vite-plugin-wake` (linked from
-`~/src/wake`) adding linked package roots to `server.watcher`. Next: find and fix the watcher, then confirm on the page
-that group cards show the shortened names, and fix the truncation if it is still wrong. A duplicate React key `80093`
-was logged at 15:58; `LandingPanel.tsx` keys landing rows by pid and area since 99f8f7d, so look for another list keyed
-by a pid. The ccm session "Skulkr Scour CPU fix and weasel hybrid drives" shares this checkout and "hybrid" is its
-word: ask it before reworking 45a72ab.
+Cause of the stale serving, found ~16:30 (skulkr-d4's successor): **fseventsd is wedged machine-wide** (pid 12857,
+up since Nov 22, 99% CPU, 5.8 GB resident). Nothing on vite's side is wrong: a bare `fsevents.watch` and Node's
+directory `fs.watch` (both FSEvents) deliver no events even in a scratch directory, while kqueue on a single file
+works. Until Mike restarts it (`sudo launchctl kickstart -k system/com.apple.fseventsd`, root), `emilia restart
+dashboard` is the only way edits reach the page. The shared headless Chrome hangs on `/json/version` even after a
+`launchctl kickstart -k` of `tech.michaelbaker.shared-chrome`, likely the same cause (inferred, not proven).
+
+The server now serves 45a72ab and fbeda7b (checked by curl). The code matches Mike's clarification (relayed by
+skulkr-d4): "i only want to truncate the prefix in the stack view, not the title of the widgets": the card title passes
+no `shown`. Open: with live group 458 (`core.core.scene_1`, `core.core.scene.pathEffects`, `core.core.scene.tree`) the
+rule strips only `core.core.`, so the stack reads `scene.pathEffects`, `scene.tree`; dropping `scene.` too would mean
+reading a part `x_N` as `x`, which `guidedGroup.test.ts` rules out (`apps.draw.src_2` with `src.dev.inspector` keeps
+`src`). Asked Mike. The duplicate key `80093` (15:58) is most likely the stale server still serving `LandingPanel`'s
+pid-only key from before 99f8f7d (14:43); no other list keys by pid.
 
 Also this session, committed: the fix shelf puts a fix run's own closed defects under "done", not "extra" (fe2ca41);
 guided group shelves sit side by side (99f8f7d); carried-in defects count as no delve's or pass's new find, nor toward
