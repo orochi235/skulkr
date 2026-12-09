@@ -88,6 +88,8 @@ const NO_GLYPHS: Readonly<Record<string, string>> = {};
 /** How long a recut area's outline takes to fade, from the moment it shows. */
 const RECUT_FADE_MS = 1800;
 const FRAME_LEG_MS = 3_600_000;
+/** How often a live cell's breath is drawn again: 12.5 times a second. */
+const BREATH_STEP_MS = 80;
 const HALF_STOPS = Array.from({ length: MAX_HALVES + 1 }, (_, i) => i);
 
 export function Treemap({ scene, selection, areas, palette, phases, estimates, onHover, lit = null, areasPerRound = 16, glyphs = NO_GLYPHS, asOf = null, inColor = null, heat: heatGiven, recut = null, header, thermal, colorByPref = 'audits.colorBy', metrics = HEAT_METRICS, bare = false, numbered = !bare, byOnes = false, rises = null, legendExtra = null, liveColors = null, framesPickable = false, pointAt = null }: TreemapProps) {
@@ -178,9 +180,16 @@ export function Treemap({ scene, selection, areas, palette, phases, estimates, o
     if (still || liveIds.length === 0) return;
     // The tween only ticks the frames, in hour-long legs: a leg's seam landed at one point in every breath and stuttered
     // it. The breath reads the frame's time, the clock the fix shelf's CSS animation runs on, not when the tick ran.
+    // A breath step repaints every live cell and the raised cells over them: at every frame it held a core.
+    let step = -1;
     const pulse = animator.tweenLoop({
       from: 0, to: 1, ms: FRAME_LEG_MS, direction: 'restart', easing: 'linear',
-      onTick: () => breathe(scene, liveIds, breathAt(clockNow())),
+      onTick: () => {
+        const at = Math.floor(clockNow() / BREATH_STEP_MS);
+        if (at === step) return;
+        step = at;
+        breathe(scene, liveIds, breathAt(at * BREATH_STEP_MS));
+      },
     });
     return () => {
       pulse.cancel();
