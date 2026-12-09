@@ -15,7 +15,7 @@ in this checkout: stage by file, never a directory.
 Mike, word for word: "pick up 10 weasel drive rounds". Same method as "How a round runs" below: `open.sh <area>` on
 the fix queue's most-open areas (`scour queue ls --tenant weasel`, sorted by `open`, skipping fixing/landing), a
 background general-purpose subagent told only "Read your brief at <path> and do exactly what it says.", two fixers at
-once, counted by rounds this chain runs. Settle t-1089 once the 10th lands. **Done: t-1089 settled (418-427 and 429 on weasel `main`, 427 last at 69114051e0).** t-1093's ten so far (skulkr-f0):
+once, counted by rounds this chain runs. Settle t-1089 once the 10th lands. **Done: t-1089 settled (418, 419, 421-428 on weasel `main`, 427 last at 69114051e0).** t-1093's ten so far (skulkr-f0):
 429 landed (ea601d2074), 431 landed with 427; 430 (relanding, `land430b.log`, with 432 riding), 433, 434 landing; 435 `kernel3d_2`, 436 `editor.shell`
 fixing (subagents of skulkr-f0). Four more to open. Open questions for Mike: 418 D17 (badge ink flips to
 dark at OKLab L 0.58, not 0.65; danger fills now get dark text); 423 D2 (should `mute` hide QuantityText's visible text
