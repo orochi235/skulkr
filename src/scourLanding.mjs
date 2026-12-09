@@ -103,7 +103,7 @@ export const landingsIn = (cfg, list) => {
   const byBranch = new Map();
   // A guided group lands one branch once per run, so a lane's run names its area.
   const byRun = new Map(list.filter((l) => l.running?.run != null).map((l) => [l.running.run, l.area]));
-  return list.filter((l) => l.running?.does === 'fix').flatMap((l) => {
+  const found = list.filter((l) => l.running?.does === 'fix').flatMap((l) => {
     const path = scourLogOf(cfg, l.id);
     const led = train?.pid === l.running.pid ? [train.leader, ...train.riders] : [];
     const landing = (existsSync(path) ? landingOfLog(readFileSync(path, 'utf8').split('\n').filter(Boolean)) : null)
@@ -115,7 +115,24 @@ export const landingsIn = (cfg, list) => {
     const run = l.running.run ?? null;
     const repairs = run === null ? [] : repairsIn(join(scourStateDirOf(cfg), `fix-${run}`, 'jobs'), landing, former);
     return [{ ...landing, repairs, area: l.area, run, pid: l.running.pid, lanes:lanes.map((x) => ({ ...x, area: byBranch.get(x.branch) ?? byRun.get(x.run) ?? areaOfBranch(x.branch, former) })) }];
-  }).sort((a, b) => b.since.localeCompare(a.since));
+  });
+  return oneLandingPerProcess(found).sort((a, b) => b.since.localeCompare(a.since));
+};
+
+/** `landings` with a guided group's, which every member's run reports under the one process landing them all, folded
+ *  into its lowest run's: each other member a lane of it, unless one already names its area. */
+export const oneLandingPerProcess = (landings) => {
+  const byPid = new Map();
+  for (const g of landings) byPid.set(g.pid, [...(byPid.get(g.pid) ?? []), g]);
+  return [...byPid.values()].map((group) => {
+    if (group.length === 1) return group[0];
+    const [lead, ...rest] = [...group].sort((a, b) => (a.run ?? Infinity) - (b.run ?? Infinity));
+    const named = new Set(lead.lanes.map((x) => x.area));
+    const branch = lead.lanes[0]?.branch;
+    const members = rest.filter((m) => !named.has(m.area))
+      .map((m) => ({ branch: m.lanes[0]?.branch ?? branch, run: m.run ?? undefined, commits: null, area: m.area }));
+    return { ...lead, lanes: [...lead.lanes, ...members] };
+  });
 };
 
 const REPAIR_LOG = { conflict: /^repair-conflict-.*\.log$/, capstone: /^repair-capstone(-\d+)?\.log$/ };

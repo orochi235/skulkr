@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { areaOfBranch, combiningIn, landingOfLog, repairsIn } from './scourLanding.mjs';
+import { areaOfBranch, combiningIn, landingOfLog, oneLandingPerProcess, repairsIn } from './scourLanding.mjs';
 
 const at = (k: number) => `2026-11-29T10:${String(k).padStart(2, '0')}:00.000Z`;
 const log = (...texts: string[]) => texts.map((t, k) => `${at(k)} ${t}`);
@@ -150,5 +150,14 @@ describe('the landings combining', () => {
     } finally {
       rmSync(state, { recursive: true, force: true });
     }
+  });
+});
+
+describe('a guided group landing', () => {
+  it('is one landing, led by its lowest run, its other members its lanes', () => {
+    const g = (area: string, run: number) => ({ area, run, pid: 7, stage: 'boarding', line: '', since: at(1), batch: null, lanes: [{ branch: 'scour448-group-b1', commits: null, area: null }] });
+    const out = oneLandingPerProcess([g('b', 449), g('a', 448), { ...g('x', 500), pid: 8 }]);
+    expect(out.map((l: { area: string }) => l.area)).toEqual(['a', 'x']);
+    expect(out[0].lanes.map((x: { area: string | null; run?: number }) => [x.area, x.run])).toEqual([[null, undefined], ['b', 449]]);
   });
 });
