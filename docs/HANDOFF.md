@@ -71,7 +71,8 @@ ten areas; 11 of 13, landing; questions for Mike: outlines D1 should published `
 damage boxes carry a pixel outset or the pyramid ask per level), 485 (core.core, six areas; 12 of 14, landing; D13 and
 D14 a question for Mike: should published `SceneEditSummary` name nodes a reorder or `setLayer` changed), 491
 (diagram.effect, five areas; 16 of 16), 496 (forge.vite capture + modules), 498 (geom.paths fairing + measure; 7 of 11,
-rest ruled fixed), 500 (labkit.chrome bars + panes + shell). Landed: 471, 475, 491. 485 relanding after its fixer
+rest ruled fixed), 500 (labkit.chrome bars + panes + shell), 503 (labkit.controls fields + matrix). 496 18 of 19,
+landing. Landed: 471, 475, 491. 485 relanding after its fixer
 moved a test fixture (89baf08fa3). Landing logs `land<N>.log` in the scratchpad. Rule a fixer's "already fixed by X" as `fixed --in X`.
 
 ## Ten hybrid drives (2026-12-09, kouhai ten-hybrid-drives)
