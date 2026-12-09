@@ -19,33 +19,18 @@ t-1070**). The number: each area's open defects on `scour queue ls --tenant weas
 `ui.components.actions` (landed at d7e4d1431a, 18 of 20; D3 and D8 open). All five done and t-1070 settled
 (session skulkr-bf). Every rule call and leftover is recorded (rulings, weasel TODO d7e488a5c5).
 
-**Ten more (kouhai t-1075):** Mike (2026-12-08 ~15:40): "let's do another 10 on the areas with the most open defects".
-Landed on weasel `main`: 399-407 (402 after msb-uai got its Playwright browser; 406 after a flaky
-`LabLightbox.browser.test.tsx`, weasel TODO 7722e14112). **398 `labkit.annotations.part2` still landing** (log
-`land398.log` in this session's scratchpad, /private/tmp/claude-501/s/416300363788/scratchpad/); settle t-1075 once it
-lands. Open questions for Mike: 399 D6 (a lab-element option on routing's published `useGestureDispatcher` options?),
-399 D14 (zoom keys at the camera's limit: gray the menu and let the browser zoom, or keep current?), 403 D35 (the field
-description: mount `autoValue` twice again, or a separate string prop?). 406 D2 added optional `radiusY` to geom's
-published `KneadPathOptions` unasked (2e79549a1d).
-
-**Third ten (kouhai t-1079):** Mike: "let's do another 10 guided fixes". Landed: 408 (`main` 6ac3624647). Landing
-(session skulkr-64, logs `land<run>.log` in /private/tmp/claude-501/s/416300363788/scratchpad/, 413's in
-/private/tmp/claude-501/s/894241795770/scratchpad/): 409 `font.registry`, 410 `gestures_3`, 411 `gestures.grammar`,
-412 `path-tools.fillet`, 413 `prefs-schema.conditions` (D18 ruled fixed in 82c4a6e258). **398 `labkit.annotations.part2`
-is stopped:** its GUI verify loops in `AnnotationOptions.stories.tsx > Drawing Tool` ("Maximum update depth exceeded")
-until its timeout, and skulkr read each timeout as "did not launch" and relaunched it (fixed in 3094dc8). A fixer
-subagent is fixing the loop on its branch (worktree `.worktrees/audit-scour-guide398`); then `--land` it again.
-414-417 (skulkr-c8) landed at weasel 2a927cea7b; its question 415 D5 is kouhai q-1084 (an outline tool's `enabled`: build `parts()` per check, or an inks-anything flag on core's `NodeOutline`?). Questions for Mike: 408 D9 (scene `History` depth and entries from the open journal, or
-can-undo from the engine? each breaks a caller), 408 D18 (widen core's published `ResolvedPaintFields`?), 409 D22
-(change `glyphNeedsArea`'s published signature to take the full UV-to-pixel transform, for shear?), 412 D4 (the fixer
-judged it not a defect and declined the ruling's mechanism: re-rule dismiss, or apply it?), 413 D9 (an empty group key
-now throws from `prefLeaves`, in weasel `docs/unruled.md`).
-
-**408's ledger did move (t-1083, settled):** its log's `ledger: core.core.scene.history moves to 6ac3624647` came at
-18:08, then a spot settle moved it to 0d094b607a; the Scour page shows the area heading the delve queue with D9 and
-D18 open. What read as unmoved was `scour ls --json`'s `commit`, the ledger's identity, which never moves; the listing
-now carries `reviewAt` (985ce78). The dashboard's ~10-minute lag at the same time came under a load average near 100,
-with no failed build in its log.
+**Guided fixes 398-417 all landed (t-1075, t-1079 settled, session skulkr-64).** Open questions for Mike from them:
+399 D6 (a lab-element option on routing's published `useGestureDispatcher` options?), 399 D14 (zoom keys at the
+camera's limit: gray the menu and let the browser zoom, or keep current?), 403 D35 (the field description: mount
+`autoValue` twice again, or a separate string prop?), 406 D2 (added optional `radiusY` to geom's published
+`KneadPathOptions` unasked, 2e79549a1d), 408 D9 (scene `History` depth and entries from the open journal, or can-undo
+from the engine? each breaks a caller), 408 D18 (widen core's published `ResolvedPaintFields`?), 409 D22 (change
+`glyphNeedsArea`'s published signature to take the full UV-to-pixel transform, for shear?), 412 D4 (the fixer judged it
+not a defect and declined the ruling's mechanism: re-rule dismiss, or apply it?), 413 D9 (an empty group key now throws
+from `prefLeaves`, in weasel `docs/unruled.md`). Unaudited after 410's fix: D5 (8824371481) makes seven other
+`isInControlWithin` callers ignore a press on a `<label>` naming a control; a row that is itself such a label (as the
+prefs live preview's was) would stop dragging. 412's capstone repair 1cbfb6df32 (a quadratic fit check) missed its
+landing and was carried to weasel `main` by hand (9c9a9515e0, unpushed when written).
 
 **Fixed (t-1080, 7414649):** the fix queue lists every area with defects open to fix, queued or not; blits shows 35.
 
