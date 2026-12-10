@@ -13,6 +13,19 @@ export const groupNameOf = (pick: string | null): string | null => (pick?.starts
 /** The pick naming group `name`. */
 export const groupPickOf = (name: string): string => frameIdOf(name);
 
+const SET = 'areas:';
+
+/** The pick naming areas `ids` together under `label` (a History row's run over several areas): `areas:<label>:<id>,…`. */
+export const areaSetPickOf = (label: string, ids: readonly string[]): string => `${SET}${label.replaceAll(':', ' ')}:${ids.join(',')}`;
+
+/** The label and areas an `areaSetPickOf` pick names, or null for any other pick. */
+export const areaSetOf = (pick: string | null): { label: string; members: string[] } | null => {
+  if (!pick?.startsWith(SET)) return null;
+  const rest = pick.slice(SET.length);
+  const at = rest.indexOf(':');
+  return at < 0 ? null : { label: rest.slice(0, at), members: rest.slice(at + 1).split(',').filter(Boolean) };
+};
+
 const frameIn = (nodes: readonly AreaTreeNode[], name: string): AreaTreeNode | null => {
   for (const n of nodes) {
     if (n.kind !== 'frame') continue;

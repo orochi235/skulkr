@@ -42,8 +42,8 @@ const figureOf = (l: ListedLedger | undefined, tier: string | undefined, column:
   return column === 'priority' ? priorityOf(tier) : undefined;
 };
 
-/** The detail panel for a group picked by its title band on the map: its areas, and Scour, Fix, a priority, and Ignore
- *  for all of them. */
+/** The detail panel for a group picked by its title band on the map, or a History row's areas picked together: its
+ *  areas, and Scour, Fix, a priority, and Ignore for all of them. */
 export function GroupDetail({ name, members, ledgers, queue, fixQueue, tiers, computedIds = {}, onBump, onTier, onPick }: {
   name: string;
   /** The areas it holds (`groupMembersOf`). */

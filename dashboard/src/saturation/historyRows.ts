@@ -1,3 +1,4 @@
+import { areaSetPickOf } from './groupPick';
 import type { ScourHistoryRow } from './saturation.types';
 
 /** Whether History row `r` is on area `id`: a delve's or split's own area or ledger, or one of a fix run's areas. */
@@ -13,10 +14,14 @@ export const fixResultOf = (r: ScourHistoryRow, area?: string): string =>
 export const fixSpentOf = (r: ScourHistoryRow, area?: string): number | null =>
   (area !== undefined ? r.byArea?.[area]?.usd : undefined) ?? r.usd ?? null;
 
-/** The area a click on History row `r` picks: a run over several areas picks each in turn, the one after `picked`, so
- *  every one is a click away; any other row its own. */
-export const rowPickOf = (r: ScourHistoryRow, picked: string | null): string => {
-  const areas = r.kind === 'fix' ? r.areas ?? [] : [];
-  if (areas.length > 1) return areas[(areas.indexOf(picked ?? '') + 1) % areas.length]!;
+/** The areas a History row spans where it spans several: a fix run's or a spot fix round's; else none. */
+export const rowAreasOf = (r: ScourHistoryRow): readonly string[] =>
+  (r.kind === 'fix' || r.kind === 'spot') && (r.areas?.length ?? 0) > 1 ? r.areas! : [];
+
+/** What a click on History row `r` picks: a run over several areas picks them together, as a group the detail panel
+ *  lists (`areaSetPickOf`); any other row its own area. */
+export const rowPickOf = (r: ScourHistoryRow): string => {
+  const areas = rowAreasOf(r);
+  if (areas.length) return areaSetPickOf(r.kind === 'spot' ? `spot fix round ${r.round ?? '?'}` : `fix run ${r.run ?? '?'}`, areas);
   return r.ledger ?? r.area ?? r.areas?.[0] ?? '';
 };

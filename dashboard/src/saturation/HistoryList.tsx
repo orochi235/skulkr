@@ -6,7 +6,7 @@ import s from './HistoryList.module.css';
 import { delveNumbersOf } from './delveNumbers';
 import { RunTag } from './RunTag';
 import { SpotGlyph } from './SpotGlyph';
-import { fixResultOf, rowPickOf } from './historyRows';
+import { fixResultOf, rowAreasOf, rowPickOf } from './historyRows';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -82,15 +82,15 @@ export function HistoryList({ rows, picked, onPick }: { rows: readonly ScourHist
       </div>
       <ol className={s.list}>
         {rows.slice(0, SHOWN).map((r) => {
-          const id = rowPickOf(r, null);
-          const several = r.kind === 'fix' && (r.areas?.length ?? 0) > 1;
-          const on = several ? r.areas!.includes(picked ?? '') : id === picked;
+          const id = rowPickOf(r);
+          const several = rowAreasOf(r).length > 0;
+          const on = id === picked || (several && r.areas!.includes(picked ?? ''));
           return (
             <li key={`${r.kind}-${r.run ?? r.round ?? ''}-${id}-${r.from ?? ''}-${r.ended ?? r.started ?? ''}`} className={on ? `${s.row} ${s.picked}` : s.row}>
-              <button type="button" className={`${s.cells} ${s.pick}`} title={`${historyTitleOf(r)}${several ? '\nClick for each of its areas in turn.' : ''}`} onClick={() => { const next = rowPickOf(r, picked); if (next) onPick(next); }}>
+              <button type="button" className={`${s.cells} ${s.pick}`} title={`${historyTitleOf(r)}${several ? '\nClick for its areas together.' : ''}`} onClick={() => { if (id) onPick(id); }}>
                 <span className={`${s.num} ${s.when}`}>{ageText(r.running ? r.started : r.ended ?? r.started, now.getTime())}</span>
                 <DoesPill does={r.kind === 'fix' && r.spot ? 'spot' : r.kind === 'fix' && r.guided ? 'guided' : r.kind} className={s.kind} />
-                <span className={s.area}>{tagOf(r, numbers)}{r.spotDefect && <SeenOutMark defect={r.spotDefect} />}{r.kind === 'spot' || (r.areas?.length ?? 0) > 1 ? (r.areas ?? []).join(', ') : <AreaName id={id} />}</span>
+                <span className={s.area}>{tagOf(r, numbers)}{r.spotDefect && <SeenOutMark defect={r.spotDefect} />}{r.kind === 'spot' || several ? (r.areas ?? []).join(', ') : <AreaName id={id} />}</span>
                 <span className={`${s.num} ${r.running ? s.live : ''}`}>{resultText(r)}</span>
               </button>
             </li>

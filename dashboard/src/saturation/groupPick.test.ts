@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { carriedPickOf, groupBumpsOf, groupMembersOf, groupNameOf, groupPickOf, ignoredOf, tierTargetsOf } from './groupPick';
+import { areaSetOf, areaSetPickOf, carriedPickOf, groupBumpsOf, groupMembersOf, groupNameOf, groupPickOf, ignoredOf, tierTargetsOf } from './groupPick';
 import type { FixQueueRow, ListedLedger } from './saturation.types';
 
 const ledger = (area: string, open: number, running: 'fix' | 'delve' | null = null) =>
@@ -10,6 +10,13 @@ describe('group picks', () => {
     expect(groupNameOf(groupPickOf('ui.components'))).toBe('ui.components');
     expect(groupNameOf('ui.components.Menu')).toBeNull();
     expect(groupNameOf(null)).toBeNull();
+  });
+
+  it('names areas picked together by their label and ids, apart from a group or an area', () => {
+    const pick = areaSetPickOf('fix run 7', ['ui.a', 'ui.b']);
+    expect(areaSetOf(pick)).toEqual({ label: 'fix run 7', members: ['ui.a', 'ui.b'] });
+    expect(groupNameOf(pick)).toBeNull();
+    expect([areaSetOf(groupPickOf('ui')), areaSetOf('ui.a'), areaSetOf(null)]).toEqual([null, null, null]);
   });
 
   it('holds the areas nested under it by name, each as the area tracking its cell', () => {

@@ -42,7 +42,7 @@ import { AreaName } from './areaNames';
 import { PointAtProvider } from './pointAt';
 import { GroupDetail } from './GroupDetail';
 import { useAskedBump, withAskedBump } from './bumpOverlay';
-import { carriedPickOf, groupMembersOf, groupNameOf } from './groupPick';
+import { areaSetOf, carriedPickOf, groupMembersOf, groupNameOf } from './groupPick';
 
 const LIST = { min: 280, max: 900, initial: 460 } as const;
 const MAP = { min: 120, max: 2000, initial: 360 } as const;
@@ -186,9 +186,12 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
   // A pick of an area carried into parts since (an old link, a history row) goes to the group of its parts.
   const carried = picked && shown ? carriedPickOf(picked, ledgers, shown.areas, shown.shownAs) : null;
   useEffect(() => { if (carried) pick(carried); }, [carried, pick]);
-  // A group picked by its title band on the map: the areas under it, nested by name as the map nests them.
-  const group = groupNameOf(picked);
-  const groupMembers = useMemo(() => (group !== null && shown ? groupMembersOf(group, shown.areas, shown.shownAs) : []), [group, shown]);
+  // A group picked by its title band on the map, the areas under it nested by name as the map nests them; or a History
+  // row's areas picked together, under the row's name.
+  const frame = groupNameOf(picked);
+  const areaSet = useMemo(() => areaSetOf(picked), [picked]);
+  const group = frame ?? areaSet?.label ?? null;
+  const groupMembers = useMemo(() => (areaSet ? areaSet.members : frame !== null && shown ? groupMembersOf(frame, shown.areas, shown.shownAs) : []), [areaSet, frame, shown]);
   // A picked area no delve has read yet: what scour and rounds know of it, in place of a ledger's detail.
   const unscoured = useMemo(() => (state.status !== 'ready' || !picked || ledger || !areaIds.includes(picked) ? null
     : unscouredInfoOf(picked, subareas, state.areaLines, state.areaTargets, queue, state.planned, map.status === 'ready' ? map.map.areas : [])), [state, picked, ledger, areaIds, subareas, queue, map]);

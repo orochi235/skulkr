@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { resultText, whenText } from './HistoryList';
+import { areaSetOf } from './groupPick';
 import { fixResultOf, rowPickOf } from './historyRows';
 import type { ScourHistoryRow } from './saturation.types';
 
@@ -23,9 +24,10 @@ describe('a run over several areas', () => {
   const run = { kind: 'fix', run: 7, areas: ['a', 'b', 'c'], ledger: null, result: '3 closed of 3',
     byArea: { b: { tally: {}, result: '1 closed of 1' } } } as unknown as ScourHistoryRow;
 
-  it('picks each of its areas in turn, the one after the area picked', () => {
-    expect([rowPickOf(run, null), rowPickOf(run, 'a'), rowPickOf(run, 'b'), rowPickOf(run, 'c'), rowPickOf(run, 'x')]).toEqual(['a', 'b', 'c', 'a', 'a']);
-    expect(rowPickOf({ ...run, areas: ['a'] }, 'a')).toBe('a');
+  it('picks its areas together, and a run of one area that area', () => {
+    expect(areaSetOf(rowPickOf(run))).toEqual({ label: 'fix run 7', members: ['a', 'b', 'c'] });
+    expect(areaSetOf(rowPickOf({ kind: 'spot', round: 4, areas: ['a', 'b'] } as unknown as ScourHistoryRow))).toEqual({ label: 'spot fix round 4', members: ['a', 'b'] });
+    expect(rowPickOf({ ...run, areas: ['a'] })).toBe('a');
   });
 
   it("reads an area's share of the run where the server gives one, else the whole", () => {
