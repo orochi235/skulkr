@@ -2,7 +2,7 @@ import { useMemo, type ReactNode } from 'react';
 import { QuantityText } from '@weasel-js/ui/components/QuantityText';
 import { useDashPref } from '@dash/audits/dashPrefs';
 import { rampAt } from '@dash/audits/heat';
-import { metricScaleOf, type HeatMetric } from '@dash/audits/heatMetrics';
+import { metricScaleOf, saturationOf, type HeatMetric } from '@dash/audits/heatMetrics';
 import { metricStopsFor, SCHEME_RAMPS, type HeatScheme, type HeatStops } from '@dash/audits/heatSchemes';
 import { estimate, usd, WHOLE_PERCENT } from './format';
 import { nextNewFigureClassOf } from './LedgerHero';
@@ -17,12 +17,17 @@ interface Metric {
   readonly heat?: Exclude<HeatMetric, 'left'>; readonly tone?: (l: ListedLedger) => string;
 }
 
+const saturationShareOf = (l: ListedLedger): number | null => {
+  const percent = saturationOf({ ...l, open: l.counts.open, limitUsd: l.limit.usd, goingUsd: l.limit.goingUsd });
+  return percent === null ? null : percent / 100;
+};
+
 const share = (n: number) => <QuantityText value={n} display={WHOLE_PERCENT} />;
 const whole = (n: number) => n.toLocaleString('en-US');
 
-/** The metrics, saturation first: the share of Chao2's estimate of its defects an area's reviews have found. */
+/** The metrics, saturation first: how spent an area's scour is, as the map reads it (`saturationOf`), as a share. */
 export const QUEUE_METRICS: readonly Metric[] = [
-  { id: 'saturation', label: 'Saturation', of: (l) => (l.total ? Math.min(1, l.distinct / l.total) : null), show: share, heat: 'saturation' },
+  { id: 'saturation', label: 'Saturation', of: (l) => saturationShareOf(l), show: share, heat: 'saturation' },
   { id: 'chance', label: 'Chance', of: (l) => l.nextNew, show: share, tone: nextNewFigureClassOf },
   { id: 'left', label: 'Left', of: (l) => l.unseen, show: (n) => estimate(n, 0), tone: () => s.left! },
   { id: 'next', label: 'Next $', of: (l) => l.nextUsd, show: (n) => usd(n) },

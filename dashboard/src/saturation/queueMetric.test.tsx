@@ -2,12 +2,18 @@ import { describe, expect, it } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { heatStopsOf } from '@dash/audits/heatSchemes';
 import { HEAT_METRIC_SPECS } from '@dash/audits/heatMetrics';
-import { useQueueMetricColor } from './queueMetric';
+import { queueMetricOf, useQueueMetricColor } from './queueMetric';
 import type { ListedLedger } from './saturation.types';
 
 describe('useQueueMetricColor', () => {
-  const done = { id: 'a', distinct: 10, total: 10 } as unknown as ListedLedger;
-  const fresh = { id: 'b', distinct: 0, total: 10 } as unknown as ListedLedger;
+  const limit = { usd: 2, goingUsd: 0.5 };
+  const done = { id: 'a', counts: { open: 0 }, limit, nextUsd: 1, stopped: 'settled' } as unknown as ListedLedger;
+  const fresh = { id: 'b', counts: { open: 0 }, limit, nextUsd: null, stopped: null } as unknown as ListedLedger;
+  const half = { id: 'c', counts: { open: 0 }, limit, nextUsd: 1.25, stopped: null } as unknown as ListedLedger;
+
+  it("reads saturation as the map does: where the next defect's price sits between the going rate and the limit", () => {
+    expect([done, fresh, half].map((l) => queueMetricOf('saturation', l))).toEqual([1, 0, 0.5]);
+  });
 
   it("colors saturation from the map's saturation ramp, full at its cool end and none at its hot end", () => {
     const stops = heatStopsOf(HEAT_METRIC_SPECS.saturation.scheme)!;
