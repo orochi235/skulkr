@@ -66,14 +66,14 @@
 /* An icon head's glyph, set on the head's baseline. */
 .headGlyph { vertical-align: -1px; }
 
-/* A branch's count of areas within it, right after its name: an inverted bold pill. */
+/* A branch's count of areas within it, right after its name: an inverted bold chip, dimmed so it sits under the name. */
 .within {
   composes: numeric from '@weasel-js/theme/numeric.module.css';
   display: inline-block;
   margin-inline-start: 0.4em;
-  padding: 0 0.45em;
-  border-radius: 999px;
-  background: var(--wzl-fg);
+  padding: 0 0.4em;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--wzl-fg) 55%, var(--wzl-surface));
   color: var(--wzl-surface);
   font-size: var(--figure-size);
   /* Not the theme's bold token, which is 400 in this face. */
