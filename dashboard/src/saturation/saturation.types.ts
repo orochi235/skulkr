@@ -335,7 +335,7 @@ export interface FixQueueRow {
 
 /** A repair a landing waits on (`ScourLanding['repairs']`). */
 export interface ScourRepair {
-  readonly kind: 'conflict' | 'capstone';
+  readonly kind: 'conflict' | 'capstone' | 'reland';
   readonly area: string;
   readonly phase: 'repairing' | 'verifying';
   readonly now: string | null;

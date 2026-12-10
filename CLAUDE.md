@@ -328,8 +328,9 @@ weasel cutover.
     area rows; queue order unchanged, 2026-12-10).
   - a fix run's `stage` and `landingSince` written on its record by its landing, `landed` or `ended` as it ends, and
     read by the landing panel, the combining check and the train's `--land` wait in place of its log's text; a stage a
-    dead process left mid-landing, and an old record finished without landing, read as `ended`; the committed record
-    copy carrying neither (docs/scour.md "The run's stage", 2026-12-10).
+    dead process left mid-landing (not `fixing`, which a guided run between sessions holds with no lease), and an old
+    record finished without landing, read as `ended`; a reland repair named on the panel while it runs; the committed
+    record copy carrying neither (docs/scour.md "The run's stage", 2026-12-10).
   Everything else stays at parity.
 - Never run a real round from here against a project without being asked: a run spends money and fast-forwards
   that project's `main`.

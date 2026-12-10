@@ -72,8 +72,9 @@ export const landingOfLog = (lines) => {
 /**
  * Each landing a live fix run in `list` (`ledgerListOf`'s) leads, newest first: its `stage` and `since` from its run's
  * record, `landingOfLog`'s facts from its log, `area` and `run` (its fix run), `pid`, and each lane's `area`. A run
- * whose areas each hold a lease is one landing, under its first area's. Before its `land:` lines, its lanes are its own
- * branch and the riders that joined its train, their commit counts null. A run riding another's train leads none.
+ * whose areas each hold a lease is one landing, under its first area's. Before its `land:` lines, its lanes are the
+ * riders that joined its train, or a run of several areas' other areas, their commit counts null. A run riding
+ * another's train leads none.
  */
 export const landingsIn = (cfg, list, runs = fixRunsIn(cfg)) => {
   const train = trainOf(cfg);
@@ -98,37 +99,41 @@ export const landingsIn = (cfg, list, runs = fixRunsIn(cfg)) => {
     const landing = { ...log, stage: run.stage, since, line: log.line ?? '' };
     for (const r of led) byBranch.set(r.branch, r.area);
     const lanes = landing.lanes.length ? landing.lanes
-      : led.length ? led.map((r) => ({ branch: r.branch, commits: null })) : [];
+      : led.length ? led.map((r) => ({ branch: r.branch, commits: null }))
+        : areasOfRun(run).filter((a) => a.area !== l.area).map((a) => ({ branch: run.branch, run: run.n, commits: null, area: a.area }));
     const repairs = repairsIn(join(run.dir, 'jobs'), landing, former);
     return { ...landing, repairs, area: l.area, run: run.n, pid: l.running.pid, lanes: lanes.map((x) => ({ ...x, area: x.area ?? byRun.get(x.run) ?? byBranch.get(x.branch) ?? areaOfBranch(x.branch, former) })) };
   });
-  return found.sort((a, b) => b.since.localeCompare(a.since));
+  return found.sort((a, b) => (b.since ?? '').localeCompare(a.since ?? ''));
 };
 
-const REPAIR_LOG = { conflict: /^repair-conflict-.*\.log$/, capstone: /^repair-capstone(-\d+)?\.log$/ };
+const REPAIR_LOG = { conflict: /^repair-conflict-.*\.log$/, capstone: /^repair-capstone(-\d+)?\.log$/, reland: /^repair-reland-\d+\.log$/ };
 
 /**
  * The repairs a landing waits on, read from its fix run's `jobs` directory, newest first: `{ kind, area, phase, now }`,
- * `kind` `conflict` while it combines (a branch that conflicted with the batch) or `capstone` while it repairs (a branch
- * a red gate's failures were laid at); `phase` `repairing` or, once its log says so, `verifying`; `now` its log's newest
- * `skulkr:` line (`on the fleet as …`), or null. A conflict repair counts from the landing's start until the landing's
- * newest line reports it done; capstone repairs from the landing's start while it repairs. `area` is
+ * `kind` `conflict` while it combines (a branch that conflicted with the batch), or while it repairs `capstone` (a
+ * branch a red gate's failures were laid at) or `reland` (the branch of a landing that ended red, `scourReland.mjs`);
+ * `phase` `repairing` or, once its log says so, `verifying`; `now` its log's newest `skulkr:` line (`on the fleet as …`),
+ * or null. A conflict repair counts from the landing's start until the landing's newest line reports it done. While it
+ * repairs, the newest reland repair counts where it is the newest repair, else the capstone repairs since it. `area` is
  * the id the job's area has now, under `former` (`formerIdsIn`'s).
  */
 export const repairsIn = (jobsDir, landing, former = {}) => {
-  const kind = landing.stage === 'combining' ? 'conflict' : landing.stage === 'repairing' ? 'capstone' : null;
-  if (!kind || !existsSync(jobsDir)) return [];
+  const kinds = landing.stage === 'combining' ? ['conflict'] : landing.stage === 'repairing' ? ['capstone', 'reland'] : [];
+  if (!kinds.length || !existsSync(jobsDir)) return [];
   const since = Date.parse(landing.since);
   const logs = readdirSync(jobsDir).flatMap((id) => {
     const dir = join(jobsDir, id);
     if (!statSync(dir).isDirectory()) return [];
-    return readdirSync(dir).filter((f) => REPAIR_LOG[kind].test(f)).map((f) => ({ id, path: join(dir, f), at: statSync(join(dir, f)).mtimeMs }));
+    return readdirSync(dir).flatMap((f) => kinds.filter((k) => REPAIR_LOG[k].test(f)).map((kind) => ({ kind, id, path: join(dir, f), at: statSync(join(dir, f)).mtimeMs })));
   }).filter((l) => l.at >= since).sort((a, b) => b.at - a.at);
-  const live = kind === 'conflict' ? logs.filter((l) => !(/conflict repair/.test(landing.line) && landing.line.includes(l.id))).slice(0, 1) : logs;
+  const reland = logs.find((l) => l.kind === 'reland');
+  const live = kinds[0] === 'conflict' ? logs.filter((l) => !(/conflict repair/.test(landing.line) && landing.line.includes(l.id))).slice(0, 1)
+    : logs[0]?.kind === 'reland' ? [logs[0]] : logs.filter((l) => l.kind === 'capstone' && (!reland || l.at > reland.at));
   return live.map((l) => {
     const said = readFileSync(l.path, 'utf8').split('\n').filter((x) => x.startsWith('skulkr: '));
     return {
-      kind, area: currentIdFor(former, l.id.replace(/-b\d+$/, '')),
+      kind: l.kind, area: currentIdFor(former, l.id.replace(/(-b\d+|~reland-\d+)$/, '')),
       phase: said.some((x) => x === "skulkr: verifying the fixer's commits") ? 'verifying' : 'repairing',
       now: said.at(-1)?.slice('skulkr: '.length) ?? null,
     };

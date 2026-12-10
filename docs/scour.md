@@ -335,7 +335,9 @@ lands nothing and records the branch as `ready`, for the repository's own batchi
   `gate`, `repairing`, `merging`, then `landed` or `ended` as the run ends, with `landingSince`, when its landing began.
   The panel (`landingsIn`), the combining check and the train's `--land` wait read it; the log gives only each
   landing's lanes, batch and newest lines. A stage left mid-landing by a process that died reads as `ended` once no
-  live lease holds the run, and an old group's stage lives on its lowest member's record, the run it folds into.
+  live lease holds the run, though a `fixing` run with no live lease stays `fixing`, as a guided run between sessions
+  is; an old group's stage lives on its lowest member's record, the run it folds into. While the run repairs, the panel
+  names its reland repair (`repair-reland-<k>.log`) where that is its newest repair, else the capstone repairs since it.
 - **After it lands**, the area's fix branches `main` now holds are deleted, so the next run starts from `main`.
 - **Landing train** (2026-11-29, `src/scourTrain.mjs`: two fixes kept landing at once, each gated in turn). The
   first fix run to reach its landing opens `<state>/scour/landing-train.json` and waits while another live fix run is

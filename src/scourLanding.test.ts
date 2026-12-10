@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { areaOfBranch, combiningIn, landingOfLog, landingsIn, repairsIn } from './scourLanding.mjs';
@@ -115,6 +115,25 @@ describe('the repairs a landing waits on', () => {
       rmSync(jobs, { recursive: true });
     }
   });
+
+  it("names a red landing's reland repair alone, not the capstone repairs that ended before it", () => {
+    const jobs = jobsWith('repair-capstone.log', verifyingLog);
+    const old = new Date(Date.now() - 60_000);
+    utimesSync(join(jobs, 'a.b-b1', 'repair-capstone.log'), old, old);
+    mkdirSync(join(jobs, 'a.b~reland-1'));
+    writeFileSync(join(jobs, 'a.b~reland-1', 'repair-reland-1.log'), 'skulkr: on the fleet as weasel-repair-1\n');
+    try {
+      expect(repairsIn(jobs, repairing)).toEqual([{ kind: 'reland', area: 'a.b', phase: 'repairing', now: 'on the fleet as weasel-repair-1' }]);
+      // A capstone cycle of the landing again, after the reland, names its own repairs and not the reland's.
+      mkdirSync(join(jobs, 'c-b1'));
+      writeFileSync(join(jobs, 'c-b1', 'repair-capstone.log'), '');
+      const later = new Date(Date.now() + 60_000);
+      utimesSync(join(jobs, 'c-b1', 'repair-capstone.log'), later, later);
+      expect(repairsIn(jobs, repairing).map((r: { kind: string; area: string }) => [r.kind, r.area])).toEqual([['capstone', 'c']]);
+    } finally {
+      rmSync(jobs, { recursive: true });
+    }
+  });
 });
 
 /** A state directory where each `run(area, n, record, lines)` is a live fix run `n` on `area` with that record and log. */
@@ -168,6 +187,7 @@ describe('the landings live fix runs lead', () => {
     const list = [run('b', 7, record), run('a', 7, record), run('x', 8, { stage: 'gate', landingSince: at(2) })];
     const out = landingsIn(cfg, list);
     expect(out.map((l: { area: string; run: number }) => [l.area, l.run])).toEqual([['x', 8], ['a', 7]]);
+    expect(out[1].lanes.map((x: { area: string; run?: number; commits: number | null }) => [x.area, x.run, x.commits])).toEqual([['b', 7, null]]);
   });
 
   it("leaves out a run riding another's train", () => {
