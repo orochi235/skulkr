@@ -10,6 +10,13 @@ On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. **First, from `~/sr
 Commit each verified change on `main` without asking (Mike, 2026-11-27). Other sessions (skulkr-ba, skulkr-af) work
 in this checkout: stage by file, never a directory.
 
+## Five more drives (2026-12-10 ~15:00, kouhai t-1113)
+
+Mike: "let's do 5 more drives". Fixing: 710 (renderer.*), 717 (routing.*). Next: theme.dtcg/prefs/themes by
+`hybrid.mjs --open` (the last small-area group), then two 13-defect areas by `open.sh <area>` (labkit.controls.controlBar,
+renderer.draw.text). Briefs and land logs in `/private/tmp/claude-501/s/912143520964/scratchpad/`. Settle t-1113 when the
+fifth lands.
+
 ## Five more hybrid drives (2026-12-10, kouhai t-1109 settled): all landed
 
 Mike: "let's do another 5 drive rounds". All in weasel `main`: 691 labkit.config.auto…lightbox (570be4f1ee), 697
