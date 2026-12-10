@@ -69,16 +69,15 @@ hand a background general-purpose subagent only "Read your brief at <path> and d
 `scour drive <first area> --land --tenant weasel` (from `~/src/weasel`), rule each "already fixed"/"not a defect" with
 `scour rule`. Two fixers at a time.
 
-- 526 (ui.components Badge.geometry, IsoTile, Keycaps.*): 16 of 16 fixed, landing (log `land-526.log` in that
-  scratchpad). Badge.geometry D2 got a narrow fix (782d8a189c: logical padding mapped by writing mode), not full
+- 526 (ui.components Badge.geometry, IsoTile, Keycaps.*): 16 of 16 fixed; check `land-526.log` in that scratchpad. Badge.geometry D2 got a narrow fix (782d8a189c: logical padding mapped by writing mode), not full
   vertical support; IsoTile D3 added an optional `name` prop (minor changeset) without asking.
 - 530 (ItemList, LayerList, Menu, MenuBar, MotifFrame_1): 15 of 17 fixed, ItemList D7 dismissed, landed at 53d6c9fc3f.
   Open for Mike: Menu D11 (keyboard contextmenu in WebKit) needs a check in Safari.
-- 535 (ui.components part2_2, part3, part7): 13 of 17 fixed, part2_2 D25 ruled fixed on main, landing (`land-535.log`).
+- 535 (ui.components part2_2, part3, part7): 13 of 17 fixed, part2_2 D25 ruled fixed on main; check `land-535.log`.
   Open for Mike, in weasel `docs/unruled.md`: part3 D35 (should `Dialog` take a `header` prop), part3 D37 (should
   `DialogProps` take `aria-describedby`/`aria-labelledby`), part7 D2 (does `mute` hide visible text from screen readers),
   part7 D13 (a prop so a handle knows an ancestor handles Alt+Arrow).
-- 538 (ui.components part2_3, part4_3): fixing. That is the fourth.
+- 538 (ui.components part2_3, part4_3): 19 of 19 fixed, landing (`land-538.log`).
 - 540 (ui.components part5_1, part9_1, Properties.controls, fields, rows): fixing. That is the fifth; open no more.
 
 If a fixer's subagent is gone, its worktree's commits are on its branch: `scour drive <first area>` takes the group
