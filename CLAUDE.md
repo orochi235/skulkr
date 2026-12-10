@@ -312,6 +312,8 @@ weasel cutover.
   - a defect carried in from another area counted as no find of the pass that first sights it in its receiver: the
     Cycles table's New, a pass's `new`, and the opening price (weasel's $0.619 to $0.636 a defect); calibration still
     counts it, as Chao2 does (Mike: "you decide for each case", 2026-12-09).
+  - a guided run or group taking its areas off the fix queue as it opens, as a fix run does, so an area it fixed whole
+    no longer lingers there with nothing open (2026-12-09).
   Everything else stays at parity.
 - Never run a real round from here against a project without being asked: a run spends money and fast-forwards
   that project's `main`.

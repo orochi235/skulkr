@@ -9,6 +9,7 @@ import { openGuidedRunOf } from './scourGuide.mjs';
 import { fixRecordDirOf } from './scourPaths.mjs';
 import { guidedVerdictsOf } from './scourGuideBatch.mjs';
 import { guidedCommitsOf } from './scourGuideLog.mjs';
+import { fixQueueOf, writeFixQueue } from './scourFixQueue.mjs';
 import { fixingRunner, project, scratch } from './scourTestKit.ts';
 
 let fleetWas: string | undefined;
@@ -59,6 +60,13 @@ const groupable = () => {
 };
 
 describe('skulkr scour drive <area> <area>…', () => {
+  it('takes its areas off the fix queue as it opens, as a fix run does, so none lingers there once it lands', async () => {
+    const { cfg, guide } = groupable();
+    writeFixQueue(cfg, ['src', 'other', 'lib']);
+    await guide('src', 'lib');
+    expect(fixQueueOf(cfg)).toEqual(['other']);
+  });
+
   it('opens one run per area on one shared branch and worktree, each area held and its defects file saying the trailer rule', async () => {
     const { cfg, git, guide } = groupable();
     const { r, said } = await guide('src', 'lib');

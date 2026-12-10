@@ -119,7 +119,7 @@ How a round is run (Mike, 2026-11-30):
 `skulkr scour drive <area>` makes the Claude Code or Codex session running it the fixer (a Codex session found as the nearest `codex` process above the command, `src/agentSession.mjs`) of a fix run, so a fix done by hand
 shows on the Scour page and lands as a fix run's does (`src/scourGuide.mjs`, 2026-12-02). It claims run `fix-<N>` and,
 as a fix run does, every batch the plan makes (Mike, 2026-12-06), or the batches `--batch k,…` names, or one batch of
-the defects `--defects` names. It opens the first, making branch
+the defects `--defects` names. Like a fix run, it takes the area off the fix queue (2026-12-09). It opens the first, making branch
 `scour<N>-<area>-b<k>` in worktree `.worktrees/<prefix>-scour-guide<N>`, readied by the config's
 `setup.worktree` shell line (weasel's links its workspaces). It holds the area for the
 session's Claude Code process, as `scour next` does, so no delve or fix run starts on it meanwhile, and prints the

@@ -13,6 +13,7 @@ import { heldAlive, leaseAt } from './lease.mjs';
 import { freezeCommitOf, ledgerOf, withLedgerHeld } from './ledger.mjs';
 import { landed } from './scourCycles.mjs';
 import { claimFixRunIn, fixBatchesFor, landFixRun } from './scourFix.mjs';
+import { dropFromFixQueue } from './scourFixQueue.mjs';
 import { stackBranchFor } from './scourFixBase.mjs';
 import { openGuidedRunOf } from './scourGuide.mjs';
 import { PLANNED, leaseBatchesOf, recordGuideBatch, writeGuideBatch } from './scourGuideBatch.mjs';
@@ -96,6 +97,8 @@ export const openGroup = (cfg, root, ids, args, say, env) => {
     if (held?.pid !== session.pid && heldAlive(held)) throw new Error(`another skulkr scour is working on ${id} (pid ${held.pid})`);
   }
   const runs = planned.map(() => { const { n, runDir } = claimFixRunIn(cfg); return { n, dir: runDir }; });
+  // Each member's run takes its open defects, as `scour fix` does, so their queued places are spent.
+  dropFromFixQueue(cfg, ids);
   const group = planned.map((p, i) => ({ run: runs[i].n, area: p.id }));
   const N = runs[0].n;
   const base = freezeCommitOf(cfg, root, cfg.git.main);

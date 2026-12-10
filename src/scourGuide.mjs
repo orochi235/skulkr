@@ -14,6 +14,7 @@ import { readJson, writeJson } from './json.mjs';
 import { heldAlive, leaseAt } from './lease.mjs';
 import { freezeCommitOf, ledgerOf } from './ledger.mjs';
 import { claimFixRunIn, fixBatchesFor, landFixRun } from './scourFix.mjs';
+import { dropFromFixQueue } from './scourFixQueue.mjs';
 import { stackBranchFor } from './scourFixBase.mjs';
 import { fixRunsIn } from './scourFixStatus.mjs';
 import { clearStaleLocks, guideListLines, guidedLandedOf, guidedListIn } from './scourGuideList.mjs';
@@ -69,6 +70,8 @@ const openGuide = (cfg, root, id, args, say, env) => {
   const run = { n, dir: runDir };
   writeJson(join(runDir, PLANNED), planned, 1);
   holdFor(cfg, id, session, n, leaseBatchesOf(run, null));
+  // The run takes the area's open defects, as `scour fix` does, so its queued place is spent.
+  dropFromFixQueue(cfg, [id]);
   // Stacked as `scour fix` stacks, so landing this run carries the area's earlier unlanded fixes.
   const on = stackBranchFor(cfg, root, id) ?? cfg.git.main;
   const base = freezeCommitOf(cfg, root, on);
