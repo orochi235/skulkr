@@ -29,11 +29,10 @@ const LAYERS = {
   scene: { cache: true },
   selectionOverlay: { outline: { follow: 'shape' as const, width: 2, mask: { hidden: 0.35 } } },
 };
-/** The map's canvas draws the map; the live cells' breathing copies get a canvas of their own over it, drawn once at
- *  full breath and faded by a CSS animation, so the compositor breathes them and no script runs a frame. */
+/** The map's canvas draws the map and the HUD; the live cells' breathing copies get a canvas of their own over it,
+ *  drawn once at full breath and faded by a CSS animation, so the compositor breathes them and no script runs a frame. */
 const MAP_ONLY = { 'scene:breath': false };
 const BREATH_ONLY = { 'scene:map': false };
-const NO_LAYERS = { 'scene:map': false, 'scene:breath': false };
 const BREATH_LAYERS = { scene: { cache: true } };
 const NO_FEATURES: typeof FEATURES = [];
 
@@ -211,14 +210,14 @@ export function Treemap({ scene, selection, areas, palette, phases, estimates, o
           animator={animator}
           onHover={onHover}
           layerVisibility={MAP_ONLY}
+          ambient={ambient}
         />
-        {anyLive && (
+        {/* The loupe paints on the canvas it aims from, under the breath, so the breath stops while it is open. */}
+        {anyLive && !loupe && (
           <div ref={breathRef} className={s.breath} aria-hidden>
             <SceneCanvas className={s.canvas} scene={scene} features={NO_FEATURES} layers={BREATH_LAYERS} layerVisibility={BREATH_ONLY} />
           </div>
         )}
-        {/* The HUD (the loupe) over the breath, which would fade it with the live cells. */}
-        <SceneCanvas className={`${s.canvas} ${s.over}`} scene={scene} features={NO_FEATURES} layerVisibility={NO_LAYERS} ambient={ambient} />
         {pointedBox && pointAt && <MapArrow box={pointedBox} from={pointAt.from} host={hostRef} color={pointer} />}
         {canvasReady && <MapLoupe canvasRef={canvasRef} hud={hud} visible={loupe} onClose={closeLoupe} />}
       </div>

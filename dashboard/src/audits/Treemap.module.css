@@ -33,13 +33,6 @@
   50% { opacity: 0; }
 }
 
-/* The HUD's canvas, over the breath; presses go through to the map under it. */
-.over {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .breath { animation: none; }
 }
