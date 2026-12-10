@@ -10,6 +10,14 @@ On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. **First, from `~/sr
 Commit each verified change on `main` without asking (Mike, 2026-11-27). Other sessions (skulkr-ba, skulkr-af) work
 in this checkout: stage by file, never a directory.
 
+## Another ten drives (2026-12-10 ~17:45, kouhai t-1116 #ten-more-drives-dec10)
+
+Mike: "do another 10", after the ten above. Same method; land logs in
+`/private/tmp/claude-501/s/961705430581/scratchpad/land/land-<N>.log`. 735 replay and 736 (hybrid: ui.components.part7,
+Tree, icons, part2_1, part2_2, ui.testing; land with `scour drive ui.components.part7 --land`) fixing; then
+minimap.view, headless, prefs-schema.kinds, tiles, text-dom.runs, d3, react.hooks, measure. Settle t-1116 when the tenth
+lands; settle t-1115 once 733 and 734 land.
+
 ## Ten drives (2026-12-10 ~evening, kouhai #ten-drives-dec10)
 
 Mike: "let's do 10 weasel drives". `hybrid.mjs` finds no family of small areas holding 12+ open, so these are
