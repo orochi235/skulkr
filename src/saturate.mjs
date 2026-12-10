@@ -396,7 +396,7 @@ export const saturateCommand = async (cfgIn, runner, root, argv, say = (line) =>
       const queue = scourQueueIn(cfg, root, list);
       const runs = fixRunsIn(cfg);
       const areaLines = areaLinesAt(cfg, root, cfg.git.main);
-      const landings = landingsIn(cfg, list);
+      const landings = landingsIn(cfg, list, runs);
       for (const g of landings) {
         // A guided group's areas share one landing process, so each of them wears its stage.
         for (const l of list) if (l.running?.pid === g.pid) Object.assign(l.running, { landing: g.stage, landingRepairs: g.repairs });

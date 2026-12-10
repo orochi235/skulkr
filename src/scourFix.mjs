@@ -14,7 +14,7 @@ import { addWorktree, gitIn, removeWorktree } from './batch.mjs';
 import { onStopSignal } from './scourTeardown.mjs';
 import { JOB_IN } from './config.mjs';
 import { readJson } from './json.mjs';
-import { areaOf, areasOfRun } from './fixRun.mjs';
+import { areaOf, areasOfRun, setRunStage, writeRunRecord } from './fixRun.mjs';
 import { freezeCommitOf, ledgerOf, withLedgerHeld } from './ledger.mjs';
 import { loggingSay } from './delveLive.mjs';
 import { localFixOf } from './args.mjs';
@@ -232,7 +232,8 @@ const fixBatches = async (cfg, runner, root, id, ledger, batches, n, runDir, arg
   const frozen = addWorktree(root, `${cfg.naming.prefix}-scour-fix${n}`, commit);
   const record = seed ? { ...seed, ...(again ? { relanded: new Date().toISOString() } : {}) }
     : { run: n, areas: [{ area: id, ledgerCommit: ledger.commit, size: fixSizeOf(args.size), batches: [] }], commit, on, ...(args.spot ? { spot: true } : {}), started: new Date().toISOString() };
-  const keep = (r = record) => writeFileSync(join(runDir, 'record.json'), `${JSON.stringify(r, null, 1)}\n`);
+  const keep = (r = record) => writeRunRecord(runDir, r);
+  const setStage = (stage) => setRunStage(cfg, n, stage);
   const baseOf = (tip) => {
     try { return git('merge-base', tip, `${cfg.git.remote}/${cfg.git.main}`); } catch { return tip; /* no remote */ }
   };
@@ -240,6 +241,7 @@ const fixBatches = async (cfg, runner, root, id, ledger, batches, n, runDir, arg
   const offSignal = onStopSignal(() => {
     removeWorktree(root, frozen);
     keep({ ...record, finished: new Date().toISOString(), stopped: true });
+    setStage('ended');
   });
   try {
     const ctx = {
@@ -254,6 +256,7 @@ const fixBatches = async (cfg, runner, root, id, ledger, batches, n, runDir, arg
       total: { fix: batches.length },
       progress: (kind, msg, total) => say(`${kind} ${msg}${total ? ` (of ${total})` : ''}`),
       layRepair: createRepairLayer(cfg, frozen),
+      setStage,
     };
     const why = stacked ? ', the area\'s newest fix branch' : '';
     say(`scour fix ${n} on ${id} at ${commit.slice(0, 10)}, ${tipOf(on)}${why} (ledger at ${ledger.commit.slice(0, 10)}): ${seed ? 'landing only' : `${batches.length} batches`}`);
@@ -322,6 +325,7 @@ const fixBatches = async (cfg, runner, root, id, ledger, batches, n, runDir, arg
         const red = landed(record.landing) || attempt > (cfg.saturate.relands ?? 0) || isHalted(cfg, id) ? null : redGateFor(gates, newest);
         if (!red) break;
         keep();
+        setStage('repairing');
         const tried = await repairRedLanding(ctx, { root, id, branch: newest, red, attempt });
         record.relands = [...(record.relands ?? []), { ...tried, at: new Date().toISOString() }];
         keep();
@@ -349,6 +353,7 @@ const fixBatches = async (cfg, runner, root, id, ledger, batches, n, runDir, arg
     removeWorktree(root, frozen);
     record.finished = new Date().toISOString();
     keep();
+    setStage(landed(record.landing) ? 'landed' : 'ended');
     group?.ended(record);
   }
   return record;

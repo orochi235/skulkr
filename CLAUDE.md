@@ -326,6 +326,10 @@ weasel cutover.
     older run's row counting what a later run settled since as `later`, not as its own; the fix queue's rows carrying
     their area's `tally` and `questions`; and `scour drive ls` printing each run's tally (weasel: 494 run rows for 725
     area rows; queue order unchanged, 2026-12-10).
+  - a fix run's `stage` and `landingSince` written on its record by its landing, `landed` or `ended` as it ends, and
+    read by the landing panel, the combining check and the train's `--land` wait in place of its log's text; a stage a
+    dead process left mid-landing, and an old record finished without landing, read as `ended`; the committed record
+    copy carrying neither (docs/scour.md "The run's stage", 2026-12-10).
   Everything else stays at parity.
 - Never run a real round from here against a project without being asked: a run spends money and fast-forwards
   that project's `main`.

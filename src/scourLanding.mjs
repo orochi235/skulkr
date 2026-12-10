@@ -1,7 +1,8 @@
 /**
  * The Scour page's landing panel (docs/scour.md "Landing"): the landing batches live fix runs are taking through their
- * merge, preflight and gate, read from their `scour.log`, and the fix branches waiting to land, whose runs ended without
- * landing them (`--ready`, or a landing that failed).
+ * merge, preflight and gate, each at the stage its run's record says, with its lanes and steps read from its
+ * `scour.log`; and the fix branches waiting to land, whose runs ended without landing them (`--ready`, or a landing that
+ * failed).
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
@@ -12,7 +13,8 @@ import { liveScourOf, scourLogOf } from './delveLive.mjs';
 import { branchTipIn, fixBranchesOf } from './scourFixBase.mjs';
 import { runsIn } from './scourLand.mjs';
 import { trainOf } from './scourTrain.mjs';
-import { areasOfRun } from './fixRun.mjs';
+import { LANDING_STAGES, areasOfRun, runNumbered, stageOfRun } from './fixRun.mjs';
+import { fixRunsIn } from './scourFixStatus.mjs';
 
 const LANE = /^land: (\S+), (\d+) commits from fix runs ([\d, ]+), onto [^\s,]+(?:, for (\S+))?/;
 const JOINS = /^train: (\S+) joins (\S+)'s landing/;
@@ -30,37 +32,12 @@ const PATCHED = /^patch \S+: \d+ commits on (\S+)$/;
 /** The landing's newest lines it shows as what it did. */
 const STEPS = 8;
 
-/** The stage running after each landing line, the first that matches: a step's line is written when it ends, so a
- *  `record:` line means the preflight is running, a `preflight:` line the gate, and a gate that passed (or lands over
- *  failures `main` has too) the merge into `main`, which may wait for its checkout. */
-const STAGES = /** @type {const} */ ([
-  // A guided run's commits are checked before its landing boards (`scourGuideVerify.mjs`).
-  ['verifying', /^verify \S+: checking the guided commits/],
-  ['boarding', /^train: waiting /],
-  ['waiting', /^batch: waiting for the merge lock/],
-  ['merging', /^land: waiting: /],
-  // After a passed gate: `main` merged in without gating again (`gateRun.mjs`), then the fast-forward itself.
-  ['merging', /^batch: .*, not testing again$/],
-  ['merging', /^land: \S+ (?:fast-forwarded to|merged the batch at) /],
-  ['combining', LANE],
-  ['combining', /^batch: /],
-  ['preflight', /^record: /],
-  ['gate', /^preflight: /],
-  ['merging', /^gate: \S+ passed$/],
-  ['merging', /^gate: .*; landing over them$/],
-  ['gate', /^gate: /],
-  ['repairing', /^capstone/],
-]);
-
-const stageOf = (text) => STAGES.find(([, re]) => re.test(text))?.[0] ?? null;
-
 /**
- * The landing a fix run's log (`<iso> <text>` lines) shows it leading: `stage` and `line`, its newest landing line and
- * that line's stage; `since`, when its first landing line was written; `batch`, the batch branch once its record says;
- * `lanes`, each branch its `land:` lines merge (`{ branch, run, commits }`, `run` the first fix run its line names). Null while it has not reached its landing, or
- * when it rides another run's (`train: … joins`) and has not fallen back to landing alone. `at` is when it last wrote
- * any line, `steps` its newest lines (`{ at, text }`), and each lane's `out` is `left out` or `repaired` once a line
- * says so.
+ * What a fix run's log (`<iso> <text>` lines) says of the landing it leads, from its run's newest start or its fall back
+ * to landing alone: `line`, its newest line, and `at`, when it was written (null for none); `steps`, its newest lines
+ * (`{ at, text }`); `batch`, the batch branch once its record says; `lanes`, each branch its `land:` lines merge
+ * (`{ branch, run, commits }`, `run` the first fix run its line names), each lane's `out` `left out` or `repaired` once
+ * a line says so. Null while it rides another run's train (`train: … joins`).
  */
 export const landingOfLog = (lines) => {
   const read = lines.map((l) => {
@@ -71,9 +48,6 @@ export const landingOfLog = (lines) => {
   const joined = read.findLastIndex((l) => JOINS.test(l.text));
   if (joined > alone) return null;
   const from = Math.max(alone, read.findLastIndex((l) => /^scour fix \d+ on /.test(l.text)));
-  const tail = read.slice(from + 1).filter((l) => stageOf(l.text));
-  if (!tail.length) return null;
-  const last = tail.at(-1);
   const after = read.slice(from + 1).filter((l) => l.at.length > 0);
   const named = (branch, token) => token === branch || branch.replace(/^\D+\d+-/, '') === token;
   const outOf = (branch) => {
@@ -85,10 +59,10 @@ export const landingOfLog = (lines) => {
     return marks.includes('left out') ? 'left out' : marks.at(-1) ?? null;
   };
   return {
-    stage: stageOf(last.text), line: last.text, since: tail[0].at, at: after.at(-1).at,
+    line: after.at(-1)?.text ?? null, at: after.at(-1)?.at ?? null,
     steps: after.slice(-STEPS),
-    batch: tail.map((l) => BATCH.exec(l.text)?.[1]).filter(Boolean).at(-1) ?? null,
-    lanes: tail.flatMap((l) => {
+    batch: after.map((l) => BATCH.exec(l.text)?.[1]).filter(Boolean).at(-1) ?? null,
+    lanes: after.flatMap((l) => {
       const m = LANE.exec(l.text);
       return m ? [{ branch: m[1], run: Number(m[3].split(',')[0]), commits: Number(m[2]), out: outOf(m[1]), ...(m[4] ? { area: m[4] } : {}) }] : [];
     }),
@@ -96,62 +70,53 @@ export const landingOfLog = (lines) => {
 };
 
 /**
- * Each landing a live fix run in `list` (`ledgerListOf`'s) leads, newest first: `landingOfLog`'s, with `area` and `run`
- * (its fix run) and `pid`, and each lane's `area`. Before its `land:` lines, its lanes are its own branch and the
- * riders that joined its train, their commit counts null. A run leading the open train whose log shows no landing yet
- * (one started before leaders logged their wait for the merge lock) is `waiting` since the train opened.
+ * Each landing a live fix run in `list` (`ledgerListOf`'s) leads, newest first: its `stage` and `since` from its run's
+ * record, `landingOfLog`'s facts from its log, `area` and `run` (its fix run), `pid`, and each lane's `area`. A run
+ * whose areas each hold a lease is one landing, under its first area's. Before its `land:` lines, its lanes are its own
+ * branch and the riders that joined its train, their commit counts null. A run riding another's train leads none.
  */
-export const landingsIn = (cfg, list) => {
+export const landingsIn = (cfg, list, runs = fixRunsIn(cfg)) => {
   const train = trainOf(cfg);
   const former = formerIdsIn(cfg, cfg.root);
   const byBranch = new Map();
   // A lane names its area; a line from before lanes did is read by its run, which names one area.
   const byRun = new Map(list.filter((l) => l.running?.run != null).map((l) => [l.running.run, l.area]));
-  const found = list.filter((l) => l.running?.does === 'fix').flatMap((l) => {
+  const riding = (l) => train && train.pid !== l.running.pid && train.riders.some((r) => r.area === l.area && r.pid === l.running.pid);
+  const leads = new Map();
+  for (const l of list.filter((x) => x.running?.does === 'fix' && x.running.run != null && !riding(x))) {
+    const run = runNumbered(runs, l.running.run);
+    if (!run || !LANDING_STAGES.includes(run.stage)) continue;
+    const first = areasOfRun(run)[0]?.area;
+    if (!leads.has(run.n) || l.area === first) leads.set(run.n, { l, run });
+  }
+  const found = [...leads.values()].map(({ l, run }) => {
     const path = scourLogOf(cfg, l.id);
     const led = train?.pid === l.running.pid ? [train.leader, ...train.riders] : [];
-    const landing = (existsSync(path) ? landingOfLog(readFileSync(path, 'utf8').split('\n').filter(Boolean)) : null)
-      ?? (led.length && train.open ? { stage: 'boarding', line: 'train: waiting for the merge lock', since: train.at, batch: null, lanes: [] } : null);
-    if (!landing) return [];
+    const log = (existsSync(path) ? landingOfLog(readFileSync(path, 'utf8').split('\n').filter(Boolean)) : null)
+      ?? { line: null, at: null, steps: [], batch: null, lanes: [] };
+    const since = run.record?.landingSince ?? l.running.since;
+    const landing = { ...log, stage: run.stage, since, line: log.line ?? '' };
     for (const r of led) byBranch.set(r.branch, r.area);
     const lanes = landing.lanes.length ? landing.lanes
       : led.length ? led.map((r) => ({ branch: r.branch, commits: null })) : [];
-    const run = l.running.run ?? null;
-    const repairs = run === null ? [] : repairsIn(join(scourStateDirOf(cfg), `fix-${run}`, 'jobs'), landing, former);
-    return [{ ...landing, repairs, area: l.area, run, pid: l.running.pid, lanes: lanes.map((x) => ({ ...x, area: x.area ?? byRun.get(x.run) ?? byBranch.get(x.branch) ?? areaOfBranch(x.branch, former) })) }];
+    const repairs = repairsIn(join(run.dir, 'jobs'), landing, former);
+    return { ...landing, repairs, area: l.area, run: run.n, pid: l.running.pid, lanes: lanes.map((x) => ({ ...x, area: x.area ?? byRun.get(x.run) ?? byBranch.get(x.branch) ?? areaOfBranch(x.branch, former) })) };
   });
-  return oneLandingPerProcess(found).sort((a, b) => b.since.localeCompare(a.since));
-};
-
-/** `landings` with a guided group's, which every member's run reports under the one process landing them all, folded
- *  into its lowest run's: each other member a lane of it, unless one already names its area. */
-export const oneLandingPerProcess = (landings) => {
-  const byPid = new Map();
-  for (const g of landings) byPid.set(g.pid, [...(byPid.get(g.pid) ?? []), g]);
-  return [...byPid.values()].map((group) => {
-    if (group.length === 1) return group[0];
-    const [lead, ...rest] = [...group].sort((a, b) => (a.run ?? Infinity) - (b.run ?? Infinity));
-    const named = new Set(lead.lanes.map((x) => x.area));
-    const branch = lead.lanes[0]?.branch;
-    const members = rest.filter((m) => !named.has(m.area))
-      .map((m) => ({ branch: m.lanes[0]?.branch ?? branch, run: m.run ?? undefined, commits: null, area: m.area }));
-    return { ...lead, lanes: [...lead.lanes, ...members] };
-  });
+  return found.sort((a, b) => b.since.localeCompare(a.since));
 };
 
 const REPAIR_LOG = { conflict: /^repair-conflict-.*\.log$/, capstone: /^repair-capstone(-\d+)?\.log$/ };
-const REPAIRING = /^capstone: \d+ failures/;
 
 /**
  * The repairs a landing waits on, read from its fix run's `jobs` directory, newest first: `{ kind, area, phase, now }`,
  * `kind` `conflict` while it combines (a branch that conflicted with the batch) or `capstone` while it repairs (a branch
  * a red gate's failures were laid at); `phase` `repairing` or, once its log says so, `verifying`; `now` its log's newest
- * `skulkr:` line (`on the fleet as …`), or null. A conflict repair counts from the landing's first line until the
- * landing's newest line reports it done; capstone repairs from the gate's failures until the batch is rebuilt. `area` is
+ * `skulkr:` line (`on the fleet as …`), or null. A conflict repair counts from the landing's start until the landing's
+ * newest line reports it done; capstone repairs from the landing's start while it repairs. `area` is
  * the id the job's area has now, under `former` (`formerIdsIn`'s).
  */
 export const repairsIn = (jobsDir, landing, former = {}) => {
-  const kind = landing.stage === 'combining' ? 'conflict' : landing.stage === 'repairing' && REPAIRING.test(landing.line) ? 'capstone' : null;
+  const kind = landing.stage === 'combining' ? 'conflict' : landing.stage === 'repairing' ? 'capstone' : null;
   if (!kind || !existsSync(jobsDir)) return [];
   const since = Date.parse(landing.since);
   const logs = readdirSync(jobsDir).flatMap((id) => {
@@ -170,15 +135,14 @@ export const repairsIn = (jobsDir, landing, former = {}) => {
   });
 };
 
-/** The areas other than `self` whose live fix run leads a landing that is combining its batch, before it takes the
- *  merge lock. */
+/** The areas other than `self` whose live fix run's record says it is combining its batch, before it takes the merge
+ *  lock. */
 export const combiningIn = (cfg, self) => {
   const dir = scourStateDirOf(cfg);
   if (!existsSync(dir)) return [];
   return readdirSync(dir).filter((id) => id !== self).filter((id) => {
-    if (liveScourOf(cfg, id, 0)?.does !== 'fix') return false;
-    const path = scourLogOf(cfg, id);
-    return existsSync(path) && landingOfLog(readFileSync(path, 'utf8').split('\n').filter(Boolean))?.stage === 'combining';
+    const live = liveScourOf(cfg, id, 0);
+    return live?.does === 'fix' && live.run != null && stageOfRun(cfg, live.run) === 'combining';
   });
 };
 

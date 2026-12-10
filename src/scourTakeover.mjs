@@ -111,7 +111,7 @@ export const takeOverFixRun = async (cfg, root, id, say, env, { waitMs = 90_000 
   const at = new Date().toISOString();
   const session = self.label;
   const by = self.id ?? `pid ${self.pid}`;
-  const { finished: _f, stopped: _s, halted: _h, landing: _l, ...stopped } = readJson(join(run.dir, 'record.json'));
+  const { finished: _f, stopped: _s, halted: _h, landing: _l, stage: _st, landingSince: _ls, ...stopped } = readJson(join(run.dir, 'record.json'));
   const record = { ...stopped, guided: true, guide: { n: batch.n, at }, takenOver: { at, by, fixerCommits: kept } };
   writeJson(join(run.dir, 'record.json'), record, 1);
   holdFor(cfg, id, self, n, lease.batches.slice(0, done + 1));

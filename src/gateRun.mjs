@@ -93,8 +93,10 @@ export const alreadyFailing = async (cfg, logPath, baseline) => {
   return where.every((w) => old.includes(w)) ? where : null;
 };
 
-/** The gate on the batch, in its turn in the fleet queue, which it holds only while it runs. */
-export const gateOnFleet = async ({ cfg, setStep, round, say, ...test }) => {
+/** The gate on the batch, in its turn in the fleet queue, which it holds only while it runs; `setStage` hears `gate` as
+ *  it starts (`land.mjs:batchAndTest`'s). */
+export const gateOnFleet = async ({ cfg, setStep, setStage = (_stage) => {}, round, say, ...test }) => {
+  setStage('gate');
   setStep('fleet-wait');
   const releaseFleet = await waitForFleet(fleetDir(cfg.name), { tenant: cfg.name, round }, {
     onWait: ({ holder, ahead }) => {

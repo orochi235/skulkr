@@ -152,16 +152,21 @@ describe('the landing train', () => {
     expect(said.join('\n')).toMatch(/not waiting for b \(due in ~10 min\)/);
   });
 
-  it('counts a --land run as landing soon until its log reaches its landing', () => {
+  it('counts a --land run as landing soon until its record reaches its train', () => {
     const cfg = cfgIn();
     const dir = join(cfg.state, 'scour', 'b');
     mkdirSync(dir, { recursive: true });
+    mkdirSync(join(cfg.state, 'scour', 'fix-74'), { recursive: true });
     const at = new Date(Date.now() - 1000).toISOString();
     writeFileSync(join(dir, 'lock'), JSON.stringify({ pid: process.pid, at, saturate: 'b', does: 'fix', max: 1, jobs: 'fix-74', landing: true }));
-    writeFileSync(join(dir, 'scour.log'), `${new Date().toISOString()} scour fix 74 on b at abc: landing only\n`);
+    const stage = (s: string) => writeFileSync(join(cfg.state, 'scour', 'fix-74', 'record.json'), JSON.stringify({ run: 74, area: 'b', batches: [], stage: s }));
+    // A run landing again still holds the stage its last landing ended at.
+    stage('ended');
     expect(soonToLandIn(cfg, 'a')).toEqual(['b']);
     expect(soonToLandIn(cfg, 'a', ['b'])).toEqual([]);
-    writeFileSync(join(dir, 'scour.log'), `${new Date().toISOString()} land: scour74-b-b1, 2 commits from fix runs 74, onto main\n`);
+    stage('verifying');
+    expect(soonToLandIn(cfg, 'a')).toEqual(['b']);
+    stage('boarding');
     expect(soonToLandIn(cfg, 'a')).toEqual([]);
   });
 

@@ -330,6 +330,12 @@ lands nothing and records the branch as `ready`, for the repository's own batchi
   repair, each repair's kind, area and its log's newest `skulkr:` line (`capstone repair of core.core.ops: on the fleet
   as weasel-verify-74c03cece7`), from `saturate ls --json`'s `landings[].repairs` (`scourLanding.mjs:repairsIn`). The
   stage badge adds the first repair's step (`repairing · verifying`).
+- **The run's stage** (2026-12-10): the landing writes its run's `stage` on `fix-<N>/record.json` as it reaches each
+  step (`fixRun.mjs:setRunStage`, the only writer): `verifying`, `boarding`, `waiting`, `combining`, `preflight`,
+  `gate`, `repairing`, `merging`, then `landed` or `ended` as the run ends, with `landingSince`, when its landing began.
+  The panel (`landingsIn`), the combining check and the train's `--land` wait read it; the log gives only each
+  landing's lanes, batch and newest lines. A stage left mid-landing by a process that died reads as `ended` once no
+  live lease holds the run, and an old group's stage lives on its lowest member's record, the run it folds into.
 - **After it lands**, the area's fix branches `main` now holds are deleted, so the next run starts from `main`.
 - **Landing train** (2026-11-29, `src/scourTrain.mjs`: two fixes kept landing at once, each gated in turn). The
   first fix run to reach its landing opens `<state>/scour/landing-train.json` and waits while another live fix run is

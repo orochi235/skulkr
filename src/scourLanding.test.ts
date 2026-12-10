@@ -2,23 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { areaOfBranch, combiningIn, landingOfLog, oneLandingPerProcess, repairsIn } from './scourLanding.mjs';
+import { areaOfBranch, combiningIn, landingOfLog, landingsIn, repairsIn } from './scourLanding.mjs';
+import { fixRunsIn } from './scourFixStatus.mjs';
+import { project } from './scourTestKit.ts';
 
 const at = (k: number) => `2026-11-29T10:${String(k).padStart(2, '0')}:00.000Z`;
 const log = (...texts: string[]) => texts.map((t, k) => `${at(k)} ${t}`);
 
 describe('the landing a fix run leads', () => {
-  it('is none until the run reaches its landing', () => {
-    expect(landingOfLog(log('scour fix 47 on a at f5f5, `main`\'s tip: 2 batches', 'batch 1: 3 defects (D1 D2 D3) over 1 files, on `main`\'s tip'))).toBeNull();
-  });
-
-  it("shows a guided run verifying its commits before it boards", () => {
-    expect(landingOfLog(log(
-      'scour fix 229 on a at 5d47, the tip of `scour229-a-b1`: landing only',
-      'verify scour229-a-b1: checking the guided commits before the landing',
-    ))).toMatchObject({ stage: 'verifying', since: at(1) });
-  });
-
   it('reads its lanes, batch and newest step from its land, record, preflight and gate lines', () => {
     const landing = landingOfLog(log(
       'scour fix 47 on a at f5f5: 1 batches',
@@ -29,7 +20,7 @@ describe('the landing a fix run leads', () => {
       'preflight: passed on db17638c58',
     ));
     expect(landing).toMatchObject({
-      stage: 'gate', line: 'preflight: passed on db17638c58', since: at(2), at: at(5), batch: 'batch/2026-11-29-scour47',
+      line: 'preflight: passed on db17638c58', at: at(5), batch:'batch/2026-11-29-scour47',
       lanes: [{ branch: 'scour47-a-b1', commits: 22, out: null }, { branch: 'scour46-b.c-b2', commits: 3, out: null }],
     });
     expect(landing?.steps.map((l: { text: string }) => l.text)).toEqual([
@@ -66,21 +57,6 @@ describe('the landing a fix run leads', () => {
     const lanes = landingOfLog(log('scour fix 7 on b at f5f5: landing only', 'land: scour7-group-b1, 3 commits from fix runs 7, onto main, for b',
       'land: scour7-group-b1, 3 commits from fix runs 7, onto main, for a'))?.lanes;
     expect(lanes?.map((l: { run: number; area?: string }) => [l.run, l.area])).toEqual([[7, 'b'], [7, 'a']]);
-  });
-
-  it('is merging once its gate passes, and while it waits on the main checkout; back at the gate on a failure', () => {
-    const lines = ['scour fix 47 on a at f5f5: 1 batches', 'land: scour47-a-b1, 22 commits from fix runs 47, onto main', 'preflight: skipped on a first gate'];
-    expect(landingOfLog(log(...lines, 'gate: test:batch passed'))?.stage).toBe('merging');
-    expect(landingOfLog(log(...lines, 'gate: test:batch passed', 'land: waiting: the main checkout has uncommitted changes'))?.stage).toBe('merging');
-    expect(landingOfLog(log(...lines, 'gate: every failure left (2) fails on main\'s tip too; landing over them'))?.stage).toBe('merging');
-    expect(landingOfLog(log(...lines, 'gate: test:batch failed (1); its log is x.log'))?.stage).toBe('gate');
-    const passed = [...lines, 'gate: test:batch passed', 'batch: main moved; merged it in at 432cf0d9dc, not testing again'];
-    expect(landingOfLog(log(...passed))?.stage).toBe('merging');
-    expect(landingOfLog(log(...passed, 'land: main fast-forwarded to 432cf0d9dc and pushed to origin'))?.stage).toBe('merging');
-  });
-
-  it('waits on its train before its lanes are merged', () => {
-    expect(landingOfLog(log('scour fix 3 on a: 1 batches', 'train: waiting up to 180s for b, verifying its last batch'))?.stage).toBe('boarding');
   });
 
   it('is none while it rides another run\'s train, and its own once it lands alone', () => {
@@ -127,11 +103,12 @@ describe('the repairs a landing waits on', () => {
     }
   });
 
-  it('names a capstone repair and its newest line from the gate\'s failures until the batch is rebuilt', () => {
+  it('names a capstone repair and its newest line while the landing repairs', () => {
     const jobs = jobsWith('repair-capstone.log', verifyingLog);
     try {
       expect(repairsIn(jobs, repairing)).toEqual([{ kind: 'capstone', area: 'a.b', phase: 'verifying', now: 'on the fleet as weasel-verify-74c03cece7' }]);
-      expect(repairsIn(jobs, { ...repairing, line: 'capstone: rebuilt batch/x with 1 repaired and 0 left out; testing again' })).toEqual([]);
+      expect(repairsIn(jobs, { ...repairing, line: 'repair a.b-b1 capstone on local: 1 commits, 8.9 min; verify passed' })).toHaveLength(1);
+      expect(repairsIn(jobs, { ...repairing, stage: 'preflight' })).toEqual([]);
       expect(repairsIn(jobs, combining)).toEqual([]);
       expect(repairsIn(jobs, repairing, { 'a.b': 'a.renamed' })[0]?.area).toBe('a.renamed');
     } finally {
@@ -140,33 +117,63 @@ describe('the repairs a landing waits on', () => {
   });
 });
 
+/** A state directory where each `run(area, n, record, lines)` is a live fix run `n` on `area` with that record and log. */
+const stateWithRuns = () => {
+  const { cfg } = project();
+  const run = (area: string, n: number, record: object | null, lines: string[] = [], pid = process.pid) => {
+    const dir = join(cfg.state, 'scour', area);
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, 'lock'), JSON.stringify({ pid, at: new Date().toISOString(), saturate: area, does: 'fix', max: 1, jobs: `fix-${n}` }));
+    writeFileSync(join(dir, 'scour.log'), `${log(...lines).join('\n')}\n`);
+    mkdirSync(join(cfg.state, 'scour', `fix-${n}`), { recursive: true });
+    if (record) writeFileSync(join(cfg.state, 'scour', `fix-${n}`, 'record.json'), JSON.stringify({ run: n, areas: [{ area, batches: [] }], ...record }));
+    return { id: area, area, running: { does: 'fix', pid, run: n, since: at(0) } };
+  };
+  return { cfg, run };
+};
+
 describe('the landings combining', () => {
-  it('names each other live fix run whose landing is combining, and none once it has the merge lock', () => {
-    const state = mkdtempSync(join(tmpdir(), 'skulkr-combining-'));
-    try {
-      const cfg = { state, saturate: {} };
-      const runOn = (area: string, ...texts: string[]) => {
-        const dir = join(state, 'scour', area);
-        mkdirSync(dir, { recursive: true });
-        writeFileSync(join(dir, 'lock'), JSON.stringify({ pid: process.pid, at: new Date().toISOString(), saturate: area, does: 'fix', max: 1, jobs: `fix-${area}` }));
-        writeFileSync(join(dir, 'scour.log'), `${log(...texts).join('\n')}\n`);
-      };
-      runOn('a', 'scour fix 1 on a at f5f5: 1 batches', 'train: waiting up to 180s for b');
-      runOn('b', 'scour fix 2 on b at f5f5: 1 batches', 'land: scour2-b-b1, 2 commits from fix runs 2, onto main');
-      runOn('c', 'scour fix 3 on c at f5f5: 1 batches', 'land: scour3-c-b1, 1 commits from fix runs 3, onto main', 'record: .skulkr/scour/c/ committed on batch/x at abc');
-      expect(combiningIn(cfg, 'a')).toEqual(['b']);
-      expect(combiningIn(cfg, 'b')).toEqual([]);
-    } finally {
-      rmSync(state, { recursive: true, force: true });
-    }
+  it('names each other live fix run whose record says it is combining', () => {
+    const { cfg, run } = stateWithRuns();
+    run('a', 1, { stage: 'boarding' });
+    run('b', 2, { stage: 'combining' }, ['land: scour2-b-b1, 2 commits from fix runs 2, onto main']);
+    run('c', 3, { stage: 'preflight' }, ['land: scour3-c-b1, 1 commits from fix runs 3, onto main']);
+    expect(combiningIn(cfg, 'a')).toEqual(['b']);
+    expect(combiningIn(cfg, 'b')).toEqual([]);
   });
 });
 
-describe('a guided group landing', () => {
-  it('is one landing, led by its lowest run, its other members its lanes', () => {
-    const g = (area: string, run: number) => ({ area, run, pid: 7, stage: 'boarding', line: '', since: at(1), batch: null, lanes: [{ branch: 'scour448-group-b1', commits: null, area: null }] });
-    const out = oneLandingPerProcess([g('b', 449), g('a', 448), { ...g('x', 500), pid: 8 }]);
-    expect(out.map((l: { area: string }) => l.area)).toEqual(['a', 'x']);
-    expect(out[0].lanes.map((x: { area: string | null; run?: number }) => [x.area, x.run])).toEqual([[null, undefined], ['b', 449]]);
+describe('the landings live fix runs lead', () => {
+  it("a landing's stage follows its record", () => {
+    const { cfg, run } = stateWithRuns();
+    const list = [run('a', 1, { stage: 'repairing', landingSince: at(1) }, ['scour fix 1 on a at f5f5: 1 batches', 'land: scour1-a-b1, 2 commits from fix runs 1, onto main, for a', 'gate: test:batch passed'])];
+    expect(landingsIn(cfg, list)).toMatchObject([{ stage: 'repairing', since: at(1), run: 1, area: 'a', line: 'gate: test:batch passed', lanes: [{ branch: 'scour1-a-b1', area: 'a' }] }]);
+  });
+
+  it('a run that landed or ended is not listed as landing', () => {
+    const { cfg, run } = stateWithRuns();
+    const lines = ['scour fix 1 on a at f5f5: 1 batches', 'land: scour1-a-b1, 2 commits from fix runs 1, onto main, for a'];
+    for (const stage of ['fixing', 'landed', 'ended']) expect(landingsIn(cfg, [run('a', 1, { stage }, lines)])).toEqual([]);
+    expect(landingsIn(cfg, [run('a', 1, {}, lines)])).toEqual([]);
+    // One whose process died mid-landing reads as ended once its lease is dead.
+    run('a', 1, { stage: 'gate', landingSince: at(1) }, lines);
+    expect(fixRunsIn(cfg)[0].stage).toBe('gate');
+    rmSync(join(cfg.state, 'scour', 'a', 'lock'));
+    expect(fixRunsIn(cfg)[0].stage).toBe('ended');
+  });
+
+  it("is one landing for a run's areas, led by its first area's lease, the others its lanes", () => {
+    const { cfg, run } = stateWithRuns();
+    const record = { stage: 'boarding', landingSince: at(1), areas: [{ area: 'a', batches: [] }, { area: 'b', batches: [] }] };
+    const list = [run('b', 7, record), run('a', 7, record), run('x', 8, { stage: 'gate', landingSince: at(2) })];
+    const out = landingsIn(cfg, list);
+    expect(out.map((l: { area: string; run: number }) => [l.area, l.run])).toEqual([['x', 8], ['a', 7]]);
+  });
+
+  it("leaves out a run riding another's train", () => {
+    const { cfg, run } = stateWithRuns();
+    const list = [run('a', 1, { stage: 'boarding', landingSince: at(1) }), run('b', 2, { stage: 'boarding', landingSince: at(2) }, [], process.ppid)];
+    writeFileSync(join(cfg.state, 'scour', 'landing-train.json'), JSON.stringify({ pid: process.ppid, at: new Date().toISOString(), open: true, leader: { area: 'b', branch: 'scour2-b-b1' }, riders: [{ area: 'a', branch: 'scour1-a-b1', pid: process.pid }], results: {} }));
+    expect(landingsIn(cfg, list).map((l: { area: string }) => l.area)).toEqual(['b']);
   });
 });

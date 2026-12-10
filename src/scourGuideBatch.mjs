@@ -45,7 +45,8 @@ export const guidedVerdictsOf = (guide, commits) => guide.ids.map((id) => {
 
 /** Records open guided run `open`'s current batch on its record, verdicts read from its branch and its cost from its
  *  fixer's transcript (`guidedCost.mjs`; subagent `agent`'s when named, null when none is found); answers the record
- *  written (without `finished` and `landing`, so a landing that went red lands again), the batch's verdicts and commits. */
+ *  written (without `finished`, `landing` and the stage its landing ended at, so a landing that went red lands again),
+ *  the batch's verdicts and commits. */
 export const recordGuideBatch = (open, { cfg, agent, env } = {}) => {
   const { guide } = open;
   const commits = guidedCommitsOf(guide);
@@ -55,7 +56,7 @@ export const recordGuideBatch = (open, { cfg, agent, env } = {}) => {
   const prior = areaOf(open.record, guide.area).batches.find((b) => b.n === guide.n)?.verify;
   const verify = prior?.tip && prior.tip.slice(0, 10) === commits.at(-1)?.sha ? prior : null;
   const batch = { n: guide.n, on: guide.base, defects: guide.defects, verdicts, commits: commits.length, branch: guide.branch, verify, repairs: 0, costUsd: batchCostOf(open, cfg, agent, env), minutes: (Date.now() - started) / 60_000, guided: true };
-  const { finished: _finished, landing: _landing, ...rest } = open.record;
+  const { finished: _finished, landing: _landing, stage: _stage, landingSince: _since, ...rest } = open.record;
   // A run taken over from its fixer keeps the batches the fixer finished.
   const record = withAreaEdited(rest, guide.area, (a) => ({ ...a, batches: [...a.batches.filter((b) => b.n !== guide.n), batch] }));
   writeJson(join(open.dir, 'record.json'), record, 1);

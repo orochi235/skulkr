@@ -4,7 +4,9 @@
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { fixRunsUnder, runStartIn, withBatchesEdited } from './fixRun.mjs';
+import { areasOfRun, fixRunsUnder, runStartIn, withBatchesEdited, withDeadLandingsEnded } from './fixRun.mjs';
+import { heldAlive, leaseAt } from './lease.mjs';
+import { ledgerDirOf } from './ledger.mjs';
 import { openTestFor, openTestOn } from './defectState.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
 import { FLAGGED, scourFlagsOf } from './scourFlags.mjs';
@@ -24,9 +26,16 @@ export const withVerdictsRead = (record) => {
 
 /** Every fix run in the state directory, oldest first, one per run id, an old guided group's members folded into its
  *  lowest: its number, directory, record (null before its first batch ends), the jobs it has out, when it started, and the
- *  rest of a `FixRun` (`fixRun.mjs`), `areas` among them, each with its batches.
+ *  rest of a `FixRun` (`fixRun.mjs`), `areas` among them, each with its batches. A run whose landing's process died
+ *  mid-landing reads as `ended`.
  *  @returns {import('./fixRun.mjs').FixRunEntry[]} */
-export const fixRunsIn = (cfg) => fixRunsUnder(scourStateDirOf(cfg), withVerdictsRead);
+export const fixRunsIn = (cfg) => withDeadLandingsEnded(fixRunsUnder(scourStateDirOf(cfg), withVerdictsRead), (run) => isHeld(cfg, run));
+
+/** Whether a live lease on one of `run`'s areas names its run directory (an old group's member, its own). */
+const isHeld = (cfg, run) => areasOfRun(run).some((a) => {
+  const lease = leaseAt(join(ledgerDirOf(cfg, a.area), 'lock'));
+  return heldAlive(lease) && [`fix-${run.n}`, `fix-${a.run}`].includes(lease.jobs);
+});
 
 /** The latest fix run (a flush) on `ledger` from the `runs` (`fixRunsIn`): its number, when it started, and when it
  *  finished, null while it runs, and the defects its record's batches handed its fixers (`ids`, none before the record);

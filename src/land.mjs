@@ -108,9 +108,10 @@ const mergeCycles = (a, b) => {
  * given, stands in for `repair`: a red result is run again, landing when it passes, and otherwise one fix commit it lays
  * the failures at is reverted on its branch and the batch rebuilt and preflighted again, without the gate, while each
  * test fails fewer. `onGate({ log, red, merged })` hears each gate: its log with what `main` fails too set aside, and
- * the branches it tested.
+ * the branches it tested. `setStage` hears each stage a scour fix run's landing reaches (`fixRun.mjs:LANDING_STAGES`):
+ * `waiting` for the merge lock, `preflight` and `gate`, `repairing`, and `merging` into `main`.
  */
-export const batchAndTest = async ({ cfg, root, git, round, rounds = [round], commit, date, nightDir, branches, results, sweep, outcomes, merge, say, setStep, repair, resolve = /** @type {any} */ (undefined), mayRepair = /** @type {(started: number) => string} */ (() => ''), baseline, checks = /** @type {any} */ (undefined), early = false, lockLabel = `round ${round}`, eject = /** @type {any} */ (undefined), record = /** @type {((tree: string, merged: string[]) => { tip: string, path: string }) | undefined} */ (undefined), leftOut = /** @type {string | null} */ (cfg.state), onLanded = /** @type {(landed: { tip: string, areas: string[] }) => void} */ (() => {}), cleanWaitMs = 0, onGate = /** @type {(gate: { log: string, red: boolean, merged: string[] }) => void} */ (() => {}) }) => {
+export const batchAndTest = async ({ cfg, root, git, round, rounds = [round], commit, date, nightDir, branches, results, sweep, outcomes, merge, say, setStep, repair, resolve = /** @type {any} */ (undefined), mayRepair = /** @type {(started: number) => string} */ (() => ''), baseline, checks = /** @type {any} */ (undefined), early = false, lockLabel = `round ${round}`, eject = /** @type {any} */ (undefined), record = /** @type {((tree: string, merged: string[]) => { tip: string, path: string }) | undefined} */ (undefined), leftOut = /** @type {string | null} */ (cfg.state), onLanded = /** @type {(landed: { tip: string, areas: string[] }) => void} */ (() => {}), cleanWaitMs = 0, onGate = /** @type {(gate: { log: string, red: boolean, merged: string[] }) => void} */ (() => {}), setStage = /** @type {(stage: string) => void} */ (() => {}) }) => {
   const idOf = cfg.names.idOf;
   const fixCommits = new Map(results.map((a) => [a.id, a.fixCommits]));
   const main = cfg.git.main;
@@ -176,6 +177,7 @@ export const batchAndTest = async ({ cfg, root, git, round, rounds = [round], co
   let { batch, tip: recorded } = await build();
 
   setStep('merge-wait');
+  setStage('waiting');
   const lockAbout = { round, label: lockLabel };
   let release = await waitForMerge(cfg.state, lockAbout, { say, setStep });
   try {
@@ -196,6 +198,7 @@ export const batchAndTest = async ({ cfg, root, git, round, rounds = [round], co
     const step = eject ? 'eject' : 'capstone';
     for (;;) {
       const tag = `${early ? EARLY.replace('-', '.') : ''}${cycles === 0 ? '' : cycles === 1 ? `.${step}` : `.${step}${cycles}`}`;
+      setStage(checks ? 'preflight' : 'gate');
       // A check the batch fails only by a cap (a file's size) is fitted before the gate rather than failing it.
       const fitted = cfg.gate.fit?.({ root, tree: batch.tree });
       if (fitted) {
@@ -206,7 +209,7 @@ export const batchAndTest = async ({ cfg, root, git, round, rounds = [round], co
         cfg, checks, batch, tip: recorded, rerun, tag, say, gateless: ejectedLast, unchecked,
         // The first cycle's repairs start beside `main`'s check rather than after it (`repairCapstone`'s `mainLater`).
         deferMain: Boolean(repair && !eject && cycles === 0),
-        gate: (extra) => gateOnFleet({ cfg, root, batch, nightDir, merge, say, setStep, round, tip: recorded, rebuild: build, tag, extra }),
+        gate: (extra) => gateOnFleet({ cfg, root, batch, nightDir, merge, say, setStep, setStage, round, tip: recorded, rebuild: build, tag, extra }),
       });
       unchecked = '';
       batch = tested.batch ?? batch;
@@ -214,6 +217,7 @@ export const batchAndTest = async ({ cfg, root, git, round, rounds = [round], co
       if (tested.mainLater) {
         if (failuresIn(tested.log, cfg.gate)) {
           setStep('repair');
+          setStage('repairing');
           beside = repairCapstone({ cfg, root, round, rounds, commit, batch, logPath: tested.log, repair, say, mayRepair, attempt: 1, mainLater: tested.mainLater });
         }
         Object.assign(tested, await tested.mainLater);
@@ -236,6 +240,7 @@ export const batchAndTest = async ({ cfg, root, git, round, rounds = [round], co
       cycles += 1;
       if (eject) {
         setStep('eject');
+        setStage('repairing');
         const got = await eject({ batch, tip: tested.tip ?? recorded, logPath: own, landing, say });
         if (got.flaky) {
           flaky = failures;
@@ -253,6 +258,7 @@ export const batchAndTest = async ({ cfg, root, git, round, rounds = [round], co
         continue;
       }
       setStep('repair');
+      setStage('repairing');
       const repairing = beside ?? repairCapstone({ cfg, root, round, rounds, commit, batch, logPath: own, repair, say, mayRepair, attempt: cycles });
       // A landing that waits lands while these repair, and this one takes the lock back next (README "merge" step).
       const lent = await lendMergeLock(cfg.state, lockAbout, release, repairing, { say, setStep, prefix: 'capstone' });
@@ -298,6 +304,7 @@ export const batchAndTest = async ({ cfg, root, git, round, rounds = [round], co
       return `red${tried}; its branches wait for the round's batch`;
     } else if (tested.report) return `${tested.report}${tried}`;
     removeWorktree(root, batch.tree);
+    setStage('merging');
     if (!merge) return `green; --no-merge, so ${cfg.git.main} is untouched and ${batch.name} and its branches are kept${tried}`;
     if (cleanWaitMs) await waitForMainCheckout(root, cfg.git.main, { ms: cleanWaitMs, say, tip: tested.tip });
     let result = fastForwardMain(root, tested.tip, cfg.git.main);

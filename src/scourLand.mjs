@@ -5,7 +5,7 @@
  * whose batches it carries, and rewrites the defect registry; it neither retries rounds' left-out branches nor leaves
  * its own for them, since a branch that does not land stays the area's newest and the next fix run stacks on it.
  */
-import { appendFileSync, mkdirSync, writeFileSync, cpSync, existsSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { appendFileSync, mkdirSync, writeFileSync, existsSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { gitIn } from './batch.mjs';
 import { capstoneRepairer } from './capstone.mjs';
@@ -66,7 +66,9 @@ export const commitFixRecord = (cfg, tree, { runs, areas }) => {
     const read = withRevertedShasRead(record, reverted);
     // The run's own copy too, which the fix queue reads, so a reverted defect is open again there.
     if (read !== record) writeJson(from, read, 1);
-    cpSync(from, join(tree, to, 'record.json'));
+    // Its stage is the live landing's, which the committed copy would only ever show mid-landing.
+    const { stage: _s, landingSince: _l, ...committed } = read;
+    writeJson(join(tree, to, 'record.json'), committed, 1);
     return to;
   });
   for (const area of areas) {
@@ -101,8 +103,8 @@ export const riderLandedIn = (git, r, mainTip) => [r.branch, r.tip].some((ref) =
  * (`scourTrain.mjs`), else leads one, landing every rider's branch in the same batch; `train: false` lands alone.
  * `waitMs` is how long a leader waits for runs about to land (a spot fix's 0), and only for those `runner`'s job
  * listing says are due within it (`etasOf`); it waits for the merge lock regardless.
- * `onGate` hears each gate this process runs (`batchAndTest`'s). Answers the landing's report, as a round's batch step
- * words it.
+ * `onGate` hears each gate this process runs (`batchAndTest`'s), and `ctx.setStage`, where given, each stage the landing
+ * reaches. Answers the landing's report, as a round's batch step words it.
  */
 export const landFixBranch = async ({ ctx, cfg, root, area, branch, runs, say, train = true, waitMs = (cfg.saturate.landWait ?? 0) * 1000, pollMs, runner = null, lanes: extra = [], onGate = undefined }) => {
   const git = gitIn(root);
@@ -112,6 +114,7 @@ export const landFixBranch = async ({ ctx, cfg, root, area, branch, runs, say, t
   if (!train || cfg.saturate.trains === false) return landBranches({ ctx, cfg, root, onGate, lanes: own, runs, say });
   const leader = extra.length ? null : trainOf(cfg);
   if (leader && await joinTrain(cfg, { area, branch, tip })) {
+    ctx.setStage?.('boarding');
     say(`train: ${branch} joins ${leader.leader.area}'s landing (pid ${leader.pid})`);
     const result = await awaitResult(cfg, area, leader, { pollMs });
     if (result?.landed) return `landed with ${leader.leader.area}: ${result.report}`;
@@ -121,6 +124,7 @@ export const landFixBranch = async ({ ctx, cfg, root, area, branch, runs, say, t
     return landBranches({ ctx, cfg, root, onGate, lanes: [{ area, branch }], runs: fixRunsIn(cfg), say });
   }
   if (!await openTrain(cfg, { area, branch })) return landBranches({ ctx, cfg, root, onGate, lanes: own, runs, say });
+  ctx.setStage?.('boarding');
   let freeFleet = () => {};
   try {
     const waited = { soon: 0, lock: 0, combining: 0, fleet: 0 };
@@ -221,6 +225,8 @@ export const restoreBranch = (git, branch, tip, main = 'main') => {
  * deletes each area's fix branches `main` then holds.
  */
 const landBranches = async ({ ctx, cfg, root, lanes, runs, say, onGate }) => {
+  const setStage = ctx.setStage ?? (() => {});
+  setStage('combining');
   const scour = scourCfgOf(cfg);
   const git = gitIn(root);
   const main = cfg.git.main;
@@ -261,6 +267,7 @@ const landBranches = async ({ ctx, cfg, root, lanes, runs, say, onGate }) => {
     lockLabel: label,
     cleanWaitMs: (cfg.saturate.landCleanWait ?? 0) * 1000,
     onGate,
+    setStage,
   });
   noteCarriedLandings(git, main, read, runs, round, report);
   for (const { area } of read) {

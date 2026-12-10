@@ -1,8 +1,8 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { fixRunsUnder, runOfArea } from './fixRun.mjs';
+import { fixRunsUnder, runOfArea, setRunStage, stageOfRun } from './fixRun.mjs';
 import { fixStatusesFor } from './scourFixStatus.mjs';
 
 let dir = '';
@@ -56,5 +56,24 @@ describe('fix runs', () => {
     const [run] = fixRunsUnder(dir);
     expect(run.areas.map((a) => [a.area, a.size, a.landing])).toEqual([['p', 2, null], ['q', 5, 'main merged x']]);
     expect(run.stage).toBe('gate');
+  });
+
+  it('reads a record from before stages that finished without landing as ended', () => {
+    put(5, { run: 5, area: 'a', batches: [], finished: '2026-12-01T00:00:00Z', landing: 'red: batch/x kept' });
+    expect(fixRunsUnder(dir)[0].stage).toBe('ended');
+  });
+
+  it("writes an old group's stage on its lowest member's record, which its folded run reads", () => {
+    const state = join(dir, 'state');
+    const scour = join(state, 'scour');
+    const group = [{ run: 10, area: 'x' }, { run: 11, area: 'y' }];
+    for (const g of group) {
+      mkdirSync(join(scour, `fix-${g.run}`), { recursive: true });
+      writeFileSync(join(scour, `fix-${g.run}`, 'record.json'), JSON.stringify({ run: g.run, area: g.area, guided: true, group, batches: [] }));
+    }
+    setRunStage({ state }, 11, 'gate');
+    expect(fixRunsUnder(scour)[0]).toMatchObject({ n: 10, stage: 'gate' });
+    expect(stageOfRun({ state }, 11)).toBe('gate');
+    expect(JSON.parse(readFileSync(join(scour, 'fix-11', 'record.json'), 'utf8')).stage).toBeUndefined();
   });
 });

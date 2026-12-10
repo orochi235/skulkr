@@ -18,11 +18,6 @@ const baseOf = (git, commit, cfg) => {
 /** The guided batch of `record` with a branch, newest first; undefined for none. */
 const guidedBatchOf = (record, id) => areaOf(record, id).batches.filter((b) => b.guided && b.branch).at(-1);
 
-/**
- * Verifies `record`'s guided batch at its branch's tip, on `ctx`'s frozen tree moved to the batch's base and back.
- * Answers null where there is nothing to verify (no guided batch, no verify configured, or one already passed at this
- * tip); else the verdict, also kept on the batch as `verify` with the `tip` it checked.
- */
 /** Where a guided branch's commits are replayed from: the batch's base `on`, or, for a branch that merged `main`, the
  *  `main` it merged, so the patches are the branch's own commits and not `main`'s. */
 export const guidedBaseOf = (git, on, tip, main) => (git('rev-list', '--merges', `${on}..${tip}`) ? git('merge-base', tip, main) : on);
@@ -38,12 +33,19 @@ export const guidedPatchesOf = (git, on, tip, main) => {
   return git('format-patch', '--stdout', `${base}..${squash}`);
 };
 
+/**
+ * Verifies `record`'s guided batch at its branch's tip, on `ctx`'s frozen tree moved to the batch's base and back.
+ * Answers null where there is nothing to verify (no guided batch, no verify configured, or one already passed at this
+ * tip); else the verdict, also kept on the batch as `verify` with the `tip` it checked. The run's stage is `verifying`
+ * meanwhile (`ctx.setStage`).
+ */
 export const verifyGuidedBatch = async (ctx, record, runDir, id, attempt = 1) => {
   const b = guidedBatchOf(record, id);
   if (!b || !verifyOf(ctx.cfg)) return null;
   const git = gitIn(ctx.root);
   const tip = git('rev-parse', `${b.branch}^{commit}`);
   if (b.verify?.ok && b.verify.tip === tip) return null;
+  ctx.setStage?.('verifying');
   const back = { commit: ctx.commit, base: ctx.base, frozenTree: ctx.frozenTree };
   const frozen = gitIn(ctx.frozen);
   // Batches stack, each on the last one's tip, so the run's first guided batch's base starts every guided commit.

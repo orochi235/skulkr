@@ -5,7 +5,9 @@
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { readJson, writeJson } from './json.mjs';
 import { landed } from './scourCycles.mjs';
+import { scourStateDirOf } from './scourPaths.mjs';
 
 /**
  * An area of a run: `run` and `dir` are the run number and directory holding its record and jobs, the run's own but
@@ -68,8 +70,48 @@ export const withBatchesEdited = (record, edit) => {
   return each(record);
 };
 
-/** A run's stage as far as its record says: `landed` once main took it, else `fixing`. */
-const stageOf = (record) => record?.stage ?? (landed(record?.landing) ? 'landed' : 'fixing');
+/** The stages a run's landing writes (`setRunStage`) between `fixing` and its end, `landed` or `ended`, in order. */
+export const LANDING_STAGES = ['verifying', 'boarding', 'waiting', 'combining', 'preflight', 'gate', 'repairing', 'merging'];
+
+/** A run's stage as far as its record says: the one its landing wrote, or for a record from before stages were, `landed`
+ *  once main took it, `ended` once it finished, else `fixing`. */
+const stageOf = (record) => record?.stage ?? (landed(record?.landing) ? 'landed' : record?.finished ? 'ended' : 'fixing');
+
+/** The directory under `stateDir` holding run `n`'s record and stage: `fix-<n>`, or for an old group's member, the
+ *  lowest member's that exists, as `foldGroups` folds it. */
+const recordDirOf = (stateDir, n) => {
+  const own = join(stateDir, `fix-${n}`);
+  const group = readJson(join(own, 'record.json'))?.group;
+  if (!Array.isArray(group)) return own;
+  const lowest = Math.min(...group.map((g) => g.run).filter((m) => existsSync(join(stateDir, `fix-${m}`))));
+  return Number.isFinite(lowest) ? join(stateDir, `fix-${lowest}`) : own;
+};
+
+/** Run `n`'s stage as its record says, `fixing` before it has one. */
+export const stageOfRun = (cfg, n) => stageOf(readJson(join(recordDirOf(scourStateDirOf(cfg), n), 'record.json')));
+
+/** Writes `stage` on run `n`'s record, and `landingSince`, when its landing began, as a landing stage follows any other;
+ *  nothing before the run has a record. The only writer of a run's stage. */
+export const setRunStage = (cfg, n, stage) => {
+  const path = join(recordDirOf(scourStateDirOf(cfg), n), 'record.json');
+  const record = readJson(path);
+  if (!record) return;
+  const landing = LANDING_STAGES.includes(stage);
+  const since = landing && LANDING_STAGES.includes(record.stage) ? record.landingSince : landing ? new Date().toISOString() : record.landingSince;
+  writeJson(path, { ...record, stage, ...(since ? { landingSince: since } : {}) }, 1);
+};
+
+/** Writes `record` as the record in run directory `dir`, keeping the stage `setRunStage` wrote there. */
+export const writeRunRecord = (dir, record) => {
+  const path = join(dir, 'record.json');
+  const { stage: _s, landingSince: _l, ...rest } = record;
+  const { stage, landingSince } = readJson(path) ?? {};
+  writeJson(path, { ...rest, ...(stage ? { stage } : {}), ...(landingSince ? { landingSince } : {}) }, 1);
+};
+
+/** `runs` with each run a landing stage outlived the process landing it read as `ended`: `held(run)` says whether a live
+ *  lease still holds it. */
+export const withDeadLandingsEnded = (runs, held) => runs.map((r) => (LANDING_STAGES.includes(r.stage) && !held(r) ? { ...r, stage: 'ended' } : r));
 
 /**
  * Fix run `n` in `dir`, null where `dir` is no run. Its entry carries the run's number, directory and `record` (null

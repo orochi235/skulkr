@@ -12,7 +12,7 @@ import { announceWait, heldAlive, leaseAt, waitForLease } from './lease.mjs';
 import { mergeLock } from './runs.mjs';
 import { freeHandedFleet } from './fleet.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
-import { areaOf } from './fixRun.mjs';
+import { LANDING_STAGES, areaOf, stageOfRun } from './fixRun.mjs';
 
 const trainFileOf = (cfg) => join(scourStateDirOf(cfg), 'landing-train.json');
 const trainLockOf = (cfg) => join(scourStateDirOf(cfg), 'landing-train.lock');
@@ -53,15 +53,15 @@ export const isLanding = (cfg, area) => {
   return live.landing || (Number.isInteger(live.max) && batchesBackOf(live.runDir, area) >= live.max);
 };
 
-/** The areas other than `self` and `riders` whose live fix run `landsSoon`, or is a `--land` run whose log has not yet
- *  reached its landing (a `train:` or `land:` line), since it goes straight there. */
+/** The areas other than `self` and `riders` whose live fix run `landsSoon`, or is a `--land` run whose record has not yet
+ *  reached its landing's train (`boarding` or past), since it goes straight there. */
 export const soonToLandIn = (cfg, self, riders = []) => {
   const dir = scourStateDirOf(cfg);
   if (!existsSync(dir)) return [];
   return readdirSync(dir).filter((id) => id !== self && !riders.includes(id)).filter((id) => {
     const live = liveScourOf(cfg, id, 0);
     if (live?.does !== 'fix' || !live.run) return false;
-    if (live.landing) return !(liveScourOf(cfg, id, 50)?.log ?? []).some((l) => /^\S+ (train|land):/.test(l));
+    if (live.landing) return !LANDING_STAGES.slice(LANDING_STAGES.indexOf('boarding')).includes(stageOfRun(cfg, live.run));
     return landsSoon({ max: live.max, done: batchesBackOf(live.runDir, id), steps: live.jobs.map((j) => j.step ?? '') });
   });
 };
