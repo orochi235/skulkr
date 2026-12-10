@@ -9,6 +9,12 @@ Open work on skulkr. Each entry says when it closes.
   them, and it is null for 150 of 205 guided runs (all before 2026-12-07). Closes when each batch records its models
   and `scour ls` or the dashboard sums cost per defect fixed by model.
 
+- [ ] (P2) A commit on weasel `main` outside any fix run whose trailer is a bare `Defect: D27` closes nothing: with no
+  area the registry can't place it, so the defect stays open and the next fixer finds it already fixed. Guided fix 687
+  (2026-12-10) found ten such in labkit (7b13e869cd, b184735be1, 0879e02f7c among them) and they were ruled `fixed` by
+  hand. Closes when the registry places a bare trailer by the area holding the commit's changed files, or a commit hook
+  refuses one.
+
 - [ ] (P2) A guided group's member is still a plain fix run to `scour fix` (2026-12-07, found building groups,
   `src/scourGuideGroup.mjs`): `scour fix <member> --land` lands that area alone, and after a failed group landing a new
   `scour fix <member>` stacks on the group branch, carrying the other areas' fixes into its own. Closes when `scour fix`
