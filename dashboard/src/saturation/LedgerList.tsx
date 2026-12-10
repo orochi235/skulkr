@@ -29,12 +29,12 @@ const treeNodeOf = (n: LedgerTreeNode): TreeNode => ({
   label: <RowLabel id={n.children.length ? groupPickOf(n.id) : n.id} label={n.label} leaf={!n.children.length} within={n.within} />,
   textValue: n.label,
   tooltip: n.ledgers === 0 ? `${n.id}: no ledger yet${n.within ? `, nor any of the ${n.within} areas within it` : ''}`
-    : `${n.ledger ? n.id : `everything under ${n.id}`}: ${n.defects} defects (${n.open} open, ${n.fixed} fixed), ${estimate(n.unseen, 0)} unseen, ${usd(n.costUsd)}`,
+    : `${n.ledger ? n.id : `everything under ${n.id}`}: ${n.defects.toLocaleString()} defects (${n.open.toLocaleString()} open, ${n.fixed.toLocaleString()} fixed), ${estimate(n.unseen, 0)} unseen, ${usd(n.costUsd)}`,
   trailing: (
     <span className={`${s.figures} ${s.values}${n.children.length ? '' : ` ${s.leaf}`}`}>
-      <span className={`${s.open} ${toneClassOf('found')}`}>{n.ledgers === 0 ? '–' : n.open || ''}</span>
+      <span className={`${s.open} ${toneClassOf('found')}`}>{n.ledgers === 0 ? '–' : (n.open ? n.open.toLocaleString() : '')}</span>
       <span className={s.unseen}>{estimate(n.unseen, 0)}</span>
-      <span className={`${s.fixed} ${toneClassOf('fixed')}`}>{n.ledgers === 0 ? '–' : n.fixed || ''}</span>
+      <span className={`${s.fixed} ${toneClassOf('fixed')}`}>{n.ledgers === 0 ? '–' : (n.fixed ? n.fixed.toLocaleString() : '')}</span>
     </span>
   ),
   ...(n.children.length ? { children: n.children.map(treeNodeOf) } : {}),

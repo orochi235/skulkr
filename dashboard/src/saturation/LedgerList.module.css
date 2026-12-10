@@ -56,8 +56,10 @@
 .head .unseen { color: var(--sk-estimate); }
 
 /* Sized by the figures' font, so the smaller header's columns line up with theirs. */
-.open,
-.fixed { inline-size: calc(2.4 * var(--figure-size)); }
+.open { inline-size: calc(2.4 * var(--figure-size)); }
+
+/* Room for a count past a thousand, separator and all. */
+.fixed { inline-size: calc(3.6 * var(--figure-size)); }
 
 .unseen { inline-size: calc(3.6 * var(--figure-size)); }
 
