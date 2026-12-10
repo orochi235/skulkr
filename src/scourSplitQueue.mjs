@@ -7,7 +7,7 @@ import { liveScourOf } from './delveLive.mjs';
 import { ledgerOf } from './ledger.mjs';
 import { cutOf, drainCut, liveDrainOf, startDrainOf, withRunFirst, withStamps, writeCut } from './scourCut.mjs';
 import { openTestFor } from './scourFixQueue.mjs';
-import { fixRunsIn, registryFixedIn } from './scourFixStatus.mjs';
+import { fixRunsIn } from './scourFixStatus.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
 import { rulingsUnder } from './scourRulings.mjs';
 import { pendingSplitsAt, splitPendingIn } from './scourSplit.mjs';
@@ -29,7 +29,7 @@ export const splitQueueIn = (cfg, root) => {
   const rulings = rulingsUnder(cfg, root);
   const rows = pending.map(({ parent, parts }) => {
     const ledger = ledgerOf(cfg, parent);
-    const open = openTestFor(ledger, runs, registryFixedIn(registryLinesOf(ledger, registered)), rulings);
+    const open = openTestFor(ledger, runs, registryLinesOf(ledger, registered), rulings);
     return { area: parent, parts, open: ledger.defects.filter(open).length, held: holderOf(cfg, parent) };
   });
   return withRunFirst(rows, cutOf(cfg, 'split'));

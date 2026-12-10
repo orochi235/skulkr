@@ -7,7 +7,7 @@ import { existsSync, readdirSync, renameSync } from 'node:fs';
 import { freezeCommitOf, ledgerDirOf, ledgerOf, withLedgerHeld, writeLedger } from './ledger.mjs';
 import { emptyScourLedgerAt, scourAreasAt } from './scourAreas.mjs';
 import { fixQueueOf, openTestFor, writeFixQueue } from './scourFixQueue.mjs';
-import { fixRunsIn, registryFixedIn } from './scourFixStatus.mjs';
+import { fixRunsIn } from './scourFixStatus.mjs';
 import { appendHistory } from './scourHistory.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
 import { rulingsUnder } from './scourRulings.mjs';
@@ -154,7 +154,7 @@ export const carryPendingIn = async (cfg, root, { only = [], into, commit = free
   let read;
   const isOpenOf = (ledger) => {
     read ??= { runs: fixRunsIn(cfg), registered: registeredIn(cfg, root), rulings: rulingsUnder(cfg, root) };
-    return openTestFor(ledger, read.runs, registryFixedIn(registryLinesOf(ledger, read.registered)), read.rulings);
+    return openTestFor(ledger, read.runs, registryLinesOf(ledger, read.registered), read.rulings);
   };
   const isDonor = (d) => (!only.length || only.includes(d.id)) && (!into || d.to.includes(into));
   const chosen = carryPlanOf(liveLedgersOf(cfg), areas, parents, isOpenOf, { isDonor }).donors;

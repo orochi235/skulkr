@@ -32,22 +32,22 @@ describe('scour rule', () => {
     expect(git('status', '--porcelain')).toBe('');
     expect(readFileSync(join(root, rulingsFileOf(cfg)), 'utf8').trim().split('\n')).toHaveLength(3);
 
-    const shelf = fixShelfOf(cfg, ledger, runs, {}, new Set(), null, rulingsOn(ledger, rulingsUnder(cfg, root)));
+    const shelf = fixShelfOf(cfg, ledger, runs, {}, new Map(), null, rulingsOn(ledger, rulingsUnder(cfg, root)));
     expect(shelf?.statuses.D1).toMatchObject({ status: 'not a defect', verified: true, verdict: 'question', why: 'by design', run: 1 });
     expect(shelf?.statuses.D2).toMatchObject({ status: 'filed', why: 'needs a design (filed in docs/TODO.md)', ruled: { ruling: 'filed', in: 'docs/TODO.md' } });
     expect(shelf?.statuses.D3).toMatchObject({ status: 'flagged', verdict: 'question' });
     expect(shelf?.statuses.D4).toMatchObject({ status: 'question' });
     // D3 back to fix and D4 still a question are open; dismissed D1 and filed D2 are not.
-    expect(fixWorkOf(cfg, 'src', runs, new Set(), rulingsUnder(cfg, root))?.open).toBe(2);
+    expect(fixWorkOf(cfg, 'src', runs, new Map(), rulingsUnder(cfg, root))?.open).toBe(2);
   });
 
   it('closes a defect ruled fixed outside a fix run, naming the commit', () => {
     const { cfg, root, ledger, run } = setUp();
     const runs = [run(1, '2026-01-01T00:00:00.000Z')];
     ruleDefects(cfg, root, ledger, ['D1', 'D2'], 'fixed', { why: 'fixed by hand', where: 'weasel abc1234' }, () => {});
-    const shelf = fixShelfOf(cfg, ledger, runs, {}, new Set(), null, rulingsOn(ledger, rulingsUnder(cfg, root)));
+    const shelf = fixShelfOf(cfg, ledger, runs, {}, new Map(), null, rulingsOn(ledger, rulingsUnder(cfg, root)));
     expect(shelf?.statuses.D1).toMatchObject({ status: 'fixed', verified: true, why: 'fixed by hand (fixed in weasel abc1234)', ruled: { ruling: 'fixed', in: 'weasel abc1234' } });
-    expect(fixWorkOf(cfg, 'src', runs, new Set(), rulingsUnder(cfg, root))?.open).toBe(2);
+    expect(fixWorkOf(cfg, 'src', runs, new Map(), rulingsUnder(cfg, root))?.open).toBe(2);
   });
 
   it('gives way to a fix run started after it, and the last ruling on a defect stands', () => {
@@ -56,16 +56,16 @@ describe('scour rule', () => {
     ruleDefects(cfg, root, ledger, ['D1'], 'fix', { why: 'second', where: undefined }, () => {});
     const rulings = rulingsOn(ledger, rulingsUnder(cfg, root));
     expect(rulings.D1).toMatchObject({ ruling: 'fix', why: 'second' });
-    const later = fixShelfOf(cfg, ledger, [run(2, '2999-01-01T00:00:00.000Z')], {}, new Set(), null, rulings);
+    const later = fixShelfOf(cfg, ledger, [run(2, '2999-01-01T00:00:00.000Z')], {}, new Map(), null, rulings);
     expect(later?.statuses.D1).toMatchObject({ status: 'question', run: 2 });
   });
 
   it('leaves a batch out in a run that has no record yet holding what it was handed, whatever was ruled since', () => {
     const { cfg, root, ledger } = setUp();
     const live = { n: 2, dir: '/nowhere', jobs: ['src~b1'], record: null, started: '2026-01-01T00:00:00.000Z' };
-    const before = fixShelfOf(cfg, ledger, [live], {}, new Set(), null, {});
+    const before = fixShelfOf(cfg, ledger, [live], {}, new Map(), null, {});
     ruleDefects(cfg, root, ledger, ['D1'], 'dismiss', { why: 'by design', where: undefined }, () => {});
-    const shelf = fixShelfOf(cfg, ledger, [live], {}, new Set(), null, rulingsOn(ledger, rulingsUnder(cfg, root)));
+    const shelf = fixShelfOf(cfg, ledger, [live], {}, new Map(), null, rulingsOn(ledger, rulingsUnder(cfg, root)));
     expect(before?.statuses.D1).toMatchObject({ status: 'fixing', run: 2 });
     expect(shelf?.statuses.D1).toMatchObject({ status: 'fixing', run: 2 });
   });
@@ -73,7 +73,7 @@ describe('scour rule', () => {
   it('lists what still awaits a ruling, and nothing once every defect is ruled', () => {
     const { cfg, root, ledger, run } = setUp();
     const runs = [run(1, '2026-01-01T00:00:00.000Z')];
-    const shelf = () => fixShelfOf(cfg, ledger, runs, {}, new Set(), null, rulingsOn(ledger, rulingsUnder(cfg, root)));
+    const shelf = () => fixShelfOf(cfg, ledger, runs, {}, new Map(), null, rulingsOn(ledger, rulingsUnder(cfg, root)));
     ruleDefects(cfg, root, ledger, ['D1', 'D2', 'D3'], 'dismiss', { why: 'by design', where: undefined }, () => {});
     expect(heldIn(ledger, shelf())).toEqual(['D4  question (fix run 1): claim 4', '    where: src/f.ts:4', '    fixer: which way?']);
     ruleDefects(cfg, root, ledger, ['D4'], 'dismiss', { why: 'by design', where: undefined }, () => {});

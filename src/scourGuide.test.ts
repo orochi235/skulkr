@@ -53,13 +53,13 @@ describe('skulkr scour drive', () => {
     const live = liveScourOf(cfg, 'src');
     expect(live).toMatchObject({ does: 'fix', guided: true, max: 1, batches: [{ n: 1, ids: ['D1', 'D2'] }], spentUsd: null });
     const ledger = JSON.parse(readFileSync(join(cfg.state, 'scour', 'src', 'ledger.json'), 'utf8'));
-    expect(fixShelfOf(cfg, ledger, undefined, {}, new Set(), live!.batches)!.statuses).toMatchObject({ D1: { stage: 'analyzing' }, D2: { stage: 'analyzing' } });
+    expect(fixShelfOf(cfg, ledger, undefined, {}, new Map(), live!.batches)!.statuses).toMatchObject({ D1: { stage: 'analyzing' }, D2: { stage: 'analyzing' } });
 
     await guide('src', 'say', 'taking up D1');
     expect(guidedCommittedAtIn(join(r.dir, 'jobs', 'src~b1'))).toBeNull();
     commit(r.guide.tree, 'a.ts', 'fix one\n\nDefect: src D1');
     expect(Date.now() - guidedCommittedAtIn(join(r.dir, 'jobs', 'src~b1'))!).toBeLessThan(60_000);
-    const shelf = fixShelfOf(cfg, ledger, undefined, {}, new Set(), live!.batches)!;
+    const shelf = fixShelfOf(cfg, ledger, undefined, {}, new Map(), live!.batches)!;
     expect(shelf.statuses).toMatchObject({ D1: { stage: 'written' }, D2: { stage: 'analyzing' } });
     expect(commitsIn(join(r.dir, 'jobs', 'src~b1'))).toEqual({ done: 1, of: 2 });
     expect(liveScourOf(cfg, 'src')!.jobs[0].line).toBe('skulkr: says: taking up D1');

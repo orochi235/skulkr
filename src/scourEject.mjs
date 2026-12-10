@@ -16,7 +16,7 @@ import { trailerDefectsOf } from './progress.mjs';
 import { stripAnsi } from './ansi.mjs';
 import { revertOn } from './scourEjectRevert.mjs';
 import { commitsNamedIn } from './scourEjectWhere.mjs';
-import { openTestFor, registryFixedIn, registryLinesIn } from './scourFixStatus.mjs';
+import { openTestFor, registryLinesIn } from './scourFixStatus.mjs';
 
 export const ejectedLogOf = (cfg) => join(cfg.state, 'scour', 'ejected.jsonl');
 
@@ -54,8 +54,8 @@ export const ejectedListedIn = (cfg, list, runs, rulings) => {
   return ejectedOpenIn(cfg, (area, id) => {
     if (!tests.has(area)) {
       const ledger = ledgerOf(cfg, area);
-      const elsewhere = registryFixedIn(registryLinesIn(list.find((l) => l.id === area)?.defects ?? []));
-      tests.set(area, ledger ? { ledger, open: openTestFor(ledger, runs, elsewhere, rulings) } : null);
+      const lines = registryLinesIn(list.find((l) => l.id === area)?.defects ?? []);
+      tests.set(area, ledger ? { ledger, open: openTestFor(ledger, runs, lines, rulings) } : null);
     }
     const t = tests.get(area);
     const d = t?.ledger.defects.find((x) => x.id === id);

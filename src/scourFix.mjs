@@ -23,7 +23,7 @@ import { scourStateDirOf } from './scourPaths.mjs';
 import { stackBranchFor } from './scourFixBase.mjs';
 import { createRepairLayer } from './scourFixLay.mjs';
 import { clearedIn, rulingsOn, rulingsUnder } from './scourRulings.mjs';
-import { VERDICTS, fixRunsIn, registryFixedIn, scourVerdictsOf } from './scourFixStatus.mjs';
+import { VERDICTS, fixRunsIn, scourVerdictsOf } from './scourFixStatus.mjs';
 import { registeredIn, registryLinesOf } from './saturationList.mjs';
 import { landFixBranch } from './scourLand.mjs';
 import { redGateFor, repairRedLanding } from './scourReland.mjs';
@@ -142,11 +142,11 @@ export const scourFix = async (cfg, runner, root, id, args, say) => {
 /** What a fix run on ledger `id` would take with `args` (`--size`, `--defects`, `--batch`): the plan, and the batches it
  *  sends, empty when there is nothing to fix or with `--dry`. Throws for a defect or batch the plan does not hold. */
 export const fixBatchesFor = (cfg, root, id, ledger, args) => {
-  const fixedElsewhere = registryFixedIn(registryLinesOf(ledger, registeredIn(cfg, root)));
+  const registry = registryLinesOf(ledger, registeredIn(cfg, root));
   // The queue's test: settled by a fix run, fixed in the registry, or dismissed or filed by a ruling, none goes to a
   // fixer again unless a later ruling sends it back.
   const rulings = rulingsUnder(cfg, root);
-  const isOpen = openTestFor(ledger, fixRunsIn(cfg), fixedElsewhere, rulings);
+  const isOpen = openTestFor(ledger, fixRunsIn(cfg), registry, rulings);
   const size = fixSizeOf(args.size);
   // With `--size`, `--defects` names what to plan rather than one batch to send: half an area at one size.
   const named = args.size !== undefined && args.defects !== undefined ? defectIdsOf(args.defects) : null;

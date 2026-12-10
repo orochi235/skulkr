@@ -14,7 +14,7 @@ import { cycledIn } from './scourCycles.mjs';
 import { areasOfRun } from './fixRun.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
 import { isLanding } from './scourTrain.mjs';
-import { fixRunsIn, openTestFor, registryFixedIn, registryLinesIn } from './scourFixStatus.mjs';
+import { fixRunsIn, openTestFor, registryLinesIn } from './scourFixStatus.mjs';
 import { registeredIn, registryLinesOf } from './saturationList.mjs';
 import { fixPlanFor } from './scourTriage.mjs';
 import { cutOf, drainCut, spawnScour, withRunFirst, writeCut } from './scourCut.mjs';
@@ -109,12 +109,12 @@ export const withQueued = (queue, ids) => [...queue, ...ids.filter((id, i) => !q
 export const withDropped = (queue, ids) => queue.filter((id) => !ids.includes(id));
 
 /** What a fix run on ledger `id` would take on now: its defects no fix run has settled and the registry does not record
- *  fixed (`fixedElsewhere`, `registryFixedIn`'s), less those `rulings` (`rulingsUnder`'s) dismiss or file and plus those
+ *  fixed or closed (`registry`, its defects' registry lines by id), less those `rulings` (`rulingsUnder`'s) dismiss or file and plus those
  *  they send back to fix, and the batches triage makes of them; null with no ledger. */
-export const fixWorkOf = (cfg, id, runs = fixRunsIn(cfg), fixedElsewhere = new Set(), rulings = []) => {
+export const fixWorkOf = (cfg, id, runs = fixRunsIn(cfg), registry = new Map(), rulings = []) => {
   const ledger = ledgerOf(cfg, id);
   if (!ledger) return null;
-  const open = openTestFor(ledger, runs, fixedElsewhere, rulings);
+  const open = openTestFor(ledger, runs, registry, rulings);
   const plan = fixPlanFor(ledger, { open, recurrent: cfg.saturate.recurrent, cleared: clearedIn(rulingsOn(ledger, rulings)) });
   return { open: plan.batches.reduce((n, b) => n + b.defects.length, 0) + plan.ask.length, batches: plan.batches.length };
 };
@@ -124,8 +124,8 @@ export const fixWorkOf = (cfg, id, runs = fixRunsIn(cfg), fixedElsewhere = new S
 export const openToFixOf = (cfg, area, root, { runs = fixRunsIn(cfg), rulings = rulingsUnder(cfg, root), registered = null } = {}) => {
   const ledger = ledgerOf(cfg, area);
   if (!ledger) return null;
-  const elsewhere = registryFixedIn(registryLinesOf(ledger, registered ?? registeredIn(cfg, root)));
-  return fixWorkOf(cfg, area, runs, elsewhere, rulings)?.open ?? null;
+  const lines = registryLinesOf(ledger, registered ?? registeredIn(cfg, root));
+  return fixWorkOf(cfg, area, runs, lines, rulings)?.open ?? null;
 };
 
 /** Whether an area with `open` defects to fix is fixed whole rather than spot-fixed: `saturate.spotWhole` or more, since
@@ -179,29 +179,29 @@ export const fixQueueIn = (cfg, list, runs = fixRunsIn(cfg), rulings = []) => {
     return { area: l.area, running: true, spot: Boolean(l.running.spot), guided: Boolean(l.running.guided), done, batches: max, open: null, phase, progress: landing ? null : job?.progress ?? null, defects: runDefectsOf(l.running.batches, done, phase, job?.commits ?? null) };
   });
   const live = new Set(running.map((r) => r.area));
-  const elsewhere = (id) => registryFixedIn(registryLinesIn(list.find((l) => l.id === id)?.defects ?? []));
+  const linesOf = (id) => registryLinesIn(list.find((l) => l.id === id)?.defects ?? []);
   // A live row's own `open` and `batches` are its run's; the area's whole, as a queued row gives them, ride beside.
   // Its run's own verdicts count only once it lands and the row goes, so its defects stay counted while they merge.
   for (const r of running) {
     const own = list.find((l) => l.id === r.area)?.fix?.lastRun?.n;
-    const work = fixWorkOf(cfg, r.area, runs.filter((x) => x.n !== own), elsewhere(r.area), rulings);
+    const work = fixWorkOf(cfg, r.area, runs.filter((x) => x.n !== own), linesOf(r.area), rulings);
     r.areaOpen = work?.open ?? null;
     r.areaBatches = work?.batches ?? null;
   }
   // An area tiered off is never taken from the queue (README "Tiers"); `scour fix <area>` still fixes it, named.
   const tier = tierFor(cfg);
-  const work = new Map(fixQueueOf(cfg).filter((id) => !live.has(id) && tier(id) !== 'off').map((id) => [id, fixWorkOf(cfg, id, runs, elsewhere(id), rulings)]));
+  const work = new Map(fixQueueOf(cfg).filter((id) => !live.has(id) && tier(id) !== 'off').map((id) => [id, fixWorkOf(cfg, id, runs, linesOf(id), rulings)]));
   // Every area with defects open to fix lists, queued or not, after the queued ones (Mike, 2026-12-08): a run that leaves
   // some, or a delve that never stopped, queues nothing.
   for (const id of openUnqueuedIn(cfg, list, work, live, tier)) {
-    const w = fixWorkOf(cfg, id, runs, elsewhere(id), rulings);
+    const w = fixWorkOf(cfg, id, runs, linesOf(id), rulings);
     if (w?.open) work.set(id, w);
   }
   const complete = (id) => Boolean(list.find((l) => l.id === id)?.stopped);
   const cycled = cycledIn(runs);
   // Priority first, then the queue's own order (README "Tiers"); a bump still goes ahead of both.
   const queued = withBumpsFirst(byFixFirst([...work.keys()], (id) => work.get(id) && { ...work.get(id), complete: complete(id), cycled: cycled.has(id) }, cfg.saturate.fixFirstMin).sort((a, b) => byLevel(tier(a), tier(b))), bumpsOf(cfg).fix)
-    .map((id) => ({ area: id, running: false, ...spotFieldsFor(cfg, id, work.get(id)?.open), blocking: blockingIn(cfg, id, runs, elsewhere(id), rulings), done: 0, complete: complete(id), cycled: cycled.has(id), ...(work.get(id) ?? { open: null, batches: null }) }));
+    .map((id) => ({ area: id, running: false, ...spotFieldsFor(cfg, id, work.get(id)?.open), blocking: blockingIn(cfg, id, runs, linesOf(id), rulings), done: 0, complete: complete(id), cycled: cycled.has(id), ...(work.get(id) ?? { open: null, batches: null }) }));
   return [...running, ...withRunFirst(queued, cutOf(cfg, 'fix'))];
 };
 
@@ -217,12 +217,12 @@ const spotFieldsFor = (cfg, area, open) => {
   return id ? { spot: true, spotDefect: id } : {};
 };
 
-/** The ids of the defects holding `area` at `saturate.stopSeen` still open (`openTestFor`'s, over `runs`, `fixedElsewhere`
+/** The ids of the defects holding `area` at `saturate.stopSeen` still open (`openTestFor`'s, over `runs`, `registry`
  *  and `rulings`), most-seen first: what clears its spot mark. */
-const blockingIn = (cfg, area, runs, fixedElsewhere, rulings) => {
+const blockingIn = (cfg, area, runs, registry, rulings) => {
   const ledger = ledgerOf(cfg, area);
   if (!ledger) return [];
-  const open = openTestFor(ledger, runs, fixedElsewhere, rulings);
+  const open = openTestFor(ledger, runs, registry, rulings);
   const byId = new Map(ledger.defects.map((d) => [d.id, d]));
   return blockingOf(ledger, cfg.saturate.stopSeen, ruledOutIn(rulingsOn(ledger, rulings))).map((b) => b.id).filter((id) => open(byId.get(id)));
 };

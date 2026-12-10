@@ -318,6 +318,10 @@ weasel cutover.
     fixed, not only one a ruling closed (2026-12-09).
   - a settled spot fix no longer bumping its area to the head of the delve queue, and the Delve queue's spot mark gone
     (docs/scour.md "Spot fixes", Mike, 2026-12-10).
+  - the fix plan leaving out a defect the registry closed as declined, dismissed, duplicate, filed or moved, as every
+    count already did, and one ruled `fix` that a fix run started after the ruling has since fixed (weasel: 56 dismissed,
+    38 filed, and `svg.part4_5` D4 and D10, 2026-12-10); each defect's state served by `scour ls --json` (Task 3 of the
+    one fix model, 2026-12-10).
   Everything else stays at parity.
 - Never run a real round from here against a project without being asked: a run spends money and fast-forwards
   that project's `main`.

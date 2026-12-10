@@ -9,7 +9,7 @@ import { emptyScourLedgerAt, requireScourAreaAt, scourAreasAt } from './scourAre
 import { pinCut } from './scourCuts.mjs';
 import { renamesIn, slotFor } from './scourIds.mjs';
 import { fixQueueOf, openTestFor, writeFixQueue } from './scourFixQueue.mjs';
-import { fixRunsIn, registryFixedIn } from './scourFixStatus.mjs';
+import { fixRunsIn } from './scourFixStatus.mjs';
 import { registeredIn, registryLinesOf } from './saturationList.mjs';
 import { rulingsUnder } from './scourRulings.mjs';
 import { resolvedFile } from './scourTriage.mjs';
@@ -65,8 +65,8 @@ export const startScourLedger = async (cfg, root, id, commit) => {
   const mine = await withLedgerHeld(cfg, parent, { about: { does: 'split' } }, async (held) => {
     if (!held) return empty;
     const parts = scourAreasAt(cfg, root, commit).filter((a) => a.parent === parent);
-    const fixedElsewhere = registryFixedIn(registryLinesOf(held, registeredIn(cfg, root)));
-    const shares = splitLedgerOf(held, parts, openTestFor(held, fixRunsIn(cfg), fixedElsewhere, rulingsUnder(cfg, root)));
+    const registry = registryLinesOf(held, registeredIn(cfg, root));
+    const shares = splitLedgerOf(held, parts, openTestFor(held, fixRunsIn(cfg), registry, rulingsUnder(cfg, root)));
     for (const p of parts) {
       if (p.id === id || ledgerOf(cfg, p.id)) continue;
       writeLedger(cfg, { ...emptyScourLedgerAt(cfg, root, p.id, commit), ...ledgerShareOf(shares.get(p.id)) });

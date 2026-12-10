@@ -8,7 +8,7 @@
 import { isSetAside, ledgerOf } from './ledger.mjs';
 import { registeredIn, registryLinesOf } from './saturationList.mjs';
 import { dropFromFixQueue, fixHoldsOf, fixQueueOf, liveFixesIn, openToFixOf, withQueued, writeFixQueue } from './scourFixQueue.mjs';
-import { fixRunsIn, openTestFor, registryFixedIn } from './scourFixStatus.mjs';
+import { fixRunsIn, openTestFor } from './scourFixStatus.mjs';
 import { rulingsOn, rulingsUnder } from './scourRulings.mjs';
 import { tierFor } from './tiers.mjs';
 
@@ -44,8 +44,8 @@ export const queueRuledToFix = (cfg, root, say) => {
   const due = candidates.filter((area) => {
     const ledger = ledgerOf(cfg, area);
     if (!ledger) return false;
-    const fixed = registryFixedIn(registryLinesOf(ledger, registered ??= registeredIn(cfg, root)));
-    const open = openTestFor(ledger, runs, fixed, rulings);
+    const lines = registryLinesOf(ledger, registered ??= registeredIn(cfg, root));
+    const open = openTestFor(ledger, runs, lines, rulings);
     const ruled = new Set(Object.values(rulingsOn(ledger, rulings)).filter((r) => r.ruling === 'fix').map((r) => r.id));
     return ledger.defects.some((d) => ruled.has(d.id) && open(d));
   });

@@ -39,6 +39,14 @@ describe('defectStatesOf over a served shelf', () => {
     expect(states.get('D2')!.run).toBe(2);
   });
 
+  it('closes a dismissal or duplicate from a batch whose verify failed, but not its fix', () => {
+    const unverified = (status: string) => ({ status, run: 2, branch: 'b', verified: false });
+    const states = defectStatesOf({ area: 'a', commit: 'c', fix: { ask: [], statuses: { D1: unverified('not a defect'), D2: unverified('duplicate'), D3: unverified('fixed') } }, defects: [] }, [run(2, 'fixing')]);
+    expect(row(states, 'D1')).toEqual(['closed', 'dismissed', 'not a defect']);
+    expect(row(states, 'D2')).toEqual(['closed', 'duplicate', 'duplicate']);
+    expect(row(states, 'D3')).toEqual(['open', null, 'not fixed']);
+  });
+
   it('tallies a plan with a landed run, an unlanded one and a registry closing', () => {
     const states = defectStatesOf({
       area: 'a', commit: 'c',
@@ -60,7 +68,7 @@ describe('drive 723', () => {
   it('counts 8 fixed on the unlanded run and 5 closed by rulings', () => {
     const states = defectStatesOf(ledger, drive('fixing'), rulings);
     expect(tallyOf(states.values())).toEqual({ open: 0, fixing: 0, fixed: 8, landing: 0, closed: 5, question: 0, closedBy: { 'ruled fixed': 4, dismissed: 1 } });
-    expect(ledger.defects.filter(openTestFor(ledger, drive('fixing'), new Set(), rulings))).toEqual([]);
+    expect(ledger.defects.filter(openTestFor(ledger, drive('fixing'), new Map(), rulings))).toEqual([]);
   });
 
   it('closes all 13 once the run lands', () => {
@@ -109,6 +117,6 @@ describe('review focus', () => {
     const rulings = [{ area: 'x', id: 'D1', ruling: 'fix', why: 'do it', date: '2026-11-30T00:00:00Z' }];
     const runs = [run(6, 'fixing', [area('x', 6, [batch(1, [['D1', 'fixed']])])])];
     expect(defectStatesOf(ledger, runs, rulings).get('D1')).toMatchObject({ state: 'fixed', run: 6 });
-    expect(ledger.defects.filter(openTestFor(ledger, runs, new Set(), rulings))).toEqual([]);
+    expect(ledger.defects.filter(openTestFor(ledger, runs, new Map(), rulings))).toEqual([]);
   });
 });

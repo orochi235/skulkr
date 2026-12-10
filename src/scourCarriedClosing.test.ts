@@ -21,8 +21,8 @@ describe('a carried defect closed where it was found', () => {
     const statuses = fixStatusesFor(part, runs);
     expect(statuses.D1).toEqual({ status: 'fixed', run: 15, branch: 'scour15-rapier-b1', verified: true, carried: { area: 'rapier', id: 'D1' } });
     expect(rulingsOn(part, filed).D2).toMatchObject({ id: 'D2', ruling: 'filed' });
-    expect(part.defects.map(openTestFor(part, runs, new Set(), filed))).toEqual([false, false, true]);
-    const shelf = fixShelfOf({ saturate: { recurrent: 2 } }, part, runs, {}, new Set(), null, rulingsOn(part, filed));
+    expect(part.defects.map(openTestFor(part, runs, new Map(), filed))).toEqual([false, false, true]);
+    const shelf = fixShelfOf({ saturate: { recurrent: 2 } }, part, runs, {}, new Map(), null, rulingsOn(part, filed));
     expect(shelf?.batches.flatMap((b: any) => b.defects.map((d: any) => d.id))).toEqual(['D3']);
     expect(shelf?.statuses.D2).toMatchObject({ status: 'filed' });
   });

@@ -3,7 +3,7 @@
  * counts, the landing panel and `scour drive ls` each tally these states rather than derive their own.
  */
 import { runNumbered, runStartIn } from './fixRun.mjs';
-import { fixStatusesFor } from './scourFixStatus.mjs';
+import { fixStatusesFor } from './fixVerdicts.mjs';
 import { rulingsOn, withRulings } from './scourRulings.mjs';
 
 /**
@@ -42,7 +42,8 @@ const defectStateFor = (entry, registry, asked, stageOf) => {
   const stage = run === null ? null : stageOf(run);
   const verifiedFix = entry?.status === 'fixed' && entry.verified === true && run !== null;
   const landedFix = verifiedFix && stage === 'landed';
-  const entryCloses = (entry?.verified === true && (entry.status === 'not a defect' || entry.status === 'duplicate')) || entry?.status === 'filed' || entry?.status === 'moved';
+  // A failed verify distrusts a batch's commits, not its dismissals.
+  const entryCloses = Object.hasOwn(ENTRY_REASON, entry?.status ?? '');
   const registryCloses = registry != null && !OPEN_IN_REGISTRY.has(registry.status);
   const closed = (reason, tile) => ({ state: 'closed', reason, run, tile });
   if (entry?.ruled?.ruling === 'fixed') return closed('ruled fixed', 'fixed');
@@ -67,12 +68,12 @@ const defectStateFor = (entry, registry, asked, stageOf) => {
 export const defectStatesOf = (ledger, runs, rulings = []) => {
   const startedOf = (n) => runStartIn(runs, n);
   const statuses = ledger.fix !== undefined ? ledger.fix?.statuses ?? {} : withRulings(fixStatusesFor(ledger, runs), rulingsOn(ledger, rulings), startedOf);
-  return statesFrom(ledger, statuses, ledger.fix?.ask ?? [], runs);
+  return statesFor(ledger, statuses, ledger.fix?.ask ?? [], runs);
 };
 
 /** `ledger`'s states from its fix entries `statuses` (rulings applied) and the ids set aside to `ask`; a batch out
  *  with no defects named yet (`b<k>`) is no defect. */
-export const statesFrom = (ledger, statuses, ask, runs) => {
+export const statesFor = (ledger, statuses, ask, runs) => {
   const registry = new Map((ledger.defects ?? []).map((d) => [d.id, d.registry ?? null]));
   const stages = new Map();
   const stageOf = (n) => { if (!stages.has(n)) stages.set(n, runNumbered(runs, n)?.stage ?? null); return stages.get(n); };
@@ -89,3 +90,20 @@ export const tallyOf = (states) => {
   }
   return out;
 };
+
+/** States in which a defect waits for a fix plan: a question still goes to the plan's ask list. */
+const PLANNED = new Set(['open', 'question']);
+
+/** Whether a defect of `ledger` waits for a fix plan, as its state says, from its fix `statuses` (`fixStatusesFor`'s
+ *  over `runs`), `ruled` (`rulingsOn`'s) and `registry`, its defects' registry lines by id. */
+export const openTestOn = (ledger, statuses, ruled, registry, runs) => {
+  const registered = { defects: ledger.defects.map((d) => ({ id: d.id, registry: registry.get(d.id) ?? null })) };
+  const states = statesFor(registered, withRulings(statuses, ruled, (n) => runStartIn(runs, n)), [], runs);
+  return (d) => PLANNED.has(states.get(d.id)?.state ?? 'open');
+};
+
+/** Whether a defect of `ledger` is still open: no fix run (`runs`) fixed, dismissed or carried it away and no registry
+ *  line (`registry`, by defect id) closed it; a standing ruling (`rulings`, `rulingsUnder`'s) to fix reopens it, one to
+ *  dismiss, file or call it fixed closes it. */
+export const openTestFor = (ledger, runs, registry = new Map(), rulings = []) =>
+  openTestOn(ledger, fixStatusesFor(ledger, runs), rulingsOn(ledger, rulings), registry, runs);

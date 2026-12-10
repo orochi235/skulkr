@@ -24,7 +24,7 @@ import { ledgerLinesOf, perKloc } from './scourLines.mjs';
 import { landedLedgersUnder, scourStateDirOf } from './scourPaths.mjs';
 import { isRecurrent } from './triageFields.mjs';
 import { carriedLandingsOf, fixLandingsOf, fixSpendOf } from './fixSpend.mjs';
-import { fixRunsIn, fixShelfOf, registryFixedIn, registryLinesIn, withRegistryFixes } from './scourFixStatus.mjs';
+import { fixRunsIn, fixShelfOf, registryLinesIn, withRegistryFixes } from './scourFixStatus.mjs';
 import { rulingsOn, rulingsUnder } from './scourRulings.mjs';
 import { defectStatesOf } from './defectState.mjs';
 import { carriedLinksOf, ledgerKeyOf } from './scourCarried.mjs';
@@ -157,9 +157,9 @@ export const ledgerListOf = (cfg, root) => {
   return ledgers.map(([id, ledger]) => {
     const summary = ledgerSummaryOf(cfg, id, ledger, registered, ruleFor(ledger.area));
     const running = liveScourOf(cfg, id);
-    const shelf = id === ledger.area ? fixShelfOf(cfg, ledger, runs, undefined, registryFixedIn(registryLinesIn(summary.defects)), running?.batches, rulingsOn(ledger, rulings)) : null;
+    const shelf = id === ledger.area ? fixShelfOf(cfg, ledger, runs, undefined, registryLinesIn(summary.defects), running?.batches, rulingsOn(ledger, rulings)) : null;
     const listed = { ...summary, lastCommit: lastCommits[id] ?? null, running, fix: withRegistryFixes(shelf, summary.defects), fixSpend: fixSpendOf(runs, id), fixLandings: fixLandingsOf(runs, id, ledger.occasions), carriedLandings: carriedLandingsOf(runs, shelf?.statuses), experiment: experimentOf(cfg, id) };
-    return { ...listed, states: Object.fromEntries(defectStatesOf(listed, runs)) };
+    return { ...listed, states: id === ledger.area ? Object.fromEntries(defectStatesOf(listed, runs)) : null };
   });
 };
 

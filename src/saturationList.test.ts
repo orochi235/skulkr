@@ -38,6 +38,16 @@ describe('skulkr saturate ls', () => {
     expect(only.states).toEqual({ D1: waiting, D2: waiting });
   });
 
+  it('serves no defect states for a set-aside ledger, which no fix run reads', () => {
+    const state = mkdtempSync(join(tmpdir(), 'skulkr-satls-'));
+    dirs.push(state);
+    const cfg = resolveConfig({ name: 'proj', state });
+    const ledger = withOccasion(emptyLedger('src', 'c0ffee', ['src/x.ts']), { n: 1, source: 'claude', kind: 'review', file: '', costUsd: 0, minutes: 1, at: '2026-11-25T01:00:00Z' }, allNew([{ claim: 'A', where: 'src/x.ts:1', body: '' }]));
+    mkdirSync(ledgerDirOf(cfg, 'src.c0ffee'), { recursive: true });
+    writeFileSync(join(ledgerDirOf(cfg, 'src.c0ffee'), 'ledger.json'), JSON.stringify(ledger));
+    expect(ledgerListOf(cfg).find((l) => l.id === 'src.c0ffee')?.states).toBeNull();
+  });
+
   it("carries an area's experiment tag, set by `scour experiment` beside the ledger, and drops it once cleared", () => {
     const state = mkdtempSync(join(tmpdir(), 'skulkr-satls-'));
     dirs.push(state);
