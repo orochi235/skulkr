@@ -69,7 +69,7 @@ hand a background general-purpose subagent only "Read your brief at <path> and d
 `scour drive <first area> --land --tenant weasel` (from `~/src/weasel`), rule each "already fixed"/"not a defect" with
 `scour rule`. Two fixers at a time.
 
-- 526 (ui.components Badge.geometry, IsoTile, Keycaps.*): 16 of 16 fixed; check `land-526.log` in that scratchpad. Badge.geometry D2 got a narrow fix (782d8a189c: logical padding mapped by writing mode), not full
+- 526 (ui.components Badge.geometry, IsoTile, Keycaps.*): 16 of 16 fixed, landed at 4a5c3c795d. Badge.geometry D2 got a narrow fix (782d8a189c: logical padding mapped by writing mode), not full
   vertical support; IsoTile D3 added an optional `name` prop (minor changeset) without asking.
 - 530 (ItemList, LayerList, Menu, MenuBar, MotifFrame_1): 15 of 17 fixed, ItemList D7 dismissed, landed at 53d6c9fc3f.
   Open for Mike: Menu D11 (keyboard contextmenu in WebKit) needs a check in Safari.
