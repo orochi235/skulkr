@@ -38,6 +38,9 @@ const STAGES = /** @type {const} */ ([
   ['boarding', /^train: waiting /],
   ['waiting', /^batch: waiting for the merge lock/],
   ['merging', /^land: waiting: /],
+  // After a passed gate: `main` merged in without gating again (`gateRun.mjs`), then the fast-forward itself.
+  ['merging', /^batch: .*, not testing again$/],
+  ['merging', /^land: \S+ (?:fast-forwarded to|merged the batch at) /],
   ['combining', LANE],
   ['combining', /^batch: /],
   ['preflight', /^record: /],

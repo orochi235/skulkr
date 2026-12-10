@@ -68,6 +68,9 @@ describe('the landing a fix run leads', () => {
     expect(landingOfLog(log(...lines, 'gate: test:batch passed', 'land: waiting: the main checkout has uncommitted changes'))?.stage).toBe('merging');
     expect(landingOfLog(log(...lines, 'gate: every failure left (2) fails on main\'s tip too; landing over them'))?.stage).toBe('merging');
     expect(landingOfLog(log(...lines, 'gate: test:batch failed (1); its log is x.log'))?.stage).toBe('gate');
+    const passed = [...lines, 'gate: test:batch passed', 'batch: main moved; merged it in at 432cf0d9dc, not testing again'];
+    expect(landingOfLog(log(...passed))?.stage).toBe('merging');
+    expect(landingOfLog(log(...passed, 'land: main fast-forwarded to 432cf0d9dc and pushed to origin'))?.stage).toBe('merging');
   });
 
   it('waits on its train before its lanes are merged', () => {
