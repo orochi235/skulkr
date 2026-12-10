@@ -25,7 +25,7 @@ describe('headerStatsOf', () => {
     expect(headerStatsOf(base).find((s) => s.key === 'closed')).toMatchObject({ value: '4', label: 'closed' });
     const stats = headerStatsOf({ ...base, unlanded: 3 });
     expect(stats.map((s) => s.key)).not.toContain('unlanded');
-    expect(stats.find((s) => s.key === 'closed')).toMatchObject({ glyph: 'ui:check', value: '4 +3', label: 'closed, and 3 fixed, not landed' });
+    expect(stats.find((s) => s.key === 'closed')).toMatchObject({ glyph: 'ui:check', value: '4', more: { n: 3, tone: 'unlanded' }, label: 'closed, and 3 fixed, not landed' });
   });
 
 });

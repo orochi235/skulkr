@@ -23,6 +23,8 @@ export interface HeaderStat {
   why?: string;
   /** The stat's color, glyph and figure. */
   tone?: StatTone;
+  /** A count appended to the figure as `+n`, in its own tone. */
+  more?: { n: number; tone: StatTone };
 }
 
 /** The icon each counted thing wears, in the header and over a queue's column of it. */
@@ -52,7 +54,7 @@ export function headerStatsOf({ scoured, open, unlanded, closed, questions, spot
     { key: 'scoured', glyph: STAT_GLYPH.scoured, value: scoured.toLocaleString(), label: plural(scoured, 'area scoured', 'areas scoured'),
       why: 'Areas with a ledger of their own, not counting the earlier ledgers set aside when an area was delved again or split' },
     { key: 'open', glyph: STAT_GLYPH.open, value: open.toLocaleString(), label: plural(open, 'defect open', 'defects open'), tone: 'found' },
-    { key: 'closed', glyph: STAT_GLYPH.closed, value: `${closed.toLocaleString()}${unlanded > 0 ? ` +${unlanded.toLocaleString()}` : ''}`,
+    { key: 'closed', glyph: STAT_GLYPH.closed, value: closed.toLocaleString(), ...(unlanded > 0 ? { more: { n: unlanded, tone: 'unlanded' as const } } : {}),
       label: unlanded > 0 ? `closed, and ${unlanded.toLocaleString()} fixed, not landed` : 'closed', tone: 'fixed',
       why: `Closed by a landed fix, a ruling, or the registry${unlanded > 0 ? '; +N more are fixed on a fix branch that main does not hold yet' : ''}` },
     questions > 0 && { key: 'questions', glyph: STAT_GLYPH.questions, value: questions.toLocaleString(), label: plural(questions, 'open question', 'open questions'), tone: 'asked',
@@ -73,6 +75,7 @@ export function HeaderStats({ stats, tail }: { stats: readonly HeaderStat[]; tai
           {st.glyph === 'spot' || st.glyph === 'eject'
             ? <span role="img" aria-label={st.label} className={s.glyph}>{st.glyph === 'spot' ? <SpotGlyph size={13} /> : <EjectGlyph size={13} />}</span>
             : <Icon name={icon(st.glyph)} size={13} aria-label={st.label} className={s.glyph} />}{st.value}
+          {st.more && <span className={`${s.more} ${toneClassOf(st.more.tone)}`}><span className={s.plus} aria-label="plus" role="img" />{st.more.n.toLocaleString()}</span>}
         </span>
       ))}
       {tail}

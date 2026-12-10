@@ -13,6 +13,19 @@
 
 .glyph { flex: none; display: inline-flex; }
 
+/* A count appended to a stat's figure (closed's fixes not yet landed). */
+.more { display: inline-flex; align-items: center; }
+/* Oswald's own plus is a narrow glyph beside its en dash, so the plus is drawn: two bars an en dash long. */
+.plus {
+  display: inline-block;
+  inline-size: 0.5em;
+  block-size: 0.5em;
+  margin-inline-end: 0.12em;
+  background:
+    linear-gradient(currentColor, currentColor) center / 100% 0.1em no-repeat,
+    linear-gradient(currentColor, currentColor) center / 0.1em 100% no-repeat;
+}
+
 /* Defects found, fixed and asked about, and spot fixes open, a darker shade of each on a light page. */
 .found { color: light-dark(#ca8a04, #facc15); }
 .fixed { color: light-dark(#65a30d, #a3e635); }
