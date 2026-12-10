@@ -52,11 +52,11 @@ export function headerStatsOf({ scoured, open, unlanded, closed, questions, spot
 }): HeaderStat[] {
   const stats: (HeaderStat | false)[] = [
     { key: 'open', glyph: STAT_GLYPH.open, value: open.toLocaleString(), label: plural(open, 'defect open', 'defects open'), tone: 'found' },
+    questions > 0 && { key: 'questions', glyph: STAT_GLYPH.questions, value: questions.toLocaleString(), label: plural(questions, 'open question', 'open questions'), tone: 'asked',
+      why: "Open defects waiting on a person's answer: a fix run's question, or a design-sized defect set aside to ask, with no ruling yet (skulkr scour rule)" },
     { key: 'closed', glyph: STAT_GLYPH.closed, value: closed.toLocaleString(), ...(unlanded > 0 ? { more: { n: unlanded, tone: 'unlanded' as const } } : {}),
       label: unlanded > 0 ? `closed, and ${unlanded.toLocaleString()} fixed, not landed` : 'closed', tone: 'fixed',
       why: `Closed by a landed fix, a ruling, or the registry${unlanded > 0 ? '; +N more are fixed on a fix branch that main does not hold yet' : ''}` },
-    questions > 0 && { key: 'questions', glyph: STAT_GLYPH.questions, value: questions.toLocaleString(), label: plural(questions, 'open question', 'open questions'), tone: 'asked',
-      why: "Open defects waiting on a person's answer: a fix run's question, or a design-sized defect set aside to ask, with no ruling yet (skulkr scour rule)" },
     spots > 0 && { key: 'spots', glyph: 'spot', value: spots.toLocaleString(), label: plural(spots, 'spot fix open', 'spot fixes open'), tone: 'spot' },
     ejected > 0 && { key: 'ejected', glyph: 'eject', value: ejected.toLocaleString(), label: plural(ejected, 'fix ejected', 'fixes ejected'), tone: 'ejected',
       why: "Open defects whose fix a landing reverted because its gate's failures were laid at it; each goes back to be fixed alone" },

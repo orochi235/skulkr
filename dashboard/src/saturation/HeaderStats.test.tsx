@@ -30,7 +30,7 @@ describe('headerStatsOf', () => {
 
   it('puts the areas scoured after every colored stat', () => {
     expect(headerStatsOf({ ...base, questions: 1, spots: 1, ejected: 1, going: '$0.60' }).map((s) => s.key))
-      .toEqual(['open', 'closed', 'questions', 'spots', 'ejected', 'scoured', 'going']);
+      .toEqual(['open', 'questions', 'closed', 'spots', 'ejected', 'scoured', 'going']);
   });
 
 });
