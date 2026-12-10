@@ -10,6 +10,32 @@ On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. **First, from `~/sr
 Commit each verified change on `main` without asking (Mike, 2026-11-27). Other sessions (skulkr-ba, skulkr-af) work
 in this checkout: stage by file, never a directory.
 
+## Stray landings and dashboard asks (2026-12-09 ~22:00 to 2026-12-10)
+
+Mike, word for word: "can we land the stray weasel delves/fixes?" **Done:** 538 and 540 landed (below, "Five more
+hybrid drives"); `batch/2026-12-09-scour398` deleted, its fix runs were in `main`. What `scour drive ls --tenant weasel`
+shows now is other sessions' live work.
+
+Dashboard asks, all committed on skulkr `main`, none clicked through in a browser by this session (the shared Chrome
+times out; check `http://localhost:5214/#weasel/scour` once):
+- "swap the order of fixed and unknown in the area panel": areas tree reads Open, Unseen, Fixed (e993875); thousands
+  separators and a wider Fixed column (5c59bc9).
+- "changing ignore state doesn't update the map right away": the page lays the asked level over the listing's until it
+  shows (`saturation/askedTiers.ts`, 465ef3a).
+- Tag clicks scroll the queue (c1d413d), saturation column tinted from the map's ramp (59deaae), Cycles live row inset
+  1px (f1d5552), by a subagent.
+
+Open with Mike:
+- "can we come up with an icon for 'hidden' or estimated undiscovered?" Mock sheet on the wall (zone `skulkr`); I
+  recommended the dashed warning triangle, runner-up the dashed lens. On his pick: draw it in `dashboard/src/icons.ts`
+  and put it on the areas tree's Unseen head (`saturation/LedgerList.tsx`).
+- The fix queue's saturation column shows found ÷ estimated total; the map's saturation is the next-defect price between
+  the going rate and the limit. Should the column show the map's? One-line change.
+
+Weasel: `ui:landing` and `ui:takeoff` glyphs (Mike: "add a 'landing' icon ... looks like a plane landing ... a
+taking-off equivalent too. like arrivals/departures symbols from airport signage") committed on weasel `main` at
+741cd3d1c3, unpushed; the next landing pushes it. `rowHelp.browser.test.tsx` flake filed in weasel `docs/TODO.md`.
+
 ## Dashboard serves stale code; group prefix truncation (2026-12-09 ~16:10, skulkr-d4)
 
 Mike, word for word (~16:00): "truncation STILL isn't working in stack view", then "i'm talking about common prefix
