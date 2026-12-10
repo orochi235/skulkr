@@ -13,10 +13,11 @@ in this checkout: stage by file, never a directory.
 ## Five more hybrid drives (2026-12-10 ~00:45)
 
 Mike: "let's do another 5 hybrids". Method as in "Five more hybrid drives (2026-12-09 ~20:40)" below, briefs in
-`/private/tmp/claude-501/s/431476771226/scratchpad/guided/`. Planned (`hybrid.mjs --plan`): 647 apps.site.demos_1…_18
-(opened, fixer running), then demos_19/_3, demos_4…platformer, demos.diagram…text, demos.timeline…shell. Also 640
-(forge, from the night before) failed its verify on `CssVarsPanel.test.tsx` (likely its own 80aefe882d, cssVars D17); a
-repair fixer is on it (`brief-640-repair.md`), then `scour drive forge --land`.
+`/private/tmp/claude-501/s/431476771226/scratchpad/guided/`. All five opened: 647 (demos_1…_18), 653 (demos_19, _3), 655 (demos_4…platformer), 661 (demos.diagram…text), 666
+(demos.timeline…shell). 640 (forge, from the night before) landed at 7995780045 after a repair of its cssVars D17 fix.
+Landings run under nohup, logs `land-<N>.log` in that scratchpad; 647, 653 and 655 were landing, 661 and 666 with
+fixers. Ruled dismiss: demos_17 D4, demos_6 D2. Labkit lint red on `main` (187 biome errors), filed in weasel
+`docs/TODO.md`; landings set it aside. Settle kouhai t-1107 when all five are in `main`.
 
 ## Stray landings and dashboard asks (2026-12-09 ~22:00 to 2026-12-10)
 
