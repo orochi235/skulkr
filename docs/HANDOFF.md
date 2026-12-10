@@ -10,28 +10,24 @@ On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. **First, from `~/sr
 Commit each verified change on `main` without asking (Mike, 2026-11-27). Other sessions (skulkr-ba, skulkr-af) work
 in this checkout: stage by file, never a directory.
 
-## Hybrid drives, 2026-12-10: five landing, five more queued (kouhai t-1107, t-1108)
+## Hybrid drives, 2026-12-10: all ten landed (kouhai t-1107, t-1108 settled)
 
-Mike: "let's do another 5 hybrids", then "do another 5 as those finish. pass the baton as necessary". Method as in
-"Five more hybrid drives (2026-12-09 ~20:40)" below: from `~/src/skulkr`, `SKULKR_GUIDED_OUT=<your scratchpad>/guided
-examples/weasel/guided/hybrid.mjs --open`; hand a background general-purpose subagent only "Read your brief at <path>
-and do exactly what it says."; rule each "not a defect"/"already fixed" with `scour rule <area> <id> dismiss --why "…"
---tenant weasel` (from `~/src/weasel`); land with `nohup node ~/src/skulkr/bin/skulkr.mjs scour drive <first area>
---land --tenant weasel > <scratchpad>/land-<N>.log 2>&1 &`. Two fixers at a time.
+Mike's ask ("do another 5 as those finish") is done; nothing is queued. All landed in weasel `main`: 640, 647, 653,
+655, 661, 666 (t-1107) and 673 b47950166f, 677 082915869c, 679 89cc8547d2, 684 76766867cb, 687 f9078e36f4 (t-1108).
 
-**t-1107, all fixed, landing** (logs `/private/tmp/claude-501/s/431476771226/scratchpad/land-<N>.log`): 640 forge
-landed 7995780045; 647 demos_1…_18 landed 885bb9e1da; 653 (demos_19, _3), 655 (demos_4…platformer), 661
-(demos.diagram…text), 666 (demos.timeline…shell) were in the landing train behind the fleet gate. Done when each log
-has a `land: main …` line; settle t-1107 then. Watch logs, not `pgrep`/`ps` in a Monitor: both gave false endings.
-Ruled dismiss: demos_17 D4, demos_6 D2, demos.warp D1, icons D1, icons D2.
+Waits on Mike:
+- labkit.config.auto D3, a fix run `question`: a bare `AUTO` can't tell a group from an object-valued leaf by its held
+  value; a correct fix passes the resolved schema to `applyConfigWrite`, a published signature, or reads it from
+  `instrumentHooks().configSchemas` in the store.
+- weasel `docs/unruled.md` calls the fixers made without a ruling: forge.timeline D7 (a hash with no `t` moves a paused
+  clock to the start), forge.story D1, `pathContainsPoint` counting the outline in, `meshGridFrom` throwing on a
+  non-finite count, labkit.config.auto D7.
 
-**t-1108, not started:** the next five, `hybrid.mjs --plan 5` at handoff: forge.shell.loupe.lenses + story + timeline +
-vite.entries (16); forge.vite.stories + watch (20); geom_3, along, booleans.curves, curves, warp (18); gestures.keys,
-matching, recognizer (13); labkit.annotations.part1/2, config.auto, instrument (19). Open them now: the last five's
-fixers are done.
-
-Every landing's gate fails `npm run lint -w @weasel-js/labkit` (187 biome errors on `main`, filed in weasel
-`docs/TODO.md`, ab7884babe); landings set it aside as a failure `main` has. Not this work's to fix.
+Left behind: weasel's main checkout has blits 1.8.2 installed against a 1.9.1 pin, so local runs there test old blits
+(679's fixer reported geom.curves D2 from it; ruled fixed by blits 7b1122b53). `npm install` there once no landing
+runs. Two flaky tests were fixed on weasel `main`: rowHelp's Tab test (02efdc06c2, cause inferred) and
+ThemeEditor.reload's leaked draft clear (89d6f545f8, reproduced); 677's capstone timeout patch for the latter was
+reverted (abad31c0f5, unpushed until the next landing).
 
 ## Stray landings and dashboard asks (2026-12-09 ~22:00 to 2026-12-10)
 
