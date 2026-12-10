@@ -63,10 +63,27 @@ it when the 20th lands.
 
 ## Five more hybrid drives (2026-12-09 ~20:40)
 
-Mike, word for word: "let's do 5 hybrid weasel drives" (again). Same method as below; briefs in
-`/private/tmp/claude-501/s/238164325019/scratchpad/guided/`. Opened: 526 (ui.components Badge.geometry, IsoTile,
-Keycaps.diagram, Keycaps.legends), fixing; 530 (ItemList, LayerList, Menu, MenuBar, MotifFrame_1; 15 of 17 fixed, ItemList D7 dismissed; open for Mike: Menu D11, a keyboard contextmenu in WebKit, needs checking in Safari), landing; 535 (ui.components part2_2, part3, part7), fixing. Next from
-`hybrid.mjs --plan`: ui.components part2_3/part4_3, part5_1/part9_1/Properties.*.
+Mike, word for word: "let's do 5 hybrid weasel drives" (again). Method as in "Ten hybrid drives" below: open with
+`SKULKR_GUIDED_OUT=/private/tmp/claude-501/s/238164325019/scratchpad/guided examples/weasel/guided/hybrid.mjs --open`,
+hand a background general-purpose subagent only "Read your brief at <path> and do exactly what it says.", land with
+`scour drive <first area> --land --tenant weasel` (from `~/src/weasel`), rule each "already fixed"/"not a defect" with
+`scour rule`. Two fixers at a time.
+
+- 526 (ui.components Badge.geometry, IsoTile, Keycaps.*): 16 of 16 fixed, landing (log `land-526.log` in that
+  scratchpad). Badge.geometry D2 got a narrow fix (782d8a189c: logical padding mapped by writing mode), not full
+  vertical support; IsoTile D3 added an optional `name` prop (minor changeset) without asking.
+- 530 (ItemList, LayerList, Menu, MenuBar, MotifFrame_1): 15 of 17 fixed, ItemList D7 dismissed, landing (`land-530.log`).
+  Open for Mike: Menu D11 (keyboard contextmenu in WebKit) needs a check in Safari.
+- 535 (ui.components part2_2, part3, part7): fixing.
+- 538 (ui.components part2_3, part4_3): fixing. That is the fourth.
+- Fifth, not opened: the next `hybrid.mjs --plan` group (was part5_1, part9_1, Properties.*).
+
+If a fixer's subagent is gone, its worktree's commits are on its branch: `scour drive <first area>` takes the group
+back up, and `scour drive ls --tenant weasel` shows what is open. A red verify: resume or re-brief a fixer with the
+failure from `~/.local/state/weasel-skulkr/scour/fix-<N>/jobs/<area>~b1/verify-guided-<sha>/verify.log`.
+
+Also pending: blits `scour name core.deep core.testing` (Mike), refused while blits delves are live; a retry loop
+(`rename-when-idle.sh` in that scratchpad, every 60s for 4h) runs in this session. If it dies, run the command again.
 
 ## Five hybrid drives (2026-12-09 ~19:30)
 
