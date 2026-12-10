@@ -1,0 +1,15 @@
+.marks {
+  display: inline-flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.35em;
+  font-variant-numeric: tabular-nums;
+}
+
+.mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.1em;
+}
+
+.glyph { flex: none; display: inline-flex; }

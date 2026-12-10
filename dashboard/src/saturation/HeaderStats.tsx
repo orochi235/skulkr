@@ -7,8 +7,8 @@ import { EjectGlyph } from './EjectGlyph';
 import { SpotGlyph } from './SpotGlyph';
 
 /** A stat's tone: yellow for defects found, lime for fixed, a softer lime for fixed but not landed, teal (the guided
- *  pill's) for open questions. */
-export type StatTone = 'found' | 'fixed' | 'unlanded' | 'asked' | 'spot' | 'ejected';
+ *  pill's) for open questions, the accent (a fix shelf's fixing tile's) for being fixed now. */
+export type StatTone = 'found' | 'fixed' | 'unlanded' | 'asked' | 'fixing' | 'spot' | 'ejected';
 
 /** The class that colors a glyph or figure in `tone`, wherever the dashboard shows that count. */
 export const toneClassOf = (tone: StatTone): string => s[tone]!;
@@ -26,7 +26,7 @@ export interface HeaderStat {
 }
 
 /** The icon each counted thing wears, in the header and over a queue's column of it. */
-export const STAT_GLYPH = { scoured: 'ui:search', open: 'ui:warning', unlanded: 'ui:workBranch', closed: 'ui:check', questions: 'ui:unknown' } as const satisfies Record<string, Parameters<typeof icon>[0]>;
+export const STAT_GLYPH = { scoured: 'ui:search', open: 'ui:warning', unlanded: 'ui:workBranch', fixing: 'ui:busy', closed: 'ui:check', questions: 'ui:unknown' } as const satisfies Record<string, Parameters<typeof icon>[0]>;
 
 const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
 

@@ -29,6 +29,9 @@
 
 .live { color: var(--wzl-accent); }
 
+/* A fix run's tally marks, at the age's smaller size so they fit where its words did. */
+.tally { font-size: calc(1em - 3px); }
+
 /* Delve or fix, as the live runs' tags read, smaller. */
 .kind {
   padding: 0 4px;

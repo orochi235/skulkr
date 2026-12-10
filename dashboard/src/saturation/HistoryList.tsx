@@ -7,6 +7,7 @@ import { delveNumbersOf } from './delveNumbers';
 import { RunTag } from './RunTag';
 import { SpotGlyph } from './SpotGlyph';
 import { fixResultOf, rowAreasOf, rowPickOf } from './historyRows';
+import { TallyMarks } from './TallyMarks';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -91,7 +92,9 @@ export function HistoryList({ rows, picked, onPick }: { rows: readonly ScourHist
                 <span className={`${s.num} ${s.when}`}>{ageText(r.running ? r.started : r.ended ?? r.started, now.getTime())}</span>
                 <DoesPill does={r.kind === 'fix' && r.spot ? 'spot' : r.kind === 'fix' && r.guided ? 'guided' : r.kind} className={s.kind} />
                 <span className={s.area}>{tagOf(r, numbers)}{r.spotDefect && <SeenOutMark defect={r.spotDefect} />}{r.kind === 'spot' || several ? (r.areas ?? []).join(', ') : <AreaName id={id} />}</span>
-                <span className={`${s.num} ${r.running ? s.live : ''}`}>{resultText(r)}</span>
+                {(r.kind === 'fix' || r.kind === 'spot') && r.tally
+                  ? <TallyMarks tally={r.tally} className={`${s.num} ${s.tally}`} />
+                  : <span className={`${s.num} ${r.running ? s.live : ''}`}>{resultText(r)}</span>}
               </button>
             </li>
           );

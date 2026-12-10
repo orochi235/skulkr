@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { resultText, whenText } from './HistoryList';
 import { areaSetOf } from './groupPick';
 import { fixResultOf, rowPickOf } from './historyRows';
+import { tallyMarksOf } from './TallyMarks';
 import type { ScourHistoryRow } from './saturation.types';
 
 describe('whenText and resultText', () => {
@@ -17,6 +18,13 @@ describe('whenText and resultText', () => {
     expect(resultText({ kind: 'fix', defects: 13, tally: { closed: 5, closedBy: { landed: 3, dismissed: 2 }, landing: 0, fixed: 6, fixing: 0, question: 1, open: 1 }, result: '5 closed, 6 fixed, 1 question, 1 open of 13' } as ScourHistoryRow)).toBe('9/13 fixed');
     expect(resultText({ kind: 'spot', fixed: 4, defects: 4 } as ScourHistoryRow)).toBe('4/4 fixed');
     expect(resultText({ kind: 'split', parts: ['a_1', 'a_2', 'a_3'] } as unknown as ScourHistoryRow)).toBe('1 → 3');
+  });
+});
+
+describe("a fix run's tally marks", () => {
+  it('marks each non-zero state once, closed first and open last, questions apart from open', () => {
+    const marks = tallyMarksOf({ open: 1, fixing: 0, fixed: 4, landing: 2, closed: 5, question: 1, closedBy: { landed: 5 } });
+    expect(marks.map((m) => [m.key, m.n, m.tone])).toEqual([['closed', 5, 'fixed'], ['unlanded', 6, 'unlanded'], ['questions', 1, 'asked'], ['open', 1, 'found']]);
   });
 });
 
