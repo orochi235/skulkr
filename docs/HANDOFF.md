@@ -13,7 +13,7 @@ in this checkout: stage by file, never a directory.
 ## Another ten drives (2026-12-10 ~17:45, kouhai t-1116 #ten-more-drives-dec10)
 
 Mike: "do another 10". Same method ("How a round runs"; brief prompt adds "keep scratch files in a folder of your own").
-Landing (check with `skulkr scour drive ls --tenant weasel`; another session restarted them on the one-fix-model merge,
+Landed: 743 headless (f89c27db7e). Landing (check with `skulkr scour drive ls --tenant weasel`; another session restarted them on the one-fix-model merge,
 so their logs are no longer in this session's scratchpad): 735 replay, 736 (ui.components.part7 group, relanded after
 its fixer repaired a LayerList fixture, a Callout nudge and a reverted part2_2 D2), 742 minimap.view,
 745 tiles. Fixing: 744 prefs-schema.kinds, 746 text-dom.runs (subagents of session "10 weasel drives", pid 89663, which stays alive only to relay their reports to its successor by SendMessage). Still to open: d3,
