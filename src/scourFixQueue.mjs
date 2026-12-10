@@ -249,7 +249,7 @@ export const fixQueueLines = (rows) => {
  * and an area above the cut (`cutOf(cfg, 'fix')`) is queued, takes the one `next` names (the first queued row of `fixQueueIn`, so
  * `queue ls` shows the order it takes them in), else the first above the cut, off the queue and the cut's list, and starts
  * `skulkr scour fix <area>` as its own process, detached, its output in `<state>/scour/fix-<area>.log`. It starts no
- * delve: a spot fix's bump leaves its area heading the delve queue for someone to start. Ends once nothing above the cut
+ * delve: a settled spot fix leaves its area's delve for someone to start. Ends once nothing above the cut
  * is queued and the runs it started have ended, so the cut is back at the top. With `refill()` false it starts none past
  * its first `lanes()`, and ends with its last.
  * @param {{ lanes?: () => number, refill?: () => boolean, ready?: boolean, liveFixes?: () => string[], landing?: (area: string) => boolean, next?: () => string | undefined, holds?: (area: string) => boolean, root: string, say: (line: string) => void, pollMs?: number }} opts

@@ -64,13 +64,13 @@ while it runs. After its landing:
 
 | The spot fix | The ledger | The area |
 |---|---|---|
-| fixed, and its branch reached `main` | `reviewAt`: `main`'s tip; a `spotFixes` entry | bumped to the head of the delve queue |
-| ruled `not a defect` or `duplicate` | a `spotFixes` entry | bumped to the head of the delve queue |
+| fixed, and its branch reached `main` | `reviewAt`: `main`'s tip; a `spotFixes` entry | can delve again, from its place in the delve queue |
+| ruled `not a defect` or `duplicate` | a `spotFixes` entry | can delve again, from its place in the delve queue |
 | anything else, or the run failed | unchanged | queued whole at the head of the fix queue |
 
-A spot fix's delve bump is marked `spot` in `bumps.json`, and the Delve queue shows a radio button before the area in
-place of the bolt. Nothing starts that delve on its own: the fix drain used to resume it, and stopped at Mike's call
-(2026-11-30), since a hand fix's ruling settling a spot set off delves nobody asked for.
+Nothing starts that delve on its own: the fix drain used to resume it, and stopped at Mike's call (2026-11-30), since a
+hand fix's ruling settling a spot set off delves nobody asked for. Nor is the area bumped to the delve queue's head any
+more (Mike, 2026-12-10): with nobody starting those delves, the bumps piled up there.
 
 The fix queue's drain starts the same spot fix for a queued area whose most-seen defect has been found `stopSeen` times
 since any spot fix of it (`spotDefectOf`), and a whole-area fix otherwise. A spot fix that fails records its defect in

@@ -27,11 +27,11 @@ describe('bumps', () => {
 
   it('keeps each queue apart and reads back empty with no file', () => {
     const cfg = cfgIn();
-    expect(bumpsOf(cfg)).toEqual({ delve: [], fix: [], spot: [], kept: { delve: [], fix: [] } });
+    expect(bumpsOf(cfg)).toEqual({ delve: [], fix: [], kept: { delve: [], fix: [] } });
     bump(cfg, 'delve', ['a']);
     bump(cfg, 'fix', ['b']);
     bump(cfg, 'fix', ['c']);
-    expect(bumpsOf(cfg)).toEqual({ delve: ['a'], fix: ['c', 'b'], spot: [], kept: { delve: [], fix: [] } });
+    expect(bumpsOf(cfg)).toEqual({ delve: ['a'], fix: ['c', 'b'], kept: { delve: [], fix: [] } });
   });
 
   it("keeps a dragged row's carried rows in order unmarked, never unmarking one bumped by hand", () => {
@@ -45,7 +45,7 @@ describe('bumps', () => {
     bump(cfg, 'delve', ['a', 'c'], false, { keep: ['a'] });
     expect(bumpsOf(cfg).kept.delve).toEqual(['b']);
     bump(cfg, 'delve', ['b'], true);
-    expect(bumpsOf(cfg)).toEqual({ delve: ['a', 'c'], fix: [], spot: [], kept: { delve: [], fix: [] } });
+    expect(bumpsOf(cfg)).toEqual({ delve: ['a', 'c'], fix: [], kept: { delve: [], fix: [] } });
   });
 
   it('heads the fix queue with a bumped area', () => {
@@ -53,26 +53,5 @@ describe('bumps', () => {
     writeFixQueue(cfg, ['a', 'b', 'c']);
     bump(cfg, 'fix', ['c']);
     expect(fixQueueIn(cfg, [], []).map((r: { area: string }) => r.area)).toEqual(['c', 'a', 'b']);
-  });
-});
-
-describe('spot bumps', () => {
-  const dirs: string[] = [];
-  afterEach(() => { for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true }); });
-  const cfgIn = () => {
-    const state = mkdtempSync(join(tmpdir(), 'skulkr-bumps-'));
-    dirs.push(state);
-    return { state, saturate: { fixFirstMin: 3 } };
-  };
-  it('marks a spot fix\'s delve bump, unmarks it on any other bump of the area, and drops it with the delve bump', () => {
-    const cfg = cfgIn();
-    bump(cfg, 'delve', ['a'], false, { spot: true });
-    bump(cfg, 'delve', ['b']);
-    expect(bumpsOf(cfg).spot).toEqual(['a']);
-    bump(cfg, 'delve', ['a']);
-    expect(bumpsOf(cfg)).toEqual({ delve: ['a', 'b'], fix: [], spot: [], kept: { delve: [], fix: [] } });
-    bump(cfg, 'delve', ['b'], false, { spot: true });
-    bump(cfg, 'delve', ['b'], true);
-    expect(bumpsOf(cfg).spot).toEqual([]);
   });
 });

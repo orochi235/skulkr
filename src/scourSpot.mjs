@@ -1,8 +1,8 @@
 /**
  * Spot fixes (docs/scour.md "Spot fixes"): a delve that has found one defect `saturate.stopSeen` times pauses, and that
  * defect alone goes through a fix run of its own (`scour fix <area> --defects <id> --spot`). Once the fix lands, the
- * ledger's passes review `main`'s new tip, the defect's earlier sightings stop counting toward the gate, and the area heads
- * the delve queue, so its delve resumes there. A spot fix that does not settle its defect queues the whole area to fix
+ * ledger's passes review `main`'s new tip, the defect's earlier sightings stop counting toward the gate, and the area's
+ * delve can resume from its place in the delve queue. A spot fix that does not settle its defect queues the whole area to fix
  * first, as the gate did before spot fixes. A ruling closing that defect, a fix by hand among them, settles it the same
  * way (`settleRuledSpots`).
  */
@@ -112,7 +112,7 @@ export const changedIn = (git, from, to, files = []) => {
  * landing, null with no branch to land. A fixed defect whose branch reached `main`, or one ruled not a defect or a
  * duplicate, is settled: the ledger records it in `spotFixes` (its sightings up to `after` no longer count toward the
  * gate), its passes review `main`'s tip from then on where the branch landed (`reviewAt`; `commit` stays the ledger's
- * identity), and it heads the delve queue.
+ * identity), and its delve can resume from its place in the delve queue (Mike, 2026-12-10: no bump to its head).
  * Anything else queues the area whole. Answers the ledger written, or null.
  */
 export const settleSpotFix = (cfg, root, area, defect, { record, tip, resume = true }, say) => {
@@ -135,8 +135,7 @@ export const settleSpotFix = (cfg, root, area, defect, { record, tip, resume = t
     ...(moved ? { reviewAt: to } : {}),
   };
   writeLedger(cfg, next);
-  if (resume) bump(cfg, 'delve', [area], false, { spot: true });
-  say(`spot: ${defect} ${verdict}${moved ? `; the ledger moves to ${to.slice(0, 10)}` : ''}; ${area} ${resume ? 'heads the delve queue' : 'stays queued to fix whole'}`);
+  say(`spot: ${defect} ${verdict}${moved ? `; the ledger moves to ${to.slice(0, 10)}` : ''}; ${area} ${resume ? 'can delve again' : 'stays queued to fix whole'}`);
   return next;
 };
 

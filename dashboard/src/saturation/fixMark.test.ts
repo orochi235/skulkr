@@ -19,8 +19,8 @@ describe('fixMarkOf', () => {
 describe('queueFlagsOf', () => {
   it('marks an area bumped in either queue, and one whose stop gate tripped, leaving set-asides out', () => {
     const l = (area: string, id: string, tripped: string[]) => ({ area, id, tripped }) as never;
-    const flags = queueFlagsOf([l('a', 'a', ['unseen']), l('b', 'b', []), l('c', 'c.0123', ['x'])], { delve: ['b'], fix: [], spot: ['a'] });
-    expect(Object.fromEntries(flags)).toEqual({ a: ['bumped', 'tripped'], b: ['bumped'] });
+    const flags = queueFlagsOf([l('a', 'a', ['unseen']), l('b', 'b', []), l('c', 'c.0123', ['x'])], { delve: ['b'], fix: [] });
+    expect(Object.fromEntries(flags)).toEqual({ a: ['tripped'], b: ['bumped'] });
   });
 });
 

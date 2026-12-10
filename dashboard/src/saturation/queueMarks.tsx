@@ -21,7 +21,7 @@ const DIGITS = [s.digits1!, s.digits2!, s.digits3!, s.digits4!];
 /** The class sizing a list's place column for its widest place number, `count`. */
 export const placeClassFor = (count: number): string => DIGITS[Math.min(String(Math.max(count, 1)).length, DIGITS.length) - 1]!;
 
-/** A bumped row's mark: a bolt before its area, for an area put at the queue's head by hand or by a spot fix. */
+/** A bumped row's mark: a bolt before its area, for an area put at the queue's head by hand. */
 export function BumpMark() {
   return (
     <span className={s.bumped} title="Bumped to the head of the queue" role="img" aria-label="bumped">

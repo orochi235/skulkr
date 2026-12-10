@@ -90,7 +90,7 @@ export function ScourQueue({ mode: chosen, onMode, queue, planned = 0, cut = [],
         ? <SplitList rows={splitQueue} picked={picked} onPick={onPick} onRun={runFor('split')} {...sortFor('split')} />
         : mode === 'fix'
         ? <FixList rows={fixQueue} ledgers={ledgers} runs={fixRunsOf(ledgers)} bumped={markedBumpsOf(bumps, 'fix')} picked={picked} onPick={onPick} onOrder={orderFor('fix')} onRun={runFor('fix')} metric={fixMetric} onMetric={setFixMetric} {...sortFor('fix')} />
-        : <DelveList queue={queue} planned={planned} cut={cut} delving={delving} ledgers={ledgers} bumped={markedBumpsOf(bumps, 'delve')} spotted={bumps.spot ?? []} picked={picked} onPick={onPick} onOrder={orderFor('delve')} onRun={runFor('delve')} metric={delveMetric} onMetric={setDelveMetric} {...sortFor('delve')} />}
+        : <DelveList queue={queue} planned={planned} cut={cut} delving={delving} ledgers={ledgers} bumped={markedBumpsOf(bumps, 'delve')} picked={picked} onPick={onPick} onOrder={orderFor('delve')} onRun={runFor('delve')} metric={delveMetric} onMetric={setDelveMetric} {...sortFor('delve')} />}
     </section>
   );
 }

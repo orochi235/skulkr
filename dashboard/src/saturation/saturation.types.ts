@@ -431,8 +431,6 @@ export interface EjectedDefect {
 export interface QueueBumps {
   readonly delve: readonly string[];
   readonly fix: readonly string[];
-  /** The delve bumps a landed spot fix made, whose delve the fix drain resumes; none from an older service. */
-  readonly spot?: readonly string[];
   /** Each queue's bumps a drag made only to keep rows above the row it moved: ranked, but drawn with no bolt. */
   readonly kept?: { readonly delve: readonly string[]; readonly fix: readonly string[] };
 }

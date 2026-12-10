@@ -25,10 +25,10 @@ const NO_FLAGS: ReadonlyMap<string, readonly QueueFlag[]> = new Map();
 const NO_PILLS: ReadonlyMap<string, string> = new Map();
 const NO_PHASES: ReadonlyMap<string, AuditPhase> = new Map();
 
-/** Each area's queue status marks as the queues draw them: `bumped` where either queue's head holds it by hand or by a
- *  spot fix (`bumps`), `tripped` where a stop gate tripped at its last pass. */
+/** Each area's queue status marks as the queues draw them: `bumped` where either queue's head holds it by hand
+ *  (`bumps`), `tripped` where a stop gate tripped at its last pass. */
 export const queueFlagsOf = (ledgers: readonly ListedLedger[], bumps: QueueBumps): ReadonlyMap<string, readonly QueueFlag[]> => {
-  const bumped = new Set([...markedBumpsOf(bumps, 'delve'), ...markedBumpsOf(bumps, 'fix'), ...(bumps.spot ?? [])]);
+  const bumped = new Set([...markedBumpsOf(bumps, 'delve'), ...markedBumpsOf(bumps, 'fix')]);
   const tripped = new Set(ledgers.filter((l) => l.id === l.area && (l.tripped?.length ?? 0) > 0).map((l) => l.area));
   const out = new Map<string, QueueFlag[]>();
   for (const id of new Set([...bumped, ...tripped])) out.set(id, [...(bumped.has(id) ? ['bumped' as const] : []), ...(tripped.has(id) ? ['tripped' as const] : [])]);

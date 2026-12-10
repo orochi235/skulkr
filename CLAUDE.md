@@ -316,6 +316,8 @@ weasel cutover.
     no longer lingers there with nothing open, and a ruling queuing no area such a run holds (2026-12-09).
   - the fix queue's `blocking` defects, and so a row's spot mark, leaving out a defect a fix run, hand fix or registry line has
     fixed, not only one a ruling closed (2026-12-09).
+  - a settled spot fix no longer bumping its area to the head of the delve queue, and the Delve queue's spot mark gone
+    (docs/scour.md "Spot fixes", Mike, 2026-12-10).
   Everything else stays at parity.
 - Never run a real round from here against a project without being asked: a run spends money and fast-forwards
   that project's `main`.

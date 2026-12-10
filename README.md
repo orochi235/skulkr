@@ -604,7 +604,7 @@ registry"). `docs/scour.md` holds the fix stage's design and detail.
 
     delve ──► fold ──► stop rule ─┬─ goes on ──► delve
                                   ├─ holds ────► fix queue ──► fix run ──► landing ──► registry
-                                  └─ one defect seen stopSeen times ──► spot fix ──► heads the delve queue
+                                  └─ one defect seen stopSeen times ──► spot fix ──► delve
                                          fix run's questions, design-sized defects ──► ruling ──► fix plan / registry
 
 | Stage | What happens | Kept in |
@@ -612,7 +612,7 @@ registry"). `docs/scour.md` holds the fix stage's design and detail.
 | delve | One blind review of the area per source in `--sources` (`saturate.sources`, `claude`), at the ledger's frozen commit | `<state>/scour/<area>/reviews/` |
 | fold | The **ledger matcher** says which of a review's findings are defects the ledger holds and which are new | the ledger's `occasions` and `defects` |
 | stop rule | After each pass: the estimates and the next defect's price against their limits, `--max`, `--usd` | the stop reason on `ls`, the report |
-| spot fix | A delve that has found one defect `saturate.stopSeen` times (5) pauses, even before `minPasses`, and that defect alone is fixed, by a fix run or by hand; the area then heads the delve queue | the ledger's `spotFixes` |
+| spot fix | A delve that has found one defect `saturate.stopSeen` times (5) pauses, even before `minPasses`, and that defect alone is fixed, by a fix run or by hand; the area can then delve again | the ledger's `spotFixes` |
 | fix queue | Areas waiting for a fix run, ordered; a stopped delve does not queue its area, `queue add` or `bump --fix` does | `<state>/scour/fix-queue.json` |
 | fix run | Triage batches the area's open defects; each batch goes to a round's fixer job, verified and repaired as a round's is, on a branch `scour<N>-<area>-b<k>`; the run lands the area's newest branch through the rounds' batch, gate and merge | `<state>/scour/fix-<N>/record.json` |
 | ruling | A person's or a session's answer to a fix run's `question` verdict or a design-sized defect: `fix`, `dismiss`, `filed` or `fixed` | `<record.dir>/scour/rulings.jsonl`, committed |
@@ -839,7 +839,7 @@ and the drain: docs/scour.md "Fix queue".
 **Spot fixes.** A delve stopped by `stopSeen` in an area with fewer than `saturate.spotWhole` (3) open defects starts
 `skulkr scour fix <area> --defects <id> --spot` as its own process; one with more is queued whole at the head of the
 fix queue. Once the defect is fixed or ruled closed, its earlier sightings stop counting toward the gate and the area
-heads the delve queue. With `saturate.spotFix: 'hand'` (`'run'` by default) no spot fix run starts: the area is held
+can delve again from its place in the delve queue. With `saturate.spotFix: 'hand'` (`'run'` by default) no spot fix run starts: the area is held
 on the fix queue until a ruling closes the defect. `saturate.handFixes` describes batches fixed by hand for the Scour
 page. docs/scour.md "Spot fixes" and "Spot fix rounds" have the rest.
 

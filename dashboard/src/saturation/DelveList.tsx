@@ -12,7 +12,6 @@ import { passUnderWayOf } from './LedgerHero';
 import { DEFAULT_DELVE_METRIC, QueueMetricMenu, queueMetricLabel, queueMetricOf, queueMetricText, useQueueMetricColor } from './queueMetric';
 import { RampTint } from './RampTint';
 import type { ListedLedger } from './saturation.types';
-import { SpotGlyph } from './SpotGlyph';
 import { useQueueCut, type RunAreas } from './useQueueCut';
 import { useRowCache } from './rowCache';
 import s from './ScourQueue.module.css';
@@ -41,11 +40,11 @@ export const delvingText = (l: ListedLedger): string => `pass ${passUnderWayOf(l
  * split by a cut the drain delves the areas above (docs/scour.md "Delve queue cut"). Dragging the cut down delves more,
  * up fewer; a queued row drags across it too, and one dropped below it is bumped.
  */
-export function DelveList({ queue, planned, cut, delving, ledgers, bumped, spotted, picked, onPick, sort, onSort, onOrder, onRun, metric = DEFAULT_DELVE_METRIC, onMetric }: {
+export function DelveList({ queue, planned, cut, delving, ledgers, bumped, picked, onPick, sort, onSort, onOrder, onRun, metric = DEFAULT_DELVE_METRIC, onMetric }: {
   /** The metric the last column shows (`QUEUE_METRICS`), and a change of it. */
   metric?: string; onMetric?: (id: string) => void;
   queue: readonly string[]; planned: number; cut: readonly string[]; delving: readonly ListedLedger[]; ledgers: readonly ListedLedger[];
-  bumped: readonly string[]; spotted: readonly string[]; picked: string | null; onPick: (id: string) => void;
+  bumped: readonly string[]; picked: string | null; onPick: (id: string) => void;
   sort: QueueSort; onSort: (sort: QueueSort) => void; onOrder: OrderQueue | undefined; onRun: RunAreas | undefined;
 }) {
   const sides = delveSidesOf(queue, planned, cut);
@@ -60,7 +59,7 @@ export function DelveList({ queue, planned, cut, delving, ledgers, bumped, spott
     const ledger = byArea.get(id);
     return (
       <span className={`${s.area} ${s.sized}`}>
-        {spotted.includes(id) ? <SpotMark /> : bumped.includes(id) && <BumpMark />}<span className={s.name}><AreaName id={id} /></span><ExperimentMark ledger={ledger} /><StatusMarks ledger={ledger} />
+        {bumped.includes(id) && <BumpMark />}<span className={s.name}><AreaName id={id} /></span><ExperimentMark ledger={ledger} /><StatusMarks ledger={ledger} />
         {ledger?.lines != null && <KlocTint lines={ledger.lines} className={`${s.size} ${s.lines}`}>({klocText(ledger.lines)}k)</KlocTint>}
       </span>
     );
@@ -86,18 +85,10 @@ export function DelveList({ queue, planned, cut, delving, ledgers, bumped, spott
     ...shown.map((id): ItemListRow => {
       const i = queued.indexOf(id);
       const ledger = byArea.get(id);
-      const label = cached(id, [ledger, i, spotted.includes(id), bumped.includes(id), metric, metricColor], () => queueCells(i + 1, areaCell(id), figures(id), { title: queueTitleOf(id, ledger) }));
+      const label = cached(id, [ledger, i, bumped.includes(id), metric, metricColor], () => queueCells(i + 1, areaCell(id), figures(id), { title: queueTitleOf(id, ledger) }));
       return { id, selected: selected(id), dragging: dragging(id), label, ...rowProps(id, i) };
     }),
   ];
   return <QueueFrame label="Delve queue" className={s.delveFigures} columns={columns} sort={sort} onSort={onSort} error={error} rows={items} listProps={listProps} queued={queued.length} select={select} />;
 }
 
-/** A row a landed spot fix bumped: a radio button, the map's spot-fix mark, before its area. */
-function SpotMark() {
-  return (
-    <span className={s.bumped} title="Bumped by a landed spot fix" role="img" aria-label="bumped by a spot fix">
-      <SpotGlyph />
-    </span>
-  );
-}

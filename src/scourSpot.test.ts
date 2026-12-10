@@ -73,7 +73,7 @@ describe('spot fixes', () => {
     expect(spotDefectOf({ ...ledger, spotTried: ['D1'] }, 5)).toBeNull();
   });
 
-  it('once the fix lands, reviews main\'s new tip, keeps the ledger\'s commit, and heads the delve queue', () => {
+  it('once the fix lands, reviews main\'s new tip, keeps the ledger\'s commit, and bumps nothing', () => {
     const p = pausedProject();
     const tip = fixBranch(p, true);
     settleSpotFix(p.cfg, p.root, 'src', 'D1', { record: runOf('fixed'), tip }, () => {});
@@ -82,7 +82,7 @@ describe('spot fixes', () => {
     expect(reviewCommitOf(ledger)).toBe(tip);
     expect(ledger.spotFixes).toEqual([{ id: 'D1', run: 9, verdict: 'fixed', after: 5, from: p.commit, to: tip, changed: true }]);
     expect(mostSeenOf(ledger)).toEqual({ id: 'D2', count: 1 });
-    expect(bumpsOf(p.cfg).delve).toEqual(['src']);
+    expect(bumpsOf(p.cfg).delve).toEqual([]);
     expect(fixQueueOf(p.cfg)).toEqual([]);
   });
 
@@ -92,7 +92,7 @@ describe('spot fixes', () => {
     const ledger = ledgerOf(p.cfg, 'src');
     expect(ledger.reviewAt).toBeUndefined();
     expect(ledger.spotFixes[0]).toMatchObject({ id: 'D1', verdict: 'not a defect', from: p.commit, to: p.commit });
-    expect(bumpsOf(p.cfg).delve).toEqual(['src']);
+    expect(bumpsOf(p.cfg).delve).toEqual([]);
   });
 
   it('queues the whole area to fix when the fix did not land, or no verdict came back', () => {
@@ -127,7 +127,7 @@ describe('spot fixes', () => {
     const ledger = ledgerOf(p.cfg, 'src');
     expect(ledger.spotFixes).toEqual([{ id: 'D1', run: null, verdict: 'fixed', after: 5, from: p.commit, to: tip, changed: true }]);
     expect(reviewCommitOf(ledger)).toBe(tip);
-    expect(bumpsOf(p.cfg).delve).toEqual(['src']);
+    expect(bumpsOf(p.cfg).delve).toEqual([]);
     expect(fixQueueOf(p.cfg)).toEqual([]);
     // Settled once: a second check finds nothing past the gate.
     expect(settleRuledSpots(p.cfg, p.root, () => {})).toEqual([]);
