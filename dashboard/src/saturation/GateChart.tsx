@@ -52,9 +52,10 @@ const FIRST = 2;
 const FIX_GAP = 3;
 
 /** Each landed fix run as a line on a chart whose passes run from `FIRST` to `last`: halfway past the pass it landed
- *  after, held to the axis's start, and spread `FIX_GAP` apart from the others at that spot (`nudge`, in gaps). */
+ *  after, held to the axis, so one after the last pass sits on that pass rather than where no pass is yet, and spread
+ *  `FIX_GAP` apart from the others at that spot (`nudge`, in gaps). */
 export const fixMarksOf = (landings: readonly { run: number; after: number }[], last: number) => {
-  const at = (after: number) => Math.max(FIRST, Math.min(after, last) + 0.5);
+  const at = (after: number) => Math.max(FIRST, Math.min(after + 0.5, last));
   const spots = new Map<number, number[]>();
   for (const f of landings) spots.set(at(f.after), [...(spots.get(at(f.after)) ?? []), f.run]);
   return landings.map((f) => {
@@ -93,9 +94,7 @@ export function GateChart({ ledger }: { ledger: SaturationLedger }) {
   if (passes.length < 1) return null;
   const last = Math.max(ledger.passes.at(-1)!.n, FIRST);
   const fixes = fixMarksOf(ledger.fixLandings ?? [], last);
-  // A run that landed after the last pass gets room right of it.
-  const end = Math.max(last, ...fixes.map((f) => f.at));
-  const xOf = (n: number) => PAD_L + ((n - FIRST) / Math.max(1, end - FIRST)) * (W - PAD_L - 4);
+  const xOf = (n: number) => PAD_L + ((n - FIRST) / Math.max(1, last - FIRST)) * (W - PAD_L - 4);
   const gates = gatesOf(ledger);
   const minPasses = ledger.stops?.minPasses ?? 0;
   const gatesToStop = ledger.stops?.gates ?? 1;

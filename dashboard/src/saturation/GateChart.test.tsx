@@ -40,6 +40,14 @@ describe('GateChart', () => {
     expect([...container.querySelectorAll('line title')].map((t) => t.textContent)).toEqual([
       'Fix run 36 landed before the first pass', 'Fix run 38 landed after pass 3', 'Fix run 39 landed after pass 3', 'Fix run 40 landed after pass 4',
     ]);
-    expect(fixMarksOf(fixLandings, 4).map((f) => [f.at, f.nudge])).toEqual([[2, 0], [3.5, -0.5], [3.5, 0.5], [4.5, 0]]);
+    expect(fixMarksOf(fixLandings, 4).map((f) => [f.at, f.nudge])).toEqual([[2, 0], [3.5, -0.5], [3.5, 0.5], [4, 0]]);
+  });
+
+  it('draws a fix run that landed after the last pass on that pass, with no room right of it', () => {
+    const passes = [2, 3, 4].map((n) => pass(n, { unseen: 2, nextNew: 0.5, nextUsd: 1 }));
+    const { container } = render(<GateChart ledger={{ ...ledger(null, passes), fixLandings: [{ run: 40, after: 4 }] }} />);
+    const fixX = container.querySelector('line title')!.parentElement!.getAttribute('x1');
+    const lastTick = [...container.querySelectorAll('text')].findLast((t) => t.textContent === '4')!;
+    expect(fixX).toBe(lastTick.getAttribute('x'));
   });
 });
