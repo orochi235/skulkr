@@ -129,7 +129,7 @@ export function LandingPanel({ landings, waiting, guided = { runs: [], stale: []
             {stamp && <Activity landing={l} stamp={stamp} />}
             <ul className={s.list}>
               {l.lanes.map((x) => (
-                <Pick key={`${x.branch} ${x.run ?? ''}`} area={x.area} onPick={onPick} className={s.row}>
+                <Pick key={`${x.branch} ${x.run ?? ''} ${x.area ?? ''}`} area={x.area} onPick={onPick} className={s.row}>
                   <span className={s.area}>{x.area ? <AreaName id={x.area} /> : x.branch}</span>
                   {x.out && <span className={x.out === 'left out' ? s.stuck : s.ready}>{x.out}</span>}
                   <span className={s.figure}>{laneFiguresOf(laneFixedOf(x.area, x.branch, live, x.run), x.commits)}</span>
