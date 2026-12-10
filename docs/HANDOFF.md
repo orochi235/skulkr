@@ -15,8 +15,8 @@ in this checkout: stage by file, never a directory.
 Mike: "do another 10". Same method ("How a round runs"; brief prompt adds "keep scratch files in a folder of your own").
 Landing (check with `skulkr scour drive ls --tenant weasel`; another session restarted them on the one-fix-model merge,
 so their logs are no longer in this session's scratchpad): 735 replay, 736 (ui.components.part7 group, relanded after
-its fixer repaired a LayerList fixture, a Callout nudge and a reverted part2_2 D2), 742 minimap.view, 743 headless,
-745 tiles. Fixing: 744 prefs-schema.kinds, 746 text-dom.runs (subagents of session b30c3a05). Still to open: d3,
+its fixer repaired a LayerList fixture, a Callout nudge and a reverted part2_2 D2), 742 minimap.view,
+745 tiles. Fixing: 744 prefs-schema.kinds, 746 text-dom.runs (subagents of session "10 weasel drives", pid 89663, which stays alive only to relay their reports to its successor by SendMessage). Still to open: d3,
 react.hooks, measure. Every report so far ruled; open questions and fixers' calls in weasel `docs/unruled.md` (725 D29,
 727, 729, 733, 735, 736, 742, 743, 745). Settle t-1116 when the tenth lands. The dashboard was restarted with
 `emilia up dashboard -- npm run dev` from `dashboard/`; no drain runs because nothing is above any tenant's cut.
