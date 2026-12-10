@@ -7,6 +7,7 @@ const ledger = {
   occasions: 4, distinct: 6, unseen: 3.4, costUsd: 8, lines: 2000, defectsPerKloc: 3, unseenPerKloc: 1.7, usdPerKloc: 4,
   defects: [{ id: 'D1', registry: null }, { id: 'D2', registry: { status: 'fixed' } }],
   fix: { batches: [], ask: [], statuses: { D1: { status: 'fixed', run: 1, branch: 'b', verified: true } } },
+  tally: { open: 0, fixing: 0, fixed: 1, landing: 0, closed: 1, question: 0, closedBy: { registry: 1 } },
 } as unknown as SaturationLedger;
 
 describe('the yield grid', () => {
@@ -14,7 +15,7 @@ describe('the yield grid', () => {
     const { cols, rows } = yieldGridOf({ ...ledger, fixSpend: { usd: 3, fixed: 2 } });
     expect(cols).toEqual(['area', '/ kloc', '/ pass', '/ defect']);
     expect(rows.map((r) => [r.label, ...r.cells])).toEqual([
-      ['found', '6', '3.0', '1.5', '–'], ['fixed', '1', '0.5', '–', '–'], ['left', '3', '1.7', '–', '–'],
+      ['found', '6', '3.0', '1.5', '–'], ['closed', '1', '0.5', '–', '–'], ['left', '3', '1.7', '–', '–'],
       ['finding', '$8.00', '$4.00', '$2.00', '$1.33'], ['fixing', '$3.00', '$1.50', '–', '$1.50'],
     ]);
   });

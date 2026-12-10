@@ -36,7 +36,8 @@ const TITLE: Record<BumpQueue, (n: number) => string> = {
 const figureOf = (l: ListedLedger | undefined, tier: string | undefined, column: string): number | null | undefined => {
   if (column === 'files') return l?.files;
   if (column === 'kloc') return l?.lines;
-  if (column === 'open' || column === 'fixed') return l?.counts[column];
+  if (column === 'open') return l?.counts.open;
+  if (column === 'fixed') return l?.counts.closed;
   if (column === 'unseen') return l?.unseen;
   return column === 'priority' ? priorityOf(tier) : undefined;
 };
@@ -78,7 +79,7 @@ export function GroupDetail({ name, members, ledgers, queue, fixQueue, tiers, co
   // The slider shows the members' one priority, ignored or not, or none when they differ.
   const levels = new Set(members.map((id) => priorityOf(tiers[id])));
   const priority = levels.size === 1 ? [...levels][0]! : null;
-  const sum = (key: 'open' | 'fixed') => members.reduce((n, id) => n + (byId.get(id)?.counts[key] ?? 0), 0);
+  const sum = (key: 'open' | 'closed') => members.reduce((n, id) => n + (byId.get(id)?.counts[key] ?? 0), 0);
   const files = members.reduce((n, id) => n + (byId.get(id)?.files ?? 0), 0);
   const lines = members.reduce((n, id) => n + (byId.get(id)?.lines ?? 0), 0);
   return (
@@ -108,7 +109,7 @@ export function GroupDetail({ name, members, ledgers, queue, fixQueue, tiers, co
           </span>
         </div>
         <p className={s.facts}>
-          {members.length} {members.length === 1 ? 'area' : 'areas'} · {files} files · {klocText(lines)} kloc · {sum('open')} open · {sum('fixed')} fixed
+          {members.length} {members.length === 1 ? 'area' : 'areas'} · {files} files · {klocText(lines)} kloc · {sum('open')} open · {sum('closed')} closed
           {ignored !== 'none' && ` · ${ignored === 'all' ? 'all' : members.filter((id) => ignoredBy(tiers[id])).length} ignored`}
         </p>
       </header>
@@ -129,7 +130,7 @@ export function GroupDetail({ name, members, ledgers, queue, fixQueue, tiers, co
                     <Figure>{l ? l.files : '–'}</Figure>
                     <Figure>{klocText(l?.lines)}</Figure>
                     <Figure tone="found">{l ? l.counts.open : '–'}</Figure>
-                    <Figure tone="fixed">{l ? l.counts.fixed : '–'}</Figure>
+                    <Figure tone="fixed">{l ? l.counts.closed : '–'}</Figure>
                     <Figure className={q.left}>{l ? estimate(l.unseen) : '–'}</Figure>
                     <Figure>{ignoredBy(tiers[id]) ? `off ${priorityOf(tiers[id])}` : priorityOf(tiers[id])}</Figure>
                   </>)}

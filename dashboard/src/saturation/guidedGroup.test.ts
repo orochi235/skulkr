@@ -1,16 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { groupStatsOf, groupedAwayIn, guidedGroupsIn, sharedPrefixOf } from './guidedGroup';
-import type { GuidedRun, SaturationLedger } from './saturation.types';
+import { groupStatsOf, groupedAwayIn, runGroupsIn } from './guidedGroup';
+import { sharedPrefixOf } from './runGroups';
+import type { SaturationLedger } from './saturation.types';
 
-const ledger = (id: string, run: number) => ({ id, area: id, running: { run } }) as unknown as SaturationLedger;
-const guided = (run: number, area: string, branch: string, others: string[]) => ({ run, area, branch, with: others }) as unknown as GuidedRun;
+const ledger = (id: string, run: number | null) => ({ id, area: id, running: { run } }) as unknown as SaturationLedger;
 
-describe('guidedGroupsIn', () => {
-  it('gives a group sharing a branch one card, led by its lowest run, and leaves a lone run alone', () => {
-    const live = [ledger('owner', 141), ledger('unpage', 139), ledger('stamps', 140), ledger('solo', 150)];
-    const runs = [guided(139, 'unpage', 'scour139-group-b1', ['stamps', 'owner']), guided(140, 'stamps', 'scour139-group-b1', ['unpage', 'owner']),
-      guided(141, 'owner', 'scour139-group-b1', ['unpage', 'stamps']), guided(150, 'solo', 'scour150-solo-b1', [])];
-    const groups = guidedGroupsIn(live, runs);
+describe('runGroupsIn', () => {
+  it('gives a run over several areas one card, led by its first live area, and leaves a lone run and a delve alone', () => {
+    const live = [ledger('unpage', 139), ledger('solo', 150), ledger('stamps', 139), ledger('delve', null), ledger('owner', 139)];
+    const groups = runGroupsIn(live);
     expect([...groups.keys()]).toEqual(['unpage']);
     expect(groups.get('unpage')!.map((l) => l.id)).toEqual(['unpage', 'stamps', 'owner']);
     expect([...groupedAwayIn(groups)]).toEqual(['stamps', 'owner']);

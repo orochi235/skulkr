@@ -1,11 +1,13 @@
 import type { ItemListRow } from '@weasel-js/ui/components/ItemList';
-import { useMemo } from 'react';
+import { Fragment, useMemo } from 'react';
 import { fixSidesOf, unqueuedOf } from './queueCut';
 import type { OrderQueue, QueueColumn } from './QueueRows';
 import { STAT_GLYPH } from './HeaderStats';
 import { Figure, QueueFrame, queueCells } from './QueueFrame';
 import { sortedRows, type QueueSort } from './queueOrder';
 import { AreaName } from './areaNames';
+import { countsOfTally } from './fixStatus';
+import { runGroupsOf, sharedPrefixOf } from './runGroups';
 import { RunTag } from './RunTag';
 import type { FixQueueRow, ListedLedger } from './saturation.types';
 import { BumpMark, ExperimentMark, StatusMarks, fixingCellsOf } from './queueMarks';
@@ -14,24 +16,21 @@ import { DEFAULT_FIX_METRIC, QueueMetricMenu, queueMetricLabel, queueMetricOf, q
 import { RampTint } from './RampTint';
 import s from './ScourQueue.module.css';
 
-/** A row's area's open defects: a live row's run counts its own, so it gives the area's beside them. */
-const openOf = (row: FixQueueRow | undefined) => (row?.running ? row.areaOpen : row?.open) ?? null;
-
 const FIX_COLUMNS: readonly QueueColumn[] = [
   { id: 'area', label: 'Area' }, { id: 'open', label: 'Open', num: true, glyph: STAT_GLYPH.open, tone: 'found' },
   { id: 'questions', label: 'Questions', num: true, glyph: STAT_GLYPH.questions, tone: 'asked' },
-  { id: 'fixed', label: 'Fixed', num: true, glyph: STAT_GLYPH.fixed, tone: 'fixed' },
+  { id: 'unlanded', label: 'Fixed (unlanded)', num: true, glyph: STAT_GLYPH.fixed, tone: 'unlanded' },
+  { id: 'closed', label: 'Closed', num: true, glyph: STAT_GLYPH.fixed, tone: 'fixed' },
 ];
 
-/** A fix row's sortable figures: its area's open defects that wait on no question, its open questions
- *  (`DefectState.held`), and its defects fixed or closed. */
+/** A fix row's sortable figures, from its area's served tally (the row's, else its ledger's for an area the queue has
+ *  no row for): its open defects that wait on no question, its open questions, those fixed on a branch not yet landed,
+ *  and those closed. */
 export const fixFigureOf = (row: FixQueueRow | undefined, ledger: ListedLedger | undefined, column: string): number | null | undefined => {
-  const questions = ledger?.counts.questions;
-  if (column === 'questions') return questions;
-  if (column === 'fixed') return ledger?.counts.fixed;
-  if (column !== 'open') return undefined;
-  const open = row ? openOf(row) : ledger?.counts.open;
-  return open == null ? open : Math.max(0, open - (questions ?? 0));
+  const tally = row?.tally ?? ledger?.tally;
+  if (!tally) return undefined;
+  const c = countsOfTally(tally);
+  return column === 'open' ? c.open - c.questions : column === 'questions' ? c.questions : column === 'unlanded' ? c.unlanded : column === 'closed' ? c.closed : undefined;
 };
 
 
@@ -47,25 +46,35 @@ export function FixList({ rows, ledgers, runs, bumped, picked, onPick, sort, onS
   sort: QueueSort; onSort: (sort: QueueSort) => void; onOrder: OrderQueue | undefined; onRun: RunAreas | undefined;
 }) {
   const sides = useMemo(() => fixSidesOf(rows), [rows]);
-  const lead = sides.live;
+  // One live row per fix run, led by its first area: a run over several areas fixes them together.
+  const liveRuns = useMemo(() => runGroupsOf(sides.live, (area) => runs.get(area)), [sides.live, runs]);
+  const lead = useMemo(() => liveRuns.map((areas) => areas[0]!), [liveRuns]);
   const byArea = new Map(rows.map((r) => [r.area, r]));
   const ledgerOf = new Map(ledgers.map((l) => [l.id, l]));
   const { queued, shown, error, listProps, rowProps, dragging, selected, select } = useQueueCut({ run: sides.run, rest: sides.rest, lead, onRun, onOrder, picked, onPick, sort, view: (ids) => sortedRows(ids, sort, (id, c) => (c === 'area' ? id : c === 'metric' ? queueMetricOf(metric, ledgerOf.get(id)) : fixFigureOf(byArea.get(id), ledgerOf.get(id), c))) });
   const metricColor = useQueueMetricColor(metric, ledgers);
-  const figures = (id: string) => <>{FIX_COLUMNS.slice(1).map((c) => <Figure key={c.id} tone={c.tone}>{fixFigureOf(byArea.get(id), ledgerOf.get(id), c.id) ?? '–'}</Figure>)}<Figure><RampTint color={metricColor(ledgerOf.get(id))}>{queueMetricText(metric, ledgerOf.get(id))}</RampTint></Figure></>;
+  // A row's figures summed over its areas; the metric, a share or a price, only for a row of one.
+  const sumOf = (ids: readonly string[], column: string) => {
+    const each = ids.map((id) => fixFigureOf(byArea.get(id), ledgerOf.get(id), column));
+    return each.every((n) => n == null) ? null : each.reduce<number>((sum, n) => sum + (n ?? 0), 0);
+  };
+  const figures = (ids: readonly string[]) => <>{FIX_COLUMNS.slice(1).map((c) => <Figure key={c.id} tone={c.tone}>{sumOf(ids, c.id) ?? '–'}</Figure>)}<Figure>{ids.length === 1 ? <RampTint color={metricColor(ledgerOf.get(ids[0]!))}>{queueMetricText(metric, ledgerOf.get(ids[0]!))}</RampTint> : '–'}</Figure></>;
   const columns = [...FIX_COLUMNS, { id: 'metric', label: queueMetricLabel(metric), num: true, head: onMetric && <QueueMetricMenu metric={metric} onMetric={onMetric} label="Fix queue metric" /> }];
   const unqueued = useMemo(() => unqueuedOf(rows, ledgers), [rows, ledgers]);
   if (rows.length === 0 && unqueued.length === 0) return <p className={s.empty}>Nothing to fix: add areas with <code>skulkr scour queue add</code>.</p>;
   const tail: ItemListRow[] = unqueued.map(({ area, why }) => ({
     id: area, selected: selected(area),
-    label: queueCells('·', <span className={`${s.area} ${s.sized}`}><span className={s.name}><AreaName id={area} /></span><span className={s.size}>{why}</span></span>, figures(area), { title: `${area}: open defects, ${why}` }),
+    label: queueCells('·', <span className={`${s.area} ${s.sized}`}><span className={s.name}><AreaName id={area} /></span><span className={s.size}>{why}</span></span>, figures([area]), { title: `${area}: open defects, ${why}` }),
   }));
   const items: ItemListRow[] = [
-    ...sides.live.map((area): ItemListRow => {
+    ...liveRuns.map((areas): ItemListRow => {
+      const area = areas[0]!;
       const live = fixingCellsOf(byArea.get(area)!);
+      const shared = sharedPrefixOf(areas);
+      const names = areas.map((a, i) => <Fragment key={a}>{i > 0 && ', '}<AreaName id={a} shown={i > 0 ? a.slice(shared.length) : a} /></Fragment>);
       return {
         id: area, selected: selected(area),
-        label: queueCells('▸', <span className={`${s.area} ${s.sized}`}>{runs.has(area) && <RunTag run={runs.get(area)!} lead />}<span className={s.name}><AreaName id={area} /></span><ExperimentMark ledger={ledgerOf.get(area)} /><span className={`${s.size} ${s.fixing}`}>{live.step}{live.defects ? ` ${live.defects}` : ''}</span></span>, figures(area), { title: `${area}: fixing now` }),
+        label: queueCells('▸', <span className={`${s.area} ${s.sized}`}>{runs.has(area) && <RunTag run={runs.get(area)!} lead />}<span className={s.name}>{names}</span><ExperimentMark ledger={ledgerOf.get(area)} /><span className={`${s.size} ${s.fixing}`}>{live.step}{live.defects ? ` ${live.defects}` : ''}</span></span>, figures(areas), { title: `${areas.join(', ')}: fixing now` }),
       };
     }),
     ...shown.map((id): ItemListRow => {
@@ -73,7 +82,7 @@ export function FixList({ rows, ledgers, runs, bumped, picked, onPick, sort, onS
       const i = queued.indexOf(id);
       return {
         id, selected: selected(id), dragging: dragging(id),
-        label: queueCells(i + 1, <span className={`${s.area} ${s.sized}`}>{bumped.includes(id) && <BumpMark />}<span className={s.name}><AreaName id={id} /></span><ExperimentMark ledger={ledgerOf.get(id)} /><StatusMarks spot={row?.spotDefect} ledger={ledgerOf.get(id)} /></span>, figures(id)),
+        label: queueCells(i + 1, <span className={`${s.area} ${s.sized}`}>{bumped.includes(id) && <BumpMark />}<span className={s.name}><AreaName id={id} /></span><ExperimentMark ledger={ledgerOf.get(id)} /><StatusMarks spot={row?.spotDefect} ledger={ledgerOf.get(id)} /></span>, figures([id])),
         ...rowProps(id, i),
       };
     }),

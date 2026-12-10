@@ -197,16 +197,18 @@ describe('createRoutes', () => {
     expect(ls()).toBe(2);
   });
 
-  it('lists idle ledgers summed up, serves them whole by id, and keeps a live one whole in the listing', async () => {
+  it('lists idle ledgers summed up from their served tallies, serves them whole by id, and keeps a live one whole in the listing', async () => {
+    const tally = { open: 0, fixing: 0, fixed: 0, landing: 0, closed: 1, question: 0, closedBy: { registry: 1 } };
     const whole = (id: string, running: unknown = null) => ({ id, area: id, distinct: 1, unseen: null, passes: [{ n: 1 }], fix: null, fixLandings: [], running,
-      defects: [{ id: 'D1', registry: { status: 'fixed' } }] });
+      defects: [{ id: 'D1', registry: { status: 'fixed' } }], states: { D1: { state: 'closed', reason: 'registry', run: null, tile: 'fixed' } }, tally });
     const listing = JSON.stringify({ ledgers: [whole('a'), whole('b', { does: 'fix', jobs: [] })], queue: [] });
     const { get } = routesOver(async (args) => (args[0] === 'tenants' ? tenants : args[0] === 'map' ? map : args.includes('ls') ? listing : '{}'));
     const { ledgers } = JSON.parse((await get('/api/t/weasel/saturation')).body) as { ledgers: Record<string, unknown>[] };
-    expect(ledgers[0]).toMatchObject({ id: 'a', counts: { found: 1, fixed: 1, open: 0 }, fixLastRun: null });
+    expect(ledgers[0]).toMatchObject({ id: 'a', counts: { found: 1, closed: 1, open: 0 }, tally, fixLastRun: null });
     expect(ledgers[0]).not.toHaveProperty('defects');
+    expect(ledgers[0]).not.toHaveProperty('states');
     expect(ledgers[0]).not.toHaveProperty('passes');
-    expect(ledgers[1]).toMatchObject({ id: 'b', defects: [{ id: 'D1' }], counts: { fixed: 1 } });
+    expect(ledgers[1]).toMatchObject({ id: 'b', defects: [{ id: 'D1' }], states: { D1: { state: 'closed' } }, counts: { closed: 1 } });
     expect(JSON.parse((await get('/api/t/weasel/ledger?id=b&id=nope&id=a')).body)).toMatchObject({ ledgers: [{ id: 'b' }, { id: 'a', passes: [{ n: 1 }] }] });
   });
 

@@ -74,7 +74,10 @@ describe('fixStatsOf', () => {
       D7: { status: 'question', run: 2, branch: null }, D9: { status: 'fixed', run: 1, branch: 'c' },
     };
     const batches = [{ n: 1, defects: ['D1', 'D2', 'D3', 'D8'].map((id) => ({ id })) }, { n: 2, defects: ['D4', 'D5', 'D6', 'D7'].map((id) => ({ id })) }];
-    const l = { defects: [], fix: { lastRun: { n: 3, started: null, finished: null }, batches, ask: [], statuses } } as unknown as SaturationLedger;
+    const st = (state: string, tile: string) => ({ state, reason: null, run: 3, tile });
+    const states = { D1: st('fixing', 'analyzing'), D2: st('fixing', 'checking'), D3: st('fixing', 'checking'), D4: st('fixed', 'merging'),
+      D5: { ...st('closed', 'not a defect'), reason: 'dismissed' }, D6: st('open', 'unread'), D7: st('question', 'question'), D9: st('fixed', 'merging') };
+    const l = { defects: [], fix: { lastRun: { n: 3, started: null, finished: null }, batches, ask: [], statuses }, states } as unknown as SaturationLedger;
     expect(fixStatsOf(l, 4).map(([word, value]) => `${word} ${value}`)).toEqual([
       'batch 1/4', 'waiting 1', 'analyzing 1', 'verifying 2', 'merging 1', 'not a defect 1', 'question 1', 'unread 1',
     ]);

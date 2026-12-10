@@ -6,8 +6,9 @@ import s from './HeaderStats.module.css';
 import { EjectGlyph } from './EjectGlyph';
 import { SpotGlyph } from './SpotGlyph';
 
-/** A stat's tone: yellow for defects found, lime for fixed, teal (the guided pill's) for open questions. */
-export type StatTone = 'found' | 'fixed' | 'asked' | 'spot' | 'ejected';
+/** A stat's tone: yellow for defects found, lime for fixed, a softer lime for fixed but not landed, teal (the guided
+ *  pill's) for open questions. */
+export type StatTone = 'found' | 'fixed' | 'unlanded' | 'asked' | 'spot' | 'ejected';
 
 /** The class that colors a glyph or figure in `tone`, wherever the dashboard shows that count. */
 export const toneClassOf = (tone: StatTone): string => s[tone]!;
@@ -36,7 +37,7 @@ export const headerTotalsOf = (ledgers: readonly Pick<ListedLedger, 'id' | 'area
   return {
     scoured: own.length,
     open: own.reduce((n, l) => n + l.counts.open, 0),
-    fixed: own.reduce((n, l) => n + l.counts.fixed, 0),
+    fixed: own.reduce((n, l) => n + l.counts.closed, 0),
     // A listing from before the count's field reads none.
     questions: own.reduce((n, l) => n + (l.counts.questions ?? 0), 0),
   };

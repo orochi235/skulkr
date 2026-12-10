@@ -1,4 +1,4 @@
-import { useMemo, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { useDashPref } from '@dash/audits/dashPrefs';
 import { minutesText } from '@dash/audits/runData';
 import { elapsedReading, type Stamp } from '@dash/audits/liveTime';
@@ -12,12 +12,13 @@ import { liveDelveNumbersFor } from './delveNumbers';
 import { AreaName } from './areaNames';
 import { RunTag } from './RunTag';
 import { FixShelf, shelfCountsOf } from './FixShelf';
-import { defectStatesOf, isWhole, unsettledFoundOf } from './fixStatus';
+import { isWhole, statesOf, unsettledFoundOf } from './fixStatus';
 import { PassPill } from './PassPill';
 import { mostCommonOf } from './mostCommon';
 import { STAT_TONE, leftStatOf, nextDefectStatOf, nextNewStatOf, passStatOf, shelfToneOf, type Stat } from './LedgerHero';
-import { GroupShelves, groupStatsOf, groupedAwayIn, guidedGroupsIn, sharedPrefixOf } from './guidedGroup';
-import type { GuidedList, ListedLedger, ScourHistoryRow, ScourJob, ScourLanding, ScourLive, SaturationLedger, Tally } from './saturation.types';
+import { GroupShelves, groupStatsOf, groupedAwayIn, runGroupsIn } from './guidedGroup';
+import { sharedPrefixOf } from './runGroups';
+import type { ListedLedger, ScourHistoryRow, ScourJob, ScourLanding, ScourLive, SaturationLedger, Tally } from './saturation.types';
 import { StageBadge } from './StageBadge';
 import { Pulse, lastMovedOf } from './Pulse';
 import { RunCard, RunClock } from './RunCard';
@@ -161,7 +162,7 @@ export const fixStatsOf = (l: SaturationLedger, max: number | null): Stat[] => {
     ['batch', max ? `${Math.min(under, max)}/${max}` : String(under), STAT_TONE.light],
     ...(commits ? [['commit', `${Math.min(commits.done + 1, commits.of)}/${commits.of}`, STAT_TONE.light] satisfies Stat] : []),
     ...(l.running?.spentUsd != null ? [['spent', usd(l.running.spentUsd), STAT_TONE.light, 'What its batches back so far cost: a batch\'s cost is known once it ends.'] satisfies Stat] : []),
-    ...(shelf ? shelfCountsOf(shelf, defectStatesOf(l)) : []).map(([status, n]): Stat => [status === 'checking' ? 'verifying' : status, String(n), shelfToneOf(status)]),
+    ...(shelf ? shelfCountsOf(shelf, statesOf(l)) : []).map(([status, n]): Stat => [status === 'checking' ? 'verifying' : status, String(n), shelfToneOf(status)]),
   ];
 };
 
@@ -205,7 +206,7 @@ export const pillOf = (l: Pick<SaturationLedger, 'running'>): string => {
  *  panel standing in for them, and opens only as the Landing panel's callout. */
 export function LiveRun({ ledger: l, delve, start = null, riders: landingRiders = [], group, onPick, onPickDefect, stamp }: {
   ledger: SaturationLedger; delve?: number;
-  /** A guided group's live ledgers, this one first (`guidedGroupsIn`): the card stands for them all. */
+  /** A fix run's live ledgers over several areas, this one first (`runGroupsIn`): the card stands for them all. */
   group?: readonly SaturationLedger[];
   /** A live delve's first pass (`liveDelveStartOf`), where its chart starts; null for any other run. */
   start?: number | null; riders?: readonly Rider[]; onPick: (id: string) => void; onPickDefect: (area: string, id: string) => void; stamp: Stamp;
@@ -217,7 +218,7 @@ export function LiveRun({ ledger: l, delve, start = null, riders: landingRiders 
   const [fold] = useDashPref('saturation.collapseResolved');
   const { hostEvents, traced, setTraced, at } = useDefectCallout<HTMLElement>();
   const pickDefect = (id: string) => onPickDefect(l.id, id);
-  const states = useMemo(() => defectStatesOf(l), [l]);
+  const states = statesOf(l);
   const riders = [...landingRiders, ...(group ?? []).slice(1).map((m): Rider => ({ area: m.id, run: m.running?.run ?? null, commits: null }))];
   // A group's members after the first drop the prefix they all share; a landing's riders keep their whole names.
   const shared = group ? sharedPrefixOf(group.map((m) => m.id)) : '';
@@ -277,19 +278,17 @@ export const cardedIn = (ledgers: readonly ListedLedger[], landings: readonly Sc
   return liveInOrder(ledgers).filter((l) => !riding.has(l.id) && pillOf(l) !== 'land');
 };
 
-/** Each ledger a live scour process holds, as a `LiveRun`, but for one riding another's landing (`landings`), listed on
- *  its leader's card, and a landing run, which the Landing panel holds: `onPick` picks its area, `onPickDefect` one of
- *  its defects. */
-export function RunRow({ ledgers, history = [], landings = [], guided, stamp, onPick, onPickDefect, lead }: {
-  ledgers: readonly ListedLedger[]; history?: readonly ScourHistoryRow[]; landings?: readonly ScourLanding[];
-  /** The open guided runs, whose groups each get one card (`guidedGroupsIn`). */
-  guided?: GuidedList; stamp: Stamp; onPick: (id: string) => void; onPickDefect: (area: string, id: string) => void;
+/** Each ledger a live scour process holds, as a `LiveRun`, one card per fix run over several areas (`runGroupsIn`), but
+ *  for one riding another's landing (`landings`), listed on its leader's card, and a landing run, which the Landing panel
+ *  holds: `onPick` picks its area, `onPickDefect` one of its defects. */
+export function RunRow({ ledgers, history = [], landings = [], stamp, onPick, onPickDefect, lead }: {
+  ledgers: readonly ListedLedger[]; history?: readonly ScourHistoryRow[]; landings?: readonly ScourLanding[]; stamp: Stamp; onPick: (id: string) => void; onPickDefect: (area: string, id: string) => void;
   /** A card drawn ahead of the runs': the hand-fix batches'. */
   lead?: ReactNode;
 }) {
   const riders = ridersOf(landings);
   const carded = cardedIn(ledgers, landings);
-  const groups = guidedGroupsIn(carded, guided?.runs ?? []);
+  const groups = runGroupsIn(carded);
   const away = groupedAwayIn(groups);
   const live = carded.filter((l) => !away.has(l.id));
   if (!live.length && !lead) return null;

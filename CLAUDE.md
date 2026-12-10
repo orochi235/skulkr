@@ -331,6 +331,11 @@ weasel cutover.
     dead process left mid-landing (not `fixing`, which a guided run between sessions holds with no lease), and an old
     record finished without landing, read as `ended`; a reland repair named on the panel while it runs; the committed
     record copy carrying neither (docs/scour.md "The run's stage", 2026-12-10).
+  - the Scour page drawn from the served defect states and tallies (2026-12-10, one fix model Task 6): `scour ls --json`
+    serving each ledger's `tally` beside its `states` (both null for a set-aside ledger) and History a run's `byArea`
+    shares; the page's own derivation of a defect's state gone; a defect fixed on an unlanded branch counted apart from
+    the open on the queue, map, hero and header (the fix queue's Fixed (unlanded) column) rather than as open; one live
+    row and one card per fix run over several areas, grouped by run rather than by a guided group's branch.
   Everything else stays at parity.
 - Never run a real round from here against a project without being asked: a run spends money and fast-forwards
   that project's `main`.

@@ -1,8 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { HandFixes, spotAreasOf, tileDefectOf, headTextOf, shelfOf, spanText } from './HandFixes';
+import { HandFixes, handStatesOf, spotAreasOf, tileDefectOf, headTextOf, shelfOf, spanText } from './HandFixes';
 import { FixShelf, shelfCountsOf } from './FixShelf';
-import { defectStatesOf } from './fixStatus';
 import type { HandFixBatch } from './saturation.types';
 
 const landed: HandFixBatch = { n: 5, phase: 'landed', start: '2026-11-30T19:38:04-05:00', fixedAt: '2026-11-30T19:51:57-05:00', landedAt: '2026-11-30T19:56:02-05:00', fixed: 12 };
@@ -66,7 +65,7 @@ describe('shelfOf', () => {
       defects: [{ area: 'tiles', id: 'D9', sha: 'a', at: '' }, { area: 'hud', id: 'D1', sha: 'b', at: '' }] };
     const shelf = shelfOf(b, 4);
     expect(shelf.batches[0]!.defects.map((d) => d.id)).toEqual(['tiles D9', 'hud D1', 'to do 1', 'to do 2']);
-    expect(shelfCountsOf(shelf, defectStatesOf({ fix: shelf, defects: [] }, new Set()))).toEqual([['waiting', 2], ['merging', 2]]);
+    expect(shelfCountsOf(shelf, handStatesOf(shelf))).toEqual([['waiting', 2], ['merging', 2]]);
   });
 
   it('marks the next fix fixing while the batch fixes, so its tile breathes', () => {
@@ -81,7 +80,7 @@ describe('shelfOf', () => {
   it('names its tiles\' spot fix round, not a fix run', () => {
     const b = { n: 9, phase: 'fixing' as const, start: null, fixedAt: null, landedAt: null, fixed: 1,
       defects: [{ area: 'tiles', id: 'D9', sha: 'a', at: '' }] };
-    const { container } = render(<FixShelf shelf={shelfOf(b, 2)} states={defectStatesOf({ fix: shelfOf(b, 2), defects: [] }, new Set())} />);
+    const { container } = render(<FixShelf shelf={shelfOf(b, 2)} states={handStatesOf(shelfOf(b, 2))} />);
     const titles = [...container.querySelectorAll('title')].map((t) => t.textContent);
     expect(titles).toEqual(['tiles D9 · batch 9 · merging (spot fix round 9)', 'to do 1 · batch 9 · fixing (spot fix round 9)']);
   });

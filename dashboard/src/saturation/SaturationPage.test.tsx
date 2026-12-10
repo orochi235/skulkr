@@ -10,7 +10,18 @@ import type { AuditArea } from '@dash/audits/skulkrMap.types';
 import fixture from '@dash/audits/fixture.map.json';
 import { layoutMap } from '@dash/audits/mapLayout';
 
+/** Served states as the server would give them for defects no fix run has touched: closed where the registry says so. */
+const servedOf = (defects: SaturationLedger['defects'], fixed: Readonly<Record<string, 'fixed' | 'closed'>> = {}) => {
+  const states = Object.fromEntries(defects.map((d) => [d.id, fixed[d.id] === 'fixed' ? { state: 'fixed', reason: null, run: 1, tile: 'merging' }
+    : fixed[d.id] === 'closed' ? { state: 'closed', reason: 'landed', run: 1, tile: 'fixed' }
+    : d.registry && d.registry.status !== 'open' ? { state: 'closed', reason: 'registry', run: null, tile: 'fixed' }
+    : { state: 'open', reason: null, run: null, tile: 'waiting' }])) as NonNullable<SaturationLedger['states']>;
+  const count = (state: string) => Object.values(states).filter((st) => st.state === state).length;
+  return { states, tally: { open: count('open'), fixing: 0, fixed: count('fixed'), landing: 0, closed: count('closed'), question: 0, closedBy: {} } };
+};
+
 const ledger = (id: string, unseen: number, defects: SaturationLedger['defects']): SaturationLedger => ({
+  ...servedOf(defects),
   id, area: id, commit: '9c4522d63555ec5f264441bcef4cd6a1917eac02', files: 26, occasions: 24, sources: { codex: 1, claude: 23 },
   costUsd: 23.28, distinct: defects.length, total: defects.length + unseen, unseen, nextNew: 0.147, nextUsd: 1.2, lines: null, defectsPerKloc: null, unseenPerKloc: null, limit: { usd: 1.5, times: null, goingUsd: null, text: '$1.50' }, usdPerKloc: null, passes: [],
   stopped: "the next occasion's chance of a new finding is under 15% (14.7%)", updated: '2026-11-25T07:50:00Z', defects, running: null,
@@ -104,12 +115,12 @@ describe('SaturationPage', () => {
     ]);
   });
 
-  it('counts a defect a verified fix run fixed as open on the map until its run lands, then fixed', () => {
+  it('counts a defect fixed on a branch not yet landed neither open nor fixed on the map, and fixed once its run lands', () => {
     const l = LEDGERS[0]!;
     const open = l.defects.find((d) => (d.registry?.status ?? 'open') === 'open')!;
-    const unlanded = { ...l, fix: { batches: [], ask: [], statuses: { [open.id]: { status: 'fixed' as const, run: 1, branch: 'scour1-b1', verified: true } } } };
-    expect(saturationByArea([listedLedgerOf(unlanded)]).get(l.area)).toMatchObject({ open: 1, fixed: 1 });
-    const fixed = { ...unlanded, fixLandings: [{ run: 1, after: 2 }] };
+    const unlanded = { ...l, ...servedOf(l.defects, { [open.id]: 'fixed' }) };
+    expect(saturationByArea([listedLedgerOf(unlanded)]).get(l.area)).toMatchObject({ open: 0, fixed: 1 });
+    const fixed = { ...l, ...servedOf(l.defects, { [open.id]: 'closed' }) };
     expect(saturationByArea([listedLedgerOf(fixed)]).get(l.area)).toMatchObject({ open: 0, fixed: 2 });
     expect(saturationByArea([listedLedgerOf({ ...fixed, lines: 500 })]).get(l.area)!.fixedPerKloc).toBe(4);
   });
@@ -146,7 +157,7 @@ describe('SaturationPage', () => {
     renderWithIcons(<WeaselProvider><SaturationPage base="/test/" /></WeaselProvider>);
     const pane = await screen.findByRole('region', { name: 'Scour queue' });
     const list = within(pane).getByRole('listbox', { name: 'Delve queue' });
-    expect(within(list).getAllByRole('option').map((li) => li.textContent)).toEqual(['1geom.booleans(2.4k)015%15 percent10', '2ui.menu––––']);
+    expect(within(list).getAllByRole('option').map((li) => li.textContent)).toEqual(['1geom.booleans(2.4k)0015%15 percent', '2ui.menu–––']);
     // The cut sits above the first row, nothing above it to delve.
     expect(within(list).getByRole('separator', { name: 'drag to set active items' })).toBeInTheDocument();
     expect(within(pane).getAllByRole('button').map((b) => b.textContent)).not.toContain('Lines');
@@ -173,7 +184,7 @@ describe('SaturationPage', () => {
     delete (Element.prototype as Partial<Element>).scrollIntoView;
   });
 
-  it("switches the queue to the fix queue, its live run first by phase and that step's count, then its defects in the columns, the rest by open defects", async () => {
+  it("switches the queue to the fix queue, its live run first by phase and that step's count, then its area's tally in the columns, the rest by open defects", async () => {
     serve(LEDGERS, ['geom.booleans'], [
       { area: 'core.animation', running: true, done: 2, batches: 8, open: null, phase: 'verifying', progress: { done: 208, of: 1812 } },
       { area: 'geom.booleans', running: false, done: 0, open: 5, batches: 1 },
@@ -183,7 +194,8 @@ describe('SaturationPage', () => {
     const pane = await screen.findByRole('region', { name: 'Scour queue' });
     fireEvent.click(within(pane).getByRole('radio', { name: 'Fix' }));
     const list = within(pane).getByRole('listbox', { name: 'Fix queue' });
-    expect(within(list).getAllByRole('option').map((li) => li.textContent)).toEqual(['▸core.animationverifying 208/1,812 · batch 3/8–01', '1geom.booleans500']);
+    // Open, questions, fixed but unlanded, closed: core.animation's D2 is open and D1 closed in the registry.
+    expect(within(list).getAllByRole('option').map((li) => li.textContent)).toEqual(['▸core.animationverifying 208/1,8121001100%100 percent', '1geom.booleans0000100%100 percent']);
     // The cut sits under the live run, nothing above it to run.
     expect(within(list).getByRole('separator', { name: 'drag to set active items' })).toBeInTheDocument();
     expect(within(pane).getByText('2 areas')).toBeInTheDocument();

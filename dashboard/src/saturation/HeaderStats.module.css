@@ -16,6 +16,8 @@
 /* Defects found, fixed and asked about, and spot fixes open, a darker shade of each on a light page. */
 .found { color: light-dark(#ca8a04, #facc15); }
 .fixed { color: light-dark(#65a30d, #a3e635); }
+/* Fixed on a branch not yet landed: the fixed lime, softened. */
+.unlanded { color: color-mix(in srgb, light-dark(#65a30d, #a3e635) 55%, transparent); }
 .asked { color: var(--sk-guided); }
 .spot { color: light-dark(#c026d3, #e879f9); }
 .ejected { color: light-dark(#dc2626, #f87171); }

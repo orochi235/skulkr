@@ -73,6 +73,9 @@ Open work on skulkr. Each entry says when it closes.
   when what it waits on is found and it passes under a loaded node.
 - [ ] (P3) `dashboard/src/saturation/SaturationPage.test.tsx` "draws the map above the defects" fails on an unexpected
   `"priority"` entry (seen 2026-12-06 by the queue-columns change, which did not touch it). Closes when it passes.
+- [ ] (P3) `dashboard/src/saturation/SaturationPage.test.tsx` "lists every area on the map and every ledger as a tree"
+  reads the Ledgers tree's top rows as `core4`, `geom1`, `ui2`, not `core`, `geom`, `ui` (run alone in a copy beside
+  this machine's `dashboard/node_modules`, 2026-12-10; fails the same at 67099d0). Closes when it passes.
 - [ ] (P3) The landing speedups of 2026-12-06 are barely measured on real landings: a guided `--land` verifying before
   it boards and skipping the preflight, the first capstone cycle's repairs beside `main`'s check, and a red landing
   lending the merge lock while its repairs run (`lendMergeLock` in `src/runs.mjs`). Baseline from

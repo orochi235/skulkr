@@ -15,7 +15,7 @@ import s from './LandingPanel.module.css';
 import { LANDING_STAGES } from './landingStages';
 import { StageBadge } from './StageBadge';
 import { Pulse } from './Pulse';
-import { defectStatesOf, stateAt } from './fixStatus';
+import { isUnlanded, statesOf } from './fixStatus';
 
 /** `landings`, furthest along first (by `LANDING_STAGES`), the newest first within a stage. */
 export const landingsByStage = (landings: readonly ScourLanding[]): ScourLanding[] =>
@@ -95,14 +95,13 @@ function SpotLanding({ batch: b, card, stamp, onPickDefect }: {
 }
 
 /** How many defects lane `branch`'s fix run (`lane`, else the branch's `scour<N>-…`) fixed in `area`, by its live
- *  ledger's states (`defectStatesOf`): its defects that run fixed, merging or settled; null where neither names a run
- *  or its area is not live. */
+ *  ledger's served states: those whose state stands on that run's fix, landed or not; null where neither names a run or
+ *  its area is not live. */
 export const laneFixedOf = (area: string | null, branch: string, live: readonly SaturationLedger[], lane?: number): number | null => {
   const run = lane ?? Number(/^scour(\d+)-/.exec(branch)?.[1]);
   const ledger = live.find((l) => l.id === area);
-  if (!run || !ledger?.fix) return null;
-  const states = defectStatesOf(ledger);
-  return Object.entries(ledger.fix.statuses).filter(([id, e]) => e.run === run && e.status === 'fixed' && (stateAt(states, id).merging || stateAt(states, id).settled)).length;
+  if (!run || !ledger?.states) return null;
+  return [...statesOf(ledger).values()].filter((st) => st.run === run && (isUnlanded(st) || st.reason === 'landed')).length;
 };
 
 /** The figures a landing lane shows: its run's fixes (`laneFixedOf`) and its commits, each where known. */

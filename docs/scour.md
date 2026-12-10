@@ -461,6 +461,11 @@ and that is still open (`queueRuledToFix` in `src/scourSpent.mjs`, 2026-12-06): 
 drain queue it, so a ruling on an area never delved to a stop (weasel's `hud.host` D1, 0 passes) is fixed rather than
 waiting on a delve that will not queue it.
 
+The Scour page draws each row's figures from its area's served tally of defect states (2026-12-10): Open (less those
+waiting on a question), Questions, Fixed (unlanded), those fixed on a verified branch whose run has not landed, in a
+softer lime (Mike's pick), and Closed. A live fix run over several areas is one row, as it is one card and one History
+row.
+
 Every area with defects open to fix lists too, queued or not, after the queued ones in the same order (Mike,
 2026-12-08): a fix run that leaves defects, or a delve that never stops, queues nothing, and `queue ls` once showed
 blits 6 of its 35 such areas. `queue drop` on one only gives up its queued place; `skulkr tier <area> off` keeps it off.

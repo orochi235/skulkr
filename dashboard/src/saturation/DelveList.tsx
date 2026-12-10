@@ -23,7 +23,7 @@ const DELVE_COLUMNS: readonly QueueColumn[] = [
 
 /** A delve row's sortable figures: its open defects, those fixed or closed, and the chosen `metric`'s value. */
 export const delveFigureOf = (ledger: ListedLedger | undefined, column: string, metric = DEFAULT_DELVE_METRIC): number | null | undefined =>
-  column === 'open' ? ledger?.counts.open : column === 'fixed' ? ledger?.counts.fixed : column === 'metric' ? queueMetricOf(metric, ledger) : undefined;
+  column === 'open' ? ledger?.counts.open : column === 'fixed' ? ledger?.counts.closed : column === 'metric' ? queueMetricOf(metric, ledger) : undefined;
 
 /** A queued area's row's hover text: its next defect's price where its ledger has one, else that it is ranked at the
  *  project's opening price. */
@@ -68,7 +68,7 @@ export function DelveList({ queue, planned, cut, delving, ledgers, bumped, picke
     return (
       <>
         <Figure tone="found">{ledger?.counts.open ?? '–'}</Figure>
-        <Figure tone="fixed">{ledger?.counts.fixed ?? '–'}</Figure>
+        <Figure tone="fixed">{ledger?.counts.closed ?? '–'}</Figure>
         <Figure><RampTint color={metricColor(ledger)}>{queueMetricText(metric, ledger)}</RampTint></Figure>
       </>
     );

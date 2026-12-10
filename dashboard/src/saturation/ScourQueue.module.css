@@ -157,8 +157,8 @@
 /* Delve's figure columns: open, fixed, and the chosen metric, wide enough for its menu; its size rides after the area's name. */
 .delveFigures { --figure-columns: calc(2.2 * var(--figure-size)) calc(2.2 * var(--figure-size)) calc(5.6 * var(--figure-size)); }
 
-/* Fix's figure columns: open, questions, fixed, and the chosen metric, wide enough for its menu. */
-.fixFigures { --figure-columns: calc(2.2 * var(--figure-size)) calc(2.2 * var(--figure-size)) calc(2.2 * var(--figure-size)) calc(5.6 * var(--figure-size)); }
+/* Fix's figure columns: open, questions, fixed but unlanded, closed, and the chosen metric, wide enough for its menu. */
+.fixFigures { --figure-columns: calc(2.2 * var(--figure-size)) calc(2.2 * var(--figure-size)) calc(2.2 * var(--figure-size)) calc(2.2 * var(--figure-size)) calc(5.6 * var(--figure-size)); }
 
 /* The metric column's ellipsis, with its native menu laid over it unseen, so a click on it opens the menu and a click on
  *  the word beside it sorts. */

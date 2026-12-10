@@ -7,7 +7,7 @@ import { RunCard, RunClock } from './RunCard';
 import { timedLines } from './RunRow';
 import { Pulse, lastLineAtOf } from './Pulse';
 import type { FixShelf as FixShelfData, HandFixBatch, HandFixes as HandFixesData, SaturationLedger } from './saturation.types';
-import { defectStatesOf, type DefectStates } from './fixStatus';
+import { statesOf, type DefectState, type DefectStates } from './fixStatus';
 
 /** Seconds in their two most significant units, the second left out at zero: `9m05s`, `1h09m`, `2d03h`, `1d`; a
  *  dash for none. */
@@ -57,10 +57,10 @@ export const shelfOf = (b: HandFixBatch, per: number | null): FixShelfData => {
   };
 };
 
-const NO_LANDED: ReadonlySet<number> = new Set();
-
-/** A hand-fix batch's shelf's states (`shelfOf`'s), no run of it landed: its fixes read merging until it lands. */
-const handStatesOf = (shelf: FixShelfData): DefectStates => defectStatesOf({ fix: shelf, defects: [] }, NO_LANDED);
+/** A hand-fix batch's shelf's states (`shelfOf`'s), which the server serves none of, no fix run having made it: each fix
+ *  fixed and not landed, the next fix out fixing. */
+export const handStatesOf = (shelf: FixShelfData): DefectStates => new Map(Object.entries(shelf.statuses).map(([id, e]): [string, DefectState] =>
+  [id, e.status === 'fixed' ? { state: 'fixed', reason: null, run: e.run, tile: 'merging' } : { state: 'fixing', reason: null, run: e.run, tile: 'fixing' }]));
 
 /** The hero's figures for a live batch, as a fix run's: the batch, its fixes of `per`, the mean time a fix, then a count
  *  for each status the shelf shows. How long it has run is its card's clock. */
@@ -127,7 +127,7 @@ export function SpotCard({ batch, ledgers, onPickDefect, stamp }: {
       pulse={batch.start && <Pulse at={lastLineAtOf(handLogOf(batch)) ?? batch.start} stamp={stamp} />}
       log={batch.start ? timedLines(handLogOf(batch)) : []}
     >
-      {hovered && <DefectCallout ledger={hovered.ledger} states={defectStatesOf(hovered.ledger)} id={hovered.id} at={at} />}
+      {hovered && <DefectCallout ledger={hovered.ledger} states={statesOf(hovered.ledger)} id={hovered.id} at={at} />}
     </RunCard>
   );
 }

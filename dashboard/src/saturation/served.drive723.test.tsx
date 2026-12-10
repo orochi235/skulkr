@@ -6,15 +6,15 @@ import { fixFigureOf } from './FixList';
 import { HistoryList } from './HistoryList';
 import { LedgerHero } from './LedgerHero';
 import { listedLedgerOf } from './fixStatus';
-import type { FixQueueRow, SaturationLedger, ScourHistoryRow } from './saturation.types';
+import type { DefectState, FixQueueRow, SaturationLedger, ScourHistoryRow } from './saturation.types';
 
 afterEach(cleanup);
 
 // Drive 723 as the server serves it: 13 defects, 8 fixed on its unlanded branch, 4 ruled fixed, 1 dismissed.
 const ids = Array.from({ length: 13 }, (_, i) => `D${i + 1}`);
-const stateOf = (i: number) => (i < 8 ? { state: 'fixed', reason: null, run: 723, tile: 'merging' }
+const stateOf = (i: number): DefectState => (i < 8 ? { state: 'fixed', reason: null, run: 723, tile: 'merging' }
   : i < 12 ? { state: 'closed', reason: 'ruled fixed', run: 723, tile: 'fixed' }
-  : { state: 'closed', reason: 'dismissed', run: 723, tile: 'not a defect' }) as const;
+  : { state: 'closed', reason: 'dismissed', run: 723, tile: 'not a defect' });
 const tally = { open: 0, fixing: 0, fixed: 8, landing: 0, closed: 5, question: 0, closedBy: { 'ruled fixed': 4, dismissed: 1 } };
 const ledger = {
   id: 'x', area: 'x', commit: 'c', files: 1, lines: null, occasions: 5, sources: {}, costUsd: 1, distinct: 13, total: 13, unseen: 0, nextNew: null, nextUsd: null,

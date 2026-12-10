@@ -112,24 +112,47 @@ export interface SaturationLedger {
   readonly experiment?: { readonly name: string; readonly kind: 'delve' | 'fix'; readonly fromPass: number | null; readonly at: string } | null;
   /** Each settled spot or hand fix: its defect, its verdict, and the pass it settled after (docs/scour.md "Spot fixes"). */
   readonly spotFixes?: readonly { readonly id: string; readonly verdict: string | null; readonly after: number }[];
+  /** Each defect's state by id, as the server decides it (`src/defectState.mjs`), and those summed; both null for a
+   *  set-aside ledger, whose defects no fix run reads. */
+  readonly states?: Readonly<Record<string, DefectState>> | null;
+  readonly tally?: DefectTally | null;
 }
 
-/** A ledger's headline counts (`heroCountsOf`). */
+/** Where a defect stands (`src/defectState.mjs`): `open` waits on a fixer, `fixing` is out in a live batch, `fixed` is
+ *  fixed on a verified branch whose run has not landed, `landing` the same with its run landing, `closed` needs nothing
+ *  more (`reason` saying what closed it), `question` waits on a person. */
+export type DefectStateName = 'open' | 'fixing' | 'fixed' | 'landing' | 'closed' | 'question';
+
+/** One defect's served state: its state, what closed it, the fix run whose word it stands on, and its tile's color. */
+export interface DefectState {
+  readonly state: DefectStateName;
+  readonly reason: 'landed' | 'ruled fixed' | 'dismissed' | 'duplicate' | 'filed' | 'moved' | 'registry' | null;
+  readonly run: number | null;
+  readonly tile: ShelfStatus;
+}
+
+/** What a defect's tile is colored by: its fix status, its stage while its batch is out (`fixing` where none was
+ *  read), `merging` once it is fixed on a verified branch whose run has not landed, `waiting` before any run has
+ *  touched it, `stale` for a fixer's `not a defect (no longer applies)` no ruling stands over, `declined` for a
+ *  registry line a fixer's `not fixed` closed. */
+export type ShelfStatus = FixStatus | FixStage | 'waiting' | 'merging' | 'stale' | 'declined';
+
+/** A ledger's headline counts (`heroCountsOf`), its served tally's: `open` what a fix run would take on (open and
+ *  questions), `unlanded` fixed on a branch not yet on `main`, and `closed` every closed one, by `closedBy` reason. */
 export interface HeroCounts {
   readonly found: number;
-  readonly fixed: number;
-  readonly fixing: number;
-  readonly merging: number;
   readonly open: number;
-  /** Of `fixed`, those closed without a fix. */
-  readonly ignored: number;
   readonly questions: number;
+  readonly fixing: number;
+  readonly unlanded: number;
+  readonly closed: number;
+  readonly closedBy: Readonly<Record<string, number>>;
   readonly unseen: number | null;
 }
 
-/** A ledger as the page's poll lists it (`listedLedgerOf`): its `counts` and its last fix run, and its defects, passes
- *  and fix shelf only while a live scour process holds it; the rest come from its own route when it is picked. */
-export type ListedLedger = Omit<SaturationLedger, 'defects' | 'passes' | 'fix'> & Partial<Pick<SaturationLedger, 'defects' | 'passes' | 'fix'>> & {
+/** A ledger as the page's poll lists it (`listedLedgerOf`): its `counts` and its last fix run, and its defects, passes,
+ *  fix shelf and states only while a live scour process holds it; the rest come from its own route when it is picked. */
+export type ListedLedger = Omit<SaturationLedger, 'defects' | 'passes' | 'fix' | 'states'> & Partial<Pick<SaturationLedger, 'defects' | 'passes' | 'fix' | 'states'>> & {
   readonly counts: HeroCounts;
   readonly fixLastRun: FixShelf['lastRun'] | null;
 };
@@ -281,10 +304,12 @@ export interface ScourHistoryRow {
   /** Where a fix run's defects stand now, from the server's defect states, and that as text (`5 closed, 8 fixed of 13`). */
   readonly tally?: DefectTally;
   readonly result?: string;
+  /** A fix run over several areas: each area's share of its defects, as `tally` and `result` give the whole. */
+  readonly byArea?: Readonly<Record<string, { readonly tally: DefectTally; readonly result: string }>>;
 }
 
-/** How many of a fix run's defects stand in each state (the server's `heldTallyOf`), of the closed, how many by each
- *  reason, and `later`, those a later run's word settled since. */
+/** How many defects stand in each state (the server's `tallyOf`, or for a fix run `heldTallyOf`), of the closed, how
+ *  many by each reason, and on a fix run's, `later`, those a later run's word settled since. */
 export interface DefectTally {
   readonly open: number;
   readonly fixing: number;
@@ -292,7 +317,7 @@ export interface DefectTally {
   readonly landing: number;
   readonly closed: number;
   readonly question: number;
-  readonly later: number;
+  readonly later?: number;
   readonly closedBy: Readonly<Record<string, number>>;
 }
 
@@ -331,6 +356,9 @@ export interface FixQueueRow {
   readonly progress?: { readonly done: number; readonly of: number } | null;
   /** A running row's defects worked through across every batch of its run (none from an older service). */
   readonly defects?: { readonly done: number; readonly of: number } | null;
+  /** Its area's defects by state, as the server tallies them, and of `open`, those waiting on a person. */
+  readonly tally?: DefectTally;
+  readonly questions?: number;
 }
 
 /** A repair a landing waits on (`ScourLanding['repairs']`). */

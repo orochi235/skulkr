@@ -1,24 +1,27 @@
 import { describe, expect, it } from 'vitest';
 import { defectGroupsOf, fixFactsOf, resolvedAtOf, tableGroupsOf } from './LedgerDetail';
 import { leftStatOf, limitStatOf, nextDefectStatOf, nextNewFigureClassOf, nextNewStatOf, passStatOf } from './LedgerHero';
-import { defectStatesOf, heroCountsOf } from './fixStatus';
-import type { SaturationLedger } from './saturation.types';
+import { heroCountsOf, statesOf } from './fixStatus';
+import type { DefectState, SaturationLedger } from './saturation.types';
 import hero from './LedgerHero.module.css';
 
 const defect = (id: string, registry: { id: string; status: string; sha: string | null; date?: string | null } | null = null) => ({
   id, claim: `claim ${id}`, where: 'x.ts:1', severity: '', sightings: 1, seenAt: [1], firstOccasion: 1, sources: ['claude'], onlyBy: null, registry,
 });
 
-const ledgerWith = (defects: ReturnType<typeof defect>[], statuses = {}) => ({
-  defects, fix: { batches: [], ask: [], statuses }, fixLandings: [{ run: 1, after: 1 }],
+const closed = (reason: DefectState['reason'], tile: DefectState['tile'] = 'fixed'): DefectState => ({ state: 'closed', reason, run: 1, tile });
+
+const ledgerWith = (defects: ReturnType<typeof defect>[], states: Record<string, DefectState> = {}) => ({
+  defects, fix: { batches: [], ask: [], statuses: {} }, states,
 }) as unknown as SaturationLedger;
 
 describe("the defects table's groups", () => {
   it('shows every cycle with none picked, a set-aside ledger\'s defects under their own heads', () => {
     const area = { ...ledgerWith([defect('D1')]), id: 'a' } as SaturationLedger;
-    const aside = { ...ledgerWith([defect('D1'), defect('D2')]), id: 'a.e368628b30' } as SaturationLedger;
+    // A set-aside ledger is served no states: its defects are its successor's to settle.
+    const aside = { ...ledgerWith([defect('D1'), defect('D2')]), id: 'a.e368628b30', states: null } as SaturationLedger;
     expect(tableGroupsOf(area, null, [aside]).map((g) => [g.label, g.of.id, g.rows.length])).toEqual([
-      ['Unresolved', 'a', 1], ['Unresolved, set aside in a.e368628b30', 'a.e368628b30', 2],
+      ['Unresolved', 'a', 1], ['Defects, set aside in a.e368628b30', 'a.e368628b30', 2],
     ]);
     expect(tableGroupsOf(area, [1, 1], [aside]).map((g) => g.of.id)).toEqual(['a']);
   });
@@ -31,35 +34,18 @@ describe("the defects table's groups", () => {
     expect(resolvedAtOf(defect('D3', { id: 'R3', status: 'fixed', sha: null }), shelf as never)).toBeNull();
   });
 
-  it('puts the unresolved first and the resolved after, by fix verdict or registry status', () => {
+  it('puts the unresolved first and the resolved after, by served state', () => {
     const groups = defectGroupsOf(ledgerWith(
       [defect('D1'), defect('D2'), defect('D3', { id: 'R9', status: 'fixed', sha: null }), defect('D4')],
-      { D2: { status: 'fixed', run: 1, branch: 'b', verified: true }, D4: { status: 'fixed', run: 1, branch: 'b', verified: false } },
+      { D2: closed('landed'), D3: closed('registry'), D4: { state: 'open', reason: null, run: 1, tile: 'not fixed' } },
     ));
     expect(groups.map((g) => [g.label, g.rows.map((d) => d.id)])).toEqual([['Unresolved', ['D1', 'D4']], ['Resolved', ['D2', 'D3']]]);
   });
 
-  it('counts a defect closed without a fix as fixed, ignored saying how many, so found, fixed and open add up', () => {
-    const ledger = {
-      ...ledgerWith([defect('D1'), defect('D2'), defect('D3'), defect('D4')], {
-        D1: { status: 'fixed', run: 1, branch: 'b', verified: true }, D2: { status: 'fixing', run: 2, branch: null, stage: 'writing' },
-        D3: { status: 'not a defect', run: 1, branch: 'b', verified: true },
-      }),
-      distinct: 4, unseen: 2.5, fixLandings: [{ run: 1, after: 3 }],
-    } as unknown as SaturationLedger;
-    // Open until resolved: D2, out in a fix batch, counts among the open.
-    expect(heroCountsOf(ledger)).toEqual({ found: 4, fixed: 2, fixing: 1, merging: 0, open: 2, ignored: 1, questions: 0, unseen: 2.5 });
-    expect(heroCountsOf({ ...ledger, fixLandings: [] })).toMatchObject({ fixed: 1, merging: 1, open: 3 });
-  });
-
-  it('counts as open questions the defects set aside to ask with no ruling, or answered with a question, while open', () => {
-    const ledger = {
-      ...ledgerWith([defect('D1'), defect('D2'), defect('D3'), defect('D4')], {
-        D2: { status: 'question', run: 1, branch: null }, D3: { status: 'fixed', run: 1, branch: null, ruled: { ruling: 'fixed' } },
-      }),
-      distinct: 4, unseen: null,
-    } as unknown as SaturationLedger;
-    expect(heroCountsOf({ ...ledger, fix: { ...ledger.fix!, ask: ['D1', 'D3'] } }).questions).toBe(2);
+  it('reads its counts from the served tally: open with its questions, fixed but unlanded and closed apart', () => {
+    const tally = { open: 1, fixing: 1, fixed: 2, landing: 1, closed: 3, question: 2, closedBy: { landed: 2, dismissed: 1 } };
+    expect(heroCountsOf({ distinct: 10, unseen: 2.5, tally })).toEqual({ found: 10, open: 3, questions: 2, fixing: 1, unlanded: 3, closed: 3, closedBy: { landed: 2, dismissed: 1 }, unseen: 2.5 });
+    expect(heroCountsOf({ distinct: 2, unseen: null, tally: null })).toMatchObject({ open: 0, closed: 0 });
   });
 
   it('shows one group while nothing is resolved', () => {
@@ -109,13 +95,15 @@ describe("the hero's price figures", () => {
     expect(nextDefectStatOf(fresh(2), 'x').slice(1, 4)).toEqual(['–', 'x', expect.stringMatching(/next new defect.*over its limit, \$0.10/)]);
   });
 
-  it('counts the fix plan\'s fixed among its own defects, not earlier runs\' verdicts on defects it leaves out', () => {
+  it('counts the fix plan\'s closed among its own defects, not earlier runs\' verdicts on defects it leaves out', () => {
     const shelf = {
       batches: [{ n: 1, defects: [{ id: 'D3', size: 'line', recurrent: false }, { id: 'D4', size: 'line', recurrent: false }] }],
       ask: [],
       statuses: { D1: { status: 'fixed', run: 1, branch: 'b', verified: true }, D2: { status: 'fixed', run: 1, branch: 'b', verified: true }, D3: { status: 'fixed', run: 2, branch: 'c', verified: true } },
     } as const;
-    expect(fixFactsOf(shelf as never, defectStatesOf({ fix: shelf, defects: [], fixLandings: [{ run: 1 }, { run: 2 }] }))).toBe('Fix plan · 1 batches · 1 of 2 fixed');
-    expect(fixFactsOf(shelf as never, defectStatesOf({ fix: shelf, defects: [] }))).toBe('Fix plan · 1 batches · 0 of 2 fixed, 1 merging');
+    const landed = statesOf({ states: { D1: closed('landed'), D2: closed('landed'), D3: closed('landed') } });
+    const unlanded = statesOf({ states: { D1: closed('landed'), D2: closed('landed'), D3: { state: 'fixed', reason: null, run: 2, tile: 'merging' } } });
+    expect(fixFactsOf(shelf as never, landed)).toBe('Fix plan · 1 batches · 1 of 2 closed');
+    expect(fixFactsOf(shelf as never, unlanded)).toBe('Fix plan · 1 batches · 0 of 2 closed, 1 unlanded');
   });
 });

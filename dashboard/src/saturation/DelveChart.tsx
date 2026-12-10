@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { AboutButton } from '@dash/AboutButton';
-import { defectStatesOf, settledAtFor, stateAt } from './fixStatus';
+import { isUnlanded, settledAtFor, stateAt, statesOf } from './fixStatus';
 import type { SaturationDefect, SaturationLedger } from './saturation.types';
 import s from './DelveChart.module.css';
 import { useSharedBreath } from '@dash/audits/breath';
@@ -103,15 +103,15 @@ export function DelveChart({ ledger, max = null, live = false, onPickDefect, tra
   if (done === 0 && from === 1) return null;
   const shown = (pass: number) => pass - from + 1;
   const stacks = stacksOf(ledger.defects, done);
-  const states = defectStatesOf(ledger);
+  const states = statesOf(ledger);
   const settledAt = settledAtFor(ledger);
-  const held = (d: SaturationDefect) => stateAt(states, d.id).held;
-  const merging = (d: SaturationDefect) => stateAt(states, d.id).merging;
+  const held = (d: SaturationDefect) => stateAt(states, d.id).state === 'question';
+  const merging = (d: SaturationDefect) => isUnlanded(stateAt(states, d.id));
   const reset = resetAfterOf(ledger);
   // Defects no pass saw (carried in from another area's passes) stand in a column ahead of the passes.
   const unsighted = from === 1 ? unsightedOf(ledger.defects) : [];
   const lead = unsighted.length ? 1 : 0;
-  const inPile = carriedPiecesOf(unsighted, (d) => fold && stateAt(states, d.id).closed, (j) => openRuns.has(`in:${j}`));
+  const inPile = carriedPiecesOf(unsighted, (d) => fold && stateAt(states, d.id).state === 'closed', (j) => openRuns.has(`in:${j}`));
   // A pass folds only once every finding in it is crossed out: a landed fix folds nothing it left open.
   const folds = (pass: number) => fold && pass <= done && (stacks[pass - 1]!.length > 0 || pass <= reset)
     && stacks[pass - 1]!.every(({ defect }) => settledAt(defect, pass));
@@ -206,7 +206,7 @@ export function DelveChart({ ledger, max = null, live = false, onPickDefect, tra
       {lead > 0 && (
         <CarriedColumn defects={unsighted} pieces={inPile.pieces} x={0} base={base} traced={traced} titled={!onTrace} setTraced={setTraced}
           onPickDefect={onPickDefect} onToggleRun={(j) => toggleRun(`in:${j}`)}
-          tileClass={(d) => [stateAt(states, d.id).closed ? s.settled : '', merging(d) ? s.merging : '', held(d) ? s.heldAgain : '', d.sightings > HOT ? s.hot : ''].filter(Boolean).join(' ')} />
+          tileClass={(d) => [stateAt(states, d.id).state === 'closed' ? s.settled : '', merging(d) ? s.merging : '', held(d) ? s.heldAgain : '', d.sightings > HOT ? s.hot : ''].filter(Boolean).join(' ')} />
       )}
     </svg>
   );
@@ -246,8 +246,8 @@ export function DelveAbout({ ledger, picks = false }: { ledger: SaturationLedger
 
 /** Whether a ledger has an open defect waiting on a decision, whose tiles the key then explains. */
 export const hasHeldDefect = (ledger: SaturationLedger): boolean => {
-  const states = defectStatesOf(ledger);
-  return ledger.defects.some((d) => stateAt(states, d.id).held);
+  const states = statesOf(ledger);
+  return ledger.defects.some((d) => stateAt(states, d.id).state === 'question');
 };
 
 /** Whether a ledger has a Codex pass, whose tiles the key then explains. */

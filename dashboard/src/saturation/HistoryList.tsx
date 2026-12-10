@@ -6,7 +6,7 @@ import s from './HistoryList.module.css';
 import { delveNumbersOf } from './delveNumbers';
 import { RunTag } from './RunTag';
 import { SpotGlyph } from './SpotGlyph';
-import { fixResultOf } from './historyRows';
+import { fixResultOf, rowPickOf } from './historyRows';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -77,10 +77,12 @@ export function HistoryList({ rows, picked, onPick }: { rows: readonly ScourHist
       </div>
       <ol className={s.list}>
         {rows.slice(0, SHOWN).map((r) => {
-          const id = r.ledger ?? r.area ?? r.areas?.[0] ?? '';
+          const id = rowPickOf(r, null);
+          const several = r.kind === 'fix' && (r.areas?.length ?? 0) > 1;
+          const on = several ? r.areas!.includes(picked ?? '') : id === picked;
           return (
-            <li key={`${r.kind}-${r.run ?? r.round ?? ''}-${id}-${r.from ?? ''}-${r.ended ?? r.started ?? ''}`} className={id === picked ? `${s.row} ${s.picked}` : s.row}>
-              <button type="button" className={`${s.cells} ${s.pick}`} title={historyTitleOf(r)} onClick={() => id && onPick(id)}>
+            <li key={`${r.kind}-${r.run ?? r.round ?? ''}-${id}-${r.from ?? ''}-${r.ended ?? r.started ?? ''}`} className={on ? `${s.row} ${s.picked}` : s.row}>
+              <button type="button" className={`${s.cells} ${s.pick}`} title={`${historyTitleOf(r)}${several ? '\nClick for each of its areas in turn.' : ''}`} onClick={() => { const next = rowPickOf(r, picked); if (next) onPick(next); }}>
                 <span className={`${s.num} ${s.when}`}>{ageText(r.running ? r.started : r.ended ?? r.started, now.getTime())}</span>
                 <DoesPill does={r.kind === 'fix' && r.spot ? 'spot' : r.kind === 'fix' && r.guided ? 'guided' : r.kind} className={s.kind} />
                 <span className={s.area}>{tagOf(r, numbers)}{r.spotDefect && <SeenOutMark defect={r.spotDefect} />}{r.kind === 'spot' || (r.areas?.length ?? 0) > 1 ? (r.areas ?? []).join(', ') : <AreaName id={id} />}</span>

@@ -50,8 +50,8 @@ export const fixHoursOf = (run: { readonly finished: string | null } | null | un
  *  them (open: not yet fixed or closed by a landed fix run or the registry), its hours since a fix run, and its unseen estimate. */
 export const saturationByArea = (ledgers: readonly ListedLedger[], now: number = Date.now()) => new Map(ledgers.filter((l) => l.id === l.area).map((l) => [l, l.counts] as const).map(([l, counts]) => [l.area, {
   open: counts.open,
-  fixed: counts.fixed,
-  fixedPerKloc: l.lines ? (1000 * counts.fixed) / l.lines : null,
+  fixed: counts.closed,
+  fixedPerKloc: l.lines ? (1000 * counts.closed) / l.lines : null,
   kloc: l.lines ? l.lines / 1000 : null,
   fixHours: fixHoursOf(l.fixLastRun, now),
   unseen: l.unseen,

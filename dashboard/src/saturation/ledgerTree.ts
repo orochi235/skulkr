@@ -50,7 +50,7 @@ const finish = (path: string, label: string, d: Draft): LedgerTreeNode => {
     within: children.reduce((n, c) => n + (c.area ? 1 : 0) + c.within, 0),
     defects: (d.ledger?.distinct ?? 0) + children.reduce((n, c) => n + c.defects, 0),
     open: (d.ledger?.counts.open ?? 0) + children.reduce((n, c) => n + c.open, 0),
-    fixed: (d.ledger?.counts.fixed ?? 0) + children.reduce((n, c) => n + c.fixed, 0),
+    fixed: (d.ledger?.counts.closed ?? 0) + children.reduce((n, c) => n + c.fixed, 0),
     unseen: children.reduce((n, c) => addUnseen(n, c.unseen), d.ledger?.unseen ?? null),
     costUsd: (d.ledger?.costUsd ?? 0) + children.reduce((n, c) => n + c.costUsd, 0),
   };

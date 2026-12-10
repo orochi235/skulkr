@@ -24,13 +24,13 @@ export const scopeFactsOf = (ledger: SaturationLedger): readonly Fact[] => [
 export const lastFlushText = (run: { finished: string | null } | null, now: number): string =>
   !run ? 'never' : run.finished ? startedText(run.finished, now) : 'running';
 
-/** The yield grid: found, fixed (the hero's count), left, and what finding and fixing spent, each for the whole area, per
+/** The yield grid: found, closed (the hero's count), left, and what finding and fixing spent, each for the whole area, per
  *  thousand lines (where lines are known), and per pass; the spending also per defect found, or fixed by fix runs. */
 export const yieldGridOf = (ledger: SaturationLedger) => {
   const passes = ledger.occasions;
   const kloc = ledger.lines !== null;
   const per = (n: number | null) => (n === null || passes === 0 ? null : n / passes);
-  const { fixed } = heroCountsOf(ledger);
+  const { closed } = heroCountsOf(ledger);
   const cols = ['area', ...(kloc ? ['/ kloc'] : []), '/ pass', '/ defect'];
   const row = (label: string, area: string, perKloc: string, perPass: string, estimated = false, perDefect = '–') =>
     ({ label, estimated, cells: [area, ...(kloc ? [perKloc] : []), perPass, perDefect] });
@@ -40,7 +40,7 @@ export const yieldGridOf = (ledger: SaturationLedger) => {
     cols,
     rows: [
       row('found', String(ledger.distinct), estimate(ledger.defectsPerKloc), estimate(per(ledger.distinct))),
-      row('fixed', String(fixed), kloc ? estimate(fixed / (ledger.lines! / 1000)) : '–', '–'),
+      row('closed', String(closed), kloc ? estimate(closed / (ledger.lines! / 1000)) : '–', '–'),
       row('left', ledger.unseen === null ? '–' : String(Math.round(ledger.unseen)), estimate(ledger.unseenPerKloc), '–', true),
       row('finding', usd(ledger.costUsd), usdOrDash(ledger.usdPerKloc), usdOrDash(per(ledger.costUsd)), false, perDefect(ledger.costUsd, ledger.distinct)),
       row('fixing', usd(fix.usd), kloc ? usdOrDash(fix.usd / (ledger.lines! / 1000)) : '–', '–', false, perDefect(fix.usd, fix.fixed)),

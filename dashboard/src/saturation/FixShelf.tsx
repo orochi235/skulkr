@@ -44,7 +44,7 @@ export const shelfCountsOf = (shelf: FixShelfData, states: DefectStates): [Shelf
 export type ShelfOrder = 'batch' | 'status';
 
 /** Whether a defect has its verdict: touched, and not out in a batch. */
-const isDone = (states: DefectStates, id: string) => { const st = stateAt(states, id); return st.tile !== 'waiting' && !st.fixing; };
+const isDone = (states: DefectStates, id: string) => { const st = stateAt(states, id); return st.tile !== 'waiting' && st.state !== 'fixing'; };
 
 /** Each group's tiles laid along the shelf, their x and status, the group's label and its x, and the shelf's width. By
  *  batch: a group per batch still to finish, then the defects the last run gave a verdict outside the plan and its own
@@ -93,7 +93,7 @@ export function FixShelf({ shelf, states, order = 'batch', batchName, onPickDefe
   shelf: FixShelfData; order?: ShelfOrder; onPickDefect?: (id: string) => void;
   /** Each batch's label in place of `b<n>`: a guided group member's area name. */
   batchName?: string;
-  /** The ledger's defects' states (`defectStatesOf`), the one answer every view of them reads. */
+  /** The ledger's defects' served states (`statesOf`), the one answer every view of them reads. */
   states: DefectStates;
   /** The defect traced across the page's charts, lit here as the rest fade; `onTrace` hears a hover change it. */
   traced?: string | null; onTrace?: (id: string | null) => void;

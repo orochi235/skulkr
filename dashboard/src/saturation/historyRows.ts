@@ -4,6 +4,15 @@ import type { ScourHistoryRow } from './saturation.types';
 export const rowOnArea = (r: ScourHistoryRow, id: string, key: (r: ScourHistoryRow) => string | null | undefined): boolean =>
   key(r) === id || (r.kind === 'fix' && (r.areas ?? []).includes(id));
 
-/** A fix or spot row's outcome: a fix run's tally of its defects as the server words it, a spot round's fixed of its
- *  defects. */
-export const fixResultOf = (r: ScourHistoryRow): string => r.result ?? `${r.fixed ?? 0}/${r.defects ?? 0} fixed`;
+/** A fix or spot row's outcome: a fix run's tally of its defects as the server words it, `area`'s share of them where
+ *  given and the run has several areas, a spot round's fixed of its defects. */
+export const fixResultOf = (r: ScourHistoryRow, area?: string): string =>
+  (area !== undefined ? r.byArea?.[area]?.result : undefined) ?? r.result ?? `${r.fixed ?? 0}/${r.defects ?? 0} fixed`;
+
+/** The area a click on History row `r` picks: a run over several areas picks each in turn, the one after `picked`, so
+ *  every one is a click away; any other row its own. */
+export const rowPickOf = (r: ScourHistoryRow, picked: string | null): string => {
+  const areas = r.kind === 'fix' ? r.areas ?? [] : [];
+  if (areas.length > 1) return areas[(areas.indexOf(picked ?? '') + 1) % areas.length]!;
+  return r.ledger ?? r.area ?? r.areas?.[0] ?? '';
+};

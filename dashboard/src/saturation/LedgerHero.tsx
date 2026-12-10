@@ -127,6 +127,10 @@ export function StatRow({ label, stats }: { label: string; stats: readonly Stat[
   );
 }
 
+/** What closed a ledger's closed defects, most first: `4 ruled fixed, 1 dismissed`. */
+export const closedByText = (by: Readonly<Record<string, number>>): string =>
+  Object.entries(by).sort(([, a], [, b]) => b - a).map(([why, k]) => `${k} ${why === 'registry' ? 'by the registry' : why}`).join(', ');
+
 /** A ledger's headline figures: its defect counts, and under them what a next pass looks like. */
 export function LedgerHero({ ledger, delvePasses = 0 }: {
   ledger: SaturationLedger;
@@ -134,13 +138,16 @@ export function LedgerHero({ ledger, delvePasses = 0 }: {
   delvePasses?: number;
 }) {
   const c = heroCountsOf(ledger);
+  // A set-aside ledger is served no states: its defects count in its successor's.
+  const n = (k: number) => (ledger.tally ? String(k) : '–');
+  const tipped = (word: string, value: string, tone: string, tip: string | null): Stat => (tip ? [word, value, tone, tip] : [word, value, tone]);
   const counts: Stat[] = [
     ['found', String(c.found)],
-    ['open', String(c.open), shelfToneOf('waiting')],
-    ['questions', String(c.questions), `${s.tiled} ${s.held}`, 'Of the open defects, those waiting on a ruling: a fix run\'s question, or a design-sized one set aside to ask (`skulkr scour rule`).'],
-    ...(c.fixing ? [['fixing', String(c.fixing), shelfToneOf('fixing'), 'Of the open defects, those out in a live fix run.'] as Stat] : []),
-    ...(c.merging ? [['merging', String(c.merging), shelfToneOf('merging'), 'Of the open defects, those fixed on a verified branch whose run has not landed yet.'] as Stat] : []),
-    ['fixed', String(c.fixed), shelfToneOf('fixed'), ...(c.ignored ? [`Every closed defect: ${c.fixed - c.ignored} fixed, and ${c.ignored} closed without a fix (stale, not a defect, a duplicate, or filed).`] : [])] as Stat,
+    tipped('open', n(c.open), shelfToneOf('waiting'), ledger.tally ? null : 'Set aside: its defects count in the ledger that took its place.'),
+    ['questions', n(c.questions), `${s.tiled} ${s.held}`, 'Of the open defects, those waiting on a ruling: a fix run\'s question, or a design-sized one set aside to ask (`skulkr scour rule`).'],
+    ...(c.fixing ? [['fixing', String(c.fixing), shelfToneOf('fixing'), 'Defects out in a live fix run.'] as Stat] : []),
+    ...(c.unlanded ? [['fixed (unlanded)', String(c.unlanded), shelfToneOf('merging'), 'Defects fixed on a verified branch whose run has not landed yet.'] as Stat] : []),
+    tipped('closed', n(c.closed), shelfToneOf('fixed'), c.closed ? `Every closed defect: ${closedByText(c.closedBy)}.` : null),
   ];
   const outlook: Stat[] = [
     ['passes', String(ledger.occasions), undefined, 'Passes over the area in all.'],

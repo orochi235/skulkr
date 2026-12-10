@@ -1,24 +1,15 @@
 import { usePointAt } from './pointAt';
 import { FixShelf } from './FixShelf';
-import { defectStatesOf } from './fixStatus';
+import { statesOf } from './fixStatus';
 import type { Stat } from './LedgerHero';
-import type { GuidedRun, SaturationLedger } from './saturation.types';
+import { runGroupsOf, sharedPrefixOf } from './runGroups';
+import type { SaturationLedger } from './saturation.types';
 import s from './RunRow.module.css';
 
-/** The live ledgers of each guided group (docs/scour.md "Guided groups"), by the id of the one whose card stands for it:
- *  those whose runs share a branch in `runs` (`scour ls --json`'s `guided.runs`), the lowest run first. A run of one
- *  area, or a group with one area live, has none. */
-export const guidedGroupsIn = (live: readonly SaturationLedger[], runs: readonly GuidedRun[]): ReadonlyMap<string, readonly SaturationLedger[]> => {
-  const branchOf = new Map(runs.filter((r) => r.branch && r.with?.length).map((r) => [r.run, r.branch!]));
-  const byBranch = new Map<string, SaturationLedger[]>();
-  for (const l of live) {
-    const branch = l.running?.run != null ? branchOf.get(l.running.run) : undefined;
-    if (branch) byBranch.set(branch, [...(byBranch.get(branch) ?? []), l]);
-  }
-  return new Map([...byBranch.values()].filter((g) => g.length > 1)
-    .map((g) => [...g].sort((a, b) => a.running!.run! - b.running!.run!))
-    .map((g) => [g[0]!.id, g]));
-};
+/** The live ledgers of each fix run over several areas, by the id of the one whose card stands for it: those whose live
+ *  process holds the same run (`running.run`), in the order given. A run of one area has none. */
+export const runGroupsIn = (live: readonly SaturationLedger[]): ReadonlyMap<string, readonly SaturationLedger[]> =>
+  new Map(runGroupsOf(live, (l) => l.running?.run).filter((g) => g.length > 1).map((g) => [g[0]!.id, g]));
 
 /** The ids of every group member but the one whose card stands for its group. */
 export const groupedAwayIn = (groups: ReadonlyMap<string, readonly SaturationLedger[]>): ReadonlySet<string> =>
@@ -36,16 +27,6 @@ export const groupStatsOf = (each: readonly (readonly Stat[])[]): Stat[] => {
     }
   }
   return [...out.values()];
-};
-
-/** The dotted segments every one of `ids` opens with, as `a.b.`, leaving each at least its last segment; '' for fewer than two. */
-export const sharedPrefixOf = (ids: readonly string[]): string => {
-  if (ids.length < 2) return '';
-  const split = ids.map((id) => id.split('.'));
-  const most = Math.min(...split.map((p) => p.length)) - 1;
-  let n = 0;
-  while (n < most && split.every((p) => p[n] === split[0]![n])) n++;
-  return n ? `${split[0]!.slice(0, n).join('.')}.` : '';
 };
 
 /** Each of a group's areas' fix shelves, side by side, each batch captioned with its area's name less the prefix they all
@@ -68,7 +49,7 @@ function MemberShelf({ ledger: l, name, onPickDefect, traced, onTrace }: {
 }) {
   return (
     <div {...usePointAt(l.id)}>
-      <FixShelf shelf={l.fix!} states={defectStatesOf(l)} batchName={name} onPickDefect={(id) => onPickDefect(l.id, id)} traced={traced} onTrace={onTrace} />
+      <FixShelf shelf={l.fix!} states={statesOf(l)} batchName={name} onPickDefect={(id) => onPickDefect(l.id, id)} traced={traced} onTrace={onTrace} />
     </div>
   );
 }

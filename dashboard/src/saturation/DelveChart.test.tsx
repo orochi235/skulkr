@@ -15,12 +15,15 @@ const ledger: SaturationLedger = {
   total: 5.4, unseen: 2.4, nextNew: 0.4, nextUsd: null, lines: null, defectsPerKloc: null, unseenPerKloc: null, limit: { usd: 1.5, times: null, goingUsd: null, text: '$1.50' }, usdPerKloc: null, passes: [], stopped: null, updated: null, running: null, defects,
 };
 
+const closedIn = (ids: readonly string[]): NonNullable<SaturationLedger['states']> =>
+  Object.fromEntries(ids.map((id) => [id, { state: 'closed', reason: 'landed', run: 1, tile: 'fixed' } as const]));
+
 describe('DelveChart', () => {
   it('colors the first sighting of a defect set aside to ask, or answered with a question, as waiting on a decision, and keys it', () => {
-    const fix = { lastRun: null, batches: [], ask: ['D1', 'D2'], statuses: { D3: { status: 'question' as const, run: 1, branch: null } } };
-    const { container } = render(<DelveChart ledger={{ ...ledger, fix } as SaturationLedger} />);
-    const held = [...container.querySelectorAll('g')].filter((g) => g.className.baseVal.split(' ').some((c) => /held/.test(c)));
-    const first = held.filter((g) => g.className.baseVal.split(' ').some((c) => /^_?held(_|$)/.test(c)));
+    const question = (tile: 'waiting' | 'question') => ({ state: 'question', reason: null, run: tile === 'question' ? 1 : null, tile }) as const;
+    const { container } = render(<DelveChart ledger={{ ...ledger, states: { D1: question('waiting'), D2: question('waiting'), D3: question('question') } }} />);
+    const held = [...container.querySelectorAll('g')].filter((g) => g.className.baseVal.split(' ').some((c: string) => /held/.test(c)));
+    const first = held.filter((g) => g.className.baseVal.split(' ').some((c: string) => /^_?held(_|$)/.test(c)));
     expect(first.map((g) => g.querySelector('title')!.textContent!.split(' · ').slice(0, 2).join(' ')).sort()).toEqual(['pass 1 D1, new, seen again since', 'pass 2 D3, new, not seen again', 'pass 3 D2, new, not seen again']);
     expect(held).toHaveLength(5);
     render(<DelveKey held />);
@@ -70,8 +73,8 @@ describe('DelveChart', () => {
   });
 
   it("fades a resolved defect, fixed or won't fix, every sighting of it", () => {
-    const fix = { batches: [], ask: [], statuses: { D1: { status: 'fixed' as const, run: 1, branch: 'scour1-core-b1', verified: true }, D2: { status: 'not a defect' as const, run: 1, branch: null, verified: true } } };
-    const { container } = render(<DelveChart ledger={{ ...ledger, fix, fixLandings: [{ run: 1, after: 1 }] }} />);
+    const states = { ...closedIn(['D1']), D2: { state: 'closed', reason: 'dismissed', run: 1, tile: 'not a defect' } } as const;
+    const { container } = render(<DelveChart ledger={{ ...ledger, states }} />);
     const settled = [...container.querySelectorAll('g')].filter((g) => g.className.baseVal.includes('settled'));
     expect(settled.map((g) => g.querySelector('title')!.textContent!.split(' · ')[1]!.split(',')[0])).toEqual(expect.arrayContaining(['D1', 'D2']));
     expect(settled.filter((g) => g.querySelector('title')!.textContent!.includes(' · D1')).length).toBe(3);
@@ -81,8 +84,7 @@ describe('DelveChart', () => {
   const folds = (root: Element) => [...root.querySelectorAll('[role="button"]')].map((b) => b.getAttribute('aria-label'));
 
   it('folds a run of passes whose findings are all resolved into one column a click unfolds and the bar under it folds again', () => {
-    const fix = { batches: [], ask: [], statuses: { D1: { status: 'fixed' as const, run: 1, branch: 'b', verified: true }, D3: { status: 'fixed' as const, run: 1, branch: 'b', verified: true } } };
-    const { container } = render(<DelveChart ledger={{ ...ledger, fix, fixLandings: [{ run: 1, after: 0 }] }} fold />);
+    const { container } = render(<DelveChart ledger={{ ...ledger, states: closedIn(['D1', 'D3']) }} fold />);
     expect(tiledPasses(container)).toEqual(['3']);
     expect(folds(container)).toEqual(['passes 1–2 folded, every finding resolved · click to unfold']);
     expect([...container.querySelectorAll('text')].map((t) => t.textContent)).toEqual(['1–2', '3']);
@@ -95,15 +97,15 @@ describe('DelveChart', () => {
 
   it('folds a tall run of resolved findings in a stack into one tile a click unfolds and the bar beside it folds again', () => {
     const many = Array.from({ length: 10 }, (_, i) => defect(`D${i + 1}`, [1]));
-    const statuses = Object.fromEntries(many.slice(0, TALL_RESOLVED).map((d) => [d.id, { status: 'fixed' as const, run: 1, branch: 'b', verified: true }]));
-    const tall = { ...ledger, occasions: 1, defects: many, fix: { batches: [], ask: [], statuses }, fixLandings: [{ run: 1, after: 0 }] };
+    const resolved = many.slice(0, TALL_RESOLVED).map((d) => d.id);
+    const tall = { ...ledger, occasions: 1, defects: many, states: closedIn(resolved) };
     const { container } = render(<DelveChart ledger={tall} fold />);
     expect(container.querySelectorAll('g[data-tile]')).toHaveLength(10 - TALL_RESOLVED);
     expect(folds(container)).toEqual([`pass 1 · ${TALL_RESOLVED} resolved findings folded · click to unfold`]);
     fireEvent.click(container.querySelector('[role="button"]')!);
     expect(container.querySelectorAll('g[data-tile]')).toHaveLength(10);
     expect(folds(container)).toEqual([`fold pass 1's ${TALL_RESOLVED} resolved findings again`]);
-    const short = { ...tall, fix: { ...tall.fix, statuses: Object.fromEntries(Object.entries(statuses).slice(1)) } };
+    const short = { ...tall, states: closedIn(resolved.slice(1)) };
     expect(folds(render(<DelveChart ledger={short} fold />).container)).toEqual([]);
   });
 
@@ -162,7 +164,7 @@ describe('DelveChart', () => {
 
   it("counts as found only the defects a fix has not settled every sighting of", () => {
     expect(unsettledFoundOf(ledger)).toBe(3);
-    const fixed: SaturationLedger = { ...ledger, defects: defects.map((d) => ({ ...d, registry: { id: d.id, status: 'fixed', sha: null } })) };
+    const fixed: SaturationLedger = { ...ledger, states: closedIn(defects.map((d) => d.id)) };
     expect(unsettledFoundOf(fixed)).toBe(0);
     expect(unsettledFoundOf({ ...ledger, spotFixes: [{ id: 'D1', verdict: 'fixed', after: 2 }] })).toBe(3);
     expect(unsettledFoundOf({ ...ledger, spotFixes: [{ id: 'D1', verdict: 'fixed', after: 3 }] })).toBe(2);

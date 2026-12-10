@@ -1,8 +1,8 @@
 import { fireEvent, render } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { FixShelf, shelfLayoutOf } from './FixShelf';
-import { defectStatesOf } from './fixStatus';
-import type { FixShelf as FixShelfData } from './saturation.types';
+import { statesOf } from './fixStatus';
+import type { DefectState, FixShelf as FixShelfData } from './saturation.types';
 
 const shelf: FixShelfData = {
   batches: [
@@ -12,18 +12,20 @@ const shelf: FixShelfData = {
   ask: [],
   statuses: { D1: { status: 'fixed', run: 1, branch: 'scour1-core-b1' }, D3: { status: 'fixing', run: 2, branch: null } },
 };
-const statesOf = (s: FixShelfData) => defectStatesOf({ fix: s, defects: [] });
+const closed = (reason: DefectState['reason'], tile: DefectState['tile']): DefectState => ({ state: 'closed', reason, run: 1, tile });
+const fixing = (tile: DefectState['tile']): DefectState => ({ state: 'fixing', reason: null, run: 2, tile });
+const states = statesOf({ states: { D1: closed('landed', 'fixed'), D3: fixing('fixing') } });
 
 describe('FixShelf', () => {
   it("stands one tile per defect, all one size, batches apart, each in its status's color", () => {
-    const { groups } = shelfLayoutOf(shelf, statesOf(shelf));
+    const { groups } = shelfLayoutOf(shelf, states);
     expect(groups.map((g) => g.books.map((b) => [b.id, b.status, b.h]))).toEqual([[['D1', 'fixed', 26], ['D2', 'waiting', 26]], [['D3', 'fixing', 26]]]);
     expect(groups[1]!.books[0]!.x - groups[0]!.books[1]!.x).toBeGreaterThan(9);
   });
 
   it("names each tile's status and run, and picks its defect when clicked", () => {
     const pick = vi.fn();
-    const { container } = render(<FixShelf shelf={shelf} states={statesOf(shelf)} onPickDefect={pick} />);
+    const { container } = render(<FixShelf shelf={shelf} states={states} onPickDefect={pick} />);
     const titles = [...container.querySelectorAll('title')].map((t) => t.textContent);
     expect(titles).toEqual([
       'D1 · batch 1 · fixed (fix run 1, scour1-core-b1) · recurrent', 'D2 · batch 1 · waiting', 'D3 · batch 2 · fixing (fix run 2)',
@@ -45,13 +47,14 @@ describe('FixShelf', () => {
         D3: { status: 'fixing', run: 2, branch: null, stage: 'writing' }, D4: { status: 'fixed', run: 1, branch: 'c' },
       },
     };
-    const ids = (order: 'batch' | 'status') => shelfLayoutOf(done, statesOf(done), order).groups.map((g) => [g.label, g.books.map((b) => b.id)]);
+    const served = statesOf({ states: { D1: closed('dismissed', 'not a defect'), D2: closed('landed', 'fixed'), D3: fixing('writing'), D4: closed('landed', 'fixed') } });
+    const ids = (order: 'batch' | 'status') => shelfLayoutOf(done, served, order).groups.map((g) => [g.label, g.books.map((b) => b.id)]);
     expect(ids('batch')).toEqual([['b2', ['D3']], ['done', ['D1', 'D2', 'D4']]]);
     expect(ids('status')).toEqual([['', ['D3', 'D2', 'D4', 'D1']]]);
   });
 
   it("keeps a traced defect's whole batch in color", () => {
-    const { container } = render(<FixShelf shelf={shelf} states={statesOf(shelf)} traced="D2" />);
+    const { container } = render(<FixShelf shelf={shelf} states={states} traced="D2" />);
     const groups = [...container.querySelectorAll('svg > g')];
     expect(groups.map((g) => g.getAttribute('class') ?? '')).toEqual([expect.stringContaining('tracedGroup'), '']);
   });

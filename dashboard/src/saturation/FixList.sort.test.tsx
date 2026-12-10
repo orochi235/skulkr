@@ -8,7 +8,8 @@ import type { FixQueueRow } from './saturation.types';
 
 afterEach(cleanup);
 
-const row = (area: string, open: number, run: boolean): FixQueueRow => ({ area, running: false, run, done: 0, open, batches: 1 });
+const tallyOf = (open: number, question = 0) => ({ open: open - question, fixing: 0, fixed: 0, landing: 0, closed: 0, question, closedBy: {} });
+const row = (area: string, open: number, run: boolean): FixQueueRow => ({ area, running: false, run, done: 0, open, batches: 1, tally: tallyOf(open) });
 
 describe('FixList under a column sort', () => {
   it('sorts each side of the cut on its own and keeps the cut between them', () => {
@@ -20,17 +21,18 @@ describe('FixList under a column sort', () => {
       </WeaselProvider>,
     );
     const list = screen.getByRole('listbox', { name: 'Fix queue' });
-    expect(within(list).getAllByRole('option').map((li) => li.textContent)).toEqual(['2b9–––', '1a1–––', '3c5–––', '4d2–––']);
+    expect(within(list).getAllByRole('option').map((li) => li.textContent)).toEqual(['2b9000–', '1a1000–', '3c5000–', '4d2000–']);
     const cut = within(list).getByRole('separator', { name: 'drag to set active items' });
     const [, a, c] = within(list).getAllByRole('option');
     expect(a!.compareDocumentPosition(cut) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(cut.compareDocumentPosition(c!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it("counts an area's open questions apart from its open defects", () => {
-    const ledger = { counts: { open: 7, fixed: 3, questions: 2 } } as unknown as ListedLedger;
-    expect(fixFigureOf(row('a', 7, true), ledger, 'open')).toBe(5);
+  it("counts an area's open questions apart from its open defects, from the row's tally, else its ledger's", () => {
+    const ledger = { tally: { ...tallyOf(7, 2), fixed: 1, landing: 1, closed: 3 } } as unknown as ListedLedger;
+    expect(fixFigureOf({ ...row('a', 7, true), tally: tallyOf(7, 2) }, ledger, 'open')).toBe(5);
     expect(fixFigureOf(undefined, ledger, 'open')).toBe(5);
-    expect(fixFigureOf(row('a', 7, true), ledger, 'questions')).toBe(2);
+    expect(fixFigureOf(undefined, ledger, 'questions')).toBe(2);
+    expect([fixFigureOf(undefined, ledger, 'unlanded'), fixFigureOf(undefined, ledger, 'closed')]).toEqual([2, 3]);
   });
 });

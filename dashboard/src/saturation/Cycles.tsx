@@ -58,7 +58,7 @@ const sum = (rows: readonly ScourHistoryRow[], f: (r: ScourHistoryRow) => number
 const passesOf = (r: ScourHistoryRow) => (r.to ?? 0) - (r.from ?? 0) + 1;
 
 /** The area's cycles as a table, set as the yield grid is: each delve's passes, new defects and spend, then its fix run's
- *  fixed of planned and spend; a stretch a spot fix ended is marked as the map marks one, by its label. A cycle with a delve is picked by clicking its row or its number, as the dropdown picks
+ *  outcome (this area's share of a run over several areas) and spend; a stretch a spot fix ended is marked as the map marks one, by its label. A cycle with a delve is picked by clicking its row or its number, as the dropdown picks
  *  it; `picked` is marked. */
 export function Cycles({ rows, area, from = null, picked = null, onPick }: {
   rows: readonly ScourHistoryRow[]; area: string; from?: string | null; picked?: number | null; onPick?: (i: number | null) => void;
@@ -96,11 +96,11 @@ export function Cycles({ rows, area, from = null, picked = null, onPick }: {
                 <td className={s.when}>{last ? (last.running ? 'now' : whenText(last.ended ?? last.started, now)) : '–'}</td>
                 <td>{c.delves.length ? sum(c.delves, passesOf) : '–'}</td>
                 <td>{c.delves.length ? sum(c.delves, (d) => d.found ?? 0) : '–'}</td>
-                <td>{c.delves.length ? usd(sum(c.delves, (d) => d.usd)) : '–'}</td>
+                <td>{c.delves.length ? usd(sum(c.delves, (d) => d.usd ?? 0)) : '–'}</td>
                 <td className={s.when}>{c.fix ? (c.fix.running ? 'now' : whenText(c.fix.ended ?? c.fix.started, now)) : '–'}</td>
                 <td>{c.fix?.run != null ? <RunTag run={c.fix.run} /> : '–'}</td>
-                <td>{c.fix ? fixResultOf(c.fix) : '–'}</td>
-                <td>{c.fix ? usd(c.fix.usd) : '–'}</td>
+                <td>{c.fix ? fixResultOf(c.fix, area) : '–'}</td>
+                <td>{c.fix?.usd != null ? usd(c.fix.usd) : '–'}</td>
               </tr>
             );
           })}
