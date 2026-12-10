@@ -13,6 +13,7 @@ import { heldAlive, leaseAt } from './lease.mjs';
 import { ledgerOf } from './ledger.mjs';
 import { defectsBatchOf, fixBatchesFor, scourFindingsMarkdown } from './scourFix.mjs';
 import { fixRunsIn } from './scourFixStatus.mjs';
+import { areaOf } from './fixRun.mjs';
 import { GUIDED } from './scourGuideLog.mjs';
 import { addGuideTree, guideLines, holdFor, jobDirOf, lockOf, requireSession } from './scourGuideRun.mjs';
 import { aliasesFor, formerIdsIn } from './scourIds.mjs';
@@ -47,8 +48,8 @@ const treeHeldBy = (cfg, pid) => {
 
 /** Where the run's next batch starts, as `scour fix` stacks them: the newest batch whose branch verified, else the
  *  commit the run began on. */
-const batchBaseOf = (git, record) => {
-  const sound = record.batches.filter((b) => b.branch && b.verify?.ok !== false).at(-1);
+const batchBaseOf = (git, record, id) => {
+  const sound = areaOf(record, id).batches.filter((b) => b.branch && b.verify?.ok !== false).at(-1);
   return sound ? git('rev-parse', `${sound.branch}^{commit}`) : record.commit;
 };
 
@@ -96,13 +97,14 @@ export const takeOverFixRun = async (cfg, root, id, say, env, { waitMs = 90_000 
   const n = Number(/^fix-(\d+)$/.exec(lease.jobs ?? '')?.[1]);
   const run = fixRunsIn(cfg).find((r) => r.n === n);
   if (!run?.record) throw new Error(`${id}'s fix run has no record to take over`);
-  const batch = lease.batches?.[run.record.batches.length];
+  const done = areaOf(run.record, id)?.batches.length ?? 0;
+  const batch = lease.batches?.[done];
   if (!batch) throw new Error(`fix ${n} on ${id} has finished its batches and lands next; let it land`);
   const ledger = ledgerOf(cfg, id);
   const { plan } = fixBatchesFor(cfg, root, id, ledger, { dry: true });
   const { defects } = defectsBatchOf(plan, batch.ids);
   const git = gitIn(root);
-  const base = batchBaseOf(git, run.record);
+  const base = batchBaseOf(git, run.record, id);
   const branch = `scour${n}-${id}-b${batch.n}`;
   const { kept, loose, local } = await stopKeeping(cfg, root, lease, base, branch, waitMs);
 
@@ -112,14 +114,14 @@ export const takeOverFixRun = async (cfg, root, id, say, env, { waitMs = 90_000 
   const { finished: _f, stopped: _s, halted: _h, landing: _l, ...stopped } = readJson(join(run.dir, 'record.json'));
   const record = { ...stopped, guided: true, guide: { n: batch.n, at }, takenOver: { at, by, fixerCommits: kept } };
   writeJson(join(run.dir, 'record.json'), record, 1);
-  holdFor(cfg, id, self, n, lease.batches.slice(0, run.record.batches.length + 1));
+  holdFor(cfg, id, self, n, lease.batches.slice(0, done + 1));
   const tree = addGuideTree(cfg, root, n, branch, branch);
   const guide = { area: id, aliases: aliasesFor(formerIdsIn(cfg, root), id), n: batch.n, ids: batch.ids, branch, base, tree, root, defects: defects.map((d) => ({ id: d.id, recurrent: d.recurrent, files: filesOf(d, ledger.files) })) };
   const dir = jobDirOf(run, id, batch.n);
   writeFileSync(join(dir, 'scour.md'), scourFindingsMarkdown(defects));
   writeJson(join(dir, GUIDED), guide, 1);
   appendFileSync(join(dir, 'fix.log'), `skulkr: taken over by ${session}, keeping the fixer's ${kept} commits\n`);
-  const left = lease.batches.length - run.record.batches.length - 1;
+  const left = lease.batches.length - done - 1;
   loggingSay(cfg, id, say, { keep: true })(`fix ${n} on ${id}: taken over by ${session} at batch ${batch.n}, keeping the fixer's ${kept} commits${left > 0 ? `; ${left} batches not started stay open` : ''}`);
   if (!local) say('its fixer held no tree on this machine, so none of its commits were kept');
   if (loose.length) say(`the fixer left ${loose.length} paths uncommitted, not kept: ${loose.join(', ')}`);

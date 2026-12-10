@@ -3,6 +3,7 @@
  * drop a fix). The fixer's report still says `fixed`, so a batch's verdicts are read again against its final mbox: a
  * defect whose every fixing commit a `Revert "<subject>"` commit takes back is not fixed.
  */
+import { withBatchesEdited } from './fixRun.mjs';
 import { trailerDefectsOf } from './progress.mjs';
 import { verdictIn } from './scourFixStatus.mjs';
 
@@ -63,13 +64,13 @@ export const revertedShasIn = (log) => new Set([...String(log).matchAll(/^This r
  */
 export const withRevertedShasRead = (record, shas) => {
   const taken = (sha) => Boolean(sha) && [...shas].some((s) => s.startsWith(sha));
-  const batches = (record.batches ?? []).map((b) => {
+  return withBatchesEdited(record, (batches) => batches.map((b) => {
     const reverted = new Set((b.verdicts ?? []).filter((v) => v.verdict === 'fixed' && taken(v.sha)).map((v) => v.id));
     return reverted.size ? { ...b, verdicts: withRevertsRead(b.verdicts, reverted, 'its fix', ' was reverted before it landed') } : b;
-  });
-  return batches.some((b, k) => b !== record.batches[k]) ? { ...record, batches } : record;
+  }));
 };
 
 /** `record` with the batches of `landed`, the same run's record as its landing rewrote it on disk (`commitFixRecord`),
  *  which reads an ejected or reverted fix `not fixed`; `record` as it was when there is none. */
-export const withLandingRead = (record, landed) => (Array.isArray(landed?.batches) ? { ...record, batches: landed.batches } : record);
+export const withLandingRead = (record, landed) => (Array.isArray(landed?.areas) ? { ...record, areas: landed.areas }
+  : Array.isArray(landed?.batches) ? { ...record, batches: landed.batches } : record);

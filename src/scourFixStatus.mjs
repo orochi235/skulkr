@@ -4,7 +4,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { areasOfRecord, fixRunsUnder } from './fixRun.mjs';
+import { areasOfRun, fixRunsUnder, withBatchesEdited } from './fixRun.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
 import { FLAGGED, scourFlagsOf } from './scourFlags.mjs';
 import { fixStagesIn } from './scourFixStage.mjs';
@@ -42,12 +42,11 @@ export const scourVerdictsOf = (report, ids) => {
 /** `record` with each verdict read again from its line, so a record written by an older reader reads as today's would. */
 export const withVerdictsRead = (record) => {
   if (!record) return record;
-  const reread = (batches) => (batches ?? []).map((b) => ({ ...b, verdicts: (b.verdicts ?? []).map((v) => (v.line ? { ...v, verdict: verdictIn(v.line).verdict } : v)) }));
-  return { ...record, batches: reread(record.batches), ...(Array.isArray(record.areas) ? { areas: record.areas.map((a) => ({ ...a, batches: reread(a.batches) })) } : {}) };
+  return withBatchesEdited(record, (batches) => batches.map((b) => ({ ...b, verdicts: (b.verdicts ?? []).map((v) => (v.line ? { ...v, verdict: verdictIn(v.line).verdict } : v)) })));
 };
 
 /** Every fix run in the state directory, oldest first, one per run id, an old guided group's members folded into its
- *  lowest: its number, directory, record (null before its first batch ends), the jobs it has out, when it began, and the
+ *  lowest: its number, directory, record (null before its first batch ends), the jobs it has out, when it started, and the
  *  rest of a `FixRun` (`fixRun.mjs`), `areas` among them, each with its batches.
  *  @returns {import('./fixRun.mjs').FixRunEntry[]} */
 export const fixRunsIn = (cfg) => fixRunsUnder(scourStateDirOf(cfg), withVerdictsRead);
@@ -118,7 +117,7 @@ export const fixStatusesFor = (ledger, runs) => {
 
 /** The areas of `run` that are `ledger`: its area, and its ledger's commit where it names one. A group's members
  *  are all in the folded run's `areas`; a run built by hand with only a record reads from that. */
-const ownAreasOf = (run, ledger) => (run.areas ?? areasOfRecord(run.record))
+const ownAreasOf = (run, ledger) => areasOfRun(run)
   .filter((a) => a.area === ledger.area && (!a.ledgerCommit || !ledger.commit || a.ledgerCommit === ledger.commit));
 
 /** The latest fix run (a flush) on `ledger` from the `runs` (`fixRunsIn`): its number, when it started, and when it
@@ -162,7 +161,7 @@ export const fixShelfOf = (cfg, ledger, runs = fixRunsIn(cfg), flags = scourFlag
   const statuses = fixStatusesFor(ledger, runs);
   const planWith = (ruled) => fixPlanFor(ledger, { open: openTestOn(statuses, ruled, fixedElsewhere), recurrent: cfg.saturate.recurrent, cleared: clearedIn(ruled) });
   const plan = planWith(rulings);
-  const startedOf = (n) => { const r = runs.find((x) => x.n === n); return r?.record?.started ?? r?.began ?? null; };
+  const startedOf = (n) => { const r = runs.find((x) => x.n === n); return r?.record?.started ?? r?.started ?? null; };
   // A batch out with no record yet names no ids; the plan as it stood when its run started, before any ruling made
   // since, says which they are, and its job directory where each one stands.
   const outRun = Object.entries(statuses).find(([k, v]) => /^b\d+$/.test(k) && v.status === 'fixing')?.[1].run;

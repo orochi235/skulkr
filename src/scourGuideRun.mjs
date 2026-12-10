@@ -12,7 +12,8 @@ import { heldAlive, leaseAt, takeLease } from './lease.mjs';
 import { ledgerDirOf } from './ledger.mjs';
 
 export const lockOf = (cfg, id) => join(ledgerDirOf(cfg, id), 'lock');
-export const jobDirOf = (run, id, n) => join(run.dir, 'jobs', `${id}~b${n}`);
+/** Batch `n` of area `id`'s job directory in `run`, under the directory its area keeps (an old group member's own). */
+export const jobDirOf = (run, id, n) => join(run.areas?.find((a) => a.area === id)?.dir ?? run.dir, 'jobs', `${id}~b${n}`);
 export const treeNameOf = (cfg, n) => `${cfg.naming.prefix}-scour-guide${n}`;
 
 /** Makes the guided run's worktree and readies it with the config's `setup.worktree`; answers its path. */

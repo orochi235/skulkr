@@ -30,7 +30,7 @@ import { accountLabelFor, configDir } from './account.mjs';
 import { unknownFlagError } from './cliFlags.mjs';
 import { ejectedListedIn } from './scourEject.mjs';
 import { bumpCommand } from './scourBumpCommand.mjs';
-import { dropGuide, openGuidedRunOf, scourGuide } from './scourGuide.mjs';
+import { areaIdsFor, dropGuide, openGuidedRunOf, scourGuide } from './scourGuide.mjs';
 import { flagDefects } from './scourFlags.mjs';
 import { heldIn, heldLinesOf, ruleDefects, rulingsOn, rulingsUnder } from './scourRulings.mjs';
 import { fixShelfOf } from './scourFixStatus.mjs';
@@ -319,11 +319,12 @@ export const saturateCommand = async (cfgIn, runner, root, argv, say = (line) =>
   if (first === 'lanes') return lanesCommand(cfg, rest, args, say);
   if (first === 'bump') return bumpCommand(cfg, root, rest, args, say);
   if (first === 'halt') {
+    const ids = [...new Set(areaIdsFor(cfg, rest))];
     // A guided run has no batch after its one: halting it drops it.
-    const guided = args.clear ? [] : rest.filter((id) => openGuidedRunOf(cfg, id));
-    // A guided group's members drop together, so one named after another may be gone already.
+    const guided = args.clear ? [] : ids.filter((id) => openGuidedRunOf(cfg, id));
+    // A guided group's areas drop together, so one named after another may be gone already.
     for (const id of guided) if (openGuidedRunOf(cfg, id)) dropGuide(cfg, root, id, say);
-    const others = rest.filter((id) => !guided.includes(id));
+    const others = ids.filter((id) => !guided.includes(id));
     return [...guided, ...(others.length || !guided.length ? haltCommand(cfg, others, args, say) : [])];
   }
   if (first === 'fix') {

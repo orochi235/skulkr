@@ -108,7 +108,7 @@ describe('skulkr scour drive', () => {
     const { r: record } = await guide('src', '--land');
     expect(record.landing).toMatch(/^main fast-forwarded/);
     expect(git('show', 'main:src/a.ts')).toContain('export const y');
-    expect(record.batches[0].verdicts.map((v: any) => [v.id, v.verdict])).toEqual([['D1', 'fixed'], ['D2', 'not fixed']]);
+    expect(record.areas[0].batches[0].verdicts.map((v: any) => [v.id, v.verdict])).toEqual([['D1', 'fixed'], ['D2', 'not fixed']]);
     expect(record.finished).toBeTruthy();
     expect(record.relanded).toBeUndefined();
     expect(liveScourOf(cfg, 'src')).toBeNull();
@@ -164,7 +164,7 @@ describe('skulkr scour drive', () => {
     const { r: refused, said } = await land();
     expect(said.join('\n')).toMatch(/land: not started, the guided commits fail their verify/);
     expect(refused.landing).toBeUndefined();
-    expect(refused.batches[0].verify).toMatchObject({ ok: false });
+    expect(refused.areas[0].batches[0].verify).toMatchObject({ ok: false });
     expect(git('rev-parse', 'main')).toBe(before);
     expect(openGuidedRunOf(cfg, 'src')).not.toBeNull();
 
@@ -175,7 +175,7 @@ describe('skulkr scour drive', () => {
     const tip = git('rev-parse', 'scour1-src-b1');
     const { r: green } = await land();
     expect(green.landing).toMatch(/^main fast-forwarded/);
-    expect(green.batches[0].verify).toMatchObject({ ok: true, tip });
+    expect(green.areas[0].batches[0].verify).toMatchObject({ ok: true, tip });
     expect(verified).toHaveLength(2);
   });
 
@@ -224,7 +224,7 @@ describe('skulkr scour drive', () => {
     const tip = git('rev-parse', 'scour1-src-b3').slice(0, 10);
     const landed: any = await saturateCommand(cfg, runner, root, ['drive', 'src', '--land'], (l: string) => said2.push(l), { env });
     expect(landed.landing).toMatch(/^main fast-forwarded/);
-    expect(landed.batches.map((b: any) => b.verdicts.map((v: any) => v.verdict))).toEqual([['fixed'], ['fixed'], ['not fixed']]);
+    expect(landed.areas[0].batches.map((b: any) => b.verdicts.map((v: any) => v.verdict))).toEqual([['fixed'], ['fixed'], ['not fixed']]);
     expect(git('show', 'main:src/a.ts') && git('show', 'main:src/b.ts')).toContain('export const y');
     const mbox = readFileSync(join(r.dir, 'jobs', 'src~b3', `guided-${tip}.mbox`), 'utf8');
     expect(mbox).toContain('fix one');

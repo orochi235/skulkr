@@ -18,6 +18,7 @@ import { gateBaseline } from './repair.mjs';
 import { fixBranchesOf } from './scourFixBase.mjs';
 import { fixRecordDirOf, formerLandedDirOf, landedDirOf, scourStateDirOf } from './scourPaths.mjs';
 import { fixRunsIn } from './scourFixStatus.mjs';
+import { areasOfRun } from './fixRun.mjs';
 import { awaitResult, dropTrain, gatherRiders, joinTrain, openTrain, postResults, trainOf } from './scourTrain.mjs';
 import { combiningIn } from './scourLanding.mjs';
 import { fleetDir, handFleetToGate, waitForFleet } from './fleet.mjs';
@@ -48,17 +49,19 @@ export const runsIn = (git, runs, area, branch, commit) => {
 };
 
 /**
- * Commits on the batch at `tree` the records of `runs` (`fixRunsIn`'s), `area`'s ledger as `scour land` would, and the
- * registry. The ledger goes too because the registry closes only defects it holds: one never landed by hand would
- * otherwise read as not landed after its fixes are on `main`. Answers `{ tip, path }`.
+ * Commits on the batch at `tree` the records of `runs` (`fixRunsIn`'s), one per run (an old group's member each its
+ * own), the ledgers of `areas` as `scour land` would, and the registry. The ledgers go too because the registry closes
+ * only defects they hold: one never landed by hand would otherwise read as not landed after its fixes are on `main`.
+ * Answers `{ tip, path }`.
  */
-export const commitFixRecord = (cfg, tree, { runs, area }) => {
+export const commitFixRecord = (cfg, tree, { runs, areas }) => {
   const git = gitIn(tree);
   const reverted = revertedShasIn(git('log', '--format=%B', `${cfg.git.main}..HEAD`));
-  const paths = runs.filter((r) => existsSync(join(r.dir, 'record.json'))).map((r) => {
-    const to = fixRecordDirOf(cfg, r.n);
+  const records = new Map(runs.flatMap((r) => [[r.n, r.dir], ...areasOfRun(r).map((a) => [a.run, a.dir])]));
+  const paths = [...records].filter(([, dir]) => existsSync(join(dir, 'record.json'))).map(([n, dir]) => {
+    const to = fixRecordDirOf(cfg, n);
     mkdirSync(join(tree, to), { recursive: true });
-    const from = join(r.dir, 'record.json');
+    const from = join(dir, 'record.json');
     const record = JSON.parse(readFileSync(from, 'utf8'));
     const read = withRevertedShasRead(record, reverted);
     // The run's own copy too, which the fix queue reads, so a reverted defect is open again there.
@@ -66,8 +69,9 @@ export const commitFixRecord = (cfg, tree, { runs, area }) => {
     cpSync(from, join(tree, to, 'record.json'));
     return to;
   });
-  const ledger = ledgerOf(cfg, area);
-  if (ledger?.occasions.length) {
+  for (const area of areas) {
+    const ledger = ledgerOf(cfg, area);
+    if (!ledger?.occasions.length) continue;
     const dir = landedDirOf(cfg, ledger);
     writeLanded(cfg, tree, area, ledger, join(tree, dir));
     const former = formerLandedDirOf(cfg, ledger);
@@ -78,7 +82,7 @@ export const commitFixRecord = (cfg, tree, { runs, area }) => {
   paths.push(writeRegistry(cfg, git, tree));
   git('add', '-A', '--', ...paths);
   const trailer = cfg.record.trailer ? `\n\n${cfg.record.trailer}` : '';
-  git('commit', '-q', '-m', `record scour fix ${runs.map((r) => r.n).join(', ')} on ${area}${trailer}`);
+  git('commit', '-q', '-m', `record scour fix ${runs.map((r) => r.n).join(', ')} on ${areas.join(', ')}${trailer}`);
   return { tip: git('rev-parse', 'HEAD'), path: paths.map((p) => `${p}/`).join(', ') };
 };
 
@@ -174,12 +178,14 @@ const noteLanding = (cfg, entry) => {
  */
 export const landPreflightFor = (cfg, lanes, runs) =>
   lanes.some((l) => runs.some((r) => l.carried.includes(r.n) && r.record?.guided
-    && (r.record.batches ?? []).some((b) => b.guided && b.branch && b.verify?.ok !== true))) || cfg.saturate.landPreflight;
+    && areasOfRun(r).some((a) => a.batches.some((b) => b.guided && b.branch && b.verify?.ok !== true)))) || cfg.saturate.landPreflight;
 
-/** Commits the records of the lanes the batch merged; a lane left out records nothing, so its defects stay open. */
+/** Commits the records of the lanes the batch merged, once per branch (a guided group's areas share one); a lane left
+ *  out records nothing, so its defects stay open. */
 export const recordMerged = (cfg, tree, lanes, runs) => {
   if (!lanes.length) return { tip: gitIn(tree)('rev-parse', 'HEAD'), path: 'no record, every branch left out' };
-  return lanes.map((r) => commitFixRecord(cfg, tree, { runs: runs.filter((x) => r.carried.includes(x.n)), area: r.area }))
+  const byBranch = [...new Set(lanes.map((l) => l.branch))].map((branch) => lanes.filter((l) => l.branch === branch));
+  return byBranch.map((same) => commitFixRecord(cfg, tree, { runs: runs.filter((x) => same.some((l) => l.carried.includes(x.n))), areas: same.map((l) => l.area) }))
     .reduce((a, b) => ({ tip: b.tip, path: a.path ? `${a.path}, ${b.path}` : b.path }), { tip: '', path: '' });
 };
 

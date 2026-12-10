@@ -19,6 +19,7 @@ import { registeredIn, registryLinesOf } from './saturationList.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
 import { rulingsOn, rulingsUnder } from './scourRulings.mjs';
 import { fixRunsIn, fixStatusesFor } from './scourFixStatus.mjs';
+import { areaOf, areasOfRun } from './fixRun.mjs';
 import { mostSeenOf } from './saturation.mjs';
 
 const BIN = fileURLToPath(new URL('../bin/skulkr.mjs', import.meta.url));
@@ -116,7 +117,7 @@ export const changedIn = (git, from, to, files = []) => {
  * Anything else queues the area whole. Answers the ledger written, or null.
  */
 export const settleSpotFix = (cfg, root, area, defect, { record, tip, resume = true }, say) => {
-  const verdict = record.batches.flatMap((b) => b.verdicts).find((v) => v.id === defect)?.verdict ?? null;
+  const verdict = (areaOf(record, area)?.batches ?? []).flatMap((b) => b.verdicts).find((v) => v.id === defect)?.verdict ?? null;
   const git = gitIn(root);
   const landed = tip !== null && isIn(git, tip, cfg.git.main);
   if (!(verdict === 'fixed' ? landed : SETTLED_UNFIXED.has(verdict))) {
@@ -156,7 +157,7 @@ export const settleRuledSpots = (cfg, root, say, registered = null, only = null)
   const all = rulingsUnder(cfg, root);
   const runs = fixRunsIn(cfg);
   const landedRuns = new Set(runs.filter((r) => r.record?.landedAt || landed(r.record?.landing)).map((r) => r.n));
-  const areas = new Set(only ?? [...all.map((r) => r.area), ...runs.map((r) => r.record?.area).filter(Boolean), ...fixQueueOf(cfg)]);
+  const areas = new Set(only ?? [...all.map((r) => r.area), ...runs.flatMap(areasOfRun).map((a) => a.area), ...fixQueueOf(cfg)]);
   const settled = [];
   for (const area of areas) {
     // One defect at a time: settling one can leave another past the gate.

@@ -13,6 +13,7 @@
  */
 import { readdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { areaRecordsOf } from '../src/fixRun.mjs';
 import { execFileSync } from 'node:child_process';
 
 const USAGE = 'usage: node scripts/spotFixRate.mjs --state <scour state dir> [--repo <project root>] [--since <iso>] [--out <file.jsonl>]\n';
@@ -33,7 +34,7 @@ const LANDED = /^(landed with \S+: )?main fast-forwarded/;
 const runs = readdirSync(opt.state).filter((d) => /^fix-\d+$/.test(d)).flatMap((d) => {
   const file = join(opt.state, d, 'record.json');
   if (!existsSync(file)) return [];
-  try { return [JSON.parse(readFileSync(file, 'utf8'))]; } catch { return []; }
+  try { return areaRecordsOf(JSON.parse(readFileSync(file, 'utf8'))); } catch { return []; }
 }).filter((r) => r.started);
 
 /** The subjects of the commits a run's fixers made, from each batch's `fix.mbox` (folded headers unfolded). */

@@ -1,8 +1,10 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { liveScourOf } from './delveLive.mjs';
+import { leaseAt } from './lease.mjs';
+import { fixRunsIn } from './scourFixStatus.mjs';
 import { writeLedger } from './ledger.mjs';
 import { saturateCommand } from './saturate.mjs';
 import { openGuidedRunOf } from './scourGuide.mjs';
@@ -24,13 +26,13 @@ afterEach(() => {
 
 const env = { CLAUDE_PID: String(process.pid), CLAUDE_CODE_SESSION_ID: 'session-1' };
 
-/** A project with two ledgers, `src` and `lib`, each holding D1 and D2, a passing gate, and a verify that counts its runs. */
-const groupable = () => {
-  const p = project(['src', 'lib']);
+/** A project with ledgers `areas` (`src` and `lib`), each holding D1 and D2, a passing gate, and a verify that counts its runs. */
+const groupable = (areas = ['src', 'lib']) => {
+  const p = project(areas);
   Object.assign(p.cfg.gate, { command: ['true'], cwd: 'root' });
   p.cfg.git.push = false;
   p.cfg.checks = { verify: { command: 'run {files}' } };
-  for (const area of ['src', 'lib']) {
+  for (const area of areas) {
     const defect = (k: number) => ({ id: `D${k}`, claim: `${area} claim ${k}`, where: `src/${area}.ts:${k}`, sightings: [1] });
     writeLedger(p.cfg, { area, commit: p.git('rev-parse', 'main'), files: [`src/${area}.ts`], occasions: Array.from({ length: 10 }, () => ({})), defects: [1, 2].map(defect) });
   }
@@ -67,22 +69,21 @@ describe('skulkr scour drive <area> <area>…', () => {
     expect(fixQueueOf(cfg)).toEqual(['other']);
   });
 
-  it('opens one run per area on one shared branch and worktree, each area held and its defects file saying the trailer rule', async () => {
+  it('opens one run over every area on one shared branch and worktree, each area held and its defects file saying the trailer rule', async () => {
     const { cfg, git, guide } = groupable();
     const { r, said } = await guide('src', 'lib');
     const main = git('rev-parse', 'main').slice(0, 10);
     expect(said).toEqual(expect.arrayContaining([
-      'guided group fix 1, 2 on src, lib',
+      'guided group fix 1 on src, lib',
       `branch: scour1-group-b1 at ${main}`,
       expect.stringMatching(/^src: guided fix 1, D1 D2; defects: .*fix-1\/jobs\/src~b1\/scour\.md$/),
-      expect.stringMatching(/^lib: guided fix 2, D1 D2; defects: .*fix-2\/jobs\/lib~b1\/scour\.md$/),
+      expect.stringMatching(/^lib: guided fix 1, D1 D2; defects: .*fix-1\/jobs\/lib~b1\/scour\.md$/),
     ]));
     expect(existsSync(r.guide.tree)).toBe(true);
-    const group = [{ run: 1, area: 'src' }, { run: 2, area: 'lib' }];
-    for (const [area, run] of [['src', 1], ['lib', 2]] as const) {
+    for (const area of ['src', 'lib']) {
       const open = openGuidedRunOf(cfg, area)!;
-      expect(open.n).toBe(run);
-      expect(open.record).toMatchObject({ guided: true, group });
+      expect(open.n).toBe(1);
+      expect(open.record).toMatchObject({ guided: true, areas: [{ area: 'src' }, { area: 'lib' }] });
       expect(open.guide).toMatchObject({ branch: 'scour1-group-b1', tree: r.guide.tree, ids: ['D1', 'D2'] });
       expect(liveScourOf(cfg, area)).toMatchObject({ does: 'fix', guided: true });
       expect(readFileSync(join(open.dir, 'jobs', `${area}~b1`, 'scour.md'), 'utf8')).toMatch(/^# Guided group: src, lib\n\n.*`Defect: <area> D3`/);
@@ -114,15 +115,16 @@ describe('skulkr scour drive <area> <area>…', () => {
     const { said } = await guide('lib', '--land');
     expect(verified).toHaveLength(1);
     expect(said.filter((l) => /^train: /.test(l))).toEqual([]);
-    for (const [run, area, fixed] of [[1, 'src', 'D1'], [2, 'lib', 'D2']] as const) {
-      const rec = record(run);
-      expect(rec.landing).toMatch(/main fast-forwarded/);
-      expect(rec.finished).toBeTruthy();
-      expect(rec.batches[0].verify).toMatchObject({ ok: true });
-      expect(rec.batches[0].verdicts.filter((v: any) => v.verdict === 'fixed').map((v: any) => v.id)).toEqual([fixed]);
+    const rec = record(1);
+    expect(rec.landing).toMatch(/main fast-forwarded/);
+    expect(rec.finished).toBeTruthy();
+    expect(git('show', `main:${fixRecordDirOf(cfg, 1)}/record.json`)).toContain('"guided": true');
+    for (const [area, fixed] of [['src', 'D1'], ['lib', 'D2']] as const) {
+      const own = rec.areas.find((a: any) => a.area === area);
+      expect(own.batches[0].verify).toMatchObject({ ok: true });
+      expect(own.batches[0].verdicts.filter((v: any) => v.verdict === 'fixed').map((v: any) => v.id)).toEqual([fixed]);
       expect(openGuidedRunOf(cfg, area)).toBeNull();
       expect(liveScourOf(cfg, area)).toBeNull();
-      expect(git('show', `main:${fixRecordDirOf(cfg, run)}/record.json`)).toContain('"guided": true');
     }
     expect(git('show', 'main:src/a.ts')).toContain('export const y');
     expect(git('show', 'main:src/b.ts')).toContain('export const y');
@@ -135,16 +137,16 @@ describe('skulkr scour drive <area> <area>…', () => {
     commit(r.guide.tree, 'a.ts', 'fix src one\n\nDefect: src D1');
     Object.assign(cfg.gate, { command: ['false'] });
     await guide('src', '--land');
-    expect([record(1).landing, record(2).landing]).toEqual([expect.stringMatching(/^left out: /), expect.stringMatching(/^left out: /)]);
+    expect(record(1).landing).toMatch(/^left out: /);
     expect(openGuidedRunOf(cfg, 'src')).not.toBeNull();
     expect(openGuidedRunOf(cfg, 'lib')).not.toBeNull();
     const { said } = await guide('lib');
-    expect(said[0]).toBe('guided group fix 1, 2 on src, lib');
+    expect(said[0]).toBe('guided group fix 1 on src, lib');
     expect(existsSync(r.guide.tree)).toBe(true);
     expect(liveScourOf(cfg, 'src')).toMatchObject({ guided: true });
     Object.assign(cfg.gate, { command: ['true'] });
     await guide('lib', '--land');
-    expect([record(1).landing, record(2).landing]).toEqual([expect.stringMatching(/main fast-forwarded/), expect.stringMatching(/main fast-forwarded/)]);
+    expect(record(1).landing).toMatch(/main fast-forwarded/);
     expect([openGuidedRunOf(cfg, 'src'), openGuidedRunOf(cfg, 'lib')]).toEqual([null, null]);
   });
 
@@ -154,7 +156,8 @@ describe('skulkr scour drive <area> <area>…', () => {
     const { r } = await guide('src', 'lib');
     const said: string[] = [];
     await saturateCommand(cfg, fixingRunner().runner, root, ['halt', 'lib', 'src'], (l: string) => said.push(l), { env });
-    expect([record(1).dropped, record(2).dropped]).toEqual([true, true]);
+    expect(record(1).dropped).toBe(true);
+    expect(existsSync(join(cfg.state, 'scour', 'fix-2'))).toBe(false);
     expect(said.filter((l) => /dropped with its group/.test(l))).toHaveLength(2);
     expect(existsSync(r.guide.tree)).toBe(false);
     expect(git('rev-parse', '--verify', 'scour1-group-b1')).toBeTruthy();
@@ -167,5 +170,89 @@ describe('skulkr scour drive <area> <area>…', () => {
     mkdirSync(join(cfg.state, 'scour', 'fix-9'), { recursive: true });
     writeFileSync(join(cfg.state, 'scour', 'fix-9', 'record.json'), JSON.stringify({ run: 9, area: 'src', started: new Date().toISOString(), batches: [{ n: 1, branch: 'scour9-src-b1', verdicts: [], defects: [] }] }));
     await expect(guide('src', 'lib')).rejects.toThrow('src has an unlanded fix branch, scour9-src-b1');
+  });
+});
+
+/** Run directories under the scour state, by name. */
+const runDirsOf = (cfg: any) => readdirSync(join(cfg.state, 'scour')).filter((n) => /^fix-\d+$/.test(n)).sort();
+
+describe('a guided group as one fix run', () => {
+  const three = ['src', 'lib', 'app'];
+
+  it('opens a group as one run', async () => {
+    const { cfg, guide } = groupable(three);
+    await guide(...three);
+    expect(runDirsOf(cfg)).toEqual(['fix-1']);
+    for (const area of three) expect(leaseAt(join(cfg.state, 'scour', area, 'lock'))).toMatchObject({ jobs: 'fix-1', guided: true });
+    expect(JSON.parse(readFileSync(join(cfg.state, 'scour', 'fix-1', 'record.json'), 'utf8')).areas.map((a: any) => a.area)).toEqual(three);
+    expect(fixRunsIn(cfg).map((r) => [r.n, r.areas!.map((a) => a.area)])).toEqual([[1, three]]);
+  });
+
+  it('lands a group once', async () => {
+    const { cfg, git, guide, commit, record } = groupable(three);
+    const { r } = await guide(...three);
+    commit(r.guide.tree, 'a.ts', 'fix src one\n\nDefect: src D1');
+    commit(r.guide.tree, 'b.ts', 'fix app two\n\nDefect: app D2');
+    await guide('1', '--land');
+    const landed = JSON.parse(git('show', `main:${fixRecordDirOf(cfg, 1)}/record.json`));
+    expect(landed.areas.map((a: any) => a.area)).toEqual(three);
+    expect(record(1).landing).toMatch(/main fast-forwarded/);
+    expect(git('log', '--format=%s', 'main').split('\n').filter((s) => s.startsWith('record scour fix'))).toEqual(['record scour fix 1 on src, lib, app']);
+    for (const area of three) {
+      expect(git('ls-tree', '-r', '--name-only', 'main', `${cfg.record.dir}/scour/${area}`)).toMatch(/ledger\.json/);
+      expect(openGuidedRunOf(cfg, area)).toBeNull();
+    }
+    expect(runDirsOf(cfg)).toEqual(['fix-1']);
+  });
+
+  it('lands an old-shape group under the new code', async () => {
+    const { cfg, root, git, guide, commit, record } = groupable(three);
+    // A group opened before one run held it: a run, record and defects file per area, each record naming the group.
+    const base = git('rev-parse', 'main');
+    const tree = join(scratch(), 'guide');
+    git('worktree', 'add', '-q', '-b', 'scour1-group-b1', tree, 'main');
+    const group = three.map((area, i) => ({ run: i + 1, area }));
+    for (const { run, area } of group) {
+      const dir = join(cfg.state, 'scour', `fix-${run}`);
+      const defects = [{ id: 'D1', files: [`src/${area}.ts`] }, { id: 'D2', files: [`src/${area}.ts`] }];
+      mkdirSync(join(dir, 'jobs', `${area}~b1`), { recursive: true });
+      writeFileSync(join(dir, 'guided-batches.json'), JSON.stringify([{ n: 1, ids: ['D1', 'D2'], defects }]));
+      writeFileSync(join(dir, 'jobs', `${area}~b1`, 'guided.json'), JSON.stringify({ area, aliases: [], n: 1, ids: ['D1', 'D2'], branch: 'scour1-group-b1', base, tree, root, defects, group }));
+      writeFileSync(join(dir, 'jobs', `${area}~b1`, 'fix.log'), 'skulkr: guided by a session\n');
+      writeFileSync(join(dir, 'record.json'), JSON.stringify({ run, area, commit: base, on: 'main', ledgerCommit: base, size: 2, guided: true, guide: { n: 1 }, started: new Date().toISOString(), batches: [], group }));
+    }
+    commit(tree, 'a.ts', 'fix src one\n\nDefect: src D1');
+    commit(tree, 'c.ts', 'fix app two\n\nDefect: app D2');
+    expect(fixRunsIn(cfg).map((r) => [r.n, r.areas!.map((a) => a.area)])).toEqual([[1, three]]);
+    const { said: listed } = await guide('ls');
+    expect(listed.filter((l) => /fixing|orphaned/.test(l))).toEqual([expect.stringMatching(/^\s+1\s+src\s.*with lib, app$/)]);
+    await guide('lib', '--land');
+    for (const [run, fixed] of [[1, ['D1']], [2, []], [3, ['D2']]] as const) {
+      const rec = record(run);
+      expect(rec.landing).toMatch(/main fast-forwarded/);
+      expect(rec.batches[0].verdicts.filter((v: any) => v.verdict === 'fixed').map((v: any) => v.id)).toEqual(fixed);
+      expect(git('show', `main:${fixRecordDirOf(cfg, run)}/record.json`)).toContain('"guided": true');
+    }
+    expect(git('log', '--format=%s', 'main').split('\n').filter((s) => s.startsWith('record scour fix'))).toHaveLength(1);
+    for (const area of three) expect(openGuidedRunOf(cfg, area)).toBeNull();
+    expect(fixRunsIn(cfg)).toHaveLength(1);
+  });
+
+  it('drive ls lists a run once', async () => {
+    const { guide } = groupable(three);
+    await guide(...three);
+    const { said } = await guide('ls');
+    const rows = said.filter((l) => /fixing/.test(l));
+    expect(rows).toEqual([expect.stringMatching(/^\s+1\s+src\s.*with lib, app$/)]);
+  });
+
+  it('takes a run number in place of an area: drive <N> and halt <N>', async () => {
+    const { cfg, root, guide, record } = groupable(three);
+    await guide(...three);
+    const { said } = await guide('1');
+    expect(said[0]).toBe('guided group fix 1 on src, lib, app');
+    await saturateCommand(cfg, fixingRunner().runner, root, ['halt', '1'], () => {}, { env });
+    expect(record(1).dropped).toBe(true);
+    for (const area of three) expect(openGuidedRunOf(cfg, area)).toBeNull();
   });
 });

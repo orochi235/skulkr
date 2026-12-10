@@ -6,12 +6,13 @@
  */
 import { readdirSync, readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { areaRecordsOf } from '../src/fixRun.mjs';
 const dir = process.argv[2] ?? join(process.env.HOME, '.local/state/weasel-skulkr/scour');
 const rows = [];
 for (const name of readdirSync(dir)) {
   const f = join(dir, name, 'record.json');
   if (!/^fix-\d+$/.test(name) || !existsSync(f)) continue;
-  const r = JSON.parse(readFileSync(f, 'utf8'));
+  for (const r of areaRecordsOf(JSON.parse(readFileSync(f, 'utf8'))))
   for (const b of r.batches ?? []) {
     if (b.costUsd == null || !b.defects?.length) continue;
     const files = new Set(b.defects.flatMap((d) => d.files ?? [])).size;

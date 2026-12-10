@@ -8,15 +8,17 @@ import { join } from 'node:path';
 import { landed } from './scourCycles.mjs';
 
 /**
- * @typedef {{ area: string, ledgerCommit: string | null, size: number | null, batches: any[], landing: string | null }} FixRunArea
+ * An area of a run: `run` and `dir` are the run number and directory holding its record and jobs, the run's own but
+ * for an old group's member, which keeps its own.
+ * @typedef {{ area: string, ledgerCommit: string | null, size: number | null, batches: any[], landing: string | null, run: number, dir: string }} FixRunArea
  * @typedef {{ n: number, dir: string, guided: boolean, spot: boolean, started: string, finished: string | null, landedAt: string | null,
  *   landing: string | null, stage: string, branch: string | null, base: string | null, areas: FixRunArea[], jobs: string[] }} FixRun
  */
 
 /**
  * A run as callers read it: its number, directory, jobs and record, with the rest of a `FixRun` optional so a run built
- * from a record alone (a fixture) is one too; `areasOfRecord(run.record)` stands for a missing `areas`.
- * @typedef {Pick<FixRun, 'n' | 'dir' | 'jobs'> & Partial<Omit<FixRun, 'n' | 'dir' | 'jobs'>> & { record: any, began?: string }} FixRunEntry
+ * from a record alone (a fixture) is one too; `areasOfRun` stands for a missing `areas`.
+ * @typedef {Pick<FixRun, 'n' | 'dir' | 'jobs'> & Partial<Omit<FixRun, 'n' | 'dir' | 'jobs'>> & { record: any }} FixRunEntry
  */
 
 /** The areas a record names: its `areas`, or the one `area` of an older record; none before the record exists. */
@@ -27,14 +29,53 @@ export const areasOfRecord = (record) => {
   return record.area ? [own(record)] : [];
 };
 
+/** The areas of `run` (`fixRunsIn`'s entry, or one built from a record), each with its `run` and `dir`. */
+export const areasOfRun = (run) => run.areas ?? areasOfRecord(run.record).map((a) => ({ ...a, run: run.n, dir: run.dir }));
+
+/** Record `record`'s own entry for area `id`, as written (an older record is its one area's entry); undefined for an
+ *  area it does not hold. */
+export const areaOf = (record, id) => {
+  if (!record) return undefined;
+  if (Array.isArray(record.areas)) return record.areas.find((a) => a.area === id);
+  return !record.area || record.area === id ? record : undefined;
+};
+
+/** `record` as one record per area, each with the run's fields and its area's `area`, `ledgerCommit`, `size` and
+ *  `batches`: for scripts that read a record's batches as one area's. */
+export const areaRecordsOf = (record) => areasOfRecord(record)
+  .map(({ landing: _, ...a }) => ({ ...record, ...a }));
+
+/** Every batch `record` holds, over all its areas. */
+export const batchesOfRecord = (record) => areasOfRecord(record).flatMap((a) => a.batches);
+
+/** `record` with area `id`'s entry put through `edit`; `record` as it was where it holds no such area. */
+export const withAreaEdited = (record, id, edit) => {
+  if (Array.isArray(record.areas)) return { ...record, areas: record.areas.map((a) => (a.area === id ? edit(a) : a)) };
+  return areaOf(record, id) ? edit(record) : record;
+};
+
+/** `record` with each area's batches put through `edit`; `record` itself where `edit` changes none. */
+export const withBatchesEdited = (record, edit) => {
+  if (!record) return record;
+  const each = (a) => {
+    const batches = edit(a.batches ?? []);
+    return batches.length === (a.batches ?? []).length && batches.every((b, k) => b === a.batches[k]) ? a : { ...a, batches };
+  };
+  if (Array.isArray(record.areas)) {
+    const areas = record.areas.map(each);
+    return areas.every((a, k) => a === record.areas[k]) ? record : { ...record, areas };
+  }
+  return each(record);
+};
+
 /** A run's stage as far as its record says: `landed` once main took it, else `fixing`. */
 const stageOf = (record) => record?.stage ?? (landed(record?.landing) ? 'landed' : 'fixing');
 
 /**
- * Fix run `n` in `dir`, null where `dir` is no run. Its entry carries the run's number, directory, `record` (null before
- * its first batch ends) and `began`, beside the fields of a `FixRun`. `prepare` reads the record again as today's reader
+ * Fix run `n` in `dir`, null where `dir` is no run. Its entry carries the run's number, directory and `record` (null
+ * before its first batch ends) beside the fields of a `FixRun`. `prepare` reads the record again as today's reader
  * would (`withVerdictsRead`).
- * @returns {(FixRun & { record: any, began: string }) | null}
+ * @returns {(FixRun & { record: any }) | null}
  */
 export const fixRunOf = (dir, n, prepare = (r) => r) => {
   if (!existsSync(dir)) return null;
@@ -42,11 +83,11 @@ export const fixRunOf = (dir, n, prepare = (r) => r) => {
   try { record = prepare(JSON.parse(readFileSync(join(dir, 'record.json'), 'utf8'))); } catch { /* not written yet */ }
   const jobs = existsSync(join(dir, 'jobs')) ? readdirSync(join(dir, 'jobs')) : [];
   // A run's record is written as it ends; until then its directory's birth says when it started.
-  const began = record?.started ?? new Date(statSync(dir).birthtimeMs).toISOString();
-  const areas = areasOfRecord(record);
+  const started = record?.started ?? new Date(statSync(dir).birthtimeMs).toISOString();
+  const areas = areasOfRecord(record).map((a) => ({ ...a, run: n, dir }));
   return {
-    n, dir, record, jobs, began,
-    guided: Boolean(record?.guided), spot: Boolean(record?.spot), started: began, finished: record?.finished ?? null,
+    n, dir, record, jobs,
+    guided: Boolean(record?.guided), spot: Boolean(record?.spot), started, finished: record?.finished ?? null,
     landedAt: record?.landedAt ?? null, landing: record?.landing ?? null, stage: stageOf(record),
     branch: areas.flatMap((a) => a.batches).map((b) => b.branch).filter(Boolean).at(-1) ?? null, base: record?.commit ?? null,
     areas,
@@ -54,7 +95,7 @@ export const fixRunOf = (dir, n, prepare = (r) => r) => {
 };
 
 /** `runs` with each old guided group's members folded into its lowest member's run, which gains their areas (in the
- *  group's order) and jobs; its `record` stays that member's own. */
+ *  group's order, each keeping its member's `run` and `dir`) and jobs; its `record` stays that member's own. */
 const foldGroups = (runs) => {
   const byN = new Map(runs.map((r) => [r.n, r]));
   const folded = new Set();
@@ -70,7 +111,7 @@ const foldGroups = (runs) => {
 };
 
 /** Every run in `dir`'s `fix-<N>` directories, oldest first, old groups folded.
- *  @returns {(FixRun & { record: any, began: string })[]} */
+ *  @returns {(FixRun & { record: any })[]} */
 export const fixRunsUnder = (dir, prepare) => {
   if (!existsSync(dir)) return [];
   const runs = readdirSync(dir).flatMap((name) => {
@@ -82,4 +123,7 @@ export const fixRunsUnder = (dir, prepare) => {
 };
 
 /** The newest run in `runs` naming `area`. */
-export const runOfArea = (runs, area) => runs.filter((r) => r.areas.some((a) => a.area === area)).at(-1);
+export const runOfArea = (runs, area) => runs.filter((r) => areasOfRun(r).some((a) => a.area === area)).at(-1);
+
+/** The run in `runs` that `n` names: run `n`, or the run an old group's member `n` folded into. */
+export const runNumbered = (runs, n) => runs.find((r) => r.n === n || areasOfRun(r).some((a) => a.run === n));

@@ -7,6 +7,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { guidedChecksOf } from './brief.mjs';
+import { areaOf, withAreaEdited } from './fixRun.mjs';
 import { guidedCostOf } from './guidedCost.mjs';
 import { readJson, writeJson } from './json.mjs';
 import { scourFindingsMarkdown } from './scourFix.mjs';
@@ -51,12 +52,12 @@ export const recordGuideBatch = (open, { cfg, agent, env } = {}) => {
   const verdicts = guidedVerdictsOf(guide, commits);
   const started = Date.parse(open.record.guide.at ?? open.record.started);
   // A verify that passed at this tip (a landing gone red, landed again unchanged) stands; one at another tip is stale.
-  const prior = open.record.batches.find((b) => b.n === guide.n)?.verify;
+  const prior = areaOf(open.record, guide.area).batches.find((b) => b.n === guide.n)?.verify;
   const verify = prior?.tip && prior.tip.slice(0, 10) === commits.at(-1)?.sha ? prior : null;
   const batch = { n: guide.n, on: guide.base, defects: guide.defects, verdicts, commits: commits.length, branch: guide.branch, verify, repairs: 0, costUsd: batchCostOf(open, cfg, agent, env), minutes: (Date.now() - started) / 60_000, guided: true };
   const { finished: _finished, landing: _landing, ...rest } = open.record;
   // A run taken over from its fixer keeps the batches the fixer finished.
-  const record = { ...rest, batches: [...rest.batches.filter((b) => b.n !== guide.n), batch] };
+  const record = withAreaEdited(rest, guide.area, (a) => ({ ...a, batches: [...a.batches.filter((b) => b.n !== guide.n), batch] }));
   writeJson(join(open.dir, 'record.json'), record, 1);
   return { record, verdicts, commits };
 };

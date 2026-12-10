@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { delveEntryFor, delveOwnerIn, derivedDelvesOf, fixEntryOf, loggedDelveOf, scourHistoryOf, spotRoundEntryOf, withGuidedProgress, withSpotDefect } from './scourHistory.mjs';
+import { delveEntryFor, delveOwnerIn, derivedDelvesOf, fixEntryOf, loggedDelveOf, scourHistoryIn, scourHistoryOf, spotRoundEntryOf, withGuidedProgress, withSpotDefect } from './scourHistory.mjs';
 import { seenOutWhy } from './saturation.mjs';
 
 const at = (min: number) => new Date(Date.UTC(2026, 10, 28, 12, 0) + min * 60_000).toISOString();
@@ -72,6 +72,15 @@ describe('fixEntryOf and scourHistoryOf', () => {
   it('counts a defect a ruling calls fixed, as the area shelf does', () => {
     const run = { n: 4, record: { area: 'x', batches: [{ defects: [1, 2, 3], verdicts: [{ id: 'D1', verdict: 'fixed' }, { id: 'D2', verdict: 'not fixed' }, { id: 'D3', verdict: 'not fixed' }] }] } };
     expect(fixEntryOf(run, false, { D2: { ruling: 'fixed' }, D3: { ruling: 'dismiss' } })).toMatchObject({ defects: 3, fixed: 2 });
+  });
+  it('gives a run over two areas a row for each, under the one run number', () => {
+    const run = { n: 5, record: { started: at(0), areas: [
+      { area: 'x', batches: [{ defects: [1], verdicts: [{ id: 'D1', verdict: 'fixed' }] }] },
+      { area: 'y', batches: [{ defects: [1, 2], verdicts: [{ id: 'D1', verdict: 'not fixed' }, { id: 'D2', verdict: 'fixed' }] }] },
+    ] } };
+    const cfg = { state: '/nowhere', saturate: {} } as never;
+    const rows = scourHistoryIn(cfg, [], [run], () => null).filter((r: any) => r.kind === 'fix');
+    expect(rows.map((r: any) => [r.run, r.area, r.defects, r.fixed])).toEqual([[5, 'x', 1, 1], [5, 'y', 2, 1]]);
   });
 });
 

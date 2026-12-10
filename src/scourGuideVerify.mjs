@@ -6,6 +6,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gitIn } from './batch.mjs';
+import { areaOf, batchesOfRecord } from './fixRun.mjs';
 import { checkedIn, summaryOf } from './repair.mjs';
 import { verdictText, verifyOf } from './verify.mjs';
 
@@ -15,7 +16,7 @@ const baseOf = (git, commit, cfg) => {
 };
 
 /** The guided batch of `record` with a branch, newest first; undefined for none. */
-const guidedBatchOf = (record) => record.batches.filter((b) => b.guided && b.branch).at(-1);
+const guidedBatchOf = (record, id) => areaOf(record, id).batches.filter((b) => b.guided && b.branch).at(-1);
 
 /**
  * Verifies `record`'s guided batch at its branch's tip, on `ctx`'s frozen tree moved to the batch's base and back.
@@ -38,7 +39,7 @@ export const guidedPatchesOf = (git, on, tip, main) => {
 };
 
 export const verifyGuidedBatch = async (ctx, record, runDir, id, attempt = 1) => {
-  const b = guidedBatchOf(record);
+  const b = guidedBatchOf(record, id);
   if (!b || !verifyOf(ctx.cfg)) return null;
   const git = gitIn(ctx.root);
   const tip = git('rev-parse', `${b.branch}^{commit}`);
@@ -46,12 +47,13 @@ export const verifyGuidedBatch = async (ctx, record, runDir, id, attempt = 1) =>
   const back = { commit: ctx.commit, base: ctx.base, frozenTree: ctx.frozenTree };
   const frozen = gitIn(ctx.frozen);
   // Batches stack, each on the last one's tip, so the run's first guided batch's base starts every guided commit.
-  const own = record.batches.filter((x) => x.guided && x.branch);
+  const own = areaOf(record, id).batches.filter((x) => x.guided && x.branch);
   const on = guidedBaseOf(git, own[0].on, tip, ctx.cfg.git.main);
   frozen('checkout', '--quiet', '--detach', on);
   Object.assign(ctx, { commit: on, base: baseOf(git, on, ctx.cfg), frozenTree: frozen('rev-parse', 'HEAD^{tree}') });
-  // A guided group's branch carries its other areas' fixes too (`groupFiles`, `scourGuideGroup.mjs`).
-  const area = { id: `${id}~b${b.n}`, files: [...new Set([...own.flatMap((x) => x.defects.flatMap((d) => d.files ?? [])), ...(record.groupFiles ?? [])])] };
+  // A guided group's branch carries its other areas' fixes too: its record's other areas, or an old group's `groupFiles`.
+  const files = batchesOfRecord(record).filter((x) => x.guided && x.branch).flatMap((x) => x.defects.flatMap((d) => d.files ?? []));
+  const area = { id: `${id}~b${b.n}`, files: [...new Set([...files, ...(record.groupFiles ?? [])])] };
   // A tip whose verify failed before gets a fresh job name, so the runner reruns it rather than reusing the failed job.
   const round = (b.verify?.tip === tip ? (b.verify.round ?? 1) : 0) + attempt;
   const label = `guided-${tip.slice(0, 10)}${round > 1 ? `-r${round}` : ''}`;

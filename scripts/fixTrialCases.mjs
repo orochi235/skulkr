@@ -9,6 +9,7 @@ import { dirname, join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { landedLedgersUnder, scourStateDirOf } from '../src/scourPaths.mjs';
 import { currentIdFor, formerIdsIn } from '../src/scourIds.mjs';
+import { areaRecordsOf } from '../src/fixRun.mjs';
 import { isTestPath } from '../src/verify.mjs';
 
 /** The paths a patch series in `mbox` changes, each once, in order. */
@@ -30,8 +31,8 @@ export const fixCasesUnder = (cfg, root, { maxPaths = 12 } = {}) => {
     const run = Number(/^fix-(\d+)$/.exec(name)?.[1]);
     if (!run) return [];
     let r;
-    try { r = JSON.parse(readFileSync(join(dir, name, 'record.json'), 'utf8')); } catch { return []; }
-    if (!r.ledgerCommit || r.guided) return [];
+    try { [r] = areaRecordsOf(JSON.parse(readFileSync(join(dir, name, 'record.json'), 'utf8'))); } catch { return []; }
+    if (!r?.ledgerCommit || r.guided) return [];
     const area = currentIdFor(former, r.area);
     const ledger = ledgers.find((l) => l.short === r.ledgerCommit.slice(0, 10) && (l.area === area || l.area === r.area))?.ledger;
     if (!ledger) return [];

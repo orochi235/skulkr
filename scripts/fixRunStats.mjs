@@ -10,6 +10,7 @@
  * records stay the raw data; this only derives from them. `--json` prints one line per batch instead of the tables.
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { areaRecordsOf } from '../src/fixRun.mjs';
 import { withVerdictsRead } from '../src/scourFixStatus.mjs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
@@ -40,27 +41,27 @@ const readJson = (path) => { try { return JSON.parse(readFileSync(path, 'utf8'))
 const runs = readdirSync(dir).flatMap((name) => {
   const n = Number(/^fix-(\d+)$/.exec(name)?.[1]);
   if (!n || (opts.runs.length && !opts.runs.includes(n))) return [];
-  const record = withVerdictsRead(readJson(join(dir, name, 'record.json')));
-  if (!record) return [];
-  const jobs = join(dir, name, 'jobs');
-  const batches = record.batches.map((b) => {
-    const at = join(jobs, `${record.area}~b${b.n}`);
-    const steps = existsSync(at) ? readdirSync(at).filter((f) => statSync(join(at, f)).isDirectory()) : [];
-    const spans = Object.fromEntries(steps.map((s) => [s, spanOf(join(at, s))]));
-    const sum = (re) => steps.filter((s) => re.test(s)).reduce((t, s) => t + minutes(spans[s].end - spans[s].start), 0);
-    const claude = readJson(join(at, 'fix', 'claude.json'));
-    return {
-      run: n, area: record.area, batch: b.n, defects: b.defects.length,
-      fixed: b.verdicts.filter((v) => v.verdict === 'fixed').length,
-      ok: b.verify?.ok === true, repairs: b.repairs, usd: b.costUsd, minutes: b.minutes,
-      fixerModelMin: claude ? minutes(claude.duration_ms) : null, turns: claude?.num_turns ?? null,
-      fixStepMin: sum(/^fix$/), verifyMin: sum(/^verify/), repairMin: sum(/^repair/),
-      start: Math.min(...Object.values(spans).map((s) => s.start)), end: Math.max(...Object.values(spans).map((s) => s.end)),
-    };
+  return areaRecordsOf(withVerdictsRead(readJson(join(dir, name, 'record.json')))).map((record) => {
+    const jobs = join(dir, name, 'jobs');
+    const batches = record.batches.map((b) => {
+      const at = join(jobs, `${record.area}~b${b.n}`);
+      const steps = existsSync(at) ? readdirSync(at).filter((f) => statSync(join(at, f)).isDirectory()) : [];
+      const spans = Object.fromEntries(steps.map((s) => [s, spanOf(join(at, s))]));
+      const sum = (re) => steps.filter((s) => re.test(s)).reduce((t, s) => t + minutes(spans[s].end - spans[s].start), 0);
+      const claude = readJson(join(at, 'fix', 'claude.json'));
+      return {
+        run: n, area: record.area, batch: b.n, defects: b.defects.length,
+        fixed: b.verdicts.filter((v) => v.verdict === 'fixed').length,
+        ok: b.verify?.ok === true, repairs: b.repairs, usd: b.costUsd, minutes: b.minutes,
+        fixerModelMin: claude ? minutes(claude.duration_ms) : null, turns: claude?.num_turns ?? null,
+        fixStepMin: sum(/^fix$/), verifyMin: sum(/^verify/), repairMin: sum(/^repair/),
+        start: Math.min(...Object.values(spans).map((s) => s.start)), end: Math.max(...Object.values(spans).map((s) => s.end)),
+      };
+    });
+    const start = Date.parse(record.started);
+    const end = record.finished ? Date.parse(record.finished) : Math.max(...batches.map((b) => b.end), start);
+    return { n, area: record.area, start, end, finished: Boolean(record.finished), batches };
   });
-  const start = Date.parse(record.started);
-  const end = record.finished ? Date.parse(record.finished) : Math.max(...batches.map((b) => b.end), start);
-  return [{ n, area: record.area, start, end, finished: Boolean(record.finished), batches }];
 }).sort((a, b) => a.n - b.n);
 
 const overlapOf = (run) => runs.filter((r) => r !== run)

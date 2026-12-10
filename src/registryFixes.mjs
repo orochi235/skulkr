@@ -4,13 +4,15 @@
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { areasOfRecord, batchesOfRecord } from './fixRun.mjs';
 import { batchVerifiedOf, withVerdictsRead } from './scourFixStatus.mjs';
 import { rulingsUnder } from './scourRulings.mjs';
 import { currentIdFor, formerIdsIn } from './scourIds.mjs';
 import { ledgerKeyOf } from './scourCarried.mjs';
 
 
-/** Every fix run's record committed under `root`, oldest first, each on the id its area has now. */
+/** Every area of every fix run's record committed under `root`, oldest run first: `{ run, started, area, ledgerCommit,
+ *  batches }`, each on the id its area has now. */
 const fixRecordsUnder = (cfg, root) => {
   const dir = join(root, cfg.record.dir, 'scour');
   if (!existsSync(dir)) return [];
@@ -20,7 +22,7 @@ const fixRecordsUnder = (cfg, root) => {
     if (!n) return [];
     try {
       const r = withVerdictsRead(JSON.parse(readFileSync(join(dir, name, 'record.json'), 'utf8')));
-      return [Object.hasOwn(former, r.area) ? { ...r, area: currentIdFor(former, r.area) } : r];
+      return areasOfRecord(r).map((a) => ({ run: r.run, started: r.started, ledgerCommit: a.ledgerCommit, batches: a.batches, area: Object.hasOwn(former, a.area) ? currentIdFor(former, a.area) : a.area }));
     } catch { return []; }
   }).sort((a, b) => a.run - b.run);
 };
@@ -35,7 +37,7 @@ export const fixRunTipsUnder = (cfg, root) => {
     if (!n) return [];
     try {
       const r = JSON.parse(readFileSync(join(dir, name, 'record.json'), 'utf8'));
-      return [[n, { tips: (r.batches ?? []).flatMap((b) => (b.verify?.ok && b.verify.tip ? [b.verify.tip] : [])), started: r.started ?? null }]];
+      return [[n, { tips: batchesOfRecord(r).flatMap((b) => (b.verify?.ok && b.verify.tip ? [b.verify.tip] : [])), started: r.started ?? null }]];
     } catch { return []; }
   }));
 };

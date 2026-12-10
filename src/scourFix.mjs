@@ -14,6 +14,7 @@ import { addWorktree, gitIn, removeWorktree } from './batch.mjs';
 import { onStopSignal } from './scourTeardown.mjs';
 import { JOB_IN } from './config.mjs';
 import { readJson } from './json.mjs';
+import { areaOf, areasOfRun } from './fixRun.mjs';
 import { freezeCommitOf, ledgerOf, withLedgerHeld } from './ledger.mjs';
 import { loggingSay } from './delveLive.mjs';
 import { localFixOf } from './args.mjs';
@@ -196,9 +197,9 @@ const relandFix = (cfg, runner, root, id, args, say) => {
   const runs = fixRunsIn(cfg);
   const newest = stackBranchFor(cfg, root, id, runs);
   if (!newest) throw new Error(`${id} has no unlanded fix branch`);
-  const run = runs.find((r) => r.record?.batches.some((b) => b.branch === newest));
-  if (!run) throw new Error(`no fix run on record made ${newest}`);
-  return landFixRun(cfg, runner, root, id, run, args, say, { again: true });
+  const own = runs.flatMap(areasOfRun).find((a) => a.area === id && a.batches.some((b) => b.branch === newest));
+  if (!own) throw new Error(`no fix run on record made ${newest}`);
+  return landFixRun(cfg, runner, root, id, { n: own.run, dir: own.dir }, args, say, { again: true });
 };
 
 /** Lands fix run `run`'s branches (`fixRunsIn`'s entry) as its own landing, with no fixing: its directory, its record,
@@ -207,7 +208,7 @@ const relandFix = (cfg, runner, root, id, args, say) => {
  *  that let the landing start, `landed(record)` a landing that landed, and `ended(record)` the end, landed or not. */
 export const landFixRun = (cfg, runner, root, id, run, args, say, { again = false, group = null } = {}) => {
   const seed = JSON.parse(readFileSync(join(run.dir, 'record.json'), 'utf8'));
-  return withLedgerHeld(cfg, id, { about: { does: 'fix', max: seed.batches.length, jobs: `fix-${run.n}`, landing: true, ...(seed.guided ? { guided: true } : {}) } },
+  return withLedgerHeld(cfg, id, { about: { does: 'fix', max: areaOf(seed, id).batches.length, jobs: `fix-${run.n}`, landing: true, ...(seed.guided ? { guided: true } : {}) } },
     () => fixBatches(cfg, runner, root, id, ledgerOf(cfg, id), [], run.n, run.dir, args, loggingSay(cfg, id, say), seed, again, group));
 };
 
@@ -227,7 +228,7 @@ const fixBatches = async (cfg, runner, root, id, ledger, batches, n, runDir, arg
   const git = gitIn(root);
   const frozen = addWorktree(root, `${cfg.naming.prefix}-scour-fix${n}`, commit);
   const record = seed ? { ...seed, ...(again ? { relanded: new Date().toISOString() } : {}) }
-    : { run: n, area: id, commit, on, ledgerCommit: ledger.commit, size: fixSizeOf(args.size), ...(args.spot ? { spot: true } : {}), started: new Date().toISOString(), batches: [] };
+    : { run: n, areas: [{ area: id, ledgerCommit: ledger.commit, size: fixSizeOf(args.size), batches: [] }], commit, on, ...(args.spot ? { spot: true } : {}), started: new Date().toISOString() };
   const keep = (r = record) => writeFileSync(join(runDir, 'record.json'), `${JSON.stringify(r, null, 1)}\n`);
   const baseOf = (tip) => {
     try { return git('merge-base', tip, `${cfg.git.remote}/${cfg.git.main}`); } catch { return tip; /* no remote */ }
@@ -259,7 +260,7 @@ const fixBatches = async (cfg, runner, root, id, ledger, batches, n, runDir, arg
       if (isHalted(cfg, id)) {
         record.halted = true;
         keep();
-        say(`scour fix ${n}: ${HALTED}; ${batches.length - record.batches.length} of its ${batches.length} batches not started`);
+        say(`scour fix ${n}: ${HALTED}; ${batches.length - areaOf(record, id).batches.length} of its ${batches.length} batches not started`);
         break;
       }
       const tip = git('rev-parse', `${at}^{commit}`);
@@ -289,7 +290,7 @@ const fixBatches = async (cfg, runner, root, id, ledger, batches, n, runDir, arg
         commits: fixed.patches ?? 0, branch: applied ? branch : null, verify: fixed.verify ?? null, repairs: fixed.repairs?.length ?? 0,
         costUsd, minutes: fixed.minutes ?? 0,
       };
-      record.batches.push(result);
+      areaOf(record, id).batches.push(result);
       keep();
       const tally = VERDICTS.map((v) => [v, verdicts.filter((x) => x.verdict === v).length]).filter(([, k]) => k > 0).map(([v, k]) => `${k} ${v}`).join(', ');
       say(`batch ${b.n}: ${tally || 'no verdicts read'}; ${result.commits} commits${applied ? ` on ${branch}` : ''}; verify ${result.verify?.ok === false ? 'failed' : result.verify ? 'passed' : 'not run'}; $${costUsd.toFixed(2)}`);
@@ -306,8 +307,8 @@ const fixBatches = async (cfg, runner, root, id, ledger, batches, n, runDir, arg
       record.verifyRefused = new Date().toISOString();
       say(refusalText(verdict, id));
     } else {
-      keep();
       group?.verified(record);
+      keep();
       // A landing that ends red repairs its branch and lands again (`scourReland.mjs`).
       for (let attempt = 1; ; attempt++) {
         const tip = gitIn(root)('rev-parse', `${newest}^{commit}`);
@@ -338,7 +339,7 @@ const fixBatches = async (cfg, runner, root, id, ledger, batches, n, runDir, arg
       }
     }
     // A `--land` of a spot fix's branch settles its defect too, read off the run's record.
-    const spotDefect = args.spot ? defectIdsOf(args.defects)[0] : seed?.spot ? seed.batches[0]?.verdicts?.[0]?.id : null;
+    const spotDefect = args.spot ? defectIdsOf(args.defects)[0] : seed?.spot ? areaOf(seed, id).batches[0]?.verdicts?.[0]?.id : null;
     if (spotDefect) settleSpotFix(cfg, root, id, spotDefect, { record, tip: record.landing ? tip : null }, say);
   } finally {
     offSignal();

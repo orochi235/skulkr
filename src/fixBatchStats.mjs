@@ -4,6 +4,7 @@
  */
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { areasOfRecord } from './fixRun.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
 import { BATCH_MAX } from './scourTriage.mjs';
 
@@ -16,9 +17,9 @@ export const fixBatchRowsIn = (dir) => {
     const file = join(dir, name, 'record.json');
     if (!existsSync(file)) continue;
     const r = JSON.parse(readFileSync(file, 'utf8'));
-    for (const b of r.batches ?? []) {
+    for (const a of areasOfRecord(r)) for (const b of a.batches) {
       rows.push({
-        run: r.run, area: r.area, batch: b.n, cap: r.size ?? BATCH_MAX, defects: b.defects.length,
+        run: r.run, area: a.area, batch: b.n, cap: a.size ?? BATCH_MAX, defects: b.defects.length,
         files: new Set(b.defects.flatMap((d) => d.files ?? [])).size,
         fixed: (b.verdicts ?? []).filter((v) => /^fixed/i.test(v.verdict)).length,
         usd: b.costUsd ?? null, minutes: b.minutes ?? null, repairs: Array.isArray(b.repairs) ? b.repairs.length : (b.repairs ?? 0),

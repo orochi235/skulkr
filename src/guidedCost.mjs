@@ -6,6 +6,7 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { configDirsOf, transcriptAt, transcriptCostOf } from './agentCost.mjs';
+import { areaOf } from './fixRun.mjs';
 
 const TREE = /\.worktrees\/([\w.-]+)/g;
 /** How long before the batch opened a fixer's transcript may begin: a fixer is often started just ahead of it. */
@@ -76,7 +77,7 @@ export const guidedCostOf = ({ guide, jobDir, guidedFile, prices, agent, env = p
  */
 export const openBatchCostOf = (cfg, runDir, id, record, env = process.env) => {
   const n = record?.guide?.n;
-  if (n == null || (record.batches ?? []).some((b) => b.n === n) || !cfg.claude?.prices) return null;
+  if (n == null || (areaOf(record, id)?.batches ?? []).some((b) => b.n === n) || !cfg.claude?.prices) return null;
   const jobDir = join(runDir, 'jobs', `${id}~b${n}`);
   const guide = existsSync(join(jobDir, 'guided.json')) ? JSON.parse(readFileSync(join(jobDir, 'guided.json'), 'utf8')) : null;
   if (!guide?.tree) return null;

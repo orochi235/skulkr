@@ -62,7 +62,7 @@ describe('scour rule', () => {
 
   it('leaves a batch out in a run that has no record yet holding what it was handed, whatever was ruled since', () => {
     const { cfg, root, ledger } = setUp();
-    const live = { n: 2, dir: '/nowhere', jobs: ['src~b1'], record: null, began: '2026-01-01T00:00:00.000Z' };
+    const live = { n: 2, dir: '/nowhere', jobs: ['src~b1'], record: null, started: '2026-01-01T00:00:00.000Z' };
     const before = fixShelfOf(cfg, ledger, [live], {}, new Set(), null, {});
     ruleDefects(cfg, root, ledger, ['D1'], 'dismiss', { why: 'by design', where: undefined }, () => {});
     const shelf = fixShelfOf(cfg, ledger, [live], {}, new Set(), null, rulingsOn(ledger, rulingsUnder(cfg, root)));

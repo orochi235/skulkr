@@ -19,7 +19,7 @@ const planAt = args.indexOf('--plan');
 const plan = planAt >= 0 ? Number(args[planAt + 1]) : 0;
 
 const skulkr = (...a) => execFileSync('node', [S, ...a, '--tenant', 'weasel'], { cwd: WEASEL, encoding: 'utf8' });
-const held = new Set(JSON.parse(skulkr('scour', 'drive', 'ls', '--json')).runs.map((r) => r.area));
+const held = new Set(JSON.parse(skulkr('scour', 'drive', 'ls', '--json')).runs.flatMap((r) => [r.area, ...(r.with ?? [])]));
 // Small areas only: one with BIG or more open defects gets a drive of its own.
 const areas = skulkr('scour', 'queue', 'ls').split('\n')
   .map((l) => l.match(/^(\S+)\s+(\d+)\s+(\d+)/)).filter(Boolean)

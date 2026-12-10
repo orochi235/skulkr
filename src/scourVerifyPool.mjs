@@ -71,7 +71,8 @@ const tailOf = (path) => {
 export const nearDoneIn = (cfg, except = new Set()) => {
   const state = scourStateDirOf(cfg);
   if (!existsSync(state)) return [];
-  return readdirSync(state).flatMap((id) => {
+  // A group's run is live on each of its areas, but is one run directory.
+  return [...new Set(readdirSync(state).flatMap((id) => {
     const live = liveScourOf(cfg, id, 0);
     if (live?.does !== 'fix' || !live.run) return [];
     const runDir = join(state, `fix-${live.run}`);
@@ -84,7 +85,7 @@ export const nearDoneIn = (cfg, except = new Set()) => {
       return FINAL.test(tailOf(join(jobs, batch, f)));
     }));
     return near ? [runDir] : [];
-  });
+  }))];
 };
 
 /** Drops pool runs older than {@link KEEP_RUNS_MS} and worktrees of pool runs whose process died. */

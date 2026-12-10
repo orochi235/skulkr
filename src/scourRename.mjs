@@ -11,6 +11,7 @@ import { writeRegistry } from './registry.mjs';
 import { liveDrainOf } from './scourCut.mjs';
 import { landed as hasLanded } from './scourCycles.mjs';
 import { fixRunsIn } from './scourFixStatus.mjs';
+import { areasOfRun } from './fixRun.mjs';
 import { formerIdsAt, formerNamesIn, namesFileOf, renamesIn } from './scourIds.mjs';
 import { driftLinesFor, nameDriftAt } from './scourNameDrift.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
@@ -39,7 +40,7 @@ export const renameRefusalsIn = (cfg) => {
   if (train) out.push(`a landing runs (pid ${train.pid}, led by ${train.leader?.area ?? 'an area'})`);
   for (const run of fixRunsIn(cfg)) {
     const r = run.record;
-    if (r?.guided && !r.dropped && (!r.finished || !hasLanded(r.landing))) out.push(`guided fix ${run.n} on ${r.area} is open`);
+    if (r?.guided && !r.dropped && (!r.finished || !hasLanded(r.landing))) out.push(`guided fix ${run.n} on ${areasOfRun(run).map((a) => a.area).join(', ')} is open`);
   }
   for (const [id, lease] of heldLedgersIn(cfg)) out.push(`${id} is held by a live ${lease.does ?? 'scour'} (pid ${lease.pid})`);
   return out;

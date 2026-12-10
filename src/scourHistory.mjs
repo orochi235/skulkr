@@ -7,6 +7,7 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { scourLogOf } from './delveLive.mjs';
+import { areasOfRun } from './fixRun.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
 import { ledgerDirOf } from './ledger.mjs';
 import { splitHistoryOf } from './scourSplitHistory.mjs';
@@ -166,17 +167,19 @@ export const withSpotDefect = (r) => {
 /** A fix run (`fixRunsIn`'s) as a history row: its defects, how many it fixed (its verdicts', or a `fixed` ruling's, as
  *  `ruled` holds them by id, so the row agrees with the area's shelf), what it spent; `running` where its area's
  *  live fix process is this run. A landed run ends when `main` took it (`landedAt`), not when its process ended, which
- *  for a run riding another's landing, or one stopped and landed by hand, can be earlier. */
-export const fixEntryOf = ({ n, record }, running = false, ruled = /** @type {Record<string, any>} */ ({})) => {
-  const batches = record?.batches ?? [];
+ *  for a run riding another's landing, or one stopped and landed by hand, can be earlier. A run over several areas has a
+ *  row for each: `own`, the area's entry (`areasOfRun`'s), its first by default. */
+export const fixEntryOf = (run, running = false, ruled = /** @type {Record<string, any>} */ ({}), own = areasOfRun(run)[0]) => {
+  const { n, record } = run;
+  const batches = own?.batches ?? [];
   const verdicts = batches.flatMap((b) => b.verdicts ?? []);
   return {
     kind: 'fix',
     run: n,
     spot: Boolean(record?.spot),
     guided: Boolean(record?.guided),
-    ledger: record?.area ?? null,
-    area: record?.area ?? null,
+    ledger: own?.area ?? null,
+    area: own?.area ?? null,
     started: record?.started ?? null,
     ended: record?.landedAt ?? record?.finished ?? null,
     batches: batches.length,
@@ -218,7 +221,10 @@ export const scourHistoryOf = (delves, fixes) => [...delves, ...fixes]
  *  its record takes them only at its landing), counting what its branch has committed so far. */
 export const withGuidedProgress = (entry, run, progressIn = guidedProgressIn) => {
   if (!run.record?.guided || entry.batches > 0 || !run.dir) return entry;
-  const progress = progressIn(run.dir, run.jobs ?? []);
+  const own = areasOfRun(run).find((a) => a.area === entry.area);
+  // A group's run keeps every area's jobs; the row counts its own area's.
+  const jobs = (run.jobs ?? []).filter((j) => !entry.area || !own || j.startsWith(`${entry.area}~`));
+  const progress = progressIn(own?.dir ?? run.dir, jobs);
   return progress ? { ...entry, ...progress } : entry;
 };
 
@@ -227,7 +233,7 @@ export const withGuidedProgress = (entry, run, progressIn = guidedProgressIn) =>
 export const scourHistoryIn = (cfg, list, runs, ledgerOf, handFixes = null, rulings = []) => {
   const live = (does) => new Set(list.filter((l) => l.running?.does === does).map((l) => l.id));
   const fixing = live('fix');
-  const newestRun = new Map(runs.filter((r) => r.record?.area).map((r) => [r.record.area, r.n]));
+  const newestRun = new Map(runs.flatMap((r) => areasOfRun(r).map((a) => [a.area, r.n])));
   const ledgers = list.flatMap((l) => {
     const ledger = ledgerOf(cfg, l.id);
     return ledger ? [[l.id, ledger]] : [];
@@ -235,7 +241,7 @@ export const scourHistoryIn = (cfg, list, runs, ledgerOf, handFixes = null, ruli
   const ledgerById = new Map(ledgers);
   const ruledOn = (area) => (ledgerById.has(area) ? rulingsOn(ledgerById.get(area), rulings) : {});
   const fixes = [
-    ...runs.filter((r) => r.record).map((r) => withGuidedProgress(fixEntryOf(r, !r.record.finished && fixing.has(r.record.area) && newestRun.get(r.record.area) === r.n, ruledOn(r.record.area)), r)),
+    ...runs.filter((r) => r.record).flatMap((r) => areasOfRun(r).map((a) => withGuidedProgress(fixEntryOf(r, !r.record.finished && fixing.has(a.area) && newestRun.get(a.area) === r.n, ruledOn(a.area), a), r))),
     ...(handFixes?.batches ?? []).map(spotRoundEntryOf),
   ];
   const bornAt = (id) => {

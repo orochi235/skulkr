@@ -17,6 +17,7 @@ import { claimFixRunIn, fixBatchesFor, landFixRun } from './scourFix.mjs';
 import { dropFromFixQueue } from './scourFixQueue.mjs';
 import { stackBranchFor } from './scourFixBase.mjs';
 import { fixRunsIn } from './scourFixStatus.mjs';
+import { areaOf, areasOfRun, runNumbered } from './fixRun.mjs';
 import { clearStaleLocks, guideListLines, guidedLandedOf, guidedListIn } from './scourGuideList.mjs';
 import { PLANNED, advanceGuide, guidedVerdictsOf, leaseBatchesOf, recordGuideBatch, writeGuideBatch } from './scourGuideBatch.mjs';
 import { GUIDED, guidedCommitsOf } from './scourGuideLog.mjs';
@@ -27,17 +28,29 @@ import { takeOverFixRun } from './scourTakeover.mjs';
 import { filesOf } from './scourTriage.mjs';
 import { requireAreaFilesAt } from './scourAreas.mjs';
 
-export const GUIDE_USAGE = 'usage: skulkr scour drive ls [--json] | drive <area> [--defects D1,… | --batch k,… | --take] | drive <area> <area>… (a group) | drive <area> say "…" | drive <area> --next | drive <area> --land [--agent <id>]';
+export const GUIDE_USAGE = 'usage: skulkr scour drive ls [--json] | drive <area> [--defects D1,… | --batch k,… | --take] | drive <area> <area>… (a group) | drive <area> say "…" | drive <area> --next | drive <area> --land [--agent <id>]; a fix run number <N> stands for its areas';
 
 /** The guided run on `id` still open (unfinished, or finished without landing, and not dropped), with its batch's `GUIDED` record; null for none. */
 export const openGuidedRunOf = (cfg, id) => {
   // A landing that did not land, red or not fast-forwarded, keeps it open, so the session can land again (Mike, 2026-12-02).
   // One that landed `main` but left its own branch out stays open too.
-  const open = fixRunsIn(cfg).filter((r) => r.record?.guided && r.record.area === id && !r.record.dropped)
+  const open = fixRunsIn(cfg).filter((r) => r.record?.guided && !r.record.dropped && areasOfRun(r).some((a) => a.area === id))
     .map((r) => ({ ...r, guide: readJson(join(jobDirOf(r, id, r.record.guide.n), GUIDED)) }))
     .filter((r) => !r.record.finished || !guidedLandedOf(r.record, r.guide)).at(-1);
   return open?.guide ? open : null;
 };
+
+/** Whether run `run` is a guided group's: one run over several areas, or an old group folded into one. */
+export const isGroup = (run) => areasOfRun(run).length > 1;
+
+/** The area ids `words` name: each as it is, but a number that is no ledger's id, which stands for the areas of the
+ *  fix run it numbers (`scour drive <N>`, `scour halt <N>`). */
+export const areaIdsFor = (cfg, words) => words.flatMap((w) => {
+  if (!/^\d+$/.test(w) || ledgerOf(cfg, w)) return [w];
+  const run = runNumbered(fixRunsIn(cfg), Number(w));
+  if (!run) throw new Error(`no fix run ${w}`);
+  return areasOfRun(run).map((a) => a.area);
+});
 
 /** The batches after open run `open`'s current one, `{ n, ids }` each. */
 const laterOf = (open) => {
@@ -52,7 +65,7 @@ const openGuide = (cfg, root, id, args, say, env) => {
   const open = openGuidedRunOf(cfg, id);
   if (open) {
     if (args.defects !== undefined || args.batch !== undefined) throw new Error(`${id} has guided fix ${open.n} open; land it or \`skulkr scour halt ${id}\` first`);
-    if (open.record.group) return takeUpGroup(cfg, root, open, say, env);
+    if (isGroup(open)) return takeUpGroup(cfg, root, open, say, env);
     holdFor(cfg, id, session, open.n, leaseBatchesOf(open, open.guide), { force: Boolean(args.take) });
     if (!existsSync(open.guide.tree)) addGuideTree(cfg, root, open.n, open.guide.branch, open.guide.branch);
     loggingSay(cfg, id, say, { keep: true })(`guided fix ${open.n}: taken up by ${session.label}`);
@@ -78,7 +91,7 @@ const openGuide = (cfg, root, id, args, say, env) => {
   const branch = `scour${n}-${id}-b${b.n}`;
   const tree = addGuideTree(cfg, root, n, base, branch);
   const guide = writeGuideBatch(cfg, run, id, b, { aliases: aliasesFor(formerIdsIn(cfg, root), id), branch, base, tree, root, first: `skulkr: guided by ${session.label}` });
-  const record = { run: n, area: id, commit: base, on, ledgerCommit: ledger.commit, size: planned.reduce((k, p) => k + p.ids.length, 0), guided: true, guide: { n: b.n }, started: new Date().toISOString(), batches: [] };
+  const record = { run: n, areas: [{ area: id, ledgerCommit: ledger.commit, size: planned.reduce((k, p) => k + p.ids.length, 0), batches: [] }], commit: base, on, guided: true, guide: { n: b.n }, started: new Date().toISOString() };
   writeJson(join(runDir, 'record.json'), record, 1);
   const more = planned.length > 1 ? `; ${planned.length} batches, ${planned.slice(1).map((p) => p.ids.join(' ')).join(' | ')} after it` : '';
   loggingSay(cfg, id, say)(`guided fix ${n} on ${id} at ${base.slice(0, 10)}${on === cfg.git.main ? '' : ` (on ${on})`}: batch ${b.n}, ${b.ids.join(' ')}${more}`);
@@ -91,7 +104,8 @@ const requireOwnGuide = (cfg, id, env) => {
   const session = requireSession(env);
   const open = openGuidedRunOf(cfg, id);
   if (!open) throw new Error(`${id} has no guided fix open; \`skulkr scour drive ${id}\` opens one`);
-  holdFor(cfg, id, session, open.n, leaseBatchesOf(open, open.guide));
+  const own = areasOfRun(open).find((a) => a.area === id);
+  holdFor(cfg, id, session, own.run, leaseBatchesOf(own, open.guide));
   return { ...open, session };
 };
 
@@ -120,10 +134,10 @@ const sayGuide = (cfg, id, text, say, env) => {
  *  its branch holding every batch's fixes. Batches never opened stay open defects. */
 const landGuide = async (cfg, runner, root, id, args, say, env) => {
   const open = requireOwnGuide(cfg, id, env);
-  if (open.record.group) return landGroup(cfg, runner, root, open, args, say, env);
+  if (isGroup(open)) return landGroup(cfg, runner, root, open, args, say, env);
   const { guide } = open;
   const { record } = recordGuideBatch(open, { cfg, agent: args.agent, env });
-  const own = record.batches.filter((b) => b.guided);
+  const own = areaOf(record, id).batches.filter((b) => b.guided);
   const commits = own.reduce((k, b) => k + b.commits, 0);
   if (commits === 0) throw new Error(`${guide.branch} has no commits; \`skulkr scour halt ${id}\` drops the run`);
   const verdicts = own.flatMap((b) => b.verdicts);
@@ -140,7 +154,7 @@ const landGuide = async (cfg, runner, root, id, args, say, env) => {
 export const dropGuide = (cfg, root, id, say) => {
   const open = openGuidedRunOf(cfg, id);
   if (!open) throw new Error(`${id} has no guided fix open`);
-  if (open.record.group) return dropGroup(cfg, root, open, say);
+  if (isGroup(open)) return dropGroup(cfg, root, open, say);
   const held = leaseAt(lockOf(cfg, id));
   if (held?.landing && heldAlive(held)) throw new Error(`${id}'s guided fix is landing; there is nothing left to drop`);
   if (existsSync(open.guide.tree)) removeWorktree(root, open.guide.tree);
@@ -161,8 +175,10 @@ const listGuides = (cfg, root, args, say) => {
 
 /** `skulkr scour drive …`, `env` being the one Claude Code gives the commands it runs. */
 export const scourGuide = (cfg, runner, root, words, args, say, env = process.env) => {
-  const [id, verb, ...text] = words;
-  if (id === 'ls' && verb === undefined) return listGuides(cfg, root, args, say);
+  const [word, verb, ...text] = words;
+  if (word === 'ls' && verb === undefined) return listGuides(cfg, root, args, say);
+  // A run number names the run by its first area: a group's --land, take-up and halt from any member are the run's.
+  const id = word && (verb === undefined || verb === 'say') ? areaIdsFor(cfg, [word])[0] : word;
   if (id && verb !== undefined && verb !== 'say') {
     if (args.land || args.next || args.take) throw new Error(`${GUIDE_USAGE}\n--land, --next and --take name one area; a group's --land names any of its areas`);
     return openGroup(cfg, root, words, args, say, env);

@@ -12,6 +12,7 @@ import { liveScourOf, scourLogOf } from './delveLive.mjs';
 import { branchTipIn, fixBranchesOf } from './scourFixBase.mjs';
 import { runsIn } from './scourLand.mjs';
 import { trainOf } from './scourTrain.mjs';
+import { areasOfRun } from './fixRun.mjs';
 
 const LANE = /^land: (\S+), (\d+) commits from fix runs ([\d, ]+), onto /;
 const JOINS = /^train: (\S+) joins (\S+)'s landing/;
@@ -104,8 +105,9 @@ export const landingsIn = (cfg, list) => {
   const train = trainOf(cfg);
   const former = formerIdsIn(cfg, cfg.root);
   const byBranch = new Map();
-  // A guided group lands one branch once per run, so a lane's run names its area.
-  const byRun = new Map(list.filter((l) => l.running?.run != null).map((l) => [l.running.run, l.area]));
+  // A lane's run names its area; a guided group's run lands one lane per area, each taking the next of the run's areas.
+  const byRun = new Map();
+  for (const l of list) if (l.running?.run != null) byRun.set(l.running.run, [...(byRun.get(l.running.run) ?? []), l.area]);
   const found = list.filter((l) => l.running?.does === 'fix').flatMap((l) => {
     const path = scourLogOf(cfg, l.id);
     const led = train?.pid === l.running.pid ? [train.leader, ...train.riders] : [];
@@ -117,7 +119,7 @@ export const landingsIn = (cfg, list) => {
       : led.length ? led.map((r) => ({ branch: r.branch, commits: null })) : [];
     const run = l.running.run ?? null;
     const repairs = run === null ? [] : repairsIn(join(scourStateDirOf(cfg), `fix-${run}`, 'jobs'), landing, former);
-    return [{ ...landing, repairs, area: l.area, run, pid: l.running.pid, lanes:lanes.map((x) => ({ ...x, area: byRun.get(x.run) ?? byBranch.get(x.branch) ?? areaOfBranch(x.branch, former) })) }];
+    return [{ ...landing, repairs, area: l.area, run, pid: l.running.pid, lanes: lanes.map((x, k) => ({ ...x, area: byRun.get(x.run)?.[lanes.slice(0, k).filter((y) => y.run === x.run).length] ?? byBranch.get(x.branch) ?? areaOfBranch(x.branch, former) })) }];
   });
   return oneLandingPerProcess(found).sort((a, b) => b.since.localeCompare(a.since));
 };
@@ -204,15 +206,15 @@ export const waitingBranchesIn = (cfg, root, list, runs, landings = []) => {
   } catch { return []; }
   const live = new Set(list.filter((l) => l.running?.does === 'fix').map((l) => l.area));
   const landing = new Set(landings.flatMap((l) => l.lanes.map((x) => x.branch)));
-  const areas = [...new Set(runs.map((r) => r.record?.area).filter((a) => a && !live.has(a)))];
+  const areas = [...new Set(runs.flatMap(areasOfRun).map((a) => a.area).filter((a) => !live.has(a)))];
   return areas.flatMap((area) => {
     const newest = fixBranchesOf(area, runs, branchTipIn(git)).find((b) => b.ok);
     if (!newest || !unmerged.has(newest.branch) || landing.has(newest.branch)) return [];
     const base = git('merge-base', newest.branch, main);
     const carried = new Set(runsIn(git, runs, area, newest.branch, base));
     const record = runs.find((r) => r.n === newest.run)?.record;
-    const fixed = runs.filter((r) => carried.has(r.n)).reduce((n, r) => n + r.record.batches.filter((b) => b.branch)
-      .reduce((k, b) => k + (b.verdicts ?? []).filter((v) => v.verdict === 'fixed').length, 0), 0);
+    const fixed = runs.filter((r) => carried.has(r.n)).flatMap(areasOfRun).filter((a) => a.area === area).flatMap((a) => a.batches)
+      .filter((b) => b.branch).reduce((k, b) => k + (b.verdicts ?? []).filter((v) => v.verdict === 'fixed').length, 0);
     return [{
       area, branch: newest.branch, run: newest.run, commits: Number(git('rev-list', '--count', `${base}..${newest.branch}`)), fixed,
       ready: record?.ready === newest.branch, at: record?.finished ?? record?.started ?? null,

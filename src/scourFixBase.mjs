@@ -4,6 +4,7 @@
  * holds all of the area's unlanded fixes.
  */
 import { gitIn } from './batch.mjs';
+import { areasOfRun } from './fixRun.mjs';
 import { fixRunsIn } from './scourFixStatus.mjs';
 
 /** Each batch branch the fix runs' records name for `area`, newest first (highest run, then batch), with whether it is
@@ -11,8 +12,8 @@ import { fixRunsIn } from './scourFixStatus.mjs';
  *  null when it is gone), or it is run `reverify`'s, whose landing verifies it again. A dropped run's (`scour halt` on a
  *  guided run) left out, its defects being open again. */
 export const fixBranchesOf = (area, runs, tipOf = () => null, reverify = null) => runs
-  .filter((r) => r.record?.area === area && !r.record.dropped)
-  .flatMap((r) => r.record.batches.filter((b) => b.branch).map((b) => {
+  .filter((r) => !r.record?.dropped)
+  .flatMap((r) => areasOfRun(r).filter((a) => a.area === area).flatMap((a) => a.batches).filter((b) => b.branch).map((b) => {
     const now = b.verify?.ok === false && b.verify.tip ? tipOf(b.branch) : null;
     return { run: r.n, n: b.n, branch: b.branch, ok: r.n === reverify || b.verify?.ok !== false || Boolean(b.verify.unrun) || (now !== null && now !== b.verify.tip) };
   }))

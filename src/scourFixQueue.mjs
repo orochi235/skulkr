@@ -11,6 +11,7 @@ import { isSetAside, ledgerOf } from './ledger.mjs';
 import { blockingOf, spotDefectOf } from './saturation.mjs';
 import { bump, bumpsOf, withBumpsFirst } from './scourBumps.mjs';
 import { cycledIn } from './scourCycles.mjs';
+import { areasOfRun } from './fixRun.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
 import { isLanding } from './scourTrain.mjs';
 import { fixRunsIn, openTestFor, registryFixedIn, registryLinesIn } from './scourFixStatus.mjs';
@@ -169,7 +170,7 @@ export const fixQueueIn = (cfg, list, runs = fixRunsIn(cfg), rulings = []) => {
   const running = list.filter((l) => l.id === l.area && l.running?.does === 'fix').map((l) => {
     const run = runs.find((r) => r.n === l.fix?.lastRun?.n);
     const job = l.running.jobs[0];
-    const done = run?.record?.batches?.length ?? 0;
+    const done = run ? areasOfRun(run).filter((a) => a.area === l.area).flatMap((a) => a.batches).length : 0;
     const max = l.running.max ?? null;
     // Every batch back: the run is landing them (stack, preflight, gate), which no batch job reports. A guided run's
     // batches are all back once its fixer reports, and one taken back after a failed verify is fixing again: its lease says.

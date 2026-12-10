@@ -8,6 +8,7 @@ import { join } from 'node:path';
 import { clearDeadLease, heldAlive, leaseAt } from './lease.mjs';
 import { gitIn } from './batch.mjs';
 import { holds, landed } from './scourCycles.mjs';
+import { areasOfRun } from './fixRun.mjs';
 import { fixRunsIn } from './scourFixStatus.mjs';
 import { GUIDED } from './scourGuideLog.mjs';
 import { jobDirOf, lockOf } from './scourGuideRun.mjs';
@@ -27,29 +28,29 @@ export const guidedLandedOf = (record, guide) => landed(record.landing)
 const holderOf = (lease) => (lease ? { pid: lease.pid ?? null, session: lease.session ?? null, configDir: lease.configDir ?? null, since: lease.at ?? null } : null);
 
 /**
- * The guided runs in `runs` (`fixRunsIn`'s) not dropped and not landed, oldest first: `{ run, area, branch, state,
- * holder, alive, landing, since }`. `state` is `landing` while a live `--land` holds the area, `fixing` while a live
- * session does, `not landed` once a landing ended without landing it (`landing` says how), `left out` once one landed `main`
- * without its branch, and `orphaned` when nothing
- * live holds an unfinished run; `alive` whether `holder` (the area's lock, null when there is none) still runs. A
- * guided group's member also has `with`, the group's other areas.
+ * The guided runs in `runs` (`fixRunsIn`'s) not dropped and not landed, oldest first, one row per run: `{ run, area,
+ * branch, state, holder, alive, landing, since }`, read by its first area. `state` is `landing` while a live `--land`
+ * holds the area, `fixing` while a live session does, `not landed` once a landing ended without landing it (`landing`
+ * says how), `left out` once one landed `main` without its branch, and `orphaned` when nothing live holds an unfinished
+ * run; `alive` whether `holder` (the area's lock, null when there is none) still runs. A guided group's run also has
+ * `with`, its other areas.
  * `inMain(branch, base)`, given, answers whether `main` holds a branch that has moved past `base`: a row whose branch it holds reads `landed, unrecorded`.
  */
 export const guidedRunsIn = (cfg, runs = fixRunsIn(cfg), inMain = () => false) => runs
-  .filter((r) => r.record?.guided && !r.record.dropped)
+  .filter((r) => r.record?.guided && !r.record.dropped && areasOfRun(r).length)
   .flatMap((r) => {
-    const { area } = r.record;
-    const guide = readJson(join(jobDirOf(r, area, r.record.guide?.n ?? 1), GUIDED));
+    const [first, ...others] = areasOfRun(r);
+    const { area } = first;
+    const guide = readJson(join(jobDirOf(first, area, r.record.guide?.n ?? 1), GUIDED));
     if (guidedLandedOf(r.record, guide)) return [];
     const lease = leaseAt(lockOf(cfg, area));
-    const own = lease && lease.jobs === `fix-${r.n}` ? lease : null;
+    const own = lease && lease.jobs === `fix-${first.run}` ? lease : null;
     const alive = heldAlive(own);
     const branch = guide?.branch ?? null;
     const state = branch && inMain(branch, guide.base) ? 'landed, unrecorded'
       : alive ? (own.landing ? 'landing' : 'fixing')
         : r.record.finished ? (landed(r.record.landing) ? 'left out' : 'not landed') : 'orphaned';
-    const others = (r.record.group ?? []).filter((m) => m.run !== r.n).map((m) => m.area);
-    return [{ run: r.n, area, branch, state, holder: holderOf(own), alive, landing: r.record.landing ?? null, since: r.record.started ?? r.began, ...(others.length ? { with: others } : {}) }];
+    return [{ run: r.n, area, branch, state, holder: holderOf(own), alive, landing: r.record.landing ?? null, since: r.record.started ?? r.started, ...(others.length ? { with: others.map((a) => a.area) } : {}) }];
   });
 
 /** Removes each area lock under the scour state whose holder is dead, so none waits for the next command on its area

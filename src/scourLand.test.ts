@@ -65,7 +65,7 @@ describe('landing a scour fix run', () => {
     const said: string[] = [];
     const relanded = await scourFix(red.cfg, fixingRunner().runner, red.root, 'src', { land: true }, (l: string) => said.push(l));
     expect(relanded.run).toBe(1);
-    expect(relanded.batches).toHaveLength(2);
+    expect(relanded.areas[0].batches).toHaveLength(2);
     expect(relanded.relanded).toBeTruthy();
     expect(relanded.landing).toMatch(/^main fast-forwarded/);
     expect(red.git('show', 'main:src/b2.ts')).toContain('b2');
@@ -113,7 +113,7 @@ describe('commitFixRecord', () => {
     mkdirSync(dir, { recursive: true });
     const verdict = (id: string, sha: string) => ({ id, verdict: 'fixed', line: `[${id}] (scour): fixed ${sha.slice(0, 10)} (guided)`, sha: sha.slice(0, 10) });
     writeFileSync(join(dir, 'record.json'), JSON.stringify({ run: 1, area: 'src', batches: [{ n: 1, verdicts: [verdict('D1', fixed), verdict('D2', kept)] }] }));
-    commitFixRecord(cfg, root, { runs: [{ n: 1, dir }], area: 'src' });
+    commitFixRecord(cfg, root, { runs: [{ n: 1, dir }], areas: ['src'] });
     const committed = JSON.parse(git('show', 'HEAD:.skulkr/scour/fix-1/record.json'));
     expect(committed.batches[0].verdicts.map((v: { verdict: string }) => v.verdict)).toEqual(['not fixed', 'fixed']);
     expect(JSON.parse(readFileSync(join(dir, 'record.json'), 'utf8'))).toEqual(committed);
