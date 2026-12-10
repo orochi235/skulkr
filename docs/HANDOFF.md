@@ -116,20 +116,14 @@ reach D1 (damage boxes carry a pixel outset, or the pyramid asks per level), 485
 `Advanced` → `#Advanced`) per Mike's 2026-12-06 ruling. `main` red on `ThemeEditor.reload.test.tsx` (4eb28a25fc, not
 this chain), set aside by each landing. The merge lock now goes to waiters in order (cfd5c99).
 
-## Scour map breath, unverified (2026-12-09)
+## Scour map breath (2026-12-09)
 
-The ten hybrid drives (t-1094) all landed on weasel `main` by 8bda861bb8. Open for Mike from them: 465's history D9
-and D18, round 408's questions, in weasel `docs/unruled.md`.
-
-Scour page CPU (Mike, 2026-12-09): the listing rarely changes, so refresh renders were not the cost; the map's breath
-was, repainting every live cell (and 99190ed's raised copies) every frame. Now (787e35e) the breath layer draws once at
-full breath on a canvas of its own, faded by CSS `breathe` on the shared clock, and the HUD (loupe) has a canvas over it.
-`layerVisibility` keys are `scene:<layer>`. **Unverified in a browser:** check the live cells breathe, nothing else
-does, the loupe stays still and follows the pointer, and the tab's CPU is low (the shared Chrome kept timing out under
-load 140-200, and at 18:00 hung on `/json/version` at load 70, behind the wedged fseventsd above; `prof4.mjs` in
-`/private/tmp/claude-501/s/858667021363/scratchpad/` profiles a foreground headless tab over raw CDP). Fixed too: the
-Landing panel lists a guided group's landing once with its members as lanes (89d6d44, ea89b14); History lists running
-runs first (51ae8f8, Mike).
+Checked in a browser at 3362a3a: only the live cells breathe (a diff of full breath against none), the map holds still,
+and the loupe (F2) magnifies what is under the pointer and holds still. 787e35e had left the lens empty, its view
+under the HUD's own canvas; the HUD is back on the map canvas and the breath canvas unmounts while the loupe is open.
+Profiled idle: requestAnimationFrame callbacks ran 17 ms in 11.5 s. The main thread was still busy 4.6 s of those
+11.5 s, in `LiveQuantity` (705 ms) and in renders of `FixList` and `LedgerList`, not the map. The check script is
+`/private/tmp/claude-501/s/974738111467/scratchpad/breathcheck.mjs`.
 
 Still unchecked in a browser: 2dcfc2d's cycles row highlight, 99190ed's glow occlusion.
 
