@@ -26,7 +26,7 @@ export interface HeaderStat {
 }
 
 /** The icon each counted thing wears, in the header and over a queue's column of it. */
-export const STAT_GLYPH = { scoured: 'ui:search', open: 'ui:markRedo', unlanded: 'ui:workBranch', fixing: 'ui:busy', closed: 'ui:check', questions: 'ui:unknown' } as const satisfies Record<string, Parameters<typeof icon>[0]>;
+export const STAT_GLYPH = { scoured: 'ui:search', open: 'ui:warning', carried: 'ui:markRedo', unlanded: 'ui:workBranch', fixing: 'ui:busy', closed: 'ui:check', questions: 'ui:unknown' } as const satisfies Record<string, Parameters<typeof icon>[0]>;
 
 const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
 

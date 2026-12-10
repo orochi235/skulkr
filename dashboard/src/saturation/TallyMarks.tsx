@@ -23,7 +23,7 @@ export const tallyMarksOf = (tally: DefectTally): TallyMark[] => {
     { key: 'unlanded', glyph: STAT_GLYPH.unlanded, tone: 'unlanded', n: c.unlanded, label: 'fixed, not landed' },
     { key: 'fixing', glyph: STAT_GLYPH.fixing, tone: 'fixing', n: c.fixing, label: 'fixing' },
     { key: 'questions', glyph: STAT_GLYPH.questions, tone: 'asked', n: c.questions, label: 'question' },
-    { key: 'open', glyph: STAT_GLYPH.open, tone: 'found', n: c.open - c.questions, label: 'open' },
+    { key: 'open', glyph: STAT_GLYPH.carried, tone: 'found', n: c.open - c.questions, label: 'open, carried to the next run' },
   ];
   return marks.filter((m) => m.n > 0);
 };
