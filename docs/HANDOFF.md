@@ -19,7 +19,18 @@ fixed, history says 13/13, and the landing pane is confusing. we need to clean u
 automatically"; "i also want to do a better job separately tracking cost to detect and fix defects"; then "go" on the
 design, and "subagents. handoff first".
 
-**The plan:** `docs/superpowers/plans/2026-12-10-one-fix-model.md`, unbuilt. Run it with superpowers:subagent-driven-development
+**Building (2026-12-10 evening, session skulkr-d4, then its successor):** worktree `.worktrees/one-fix-model`, branch
+`one-fix-model`. Tasks 1–3 done and reviewed; Task 4's fix round is in, its scoped re-review not yet run. The SDD ledger
+is the record of where it stands and of every ruling: `.superpowers/sdd/2026-12-10-one-fix-model/progress.md` (git-ignored,
+in the worktree). Rulings made in conversation, all in the ledger: the fix plan reads the real registry lines (weasel's open
+plan 527 → 431, CLAUDE.md parity bullet); unverified `not a defect`/`duplicate` still close; a history row counts a defect a
+later run settled apart (`later`), not as its own. Also on the branch, Mike's mid-run ask ~17:00 "the multiselect page with
+the table should list file and kloc count" then "let's also make the table look more like the queue panel tables":
+`0e98908`, the group panel's table; not seen in a browser (shared-Chrome screenshots of the Scour page time out).
+`land.test.ts` "gives the merge lock…" fails at the branch's base too; filed in docs/TODO.md by an implementer — fix it
+before the final review (fix, don't file).
+
+**The plan:** `docs/superpowers/plans/2026-12-10-one-fix-model.md`, being built (above). Run it with superpowers:subagent-driven-development
 (Mike's pick), in a worktree (EnterWorktree, say so in chat). Decisions made in conversation, all in the plan: old records
 are folded on read, never rewritten; unlanded fixes get their own softer "Fixed (unlanded)" column; branch names stay as
 they are. Merge to `main` only while no weasel landing runs. The number it moves: surfaces agreeing; Task 4's
