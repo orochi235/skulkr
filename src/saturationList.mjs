@@ -19,6 +19,7 @@ import { bumpsOf, withBumpsFirst } from './scourBumps.mjs';
 import { plannedIn } from './scourPlans.mjs';
 import { cutOf } from './scourCut.mjs';
 import { candidatePricesOf, scourQueueOf } from './scourQueue.mjs';
+import { cycledIn } from './scourCycles.mjs';
 import { tierFor } from './tiers.mjs';
 import { ledgerLinesOf, perKloc } from './scourLines.mjs';
 import { landedLedgersUnder, scourStateDirOf } from './scourPaths.mjs';
@@ -144,7 +145,7 @@ export const registeredIn = (cfg, root) => {
  * each defect's state by id (`defectStatesOf`), and `tally`, theirs summed (`tallyOf`): both null for a set-aside ledger;
  * and `cost`, what finding and fixing its defects cost (`costOf`).
  */
-export const ledgerListOf = (cfg, root) => {
+export const ledgerListOf = (cfg, root, runs = fixRunsIn(cfg)) => {
   const dir = scourStateDirOf(cfg);
   if (!existsSync(dir)) return [];
   const registered = root ? registeredIn(cfg, root) : undefined;
@@ -153,7 +154,6 @@ export const ledgerListOf = (cfg, root) => {
     return ledger ? [[id, ledger.lines === undefined ? { ...ledger, lines: ledgerLinesOf(cfg, root, ledger, id) } : ledger]] : [];
   });
   const ruleFor = delveRulesFor(cfg, root, ledgers.map(([, ledger]) => ledger));
-  const runs = fixRunsIn(cfg);
   const runCosts = runs.map(runCostOf);
   const rulings = rulingsUnder(cfg, root);
   const lastCommits = lastCommitsFor(cfg, root, ledgers.map(([id, ledger]) => ({ id, files: ledger.files })));
@@ -203,13 +203,13 @@ export const createServedLookup = (cfg, root, runs = fixRunsIn(cfg)) => {
  * partition at `main`'s tip that `scour run` would delve, in the order it would take them (bumped first, `low` tiers
  * last, none `off`); `list` is `ledgerListOf`'s, whose `running` ledgers are left out of all three.
  */
-export const scourQueueIn = (cfg, root, list) => {
+export const scourQueueIn = (cfg, root, list, runs = fixRunsIn(cfg)) => {
   const held = new Set(list.filter((l) => l.running).map((l) => l.area));
   const known = scourAreasAt(cfg, root, cfg.git.main).map((a) => a.id);
   const planned = plannedIn(cfg).filter((id) => !held.has(id) && known.includes(id));
   const cut = cutOf(cfg, 'delve').filter((id) => !held.has(id) && known.includes(id) && !planned.includes(id));
   const first = new Set([...planned, ...cut]);
-  const ranked = withBumpsFirst(scourQueueOf(candidatePricesOf(cfg, root, known, delveRulesFor(cfg, root), tierFor(cfg)), (id) => held.has(id)).map((c) => c.id), bumpsOf(cfg).delve);
+  const ranked = withBumpsFirst(scourQueueOf(candidatePricesOf(cfg, root, known, delveRulesFor(cfg, root), tierFor(cfg), cycledIn(runs)), (id) => held.has(id)).map((c) => c.id), bumpsOf(cfg).delve);
   return { planned, cut, ids: [...first, ...ranked.filter((id) => !first.has(id))] };
 };
 

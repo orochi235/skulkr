@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { areaOfBranch, combiningIn, landingOfLog, landingsIn, repairsIn } from './scourLanding.mjs';
+import { areaOfBranch, combiningIn, landingOfLog, landingsIn, markLandings, repairsIn } from './scourLanding.mjs';
 import { fixRunsIn } from './scourFixStatus.mjs';
 import { project } from './scourTestKit.ts';
 
@@ -195,5 +195,14 @@ describe('the landings live fix runs lead', () => {
     const list = [run('a', 1, { stage: 'boarding', landingSince: at(1) }), run('b', 2, { stage: 'boarding', landingSince: at(2) }, [], process.ppid)];
     writeFileSync(join(cfg.state, 'scour', 'landing-train.json'), JSON.stringify({ pid: process.ppid, at: new Date().toISOString(), open: true, leader: { area: 'b', branch: 'scour2-b-b1' }, riders: [{ area: 'a', branch: 'scour1-a-b1', pid: process.pid }], results: {} }));
     expect(landingsIn(cfg, list).map((l: { area: string }) => l.area)).toEqual(['b']);
+  });
+});
+
+describe('marking landings on the list', () => {
+  it("marks every area its run holds, by run rather than process, and none of another run's", () => {
+    const runs = [{ n: 10, dir: '', jobs: '', record: {}, areas: [{ area: 'a', run: 10 }, { area: 'b', run: 11 }] }, { n: 12, dir: '', jobs: '', record: { area: 'c' } }];
+    const list = [{ area: 'a', running: { run: 10, pid: 1 } }, { area: 'b', running: { run: 11, pid: 2 } }, { area: 'c', running: { run: 12, pid: 1 } }, { area: 'd', running: null }];
+    markLandings(list, [{ run: 10, stage: 'gate', repairs: [] }], runs);
+    expect(list.map((l) => (l.running as { landing?: string } | null)?.landing ?? null)).toEqual(['gate', 'gate', null, null]);
   });
 });

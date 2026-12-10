@@ -64,7 +64,7 @@ import { delveEntryFor, recordDelve, scourHistoryIn } from './scourHistory.mjs';
 import { dropSpentFromFixQueue, queueRuledToFix } from './scourSpent.mjs';
 import { fixRunsIn } from './scourFixStatus.mjs';
 import { clearStaleLocks, guidedListIn } from './scourGuideList.mjs';
-import { landingsIn, waitingBranchesIn } from './scourLanding.mjs';
+import { landingsIn, markLandings, waitingBranchesIn } from './scourLanding.mjs';
 import { tieredIn, tierRulesOf } from './tiers.mjs';
 import { lanesOf, setLanes } from './lanes.mjs';
 import { lanesCommand } from './lanesCommand.mjs';
@@ -390,25 +390,22 @@ export const saturateCommand = async (cfgIn, runner, root, argv, say = (line) =>
     return ids;
   }
   if (first === 'ls') {
-    const read = ledgerListOf(cfg, root);
+    const runs = fixRunsIn(cfg);
+    const read = ledgerListOf(cfg, root, runs);
     const list = args.json ? withJobProgress(read, read.some((l) => l.running?.jobs.length) ? progressNow(runner) : new Map()) : read;
     if (args.json) {
-      const queue = scourQueueIn(cfg, root, list);
-      const runs = fixRunsIn(cfg);
+      const queue = scourQueueIn(cfg, root, list, runs);
       const areaLines = areaLinesAt(cfg, root, cfg.git.main);
       const landings = landingsIn(cfg, list, runs);
-      for (const g of landings) {
-        // A guided group's areas share one landing process, so each of them wears its stage.
-        for (const l of list) if (l.running?.pid === g.pid) Object.assign(l.running, { landing: g.stage, landingRepairs: g.repairs });
-      }
+      markLandings(list, landings, runs);
       clearStaleLocks(cfg);
       const rulings = rulingsUnder(cfg, root);
-      const fixQueue = fixQueueIn(cfg, list, undefined, rulings);
+      const fixQueue = fixQueueIn(cfg, list, runs, rulings);
       const handFixes = withBatchSizes(handFixesIn(cfg, root), fixQueue);
       const ids = [...new Set([...Object.keys(areaLines), ...list.map((l) => l.id)])];
       const renames = renamesIn(cfg, root);
       const tiers = Object.fromEntries(tieredIn(tierRulesOf(cfg), ids, renames));
-      say(JSON.stringify({ ledgers: list, queue: queue.ids, planned: queue.planned, delveCut: queue.cut, subareas: subareasAt(cfg, root, cfg.git.main), areaLines, tiers, areaTargets: areaTargetsAt(cfg, root, cfg.git.main), fixQueue, history: scourHistoryIn(cfg, list, runs, ledgerOf, handFixes, rulings), landings, waiting: waitingBranchesIn(cfg, root, list, runs, landings), guided: guidedListIn(cfg, root, runs, list, rulings), bumps: bumpsOf(cfg), handFixes, ejected: ejectedListedIn(cfg, list, runs, rulings), fixDrain: liveDrainOf(cfg, 'fix'), delveDrain: liveDelveDrainOf(cfg), splitQueue: splitQueueIn(cfg, root), splitDrain: liveSplitDrainOf(cfg), computedIds: computedIdsFor(renames, ids), account: accountLabelFor(configDir()), asOf: new Date().toISOString() }));
+      say(JSON.stringify({ ledgers: list, queue: queue.ids, planned: queue.planned, delveCut: queue.cut, subareas: subareasAt(cfg, root, cfg.git.main), areaLines, tiers, areaTargets: areaTargetsAt(cfg, root, cfg.git.main), fixQueue, history: scourHistoryIn(cfg, list, runs, ledgerOf, handFixes, rulings), landings, waiting: waitingBranchesIn(cfg, root, list, runs, landings), guided: guidedListIn(cfg, root, runs, list, rulings), bumps: bumpsOf(cfg), handFixes, ejected: ejectedListedIn(cfg, list, runs, rulings), fixDrain: liveDrainOf(cfg, 'fix'), delveDrain: liveDelveDrainOf(cfg), splitQueue: splitQueueIn(cfg, root, runs), splitDrain: liveSplitDrainOf(cfg), computedIds: computedIdsFor(renames, ids), account: accountLabelFor(configDir()), asOf: new Date().toISOString() }));
     } else {
       for (const line of ledgerListLines(list)) say(line);
     }

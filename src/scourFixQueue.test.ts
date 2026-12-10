@@ -65,14 +65,16 @@ describe('the fix queue', () => {
     expect(fixQueueIn(cfg, [guided(true)], [{ n: 1, dir: '', jobs: [], record: { batches: [{}] } }])[0].phase).toBe('landing');
   });
 
-  it("keeps a live run's defects in its area's open count while they merge, its own verdicts counting once it lands", () => {
+  it("counts a live run's area open by its tally, its unlanded fixes as fixed, and batches what the run has not landed", () => {
     const { cfg, git } = project();
     const defect = (k: number) => ({ id: `D${k}`, claim: `claim ${k}`, where: `src/f.ts:${k}`, sightings: [1] });
     writeLedger(cfg, { area: 'src', commit: git('rev-parse', 'main'), files: ['src/f.ts'], occasions: Array.from({ length: 10 }, () => ({})), defects: [defect(1), defect(2), defect(3)] });
     const fixed = (id: string) => ({ id, verdict: 'fixed', line: `[${id}] claim (scour): fixed 1234567890` });
     const runs = [{ n: 7, dir: '/nowhere', jobs: [], record: { area: 'src', batches: [{ n: 1, verify: { ok: true }, verdicts: [fixed('D1'), fixed('D2')] }] } }];
     const live = { id: 'src', area: 'src', fix: { lastRun: { n: 7 } }, running: { does: 'fix', max: 1, guided: true, landing: true, batches: [{ n: 1, ids: ['D1', 'D2', 'D3'] }], jobs: [] } };
-    expect(fixQueueIn(cfg, [live], runs)[0].areaOpen).toBe(3);
+    const [row] = fixQueueIn(cfg, [live], runs);
+    expect(row).toMatchObject({ areaOpen: 1, areaBatches: 1 });
+    expect(row.tally).toMatchObject({ open: 1, fixed: 2 });
     writeFixQueue(cfg, ['src']);
     expect(fixQueueIn(cfg, [{ id: 'src', area: 'src', fix: { lastRun: { n: 7 } } }], runs).find((r: { area: string }) => r.area === 'src')?.open).toBe(1);
   });

@@ -21,10 +21,10 @@ const holderOf = (cfg, parent) => liveScourOf(cfg, parent, 0)?.does ?? null;
  * The split queue as the Scour page and `scour split ls` show it: each pending parent (`area`), its `parts`, the `open`
  * defects its parts would carry, what `held` it now (null when nothing does), those above the cut first, marked `run`.
  */
-export const splitQueueIn = (cfg, root) => {
+export const splitQueueIn = (cfg, root, runs = null) => {
   const pending = pendingSplitsAt(cfg, root, cfg.git.main);
   if (pending.length === 0) return [];
-  const runs = fixRunsIn(cfg);
+  runs ??= fixRunsIn(cfg);
   const registered = registeredIn(cfg, root);
   const rulings = rulingsUnder(cfg, root);
   const rows = pending.map(({ parent, parts }) => {

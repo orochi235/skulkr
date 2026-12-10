@@ -107,6 +107,14 @@ export const landingsIn = (cfg, list, runs = fixRunsIn(cfg)) => {
   return found.sort((a, b) => (b.since ?? '').localeCompare(a.since ?? ''));
 };
 
+/** Sets each landing of `landings` (`landingsIn`'s) as `landing` and `landingRepairs` on the `running` of every area in
+ *  `list` its fix run holds, found by run in `runs`: a guided group's areas share one landing, so each wears its stage. */
+export const markLandings = (list, landings, runs) => {
+  for (const g of landings) {
+    for (const l of list) if (l.running?.run != null && runNumbered(runs, l.running.run)?.n === g.run) Object.assign(l.running, { landing: g.stage, landingRepairs: g.repairs });
+  }
+};
+
 const REPAIR_LOG = { conflict: /^repair-conflict-.*\.log$/, capstone: /^repair-capstone(-\d+)?\.log$/, reland: /^repair-reland-\d+\.log$/ };
 
 /**

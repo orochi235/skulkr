@@ -164,7 +164,7 @@ export const fixingTextOf = (row) => {
 
 /**
  * The fix queue as the Scour page shows it: each area a live fix run holds first (`running`, with its batches done of
- * its `max`, the area's open defects and batches as a queued row counts them (`areaOpen`, `areaBatches`), and its batch's `phase` and that step's `progress`, or `landing` once every batch is back), then the queued ones with `fixWorkOf`'s counts and `complete`, its delve stopped by a gate: those above the cut first, marked `run`, then the rest in `byFixFirst`'s order, bumped ones first. `list` is `ledgerListOf`'s, `rulings` `rulingsUnder`'s.
+ * its `max`, the area's open defects (its tally's) and batches as a queued row counts them (`areaOpen`, `areaBatches`), and its batch's `phase` and that step's `progress`, or `landing` once every batch is back), then the queued ones with their tally's counts, `fixWorkOf`'s batches, and `complete`, its delve stopped by a gate: those above the cut first, marked `run`, then the rest in `byFixFirst`'s order, bumped ones first. `list` is `ledgerListOf`'s, `rulings` `rulingsUnder`'s.
  */
 export const fixQueueIn = (cfg, list, runs = fixRunsIn(cfg), rulings = []) => {
   const running = list.filter((l) => l.id === l.area && l.running?.does === 'fix').map((l) => {
@@ -187,18 +187,19 @@ export const fixQueueIn = (cfg, list, runs = fixRunsIn(cfg), rulings = []) => {
     const tally = tallyOf(statesOf({ area: id }).values());
     return { open: tally.open + tally.question, questions: tally.question, tally };
   };
-  // A live row's own `open` and `batches` are its run's; the area's whole, as a queued row gives them, ride beside.
-  // Its run's own verdicts count only once it lands and the row goes, so its defects stay counted while they merge.
+  // A live row's own `open` and `batches` are its run's; the area's whole ride beside: its tally's open, and the batches
+  // a queued row would plan, its run's own verdicts left out so its defects stay batched while they merge.
   for (const r of running) {
     const own = list.find((l) => l.id === r.area)?.fix?.lastRun?.n;
     const work = fixWorkOf(cfg, r.area, runs.filter((x) => x.n !== own), linesOf(r.area), rulings);
-    r.areaOpen = work?.open ?? null;
+    const counts = countsOf(r.area);
+    r.areaOpen = work ? counts.open : null;
     r.areaBatches = work?.batches ?? null;
-    r.tally = countsOf(r.area).tally;
+    r.tally = counts.tally;
   }
   // An area tiered off is never taken from the queue (README "Tiers"); `scour fix <area>` still fixes it, named.
   const tier = tierFor(cfg);
-  const workOf = (id) => { const w = fixWorkOf(cfg, id, runs, linesOf(id), rulings); return w && { ...w, ...countsOf(id) }; };
+  const workOf = (id) => { const w = fixWorkOf(cfg, id, runs, linesOf(id), rulings); return w && { batches: w.batches, ...countsOf(id) }; };
   const work = new Map(fixQueueOf(cfg).filter((id) => !live.has(id) && tier(id) !== 'off').map((id) => [id, workOf(id)]));
   // Every area with defects open to fix lists, queued or not, after the queued ones (Mike, 2026-12-08): a run that leaves
   // some, or a delve that never stopped, queues nothing.
