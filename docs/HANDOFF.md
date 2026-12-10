@@ -10,6 +10,16 @@ On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. **First, from `~/sr
 Commit each verified change on `main` without asking (Mike, 2026-11-27). Other sessions (skulkr-ba, skulkr-af) work
 in this checkout: stage by file, never a directory.
 
+## Dashboard asks (2026-12-10 ~19:00-19:45), all committed on `main`
+
+Mike asked, and these landed: History's result column back to `N/M fixed` (e4f75b9), then as colored state marks with
+counts (`TallyMarks`, c4f9c6c); a History row over several areas selects them as a group and shows the group view
+(03c72fe); stop gates chart fixes drawn on the last pass, not past it (1699c5f); Landing panel duplicate keys (5b725d4).
+The carry-over arrow (`STAT_GLYPH.carried`, `ui:markRedo`) marks only a History run's open count; open stays the warning
+sign in the header and queue columns (Mike: "they're not being carried forward in the context of the topbar", 0c15930).
+In weasel `main`: Cmd/Shift-click a Tree twisty folds every branch (8679283e29). Not seen with Mike: whether the
+dashboard serves that weasel change (alpo link) and how the History marks look on a run with four or more states.
+
 ## Another ten drives (2026-12-10 ~17:45, kouhai t-1116 #ten-more-drives-dec10)
 
 Mike: "do another 10". Same method ("How a round runs"; brief prompt adds "keep scratch files in a folder of your own").
