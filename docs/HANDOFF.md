@@ -61,7 +61,7 @@ Then Mike (2026-12-08 ~23:45), word for word: "do another 10 drives when these f
 t-1089's ten, same method, counted by rounds this chain runs (kouhai t-1093). Settle
 it when the 20th lands.
 
-## Five more hybrid drives (2026-12-09 ~20:40)
+## Five more hybrid drives (2026-12-09 ~20:40), all landed
 
 Dashboard changes the same evening, committed on skulkr `main` and unverified in a browser (the shared Chrome kept
 timing out): the areas tree set like the queue (cff28f9), a guided group's shared prefix in yellow (769066f), group
@@ -82,17 +82,13 @@ hand a background general-purpose subagent only "Read your brief at <path> and d
   Open for Mike, in weasel `docs/unruled.md`: part3 D35 (should `Dialog` take a `header` prop), part3 D37 (should
   `DialogProps` take `aria-describedby`/`aria-labelledby`), part7 D2 (does `mute` hide visible text from screen readers),
   part7 D13 (a prop so a handle knows an ancestor handles Alt+Arrow).
-- 538 (ui.components part2_3, part4_3): 19 of 19 fixed. **Not landed: its verify failed** one browser test,
-  `packages/prefs-editor/src/PrefSchemaEditor/PrefSchemaEditor.index.browser.test.tsx` (log under
-  `~/.local/state/weasel-skulkr/scour/fix-538/jobs/ui.components.part2_3~b1/verify-guided-*/`). Next action: read the
-  failure, check whether `main` fails it too (flaky or not this branch's), fix on the branch in its worktree after
-  `scour drive ui.components.part2_3 --tenant weasel`, then `--land` again.
+- 538 (ui.components part2_3, part4_3): 19 of 19 fixed, landed at ca69a86e2d after a repair: only a modal `Dialog`
+  scrolls whole now (987954447e), since the inline one in the prefs editor's preview scrolled around its rail's panes.
 - 540 (ui.components part5_1, part9_1, Properties.*): 17 of 20 fixed, Properties.rows D3 D5 ruled fixed on main,
-  landing (`land-540.log`). Open for Mike: Properties.fields D35 (describe an auto value: allow a second mount, add a
-  public text prop, or keep its children's text; the fixer's try failed `PropertyHelp.roots` and was reverted). The fifth;
-  open no more. **Not landed: its verify failed** 7 tests in `packages/ui/src/components/teardown.g-o.test.tsx` (log
-  under `~/.local/state/weasel-skulkr/scour/fix-540/jobs/ui.components.part5_1~b1/verify-guided-*/`). Fix it as 538's:
-  check `main`, take it up with `scour drive ui.components.part5_1 --tenant weasel`, fix, `--land` again.
+  landed at 22117675c4 after a repair: the Jog stories hold their own state again, taken up from their args during
+  render (d728e47efd, 9e7911a2a8), since `useArgs` broke the teardown and font cascade suites. Open for Mike:
+  Properties.fields D35 (describe an auto value: allow a second mount, add a public text prop, or keep its children's
+  text; the fixer's try failed `PropertyHelp.roots` and was reverted).
 
 If a fixer's subagent is gone, its worktree's commits are on its branch: `scour drive <first area>` takes the group
 back up, and `scour drive ls --tenant weasel` shows what is open. A red verify: resume or re-brief a fixer with the
