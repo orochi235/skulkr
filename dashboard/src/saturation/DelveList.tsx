@@ -18,12 +18,12 @@ import s from './ScourQueue.module.css';
 
 const DELVE_COLUMNS: readonly QueueColumn[] = [
   { id: 'area', label: 'Area' }, { id: 'open', label: 'Open', num: true, glyph: STAT_GLYPH.open, tone: 'found' },
-  { id: 'fixed', label: 'Fixed', num: true, glyph: STAT_GLYPH.fixed, tone: 'fixed' },
+  { id: 'closed', label: 'Closed', num: true, glyph: STAT_GLYPH.closed, tone: 'fixed' },
 ];
 
-/** A delve row's sortable figures: its open defects, those fixed or closed, and the chosen `metric`'s value. */
+/** A delve row's sortable figures: its open defects, those closed, and the chosen `metric`'s value. */
 export const delveFigureOf = (ledger: ListedLedger | undefined, column: string, metric = DEFAULT_DELVE_METRIC): number | null | undefined =>
-  column === 'open' ? ledger?.counts.open : column === 'fixed' ? ledger?.counts.closed : column === 'metric' ? queueMetricOf(metric, ledger) : undefined;
+  column === 'open' ? ledger?.counts.open : column === 'closed' ? ledger?.counts.closed : column === 'metric' ? queueMetricOf(metric, ledger) : undefined;
 
 /** A queued area's row's hover text: its next defect's price where its ledger has one, else that it is ranked at the
  *  project's opening price. */

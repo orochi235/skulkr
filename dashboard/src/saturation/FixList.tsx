@@ -19,8 +19,8 @@ import s from './ScourQueue.module.css';
 const FIX_COLUMNS: readonly QueueColumn[] = [
   { id: 'area', label: 'Area' }, { id: 'open', label: 'Open', num: true, glyph: STAT_GLYPH.open, tone: 'found' },
   { id: 'questions', label: 'Questions', num: true, glyph: STAT_GLYPH.questions, tone: 'asked' },
-  { id: 'unlanded', label: 'Fixed (unlanded)', num: true, glyph: STAT_GLYPH.fixed, tone: 'unlanded' },
-  { id: 'closed', label: 'Closed', num: true, glyph: STAT_GLYPH.fixed, tone: 'fixed' },
+  { id: 'unlanded', label: 'Fixed (unlanded)', num: true, glyph: STAT_GLYPH.unlanded, tone: 'unlanded' },
+  { id: 'closed', label: 'Closed', num: true, glyph: STAT_GLYPH.closed, tone: 'fixed' },
 ];
 
 /** A fix row's sortable figures, from its area's served tally (the row's, else its ledger's for an area the queue has

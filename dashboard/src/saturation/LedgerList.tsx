@@ -29,7 +29,7 @@ const treeNodeOf = (n: LedgerTreeNode): TreeNode => ({
   label: <RowLabel id={n.children.length ? groupPickOf(n.id) : n.id} label={n.label} leaf={!n.children.length} within={n.within} />,
   textValue: n.label,
   tooltip: n.ledgers === 0 ? `${n.id}: no ledger yet${n.within ? `, nor any of the ${n.within} areas within it` : ''}`
-    : `${n.ledger ? n.id : `everything under ${n.id}`}: ${n.defects.toLocaleString()} defects (${n.open.toLocaleString()} open, ${n.fixed.toLocaleString()} fixed), ${estimate(n.unseen, 0)} unseen, ${usd(n.costUsd)}`,
+    : `${n.ledger ? n.id : `everything under ${n.id}`}: ${n.defects.toLocaleString()} defects (${n.open.toLocaleString()} open, ${n.fixed.toLocaleString()} closed), ${estimate(n.unseen, 0)} unseen, ${usd(n.costUsd)}`,
   trailing: (
     <span className={`${s.figures} ${s.values}${n.children.length ? '' : ` ${s.leaf}`}`}>
       <span className={`${s.open} ${toneClassOf('found')}`}>{n.ledgers === 0 ? '–' : (n.open ? n.open.toLocaleString() : '')}</span>
@@ -79,7 +79,7 @@ export function LedgerList({ ledgers, areas, picked, onPick }: {
           <span className={s.figures}>
             <HeadGlyph glyph={STAT_GLYPH.open} label="Open" tone="found" className={s.open} />
             <span className={s.unseen}>Unseen</span>
-            <HeadGlyph glyph={STAT_GLYPH.fixed} label="Fixed" tone="fixed" className={s.fixed} />
+            <HeadGlyph glyph={STAT_GLYPH.closed} label="Closed" tone="fixed" className={s.fixed} />
           </span>
         </div>
         <Tree

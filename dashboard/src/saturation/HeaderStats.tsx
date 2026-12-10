@@ -26,7 +26,7 @@ export interface HeaderStat {
 }
 
 /** The icon each counted thing wears, in the header and over a queue's column of it. */
-export const STAT_GLYPH = { scoured: 'ui:search', open: 'ui:warning', fixed: 'ui:check', questions: 'ui:unknown' } as const satisfies Record<string, Parameters<typeof icon>[0]>;
+export const STAT_GLYPH = { scoured: 'ui:search', open: 'ui:warning', unlanded: 'ui:workBranch', closed: 'ui:check', questions: 'ui:unknown' } as const satisfies Record<string, Parameters<typeof icon>[0]>;
 
 const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
 
@@ -37,21 +37,25 @@ export const headerTotalsOf = (ledgers: readonly Pick<ListedLedger, 'id' | 'area
   return {
     scoured: own.length,
     open: own.reduce((n, l) => n + l.counts.open, 0),
-    fixed: own.reduce((n, l) => n + l.counts.closed, 0),
+    unlanded: own.reduce((n, l) => n + l.counts.unlanded, 0),
+    closed: own.reduce((n, l) => n + l.counts.closed, 0),
     // A listing from before the count's field reads none.
     questions: own.reduce((n, l) => n + (l.counts.questions ?? 0), 0),
   };
 };
 
 /** The header's stats, each shown only where it has something to say. */
-export function headerStatsOf({ scoured, open, fixed, questions, spots, ejected = 0, going }: {
-  scoured: number; open: number; fixed: number; questions: number; spots: number; ejected?: number; going: string | null;
+export function headerStatsOf({ scoured, open, unlanded, closed, questions, spots, ejected = 0, going }: {
+  scoured: number; open: number; unlanded: number; closed: number; questions: number; spots: number; ejected?: number; going: string | null;
 }): HeaderStat[] {
   const stats: (HeaderStat | false)[] = [
     { key: 'scoured', glyph: STAT_GLYPH.scoured, value: scoured.toLocaleString(), label: plural(scoured, 'area scoured', 'areas scoured'),
       why: 'Areas with a ledger of their own, not counting the earlier ledgers set aside when an area was delved again or split' },
     { key: 'open', glyph: STAT_GLYPH.open, value: open.toLocaleString(), label: plural(open, 'defect open', 'defects open'), tone: 'found' },
-    { key: 'fixed', glyph: STAT_GLYPH.fixed, value: fixed.toLocaleString(), label: 'fixed', tone: 'fixed' },
+    unlanded > 0 && { key: 'unlanded', glyph: STAT_GLYPH.unlanded, value: unlanded.toLocaleString(), label: 'fixed, not landed', tone: 'unlanded',
+      why: 'Fixed on a fix branch that main does not hold yet' },
+    { key: 'closed', glyph: STAT_GLYPH.closed, value: closed.toLocaleString(), label: 'closed', tone: 'fixed',
+      why: 'Closed by a landed fix, a ruling, or the registry' },
     questions > 0 && { key: 'questions', glyph: STAT_GLYPH.questions, value: questions.toLocaleString(), label: plural(questions, 'open question', 'open questions'), tone: 'asked',
       why: "Open defects waiting on a person's answer: a fix run's question, or a design-sized defect set aside to ask, with no ruling yet (skulkr scour rule)" },
     spots > 0 && { key: 'spots', glyph: 'spot', value: spots.toLocaleString(), label: plural(spots, 'spot fix open', 'spot fixes open'), tone: 'spot' },

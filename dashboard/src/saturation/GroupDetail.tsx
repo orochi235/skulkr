@@ -22,7 +22,7 @@ import g from './GroupDetail.module.css';
 const COLUMNS: readonly QueueColumn[] = [
   { id: 'area', label: 'Area' }, { id: 'files', label: 'Files', num: true }, { id: 'kloc', label: 'Kloc', num: true },
   { id: 'open', label: 'Open', num: true, glyph: STAT_GLYPH.open, tone: 'found' },
-  { id: 'fixed', label: 'Fixed', num: true, glyph: STAT_GLYPH.fixed, tone: 'fixed' },
+  { id: 'closed', label: 'Closed', num: true, glyph: STAT_GLYPH.closed, tone: 'fixed' },
   { id: 'unseen', label: 'Unseen', num: true }, { id: 'priority', label: 'Priority', num: true },
 ];
 
@@ -37,7 +37,7 @@ const figureOf = (l: ListedLedger | undefined, tier: string | undefined, column:
   if (column === 'files') return l?.files;
   if (column === 'kloc') return l?.lines;
   if (column === 'open') return l?.counts.open;
-  if (column === 'fixed') return l?.counts.closed;
+  if (column === 'closed') return l?.counts.closed;
   if (column === 'unseen') return l?.unseen;
   return column === 'priority' ? priorityOf(tier) : undefined;
 };

@@ -3,21 +3,28 @@ import { headerStatsOf, headerTotalsOf } from './HeaderStats';
 
 describe('headerTotalsOf', () => {
   it('counts only areas\' own ledgers, so a set-aside one does not count its carried defects again', () => {
-    const counts = (open: number, closed: number) => ({ open, closed, questions: 0 }) as never;
+    const counts = (open: number, closed: number) => ({ open, unlanded: 1, closed, questions: 0 }) as never;
     const totals = headerTotalsOf([
       { id: 'a', area: 'a', counts: counts(2, 5) },
       { id: 'a.44b8f7d83e', area: 'a', counts: counts(30, 4) },
     ]);
-    expect(totals).toEqual({ scoured: 1, open: 2, fixed: 5, questions: 0 });
+    expect(totals).toEqual({ scoured: 1, open: 2, unlanded: 1, closed: 5, questions: 0 });
   });
 });
 
 describe('headerStatsOf', () => {
-  const base = { scoured: 3, open: 9, fixed: 4, questions: 0, spots: 0, going: null };
+  const base = { scoured: 3, open: 9, unlanded: 0, closed: 4, questions: 0, spots: 0, going: null };
 
   it('counts ejected fixes with their own mark, only when there are some', () => {
     expect(headerStatsOf(base).map((s) => s.key)).not.toContain('ejected');
     const stat = headerStatsOf({ ...base, ejected: 2 }).find((s) => s.key === 'ejected');
     expect(stat).toMatchObject({ glyph: 'eject', value: '2', label: 'fixes ejected', tone: 'ejected' });
+  });
+
+  it('counts fixes not yet landed apart from closed ones, only when there are some', () => {
+    expect(headerStatsOf(base).map((s) => s.key)).not.toContain('unlanded');
+    const stats = headerStatsOf({ ...base, unlanded: 3 });
+    expect(stats.find((s) => s.key === 'unlanded')).toMatchObject({ glyph: 'ui:workBranch', value: '3', label: 'fixed, not landed' });
+    expect(stats.find((s) => s.key === 'closed')).toMatchObject({ glyph: 'ui:check', value: '4', label: 'closed' });
   });
 });

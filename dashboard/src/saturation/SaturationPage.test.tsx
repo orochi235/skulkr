@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, getNodeText, screen, within } from '@testing-library/react';
 import { WeaselProvider } from '@weasel-js/core';
 import { renderWithIcons } from '@dash/test/icons';
 import { SaturationPage } from './SaturationPage';
@@ -89,13 +89,14 @@ describe('SaturationPage', () => {
     expect(scoured).toHaveTextContent('2');
     expect(within(scoured).getByLabelText('areas scoured')).toBeInTheDocument();
     expect(screen.getByTitle('defect open')).toHaveTextContent('1');
-    expect(screen.getByTitle('fixed')).toHaveTextContent('1');
+    expect(screen.getByTitle(/^closed Closed/)).toHaveTextContent('1');
     expect(screen.queryByTitle(/^limit The/)).toBeNull();
     expect(screen.getByText('$46.56')).toBeInTheDocument();
     const list = screen.getByRole('region', { name: 'Ledgers' });
     await within(list).findByText('ui');
     const top = within(list).getAllByRole('treeitem').filter((r) => r.getAttribute('aria-level') === '1');
-    expect(top.map((r) => within(r).getAllByText(/./)[0]!.textContent)).toEqual(['core', 'geom', 'ui']);
+    // A branch's own text is its name; its count of areas within follows in a pill of its own.
+    expect(top.map((r) => getNodeText(within(r).getAllByText(/./)[0]!))).toEqual(['core', 'geom', 'ui']);
     expect(screen.getByText('Pick an area for its defects.')).toBeInTheDocument();
 
     fireEvent.change(within(list).getByRole('searchbox'), { target: { value: 'core.animation' } });
