@@ -18,6 +18,7 @@ import { dropFromFixQueue } from './scourFixQueue.mjs';
 import { stackBranchFor } from './scourFixBase.mjs';
 import { fixRunsIn } from './scourFixStatus.mjs';
 import { areaOf, areasOfRun, runNumbered } from './fixRun.mjs';
+import { landed } from './scourCycles.mjs';
 import { clearStaleLocks, guideListLines, guidedLandedOf, guidedListIn } from './scourGuideList.mjs';
 import { PLANNED, advanceGuide, guidedVerdictsOf, leaseBatchesOf, recordGuideBatch, writeGuideBatch } from './scourGuideBatch.mjs';
 import { GUIDED, guidedCommitsOf } from './scourGuideLog.mjs';
@@ -44,11 +45,12 @@ export const openGuidedRunOf = (cfg, id) => {
 export const isGroup = (run) => areasOfRun(run).length > 1;
 
 /** The area ids `words` name: each as it is, but a number that is no ledger's id, which stands for the areas of the
- *  fix run it numbers (`scour drive <N>`, `scour halt <N>`). */
+ *  open fix run it numbers (`scour drive <N>`, `scour halt <N>`): one still running, or a guided one not yet landed. */
 export const areaIdsFor = (cfg, words) => words.flatMap((w) => {
   if (!/^\d+$/.test(w) || ledgerOf(cfg, w)) return [w];
   const run = runNumbered(fixRunsIn(cfg), Number(w));
-  if (!run) throw new Error(`no fix run ${w}`);
+  const r = run?.record;
+  if (!run || r?.dropped || (r?.finished && !(r.guided && !landed(r.landing)))) throw new Error(`no fix run ${w} is open`);
   return areasOfRun(run).map((a) => a.area);
 });
 

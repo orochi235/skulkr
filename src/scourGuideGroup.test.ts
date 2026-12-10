@@ -254,5 +254,7 @@ describe('a guided group as one fix run', () => {
     await saturateCommand(cfg, fixingRunner().runner, root, ['halt', '1'], () => {}, { env });
     expect(record(1).dropped).toBe(true);
     for (const area of three) expect(openGuidedRunOf(cfg, area)).toBeNull();
+    // A number names only an open run, so it never opens a fresh one on a finished run's area.
+    await expect(guide('1')).rejects.toThrow('no fix run 1 is open');
   });
 });
