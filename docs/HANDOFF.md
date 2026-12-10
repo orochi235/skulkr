@@ -10,12 +10,13 @@ On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. **First, from `~/sr
 Commit each verified change on `main` without asking (Mike, 2026-11-27). Other sessions (skulkr-ba, skulkr-af) work
 in this checkout: stage by file, never a directory.
 
-## Five more hybrid drives (2026-12-10 ~13:00, kouhai t-1109)
+## Five more hybrid drives (2026-12-10, kouhai t-1109 settled): all landed
 
-Mike, word for word: "let's do another 5 drive rounds". Same method as below, briefs in
-`/private/tmp/claude-501/s/912143520964/scratchpad/guided/`. Fixing: 691 (labkit.config.auto … labkit.lightbox), 697
-(labkit.loupe.regions, primitives, rulers). Next three from `hybrid.mjs --plan`: labkit.specimen…undo, path-tools
-constraintLinks/fillet/girth, prefs.defaults/edit.*. Settle t-1109 when the fifth lands.
+Mike: "let's do another 5 drive rounds". All in weasel `main`: 691 labkit.config.auto…lightbox (570be4f1ee), 697
+labkit.loupe.regions/primitives/rulers (59910359be), 704 path-tools (85fcabed4a), 700 labkit.specimen…undo
+(92de143320), 707 prefs (dd3ccc1657). Waits on Mike, in weasel `docs/unruled.md` (09fc7ab44d, b0458ba59f):
+labkit.lab.page D6 and D14, labkit.undo D1, and config.auto D3's fix reading a record-valued leaf as a group (so a bare
+`AUTO` no longer makes an object-valued leaf auto), the very trade the earlier question raised.
 
 ## Hybrid drives, 2026-12-10: all ten landed (kouhai t-1107, t-1108 settled)
 
