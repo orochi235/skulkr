@@ -75,7 +75,7 @@ export function HeaderStats({ stats, tail }: { stats: readonly HeaderStat[]; tai
           {st.glyph === 'spot' || st.glyph === 'eject'
             ? <span role="img" aria-label={st.label} className={s.glyph}>{st.glyph === 'spot' ? <SpotGlyph size={13} /> : <EjectGlyph size={13} />}</span>
             : <Icon name={icon(st.glyph)} size={13} aria-label={st.label} className={s.glyph} />}{st.value}
-          {st.more && <span className={`${s.more} ${toneClassOf(st.more.tone)}`}><span className={s.plus} aria-label="plus" role="img" />{st.more.n.toLocaleString()}</span>}
+          {st.more && <span className={toneClassOf(st.more.tone)}>+{st.more.n.toLocaleString()}</span>}
         </span>
       ))}
       {tail}
