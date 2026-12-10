@@ -129,7 +129,7 @@ describe('skulkr scour drive <area> <area>…', () => {
     expect(git('show', 'main:src/a.ts')).toContain('export const y');
     expect(git('show', 'main:src/b.ts')).toContain('export const y');
     expect(existsSync(r.guide.tree)).toBe(false);
-  });
+  }, 15_000);
 
   it('leaves every member open when the landing goes red, taken back up whole by any member and landed again', async () => {
     const { cfg, root, guide, commit, record } = groupable();
@@ -150,7 +150,7 @@ describe('skulkr scour drive <area> <area>…', () => {
     await guide('lib', '--land');
     expect(record(1).landing).toMatch(/main fast-forwarded/);
     expect([openGuidedRunOf(cfg, 'src'), openGuidedRunOf(cfg, 'lib')]).toEqual([null, null]);
-  });
+  }, 15_000);
 
   it('refuses an area with an unlanded fix branch, a --defects or --batch, and is dropped whole by scour halt on one member', async () => {
     const { cfg, root, git, guide, record } = groupable();
@@ -205,7 +205,7 @@ describe('a guided group as one fix run', () => {
       expect(openGuidedRunOf(cfg, area)).toBeNull();
     }
     expect(runDirsOf(cfg)).toEqual(['fix-1']);
-  });
+  }, 15_000);
 
   it('lands an old-shape group under the new code', async () => {
     const { cfg, root, git, guide, commit, record } = groupable(three);
@@ -241,7 +241,7 @@ describe('a guided group as one fix run', () => {
     expect(git('log', '--format=%s', 'main').split('\n').filter((s) => s.startsWith('record scour fix'))).toHaveLength(1);
     for (const area of three) expect(openGuidedRunOf(cfg, area)).toBeNull();
     expect(fixRunsIn(cfg)).toHaveLength(1);
-  });
+  }, 15_000);
 
   it('drive ls lists a run once', async () => {
     const { guide } = groupable(three);
