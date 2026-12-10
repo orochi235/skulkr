@@ -156,12 +156,10 @@ Open work on skulkr. Each entry says when it closes.
   The node installs `@weasel-js/*` 2.0.0 from npm, and the dashboard uses unreleased weasel through an alpo link to
   `~/src/weasel` that only this machine has. Closes when a weasel release carries `pref.ramp`, `selection`, and the scene
   slot `cache` (82e446b511) and the dashboard pins it.
-- [ ] (P1) The dashboard's typecheck fails on `main` (18f83c9, 2026-12-07), in files the day's queue, fix-shelf and
-  delve work touched: `FixShelf.tsx` has no color for the `moved` status, `Cycles.tsx` and `DelveChart.tsx` take a
-  `number | null` as a number, `areaData.ts` and two tests build an `AuditArea` whose `last` lacks `date` and
-  `distinct`, and `LedgerDetail.tsx` and `LedgerHero.tsx` have one error each. `AuditsPage.test.tsx`'s "opens an area
-  picked from the queue" also fails, finding no `core.ops` button in the round 41 lanes. Closes when
-  `npm run typecheck` and that test pass.
+- [ ] (P1) The dashboard's typecheck fails on `main` (18f83c9, 2026-12-07): `areaData.ts` and two tests build an
+  `AuditArea` whose `last` lacks `date` and `distinct`, the only errors left on the one-fix-model branch (2026-12-10).
+  `AuditsPage.test.tsx`'s "opens an area picked from the queue" also fails, finding no `core.ops` button in the round 41
+  lanes. Closes when `npm run typecheck` and that test pass.
 
 - [ ] (P1) A drain runs on the dashboard's Claude account, always (Mike, 2026-12-02: "we should always put the drain
   and the dashboard on the same account"). Today a drain keeps whatever `CLAUDE_CONFIG_DIR` the process that started it
