@@ -65,8 +65,8 @@ it when the 20th lands.
 
 Mike, word for word: "let's do 5 hybrid weasel drives". Same method as below; briefs in
 `/private/tmp/claude-501/s/238164325019/scratchpad/guided/`. Opened: 507 (labkit.trial body, chrome, hooks; 13 of 13 fixed), landing; 510
-(path-tools.pen actions, tool; 8 of 12 fixed, pen.tool D1 D3 D10 D13 ruled fixed on main), landing; 512
-(renderer.draw batching, effects, paint), fixing; 515 (ui.components Along.lab, Badge.*, BandEditor, Button), fixing. Next: CurveEditor + GradientEditor.
+(path-tools.pen actions, tool; 8 of 12 fixed, pen.tool D1 D3 D10 D13 ruled fixed on main), landed at 9f381576f4; 512
+(renderer.draw batching, effects, paint), fixing; 515 (ui.components Along.lab, Badge.*, BandEditor, Button), fixing; 523 (ui.components CurveEditor keyframes, views, GradientEditor), fixing. All five opened.
 
 ## Ten more hybrid drives (2026-12-09 ~16:45, kouhai t-1099)
 
