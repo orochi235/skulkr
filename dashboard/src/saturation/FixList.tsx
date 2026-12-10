@@ -10,7 +10,8 @@ import { RunTag } from './RunTag';
 import type { FixQueueRow, ListedLedger } from './saturation.types';
 import { BumpMark, ExperimentMark, StatusMarks, fixingCellsOf } from './queueMarks';
 import { useQueueCut, type RunAreas } from './useQueueCut';
-import { DEFAULT_FIX_METRIC, FixMetricHead, fixMetricText } from './fixMetric';
+import { DEFAULT_FIX_METRIC, FixMetricHead, fixMetricText, useFixMetricColor } from './fixMetric';
+import { RampTint } from './RampTint';
 import s from './ScourQueue.module.css';
 
 /** A row's area's open defects: a live row's run counts its own, so it gives the area's beside them. */
@@ -50,7 +51,8 @@ export function FixList({ rows, ledgers, runs, bumped, picked, onPick, sort, onS
   const byArea = new Map(rows.map((r) => [r.area, r]));
   const ledgerOf = new Map(ledgers.map((l) => [l.id, l]));
   const { queued, shown, error, listProps, rowProps, dragging, selected, select } = useQueueCut({ run: sides.run, rest: sides.rest, lead, onRun, onOrder, picked, onPick, sort, view: (ids) => sortedRows(ids, sort, (id, c) => (c === 'area' ? id : fixFigureOf(byArea.get(id), ledgerOf.get(id), c))) });
-  const figures = (id: string) => <>{FIX_COLUMNS.slice(1).map((c) => <Figure key={c.id} tone={c.tone}>{fixFigureOf(byArea.get(id), ledgerOf.get(id), c.id) ?? '–'}</Figure>)}<Figure>{fixMetricText(metric, ledgerOf.get(id))}</Figure></>;
+  const metricColor = useFixMetricColor(metric, ledgers);
+  const figures = (id: string) => <>{FIX_COLUMNS.slice(1).map((c) => <Figure key={c.id} tone={c.tone}>{fixFigureOf(byArea.get(id), ledgerOf.get(id), c.id) ?? '–'}</Figure>)}<Figure><RampTint color={metricColor(ledgerOf.get(id))}>{fixMetricText(metric, ledgerOf.get(id))}</RampTint></Figure></>;
   const columns = [...FIX_COLUMNS, { id: 'metric', label: 'Metric', num: true, head: onMetric ? <FixMetricHead metric={metric} onMetric={onMetric} /> : metric }];
   const unqueued = useMemo(() => unqueuedOf(rows, ledgers), [rows, ledgers]);
   if (rows.length === 0 && unqueued.length === 0) return <p className={s.empty}>Nothing to fix: add areas with <code>skulkr scour queue add</code>.</p>;

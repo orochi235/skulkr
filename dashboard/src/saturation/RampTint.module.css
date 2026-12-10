@@ -1,0 +1,5 @@
+/* A ramp color's hue, its lightness held where text reads on the page's ground in either color mode: a ramp's dark end
+   lifted in dark mode, its light end deepened in light mode. */
+.tint[data-tinted] {
+  color: light-dark(oklch(from var(--ramp-color) min(l, 0.52) c h), oklch(from var(--ramp-color) max(l, 0.78) c h));
+}

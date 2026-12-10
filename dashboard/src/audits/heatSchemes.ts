@@ -63,3 +63,10 @@ const THERMAL = Array.from({ length: STOPS }, (_, k) => `var(--audit-depth-${k})
 export const SCHEME_RAMPS = Object.fromEntries(
   HEAT_SCHEMES.map((scheme) => [scheme, heatStopsOf(scheme) ?? THERMAL]),
 ) as unknown as Record<HeatScheme, readonly string[]>;
+
+/** The stops a metric shaded in `scheme` is drawn along: the scheme's own, or `themed` for `thermal` or no scheme,
+ *  reversed when `invert` (the map's "invert ramp"). */
+export const metricStopsFor = (scheme: HeatScheme | null, themed: HeatStops, invert: boolean): HeatStops => {
+  const depth = (scheme && heatStopsOf(scheme)) || themed;
+  return invert ? ([...depth].reverse() as unknown as HeatStops) : depth;
+};
