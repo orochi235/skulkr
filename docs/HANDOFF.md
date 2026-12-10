@@ -26,19 +26,14 @@ the fix queue's head by size: 725-729 landed (ui.testing, guides.layout.tiles, g
 diagram.outlines, kernel3d.snap, menu, lottie, geom.snap, labkit.clock.transport. Land logs go in this session's
 scratchpad `/private/tmp/claude-501/s/961705430581/scratchpad/land/land-<N>.log` (a fixer sharing the scratchpad deleted the first ones). Settle #ten-drives-dec10 when the tenth lands.
 
-## One fix model: built, not merged (2026-12-10, kouhai t-1114)
+## One fix model: merged (2026-12-10 ~18:15, kouhai t-1114 settled)
 
-Branch `one-fix-model` in `.worktrees/one-fix-model`: Mike's asks of 2026-12-10 (one fix id over several areas, every
-surface counting from one served model, detect and fix cost apart) are built, reviewed task by task and as a whole. The
-behavior changes are the 2026-12-10 bullets of `CLAUDE.md`'s parity list; the record and stage are in docs/scour.md
-"Guided groups" and "The run's stage". **Next:** merge it into `main` while `skulkr scour drive ls --tenant weasel`
-(from `~/src/weasel`) shows nothing `landing`, then `emilia restart dashboard`, then delete the branch and worktree.
-
-Not yet seen with Mike: the group panel's files/kloc table (`0e98908`). On the live page (branch served from scratch,
-2026-12-10) the Fix queue, History and `drive ls` agreed for runs 731, 733 and 734; once, just after 732 landed, its
-queue row read `fixed 8, closed 3` while History read `9 closed of 9` (gone 20 s later, cause not found; the fix wave
-made `ls --json` read the runs once, the one mechanism found). The dashboard's tests can't run on the fleet (its nodes
-carry npm's `@weasel-js`); they ran one file at a time from a scratch copy.
+In `main` at 133623b: one fix id over several areas, every surface counting from one served model, detect and fix cost
+apart; the behavior changes are the 2026-12-10 bullets of `CLAUDE.md`'s parity list. Landings 735, 736 (an old-shape
+group, now one run), 742 and 743 were stopped for the merge and restarted on it under the drive session's `CLAUDE_PID`.
+Not yet seen with Mike: the group panel's files/kloc table (`0e98908`). Once, just after 732 landed, its queue row read
+`fixed 8, closed 3` while History read `9 closed of 9` (gone 20 s later, cause not found); watch for it. The dashboard's
+tests can't run on the fleet (its nodes carry npm's `@weasel-js`).
 
 ## Five more drives (2026-12-10, kouhai t-1113 settled): all landed
 
