@@ -1,27 +1,37 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { Icon } from '@weasel-js/ui/components/Icon';
 import { Input } from '@weasel-js/ui/components/Input';
 import { Tree, filterTree, treeBranchIds, type TreeNode } from '@weasel-js/ui/components/Tree';
 import { usePointAt } from './pointAt';
 import { groupPickOf } from './groupPick';
 import { estimate, usd } from './format';
-import { toneClassOf } from './HeaderStats';
+import { icon } from '../icons.gen';
+import { STAT_GLYPH, toneClassOf } from './HeaderStats';
 import { ancestorIdsOf, ledgerTreeOf, type LedgerTreeNode } from './ledgerTree';
 import type { ListedLedger } from './saturation.types';
 import s from './LedgerList.module.css';
 
-/** A row's label, pointing the map while hovered at its area, or a branch's at its whole frame. */
-const RowLabel = ({ id, label, leaf }: { id: string; label: string; leaf: boolean }) =>
-  <span {...usePointAt(id)} {...(leaf ? { className: s.leaf } : {})}>{label}</span>;
+/** A row's label, pointing the map while hovered at its area, or a branch's at its whole frame; a branch's count of
+ *  areas within it follows its name as a pill. */
+const RowLabel = ({ id, label, leaf, within }: { id: string; label: string; leaf: boolean; within: number }) => (
+  <span {...usePointAt(id)} {...(leaf ? { className: s.leaf } : {})}>
+    {label}{within > 0 && <span className={s.within}>{within}</span>}
+  </span>
+);
+
+/** A figure column's head: its glyph in its tone, its word on hover. */
+const HeadGlyph = ({ glyph, label, tone, className }: { glyph: Parameters<typeof icon>[0]; label: string; tone: Parameters<typeof toneClassOf>[0]; className: string }) => (
+  <span className={`${className} ${toneClassOf(tone)}`} title={label}><Icon name={icon(glyph)} size={12} className={s.headGlyph} /></span>
+);
 
 const treeNodeOf = (n: LedgerTreeNode): TreeNode => ({
   id: n.id,
-  label: <RowLabel id={n.children.length ? groupPickOf(n.id) : n.id} label={n.label} leaf={!n.children.length} />,
+  label: <RowLabel id={n.children.length ? groupPickOf(n.id) : n.id} label={n.label} leaf={!n.children.length} within={n.within} />,
   textValue: n.label,
   tooltip: n.ledgers === 0 ? `${n.id}: no ledger yet${n.within ? `, nor any of the ${n.within} areas within it` : ''}`
     : `${n.ledger ? n.id : `everything under ${n.id}`}: ${n.defects} defects (${n.open} open, ${n.fixed} fixed), ${estimate(n.unseen, 0)} unseen, ${usd(n.costUsd)}`,
   trailing: (
     <span className={`${s.figures} ${s.values}${n.children.length ? '' : ` ${s.leaf}`}`}>
-      <span className={s.within}>{n.within || ''}</span>
       <span className={`${s.open} ${toneClassOf('found')}`}>{n.ledgers === 0 ? '–' : n.open || ''}</span>
       <span className={`${s.fixed} ${toneClassOf('fixed')}`}>{n.ledgers === 0 ? '–' : n.fixed || ''}</span>
       <span className={s.unseen}>{estimate(n.unseen, 0)}</span>
@@ -66,7 +76,11 @@ export function LedgerList({ ledgers, areas, picked, onPick }: {
       <div ref={scroll} className={s.scroll}>
         <div className={s.head} aria-hidden="true">
           <span>Area</span>
-          <span className={s.figures}><span className={s.within}>Areas</span><span className={`${s.open} ${toneClassOf('found')}`}>Open</span><span className={`${s.fixed} ${toneClassOf('fixed')}`}>Fixed</span><span className={s.unseen}>Unseen</span></span>
+          <span className={s.figures}>
+            <HeadGlyph glyph={STAT_GLYPH.open} label="Open" tone="found" className={s.open} />
+            <HeadGlyph glyph={STAT_GLYPH.fixed} label="Fixed" tone="fixed" className={s.fixed} />
+            <span className={s.unseen}>Unseen</span>
+          </span>
         </div>
         <Tree
           aria-label="Ledgers by area" className={s.tree} nodes={nodes} empty="No ledger matches." guides pressFolds={false}
