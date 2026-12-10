@@ -127,7 +127,7 @@ skulkr scour drive <first area> --land --tenant weasel > <log> 2>&1 &`, and open
 tenth lands.
 
 - Opened, fixing as subagents of the session handing off (it relays their reports and holds the lease, so land with
-  its pid as `CLAUDE_PID`): 581 (ui.components.Prefs.leaves, TokenPanel.scale, ToolbarDock; 14 defects), 584 (ten
+  its pid, 89663, as `CLAUDE_PID`): 581 (ui.components.Prefs.leaves, TokenPanel.scale, ToolbarDock; 14 defects), 584 (ten
   small `apps.*` areas, first `apps.chart.src.theming`; 14 defects). Eight groups left to open.
 - Traps from the first ten: a landing's verify that fails only on a browser test the branch does not touch (465: a
   791 ms click timeout in `apps/chart` audio) is flaky; run `--land` again. Landings started before cfd5c99 (18:38)
