@@ -66,7 +66,7 @@ it when the 20th lands.
 Mike, word for word: "let's do 5 hybrid weasel drives". Same method as below; briefs in
 `/private/tmp/claude-501/s/238164325019/scratchpad/guided/`. Opened: 507 (labkit.trial body, chrome, hooks; 13 of 13 fixed), landed at 5963116059; 510
 (path-tools.pen actions, tool; 8 of 12 fixed, pen.tool D1 D3 D10 D13 ruled fixed on main), landed at 9f381576f4; 512
-(renderer.draw batching, effects, paint; 10 of 12 fixed, effects D11 D19 ruled fixed on main, D17 dismissed), verify red on CustomPrograms re-registration, fixed in 5063884e95 (the device applies the D10 wrap), landing again; 515 (ui.components Along.lab, Badge.*, BandEditor, Button; 13 of 18 fixed, 4 ruled fixed or dismissed; open for Mike: Badge.geometry D2 (vertical writing modes in Badge), and whether Badge.effects_2 D7 (97f22d1b48) and Button D4 (2a7f508b87) may narrow published types), landing; 523 (ui.components CurveEditor keyframes, views, GradientEditor; 16 of 17 fixed, GradientEditor D24 dismissed), landing. All five opened.
+(renderer.draw batching, effects, paint; 10 of 12 fixed, effects D11 D19 ruled fixed on main, D17 dismissed), verify red on CustomPrograms re-registration, fixed in 5063884e95 (the device applies the D10 wrap), landing again; 515 (ui.components Along.lab, Badge.*, BandEditor, Button; 13 of 18 fixed, 4 ruled fixed or dismissed; open for Mike: Badge.geometry D2 (vertical writing modes in Badge), and whether Badge.effects_2 D7 (97f22d1b48) and Button D4 (2a7f508b87) may narrow published types), landed at cd1ba7f772; 523 (ui.components CurveEditor keyframes, views, GradientEditor; 16 of 17 fixed, GradientEditor D24 dismissed), landing. All five opened.
 
 ## Ten more hybrid drives (2026-12-09 ~16:45, kouhai t-1099)
 
