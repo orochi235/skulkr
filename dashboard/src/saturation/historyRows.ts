@@ -11,7 +11,7 @@ export const fixResultOf = (r: ScourHistoryRow, area?: string): string =>
 
 /** What a fix or spot row spent, `area`'s share where given and the run has several areas; null where unknown. */
 export const fixSpentOf = (r: ScourHistoryRow, area?: string): number | null =>
-  (area !== undefined ? r.byArea?.[area]?.usd : undefined) ?? r.usd;
+  (area !== undefined ? r.byArea?.[area]?.usd : undefined) ?? r.usd ?? null;
 
 /** The area a click on History row `r` picks: a run over several areas picks each in turn, the one after `picked`, so
  *  every one is a click away; any other row its own. */

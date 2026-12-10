@@ -102,9 +102,9 @@ export interface SaturationLedger {
   readonly running: ScourLive | null;
   /** Where its defects stand in `skulkr scour fix`: the plan's batches and each defect's status; null without defects. */
   readonly fix?: FixShelf | null;
-  /** What finding its defects cost (its passes) and fixing them (its area's part of every fix run: fixers and repairs, not
-   *  the fleet's gate), each also per defect found or closed by a run; none from an older service. */
-  readonly cost?: { readonly detectUsd: number; readonly fixUsd: number; readonly perFound: number | null; readonly perClosed: number | null };
+  /** What fixing its defects cost (its area's part of every fix run: fixers and repairs, not the fleet's gate), and per
+   *  defect, finding (`costUsd`) over those found and fixing over those its own runs closed; none from an older service. */
+  readonly cost?: { readonly fixUsd: number; readonly perFound: number | null; readonly perClosed: number | null };
   /** Each fix run that landed for this ledger, and the pass it landed after. */
   readonly fixLandings?: readonly { readonly run: number; readonly after: number }[];
   /** The landed runs on another area its carried defects took their fix status from. */

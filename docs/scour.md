@@ -181,10 +181,11 @@ branch merged once; it leads its own landing train or lands alone, never riding 
 leaves every member open, and `scour drive <member>` takes the whole group back up. `scour halt <member>` drops the whole
 group. Each of these takes the run's number `N` in place of a member. `drive ls` lists the run once, `with <other
 areas>`, and the landing commits its one record. Each member's cost is the session's, split by its share of the
-defects the session fixed, or of those it held where it fixed none (`groupSharesOf`, 2026-12-10). The Scour page keeps
-finding and fixing apart (`src/defectCost.mjs`): an area's finding is its passes, its fixing its part of each run's
-batches, each also per defect found and per defect a run closed (landed or dismissed, not an unlanded fix); a run over
-several areas shows each area its part.
+defects the session closed (fixed, or dismissed as not a defect or a duplicate), or of those it held where it closed
+none (`groupSharesOf`, 2026-12-10). The Scour page keeps finding and fixing apart (`src/defectCost.mjs`): an area's
+finding is its passes, its fixing its part of each run's batches, each also per defect found and per defect the area's
+own runs closed, by landing a fix or by their own dismissal (not an unlanded fix, nor a closing by a ruling, the
+registry, a filing, a move or a carry); a run over several areas shows each area its part.
 
 ### Taking over a fix run
 

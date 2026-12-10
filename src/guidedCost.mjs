@@ -6,6 +6,7 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { configDirsOf, transcriptAt, transcriptCostOf } from './agentCost.mjs';
+import { CLOSING_VERDICTS } from './defectCost.mjs';
 import { areaOf } from './fixRun.mjs';
 
 const TREE = /\.worktrees\/([\w.-]+)/g;
@@ -90,11 +91,12 @@ export const openBatchCostOf = (cfg, runDir, id, record, env = process.env) => {
 
 /**
  * Guided group members' shares of their one session's cost `total`, in dollars, by the defects each member's batch
- * closed (`verdicts`, one list a member, `fixed` closing): every member's transcript search finds the shared worktree's
- * one fixer, so each reads the whole. A session that closed nothing splits by the defects each held.
+ * closed (`verdicts`, one list a member, closing as `CLOSING_VERDICTS` says, as `costOf` counts): every member's
+ * transcript search finds the shared worktree's one fixer, so each reads the whole. A session that closed nothing
+ * splits by the defects each held.
  */
 export const groupSharesOf = (total, verdicts) => {
-  const closed = verdicts.map((v) => v.filter((x) => x.verdict === 'fixed').length);
+  const closed = verdicts.map((v) => v.filter((x) => CLOSING_VERDICTS.has(x.verdict)).length);
   const by = closed.some((k) => k > 0) ? closed : verdicts.map((v) => v.length);
   const all = by.reduce((n, k) => n + k, 0);
   return by.map((k) => (all ? (total * k) / all : 0));

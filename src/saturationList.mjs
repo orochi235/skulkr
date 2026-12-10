@@ -24,7 +24,7 @@ import { ledgerLinesOf, perKloc } from './scourLines.mjs';
 import { landedLedgersUnder, scourStateDirOf } from './scourPaths.mjs';
 import { isRecurrent } from './triageFields.mjs';
 import { carriedLandingsOf, fixLandingsOf } from './fixSpend.mjs';
-import { costOf, detectUsdOf } from './defectCost.mjs';
+import { costOf, detectUsdOf, runCostOf } from './defectCost.mjs';
 import { fixRunsIn, fixShelfOf, registryLinesIn, withRegistryFixes } from './scourFixStatus.mjs';
 import { rulingsOn, rulingsUnder } from './scourRulings.mjs';
 import { defectStatesOf, tallyOf } from './defectState.mjs';
@@ -154,6 +154,7 @@ export const ledgerListOf = (cfg, root) => {
   });
   const ruleFor = delveRulesFor(cfg, root, ledgers.map(([, ledger]) => ledger));
   const runs = fixRunsIn(cfg);
+  const runCosts = runs.map(runCostOf);
   const rulings = rulingsUnder(cfg, root);
   const lastCommits = lastCommitsFor(cfg, root, ledgers.map(([id, ledger]) => ({ id, files: ledger.files })));
   return ledgers.map(([id, ledger]) => {
@@ -163,7 +164,7 @@ export const ledgerListOf = (cfg, root) => {
     const listed = { ...summary, lastCommit: lastCommits[id] ?? null, running, fix: withRegistryFixes(shelf, summary.defects), fixLandings: fixLandingsOf(runs, id, ledger.occasions), carriedLandings: carriedLandingsOf(runs, shelf?.statuses), experiment: experimentOf(cfg, id) };
     const states = id === ledger.area ? defectStatesOf(listed, runs) : null;
     const served = { ...listed, states: states && Object.fromEntries(states), tally: states && tallyOf(states.values()) };
-    return { ...served, cost: costOf({ ...ledger, id, states: served.states }, runs) };
+    return { ...served, cost: costOf({ ...ledger, id, states: served.states }, runs, runCosts) };
   });
 };
 

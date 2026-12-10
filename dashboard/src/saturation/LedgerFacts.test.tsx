@@ -12,7 +12,7 @@ const ledger = {
 
 describe('the yield grid', () => {
   it('gives found, left, and what finding and fixing spent, per thousand lines, per pass and per defect', () => {
-    const { cols, rows } = yieldGridOf({ ...ledger, cost: { detectUsd: 8, fixUsd: 3, perFound: 8 / 6, perClosed: 1.5 } });
+    const { cols, rows } = yieldGridOf({ ...ledger, cost: { fixUsd: 3, perFound: 8 / 6, perClosed: 1.5 } });
     expect(cols).toEqual(['area', '/ kloc', '/ pass', '/ defect']);
     expect(rows.map((r) => [r.label, ...r.cells])).toEqual([
       ['found', '6', '3.0', '1.5', '–'], ['closed', '1', '0.5', '–', '–'], ['left', '3', '1.7', '–', '–'],

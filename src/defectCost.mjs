@@ -4,7 +4,11 @@
  */
 import { areasOfRun } from './fixRun.mjs';
 
-/** What `ledger`'s delve passes cost, in dollars. */
+/** The verdicts by which a fix run's own batch closes a defect: a fix (once it lands) or the fixer's dismissal. */
+export const CLOSING_VERDICTS = new Set(['fixed', 'not a defect', 'duplicate']);
+const DISMISSED = new Set(['dismissed', 'duplicate']);
+
+/** What `ledger`'s delve passes cost, in dollars: the list serves it as the ledger's `costUsd`. */
 export const detectUsdOf = (ledger) => ledger.occasions.reduce((sum, o) => sum + (o.costUsd ?? 0), 0);
 
 /** What fix run `run` (`fixRunsIn`'s) cost, in dollars, and each of its areas' part of that. */
@@ -15,17 +19,25 @@ export const runCostOf = (run) => {
 };
 
 /**
- * What finding and fixing `ledger`'s defects cost: `detectUsd`, its passes; `fixUsd`, the part of every run in `runs`
- * on the area its directory names (`id`, else its area); `perFound`, detection over the defects found; `perClosed`,
- * fixing over the defects a run closed (its served `states`: `closed` naming a `run`, so not an unlanded fix, nor a
- * closing no run touched). Each per-defect figure is null over none.
- * @returns {{ detectUsd: number, fixUsd: number, perFound: number | null, perClosed: number | null }}
+ * What fixing `ledger`'s defects cost: `fixUsd`, the part of every run in `runs` on the area its directory names (`id`,
+ * else its area), `costs` being `runs.map(runCostOf)`; `perFound`, its passes' cost (`detectUsdOf`) over the defects
+ * found; `perClosed`, `fixUsd` over the defects one of those runs closed, by its landing or by its own batch's
+ * dismissal (its served `states`; not an unlanded fix, nor a closing by a ruling, the registry, a move or a carry).
+ * Each per-defect figure is null over none.
+ * @returns {{ fixUsd: number, perFound: number | null, perClosed: number | null }}
  */
-export const costOf = (ledger, runs) => {
-  const detectUsd = detectUsdOf(ledger);
+export const costOf = (ledger, runs, costs = runs.map(runCostOf)) => {
   const id = ledger.id ?? ledger.area;
-  const fixUsd = runs.reduce((sum, r) => sum + (runCostOf(r).byArea[id] ?? 0), 0);
+  const own = new Map();
+  let fixUsd = 0;
+  runs.forEach((r, i) => {
+    if (!Object.hasOwn(costs[i].byArea, id)) return;
+    fixUsd += costs[i].byArea[id];
+    own.set(r.n, areasOfRun(r).filter((a) => a.area === id).flatMap((a) => a.batches ?? []).flatMap((b) => b.verdicts ?? []));
+  });
+  const dismissedBy = (n, defect) => (own.get(n) ?? []).some((v) => v.id === defect && v.verdict !== 'fixed' && CLOSING_VERDICTS.has(v.verdict));
+  const closed = Object.entries(ledger.states ?? {}).filter(([defect, s]) => s.state === 'closed' && own.has(s.run)
+    && (s.reason === 'landed' || (DISMISSED.has(s.reason) && dismissedBy(s.run, defect)))).length;
   const found = ledger.defects.length;
-  const closed = Object.values(ledger.states ?? {}).filter((s) => s.state === 'closed' && s.run != null).length;
-  return { detectUsd, fixUsd, perFound: found ? detectUsd / found : null, perClosed: closed ? fixUsd / closed : null };
+  return { fixUsd, perFound: found ? detectUsdOf(ledger) / found : null, perClosed: closed ? fixUsd / closed : null };
 };
