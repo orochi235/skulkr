@@ -10,6 +10,13 @@ On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. **First, from `~/sr
 Commit each verified change on `main` without asking (Mike, 2026-11-27). Other sessions (skulkr-ba, skulkr-af) work
 in this checkout: stage by file, never a directory.
 
+## Five more hybrid drives (2026-12-10 ~13:00, kouhai t-1109)
+
+Mike, word for word: "let's do another 5 drive rounds". Same method as below, briefs in
+`/private/tmp/claude-501/s/912143520964/scratchpad/guided/`. Fixing: 691 (labkit.config.auto … labkit.lightbox), 697
+(labkit.loupe.regions, primitives, rulers). Next three from `hybrid.mjs --plan`: labkit.specimen…undo, path-tools
+constraintLinks/fillet/girth, prefs.defaults/edit.*. Settle t-1109 when the fifth lands.
+
 ## Hybrid drives, 2026-12-10: all ten landed (kouhai t-1107, t-1108 settled)
 
 Mike's ask ("do another 5 as those finish") is done; nothing is queued. All landed in weasel `main`: 640, 647, 653,
