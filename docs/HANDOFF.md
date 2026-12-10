@@ -61,6 +61,13 @@ Then Mike (2026-12-08 ~23:45), word for word: "do another 10 drives when these f
 t-1089's ten, same method, counted by rounds this chain runs (kouhai t-1093). Settle
 it when the 20th lands.
 
+## Five hybrid drives (2026-12-09 ~19:30)
+
+Mike, word for word: "let's do 5 hybrid weasel drives". Same method as below; briefs in
+`/private/tmp/claude-501/s/238164325019/scratchpad/guided/`. Opened: 507 (labkit.trial body, chrome, hooks), 510
+(path-tools.pen actions, tool), fixing. Next from `hybrid.mjs --plan`: renderer.draw, ui.components Along/Badge,
+CurveEditor + GradientEditor.
+
 ## Ten more hybrid drives (2026-12-09 ~16:45, kouhai t-1099)
 
 **Done: t-1099 settled.** All ten on weasel `main`: 471 (c7d50e6d44), 475, 491, 485 (791b843860), 498 (5e5e9ea6bb),
