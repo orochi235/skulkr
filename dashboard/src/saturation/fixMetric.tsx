@@ -55,7 +55,7 @@ export function useFixMetricColor(id: string, ledgers: readonly ListedLedger[]):
     const values = new Map(ledgers.map((l) => [l.id, percentOf(metric.of(l))]));
     const scale = metricScaleOf(heat, values);
     const stops = metricStopsFor(scheme, SCHEME_RAMPS.thermal as HeatStops, invert);
-    return (ledger) => {
+    return (ledger: ListedLedger | undefined) => {
       const v = ledger ? percentOf(metric.of(ledger)) : null;
       return v === null ? null : rampAt(stops, scale.at(v));
     };
