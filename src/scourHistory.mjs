@@ -11,7 +11,7 @@ import { areasOfRun } from './fixRun.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
 import { ledgerDirOf } from './ledger.mjs';
 import { splitHistoryOf } from './scourSplitHistory.mjs';
-import { createStatesLookup, heldDefectsOf, heldTallyOf } from './fixRunTally.mjs';
+import { createStatesLookup, heldDefectsOf, heldTallyOf, tallyText } from './fixRunTally.mjs';
 import { seenOutDefectIn } from './saturation.mjs';
 
 /** The most lines `history.jsonl` keeps; older ones are dropped as a delve appends. */
@@ -164,12 +164,13 @@ export const withSpotDefect = (r) => {
 };
 
 /** A fix run (`fixRunsIn`'s) as one history row over all its areas: what it held, where those defects stand now
- *  (`tally`, each area's read through `statesOf`, `createStatesLookup`'s), and what it spent; `running` while its live fix
- *  process is this run. A landed run ends when `main` took it (`landedAt`), not when its process ended, which for a run
+ *  (`tally`, `heldTallyOf`'s, each area's read through `statesOf`, `createStatesLookup`'s, and `result`, its text), and
+ *  what it spent; `running` while its live fix process is this run. A landed run ends when `main` took it (`landedAt`), not when its process ended, which for a run
  *  riding another's landing, or one stopped and landed by hand, can be earlier. */
 export const fixEntryOf = (run, statesOf, running = false, guidesOf) => {
   const { n, record } = run;
   const held = heldDefectsOf(run, guidesOf);
+  const tally = heldTallyOf(run, held, statesOf);
   return {
     kind: 'fix',
     run: n,
@@ -181,7 +182,8 @@ export const fixEntryOf = (run, statesOf, running = false, guidesOf) => {
     ended: record?.landedAt ?? record?.finished ?? null,
     batches: held.reduce((sum, h) => sum + h.batches, 0),
     defects: held.reduce((sum, h) => sum + h.ids.length, 0),
-    tally: heldTallyOf(held, statesOf),
+    tally,
+    result: tallyText(tally),
     usd: areasOfRun(run).flatMap((a) => a.batches ?? []).reduce((sum, b) => sum + (b.costUsd ?? 0), 0),
     running,
   };

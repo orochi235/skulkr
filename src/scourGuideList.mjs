@@ -14,6 +14,7 @@ import { GUIDED } from './scourGuideLog.mjs';
 import { jobDirOf, lockOf } from './scourGuideRun.mjs';
 import { readJson } from './json.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
+import { rulingsUnder } from './scourRulings.mjs';
 import { createStatesLookup, heldDefectsOf, heldTallyOf, tallyText } from './fixRunTally.mjs';
 import { createServedLookup } from './saturationList.mjs';
 
@@ -31,15 +32,16 @@ const holderOf = (lease) => (lease ? { pid: lease.pid ?? null, session: lease.se
 
 /**
  * The guided runs in `runs` (`fixRunsIn`'s) not dropped and not landed, oldest first, one row per run: `{ run, area,
- * branch, state, holder, alive, landing, since, defects, tally }`, read by its first area, `tally` over its defects in
- * every area, each area's states read through `statesOf` (`createStatesLookup`'s). `state` is `landing` while a live
- * `--land` holds the area, `fixing` while a live session does, `not landed` once a landing ended without landing it (`landing`
- * says how), `left out` once one landed `main` without its branch, and `orphaned` when nothing live holds an unfinished
- * run; `alive` whether `holder` (the area's lock, null when there is none) still runs. A guided group's run also has
- * `with`, its other areas.
- * `inMain(branch, base)`, given, answers whether `main` holds a branch that has moved past `base`: a row whose branch it holds reads `landed, unrecorded`.
+ * branch, state, holder, alive, landing, since, defects, tally, result }`, read by its first area, `tally` over its
+ * defects in every area (`heldTallyOf`'s, each area's states read through `statesOf`, `createStatesLookup`'s) and
+ * `result` its text (`tallyText`). `state` is `landing` while a live `--land` holds the area, `fixing` while a live
+ * session does, `not landed` once a landing ended without landing it (`landing` says how), `left out` once one landed
+ * `main` without its branch, and `orphaned` when nothing live holds an unfinished run; `alive` whether `holder` (the
+ * area's lock, null when there is none) still runs. A guided group's run also has `with`, its other areas.
+ * `inMain(branch, base)` answers whether `main` holds a branch that has moved past `base`: a row whose branch it holds
+ * reads `landed, unrecorded`.
  */
-export const guidedRunsIn = (cfg, runs = fixRunsIn(cfg), inMain = () => false, statesOf = createStatesLookup(cfg, () => [], runs)) => runs
+export const guidedRunsIn = (cfg, runs, inMain, statesOf) => runs
   .filter((r) => r.record?.guided && !r.record.dropped && areasOfRun(r).length)
   .flatMap((r) => {
     const [first, ...others] = areasOfRun(r);
@@ -54,7 +56,8 @@ export const guidedRunsIn = (cfg, runs = fixRunsIn(cfg), inMain = () => false, s
       : alive ? (own.landing ? 'landing' : 'fixing')
         : r.record.finished ? (landed(r.record.landing) ? 'left out' : 'not landed') : 'orphaned';
     const held = heldDefectsOf(r);
-    return [{ run: r.n, area, branch, state, holder: holderOf(own), alive, landing: r.record.landing ?? null, since: r.record.started ?? r.started, defects: held.reduce((n, h) => n + h.ids.length, 0), tally: heldTallyOf(held, statesOf), ...(others.length ? { with: others.map((a) => a.area) } : {}) }];
+    const tally = heldTallyOf(r, held, statesOf);
+    return [{ run: r.n, area, branch, state, holder: holderOf(own), alive, landing: r.record.landing ?? null, since: r.record.started ?? r.started, defects: held.reduce((n, h) => n + h.ids.length, 0), tally, result: tallyText(tally), ...(others.length ? { with: others.map((a) => a.area) } : {}) }];
   });
 
 /** Removes each area lock under the scour state whose holder is dead, so none waits for the next command on its area
@@ -89,7 +92,7 @@ export const guidedListIn = (cfg, root, runs = fixRunsIn(cfg), list = null, ruli
     } catch { return false; }
   };
   const served = list ? null : createServedLookup(cfg, root, runs);
-  const states = createStatesLookup(cfg, (area) => (list ? list.filter((l) => l.area === area) : [served(area)].filter(Boolean)), runs, rulings);
+  const states = createStatesLookup(cfg, (area) => (list ? list.filter((l) => l.area === area) : [served(area)].filter(Boolean)), runs, list ? rulings : rulingsUnder(cfg, root));
   return { runs: guidedRunsIn(cfg, runs, inMain, states), stale: staleLocksIn(cfg) };
 };
 
@@ -104,10 +107,10 @@ const whoOf = (h) => (!h ? '-' : h.session ? `session ${h.session.slice(0, 8)}` 
 export const guideListLines = ({ runs, stale }, now = Date.now()) => {
   if (!runs.length && !stale.length) return ['no guided runs open, and no stale locks'];
   const width = Math.max(4, ...runs.map((r) => r.area.length));
-  const tallies = runs.map((r) => (r.tally ? tallyText(r.tally) : ''));
-  const tallyWidth = Math.max(0, ...tallies.map((t) => t.length));
-  const lines = runs.map((r, i) => [
+  const tallyWidth = Math.max(0, ...runs.map((r) => r.result?.length ?? 0));
+  const lines = runs.map((r) => [
     String(r.run).padStart(4), r.area.padEnd(width), r.state.padEnd(18), ageOf(r.since, now).padStart(4),
+    ...(tallyWidth ? [(r.result ?? '').padEnd(tallyWidth)] : []),
     `${whoOf(r.holder)}${r.holder && !r.alive ? ' (dead)' : ''}`,
     ...(r.with ? [`with ${r.with.join(', ')}`] : []),
     (r.state === 'not landed' || r.state === 'left out') && r.landing ? `: ${r.landing}` : '',

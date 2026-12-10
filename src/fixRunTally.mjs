@@ -54,18 +54,31 @@ export const heldDefectsOf = (run, guidesOf = guidesIn) => areasOfRun(run).map((
   return { area: a, batches: guides.length, ids: [...new Set(guides.flatMap((g) => g.ids))] };
 });
 
-/** The tally of `held`'s defects (`heldDefectsOf`'s), each area's read through `statesOf` (`createStatesLookup`'s). */
-export const heldTallyOf = (held, statesOf) => tallyOf(held.flatMap(({ area, ids }) => {
-  const states = statesOf(area);
-  return ids.map((id) => states.get(id) ?? WAITING);
-}));
+/** The tally of fix run `run`'s held defects (`held`, `heldDefectsOf`'s), each area's read through `statesOf`
+ *  (`createStatesLookup`'s), with `later`: those whose state stands on a later run's word, which that run's row counts,
+ *  not this one. A closing with no run (a ruling, the registry) counts here as it stands. */
+export const heldTallyOf = (run, held, statesOf) => {
+  const current = [];
+  let later = 0;
+  for (const { area, ids } of held) {
+    const states = statesOf(area);
+    const own = area.run ?? run.n;
+    for (const id of ids) {
+      const s = states.get(id) ?? WAITING;
+      if (s.run !== null && s.run > own && s.run !== run.n) later++;
+      else current.push(s);
+    }
+  }
+  return { ...tallyOf(current), later };
+};
 
-/** The order a tally reads in: what needs nothing more first, what waits on someone last. */
-const ORDER = ['closed', 'landing', 'fixed', 'fixing', 'question', 'open'];
+/** The order a tally reads in: what needs nothing more first, what waits on someone last, what a later run took after. */
+const ORDER = ['closed', 'landing', 'fixed', 'fixing', 'question', 'open', 'later'];
+const WORDS = { later: 'taken by a later run' };
 
-/** A tally as terminal text, its non-zero states in `ORDER`: `5 closed, 8 fixed of 13`. */
+/** A tally as text, its non-zero counts in `ORDER`: `5 closed, 8 fixed of 13`. */
 export const tallyText = (tally) => {
-  const total = ORDER.reduce((n, k) => n + tally[k], 0);
-  const parts = ORDER.filter((k) => tally[k]).map((k) => `${tally[k]} ${k}`);
+  const total = ORDER.reduce((n, k) => n + (tally[k] ?? 0), 0);
+  const parts = ORDER.filter((k) => tally[k]).map((k) => `${tally[k]} ${WORDS[k] ?? k}`);
   return `${parts.join(', ') || 'none'} of ${total}`;
 };

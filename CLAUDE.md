@@ -322,6 +322,10 @@ weasel cutover.
     count already did, and one ruled `fix` that a fix run started after the ruling has since fixed (weasel: 56 dismissed,
     38 filed, and `svg.part4_5` D4 and D10, 2026-12-10); each defect's state served by `scour ls --json` (Task 3 of the
     one fix model, 2026-12-10).
+  - History's fix runs one row per run over all its areas, counted from its defects' states (`tally`, `result`), an
+    older run's row counting what a later run settled since as `later`, not as its own; the fix queue's rows carrying
+    their area's `tally` and `questions`; and `scour drive ls` printing each run's tally (weasel: 494 run rows for 725
+    area rows; queue order unchanged, 2026-12-10).
   Everything else stays at parity.
 - Never run a real round from here against a project without being asked: a run spends money and fast-forwards
   that project's `main`.

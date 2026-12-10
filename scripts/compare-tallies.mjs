@@ -37,6 +37,11 @@ if (argv.includes('--help') || argv.includes('-h')) {
   process.exit(0);
 }
 const VALUED = ['--config', '--root'];
+const bare = VALUED.find((flag) => argv.includes(flag) && (argv[argv.indexOf(flag) + 1] ?? '--').startsWith('--'));
+if (bare) {
+  console.error(`compare-tallies: ${bare} needs a value; usage: node scripts/compare-tallies.mjs [--config <file>] [--root <dir>]`);
+  process.exit(2);
+}
 const unknown = argv.filter((a, i) => !VALUED.includes(a) && !VALUED.includes(argv[i - 1]));
 if (unknown.length) {
   console.error(`compare-tallies: unknown argument ${unknown[0]}`);

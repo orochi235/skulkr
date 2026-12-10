@@ -278,11 +278,13 @@ export interface ScourHistoryRow {
   readonly defects?: number;
   /** A spot fix round's fixed defects; a fix run's row has its `tally` instead. */
   readonly fixed?: number;
-  /** Where a fix run's defects stand now, from the server's defect states. */
+  /** Where a fix run's defects stand now, from the server's defect states, and that as text (`5 closed, 8 fixed of 13`). */
   readonly tally?: DefectTally;
+  readonly result?: string;
 }
 
-/** How many defects stand in each state (the server's `tallyOf`), and of the closed, how many by each reason. */
+/** How many of a fix run's defects stand in each state (the server's `heldTallyOf`), of the closed, how many by each
+ *  reason, and `later`, those a later run's word settled since. */
 export interface DefectTally {
   readonly open: number;
   readonly fixing: number;
@@ -290,6 +292,7 @@ export interface DefectTally {
   readonly landing: number;
   readonly closed: number;
   readonly question: number;
+  readonly later: number;
   readonly closedBy: Readonly<Record<string, number>>;
 }
 

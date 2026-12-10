@@ -44,6 +44,30 @@ describe('one tally of defect states', () => {
     expect(queue.map((r: any) => [r.area, r.open, r.questions])).toEqual([['a', 1, 0], ['b', 1, 1]]);
   });
 
+  it("counts a defect a later run settled in that run's row, not the earlier run's that left it", () => {
+    const { cfg, root, git } = project(['a']);
+    const commit = git('rev-parse', 'main');
+    writeLedger(cfg, { area: 'a', commit, files: ['a/x.ts'], occasions: Array.from({ length: 10 }, (_, i) => ({ n: i + 1 })), defects: [1, 2, 3].map((k) => defect(k, 'a')) });
+    const run = (n: number, ids: string[], verdicts: object[]) => {
+      const dir = join(cfg.state, 'scour', `fix-${n}`);
+      mkdirSync(dir, { recursive: true });
+      writeFileSync(join(dir, 'record.json'), JSON.stringify({ run: n, started: `2026-12-10T0${n}:00:00Z`, finished: `2026-12-10T0${n}:30:00Z`, areas: [
+        { area: 'a', ledgerCommit: commit, batches: [{ n: 1, branch: `scour${n}-a-b1`, verify: { ok: true }, defects: ids.map((id) => ({ id })), verdicts }] },
+      ] }));
+    };
+    run(4, ['D1', 'D2', 'D3'], [verdict('D1', 'fixed'), verdict('D2', 'fixed'), verdict('D3', 'not fixed')]);
+    run(5, ['D3'], [verdict('D3', 'fixed')]);
+    writeFixQueue(cfg, ['a']);
+    const list = ledgerListOf(cfg, root);
+    const runs = fixRunsIn(cfg);
+    const rows = scourHistoryIn(cfg, list, runs, ledgerOf).filter((r: any) => r.kind === 'fix');
+    const byRun = new Map(rows.map((r: any) => [r.run, r]));
+    expect(byRun.get(4)).toMatchObject({ tally: { fixed: 2, open: 0, later: 1 }, result: '2 fixed, 1 taken by a later run of 3' });
+    expect(byRun.get(5)).toMatchObject({ tally: { fixed: 1, later: 0 }, result: '1 fixed of 1' });
+    const [queued] = fixQueueIn(cfg, list, runs);
+    expect(queued.tally.fixed).toBe(byRun.get(4).tally.fixed + byRun.get(5).tally.fixed);
+  });
+
   it("gives a guided run's drive ls row the same tally as its history row", () => {
     const { cfg, root } = twoAreaRun(true);
     const list = ledgerListOf(cfg, root);

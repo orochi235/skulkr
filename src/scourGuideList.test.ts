@@ -65,4 +65,13 @@ describe('skulkr scour drive ls', () => {
   it('says when nothing is open', () => {
     expect(guideListLines({ runs: [], stale: [] })).toEqual(['no guided runs open, and no stale locks']);
   });
+
+  it("prints each run's tally of its defects, padded to the widest", () => {
+    const now = Date.parse('2026-12-10T12:00:00Z');
+    const row = (run: number, result: string) => ({ run, area: 'src', state: 'fixing', since: '2026-12-10T11:00:00Z', holder: null, alive: false, result });
+    expect(guideListLines({ runs: [row(723, '5 closed, 8 fixed of 13'), row(724, '2 open of 2')], stale: [] }, now)).toEqual([
+      ' 723  src   fixing                1h  5 closed, 8 fixed of 13  -',
+      ' 724  src   fixing                1h  2 open of 2              -',
+    ]);
+  });
 });

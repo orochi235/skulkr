@@ -73,7 +73,7 @@ describe('fixEntryOf and scourHistoryOf', () => {
   it('tallies the states its defects stand in now, one waiting where no state names it', () => {
     const run = { n: 4, record: { area: 'x', batches: [{ defects: [{ id: 'D1' }, { id: 'D2' }, { id: 'D3' }] }] } };
     const states = new Map([['D1', { state: 'fixed' }], ['D2', { state: 'closed', reason: 'ruled fixed' }]]);
-    expect(fixEntryOf(run, () => states).tally).toEqual({ open: 1, fixing: 0, fixed: 1, landing: 0, closed: 1, question: 0, closedBy: { 'ruled fixed': 1 } });
+    expect(fixEntryOf(run, () => states).tally).toEqual({ open: 1, fixing: 0, fixed: 1, landing: 0, closed: 1, question: 0, later: 0, closedBy: { 'ruled fixed': 1 } });
   });
   it('gives a run over two areas one row, its areas together', () => {
     const run = { n: 5, dir: '/nowhere/fix-5', jobs: [], record: { started: at(0), areas: [
