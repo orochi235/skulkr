@@ -90,9 +90,9 @@ hand a background general-purpose subagent only "Read your brief at <path> and d
 - 540 (ui.components part5_1, part9_1, Properties.*): 17 of 20 fixed, Properties.rows D3 D5 ruled fixed on main,
   landing (`land-540.log`). Open for Mike: Properties.fields D35 (describe an auto value: allow a second mount, add a
   public text prop, or keep its children's text; the fixer's try failed `PropertyHelp.roots` and was reverted). The fifth;
-  open no more. 540's `--land` ran in the session that wrote this; if `scour drive ls --tenant weasel` still
-  lists it as open (`not landed`, `orphaned`), run `scour drive <first area> --land --tenant weasel` again from
-  `~/src/weasel` (ui.components.part5_1). A red verify is this chain's to fix.
+  open no more. **Not landed: its verify failed** 7 tests in `packages/ui/src/components/teardown.g-o.test.tsx` (log
+  under `~/.local/state/weasel-skulkr/scour/fix-540/jobs/ui.components.part5_1~b1/verify-guided-*/`). Fix it as 538's:
+  check `main`, take it up with `scour drive ui.components.part5_1 --tenant weasel`, fix, `--land` again.
 
 If a fixer's subagent is gone, its worktree's commits are on its branch: `scour drive <first area>` takes the group
 back up, and `scour drive ls --tenant weasel` shows what is open. A red verify: resume or re-brief a fixer with the
