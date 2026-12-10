@@ -321,21 +321,27 @@ weasel cutover.
   - the fix plan leaving out a defect the registry closed as declined, dismissed, duplicate, filed or moved, as every
     count already did, and one ruled `fix` that a fix run started after the ruling has since fixed (weasel: 56 dismissed,
     38 filed, and `svg.part4_5` D4 and D10, 2026-12-10); each defect's state served by `scour ls --json` (Task 3 of the
-    one fix model, 2026-12-10).
+    one fix model, 2026-12-10); and a `fixed` verdict from a batch no verify passed (not guided, with commits) open
+    again, in the plan and the served states (weasel: none of its 864 batches, read 2026-12-10).
   - History's fix runs one row per run over all its areas, counted from its defects' states (`tally`, `result`), an
     older run's row counting what a later run settled since as `later`, not as its own; the fix queue's rows carrying
     their area's `tally` and `questions`; and `scour drive ls` printing each run's tally (weasel: 494 run rows for 725
-    area rows; queue order unchanged, 2026-12-10).
+    area rows; queue order unchanged, 2026-12-10); a live fix row's `areaOpen` its tally's open, its run's unlanded
+    fixes no longer among them (2026-12-10).
   - a fix run's `stage` and `landingSince` written on its record by its landing, `landed` or `ended` as it ends, and
     read by the landing panel, the combining check and the train's `--land` wait in place of its log's text; a stage a
     dead process left mid-landing (not `fixing`, which a guided run between sessions holds with no lease), and an old
     record finished without landing, read as `ended`; a reland repair named on the panel while it runs; the committed
-    record copy carrying neither (docs/scour.md "The run's stage", 2026-12-10).
+    record copy carrying neither (docs/scour.md "The run's stage", 2026-12-10); a run `main` took read as `landed`
+    whatever stage its record holds (a stacked run a later landing carried, a stop after landing), a `--land` starting
+    at `verifying` with a fresh `landingSince`, and a landing's stage worn by the areas of its run, not its process
+    (2026-12-10).
   - the Scour page drawn from the served defect states and tallies (2026-12-10, one fix model Task 6): `scour ls --json`
     serving each ledger's `tally` beside its `states` (both null for a set-aside ledger) and History a run's `byArea`
     shares; the page's own derivation of a defect's state gone; a defect fixed on an unlanded branch counted apart from
     the open on the queue, map, hero and header (the fix queue's Fixed (unlanded) column) rather than as open; one live
-    row and one card per fix run over several areas, grouped by run rather than by a guided group's branch.
+    row and one card per fix run over several areas, grouped by run rather than by a guided group's branch; every count
+    of closed defects labeled Closed, and the header's fixes not yet landed a stat of their own.
   - cost to find and to fix kept apart (docs/scour.md "Guided groups", 2026-12-10, one fix model Task 7): each ledger's
     `cost` served (`fixUsd`, `perFound`, `perClosed`; finding stays `costUsd`) and each History run area's `usd` in
     `byArea`; the yield grid's fixing per defect over the defects the area's own runs closed, by landing or their own
