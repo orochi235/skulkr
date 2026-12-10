@@ -52,8 +52,13 @@
 .picked td,
 .picked th { background: color-mix(in srgb, var(--wzl-accent) 14%, transparent); }
 
-.grid .live td,
-.grid .live th { background: var(--wzl-secondary); color: var(--wzl-fg-inverse); }
+/* Painted 1px in from the row's edges, so the fill sits clear of the box without moving the text. */
+.grid .live > :is(td, th) {
+  background: linear-gradient(var(--wzl-secondary) 0 0) center / 100% calc(100% - 2px) no-repeat;
+  color: var(--wzl-fg-inverse);
+}
+.grid .live > :is(td, th):first-child { background-size: calc(100% - 1px) calc(100% - 2px); background-position: right center; }
+.grid .live > :is(td, th):last-child { background-size: calc(100% - 1px) calc(100% - 2px); background-position: left center; }
 
 .pick {
   padding: 0;
