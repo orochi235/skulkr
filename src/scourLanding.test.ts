@@ -65,7 +65,7 @@ describe('the landing a fix run leads', () => {
   it("reads each lane's area where its line names one, as a group's lanes on one branch do", () => {
     const lanes = landingOfLog(log('scour fix 7 on b at f5f5: landing only', 'land: scour7-group-b1, 3 commits from fix runs 7, onto main, for b',
       'land: scour7-group-b1, 3 commits from fix runs 7, onto main, for a'))?.lanes;
-    expect(lanes?.map((l) => [l.run, l.area])).toEqual([[7, 'b'], [7, 'a']]);
+    expect(lanes?.map((l: { run: number; area?: string }) => [l.run, l.area])).toEqual([[7, 'b'], [7, 'a']]);
   });
 
   it('is merging once its gate passes, and while it waits on the main checkout; back at the gate on a failure', () => {
