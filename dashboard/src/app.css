@@ -21,3 +21,6 @@ body { background: var(--wzl-surface); }
 
 /* A guided fix run, its fixer a Claude Code session: teal, also the topbar's open questions. */
 .app-theme { --sk-guided: #5eead4; }
+
+/* The part a guided group's areas share, in its card's title: yellow, deeper on light for contrast (the theme's warning is amber). */
+.app-theme { --sk-shared: light-dark(#a16207, #facc15); }
