@@ -26,7 +26,7 @@ import { isRecurrent } from './triageFields.mjs';
 import { carriedLandingsOf, fixLandingsOf, fixSpendOf } from './fixSpend.mjs';
 import { fixRunsIn, fixShelfOf, registryLinesIn, withRegistryFixes } from './scourFixStatus.mjs';
 import { rulingsOn, rulingsUnder } from './scourRulings.mjs';
-import { defectStatesOf } from './defectState.mjs';
+import { defectStatesOf, tallyOf } from './defectState.mjs';
 import { carriedLinksOf, ledgerKeyOf } from './scourCarried.mjs';
 
 /**
@@ -139,8 +139,8 @@ export const registeredIn = (cfg, root) => {
 
 /**
  * Every ledger in `cfg`'s state directory, summed up, by id; each landed one's defects with their registry lines from
- * `root`'s record, `running`, what a live scour process holding it is doing (`liveScourOf`), else null, and `states`,
- * each defect's state by id (`defectStatesOf`).
+ * `root`'s record, `running`, what a live scour process holding it is doing (`liveScourOf`), else null, `states`,
+ * each defect's state by id (`defectStatesOf`), and `tally`, theirs summed (`tallyOf`): both null for a set-aside ledger.
  */
 export const ledgerListOf = (cfg, root) => {
   const dir = scourStateDirOf(cfg);
@@ -159,7 +159,8 @@ export const ledgerListOf = (cfg, root) => {
     const running = liveScourOf(cfg, id);
     const shelf = id === ledger.area ? servedShelfOf(cfg, ledger, summary.defects, runs, running, rulings) : null;
     const listed = { ...summary, lastCommit: lastCommits[id] ?? null, running, fix: withRegistryFixes(shelf, summary.defects), fixSpend: fixSpendOf(runs, id), fixLandings: fixLandingsOf(runs, id, ledger.occasions), carriedLandings: carriedLandingsOf(runs, shelf?.statuses), experiment: experimentOf(cfg, id) };
-    return { ...listed, states: id === ledger.area ? Object.fromEntries(defectStatesOf(listed, runs)) : null };
+    const states = id === ledger.area ? defectStatesOf(listed, runs) : null;
+    return { ...listed, states: states && Object.fromEntries(states), tally: states && tallyOf(states.values()) };
   });
 };
 

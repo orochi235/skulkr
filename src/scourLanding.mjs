@@ -95,7 +95,7 @@ export const landingsIn = (cfg, list, runs = fixRunsIn(cfg)) => {
     const led = train?.pid === l.running.pid ? [train.leader, ...train.riders] : [];
     const log = (existsSync(path) ? landingOfLog(readFileSync(path, 'utf8').split('\n').filter(Boolean)) : null)
       ?? { line: null, at: null, steps: [], batch: null, lanes: [] };
-    const since = run.record?.landingSince ?? l.running.since;
+    const since = run.landingSince ?? l.running.since;
     const landing = { ...log, stage: run.stage, since, line: log.line ?? '' };
     for (const r of led) byBranch.set(r.branch, r.area);
     const lanes = landing.lanes.length ? landing.lanes

@@ -163,9 +163,12 @@ export const withSpotDefect = (r) => {
   return spotDefect ? { ...r, spotDefect } : r;
 };
 
+/** A tally with its text. */
+const withResult = (tally) => ({ tally, result: tallyText(tally) });
+
 /** A fix run (`fixRunsIn`'s) as one history row over all its areas: what it held, where those defects stand now
- *  (`tally`, `heldTallyOf`'s, each area's read through `statesOf`, `createStatesLookup`'s, and `result`, its text), and
- *  what it spent; `running` while its live fix process is this run. A landed run ends when `main` took it (`landedAt`), not when its process ended, which for a run
+ *  (`tally`, `heldTallyOf`'s, each area's read through `statesOf`, `createStatesLookup`'s, and `result`, its text), each
+ *  area's share of those where it holds several (`byArea`), and what it spent; `running` while its live fix process is this run. A landed run ends when `main` took it (`landedAt`), not when its process ended, which for a run
  *  riding another's landing, or one stopped and landed by hand, can be earlier. */
 export const fixEntryOf = (run, statesOf, running = false, guidesOf) => {
   const { n, record } = run;
@@ -184,6 +187,7 @@ export const fixEntryOf = (run, statesOf, running = false, guidesOf) => {
     defects: held.reduce((sum, h) => sum + h.ids.length, 0),
     tally,
     result: tallyText(tally),
+    ...(held.length > 1 ? { byArea: Object.fromEntries(held.map((h) => [h.area.area, withResult(heldTallyOf(run, [h], statesOf))])) } : {}),
     usd: areasOfRun(run).flatMap((a) => a.batches ?? []).reduce((sum, b) => sum + (b.costUsd ?? 0), 0),
     running,
   };

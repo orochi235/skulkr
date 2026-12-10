@@ -42,6 +42,12 @@ describe('one tally of defect states', () => {
     expect(rows[0].tally).toMatchObject({ open: 1, fixing: 0, fixed: 3, landing: 0, closed: 1, question: 1, closedBy: { dismissed: 1 } });
     for (const key of ['open', 'fixing', 'fixed', 'landing', 'closed', 'question']) expect(sum(key)).toBe(rows[0].tally[key]);
     expect(queue.map((r: any) => [r.area, r.open, r.questions])).toEqual([['a', 1, 0], ['b', 1, 1]]);
+    // Each area's ledger serves its tally, and the run's row each area's share, which the page shows as they come.
+    for (const r of queue) {
+      expect(list.find((l: any) => l.id === r.area).tally).toEqual(r.tally);
+      expect(rows[0].byArea[r.area].tally).toMatchObject(r.tally);
+    }
+    expect(rows[0].byArea.b.result).toBe('1 closed, 1 fixed, 1 question of 3');
   });
 
   it("counts a defect a later run settled in that run's row, not the earlier run's that left it", () => {

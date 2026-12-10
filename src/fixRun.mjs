@@ -14,7 +14,7 @@ import { scourStateDirOf } from './scourPaths.mjs';
  * for an old group's member, which keeps its own.
  * @typedef {{ area: string, ledgerCommit: string | null, size: number | null, batches: any[], landing: string | null, run: number, dir: string }} FixRunArea
  * @typedef {{ n: number, dir: string, guided: boolean, spot: boolean, started: string, finished: string | null, landedAt: string | null,
- *   landing: string | null, stage: string, branch: string | null, base: string | null, areas: FixRunArea[], jobs: string[] }} FixRun
+ *   landing: string | null, stage: string, landingSince: string | null, branch: string | null, base: string | null, areas: FixRunArea[], jobs: string[] }} FixRun
  */
 
 /**
@@ -130,7 +130,7 @@ export const fixRunOf = (dir, n, prepare = (r) => r) => {
   return {
     n, dir, record, jobs,
     guided: Boolean(record?.guided), spot: Boolean(record?.spot), started, finished: record?.finished ?? null,
-    landedAt: record?.landedAt ?? null, landing: record?.landing ?? null, stage: stageOf(record),
+    landedAt: record?.landedAt ?? null, landing: record?.landing ?? null, stage: stageOf(record), landingSince: record?.landingSince ?? null,
     branch: areas.flatMap((a) => a.batches).map((b) => b.branch).filter(Boolean).at(-1) ?? null, base: record?.commit ?? null,
     areas,
   };
