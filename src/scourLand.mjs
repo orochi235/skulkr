@@ -242,7 +242,7 @@ const landBranches = async ({ ctx, cfg, root, lanes, runs, say, onGate }) => {
   // A guided group lands one branch for several areas: it merges once, and each area records its own runs.
   const merging = read.filter((r, i) => read.findIndex((x) => x.branch === r.branch) === i);
   const results = merging.map(({ id, fixCommits }) => ({ id, fixCommits }));
-  for (const r of read) say(`land: ${r.branch}, ${r.fixCommits.length} commits from fix runs ${r.carried.join(', ')}, onto ${main}`);
+  for (const r of read) say(`land: ${r.branch}, ${r.fixCommits.length} commits from fix runs ${r.carried.join(', ')}, onto ${main}, for ${r.area}`);
   const label = read.map((r) => `scour fix ${r.carried.join(', ')} on ${r.area}`).join('; ');
   const report = await batchAndTest({
     cfg: scour, root, git, round, rounds: merging.map((r) => r.round), commit, date: new Date().toISOString().slice(0, 10), nightDir: ctx.nightDir,

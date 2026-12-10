@@ -15,10 +15,10 @@ Open work on skulkr. Each entry says when it closes.
   hand. Closes when the registry places a bare trailer by the area holding the commit's changed files, or a commit hook
   refuses one.
 
-- [ ] (P2) A guided group's member is still a plain fix run to `scour fix` (2026-12-07, found building groups,
-  `src/scourGuideGroup.mjs`): `scour fix <member> --land` lands that area alone, and after a failed group landing a new
-  `scour fix <member>` stacks on the group branch, carrying the other areas' fixes into its own. Closes when `scour fix`
-  on a member refuses or acts on the whole group.
+- [ ] (P2) A guided group's area is still a plain area to `scour fix` (2026-12-07, found building groups,
+  `src/scourGuideGroup.mjs`): after a failed group landing a new `scour fix <area>` stacks on the group branch, carrying
+  the other areas' fixes into its own. (`scour fix <area> --land` refuses since 2026-12-10, pointing at
+  `scour drive <N> --land`.) Closes when `scour fix` on a group's area refuses or acts on the whole group.
 
 - [ ] (P3) An eject from a guided group's landing is credited to its lead area only (2026-12-07,
   `src/scourGuideGroup.mjs`). Closes when the eject names the member whose defect the ejected commit carries.

@@ -197,8 +197,11 @@ const relandFix = (cfg, runner, root, id, args, say) => {
   const runs = fixRunsIn(cfg);
   const newest = stackBranchFor(cfg, root, id, runs);
   if (!newest) throw new Error(`${id} has no unlanded fix branch`);
-  const own = runs.flatMap(areasOfRun).find((a) => a.area === id && a.batches.some((b) => b.branch === newest));
-  if (!own) throw new Error(`no fix run on record made ${newest}`);
+  const run = runs.find((r) => areasOfRun(r).some((a) => a.area === id && a.batches.some((b) => b.branch === newest)));
+  if (!run) throw new Error(`no fix run on record made ${newest}`);
+  // A group's branch carries every area's fixes, so only the group's own landing records and releases them all.
+  if (areasOfRun(run).length > 1) throw new Error(`${newest} is guided group fix ${run.n}'s; \`skulkr scour drive ${run.n} --land\` lands every area of it`);
+  const own = areasOfRun(run).find((a) => a.area === id);
   return landFixRun(cfg, runner, root, id, { n: own.run, dir: own.dir }, args, say, { again: true });
 };
 

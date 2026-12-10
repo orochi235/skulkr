@@ -23,7 +23,7 @@ export const leaseBatchesOf = (run, guide) => readJson(join(run.dir, PLANNED))?.
 
 /** Writes batch `b` (`{ n, defects }`, each defect with its `files`) of guided run `run` on `id`: its defects file, its
  *  `GUIDED` record over `branch` from `base` in worktree `tree`, and its log's first line. Answers the record. A guided
- *  group's member (`group`, its members' `{ run, area }`) carries `group`, its defects file opening with `head`. */
+ *  group's area carries `group`, its areas' ids, read only as a flag, its defects file opening with `head`. */
 export const writeGuideBatch = (cfg, run, id, b, { aliases, branch, base, tree, root, first, group = null, head = '' }) => {
   const guide = { area: id, aliases, n: b.n, ids: b.defects.map((d) => d.id), branch, base, tree, root, defects: b.defects.map((d) => ({ id: d.id, recurrent: d.recurrent, files: d.files })), ...(group ? { group } : {}) };
   const dir = jobDirOf(run, id, b.n);

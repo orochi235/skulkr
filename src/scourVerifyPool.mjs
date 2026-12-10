@@ -75,7 +75,7 @@ export const nearDoneIn = (cfg, except = new Set()) => {
   return [...new Set(readdirSync(state).flatMap((id) => {
     const live = liveScourOf(cfg, id, 0);
     if (live?.does !== 'fix' || !live.run) return [];
-    const runDir = join(state, `fix-${live.run}`);
+    const { runDir } = live;
     if (except.has(runDir)) return [];
     const jobs = join(runDir, 'jobs');
     if (!existsSync(jobs)) return [];

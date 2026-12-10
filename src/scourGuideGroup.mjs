@@ -147,7 +147,8 @@ export const landGroup = async (cfg, runner, root, open, args, say, env) => {
   const recorded = members.map((m) => recordGuideBatch({ dir: m.dir, record: readJson(join(m.dir, 'record.json')), guide: m.guide }, { cfg, agent: args.agent, env }));
   splitCost(members, recorded);
   const { guide } = open;
-  const [lead] = members.filter((m) => m.dir === open.dir);
+  // The lead lands through its own record: the run's, or with an old group's lowest member gone, the first left.
+  const lead = members.find((m) => m.dir === open.dir) ?? members[0];
   if (recorded[0].commits.length === 0) throw new Error(`${guide.branch} has no commits; \`skulkr scour halt ${open.n}\` drops the group`);
   members.forEach((m, i) => {
     const v = recorded[i].verdicts;
@@ -195,7 +196,7 @@ export const landGroup = async (cfg, runner, root, open, args, say, env) => {
       }
     },
   };
-  const land = () => landFixRun(cfg, runner, root, lead.area, { n: open.n, dir: lead.dir }, args, say, { again: Boolean(open.record.finished), group: hooks });
+  const land = () => landFixRun(cfg, runner, root, lead.area, { n: lead.run, dir: lead.dir }, args, say, { again: Boolean(open.record.finished), group: hooks });
   // Each other area's ledger held as the lead's is, so the Scour page shows it landing and nothing starts on it meanwhile.
   const held = others.reduceRight((work, m) => () => withLedgerHeld(cfg, m.area, { about: { does: 'fix', max: 1, jobs: `fix-${m.run}`, landing: true, guided: true } }, work), land);
   return held();

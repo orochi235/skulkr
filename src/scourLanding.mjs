@@ -14,7 +14,7 @@ import { runsIn } from './scourLand.mjs';
 import { trainOf } from './scourTrain.mjs';
 import { areasOfRun } from './fixRun.mjs';
 
-const LANE = /^land: (\S+), (\d+) commits from fix runs ([\d, ]+), onto /;
+const LANE = /^land: (\S+), (\d+) commits from fix runs ([\d, ]+), onto [^\s,]+(?:, for (\S+))?/;
 const JOINS = /^train: (\S+) joins (\S+)'s landing/;
 const ALONE = /^train: .*; landing alone$/;
 const BATCH = /committed on (batch\/\S+) at /;
@@ -90,7 +90,7 @@ export const landingOfLog = (lines) => {
     batch: tail.map((l) => BATCH.exec(l.text)?.[1]).filter(Boolean).at(-1) ?? null,
     lanes: tail.flatMap((l) => {
       const m = LANE.exec(l.text);
-      return m ? [{ branch: m[1], run: Number(m[3].split(',')[0]), commits: Number(m[2]), out: outOf(m[1]) }] : [];
+      return m ? [{ branch: m[1], run: Number(m[3].split(',')[0]), commits: Number(m[2]), out: outOf(m[1]), ...(m[4] ? { area: m[4] } : {}) }] : [];
     }),
   };
 };
@@ -105,9 +105,8 @@ export const landingsIn = (cfg, list) => {
   const train = trainOf(cfg);
   const former = formerIdsIn(cfg, cfg.root);
   const byBranch = new Map();
-  // A lane's run names its area; a guided group's run lands one lane per area, each taking the next of the run's areas.
-  const byRun = new Map();
-  for (const l of list) if (l.running?.run != null) byRun.set(l.running.run, [...(byRun.get(l.running.run) ?? []), l.area]);
+  // A lane names its area; a line from before lanes did is read by its run, which names one area.
+  const byRun = new Map(list.filter((l) => l.running?.run != null).map((l) => [l.running.run, l.area]));
   const found = list.filter((l) => l.running?.does === 'fix').flatMap((l) => {
     const path = scourLogOf(cfg, l.id);
     const led = train?.pid === l.running.pid ? [train.leader, ...train.riders] : [];
@@ -119,7 +118,7 @@ export const landingsIn = (cfg, list) => {
       : led.length ? led.map((r) => ({ branch: r.branch, commits: null })) : [];
     const run = l.running.run ?? null;
     const repairs = run === null ? [] : repairsIn(join(scourStateDirOf(cfg), `fix-${run}`, 'jobs'), landing, former);
-    return [{ ...landing, repairs, area: l.area, run, pid: l.running.pid, lanes: lanes.map((x, k) => ({ ...x, area: byRun.get(x.run)?.[lanes.slice(0, k).filter((y) => y.run === x.run).length] ?? byBranch.get(x.branch) ?? areaOfBranch(x.branch, former) })) }];
+    return [{ ...landing, repairs, area: l.area, run, pid: l.running.pid, lanes: lanes.map((x) => ({ ...x, area: x.area ?? byRun.get(x.run) ?? byBranch.get(x.branch) ?? areaOfBranch(x.branch, former) })) }];
   });
   return oneLandingPerProcess(found).sort((a, b) => b.since.localeCompare(a.since));
 };

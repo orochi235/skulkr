@@ -132,12 +132,14 @@ describe('skulkr scour drive <area> <area>…', () => {
   });
 
   it('leaves every member open when the landing goes red, taken back up whole by any member and landed again', async () => {
-    const { cfg, guide, commit, record } = groupable();
+    const { cfg, root, guide, commit, record } = groupable();
     const { r } = await guide('src', 'lib');
     commit(r.guide.tree, 'a.ts', 'fix src one\n\nDefect: src D1');
     Object.assign(cfg.gate, { command: ['false'] });
     await guide('src', '--land');
     expect(record(1).landing).toMatch(/^left out: /);
+    // A plain fix landing of one area would mark the shared run landed for an area it never released.
+    await expect(saturateCommand(cfg, fixingRunner().runner, root, ['fix', 'lib', '--land'], () => {}, { env })).rejects.toThrow("is guided group fix 1's; `skulkr scour drive 1 --land`");
     expect(openGuidedRunOf(cfg, 'src')).not.toBeNull();
     expect(openGuidedRunOf(cfg, 'lib')).not.toBeNull();
     const { said } = await guide('lib');
@@ -226,6 +228,9 @@ describe('a guided group as one fix run', () => {
     expect(fixRunsIn(cfg).map((r) => [r.n, r.areas!.map((a) => a.area)])).toEqual([[1, three]]);
     const { said: listed } = await guide('ls');
     expect(listed.filter((l) => /fixing|orphaned/.test(l))).toEqual([expect.stringMatching(/^\s+1\s+src\s.*with lib, app$/)]);
+    // Taken up, each old member holds its own run, which the Scour page reads as the group's one run.
+    await guide('lib');
+    for (const area of three) expect(liveScourOf(cfg, area)).toMatchObject({ run: 1, guided: true });
     await guide('lib', '--land');
     for (const [run, fixed] of [[1, ['D1']], [2, []], [3, ['D2']]] as const) {
       const rec = record(run);

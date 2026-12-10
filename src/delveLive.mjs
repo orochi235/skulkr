@@ -14,7 +14,8 @@ import { lineTextOf, loggedFindings } from './progress.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
 import { fixLogTextIn, guidedCommittedAtIn } from './scourGuideLog.mjs';
 import { openBatchCostOf } from './guidedCost.mjs';
-import { areaOf, areasOfRecord } from './fixRun.mjs';
+import { areaOf, areasOfRecord, runNumbered } from './fixRun.mjs';
+import { fixRunsIn } from './scourFixStatus.mjs';
 
 /** The scour process's own log in a ledger's directory, started over by each process that holds the ledger. */
 export const scourLogOf = (cfg, area) => join(ledgerDirOf(cfg, area), 'scour.log');
@@ -130,6 +131,13 @@ const fixJobsIn = (runDir, record, id) => {
     .map((j) => ({ ...verifyingOf(j), key: j.key.replace(/^.*~/, '') })).filter((j) => !done.has(j.key));
 };
 
+/** The fix run a lease's `fix-<N>` names, null for none: an old group's member, whose record names its group, as the
+ *  run `fixRunsIn` folds it into. */
+const runOfLease = (cfg, lease, record) => {
+  const n = Number(/^fix-(\d+)$/.exec(lease.jobs ?? '')?.[1]) || null;
+  return n && Array.isArray(record?.group) ? runNumbered(fixRunsIn(cfg), n)?.n ?? n : n;
+};
+
 /** The batches a fix run canceled after them ended with on area `id`, null for any other. */
 const haltedAtOf = (record, id) => (record?.halted ? areaOf(record, id)?.batches.length ?? 0 : null);
 
@@ -214,7 +222,9 @@ export const liveScourOf = (cfg, id, n = 8) => {
     halted: isHalted(cfg, id),
     batches: lease.batches ?? null,
     // A fix run's lease names its run directory, `fix-<N>`; its branches are `<prefix><N>-…` (`scour59`).
-    run: Number(/^fix-(\d+)$/.exec(lease.jobs ?? '')?.[1]) || null,
+    run: runOfLease(cfg, lease, record),
+    // Where the area's record and jobs live: an old group's member keeps its own run directory.
+    runDir: lease.jobs ? join(scourStateDirOf(cfg), lease.jobs) : null,
     // A fix run's spend on the batches back so far (a batch's cost is known once it ends); null for a delve.
     spentUsd: lease.jobs ? spentOf(record, id, Boolean(lease.guided), lease.guided ? openBatchCostOf(cfg, join(scourStateDirOf(cfg), lease.jobs), id, record) : null) : null,
     jobs,
