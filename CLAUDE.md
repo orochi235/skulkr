@@ -314,6 +314,8 @@ weasel cutover.
     counts it, as Chao2 does (Mike: "you decide for each case", 2026-12-09).
   - a guided run or group taking its areas off the fix queue as it opens, as a fix run does, so an area it fixed whole
     no longer lingers there with nothing open (2026-12-09).
+  - the fix queue's `blocking` defects, and so a row's spot mark, leaving out a defect a fix run, hand fix or registry line has
+    fixed, not only one a ruling closed (2026-12-09).
   Everything else stays at parity.
 - Never run a real round from here against a project without being asked: a run spends money and fast-forwards
   that project's `main`.

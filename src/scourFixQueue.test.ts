@@ -22,6 +22,16 @@ describe('the fix queue', () => {
     expect(withDropped(['a', 'b', 'c'], ['b', 'x'])).toEqual(['a', 'c']);
   });
 
+  it('lists as blocking only the defects still open, not one a fix outside its runs has fixed', () => {
+    const { cfg, git } = project();
+    const passes = [1, 2, 3, 4, 5];
+    writeLedger(cfg, { area: 'src', commit: git('rev-parse', 'HEAD'), files: ['src/x.ts'], occasions: passes.map((n) => ({ n, source: 'claude', kind: 'review' })),
+      defects: ['D1', 'D2'].map((id) => ({ id, claim: id, where: 'src/x.ts:1', sightings: passes })) });
+    writeFixQueue(cfg, ['src']);
+    const listed = [{ id: 'src', area: 'src', defects: [{ id: 'D1', registry: { status: 'fixed' } }, { id: 'D2' }] }];
+    expect(fixQueueIn(cfg, listed, [])[0].blocking).toEqual(['D2']);
+  });
+
   it('never takes an area tiered off from the queue', () => {
     const { cfg } = project();
     writeFixQueue(cfg, ['src', 'docs']);

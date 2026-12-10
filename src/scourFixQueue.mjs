@@ -200,7 +200,7 @@ export const fixQueueIn = (cfg, list, runs = fixRunsIn(cfg), rulings = []) => {
   const cycled = cycledIn(runs);
   // Priority first, then the queue's own order (README "Tiers"); a bump still goes ahead of both.
   const queued = withBumpsFirst(byFixFirst([...work.keys()], (id) => work.get(id) && { ...work.get(id), complete: complete(id), cycled: cycled.has(id) }, cfg.saturate.fixFirstMin).sort((a, b) => byLevel(tier(a), tier(b))), bumpsOf(cfg).fix)
-    .map((id) => ({ area: id, running: false, ...spotFieldsFor(cfg, id, work.get(id)?.open), blocking: blockingIn(cfg, id, rulings), done: 0, complete: complete(id), cycled: cycled.has(id), ...(work.get(id) ?? { open: null, batches: null }) }));
+    .map((id) => ({ area: id, running: false, ...spotFieldsFor(cfg, id, work.get(id)?.open), blocking: blockingIn(cfg, id, runs, elsewhere(id), rulings), done: 0, complete: complete(id), cycled: cycled.has(id), ...(work.get(id) ?? { open: null, batches: null }) }));
   return [...running, ...withRunFirst(queued, cutOf(cfg, 'fix'))];
 };
 
@@ -216,11 +216,14 @@ const spotFieldsFor = (cfg, area, open) => {
   return id ? { spot: true, spotDefect: id } : {};
 };
 
-/** The ids of the defects holding `area` at `saturate.stopSeen` that no ruling in `rulings` has closed, most-seen first:
- *  what clears its spot mark. */
-const blockingIn = (cfg, area, rulings) => {
+/** The ids of the defects holding `area` at `saturate.stopSeen` still open (`openTestFor`'s, over `runs`, `fixedElsewhere`
+ *  and `rulings`), most-seen first: what clears its spot mark. */
+const blockingIn = (cfg, area, runs, fixedElsewhere, rulings) => {
   const ledger = ledgerOf(cfg, area);
-  return ledger ? blockingOf(ledger, cfg.saturate.stopSeen, ruledOutIn(rulingsOn(ledger, rulings))).map((b) => b.id) : [];
+  if (!ledger) return [];
+  const open = openTestFor(ledger, runs, fixedElsewhere, rulings);
+  const byId = new Map(ledger.defects.map((d) => [d.id, d]));
+  return blockingOf(ledger, cfg.saturate.stopSeen, ruledOutIn(rulingsOn(ledger, rulings))).map((b) => b.id).filter((id) => open(byId.get(id)));
 };
 
 /** The areas a live fix run holds now. */
