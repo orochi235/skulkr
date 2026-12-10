@@ -10,12 +10,34 @@ On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. **First, from `~/sr
 Commit each verified change on `main` without asking (Mike, 2026-11-27). Other sessions (skulkr-ba, skulkr-af) work
 in this checkout: stage by file, never a directory.
 
-## Five more drives (2026-12-10 ~15:00, kouhai t-1113)
+## One fix model: build it (2026-12-10 ~16:30, kouhai t-1114)
 
-Mike: "let's do 5 more drives". Fixing: 710 (renderer.*), 717 (routing.*). Next: theme.dtcg/prefs/themes by
-`hybrid.mjs --open` (the last small-area group), then two 13-defect areas by `open.sh <area>` (labkit.controls.controlBar,
-renderer.draw.text). Briefs and land logs in `/private/tmp/claude-501/s/912143520964/scratchpad/`. Settle t-1113 when the
-fifth lands.
+Mike, word for word, ~15:30: "can we rework fix ids so that one id can contain more than one area and each drive gets a
+single id? i especially want this in the ui but would rather it be consistent throughout than translate it at the last
+mile"; ~16:00: "in general, we're not doing a good job of keeping state consistent across the app. job 723 says 8 open 5
+fixed, history says 13/13, and the landing pane is confusing. we need to clean up the model so these things agree
+automatically"; "i also want to do a better job separately tracking cost to detect and fix defects"; then "go" on the
+design, and "subagents. handoff first".
+
+**The plan:** `docs/superpowers/plans/2026-12-10-one-fix-model.md`, unbuilt. Run it with superpowers:subagent-driven-development
+(Mike's pick), in a worktree (EnterWorktree, say so in chat). Decisions made in conversation, all in the plan: old records
+are folded on read, never rewritten; unlanded fixes get their own softer "Fixed (unlanded)" column; branch names stay as
+they are. Merge to `main` only while no weasel landing runs. The number it moves: surfaces agreeing; Task 4's
+`scripts/compare-tallies.mjs` is the check.
+
+Also this session: `scourLanding.mjs` reads a post-gate `batch: … not testing again` and the fast-forward as `merging`
+(64ec10d). Mike asked about the queue's Fixed column sorting as text; the live page sorted it numerically (checked all 460
+delve rows and the fix queue). The only disorder was the live runs pinned unsorted at the fix queue's top. Unanswered: was
+that what he saw?
+
+## Five more drives (2026-12-10, kouhai t-1113)
+
+Mike: "let's do 5 more drives". In weasel `main`: 717 routing (89fbfcaca8), 710 renderer (432cf0d9dc), 720 theme
+(4474f880cb). Landing under `nohup`, logs `/private/tmp/claude-501/s/912143520964/scratchpad/land-<N>.log`: 723
+labkit.controls.controlBar, 724 renderer.draw.text. Check them (done at a `land: main …` line; a red verify goes back to a
+fixer with its `verify.log`, then `skulkr scour drive <area> --land --tenant weasel` from `~/src/weasel`), then settle
+t-1113. Open calls are in weasel `docs/unruled.md` (86808a6fa8, af313a9cbc, e8ef4fcf65); 710's parity tolerance raise is
+in its own commit (403a4ed447).
 
 ## Five more hybrid drives (2026-12-10, kouhai t-1109 settled): all landed
 
