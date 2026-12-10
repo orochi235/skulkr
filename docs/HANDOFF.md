@@ -82,13 +82,17 @@ hand a background general-purpose subagent only "Read your brief at <path> and d
   Open for Mike, in weasel `docs/unruled.md`: part3 D35 (should `Dialog` take a `header` prop), part3 D37 (should
   `DialogProps` take `aria-describedby`/`aria-labelledby`), part7 D2 (does `mute` hide visible text from screen readers),
   part7 D13 (a prop so a handle knows an ancestor handles Alt+Arrow).
-- 538 (ui.components part2_3, part4_3): 19 of 19 fixed, landing (`land-538.log`).
+- 538 (ui.components part2_3, part4_3): 19 of 19 fixed. **Not landed: its verify failed** one browser test,
+  `packages/prefs-editor/src/PrefSchemaEditor/PrefSchemaEditor.index.browser.test.tsx` (log under
+  `~/.local/state/weasel-skulkr/scour/fix-538/jobs/ui.components.part2_3~b1/verify-guided-*/`). Next action: read the
+  failure, check whether `main` fails it too (flaky or not this branch's), fix on the branch in its worktree after
+  `scour drive ui.components.part2_3 --tenant weasel`, then `--land` again.
 - 540 (ui.components part5_1, part9_1, Properties.*): 17 of 20 fixed, Properties.rows D3 D5 ruled fixed on main,
   landing (`land-540.log`). Open for Mike: Properties.fields D35 (describe an auto value: allow a second mount, add a
   public text prop, or keep its children's text; the fixer's try failed `PropertyHelp.roots` and was reverted). The fifth;
-  open no more. 538's and 540's `--land` ran in the session that wrote this; if `scour drive ls --tenant weasel` still
-  lists either as open (`not landed`, `orphaned`), run `scour drive <first area> --land --tenant weasel` again from
-  `~/src/weasel` (538: ui.components.part2_3, 540: ui.components.part5_1). A red verify is this chain's to fix.
+  open no more. 540's `--land` ran in the session that wrote this; if `scour drive ls --tenant weasel` still
+  lists it as open (`not landed`, `orphaned`), run `scour drive <first area> --land --tenant weasel` again from
+  `~/src/weasel` (ui.components.part5_1). A red verify is this chain's to fix.
 
 If a fixer's subagent is gone, its worktree's commits are on its branch: `scour drive <first area>` takes the group
 back up, and `scour drive ls --tenant weasel` shows what is open. A red verify: resume or re-brief a fixer with the
