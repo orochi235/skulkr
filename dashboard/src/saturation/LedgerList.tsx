@@ -33,8 +33,8 @@ const treeNodeOf = (n: LedgerTreeNode): TreeNode => ({
   trailing: (
     <span className={`${s.figures} ${s.values}${n.children.length ? '' : ` ${s.leaf}`}`}>
       <span className={`${s.open} ${toneClassOf('found')}`}>{n.ledgers === 0 ? '–' : n.open || ''}</span>
-      <span className={`${s.fixed} ${toneClassOf('fixed')}`}>{n.ledgers === 0 ? '–' : n.fixed || ''}</span>
       <span className={s.unseen}>{estimate(n.unseen, 0)}</span>
+      <span className={`${s.fixed} ${toneClassOf('fixed')}`}>{n.ledgers === 0 ? '–' : n.fixed || ''}</span>
     </span>
   ),
   ...(n.children.length ? { children: n.children.map(treeNodeOf) } : {}),
@@ -78,8 +78,8 @@ export function LedgerList({ ledgers, areas, picked, onPick }: {
           <span>Area</span>
           <span className={s.figures}>
             <HeadGlyph glyph={STAT_GLYPH.open} label="Open" tone="found" className={s.open} />
-            <HeadGlyph glyph={STAT_GLYPH.fixed} label="Fixed" tone="fixed" className={s.fixed} />
             <span className={s.unseen}>Unseen</span>
+            <HeadGlyph glyph={STAT_GLYPH.fixed} label="Fixed" tone="fixed" className={s.fixed} />
           </span>
         </div>
         <Tree
