@@ -17,8 +17,8 @@ export type SaturationState =
 /** The listing's `bumps`, each queue's bumped areas; none for a queue it leaves out. */
 const bumpsIn = (raw: unknown): QueueBumps => {
   const ids = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
-  const b = (raw && typeof raw === 'object' ? raw : {}) as { delve?: unknown; fix?: unknown; spot?: unknown; kept?: { delve?: unknown; fix?: unknown } };
-  return { delve: ids(b.delve), fix: ids(b.fix), spot: ids(b.spot), kept: { delve: ids(b.kept?.delve), fix: ids(b.kept?.fix) } };
+  const b = (raw && typeof raw === 'object' ? raw : {}) as { delve?: unknown; fix?: unknown; kept?: { delve?: unknown; fix?: unknown } };
+  return { delve: ids(b.delve), fix: ids(b.fix), kept: { delve: ids(b.kept?.delve), fix: ids(b.kept?.fix) } };
 };
 
 export const SATURATION_POLL_MS = 30_000;
