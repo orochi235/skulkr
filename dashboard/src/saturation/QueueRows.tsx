@@ -10,7 +10,7 @@ import s from './ScourQueue.module.css';
 export type OrderQueue = (head: readonly string[], keep?: readonly string[]) => Promise<void>;
 
 /** A queue column: its id, its word, whether it holds figures, the icon its head shows in place of the word, the
- *  top bar's tone for the count it holds, and a control its head shows in place of a sort button (`head`). */
+ *  top bar's tone for the count it holds, and a control its head shows beside a bare sort arrow (`head`). */
 export type QueueColumn = { id: string; label: string; num?: boolean; glyph?: Parameters<typeof icon>[0]; tone?: StatTone; head?: ReactNode };
 
 /** A queue's column heads, every one but the place column a sort button cycling ascending, descending and the
@@ -22,17 +22,17 @@ export function QueueHead({ columns, sort, onSort }: {
     <div className={`${s.cells} ${s.columns}`}>
       <span />
       {columns.map((c) => {
-        if (c.head) return <span key={c.id} className={s.num}>{c.head}</span>;
         const dir = sort?.column === c.id ? sort.dir : null;
-        return (
-          <button key={c.id} type="button" className={`${s.sort}${c.num ? ` ${s.num}` : ''}${dir ? ` ${s.sorted}` : ''}`}
+        const button = (
+          <button key={c.id} type="button" className={`${s.sort}${c.num && !c.head ? ` ${s.num}` : ''}${dir ? ` ${s.sorted}` : ''}`}
             aria-sort={dir === 'asc' ? 'ascending' : dir === 'desc' ? 'descending' : 'none'}
-            aria-label={c.glyph ? c.label : undefined}
+            aria-label={c.glyph || c.head ? c.label : undefined}
             title={`${c.glyph ? `${c.label} · ` : ''}${dir !== null && dir !== firstDirOf(Boolean(c.num)) ? 'Back to queue order' : `Sort by ${c.label.toLowerCase()}`}`}
             onClick={() => onSort(nextSort(sort, c.id, Boolean(c.num)))}>
-            {dir === 'asc' ? '↑ ' : dir === 'desc' ? '↓ ' : ''}{c.glyph ? <Icon name={icon(c.glyph)} size={12} className={c.tone ? `${s.headGlyph} ${toneClassOf(c.tone)}` : s.headGlyph} /> : c.label}
+            {c.head ? (dir === 'asc' ? '↑' : dir === 'desc' ? '↓' : '↕') : <>{dir === 'asc' ? '↑ ' : dir === 'desc' ? '↓ ' : ''}{c.glyph ? <Icon name={icon(c.glyph)} size={12} className={c.tone ? `${s.headGlyph} ${toneClassOf(c.tone)}` : s.headGlyph} /> : c.label}</>}
           </button>
         );
+        return c.head ? <span key={c.id} className={`${s.num} ${s.headMenu}`}>{button}{c.head}</span> : button;
       })}
     </div>
   );

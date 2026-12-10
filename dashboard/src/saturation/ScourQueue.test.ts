@@ -48,8 +48,9 @@ describe('the Split mode', () => {
 describe('the Delve list figures', () => {
   const ledger = { counts: { open: 4 }, nextNew: 0.25, unseen: 1.5, distinct: 9 } as unknown as ListedLedger;
 
-  it('sorts by open defects, not every defect found, and by the chance and the estimate left', () => {
-    expect(['open', 'chance', 'left', 'area'].map((c) => delveFigureOf(ledger, c))).toEqual([4, 0.25, 1.5, undefined]);
+  it('sorts by open defects, not every defect found, and by the chosen metric, the chance by default', () => {
+    expect(['open', 'metric', 'area'].map((c) => delveFigureOf(ledger, c))).toEqual([4, 0.25, undefined]);
+    expect(delveFigureOf(ledger, 'metric', 'left')).toBe(1.5);
     expect(delveFigureOf(undefined, 'open')).toBeUndefined();
   });
 });

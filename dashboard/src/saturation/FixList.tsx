@@ -10,7 +10,7 @@ import { RunTag } from './RunTag';
 import type { FixQueueRow, ListedLedger } from './saturation.types';
 import { BumpMark, ExperimentMark, StatusMarks, fixingCellsOf } from './queueMarks';
 import { useQueueCut, type RunAreas } from './useQueueCut';
-import { DEFAULT_FIX_METRIC, FixMetricHead, fixMetricText, useFixMetricColor } from './fixMetric';
+import { DEFAULT_FIX_METRIC, QueueMetricHead, queueMetricOf, queueMetricText, useQueueMetricColor } from './queueMetric';
 import { RampTint } from './RampTint';
 import s from './ScourQueue.module.css';
 
@@ -41,7 +41,7 @@ export const fixFigureOf = (row: FixQueueRow | undefined, ledger: ListedLedger |
  * column, each side of the cut is sorted on its own; the cut still drags, and no row does.
  */
 export function FixList({ rows, ledgers, runs, bumped, picked, onPick, sort, onSort, onOrder, onRun, metric = DEFAULT_FIX_METRIC, onMetric }: {
-  /** The metric the last column shows (`FIX_METRICS`), and a change of it. */
+  /** The metric the last column shows (`QUEUE_METRICS`), and a change of it. */
   metric?: string; onMetric?: (id: string) => void;
   rows: readonly FixQueueRow[]; ledgers: readonly ListedLedger[]; runs: ReadonlyMap<string, number>; bumped: readonly string[]; picked: string | null; onPick: (id: string) => void;
   sort: QueueSort; onSort: (sort: QueueSort) => void; onOrder: OrderQueue | undefined; onRun: RunAreas | undefined;
@@ -50,10 +50,10 @@ export function FixList({ rows, ledgers, runs, bumped, picked, onPick, sort, onS
   const lead = sides.live;
   const byArea = new Map(rows.map((r) => [r.area, r]));
   const ledgerOf = new Map(ledgers.map((l) => [l.id, l]));
-  const { queued, shown, error, listProps, rowProps, dragging, selected, select } = useQueueCut({ run: sides.run, rest: sides.rest, lead, onRun, onOrder, picked, onPick, sort, view: (ids) => sortedRows(ids, sort, (id, c) => (c === 'area' ? id : fixFigureOf(byArea.get(id), ledgerOf.get(id), c))) });
-  const metricColor = useFixMetricColor(metric, ledgers);
-  const figures = (id: string) => <>{FIX_COLUMNS.slice(1).map((c) => <Figure key={c.id} tone={c.tone}>{fixFigureOf(byArea.get(id), ledgerOf.get(id), c.id) ?? '–'}</Figure>)}<Figure><RampTint color={metricColor(ledgerOf.get(id))}>{fixMetricText(metric, ledgerOf.get(id))}</RampTint></Figure></>;
-  const columns = [...FIX_COLUMNS, { id: 'metric', label: 'Metric', num: true, head: onMetric ? <FixMetricHead metric={metric} onMetric={onMetric} /> : metric }];
+  const { queued, shown, error, listProps, rowProps, dragging, selected, select } = useQueueCut({ run: sides.run, rest: sides.rest, lead, onRun, onOrder, picked, onPick, sort, view: (ids) => sortedRows(ids, sort, (id, c) => (c === 'area' ? id : c === 'metric' ? queueMetricOf(metric, ledgerOf.get(id)) : fixFigureOf(byArea.get(id), ledgerOf.get(id), c))) });
+  const metricColor = useQueueMetricColor(metric, ledgers);
+  const figures = (id: string) => <>{FIX_COLUMNS.slice(1).map((c) => <Figure key={c.id} tone={c.tone}>{fixFigureOf(byArea.get(id), ledgerOf.get(id), c.id) ?? '–'}</Figure>)}<Figure><RampTint color={metricColor(ledgerOf.get(id))}>{queueMetricText(metric, ledgerOf.get(id))}</RampTint></Figure></>;
+  const columns = [...FIX_COLUMNS, { id: 'metric', label: 'Metric', num: true, head: onMetric ? <QueueMetricHead metric={metric} onMetric={onMetric} label="Fix queue metric" /> : metric }];
   const unqueued = useMemo(() => unqueuedOf(rows, ledgers), [rows, ledgers]);
   if (rows.length === 0 && unqueued.length === 0) return <p className={s.empty}>Nothing to fix: add areas with <code>skulkr scour queue add</code>.</p>;
   const tail: ItemListRow[] = unqueued.map(({ area, why }) => ({
