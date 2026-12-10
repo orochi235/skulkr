@@ -26,6 +26,7 @@ import { isRecurrent } from './triageFields.mjs';
 import { carriedLandingsOf, fixLandingsOf, fixSpendOf } from './fixSpend.mjs';
 import { fixRunsIn, fixShelfOf, registryFixedIn, registryLinesIn, withRegistryFixes } from './scourFixStatus.mjs';
 import { rulingsOn, rulingsUnder } from './scourRulings.mjs';
+import { defectStatesOf } from './defectState.mjs';
 import { carriedLinksOf, ledgerKeyOf } from './scourCarried.mjs';
 
 /**
@@ -138,7 +139,8 @@ export const registeredIn = (cfg, root) => {
 
 /**
  * Every ledger in `cfg`'s state directory, summed up, by id; each landed one's defects with their registry lines from
- * `root`'s record, and `running`, what a live scour process holding it is doing (`liveScourOf`), else null.
+ * `root`'s record, `running`, what a live scour process holding it is doing (`liveScourOf`), else null, and `states`,
+ * each defect's state by id (`defectStatesOf`).
  */
 export const ledgerListOf = (cfg, root) => {
   const dir = scourStateDirOf(cfg);
@@ -156,7 +158,8 @@ export const ledgerListOf = (cfg, root) => {
     const summary = ledgerSummaryOf(cfg, id, ledger, registered, ruleFor(ledger.area));
     const running = liveScourOf(cfg, id);
     const shelf = id === ledger.area ? fixShelfOf(cfg, ledger, runs, undefined, registryFixedIn(registryLinesIn(summary.defects)), running?.batches, rulingsOn(ledger, rulings)) : null;
-    return { ...summary, lastCommit: lastCommits[id] ?? null, running, fix: withRegistryFixes(shelf, summary.defects), fixSpend: fixSpendOf(runs, id), fixLandings: fixLandingsOf(runs, id, ledger.occasions), carriedLandings: carriedLandingsOf(runs, shelf?.statuses), experiment: experimentOf(cfg, id) };
+    const listed = { ...summary, lastCommit: lastCommits[id] ?? null, running, fix: withRegistryFixes(shelf, summary.defects), fixSpend: fixSpendOf(runs, id), fixLandings: fixLandingsOf(runs, id, ledger.occasions), carriedLandings: carriedLandingsOf(runs, shelf?.statuses), experiment: experimentOf(cfg, id) };
+    return { ...listed, states: Object.fromEntries(defectStatesOf(listed, runs)) };
   });
 };
 

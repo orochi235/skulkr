@@ -68,6 +68,18 @@ export const rulingStatusOf = (r, was) => ({
   ruled: { ruling: r.ruling, date: r.date, ...(r.in ? { in: r.in } : {}) },
 });
 
+/** `statuses` (`fixStatusesFor`'s) with each of `ruled` (`rulingsOn`'s) as its status (`rulingStatusOf`), but where its
+ *  batch is out, it moved, or the run that gave its verdict started after the ruling (`startedOf`, a run number's start). */
+export const withRulings = (statuses, ruled, startedOf) => {
+  const out = { ...statuses };
+  for (const r of Object.values(ruled)) {
+    const was = out[r.id];
+    if (was?.status === 'fixing' || was?.status === 'moved' || (was?.run != null && (startedOf(was.run) ?? '') > r.date)) continue;
+    out[r.id] = rulingStatusOf(r, was);
+  }
+  return out;
+};
+
 /**
  * What on `ledger` awaits a ruling, from its `shelf` (`fixShelfOf`'s, rulings applied): each fix run's `question`, and
  * each design-sized defect triage set aside to ask with no ruling yet, as lines: id, why it waits, claim, where, and the

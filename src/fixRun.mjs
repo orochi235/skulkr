@@ -125,5 +125,8 @@ export const fixRunsUnder = (dir, prepare) => {
 /** The newest run in `runs` naming `area`. */
 export const runOfArea = (runs, area) => runs.filter((r) => areasOfRun(r).some((a) => a.area === area)).at(-1);
 
+/** When run `n` in `runs` (`runNumbered`'s) started, null for a run it lacks. */
+export const runStartIn = (runs, n) => { const r = runNumbered(runs, n); return r?.record?.started ?? r?.started ?? null; };
+
 /** The run in `runs` that `n` names: run `n`, or the run an old group's member `n` folded into. */
 export const runNumbered = (runs, n) => runs.find((r) => r.n === n || areasOfRun(r).some((a) => a.run === n));

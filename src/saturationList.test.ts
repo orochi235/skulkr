@@ -34,6 +34,8 @@ describe('skulkr saturate ls', () => {
     expect(only.priceBy).toBe('defect');
     expect(ledgerListLines([only])).toHaveLength(2);
     expect(only.running).toBeNull();
+    const waiting = { state: 'open', reason: null, run: null, tile: 'waiting' };
+    expect(only.states).toEqual({ D1: waiting, D2: waiting });
   });
 
   it("carries an area's experiment tag, set by `scour experiment` beside the ledger, and drops it once cleared", () => {

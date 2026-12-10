@@ -4,12 +4,13 @@
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { areasOfRun, fixRunsUnder, withBatchesEdited } from './fixRun.mjs';
+import { areasOfRun, fixRunsUnder, runStartIn, withBatchesEdited } from './fixRun.mjs';
+import { statesFrom } from './defectState.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
 import { FLAGGED, scourFlagsOf } from './scourFlags.mjs';
 import { fixStagesIn } from './scourFixStage.mjs';
 import { fixPlanFor } from './scourTriage.mjs';
-import { clearedIn, rulingStatusOf, rulingsOn } from './scourRulings.mjs';
+import { clearedIn, rulingsOn, withRulings } from './scourRulings.mjs';
 import { carriedLinksOf, ledgerKeyOf } from './scourCarried.mjs';
 
 export const VERDICTS = ['not a defect', 'not fixed', 'duplicate', 'question', 'fixed'];
@@ -132,23 +133,27 @@ export const lastFixRunOf = (ledger, runs) => {
   return { n: run.n, started: run.record?.started ?? null, finished: run.record?.finished ?? null, ids };
 };
 
-const SETTLED = new Set(['fixed', 'not a defect', 'duplicate']);
-
 /** A file's text, or '' where there is none. */
 const readOr = (path) => {
   try { return path ? readFileSync(path, 'utf8') : ''; } catch { return ''; }
 };
 
-/** Whether a defect is still open, by its fix `statuses` (`fixStatusesFor`'s), `ruled` (`rulingsOn`'s) and
- *  `fixedElsewhere`: a ruling to fix reopens it, one to dismiss or file closes it. One carried to the area now holding
- *  its file (`movedTo`, `scourCarry.mjs`) is closed here. */
-const openTestOn = (statuses, ruled, fixedElsewhere) =>
-  (d) => !d.movedTo && !fixedElsewhere.has(d.id) && (ruled[d.id] ? ruled[d.id].ruling === 'fix' : !SETTLED.has(statuses[d.id]?.status));
+/** States in which a defect waits for a fix plan: a question still goes to the plan's ask list. */
+const PLANNED = new Set(['open', 'question']);
 
-/** Whether a defect of `ledger` is still open: no fix run (`runs`) settled it and the registry does not record it fixed
- *  (`fixedElsewhere`), unless `rulings` (`rulingsUnder`'s) send it back to fix; a ruling to dismiss or file closes it. */
+/** Whether a defect of `ledger` is still open, as its state (`defectState.mjs`) says, from its fix `statuses`
+ *  (`fixStatusesFor`'s over `runs`), `ruled` (`rulingsOn`'s) and `fixedElsewhere`, the ids the registry records fixed. */
+const openTestOn = (ledger, statuses, ruled, fixedElsewhere, runs) => {
+  const registered = { defects: ledger.defects.map((d) => ({ id: d.id, registry: fixedElsewhere.has(d.id) ? { status: 'fixed' } : null })) };
+  const states = statesFrom(registered, withRulings(statuses, ruled, (n) => runStartIn(runs, n)), [], runs);
+  return (d) => PLANNED.has(states.get(d.id)?.state ?? 'open');
+};
+
+/** Whether a defect of `ledger` is still open: no fix run (`runs`) fixed, dismissed or carried it away and the registry
+ *  does not record it fixed (`fixedElsewhere`); a standing ruling (`rulings`, `rulingsUnder`'s) to fix reopens it, one to
+ *  dismiss, file or call it fixed closes it. */
 export const openTestFor = (ledger, runs, fixedElsewhere = new Set(), rulings = []) =>
-  openTestOn(fixStatusesFor(ledger, runs), rulingsOn(ledger, rulings), fixedElsewhere);
+  openTestOn(ledger, fixStatusesFor(ledger, runs), rulingsOn(ledger, rulings), fixedElsewhere, runs);
 
 /** A ledger's shelf: its plan's batches of its open defects (`openTestFor`'s) as a fix run plans them (ids in order, with each one's size and whether it recurs), what goes to ask,
  *  and each defect's fix status, with its `stage` (`fixStagesIn`) while its batch is out, and `flagged` (with
@@ -159,9 +164,9 @@ export const openTestFor = (ledger, runs, fixedElsewhere = new Set(), rulings = 
 export const fixShelfOf = (cfg, ledger, runs = fixRunsIn(cfg), flags = scourFlagsOf(cfg), fixedElsewhere = new Set(), live = null, rulings = {}) => {
   if (ledger.defects.length === 0) return null;
   const statuses = fixStatusesFor(ledger, runs);
-  const planWith = (ruled) => fixPlanFor(ledger, { open: openTestOn(statuses, ruled, fixedElsewhere), recurrent: cfg.saturate.recurrent, cleared: clearedIn(ruled) });
+  const planWith = (ruled) => fixPlanFor(ledger, { open: openTestOn(ledger, statuses, ruled, fixedElsewhere, runs), recurrent: cfg.saturate.recurrent, cleared: clearedIn(ruled) });
   const plan = planWith(rulings);
-  const startedOf = (n) => { const r = runs.find((x) => x.n === n); return r?.record?.started ?? r?.started ?? null; };
+  const startedOf = (n) => runStartIn(runs, n);
   // A batch out with no record yet names no ids; the plan as it stood when its run started, before any ruling made
   // since, says which they are, and its job directory where each one stands.
   const outRun = Object.entries(statuses).find(([k, v]) => /^b\d+$/.test(k) && v.status === 'fixing')?.[1].run;
@@ -189,16 +194,11 @@ export const fixShelfOf = (cfg, ledger, runs = fixRunsIn(cfg), flags = scourFlag
     if (was?.status === 'moved') continue;
     statuses[id] = { status: FLAGGED, run: was?.run ?? null, branch: was?.branch ?? null, verdict: was?.status ?? null, ...(was?.why ? { why: was.why } : {}) };
   }
-  for (const r of Object.values(rulings)) {
-    const was = statuses[r.id];
-    if (was?.status === 'fixing' || was?.status === 'moved' || (was?.run != null && (startedOf(was.run) ?? '') > r.date)) continue;
-    statuses[r.id] = rulingStatusOf(r, was);
-  }
   return {
     lastRun: lastFixRunOf(ledger, runs),
     batches: shelfBatchesOf(plan, live),
     ask: plan.ask.map((d) => d.id),
-    statuses,
+    statuses: withRulings(statuses, rulings, startedOf),
   };
 };
 

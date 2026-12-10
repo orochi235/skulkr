@@ -70,7 +70,7 @@ describe('the fix queue', () => {
     const defect = (k: number) => ({ id: `D${k}`, claim: `claim ${k}`, where: `src/f.ts:${k}`, sightings: [1] });
     writeLedger(cfg, { area: 'src', commit: git('rev-parse', 'main'), files: ['src/f.ts'], occasions: Array.from({ length: 10 }, () => ({})), defects: [defect(1), defect(2), defect(3)] });
     const fixed = (id: string) => ({ id, verdict: 'fixed', line: `[${id}] claim (scour): fixed 1234567890` });
-    const runs = [{ n: 7, dir: '/nowhere', jobs: [], record: { area: 'src', batches: [{ n: 1, verdicts: [fixed('D1'), fixed('D2')] }] } }];
+    const runs = [{ n: 7, dir: '/nowhere', jobs: [], record: { area: 'src', batches: [{ n: 1, verify: { ok: true }, verdicts: [fixed('D1'), fixed('D2')] }] } }];
     const live = { id: 'src', area: 'src', fix: { lastRun: { n: 7 } }, running: { does: 'fix', max: 1, guided: true, landing: true, batches: [{ n: 1, ids: ['D1', 'D2', 'D3'] }], jobs: [] } };
     expect(fixQueueIn(cfg, [live], runs)[0].areaOpen).toBe(3);
     writeFixQueue(cfg, ['src']);
