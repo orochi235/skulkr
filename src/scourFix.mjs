@@ -241,8 +241,11 @@ const fixBatches = async (cfg, runner, root, id, ledger, batches, n, runDir, arg
   const offSignal = onStopSignal(() => {
     removeWorktree(root, frozen);
     keep({ ...record, finished: new Date().toISOString(), stopped: true });
-    setStage('ended');
+    setStage(landed(record.landing) ? 'landed' : 'ended');
   });
+  // A `--land` starts its landing over whatever stage the earlier attempt left, so it reads live, not `ended` or a dead
+  // landing's `combining`.
+  if (seed) setRunStage(cfg, n, 'verifying', { anew: true });
   try {
     const ctx = {
       ...createSaturateContext({ cfg, runner, frozen, base: baseOf(commit), commit, area: id, say }),

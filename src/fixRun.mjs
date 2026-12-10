@@ -73,9 +73,10 @@ export const withBatchesEdited = (record, edit) => {
 /** The stages a run's landing writes (`setRunStage`) between `fixing` and its end, `landed` or `ended`, in order. */
 export const LANDING_STAGES = ['verifying', 'boarding', 'waiting', 'combining', 'preflight', 'gate', 'repairing', 'merging'];
 
-/** A run's stage as far as its record says: the one its landing wrote, or for a record from before stages were, `landed`
- *  once main took it, `ended` once it finished, else `fixing`. */
-const stageOf = (record) => record?.stage ?? (landed(record?.landing) ? 'landed' : record?.finished ? 'ended' : 'fixing');
+/** A run's stage as far as its record says: `landed` once main took it, whatever stage it stopped at (a later run's
+ *  landing can carry it), else the one its landing wrote, or for a record from before stages were, `ended` once it
+ *  finished, else `fixing`. */
+const stageOf = (record) => (landed(record?.landing) ? 'landed' : record?.stage ?? (record?.finished ? 'ended' : 'fixing'));
 
 /** The directory under `stateDir` holding run `n`'s record and stage: `fix-<n>`, or for an old group's member, the
  *  lowest member's that exists, as `foldGroups` folds it. */
@@ -90,14 +91,15 @@ const recordDirOf = (stateDir, n) => {
 /** Run `n`'s stage as its record says, `fixing` before it has one. */
 export const stageOfRun = (cfg, n) => stageOf(readJson(join(recordDirOf(scourStateDirOf(cfg), n), 'record.json')));
 
-/** Writes `stage` on run `n`'s record, and `landingSince`, when its landing began, as a landing stage follows any other;
- *  nothing before the run has a record. The only writer of a run's stage. */
-export const setRunStage = (cfg, n, stage) => {
+/** Writes `stage` on run `n`'s record, and `landingSince`, when its landing began, as a landing stage follows any other
+ *  or `anew` starts a landing over a dead one's stage; nothing before the run has a record. The only writer of a run's
+ *  stage. */
+export const setRunStage = (cfg, n, stage, { anew = false } = {}) => {
   const path = join(recordDirOf(scourStateDirOf(cfg), n), 'record.json');
   const record = readJson(path);
   if (!record) return;
   const landing = LANDING_STAGES.includes(stage);
-  const since = landing && LANDING_STAGES.includes(record.stage) ? record.landingSince : landing ? new Date().toISOString() : record.landingSince;
+  const since = landing && !anew && LANDING_STAGES.includes(record.stage) ? record.landingSince : landing ? new Date().toISOString() : record.landingSince;
   writeJson(path, { ...record, stage, ...(since ? { landingSince: since } : {}) }, 1);
 };
 

@@ -100,6 +100,24 @@ describe('landing a scour fix run', () => {
   it('a landing that goes red ends its run', async () => {
     expect(await stagesOf(['false'])).toEqual(['combining', 'gate', 'ended']);
   }, 15_000);
+
+  it("--land starts its landing over a dead landing's stage", async () => {
+    const { root, cfg } = fixable(['false']);
+    cfg.saturate.relands = 0;
+    await scourFix(cfg, fixingRunner().runner, root, 'src', {}, () => {});
+    const path = join(cfg.state, 'scour', 'fix-1', 'record.json');
+    const stale = '2026-01-01T00:00:00.000Z';
+    writeFileSync(path, JSON.stringify({ ...JSON.parse(readFileSync(path, 'utf8')), stage: 'combining', landingSince: stale }));
+    cfg.gate.command = ['true'];
+    const seen: { stage: string, since: string }[] = [];
+    await scourFix(cfg, fixingRunner().runner, root, 'src', { land: true }, () => {
+      const { stage, landingSince } = JSON.parse(readFileSync(path, 'utf8'));
+      if (stage !== seen.at(-1)?.stage) seen.push({ stage, since: landingSince });
+    });
+    expect(seen[0].stage).toBe('verifying');
+    expect(seen[0].since).not.toBe(stale);
+    expect(JSON.parse(readFileSync(path, 'utf8')).stage).toBe('landed');
+  }, 15_000);
 });
 
 describe('landPreflightFor', () => {

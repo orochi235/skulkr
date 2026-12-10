@@ -63,6 +63,11 @@ describe('fix runs', () => {
     expect(fixRunsUnder(dir)[0].stage).toBe('ended');
   });
 
+  it('reads a stacked run a later landing carried as landed over the ended stage it stopped at', () => {
+    put(6, { run: 6, area: 'a', batches: [], finished: '2026-12-01T00:00:00Z', stage: 'ended', landing: 'landed with fix-7: main fast-forwarded to abc' });
+    expect(fixRunsUnder(dir)[0].stage).toBe('landed');
+  });
+
   it("writes an old group's stage on its lowest member's record, which its folded run reads", () => {
     const state = join(dir, 'state');
     const scour = join(state, 'scour');
