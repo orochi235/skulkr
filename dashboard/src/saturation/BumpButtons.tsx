@@ -59,18 +59,14 @@ export function BumpButtons({ ledger, queue, fixQueue, onBump, queues = BOTH, ti
     setError(null);
     onBump([id], which).catch((e: Error) => setError({ id, text: e.message })).finally(() => settle(id));
   };
-  // The level asked for, shown until the listing catches up with it (or the ask fails).
-  const [asked, setAsked] = useState<{ id: string; level: TierLevel } | null>(null);
-  // A priority and the ignore stance are apart: an ask of either shows over the listing.
-  const askedHere = asked?.id === ledger.area ? asked.level : null;
-  const shownOff = askedHere === 'off' || askedHere === 'on' ? askedHere === 'off' : ignoredBy(tier);
-  const shownPriority = askedHere !== null && askedHere !== 'off' && askedHere !== 'on' ? Number(askedHere) : priorityOf(tier);
+  // `tier` carries the page's ask until the listing shows it (`useAskedTiers`).
+  const shownOff = ignoredBy(tier);
+  const shownPriority = priorityOf(tier);
   const setLevel = (level: TierLevel) => {
     const id = ledger.area;
     start(id, 'tier');
     setError(null);
-    setAsked({ id, level });
-    onTier!(id, level).catch((e: Error) => { setAsked(null); setError({ id, text: e.message }); }).finally(() => settle(id));
+    onTier!(id, level).catch((e: Error) => setError({ id, text: e.message })).finally(() => settle(id));
   };
   return (
     <div className={s.bumps}>

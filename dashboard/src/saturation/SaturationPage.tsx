@@ -20,6 +20,7 @@ import { LandingPanel } from './LandingPanel';
 import { HandFixes, SpotCard, spotAreasOf, spotLandingOf } from './HandFixes';
 import { LedgerList } from './LedgerList';
 import { SaturationMap, fixMarkOf, queueFlagsOf, spotRoundPillsOf } from './SaturationMap';
+import { useAskedTiers } from './askedTiers';
 import { withSubareas, withListedTiers } from './subareaMap';
 import type { ScourSubarea } from './saturation.types';
 import { goingTextOf } from './LedgerHero';
@@ -103,14 +104,20 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
       setAsked((n) => n + 1);
     });
   }, [base, tenant]);
+  // The listing's levels with the page's own asks over them, so the map shows an ask before its rebuild lands.
+  const [listedTiers, askTier] = useAskedTiers(state.status === 'ready' ? state.tiers : null);
   const tierArea = useMemo((): TierArea | null => {
     const urlOf = tenant === null ? null : tierUrlFor(base, tenant);
     return urlOf && (async (id, tier) => {
+      askTier(id, tier);
       const res = await fetch(urlOf(id, tier), { method: 'POST' });
-      if (!res.ok) throw new Error((await res.text()).slice(0, 200) || `${res.status}`);
+      if (!res.ok) {
+        askTier(id, null);
+        throw new Error((await res.text()).slice(0, 200) || `${res.status}`);
+      }
       setAsked((n) => n + 1);
     });
-  }, [base, tenant]);
+  }, [base, tenant, askTier]);
   const anyRunning = state.status === 'ready' && state.ledgers.some((l) => l.running);
   useEffect(() => setEveryMs(anyRunning ? SATURATION_LIVE_POLL_MS : SATURATION_POLL_MS), [anyRunning]);
   const [picked, pick] = useSaturationArea(tenant);
@@ -171,7 +178,6 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
   const subareas = state.status === 'ready' ? state.subareas : NO_SUBAREAS;
   // Every area of the partition and every subarea gets a list row; the map draws what tracks each (`withSubareas`).
   const areaIds = useMemo(() => (map.status === 'ready' ? [...map.map.areas.map((a) => a.id), ...subareas.map((p) => p.id)] : []), [map, subareas]);
-  const listedTiers = state.status === 'ready' ? state.tiers : null;
   const shown = useMemo(() => {
     if (map.status !== 'ready') return null;
     const cut = withSubareas(map.map.areas, subareas, ledgers);
@@ -258,9 +264,9 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
                 />
               )}
               {ledger && !wholeLedger ? <p className={s.note}>Reading <AreaName id={ledger.id} />…</p>
-                : ledger && wholeLedger ? <LedgerDetail ledger={wholeLedger} ejected={state.status === 'ready' ? state.ejected : undefined} ledgers={whole ?? []} history={state.status === 'ready' ? state.history : []} picked={defectPick} onPickDefect={pickDefect} places={placesOf(ledger.area, ledger.running !== null && ledger.running.does !== 'fix')} actions={bumpAndShow && <BumpButtons ledger={ledger} queue={queue} fixQueue={fixQueue} onBump={bumpAndShow} tier={state.status === 'ready' ? state.tiers[ledger.area] : undefined} {...(tierArea ? { onTier: tierArea } : {})} />} />
-                : group !== null ? <GroupDetail name={group} members={groupMembers} ledgers={ledgers} queue={queue} fixQueue={fixQueue} tiers={state.status === 'ready' ? state.tiers : NO_TIERS} computedIds={state.status === 'ready' ? state.computedIds : undefined} onBump={bumpAndShow} onTier={tierArea} onPick={pick} />
-                : unscoured ? <UnscouredArea info={unscoured} places={placesOf(unscoured.id, false)} actions={bumpAndShow && <BumpButtons ledger={{ area: unscoured.id, running: null, stopped: null }} queue={queue} fixQueue={fixQueue} onBump={bumpAndShow} queues={['delve']} tier={state.status === 'ready' ? state.tiers[unscoured.id] : undefined} {...(tierArea ? { onTier: tierArea } : {})} />} />
+                : ledger && wholeLedger ? <LedgerDetail ledger={wholeLedger} ejected={state.status === 'ready' ? state.ejected : undefined} ledgers={whole ?? []} history={state.status === 'ready' ? state.history : []} picked={defectPick} onPickDefect={pickDefect} places={placesOf(ledger.area, ledger.running !== null && ledger.running.does !== 'fix')} actions={bumpAndShow && <BumpButtons ledger={ledger} queue={queue} fixQueue={fixQueue} onBump={bumpAndShow} tier={listedTiers?.[ledger.area]} {...(tierArea ? { onTier: tierArea } : {})} />} />
+                : group !== null ? <GroupDetail name={group} members={groupMembers} ledgers={ledgers} queue={queue} fixQueue={fixQueue} tiers={listedTiers ?? NO_TIERS} computedIds={state.status === 'ready' ? state.computedIds : undefined} onBump={bumpAndShow} onTier={tierArea} onPick={pick} />
+                : unscoured ? <UnscouredArea info={unscoured} places={placesOf(unscoured.id, false)} actions={bumpAndShow && <BumpButtons ledger={{ area: unscoured.id, running: null, stopped: null }} queue={queue} fixQueue={fixQueue} onBump={bumpAndShow} queues={['delve']} tier={listedTiers?.[unscoured.id]} {...(tierArea ? { onTier: tierArea } : {})} />} />
                 : <p className={s.note}>{picked ? <><AreaName id={picked} /> has no saturation ledger.</> : 'Pick an area for its defects.'}</p>}
             </div>
           </div>
