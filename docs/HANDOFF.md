@@ -10,6 +10,14 @@ On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. **First, from `~/sr
 Commit each verified change on `main` without asking (Mike, 2026-11-27). Other sessions (skulkr-ba, skulkr-af) work
 in this checkout: stage by file, never a directory.
 
+## Ten drives (2026-12-10 ~evening, kouhai #ten-drives-dec10)
+
+Mike: "let's do 10 weasel drives". `hybrid.mjs` finds no family of small areas holding 12+ open, so these are
+single-area drives (`examples/weasel/guided/open.sh <area>`, two fixers at once, "How a round runs" below), taken from
+the fix queue's head by size: 725 ui.testing and 726 guides.layout.tiles fixing; then geom.constraints, kernel3d.tools,
+diagram.outlines, kernel3d.snap, menu, lottie, geom.snap, labkit.clock.transport. Land logs go in this session's
+scratchpad `/private/tmp/claude-501/s/961705430581/scratchpad/land-<N>.log`. Settle #ten-drives-dec10 when the tenth lands.
+
 ## One fix model: build it (2026-12-10 ~16:30, kouhai t-1114)
 
 Mike, word for word, ~15:30: "can we rework fix ids so that one id can contain more than one area and each drive gets a
@@ -30,7 +38,7 @@ Also this session: `scourLanding.mjs` reads a post-gate `batch: … not testing 
 delve rows and the fix queue). The only disorder was the live runs pinned unsorted at the fix queue's top. Unanswered: was
 that what he saw?
 
-## Five more drives (2026-12-10, kouhai t-1113)
+## Five more drives (2026-12-10, kouhai t-1113 settled): all landed
 
 Mike: "let's do 5 more drives". In weasel `main`: 717 routing (89fbfcaca8), 710 renderer (432cf0d9dc), 720 theme
 (4474f880cb). Landing under `nohup`, logs `/private/tmp/claude-501/s/912143520964/scratchpad/land-<N>.log`: 723
