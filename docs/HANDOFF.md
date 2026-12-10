@@ -14,9 +14,9 @@ in this checkout: stage by file, never a directory.
 
 Mike: "let's do 10 weasel drives". `hybrid.mjs` finds no family of small areas holding 12+ open, so these are
 single-area drives (`examples/weasel/guided/open.sh <area>`, two fixers at once, "How a round runs" below), taken from
-the fix queue's head by size: 725 ui.testing and 726 guides.layout.tiles fixing; then geom.constraints, kernel3d.tools,
+the fix queue's head by size: 725-729 landed (ui.testing, guides.layout.tiles, geom.constraints, kernel3d.tools, diagram.outlines); 730 kernel3d.snap, 731 menu, 732 lottie landing; 733 geom.snap and 734 labkit.clock.transport fixing. Earlier plan:
 diagram.outlines, kernel3d.snap, menu, lottie, geom.snap, labkit.clock.transport. Land logs go in this session's
-scratchpad `/private/tmp/claude-501/s/961705430581/scratchpad/land-<N>.log`. Settle #ten-drives-dec10 when the tenth lands.
+scratchpad `/private/tmp/claude-501/s/961705430581/scratchpad/land/land-<N>.log` (a fixer sharing the scratchpad deleted the first ones). Settle #ten-drives-dec10 when the tenth lands.
 
 ## One fix model: build it (2026-12-10 ~16:30, kouhai t-1114)
 
