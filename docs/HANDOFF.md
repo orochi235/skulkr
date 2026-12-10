@@ -33,8 +33,8 @@ Open with Mike:
   the going rate and the limit. Should the column show the map's? One-line change.
 
 Weasel: `ui:landing` and `ui:takeoff` glyphs (Mike: "add a 'landing' icon ... looks like a plane landing ... a
-taking-off equivalent too. like arrivals/departures symbols from airport signage") committed on weasel `main` at
-741cd3d1c3, unpushed; the next landing pushes it. `rowHelp.browser.test.tsx` flake filed in weasel `docs/TODO.md`.
+taking-off equivalent too. like arrivals/departures symbols from airport signage") drawn in profile and committed on weasel `main`
+at b243ad88db (first try, 741cd3d1c3, looked like crashing), unpushed; the next landing pushes it. `rowHelp.browser.test.tsx` flake filed in weasel `docs/TODO.md`.
 
 ## Dashboard serves stale code; group prefix truncation (2026-12-09 ~16:10, skulkr-d4)
 
