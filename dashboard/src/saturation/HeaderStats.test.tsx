@@ -21,10 +21,11 @@ describe('headerStatsOf', () => {
     expect(stat).toMatchObject({ glyph: 'eject', value: '2', label: 'fixes ejected', tone: 'ejected' });
   });
 
-  it('counts fixes not yet landed apart from closed ones, only when there are some', () => {
-    expect(headerStatsOf(base).map((s) => s.key)).not.toContain('unlanded');
+  it('appends fixes not yet landed to the closed readout as +n, only when there are some', () => {
+    expect(headerStatsOf(base).find((s) => s.key === 'closed')).toMatchObject({ value: '4', label: 'closed' });
     const stats = headerStatsOf({ ...base, unlanded: 3 });
-    expect(stats.find((s) => s.key === 'unlanded')).toMatchObject({ glyph: 'ui:workBranch', value: '3', label: 'fixed, not landed' });
-    expect(stats.find((s) => s.key === 'closed')).toMatchObject({ glyph: 'ui:check', value: '4', label: 'closed' });
+    expect(stats.map((s) => s.key)).not.toContain('unlanded');
+    expect(stats.find((s) => s.key === 'closed')).toMatchObject({ glyph: 'ui:check', value: '4 +3', label: 'closed, and 3 fixed, not landed' });
   });
+
 });
