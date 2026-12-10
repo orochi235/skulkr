@@ -28,4 +28,9 @@ describe('headerStatsOf', () => {
     expect(stats.find((s) => s.key === 'closed')).toMatchObject({ glyph: 'ui:check', value: '4', more: { n: 3, tone: 'unlanded' }, label: 'closed, and 3 fixed, not landed' });
   });
 
+  it('puts the areas scoured after every colored stat', () => {
+    expect(headerStatsOf({ ...base, questions: 1, spots: 1, ejected: 1, going: '$0.60' }).map((s) => s.key))
+      .toEqual(['open', 'closed', 'questions', 'spots', 'ejected', 'scoured', 'going']);
+  });
+
 });

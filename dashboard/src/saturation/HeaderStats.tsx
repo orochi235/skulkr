@@ -51,8 +51,6 @@ export function headerStatsOf({ scoured, open, unlanded, closed, questions, spot
   scoured: number; open: number; unlanded: number; closed: number; questions: number; spots: number; ejected?: number; going: string | null;
 }): HeaderStat[] {
   const stats: (HeaderStat | false)[] = [
-    { key: 'scoured', glyph: STAT_GLYPH.scoured, value: scoured.toLocaleString(), label: plural(scoured, 'area scoured', 'areas scoured'),
-      why: 'Areas with a ledger of their own, not counting the earlier ledgers set aside when an area was delved again or split' },
     { key: 'open', glyph: STAT_GLYPH.open, value: open.toLocaleString(), label: plural(open, 'defect open', 'defects open'), tone: 'found' },
     { key: 'closed', glyph: STAT_GLYPH.closed, value: closed.toLocaleString(), ...(unlanded > 0 ? { more: { n: unlanded, tone: 'unlanded' as const } } : {}),
       label: unlanded > 0 ? `closed, and ${unlanded.toLocaleString()} fixed, not landed` : 'closed', tone: 'fixed',
@@ -62,6 +60,8 @@ export function headerStatsOf({ scoured, open, unlanded, closed, questions, spot
     spots > 0 && { key: 'spots', glyph: 'spot', value: spots.toLocaleString(), label: plural(spots, 'spot fix open', 'spot fixes open'), tone: 'spot' },
     ejected > 0 && { key: 'ejected', glyph: 'eject', value: ejected.toLocaleString(), label: plural(ejected, 'fix ejected', 'fixes ejected'), tone: 'ejected',
       why: "Open defects whose fix a landing reverted because its gate's failures were laid at it; each goes back to be fixed alone" },
+    { key: 'scoured', glyph: STAT_GLYPH.scoured, value: scoured.toLocaleString(), label: plural(scoured, 'area scoured', 'areas scoured'),
+      why: 'Areas with a ledger of their own, not counting the earlier ledgers set aside when an area was delved again or split' },
     going !== null && { key: 'going', glyph: 'ui:curveGaussian', value: going, label: 'avg', why: 'The average a delve now pays to find a defect; the limit is a multiple of it.' },  ];
   return stats.filter((x): x is HeaderStat => x !== false);
 }
