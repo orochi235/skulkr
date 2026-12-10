@@ -57,7 +57,8 @@ const readOr = (path) => {
 /** A ledger's shelf: its plan's batches of its open defects (`openTestFor`'s) as a fix run plans them (ids in order, with each one's size and whether it recurs), what goes to ask,
  *  and each defect's fix status, with its `stage` (`fixStagesIn`) while its batch is out, and `flagged` (with
  *  the `verdict` it overrides) where a person flagged it (`scourFlags.mjs`), the plan reading `registry` (its defects' registry lines by id), and a ruling's status (`rulingStatusOf`)
- *  where `rulings` (`rulingsOn`'s) holds one no later fix run outranks. A batch out is read by `live`, the running
+ *  where `rulings` (`rulingsOn`'s) holds one no later fix run outranks, a flag included; registry fixes are
+ *  `withRegistryFixes`'s to apply. A batch out is read by `live`, the running
  *  run's own batches (`liveScourOf`'s), where given: a run with `--size` or `--defects` numbers its batches its own way.
  *  @param {readonly { n: number, ids: string[] }[] | null} [live] */
 export const fixShelfOf = (cfg, ledger, runs = fixRunsIn(cfg), flags = scourFlagsOf(cfg), registry = new Map(), live = null, rulings = {}) => {

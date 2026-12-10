@@ -60,7 +60,7 @@ const defectStateFor = (entry, registry, asked, stageOf) => {
 
 /**
  * Every defect's state in `ledger`, by id: its defects', every fix entry's, and every one set aside to ask. A ledger
- * the list serves (`ledgerListOf`'s) carries its shelf (`fix`, `fixShelfOf`'s, rulings and live batches applied), its
+ * the list serves (`ledgerListOf`'s) carries its shelf (`fix`, `fixShelfOf`'s with rulings, live batches and registry fixes applied), its
  * defects' `registry` lines and its ask list; a ledger as stored has none, so its fix entries are `fixStatusesFor`'s
  * over `runs` with `rulings` (`rulingsUnder`'s) applied. `runs` (`fixRunsIn`'s) say each run's stage.
  * @returns {Map<string, DefectState>}

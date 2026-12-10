@@ -9,6 +9,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { loadConfig } from '../src/config.mjs';
 import { gitIn } from '../src/batch.mjs';
+import { areaRecordsOf } from '../src/fixRun.mjs';
 import { writeRegistry } from '../src/registry.mjs';
 import { scourStateDirOf } from '../src/scourPaths.mjs';
 import { trailerFixesOf, withTrailersRead } from '../src/scourReverts.mjs';
@@ -26,8 +27,9 @@ for (const n of runs) {
   const dir = join(scourStateDirOf(cfg), `fix-${n}`);
   const record = JSON.parse(readFileSync(join(dir, 'record.json'), 'utf8'));
   if (!record.finished) throw new Error(`fix ${n} has not finished`);
-  for (const b of record.batches) {
-    const mbox = join(dir, 'jobs', `${record.area}~b${b.n}`, 'fix', 'fix.mbox');
+  // Each area's batches are the record's own objects, so reading their verdicts here edits `record`.
+  for (const { area, batches } of areaRecordsOf(record)) for (const b of batches) {
+    const mbox = join(dir, 'jobs', `${area}~b${b.n}`, 'fix', 'fix.mbox');
     const fixes = existsSync(mbox) ? trailerFixesOf(readFileSync(mbox, 'utf8')) : new Map();
     const before = b.verdicts.filter((v) => !v.verdict).map((v) => v.id);
     b.verdicts = withTrailersRead(b.verdicts, fixes);
