@@ -10,6 +10,7 @@ import { RunTag } from './RunTag';
 import type { FixQueueRow, ListedLedger } from './saturation.types';
 import { BumpMark, ExperimentMark, StatusMarks, fixingCellsOf } from './queueMarks';
 import { useQueueCut, type RunAreas } from './useQueueCut';
+import { DEFAULT_FIX_METRIC, FixMetricHead, fixMetricText } from './fixMetric';
 import s from './ScourQueue.module.css';
 
 /** A row's area's open defects: a live row's run counts its own, so it gives the area's beside them. */
@@ -38,7 +39,9 @@ export const fixFigureOf = (row: FixQueueRow | undefined, ledger: ListedLedger |
  * (docs/scour.md "Fix queue"). Dragging the cut down runs more, up fewer; a queued row drags across it too. Sorted by a
  * column, each side of the cut is sorted on its own; the cut still drags, and no row does.
  */
-export function FixList({ rows, ledgers, runs, bumped, picked, onPick, sort, onSort, onOrder, onRun }: {
+export function FixList({ rows, ledgers, runs, bumped, picked, onPick, sort, onSort, onOrder, onRun, metric = DEFAULT_FIX_METRIC, onMetric }: {
+  /** The metric the last column shows (`FIX_METRICS`), and a change of it. */
+  metric?: string; onMetric?: (id: string) => void;
   rows: readonly FixQueueRow[]; ledgers: readonly ListedLedger[]; runs: ReadonlyMap<string, number>; bumped: readonly string[]; picked: string | null; onPick: (id: string) => void;
   sort: QueueSort; onSort: (sort: QueueSort) => void; onOrder: OrderQueue | undefined; onRun: RunAreas | undefined;
 }) {
@@ -47,7 +50,8 @@ export function FixList({ rows, ledgers, runs, bumped, picked, onPick, sort, onS
   const byArea = new Map(rows.map((r) => [r.area, r]));
   const ledgerOf = new Map(ledgers.map((l) => [l.id, l]));
   const { queued, shown, error, listProps, rowProps, dragging, selected, select } = useQueueCut({ run: sides.run, rest: sides.rest, lead, onRun, onOrder, picked, onPick, sort, view: (ids) => sortedRows(ids, sort, (id, c) => (c === 'area' ? id : fixFigureOf(byArea.get(id), ledgerOf.get(id), c))) });
-  const figures = (id: string) => <>{FIX_COLUMNS.slice(1).map((c) => <Figure key={c.id} tone={c.tone}>{fixFigureOf(byArea.get(id), ledgerOf.get(id), c.id) ?? '–'}</Figure>)}</>;
+  const figures = (id: string) => <>{FIX_COLUMNS.slice(1).map((c) => <Figure key={c.id} tone={c.tone}>{fixFigureOf(byArea.get(id), ledgerOf.get(id), c.id) ?? '–'}</Figure>)}<Figure>{fixMetricText(metric, ledgerOf.get(id))}</Figure></>;
+  const columns = [...FIX_COLUMNS, { id: 'metric', label: 'Metric', num: true, head: onMetric ? <FixMetricHead metric={metric} onMetric={onMetric} /> : metric }];
   const unqueued = useMemo(() => unqueuedOf(rows, ledgers), [rows, ledgers]);
   if (rows.length === 0 && unqueued.length === 0) return <p className={s.empty}>Nothing to fix: add areas with <code>skulkr scour queue add</code>.</p>;
   const tail: ItemListRow[] = unqueued.map(({ area, why }) => ({
@@ -72,5 +76,5 @@ export function FixList({ rows, ledgers, runs, bumped, picked, onPick, sort, onS
       };
     }),
   ];
-  return <QueueFrame label="Fix queue" className={s.fixFigures} columns={FIX_COLUMNS} sort={sort} onSort={onSort} error={error} rows={items} listProps={listProps} queued={queued.length} select={select} tail={{ label: 'Not queued', rows: tail }} />;
+  return <QueueFrame label="Fix queue" className={s.fixFigures} columns={columns} sort={sort} onSort={onSort} error={error} rows={items} listProps={listProps} queued={queued.length} select={select} tail={{ label: 'Not queued', rows: tail }} />;
 }

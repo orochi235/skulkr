@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Icon } from '@weasel-js/ui/components/Icon';
 import { icon } from '../icons.gen';
 import { toneClassOf, type StatTone } from './HeaderStats';
@@ -8,9 +9,9 @@ import s from './ScourQueue.module.css';
  *  holding their place, unmarked; rejects with the server's reason. */
 export type OrderQueue = (head: readonly string[], keep?: readonly string[]) => Promise<void>;
 
-/** A queue column: its id, its word, whether it holds figures, the icon its head shows in place of the word, and the
- *  top bar's tone for the count it holds. */
-export type QueueColumn = { id: string; label: string; num?: boolean; glyph?: Parameters<typeof icon>[0]; tone?: StatTone };
+/** A queue column: its id, its word, whether it holds figures, the icon its head shows in place of the word, the
+ *  top bar's tone for the count it holds, and a control its head shows in place of a sort button (`head`). */
+export type QueueColumn = { id: string; label: string; num?: boolean; glyph?: Parameters<typeof icon>[0]; tone?: StatTone; head?: ReactNode };
 
 /** A queue's column heads, every one but the place column a sort button cycling ascending, descending and the
  *  queue's own order, the sorted one marked with its direction before its title; a column with a glyph shows it, its word on hover. */
@@ -21,6 +22,7 @@ export function QueueHead({ columns, sort, onSort }: {
     <div className={`${s.cells} ${s.columns}`}>
       <span />
       {columns.map((c) => {
+        if (c.head) return <span key={c.id} className={s.num}>{c.head}</span>;
         const dir = sort?.column === c.id ? sort.dir : null;
         return (
           <button key={c.id} type="button" className={`${s.sort}${c.num ? ` ${s.num}` : ''}${dir ? ` ${s.sorted}` : ''}`}

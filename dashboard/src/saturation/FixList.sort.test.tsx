@@ -20,7 +20,7 @@ describe('FixList under a column sort', () => {
       </WeaselProvider>,
     );
     const list = screen.getByRole('listbox', { name: 'Fix queue' });
-    expect(within(list).getAllByRole('option').map((li) => li.textContent)).toEqual(['2b9––', '1a1––', '3c5––', '4d2––']);
+    expect(within(list).getAllByRole('option').map((li) => li.textContent)).toEqual(['2b9–––', '1a1–––', '3c5–––', '4d2–––']);
     const cut = within(list).getByRole('separator', { name: 'drag to set active items' });
     const [, a, c] = within(list).getAllByRole('option');
     expect(a!.compareDocumentPosition(cut) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();

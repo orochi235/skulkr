@@ -10,6 +10,8 @@ import type { RunAreas } from './useQueueCut';
 export { fixingCellsOf } from './queueMarks';
 import type { QueueSort } from './queueOrder';
 import { useEffect, useRef, useState } from 'react';
+import { useViewerPref } from '@dash/audits/viewerPref';
+import { DEFAULT_FIX_METRIC, readFixMetric } from './fixMetric';
 
 export type QueueMode = QueueKind;
 
@@ -56,6 +58,7 @@ export function ScourQueue({ mode: chosen, onMode, queue, planned = 0, cut = [],
    *  none picked, as the bump lands and again as the listing catches up. */
   reveal?: number;
 }) {
+  const [fixMetric, setFixMetric] = useViewerPref('saturation.fixMetric', DEFAULT_FIX_METRIC, readFixMetric);
   const [sorts, setSorts] = useState<Readonly<Record<QueueKind, QueueSort>>>({ delve: null, fix: null, split: null });
   const splitting = splitQueue.length > 0 || drains.split != null;
   // Split hides while nothing waits to split; a stored choice of it shows Delve until something does.
@@ -85,7 +88,7 @@ export function ScourQueue({ mode: chosen, onMode, queue, planned = 0, cut = [],
       {mode === 'split'
         ? <SplitList rows={splitQueue} picked={picked} onPick={onPick} onRun={runFor('split')} {...sortFor('split')} />
         : mode === 'fix'
-        ? <FixList rows={fixQueue} ledgers={ledgers} runs={fixRunsOf(ledgers)} bumped={markedBumpsOf(bumps, 'fix')} picked={picked} onPick={onPick} onOrder={orderFor('fix')} onRun={runFor('fix')} {...sortFor('fix')} />
+        ? <FixList rows={fixQueue} ledgers={ledgers} runs={fixRunsOf(ledgers)} bumped={markedBumpsOf(bumps, 'fix')} picked={picked} onPick={onPick} onOrder={orderFor('fix')} onRun={runFor('fix')} metric={fixMetric} onMetric={setFixMetric} {...sortFor('fix')} />
         : <DelveList queue={queue} planned={planned} cut={cut} delving={delving} ledgers={ledgers} bumped={markedBumpsOf(bumps, 'delve')} spotted={bumps.spot ?? []} picked={picked} onPick={onPick} onOrder={orderFor('delve')} onRun={runFor('delve')} {...sortFor('delve')} />}
     </section>
   );
