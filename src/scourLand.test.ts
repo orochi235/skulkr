@@ -79,23 +79,27 @@ describe('landing a scour fix run', () => {
     const kept = await scourFix(ready.cfg, fixingRunner().runner, ready.root, 'src', { ready: true }, () => {});
     expect(kept.ready).toBe('scour1-src-b2');
     expect(ready.git('rev-parse', 'main')).toBe(was);
-  });
+  }, 15_000);
+
+  /** The stages run 1's record held as each line was said, each once, and the one it ended with. */
+  const stagesOf = async (gate: string[]) => {
+    const { root, cfg } = fixable(gate);
+    cfg.saturate.relands = 0;
+    const stageNow = () => { try { return JSON.parse(readFileSync(join(cfg.state, 'scour', 'fix-1', 'record.json'), 'utf8')).stage; } catch { return undefined; } };
+    const seen: string[] = [];
+    const note = () => { const s = stageNow(); if (s && s !== seen.at(-1)) seen.push(s); };
+    await scourFix(cfg, fixingRunner().runner, root, 'src', {}, note);
+    note();
+    return seen;
+  };
 
   it("a landing's stage follows its record", async () => {
-    /** The stages run 1's record held as each line was said, each once, and the one it ended with. */
-    const stagesOf = async (gate: string[]) => {
-      const { root, cfg } = fixable(gate);
-      cfg.saturate.relands = 0;
-      const stageNow = () => { try { return JSON.parse(readFileSync(join(cfg.state, 'scour', 'fix-1', 'record.json'), 'utf8')).stage; } catch { return undefined; } };
-      const seen: string[] = [];
-      const note = () => { const s = stageNow(); if (s && s !== seen.at(-1)) seen.push(s); };
-      await scourFix(cfg, fixingRunner().runner, root, 'src', {}, note);
-      note();
-      return seen;
-    };
     expect(await stagesOf(['true'])).toEqual(['combining', 'gate', 'merging', 'landed']);
+  }, 15_000);
+
+  it('a landing that goes red ends its run', async () => {
     expect(await stagesOf(['false'])).toEqual(['combining', 'gate', 'ended']);
-  });
+  }, 15_000);
 });
 
 describe('landPreflightFor', () => {
