@@ -9,7 +9,7 @@ import { sortedRows, type QueueSort } from './queueOrder';
 import type { OrderQueue, QueueColumn } from './QueueRows';
 import { STAT_GLYPH } from './HeaderStats';
 import { passUnderWayOf } from './LedgerHero';
-import { DEFAULT_DELVE_METRIC, QueueMetricHead, queueMetricOf, queueMetricText, useQueueMetricColor } from './queueMetric';
+import { DEFAULT_DELVE_METRIC, QueueMetricMenu, queueMetricLabel, queueMetricOf, queueMetricText, useQueueMetricColor } from './queueMetric';
 import { RampTint } from './RampTint';
 import type { ListedLedger } from './saturation.types';
 import { SpotGlyph } from './SpotGlyph';
@@ -54,7 +54,7 @@ export function DelveList({ queue, planned, cut, delving, ledgers, bumped, spott
   const { queued, shown, error, listProps, rowProps, dragging, selected, select } = useQueueCut({ run: sides.run, rest: sides.rest, lead, onRun, onOrder, picked, onPick, sort, view: (ids) => sortedRows(ids, sort, (id, c) => (c === 'area' ? id : delveFigureOf(byArea.get(id), c, metric))) });
   const metricColor = useQueueMetricColor(metric, ledgers);
   const cached = useRowCache();
-  const columns = [...DELVE_COLUMNS, { id: 'metric', label: 'Metric', num: true, head: onMetric ? <QueueMetricHead metric={metric} onMetric={onMetric} label="Delve queue metric" /> : metric }];
+  const columns = [...DELVE_COLUMNS, { id: 'metric', label: queueMetricLabel(metric), num: true, head: onMetric && <QueueMetricMenu metric={metric} onMetric={onMetric} label="Delve queue metric" /> }];
   if (queue.length === 0 && delving.length === 0) return <p className={s.empty}>Nothing to delve: every area has stopped or is held.</p>;
   const areaCell = (id: string) => {
     const ledger = byArea.get(id);

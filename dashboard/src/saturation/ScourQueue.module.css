@@ -160,15 +160,29 @@
 /* Fix's figure columns: open, questions, fixed, and the chosen metric, wide enough for its menu. */
 .fixFigures { --figure-columns: calc(2.2 * var(--figure-size)) calc(2.2 * var(--figure-size)) calc(2.2 * var(--figure-size)) calc(5.6 * var(--figure-size)); }
 
-/* The metric column's head: a bare menu in the heads' font, set to the column's end. */
-.metricHead {
-  max-inline-size: 100%;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: end;
+/* The metric column's ellipsis, with its native menu laid over it unseen, so a click on it opens the menu and a click on
+ *  the word beside it sorts. */
+.metricMenu {
+  position: relative;
+  display: inline-block;
+  padding-inline: 0.15em;
+  cursor: pointer;
+}
+
+.metricMenu:hover { color: var(--wzl-fg); }
+
+/* The ellipsis, larger than the heads' words so it reads as a handle; its line box kept to theirs. */
+.metricGlyph {
+  font-size: 1.5em;
+  font-weight: 700;
+  line-height: 0.6;
+}
+
+.metricPick {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  opacity: 0;
   cursor: pointer;
 }
 

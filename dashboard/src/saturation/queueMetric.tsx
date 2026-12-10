@@ -78,11 +78,18 @@ export function useQueueMetricColor(id: string, ledgers: readonly ListedLedger[]
 
 const percentOf = (share: number | null): number | null => (share === null ? null : share * 100);
 
-/** The metric column's head: a menu of the metrics, named `label` for a screen reader. */
-export function QueueMetricHead({ metric, onMetric, label }: { metric: string; onMetric: (id: string) => void; label: string }) {
+/** `id`'s word, for its column's sort button. */
+export const queueMetricLabel = (id: string): string => metricAt(id).label;
+
+/** The metric column's menu: a vertical ellipsis after its sort button, a native menu of the metrics laid over it, named `label`
+ *  for a screen reader. */
+export function QueueMetricMenu({ metric, onMetric, label }: { metric: string; onMetric: (id: string) => void; label: string }) {
   return (
-    <select className={s.metricHead} aria-label={label} value={metric} onChange={(e) => onMetric(e.target.value)}>
-      {QUEUE_METRICS.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
-    </select>
+    <span className={s.metricMenu}>
+      <span className={s.metricGlyph} aria-hidden>⋮</span>
+      <select className={s.metricPick} aria-label={label} title="Choose what this column shows" value={metric} onChange={(e) => onMetric(e.target.value)}>
+        {QUEUE_METRICS.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
+      </select>
+    </span>
   );
 }
