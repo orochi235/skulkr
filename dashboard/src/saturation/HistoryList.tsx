@@ -21,7 +21,12 @@ export const whenText = (iso: string | null, now: Date = new Date()): string => 
 /** A run's outcome in a few words: a delve's passes and the defects it found first, a fix run's fixed of its defects, a
  *  split's one ledger into its parts. */
 export const resultText = (r: ScourHistoryRow): string => {
-  if (r.kind === 'fix' || r.kind === 'spot') return fixResultOf(r);
+  if (r.kind === 'fix' || r.kind === 'spot') {
+    const t = r.tally;
+    // Fixed as the column read before tallies: landed or ruled fixed, or fixed on a branch; not dismissed or filed.
+    const fixed = t ? (t.closedBy.landed ?? 0) + (t.closedBy['ruled fixed'] ?? 0) + t.landing + t.fixed : r.fixed ?? 0;
+    return `${fixed}/${r.defects ?? 0} fixed`;
+  }
   if (r.kind === 'split') return `1 → ${r.parts?.length ?? 0}`;
   const passes = (r.to ?? 0) - (r.from ?? 0) + 1;
   return `${passes} ${passes === 1 ? 'pass' : 'passes'} · ${r.found ?? 0} new`;
