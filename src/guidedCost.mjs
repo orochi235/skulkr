@@ -87,3 +87,15 @@ export const openBatchCostOf = (cfg, runDir, id, record, env = process.env) => {
     return null;
   }
 };
+
+/**
+ * Guided group members' shares of their one session's cost `total`, in dollars, by the defects each member's batch
+ * closed (`verdicts`, one list a member, `fixed` closing): every member's transcript search finds the shared worktree's
+ * one fixer, so each reads the whole. A session that closed nothing splits by the defects each held.
+ */
+export const groupSharesOf = (total, verdicts) => {
+  const closed = verdicts.map((v) => v.filter((x) => x.verdict === 'fixed').length);
+  const by = closed.some((k) => k > 0) ? closed : verdicts.map((v) => v.length);
+  const all = by.reduce((n, k) => n + k, 0);
+  return by.map((k) => (all ? (total * k) / all : 0));
+};

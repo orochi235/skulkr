@@ -102,8 +102,9 @@ export interface SaturationLedger {
   readonly running: ScourLive | null;
   /** Where its defects stand in `skulkr scour fix`: the plan's batches and each defect's status; null without defects. */
   readonly fix?: FixShelf | null;
-  /** What fix runs on this ledger spent (fixers and repairs, not the fleet's gate) and the defects they fixed. */
-  readonly fixSpend?: { readonly usd: number; readonly fixed: number } | null;
+  /** What finding its defects cost (its passes) and fixing them (its area's part of every fix run: fixers and repairs, not
+   *  the fleet's gate), each also per defect found or closed by a run; none from an older service. */
+  readonly cost?: { readonly detectUsd: number; readonly fixUsd: number; readonly perFound: number | null; readonly perClosed: number | null };
   /** Each fix run that landed for this ledger, and the pass it landed after. */
   readonly fixLandings?: readonly { readonly run: number; readonly after: number }[];
   /** The landed runs on another area its carried defects took their fix status from. */
@@ -304,8 +305,9 @@ export interface ScourHistoryRow {
   /** Where a fix run's defects stand now, from the server's defect states, and that as text (`5 closed, 8 fixed of 13`). */
   readonly tally?: DefectTally;
   readonly result?: string;
-  /** A fix run over several areas: each area's share of its defects, as `tally` and `result` give the whole. */
-  readonly byArea?: Readonly<Record<string, { readonly tally: DefectTally; readonly result: string }>>;
+  /** A fix run over several areas: each area's share of its defects, as `tally` and `result` give the whole, and of what
+   *  it spent, as `usd` does. */
+  readonly byArea?: Readonly<Record<string, { readonly tally: DefectTally; readonly result: string; readonly usd?: number }>>;
 }
 
 /** How many defects stand in each state (the server's `tallyOf`, or for a fix run `heldTallyOf`), of the closed, how

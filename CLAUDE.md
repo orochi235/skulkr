@@ -336,6 +336,13 @@ weasel cutover.
     shares; the page's own derivation of a defect's state gone; a defect fixed on an unlanded branch counted apart from
     the open on the queue, map, hero and header (the fix queue's Fixed (unlanded) column) rather than as open; one live
     row and one card per fix run over several areas, grouped by run rather than by a guided group's branch.
+  - cost to find and to fix kept apart (docs/scour.md "Guided groups", 2026-12-10, one fix model Task 7): each ledger's
+    `cost` served (`detectUsd`, `fixUsd`, `perFound`, `perClosed`) and each History run area's `usd` in `byArea`; the
+    yield grid's fixing per defect over the defects a run closed rather than its `fixed` verdicts, unlanded fixes left
+    out (weasel: $0.29 either way, 5,826 closed against 5,867 verdicts, 241 areas' figure moving); the Cycles table's
+    fix Spent an area's share of a run over several areas (weasel's 63 such runs: $1,846.31 over their cells, now
+    $426.50); a guided group's session split by the defects each area fixed, by those it held only where it fixed none
+    (was always by held; $34.59 of weasel's $426.50 in groups would have moved). Total fix spend unchanged ($1,679.74).
   Everything else stays at parity.
 - Never run a real round from here against a project without being asked: a run spends money and fast-forwards
   that project's `main`.

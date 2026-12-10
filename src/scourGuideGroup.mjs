@@ -10,6 +10,7 @@ import { join } from 'node:path';
 import { removeWorktree } from './batch.mjs';
 import { loggingSay } from './delveLive.mjs';
 import { areaOf, areasOfRun, withAreaEdited } from './fixRun.mjs';
+import { groupSharesOf } from './guidedCost.mjs';
 import { readJson, writeJson } from './json.mjs';
 import { heldAlive, leaseAt } from './lease.mjs';
 import { freezeCommitOf, ledgerOf, withLedgerHeld } from './ledger.mjs';
@@ -123,15 +124,14 @@ export const openGroup = (cfg, root, ids, args, say, env) => {
   return { ...run, record, areas: areas.map((a) => ({ ...a, landing: null, run: n, dir: runDir })), guide: members[0].guide };
 };
 
-/** Splits the session's cost among `members` by their defects: each member's transcript search finds the same shared
- *  worktree's fixer, so each read the whole. `recorded` is each member's `recordGuideBatch`. */
+/** Writes each of `members`' share of the session's cost (`groupSharesOf`) on its batch. `recorded` is each member's
+ *  `recordGuideBatch`, each carrying the whole session's cost. */
 const splitCost = (members, recorded) => {
   const costs = recorded.map((r, i) => areaOf(r.record, members[i].area).batches.at(-1).costUsd).filter((c) => c != null);
   if (!costs.length) return;
-  const total = Math.max(...costs);
-  const all = recorded.reduce((k, r) => k + r.verdicts.length, 0);
+  const shares = groupSharesOf(Math.max(...costs), recorded.map((r) => r.verdicts));
   members.forEach((m, i) => {
-    const costUsd = all ? (total * recorded[i].verdicts.length) / all : 0;
+    const costUsd = shares[i];
     const path = join(m.dir, 'record.json');
     writeJson(path, withAreaEdited(readJson(path), m.area, (a) => ({ ...a, batches: a.batches.map((b) => (b.n === m.guide.n ? { ...b, costUsd } : b)) })), 1);
   });

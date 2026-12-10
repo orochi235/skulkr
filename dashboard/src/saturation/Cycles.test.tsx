@@ -83,4 +83,11 @@ describe('the cycles table', () => {
     expect(picks).toEqual([0, 0, null]);
     expect(screen.queryByRole('button', { name: "Show cycle 2's defects" })).toBeNull();
   });
+
+  it("spends a run over several areas as the area's share, not the whole run's", () => {
+    const tally = { open: 0, fixing: 0, fixed: 0, landing: 0, closed: 2, question: 0, closedBy: {}, later: 0 };
+    const shared = row({ started: '2', kind: 'fix', ledger: null, areas: ['a', 'b'], run: 4, usd: 9, byArea: { a: { tally, result: '2 closed of 2', usd: 6 }, b: { tally, result: '1 closed of 1', usd: 3 } } });
+    render(<Cycles rows={[row({ started: '1', from: 1, to: 5 }), shared]} area="a" />);
+    expect(screen.getAllByRole('row')[1]!.querySelectorAll('td')[7]!.textContent).toBe('$6.00');
+  });
 });

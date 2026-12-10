@@ -48,6 +48,9 @@ describe('one tally of defect states', () => {
       expect(rows[0].byArea[r.area].tally).toMatchObject(r.tally);
     }
     expect(rows[0].byArea.b.result).toBe('1 closed, 1 fixed, 1 question of 3');
+    // Each area's part of the run's spend, served on its row and on its ledger, sums to the run's.
+    expect([rows[0].byArea.a.usd, rows[0].byArea.b.usd]).toEqual([1, 1]);
+    expect(list.filter((l: any) => l.id === l.area).map((l: any) => [l.id, l.cost.fixUsd, l.cost.perClosed])).toEqual([['a', 1, null], ['b', 1, 1]]);
   });
 
   it("counts a defect a later run settled in that run's row, not the earlier run's that left it", () => {

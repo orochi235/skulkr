@@ -6,7 +6,7 @@ import s from './SpendTally.module.css';
 /** What every ledger cost: finding (its delves) and fixing (its fix runs' fixers and repairs), and the two summed. */
 export const spendOf = (ledgers: readonly ListedLedger[]) => {
   const finding = ledgers.reduce((n, l) => n + l.costUsd, 0);
-  const fixing = ledgers.reduce((n, l) => n + (l.fixSpend?.usd ?? 0), 0);
+  const fixing = ledgers.reduce((n, l) => n + (l.cost?.fixUsd ?? 0), 0);
   return { finding, fixing, total: finding + fixing };
 };
 

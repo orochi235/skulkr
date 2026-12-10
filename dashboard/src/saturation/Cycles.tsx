@@ -4,7 +4,7 @@ import type { ScourHistoryRow } from './saturation.types';
 import s from './Cycles.module.css';
 import { RunTag } from './RunTag';
 import { SpotGlyph } from './SpotGlyph';
-import { fixResultOf, rowOnArea } from './historyRows';
+import { fixResultOf, fixSpentOf, rowOnArea } from './historyRows';
 
 /** One delve-and-fix cycle of an area: its delves (several when one stopped and another went on before any fix), and the
  *  fix run that ended it, null while none has. */
@@ -58,7 +58,7 @@ const sum = (rows: readonly ScourHistoryRow[], f: (r: ScourHistoryRow) => number
 const passesOf = (r: ScourHistoryRow) => (r.to ?? 0) - (r.from ?? 0) + 1;
 
 /** The area's cycles as a table, set as the yield grid is: each delve's passes, new defects and spend, then its fix run's
- *  outcome (this area's share of a run over several areas) and spend; a stretch a spot fix ended is marked as the map marks one, by its label. A cycle with a delve is picked by clicking its row or its number, as the dropdown picks
+ *  outcome and spend (this area's share of a run over several areas); a stretch a spot fix ended is marked as the map marks one, by its label. A cycle with a delve is picked by clicking its row or its number, as the dropdown picks
  *  it; `picked` is marked. */
 export function Cycles({ rows, area, from = null, picked = null, onPick }: {
   rows: readonly ScourHistoryRow[]; area: string; from?: string | null; picked?: number | null; onPick?: (i: number | null) => void;
@@ -86,6 +86,7 @@ export function Cycles({ rows, area, from = null, picked = null, onPick }: {
           {cycles.map((c, i) => {
             const last = c.delves.at(-1);
             const live = c.delves.some((d) => d.running) || c.fix?.running;
+            const spent = c.fix ? fixSpentOf(c.fix, area) : null;
             const pickable = Boolean(onPick && options[i]?.passes);
             const cls = [live ? s.live : '', pickable ? s.pickable : '', picked === i ? s.picked : ''].filter(Boolean).join(' ') || undefined;
             return (
@@ -100,7 +101,7 @@ export function Cycles({ rows, area, from = null, picked = null, onPick }: {
                 <td className={s.when}>{c.fix ? (c.fix.running ? 'now' : whenText(c.fix.ended ?? c.fix.started, now)) : '–'}</td>
                 <td>{c.fix?.run != null ? <RunTag run={c.fix.run} /> : '–'}</td>
                 <td>{c.fix ? fixResultOf(c.fix, area) : '–'}</td>
-                <td>{c.fix?.usd != null ? usd(c.fix.usd) : '–'}</td>
+                <td>{spent != null ? usd(spent) : '–'}</td>
               </tr>
             );
           })}

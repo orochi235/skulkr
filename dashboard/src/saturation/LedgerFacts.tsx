@@ -25,7 +25,8 @@ export const lastFlushText = (run: { finished: string | null } | null, now: numb
   !run ? 'never' : run.finished ? startedText(run.finished, now) : 'running';
 
 /** The yield grid: found, closed (the hero's count), left, and what finding and fixing spent, each for the whole area, per
- *  thousand lines (where lines are known), and per pass; the spending also per defect found, or fixed by fix runs. */
+ *  thousand lines (where lines are known), and per pass; the spending also per defect found, or closed by fix runs
+ *  (the server's `cost`). */
 export const yieldGridOf = (ledger: SaturationLedger) => {
   const passes = ledger.occasions;
   const kloc = ledger.lines !== null;
@@ -34,16 +35,15 @@ export const yieldGridOf = (ledger: SaturationLedger) => {
   const cols = ['area', ...(kloc ? ['/ kloc'] : []), '/ pass', '/ defect'];
   const row = (label: string, area: string, perKloc: string, perPass: string, estimated = false, perDefect = '–') =>
     ({ label, estimated, cells: [area, ...(kloc ? [perKloc] : []), perPass, perDefect] });
-  const fix = ledger.fixSpend ?? { usd: 0, fixed: 0 };
-  const perDefect = (u: number, n: number) => usdOrDash(n > 0 ? u / n : null);
+  const cost = ledger.cost ?? { fixUsd: 0, perFound: null, perClosed: null };
   return {
     cols,
     rows: [
       row('found', String(ledger.distinct), estimate(ledger.defectsPerKloc), estimate(per(ledger.distinct))),
       row('closed', String(closed), kloc ? estimate(closed / (ledger.lines! / 1000)) : '–', '–'),
       row('left', ledger.unseen === null ? '–' : String(Math.round(ledger.unseen)), estimate(ledger.unseenPerKloc), '–', true),
-      row('finding', usd(ledger.costUsd), usdOrDash(ledger.usdPerKloc), usdOrDash(per(ledger.costUsd)), false, perDefect(ledger.costUsd, ledger.distinct)),
-      row('fixing', usd(fix.usd), kloc ? usdOrDash(fix.usd / (ledger.lines! / 1000)) : '–', '–', false, perDefect(fix.usd, fix.fixed)),
+      row('finding', usd(ledger.costUsd), usdOrDash(ledger.usdPerKloc), usdOrDash(per(ledger.costUsd)), false, usdOrDash(cost.perFound)),
+      row('fixing', usd(cost.fixUsd), kloc ? usdOrDash(cost.fixUsd / (ledger.lines! / 1000)) : '–', '–', false, usdOrDash(cost.perClosed)),
     ],
   };
 };

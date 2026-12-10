@@ -2,6 +2,11 @@
 
 Open work on skulkr. Each entry says when it closes.
 
+- [ ] (P2) Fix spend on an area with no ledger left in the state directory (retired, renamed or split away) is in no
+  ledger's `cost.fixUsd`, so the header's fixing total leaves it out: weasel's runs recorded $1,908.62, its ledgers
+  show $1,679.74 (2026-12-10, read from `fixRunsIn` against `costOf`). Closes when such spend is counted on the ledger
+  now holding the area's files, or shown apart.
+
 - [ ] (P2) A fix run's record names no model, so cost per model can't be read off it (2026-12-07, Mike: "do we have a
   handle on how much fixes cost with each model we've used?"). `claude -p` fixers' `jobs/*/fix/claude.json` carry
   `modelUsage` (all Opus 5.5 so far: 280 jobs, $487, $0.34 per defect fixed, 2026-11-27..12-04); a guided batch's
