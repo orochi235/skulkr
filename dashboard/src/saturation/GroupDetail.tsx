@@ -1,9 +1,16 @@
 import { useState } from 'react';
+import { ItemList } from '@weasel-js/ui/components/ItemList';
 import { Button } from '@weasel-js/ui/components/Button';
 import { Checkbox } from '@weasel-js/ui/components/Checkbox';
 import { AreaName } from './areaNames';
 import type { BumpArea, BumpQueue, TierArea } from './BumpButtons';
-import { estimate } from './format';
+import { estimate, klocText } from './format';
+import { STAT_GLYPH } from './HeaderStats';
+import { Figure, queueCells } from './QueueFrame';
+import { QueueHead, type QueueColumn } from './QueueRows';
+import { sortedRows, type QueueSort } from './queueOrder';
+import q from './ScourQueue.module.css';
+import f from './QueueCut.module.css';
 import { type ComputedIds, groupBumpsOf, ignoredOf, tierTargetsOf } from './groupPick';
 import { PrioritySlider } from './PrioritySlider';
 import { ignoredBy, priorityOf, type TierLevel } from './priority';
@@ -12,10 +19,26 @@ import s from './LedgerDetail.module.css';
 import b from './BumpButtons.module.css';
 import g from './GroupDetail.module.css';
 
+const COLUMNS: readonly QueueColumn[] = [
+  { id: 'area', label: 'Area' }, { id: 'files', label: 'Files', num: true }, { id: 'kloc', label: 'Kloc', num: true },
+  { id: 'open', label: 'Open', num: true, glyph: STAT_GLYPH.open, tone: 'found' },
+  { id: 'fixed', label: 'Fixed', num: true, glyph: STAT_GLYPH.fixed, tone: 'fixed' },
+  { id: 'unseen', label: 'Unseen', num: true }, { id: 'priority', label: 'Priority', num: true },
+];
+
 const LABEL: Record<BumpQueue, string> = { delve: 'Scour', fix: 'Fix' };
 const TITLE: Record<BumpQueue, (n: number) => string> = {
   delve: (n) => (n ? `Delve its ${n} queued areas next` : 'None of its areas is in the delve queue'),
   fix: (n) => (n ? `Fix its ${n} areas with open defects next` : 'None of its areas has open defects to fix'),
+};
+
+/** A member's figure in `column`, to sort by. */
+const figureOf = (l: ListedLedger | undefined, tier: string | undefined, column: string): number | null | undefined => {
+  if (column === 'files') return l?.files;
+  if (column === 'kloc') return l?.lines;
+  if (column === 'open' || column === 'fixed') return l?.counts[column];
+  if (column === 'unseen') return l?.unseen;
+  return column === 'priority' ? priorityOf(tier) : undefined;
 };
 
 /** The detail panel for a group picked by its title band on the map: its areas, and Scour, Fix, a priority, and Ignore
@@ -33,6 +56,7 @@ export function GroupDetail({ name, members, ledgers, queue, fixQueue, tiers, co
   const [error, setError] = useState<string | null>(null);
   // The ignoring asked for, shown until the listing catches up with it (or the ask fails).
   const [asked, setAsked] = useState<boolean | null>(null);
+  const [sort, setSort] = useState<QueueSort>(null);
   const byId = new Map(ledgers.filter((l) => l.id === l.area).map((l) => [l.area, l]));
   const bumps = groupBumpsOf(members, ledgers, queue, fixQueue);
   const ignored = ignoredOf(members, tiers);
@@ -55,6 +79,8 @@ export function GroupDetail({ name, members, ledgers, queue, fixQueue, tiers, co
   const levels = new Set(members.map((id) => priorityOf(tiers[id])));
   const priority = levels.size === 1 ? [...levels][0]! : null;
   const sum = (key: 'open' | 'fixed') => members.reduce((n, id) => n + (byId.get(id)?.counts[key] ?? 0), 0);
+  const files = members.reduce((n, id) => n + (byId.get(id)?.files ?? 0), 0);
+  const lines = members.reduce((n, id) => n + (byId.get(id)?.lines ?? 0), 0);
   return (
     <section className={s.detail} aria-label={`group ${name}`}>
       <header className={s.head}>
@@ -82,28 +108,36 @@ export function GroupDetail({ name, members, ledgers, queue, fixQueue, tiers, co
           </span>
         </div>
         <p className={s.facts}>
-          {members.length} {members.length === 1 ? 'area' : 'areas'} · {sum('open')} open · {sum('fixed')} fixed
+          {members.length} {members.length === 1 ? 'area' : 'areas'} · {files} files · {klocText(lines)} kloc · {sum('open')} open · {sum('fixed')} fixed
           {ignored !== 'none' && ` · ${ignored === 'all' ? 'all' : members.filter((id) => ignoredBy(tiers[id])).length} ignored`}
         </p>
       </header>
-      <div className={s.scroll}>
-        <table className={g.table}>
-          <thead><tr><th>area</th><th>open</th><th>fixed</th><th>unseen</th><th>priority</th></tr></thead>
-          <tbody>
-            {members.map((id) => {
-              const l = byId.get(id);
-              return (
-                <tr key={id}>
-                  <td className={s.id}><button type="button" className={g.pick} onClick={() => onPick(id)}><AreaName id={id} /></button></td>
-                  <td className={g.num}>{l ? l.counts.open : '–'}</td>
-                  <td className={g.num}>{l ? l.counts.fixed : '–'}</td>
-                  <td className={g.num}>{l ? estimate(l.unseen) : '–'}</td>
-                  <td className={g.num}>{ignoredBy(tiers[id]) ? `off ${priorityOf(tiers[id])}` : priorityOf(tiers[id])}</td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+      <div className={`${q.scroll} ${q.queue} ${q.digits1} ${g.figures}`}>
+        <QueueHead columns={COLUMNS} sort={sort} onSort={setSort} />
+        <ItemList
+          className={f.list}
+          selectionMode="single"
+          containerProps={{ 'aria-label': `areas in ${name}` }}
+          onAction={(id) => onPick(id)}
+          rows={sortedRows(members, sort, (id, c) => (c === 'area' ? id : figureOf(byId.get(id), tiers[id], c))).map((id) => {
+            const l = byId.get(id);
+            return {
+              id, selected: false,
+              label: (
+                <span className={`${q.scope} ${q.queue} ${q.digits1} ${g.figures}`}>
+                  {queueCells('', <span className={q.area}><AreaName id={id} /></span>, <>
+                    <Figure>{l ? l.files : '–'}</Figure>
+                    <Figure>{klocText(l?.lines)}</Figure>
+                    <Figure tone="found">{l ? l.counts.open : '–'}</Figure>
+                    <Figure tone="fixed">{l ? l.counts.fixed : '–'}</Figure>
+                    <Figure className={q.left}>{l ? estimate(l.unseen) : '–'}</Figure>
+                    <Figure>{ignoredBy(tiers[id]) ? `off ${priorityOf(tiers[id])}` : priorityOf(tiers[id])}</Figure>
+                  </>)}
+                </span>
+              ),
+            };
+          })}
+        />
       </div>
     </section>
   );

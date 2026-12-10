@@ -1,12 +1,2 @@
-.table { border-collapse: collapse; }
-.table th { text-align: start; font-weight: var(--wzl-font-weight-normal); color: var(--wzl-fg-muted); font-size: var(--wzl-font-size-sm); }
-.table th:nth-child(n + 2):nth-child(-n + 4) { text-align: end; }
-.table th, .table td { padding: var(--wzl-space-1) var(--wzl-space-3); }
-.num { composes: numeric from '@weasel-js/theme/numeric.module.css'; text-align: end; }
-
-/* The area's name, picking it: a plain line of text that reads as a link. */
-.pick {
-  all: unset;
-  cursor: pointer;
-}
-.pick:hover, .pick:focus-visible { text-decoration: underline; }
+/* The group's areas, set as the queues' rows (QueueFrame): files, kloc, open, fixed, unseen, priority. */
+.figures { --figure-columns: repeat(6, calc(2.6 * var(--figure-size))); }
