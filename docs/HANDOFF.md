@@ -63,21 +63,13 @@ it when the 20th lands.
 
 ## Ten more hybrid drives (2026-12-09 ~16:45, kouhai t-1099)
 
-Mike, word for word: "let's do 10 more hybrid fix rounds". Same method as below, counted by groups this chain opens;
-settle t-1099 when the 10th lands. Briefs in `/private/tmp/claude-501/s/666685088703/scratchpad/guided/`
-(`SKULKR_GUIDED_OUT`). Opened: 471 (Timeline.state + view; 7 of 15, rest ruled; landing, `land471.log` there), 473 (animator.engine codec +
-handoff; 14 of 16, landing; D5 a question for Mike: blits velocity in mix time or voice time), 475 (core.canvas,
-ten areas; 11 of 13, landing; questions for Mike: outlines D1 should published `NodeInkCtx` gain `trim`, reach D1
-damage boxes carry a pixel outset or the pyramid ask per level), 485 (core.core, six areas; 12 of 14, landing; D13 and
-D14 a question for Mike: should published `SceneEditSummary` name nodes a reorder or `setLayer` changed), 491
-(diagram.effect, five areas; 16 of 16), 496 (forge.vite capture + modules), 498 (geom.paths fairing + measure; 7 of 11,
-rest ruled fixed), 500 (labkit.chrome bars + panes + shell), 503 (labkit.controls fields + matrix), 505
-(labkit.controls panel + panelRows, the tenth). 496 18 of 19, 500 20 of 20 (leftovers in weasel TODO 1a83667a9f),
-landing. Landed: 485 (791b843860), 498 (5e5e9ea6bb), 496 (b374ce6b00), 503 (7c7730cfa6). Landing: 473 (pid 72308,
-starved of the merge lock since 18:09 by the polling race cfd5c99 fixes, for processes started after it), 500 (pid
-1728), 505 (pid 31020). `main` red on `ThemeEditor.reload.test.tsx` (4eb28a25fc, not this chain), set aside. 505's D7 ships a `major` changeset (fold keys
-`Advanced` → `#Advanced`), per Mike's 2026-12-06 ruling calling for the break; flag it to Mike. Landed: 471, 475, 491. 485 relanding after its fixer
-moved a test fixture (89baf08fa3). Landing logs `land<N>.log` in the scratchpad. Rule a fixer's "already fixed by X" as `fixed --in X`.
+**Done: t-1099 settled.** All ten on weasel `main`: 471 (c7d50e6d44), 475, 491, 485 (791b843860), 498 (5e5e9ea6bb),
+496 (b374ce6b00), 503 (7c7730cfa6), 505 (0f812fed83), 473 (8f97e17500), 500 (5e7d671368). Open questions for Mike:
+473 D5 (blits velocity in mix time or voice time), 475 outlines D1 (should published `NodeInkCtx` gain `trim`) and
+reach D1 (damage boxes carry a pixel outset, or the pyramid asks per level), 485 D13/D14 (should published
+`SceneEditSummary` name nodes a reorder or `setLayer` changed). 505 D7 shipped a `major` changeset (fold keys
+`Advanced` → `#Advanced`) per Mike's 2026-12-06 ruling. `main` red on `ThemeEditor.reload.test.tsx` (4eb28a25fc, not
+this chain), set aside by each landing. The merge lock now goes to waiters in order (cfd5c99).
 
 ## Scour map breath, unverified (2026-12-09)
 
