@@ -116,6 +116,23 @@ reach D1 (damage boxes carry a pixel outset, or the pyramid asks per level), 485
 `Advanced` → `#Advanced`) per Mike's 2026-12-06 ruling. `main` red on `ThemeEditor.reload.test.tsx` (4eb28a25fc, not
 this chain), set aside by each landing. The merge lock now goes to waiters in order (cfd5c99).
 
+## Ten more hybrid drives (2026-12-09 ~22:40, kouhai t-1106 #ten-more-hybrid-drives-2)
+
+Mike: "do another 10" after the first ten landed. Same procedure as the first ten: from `~/src/weasel`,
+`node ~/src/skulkr/examples/weasel/guided/hybrid.mjs --open` opens the next group and prints its brief; a background
+general-purpose subagent gets only "Read your brief at <path> and do exactly what it says."; two at once. On each
+report: rule what the fixer calls not a defect (`skulkr scour rule <area> <ids> fixed|dismiss --why … --in …`), record
+its questions and own calls in weasel `docs/unruled.md` (commit only that file), then `CLAUDE_PID=<lease pid> nohup
+skulkr scour drive <first area> --land --tenant weasel > <log> 2>&1 &`, and open the next group. Settle t-1106 when the
+tenth lands.
+
+- Opened, fixing as subagents of the session handing off (it relays their reports and holds the lease, so land with
+  its pid as `CLAUDE_PID`): 581 (ui.components.Prefs.leaves, TokenPanel.scale, ToolbarDock; 14 defects), 584 (ten
+  small `apps.*` areas, first `apps.chart.src.theming`; 14 defects). Eight groups left to open.
+- Traps from the first ten: a landing's verify that fails only on a browser test the branch does not touch (465: a
+  791 ms click timeout in `apps/chart` audio) is flaky; run `--land` again. Landings started before cfd5c99 (18:38)
+  took the merge lock out of turn.
+
 ## Scour map breath (2026-12-09)
 
 Checked in a browser at 3362a3a: only the live cells breathe (a diff of full breath against none), the map holds still,
