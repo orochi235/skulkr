@@ -12,11 +12,14 @@ in this checkout: stage by file, never a directory.
 
 ## Another ten drives (2026-12-10 ~17:45, kouhai t-1116 #ten-more-drives-dec10)
 
-Mike: "do another 10", after the ten above. Same method; land logs in
-`/private/tmp/claude-501/s/961705430581/scratchpad/land/land-<N>.log`. 735 replay and 736 (hybrid: ui.components.part7,
-Tree, icons, part2_1, part2_2, ui.testing; land with `scour drive ui.components.part7 --land`) fixing; then
-minimap.view, headless, prefs-schema.kinds, tiles, text-dom.runs, d3, react.hooks, measure. Settle t-1116 when the tenth
-lands; settle t-1115 once 733 and 734 land.
+Mike: "do another 10". Same method ("How a round runs"; brief prompt adds "keep scratch files in a folder of your own").
+Landing (check with `skulkr scour drive ls --tenant weasel`; another session restarted them on the one-fix-model merge,
+so their logs are no longer in this session's scratchpad): 735 replay, 736 (ui.components.part7 group, relanded after
+its fixer repaired a LayerList fixture, a Callout nudge and a reverted part2_2 D2), 742 minimap.view, 743 headless,
+745 tiles. Fixing: 744 prefs-schema.kinds, 746 text-dom.runs (subagents of session b30c3a05). Still to open: d3,
+react.hooks, measure. Every report so far ruled; open questions and fixers' calls in weasel `docs/unruled.md` (725 D29,
+727, 729, 733, 735, 736, 742, 743, 745). Settle t-1116 when the tenth lands. The dashboard was restarted with
+`emilia up dashboard -- npm run dev` from `dashboard/`; no drain runs because nothing is above any tenant's cut.
 
 ## Ten drives (2026-12-10 ~evening, kouhai #ten-drives-dec10)
 
@@ -24,7 +27,7 @@ Mike: "let's do 10 weasel drives". `hybrid.mjs` finds no family of small areas h
 single-area drives (`examples/weasel/guided/open.sh <area>`, two fixers at once, "How a round runs" below), taken from
 the fix queue's head by size: 725-729 landed (ui.testing, guides.layout.tiles, geom.constraints, kernel3d.tools, diagram.outlines); 730 kernel3d.snap, 731 menu, 732 lottie landing; 733 geom.snap and 734 labkit.clock.transport fixing. Earlier plan:
 diagram.outlines, kernel3d.snap, menu, lottie, geom.snap, labkit.clock.transport. Land logs go in this session's
-scratchpad `/private/tmp/claude-501/s/961705430581/scratchpad/land/land-<N>.log` (a fixer sharing the scratchpad deleted the first ones). Settle #ten-drives-dec10 when the tenth lands.
+scratchpad `/private/tmp/claude-501/s/961705430581/scratchpad/land/land-<N>.log` (a fixer sharing the scratchpad deleted the first ones). All ten landed; t-1115 settled.
 
 ## One fix model: merged (2026-12-10 ~18:15, kouhai t-1114 settled)
 
