@@ -48,7 +48,7 @@ describe('skulkr scour drive', () => {
     const { cfg, git, guide, commit } = guidable();
     const { r, said } = await guide('src', '--defects', 'D1,D2');
     expect(said).toContain('branch: scour1-src-b1 at ' + git('rev-parse', 'main').slice(0, 10));
-    expect(r.record).toMatchObject({ guided: true, area: 'src', batches: [] });
+    expect(r.record).toMatchObject({ guided: true, areas: [{ area: 'src', batches: [] }] });
     expect(existsSync(r.guide.tree)).toBe(true);
     const live = liveScourOf(cfg, 'src');
     expect(live).toMatchObject({ does: 'fix', guided: true, max: 1, batches: [{ n: 1, ids: ['D1', 'D2'] }], spentUsd: null });

@@ -79,7 +79,7 @@ describe('skulkr scour drive --take', () => {
 
     const { r: landed } = await guide('src', '--land');
     expect(landed.landing).toMatch(/^main fast-forwarded/);
-    expect(landed.areas[0].batches.map((b: any) => b.verdicts.map((v: any) => [v.id, v.verdict]))).toEqual([[['D1', 'fixed'], ['D2', 'not fixed']]]);
+    expect(landed.batches.map((b: any) => b.verdicts.map((v: any) => [v.id, v.verdict]))).toEqual([[['D1', 'fixed'], ['D2', 'not fixed']]]);
     expect(git('show', 'main:src/a.ts')).toContain('export const a');
   });
 

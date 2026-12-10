@@ -61,7 +61,7 @@ describe('a guided landing refuses', () => {
   });
 
   it('saying whether the commits failed or the verify never ran', () => {
-    expect(refusalText({ ok: false, unrun: true, why: 'no verdict came home' }, 'stroke_4')).toMatch(/verify never ran, twice \(no verdict came home\).*guide stroke_4 --land/);
+    expect(refusalText({ ok: false, unrun: true, why: 'no verdict came home' }, 'stroke_4')).toMatch(/verify never ran, twice \(no verdict came home\).*drive stroke_4 --land/);
     expect(refusalText({ ok: false, timedOut: true }, 'stroke_4')).toMatch(/verify timed out/);
     expect(refusalText({ ok: false }, 'stroke_4')).toMatch(/fail their verify; fix them/);
   });

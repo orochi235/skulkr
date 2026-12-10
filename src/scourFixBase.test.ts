@@ -57,7 +57,7 @@ describe('stacking scour fix batches', () => {
     const said: string[] = [];
     const first = fixingRunner();
     const record = await scourFix(cfg, first.runner, root, 'src', { ready: true }, (l: string) => said.push(l));
-    expect(record.batches.map((b: { branch: string }) => b.branch)).toEqual(['scour1-src-b1', 'scour1-src-b2']);
+    expect(record.areas[0].batches.map((b: { branch: string }) => b.branch)).toEqual(['scour1-src-b1', 'scour1-src-b2']);
     expect(first.seen).toEqual([main, git('rev-parse', 'scour1-src-b1')]);
     expect(git('rev-parse', 'scour1-src-b2^')).toBe(git('rev-parse', 'scour1-src-b1'));
     expect(said[0]).toContain("`main`'s tip");

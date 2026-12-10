@@ -66,7 +66,7 @@ describe('skulkr scour halt', () => {
       if (/^batch 1: \d+ defects/.test(l)) asks.push(halt(cfg, root, 'src'));
     });
     await Promise.all(asks);
-    expect(record.batches.map((b: { n: number }) => b.n)).toEqual([1]);
+    expect(record.areas[0].batches.map((b: { n: number }) => b.n)).toEqual([1]);
     expect(record).toMatchObject({ halted: true, ready: 'scour1-src-b1' });
   });
 });

@@ -84,7 +84,7 @@ describe('landing a scour fix run', () => {
 
 describe('landPreflightFor', () => {
   const cfg = { saturate: { landPreflight: false } };
-  const guided = (verify: object | null) => ({ guided: true, batches: [{ n: 1, guided: true, branch: 'b', verify }] });
+  const guided = (verify: object | null) => ({ guided: true, area: 'x', batches: [{ n: 1, guided: true, branch: 'b', verify }] });
   const runs = [{ n: 3, record: { batches: [] } }, { n: 4, record: guided(null) }, { n: 5, record: guided({ ok: true }) }];
 
   it("takes the preflight for a lane carrying a guided run whose commits no verify passed, else the config's", () => {
