@@ -63,7 +63,7 @@ const foldGroups = (runs) => {
     if (!Array.isArray(group) || folded.has(run.n)) return run;
     const members = group.map((g) => byN.get(g.run)).filter(Boolean);
     if (run.n !== Math.min(...members.map((m) => m.n))) return run;
-    for (const m of members.slice(1)) folded.add(m.n);
+    for (const m of members) if (m !== run) folded.add(m.n);
     return { ...run, areas: members.flatMap((m) => m.areas), jobs: [...new Set(members.flatMap((m) => m.jobs))] };
   });
   return out.filter((r) => !folded.has(r.n));
