@@ -10,6 +10,14 @@ On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. **First, from `~/sr
 Commit each verified change on `main` without asking (Mike, 2026-11-27). Other sessions (skulkr-ba, skulkr-af) work
 in this checkout: stage by file, never a directory.
 
+## Five more hybrid drives (2026-12-10 ~00:45)
+
+Mike: "let's do another 5 hybrids". Method as in "Five more hybrid drives (2026-12-09 ~20:40)" below, briefs in
+`/private/tmp/claude-501/s/431476771226/scratchpad/guided/`. Planned (`hybrid.mjs --plan`): 647 apps.site.demos_1…_18
+(opened, fixer running), then demos_19/_3, demos_4…platformer, demos.diagram…text, demos.timeline…shell. Also 640
+(forge, from the night before) failed its verify on `CssVarsPanel.test.tsx` (likely its own 80aefe882d, cssVars D17); a
+repair fixer is on it (`brief-640-repair.md`), then `scour drive forge --land`.
+
 ## Stray landings and dashboard asks (2026-12-09 ~22:00 to 2026-12-10)
 
 Mike, word for word: "can we land the stray weasel delves/fixes?" **Done:** 538 and 540 landed (below, "Five more
