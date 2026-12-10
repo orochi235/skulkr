@@ -10,6 +10,22 @@ On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. **First, from `~/sr
 Commit each verified change on `main` without asking (Mike, 2026-11-27). Other sessions (skulkr-ba, skulkr-af) work
 in this checkout: stage by file, never a directory.
 
+## Another ten drives (2026-12-10 ~17:45, kouhai t-1116 #ten-more-drives-dec10)
+
+Mike: "do another 10", after the ten above. Same method; land logs in
+`/private/tmp/claude-501/s/961705430581/scratchpad/land/land-<N>.log`. 735 replay and 736 (hybrid: ui.components.part7,
+Tree, icons, part2_1, part2_2, ui.testing; land with `scour drive ui.components.part7 --land`) fixing; then
+minimap.view, headless, prefs-schema.kinds, tiles, text-dom.runs, d3, react.hooks, measure. Settle t-1116 when the tenth
+lands; settle t-1115 once 733 and 734 land.
+
+## Ten drives (2026-12-10 ~evening, kouhai #ten-drives-dec10)
+
+Mike: "let's do 10 weasel drives". `hybrid.mjs` finds no family of small areas holding 12+ open, so these are
+single-area drives (`examples/weasel/guided/open.sh <area>`, two fixers at once, "How a round runs" below), taken from
+the fix queue's head by size: 725-729 landed (ui.testing, guides.layout.tiles, geom.constraints, kernel3d.tools, diagram.outlines); 730 kernel3d.snap, 731 menu, 732 lottie landing; 733 geom.snap and 734 labkit.clock.transport fixing. Earlier plan:
+diagram.outlines, kernel3d.snap, menu, lottie, geom.snap, labkit.clock.transport. Land logs go in this session's
+scratchpad `/private/tmp/claude-501/s/961705430581/scratchpad/land/land-<N>.log` (a fixer sharing the scratchpad deleted the first ones). Settle #ten-drives-dec10 when the tenth lands.
+
 ## One fix model: built, not merged (2026-12-10, kouhai t-1114)
 
 Branch `one-fix-model` in `.worktrees/one-fix-model`: Mike's asks of 2026-12-10 (one fix id over several areas, every
@@ -24,7 +40,7 @@ queue row read `fixed 8, closed 3` while History read `9 closed of 9` (gone 20 s
 made `ls --json` read the runs once, the one mechanism found). The dashboard's tests can't run on the fleet (its nodes
 carry npm's `@weasel-js`); they ran one file at a time from a scratch copy.
 
-## Five more drives (2026-12-10, kouhai t-1113)
+## Five more drives (2026-12-10, kouhai t-1113 settled): all landed
 
 Mike: "let's do 5 more drives". In weasel `main`: 717 routing (89fbfcaca8), 710 renderer (432cf0d9dc), 720 theme
 (4474f880cb). Landing under `nohup`, logs `/private/tmp/claude-501/s/912143520964/scratchpad/land-<N>.log`: 723
