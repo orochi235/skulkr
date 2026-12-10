@@ -140,20 +140,26 @@ this chain), set aside by each landing. The merge lock now goes to waiters in or
 
 ## Ten more hybrid drives (2026-12-09 ~22:40, kouhai t-1106 #ten-more-hybrid-drives-2)
 
-Mike: "do another 10" after the first ten landed. Same procedure as the first ten: from `~/src/weasel`,
-`node ~/src/skulkr/examples/weasel/guided/hybrid.mjs --open` opens the next group and prints its brief; a background
-general-purpose subagent gets only "Read your brief at <path> and do exactly what it says."; two at once. On each
-report: rule what the fixer calls not a defect (`skulkr scour rule <area> <ids> fixed|dismiss --why … --in …`), record
-its questions and own calls in weasel `docs/unruled.md` (commit only that file), then `CLAUDE_PID=<lease pid> nohup
-skulkr scour drive <first area> --land --tenant weasel > <log> 2>&1 &`, and open the next group. Settle t-1106 when the
-tenth lands.
+Mike: "do another 10". **All ten opened and fixed; four landed** (581, 584, 594, 598 on weasel `main`). Six are landing
+under `nohup` with `CLAUDE_PID=66822` (this session, f5833513), logs in
+`/private/tmp/claude-501/s/931255505981/scratchpad/land-<N>.log`: 602 (`land-602b.log`, relanded after its fixer
+repaired a container-seeding test, 0461eb0917), 610, 617, 624, 630 (`land-630b.log`, relanded after 70f4c8595d repaired
+a release rerunning a throwing layout frame), 640. Next: watch them with `skulkr scour drive ls --tenant weasel` from
+`~/src/weasel`; a red verify goes back to a fixer with the failing test from
+`~/.local/state/weasel-skulkr/scour/fix-<N>/jobs/<area>~b1/verify-guided-<sha>/verify.log`, then `--land` again.
+Settle t-1106 when all six are in `main`.
 
-- Opened, fixing as subagents of the session handing off (it relays their reports and holds the lease, so land with
-  its pid, 89663, as `CLAUDE_PID`): 581 (ui.components.Prefs.leaves, TokenPanel.scale, ToolbarDock; 14 defects), 584 (ten
-  small `apps.*` areas, first `apps.chart.src.theming`; 14 defects). Eight groups left to open.
-- Traps from the first ten: a landing's verify that fails only on a browser test the branch does not touch (465: a
-  791 ms click timeout in `apps/chart` audio) is flaky; run `--land` again. Landings started before cfd5c99 (18:38)
-  took the merge lock out of turn.
+Every report was ruled and its questions are in weasel `docs/unruled.md` (584 toolkit D15 and document D2, 610
+effect.runner D3 and layered.placement D1, 624 dot D1, 630 booleans D2, plus the fixers' own calls). 594 raised again
+part3 D37, part7 D2 and D13, and Tree D4, all already there. Filed in weasel `docs/TODO.md`: forge's focus-ring sweep
+reporting portal stops with no ring (a93869764f).
+
+Dashboard, the same night, committed on skulkr `main` and checked in a browser: the delve queue's Chance and Left
+replaced by the fix queue's metric column (eb5dc93), both queues' saturation read as the map's `saturationOf`
+(91b021a; it was Chao2's found share, 100% on every small area), a metric column sorted by its word with its menu on a
+larger vertical ellipsis (af54334), the delve row's line count small and always `n.nk` (eb5dc93, e20795b), and the
+area tree's count chips dimmed and squarer (de134a5). The dashboard's fleet typecheck fails in files these did not
+touch (`format.ts:19`, `klocQuality.ts`): the node's weasel packages are older than the local checkout it links.
 
 ## Scour map breath (2026-12-09)
 
