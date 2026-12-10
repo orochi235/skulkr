@@ -10,36 +10,19 @@ On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. **First, from `~/sr
 Commit each verified change on `main` without asking (Mike, 2026-11-27). Other sessions (skulkr-ba, skulkr-af) work
 in this checkout: stage by file, never a directory.
 
-## One fix model: build it (2026-12-10 ~16:30, kouhai t-1114)
+## One fix model: built, not merged (2026-12-10, kouhai t-1114)
 
-Mike, word for word, ~15:30: "can we rework fix ids so that one id can contain more than one area and each drive gets a
-single id? i especially want this in the ui but would rather it be consistent throughout than translate it at the last
-mile"; ~16:00: "in general, we're not doing a good job of keeping state consistent across the app. job 723 says 8 open 5
-fixed, history says 13/13, and the landing pane is confusing. we need to clean up the model so these things agree
-automatically"; "i also want to do a better job separately tracking cost to detect and fix defects"; then "go" on the
-design, and "subagents. handoff first".
+Branch `one-fix-model` in `.worktrees/one-fix-model`: Mike's asks of 2026-12-10 (one fix id over several areas, every
+surface counting from one served model, detect and fix cost apart) are built, reviewed task by task and as a whole. The
+behavior changes are the 2026-12-10 bullets of `CLAUDE.md`'s parity list; the record and stage are in docs/scour.md
+"Guided groups" and "The run's stage". **Next:** merge it into `main` while `skulkr scour drive ls --tenant weasel`
+(from `~/src/weasel`) shows nothing `landing`, then `emilia restart dashboard`, then delete the branch and worktree.
 
-**Building (2026-12-10 evening, session skulkr-d4, then its successor):** worktree `.worktrees/one-fix-model`, branch
-`one-fix-model`. Tasks 1–3 done and reviewed; Task 4's fix round is in, its scoped re-review not yet run. The SDD ledger
-is the record of where it stands and of every ruling: `.superpowers/sdd/2026-12-10-one-fix-model/progress.md` (git-ignored,
-in the worktree). Rulings made in conversation, all in the ledger: the fix plan reads the real registry lines (weasel's open
-plan 527 → 431, CLAUDE.md parity bullet); unverified `not a defect`/`duplicate` still close; a history row counts a defect a
-later run settled apart (`later`), not as its own. Also on the branch, Mike's mid-run ask ~17:00 "the multiselect page with
-the table should list file and kloc count" then "let's also make the table look more like the queue panel tables":
-`0e98908`, the group panel's table; not seen in a browser (shared-Chrome screenshots of the Scour page time out).
-`land.test.ts` "gives the merge lock…" fails at the branch's base too; filed in docs/TODO.md by an implementer — fix it
-before the final review (fix, don't file).
-
-**The plan:** `docs/superpowers/plans/2026-12-10-one-fix-model.md`, being built (above). Run it with superpowers:subagent-driven-development
-(Mike's pick), in a worktree (EnterWorktree, say so in chat). Decisions made in conversation, all in the plan: old records
-are folded on read, never rewritten; unlanded fixes get their own softer "Fixed (unlanded)" column; branch names stay as
-they are. Merge to `main` only while no weasel landing runs. The number it moves: surfaces agreeing; Task 4's
-`scripts/compare-tallies.mjs` is the check.
-
-Also this session: `scourLanding.mjs` reads a post-gate `batch: … not testing again` and the fast-forward as `merging`
-(64ec10d). Mike asked about the queue's Fixed column sorting as text; the live page sorted it numerically (checked all 460
-delve rows and the fix queue). The only disorder was the live runs pinned unsorted at the fix queue's top. Unanswered: was
-that what he saw?
+Not yet seen with Mike: the group panel's files/kloc table (`0e98908`). On the live page (branch served from scratch,
+2026-12-10) the Fix queue, History and `drive ls` agreed for runs 731, 733 and 734; once, just after 732 landed, its
+queue row read `fixed 8, closed 3` while History read `9 closed of 9` (gone 20 s later, cause not found; the fix wave
+made `ls --json` read the runs once, the one mechanism found). The dashboard's tests can't run on the fleet (its nodes
+carry npm's `@weasel-js`); they ran one file at a time from a scratch copy.
 
 ## Five more drives (2026-12-10, kouhai t-1113)
 
