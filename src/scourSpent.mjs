@@ -7,7 +7,7 @@
  */
 import { isSetAside, ledgerOf } from './ledger.mjs';
 import { registeredIn, registryLinesOf } from './saturationList.mjs';
-import { dropFromFixQueue, fixHoldsOf, fixQueueOf, openToFixOf, withQueued, writeFixQueue } from './scourFixQueue.mjs';
+import { dropFromFixQueue, fixHoldsOf, fixQueueOf, liveFixesIn, openToFixOf, withQueued, writeFixQueue } from './scourFixQueue.mjs';
 import { fixRunsIn, openTestFor, registryFixedIn } from './scourFixStatus.mjs';
 import { rulingsOn, rulingsUnder } from './scourRulings.mjs';
 import { tierFor } from './tiers.mjs';
@@ -28,15 +28,16 @@ export const dropSpentFromFixQueue = (cfg, root, say) => {
   return spent;
 };
 
-/** Queues at the fix queue's end each area, not queued and not tiered off, holding a defect whose standing ruling
+/** Queues at the fix queue's end each area, not queued, not held by a live fix run or guided run, and not tiered off, holding a defect whose standing ruling
  *  (`rulingsOn`'s) sends it to fix and that is still open, saying so; answers their ids. */
 export const queueRuledToFix = (cfg, root, say) => {
   if (!root) return [];
   const rulings = rulingsUnder(cfg, root);
   const queued = new Set(fixQueueOf(cfg));
+  const live = new Set(liveFixesIn(cfg));
   const tier = tierFor(cfg);
   const candidates = [...new Set(rulings.filter((r) => r.ruling === 'fix').map((r) => r.area))]
-    .filter((a) => !queued.has(a) && tier(a) !== 'off' && !isSetAside(cfg, a));
+    .filter((a) => !queued.has(a) && !live.has(a) && tier(a) !== 'off' && !isSetAside(cfg, a));
   if (candidates.length === 0) return [];
   const runs = fixRunsIn(cfg);
   let registered = null;

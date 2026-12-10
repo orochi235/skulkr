@@ -313,7 +313,7 @@ weasel cutover.
     Cycles table's New, a pass's `new`, and the opening price (weasel's $0.619 to $0.636 a defect); calibration still
     counts it, as Chao2 does (Mike: "you decide for each case", 2026-12-09).
   - a guided run or group taking its areas off the fix queue as it opens, as a fix run does, so an area it fixed whole
-    no longer lingers there with nothing open (2026-12-09).
+    no longer lingers there with nothing open, and a ruling queuing no area such a run holds (2026-12-09).
   - the fix queue's `blocking` defects, and so a row's spot mark, leaving out a defect a fix run, hand fix or registry line has
     fixed, not only one a ruling closed (2026-12-09).
   Everything else stays at parity.
