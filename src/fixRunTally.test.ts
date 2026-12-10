@@ -1,0 +1,57 @@
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { project } from './scourTestKit.ts';
+import { ledgerOf, writeLedger } from './ledger.mjs';
+import { ledgerListOf } from './saturationList.mjs';
+import { fixRunsIn } from './scourFixStatus.mjs';
+import { fixQueueIn, writeFixQueue } from './scourFixQueue.mjs';
+import { scourHistoryIn } from './scourHistory.mjs';
+import { guidedListIn } from './scourGuideList.mjs';
+
+const defect = (k: number, area: string) => ({ id: `D${k}`, claim: `claim ${k}`, where: `${area}/x.ts:${k}`, sightings: [1] });
+const verdict = (id: string, word: string) => ({ id, verdict: word, line: `[${id}] claim (scour): ${word}${word === 'fixed' ? ' 1234567890' : ''}` });
+
+/** Two areas, each a ledger of three defects, and one finished, unlanded run over both. */
+const twoAreaRun = (guided = false) => {
+  const { cfg, root, git } = project(['a', 'b']);
+  const commit = git('rev-parse', 'main');
+  for (const area of ['a', 'b']) writeLedger(cfg, { area, commit, files: [`${area}/x.ts`], occasions: Array.from({ length: 10 }, (_, i) => ({ n: i + 1 })), defects: [1, 2, 3].map((k) => defect(k, area)) });
+  const dir = join(cfg.state, 'scour', 'fix-4');
+  mkdirSync(dir, { recursive: true });
+  const batch = (verdicts: object[]) => ({ n: 1, branch: 'scour4-x-b1', verify: { ok: true }, defects: ['D1', 'D2', 'D3'].map((id) => ({ id })), costUsd: 1, verdicts });
+  writeFileSync(join(dir, 'record.json'), JSON.stringify({ run: 4, started: '2026-12-10T00:00:00Z', finished: '2026-12-10T01:00:00Z', ...(guided ? { guided: true } : {}), areas: [
+    { area: 'a', ledgerCommit: commit, batches: [batch([verdict('D1', 'fixed'), verdict('D2', 'fixed'), verdict('D3', 'not fixed')])] },
+    { area: 'b', ledgerCommit: commit, batches: [batch([verdict('D1', 'fixed'), verdict('D2', 'not a defect'), verdict('D3', 'question')])] },
+  ] }));
+  return { cfg, root };
+};
+
+describe('one tally of defect states', () => {
+  it("a run's history row and its areas' queue rows sum to the same tally", () => {
+    const { cfg, root } = twoAreaRun();
+    writeFixQueue(cfg, ['a', 'b']);
+    const list = ledgerListOf(cfg, root);
+    const runs = fixRunsIn(cfg);
+    const queue = fixQueueIn(cfg, list, runs);
+    const rows = scourHistoryIn(cfg, list, runs, ledgerOf).filter((r: any) => r.kind === 'fix');
+    expect(rows.map((r: any) => [r.run, r.areas, r.defects, r.usd])).toEqual([[4, ['a', 'b'], 6, 2]]);
+    expect(rows[0]).not.toHaveProperty('area');
+    expect(rows[0]).not.toHaveProperty('fixed');
+    const sum = (key: string) => queue.reduce((n: number, r: any) => n + r.tally[key], 0);
+    expect(rows[0].tally).toMatchObject({ open: 1, fixing: 0, fixed: 3, landing: 0, closed: 1, question: 1, closedBy: { dismissed: 1 } });
+    for (const key of ['open', 'fixing', 'fixed', 'landing', 'closed', 'question']) expect(sum(key)).toBe(rows[0].tally[key]);
+    expect(queue.map((r: any) => [r.area, r.open, r.questions])).toEqual([['a', 1, 0], ['b', 1, 1]]);
+  });
+
+  it("gives a guided run's drive ls row the same tally as its history row", () => {
+    const { cfg, root } = twoAreaRun(true);
+    const list = ledgerListOf(cfg, root);
+    const runs = fixRunsIn(cfg);
+    const [history] = scourHistoryIn(cfg, list, runs, ledgerOf).filter((r: any) => r.kind === 'fix');
+    const [row] = guidedListIn(cfg, root, runs).runs;
+    expect(row.tally).toEqual(history.tally);
+    expect(guidedListIn(cfg, root, runs, list).runs[0].tally).toEqual(history.tally);
+    expect(row.tally).toMatchObject({ fixed: 3, closed: 1, question: 1, open: 1 });
+  });
+});

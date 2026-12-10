@@ -157,10 +157,39 @@ export const ledgerListOf = (cfg, root) => {
   return ledgers.map(([id, ledger]) => {
     const summary = ledgerSummaryOf(cfg, id, ledger, registered, ruleFor(ledger.area));
     const running = liveScourOf(cfg, id);
-    const shelf = id === ledger.area ? fixShelfOf(cfg, ledger, runs, undefined, registryLinesIn(summary.defects), running?.batches, rulingsOn(ledger, rulings)) : null;
+    const shelf = id === ledger.area ? servedShelfOf(cfg, ledger, summary.defects, runs, running, rulings) : null;
     const listed = { ...summary, lastCommit: lastCommits[id] ?? null, running, fix: withRegistryFixes(shelf, summary.defects), fixSpend: fixSpendOf(runs, id), fixLandings: fixLandingsOf(runs, id, ledger.occasions), carriedLandings: carriedLandingsOf(runs, shelf?.statuses), experiment: experimentOf(cfg, id) };
     return { ...listed, states: id === ledger.area ? Object.fromEntries(defectStatesOf(listed, runs)) : null };
   });
+};
+
+/** The fix shelf the list serves for whole-area ledger `ledger`, before `withRegistryFixes`: `fixShelfOf`'s over `runs`,
+ *  read with its `defects`' registry lines (a summary's), the batches `running` (`liveScourOf`'s) has out, and `rulings`
+ *  (`rulingsUnder`'s). */
+const servedShelfOf = (cfg, ledger, defects, runs, running, rulings) =>
+  fixShelfOf(cfg, ledger, runs, undefined, registryLinesIn(defects), running?.batches, rulingsOn(ledger, rulings));
+
+/** A lookup of whole-area ledgers' list entries by id, with only what `ledgerListOf` serves of their defects (id and
+ *  registry line) and their `states`, null for an id with no whole-area ledger: for a caller wanting a few areas' states,
+ *  not the whole list. */
+export const createServedLookup = (cfg, root, runs = fixRunsIn(cfg)) => {
+  let registered;
+  let rulings;
+  const memo = new Map();
+  const entryOf = (id) => {
+    const ledger = ledgerOf(cfg, id);
+    if (!ledger || ledger.area !== id) return null;
+    registered ??= root ? registeredIn(cfg, root) : () => new Map();
+    rulings ??= rulingsUnder(cfg, root);
+    const lines = registryLinesOf(ledger, registered);
+    const defects = ledger.defects.map((d) => ({ id: d.id, registry: lines.get(d.id) ?? null }));
+    const fix = withRegistryFixes(servedShelfOf(cfg, ledger, defects, runs, liveScourOf(cfg, id), rulings), defects);
+    return { id, area: id, commit: ledger.commit, defects, states: Object.fromEntries(defectStatesOf({ defects, fix }, runs)) };
+  };
+  return (id) => {
+    if (!memo.has(id)) memo.set(id, entryOf(id));
+    return memo.get(id);
+  };
 };
 
 /**

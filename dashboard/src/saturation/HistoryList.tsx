@@ -6,6 +6,7 @@ import s from './HistoryList.module.css';
 import { delveNumbersOf } from './delveNumbers';
 import { RunTag } from './RunTag';
 import { SpotGlyph } from './SpotGlyph';
+import { fixResultOf } from './historyRows';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 
@@ -20,7 +21,7 @@ export const whenText = (iso: string | null, now: Date = new Date()): string => 
 /** A run's outcome in a few words: a delve's passes and the defects it found first, a fix run's fixed of its defects, a
  *  split's one ledger into its parts. */
 export const resultText = (r: ScourHistoryRow): string => {
-  if (r.kind === 'fix' || r.kind === 'spot') return `${r.fixed ?? 0}/${r.defects ?? 0} fixed`;
+  if (r.kind === 'fix' || r.kind === 'spot') return fixResultOf(r);
   if (r.kind === 'split') return `1 → ${r.parts?.length ?? 0}`;
   const passes = (r.to ?? 0) - (r.from ?? 0) + 1;
   return `${passes} ${passes === 1 ? 'pass' : 'passes'} · ${r.found ?? 0} new`;
@@ -29,7 +30,7 @@ export const resultText = (r: ScourHistoryRow): string => {
 /** A row's hover text: the run, its passes or batches, its span, what it spent, and why it ended. */
 export const historyTitleOf = (r: ScourHistoryRow): string => {
   const what = r.kind === 'fix'
-    ? `fix run ${r.run} on ${r.area}: ${r.batches} ${r.batches === 1 ? 'batch' : 'batches'}, ${r.fixed}/${r.defects} fixed`
+    ? `fix run ${r.run} on ${(r.areas ?? []).join(', ')}: ${r.batches} ${r.batches === 1 ? 'batch' : 'batches'}, ${fixResultOf(r)}`
     : r.kind === 'spot' ? `spot fix round ${r.round} on ${(r.areas ?? []).join(', ')}: ${r.fixed}/${r.defects} fixed`
     : r.kind === 'split' ? `split ${r.area} into ${(r.parts ?? []).join(', ')}, carrying ${r.defects ?? 0} open ${r.defects === 1 ? 'defect' : 'defects'}`
     : `delve on ${r.ledger}: passes ${r.from}–${r.to} (${(r.sources ?? []).join(', ')}), ${r.found} new`;
@@ -82,7 +83,7 @@ export function HistoryList({ rows, picked, onPick }: { rows: readonly ScourHist
               <button type="button" className={`${s.cells} ${s.pick}`} title={historyTitleOf(r)} onClick={() => id && onPick(id)}>
                 <span className={`${s.num} ${s.when}`}>{ageText(r.running ? r.started : r.ended ?? r.started, now.getTime())}</span>
                 <DoesPill does={r.kind === 'fix' && r.spot ? 'spot' : r.kind === 'fix' && r.guided ? 'guided' : r.kind} className={s.kind} />
-                <span className={s.area}>{tagOf(r, numbers)}{r.spotDefect && <SeenOutMark defect={r.spotDefect} />}{r.kind === 'spot' ? (r.areas ?? []).join(', ') : <AreaName id={id} />}</span>
+                <span className={s.area}>{tagOf(r, numbers)}{r.spotDefect && <SeenOutMark defect={r.spotDefect} />}{r.kind === 'spot' || (r.areas?.length ?? 0) > 1 ? (r.areas ?? []).join(', ') : <AreaName id={id} />}</span>
                 <span className={`${s.num} ${r.running ? s.live : ''}`}>{resultText(r)}</span>
               </button>
             </li>

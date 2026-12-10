@@ -1,0 +1,71 @@
+/**
+ * A fix run's defects and an area's, tallied from their served states (`defectStatesOf`), so History, the fix queue and
+ * `scour drive ls` count one defect the same way.
+ */
+import { join } from 'node:path';
+import { areasOfRun } from './fixRun.mjs';
+import { defectStatesOf, tallyOf } from './defectState.mjs';
+import { ledgerOf } from './ledger.mjs';
+import { guidesIn } from './scourGuideLog.mjs';
+import { registryLinesIn } from './scourFixStatus.mjs';
+
+/** A defect no state names: no run, ruling or registry line has touched it. */
+const WAITING = { state: 'open', reason: null, run: null, tile: 'waiting' };
+
+/** Whether list entry (or ledger) `l` is the ledger run area `a` (`{ area, ledgerCommit }`) worked on, as
+ *  `ownAreasOf` matches them. */
+const fits = (a, l) => l.area === a.area && (!a.ledgerCommit || !l.commit || a.ledgerCommit === l.commit);
+
+/** Every state of stored `ledger` (no shelf), its defects' registry lines `lines` (by id) and `rulings` applied. */
+export const storedStatesOf = (ledger, lines, runs, rulings = []) =>
+  defectStatesOf({ ...ledger, fix: undefined, defects: ledger.defects.map((d) => ({ ...d, registry: lines.get(d.id) ?? null })) }, runs, rulings);
+
+/**
+ * A lookup of each run area's (`{ area, ledgerCommit }`) defect states by id, memoized per ledger. `entriesOf(area)`
+ * answers the list's entries (`ledgerListOf`'s) for an area: the whole-area one's served `states` stand where it is the
+ * ledger the area names; a set-aside ledger's, or one the list does not serve, are read from its stored ledger; a
+ * ledger gone from the state directory leaves only what the runs' verdicts say.
+ */
+export const createStatesLookup = (cfg, entriesOf, runs, rulings = []) => {
+  const memo = new Map();
+  return (a) => {
+    const key = `${a.area}\0${a.ledgerCommit ?? ''}`;
+    if (!memo.has(key)) memo.set(key, statesOfArea(cfg, entriesOf(a.area), a, runs, rulings));
+    return memo.get(key);
+  };
+};
+
+const statesOfArea = (cfg, entries, a, runs, rulings) => {
+  const fit = entries.filter((l) => fits(a, l));
+  const served = fit.find((l) => l.id === a.area && l.states);
+  if (served) return new Map(Object.entries(served.states));
+  const entry = fit.find((l) => l.id === a.area) ?? fit[0];
+  const stored = ledgerOf(cfg, entry?.id ?? a.area);
+  const ledger = stored && fits(a, stored) ? stored : { area: a.area, commit: a.ledgerCommit ?? null, defects: [] };
+  return storedStatesOf(ledger, registryLinesIn(entry?.defects ?? []), runs, rulings);
+};
+
+/** Each area of `run` with the defects it holds (`ids`, each once) and its batch count: its record's batches', or, for a
+ *  guided run whose area's record holds none yet (its session still fixing), the guides its jobs hand that session. */
+export const heldDefectsOf = (run, guidesOf = guidesIn) => areasOfRun(run).map((a) => {
+  const batches = a.batches ?? [];
+  if (batches.length || !run.record?.guided || !(a.dir ?? run.dir)) return { area: a, batches: batches.length, ids: [...new Set(batches.flatMap((b) => (b.defects ?? []).map((d) => d.id ?? d)))] };
+  const guides = guidesOf(a.dir ?? run.dir, (run.jobs ?? []).filter((j) => j.startsWith(`${a.area}~`)));
+  return { area: a, batches: guides.length, ids: [...new Set(guides.flatMap((g) => g.ids))] };
+});
+
+/** The tally of `held`'s defects (`heldDefectsOf`'s), each area's read through `statesOf` (`createStatesLookup`'s). */
+export const heldTallyOf = (held, statesOf) => tallyOf(held.flatMap(({ area, ids }) => {
+  const states = statesOf(area);
+  return ids.map((id) => states.get(id) ?? WAITING);
+}));
+
+/** The order a tally reads in: what needs nothing more first, what waits on someone last. */
+const ORDER = ['closed', 'landing', 'fixed', 'fixing', 'question', 'open'];
+
+/** A tally as terminal text, its non-zero states in `ORDER`: `5 closed, 8 fixed of 13`. */
+export const tallyText = (tally) => {
+  const total = ORDER.reduce((n, k) => n + tally[k], 0);
+  const parts = ORDER.filter((k) => tally[k]).map((k) => `${tally[k]} ${k}`);
+  return `${parts.join(', ') || 'none'} of ${total}`;
+};

@@ -14,6 +14,8 @@ import { GUIDED } from './scourGuideLog.mjs';
 import { jobDirOf, lockOf } from './scourGuideRun.mjs';
 import { readJson } from './json.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
+import { createStatesLookup, heldDefectsOf, heldTallyOf, tallyText } from './fixRunTally.mjs';
+import { createServedLookup } from './saturationList.mjs';
 
 /** Whether `landing` (a run record's) left out the branch whose id (`<area>-b<k>`) is `branchId`: a batch can land
  *  `main` and leave the run's own branch behind, its capstone repair failing. */
@@ -29,14 +31,15 @@ const holderOf = (lease) => (lease ? { pid: lease.pid ?? null, session: lease.se
 
 /**
  * The guided runs in `runs` (`fixRunsIn`'s) not dropped and not landed, oldest first, one row per run: `{ run, area,
- * branch, state, holder, alive, landing, since }`, read by its first area. `state` is `landing` while a live `--land`
- * holds the area, `fixing` while a live session does, `not landed` once a landing ended without landing it (`landing`
+ * branch, state, holder, alive, landing, since, defects, tally }`, read by its first area, `tally` over its defects in
+ * every area, each area's states read through `statesOf` (`createStatesLookup`'s). `state` is `landing` while a live
+ * `--land` holds the area, `fixing` while a live session does, `not landed` once a landing ended without landing it (`landing`
  * says how), `left out` once one landed `main` without its branch, and `orphaned` when nothing live holds an unfinished
  * run; `alive` whether `holder` (the area's lock, null when there is none) still runs. A guided group's run also has
  * `with`, its other areas.
  * `inMain(branch, base)`, given, answers whether `main` holds a branch that has moved past `base`: a row whose branch it holds reads `landed, unrecorded`.
  */
-export const guidedRunsIn = (cfg, runs = fixRunsIn(cfg), inMain = () => false) => runs
+export const guidedRunsIn = (cfg, runs = fixRunsIn(cfg), inMain = () => false, statesOf = createStatesLookup(cfg, () => [], runs)) => runs
   .filter((r) => r.record?.guided && !r.record.dropped && areasOfRun(r).length)
   .flatMap((r) => {
     const [first, ...others] = areasOfRun(r);
@@ -50,7 +53,8 @@ export const guidedRunsIn = (cfg, runs = fixRunsIn(cfg), inMain = () => false) =
     const state = branch && inMain(branch, guide.base) ? 'landed, unrecorded'
       : alive ? (own.landing ? 'landing' : 'fixing')
         : r.record.finished ? (landed(r.record.landing) ? 'left out' : 'not landed') : 'orphaned';
-    return [{ run: r.n, area, branch, state, holder: holderOf(own), alive, landing: r.record.landing ?? null, since: r.record.started ?? r.started, ...(others.length ? { with: others.map((a) => a.area) } : {}) }];
+    const held = heldDefectsOf(r);
+    return [{ run: r.n, area, branch, state, holder: holderOf(own), alive, landing: r.record.landing ?? null, since: r.record.started ?? r.started, defects: held.reduce((n, h) => n + h.ids.length, 0), tally: heldTallyOf(held, statesOf), ...(others.length ? { with: others.map((a) => a.area) } : {}) }];
   });
 
 /** Removes each area lock under the scour state whose holder is dead, so none waits for the next command on its area
@@ -73,8 +77,10 @@ export const staleLocksIn = (cfg) => {
   });
 };
 
-/** `guide ls`'s rows: `{ runs, stale }`, `guidedRunsIn`'s with `main` read in `root`, and `staleLocksIn`'s. */
-export const guidedListIn = (cfg, root, runs = fixRunsIn(cfg)) => {
+/** `guide ls`'s rows: `{ runs, stale }`, `guidedRunsIn`'s with `main` read in `root`, and `staleLocksIn`'s. Each area's
+ *  defect states are `list`'s (`ledgerListOf`'s, with `rulings`, `rulingsUnder`'s), else read for the areas listed.
+ *  @param {readonly any[] | null} [list] */
+export const guidedListIn = (cfg, root, runs = fixRunsIn(cfg), list = null, rulings = []) => {
   const git = gitIn(root);
   const inMain = (branch, base) => {
     try {
@@ -82,7 +88,9 @@ export const guidedListIn = (cfg, root, runs = fixRunsIn(cfg)) => {
       return !base?.startsWith(tip) && !tip.startsWith(base ?? '-') && holds(git, cfg.git.main, tip);
     } catch { return false; }
   };
-  return { runs: guidedRunsIn(cfg, runs, inMain), stale: staleLocksIn(cfg) };
+  const served = list ? null : createServedLookup(cfg, root, runs);
+  const states = createStatesLookup(cfg, (area) => (list ? list.filter((l) => l.area === area) : [served(area)].filter(Boolean)), runs, rulings);
+  return { runs: guidedRunsIn(cfg, runs, inMain, states), stale: staleLocksIn(cfg) };
 };
 
 const ageOf = (iso, now) => {
@@ -96,7 +104,9 @@ const whoOf = (h) => (!h ? '-' : h.session ? `session ${h.session.slice(0, 8)}` 
 export const guideListLines = ({ runs, stale }, now = Date.now()) => {
   if (!runs.length && !stale.length) return ['no guided runs open, and no stale locks'];
   const width = Math.max(4, ...runs.map((r) => r.area.length));
-  const lines = runs.map((r) => [
+  const tallies = runs.map((r) => (r.tally ? tallyText(r.tally) : ''));
+  const tallyWidth = Math.max(0, ...tallies.map((t) => t.length));
+  const lines = runs.map((r, i) => [
     String(r.run).padStart(4), r.area.padEnd(width), r.state.padEnd(18), ageOf(r.since, now).padStart(4),
     `${whoOf(r.holder)}${r.holder && !r.alive ? ' (dead)' : ''}`,
     ...(r.with ? [`with ${r.with.join(', ')}`] : []),

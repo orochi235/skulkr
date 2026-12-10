@@ -4,13 +4,15 @@ import type { SaturationLedger, ScourHistoryRow } from './saturation.types';
 
 const row = (r: Partial<ScourHistoryRow> & Pick<ScourHistoryRow, 'kind' | 'started'>): ScourHistoryRow =>
   ({ ledger: 'dc', area: 'dc', ended: null, usd: 0, ...r });
+/** A fix run's row, which names its areas and no ledger. */
+const fix = (r: Partial<ScourHistoryRow> & Pick<ScourHistoryRow, 'started'>): ScourHistoryRow => ({ kind: 'fix', ledger: null, ended: null, usd: 0, ...r });
 
 // diagram.containers on 2026-12-04: a delve paused for D5, a whole fix run, a delve paused for D3, and its resume.
 const rows = [
   row({ kind: 'delve', started: '2026-12-04T18:42', from: 2, to: 13, spotDefect: 'D5' }),
-  row({ kind: 'fix', started: '2026-12-04T21:19', spot: false }),
+  fix({ started: '2026-12-04T21:19', spot: false, areas: ['other', 'dc'] }),
   row({ kind: 'delve', started: '2026-12-04T23:09', from: 14, to: 17, spotDefect: 'D3' }),
-  row({ kind: 'fix', started: '2026-12-04T23:30', spot: true }),
+  fix({ started: '2026-12-04T23:30', spot: true, areas: ['dc'] }),
   row({ kind: 'delve', started: '2026-12-04T23:37', from: 18, to: 18, running: true }),
 ];
 

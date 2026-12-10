@@ -81,17 +81,6 @@ export const fixLogTextIn = (dir) => {
 /** Whether job directory `dir` is a guided run's. */
 export const isGuidedIn = (dir) => existsSync(join(dir, GUIDED));
 
-/** An open guided run's progress, read from its jobs' `GUIDED` records under run directory `dir` (`jobs` its job
- *  directory names) and their branches: the defects handed, and how many a commit names so far. Null for a run with no
- *  guided job. */
-export const guidedProgressIn = (dir, jobs) => {
-  const guides = jobs.map((j) => readJson(join(dir, 'jobs', j, GUIDED))).filter(Boolean);
-  if (!guides.length) return null;
-  let defects = 0;
-  let fixed = 0;
-  for (const g of guides) {
-    defects += g.ids.length;
-    fixed += new Set(guidedCommitsOf(g).flatMap((c) => guideDefectsOf(c.message, g))).size;
-  }
-  return { batches: guides.length, defects, fixed };
-};
+/** The guided batches (`GUIDED`'s records) of run directory `dir`'s jobs named `jobs`: what an open guided run has
+ *  handed its session, which its record takes only at its landing. */
+export const guidesIn = (dir, jobs) => jobs.map((j) => readJson(join(dir, 'jobs', j, GUIDED))).filter(Boolean);

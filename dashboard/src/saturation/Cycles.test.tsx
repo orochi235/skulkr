@@ -8,7 +8,7 @@ const row = (r: Partial<ScourHistoryRow>): ScourHistoryRow => ({ kind: 'delve', 
 describe('an area\'s cycles', () => {
   it('gathers delves until a fix run closes them, oldest first, leaving other areas out', () => {
     const rows = [
-      row({ started: '2026-11-29T05:00:00Z', kind: 'fix', ledger: null, area: 'a', run: 7, fixed: 5, defects: 6 }),
+      row({ started: '2026-11-29T05:00:00Z', kind: 'fix', ledger: null, areas: ['b', 'a'], run: 7, defects: 6 }),
       row({ started: '2026-11-29T01:00:00Z', from: 1, to: 5, found: 9 }),
       row({ started: '2026-11-29T03:00:00Z', from: 6, to: 8, found: 2 }),
       row({ started: '2026-11-29T02:00:00Z', ledger: 'b' }),
@@ -16,12 +16,13 @@ describe('an area\'s cycles', () => {
     ];
     const cycles = cyclesOf(rows, 'a');
     expect(cycles.map((c) => [c.delves.map((d) => d.from), c.fix?.run ?? null])).toEqual([[[1, 6], 7], [[1], null]]);
+    expect(cyclesOf(rows, 'b').map((c) => c.fix?.run ?? null)).toEqual([7]);
   });
 
   it("takes in the delves and fix runs of the area whose passes its ledger carries", () => {
     const rows = [
       row({ started: '1', ledger: 'plot_2.c0ffee0000', area: 'plot_2', from: 1, to: 6 }),
-      row({ started: '2', kind: 'fix', ledger: null, area: 'plot_2', run: 228 }),
+      row({ started: '2', kind: 'fix', ledger: null, areas: ['plot_2'], run: 228 }),
       row({ started: '3', kind: 'split', ledger: 'plot_2', area: 'plot_2' }),
       row({ started: '4', ledger: 'plot.gantt', area: 'plot.gantt', from: 1, to: 2 }),
       row({ started: '5', ledger: 'other', area: 'other', from: 1, to: 2 }),
@@ -32,16 +33,16 @@ describe('an area\'s cycles', () => {
   });
 
   it('makes a fix run with no delve before it a cycle of its own', () => {
-    expect(cyclesOf([row({ kind: 'fix', ledger: null, area: 'a', run: 3 })], 'a')).toEqual([{ delves: [], fix: expect.objectContaining({ run: 3 }) }]);
+    expect(cyclesOf([row({ kind: 'fix', ledger: null, areas: ['a'], run: 3 })], 'a')).toEqual([{ delves: [], fix: expect.objectContaining({ run: 3 }) }]);
   });
 });
 
 describe('spot fixes', () => {
   const rows = [
-    row({ started: '1', from: 1, to: 4 }), row({ started: '2', kind: 'fix', ledger: null, area: 'a', run: 4 }),
-    row({ started: '3', from: 1, to: 3 }), row({ started: '4', kind: 'fix', spot: true, ledger: null, area: 'a', run: 8 }),
-    row({ started: '5', from: 4, to: 6 }), row({ started: '6', kind: 'fix', ledger: null, area: 'a', run: 9 }),
-    row({ started: '7', from: 1, to: 2 }), row({ started: '8', kind: 'fix', spot: true, ledger: null, area: 'a', run: 11 }),
+    row({ started: '1', from: 1, to: 4 }), row({ started: '2', kind: 'fix', ledger: null, areas: ['a'], run: 4 }),
+    row({ started: '3', from: 1, to: 3 }), row({ started: '4', kind: 'fix', spot: true, ledger: null, areas: ['a'], run: 8 }),
+    row({ started: '5', from: 4, to: 6 }), row({ started: '6', kind: 'fix', ledger: null, areas: ['a'], run: 9 }),
+    row({ started: '7', from: 1, to: 2 }), row({ started: '8', kind: 'fix', spot: true, ledger: null, areas: ['a'], run: 11 }),
     row({ started: '9', from: 3, to: 3, running: true }),
   ];
   it('letters the stretches a spot fix ends within the cycle the next full fix ends, numbering cycles by full fixes', () => {
@@ -58,9 +59,9 @@ describe('spot fixes', () => {
 describe('the cycle dropdown', () => {
   it('offers each cycle by its passes, on the ledger its delves read, a set-aside one named so', () => {
     const rows = [
-      row({ started: '1', ledger: 'a.c1f6644a67', area: 'a', from: 1, to: 5 }), row({ started: '2', kind: 'fix', ledger: null, area: 'a', run: 4 }),
-      row({ started: '3', from: 1, to: 4 }), row({ started: '4', kind: 'fix', ledger: null, area: 'a', run: 9 }),
-      row({ started: '5', from: 5, to: 7 }), row({ started: '6', kind: 'fix', ledger: null, area: 'a', run: 10 }),
+      row({ started: '1', ledger: 'a.c1f6644a67', area: 'a', from: 1, to: 5 }), row({ started: '2', kind: 'fix', ledger: null, areas: ['a'], run: 4 }),
+      row({ started: '3', from: 1, to: 4 }), row({ started: '4', kind: 'fix', ledger: null, areas: ['a'], run: 9 }),
+      row({ started: '5', from: 5, to: 7 }), row({ started: '6', kind: 'fix', ledger: null, areas: ['a'], run: 10 }),
     ];
     expect(cycleOptionsOf(cyclesOf(rows, 'a'), 'a')).toEqual([
       { label: 'Cycle 1: passes 1–5, set-aside ledger, fix run 4', ledger: 'a.c1f6644a67', passes: [1, 5] },
@@ -71,7 +72,7 @@ describe('the cycle dropdown', () => {
 });
 
 describe('the cycles table', () => {
-  const rows = [row({ started: '1', from: 1, to: 5 }), row({ started: '2', kind: 'fix', ledger: null, area: 'a', run: 4 }), row({ started: '3', kind: 'fix', ledger: null, area: 'a', run: 5 })];
+  const rows = [row({ started: '1', from: 1, to: 5 }), row({ started: '2', kind: 'fix', ledger: null, areas: ['a'], run: 4 }), row({ started: '3', kind: 'fix', ledger: null, areas: ['a'], run: 5 })];
   it('picks a cycle by a click on its row or its number, and unpicks it by another', () => {
     const picks: (number | null)[] = [];
     const { rerender } = render(<Cycles rows={rows} area="a" onPick={(i) => picks.push(i)} />);

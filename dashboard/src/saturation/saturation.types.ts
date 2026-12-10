@@ -258,7 +258,8 @@ export interface ScourHistoryRow {
   readonly round?: number;
   readonly areas?: readonly string[];
   readonly ledger: string | null;
-  readonly area: string | null;
+  /** None on a fix run's row, which names its `areas`. */
+  readonly area?: string | null;
   readonly started: string | null;
   readonly ended: string | null;
   /** Null for a spot fix round, which the fixing session pays for. */
@@ -275,7 +276,21 @@ export interface ScourHistoryRow {
   readonly run?: number;
   readonly batches?: number;
   readonly defects?: number;
+  /** A spot fix round's fixed defects; a fix run's row has its `tally` instead. */
   readonly fixed?: number;
+  /** Where a fix run's defects stand now, from the server's defect states. */
+  readonly tally?: DefectTally;
+}
+
+/** How many defects stand in each state (the server's `tallyOf`), and of the closed, how many by each reason. */
+export interface DefectTally {
+  readonly open: number;
+  readonly fixing: number;
+  readonly fixed: number;
+  readonly landing: number;
+  readonly closed: number;
+  readonly question: number;
+  readonly closedBy: Readonly<Record<string, number>>;
 }
 
 /** A subarea of scour's (`skulkr scour ls --json`'s `subareas`): its id, the partition area it was cut from, and its file count. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { delveEntryFor, delveOwnerIn, derivedDelvesOf, fixEntryOf, loggedDelveOf, scourHistoryIn, scourHistoryOf, spotRoundEntryOf, withGuidedProgress, withSpotDefect } from './scourHistory.mjs';
+import { delveEntryFor, delveOwnerIn, derivedDelvesOf, fixEntryOf, loggedDelveOf, scourHistoryIn, scourHistoryOf, spotRoundEntryOf, withSpotDefect } from './scourHistory.mjs';
 import { seenOutWhy } from './saturation.mjs';
 
 const at = (min: number) => new Date(Date.UTC(2026, 10, 28, 12, 0) + min * 60_000).toISOString();
@@ -61,26 +61,28 @@ describe('delveEntryFor', () => {
 });
 
 describe('fixEntryOf and scourHistoryOf', () => {
+  const none = () => new Map();
   it('sums a fix run and puts running runs first, then the newest', () => {
     const fix = fixEntryOf({ n: 3, record: { area: 'x', started: at(0), finished: at(30), batches: [
-      { defects: [1, 2], costUsd: 1, verdicts: [{ verdict: 'fixed' }, { verdict: 'question' }] }, { defects: [3], costUsd: 0.5, verdicts: [{ verdict: 'fixed' }] },
-    ] } });
-    expect(fix).toMatchObject({ run: 3, batches: 2, defects: 3, fixed: 2, usd: 1.5, ended: at(30) });
+      { defects: [{ id: 'D1' }, { id: 'D2' }], costUsd: 1 }, { defects: [{ id: 'D3' }], costUsd: 0.5 },
+    ] } }, none);
+    expect(fix).toMatchObject({ run: 3, areas: ['x'], batches: 2, defects: 3, usd: 1.5, ended: at(30) });
     const rows = scourHistoryOf([{ kind: 'delve', started: at(0), ended: at(60) }, { kind: 'delve', started: at(5), ended: null, running: true }], [fix]);
     expect(rows.map((r) => r.ended)).toEqual([null, at(60), at(30)]);
   });
-  it('counts a defect a ruling calls fixed, as the area shelf does', () => {
-    const run = { n: 4, record: { area: 'x', batches: [{ defects: [1, 2, 3], verdicts: [{ id: 'D1', verdict: 'fixed' }, { id: 'D2', verdict: 'not fixed' }, { id: 'D3', verdict: 'not fixed' }] }] } };
-    expect(fixEntryOf(run, false, { D2: { ruling: 'fixed' }, D3: { ruling: 'dismiss' } })).toMatchObject({ defects: 3, fixed: 2 });
+  it('tallies the states its defects stand in now, one waiting where no state names it', () => {
+    const run = { n: 4, record: { area: 'x', batches: [{ defects: [{ id: 'D1' }, { id: 'D2' }, { id: 'D3' }] }] } };
+    const states = new Map([['D1', { state: 'fixed' }], ['D2', { state: 'closed', reason: 'ruled fixed' }]]);
+    expect(fixEntryOf(run, () => states).tally).toEqual({ open: 1, fixing: 0, fixed: 1, landing: 0, closed: 1, question: 0, closedBy: { 'ruled fixed': 1 } });
   });
-  it('gives a run over two areas a row for each, under the one run number', () => {
-    const run = { n: 5, record: { started: at(0), areas: [
-      { area: 'x', batches: [{ defects: [1], verdicts: [{ id: 'D1', verdict: 'fixed' }] }] },
-      { area: 'y', batches: [{ defects: [1, 2], verdicts: [{ id: 'D1', verdict: 'not fixed' }, { id: 'D2', verdict: 'fixed' }] }] },
+  it('gives a run over two areas one row, its areas together', () => {
+    const run = { n: 5, dir: '/nowhere/fix-5', jobs: [], record: { started: at(0), areas: [
+      { area: 'x', batches: [{ defects: [{ id: 'D1' }], verdicts: [{ id: 'D1', verdict: 'fixed' }] }] },
+      { area: 'y', batches: [{ defects: [{ id: 'D1' }, { id: 'D2' }], verdicts: [{ id: 'D1', verdict: 'not fixed' }, { id: 'D2', verdict: 'fixed' }] }] },
     ] } };
     const cfg = { state: '/nowhere', saturate: {} } as never;
     const rows = scourHistoryIn(cfg, [], [run], () => null).filter((r: any) => r.kind === 'fix');
-    expect(rows.map((r: any) => [r.run, r.area, r.defects, r.fixed])).toEqual([[5, 'x', 1, 1], [5, 'y', 2, 1]]);
+    expect(rows.map((r: any) => [r.run, r.areas, r.defects])).toEqual([[5, ['x', 'y'], 3]]);
   });
 });
 
@@ -98,15 +100,16 @@ describe('spotRoundEntryOf', () => {
 
 describe('an open guided run', () => {
   const run = { n: 9, dir: '/x/fix-9', jobs: ['a~b1'], record: { area: 'a', guided: true, started: '2026-12-03T00:00:00Z', batches: [] } };
+  const guides = () => [{ ids: ['D1', 'D2', 'D3'] }];
+  const states = () => new Map([['D1', { state: 'fixing' }], ['D2', { state: 'fixing' }]]);
 
-  it('counts what its branch has committed while its record holds no batches', () => {
-    const entry = withGuidedProgress(fixEntryOf(run, true), run, () => ({ batches: 1, defects: 8, fixed: 3 }));
-    expect(entry).toMatchObject({ run: 9, guided: true, batches: 1, defects: 8, fixed: 3, running: true });
+  it('holds the defects its guides hand its session while its record holds no batches', () => {
+    expect(fixEntryOf(run, states, true, guides)).toMatchObject({ run: 9, guided: true, batches: 1, defects: 3, running: true, tally: { fixing: 2, open: 1 } });
   });
 
-  it('keeps a landed record\'s own counts', () => {
-    const landed = { ...run, record: { ...run.record, batches: [{ defects: [{ id: 'D1' }], verdicts: [{ id: 'D1', verdict: 'fixed' }] }] } };
-    expect(withGuidedProgress(fixEntryOf(landed), landed, () => ({ batches: 1, defects: 8, fixed: 0 }))).toMatchObject({ defects: 1, fixed: 1 });
+  it("keeps a landed record's own batches", () => {
+    const landed = { ...run, record: { ...run.record, batches: [{ defects: [{ id: 'D1' }] }] } };
+    expect(fixEntryOf(landed, states, false, guides)).toMatchObject({ batches: 1, defects: 1, tally: { fixing: 1 } });
   });
 });
 

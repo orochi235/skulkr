@@ -154,7 +154,8 @@ takes the branch back up and `--land` lands it again. A session that dies lets g
 `scour drive <area>` from any session takes the open run back up. `skulkr scour halt <area>` drops it, its record marked
 `dropped`, its branch kept and its defects open again.
 
-`skulkr scour drive ls [--json]` lists every guided run still open, oldest first: its run, area, age, holder and state,
+`skulkr scour drive ls [--json]` lists every guided run still open, oldest first: its run, area, age, where its
+defects stand (`5 closed, 8 fixed of 13`, the same tally of defect states History and the fix queue count), holder and state,
 `fixing` or `landing` while a live session or `--land` holds the area, `not landed` or `left out` once a landing ended
 without its branch (with the landing's report), `orphaned` when its holder died mid-fix, and `landed, unrecorded` when
 `main` holds the branch though the record does not say so. Below them it lists area locks whose holder is dead. A

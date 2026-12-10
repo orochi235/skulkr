@@ -1,5 +1,6 @@
 import { firstPassSinceOf } from './passTime';
 import type { SaturationLedger, ScourHistoryRow } from './saturation.types';
+import { rowOnArea } from './historyRows';
 
 const at = (r: ScourHistoryRow) => r.started ?? r.ended ?? '';
 
@@ -10,7 +11,7 @@ const at = (r: ScourHistoryRow) => r.started ?? r.ended ?? '';
  * with no row to go by: no live delve's row, and no paused delve it resumes.
  */
 export const delveStartOf = (rows: readonly ScourHistoryRow[], ledger: string): number | null => {
-  const mine = rows.filter((r) => (r.ledger ?? r.area) === ledger).toSorted((a, b) => at(b).localeCompare(at(a)));
+  const mine = rows.filter((r) => rowOnArea(r, ledger, (x) => x.ledger ?? x.area)).toSorted((a, b) => at(b).localeCompare(at(a)));
   const live = mine.findIndex((r) => r.kind === 'delve' && r.running);
   let from = live >= 0 ? (mine[live]!.from ?? null) : null;
   for (const r of mine.slice(live + 1)) {

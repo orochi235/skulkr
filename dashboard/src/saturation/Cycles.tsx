@@ -4,6 +4,7 @@ import type { ScourHistoryRow } from './saturation.types';
 import s from './Cycles.module.css';
 import { RunTag } from './RunTag';
 import { SpotGlyph } from './SpotGlyph';
+import { fixResultOf, rowOnArea } from './historyRows';
 
 /** One delve-and-fix cycle of an area: its delves (several when one stopped and another went on before any fix), and the
  *  fix run that ended it, null while none has. */
@@ -18,7 +19,8 @@ const at = (r: ScourHistoryRow) => r.started ?? r.ended ?? '';
  *  `from` whose passes its ledger carries (`carriedFrom`): delves gather until a fix run closes them; a fix run with no
  *  delve before it is a cycle of its own. */
 export const cyclesOf = (rows: readonly ScourHistoryRow[], area: string, from: string | null = null): Cycle[] => {
-  const mine = rows.filter((r) => (r.area ?? r.ledger) === area || (from !== null && (r.area ?? r.ledger) === from)).toSorted((a, b) => at(a).localeCompare(at(b)));
+  const key = (r: ScourHistoryRow) => r.area ?? r.ledger;
+  const mine = rows.filter((r) => rowOnArea(r, area, key) || (from !== null && rowOnArea(r, from, key))).toSorted((a, b) => at(a).localeCompare(at(b)));
   const cycles: Cycle[] = [];
   let delves: ScourHistoryRow[] = [];
   for (const r of mine) {
@@ -97,7 +99,7 @@ export function Cycles({ rows, area, from = null, picked = null, onPick }: {
                 <td>{c.delves.length ? usd(sum(c.delves, (d) => d.usd)) : '–'}</td>
                 <td className={s.when}>{c.fix ? (c.fix.running ? 'now' : whenText(c.fix.ended ?? c.fix.started, now)) : '–'}</td>
                 <td>{c.fix?.run != null ? <RunTag run={c.fix.run} /> : '–'}</td>
-                <td>{c.fix ? `${c.fix.fixed ?? 0}/${c.fix.defects ?? 0}` : '–'}</td>
+                <td>{c.fix ? fixResultOf(c.fix) : '–'}</td>
                 <td>{c.fix ? usd(c.fix.usd) : '–'}</td>
               </tr>
             );
