@@ -40,6 +40,14 @@ describe('fix runs', () => {
     expect(fixStatusesFor({ area: 'z', defects: [] }, runs).D3).toMatchObject({ status: 'fixed', run: 10 });
   });
 
+  it('folds a group listed in descending order into its lowest run, areas in listed order', () => {
+    const group = [{ run: 32, area: 'z' }, { run: 31, area: 'y' }, { run: 30, area: 'x' }];
+    for (const g of group) put(g.run, { run: g.run, area: g.area, guided: true, group, batches: [] });
+    const runs = fixRunsUnder(dir);
+    expect(runs.map((r) => r.n)).toEqual([30]);
+    expect(runs[0].areas.map((a) => a.area)).toEqual(['z', 'y', 'x']);
+  });
+
   it('reads a new multi-area record as written', () => {
     put(20, {
       run: 20, guided: true, commit: 'c1', started: '2026-12-10T00:00:00Z', stage: 'gate',

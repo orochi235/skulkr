@@ -49,7 +49,7 @@ export const withVerdictsRead = (record) => {
 /** Every fix run in the state directory, oldest first, one per run id, an old guided group's members folded into its
  *  lowest: its number, directory, record (null before its first batch ends), the jobs it has out, when it began, and the
  *  rest of a `FixRun` (`fixRun.mjs`), `areas` among them, each with its batches.
- *  @returns {(import('./fixRun.mjs').FixRun & { record: any, began: string })[]} */
+ *  @returns {import('./fixRun.mjs').FixRunEntry[]} */
 export const fixRunsIn = (cfg) => fixRunsUnder(scourStateDirOf(cfg), withVerdictsRead);
 
 /** What a verdict line says after its verdict, for any verdict but `fixed`: the fixer's reason, `(no longer applies).

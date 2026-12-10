@@ -13,6 +13,12 @@ import { landed } from './scourCycles.mjs';
  *   landing: string | null, stage: string, branch: string | null, base: string | null, areas: FixRunArea[], jobs: string[] }} FixRun
  */
 
+/**
+ * A run as callers read it: its number, directory, jobs and record, with the rest of a `FixRun` optional so a run built
+ * from a record alone (a fixture) is one too; `areasOfRecord(run.record)` stands for a missing `areas`.
+ * @typedef {Pick<FixRun, 'n' | 'dir' | 'jobs'> & Partial<Omit<FixRun, 'n' | 'dir' | 'jobs'>> & { record: any, began?: string }} FixRunEntry
+ */
+
 /** The areas a record names: its `areas`, or the one `area` of an older record; none before the record exists. */
 export const areasOfRecord = (record) => {
   if (!record) return [];
@@ -63,7 +69,8 @@ const foldGroups = (runs) => {
   return out.filter((r) => !folded.has(r.n));
 };
 
-/** Every run in `dir`'s `fix-<N>` directories, oldest first, old groups folded. */
+/** Every run in `dir`'s `fix-<N>` directories, oldest first, old groups folded.
+ *  @returns {(FixRun & { record: any, began: string })[]} */
 export const fixRunsUnder = (dir, prepare) => {
   if (!existsSync(dir)) return [];
   const runs = readdirSync(dir).flatMap((name) => {
