@@ -15,6 +15,8 @@ const GROUP_GAP = 14;
 /** How far a tile's top and side faces recede, up and to the right, as a delve tile's do. */
 const DEPTH = 6;
 const LABEL = 13;
+/** A label character's width, about, in the 10px figures the labels are set in. */
+const LABEL_CHAR_W = 5.6;
 /** Room above the tiles for a recurrent defect's dot. */
 const DOT = 6;
 
@@ -47,8 +49,9 @@ const isDone = (states: DefectStates, id: string) => { const st = stateAt(states
 /** Each group's tiles laid along the shelf, their x and status, the group's label and its x, and the shelf's width. By
  *  batch: a group per batch still to finish, then the defects the last run gave a verdict outside the plan and its own
  *  batches (`extra`), then every done batch's defects in one group at the end, with those the last run's batches handed
- *  it that the plan has since closed. By status: one unlabeled group of every tile, in the key's order. */
-export const shelfLayoutOf = (shelf: FixShelfData, states: DefectStates, order: ShelfOrder = 'batch') => {
+ *  it that the plan has since closed. By status: one unlabeled group of every tile, in the key's order. `batchName`, given,
+ *  labels each batch in place of `b<n>` (a guided group's area), its group widened to fit it. */
+export const shelfLayoutOf = (shelf: FixShelfData, states: DefectStates, order: ShelfOrder = 'batch', batchName?: string) => {
   const tiles = (b: { n: number | null; defects: FixShelfData['batches'][number]['defects'] }) => b.defects.map((d) => ({ ...d, batch: b.n, status: stateAt(states, d.id).tile }));
   const plan = planIdsOf(shelf);
   const loose = (ids: readonly string[]) => ({ n: null, defects: ids.map((id) => ({ id, size: null, recurrent: false })) });
@@ -58,7 +61,7 @@ export const shelfLayoutOf = (shelf: FixShelfData, states: DefectStates, order: 
   const doneTiles = [...done.flatMap(tiles), ...tiles(ran)];
   // By status the batches dissolve: one run of every tile, unlabeled.
   const sets = order === 'status' ? [{ key: 'all', label: '', tiles: [...shelf.batches.flatMap(tiles), ...tiles(ran), ...tiles(extra)] }] : [
-    ...shelf.batches.filter((b) => !done.includes(b)).map((b) => ({ key: `b${b.n}`, label: `b${b.n}`, tiles: tiles(b) })),
+    ...shelf.batches.filter((b) => !done.includes(b)).map((b) => ({ key: `b${b.n}`, label: batchName ?? `b${b.n}`, tiles: tiles(b) })),
     ...(extra.defects.length ? [{ key: 'extra', label: 'extra', tiles: tiles(extra) }] : []),
     ...(doneTiles.length ? [{ key: 'done', label: 'done', tiles: doneTiles }] : []),
   ];
@@ -71,7 +74,7 @@ export const shelfLayoutOf = (shelf: FixShelfData, states: DefectStates, order: 
       x += BOOK_W + GAP;
       return book;
     });
-    const end = x - GAP + DEPTH;
+    const end = Math.max(x - GAP + DEPTH, start + set.label.length * LABEL_CHAR_W);
     x = end + GROUP_GAP;
     return { key: set.key, label: set.label, books, labelX: (start + end) / 2 };
   });
@@ -86,14 +89,16 @@ export function ShelfOrderSwitch({ order, onChange }: { order: ShelfOrder; onCha
 }
 
 /** The defects of a ledger's fix plan as tiles stood on end along a shelf, one group per batch, each colored by its fix status. */
-export function FixShelf({ shelf, states, order = 'batch', onPickDefect, traced = null, onTrace }: {
+export function FixShelf({ shelf, states, order = 'batch', batchName, onPickDefect, traced = null, onTrace }: {
   shelf: FixShelfData; order?: ShelfOrder; onPickDefect?: (id: string) => void;
+  /** Each batch's label in place of `b<n>`: a guided group member's area name. */
+  batchName?: string;
   /** The ledger's defects' states (`defectStatesOf`), the one answer every view of them reads. */
   states: DefectStates;
   /** The defect traced across the page's charts, lit here as the rest fade; `onTrace` hears a hover change it. */
   traced?: string | null; onTrace?: (id: string | null) => void;
 }) {
-  const { groups, width } = shelfLayoutOf(shelf, states, order);
+  const { groups, width } = shelfLayoutOf(shelf, states, order, batchName);
   const base = DOT + DEPTH + BOOK_H;
   const total = groups.reduce((n, g) => n + g.books.length, 0);
   const tracing = traced !== null && groups.some((g) => g.books.some((b) => b.id === traced));

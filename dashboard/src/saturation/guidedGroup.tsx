@@ -1,4 +1,4 @@
-import { AreaName } from './areaNames';
+import { usePointAt } from './pointAt';
 import { FixShelf } from './FixShelf';
 import { defectStatesOf } from './fixStatus';
 import type { Stat } from './LedgerHero';
@@ -48,7 +48,8 @@ export const sharedPrefixOf = (ids: readonly string[]): string => {
   return n ? `${split[0]!.slice(0, n).join('.')}.` : '';
 };
 
-/** Each of a group's areas' fix shelves, side by side, each led by its area's name less the prefix they all share. */
+/** Each of a group's areas' fix shelves, side by side, each batch captioned with its area's name less the prefix they all
+ *  share. */
 export function GroupShelves({ members, onPickDefect, traced, onTrace }: {
   members: readonly SaturationLedger[]; onPickDefect: (area: string, id: string) => void; traced: string | null; onTrace: (id: string | null) => void;
 }) {
@@ -56,12 +57,18 @@ export function GroupShelves({ members, onPickDefect, traced, onTrace }: {
   const shared = sharedPrefixOf(shown.map((l) => l.id));
   return (
     <div className={s.shelves}>
-      {shown.map((l) => (
-        <div key={l.id}>
-          <div className={s.shelfArea}><AreaName id={l.id} shown={l.id.slice(shared.length)} /></div>
-          <FixShelf shelf={l.fix!} states={defectStatesOf(l)} onPickDefect={(id) => onPickDefect(l.id, id)} traced={traced} onTrace={onTrace} />
-        </div>
-      ))}
+      {shown.map((l) => <MemberShelf key={l.id} ledger={l} name={l.id.slice(shared.length)} onPickDefect={onPickDefect} traced={traced} onTrace={onTrace} />)}
+    </div>
+  );
+}
+
+/** One member's shelf, pointing the map at its area while hovered. */
+function MemberShelf({ ledger: l, name, onPickDefect, traced, onTrace }: {
+  ledger: SaturationLedger; name: string; onPickDefect: (area: string, id: string) => void; traced: string | null; onTrace: (id: string | null) => void;
+}) {
+  return (
+    <div {...usePointAt(l.id)}>
+      <FixShelf shelf={l.fix!} states={defectStatesOf(l)} batchName={name} onPickDefect={(id) => onPickDefect(l.id, id)} traced={traced} onTrace={onTrace} />
     </div>
   );
 }
