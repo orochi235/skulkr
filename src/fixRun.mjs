@@ -1,0 +1,78 @@
+/**
+ * A scour fix run as one id over one or more areas. A record names its areas in `areas` (`{ area, ledgerCommit, size,
+ * batches, landing }` each); one written before that holds a single `area` with its `batches`, and a guided group
+ * wrote one such record per member, each with `group: [{ run, area }]`, which `foldGroups` reads as the lowest member's run.
+ */
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import { landed } from './scourCycles.mjs';
+
+/**
+ * @typedef {{ area: string, ledgerCommit: string | null, size: number | null, batches: any[], landing: string | null }} FixRunArea
+ * @typedef {{ n: number, dir: string, guided: boolean, spot: boolean, started: string, finished: string | null, landedAt: string | null,
+ *   landing: string | null, stage: string, branch: string | null, base: string | null, areas: FixRunArea[], jobs: string[] }} FixRun
+ */
+
+/** The areas a record names: its `areas`, or the one `area` of an older record; none before the record exists. */
+export const areasOfRecord = (record) => {
+  if (!record) return [];
+  const own = (a) => ({ area: a.area, ledgerCommit: a.ledgerCommit ?? null, size: a.size ?? null, batches: a.batches ?? [], landing: a.landing ?? record.landing ?? null });
+  if (Array.isArray(record.areas)) return record.areas.map(own);
+  return record.area ? [own(record)] : [];
+};
+
+/** A run's stage as far as its record says: `landed` once main took it, else `fixing`. */
+const stageOf = (record) => record?.stage ?? (landed(record?.landing) ? 'landed' : 'fixing');
+
+/**
+ * Fix run `n` in `dir`, null where `dir` is no run. Its entry carries the run's number, directory, `record` (null before
+ * its first batch ends) and `began`, beside the fields of a `FixRun`. `prepare` reads the record again as today's reader
+ * would (`withVerdictsRead`).
+ * @returns {(FixRun & { record: any, began: string }) | null}
+ */
+export const fixRunOf = (dir, n, prepare = (r) => r) => {
+  if (!existsSync(dir)) return null;
+  let record = null;
+  try { record = prepare(JSON.parse(readFileSync(join(dir, 'record.json'), 'utf8'))); } catch { /* not written yet */ }
+  const jobs = existsSync(join(dir, 'jobs')) ? readdirSync(join(dir, 'jobs')) : [];
+  // A run's record is written as it ends; until then its directory's birth says when it started.
+  const began = record?.started ?? new Date(statSync(dir).birthtimeMs).toISOString();
+  const areas = areasOfRecord(record);
+  return {
+    n, dir, record, jobs, began,
+    guided: Boolean(record?.guided), spot: Boolean(record?.spot), started: began, finished: record?.finished ?? null,
+    landedAt: record?.landedAt ?? null, landing: record?.landing ?? null, stage: stageOf(record),
+    branch: areas.flatMap((a) => a.batches).map((b) => b.branch).filter(Boolean).at(-1) ?? null, base: record?.commit ?? null,
+    areas,
+  };
+};
+
+/** `runs` with each old guided group's members folded into its lowest member's run, which gains their areas (in the
+ *  group's order) and jobs; its `record` stays that member's own. */
+const foldGroups = (runs) => {
+  const byN = new Map(runs.map((r) => [r.n, r]));
+  const folded = new Set();
+  const out = runs.map((run) => {
+    const group = run.record?.group;
+    if (!Array.isArray(group) || folded.has(run.n)) return run;
+    const members = group.map((g) => byN.get(g.run)).filter(Boolean);
+    if (run.n !== Math.min(...members.map((m) => m.n))) return run;
+    for (const m of members.slice(1)) folded.add(m.n);
+    return { ...run, areas: members.flatMap((m) => m.areas), jobs: [...new Set(members.flatMap((m) => m.jobs))] };
+  });
+  return out.filter((r) => !folded.has(r.n));
+};
+
+/** Every run in `dir`'s `fix-<N>` directories, oldest first, old groups folded. */
+export const fixRunsUnder = (dir, prepare) => {
+  if (!existsSync(dir)) return [];
+  const runs = readdirSync(dir).flatMap((name) => {
+    const n = Number(/^fix-(\d+)$/.exec(name)?.[1]);
+    const run = n ? fixRunOf(join(dir, name), n, prepare) : null;
+    return run ? [run] : [];
+  }).sort((a, b) => a.n - b.n);
+  return foldGroups(runs);
+};
+
+/** The newest run in `runs` naming `area`. */
+export const runOfArea = (runs, area) => runs.filter((r) => r.areas.some((a) => a.area === area)).at(-1);

@@ -1,0 +1,52 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { fixRunsUnder, runOfArea } from './fixRun.mjs';
+import { fixStatusesFor } from './scourFixStatus.mjs';
+
+let dir = '';
+beforeEach(() => { dir = mkdtempSync(join(tmpdir(), 'fixrun-')); });
+afterEach(() => { rmSync(dir, { recursive: true, force: true }); });
+
+const put = (n: number, record: object) => {
+  mkdirSync(join(dir, `fix-${n}`), { recursive: true });
+  writeFileSync(join(dir, `fix-${n}`, 'record.json'), JSON.stringify(record));
+};
+const verdict = (id: string) => ({ id, verdict: 'fixed', line: `[${id}] fixed abcdef1`, sha: 'abcdef1' });
+
+describe('fix runs', () => {
+  it('reads a one-area run as a run with one area', () => {
+    put(7, { run: 7, area: 'a.b', commit: 'c0', ledgerCommit: 'l1', size: 3, started: '2026-12-10T00:00:00Z', batches: [{ n: 1, branch: 'scour7-a.b-b1', verdicts: [] }] });
+    const [run] = fixRunsUnder(dir);
+    expect(run.n).toBe(7);
+    expect(run.areas.length).toBe(1);
+    expect(run.areas[0]).toMatchObject({ area: 'a.b', ledgerCommit: 'l1', size: 3 });
+    expect(run).toMatchObject({ branch: 'scour7-a.b-b1', base: 'c0', stage: 'fixing', guided: false, spot: false });
+    expect(run.record.area).toBe('a.b');
+  });
+
+  it('folds an old group into its lowest run', () => {
+    const group = [{ run: 10, area: 'x' }, { run: 11, area: 'y' }, { run: 12, area: 'z' }];
+    put(10, { run: 10, area: 'x', guided: true, group, batches: [{ n: 1, verdicts: [verdict('D1')] }], landing: 'main fast-forwarded to abc' });
+    put(11, { run: 11, area: 'y', guided: true, group, batches: [{ n: 1, verdicts: [verdict('D2')] }] });
+    put(12, { run: 12, area: 'z', guided: true, group, batches: [{ n: 1, verdicts: [verdict('D3')] }] });
+    const runs = fixRunsUnder(dir);
+    expect(runs.map((r) => r.n)).toEqual([10]);
+    expect(runs[0].areas.map((a) => a.area)).toEqual(['x', 'y', 'z']);
+    expect(runOfArea(runs, 'z')?.n).toBe(10);
+    expect(runs[0].stage).toBe('landed');
+    // A folded member's verdicts still read through the status reader.
+    expect(fixStatusesFor({ area: 'z', defects: [] }, runs).D3).toMatchObject({ status: 'fixed', run: 10 });
+  });
+
+  it('reads a new multi-area record as written', () => {
+    put(20, {
+      run: 20, guided: true, commit: 'c1', started: '2026-12-10T00:00:00Z', stage: 'gate',
+      areas: [{ area: 'p', ledgerCommit: 'l1', size: 2, batches: [{ n: 1 }] }, { area: 'q', ledgerCommit: 'l2', size: 5, batches: [], landing: 'main merged x' }],
+    });
+    const [run] = fixRunsUnder(dir);
+    expect(run.areas.map((a) => [a.area, a.size, a.landing])).toEqual([['p', 2, null], ['q', 5, 'main merged x']]);
+    expect(run.stage).toBe('gate');
+  });
+});
