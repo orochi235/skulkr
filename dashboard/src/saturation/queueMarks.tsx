@@ -6,14 +6,12 @@ import s from './ScourQueue.module.css';
 
 /** A live fix queue row's cells, for the columns a queued row fills (`fixingTextOf` in `src/scourFixQueue.mjs` formats
  *  `queue ls` from the same fields): `step`, its batch's phase after the area, with that step's count where the run
- *  reports no defects (a service older than that); `batch`, the batch under way as an index, never past the last, since
- *  a run landing has every batch done; and `defects`, the run's defects worked through across every batch. */
-export const fixingCellsOf = (row: FixQueueRow): { step: string; batch: string; defects: string | null } => {
+ *  reports no defects (a service older than that); and `defects`, the run's defects worked through across every batch. */
+export const fixingCellsOf = (row: FixQueueRow): { step: string; defects: string | null } => {
   const phase = row.phase ?? 'fixing';
   const count = (c: { done: number; of: number }) => `${c.done.toLocaleString('en-US')}/${c.of.toLocaleString('en-US')}`;
   return {
     step: `${phase !== 'fixing' ? phase : row.spot ? 'spot-fixing' : phase}${!row.defects && row.progress ? ` ${count(row.progress)}` : ''}`,
-    batch: `${row.batches ? Math.min(row.done + 1, row.batches) : row.done + 1}/${row.batches ?? '?'}`,
     defects: row.defects ? count(row.defects) : null,
   };
 };
