@@ -29,7 +29,10 @@ export const sourcesText = (sources: Readonly<Record<string, number>>): string =
 
 /** Lines of code compactly: thousands to one decimal (`11.2k`), fewer as they are, or a dash where there is no count. */
 export const linesText = (n: number | null | undefined): string =>
-  (n == null ? '–' : n >= 1000 ? `${(n / 1000).toFixed(1)}k` : String(n));
+  (n == null ? '–' : n >= 1000 ? `${klocText(n)}k` : String(n));
+
+/** A line count in thousands to one place at any size (`0.4`, `2.1`), a dash for none: an area's size beside its name. */
+export const klocText = (n: number | null | undefined): string => (n == null ? '–' : (n / 1000).toFixed(1));
 
 /** How long before `now` an ISO time was, in its largest whole unit: `40s`, `12m`, `3h`, `4d`; a dash for none. */
 export const ageText = (iso: string | null | undefined, now: number): string => {

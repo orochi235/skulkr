@@ -26,7 +26,7 @@ import s from './RunRow.module.css';
 import { LANDING_STAGES } from './landingStages';
 import { liveDelveStartOf } from './delveStart';
 import { medianPassMinutesOf, passMinutesOf } from './passTime';
-import { usd } from './format';
+import { klocText, usd } from './format';
 
 /** What each live job's log said last (`recent`), newest first, each led by the job's key: a run's log says nothing
  *  between batches or passes, so these show it working. Untimed, since a job's log lines carry no time. */
@@ -307,7 +307,7 @@ export function RunRow({ ledgers, history = [], landings = [], guided, stamp, on
 function AreaSize({ ledger: l }: { ledger: SaturationLedger }) {
   return (
     <>
-      <KlocTint lines={l.lines} className={s.kloc}>{l.lines === null ? '–' : (l.lines / 1000).toFixed(1)} kloc</KlocTint>
+      <KlocTint lines={l.lines} className={s.kloc}>{klocText(l.lines)} kloc</KlocTint>
       <AreaFilesHover id={l.area} className={s.files} label={`${l.files} files`}>{l.files}<Icon name={icon('ui:page')} size={11} className={s.page} /></AreaFilesHover>
       {' · '}
     </>

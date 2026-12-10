@@ -1,6 +1,6 @@
 import type { ItemListRow } from '@weasel-js/ui/components/ItemList';
 import { AreaName } from './areaNames';
-import { linesText, usd } from './format';
+import { klocText, usd } from './format';
 import { KlocTint } from './KlocTint';
 import { delveSidesOf } from './queueCut';
 import { Figure, QueueFrame, queueCells } from './QueueFrame';
@@ -61,7 +61,7 @@ export function DelveList({ queue, planned, cut, delving, ledgers, bumped, spott
     return (
       <span className={`${s.area} ${s.sized}`}>
         {spotted.includes(id) ? <SpotMark /> : bumped.includes(id) && <BumpMark />}<span className={s.name}><AreaName id={id} /></span><ExperimentMark ledger={ledger} /><StatusMarks ledger={ledger} />
-        {ledger?.lines != null && <KlocTint lines={ledger.lines} className={`${s.size} ${s.lines}`}>({linesText(ledger.lines)})</KlocTint>}
+        {ledger?.lines != null && <KlocTint lines={ledger.lines} className={`${s.size} ${s.lines}`}>({klocText(ledger.lines)}k)</KlocTint>}
       </span>
     );
   };
