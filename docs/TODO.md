@@ -31,10 +31,6 @@ Open work on skulkr. Each entry says when it closes.
 - [ ] (P3) `src/scourLand.test.ts` "leaves main and the branch alone when the gate is red" failed once locally and
   passed three runs after and on the fleet (2026-12-07). Closes when the cause is found and fixed.
 
-- [ ] (P3) `src/land.test.ts` "gives the merge lock to a waiting landing while it repairs, and lands after it" times out
-  at 5 s, locally alone and on the fleet, at 11ce36d too (2026-12-10, found running Task 2 of the one fix model). Closes
-  when it passes.
-
 - [ ] (P2) `scour ingest` of a cut area's report stops at the first part another scour holds, leaving the parts before
   it ingested and those after it not, with no way to redo only the rest: rerunning the parent ingests the early parts
   twice. Seen 2026-12-06 with `routing.interactions.dispatcher` while guided run 313 held `.gestures`; `.matching` was

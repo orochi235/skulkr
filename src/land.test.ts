@@ -220,8 +220,14 @@ describe('batchAndTest with checks', () => {
     const { cfg, root, git, branch, night } = project(once, { failPrefix: 'fleet-fail:' });
     const a = branch(3, 'a', 'a.test.ts');
     const lock = mergeLock(cfg.state);
-    mkdirSync(`${lock}.waiting`, { recursive: true });
-    writeFileSync(join(`${lock}.waiting`, `${process.ppid}.json`), JSON.stringify({ pid: process.ppid, at: new Date().toISOString(), round: 4 }));
+    // Round 4 starts waiting once this landing holds the lock: one waiting before it asks would go first.
+    let arrived = false;
+    const arrive = (step: string) => {
+      if (step !== 'repair' || arrived) return;
+      arrived = true;
+      mkdirSync(`${lock}.waiting`, { recursive: true });
+      writeFileSync(join(`${lock}.waiting`, `${process.ppid}.json`), JSON.stringify({ pid: process.ppid, at: new Date().toISOString(), round: 4 }));
+    };
     const held: unknown[] = [];
     const repair = async () => {
       await new Promise((resolve) => setTimeout(resolve, 20));
@@ -233,7 +239,7 @@ describe('batchAndTest with checks', () => {
       rmSync(`${lock}.waiting`, { recursive: true });
       return { ok: true, added: 1 };
     };
-    const three = await night(3, [a], false, { repair });
+    const three = await night(3, [a], false, { repair, setStep: arrive });
     expect(held).toEqual([undefined]);
     expect(three.said).toContain('capstone: gave up the merge lock to round 4 while repairing');
     expect(three.report).toMatch(/^main fast-forwarded/);
