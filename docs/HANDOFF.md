@@ -82,9 +82,6 @@ If a fixer's subagent is gone, its worktree's commits are on its branch: `scour 
 back up, and `scour drive ls --tenant weasel` shows what is open. A red verify: resume or re-brief a fixer with the
 failure from `~/.local/state/weasel-skulkr/scour/fix-<N>/jobs/<area>~b1/verify-guided-<sha>/verify.log`.
 
-Also pending: blits `scour name core.deep core.testing` (Mike), refused while blits delves are live; a retry loop
-(`rename-when-idle.sh` in that scratchpad, every 60s for 4h) runs in this session. If it dies, run the command again.
-
 ## Five hybrid drives (2026-12-09 ~19:30)
 
 Mike, word for word: "let's do 5 hybrid weasel drives". **Done: all five landed on weasel `main`**: 507 labkit.trial
