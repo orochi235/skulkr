@@ -20,3 +20,15 @@
 
 /* A queued place below its queue's cut: no drain takes it. */
 .below { opacity: 0.55; }
+
+/* A place that shows its queue's row when clicked: the pill alone, with no button chrome around it. */
+.show {
+  display: inline-flex;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+.show:focus-visible { outline: 2px solid var(--wzl-focus-ring, var(--wzl-accent)); outline-offset: 1px; border-radius: 3px; }

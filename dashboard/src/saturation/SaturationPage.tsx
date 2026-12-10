@@ -84,14 +84,17 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
       setAsked((n) => n + 1);
     });
   }, [base, tenant]);
-  // A bump from the detail's buttons shows its queue and scrolls to the area it moved.
   const [reveal, setReveal] = useState(0);
-  const bumpAndShow = useMemo((): BumpArea | null => bumpArea && ((ids, queue) => {
+  // A queue shown and scrolled to the picked area's row: after a bump, or a click on its place beside the detail's title.
+  const showInQueue = useCallback((queue: 'delve' | 'fix') => {
     setQueueMode(queue);
     keepQueueMode(queue);
     setReveal((n) => n + 1);
+  }, []);
+  const bumpAndShow = useMemo((): BumpArea | null => bumpArea && ((ids, queue) => {
+    showInQueue(queue);
     return bumpArea(ids, queue).then(() => setReveal((n) => n + 1));
-  }), [bumpArea]);
+  }), [bumpArea, showInQueue]);
   const runAreas = useMemo(() => {
     const urlOf = tenant === null ? null : runUrlFor(base, tenant);
     return urlOf && (async (ids: readonly string[], queue: QueueKind) => {
@@ -147,7 +150,7 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
   // The picked area's places in the queues, beside its name in the detail panel.
   const placesOf = (id: string, delving: boolean) => <QueuePlaces places={queuePlacesOf(id, {
     queue, planned: state.status === 'ready' ? state.planned : 0, cut: state.status === 'ready' ? state.delveCut : [], delving,
-  }, fixQueue)} />;
+  }, fixQueue)} onShow={showInQueue} />;
   const splitQueue = state.status === 'ready' ? state.splitQueue : NO_SPLITS;
   const mapQueue = useMemo(() => queueIdsFor(queueMode, queue, fixQueue, splitQueue), [queueMode, queue, fixQueue, splitQueue]);
   const fixMarks = useMemo(() => new Map(fixQueue.map((r) => [r.area, fixMarkOf(r)])), [fixQueue]);
