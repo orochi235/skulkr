@@ -24,6 +24,16 @@ export const headAfterDrag = (shown: readonly string[], dragged: readonly string
 /** A view sort on a column, or none: the queue's own order. */
 export type QueueSort = { readonly column: string; readonly dir: 'asc' | 'desc' } | null;
 
+/** A stored sort (`JSON.stringify`'s), when it is one; none where it is not. */
+export const readQueueSort = (stored: string): QueueSort | undefined => {
+  try {
+    const v = JSON.parse(stored) as unknown;
+    if (v === null) return null;
+    const o = v as { column?: unknown; dir?: unknown };
+    return typeof o.column === 'string' && (o.dir === 'asc' || o.dir === 'desc') ? { column: o.column, dir: o.dir } : undefined;
+  } catch { return undefined; }
+};
+
 /** The direction a column's first click sorts: a numeric column largest first, any other ascending (Mike, 2026-12-08).
  *  The place column is the queue's own order, which no click sorts. */
 export const firstDirOf = (numeric: boolean): 'asc' | 'desc' => (numeric ? 'desc' : 'asc');

@@ -8,7 +8,8 @@ import { estimate, klocText } from './format';
 import { STAT_GLYPH } from './HeaderStats';
 import { Figure, queueCells } from './QueueFrame';
 import { QueueHead, type QueueColumn } from './QueueRows';
-import { sortedRows, type QueueSort } from './queueOrder';
+import { readQueueSort, sortedRows, type QueueSort } from './queueOrder';
+import { useViewerChoice } from '@dash/audits/viewerPref';
 import q from './ScourQueue.module.css';
 import f from './QueueCut.module.css';
 import { type ComputedIds, groupBumpsOf, ignoredOf, tierTargetsOf } from './groupPick';
@@ -57,7 +58,7 @@ export function GroupDetail({ name, members, ledgers, queue, fixQueue, tiers, co
   const [error, setError] = useState<string | null>(null);
   // The ignoring asked for, shown until the listing catches up with it (or the ask fails).
   const [asked, setAsked] = useState<boolean | null>(null);
-  const [sort, setSort] = useState<QueueSort>(null);
+  const [sort, setSort] = useViewerChoice<QueueSort>('saturation.sort.group', null, readQueueSort, JSON.stringify);
   const byId = new Map(ledgers.filter((l) => l.id === l.area).map((l) => [l.area, l]));
   const bumps = groupBumpsOf(members, ledgers, queue, fixQueue);
   const ignored = ignoredOf(members, tiers);

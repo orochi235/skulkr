@@ -8,9 +8,9 @@ import { DelveList } from './DelveList';
 import { SplitList } from './SplitList';
 import type { RunAreas } from './useQueueCut';
 export { fixingCellsOf } from './queueMarks';
-import type { QueueSort } from './queueOrder';
-import { useEffect, useRef, useState } from 'react';
-import { useViewerPref } from '@dash/audits/viewerPref';
+import { readQueueSort, type QueueSort } from './queueOrder';
+import { useEffect, useRef } from 'react';
+import { useViewerChoice } from '@dash/audits/viewerPref';
 import { DEFAULT_DELVE_METRIC, DEFAULT_FIX_METRIC, readQueueMetric } from './queueMetric';
 
 export type QueueMode = QueueKind;
@@ -58,13 +58,17 @@ export function ScourQueue({ mode: chosen, onMode, queue, planned = 0, cut = [],
    *  none picked, as the bump lands and again as the listing catches up. */
   reveal?: number;
 }) {
-  const [fixMetric, setFixMetric] = useViewerPref('saturation.fixMetric', DEFAULT_FIX_METRIC, readQueueMetric);
-  const [delveMetric, setDelveMetric] = useViewerPref('saturation.delveMetric', DEFAULT_DELVE_METRIC, readQueueMetric);
-  const [sorts, setSorts] = useState<Readonly<Record<QueueKind, QueueSort>>>({ delve: null, fix: null, split: null });
+  const [fixMetric, setFixMetric] = useViewerChoice('saturation.fixMetric', DEFAULT_FIX_METRIC, readQueueMetric);
+  const [delveMetric, setDelveMetric] = useViewerChoice('saturation.delveMetric', DEFAULT_DELVE_METRIC, readQueueMetric);
+  const sorts = {
+    delve: useViewerChoice<QueueSort>('saturation.sort.delve', null, readQueueSort, JSON.stringify),
+    fix: useViewerChoice<QueueSort>('saturation.sort.fix', null, readQueueSort, JSON.stringify),
+    split: useViewerChoice<QueueSort>('saturation.sort.split', null, readQueueSort, JSON.stringify),
+  };
   const splitting = splitQueue.length > 0 || drains.split != null;
   // Split hides while nothing waits to split; a stored choice of it shows Delve until something does.
   const mode = chosen === 'split' && !splitting ? 'delve' : chosen;
-  const sortFor = (which: QueueKind) => ({ sort: sorts[which], onSort: (sort: QueueSort) => setSorts((was) => ({ ...was, [which]: sort })) });
+  const sortFor = (which: QueueKind) => ({ sort: sorts[which][0], onSort: sorts[which][1] });
   const orderFor = (which: 'delve' | 'fix'): OrderQueue | undefined => onOrder && ((head, keep) => onOrder(head, which, keep));
   const runFor = (which: QueueKind): RunAreas | undefined => onRun && ((ids) => onRun(ids, which));
   const delving = liveDelvesOf(ledgers);
