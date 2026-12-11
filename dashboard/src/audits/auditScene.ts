@@ -1,4 +1,5 @@
 /** The audit map as a scene: a frame per package, a cell per area, kept in step with the map's data. */
+import { textWidth } from '@dash/textWidth';
 import { asNodeId, contrastRatio, createScene, nodeShapesOf, type NodeId, type RectPose, type Scene } from '@weasel-js/core';
 import { deepEqual } from '@weasel-js/registry';
 import { AUDIT_PAINTER, pipCountOf, pipsPerRowIn, riseOffsetOf, type AuditCellData, type AuditFrameData, type AuditNodeData } from './auditPainter';
@@ -88,19 +89,6 @@ export function inkOn(fill: string, palette: AuditPalette): string {
   return inverse > plain ? palette.inkInverse : palette.ink;
 }
 
-/** Rough width of a character of Oswald, the theme's condensed face, at 12px: what a label is cut by where no canvas
- *  can measure it, as under jsdom. */
-const CHAR_AT_12 = 6.2;
-
-let measurer: OffscreenCanvasRenderingContext2D | null | undefined;
-
-/** `s`'s width set in `font` at `size` and `weight`, measured where the page can, else estimated. */
-function textWidth(s: string, font: string, size: number, weight = 400): number {
-  measurer ??= typeof OffscreenCanvas === 'undefined' ? null : new OffscreenCanvas(1, 1).getContext('2d');
-  if (!measurer) return s.length * CHAR_AT_12 * (size / 12) * (weight >= 700 ? 1.11 : 1);
-  measurer.font = `${weight} ${size}px ${font}`;
-  return measurer.measureText(s).width;
-}
 /** How far a cell is washed to gray by its priority (the map omits the default, 3), keeping 100, 90, 75, 55, and 30% of its
  *  color for 1 to 5, and an ignored one nearly all the way, so the areas that take the budget stand out. */
 const GRAY_BY_PRIORITY = [0, 0.1, 0.25, 0.45, 0.7];

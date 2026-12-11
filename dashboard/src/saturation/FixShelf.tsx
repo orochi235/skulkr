@@ -5,6 +5,7 @@ import type { FixShelf as FixShelfData, FixStage } from './saturation.types';
 import { planIdsOf, stateAt, type DefectStates, type ShelfStatus } from './fixStatus';
 import { useRef } from 'react';
 import { useSharedBreath } from '@dash/audits/breath';
+import { rootFontOf, textWidth } from '@dash/textWidth';
 import s from './FixShelf.module.css';
 
 /** A tile is a delve tile stood on end, the same size for every defect: only its color says anything. */
@@ -15,8 +16,8 @@ const GROUP_GAP = 14;
 /** How far a tile's top and side faces recede, up and to the right, as a delve tile's do. */
 const DEPTH = 6;
 const LABEL = 13;
-/** A label character's width, about, in the 10px figures the labels are set in. */
-const LABEL_CHAR_W = 5.6;
+/** The labels' size, in the numeric face (`FixShelf.module.css` `.label`). */
+const LABEL_PX = 10;
 /** Room above the tiles for a recurrent defect's dot. */
 const DOT = 6;
 
@@ -55,7 +56,8 @@ const isSettled = (states: DefectStates, id: string) => ['closed', 'fixed', 'lan
  *  the rest of every done batch's defects in one group at the end, with those the last run's batches handed it that the
  *  plan has since closed. By status: one unlabeled group of every tile, in the key's order. `batchName`, given,
  *  labels each batch in place of `b<n>` (a guided group's area), its group widened to fit it. */
-export const shelfLayoutOf = (shelf: FixShelfData, states: DefectStates, order: ShelfOrder = 'batch', batchName?: string) => {
+export const shelfLayoutOf = (shelf: FixShelfData, states: DefectStates, order: ShelfOrder = 'batch', batchName?: string,
+  labelWidth: (label: string) => number = (label) => textWidth(label, '', LABEL_PX)) => {
   const tiles = (b: { n: number | null; defects: FixShelfData['batches'][number]['defects'] }) => b.defects.map((d) => ({ ...d, batch: b.n, status: stateAt(states, d.id).tile }));
   const plan = planIdsOf(shelf);
   const loose = (ids: readonly string[]) => ({ n: null, defects: ids.map((id) => ({ id, size: null, recurrent: false })) });
@@ -77,7 +79,7 @@ export const shelfLayoutOf = (shelf: FixShelfData, states: DefectStates, order: 
   const groups = sets.map((set) => {
     const sorted = order === 'status' ? [...set.tiles].sort((a, b) => KEY.indexOf(a.status) - KEY.indexOf(b.status)) : set.tiles;
     const run = sorted.length * (BOOK_W + GAP) - GAP + DEPTH;
-    const span = Math.max(run, set.label.length * LABEL_CHAR_W);
+    const span = Math.max(run, labelWidth(set.label));
     // Tiles and caption share one center: a caption wider than its tiles stands them in its middle.
     const first = x + (span - run) / 2;
     const books = sorted.map((t, i) => ({ ...t, x: first + i * (BOOK_W + GAP), h: BOOK_H }));
@@ -105,7 +107,8 @@ export function FixShelf({ shelf, states, order = 'batch', batchName, onPickDefe
   /** The defect traced across the page's charts, lit here as the rest fade; `onTrace` hears a hover change it. */
   traced?: string | null; onTrace?: (id: string | null) => void;
 }) {
-  const { groups, width } = shelfLayoutOf(shelf, states, order, batchName);
+  const numeric = rootFontOf('--wzl-font-numeric');
+  const { groups, width } = shelfLayoutOf(shelf, states, order, batchName, (label) => textWidth(label, numeric, LABEL_PX));
   const base = DOT + DEPTH + BOOK_H;
   const total = groups.reduce((n, g) => n + g.books.length, 0);
   const tracing = traced !== null && groups.some((g) => g.books.some((b) => b.id === traced));
