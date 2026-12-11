@@ -16,6 +16,7 @@ import { movedAfterOf } from './saturation.mjs';
 import { queueAfterSplit } from './scourSplit.mjs';
 import { resolvedFile } from './scourTriage.mjs';
 import { registeredIn, registryLinesOf } from './saturationList.mjs';
+import { fileLinesFor, moveWhyOf } from './scourMoveWhy.mjs';
 
 /** A ledger directory set aside by a split, a carry or a fresh delve: `<area>.<10 hex>`, `-<ms>` after it on a clash. */
 const SET_ASIDE = /\.[0-9a-f]{10}(-\d+)?$/;
@@ -111,12 +112,21 @@ export const carryPlanOf = (ledgers, areas, parents, isOpenOf, { held = new Set(
 };
 
 /** What donor `d` (`carryPlanOf`'s) moved into each of its receivers, as its History line records it (`SplitMove`): the
- *  files, and each defect's id there and here. */
-export const carryMovesOf = (d) => d.to.map((r) => ({
-  to: r,
-  files: d.filesTo.get(r) ?? [],
-  defects: [...d.movedTo].flatMap(([from, at]) => (at.area === r ? [{ from, to: at.id }] : [])),
-}));
+ *  files, each one's lines by `linesOf` where given, and each defect's id there and here. */
+export const carryMovesOf = (d, linesOf = null) => d.to.map((r) => {
+  const files = d.filesTo.get(r) ?? [];
+  return {
+    to: r,
+    files,
+    ...(linesOf ? { fileLines: Object.fromEntries(files.map((f) => [f, linesOf[f] ?? 0])) } : {}),
+    defects: [...d.movedTo].flatMap(([from, at]) => (at.area === r ? [{ from, to: at.id }] : [])),
+  };
+});
+
+/** `moveWhyOf`'s answer, or none where reading it fails: a History line's account never stops a carry or a split. */
+export const moveWhyOrNone = (...args) => {
+  try { return { why: moveWhyOf(...args) }; } catch { return {}; }
+};
 
 /** The fix queue after donor `d` (`carryPlanOf`'s) carries: its place goes to the receivers taking an open defect, after
  *  itself where it keeps its area, as a split hands its parent's place to its parts. */
@@ -153,10 +163,10 @@ const holdingAll = async (cfg, ids, work, skipped = []) => {
  * Carries every ledger whose files another area holds at `commit` (`main`'s tip by default), or only the donors in
  * `only`, or only those moving files `into` one area (`skulkr scour carry`, and before an area's first ledger starts).
  * Donors and receivers with a ledger are held while it runs; one another process holds is skipped. Answers
- * `{ carried: [{ from, to, defects }], skipped: [{ area, why }] }`.
- * @param {{ only?: string[], into?: string, commit?: string }} [opts]
+ * `{ carried: [{ from, to, defects }], skipped: [{ area, why }] }`. `by` says what started it, for its History line.
+ * @param {{ only?: string[], into?: string, commit?: string, by?: string }} [opts]
  */
-export const carryPendingIn = async (cfg, root, { only = [], into, commit = freezeCommitOf(cfg, root) } = {}) => {
+export const carryPendingIn = async (cfg, root, { only = [], into, commit = freezeCommitOf(cfg, root), by } = {}) => {
   const areas = scourAreasAt(cfg, root, commit);
   const parents = [...new Set(areas.flatMap((a) => (a.parent ? [a.parent] : [])))];
   // Read once a donor needs them: most calls, before an area's first ledger, find none.
@@ -192,7 +202,13 @@ export const carryPendingIn = async (cfg, root, { only = [], into, commit = free
     const ended = new Date().toISOString();
     const carried = donors.map((d) => {
       const was = byId.get(d.id);
-      appendHistory(cfg, { kind: 'split', moved: true, ledger: d.id, area: d.id, commit: was.commit, parts: d.to, defects: d.movedTo.size, retired: d.retires, moves: carryMovesOf(d), started, ended, usd: 0 });
+      const files = d.to.flatMap((r) => d.filesTo.get(r) ?? []);
+      let linesOf = null;
+      try { linesOf = fileLinesFor(root, commit, files); } catch { /* recorded without lines */ }
+      appendHistory(cfg, {
+        kind: 'split', moved: true, ledger: d.id, area: d.id, commit: was.commit, parts: d.to, defects: d.movedTo.size, retired: d.retires,
+        moves: carryMovesOf(d, linesOf), ...(by ? { by } : {}), ...moveWhyOrNone(cfg, root, d.id, was.commit, commit, files), started, ended, usd: 0,
+      });
       return { from: d.id, to: d.to, defects: d.movedTo.size, ...(d.retires ? { retired: true, commit: was.commit } : {}) };
     });
     return { carried, skipped };
@@ -210,7 +226,7 @@ export const carryPendingIn = async (cfg, root, { only = [], into, commit = free
 export const scourCarryCommand = async (cfg, root, ids, say) => {
   const missing = ids.filter((id) => !ledgerOf(cfg, id) || ledgerOf(cfg, id).area !== id);
   if (missing.length) throw new Error(`scour carry: ${missing.join(', ')} ${missing.length > 1 ? 'have' : 'has'} no live ledger`);
-  const done = await carryPendingIn(cfg, root, { only: ids });
+  const done = await carryPendingIn(cfg, root, { only: ids, by: 'skulkr scour carry' });
   for (const c of done.carried) say(`carried ${c.from} → ${c.to.join(', ')}: ${c.defects} defect${c.defects === 1 ? '' : 's'}${c.retired ? `; ${c.from} retired` : ''}`);
   for (const s of done.skipped) say(`skipped ${s.area}: ${s.why}`);
   if (!done.carried.length && !done.skipped.length) say('no ledger lists files another area holds now');

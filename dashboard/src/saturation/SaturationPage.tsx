@@ -5,7 +5,7 @@ import { usePickHistory } from '@dash/pickHistory';
 import { Shell } from '@dash/Shell';
 import { AppTitle } from '@dash/AppTitle';
 import { AreaFilesUrl } from '@dash/areaFiles/areaFilesContext';
-import { SNAPSHOT, areaFilesUrlsFor, bumpUrlFor, lanesUrlFor, runUrlFor, ledgerUrlFor, tierUrlFor, mapUrl, saturationUrl, scourEventsUrlFor, tenantsUrl } from '@dash/dataSource';
+import { SNAPSHOT, areaFilesUrlsFor, bumpUrlFor, lanesUrlFor, runUrlFor, ledgerUrlFor, whyUrlFor, tierUrlFor, mapUrl, saturationUrl, scourEventsUrlFor, tenantsUrl } from '@dash/dataSource';
 import { useScourPush } from './useScourPush';
 import { useSkulkrMap } from '@dash/audits/useSkulkrMap';
 import { PageSwitch } from '@dash/pageView';
@@ -171,6 +171,7 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
   // area whose passes it carries, is asked for whole.
   const wholeIds = useMemo(() => (ledger ? [ledger.id, ...ledgers.filter((l) => (l.area === ledger.area || l.area === ledger.carriedFrom) && l.id !== ledger.id).map((l) => l.id)] : []), [ledger, ledgers]);
   const ledgerUrlOf = useMemo(() => (tenant === null ? null : ledgerUrlFor(base, tenant)), [base, tenant]);
+  const whyUrlOf = useMemo(() => (tenant === null ? null : whyUrlFor(base, tenant)), [base, tenant]);
   const whole = useWholeLedgers(ledgerUrlOf, wholeIds, ledgers);
   const filesUrlOf = useMemo(() => (tenant === null ? null : areaFilesUrlsFor(base, tenant)), [base, tenant]);
   const wholeLedger = (ledger && whole?.find((l) => l.id === ledger.id)) ?? null;
@@ -271,7 +272,7 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
               )}
               {ledger && !wholeLedger ? <p className={s.note}>Reading <AreaName id={ledger.id} />…</p>
                 : ledger && wholeLedger ? <LedgerDetail ledger={wholeLedger} ejected={state.status === 'ready' ? state.ejected : undefined} ledgers={whole ?? []} history={state.status === 'ready' ? state.history : []} picked={defectPick} onPickDefect={pickDefect} places={placesOf(ledger.area, ledger.running !== null && ledger.running.does !== 'fix')} actions={bumpAndShow && <BumpButtons ledger={ledger} queue={queue} fixQueue={fixQueue} onBump={bumpAndShow} tier={listedTiers?.[ledger.area]} {...(tierArea ? { onTier: tierArea } : {})} />} />
-                : split ? <SplitPick row={split} listed={ledgers} urlOf={ledgerUrlOf} onPick={pick} onPickDefect={pickDefect} />
+                : split ? <SplitPick row={split} listed={ledgers} urlOf={ledgerUrlOf} whyOf={whyUrlOf} onPick={pick} onPickDefect={pickDefect} />
                 : group !== null ? <GroupDetail name={group} members={groupMembers} ledgers={ledgers} queue={queue} fixQueue={fixQueue} tiers={listedTiers ?? NO_TIERS} computedIds={state.status === 'ready' ? state.computedIds : undefined} onBump={bumpAndShow} onTier={tierArea} onPick={pick} />
                 : unscoured ? <UnscouredArea info={unscoured} places={placesOf(unscoured.id, false)} actions={bumpAndShow && <BumpButtons ledger={{ area: unscoured.id, running: null, stopped: null }} queue={queue} fixQueue={fixQueue} onBump={bumpAndShow} queues={['delve']} tier={listedTiers?.[unscoured.id]} {...(tierArea ? { onTier: tierArea } : {})} />} />
                 : <p className={s.note}>{picked ? <><AreaName id={picked} /> has no saturation ledger.</> : 'Pick an area for its defects.'}</p>}

@@ -11,7 +11,8 @@ import { areasOfRun } from './fixRun.mjs';
 import { runCostOf } from './defectCost.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
 import { ledgerDirOf } from './ledger.mjs';
-import { splitHistoryOf } from './scourSplitHistory.mjs';
+import { splitHistoryOf, withFileLinesIn } from './scourSplitHistory.mjs';
+import { linesByBlobIn } from './scourLines.mjs';
 import { createStatesLookup, heldDefectsOf, heldTallyOf, tallyText } from './fixRunTally.mjs';
 import { seenOutDefectIn } from './saturation.mjs';
 
@@ -224,8 +225,9 @@ export const scourHistoryOf = (delves, fixes) => [...delves, ...fixes]
   .sort((a, b) => (keyOf(a) < keyOf(b) ? 1 : keyOf(a) > keyOf(b) ? -1 : 0));
 
 /** The history `scour ls --json` carries, over `list` (`ledgerListOf`'s), `runs` (`fixRunsIn`'s), `handFixes`
- *  (`handFixesIn`'s, or null) and `rulings` (`rulingsUnder`'s), its ledgers read with `ledgerOf`. */
-export const scourHistoryIn = (cfg, list, runs, ledgerOf, handFixes = null, rulings = []) => {
+ *  (`handFixesIn`'s, or null) and `rulings` (`rulingsUnder`'s), its ledgers read with `ledgerOf`; with `root`, the
+ *  repository, each split's and carry's files given their lines where its line has none (`withFileLinesIn`). */
+export const scourHistoryIn = (cfg, list, runs, ledgerOf, handFixes = null, rulings = [], root = null) => {
   const live = (does) => new Set(list.filter((l) => l.running?.does === does).map((l) => l.id));
   const fixing = live('fix');
   const newestRun = new Map(runs.flatMap((r) => areasOfRun(r).map((a) => [a.area, r.n])));
@@ -241,5 +243,6 @@ export const scourHistoryIn = (cfg, list, runs, ledgerOf, handFixes = null, ruli
   const bornAt = (id) => {
     try { return statSync(ledgerDirOf(cfg, id)).birthtime.toISOString(); } catch { return null; }
   };
-  return scourHistoryOf([...delveHistoryOf(cfg, ledgers, live('delve')), ...splitHistoryOf(ledgers, recordedLinesOf(cfg), bornAt)], fixes);
+  const splits = splitHistoryOf(ledgers, recordedLinesOf(cfg), bornAt);
+  return scourHistoryOf([...delveHistoryOf(cfg, ledgers, live('delve')), ...(root ? withFileLinesIn(splits, (specs) => linesByBlobIn(root, specs)) : splits)], fixes);
 };

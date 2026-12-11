@@ -1,5 +1,5 @@
 import type { TierLevel } from './saturation/priority';
-import { TENANTS_PATH, tenantAreaPath, tenantFilesPath, tenantOpenPath, tenantLedgerPath, tenantSaturationPath, tenantEventsPath, tenantScourEventsPath, tenantMapPath, tenantPinPath, tenantBumpPath, tenantRunPath, tenantTierPath, tenantLanesPath, tenantTailPath, tenantLogPath } from '@shared/routes';
+import { TENANTS_PATH, tenantAreaPath, tenantFilesPath, tenantOpenPath, tenantLedgerPath, tenantWhyPath, tenantSaturationPath, tenantEventsPath, tenantScourEventsPath, tenantMapPath, tenantPinPath, tenantBumpPath, tenantRunPath, tenantTierPath, tenantLanesPath, tenantTailPath, tenantLogPath } from '@shared/routes';
 import type { QueueKind } from './saturation/saturation.types';
 
 /**
@@ -77,3 +77,8 @@ export const saturationUrl = (base: string, name: string): string =>
 /** Where it reads ledgers of tenant `name` whole, by id; null for a snapshot, whose listing holds them whole already. */
 export const ledgerUrlFor = (base: string, name: string): ((ids: readonly string[]) => string) | null =>
   SNAPSHOT ? null : (ids) => `${base}${tenantLedgerPath(name)}?${ids.map((id) => `id=${enc(id)}`).join('&')}`;
+
+/** Where it asks why split or carry `row` of tenant `name` moved what it did, for a line recorded without it; null for a
+ *  snapshot. */
+export const whyUrlFor = (base: string, name: string): ((row: { area: string; commit: string; when: string; files: readonly string[] }) => string) | null =>
+  SNAPSHOT ? null : (r) => `${base}${tenantWhyPath(name)}?${[`area=${enc(r.area)}`, `commit=${enc(r.commit)}`, `when=${enc(r.when)}`, ...r.files.map((f) => `file=${enc(f)}`)].join('&')}`;

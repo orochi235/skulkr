@@ -217,7 +217,7 @@ export async function listTenants(run: SkulkrRunner): Promise<DashTenant[]> {
 /** What a tenant route asks the CLI: its map (from the fleet listings `skulkr fetch` keeps), one area's defects, to pin
  *  or unpin one, its saturation ledgers, or to bump areas (`area`, one or several in order) in the delve or fix queue, or to set those above the fix, delve or split queue's cut,
  *  or to set its tier to `level`, or to read or set its drains' lanes (`area` the flags); null for a tenant there is none of. */
-export function tenantArgs(tenants: readonly DashTenant[], name: string, what: 'map' | 'area' | 'files' | 'pin' | 'unpin' | 'saturation' | 'bump-delve' | 'bump-fix' | 'run' | 'cut' | 'split-cut' | 'tier' | 'lanes', area: string | readonly string[] | null, level?: string): string[] | null {
+export function tenantArgs(tenants: readonly DashTenant[], name: string, what: 'map' | 'area' | 'files' | 'pin' | 'unpin' | 'saturation' | 'bump-delve' | 'bump-fix' | 'run' | 'cut' | 'split-cut' | 'tier' | 'lanes' | 'why', area: string | readonly string[] | null, level?: string): string[] | null {
   const t = tenants.find((x) => x.name === name);
   if (!t) return null;
   // Options first, so an area id the CLI would read as a flag is never placed before them.
@@ -228,6 +228,8 @@ export function tenantArgs(tenants: readonly DashTenant[], name: string, what: '
   // `area` here is the flags setting lanes (`--delves 3`), none to read them.
   if (what === 'lanes') return ['saturate', ...pick, 'lanes', ...[area ?? []].flat(), '--json'];
   if (what === 'run') return ['saturate', ...pick, 'queue', 'run', ...[area ?? []].flat()];
+  // `area` here is the donor, its ledger's commit, the line's time, and the files moved.
+  if (what === 'why') return ['saturate', ...pick, 'why', ...[area ?? []].flat()];
   if (what === 'cut') {
     const ids = [area ?? []].flat();
     return ['saturate', ...pick, 'cut', ...(ids.length ? ids : ['--clear'])];
@@ -340,6 +342,7 @@ export function createRoutes(options: SkulkrRunnerOptions, cli: SkulkrRunner = c
   };
   const summed = createSummedListing();
   const areaFiles = createAreaFiles(run);
+  const whys = new Map<string, Promise<string>>();
   // One per area asked for, so viewers asking for one area at once share its run.
   const areaRuns = new Map<string, () => Promise<string>>();
   const keptTenants = createKeptMap(() => listTenants(run).then((list) => JSON.stringify(list)), null);
@@ -413,6 +416,22 @@ export function createRoutes(options: SkulkrRunnerOptions, cli: SkulkrRunner = c
       if (what === 'ledger') {
         const ids = new URLSearchParams(query).getAll('id');
         return JSON.stringify({ ledgers: ledgersIn((await saturationOf(tenant, tenantArgs(list, tenant, 'saturation', null)!)()).text, ids) });
+      }
+      // Why a split or carry moved what it did, for a line recorded without it: what it answers never changes, so it is
+      // kept for as long as the server runs.
+      if (what === 'why') {
+        const asked = new URLSearchParams(query);
+        const words = [asked.get('area') ?? '', asked.get('commit') ?? '', asked.get('when') ?? '', ...asked.getAll('file')];
+        const bad = words.find((x) => !x || x.startsWith('-'));
+        if (bad !== undefined) throw new Refusal(400, `no such split ${JSON.stringify(bad)}`);
+        const key = `${tenant}\n${words.join('\n')}`;
+        let answer = whys.get(key);
+        if (!answer) {
+          answer = run(tenantArgs(list, tenant, 'why', words)!).then((text) => text.trim());
+          whys.set(key, answer);
+          answer.catch(() => whys.delete(key));
+        }
+        return answer;
       }
       const map = mapOf(tenant, mapArgs);
       if (what === 'map') return map.kept();

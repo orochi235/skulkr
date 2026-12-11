@@ -7,8 +7,9 @@ const numberOf = (id) => Number(String(id).slice(1)) || 0;
 
 /**
  * What split or carry `row` moved into each of its parts, read back from `ledgers` for a line recorded before lines
- * carried it: each part's defects carried from the row's area at its commit, and for a carry, the files of the donor's
- * ledger the part's own ledger lists (none where that ledger predates the carry). Whether the donor retired is known
+ * carried it: each part's defects carried from the row's area at its commit, and its files: a split's part's own
+ * ledger's, and for a carry those of the donor's ledger the part's own ledger lists (none where that ledger predates the
+ * carry). Whether the donor retired is known
  * where its ledger at that commit still stands (kept) or only its set-aside one does (retired).
  * Several carries from one donor ledger share its commit: `taken` counts, by part, the defects earlier ones took, and a
  * one-part row takes its `defects` next, since each carry numbers its defects after the receiver's highest. A row of
@@ -27,7 +28,7 @@ export const movesOf = (row, ledgers, taken = new Map()) => {
     const defects = all.slice(skip, parts.length === 1 && row.defects !== undefined ? skip + row.defects : undefined);
     taken.set(part, skip + defects.length);
     const own = ledgers.find(([id, l]) => id === part && l.area === part)?.[1];
-    const files = row.moved ? (own?.files ?? []).filter((f) => donorFiles.has(f)) : [];
+    const files = row.moved ? (own?.files ?? []).filter((f) => donorFiles.has(f)) : own?.files ?? [];
     return { to: part, ...(files.length ? { files } : {}), defects };
   });
   const kept = ledgers.some(([id, l]) => id === row.area && l.commit === row.commit);
@@ -69,4 +70,23 @@ export const splitHistoryOf = (ledgers, recorded, bornAt) => {
     return [r, { ...r, ...movesOf(r, ledgers, takenBy.get(key)), movesDerived: true }];
   }));
   return rows.map((r) => read.get(r) ?? r);
+};
+
+/**
+ * `rows` with each split's or carry's moves given `fileLines` where they list files but no line counts (a line from
+ * before lines were recorded, or one read back): each file's lines at the row's `commit`, the donor's ledger's, all
+ * read in one batch by `linesOf` (`linesByBlobIn` under the repository's root). Rows unchanged where that read fails.
+ * @param {readonly any[]} rows
+ * @param {(specs: string[]) => Map<string, number>} linesOf
+ */
+export const withFileLinesIn = (rows, linesOf) => {
+  const lacking = (r) => r.kind === 'split' && r.commit && (r.moves ?? []).some((m) => m.files?.length && !m.fileLines);
+  const specs = [...new Set(rows.filter(lacking).flatMap((r) => r.moves.flatMap((m) => (m.fileLines ? [] : (m.files ?? []).map((f) => `${r.commit}:${f}`)))))];
+  if (!specs.length) return rows;
+  let got;
+  try { got = linesOf(specs); } catch { return rows; }
+  return rows.map((r) => (!lacking(r) ? r : {
+    ...r,
+    moves: r.moves.map((m) => (m.fileLines || !m.files?.length ? m : { ...m, fileLines: Object.fromEntries(m.files.map((f) => [f, got.get(`${r.commit}:${f}`) ?? 0])) })),
+  }));
 };

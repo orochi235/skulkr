@@ -228,7 +228,7 @@ export const scourNext = async (cfg, root, id, args, tell, env = process.env) =>
     requireSameCommit(ledger, args.at, wanted);
     if (!ledger) {
       const commit = wanted ?? freezeCommitOf(cfg, root);
-      ledger = await startScourLedger(cfg, root, id, commit);
+      ledger = await startScourLedger(cfg, root, id, commit, `${id}'s first pass in a session`);
     }
     if (ledger.lines === undefined) ledger = { ...ledger, lines: ledgerLinesOf(cfg, root, ledger, id) };
     writeLedger(cfg, ledger);

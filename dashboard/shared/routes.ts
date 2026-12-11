@@ -51,14 +51,18 @@ export const tenantSaturationPath = (name: string): string => `api/t/${encodeURI
  *  answering `{ ledgers }`. */
 export const tenantLedgerPath = (name: string): string => `api/t/${encodeURIComponent(name)}/ledger`;
 
+/** Where it serves why a split or carry of tenant `name` moved what it did, for a History line recorded without it:
+ *  `<path>?area=<donor>&commit=<its ledger's>&when=<the line's time>&file=…`, answering `MoveWhy`. */
+export const tenantWhyPath = (name: string): string => `api/t/${encodeURIComponent(name)}/why`;
+
 /** The header a map answer carries, URI-encoded, when the builds since that map failed: why the last one did. */
 export const STALE_HEADER = 'X-Skulkr-Build-Error';
 
 /** What a tenant route serves. */
-export type TenantRoute = 'map' | 'area' | 'files' | 'open' | 'pin' | 'bump' | 'run' | 'tier' | 'lanes' | 'tail' | 'log' | 'events' | 'scour-events' | 'saturation' | 'ledger';
+export type TenantRoute = 'map' | 'area' | 'files' | 'open' | 'pin' | 'bump' | 'run' | 'tier' | 'lanes' | 'tail' | 'log' | 'events' | 'scour-events' | 'saturation' | 'ledger' | 'why';
 
-/** A tenant route's parts: `{ tenant, what }` for `…/api/t/<name>/<map|area|files|open|pin|bump|run|tier|lanes|tail|log|events|scour-events|saturation|ledger>`, else null. */
+/** A tenant route's parts: `{ tenant, what }` for `…/api/t/<name>/<map|area|files|open|pin|bump|run|tier|lanes|tail|log|events|scour-events|saturation|ledger|why>`, else null. */
 export function parseTenantPath(path: string): { readonly tenant: string; readonly what: TenantRoute } | null {
-  const m = /\/api\/t\/([^/]+)\/(map|area|files|open|pin|bump|run|tier|lanes|tail|log|events|scour-events|saturation|ledger)$/.exec(path);
+  const m = /\/api\/t\/([^/]+)\/(map|area|files|open|pin|bump|run|tier|lanes|tail|log|events|scour-events|saturation|ledger|why)$/.exec(path);
   return m ? { tenant: decodeURIComponent(m[1]!), what: m[2] as TenantRoute } : null;
 }

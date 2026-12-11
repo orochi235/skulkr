@@ -69,7 +69,7 @@ export const drainSplitCut = async (cfg, { root, say, pollMs = 30_000 }) => {
     start: async (parent) => {
       writeCut(cfg, 'split', cutOf(cfg, 'split').filter((id) => id !== parent));
       try {
-        const { split, skipped } = await splitPendingIn(cfg, root, [parent]);
+        const { split, skipped } = await splitPendingIn(cfg, root, [parent], 'the split cut');
         for (const s of split) say(`split cut: split ${s.parent} into ${s.parts.join(', ')}`);
         for (const s of skipped) say(`split cut: skipped ${s.parent}: ${s.why}`);
       } catch (e) {

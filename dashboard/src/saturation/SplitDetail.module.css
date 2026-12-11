@@ -71,3 +71,62 @@
   font-family: var(--wzl-font-mono);
   color: var(--wzl-fg-muted);
 }
+
+/* Line counts and file counts: right-aligned, digits lined up. */
+.n {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.fileLines {
+  margin: 0 0 var(--wzl-space-2);
+  border-collapse: collapse;
+  font-size: var(--wzl-font-size-sm);
+}
+
+.fileLines td { padding: 0 var(--wzl-space-3) 0 0; }
+
+.path { font-family: var(--wzl-font-mono); }
+
+.why {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--wzl-space-2);
+}
+
+.rule {
+  margin: 0;
+  font-size: var(--wzl-font-size-sm);
+  max-width: 70ch;
+}
+
+/* Over `.scroll table`'s size: these are compact figures beside the prose. */
+.why .sizes, .move .fileLines {
+  font-size: var(--wzl-font-size-sm);
+}
+
+.sizes {
+  border-collapse: collapse;
+  font-size: var(--wzl-font-size-sm);
+}
+
+.sizes th, .sizes td { padding: var(--wzl-space-1) var(--wzl-space-3) var(--wzl-space-1) 0; }
+
+.sizes th {
+  font-weight: normal;
+  color: var(--wzl-fg-muted);
+  text-align: start;
+}
+
+.sizes th.n { text-align: end; }
+
+.commits {
+  margin: 0;
+  padding-inline-start: var(--wzl-space-4);
+  font-size: var(--wzl-font-size-sm);
+  list-style: none;
+}
+
+.more { color: var(--wzl-fg-muted); }

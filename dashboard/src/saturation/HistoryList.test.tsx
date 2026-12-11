@@ -14,4 +14,11 @@ describe('HistoryList', () => {
     renderWithIcons(<HistoryList rows={[delve('a', 1, { spotDefect: 'D5' }), delve('b', 1)]} picked={null} onPick={() => {}} />);
     expect(screen.getAllByRole('img', { name: /stopped for a spot fix/ }).map((m) => m.getAttribute('aria-label'))).toEqual(['stopped for a spot fix of D5']);
   });
+
+  it("names a split's row by its parent, not by the key its click picks", () => {
+    const split = { kind: 'split', area: 'svg.paint', commit: 'c0ffee', parts: ['svg.paint_1', 'svg.paint_2'], defects: 2, ended: '2026-12-03T11:00:00Z', usd: 0 } as ScourHistoryRow;
+    renderWithIcons(<HistoryList rows={[split]} picked={null} onPick={() => {}} />);
+    expect(screen.getByRole('button').textContent).toContain('svg.paint');
+    expect(screen.getByRole('button').textContent).not.toContain('split:');
+  });
 });

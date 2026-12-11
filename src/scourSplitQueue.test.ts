@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { liveDrainOf } from './scourCut.mjs';
-import { splitHistoryOf } from './scourSplitHistory.mjs';
+import { splitHistoryOf, withFileLinesIn } from './scourSplitHistory.mjs';
 import { drainSplitCut, splitQueueLines } from './scourSplitQueue.mjs';
 
 const part = (area: string, parent: string, commit: string, carried: number) =>
@@ -30,6 +30,16 @@ describe('the split queue', () => {
     ] as [string, object][];
     const [row] = splitHistoryOf(ledgers, [{ kind: 'split', moved: true, area: 'old', commit: 'c1', parts: ['a'], defects: 1 }], () => null);
     expect(row).toMatchObject({ retired: false, movesDerived: true, moves: [{ to: 'a', files: ['a/x.ts'], defects: [{ from: 'D2', to: 'D4' }] }] });
+  });
+
+  it("gives an older line's moved files their lines at the donor's commit, in one read, and leaves recorded ones be", () => {
+    const old = { kind: 'split', commit: 'c1', moves: [{ to: 'a', files: ['a/x.ts', 'a/y.ts'], defects: [] }] };
+    const recorded = { kind: 'split', commit: 'c2', moves: [{ to: 'b', files: ['b/x.ts'], fileLines: { 'b/x.ts': 5 }, defects: [] }] };
+    const asked: string[][] = [];
+    const rows = withFileLinesIn([old, recorded], (specs) => { asked.push(specs); return new Map([['c1:a/x.ts', 12]]); });
+    expect(asked).toEqual([['c1:a/x.ts', 'c1:a/y.ts']]);
+    expect(rows[0].moves[0].fileLines).toEqual({ 'a/x.ts': 12, 'a/y.ts': 0 });
+    expect(rows[1]).toBe(recorded);
   });
 
   it('hands two carries from one donor ledger the defects each numbered, in order', () => {

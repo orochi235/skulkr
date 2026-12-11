@@ -269,12 +269,40 @@ export interface SplitQueueRow {
   readonly run?: boolean;
 }
 
-/** What a split or a carry moved into one part: the files (absent for a split's part, which holds all of its own, and
- *  where not recorded), and each defect's id in the donor (`from`) and the part (`to`). */
+/** What a split or a carry moved into one part: the files (all of a split's part's own; absent where not recorded),
+ *  each one's lines (`fileLines`, at the cut, or at the donor's commit where read back), and each defect's id in the
+ *  donor (`from`) and the part (`to`). */
 export interface SplitMove {
   readonly to: string;
   readonly files?: readonly string[];
+  readonly fileLines?: Readonly<Record<string, number>>;
   readonly defects: readonly { readonly from: string; readonly to: string }[];
+}
+
+/** An area's size in a split's or carry's `why`. */
+export interface SizedArea { readonly id: string; readonly files: number; readonly lines: number }
+
+/** The rule that cut the areas: a rename, a parent's subarea target, or the partition's caps (`imports` groups a
+ *  directory's files by what they import, `size` by path order). */
+export type MoveRule =
+  | { readonly by: 'rename' }
+  | { readonly by: 'subareas'; readonly parent: string; readonly target: number | null; readonly tolerance: number }
+  | { readonly by: 'imports' | 'size'; readonly maxFiles: number; readonly maxLines?: number; readonly tolerance: number };
+
+/** Why a split or carry moved what it moved (`src/scourMoveWhy.mjs`): the commit the areas were cut at, the rule, the
+ *  commits that changed the files since the donor's ledger (`listed`, the newest), and the areas that traded files
+ *  with the donor's before and after, with the files that exist at only one of the two commits. */
+export interface MoveWhy {
+  readonly at: string;
+  readonly rule: MoveRule;
+  readonly commits: number;
+  readonly listed: readonly { readonly sha: string; readonly subject: string }[];
+  readonly before: readonly SizedArea[];
+  readonly after: readonly SizedArea[];
+  readonly added: readonly string[];
+  readonly removed: readonly string[];
+  /** Worked out afterward for a line recorded without it, the cut taken as `main`'s tip at the line's time. */
+  readonly derived?: boolean;
 }
 
 export interface ScourHistoryRow {
@@ -289,6 +317,9 @@ export interface ScourHistoryRow {
   /** A split's or carry's moves, one per part; `movesDerived` where read back from the ledgers rather than recorded. */
   readonly moves?: readonly SplitMove[];
   readonly movesDerived?: boolean;
+  /** What started a split or carry: the delve cut, an area's first ledger, a command. */
+  readonly by?: string;
+  readonly why?: MoveWhy;
   /** Whether the parent or donor gave up its ledger, set aside; absent where an old line cannot tell. */
   readonly retired?: boolean;
   /** A fix run that was a spot fix (docs/scour.md "Spot fixes"). */

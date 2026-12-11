@@ -24,7 +24,7 @@ export const withFrozen = async (cfg, root, id, { fresh, at, acceptOther, about,
   let ledger = held;
   if (!ledger) {
     const commit = wanted ?? freezeCommitOf(cfg, root);
-    ledger = await startScourLedger(cfg, root, id, commit);
+    ledger = await startScourLedger(cfg, root, id, commit, `${id}'s first ${about?.does ?? 'pass'}`);
   }
   if (ledger.lines === undefined) ledger = { ...ledger, lines: ledgerLinesOf(cfg, root, ledger, id) };
   const commit = reviewCommitOf(ledger);

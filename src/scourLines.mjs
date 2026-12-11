@@ -6,13 +6,20 @@ import { ledgerDirOf } from './ledger.mjs';
 
 /** Each of `files`' lines at `commit` in the repository at `root`, read in one `git cat-file --batch`; a missing file is left out. */
 export const linesByFileAt = (root, commit, files) => {
+  const got = linesByBlobIn(root, files.map((f) => `${commit}:${f}`));
+  return new Map(files.flatMap((f) => (got.has(`${commit}:${f}`) ? [[f, got.get(`${commit}:${f}`)]] : [])));
+};
+
+/** Each `<commit>:<path>` of `specs`' lines in the repository at `root`, read in one `git cat-file --batch`; a missing
+ *  one is left out. */
+export const linesByBlobIn = (root, specs) => {
   const counts = new Map();
-  if (!files.length) return counts;
+  if (!specs.length) return counts;
   const out = execFileSync('git', ['cat-file', '--batch'], {
-    cwd: root, input: files.map((f) => `${commit}:${f}\n`).join(''), maxBuffer: 1 << 30,
+    cwd: root, input: specs.map((s) => `${s}\n`).join(''), maxBuffer: 1 << 30,
   });
   let at = 0;
-  for (const file of files) {
+  for (const spec of specs) {
     const eol = out.indexOf(10, at);
     const header = out.subarray(at, eol).toString();
     at = eol + 1;
@@ -25,7 +32,7 @@ export const linesByFileAt = (root, commit, files) => {
     let lines = 0;
     for (let i = 0; i < body.length; i++) if (body[i] === 10) lines += 1;
     if (size > 0 && body[size - 1] !== 10) lines += 1;
-    counts.set(file, lines);
+    counts.set(spec, lines);
   }
   return counts;
 };

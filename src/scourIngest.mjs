@@ -48,7 +48,7 @@ const skipOff = (id, tell) => {
 const ingestText = async (cfg, root, id, text, source, args, tell, empty = false) => withLedgerHeld(cfg, id, { fresh: false, about: { does: 'ingest' } }, async (held) => {
   const say = loggingSay(cfg, id, tell);
   const wanted = args.at === undefined ? undefined : freezeCommitOf(cfg, root, args.at);
-  const ledger = held ?? await startScourLedger(cfg, root, id, wanted ?? freezeCommitOf(cfg, root));
+  const ledger = held ?? await startScourLedger(cfg, root, id, wanted ?? freezeCommitOf(cfg, root), `a finding ingested into ${id}`);
   const key = `${pad(ledger.occasions.length + (ledger.unfolded?.length ?? 0) + 1)}-${source}`;
   const reviewed = wanted !== undefined && wanted !== ledger.commit ? wanted : undefined;
   const next = stageReport(cfg, ledger, { key, source, kind: 'ingest', text, findings: [], costUsd: 0, minutes: 0, reviewed, empty });

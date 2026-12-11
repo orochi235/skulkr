@@ -10,7 +10,15 @@ afterEach(cleanup);
 const carry = {
   kind: 'split', moved: true, ledger: 'svg.paintServers', area: 'svg.paintServers', commit: '24267f500e7d76012c05', parts: ['svg.smil'],
   defects: 1, retired: false, started: '2026-12-08T00:20:44Z', ended: '2026-12-08T00:20:45Z', usd: 0,
-  moves: [{ to: 'svg.smil', files: ['packages/svg/src/smil.ts'], defects: [{ from: 'D3', to: 'D9' }] }],
+  moves: [{ to: 'svg.smil', files: ['packages/svg/src/smil.ts'], fileLines: { 'packages/svg/src/smil.ts': 1234 }, defects: [{ from: 'D3', to: 'D9' }] }],
+  by: 'the delve cut, before delving svg.smil',
+  why: {
+    at: '9f00aa11bb22cc33dd44', rule: { by: 'imports', maxFiles: 10, maxLines: 1000, tolerance: 1.25 }, commits: 3,
+    listed: [{ sha: 'abc1234567890', subject: 'move begin offsets into smil' }],
+    before: [{ id: 'svg.paintServers', files: 5, lines: 900 }, { id: 'svg.smil', files: 3, lines: 400 }],
+    after: [{ id: 'svg.paintServers', files: 4, lines: 700 }, { id: 'svg.smil', files: 4, lines: 1634 }],
+    added: ['packages/svg/src/smilClock.ts'], removed: [],
+  },
 } as unknown as ScourHistoryRow;
 
 const smil = { id: 'svg.smil', area: 'svg.smil', files: 4, defects: [{ id: 'D9', claim: 'begin offsets drop their sign', where: 'packages/svg/src/smil.ts:40', severity: 'medium' }] } as unknown as SaturationLedger;
@@ -29,5 +37,17 @@ describe('SplitDetail', () => {
     expect(screen.getByText('begin offsets drop their sign')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'D3 → D9' }));
     expect(onPickDefect).toHaveBeenCalledWith('svg.smil', 'D9');
+  });
+
+  it('says what started it, how many lines moved, and why: the rule, the areas before and after, and the commits between', () => {
+    renderWithIcons(<SplitDetail row={carry} ledgers={[smil]} onPick={() => {}} onPickDefect={() => {}} />);
+    expect(screen.getByText(/started by the delve cut, before delving svg.smil/)).toBeTruthy();
+    expect(screen.getByText(/1 file, 1,234 lines, 1 defect moved/)).toBeTruthy();
+    expect(screen.getByText(/groups each directory's files by what they import/)).toBeTruthy();
+    expect(screen.getByText(/3 commits changed these files/)).toBeTruthy();
+    expect(screen.getByText('1,634')).toBeTruthy();
+    expect(screen.getByText('packages/svg/src/smilClock.ts')).toBeTruthy();
+    expect(screen.getByText(/move begin offsets into smil/)).toBeTruthy();
+    expect(screen.getByText('and 2 older')).toBeTruthy();
   });
 });
