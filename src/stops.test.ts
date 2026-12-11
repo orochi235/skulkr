@@ -36,6 +36,14 @@ describe("a tenant's stop gates", () => {
     expect(copy).toMatchObject({ max: 12, matcher: 'codex', minPasses: 3 });
   });
 
+  it("keeps two tenants that share the defaults' saturate apart", () => {
+    const a = cfgIn();
+    const b = { ...cfgIn(), saturate: a.saturate };
+    setStops(a, { max: 12 });
+    liveStops(a); liveStops(b);
+    expect([a.saturate.max, b.saturate.max]).toEqual([12, 40]);
+  });
+
   it('refuses a bad value, an unknown key, or every counted gate off, and reads past a bad value written by hand', () => {
     const cfg = cfgIn();
     expect(() => setStops(cfg, { stopNextNew: 2 })).toThrow(/share/);

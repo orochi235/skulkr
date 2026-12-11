@@ -71,6 +71,8 @@ const FRESH_MS = 1000;
  * it sets none; `stopSeen` reads 0 while `seen` is off. Returns `cfg`.
  */
 export const liveStops = (cfg) => {
+  // A copy of its own: a config that sets no `saturate` shares the defaults' object with every other tenant.
+  cfg.saturate = { ...cfg.saturate };
   const base = Object.fromEntries(Object.keys(KEYS).map((k) => [k, cfg.saturate[k]]));
   Object.defineProperty(cfg.saturate, CONFIGURED, { value: base });
   let read = { at: -Infinity, mtime: null, stops: {} };
