@@ -41,8 +41,21 @@ const WANTS = {
   limit: 'dollars or { times }', off: `a list of ${GATES.join(', ')}`,
 };
 
-/** `stops.json`'s keys that hold a good value: a bad one is the config's, as an unknown one is ignored. */
-export const storedStopsOf = (cfg) => Object.fromEntries(Object.entries(readStops(cfg)).filter(([k, v]) => KEYS[k] && good(KEYS[k], v)));
+/** The gates a `stops.json` written before it named `stopsKnown` knew: every gate but those added since. */
+const KNOWN_BEFORE = ['unseen', 'new', 'price', 'yield', 'seen'];
+
+/** `stops.json`'s keys that hold a good value: a bad one is the config's, as an unknown one is ignored. Its `stopsOff`
+ *  speaks only for the gates it knew (`stopsKnown`): a gate added since is on or off as the config has it. */
+export const storedStopsOf = (cfg) => {
+  const raw = readStops(cfg);
+  const stored = Object.fromEntries(Object.entries(raw).filter(([k, v]) => KEYS[k] && good(KEYS[k], v)));
+  if (stored.stopsOff) {
+    const known = Array.isArray(raw.stopsKnown) ? raw.stopsKnown : KNOWN_BEFORE;
+    const configuredOff = (cfg.saturate[CONFIGURED] ?? cfg.saturate).stopsOff ?? [];
+    stored.stopsOff = GATES.filter((g) => stored.stopsOff.includes(g) || (!known.includes(g) && configuredOff.includes(g)));
+  }
+  return stored;
+};
 
 /** Sets keys of `stops.json` from `patch`, keeping its others; refuses an unknown key, a bad value, or every counted
  *  gate off, which would leave only `max` to stop a delve. */
@@ -51,7 +64,7 @@ export const setStops = (cfg, patch) => {
     if (!KEYS[k]) throw new Error(`no stop setting ${JSON.stringify(k)}; there are ${Object.keys(KEYS).join(', ')}`);
     if (!good(KEYS[k], v)) throw new Error(`${k} is ${WANTS[KEYS[k]]}, not ${JSON.stringify(v)}`);
   }
-  const next = { ...readStops(cfg), ...patch };
+  const next = { ...readStops(cfg), ...patch, ...(patch.stopsOff ? { stopsKnown: GATES } : {}) };
   const off = next.stopsOff ?? cfg.saturate.stopsOff ?? [];
   if (COUNTED.every((g) => off.includes(g))) throw new Error(`at least one of ${COUNTED.join(', ')} stays on`);
   mkdirSync(cfg.state, { recursive: true });

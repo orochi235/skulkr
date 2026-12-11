@@ -26,6 +26,15 @@ describe("a tenant's stop gates", () => {
     expect(stopGatesOf(cfg)).toMatchObject({ new: 0.1, seen: 5, off: ['seen'], max: 40 });
   });
 
+  it("leaves a gate its stops.json predates as the config has it, off or on", () => {
+    const cfg = cfgIn();
+    cfg.saturate.stopsOff = ['yield', 'found'];
+    writeFileSync(join(cfg.state, 'stops.json'), JSON.stringify({ stopsOff: ['yield'] }));
+    expect(stopGatesOf(liveStops(cfg)).off).toEqual(['yield', 'found']);
+    setStops(cfg, { stopsOff: ['new'] });
+    expect(stopGatesOf(cfg).off).toEqual(['new']);
+  });
+
   it('keeps the stop keys live through a copy of saturate with another key over it', () => {
     vi.useFakeTimers();
     const cfg = liveStops(cfgIn());

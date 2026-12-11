@@ -750,7 +750,8 @@ each threshold, `stopGates`, `minPasses` and `max` set, per tenant, without edit
 [--max N]` prints them, or sets those named first, in `<state>/stops.json`, over the config's `saturate` keys
 (`stopsOff` lists the gates off, `['yield', 'found']` by default). The dashboard's Stop gates prefs tab sets the same file for
 the tenant shown. The config reads the file again at each use (a second at most), so a drain or delve already going
-takes a change at its next check. A gate switched off trips nothing and the stop rule asks no more gates to trip at once
+takes a change at its next check. The file's `stopsOff` speaks only for the gates it lists in `stopsKnown` (those
+before `found` where it names none), so a gate added later takes the config's default there. A gate switched off trips nothing and the stop rule asks no more gates to trip at once
 than are on; at least one of the counted gates stays on. The Stop gates chart still draws one switched off, dotted and faint, as
 `<gate> off` (2026-12-11).
 
