@@ -28,8 +28,8 @@ Mike's asks, word for word, all built and committed:
 - "in highlighted rows in the cycles table, the font weight needs to be 100 higher. and make sure that highlight
   concept is expressed and available in weasel ui": weasel `ec7e787c44`, `9db5f38313` add
   `@weasel-js/theme/highlight.module.css` (`.highlight`, `.highlightWeight`, stepping from `--wzl-highlight-from`,
-  which the dashboard's `Shell.module.css` sets to light). **❓ Waiting on Mike: release the theme** so the Cycles CSS
-  can compose it (docs/TODO.md; `composes` reads `node_modules`, not alpo's link).
+  which the dashboard's `Shell.module.css` sets to light). It ships with weasel's next lockstep release (Mike: no release before
+  then); then the Cycles CSS composes it (docs/TODO.md; `composes` reads `node_modules`, not alpo's link).
 - "make the opacity of those left-panel col headers (e.g. queues, tree) fully opaque again".
 - "i think we're budgeting too much width for group labels in shelf view": measured with `dashboard/src/textWidth.ts`.
 
