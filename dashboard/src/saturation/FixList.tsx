@@ -12,7 +12,7 @@ import { RunTag } from './RunTag';
 import type { FixQueueRow, ListedLedger } from './saturation.types';
 import { BumpMark, ExperimentMark, StatusMarks, fixingCellsOf } from './queueMarks';
 import { useQueueCut, type RunAreas } from './useQueueCut';
-import { DEFAULT_FIX_METRIC, QueueMetricMenu, queueMetricLabel, queueMetricOf, queueMetricText, useQueueMetricColor } from './queueMetric';
+import { DEFAULT_FIX_METRIC, queueMetricColumn, queueMetricOf, queueMetricText, useQueueMetricColor } from './queueMetric';
 import { RampTint } from './RampTint';
 import s from './ScourQueue.module.css';
 
@@ -60,7 +60,7 @@ export function FixList({ rows, ledgers, runs, bumped, picked, onPick, sort, onS
   // Closed carries the fixes not yet landed as a +N, as the header's closed does.
   const unlandedOf = (ids: readonly string[]) => { const n = sumOf(ids, 'unlanded') ?? 0; return n > 0 && <span className={toneClassOf('unlanded')} title={`${n} fixed, not landed`}>+{n}</span>; };
   const figures = (ids: readonly string[]) => <>{FIX_COLUMNS.slice(1).map((c) => <Figure key={c.id} tone={c.tone}>{sumOf(ids, c.id) ?? '–'}{c.id === 'closed' && unlandedOf(ids)}</Figure>)}<Figure>{ids.length === 1 ? <RampTint color={metricColor(ledgerOf.get(ids[0]!))}>{queueMetricText(metric, ledgerOf.get(ids[0]!))}</RampTint> : '–'}</Figure></>;
-  const columns = [...FIX_COLUMNS, { id: 'metric', label: queueMetricLabel(metric), num: true, head: onMetric && <QueueMetricMenu metric={metric} onMetric={onMetric} label="Fix queue metric" /> }];
+  const columns = [...FIX_COLUMNS, queueMetricColumn(metric, onMetric, 'Fix queue metric')];
   const unqueued = useMemo(() => unqueuedOf(rows, ledgers), [rows, ledgers]);
   if (rows.length === 0 && unqueued.length === 0) return <p className={s.empty}>Nothing to fix: add areas with <code>skulkr scour queue add</code>.</p>;
   const tail: ItemListRow[] = unqueued.map(({ area, why }) => ({
