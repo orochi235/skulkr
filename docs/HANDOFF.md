@@ -10,16 +10,18 @@ On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. **First, from `~/sr
 Commit each verified change on `main` without asking (Mike, 2026-11-27). Other sessions (skulkr-ba, skulkr-af) work
 in this checkout: stage by file, never a directory.
 
-## Five more drives (2026-12-10 ~21:30, kouhai #five-drives-dec10-late)
+## Six drives (2026-12-10 ~22:45, kouhai t-1128 #six-drives-dec10-night)
 
-Mike: "resolve any open questions in weasel findings and then let's do 5 more rounds". Done: all 16 open questions
-ruled (15 `fix` with a direction, `diagram.layered.placement` D1 dismissed as its documented contract), which queued
-their areas: core.canvas.reach, core.debug, diagram-formats.dot, text.measure, geom.paths.transform,
-labkit.controls.fields, prefs-schema.kinds, routing, routing.interactions.dispatcher.gestures,
-ui.components.Slider.hooks, ui.components.Slider.readouts. To do: 5 drives, same method as the twelve below
-(`hybrid.mjs --plan 8 --floor 6` from `~/src/weasel` to pick groups, `group.sh <areas…>` or `open.sh <area>`, two fixers
-at once, rule, `ask` any question left, land). The ruled areas above are natural groups (Slider hooks + readouts; core
-reach + debug; routing + gestures). Settle the kouhai task when the fifth lands.
+Mike: "do 6 more drives" (supersedes the five queued after the 21:59 rulings, which were never opened). The fix queue
+held ~100 open over 50 small areas, so six hand-picked groups cover all of it, opened with `group.sh`, two fixers at once,
+"How a round runs" below: 762 ui (part7, Slider.hooks/readouts, ui.part2_1, ui-input, ui-logic, ui-canvas.panels,
+cursor) and 763 prefs/labkit (prefs-editor, its panes, prefs-schema.kinds, labkit.controls.fields, lab.page, undo, clock)
+fixing. Still to open: devtools.views.dispatch/registry/state core.canvas.reach core.debug routing
+routing.interactions.dispatcher.gestures modes editor.hooks; renderer.text renderer.shaders.programs
+renderer.testing.parity renderer.testing_2 pdf.objects pdf.resources export svg.paintServers diagram-formats.dot
+text.measure; dither brush paint.color editing.booleans editing.presets p-touch loupe minimap.canvas minimap.view
+geom.paths.transform; registry simulation react.testing apps.draw.src.dev.toolkit apps.draw.src.document
+animator.engine.codec. Settle t-1128 when the sixth lands.
 
 ## Twelve drives (2026-12-10 ~20:00, kouhai t-1124 #twelve-drives-dec10)
 
