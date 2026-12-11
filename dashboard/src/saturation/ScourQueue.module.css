@@ -239,6 +239,12 @@
 
 .sort.num { text-align: end; }
 
+/* A head showing an icon in place of its word sits centered over its column; a word keeps its column's alignment. */
+.sort.marked { text-align: center; }
+
+/* A head mark in its ramp's own color, at full strength rather than toned to read as text. */
+.headRamp { color: var(--ramp-color, currentColor); }
+
 .sort:hover,
 .sorted { color: var(--wzl-fg); }
 

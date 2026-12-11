@@ -95,12 +95,18 @@ const percentOf = (share: number | null): number | null => (share === null ? nul
 export const queueMetricColumn = (id: string, onMetric: ((id: string) => void) | undefined, label: string): QueueColumn =>
   ({ id: 'metric', label: metricAt(id).label, num: true, head: onMetric && <QueueMetricMenu metric={id} onMetric={onMetric} label={label} /> });
 
-/** Both queues' saturation column, headed by saturation's drop in the color its ramp gives 100% over `ledgers`. */
+/** Both queues' saturation column, headed by saturation's drop in the color its ramp gives 100% over `ledgers`, at full
+ *  strength. */
 export const saturationColumn = (ledgers: readonly ListedLedger[]): QueueColumn =>
   ({ id: SATURATION.id, label: SATURATION.label, num: true, mark: <SaturationHeadMark ledgers={ledgers} /> });
 
 function SaturationHeadMark({ ledgers }: { ledgers: readonly ListedLedger[] }) {
-  return <RampTint color={useMetricRamp(SATURATION.id, ledgers)(100)}><SaturatedGlyph size={12} /></RampTint>;
+  const color = useMetricRamp(SATURATION.id, ledgers)(100);
+  return (
+    <span className={s.headRamp} ref={(el) => { if (color) el?.style.setProperty('--ramp-color', color); else el?.style.removeProperty('--ramp-color'); }}>
+      <SaturatedGlyph size={12} />
+    </span>
+  );
 }
 
 /** `ledger`'s saturation cell: its share, in its ramp color over the queue's ledgers (`color`), a dash where it has none. */
