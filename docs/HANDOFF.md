@@ -10,6 +10,25 @@ On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. **First, from `~/sr
 Commit each verified change on `main` without asking (Mike, 2026-11-27). Other sessions (skulkr-ba, skulkr-af) work
 in this checkout: stage by file, never a directory.
 
+## Split/carry detail and remembered view choices (2026-12-11 ~13:30), committed on `main`
+
+Mike, 12:45: "it's still not obvious what changed when i click on a split in the history and look at the details. which
+files moved? why? how many lines moved total? what triggered it?" Done: History lines record `by` and `cause`
+(`src/scourMoveWhy.mjs`, docs/scour.md "Subareas"); older lines get their reason from `skulkr scour why` on click.
+The field is `cause`, not `why`: a delve row's `why` is its stop reason, and HistoryList prints it.
+
+Mike, ~13:10: "the dashboard components should remember your selections for things like the flexible column in the
+queue panel. this should happen by default in weasel; i think there's ongoing work somewhere to support it". The
+dashboard side is done (`useViewerChoice` in `dashboard/src/audits/viewerPref.ts`: queue metric, every queue sort).
+**Open, kouhai t-1134 #weasel-remembers-view-state:** asked Mike where that weasel work lives; none found in weasel's
+branches, TODO, recent commits, or live sessions. Weasel's `DataGrid` keeps its sort internal with no `onSortChange`, so
+the defect and pass tables' sorts cannot be kept until weasel changes; `ToolbarDock` documents "the kit persists
+nothing". Proposed if nothing exists: an app-level store setting, a `stateKey` prop on kit components that hold a
+choice, and controlled `sort`/`onSortChange` on `DataGrid`. Wait for Mike's answer before building.
+
+The dashboard typecheck on the fleet fails on the node's older linked weasel dists (unrelated); grep its output for the
+files you touched.
+
 ## Six drives (2026-12-10/11, kouhai t-1128 settled): all landed
 
 All six on weasel `main` (762-767, last at d4d995f812). Questions recorded with `ask` for Mike: part7 D2 and D13,
