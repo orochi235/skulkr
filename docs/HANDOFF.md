@@ -10,6 +10,32 @@ On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. **First, from `~/sr
 Commit each verified change on `main` without asking (Mike, 2026-11-27). Other sessions (skulkr-ba, skulkr-af) work
 in this checkout: stage by file, never a directory.
 
+## Next yield, the stop gates chart, and the priority cutoff (2026-12-11 ~15:30), committed on `main`
+
+Mike, ~14:00: "how does next new actually work? is it the odds of finding one or more in the next pass, or the predicted
+number you'll find? (i.e. if we expect 3 it's 3 instead of 100%). can we implement the latter and call it next yield?"
+Done: next new is 1 − Chao's sample coverage, the share of the next pass's findings expected to be new (README "Next
+new and next yield"); next yield is the calibrated count, already the price's divisor (`expectedNew`), now served and
+shown in `scour ls`, the hero, the live row, the Passes table, the queues' Yield metric, and the Stop gates chart.
+
+Mike, ~14:40: "let's add that to our stop gates chart as a fourth, dotted line. don't make it an actual stop gate for now
+though … where would you recommend we put the cutoff if we did make it a stop gate?" Since made solid magenta (Mike).
+**Not a gate.** Recommended a gate at yield under 1, from weasel's 2,344 consecutive pass pairs: yield ranks what the
+next pass finds (under 1 predicted, about 0.5–0.7 found and half the passes find nothing), while next new does not
+(passes under its 20% stop found more new defects than those over it). Making it a gate waits on Mike.
+
+Chart since: fills its row; short key words; a hover callout per pass whose tripped rows wear the secondary accent;
+pointing at a line relabels the y ticks in its own figures and color in the left margin, or only tints them for a
+line drawn against 1 (yield, unseen at 1) (Mike's asks, in order, ~15:00–15:25).
+
+Mike, ~15:10: "can we add a slider to the topbar that ignores areas above a given priority?" Ruled (AskUserQuestion):
+runs skip them, not a view filter. Built as `skulkr tier '*' <1-5>` (README "The cutoff"), set by the topbar's "Run up
+to" slider; an area's own `on` takes it back. **Not yet seen in a browser**, and moving it changes what the service
+runs next.
+
+Also: "most common" on a live row counts open defects only; the hero's top row leads with passes.
+`dashboard/src/saturation/served.drive723.test.tsx` fails at `main` independently (filed in docs/TODO.md).
+
 ## Split/carry detail and remembered view choices (2026-12-11 ~13:30), committed on `main`
 
 Mike, 12:45: "it's still not obvious what changed when i click on a split in the history and look at the details. which
