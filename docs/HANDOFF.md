@@ -38,9 +38,11 @@ Mike's asks, word for word, all built and committed:
   saturation icon. the default fill in the sample is good for now. it doesn't have to be dynamic fill yet". It skipped
   weasel `docs/icons.md`'s process (registry glyph on 20×20, proofing large, pixel grid at 1× and 2×, beside its
   neighbors); offered to redo it that way, unanswered.
-- ~18:05, "is there a way we can tweak oswald numeric so that its glyphs don't get wider at higher weights?": pitched,
-  not built, no go yet: in weasel `packages/theme/scripts/oswald-tabular.py` `tabulate`, one advance for every weight
-  (the widest digit at 700), advance deltas zero, outlines centered per master; costs looser figures at light weights.
+- ~18:05, "is there a way we can tweak oswald numeric so that its glyphs don't get wider at higher weights?", then "i
+  only want this in the numeric version of oswald, and i think we should put the baseline somewhere in the middle, so
+  heavy weights get a bit compressed and light ones get a bit spread out": done in weasel `df35735d36`
+  (`oswald-tabular.py` `tabulate`: one advance, the default 400's, heavier masters narrowed to fit, 700 by about 6%).
+  Ships with weasel's next release, as the highlight module does.
 
 Trap found and fixed: a tenant's `stops.json` holding a full `stopsOff` list read a gate added later as on (found share
 was on for weasel and blits for minutes; nothing stopped on it). It now records `stopsKnown`. A Stop gates tab reset
