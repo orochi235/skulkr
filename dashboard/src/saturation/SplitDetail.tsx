@@ -3,6 +3,7 @@ import { AreaName } from './areaNames';
 import type { ListedLedger, MoveWhy, SaturationDefect, SaturationLedger, ScourHistoryRow, SplitMove } from './saturation.types';
 import { useWholeLedgers } from './useWholeLedgers';
 import { SplitWhy } from './SplitWhy';
+import { SplitByDir } from './SplitByDir';
 import l from './LedgerDetail.module.css';
 import { CommitLink } from './CommitLink';
 import s from './SplitDetail.module.css';
@@ -105,6 +106,7 @@ export function SplitDetail({ row, ledgers, onPick, onPickDefect }: {
       <div className={`${l.scroll} ${s.moves}`}>
         {row.cause ? <SplitWhy why={row.cause} from={row.commit} onPick={onPick} />
           : <p className={s.rule}>This line did not record why it moved.{row.commit && <> The donor's ledger was at <CommitLink sha={row.commit} />.</>}</p>}
+        <SplitByDir moves={moves} donor={donor} carry={row.moved === true} onPick={onPick} />
         {moves.map((m) => <MoveTo key={m.to} move={m} carry={row.moved === true} ledger={ledgers.find((x) => x.id === m.to) ?? null} onPick={onPick} onPickDefect={onPickDefect} />)}
       </div>
     </section>

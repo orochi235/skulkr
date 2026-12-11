@@ -130,3 +130,18 @@
 }
 
 .more { color: var(--wzl-fg-muted); }
+
+/* Before and after, side by side where they fit. */
+.dirs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--wzl-space-4) var(--wzl-space-8);
+}
+
+.dirs .to { font-size: var(--wzl-font-size-sm); font-weight: var(--wzl-font-weight-bold); }
+
+.dirs .sizes .path { text-align: start; }
+
+/* A part's head in the after list, over its directories. */
+.sizes th.part { padding-block-start: var(--wzl-space-2); color: var(--wzl-fg); }

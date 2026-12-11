@@ -34,6 +34,7 @@ describe('SplitDetail', () => {
     renderWithIcons(<SplitDetail row={carry} ledgers={[smil]} onPick={() => {}} onPickDefect={onPickDefect} />);
     expect(screen.getByText('packages/svg/src/smil.ts')).toBeTruthy();
     expect(screen.getByText(/svg.paintServers kept its other files/)).toBeTruthy();
+    expect(screen.getByLabelText('files by directory').textContent).toMatch(/Before.*what left svg.paintServers.*After/);
     expect(screen.getByText('begin offsets drop their sign')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'D3 → D9' }));
     expect(onPickDefect).toHaveBeenCalledWith('svg.smil', 'D9');
