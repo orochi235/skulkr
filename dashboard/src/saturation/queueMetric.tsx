@@ -7,16 +7,17 @@ import { metricStopsFor, SCHEME_RAMPS, type HeatScheme, type HeatStops } from '@
 import { estimate, usd, WHOLE_PERCENT } from './format';
 import { nextNewFigureClassOf } from './LedgerHero';
 import type { QueueColumn } from './QueueRows';
+import { RampTint } from './RampTint';
 import { SaturatedGlyph } from './SaturatedGlyph';
 import type { ListedLedger } from './saturation.types';
 import s from './ScourQueue.module.css';
 
 /** A metric a queue's last column can show: its word, its value for a ledger, how that value reads, the map metric
  *  (`heat`) whose ramp colors its cells, a share taken as that metric's percent, the class a cell takes where no
- *  ramp colors it (`tone`), and the mark its column's head shows in place of the word. */
+ *  ramp colors it (`tone`). */
 interface Metric {
   readonly id: string; readonly label: string; readonly of: (l: ListedLedger) => number | null; readonly show: (n: number) => ReactNode;
-  readonly heat?: Exclude<HeatMetric, 'left'>; readonly tone?: (l: ListedLedger) => string; readonly mark?: ReactNode;
+  readonly heat?: Exclude<HeatMetric, 'left'>; readonly tone?: (l: ListedLedger) => string;
 }
 
 const saturationShareOf = (l: ListedLedger): number | null => {
@@ -27,9 +28,12 @@ const saturationShareOf = (l: ListedLedger): number | null => {
 const share = (n: number) => <QuantityText value={n} display={WHOLE_PERCENT} />;
 const whole = (n: number) => n.toLocaleString('en-US');
 
-/** The metrics, saturation first: how spent an area's scour is, as the map reads it (`saturationOf`), as a share. */
+/** How spent an area's scour is, as the map reads it (`saturationOf`), as a share: a column of its own in both queues,
+ *  read and colored as a metric is. */
+const SATURATION: Metric = { id: 'saturation', label: 'Saturation', of: (l) => saturationShareOf(l), show: share, heat: 'saturation' };
+
+/** The metrics a queue's last column can be set to. */
 export const QUEUE_METRICS: readonly Metric[] = [
-  { id: 'saturation', label: 'Saturation', of: (l) => saturationShareOf(l), show: share, heat: 'saturation', mark: <SaturatedGlyph size={12} /> },
   { id: 'chance', label: 'Chance', of: (l) => l.nextNew, show: share, tone: nextNewFigureClassOf },
   { id: 'yield', label: 'Yield', of: (l) => l.nextYield ?? null, show: (n) => estimate(n, 1), tone: () => s.left! },
   { id: 'left', label: 'Left', of: (l) => l.unseen, show: (n) => estimate(n, 0), tone: () => s.left! },
@@ -40,14 +44,14 @@ export const QUEUE_METRICS: readonly Metric[] = [
   { id: 'found', label: 'Found', of: (l) => l.distinct, show: whole },
 ];
 
-/** Each queue's metric until a viewer picks one: the fix queue's saturation, the delve queue's chance of a new defect. */
-export const DEFAULT_FIX_METRIC = 'saturation';
+/** Each queue's metric until a viewer picks one: the chance of a new defect, in both. */
+export const DEFAULT_FIX_METRIC = 'chance';
 export const DEFAULT_DELVE_METRIC = 'chance';
 
 /** A stored metric id, when it is one. */
 export const readQueueMetric = (stored: string): string | undefined => (QUEUE_METRICS.some((m) => m.id === stored) ? stored : undefined);
 
-const metricAt = (id: string): Metric => QUEUE_METRICS.find((m) => m.id === id) ?? QUEUE_METRICS[0]!;
+const metricAt = (id: string): Metric => (id === SATURATION.id ? SATURATION : QUEUE_METRICS.find((m) => m.id === id) ?? QUEUE_METRICS[0]!);
 
 /** `id`'s value for `ledger`, null where it has none. */
 export const queueMetricOf = (id: string, ledger: ListedLedger | undefined): number | null => (ledger ? metricAt(id).of(ledger) : null);
@@ -63,6 +67,14 @@ export const queueMetricText = (id: string, ledger: ListedLedger | undefined): R
 /** Each ledger's cell color for metric `id`: the color the map gives its value on its `heat` metric's ramp, scale,
  *  chosen scheme and inversion; null for every ledger when the metric has no ramp. */
 export function useQueueMetricColor(id: string, ledgers: readonly ListedLedger[]): (ledger: ListedLedger | undefined) => string | null {
+  const colorAt = useMetricRamp(id, ledgers);
+  const { of } = metricAt(id);
+  return useMemo(() => (ledger: ListedLedger | undefined) => colorAt(ledger ? percentOf(of(ledger)) : null), [colorAt, of]);
+}
+
+/** The color metric `id`'s ramp gives a percent over `ledgers`, as `useQueueMetricColor` reads it; null for every
+ *  value when the metric has no ramp. */
+function useMetricRamp(id: string, ledgers: readonly ListedLedger[]): (percent: number | null) => string | null {
   const metric = metricAt(id);
   const heat = metric.heat ?? 'saturation';
   const [scheme] = useDashPref(`map.schemes.${heat}`) as [HeatScheme, unknown];
@@ -72,21 +84,28 @@ export function useQueueMetricColor(id: string, ledgers: readonly ListedLedger[]
     const values = new Map(ledgers.map((l) => [l.id, percentOf(metric.of(l))]));
     const scale = metricScaleOf(heat, values);
     const stops = metricStopsFor(scheme, SCHEME_RAMPS.thermal as HeatStops, invert);
-    return (ledger: ListedLedger | undefined) => {
-      const v = ledger ? percentOf(metric.of(ledger)) : null;
-      return v === null ? null : rampAt(stops, scale.at(v));
-    };
+    return (v: number | null) => (v === null ? null : rampAt(stops, scale.at(v)));
   }, [metric, heat, scheme, invert, ledgers]);
 }
 
 const percentOf = (share: number | null): number | null => (share === null ? null : share * 100);
 
-/** The metric column of a queue showing `id`: its word, or its mark in the word's place, and the menu choosing it
- *  (named `label`) where `onMetric` can change it. */
-export const queueMetricColumn = (id: string, onMetric: ((id: string) => void) | undefined, label: string): QueueColumn => {
-  const { label: word, mark } = metricAt(id);
-  return { id: 'metric', label: word, mark, num: true, head: onMetric && <QueueMetricMenu metric={id} onMetric={onMetric} label={label} /> };
-};
+/** The metric column of a queue showing `id`: its word, and the menu choosing it (named `label`) where `onMetric` can
+ *  change it. */
+export const queueMetricColumn = (id: string, onMetric: ((id: string) => void) | undefined, label: string): QueueColumn =>
+  ({ id: 'metric', label: metricAt(id).label, num: true, head: onMetric && <QueueMetricMenu metric={id} onMetric={onMetric} label={label} /> });
+
+/** Both queues' saturation column, headed by saturation's drop in the color its ramp gives 100% over `ledgers`. */
+export const saturationColumn = (ledgers: readonly ListedLedger[]): QueueColumn =>
+  ({ id: SATURATION.id, label: SATURATION.label, num: true, mark: <SaturationHeadMark ledgers={ledgers} /> });
+
+function SaturationHeadMark({ ledgers }: { ledgers: readonly ListedLedger[] }) {
+  return <RampTint color={useMetricRamp(SATURATION.id, ledgers)(100)}><SaturatedGlyph size={12} /></RampTint>;
+}
+
+/** `ledger`'s saturation cell: its share, in its ramp color over the queue's ledgers (`color`), a dash where it has none. */
+export const SaturationCell = ({ ledger, color }: { ledger: ListedLedger | undefined; color: (l: ListedLedger | undefined) => string | null }) =>
+  <RampTint color={color(ledger)}>{queueMetricText(SATURATION.id, ledger)}</RampTint>;
 
 /** The metric column's menu: a vertical ellipsis after its sort button, a native menu of the metrics laid over it, named `label`
  *  for a screen reader. */

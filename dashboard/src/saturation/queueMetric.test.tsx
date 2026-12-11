@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { render, renderHook, screen } from '@testing-library/react';
 import { heatStopsOf } from '@dash/audits/heatSchemes';
 import { HEAT_METRIC_SPECS } from '@dash/audits/heatMetrics';
-import { queueMetricColumn, queueMetricOf, useQueueMetricColor } from './queueMetric';
+import { QUEUE_METRICS, queueMetricOf, saturationColumn, useQueueMetricColor } from './queueMetric';
 import { QueueHead } from './QueueRows';
 import type { ListedLedger } from './saturation.types';
 
@@ -29,9 +29,13 @@ describe('useQueueMetricColor', () => {
   });
 });
 
-describe('queueMetricColumn', () => {
-  it("heads a saturation column with saturation's mark in place of its word, the word its name", () => {
-    render(<QueueHead columns={[queueMetricColumn('saturation', undefined, 'Fix queue metric')]} sort={null} onSort={() => {}} />);
+describe('saturationColumn', () => {
+  it('is a column of its own, no metric the last column offers', () => {
+    expect(QUEUE_METRICS.map((m) => m.id)).not.toContain('saturation');
+  });
+
+  it("heads the column with saturation's drop in place of its word, the word its name", () => {
+    render(<QueueHead columns={[saturationColumn([])]} sort={null} onSort={() => {}} />);
     const head = screen.getByRole('button', { name: 'Saturation' });
     expect(head.querySelector('svg')).not.toBeNull();
     expect(head.textContent).toBe('');

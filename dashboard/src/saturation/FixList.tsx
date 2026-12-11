@@ -12,7 +12,7 @@ import { RunTag } from './RunTag';
 import type { FixQueueRow, ListedLedger } from './saturation.types';
 import { BumpMark, ExperimentMark, StatusMarks, fixingCellsOf } from './queueMarks';
 import { useQueueCut, type RunAreas } from './useQueueCut';
-import { DEFAULT_FIX_METRIC, queueMetricColumn, queueMetricOf, queueMetricText, useQueueMetricColor } from './queueMetric';
+import { DEFAULT_FIX_METRIC, queueMetricColumn, queueMetricOf, queueMetricText, SaturationCell, saturationColumn, useQueueMetricColor } from './queueMetric';
 import { RampTint } from './RampTint';
 import s from './ScourQueue.module.css';
 
@@ -50,17 +50,18 @@ export function FixList({ rows, ledgers, runs, bumped, picked, onPick, sort, onS
   const lead = useMemo(() => liveRuns.map((areas) => areas[0]!), [liveRuns]);
   const byArea = new Map(rows.map((r) => [r.area, r]));
   const ledgerOf = new Map(ledgers.map((l) => [l.id, l]));
-  const { queued, shown, error, listProps, rowProps, dragging, selected, select } = useQueueCut({ run: sides.run, rest: sides.rest, lead, onRun, onOrder, picked, onPick, sort, view: (ids) => sortedRows(ids, sort, (id, c) => (c === 'area' ? id : c === 'metric' ? queueMetricOf(metric, ledgerOf.get(id)) : fixFigureOf(byArea.get(id), ledgerOf.get(id), c))) });
+  const { queued, shown, error, listProps, rowProps, dragging, selected, select } = useQueueCut({ run: sides.run, rest: sides.rest, lead, onRun, onOrder, picked, onPick, sort, view: (ids) => sortedRows(ids, sort, (id, c) => (c === 'area' ? id : c === 'metric' ? queueMetricOf(metric, ledgerOf.get(id)) : c === 'saturation' ? queueMetricOf(c, ledgerOf.get(id)) : fixFigureOf(byArea.get(id), ledgerOf.get(id), c))) });
   const metricColor = useQueueMetricColor(metric, ledgers);
-  // A row's figures summed over its areas; the metric, a share or a price, only for a row of one.
+  const saturationColor = useQueueMetricColor('saturation', ledgers);
+  // A row's figures summed over its areas; saturation and the metric, a share or a price, only for a row of one.
   const sumOf = (ids: readonly string[], column: string) => {
     const each = ids.map((id) => fixFigureOf(byArea.get(id), ledgerOf.get(id), column));
     return each.every((n) => n == null) ? null : each.reduce<number>((sum, n) => sum + (n ?? 0), 0);
   };
   // Closed carries the fixes not yet landed as a +N, as the header's closed does.
   const unlandedOf = (ids: readonly string[]) => { const n = sumOf(ids, 'unlanded') ?? 0; return n > 0 && <span className={toneClassOf('unlanded')} title={`${n} fixed, not landed`}>+{n}</span>; };
-  const figures = (ids: readonly string[]) => <>{FIX_COLUMNS.slice(1).map((c) => <Figure key={c.id} tone={c.tone}>{sumOf(ids, c.id) ?? '–'}{c.id === 'closed' && unlandedOf(ids)}</Figure>)}<Figure>{ids.length === 1 ? <RampTint color={metricColor(ledgerOf.get(ids[0]!))}>{queueMetricText(metric, ledgerOf.get(ids[0]!))}</RampTint> : '–'}</Figure></>;
-  const columns = [...FIX_COLUMNS, queueMetricColumn(metric, onMetric, 'Fix queue metric')];
+  const figures = (ids: readonly string[]) => <>{FIX_COLUMNS.slice(1).map((c) => <Figure key={c.id} tone={c.tone}>{sumOf(ids, c.id) ?? '–'}{c.id === 'closed' && unlandedOf(ids)}</Figure>)}<Figure>{ids.length === 1 ? <SaturationCell ledger={ledgerOf.get(ids[0]!)} color={saturationColor} /> : '–'}</Figure><Figure>{ids.length === 1 ? <RampTint color={metricColor(ledgerOf.get(ids[0]!))}>{queueMetricText(metric, ledgerOf.get(ids[0]!))}</RampTint> : '–'}</Figure></>;
+  const columns = [...FIX_COLUMNS, saturationColumn(ledgers), queueMetricColumn(metric, onMetric, 'Fix queue metric')];
   const unqueued = useMemo(() => unqueuedOf(rows, ledgers), [rows, ledgers]);
   if (rows.length === 0 && unqueued.length === 0) return <p className={s.empty}>Nothing to fix: add areas with <code>skulkr scour queue add</code>.</p>;
   const tail: ItemListRow[] = unqueued.map(({ area, why }) => ({
