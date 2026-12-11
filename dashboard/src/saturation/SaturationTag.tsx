@@ -19,7 +19,7 @@ export function SaturationTag({ ledger, ledgers }: { ledger: ListedLedger; ledge
       data-tinted={color ? '' : undefined}
       title="Saturation: how much of this area's scour is spent, as the map colors it"
     >
-      <span className={s.glyph} role="img" aria-label="saturated"><SaturatedGlyph level={share} /></span>
+      <span className={s.glyph} role="img" aria-label="saturated"><SaturatedGlyph /></span>
       <QuantityText value={share} display={WHOLE_PERCENT} />
     </span>
   );
