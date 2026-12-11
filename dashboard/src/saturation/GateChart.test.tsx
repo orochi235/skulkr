@@ -51,13 +51,16 @@ describe('GateChart', () => {
     expect(fixX).toBe(lastTick.getAttribute('x'));
   });
 
-  it('calls out every gate at the pass nearest the pointer, beside its threshold, and drops it on leaving', () => {
+  it('calls out every gate at the pass nearest the pointer, beside its threshold, a tripped one in the secondary accent, and drops it on leaving', () => {
     const passes = [pass(2, { unseen: 2, nextNew: 0.5, nextUsd: 1, nextYield: 1.25 }), pass(3, { unseen: 1, nextNew: 0.3, nextUsd: 1.5, nextYield: 0.5 })];
     const { container } = render(<GateChart ledger={ledger(null, passes)} />);
     const svg = container.querySelector('svg')!;
     fireEvent.pointerMove(svg, { clientX: 0 });
     const rows = [...screen.getByRole('tooltip').querySelectorAll('tr')].map((r) => [...r.children].map((c) => c.textContent));
     expect(rows).toEqual([['unseen', '2.0', 'under 1'], ['new', '50.0%', 'under 20%'], ['price', '$1.00', 'over $2.00'], ['yield', '1.25', 'under 1']]);
+    expect([...screen.getByRole('tooltip').querySelectorAll('tr')].map((r) => r.className.includes('trips'))).toEqual([false, false, false, false]);
+    fireEvent.pointerMove(svg, { clientX: 10_000 });
+    expect([...screen.getByRole('tooltip').querySelectorAll('tr')].map((r) => r.className.includes('trips'))).toEqual([false, false, false, true]);
     fireEvent.pointerLeave(svg);
     expect(screen.queryByRole('tooltip')).toBeNull();
   });

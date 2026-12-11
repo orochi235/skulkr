@@ -137,7 +137,7 @@ export function StatRow({ label, stats }: { label: string; stats: readonly Stat[
 export const closedByText = (by: Readonly<Record<string, number>>): string =>
   Object.entries(by).sort(([, a], [, b]) => b - a).map(([why, k]) => `${k} ${why === 'registry' ? 'by the registry' : why}`).join(', ');
 
-/** A ledger's headline figures: its defect counts, and under them what a next pass looks like. */
+/** A ledger's headline figures: its passes and defect counts, and under them what a next pass looks like. */
 export function LedgerHero({ ledger, delvePasses = 0 }: {
   ledger: SaturationLedger;
   /** The passes the delve live on it has landed (`liveDelvePassesOf`), shown beside every pass's count when over 0. */
@@ -148,6 +148,8 @@ export function LedgerHero({ ledger, delvePasses = 0 }: {
   const n = (k: number) => (ledger.tally ? String(k) : '–');
   const tipped = (word: string, value: string, tone: string, tip: string | null): Stat => (tip ? [word, value, tone, tip] : [word, value, tone]);
   const counts: Stat[] = [
+    ['passes', String(ledger.occasions), undefined, 'Passes over the area in all.'],
+    ...(delvePasses > 0 ? [['this delve', String(delvePasses), undefined, 'Passes the live delve has landed, counting those before a spot fix it paused for.'] as Stat] : []),
     ['found', String(c.found)],
     tipped('open', n(c.open), shelfToneOf('waiting'), ledger.tally ? null : 'Set aside: its defects count in the ledger that took its place.'),
     ['questions', n(c.questions), `${s.tiled} ${s.held}`, 'Of the open defects, those waiting on a ruling: a fix run\'s question, or a design-sized one set aside to ask (`skulkr scour rule`).'],
@@ -156,8 +158,6 @@ export function LedgerHero({ ledger, delvePasses = 0 }: {
     tipped('closed', n(c.closed), shelfToneOf('fixed'), c.closed ? `Every closed defect: ${closedByText(c.closedBy)}.` : null),
   ];
   const outlook: Stat[] = [
-    ['passes', String(ledger.occasions), undefined, 'Passes over the area in all.'],
-    ...(delvePasses > 0 ? [['this delve', String(delvePasses), undefined, 'Passes the live delve has landed, counting those before a spot fix it paused for.'] as Stat] : []),
     leftStatOf(ledger),
     nextNewStatOf(ledger, s.estimate!),
     nextYieldStatOf(ledger, s.estimate!),

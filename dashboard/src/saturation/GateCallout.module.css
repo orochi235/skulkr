@@ -31,3 +31,7 @@
   vertical-align: middle;
   background: var(--gate);
 }
+
+/* A gate that would stop the delve at this pass. */
+.trips th,
+.trips td { color: var(--wzl-secondary); }

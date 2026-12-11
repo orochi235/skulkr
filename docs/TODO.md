@@ -2,6 +2,10 @@
 
 Open work on skulkr. Each entry says when it closes.
 
+- [ ] (P3) `dashboard/src/saturation/served.drive723.test.tsx` fails at `main` (seen 2026-12-11, `ac50230` onward): its
+  history row no longer renders the text `5 closed, 8 fixed of 13`, so `HistoryList`'s wording moved without the test.
+  Closes when the test and the row agree.
+
 - [ ] (P2) Fix spend on an area with no ledger left in the state directory (retired, renamed or split away) is in no
   ledger's `cost.fixUsd`, so the header's fixing total leaves it out: weasel's runs recorded $1,908.62, its ledgers
   show $1,679.74 (2026-12-10, read from `fixRunsIn` against `costOf`). Closes when such spend is counted on the ledger
