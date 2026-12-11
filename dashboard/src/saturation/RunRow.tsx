@@ -230,13 +230,21 @@ export function LiveRun({ ledger: l, delve, start = null, riders: landingRiders 
       facts={<><AreaSize ledger={l} />{r.run != null && <RunTag run={r.run} lead />}{delve != null && <RunTag run={delve} delve lead />}<AccountBadge account={r.account} />pid {r.pid}</>}
       clock={<LiveClock run={r} pill={pill} stamp={stamp} span={span} onSpan={() => setSpan(span === 'run' ? 'step' : 'run')} />}
       about={<DelveAbout ledger={l} />}
-      below={riders.map((x) => (
-        <span key={x.area} className={s.rider}>
+      below={riders.length > 0 && (
+        <span className={s.riders}>
           <span className={s.joined}>with</span>
-          <span className={s.area} role="button" tabIndex={0} onClick={() => onPick(x.area)} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onPick(x.area)}><AreaName id={x.area} shown={members.has(x.area) ? x.area.slice(shared.length) : x.area} /></span>
-          <span className={s.facts}>{x.run != null && <RunTag run={x.run} lead />}{x.commits != null && `${x.commits} ${x.commits === 1 ? 'commit' : 'commits'}`}</span>
+          {riders.map((x) => {
+            // A group member shares this card's run; only a rider from another run names its own.
+            const own = x.run != null && x.run !== r.run;
+            return (
+              <span key={x.area} className={s.rider}>
+                <span className={s.area} role="button" tabIndex={0} onClick={() => onPick(x.area)} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onPick(x.area)}><AreaName id={x.area} shown={members.has(x.area) ? x.area.slice(shared.length) : x.area} /></span>
+                {(own || x.commits != null) && <span className={s.facts}>{own && <RunTag run={x.run!} lead />}{x.commits != null && `${x.commits} ${x.commits === 1 ? 'commit' : 'commits'}`}</span>}
+              </span>
+            );
+          })}
         </span>
-      ))}
+      )}
       stats={pill !== 'land' ? { label: 'This scour', stats: group ? groupStatsOf(group.map((m) => liveStatsOf(withSpotShelf(m)))) : liveStatsOf(run, start ?? 1) } : null}
       chart={group
         ? <GroupShelves members={group} onPickDefect={onPickDefect} traced={traced} onTrace={setTraced} />

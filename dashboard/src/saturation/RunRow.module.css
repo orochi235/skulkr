@@ -11,13 +11,18 @@
   overflow: auto;
 }
 
-/* An area riding this run's landing, a line of its own under the title. */
-.rider {
+/* The areas riding this run or its landing, one line under the title after a single `with`, comma-delimited. */
+.riders {
   flex-basis: 100%;
   display: flex;
-  gap: var(--wzl-space-3);
+  flex-wrap: wrap;
+  column-gap: var(--wzl-space-3);
   align-items: baseline;
 }
+
+.rider > .facts { margin-inline-start: var(--wzl-space-2); }
+
+.rider:not(:last-child)::after { content: ','; color: var(--wzl-fg-muted); }
 
 .joined { color: var(--wzl-fg-muted); }
 
