@@ -26,7 +26,6 @@
 
 .grid thead th {
   padding-block-end: var(--wzl-space-1);
-  font-size: var(--wzl-font-size-2xs);
   font-weight: 600;
   color: var(--wzl-fg-muted);
 }
@@ -38,10 +37,8 @@
 
 .grid tbody th { font-weight: inherit; color: var(--wzl-fg-muted); }
 
-.grid td { font-size: var(--wzl-font-size-md); }
-
 /* A date reads as a label, not a figure. */
-.grid .when { font-size: inherit; color: var(--wzl-fg-muted); }
+.grid .when { color: var(--wzl-fg-muted); }
 
 
 .pickable { cursor: pointer; }

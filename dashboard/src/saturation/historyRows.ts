@@ -10,6 +10,15 @@ export const rowOnArea = (r: ScourHistoryRow, id: string, key: (r: ScourHistoryR
 export const fixResultOf = (r: ScourHistoryRow, area?: string): string =>
   (area !== undefined ? r.byArea?.[area]?.result : undefined) ?? r.result ?? `${r.fixed ?? 0}/${r.defects ?? 0} fixed`;
 
+/** A fix or spot row's outcome as `closed/total`: a fix run's closed of all its defects, `area`'s share where given and
+ *  the run has several areas, a spot round's fixed of its defects. */
+export const fixShortOf = (r: ScourHistoryRow, area?: string): string => {
+  const t = (area !== undefined ? r.byArea?.[area]?.tally : undefined) ?? r.tally;
+  if (!t) return `${r.fixed ?? 0}/${r.defects ?? 0}`;
+  const total = t.closed + t.landing + t.fixed + t.fixing + t.question + t.open + (t.later ?? 0);
+  return `${t.closed}/${total}`;
+};
+
 /** What a fix or spot row spent, `area`'s share where given and the run has several areas; null where unknown. */
 export const fixSpentOf = (r: ScourHistoryRow, area?: string): number | null =>
   (area !== undefined ? r.byArea?.[area]?.usd : undefined) ?? r.usd ?? null;

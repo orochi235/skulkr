@@ -4,7 +4,7 @@ import type { ScourHistoryRow } from './saturation.types';
 import s from './Cycles.module.css';
 import { RunTag } from './RunTag';
 import { SpotGlyph } from './SpotGlyph';
-import { fixResultOf, fixSpentOf, rowOnArea } from './historyRows';
+import { fixResultOf, fixShortOf, fixSpentOf, rowOnArea } from './historyRows';
 
 /** One delve-and-fix cycle of an area: its delves (several when one stopped and another went on before any fix), and the
  *  fix run that ended it, null while none has. */
@@ -100,7 +100,7 @@ export function Cycles({ rows, area, from = null, picked = null, onPick }: {
                 <td>{c.delves.length ? usd(sum(c.delves, (d) => d.usd ?? 0)) : '–'}</td>
                 <td className={s.when}>{c.fix ? (c.fix.running ? 'now' : whenText(c.fix.ended ?? c.fix.started, now)) : '–'}</td>
                 <td>{c.fix?.run != null ? <RunTag run={c.fix.run} /> : '–'}</td>
-                <td>{c.fix ? fixResultOf(c.fix, area) : '–'}</td>
+                <td title={c.fix ? fixResultOf(c.fix, area) : undefined}>{c.fix ? fixShortOf(c.fix, area) : '–'}</td>
                 <td>{spent != null ? usd(spent) : '–'}</td>
               </tr>
             );
