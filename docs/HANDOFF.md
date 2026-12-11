@@ -10,6 +10,14 @@ On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. **First, from `~/sr
 Commit each verified change on `main` without asking (Mike, 2026-11-27). Other sessions (skulkr-ba, skulkr-af) work
 in this checkout: stage by file, never a directory.
 
+## Twelve drives (2026-12-10 ~20:00, kouhai #twelve-drives-dec10)
+
+Mike: "do 12 more drives". The fix queue held 178 open over 95 small areas, no family reaching `hybrid.mjs`'s floor of
+12, so these are hybrid groups at a lower floor (`hybrid.mjs --floor N`, db66a19), opened with
+`examples/weasel/guided/group.sh <areas…>`, two fixers at once, "How a round runs" below. Planned groups: font
+(750), animator (751), audio, core, guides, hud, plot, stroke, diagram + diagram-formats, text + text-tools +
+text-dom.overlay, rig alone, paint-kinds + paint.patterns + path-tools. Land with `scour drive <run> --land`.
+
 ## Dashboard asks (2026-12-10 ~19:00-19:45), all committed on `main`
 
 Mike asked, and these landed: History's result column back to `N/M fixed` (e4f75b9), then as colored state marks with
