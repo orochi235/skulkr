@@ -10,13 +10,18 @@ On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. **First, from `~/sr
 Commit each verified change on `main` without asking (Mike, 2026-11-27). Other sessions (skulkr-ba, skulkr-af) work
 in this checkout: stage by file, never a directory.
 
-## Twelve drives (2026-12-10 ~20:00, kouhai #twelve-drives-dec10)
+## Twelve drives (2026-12-10 ~20:00, kouhai t-1124 #twelve-drives-dec10)
 
-Mike: "do 12 more drives". The fix queue held 178 open over 95 small areas, no family reaching `hybrid.mjs`'s floor of
-12, so these are hybrid groups at a lower floor (`hybrid.mjs --floor N`, db66a19), opened with
-`examples/weasel/guided/group.sh <areas…>`, two fixers at once, "How a round runs" below. Planned groups: font
-(750), animator (751), audio, core, guides, hud, plot, stroke, diagram + diagram-formats, text + text-tools +
-text-dom.overlay, rig alone, paint-kinds + paint.patterns + path-tools. Land with `scour drive <run> --land`.
+Mike: "do 12 more drives". The fix queue held 178 open over 95 small areas, no family reaching `hybrid.mjs`'s floor
+of 12, so these are hybrid groups at a lower floor (`hybrid.mjs --floor N`, db66a19) opened with
+`examples/weasel/guided/group.sh <areas…>`, two fixers at once, "How a round runs" below. All twelve are open: 750 font,
+751 animator, 752 audio, 753 core, 754 guides, 755 hud, 756 plot, 757 stroke, 758 diagram, 759 text landing (logs
+`/private/tmp/claude-501/s/569239383014/scratchpad/land/land-<N>.log`; check with `scour drive ls --tenant weasel`);
+fixers 760 rig (`open.sh rig`) and 761 paint-kinds + paint.patterns + path-tools still working. On each report: rule,
+record a question it left with `scour drive <its area> ask Dn "…"` (54bac4a; fixers before 757's brief don't run it
+themselves), land. Settle t-1124 when the twelfth lands. Questions for Mike: core.canvas.reach D1, core.debug D1,
+diagram.layered.placement D1, diagram-formats.dot D1, text.measure D19, animator.engine.codec D5, and fixers' calls in
+weasel `docs/unruled.md`.
 
 ## Dashboard asks (2026-12-10 ~19:00-19:45), all committed on `main`
 
