@@ -4,6 +4,7 @@ import type { ListedLedger, MoveWhy, SaturationDefect, SaturationLedger, ScourHi
 import { useWholeLedgers } from './useWholeLedgers';
 import { SplitWhy } from './SplitWhy';
 import l from './LedgerDetail.module.css';
+import { CommitLink } from './CommitLink';
 import s from './SplitDetail.module.css';
 
 const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`;
@@ -103,7 +104,7 @@ export function SplitDetail({ row, ledgers, onPick, onPickDefect }: {
       </header>
       <div className={`${l.scroll} ${s.moves}`}>
         {row.cause ? <SplitWhy why={row.cause} from={row.commit} onPick={onPick} />
-          : <p className={s.rule}>This line did not record why it moved.{row.commit && <> The donor's ledger was at <code>{row.commit.slice(0, 10)}</code>.</>}</p>}
+          : <p className={s.rule}>This line did not record why it moved.{row.commit && <> The donor's ledger was at <CommitLink sha={row.commit} />.</>}</p>}
         {moves.map((m) => <MoveTo key={m.to} move={m} carry={row.moved === true} ledger={ledgers.find((x) => x.id === m.to) ?? null} onPick={onPick} onPickDefect={onPickDefect} />)}
       </div>
     </section>

@@ -20,6 +20,7 @@ import { SpotGlyph } from './SpotGlyph';
 import { liveDelvePassesOf } from './delveStart';
 import { FilesSplit } from '@dash/areaFiles/FilesSplit';
 import { WhereRefs } from '@dash/areaFiles/WhereRefs';
+import { CommitLink } from './CommitLink';
 import s from './LedgerDetail.module.css';
 
 const NO_EJECTED: ReadonlyMap<string, EjectedDefect> = new Map();
@@ -112,7 +113,7 @@ export const fixFactsOf = (shelf: FixShelfData, states: DefectStates): string =>
 /** A defect's registry status, with the commit that resolved it. */
 function statusOf(d: SaturationDefect) {
   if (!d.registry) return <span className={s.unlanded}>not landed</span>;
-  return d.registry.sha ? <>{d.registry.status} <code>{d.registry.sha.slice(0, 10)}</code></> : d.registry.status;
+  return d.registry.sha ? <>{d.registry.status} <CommitLink sha={d.registry.sha} /></> : d.registry.status;
 }
 
 /** When a resolved defect was resolved, `2026-12-06 21:40` on the viewer's clock: the date of its registry line, else

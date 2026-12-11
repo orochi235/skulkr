@@ -1,5 +1,6 @@
 import { AreaName } from './areaNames';
 import type { MoveRule, MoveWhy } from './saturation.types';
+import { CommitLink } from './CommitLink';
 import s from './SplitDetail.module.css';
 
 const num = (n: number) => n.toLocaleString('en-US');
@@ -59,7 +60,7 @@ export function SplitWhy({ why, from, onPick }: { why: MoveWhy; from: string | u
       {why.listed.length > 0 && <p className={s.rule}>The commits between, newest first:</p>}
       {why.listed.length > 0 && (
         <ul className={s.commits} aria-label="commits">
-          {why.listed.map((c) => <li key={c.sha}><code>{c.sha.slice(0, 10)}</code> {c.subject}</li>)}
+          {why.listed.map((c) => <li key={c.sha}><CommitLink sha={c.sha} /> {c.subject}</li>)}
           {why.commits > why.listed.length && <li className={s.more}>and {num(why.commits - why.listed.length)} older</li>}
         </ul>
       )}

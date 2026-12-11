@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { CommitUrl } from './CommitLink';
 import { ResizeHandle } from '@weasel-js/ui/components/ResizeHandle';
 import { useElementSize } from '@weasel-js/routing/react';
 import { usePickHistory } from '@dash/pickHistory';
@@ -219,6 +220,7 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
     <Shell title={titleFor(tenant)} heading={heading} nav={dev && !SNAPSHOT ? <PageSwitch tenant={tenant} current="saturation" /> : null} header={header}>
       <PointAtProvider>
       <AreaFilesUrl.Provider value={filesUrlOf}>
+      <CommitUrl.Provider value={state.status === 'ready' ? state.commitUrl ?? null : null}>
       <div ref={root} className={s.root}>
         {state.status === 'loading' && <p className={s.note}>Reading the saturation ledgers…</p>}
         {state.status === 'failed' && <p className={s.note}>Couldn&apos;t read the saturation ledgers: {state.error}</p>}
@@ -281,6 +283,7 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
           </div>
         )}
       </div>
+      </CommitUrl.Provider>
       </AreaFilesUrl.Provider>
       </PointAtProvider>
     </Shell>

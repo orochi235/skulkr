@@ -1,0 +1,2 @@
+.link { color: inherit; text-decoration: underline dotted; text-underline-offset: 2px; }
+.link:hover { color: var(--wzl-accent); text-decoration-style: solid; }
