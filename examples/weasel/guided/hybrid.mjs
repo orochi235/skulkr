@@ -1,22 +1,26 @@
 #!/usr/bin/env node
 // hybrid.mjs [--open] [--plan N]: picks weasel's next hybrid drive, a guided group of up to 10 related small areas
 // pooled to about 16 open defects, from the fix queue, skipping areas a guided run holds. Prints its areas on one line;
-// --open opens it with group.sh and writes its brief; --plan N prints the next N groups without opening any.
+// --open opens it with group.sh and writes its brief; --plan N prints the next N groups without opening any; --floor N
+// takes a group of as few as N open defects (default 12) once the queue holds only scattered small areas.
 import { execFileSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const TARGET = 16, FLOOR = 12, MAX_AREAS = 10, BIG = 13;
+const TARGET = 16, MAX_AREAS = 10, BIG = 13;
 const S = '/Users/mike/src/skulkr/bin/skulkr.mjs', WEASEL = '/Users/mike/src/weasel';
 const args = process.argv.slice(2);
 if (args.includes('-h') || args.includes('--help')) {
-  console.log('usage: hybrid.mjs [--open] [--plan N]   pick (and with --open, open) weasel\'s next hybrid drive');
+  console.log('usage: hybrid.mjs [--open] [--plan N] [--floor N]   pick (and with --open, open) weasel\'s next hybrid drive');
   process.exit(0);
 }
-const bad = args.find((a, i) => a.startsWith('-') && !['--open', '--plan'].includes(a) && args[i - 1] !== '--plan');
+const bad = args.find((a, i) => a.startsWith('-') && !['--open', '--plan', '--floor'].includes(a) && !['--plan', '--floor'].includes(args[i - 1]));
 if (bad) { console.error(`hybrid.mjs: unknown flag ${bad}`); process.exit(2); }
 const planAt = args.indexOf('--plan');
 const plan = planAt >= 0 ? Number(args[planAt + 1]) : 0;
+const floorAt = args.indexOf('--floor');
+const FLOOR = floorAt >= 0 ? Number(args[floorAt + 1]) : 12;
+if (!(FLOOR > 0)) { console.error('hybrid.mjs: --floor takes a positive number'); process.exit(2); }
 
 const skulkr = (...a) => execFileSync('node', [S, ...a, '--tenant', 'weasel'], { cwd: WEASEL, encoding: 'utf8' });
 const held = new Set(JSON.parse(skulkr('scour', 'drive', 'ls', '--json')).runs.flatMap((r) => [r.area, ...(r.with ?? [])]));
