@@ -79,13 +79,11 @@
 /* A wide, unpainted stroke over each line, so a pointer or a finger finds it. */
 .hit { fill: none; stroke: transparent; stroke-width: 10; pointer-events: stroke; }
 
-/* The y ticks while a line is pointed at: its figures, in its color, inside the plot over a halo of the box. */
+/* The y ticks while a line is pointed at: its figures, in its color, in the ticks' margin. */
 .gateTick {
   composes: numeric from '@weasel-js/theme/numeric.module.css';
   font-size: 11px;
   fill: var(--gate);
-  paint-order: stroke;
-  stroke: var(--wzl-bg-raised, var(--wzl-bg));
-  stroke-width: 3px;
+  text-anchor: end;
   pointer-events: none;
 }

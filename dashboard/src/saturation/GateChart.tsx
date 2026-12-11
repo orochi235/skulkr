@@ -58,8 +58,8 @@ export const gatesOf = (l: SaturationLedger): Gate[] => {
 /** The chart's least width and height; it grows to fill its box, which takes the room left in its row. */
 const MIN_W = 240;
 const MIN_H = 84;
-/** The plot starts at the svg's left edge, under the title; the y ticks hang into the box's padding. */
-const PAD_L = 0;
+/** The y ticks' margin left of the plot, with the box's padding wide enough for a gate's own figures (`$.13`). */
+const PAD_L = 22;
 const PAD_B = 14;
 /** Room over the top gridline, so its tick and a line at the axis's top are not cut. */
 const PAD_T = 6;
@@ -125,7 +125,8 @@ export function GateChart({ ledger }: { ledger: SaturationLedger }) {
   const fixes = fixMarksOf(ledger.fixLandings ?? [], last);
   const xOf = (n: number) => PAD_L + ((n - FIRST) / Math.max(1, last - FIRST)) * (W - PAD_L - 4);
   const gates = gatesOf(ledger);
-  const ticksBy = gates.find((g) => g.key === focused) ?? null;
+  // A gate whose figures are the ratios themselves (a threshold of 1) leaves the axis as it is.
+  const ticksBy = gates.find((g) => g.key === focused && TICKS.some((t) => g.tickOf(2 ** t.at) !== short(2 ** t.at))) ?? null;
   const minPasses = ledger.stops?.minPasses ?? 0;
   const gatesToStop = ledger.stops?.gates ?? 1;
   // The pass nearest the pointer, as the x axis places passes.
@@ -151,7 +152,7 @@ export function GateChart({ ledger }: { ledger: SaturationLedger }) {
         ))}
         {ticksBy && (
           <g className={ticksBy.className}>
-            {TICKS.map((t) => <text key={t.at} className={s.gateTick} x={PAD_L + 2} y={yOf(2 ** t.at) - 2}>{ticksBy.tickOf(2 ** t.at)}</text>)}
+            {TICKS.map((t) => <text key={t.at} className={s.gateTick} x={PAD_L - 4} y={yOf(2 ** t.at) + 4}>{ticksBy.tickOf(2 ** t.at)}</text>)}
           </g>
         )}
         {fixes.map((f) => {
