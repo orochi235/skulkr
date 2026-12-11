@@ -22,6 +22,32 @@ function schemePrefs() {
   })])) as Record<Exclude<HeatMetric, 'left'>, ReturnType<typeof pref.ramp<typeof SCHEME_RAMPS>>>;
 }
 
+/** The Stop gates tab: the tenant's stop rule (`skulkr scour gates`), each gate switched on or off with its threshold,
+ *  then how many gates must trip at once and the passes a delve runs. Defaults are the config's. */
+function gatePrefs() {
+  const gate = (name: string, on: boolean, what: string, at: ReturnType<typeof pref.number>) =>
+    pref.group(name, { on: pref.boolean('On', on, { description: what }), at });
+  const tenant = "the tenant shown's, not this browser's";
+  return pref.group('Stop gates', {
+    unseen: gate('Unseen', true, `Stop once fewer defects than this are estimated unseen per thousand lines (under one where an area's lines are not known); ${tenant}.`,
+      pref.number('Under, per thousand lines', 1, { min: 0.25, max: 5, step: 0.25, control: 'slider' })),
+    new: gate('Next new', true, `Stop once the next pass's chance of a new finding falls under this; ${tenant}.`,
+      pref.number('Under', 20, { min: 5, max: 60, step: 5, control: 'slider', unit: { scale: 1, suffix: '%' } })),
+    price: gate('Price', true, `Stop once the next defect would cost more than this multiple of the going rate; ${tenant}.`,
+      pref.number('Over, times the going rate', 4, { min: 1, max: 12, step: 0.5, control: 'slider', unit: { scale: 1, suffix: '×' } })),
+    yield: gate('Next yield', false, `Stop once the next pass is expected to find fewer new defects than this; ${tenant}.`,
+      pref.number('Under, new defects', 1, { min: 0.25, max: 5, step: 0.25, control: 'slider' })),
+    need: pref.number('Gates that must trip at once', 1, {
+      description: `A delve stops once this many of the gates switched on trip together; never more than are on. ${tenant}.`,
+      min: 1, max: 4, step: 1, control: 'slider',
+    }),
+    min: pref.number('Passes before any gate counts', 3, { description: `No gate stops a delve before this many passes; ${tenant}.`, min: 1, max: 12, step: 1, control: 'slider' }),
+    max: pref.number('Most passes', 40, { description: `A delve stops at this many passes whatever its gates say; ${tenant}.`, min: 5, max: 80, step: 5, control: 'slider' }),
+    seen: gate('Spot fix pause', true, `Pause a delve for a spot fix once one defect has been found this many times; ${tenant}.`,
+      pref.number('After, times found', 5, { min: 2, max: 20, step: 1, control: 'slider' })),
+  });
+}
+
 /** Metrics as an enum's options, each labeled with its name, its first letter raised. */
 const metricOptions = <M extends HeatMetric>(metrics: readonly M[]) =>
   metrics.map((m) => ({ value: m, label: HEAT_METRIC_SPECS[m].name[0]!.toUpperCase() + HEAT_METRIC_SPECS[m].name.slice(1) }));
@@ -48,6 +74,7 @@ export const DASH_PREFS = pref.group('Dashboard', {
       description: 'Off: the fix drain lets the runs it started finish and stops, leaving the rest above the cut.',
     }),
   }),
+  gates: gatePrefs(),
   map: pref.group('Map colors', {
     invert: pref.boolean('Invert the ramp', false, {
       description: "Run the maps' heat ramp the other way, its legend with it, on both pages; the checkbox under a map switches it too.",

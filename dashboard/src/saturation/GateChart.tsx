@@ -18,10 +18,15 @@ export interface Gate {
   /** The figure a ratio on the axis stands for, short, for the y ticks while this gate's line is pointed at. */
   readonly tickOf: (ratio: number) => string;
   readonly stop: string;
+  /** Switched off for the tenant (`skulkr scour gates`): drawn, dotted, though it stops nothing. */
+  readonly off: boolean;
 }
 
-/** The next yield its line is drawn against: one new defect expected from the next pass. Not a gate yet. */
+/** The next yield its line is drawn against where the ledger names none (served before 2026-12-11). */
 export const YIELD_WATCH = 1;
+
+/** Each chart gate's name in the stop rule's `off`. */
+const RULE_NAME: Readonly<Record<Gate['key'], string>> = { unseen: 'unseen', nextNew: 'new', price: 'price', yield: 'yield' };
 
 /** `n` in at most three characters' worth of digits: whole from 10, one place from 1, two significant under it. */
 export const short = (n: number): string =>
@@ -31,27 +36,36 @@ const ratio = (value: number | null, stop: number | null | undefined): number | 
   value === null || !stop || !Number.isFinite(value) ? null : value / stop;
 
 /** The gates `l`'s stop rule holds it to: unseen defects per thousand lines (or unseen, where its lines are not known),
- *  the next pass's chance of a new finding, and the next defect's price against today's limit; then next yield against
- *  `YIELD_WATCH`, watched only. */
+ *  the next pass's chance of a new finding, the next defect's price against today's limit, and next yield; each marked
+ *  `off` where the tenant switched it off. */
 export const gatesOf = (l: SaturationLedger): Gate[] => {
   const stops = l.stops;
+  const yieldAt = stops?.nextYield ?? YIELD_WATCH;
+  // Served before next yield was a gate, the ledger names no `off`, and yield was watched only.
+  const off = stops?.off ?? ['yield'];
+  return gatesOn(l, stops, yieldAt).map((g) => (off.includes(RULE_NAME[g.key])
+    ? { ...g, off: true, label: `${g.label} off`, tip: `Switched off: ${g.tip[0]!.toLowerCase()}${g.tip.slice(1)}` }
+    : g));
+};
+
+const gatesOn = (l: SaturationLedger, stops: SaturationLedger['stops'], yieldAt: number): Gate[] => {
   const perKloc = l.lines !== null && stops?.unseenPerKloc != null;
   const gates: Gate[] = [
     perKloc
-      ? { key: 'unseen', label: 'unseen', tip: `Unseen defects per thousand lines, over ${stops!.unseenPerKloc}`, className: s.unseen!, ratioOf: (p) => ratio(p.unseenPerKloc, stops!.unseenPerKloc),
+      ? { off: false, key: 'unseen', label: 'unseen', tip: `Unseen defects per thousand lines, over ${stops!.unseenPerKloc}`, className: s.unseen!, ratioOf: (p) => ratio(p.unseenPerKloc, stops!.unseenPerKloc),
         figureOf: (p) => `${estimate(p.unseenPerKloc)}/kloc`, stop: `under ${stops!.unseenPerKloc}/kloc`, tickOf: (r) => short(r * stops!.unseenPerKloc!) }
-      : { key: 'unseen', label: 'unseen', tip: 'Unseen defects, over 1', className: s.unseen!, ratioOf: (p) => ratio(p.unseen, 1),
+      : { off: false, key: 'unseen', label: 'unseen', tip: 'Unseen defects, over 1', className: s.unseen!, ratioOf: (p) => ratio(p.unseen, 1),
         figureOf: (p) => estimate(p.unseen), stop: 'under 1', tickOf: (r) => short(r) },
   ];
   if (stops?.nextNew != null) {
-    gates.push({ key: 'nextNew', label: 'new', tip: `Next new, over ${stops.nextNew}`, className: s.nextNew!, ratioOf: (p) => ratio(p.nextNew, stops.nextNew),
+    gates.push({ off: false, key: 'nextNew', label: 'new', tip: `Next new, over ${stops.nextNew}`, className: s.nextNew!, ratioOf: (p) => ratio(p.nextNew, stops.nextNew),
       figureOf: (p) => percent(p.nextNew), stop: `under ${percent(stops.nextNew, 0)}`, tickOf: (r) => `${short(r * stops.nextNew! * 100)}%` });
   }
-  gates.push({ key: 'price', label: 'price', tip: 'The per-defect limit over the next defect\'s price', className: s.price!,
+  gates.push({ off: false, key: 'price', label: 'price', tip: 'The per-defect limit over the next defect\'s price', className: s.price!,
     ratioOf: (p) => (p.nextUsd ? l.limit.usd / p.nextUsd : null), figureOf: (p) => usdOrDash(p.nextUsd), stop: `over ${usd(l.limit.usd)}`,
     tickOf: (r) => `$${short(l.limit.usd / r)}` });
-  gates.push({ key: 'yield', label: 'yield', tip: `Watched, not a gate: next yield over ${YIELD_WATCH}`, className: s.yield!, ratioOf: (p) => ratio(p.nextYield ?? null, YIELD_WATCH),
-    figureOf: (p) => estimate(p.nextYield ?? null, 2), stop: `under ${YIELD_WATCH}`, tickOf: (r) => short(r * YIELD_WATCH) });
+  gates.push({ off: false, key: 'yield', label: 'yield', tip: `Next yield, over ${yieldAt}`, className: s.yield!, ratioOf: (p) => ratio(p.nextYield ?? null, yieldAt),
+    figureOf: (p) => estimate(p.nextYield ?? null, 2), stop: `under ${yieldAt}`, tickOf: (r) => short(r * yieldAt) });
   return gates;
 };
 
@@ -129,7 +143,7 @@ export function GateChart({ ledger }: { ledger: SaturationLedger }) {
   const pointed = gates.find((g) => g.key === focused) ?? null;
   const ticksBy = pointed && TICKS.some((t) => pointed.tickOf(2 ** t.at) !== short(2 ** t.at)) ? pointed : null;
   const minPasses = ledger.stops?.minPasses ?? 0;
-  const gatesToStop = ledger.stops?.gates ?? 1;
+  const gatesToStop = Math.min(ledger.stops?.gates ?? 1, gates.filter((g) => !g.off).length);
   // The pass nearest the pointer, as the x axis places passes.
   const passAt = (clientX: number): number | null => {
     const left = svg.current?.getBoundingClientRect().left ?? 0;
@@ -166,7 +180,7 @@ export function GateChart({ ledger }: { ledger: SaturationLedger }) {
           const points = passes.map((p) => ({ p, r: g.ratioOf(p) })).filter((d): d is { p: SaturationPass; r: number } => d.r !== null);
           const line = points.map(({ p, r }) => `${xOf(p.n)},${yOf(r)}`).join(' ');
           return (
-            <g key={g.key} className={g.className}>
+            <g key={g.key} className={g.off ? `${g.className} ${s.off}` : g.className}>
               <polyline className={s.line} points={line} />
               <polyline className={s.hit} points={line} onPointerEnter={() => setFocused(g.key)} onPointerDown={() => setFocused(g.key)} onPointerLeave={() => setFocused(null)} />
             </g>
@@ -185,7 +199,7 @@ export function GateChart({ ledger }: { ledger: SaturationLedger }) {
       {shown && box && <GateCallout pass={shown} gates={gates} anchor={{ x: box.left + xOf(shown.n), y: box.top + PAD_T, width: 0, height: H - PAD_B - PAD_T }} />}
       </div>
       <span className={s.key}>
-        {gates.map((g) => <span key={g.key} className={g.className} title={g.tip}><span className={s.swatch} />{g.label}</span>)}
+        {gates.map((g) => <span key={g.key} className={g.off ? `${g.className} ${s.off}` : g.className} title={g.tip}><span className={s.swatch} />{g.label}</span>)}
         {fixes.length > 0 && <span className={s.fixKey}>┊ fix landed</span>}
       </span>
     </section>

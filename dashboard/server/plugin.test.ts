@@ -185,6 +185,20 @@ describe('createRoutes', () => {
     expect(await get('/api/t/weasel/lanes', 'PUT')).toMatchObject({ status: 405 });
   });
 
+  it("reads a tenant's stop gates, and sets them by POST, rebuilding its ledgers", async () => {
+    const gates = '{"unseen":1,"new":0.2,"off":["yield"]}';
+    const { cli, get } = routesOver(async (args) => (args[0] === 'tenants' ? tenants : args[0] === 'map' ? map : args.includes('gates') ? `${gates}\n` : '{}'));
+    expect(await get('/api/t/weasel/gates')).toMatchObject({ status: 200, body: gates });
+    expect(cli).toHaveBeenCalledWith(['saturate', '--tenant', 'weasel', 'gates', '--json']);
+    expect(await get('/api/t/weasel/gates?yield=on&new=0.15&price=3.5x', 'POST')).toMatchObject({ status: 200 });
+    expect(cli).toHaveBeenCalledWith(['saturate', '--tenant', 'weasel', 'gates', '--yield', 'on', '--new', '0.15', '--price', '3.5x', '--json']);
+    expect(cli).toHaveBeenCalledWith(['saturate', '--tenant', 'weasel', 'ls', '--json']);
+    expect(await get('/api/t/weasel/gates?need=off', 'POST')).toMatchObject({ status: 400 });
+    expect(await get('/api/t/weasel/gates?price=3', 'POST')).toMatchObject({ status: 400 });
+    expect(await get('/api/t/weasel/gates?stop=1', 'POST')).toMatchObject({ status: 400 });
+    expect(await get('/api/t/weasel/gates', 'POST')).toMatchObject({ status: 400 });
+  });
+
   it("answers a tenant's saturation ledgers from the last build, and builds them again behind a bump's answer", async () => {
     let n = 0;
     const { cli, get } = routesOver(async (args) => (args[0] === 'tenants' ? tenants : args[0] === 'map' ? map : args[0] === 'saturate' && args.includes('ls') ? `{"n":${++n}}` : ''));

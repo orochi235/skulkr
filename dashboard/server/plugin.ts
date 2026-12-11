@@ -217,7 +217,7 @@ export async function listTenants(run: SkulkrRunner): Promise<DashTenant[]> {
 /** What a tenant route asks the CLI: its map (from the fleet listings `skulkr fetch` keeps), one area's defects, to pin
  *  or unpin one, its saturation ledgers, or to bump areas (`area`, one or several in order) in the delve or fix queue, or to set those above the fix, delve or split queue's cut,
  *  or to set its tier to `level`, or to read or set its drains' lanes (`area` the flags); null for a tenant there is none of. */
-export function tenantArgs(tenants: readonly DashTenant[], name: string, what: 'map' | 'area' | 'files' | 'pin' | 'unpin' | 'saturation' | 'bump-delve' | 'bump-fix' | 'run' | 'cut' | 'split-cut' | 'tier' | 'lanes' | 'why', area: string | readonly string[] | null, level?: string): string[] | null {
+export function tenantArgs(tenants: readonly DashTenant[], name: string, what: 'map' | 'area' | 'files' | 'pin' | 'unpin' | 'saturation' | 'bump-delve' | 'bump-fix' | 'run' | 'cut' | 'split-cut' | 'tier' | 'lanes' | 'gates' | 'why', area: string | readonly string[] | null, level?: string): string[] | null {
   const t = tenants.find((x) => x.name === name);
   if (!t) return null;
   // Options first, so an area id the CLI would read as a flag is never placed before them.
@@ -227,6 +227,7 @@ export function tenantArgs(tenants: readonly DashTenant[], name: string, what: '
   if (what === 'files') return ['saturate', ...pick, 'areas', '--json'];
   // `area` here is the flags setting lanes (`--delves 3`), none to read them.
   if (what === 'lanes') return ['saturate', ...pick, 'lanes', ...[area ?? []].flat(), '--json'];
+  if (what === 'gates') return ['saturate', ...pick, 'gates', ...[area ?? []].flat(), '--json'];
   if (what === 'run') return ['saturate', ...pick, 'queue', 'run', ...[area ?? []].flat()];
   // `area` here is the donor, its ledger's commit, the line's time, and the files moved.
   if (what === 'why') return ['saturate', ...pick, 'why', ...[area ?? []].flat()];
@@ -243,6 +244,22 @@ export function tenantArgs(tenants: readonly DashTenant[], name: string, what: '
   if (what === 'tier') return ['tier', ...pick, one, level ?? ''];
   return [what === 'area' ? 'defects' : what, ...pick, one];
 }
+
+/** The stop gates' query keys, each its `skulkr scour gates` flag; the gates take on, off or a number, the rest a number. */
+const GATE_KEYS = ['unseen', 'new', 'price', 'yield', 'seen', 'need', 'min', 'max'];
+const SWITCHED = new Set(['unseen', 'new', 'price', 'yield', 'seen']);
+
+/** The `skulkr scour gates` flags a POST's query asks for; refuses a key there is no gate setting for, or none. */
+export const gatesFlagsOf = (params: URLSearchParams): string[] => {
+  const flags = [...params].flatMap(([k, v]) => {
+    if (!GATE_KEYS.includes(k)) throw new Refusal(400, `no gate setting ${JSON.stringify(k)}`);
+    const ok = (SWITCHED.has(k) && (v === 'on' || v === 'off')) || (k === 'price' ? /^\d+(\.\d+)?x$/.test(v) : /^\d+(\.\d+)?$/.test(v));
+    if (!ok) throw new Refusal(400, `${k} is ${SWITCHED.has(k) ? 'on, off or ' : ''}a number${k === 'price' ? ' of times the going rate (4x)' : ''}`);
+    return [`--${k}`, v];
+  });
+  if (flags.length === 0) throw new Refusal(400, `a POST names a gate setting: ${GATE_KEYS.join(', ')}`);
+  return flags;
+};
 
 /** Each lane setting's query key and the CLI flag that sets it. */
 const LANE_FLAGS: Readonly<Record<string, string>> = { delves: '--delves', fixRuns: '--fix-runs', delveRefill: '--delve-refill', fixRefill: '--fix-refill', delveSources: '--delve-sources' };
@@ -368,7 +385,7 @@ export function createRoutes(options: SkulkrRunnerOptions, cli: SkulkrRunner = c
     const listing = path.endsWith(`/${TENANTS_PATH}`);
     if (!route && !listing) return next();
     const method = route?.what === 'pin' || route?.what === 'open' || route?.what === 'bump' || route?.what === 'run' || route?.what === 'tier' ? 'POST' : 'GET';
-    if (req.method !== method && !(route?.what === 'lanes' && req.method === 'POST')) {
+    if (req.method !== method && !((route?.what === 'lanes' || route?.what === 'gates') && req.method === 'POST')) {
       res.statusCode = 405;
       res.end(`${method} only`);
       return;
@@ -484,6 +501,14 @@ export function createRoutes(options: SkulkrRunnerOptions, cli: SkulkrRunner = c
       if (what === 'lanes') {
         const flags = req.method === 'POST' ? lanesFlagsOf(params) : [];
         return (await run(tenantArgs(list, tenant, 'lanes', flags)!)).trim();
+      }
+      // The stop gates, read, or set by a POST (`?yield=on&new=0.15`); a change rebuilds the listing, whose ledgers
+      // carry their stop rule and tripped gates.
+      if (what === 'gates') {
+        if (req.method !== 'POST') return (await run(tenantArgs(list, tenant, 'gates', [])!)).trim();
+        const out = (await run(tenantArgs(list, tenant, 'gates', gatesFlagsOf(params))!)).trim();
+        await saturationOf(tenant, tenantArgs(list, tenant, 'saturation', null)!).rebuild();
+        return out;
       }
       // A tier names any area or prefix the partition has; the CLI checks the level.
       if (what === 'tier') {

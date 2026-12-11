@@ -31,6 +31,10 @@ export const tenantTierPath = (name: string): string => `api/t/${encodeURICompon
  *  any of them; `skulkr scour lanes`). */
 export const tenantLanesPath = (name: string): string => `api/t/${encodeURIComponent(name)}/lanes`;
 
+/** Where tenant `name`'s stop gates are read (GET) and set (POST `?yield=on&new=0.15&need=2`, any of them; `skulkr scour
+ *  gates`). */
+export const tenantGatesPath = (name: string): string => `api/t/${encodeURIComponent(name)}/gates`;
+
 /** Where it serves the end of an area's newest job log in its running round: `<path>?id=<area>`. */
 export const tenantTailPath = (name: string): string => `api/t/${encodeURIComponent(name)}/tail`;
 
@@ -59,10 +63,10 @@ export const tenantWhyPath = (name: string): string => `api/t/${encodeURICompone
 export const STALE_HEADER = 'X-Skulkr-Build-Error';
 
 /** What a tenant route serves. */
-export type TenantRoute = 'map' | 'area' | 'files' | 'open' | 'pin' | 'bump' | 'run' | 'tier' | 'lanes' | 'tail' | 'log' | 'events' | 'scour-events' | 'saturation' | 'ledger' | 'why';
+export type TenantRoute = 'map' | 'area' | 'files' | 'open' | 'pin' | 'bump' | 'run' | 'tier' | 'lanes' | 'gates' | 'tail' | 'log' | 'events' | 'scour-events' | 'saturation' | 'ledger' | 'why';
 
-/** A tenant route's parts: `{ tenant, what }` for `…/api/t/<name>/<map|area|files|open|pin|bump|run|tier|lanes|tail|log|events|scour-events|saturation|ledger|why>`, else null. */
+/** A tenant route's parts: `{ tenant, what }` for `…/api/t/<name>/<map|area|files|open|pin|bump|run|tier|lanes|gates|tail|log|events|scour-events|saturation|ledger|why>`, else null. */
 export function parseTenantPath(path: string): { readonly tenant: string; readonly what: TenantRoute } | null {
-  const m = /\/api\/t\/([^/]+)\/(map|area|files|open|pin|bump|run|tier|lanes|tail|log|events|scour-events|saturation|ledger|why)$/.exec(path);
+  const m = /\/api\/t\/([^/]+)\/(map|area|files|open|pin|bump|run|tier|lanes|gates|tail|log|events|scour-events|saturation|ledger|why)$/.exec(path);
   return m ? { tenant: decodeURIComponent(m[1]!), what: m[2] as TenantRoute } : null;
 }

@@ -3,6 +3,7 @@
  * incidence. README "Scour" says what each figure means and when to trust it.
  */
 import { chapman } from './rounds.mjs';
+import { COUNTED } from './stops.mjs';
 
 /** The occasion numbers of `occasions`, whether given as numbers or as the ledger's occasion records. */
 const numbersOf = (occasions) => new Set(occasions.map((o) => (typeof o === 'number' ? o : o.n)));
@@ -200,6 +201,8 @@ export const stopRuleOf = (cfg, max, { perDefect, usd, factor = 1, priceBy = 'de
   stopSeen: cfg.saturate.stopSeen,
   stopNextNew: cfg.saturate.stopNextNew,
   stopUnseenPerKloc: cfg.saturate.stopUnseenPerKloc,
+  stopNextYield: cfg.saturate.stopNextYield,
+  stopsOff: cfg.saturate.stopsOff ?? [],
   stopUsdPerDefect: perDefect ?? cfg.saturate.stopUsdPerDefect,
   usd,
   factor,
@@ -228,7 +231,8 @@ export const stopReason = (stats, rule, { price, spentUsd, lines } = {}) => {
   if (isSeenOut(stats, rule)) return seenOutWhy(stats.mostSeenId ?? 'a defect', stats.mostSeen);
   if (own >= minPasses) {
     const tripped = trippedGatesOf(stats, rule, { price, lines });
-    const need = Math.max(1, stopGates);
+    // Never more than the gates switched on, which could otherwise never all trip.
+    const need = Math.min(Math.max(1, stopGates), COUNTED.filter((g) => !(rule.stopsOff ?? []).includes(g)).length);
     if (tripped.length >= need) return tripped.slice(0, need).join('; ');
   }
   if (usd !== undefined && spentUsd !== undefined && spentUsd + (price?.passUsd ?? 0) > usd) {
@@ -249,18 +253,25 @@ export const seenOutDefectIn = (why) => SEEN_OUT.exec(why ?? '')?.[1] ?? null;
  *  outside `stopGates`, after which that defect is spot-fixed before the area is delved again. */
 export const isSeenOut = (stats, rule) => Boolean(rule.stopSeen) && (stats.mostSeen ?? 0) >= rule.stopSeen;
 
-/** Why each of the stop rule's gates would stop a delve, given what `stopReason` takes: unseen defects, the next-new
- *  chance, and the next defect's price; empty where none would. `stopReason` stops once `saturate.stopGates` of them do. */
+/** Why each of the stop rule's gates switched on would stop a delve, given what `stopReason` takes: unseen defects, the
+ *  next-new chance, the next defect's price, and the next pass's expected new defects (`price.expectedNew`); empty where
+ *  none would. `stopReason` stops once `saturate.stopGates` of them do. */
 export const trippedGatesOf = (stats, rule, { price, lines } = {}) => {
-  const { stopNextNew, stopUnseenPerKloc, stopUsdPerDefect } = rule;
+  const { stopNextNew, stopUnseenPerKloc, stopUsdPerDefect, stopNextYield } = rule;
+  const on = (gate) => !(rule.stopsOff ?? []).includes(gate);
   const tripped = [];
-  if (stats.f0 !== undefined && lines && stopUnseenPerKloc !== undefined) {
-    const density = (stats.f0 * 1000) / lines;
-    if (density < stopUnseenPerKloc) tripped.push(`fewer than ${stopUnseenPerKloc} ${stopUnseenPerKloc === 1 ? 'defect' : 'defects'} per thousand lines estimated unseen (${density.toFixed(2)})`);
-  } else if (stats.f0 !== undefined && stats.f0 < 1) tripped.push(`fewer than one defect estimated unseen (${stats.f0.toFixed(2)})`);
-  if (stats.nextNew !== undefined && stats.nextNew < stopNextNew) tripped.push(`the next occasion's chance of a new finding is under ${Math.round(stopNextNew * 100)}% (${(stats.nextNew * 100).toFixed(1)}%)`);
-  if (stopUsdPerDefect !== undefined && price?.usd !== undefined && price.usd > stopUsdPerDefect) {
+  if (on('unseen') && stats.f0 !== undefined) {
+    if (lines && stopUnseenPerKloc !== undefined) {
+      const density = (stats.f0 * 1000) / lines;
+      if (density < stopUnseenPerKloc) tripped.push(`fewer than ${stopUnseenPerKloc} ${stopUnseenPerKloc === 1 ? 'defect' : 'defects'} per thousand lines estimated unseen (${density.toFixed(2)})`);
+    } else if (stats.f0 < 1) tripped.push(`fewer than one defect estimated unseen (${stats.f0.toFixed(2)})`);
+  }
+  if (on('new') && stats.nextNew !== undefined && stats.nextNew < stopNextNew) tripped.push(`the next occasion's chance of a new finding is under ${Math.round(stopNextNew * 100)}% (${(stats.nextNew * 100).toFixed(1)}%)`);
+  if (on('price') && stopUsdPerDefect !== undefined && price?.usd !== undefined && price.usd > stopUsdPerDefect) {
     tripped.push(`the next defect would cost about $${price.usd.toFixed(2)}${priceUnitFor(rule.priceBy)}, over the limit of ${limitText(rule)}`);
+  }
+  if (on('yield') && stopNextYield !== undefined && price?.expectedNew !== undefined && price.expectedNew < stopNextYield) {
+    tripped.push(`the next pass is expected to find fewer than ${stopNextYield} new ${stopNextYield === 1 ? 'defect' : 'defects'} (${price.expectedNew.toFixed(2)})`);
   }
   return tripped;
 };

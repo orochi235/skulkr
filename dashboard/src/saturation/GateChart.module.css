@@ -58,6 +58,10 @@
 
 .line { fill: none; stroke: var(--gate); stroke-width: 1.5; stroke-linejoin: round; }
 
+/* A gate the tenant switched off: still drawn, dotted and faint, since it stops nothing. */
+.off { opacity: 0.55; }
+.off .line { stroke-dasharray: 1 2.5; }
+
 .key {
   display: flex;
   gap: var(--wzl-space-4);

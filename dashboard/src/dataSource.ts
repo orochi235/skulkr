@@ -1,5 +1,5 @@
 import type { TierLevel } from './saturation/priority';
-import { TENANTS_PATH, tenantAreaPath, tenantFilesPath, tenantOpenPath, tenantLedgerPath, tenantWhyPath, tenantSaturationPath, tenantEventsPath, tenantScourEventsPath, tenantMapPath, tenantPinPath, tenantBumpPath, tenantRunPath, tenantTierPath, tenantLanesPath, tenantTailPath, tenantLogPath } from '@shared/routes';
+import { TENANTS_PATH, tenantAreaPath, tenantFilesPath, tenantOpenPath, tenantLedgerPath, tenantWhyPath, tenantSaturationPath, tenantEventsPath, tenantScourEventsPath, tenantMapPath, tenantPinPath, tenantBumpPath, tenantRunPath, tenantTierPath, tenantLanesPath, tenantGatesPath, tenantTailPath, tenantLogPath } from '@shared/routes';
 import type { QueueKind } from './saturation/saturation.types';
 
 /**
@@ -53,9 +53,17 @@ export const runUrlFor = (base: string, name: string): ((ids: readonly string[],
 export const tierUrlFor = (base: string, name: string): ((id: string, tier: TierLevel) => string) | null =>
   SNAPSHOT ? null : (id, tier) => `${base}${tenantTierPath(name)}?id=${enc(id)}&tier=${tier}`;
 
-/** Where tenant `name`'s drains' lanes are read, or with `set` set by a POST; null for a snapshot. */
-export const lanesUrlFor = (base: string, name: string): ((set?: Readonly<Record<string, number | boolean | string>>) => string) | null =>
-  SNAPSHOT ? null : (set) => `${base}${tenantLanesPath(name)}${set ? `?${Object.entries(set).map(([k, v]) => `${k}=${typeof v === 'boolean' ? (v ? 'on' : 'off') : enc(String(v))}`).join('&')}` : ''}`;
+/** A tenant's settings read at `url`, or with `set` set by a POST, a flag as `on` or `off`. */
+export type SettingsUrl = (set?: Readonly<Record<string, number | boolean | string>>) => string;
+const settingsUrlAt = (url: string): SettingsUrl => (set) =>
+  `${url}${set ? `?${Object.entries(set).map(([k, v]) => `${k}=${typeof v === 'boolean' ? (v ? 'on' : 'off') : enc(String(v))}`).join('&')}` : ''}`;
+
+/** Where tenant `name`'s drains' lanes are read and set; null for a snapshot. */
+export const lanesUrlFor = (base: string, name: string): SettingsUrl | null => (SNAPSHOT ? null : settingsUrlAt(`${base}${tenantLanesPath(name)}`));
+
+/** Where tenant `name`'s stop gates are read and set; null for a snapshot. */
+export const gatesUrlFor = (base: string, name: string): SettingsUrl | null => (SNAPSHOT ? null : settingsUrlAt(`${base}${tenantGatesPath(name)}`));
+
 
 /** Where it reads the end of an area's newest job log in the running round; null for a snapshot, which has none. */
 export const tailUrlFor = (base: string, name: string): ((id: string) => string) | null =>

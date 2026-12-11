@@ -164,6 +164,17 @@ describe('stopReason', () => {
     expect(stopReason(stats, priced, { price: { usd: undefined, passUsd: 0.8 }, spentUsd: 0 })).toBeNull();
   });
 
+  it('stops under the next yield where that gate is on, and skips any gate switched off', () => {
+    const yielding = { ...rule, stopNextYield: 1, stopsOff: [] };
+    expect(stopReason({ m: 6, f0: 3, nextNew: 0.5 }, yielding, { price: { usd: 1, expectedNew: 0.6 } })).toBe('the next pass is expected to find fewer than 1 new defect (0.60)');
+    expect(stopReason({ m: 6, f0: 3, nextNew: 0.5 }, { ...yielding, stopsOff: ['yield'] }, { price: { usd: 1, expectedNew: 0.6 } })).toBeNull();
+    expect(stopReason({ m: 6, f0: 0.4, nextNew: 0.08 }, { ...rule, stopsOff: ['unseen', 'new'] })).toBeNull();
+  });
+
+  it('asks no more gates to trip than are switched on', () => {
+    expect(stopReason({ m: 6, f0: 3, nextNew: 0.08 }, { ...rule, stopGates: 3, stopsOff: ['unseen', 'price', 'yield'] })).toMatch(/under 10%/);
+  });
+
   it('names the unit of the price and limit under kloc', () => {
     const kloc = { ...rule, stopUsdPerDefect: 1.5, priceBy: 'kloc' };
     expect(stopReason({ m: 6, f0: 3, nextNew: 0.3 }, kloc, { price: { usd: 2.4 } })).toBe('the next defect would cost about $2.40 per defect/kloc, over the limit of $1.50 per defect/kloc');

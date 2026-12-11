@@ -4,12 +4,12 @@ import type { SaturationPass } from './saturation.types';
 import s from './GateCallout.module.css';
 
 /** Every gate's figure at one pass beside the threshold it is drawn against, by the pass's guide (`anchor`, client
- *  coordinates); a gate that would stop the delve there set in the secondary accent. */
+ *  coordinates); a gate switched on that would stop the delve there set in the secondary accent. */
 export function GateCallout({ pass, gates, anchor }: {
   pass: SaturationPass; gates: readonly Gate[]; anchor: { x: number; y: number; width: number; height: number };
 }) {
-  // Under 1 is where a gate stops the delve; the watched yield line reads the same way.
-  const trips = (g: Gate) => { const r = g.ratioOf(pass); return r !== null && r < 1; };
+  // Under 1 is where a gate stops the delve; one switched off stops nothing.
+  const trips = (g: Gate) => { const r = g.ratioOf(pass); return !g.off && r !== null && r < 1; };
   return (
     <Tooltip open anchorRect={anchor} placement="right" offset={10} className={s.callout}>
       <div className={s.head}>Pass {pass.n} · {pass.source} · {pass.new} new</div>

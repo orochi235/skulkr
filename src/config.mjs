@@ -7,6 +7,7 @@ import { existsSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { liveStops } from './stops.mjs';
 
 export const CONFIG_FILE = 'skulkr.config.mjs';
 /** Where a project keeps its config inside its `.skulkr/`, looked for before {@link CONFIG_FILE} at its root. */
@@ -164,8 +165,11 @@ export const DEFAULTS = {
    * per }`, or null for none) names the branches and merge subjects of batches fixed by hand, `per` fixes a batch
    * (docs/scour.md "Spot fix rounds"). `relands` is how many times a fix run whose landing ends red repairs its branch
    * and lands again (docs/scour.md "Landing"); 0 never does.
+   * `stopNextYield` stops a delve whose next pass is expected to find fewer new defects than that; `stopsOff` names the
+   * gates switched off (`unseen`, `new`, `price`, `yield`, `seen`). A tenant's `stops.json` overrides every stop key
+   * (README "Stop gates").
    */
-  saturate: { max: 40, minPasses: 3, stopGates: 1, stopSeen: 5, spotFix: 'run', spotWhole: 3, recurrent: { share: 0.25, min: 5 }, sources: ['claude'], stopNextNew: 0.2, stopUnseenPerKloc: 1, stopUsdPerDefect: { times: 4 }, openingUsdPerDefect: 0.4, priceBy: 'defect', subareas: { arms: [], tolerance: 1.25 }, fixFirstMin: 3, fixLanes: 1, trains: true, landWait: 0, landCleanWait: 1800, landPreflight: false, landRepair: 'eject', ejectSteady: /\b(typecheck|tsc|lint)\b/, ejectDrop: /^\.changeset\/[^/]+\.md$/, boardWhileCombining: true, boardForFleet: true, jamHoldMin: 120, relands: 2, delves: 2, verifyPool: false, handFixes: null, matcher: 'claude' },
+  saturate: { max: 40, minPasses: 3, stopGates: 1, stopSeen: 5, spotFix: 'run', spotWhole: 3, recurrent: { share: 0.25, min: 5 }, sources: ['claude'], stopNextNew: 0.2, stopUnseenPerKloc: 1, stopNextYield: 1, stopsOff: ['yield'], stopUsdPerDefect: { times: 4 }, openingUsdPerDefect: 0.4, priceBy: 'defect', subareas: { arms: [], tolerance: 1.25 }, fixFirstMin: 3, fixLanes: 1, trains: true, landWait: 0, landCleanWait: 1800, landPreflight: false, landRepair: 'eject', ejectSteady: /\b(typecheck|tsc|lint)\b/, ejectDrop: /^\.changeset\/[^/]+\.md$/, boardWhileCombining: true, boardForFleet: true, jamHoldMin: 120, relands: 2, delves: 2, verifyPool: false, handFixes: null, matcher: 'claude' },
 
   /**
    * How a batch is tested. `{ref}` in the command is the batch branch; `cwd` is `root` or `batch` (its worktree).
@@ -589,7 +593,7 @@ export const loadConfig = async ({ config, root, fresh = false, local = false } 
   const mod = await import(`${pathToFileURL(file).href}${fresh ? `?mtime=${statSync(file).mtimeMs}` : ''}`);
   const user = typeof mod.default === 'function' ? await mod.default() : mod.default;
   const rootAt = root ?? env.SKULKR_ROOT;
-  return resolveConfig(user ?? {}, { file, root: rootAt ? resolve(expandHome(rootAt)) : undefined, local, env });
+  return liveStops(resolveConfig(user ?? {}, { file, root: rootAt ? resolve(expandHome(rootAt)) : undefined, local, env }));
 };
 
 /** A path in the project as given in the config: absolute as is, else from the config's directory. */

@@ -734,10 +734,24 @@ Chance read the same estimate (Mike, 2026-12-04; `core.core.geometry` read 0.4 u
 expected to be defects no pass has found, not the chance it finds any. Next yield is the count behind it, the new
 defects the next pass should find: next new times the findings a pass makes (`U/m`), times the project's calibration
 factor. It is the divisor of the next defect's price, and `ls`, the ledger panel, the live delve row, the Passes table
-and the queues' Yield metric show it (Mike, 2026-12-11).
+and the queues' Yield metric show it (Mike, 2026-12-11). It is a gate too, under `saturate.stopNextYield` (1), shipped
+switched off (Mike, 2026-12-11): on weasel's 2,344 pairs of consecutive passes, a next yield under 1 was followed by
+0.5–0.7 new defects found, half of those passes finding none, while passes under next new's 20% found more than those
+over it.
+
+**Stop gates.** Each gate (`unseen`, `new`, `price`, `yield`, and the spot fix pause `seen`) can be switched off, and
+each threshold, `stopGates`, `minPasses` and `max` set, per tenant, without editing the config: `skulkr scour gates
+[--unseen N|on|off] [--new N|on|off] [--price $|Nx|on|off] [--yield N|on|off] [--seen N|on|off] [--need N] [--min N]
+[--max N]` prints them, or sets those named first, in `<state>/stops.json`, over the config's `saturate` keys
+(`stopsOff` lists the gates off, `['yield']` by default). The dashboard's Stop gates prefs tab sets the same file for
+the tenant shown. The config reads the file again at each use (a second at most), so a drain or delve already going
+takes a change at its next check. A gate switched off trips nothing and the stop rule asks no more gates to trip at once
+than are on; at least one of the four stays on. The Stop gates chart still draws one switched off, dotted and faint, as
+`<gate> off` (2026-12-11).
 
 One gate stands apart: once a delve has found a single defect `saturate.stopSeen` times (5), it stops, even before
-`minPasses`, so that defect is fixed before it fills later passes (2026-11-30); 0 turns it off. See "Spot fixes".
+`minPasses`, so that defect is fixed before it fills later passes (2026-11-30); 0, or `seen` in `stopsOff`, turns it
+off. See "Spot fixes".
 
 A stop reason of `ready to fix`, on a ledger stopped before 2026-11-28, comes from a density gate since removed.
 

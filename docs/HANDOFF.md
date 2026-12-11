@@ -20,9 +20,9 @@ shown in `scour ls`, the hero, the live row, the Passes table, the queues' Yield
 
 Mike, ~14:40: "let's add that to our stop gates chart as a fourth, dotted line. don't make it an actual stop gate for now
 though … where would you recommend we put the cutoff if we did make it a stop gate?" Since made solid magenta (Mike).
-**Not a gate.** Recommended a gate at yield under 1, from weasel's 2,344 consecutive pass pairs: yield ranks what the
-next pass finds (under 1 predicted, about 0.5–0.7 found and half the passes find nothing), while next new does not
-(passes under its 20% stop found more new defects than those over it). Making it a gate waits on Mike.
+Mike approved a yield gate at 1 (~15:35), then had it shipped as a gate **switched off** ("ship using current
+settings"), beside a Stop gates prefs tab that switches each gate and sets its threshold per tenant (README "Stop
+gates": `skulkr scour gates`, `<state>/stops.json`). Switching yield on is his, from the tab.
 
 Chart since: fills its row; short key words; a hover callout per pass whose tripped rows wear the secondary accent;
 pointing at a line relabels the y ticks in its own figures and color in the left margin, or only tints them for a

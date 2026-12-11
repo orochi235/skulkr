@@ -9,7 +9,7 @@ const pass = (n: number, f: Partial<SaturationPass>): SaturationPass => ({
 });
 
 const ledger = (lines: number | null, passes: SaturationPass[]) => ({
-  lines, passes, limit: { usd: 2, times: 4, goingUsd: 0.5, text: '' }, stops: { nextNew: 0.2, unseenPerKloc: 1, max: 40, minPasses: 5 },
+  lines, passes, limit: { usd: 2, times: 4, goingUsd: 0.5, text: '' }, stops: { nextNew: 0.2, unseenPerKloc: 1, max: 40, minPasses: 5, nextYield: 1, off: [] },
 }) as unknown as SaturationLedger;
 
 describe('gatesOf', () => {
@@ -22,6 +22,18 @@ describe('gatesOf', () => {
     const gates = gatesOf(ledger(null, [p]));
     expect(gates[0]!.tip).toBe('Unseen defects, over 1');
     expect(gates.map((g) => g.ratioOf(p))).toEqual([3, null, null, null]);
+  });
+});
+
+describe('switched-off gates', () => {
+  it("marks the gates the ledger's stop rule switched off, yield alone where it names none, and draws yield against its threshold", () => {
+    const p = pass(6, { unseen: 3, nextNew: 0.4, nextUsd: 4, nextYield: 1 });
+    const old = { ...ledger(null, [p]), stops: { nextNew: 0.2, unseenPerKloc: 1, max: 40 } } as unknown as SaturationLedger;
+    expect(gatesOf(old).filter((g) => g.off).map((g) => g.label)).toEqual(['yield off']);
+    const set = { ...ledger(null, [p]), stops: { nextNew: 0.2, unseenPerKloc: 1, max: 40, nextYield: 2, off: ['new'] } } as unknown as SaturationLedger;
+    const gates = gatesOf(set);
+    expect(gates.filter((g) => g.off).map((g) => g.key)).toEqual(['nextNew']);
+    expect(gates.find((g) => g.key === 'yield')!.ratioOf(p)).toBe(0.5);
   });
 });
 
