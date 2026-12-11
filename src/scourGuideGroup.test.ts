@@ -107,6 +107,19 @@ describe('skulkr scour drive <area> <area>…', () => {
     expect(verdicts('lib')).toEqual({ D1: 'not fixed', D2: 'fixed' });
   });
 
+  it("records a member's asked defect as a question, a commit naming it still its fix", async () => {
+    const { guide, commit, record } = groupable();
+    const { r } = await guide('src', 'lib');
+    commit(r.guide.tree, 'a.ts', 'fix src one\n\nDefect: src D1');
+    await guide('lib', 'ask', 'D1', 'which', 'way?');
+    await guide('src', 'ask', 'D1', 'moot');
+    await expect(guide('lib', 'ask', 'D9', 'no')).rejects.toThrow("D9 is not in lib's batch");
+    await guide('lib', '--land');
+    const verdicts = (area: string) => Object.fromEntries(record(1).areas.find((a: any) => a.area === area).batches[0].verdicts.map((v: any) => [v.id, v.line]));
+    expect(verdicts('lib')).toMatchObject({ D1: '[D1] (scour): question (which way?)', D2: expect.stringContaining('not fixed') });
+    expect(verdicts('src').D1).toMatch(/fixed [0-9a-f]+ \(guided\)/);
+  });
+
   it('lands every area in one batch from any member, the branch verified once at its tip', async () => {
     const { cfg, git, guide, commit, record, verified } = groupable();
     const { r } = await guide('src', 'lib');

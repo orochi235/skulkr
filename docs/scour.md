@@ -132,6 +132,9 @@ The session commits its fixes on that branch, each with a `Defect:` trailer: `De
 one `Defect: <area> D3` line per defect as a hand fix does. The Scour page reads the branch for each defect's stage,
 `written` once a commit names it; nothing else signals. `scour drive <area> say "…"` adds a `skulkr: says:` line, the
 live row's latest line, and its first defect id marks that defect `writing`. The live row reads `fixing`, as a fix run's does.
+`scour drive <area> ask D3 "…"` leaves a defect of the batch as a question: where no commit names it, its verdict is
+`question` with that text, waiting on a person, rather than `not fixed`, which only says no commit named it and puts it
+back on the fix queue.
 
 `scour drive <area> --next` records the batch the session finished and opens the next on branch
 `scour<N>-<area>-b<k+1>` from its tip, in the same worktree, with its own defects file (`src/scourGuideBatch.mjs`).

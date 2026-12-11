@@ -20,7 +20,7 @@ import { fixRunsIn } from './scourFixStatus.mjs';
 import { areaOf, areasOfRun, runNumbered } from './fixRun.mjs';
 import { landed } from './scourCycles.mjs';
 import { clearStaleLocks, guideListLines, guidedLandedOf, guidedListIn } from './scourGuideList.mjs';
-import { PLANNED, advanceGuide, guidedVerdictsOf, leaseBatchesOf, recordGuideBatch, writeGuideBatch } from './scourGuideBatch.mjs';
+import { PLANNED, advanceGuide, askLineFor, guidedVerdictsOf, leaseBatchesOf, recordGuideBatch, writeGuideBatch } from './scourGuideBatch.mjs';
 import { GUIDED, guidedCommitsOf } from './scourGuideLog.mjs';
 import { addGuideTree, guideLines, holdFor, jobDirOf, lockOf, requireSession } from './scourGuideRun.mjs';
 import { dropGroup, landGroup, openGroup, takeUpGroup } from './scourGuideGroup.mjs';
@@ -29,7 +29,7 @@ import { takeOverFixRun } from './scourTakeover.mjs';
 import { filesOf } from './scourTriage.mjs';
 import { requireAreaFilesAt } from './scourAreas.mjs';
 
-export const GUIDE_USAGE = 'usage: skulkr scour drive ls [--json] | drive <area> [--defects D1,… | --batch k,… | --take] | drive <area> <area>… (a group) | drive <area> say "…" | drive <area> --next | drive <area> --land [--agent <id>]; a fix run number <N> stands for its areas';
+export const GUIDE_USAGE = 'usage: skulkr scour drive ls [--json] | drive <area> [--defects D1,… | --batch k,… | --take] | drive <area> <area>… (a group) | drive <area> say "…" | drive <area> ask <Dn> "…" | drive <area> --next | drive <area> --land [--agent <id>]; a fix run number <N> stands for its areas';
 
 /** The guided run on `id` still open (unfinished, or finished without landing, and not dropped), with its batch's `GUIDED` record; null for none. */
 export const openGuidedRunOf = (cfg, id) => {
@@ -132,6 +132,20 @@ const sayGuide = (cfg, id, text, say, env) => {
   return open;
 };
 
+/** `scour drive <area> ask <Dn> "…"`: leaves defect `Dn` of the session's batch as a question, read as its verdict
+ *  where no commit names it (`guidedVerdictsOf`). */
+const askGuide = (cfg, id, [defect, ...text], env) => {
+  const what = text.join(' ').trim();
+  if (!/^D\d+$/.test(defect ?? '') || !what) throw new Error(GUIDE_USAGE);
+  const open = requireOwnGuide(cfg, id, env);
+  const dir = jobDirOf(open, id, open.guide.n);
+  const ids = readJson(join(dir, GUIDED))?.ids ?? open.guide.ids;
+  if (!ids.includes(defect)) throw new Error(`${defect} is not in ${id}'s batch (${ids.join(' ')})`);
+  appendFileSync(join(dir, 'fix.log'), `${askLineFor(defect, what)}\n`);
+  loggingSay(cfg, id, () => {}, { keep: true })(`asks: ${defect} ${what}`);
+  return open;
+};
+
 /** `scour drive <area> --land`: records the batch from its branch and lands it as a fix run's landing (`landFixRun`),
  *  its branch holding every batch's fixes. Batches never opened stay open defects. */
 const landGuide = async (cfg, runner, root, id, args, say, env) => {
@@ -180,13 +194,14 @@ export const scourGuide = (cfg, runner, root, words, args, say, env = process.en
   const [word, verb, ...text] = words;
   if (word === 'ls' && verb === undefined) return listGuides(cfg, root, args, say);
   // A run number names the run by its first area: a group's --land, take-up and halt from any member are the run's.
-  const id = word && (verb === undefined || verb === 'say') ? areaIdsFor(cfg, [word])[0] : word;
-  if (id && verb !== undefined && verb !== 'say') {
+  const id = word && (verb === undefined || verb === 'say' || verb === 'ask') ? areaIdsFor(cfg, [word])[0] : word;
+  if (id && verb !== undefined && verb !== 'say' && verb !== 'ask') {
     if (args.land || args.next || args.take) throw new Error(`${GUIDE_USAGE}\n--land, --next and --take name one area; a group's --land names any of its areas`);
     return openGroup(cfg, root, words, args, say, env);
   }
   if (!id) throw new Error(GUIDE_USAGE);
   if (verb === 'say') return sayGuide(cfg, id, text.join(' '), say, env);
+  if (verb === 'ask') return askGuide(cfg, id, text, env);
   if (args.land) return landGuide(cfg, runner, root, id, args, say, env);
   if (args.next) return nextGuide(cfg, root, id, say, env);
   if (args.take && !openGuidedRunOf(cfg, id)) return takeOverFixRun(cfg, root, id, say, env);

@@ -17,7 +17,7 @@ export const withAreaIds = (cfg, root, words) => {
 };
 
 /** Words a name may not be, since a scour command reads them in an area's place. */
-const RESERVED = new Set(['next', 'delve', 'run', 'cut', 'split', 'carry', 'fold', 'ingest', 'import', 'fix', 'queue', 'add', 'drop', 'ls', 'lanes', 'bump', 'flag', 'rule', 'land', 'report', 'rm', 'batches', 'arms', 'areas', 'name', 'rename', 'halt', 'guide', 'drive', 'say', ...RULINGS]);
+const RESERVED = new Set(['next', 'delve', 'run', 'cut', 'split', 'carry', 'fold', 'ingest', 'import', 'fix', 'queue', 'add', 'drop', 'ls', 'lanes', 'bump', 'flag', 'rule', 'land', 'report', 'rm', 'batches', 'arms', 'areas', 'name', 'rename', 'halt', 'guide', 'drive', 'say', 'ask', ...RULINGS]);
 
 /** Throws unless `name` may become area `id`'s id, among `taken` ids (`takenIdsAt`'s). A name is a path's and a branch
  *  name's part, so it takes no `/`, and nothing scour derives from an id: `_<n>` (a part), `~b<n>` or `-b<n>` (a

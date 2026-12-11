@@ -260,8 +260,8 @@ export const saturateCommand = async (cfgIn, runner, root, argv, say = (line) =>
   // Before the check, since a name may need changing for a rename to go through.
   if (args.words[0] === 'name') return nameCommand(cfg, root, args.words.slice(1), args, say);
   requireRenamed(cfg, root, formerIdsIn(cfg, root));
-  // A guided session's `say` text is prose, not area names.
-  const [first, ...rest] = args.words[0] === 'drive' && args.words[2] === 'say' ? [...withAreaIds(cfg, root, args.words.slice(0, 2)), ...args.words.slice(2)] : withAreaIds(cfg, root, args.words);
+  // A guided session's `say` and `ask` text is prose, not area names.
+  const [first, ...rest] = args.words[0] === 'drive' && ['say', 'ask'].includes(args.words[2]) ? [...withAreaIds(cfg, root, args.words.slice(0, 2)), ...args.words.slice(2)] : withAreaIds(cfg, root, args.words);
   if (first === 'experiment') return experimentCommand(cfg, rest, args, say);
   tagFixRunFor(cfg, first, rest, args);
   if (first === 'drive') return scourGuide(fleet ? cfg : { ...cfg, runner: 'local' }, runner, root, rest, args, say, env);

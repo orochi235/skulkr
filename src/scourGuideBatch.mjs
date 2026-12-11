@@ -4,7 +4,7 @@
  * branch on that one's tip, so the last branch holds every fix and one `--land` lands them all.
  */
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { guidedChecksOf } from './brief.mjs';
 import { areaOf, withAreaEdited } from './fixRun.mjs';
@@ -34,13 +34,25 @@ export const writeGuideBatch = (cfg, run, id, b, { aliases, branch, base, tree, 
   return guide;
 };
 
+/** The line `scour drive <area> ask` writes in a guided job's `fix.log` for a defect its session leaves as a question. */
+export const askLineFor = (id, what) => `skulkr: asks: ${id} ${what.replace(/\s+/g, ' ')}`;
+
+/** The questions a guided job's session asked (`askLineFor`'s lines in `dir`'s `fix.log`), by defect id, the last ask
+ *  of each standing. */
+export const guidedAsksIn = (dir) => {
+  const path = join(dir, 'fix.log');
+  if (!existsSync(path)) return new Map();
+  return new Map([...readFileSync(path, 'utf8').matchAll(/^skulkr: asks: (D\d+) (.*)$/gm)].map(([, id, what]) => [id, what]));
+};
+
 /** Each of `guide`'s defects' verdict from its branch's commits (`messages`, oldest first): `fixed` at the first commit
- *  naming it, else `not fixed`, as a fixer's report line reads. */
-export const guidedVerdictsOf = (guide, commits) => guide.ids.map((id) => {
+ *  naming it, else `question` where its session asked one (`asks`, `guidedAsksIn`'s), else `not fixed`, as a fixer's
+ *  report line reads. */
+export const guidedVerdictsOf = (guide, commits, asks = new Map()) => guide.ids.map((id) => {
   const by = commits.find((c) => guideDefectsOf(c.message, guide).includes(id));
-  return by
-    ? { id, verdict: 'fixed', line: `[${id}] (scour): fixed ${by.sha} (guided)`, sha: by.sha }
-    : { id, verdict: 'not fixed', line: `[${id}] (scour): not fixed (the guided session committed no fix for it)`, sha: null };
+  if (by) return { id, verdict: 'fixed', line: `[${id}] (scour): fixed ${by.sha} (guided)`, sha: by.sha };
+  if (asks.has(id)) return { id, verdict: 'question', line: `[${id}] (scour): question (${asks.get(id)})`, sha: null };
+  return { id, verdict: 'not fixed', line: `[${id}] (scour): not fixed (the guided session committed no fix for it)`, sha: null };
 });
 
 /** Records open guided run `open`'s current batch on its record, verdicts read from its branch and its cost from its
@@ -50,7 +62,7 @@ export const guidedVerdictsOf = (guide, commits) => guide.ids.map((id) => {
 export const recordGuideBatch = (open, { cfg, agent, env } = {}) => {
   const { guide } = open;
   const commits = guidedCommitsOf(guide);
-  const verdicts = guidedVerdictsOf(guide, commits);
+  const verdicts = guidedVerdictsOf(guide, commits, guidedAsksIn(jobDirOf(open, guide.area, guide.n)));
   const started = Date.parse(open.record.guide.at ?? open.record.started);
   // A verify that passed at this tip (a landing gone red, landed again unchanged) stands; one at another tip is stale.
   const prior = areaOf(open.record, guide.area).batches.find((b) => b.n === guide.n)?.verify;

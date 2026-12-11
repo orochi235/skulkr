@@ -350,6 +350,8 @@ weasel cutover.
     $1,846.31 over their cells, now $426.50); a guided group's session split by the defects each area closed (fixed or
     dismissed), by those it held only where it closed none (was always by held; $34.59 of weasel's $426.50 in groups
     would have moved). Total fix spend unchanged ($1,679.74).
+  - a guided session's `scour drive <area> ask Dn "…"` recording that defect's verdict as `question` where no commit
+    names it, rather than `not fixed` (docs/scour.md "Guided fix runs", Mike, 2026-12-10).
   Everything else stays at parity.
 - Never run a real round from here against a project without being asked: a run spends money and fast-forwards
   that project's `main`.

@@ -25,7 +25,7 @@ brief="$out/brief-$run.md"
   echo
   echo "Every commit names each defect it fixes with its area, one trailer line per defect, in place of the single"
   echo "\`Defect: D3, D7\` line the brief shows: \`Defect: $first D3\` then \`Defect: $2 D7\`. A bare \`Defect: D3\` counts for no area."
-  echo "Report each defect as \`<area> Dn: …\`. Post progress with \`scour drive $first say\`, naming the area in the message."
+  echo "Report each defect as \`<area> Dn: …\`. Post progress with \`scour drive $first say\`, naming the area in the message; record a question with \`scour drive <its area> ask Dn\`."
   echo
   sed -e "s|__RUN__|$run|g" -e "s|__AREA__|$first|g" -e "s|__DEFECTS__|the defects files listed above|g" -e "s|__WT__|$wt|g" -e "s|__BRANCH__|$branch|g" "$d/brief.md" | sed 1d
 } > "$brief"

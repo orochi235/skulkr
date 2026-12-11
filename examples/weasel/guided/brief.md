@@ -54,6 +54,8 @@ What you write ships under the repo owner's name.
    unless it is `size: design` with no ruling's direction: then skip it and report it as a question.
 7. After each commit, post progress for the Scour page, from `~/src/weasel`:
    `node ~/src/skulkr/bin/skulkr.mjs scour drive __AREA__ say "D3: <a few words>" --tenant weasel`.
+8. Each defect you leave as a question (rule 5 or 6), record from `~/src/weasel`, or it lands as `not fixed` and goes
+   back to a fixer: `node ~/src/skulkr/bin/skulkr.mjs scour drive __AREA__ ask D3 "<the question>" --tenant weasel`.
 
 ## Before reporting
 
