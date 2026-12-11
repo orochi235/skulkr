@@ -1,5 +1,8 @@
 .tag {
   flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
   padding: 1px var(--wzl-space-2);
   border-radius: var(--wzl-radius-sm, 3px);
   font-size: var(--wzl-font-size-sm);
@@ -13,3 +16,6 @@
   background: var(--ramp-color);
   color: oklch(from var(--ramp-color) clamp(0, (0.62 - l) * 1000, 1) 0 0);
 }
+
+/* Saturation's drop, filled to the area's own share; set on the text's baseline box. */
+.glyph { display: inline-flex; }

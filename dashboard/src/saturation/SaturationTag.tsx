@@ -2,6 +2,7 @@ import { QuantityText } from '@weasel-js/ui/components/QuantityText';
 import { WHOLE_PERCENT } from './format';
 import { queueMetricOf, useQueueMetricColor } from './queueMetric';
 import type { ListedLedger } from './saturation.types';
+import { SaturatedGlyph } from './SaturatedGlyph';
 import s from './SaturationTag.module.css';
 
 /** `ledger`'s saturation as a tag filled with the color the map and the queue give it, scaled over `ledgers`; none
@@ -18,7 +19,8 @@ export function SaturationTag({ ledger, ledgers }: { ledger: ListedLedger; ledge
       data-tinted={color ? '' : undefined}
       title="Saturation: how much of this area's scour is spent, as the map colors it"
     >
-      <QuantityText value={share} display={WHOLE_PERCENT} /> saturated
+      <span className={s.glyph} role="img" aria-label="saturated"><SaturatedGlyph level={share} /></span>
+      <QuantityText value={share} display={WHOLE_PERCENT} />
     </span>
   );
 }

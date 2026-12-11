@@ -13,6 +13,7 @@ describe('SaturationTag', () => {
   it("shows an area's saturation as the queue's saturation column reads it", () => {
     const a = listed('a', 1, 5);
     renderWithIcons(<SaturationTag ledger={a} ledgers={[a, listed('b', 0, 1)]} />);
-    expect(screen.getByTitle(/Saturation/).textContent).toMatch(/^11%.*saturated$/);
+    expect(screen.getByTitle(/Saturation/).textContent).toMatch(/^11%/);
+    expect(screen.getByRole('img', { name: 'saturated' })).toBeTruthy();
   });
 });
