@@ -28,16 +28,13 @@ sign in the header and queue columns (Mike: "they're not being carried forward i
 In weasel `main`: Cmd/Shift-click a Tree twisty folds every branch (8679283e29). Not seen with Mike: whether the
 dashboard serves that weasel change (alpo link) and how the History marks look on a run with four or more states.
 
-## Another ten drives (2026-12-10 ~17:45, kouhai t-1116 #ten-more-drives-dec10)
+## Another ten drives (2026-12-10 ~17:45, kouhai t-1116 settled): all landed
 
-Mike: "do another 10". Same method ("How a round runs"; brief prompt adds "keep scratch files in a folder of your own").
-Landed: 743 headless (f89c27db7e). Landing (check with `skulkr scour drive ls --tenant weasel`; another session restarted them on the one-fix-model merge,
-so their logs are no longer in this session's scratchpad): 735 replay, 736 (ui.components.part7 group, relanded after
-its fixer repaired a LayerList fixture, a Callout nudge and a reverted part2_2 D2), 742 minimap.view,
-745 tiles. Fixing: 744 prefs-schema.kinds, 746 text-dom.runs (subagents of session "10 weasel drives", pid 89663, which stays alive only to relay their reports to its successor by SendMessage). Still to open: d3,
-react.hooks, measure. Every report so far ruled; open questions and fixers' calls in weasel `docs/unruled.md` (725 D29,
-727, 729, 733, 735, 736, 742, 743, 745). Settle t-1116 when the tenth lands. The dashboard was restarted with
-`emilia up dashboard -- npm run dev` from `dashboard/`; no drain runs because nothing is above any tenant's cut.
+Mike: "do another 10". All on weasel `main`: 735 replay, 736 (ui.components.part7 group), 742 minimap.view, 743
+headless, 744 prefs-schema.kinds (a971eceb1b), 745 tiles, 746 text-dom.runs, 747 d3, 748 react.hooks (846bda0f8e), 749
+measure. Waits on Mike in weasel `docs/unruled.md`: 744 exporting eight `Pref*` helper types (minor), 747 D21 and D14,
+749 D5, and 748 D11, built against its ruling (an inner intersection frame, not `watchResize`: a ResizeObserver per
+watched element failed 62 labkit browser tests). `LabLightbox.browser.test.tsx` flaked twice more (weasel TODO).
 
 ## Ten drives (2026-12-10 ~evening, kouhai #ten-drives-dec10)
 
