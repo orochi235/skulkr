@@ -105,15 +105,12 @@ export const byCellOf = <T,>(byArea: ReadonlyMap<string, T>, ids: readonly strin
 export const sizedBy = (areas: readonly AuditArea[], lines: Readonly<Record<string, number>>, by: 'files' | 'lines'): readonly AuditArea[] =>
   by === 'files' || Object.keys(lines).length === 0 ? areas : areas.map((a) => ({ ...a, size: Math.max(1, lines[a.id] ?? 0) }));
 
-/** The most pixels a cell stands off the map: the area highest on the metric stands this high. */
-const MAX_RISE = 28;
-
-/** How high each area stands on `metric`, in proportion to its value, the highest `MAX_RISE`; null for flat. */
-export const risesFor = (areas: readonly AuditArea[], metric: HeightMetric): ReadonlyMap<string, number> | null => {
+/** How high each area stands on `metric`, in proportion to its value, the highest `most` pixels; null for flat. */
+export const risesFor = (areas: readonly AuditArea[], metric: HeightMetric, most = 28): ReadonlyMap<string, number> | null => {
   if (metric === 'flat') return null;
   const values = [...HEAT_METRIC_SPECS[metric].valuesIn(areas)].filter((e): e is [string, number] => e[1] !== null && e[1] > 0);
-  const most = Math.max(0, ...values.map(([, v]) => v));
-  return most > 0 ? new Map(values.map(([id, v]) => [id, (v / most) * MAX_RISE])) : null;
+  const top = Math.max(0, ...values.map(([, v]) => v));
+  return top > 0 ? new Map(values.map(([id, v]) => [id, (v / top) * most])) : null;
 };
 
 /** The audit map's treemap, shaded by what each area's saturation ledger says and numbered by `queue`, the order
@@ -140,7 +137,9 @@ export function SaturationMap({ areas, shownAs = NO_ALIASES, lines = NO_LINES, i
   const [heightBy, setHeightBy] = useDashPref('saturation.heightBy');
   const [sizeBy, setSizeBy] = useDashPref('saturation.sizeBy');
   const sized = useMemo(() => sizedBy(shaded, lines, sizeBy), [shaded, lines, sizeBy]);
-  const rises = useMemo(() => risesFor(shaded, heightBy), [heightBy, shaded]);
+  const [maxRise] = useDashPref('saturation.maxRise');
+  const [riseScales] = useDashPref('saturation.riseScales');
+  const rises = useMemo(() => risesFor(shaded, heightBy, maxRise), [heightBy, shaded, maxRise]);
   // A name hovered elsewhere on the page: its cell (a part of a split area stands for it), else a frame by that name.
   const pointedAt = usePointedAt();
   const pointAt = useMemo(() => (pointedAt ? { ...pointedAt, id: cellOf(pointedAt.id, shaded.map((a) => a.id), shownAs) ?? pointedAt.id } : null), [pointedAt, shaded, shownAs]);
@@ -169,7 +168,7 @@ export function SaturationMap({ areas, shownAs = NO_ALIASES, lines = NO_LINES, i
       {doesProbes}
       <Treemap
         scene={scene} selection={selection} areas={sized} palette={colors} phases={NO_PHASES} liveColors={liveColors} onHover={() => {}} pointAt={pointAt} lit={pointAt?.id ?? null}
-        colorByPref="saturation.colorBy" metrics={SCOUR_COLOR_METRICS} bare numbered byOnes framesPickable rises={rises} {...(icons ? { glyphs: icons } : {})}
+        colorByPref="saturation.colorBy" metrics={SCOUR_COLOR_METRICS} bare numbered byOnes framesPickable rises={rises} risesScale={riseScales} {...(icons ? { glyphs: icons } : {})}
         legendExtra={(<>
           <select className={s.legendSelect} aria-label="Size the map by" value={sizeBy} onChange={(e) => setSizeBy(e.currentTarget.value as 'files' | 'lines')}>
             <option value="files">size: files</option>

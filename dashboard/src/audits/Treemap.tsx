@@ -18,7 +18,7 @@ import { metricStopsFor, type HeatScheme } from './heatSchemes';
 import { OFF_PIPELINE, PHASE_LABEL, SWEEP, phaseClass, type AuditPhase } from './phases';
 import { Checkbox } from '@weasel-js/ui/components/Checkbox';
 import { Slider } from '@weasel-js/ui/components/Slider';
-import { MAX_COUNTED, MAX_HALVES, useDashPref } from './dashPrefs';
+import { MAX_COUNTED, MAX_HALVES, RISE_REFERENCE_PX, useDashPref } from './dashPrefs';
 import type { AuditArea } from './skulkrMap.types';
 import s from './Treemap.module.css';
 
@@ -77,6 +77,8 @@ export interface TreemapProps {
   readonly byOnes?: boolean;
   /** How high each area stands off the map, in pixels; null draws it flat. */
   readonly rises?: ReadonlyMap<string, number> | null;
+  /** Whether `rises` are for a map `RISE_REFERENCE_PX` tall, scaled by the map's own height. */
+  readonly risesScale?: boolean;
   /** A control the page adds to the legend, after the heat scale. */
   readonly legendExtra?: ReactNode;
   /** Each live area's color where the page names one, over its phase's; such an area also glows in it. */
@@ -95,7 +97,7 @@ const NO_GLYPHS: Readonly<Record<string, string>> = {};
 const RECUT_FADE_MS = 1800;
 const HALF_STOPS = Array.from({ length: MAX_HALVES + 1 }, (_, i) => i);
 
-export function Treemap({ scene, selection, areas, palette, phases, estimates, onHover, lit = null, areasPerRound = 16, glyphs = NO_GLYPHS, asOf = null, inColor = null, heat: heatGiven, recut = null, header, thermal, colorByPref = 'audits.colorBy', metrics = HEAT_METRICS, bare = false, numbered = !bare, byOnes = false, rises = null, legendExtra = null, liveColors = null, framesPickable = false, pointAt = null }: TreemapProps) {
+export function Treemap({ scene, selection, areas, palette, phases, estimates, onHover, lit = null, areasPerRound = 16, glyphs = NO_GLYPHS, asOf = null, inColor = null, heat: heatGiven, recut = null, header, thermal, colorByPref = 'audits.colorBy', metrics = HEAT_METRICS, bare = false, numbered = !bare, byOnes = false, rises: risesGiven = null, risesScale = false, legendExtra = null, liveColors = null, framesPickable = false, pointAt = null }: TreemapProps) {
   // How much of the queue's head to number on the map, each in its area's corner: half rounds of it, or areas one by one.
   const [halves, setHalves] = useDashPref('audits.upcoming');
   const [counted, setCounted] = useDashPref('saturation.upcoming');
@@ -158,6 +160,8 @@ export function Treemap({ scene, selection, areas, palette, phases, estimates, o
     ...palette, depth: metricStopsFor(colorBy === 'left' ? null : scheme, colorBy === 'left' ? palette.depth : thermal ?? palette.depth, invert),
   }), [colorBy, palette, scheme, thermal, invert]);
   const metric = HEAT_METRIC_SPECS[colorBy];
+  const rises = useMemo(() => (risesGiven && risesScale
+    ? new Map([...risesGiven].map(([id, r]) => [id, (r * size.height) / RISE_REFERENCE_PX])) : risesGiven), [risesGiven, risesScale, size.height]);
   // Room for the tallest cell's lid, which leans out past the right edge.
   const leanRight = useMemo(() => (rises ? Math.ceil(riseOffsetOf(Math.max(0, ...rises.values())).dx) : 0), [rises]);
   const layout = useMemo(() => layoutMap(areas, size.width, size.height, leanRight), [areas, size, leanRight]);

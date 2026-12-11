@@ -11,6 +11,9 @@ export type HeightMetric = 'flat' | (typeof SATURATION_METRICS)[number];
 /** The most the map numbers: eight rounds of the queue, in half rounds. */
 export const MAX_HALVES = 16;
 
+/** The map height the most height (`saturation.maxRise`) is for when it scales with the map. */
+export const RISE_REFERENCE_PX = 400;
+
 /** The most areas the Scour page's map numbers, counted one by one. */
 export const MAX_COUNTED = 64;
 
@@ -119,6 +122,13 @@ export const DASH_PREFS = pref.group('Dashboard', {
     }),
     heightBy: pref.enum<HeightMetric>('Height by', 'saturationOpen', [{ value: 'flat', label: 'Flat' }, ...metricOptions(SATURATION_METRICS)], {
       description: 'What each area of the map stands as high as, or flat; the legend under the map switches it too.',
+    }),
+    maxRise: pref.number('Most height', 28, {
+      description: 'How many pixels the highest area stands off the map; the rest stand in proportion to it.',
+      min: 4, max: 80, step: 2, control: 'slider', unit: { scale: 1, suffix: ' px' },
+    }),
+    riseScales: pref.boolean('Scale height with the map', false, {
+      description: `Off: the most height is the same however big the map is. On: it is for a map ${RISE_REFERENCE_PX} px tall, and grows and shrinks with the map's height.`,
     }),
     sizeBy: pref.enum<'files' | 'lines'>('Size by', 'files', [{ value: 'files', label: 'Source files' }, { value: 'lines', label: 'Lines' }], {
       description: 'Whether each area of the map takes room by its source files or its lines; the legend under the map switches it too.',
