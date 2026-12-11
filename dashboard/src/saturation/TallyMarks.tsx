@@ -4,11 +4,13 @@ import { countsOfTally } from './fixStatus';
 import { STAT_GLYPH, toneClassOf, type StatTone } from './HeaderStats';
 import type { DefectTally } from './saturation.types';
 import s from './TallyMarks.module.css';
+import { WrenchGlyph } from './WrenchGlyph';
 
 /** One state's mark: its glyph and tone as the header and queues show it, and how many of the defects stand there. */
 export interface TallyMark {
   key: 'closed' | 'unlanded' | 'fixing' | 'questions' | 'open';
-  glyph: (typeof STAT_GLYPH)[keyof typeof STAT_GLYPH];
+  /** An icon's name, or `wrench` for the fix queue's own mark, which no icon set has. */
+  glyph: (typeof STAT_GLYPH)[keyof typeof STAT_GLYPH] | 'wrench';
   tone: StatTone;
   n: number;
   label: string;
@@ -23,7 +25,7 @@ export const tallyMarksOf = (tally: DefectTally): TallyMark[] => {
     { key: 'unlanded', glyph: STAT_GLYPH.unlanded, tone: 'unlanded', n: c.unlanded, label: 'fixed, not landed' },
     { key: 'fixing', glyph: STAT_GLYPH.fixing, tone: 'fixing', n: c.fixing, label: 'fixing' },
     { key: 'questions', glyph: STAT_GLYPH.questions, tone: 'asked', n: c.questions, label: 'question' },
-    { key: 'open', glyph: STAT_GLYPH.carried, tone: 'found', n: c.open - c.questions, label: 'open, carried to the next run' },
+    { key: 'open', glyph: 'wrench', tone: 'found', n: c.open - c.questions, label: 'open, back on the fix queue' },
   ];
   return marks.filter((m) => m.n > 0);
 };
@@ -35,7 +37,9 @@ export function TallyMarks({ tally, className }: { tally: DefectTally; className
     <span className={className ? `${s.marks} ${className}` : s.marks}>
       {marks.map((m) => (
         <span key={m.key} className={`${s.mark} ${toneClassOf(m.tone)}`}>
-          <Icon name={icon(m.glyph)} size={10} aria-label={m.label} className={s.glyph} />{m.n}
+          {m.glyph === 'wrench'
+            ? <span role="img" aria-label={m.label} className={s.glyph}><WrenchGlyph size={10} /></span>
+            : <Icon name={icon(m.glyph)} size={10} aria-label={m.label} className={s.glyph} />}{m.n}
         </span>
       ))}
     </span>
