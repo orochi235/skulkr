@@ -104,7 +104,7 @@ describe('carryPendingIn', () => {
     expect(JSON.parse(readFileSync(historyPathOf(cfg), 'utf8').trim())).toMatchObject({
       kind: 'split', moved: true, ledger: 'old', area: 'old', parts: ['a'], defects: 1, usd: 0, retired: true,
       moves: [{ to: 'a', files: ['a/x.ts'], fileLines: { 'a/x.ts': 1 }, defects: [{ from: 'D1', to: 'D1' }] }],
-      why: { at: commit, commits: 0, before: [{ id: 'a', files: 1, lines: 1 }], after: [{ id: 'a', files: 1, lines: 1 }], added: [], removed: [] },
+      cause: { at: commit, commits: 0, before: [{ id: 'a', files: 1, lines: 1 }], after: [{ id: 'a', files: 1, lines: 1 }], added: [], removed: [] },
     });
     expect(await carryPendingIn(cfg, root)).toEqual({ carried: [], skipped: [] });
   });

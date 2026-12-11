@@ -125,7 +125,7 @@ export const carryMovesOf = (d, linesOf = null) => d.to.map((r) => {
 
 /** `moveWhyOf`'s answer, or none where reading it fails: a History line's account never stops a carry or a split. */
 export const moveWhyOrNone = (...args) => {
-  try { return { why: moveWhyOf(...args) }; } catch { return {}; }
+  try { return { cause: moveWhyOf(...args) }; } catch { return {}; }
 };
 
 /** The fix queue after donor `d` (`carryPlanOf`'s) carries: its place goes to the receivers taking an open defect, after

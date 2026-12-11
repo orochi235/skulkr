@@ -38,7 +38,7 @@ type WhyAsk = (row: { area: string; commit: string; when: string; files: readonl
 function useWhy(row: ScourHistoryRow, whyOf: WhyAsk | null): MoveWhy | null {
   const area = row.area ?? row.ledger;
   const when = row.ended ?? row.started;
-  const url = row.why || !whyOf || !area || !row.commit || !when ? null
+  const url = row.cause || !whyOf || !area || !row.commit || !when ? null
     : whyOf({ area, commit: row.commit, when, files: (row.moves ?? []).flatMap((m) => m.files ?? []) });
   const [answer, setAnswer] = useState<{ url: string; why: MoveWhy } | null>(null);
   useEffect(() => {
@@ -51,7 +51,7 @@ function useWhy(row: ScourHistoryRow, whyOf: WhyAsk | null): MoveWhy | null {
       .catch(() => {});
     return () => { live = false; };
   }, [url]);
-  return row.why ?? (answer?.url === url ? answer.why : null);
+  return row.cause ?? (answer?.url === url ? answer.why : null);
 }
 
 /** `SplitDetail` for `row`, its parts' standing ledgers asked for whole by `urlOf` for their defects' claims, and its why
@@ -63,7 +63,7 @@ export function SplitPick({ row, listed, urlOf, whyOf, onPick, onPickDefect }: {
   const ids = useMemo(() => (row.parts ?? []).filter((p) => listed.some((x) => x.id === p)), [row, listed]);
   const whole = useWholeLedgers(urlOf, ids, listed) ?? [];
   const why = useWhy(row, whyOf);
-  return <SplitDetail row={why && !row.why ? { ...row, why } : row} ledgers={whole} onPick={onPick} onPickDefect={onPickDefect} />;
+  return <SplitDetail row={why && !row.cause ? { ...row, cause: why } : row} ledgers={whole} onPick={onPick} onPickDefect={onPickDefect} />;
 }
 
 /**
@@ -102,7 +102,7 @@ export function SplitDetail({ row, ledgers, onPick, onPickDefect }: {
         </p>
       </header>
       <div className={`${l.scroll} ${s.moves}`}>
-        {row.why ? <SplitWhy why={row.why} from={row.commit} onPick={onPick} />
+        {row.cause ? <SplitWhy why={row.cause} from={row.commit} onPick={onPick} />
           : <p className={s.rule}>This line did not record why it moved.{row.commit && <> The donor's ledger was at <code>{row.commit.slice(0, 10)}</code>.</>}</p>}
         {moves.map((m) => <MoveTo key={m.to} move={m} carry={row.moved === true} ledger={ledgers.find((x) => x.id === m.to) ?? null} onPick={onPick} onPickDefect={onPickDefect} />)}
       </div>

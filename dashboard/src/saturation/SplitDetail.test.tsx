@@ -12,7 +12,7 @@ const carry = {
   defects: 1, retired: false, started: '2026-12-08T00:20:44Z', ended: '2026-12-08T00:20:45Z', usd: 0,
   moves: [{ to: 'svg.smil', files: ['packages/svg/src/smil.ts'], fileLines: { 'packages/svg/src/smil.ts': 1234 }, defects: [{ from: 'D3', to: 'D9' }] }],
   by: 'the delve cut, before delving svg.smil',
-  why: {
+  cause: {
     at: '9f00aa11bb22cc33dd44', rule: { by: 'imports', maxFiles: 10, maxLines: 1000, tolerance: 1.25 }, commits: 3,
     listed: [{ sha: 'abc1234567890', subject: 'move begin offsets into smil' }],
     before: [{ id: 'svg.paintServers', files: 5, lines: 900 }, { id: 'svg.smil', files: 3, lines: 400 }],

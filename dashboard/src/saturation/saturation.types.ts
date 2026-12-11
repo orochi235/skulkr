@@ -279,7 +279,7 @@ export interface SplitMove {
   readonly defects: readonly { readonly from: string; readonly to: string }[];
 }
 
-/** An area's size in a split's or carry's `why`. */
+/** An area's size in a split's or carry's `cause`. */
 export interface SizedArea { readonly id: string; readonly files: number; readonly lines: number }
 
 /** The rule that cut the areas: a rename, a parent's subarea target, or the partition's caps (`imports` groups a
@@ -319,7 +319,8 @@ export interface ScourHistoryRow {
   readonly movesDerived?: boolean;
   /** What started a split or carry: the delve cut, an area's first ledger, a command. */
   readonly by?: string;
-  readonly why?: MoveWhy;
+  /** Why it moved what it did; a delve's `why` is its stop reason. */
+  readonly cause?: MoveWhy;
   /** Whether the parent or donor gave up its ledger, set aside; absent where an old line cannot tell. */
   readonly retired?: boolean;
   /** A fix run that was a spot fix (docs/scour.md "Spot fixes"). */

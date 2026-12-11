@@ -352,7 +352,7 @@ weasel cutover.
     would have moved). Total fix spend unchanged ($1,679.74).
   - a guided session's `scour drive <area> ask Dn "…"` recording that defect's verdict as `question` where no commit
     names it, rather than `not fixed` (docs/scour.md "Guided fix runs", Mike, 2026-12-10).
-  - a split's or carry's History line recording `by`, what started it, `why`, the cut and the areas it regrouped, and
+  - a split's or carry's History line recording `by`, what started it, `cause`, the cut and the areas it regrouped, and
     each moved file's lines, the split's part's files too; an older line's lines read from git and its why from `scour
     why` (docs/scour.md "Subareas", Mike, 2026-12-11).
   Everything else stays at parity.

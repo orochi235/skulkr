@@ -532,7 +532,7 @@ Each split appends a `kind: 'split'` line to `history.jsonl`, and History shows 
 these lines is read back from its parts' ledgers, which name their parent and its commit (`carried`), and is dated
 by when its first part's ledger directory was made (`src/scourSplitHistory.mjs`). A line also records its `moves`:
 each part's defects as numbered in the parent and in the part, and the files that moved with each one's lines. It
-records `by`, what started it (the delve cut, an area's first ledger, `scour carry`, the split cut), and `why`
+records `by`, what started it (the delve cut, an area's first ledger, `scour carry`, the split cut), and `cause`
 (`src/scourMoveWhy.mjs`): the commit the areas were cut at, the rule that cut them, the commits that changed their files
 since the donor's ledger, and the areas that traded files with the donor's before and after, with their files and lines.
 Clicking the row shows all of it in the detail panel (`SplitDetail`), with each defect's claim. An older line's moves
