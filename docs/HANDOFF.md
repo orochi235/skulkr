@@ -12,16 +12,18 @@ in this checkout: stage by file, never a directory.
 
 ## Six drives (2026-12-10 ~22:45, kouhai t-1128 #six-drives-dec10-night)
 
-Mike: "do 6 more drives" (supersedes the five queued after the 21:59 rulings, which were never opened). The fix queue
-held ~100 open over 50 small areas, so six hand-picked groups cover all of it, opened with `group.sh`, two fixers at once,
-"How a round runs" below: 762 ui (part7, Slider.hooks/readouts, ui.part2_1, ui-input, ui-logic, ui-canvas.panels,
-cursor) and 763 prefs/labkit (prefs-editor, its panes, prefs-schema.kinds, labkit.controls.fields, lab.page, undo, clock)
-fixing. Still to open: devtools.views.dispatch/registry/state core.canvas.reach core.debug routing
-routing.interactions.dispatcher.gestures modes editor.hooks; renderer.text renderer.shaders.programs
-renderer.testing.parity renderer.testing_2 pdf.objects pdf.resources export svg.paintServers diagram-formats.dot
-text.measure; dither brush paint.color editing.booleans editing.presets p-touch loupe minimap.canvas minimap.view
-geom.paths.transform; registry simulation react.testing apps.draw.src.dev.toolkit apps.draw.src.document
-animator.engine.codec. Settle t-1128 when the sixth lands.
+Mike: "do 6 more drives". Six hand-picked hybrid groups over the whole fix queue, all fixed and landing (logs in this
+session's `$CLAUDE_JOB_DIR/tmp/land/land-<N>.log`; done at a `land: main` line, the `land: <branch> … onto main` lines
+come first and are only the plan): 762 ui, 763 prefs/labkit, 764 devtools/core/routing/modes, 765 renderer/pdf/export,
+766 paint/geom, 767 registry/simulation/rest. Settle t-1128 once all six are on weasel `main`. Questions recorded with
+`ask` for Mike: part7 D2 and D13, ui.part2_1 D1, prefs-schema.kinds D8, labkit.lab.page D6, modes D3 and D4,
+editor.hooks D1, animator.engine.codec D5, apps.draw.src.dev.toolkit D15; fixers' own calls in weasel `docs/unruled.md`.
+
+The dashboard serves weasel's built `dist` (alpo vite link), which landings never rebuild: the Tree's Cmd-click fold-all
+(weasel 8679283e29) never showed until every dist was rebuilt on the fleet (`onto do --kind build … -- sh -c 'npm run
+build && tar czf .onto-dists/dists.tgz packages/*/dist'`, untarred into `~/src/weasel`) and the dashboard restarted. alpo's
+`serve: source` fails on weasel (its src imports through `core/…` aliases). Asked Mike (kouhai q-1129) whether the
+dashboard should warn when a linked package's src is newer than its dist.
 
 ## Twelve drives (2026-12-10 ~20:00, kouhai t-1124 #twelve-drives-dec10)
 
