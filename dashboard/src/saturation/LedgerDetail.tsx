@@ -137,8 +137,10 @@ export type DefectPick = { area: string; id: string; n: number };
 /** One ledger: how far its reviews got, and its distinct defects; `picked`, a tile clicked on its chart or elsewhere,
  *  is the defect whose row it scrolls to and marks; `places`, its queue places, beside its title; `actions`, controls at
  *  the title row's end. */
-export function LedgerDetail({ ledger, picked: pick, onPickDefect, places = null, actions = null, history = [], ledgers = [], ejected = NO_EJECTIONS }: {
+export function LedgerDetail({ ledger, picked: pick, onPickDefect, places = null, actions = null, tag = null, history = [], ledgers = [], ejected = NO_EJECTIONS }: {
   ledger: SaturationLedger; picked: DefectPick | null; onPickDefect: (area: string, id: string) => void; places?: ReactNode; actions?: ReactNode;
+  /** Shown beside the title: the area's saturation (`SaturationTag`). */
+  tag?: ReactNode;
   history?: readonly ScourHistoryRow[];
   /** Every ledger, for a picked cycle whose delves read one a fresh delve has since set aside. */
   ledgers?: readonly SaturationLedger[];
@@ -181,7 +183,7 @@ export function LedgerDetail({ ledger, picked: pick, onPickDefect, places = null
   return (
     <section className={s.detail} aria-label={`${ledger.area}'s defects`}>
       <header className={s.head} {...hostEvents}>
-        <div className={`${s.titleRow} ${s.summaryTitle}`}><h2 className={s.title}><AreaName id={ledger.id} /></h2>{places}<DelveAbout ledger={ledger} picks /><span className={s.end}><CyclePicker options={cycleOptions} value={cycle} onChange={setCycle} />{actions}</span></div>
+        <div className={`${s.titleRow} ${s.summaryTitle}`}><h2 className={s.title}><AreaName id={ledger.id} /></h2>{tag}{places}<DelveAbout ledger={ledger} picks /><span className={s.end}><CyclePicker options={cycleOptions} value={cycle} onChange={setCycle} />{actions}</span></div>
         <div className={s.summary}>
           <LedgerHero ledger={ledger} delvePasses={liveDelvePassesOf(ledger, history)} />
           <LedgerFacts ledger={ledger} />

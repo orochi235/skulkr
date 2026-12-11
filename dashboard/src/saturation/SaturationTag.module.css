@@ -1,0 +1,15 @@
+.tag {
+  flex: none;
+  padding: 1px var(--wzl-space-2);
+  border-radius: var(--wzl-radius-sm, 3px);
+  font-size: var(--wzl-font-size-sm);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  background: var(--wzl-bg-muted);
+}
+
+/* Filled with the ramp's color, its text black or white by that color's lightness. */
+.tag[data-tinted] {
+  background: var(--ramp-color);
+  color: oklch(from var(--ramp-color) clamp(0, (0.62 - l) * 1000, 1) 0 0);
+}
