@@ -117,11 +117,12 @@ export const framePadOf = (depth: number) => (depth === 0
 const titledAt = (b: Box, depth: number) => (depth === 0 ? b.width > 40 && b.height > 40 : b.width > 40 && b.height > 36);
 
 /** Every frame the areas' paths make and every area as one cell, nested, in a `width` × `height` box, each sized by its
- *  `size`, else its files. */
+ *  `size`, else its files; `right` pixels kept clear at the right edge, where a raised cell's lid leans out. */
 export function layoutMap(
   areas: readonly TreeArea[],
   width: number,
   height: number,
+  right = 0,
 ): { frames: MapFrame[]; cells: MapCell[] } {
   const frames: MapFrame[] = [];
   const cells: MapCell[] = [];
@@ -141,7 +142,7 @@ export function layoutMap(
       place(node.children, { x: frame.x, y: frame.y + top, width: frame.width, height: frame.height - top - pad }, depth + 1, node.name);
     }
   };
-  place(areaTree(areas), inset({ x: 0, y: 0, width, height }, MAP_PADDING.outer), 0, null);
+  place(areaTree(areas), inset({ x: 0, y: 0, width: Math.max(0, width - right), height }, MAP_PADDING.outer), 0, null);
   return { frames, cells };
 }
 

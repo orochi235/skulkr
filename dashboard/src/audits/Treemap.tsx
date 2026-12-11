@@ -7,6 +7,7 @@ import { watchResize } from '@weasel-js/react';
 import * as presets from '@weasel-js/editing/presets';
 import { auditNodeSpecs, flashRecut, syncAuditScene, type AuditPalette, type AuditScene } from './auditScene';
 import { layoutMap } from './mapLayout';
+import { riseOffsetOf } from './auditPainter';
 import { MapArrow, pointedBoxIn } from './MapArrow';
 import { useSharedBreath } from './breath';
 import { heatScaleOf, type HeatScale } from './areaData';
@@ -157,7 +158,9 @@ export function Treemap({ scene, selection, areas, palette, phases, estimates, o
     ...palette, depth: metricStopsFor(colorBy === 'left' ? null : scheme, colorBy === 'left' ? palette.depth : thermal ?? palette.depth, invert),
   }), [colorBy, palette, scheme, thermal, invert]);
   const metric = HEAT_METRIC_SPECS[colorBy];
-  const layout = useMemo(() => layoutMap(areas, size.width, size.height), [areas, size]);
+  // Room for the tallest cell's lid, which leans out past the right edge.
+  const leanRight = useMemo(() => (rises ? Math.ceil(riseOffsetOf(Math.max(0, ...rises.values())).dx) : 0), [rises]);
+  const layout = useMemo(() => layoutMap(areas, size.width, size.height, leanRight), [areas, size, leanRight]);
   const pointedBox = useMemo(() => pointedBoxIn(layout, rises, pointAt?.id ?? null), [layout, rises, pointAt]);
   useLayoutEffect(() => {
     // The area an arrow points at glows in the arrow's color, not the live one.
