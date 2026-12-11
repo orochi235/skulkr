@@ -3,19 +3,29 @@
  * recorded one, a row read back from its parts' ledgers, which carry their parent's id and commit (`carried`).
  */
 
+const numberOf = (id) => Number(String(id).slice(1)) || 0;
+
 /**
  * What split or carry `row` moved into each of its parts, read back from `ledgers` for a line recorded before lines
  * carried it: each part's defects carried from the row's area at its commit, and for a carry, the files of the donor's
  * ledger the part's own ledger lists (none where that ledger predates the carry). Whether the donor retired is known
  * where its ledger at that commit still stands (kept) or only its set-aside one does (retired).
+ * Several carries from one donor ledger share its commit: `taken` counts, by part, the defects earlier ones took, and a
+ * one-part row takes its `defects` next, since each carry numbers its defects after the receiver's highest. A row of
+ * several parts, whose split among them the line does not say, takes all that are left.
  */
-export const movesOf = (row, ledgers) => {
+export const movesOf = (row, ledgers, taken = new Map()) => {
   const donor = ledgers.find(([, l]) => l.area === row.area && l.commit === row.commit)?.[1];
   const donorFiles = new Set(donor?.files ?? []);
-  const moves = (row.parts ?? []).map((part) => {
-    const defects = ledgers.filter(([, l]) => l.area === part).flatMap(([, l]) => l.defects
+  const parts = row.parts ?? [];
+  const moves = parts.map((part) => {
+    const all = ledgers.filter(([, l]) => l.area === part).flatMap(([, l]) => l.defects
       .filter((d) => d.carried?.area === row.area && d.carried.commit === row.commit)
-      .map((d) => ({ from: d.carried.id, to: d.id })));
+      .map((d) => ({ from: d.carried.id, to: d.id })))
+      .sort((a, b) => numberOf(a.to) - numberOf(b.to));
+    const skip = taken.get(part) ?? 0;
+    const defects = all.slice(skip, parts.length === 1 && row.defects !== undefined ? skip + row.defects : undefined);
+    taken.set(part, skip + defects.length);
     const own = ledgers.find(([id, l]) => id === part && l.area === part)?.[1];
     const files = row.moved ? (own?.files ?? []).filter((f) => donorFiles.has(f)) : [];
     return { to: part, ...(files.length ? { files } : {}), defects };
@@ -50,6 +60,13 @@ export const splitHistoryOf = (ledgers, recorded, bornAt) => {
     if (born && (!row.started || born < row.started)) row.started = row.ended = born;
     derived.set(key, row);
   }
-  return [...splits, ...[...derived.values()].map((r) => ({ ...r, parts: r.parts.sort() }))]
-    .map((r) => (r.moves ? r : { ...r, ...movesOf(r, ledgers), movesDerived: true }));
+  const rows = [...splits, ...[...derived.values()].map((r) => ({ ...r, parts: r.parts.sort() }))];
+  // Read back oldest first, so each carry from one donor ledger takes the defects it numbered before the next.
+  const takenBy = new Map();
+  const read = new Map([...rows].sort((a, b) => ((a.ended ?? '') < (b.ended ?? '') ? -1 : 1)).filter((r) => !r.moves).map((r) => {
+    const key = `${r.area}@${r.commit}`;
+    if (!takenBy.has(key)) takenBy.set(key, new Map());
+    return [r, { ...r, ...movesOf(r, ledgers, takenBy.get(key)), movesDerived: true }];
+  }));
+  return rows.map((r) => read.get(r) ?? r);
 };

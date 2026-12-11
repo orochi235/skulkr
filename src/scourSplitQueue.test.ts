@@ -32,6 +32,14 @@ describe('the split queue', () => {
     expect(row).toMatchObject({ retired: false, movesDerived: true, moves: [{ to: 'a', files: ['a/x.ts'], defects: [{ from: 'D2', to: 'D4' }] }] });
   });
 
+  it('hands two carries from one donor ledger the defects each numbered, in order', () => {
+    const carried = (id: string, from: string) => ({ id, carried: { area: 'old', commit: 'c1', id: from } });
+    const ledgers = [['a', { area: 'a', commit: 'c0', files: [], defects: [carried('D12', 'D7'), carried('D10', 'D1'), carried('D11', 'D3')] }]] as [string, object][];
+    const line = (defects: number, ended: string) => ({ kind: 'split', moved: true, area: 'old', commit: 'c1', parts: ['a'], defects, ended });
+    const rows = splitHistoryOf(ledgers, [line(1, '2026-12-08'), line(2, '2026-12-07')], () => null);
+    expect(rows.map((r: any) => r.moves[0].defects.map((d: any) => d.to))).toEqual([['D12'], ['D10', 'D11']]);
+  });
+
   it('draws the cut under the rows above it, at the top when there are none', () => {
     const rows = [{ area: 'a', parts: ['a_1', 'a_2'], open: 3, held: null, run: true }, { area: 'b', parts: ['b_1'], open: 0, held: 'fix' }];
     const lines = splitQueueLines(rows);
