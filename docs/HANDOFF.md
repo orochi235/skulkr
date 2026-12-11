@@ -10,20 +10,18 @@ On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. **First, from `~/sr
 Commit each verified change on `main` without asking (Mike, 2026-11-27). Other sessions (skulkr-ba, skulkr-af) work
 in this checkout: stage by file, never a directory.
 
-## Six drives (2026-12-10 ~22:45, kouhai t-1128 #six-drives-dec10-night)
+## Six drives (2026-12-10/11, kouhai t-1128 settled): all landed
 
-Mike: "do 6 more drives". Six hand-picked hybrid groups over the whole fix queue, all fixed and landing (logs in this
-session's `$CLAUDE_JOB_DIR/tmp/land/land-<N>.log`; done at a `land: main` line, the `land: <branch> … onto main` lines
-come first and are only the plan): 762 ui, 763 prefs/labkit, 764 devtools/core/routing/modes, 765 renderer/pdf/export,
-766 paint/geom, 767 registry/simulation/rest. Settle t-1128 once all six are on weasel `main`. Questions recorded with
-`ask` for Mike: part7 D2 and D13, ui.part2_1 D1, prefs-schema.kinds D8, labkit.lab.page D6, modes D3 and D4,
-editor.hooks D1, animator.engine.codec D5, apps.draw.src.dev.toolkit D15; fixers' own calls in weasel `docs/unruled.md`.
+All six on weasel `main` (762-767, last at d4d995f812). Questions recorded with `ask` for Mike: part7 D2 and D13,
+ui.part2_1 D1, prefs-schema.kinds D8, labkit.lab.page D6, modes D3 and D4, editor.hooks D1, animator.engine.codec D5,
+apps.draw.src.dev.toolkit D15; fixers' own calls in weasel `docs/unruled.md`.
 
-The dashboard serves weasel's built `dist` (alpo vite link), which landings never rebuild: the Tree's Cmd-click fold-all
-(weasel 8679283e29) never showed until every dist was rebuilt on the fleet (`onto do --kind build … -- sh -c 'npm run
-build && tar czf .onto-dists/dists.tgz packages/*/dist'`, untarred into `~/src/weasel`) and the dashboard restarted. alpo's
-`serve: source` fails on weasel (its src imports through `core/…` aliases). Asked Mike (kouhai q-1129) whether the
-dashboard should warn when a linked package's src is newer than its dist.
+The dashboard serves weasel's built `dist` (alpo vite link), which landings never rebuild, so a weasel change reaches it
+only after a rebuild: `onto do --kind build … -- sh -c 'npm run build && mkdir -p .onto-dists && tar czf
+.onto-dists/dists.tgz packages/*/dist'` from `~/src/weasel` with `--out .onto-dists --to <dir>`, untar into
+`~/src/weasel`, then `emilia restart dashboard`. alpo's `serve: source` fails on weasel (its src imports through
+`core/…` aliases). Asked Mike (kouhai q-1129) whether the dashboard should warn when a linked package's src is newer
+than its dist.
 
 ## Twelve drives (2026-12-10 ~20:00, kouhai t-1124 #twelve-drives-dec10)
 
