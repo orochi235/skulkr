@@ -4,6 +4,7 @@
 
 .head { composes: head from './ScourQueue.module.css'; }
 .title { composes: title from './ScourQueue.module.css'; }
+.glyph { flex: none; color: var(--wzl-fg-muted); }
 .count { composes: count from './ScourQueue.module.css'; }
 .empty { composes: empty from './ScourQueue.module.css'; }
 .scroll { composes: scroll from './ScourQueue.module.css'; }

@@ -11,6 +11,8 @@ import { GuidedRuns } from './GuidedRuns';
 import { Pick } from './PickRow';
 import { AreaName } from './areaNames';
 import { RunTag } from './RunTag';
+import { Icon } from '@weasel-js/ui/components/Icon';
+import { icon } from '@dash/icons.gen';
 import s from './LandingPanel.module.css';
 import { LANDING_STAGES } from './landingStages';
 import { StageBadge } from './StageBadge';
@@ -118,7 +120,7 @@ export function LandingPanel({ landings, waiting, guided = { runs: [], stale: []
 }) {
   return (
     <section className={s.pane} aria-label="Landing">
-      <header className={s.head}><h2 className={s.title}>Landing</h2><span className={s.count}>{waiting.length.toLocaleString()} waiting</span></header>
+      <header className={s.head}><Icon name={icon('ui:landing')} size={14} className={s.glyph} /><h2 className={s.title}>Landing</h2><span className={s.count}>{waiting.length.toLocaleString()} waiting</span></header>
       <div className={s.scroll}>
         {spot && <SpotLanding batch={spot.batch} card={spot.card} stamp={stamp} onPickDefect={onPickDefect} />}
         {landings.length === 0 && !spot && <p className={s.empty}>No batch landing now.</p>}

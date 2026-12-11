@@ -26,10 +26,13 @@
   padding-inline: var(--wzl-space-2);
 }
 
+/* Every panel strip's title, set in caps as weasel's SidebarPanel sets its own. */
 .title {
   margin: 0;
   font-size: var(--wzl-font-size-sm);
   font-weight: var(--wzl-font-weight-bold);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
 .count {
