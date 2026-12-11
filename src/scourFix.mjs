@@ -6,6 +6,7 @@
  * lands that branch on `main` (`scourLand.mjs`), or with `--ready` leaves it for the repository's own batching.
  * The registry closes the defects a fix run fixed from its landed fix records (`registryFixes.mjs`).
  */
+import { requireUnsandboxed } from './agentSandbox.mjs';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fixInto } from './area.mjs';
@@ -129,6 +130,7 @@ const branchWith = (root, branch, commit, mbox) => {
  * Answers the run's record.
  */
 export const scourFix = async (cfg, runner, root, id, args, say) => {
+  requireUnsandboxed(runner, `scour fix ${id}`);
   if (!args.spot) return fixArea(cfg, runner, root, id, args, say);
   if (args.defects === undefined || defectIdsOf(args.defects).length !== 1) throw new Error('--spot fixes one defect: give --defects D<n>');
   try {

@@ -25,6 +25,7 @@
  *   skulkr scour name [<area> <name> | <area> --clear | --file <path>]
  *   skulkr scour experiment <area> [<name> [--from-pass N] | --clear]
  */
+import { requireUnsandboxed } from './agentSandbox.mjs';
 import { experimentCommand, requireExperimentJob, tagExperiment, tagFixRunFor } from './scourExperiment.mjs';
 import { accountLabelFor, configDir } from './account.mjs';
 import { unknownFlagError } from './cliFlags.mjs';
@@ -142,6 +143,7 @@ const spentOn = (ledger) => ledger.occasions.reduce((sum, o) => sum + (o.costUsd
  * `args.usd` caps what this call spends; `args.onHalt` hears that it was canceled (`scourHalt.mjs`). Answers the ledger.
  */
 export const saturateArea = async (cfg, runner, root, id, args, tell) => {
+  requireUnsandboxed(runner, `saturate ${id}`);
   requireSources(cfg, args.sources);
   requireAreaFilesAt(cfg, root, id);
   // The going rate moves as passes land, so the rule is priced again before each use. `--force` with `--passes` runs

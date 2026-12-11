@@ -206,6 +206,7 @@ export const createLocalRunner = (cfg, { graceMs } = {}) => {
     return out;
   };
   return {
+    onThisMachine: true,
     run: async (job, { cwd, log }) => {
       pruneJobs(jobsDir);
       const file = `${Date.now()}-${process.pid}-${job.task.replace(/[^\w.-]+/g, '_')}.json`;
