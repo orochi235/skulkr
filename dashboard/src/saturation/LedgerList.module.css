@@ -71,14 +71,14 @@
   composes: numeric from '@weasel-js/theme/numeric.module.css';
   display: inline-block;
   margin-inline-start: 0.4em;
-  padding: 0 0.4em;
+  padding: 0 0.25em;
   border-radius: 3px;
   background: color-mix(in srgb, var(--wzl-fg) 55%, var(--wzl-surface));
   color: var(--wzl-surface);
   font-size: var(--figure-size);
   /* Not the theme's bold token, which is 400 in this face. */
   font-weight: 700;
-  line-height: 1.35;
+  line-height: 1.15;
 }
 
 /* A row with no rows beneath it: an area itself. */
