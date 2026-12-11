@@ -1,0 +1,35 @@
+/* Weasel's Tooltip places it; this only dresses it. The attribute selector outranks the kit's own one-class rule. */
+.callout[role='tooltip'] {
+  --wzl-border: var(--wzl-border-strong);
+  padding: var(--wzl-space-3) var(--wzl-space-5);
+  border-radius: var(--wzl-radius-md);
+  font-size: var(--wzl-font-size-sm);
+  line-height: normal;
+  pointer-events: none;
+}
+
+.head { color: var(--wzl-fg-muted); margin-block-end: var(--wzl-space-2); }
+
+.table { border-collapse: collapse; }
+.table th { font-weight: 400; text-align: start; padding-inline-end: var(--wzl-space-4); white-space: nowrap; }
+.table td { padding-block: 1px; }
+
+.num {
+  composes: numeric from '@weasel-js/theme/numeric.module.css';
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+  padding-inline-end: var(--wzl-space-4);
+}
+
+.stop { color: var(--wzl-fg-muted); white-space: nowrap; }
+
+.swatch {
+  display: inline-block;
+  width: 10px;
+  height: 2px;
+  margin-inline-end: var(--wzl-space-2);
+  vertical-align: middle;
+  background: var(--gate);
+}
+
+.swatch.watch { height: 0; background: none; border-top: 2px dotted var(--gate); }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { render } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { fixMarksOf, GateChart, gatesOf } from './GateChart';
 import type { SaturationLedger, SaturationPass } from './saturation.types';
 
@@ -14,22 +14,23 @@ const ledger = (lines: number | null, passes: SaturationPass[]) => ({
 
 describe('gatesOf', () => {
   it('reads each gate as its figure over its threshold, under 1 where it stops the delve', () => {
-    const p = pass(6, { unseenPerKloc: 0.5, unseen: 3, nextNew: 0.4, nextUsd: 4 });
-    expect(gatesOf(ledger(800, [p])).map((g) => [g.key, g.ratioOf(p)])).toEqual([['unseen', 0.5], ['nextNew', 2], ['price', 0.5]]);
+    const p = pass(6, { unseenPerKloc: 0.5, unseen: 3, nextNew: 0.4, nextUsd: 4, nextYield: 0.5 });
+    expect(gatesOf(ledger(800, [p])).map((g) => [g.key, g.ratioOf(p)])).toEqual([['unseen', 0.5], ['nextNew', 2], ['price', 0.5], ['yield', 0.5]]);
+    expect(gatesOf(ledger(800, [p])).filter((g) => g.watch).map((g) => g.key)).toEqual(['yield']);
   });
   it('holds unseen defects to one where the lines are not known, and skips a gate with no figure', () => {
     const p = pass(2, { unseen: 3 });
     const gates = gatesOf(ledger(null, [p]));
-    expect(gates[0]!.label).toBe('unseen');
-    expect(gates.map((g) => g.ratioOf(p))).toEqual([3, null, null]);
+    expect(gates[0]!.tip).toBe('Unseen defects, over 1');
+    expect(gates.map((g) => g.ratioOf(p))).toEqual([3, null, null, null]);
   });
 });
 
 describe('GateChart', () => {
-  it('draws a line per gate from pass 2, and nothing for one pass', () => {
-    const passes = [pass(1, {}), pass(2, { unseen: 2, nextNew: 0.5, nextUsd: 1 }), pass(3, { unseen: 1, nextNew: 0.3, nextUsd: 1.5 })];
+  it('draws a line per gate and the watched next yield from pass 2, and nothing for one pass', () => {
+    const passes = [pass(1, {}), pass(2, { unseen: 2, nextNew: 0.5, nextUsd: 1, nextYield: 2 }), pass(3, { unseen: 1, nextNew: 0.3, nextUsd: 1.5, nextYield: 1 })];
     const { container } = render(<GateChart ledger={ledger(null, passes)} />);
-    expect([...container.querySelectorAll('polyline')].map((p) => p.getAttribute('points')!.split(' ').length)).toEqual([2, 2, 2]);
+    expect([...container.querySelectorAll('polyline')].map((p) => p.getAttribute('points')!.split(' ').length)).toEqual([2, 2, 2, 2]);
     expect(render(<GateChart ledger={ledger(null, [pass(1, {})])} />).container.innerHTML).toBe('');
   });
 
@@ -49,5 +50,16 @@ describe('GateChart', () => {
     const fixX = container.querySelector('line title')!.parentElement!.getAttribute('x1');
     const lastTick = [...container.querySelectorAll('text')].findLast((t) => t.textContent === '4')!;
     expect(fixX).toBe(lastTick.getAttribute('x'));
+  });
+
+  it('calls out every gate at the pass nearest the pointer, beside its threshold, and drops it on leaving', () => {
+    const passes = [pass(2, { unseen: 2, nextNew: 0.5, nextUsd: 1, nextYield: 1.25 }), pass(3, { unseen: 1, nextNew: 0.3, nextUsd: 1.5, nextYield: 0.5 })];
+    const { container } = render(<GateChart ledger={ledger(null, passes)} />);
+    const svg = container.querySelector('svg')!;
+    fireEvent.pointerMove(svg, { clientX: 0 });
+    const rows = [...screen.getByRole('tooltip').querySelectorAll('tr')].map((r) => [...r.children].map((c) => c.textContent));
+    expect(rows).toEqual([['unseen', '2.0', 'under 1'], ['new', '50.0%', 'under 20%'], ['price', '$1.00', 'over $2.00'], ['yield', '1.25', 'under 1']]);
+    fireEvent.pointerLeave(svg);
+    expect(screen.queryByRole('tooltip')).toBeNull();
   });
 });
