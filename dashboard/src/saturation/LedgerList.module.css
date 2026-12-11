@@ -27,7 +27,7 @@
   position: sticky;
   top: 0;
   z-index: 1;
-  background: color-mix(in srgb, var(--wzl-surface) 80%, transparent);
+  background: var(--wzl-surface);
   display: flex;
   justify-content: space-between;
   padding: var(--wzl-space-2) var(--wzl-space-2) var(--wzl-space-3);

@@ -130,7 +130,7 @@
   padding-inline: var(--wzl-space-4);
   font-size: var(--wzl-font-size-sm);
   color: var(--wzl-fg-muted);
-  background: color-mix(in srgb, var(--wzl-surface) 80%, transparent);
+  background: var(--wzl-surface);
 }
 
 .num {
