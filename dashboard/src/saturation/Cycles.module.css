@@ -21,6 +21,8 @@
 /* Room at both ends, so a row's highlight stands clear of its text; a highlight rounds its ends. */
 .grid th:first-child { padding-inline-start: var(--wzl-space-3); text-align: start; }
 .grid :is(th, td):last-child { padding-inline-end: var(--wzl-space-3); }
+/* Every body cell's fill sits 1px in from its row's edges, behind transparent borders the line height gives back. */
+.grid tbody :is(th, td) { border-block: 1px solid transparent; background-clip: padding-box; line-height: calc(1.45em - 2px); }
 .grid tbody tr > :first-child { border-start-start-radius: var(--wzl-radius-sm); border-end-start-radius: var(--wzl-radius-sm); }
 .grid tbody tr > :last-child { border-start-end-radius: var(--wzl-radius-sm); border-end-end-radius: var(--wzl-radius-sm); }
 
@@ -44,18 +46,25 @@
 .pickable { cursor: pointer; }
 
 .pickable:hover td,
-.pickable:hover th { background: var(--wzl-surface-hover, color-mix(in srgb, var(--wzl-fg) 6%, transparent)); }
+.pickable:hover th { background-color: var(--wzl-surface-hover, color-mix(in srgb, var(--wzl-fg) 6%, transparent)); }
 
 .picked td,
-.picked th { background: color-mix(in srgb, var(--wzl-accent) 14%, transparent); }
+.picked th { background-color: color-mix(in srgb, var(--wzl-accent) 14%, transparent); }
 
-/* Painted 1px in from the row's edges, so the fill sits clear of the box without moving the text. */
-.grid .live > :is(td, th) {
-  background: linear-gradient(var(--wzl-secondary) 0 0) center / 100% calc(100% - 2px) no-repeat;
-  color: var(--wzl-fg-inverse);
+/* The ends' borders too, for the live fill alone; the text keeps its place and the inner corners keep the radius. */
+.grid .live > :is(td, th) { background-color: var(--wzl-secondary); color: var(--wzl-fg-inverse); }
+.grid tbody .live > :first-child {
+  border-inline-start: 1px solid transparent;
+  padding-inline-start: calc(var(--wzl-space-3) - 1px);
+  border-start-start-radius: calc(var(--wzl-radius-sm) + 1px);
+  border-end-start-radius: calc(var(--wzl-radius-sm) + 1px);
 }
-.grid .live > :is(td, th):first-child { background-size: calc(100% - 1px) calc(100% - 2px); background-position: right center; }
-.grid .live > :is(td, th):last-child { background-size: calc(100% - 1px) calc(100% - 2px); background-position: left center; }
+.grid tbody .live > :last-child {
+  border-inline-end: 1px solid transparent;
+  padding-inline-end: calc(var(--wzl-space-3) - 1px);
+  border-start-end-radius: calc(var(--wzl-radius-sm) + 1px);
+  border-end-end-radius: calc(var(--wzl-radius-sm) + 1px);
+}
 
 .pick {
   padding: 0;
