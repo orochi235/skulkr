@@ -1,4 +1,5 @@
 {
+  "extends": ["./tsconfig.paths.json", "@msb235/alpo/tsconfig.json"],
   "compilerOptions": {
     "target": "ES2023",
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
@@ -15,11 +16,7 @@
     "isolatedModules": true,
     "resolveJsonModule": true,
     "allowImportingTsExtensions": true,
-    "types": ["node", "vite/client", "vitest/globals", "@testing-library/jest-dom/vitest"],
-    "paths": {
-      "@dash/*": ["./src/*"],
-      "@shared/*": ["./shared/*"]
-    }
+    "types": ["node", "vite/client", "vitest/globals", "@testing-library/jest-dom/vitest"]
   },
   "include": ["src", "server", "shared", "vite.config.ts", "vite.demo.config.ts", "vitest.config.ts"]
 }

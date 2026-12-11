@@ -1,0 +1,8 @@
+{
+  "compilerOptions": {
+    "paths": {
+      "@dash/*": ["./src/*"],
+      "@shared/*": ["./shared/*"]
+    }
+  }
+}
