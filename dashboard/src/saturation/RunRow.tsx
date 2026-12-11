@@ -112,7 +112,7 @@ export const liveStatsOf = (l: SaturationLedger, from = 1): Stat[] => {
 const mostCommonStatOf = (l: SaturationLedger, from: number): Stat => {
   const top = mostCommonOf(l, from);
   return ['most common', top ? `${top.defect.id} ×${top.seen}` : '–', undefined,
-    top ? `${top.defect.id}, reported by ${top.seen} of this delve's passes: ${top.defect.claim}` : 'The defect this delve\'s passes have reported most often.'];
+    top ? `${top.defect.id}, still open, reported by ${top.seen} of this delve's passes: ${top.defect.claim}` : 'The open defect this delve\'s passes have reported most often.'];
 };
 
 /** A live delve's median pass time this delve (`passTime.ts`), its spend in the tooltip. */
