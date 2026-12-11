@@ -51,6 +51,12 @@
 .picked td,
 .picked th { background-color: color-mix(in srgb, var(--wzl-accent) 14%, transparent); }
 
+/* Live and picked rows are highlights: a step heavier, the cells painting the fill. Weasel's `.highlightWeight`
+ * (`@weasel-js/theme/highlight.module.css`) takes this over once a theme release carries it: composes reads the
+ * installed theme, not the linked checkout. */
+.live,
+.picked { font-weight: calc(var(--wzl-highlight-from, var(--wzl-font-weight-normal)) + 100); }
+
 /* The ends' borders too, for the live fill alone; the text keeps its place and the inner corners keep the radius. */
 .grid .live > :is(td, th) { background-color: var(--wzl-secondary); color: var(--wzl-fg-inverse); }
 .grid tbody .live > :first-child {

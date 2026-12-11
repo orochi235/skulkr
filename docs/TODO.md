@@ -2,6 +2,11 @@
 
 Open work on skulkr. Each entry says when it closes.
 
+- [ ] (P3) The Cycles table's highlighted rows restate weasel's `.highlightWeight` (`Cycles.module.css`, 2026-12-11):
+  CSS `composes` resolves through `node_modules`, the published `@weasel-js/theme`, not alpo's linked checkout, and
+  the module is unreleased (weasel `ec7e787c44`). Closes when a theme release carries `highlight.module.css`, the
+  dashboard's pin takes it, and `.live`, `.picked` compose it.
+
 - [ ] (P3) `dashboard/src/saturation/served.drive723.test.tsx` fails at `main` (seen 2026-12-11, `ac50230` onward): its
   history row no longer renders the text `5 closed, 8 fixed of 13`, so `HistoryList`'s wording moved without the test.
   Closes when the test and the row agree.

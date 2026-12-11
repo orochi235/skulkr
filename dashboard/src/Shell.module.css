@@ -5,6 +5,8 @@
   font-family: var(--wzl-font-ui);
   font-size: var(--wzl-font-size);
   font-weight: var(--wzl-font-weight-light);
+  /* A highlight steps up from this weight, not the theme's normal (weasel's highlight.module.css). */
+  --wzl-highlight-from: var(--wzl-font-weight-light);
   line-height: 1.4;
   color: var(--wzl-fg);
   background: var(--wzl-surface);
