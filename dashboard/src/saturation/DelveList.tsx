@@ -59,7 +59,7 @@ export function DelveList({ queue, planned, cut, delving, ledgers, bumped, picke
     const ledger = byArea.get(id);
     return (
       <span className={`${s.area} ${s.sized}`}>
-        {bumped.includes(id) && <BumpMark />}<span className={s.name}><AreaName id={id} /></span><ExperimentMark ledger={ledger} /><StatusMarks ledger={ledger} />
+        {bumped.includes(id) && <BumpMark />}<span className={s.name}><AreaName id={id} /></span><ExperimentMark ledger={ledger} /><StatusMarks ledger={ledger} questions={ledger?.counts.questions} />
         {ledger?.lines != null && <KlocTint lines={ledger.lines} className={`${s.size} ${s.lines}`}>({klocText(ledger.lines)}k)</KlocTint>}
       </span>
     );
