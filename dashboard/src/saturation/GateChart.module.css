@@ -56,6 +56,8 @@
 
 .yield { --gate: var(--wzl-swatch-fuchsia); }
 
+.found { --gate: var(--wzl-swatch-teal); }
+
 .line { fill: none; stroke: var(--gate); stroke-width: 1.5; stroke-linejoin: round; }
 
 /* A gate the tenant switched off: still drawn, dotted and faint, since it stops nothing. */

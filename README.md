@@ -739,14 +739,19 @@ switched off (Mike, 2026-12-11): on weasel's 2,344 pairs of consecutive passes, 
 0.5–0.7 new defects found, half of those passes finding none, while passes under next new's 20% found more than those
 over it.
 
-**Stop gates.** Each gate (`unseen`, `new`, `price`, `yield`, and the spot fix pause `seen`) can be switched off, and
+**Found share.** The share of the defects an area is estimated to hold (`S / total`, Chao2's or Chapman's as above)
+that its passes have already found. It is a gate under `saturate.stopFoundShare` (0.9), shipped switched off (Mike,
+2026-12-11); the Stop gates chart draws it as the unfound share over its allowance, so it crosses 1 where the gate trips.
+It is not the map's "saturation" color, which places the next defect's price between the going rate and the limit.
+
+**Stop gates.** Each gate (`unseen`, `new`, `price`, `yield`, `found`, and the spot fix pause `seen`) can be switched off, and
 each threshold, `stopGates`, `minPasses` and `max` set, per tenant, without editing the config: `skulkr scour gates
-[--unseen N|on|off] [--new N|on|off] [--price $|Nx|on|off] [--yield N|on|off] [--seen N|on|off] [--need N] [--min N]
+[--unseen N|on|off] [--new N|on|off] [--price $|Nx|on|off] [--yield N|on|off] [--found N|on|off] [--seen N|on|off] [--need N] [--min N]
 [--max N]` prints them, or sets those named first, in `<state>/stops.json`, over the config's `saturate` keys
-(`stopsOff` lists the gates off, `['yield']` by default). The dashboard's Stop gates prefs tab sets the same file for
+(`stopsOff` lists the gates off, `['yield', 'found']` by default). The dashboard's Stop gates prefs tab sets the same file for
 the tenant shown. The config reads the file again at each use (a second at most), so a drain or delve already going
 takes a change at its next check. A gate switched off trips nothing and the stop rule asks no more gates to trip at once
-than are on; at least one of the four stays on. The Stop gates chart still draws one switched off, dotted and faint, as
+than are on; at least one of the counted gates stays on. The Stop gates chart still draws one switched off, dotted and faint, as
 `<gate> off` (2026-12-11).
 
 One gate stands apart: once a delve has found a single defect `saturate.stopSeen` times (5), it stops, even before

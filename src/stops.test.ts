@@ -48,7 +48,7 @@ describe("a tenant's stop gates", () => {
     const cfg = cfgIn();
     expect(() => setStops(cfg, { stopNextNew: 2 })).toThrow(/share/);
     expect(() => setStops(cfg, { stopFoo: 1 })).toThrow(/no stop setting/);
-    expect(() => setStops(cfg, { stopsOff: ['unseen', 'new', 'price', 'yield'] })).toThrow(/stays on/);
+    expect(() => setStops(cfg, { stopsOff: ['unseen', 'new', 'price', 'yield', 'found'] })).toThrow(/stays on/);
     writeFileSync(join(cfg.state, 'stops.json'), '{"stopGates":0,"max":12}');
     expect(stopGatesOf(cfg)).toMatchObject({ need: 1, max: 12 });
   });

@@ -39,10 +39,10 @@ const switchOf = (gate: string): TenantPref => ({
 
 const positive = (v: unknown): number | undefined => (typeof v === 'number' && v > 0 ? v : undefined);
 
-/** Each Stop gates pref: a switch and threshold per gate, the next-new chance in percent and the price as a multiple of
+/** Each Stop gates pref: a switch and threshold per gate, the next-new chance and found share in percent and the price as a multiple of
  *  the going rate (a limit set in dollars is left as the tab last showed it), then how many must trip and the passes. */
 export const GATE_PREFS: readonly TenantPref[] = [
-  ...['unseen', 'new', 'price', 'yield', 'seen'].map(switchOf),
+  ...['unseen', 'new', 'price', 'yield', 'found', 'seen'].map(switchOf),
   same('gates.unseen.at', 'unseen'),
   { key: `${PREFS_PREFIX}gates.new.at`, read: (j) => { const v = positive(j.new); return v === undefined ? undefined : Math.round(v * 100); }, write: (v) => ({ new: Number(v) / 100 }) },
   {
@@ -51,6 +51,7 @@ export const GATE_PREFS: readonly TenantPref[] = [
     write: (v) => ({ price: `${v}x` }),
   },
   same('gates.yield.at', 'yield'),
+  { key: `${PREFS_PREFIX}gates.found.at`, read: (j) => { const v = positive(j.found); return v === undefined ? undefined : Math.round(v * 100); }, write: (v) => ({ found: Number(v) / 100 }) },
   { key: `${PREFS_PREFIX}gates.seen.at`, read: (j) => positive(j.seen), write: (v) => ({ seen: v }) },
   same('gates.need', 'need'), same('gates.min', 'min'), same('gates.max', 'max'),
 ];

@@ -40,9 +40,11 @@ function gatePrefs() {
       pref.number('Over, times the going rate', 4, { min: 1, max: 12, step: 0.5, control: 'slider', unit: { scale: 1, suffix: '×' } })),
     yield: gate('Next yield', false, `Stop once the next pass is expected to find fewer new defects than this; ${tenant}.`,
       pref.number('Under, new defects', 1, { min: 0.25, max: 5, step: 0.25, control: 'slider' })),
+    found: gate('Found share', false, `Stop once this share or more of the defects the area is estimated to hold has been found; ${tenant}.`,
+      pref.number('At least', 90, { min: 50, max: 99, step: 1, control: 'slider', unit: { scale: 1, suffix: '%' } })),
     need: pref.number('Gates that must trip at once', 1, {
       description: `A delve stops once this many of the gates switched on trip together; never more than are on. ${tenant}.`,
-      min: 1, max: 4, step: 1, control: 'slider',
+      min: 1, max: 5, step: 1, control: 'slider',
     }),
     min: pref.number('Passes before any gate counts', 3, { description: `No gate stops a delve before this many passes; ${tenant}.`, min: 1, max: 12, step: 1, control: 'slider' }),
     max: pref.number('Most passes', 40, { description: `A delve stops at this many passes whatever its gates say; ${tenant}.`, min: 5, max: 80, step: 5, control: 'slider' }),

@@ -66,7 +66,7 @@ export const ledgerSummaryOf = (cfg, id, ledger, registered = () => new Map(), r
     openingUsd: rule.openingUsd ?? null,
     limit: { usd: rule.stopUsdPerDefect, times: rule.limit?.times ?? null, goingUsd: rule.limit?.goingUsd ?? null, text: limitText(rule) },
     priceBy: rule.priceBy ?? 'defect',
-    stops: { nextNew: rule.stopNextNew ?? null, unseenPerKloc: rule.stopUnseenPerKloc ?? null, max: rule.max ?? null, minPasses: rule.minPasses ?? null, gates: rule.stopGates ?? 1, nextYield: rule.stopNextYield ?? null, off: rule.stopsOff ?? [] },
+    stops: { nextNew: rule.stopNextNew ?? null, unseenPerKloc: rule.stopUnseenPerKloc ?? null, max: rule.max ?? null, minPasses: rule.minPasses ?? null, gates: rule.stopGates ?? 1, nextYield: rule.stopNextYield ?? null, foundShare: rule.stopFoundShare ?? null, off: rule.stopsOff ?? [] },
     defectsPerKloc: perKloc(ledger.defects.length, ledger.lines),
     unseenPerKloc: perKloc(stats.f0, ledger.lines),
     usdPerKloc: perKloc(costUsd, ledger.lines),

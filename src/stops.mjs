@@ -6,16 +6,16 @@
 import { mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-/** The gates `saturate.stopsOff` can switch off, by name: four the stop rule counts toward `stopGates`, and `seen`,
+/** The gates `saturate.stopsOff` can switch off, by name: those the stop rule counts toward `stopGates`, and `seen`,
  *  the spot fix pause, which stops on its own. */
-export const GATES = ['unseen', 'new', 'price', 'yield', 'seen'];
+export const GATES = ['unseen', 'new', 'price', 'yield', 'found', 'seen'];
 
 /** The gates `stopGates` counts. */
-export const COUNTED = ['unseen', 'new', 'price', 'yield'];
+export const COUNTED = ['unseen', 'new', 'price', 'yield', 'found'];
 
 /** The `saturate` keys `stops.json` may set, each with its kind. */
 const KEYS = {
-  stopUnseenPerKloc: 'positive', stopNextNew: 'share', stopUsdPerDefect: 'limit', stopNextYield: 'positive',
+  stopUnseenPerKloc: 'positive', stopNextNew: 'share', stopUsdPerDefect: 'limit', stopNextYield: 'positive', stopFoundShare: 'share',
   stopGates: 'count', minPasses: 'whole', max: 'count', stopSeen: 'count', stopsOff: 'off',
 };
 
@@ -108,7 +108,7 @@ export const stopGatesOf = (cfg) => {
   const off = [...(at('stopsOff') ?? [])];
   if (!seen && !off.includes('seen')) off.push('seen');
   return {
-    unseen: at('stopUnseenPerKloc'), new: at('stopNextNew'), price: at('stopUsdPerDefect'), yield: at('stopNextYield'),
+    unseen: at('stopUnseenPerKloc'), new: at('stopNextNew'), price: at('stopUsdPerDefect'), yield: at('stopNextYield'), found: at('stopFoundShare'),
     need: at('stopGates'), min: at('minPasses'), max: at('max'), seen: seen || null, off,
   };
 };

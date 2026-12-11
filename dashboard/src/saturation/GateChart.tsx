@@ -7,7 +7,7 @@ import s from './GateChart.module.css';
 /** A stop gate, read per pass as how far it stands from stopping: its figure over its threshold, oriented so that
  *  under 1 is where that gate stops the delve. */
 export interface Gate {
-  readonly key: 'unseen' | 'nextNew' | 'price' | 'yield';
+  readonly key: 'unseen' | 'nextNew' | 'price' | 'yield' | 'found';
   /** Its word in the key, kept short; `tip` says what it plots. */
   readonly label: string;
   readonly tip: string;
@@ -25,8 +25,15 @@ export interface Gate {
 /** The next yield its line is drawn against where the ledger names none (served before 2026-12-11). */
 export const YIELD_WATCH = 1;
 
+/** The found share its line is drawn against where the ledger names none (served before 2026-12-11). */
+export const FOUND_WATCH = 0.9;
+
 /** Each chart gate's name in the stop rule's `off`. */
-const RULE_NAME: Readonly<Record<Gate['key'], string>> = { unseen: 'unseen', nextNew: 'new', price: 'price', yield: 'yield' };
+const RULE_NAME: Readonly<Record<Gate['key'], string>> = { unseen: 'unseen', nextNew: 'new', price: 'price', yield: 'yield', found: 'found' };
+
+/** The share of the defects estimated that a pass had found: those found over those found and estimated unseen. */
+export const foundShareOf = (p: Pick<SaturationPass, 'distinct' | 'unseen'>): number | null =>
+  p.unseen === null || p.distinct + p.unseen <= 0 ? null : p.distinct / (p.distinct + p.unseen);
 
 /** `n` in at most three characters' worth of digits: whole from 10, one place from 1, two significant under it. */
 export const short = (n: number): string =>
@@ -36,13 +43,14 @@ const ratio = (value: number | null, stop: number | null | undefined): number | 
   value === null || !stop || !Number.isFinite(value) ? null : value / stop;
 
 /** The gates `l`'s stop rule holds it to: unseen defects per thousand lines (or unseen, where its lines are not known),
- *  the next pass's chance of a new finding, the next defect's price against today's limit, and next yield; each marked
+ *  the next pass's chance of a new finding, the next defect's price against today's limit, next yield, and the found
+ *  share; each marked
  *  `off` where the tenant switched it off. */
 export const gatesOf = (l: SaturationLedger): Gate[] => {
   const stops = l.stops;
   const yieldAt = stops?.nextYield ?? YIELD_WATCH;
-  // Served before next yield was a gate, the ledger names no `off`, and yield was watched only.
-  const off = stops?.off ?? ['yield'];
+  // Served before next yield was a gate, the ledger names no `off`, and yield was watched only; found share came later.
+  const off = [...(stops?.off ?? ['yield']), ...(stops?.foundShare === undefined ? ['found'] : [])];
   return gatesOn(l, stops, yieldAt).map((g) => (off.includes(RULE_NAME[g.key])
     ? { ...g, off: true, label: `${g.label} off`, tip: `Switched off: ${g.tip[0]!.toLowerCase()}${g.tip.slice(1)}` }
     : g));
@@ -66,6 +74,12 @@ const gatesOn = (l: SaturationLedger, stops: SaturationLedger['stops'], yieldAt:
     tickOf: (r) => `$${short(l.limit.usd / r)}` });
   gates.push({ off: false, key: 'yield', label: 'yield', tip: `Next yield, over ${yieldAt}`, className: s.yield!, ratioOf: (p) => ratio(p.nextYield ?? null, yieldAt),
     figureOf: (p) => estimate(p.nextYield ?? null, 2), stop: `under ${yieldAt}`, tickOf: (r) => short(r * yieldAt) });
+  // Drawn as the unfound share over its allowance, so it falls under 1 as the found share passes its threshold.
+  const foundAt = stops?.foundShare ?? FOUND_WATCH;
+  gates.push({ off: false, key: 'found', label: 'found', tip: `Found share, under ${percent(foundAt, 0)}`, className: s.found!,
+    ratioOf: (p) => { const f = foundShareOf(p); return f === null ? null : Math.max(1 - f, 1e-6) / (1 - foundAt); },
+    figureOf: (p) => percent(foundShareOf(p)), stop: `${percent(foundAt, 0)} or more`,
+    tickOf: (r) => `${short(Math.max(0, 1 - r * (1 - foundAt)) * 100)}%` });
   return gates;
 };
 

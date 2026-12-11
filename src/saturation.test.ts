@@ -164,6 +164,12 @@ describe('stopReason', () => {
     expect(stopReason(stats, priced, { price: { usd: undefined, passUsd: 0.8 }, spentUsd: 0 })).toBeNull();
   });
 
+  it('stops once the found share reaches its threshold where that gate is on', () => {
+    const found = { ...rule, stopFoundShare: 0.9, stopsOff: ['unseen', 'new', 'price', 'yield'] };
+    expect(stopReason({ m: 6, S: 19, f0: 1, total: 20, nextNew: 0.5 }, found)).toBe('95.0% of the defects estimated are found, at least 90%');
+    expect(stopReason({ m: 6, S: 17, f0: 3, total: 20, nextNew: 0.5 }, found)).toBeNull();
+  });
+
   it('stops under the next yield where that gate is on, and skips any gate switched off', () => {
     const yielding = { ...rule, stopNextYield: 1, stopsOff: [] };
     expect(stopReason({ m: 6, f0: 3, nextNew: 0.5 }, yielding, { price: { usd: 1, expectedNew: 0.6 } })).toBe('the next pass is expected to find fewer than 1 new defect (0.60)');
@@ -172,7 +178,7 @@ describe('stopReason', () => {
   });
 
   it('asks no more gates to trip than are switched on', () => {
-    expect(stopReason({ m: 6, f0: 3, nextNew: 0.08 }, { ...rule, stopGates: 3, stopsOff: ['unseen', 'price', 'yield'] })).toMatch(/under 10%/);
+    expect(stopReason({ m: 6, f0: 3, nextNew: 0.08 }, { ...rule, stopGates: 3, stopsOff: ['unseen', 'price', 'yield', 'found'] })).toMatch(/under 10%/);
   });
 
   it('names the unit of the price and limit under kloc', () => {

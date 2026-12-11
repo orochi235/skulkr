@@ -89,8 +89,9 @@ export interface SaturationLedger {
   /** The stop rule's other thresholds: the next-new chance and unseen defects per thousand lines a delve stops under,
    *  its most passes, the passes before which none stops it, how many gates must trip at once to stop it, next yield's threshold, and the gates switched off. Absent from a snapshot written before 2026-11-28. */
   readonly stops?: { readonly nextNew: number | null; readonly unseenPerKloc: number | null; readonly max: number | null; readonly minPasses?: number | null; readonly gates?: number;
-    /** Next yield's threshold, and the gates the tenant switched off (`unseen`, `new`, `price`, `yield`, `seen`); absent before 2026-12-11. */
-    readonly nextYield?: number | null; readonly off?: readonly string[] };
+    /** Next yield's and found share's thresholds, and the gates the tenant switched off (`unseen`, `new`, `price`,
+     *  `yield`, `found`, `seen`); absent before 2026-12-11. */
+    readonly nextYield?: number | null; readonly foundShare?: number | null; readonly off?: readonly string[] };
   /** Defects found, estimated unseen, and dollars spent, each per thousand lines; null without `lines`. */
   readonly defectsPerKloc: number | null;
   readonly unseenPerKloc: number | null;

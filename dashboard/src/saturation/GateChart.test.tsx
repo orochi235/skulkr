@@ -15,13 +15,13 @@ const ledger = (lines: number | null, passes: SaturationPass[]) => ({
 describe('gatesOf', () => {
   it('reads each gate as its figure over its threshold, under 1 where it stops the delve', () => {
     const p = pass(6, { unseenPerKloc: 0.5, unseen: 3, nextNew: 0.4, nextUsd: 4, nextYield: 0.5 });
-    expect(gatesOf(ledger(800, [p])).map((g) => [g.key, g.ratioOf(p)])).toEqual([['unseen', 0.5], ['nextNew', 2], ['price', 0.5], ['yield', 0.5]]);
+    expect(gatesOf(ledger(800, [p])).map((g) => [g.key, Number(g.ratioOf(p)!.toFixed(6))])).toEqual([['unseen', 0.5], ['nextNew', 2], ['price', 0.5], ['yield', 0.5], ['found', 5]]);
   });
   it('holds unseen defects to one where the lines are not known, and skips a gate with no figure', () => {
     const p = pass(2, { unseen: 3 });
     const gates = gatesOf(ledger(null, [p]));
     expect(gates[0]!.tip).toBe('Unseen defects, over 1');
-    expect(gates.map((g) => g.ratioOf(p))).toEqual([3, null, null, null]);
+    expect(gates.map((g) => g.ratioOf(p) && Number(g.ratioOf(p)!.toFixed(6)))).toEqual([3, null, null, null, 5]);
   });
 });
 
@@ -29,10 +29,10 @@ describe('switched-off gates', () => {
   it("marks the gates the ledger's stop rule switched off, yield alone where it names none, and draws yield against its threshold", () => {
     const p = pass(6, { unseen: 3, nextNew: 0.4, nextUsd: 4, nextYield: 1 });
     const old = { ...ledger(null, [p]), stops: { nextNew: 0.2, unseenPerKloc: 1, max: 40 } } as unknown as SaturationLedger;
-    expect(gatesOf(old).filter((g) => g.off).map((g) => g.label)).toEqual(['yield off']);
+    expect(gatesOf(old).filter((g) => g.off).map((g) => g.label)).toEqual(['yield off', 'found off']);
     const set = { ...ledger(null, [p]), stops: { nextNew: 0.2, unseenPerKloc: 1, max: 40, nextYield: 2, off: ['new'] } } as unknown as SaturationLedger;
     const gates = gatesOf(set);
-    expect(gates.filter((g) => g.off).map((g) => g.key)).toEqual(['nextNew']);
+    expect(gates.filter((g) => g.off).map((g) => g.key)).toEqual(['nextNew', 'found']);
     expect(gates.find((g) => g.key === 'yield')!.ratioOf(p)).toBe(0.5);
   });
 });
@@ -41,7 +41,7 @@ describe('GateChart', () => {
   it('draws a line per gate and the watched next yield from pass 2, and nothing for one pass', () => {
     const passes = [pass(1, {}), pass(2, { unseen: 2, nextNew: 0.5, nextUsd: 1, nextYield: 2 }), pass(3, { unseen: 1, nextNew: 0.3, nextUsd: 1.5, nextYield: 1 })];
     const { container } = render(<GateChart ledger={ledger(null, passes)} />);
-    expect([...container.querySelectorAll('g > polyline:first-child')].map((p) => p.getAttribute('points')!.split(' ').length)).toEqual([2, 2, 2, 2]);
+    expect([...container.querySelectorAll('g > polyline:first-child')].map((p) => p.getAttribute('points')!.split(' ').length)).toEqual([2, 2, 2, 2, 2]);
     expect(render(<GateChart ledger={ledger(null, [pass(1, {})])} />).container.innerHTML).toBe('');
   });
 
@@ -69,10 +69,10 @@ describe('GateChart', () => {
     const svg = container.querySelector('svg')!;
     fireEvent.pointerMove(svg, { clientX: 0 });
     const rows = [...screen.getByRole('tooltip').querySelectorAll('tr')].map((r) => [...r.children].map((c) => c.textContent));
-    expect(rows).toEqual([['unseen', '2.0', 'under 1'], ['new', '50.0%', 'under 20%'], ['price', '$1.00', 'over $2.00'], ['yield', '1.25', 'under 1']]);
-    expect([...screen.getByRole('tooltip').querySelectorAll('tr')].map((r) => r.className.includes('trips'))).toEqual([false, false, false, false]);
+    expect(rows).toEqual([['unseen', '2.0', 'under 1'], ['new', '50.0%', 'under 20%'], ['price', '$1.00', 'over $2.00'], ['yield', '1.25', 'under 1'], ['found off', '60.0%', '90% or more']]);
+    expect([...screen.getByRole('tooltip').querySelectorAll('tr')].map((r) => r.className.includes('trips'))).toEqual([false, false, false, false, false]);
     fireEvent.pointerMove(svg, { clientX: 10_000 });
-    expect([...screen.getByRole('tooltip').querySelectorAll('tr')].map((r) => r.className.includes('trips'))).toEqual([false, false, false, true]);
+    expect([...screen.getByRole('tooltip').querySelectorAll('tr')].map((r) => r.className.includes('trips'))).toEqual([false, false, false, true, false]);
     fireEvent.pointerLeave(svg);
     expect(screen.queryByRole('tooltip')).toBeNull();
   });

@@ -254,10 +254,10 @@ export const seenOutDefectIn = (why) => SEEN_OUT.exec(why ?? '')?.[1] ?? null;
 export const isSeenOut = (stats, rule) => Boolean(rule.stopSeen) && (stats.mostSeen ?? 0) >= rule.stopSeen;
 
 /** Why each of the stop rule's gates switched on would stop a delve, given what `stopReason` takes: unseen defects, the
- *  next-new chance, the next defect's price, and the next pass's expected new defects (`price.expectedNew`); empty where
- *  none would. `stopReason` stops once `saturate.stopGates` of them do. */
+ *  next-new chance, the next defect's price, the next pass's expected new defects (`price.expectedNew`), and the share
+ *  of the estimated total already found (`S / total`); empty where none would. `stopReason` stops once `saturate.stopGates` of them do. */
 export const trippedGatesOf = (stats, rule, { price, lines } = {}) => {
-  const { stopNextNew, stopUnseenPerKloc, stopUsdPerDefect, stopNextYield } = rule;
+  const { stopNextNew, stopUnseenPerKloc, stopUsdPerDefect, stopNextYield, stopFoundShare } = rule;
   const on = (gate) => !(rule.stopsOff ?? []).includes(gate);
   const tripped = [];
   if (on('unseen') && stats.f0 !== undefined) {
@@ -272,6 +272,9 @@ export const trippedGatesOf = (stats, rule, { price, lines } = {}) => {
   }
   if (on('yield') && stopNextYield !== undefined && price?.expectedNew !== undefined && price.expectedNew < stopNextYield) {
     tripped.push(`the next pass is expected to find fewer than ${stopNextYield} new ${stopNextYield === 1 ? 'defect' : 'defects'} (${price.expectedNew.toFixed(2)})`);
+  }
+  if (on('found') && stopFoundShare !== undefined && stats.total > 0 && stats.S / stats.total >= stopFoundShare) {
+    tripped.push(`${(100 * stats.S / stats.total).toFixed(1)}% of the defects estimated are found, at least ${Math.round(stopFoundShare * 100)}%`);
   }
   return tripped;
 };
