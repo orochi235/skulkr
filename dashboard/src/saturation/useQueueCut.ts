@@ -19,7 +19,8 @@ export type RunAreas = (ids: readonly string[]) => Promise<void>;
  * across it too, and one landing below bumps the rows from the cut through it (`onOrder`). A move shows at once and
  * spins the cut until the next `run` and `rest` arrive. Rows select several at once (`useQueueSelection`), and a drag
  * moves every selected row. A double click on a row below the cut moves it to the head of the rows below. Sorted by a column (`view`), each side
- * is sorted on its own, so the cut stays and drags; no row drags. `shown` is the queued rows as the list draws them.
+ * is sorted on its own, so the cut stays and drags, and a drag only moves rows across it: dropped above, they join the
+ * rows above at their end; below, they head the rows below. `shown` is the queued rows as the list draws them.
  */
 export function useQueueCut({ run: runNow, rest: restNow, lead, onRun, onOrder, picked, onPick, sort, view }: {
   run: readonly string[]; rest: readonly string[]; lead: readonly string[];
@@ -35,7 +36,7 @@ export function useQueueCut({ run: runNow, rest: restNow, lead, onRun, onOrder, 
   const run = moved?.run ?? runNow;
   const rest = moved?.rest ?? restNow;
   const queued = [...run, ...rest];
-  const movable = Boolean(onRun) && sort === null;
+  const movable = Boolean(onRun);
   const shown = { run: view(run), rest: view(rest) };
   const set = (next: readonly string[], calls: Promise<void>[], order: readonly string[] = queued) => {
     setMoved({ run: next, rest: order.filter((id) => !next.includes(id)) });
@@ -70,14 +71,17 @@ export function useQueueCut({ run: runNow, rest: restNow, lead, onRun, onOrder, 
   // The cut bar is a slot of the drag's own, so a drop beside it lands on the side of it the pointer is on; without
   // it, the row just below the cut dropped just above it would be a drop in place.
   const slotOf = (i: number) => (cut !== undefined && i >= run.length ? i + 1 : i);
+  // Sorted, a drop's place among the drawn rows means only which side of the cut it is on.
+  const reorderShown = (dragged: readonly string[], target: number) =>
+    reorder(dragged, sort === null ? target : target <= run.length ? run.length : run.length + 1);
   const drag = useReorderDragList({
-    items: [...run, ...(cut === undefined ? [] : [CUT_SLOT]), ...rest].map((id) => ({ id, label: id })),
+    items: [...shown.run, ...(cut === undefined ? [] : [CUT_SLOT]), ...shown.rest].map((id) => ({ id, label: id })),
     // Dragging a selected row drags every selected queued row with it.
     selectedIds: selection.ids.filter((id) => queued.includes(id)),
     rowSelector: "[data-queued], [role='separator']",
     // The drag captures the pointer on the list, so a press that never drags reaches the row only through here.
     onPress: (id, mods) => selection.press(id, mods),
-    onReorder: (dragged, target) => reorder(dragged, target),
+    onReorder: (dragged, target) => reorderShown(dragged, target),
   });
   const target = drag.state.targetIndex;
   const atCut = cut !== undefined && target === run.length;
@@ -104,10 +108,11 @@ export function useQueueCut({ run: runNow, rest: restNow, lead, onRun, onOrder, 
     className: atCut ? f.dropAboveCut : undefined,
     ghost: drag.state.ghost,
   };
-  /** A queued row's drag props, with its place `i` among the queued rows. */
-  const rowProps = (id: string, i: number) => (movable ? { rowProps: { ...drag.rowProps(id, slotOf(i)), 'data-queued': true, 'data-area': id } } : {});
+  const drawn = [...shown.run, ...shown.rest];
+  /** A queued row's drag props, at its place among the rows as drawn (the queue's order unless sorted). */
+  const rowProps = (id: string) => (movable ? { rowProps: { ...drag.rowProps(id, slotOf(drawn.indexOf(id))), 'data-queued': true, 'data-area': id } } : {});
   return {
-    queued, shown: [...shown.run, ...shown.rest], error, listProps, rowProps, dragging: (id: string) => drag.state.draggedIds?.includes(id),
+    queued, shown: drawn, error, listProps, rowProps, dragging: (id: string) => drag.state.draggedIds?.includes(id),
     selected: selection.isSelected, select: { press: selection.press, range: selection.range },
   };
 }

@@ -86,7 +86,7 @@ export function DelveList({ queue, planned, cut, delving, ledgers, bumped, picke
       const i = queued.indexOf(id);
       const ledger = byArea.get(id);
       const label = cached(id, [ledger, i, bumped.includes(id), metric, metricColor], () => queueCells(i + 1, areaCell(id), figures(id), { title: queueTitleOf(id, ledger) }));
-      return { id, selected: selected(id), dragging: dragging(id), label, ...rowProps(id, i) };
+      return { id, selected: selected(id), dragging: dragging(id), label, ...rowProps(id) };
     }),
   ];
   return <QueueFrame label="Delve queue" className={s.delveFigures} columns={columns} sort={sort} onSort={onSort} error={error} rows={items} listProps={listProps} queued={queued.length} select={select} />;

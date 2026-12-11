@@ -34,7 +34,7 @@ export function SplitList({ rows, picked, onPick, sort, onSort, onRun }: {
       return {
         id, selected: selected(id), dragging: dragging(id),
         label: queueCells(i + 1, <span className={`${s.area} ${s.sized}`}><span className={s.name}><AreaName id={id} /></span>{row.held && <span className={s.size}>held · {row.held}</span>}</span>, <><Figure tone="found">{row.open}</Figure><Figure>{row.parts.length}</Figure></>, { title: splitTitleOf(row) }),
-        ...rowProps(id, i),
+        ...rowProps(id),
       };
     }),
   ];

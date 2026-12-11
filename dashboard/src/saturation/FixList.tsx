@@ -83,7 +83,7 @@ export function FixList({ rows, ledgers, runs, bumped, picked, onPick, sort, onS
       return {
         id, selected: selected(id), dragging: dragging(id),
         label: queueCells(i + 1, <span className={`${s.area} ${s.sized}`}>{bumped.includes(id) && <BumpMark />}<span className={s.name}><AreaName id={id} /></span><ExperimentMark ledger={ledgerOf.get(id)} /><StatusMarks spot={row?.spotDefect} ledger={ledgerOf.get(id)} /></span>, figures([id])),
-        ...rowProps(id, i),
+        ...rowProps(id),
       };
     }),
   ];
