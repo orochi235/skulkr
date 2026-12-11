@@ -10,6 +10,34 @@ On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. **First, from `~/sr
 Commit each verified change on `main` without asking (Mike, 2026-11-27). Other sessions (skulkr-ba, skulkr-af) work
 in this checkout: stage by file, never a directory.
 
+## Map, queue, shelf, cycles and the found share gate (2026-12-11 ~17:00–17:45), committed on `main`
+
+Mike's asks, word for word, all built and committed:
+
+- "a strip on the map between quarks and tone is breathing": blits's guided fix 365 (`site.src.api`,
+  `site.src.components.ApiEntry`, a Codex session) was live; correct, nothing changed.
+- "the width of the map needs to take into account the 2.5d projection of areas on the right edge pushing outward":
+  `layoutMap`'s `right`, from the tallest rise's `riseOffsetOf` dx.
+- "get rid of the merging column in the queue panel. we can add the number to fixed like we do in the topbar":
+  Closed shows `+N` unlanded.
+- "the max height should be a pref, and we should support it either scaling or not": `saturation.maxRise`,
+  `saturation.riseScales` (against `RISE_REFERENCE_PX`, 400).
+- "let's also add saturation as a potential stop gate metric (and line on the chart)": ruled (AskUserQuestion) as
+  **found share**, `S / total`, not the map's price-based saturation; `saturate.stopFoundShare` 0.9, shipped off
+  (README "Found share").
+- "in highlighted rows in the cycles table, the font weight needs to be 100 higher. and make sure that highlight
+  concept is expressed and available in weasel ui": weasel `ec7e787c44`, `9db5f38313` add
+  `@weasel-js/theme/highlight.module.css` (`.highlight`, `.highlightWeight`, stepping from `--wzl-highlight-from`,
+  which the dashboard's `Shell.module.css` sets to light). **❓ Waiting on Mike: release the theme** so the Cycles CSS
+  can compose it (docs/TODO.md; `composes` reads `node_modules`, not alpo's link).
+- "make the opacity of those left-panel col headers (e.g. queues, tree) fully opaque again".
+- "i think we're budgeting too much width for group labels in shelf view": measured with `dashboard/src/textWidth.ts`.
+
+Trap found and fixed: a tenant's `stops.json` holding a full `stopsOff` list read a gate added later as on (found share
+was on for weasel and blits for minutes; nothing stopped on it). It now records `stopsKnown`. A Stop gates tab reset
+writes every key to the tenant; a dashboard server change to `plugin.ts` needs `emilia restart dashboard` before the
+route takes a new key.
+
 ## Next yield, the stop gates chart, and the priority cutoff (2026-12-11 ~15:30), committed on `main`
 
 Mike, ~14:00: "how does next new actually work? is it the odds of finding one or more in the next pass, or the predicted
