@@ -14,13 +14,13 @@ const ledger = (passes: SaturationPass[]): SaturationLedger => ({
 });
 
 describe('PassTableButton', () => {
-  it('opens a table of the passes, with the estimates and next defect price after each', async () => {
-    render(<PassTableButton ledger={ledger([pass(1), pass(2, { unseen: 4.25, nextNew: 0.5, nextUsd: 2.3, defectsPerKloc: 1, unseenPerKloc: 2.125, costPerKloc: 0.5 })])} />);
+  it('opens a table of the passes, with the estimates, next yield and next defect price after each', async () => {
+    render(<PassTableButton ledger={ledger([pass(1), pass(2, { unseen: 4.25, nextNew: 0.5, nextYield: 0.43, nextUsd: 2.3, defectsPerKloc: 1, unseenPerKloc: 2.125, costPerKloc: 0.5 })])} />);
     fireEvent.click(screen.getByRole('button', { name: 'Passes' }));
     const dialog = screen.getByRole('dialog', { name: 'core: passes' });
     const rows = within(dialog).getAllByRole('row');
     expect(rows).toHaveLength(3);
-    expect(within(rows[2]!).getAllByRole('cell').map((c) => c.textContent)).toEqual(['2', 'claude', '3', '1', '2', '1.0', '4.3', '2.1', '50.0%', '$1.00', '$0.50', '$2.00', '$1.00', '$2.30']);
+    expect(within(rows[2]!).getAllByRole('cell').map((c) => c.textContent)).toEqual(['2', 'claude', '3', '1', '2', '1.0', '4.3', '2.1', '50.0%', '0.4', '$1.00', '$0.50', '$2.00', '$1.00', '$2.30']);
     expect(within(rows[1]!).getAllByRole('cell').at(-1)?.textContent).toBe('–');
   });
 
