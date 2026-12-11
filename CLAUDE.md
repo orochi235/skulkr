@@ -355,6 +355,9 @@ weasel cutover.
   - a split's or carry's History line recording `by`, what started it, `cause`, the cut and the areas it regrouped, and
     each moved file's lines, the split's part's files too; an older line's lines read from git and its why from `scour
     why` (docs/scour.md "Subareas", Mike, 2026-12-11).
+  - a split's part or a carry's fresh receiver under two passes of its own priced from the passes it inherited, each
+    one's cost scaled by `(lines / carried.lines)^0.32`, and `carried.lines` kept on new splits and carries
+    (docs/scour.md "Subareas", Mike, 2026-12-11; weasel: 443 to 527 of 668 areas priced, going rate unchanged at $0.636).
   Everything else stays at parity.
 - Never run a real round from here against a project without being asked: a run spends money and fast-forwards
   that project's `main`.

@@ -10,6 +10,15 @@ export const carriedDefectOf = (d, donor, id) => {
   return { ...rest, id, sightings: [], sources: {}, carried: { area: donor.area, commit: donor.commit, id: d.id, sightings, ...(carried?.area ? { from: carried } : {}) } };
 };
 
+/**
+ * The passes a split's part or a carry's fresh receiver keeps from `donor` (estimates read them through
+ * `withInherited`): its occasions, `after`, the pass its code last moved after, and `lines`, its size where known, which
+ * scales their cost to the receiver's (`nextPriceOf`).
+ */
+export const carriedPassesOf = (donor, after) => ({
+  area: donor.area, commit: donor.commit, occasions: donor.occasions, after, ...(donor.lines ? { lines: donor.lines } : {}),
+});
+
 /** The places `d` was carried from, nearest first: each `{ area, commit, id }`; none for a defect found where it is. */
 export const carriedLinksOf = (d) => {
   const out = [];

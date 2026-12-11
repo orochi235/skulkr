@@ -49,6 +49,17 @@ describe('nextPriceOf', () => {
     expect(nextPriceOf(mixed).passUsd).toBeCloseTo(0.55, 10);
     expect(nextPriceOf(mixed, 1, 'defect', ['claude']).expectedNew).toBe(nextPriceOf(mixed).expectedNew);
   });
+
+  it('prices a fresh split part from its parent\'s passes, their cost scaled to its size, until it has two of its own', () => {
+    const parent = ledgerOf(SEEN, [1, 1, 1, 0.5, 0.5]);
+    const part = (lines?: number) => ({
+      area: 'a.p1', commit: 'c', files: [], occasions: [], lines,
+      carried: { area: 'a', commit: 'c', occasions: parent.occasions, lines: 8000 },
+      defects: parent.defects.map((d, i) => ({ id: `D${i + 1}`, claim: d.claim, where: '', sightings: [], sources: {}, carried: { area: 'a', commit: 'c', id: d.id, sightings: d.sightings } })),
+    });
+    expect(nextPriceOf(part()).usd).toBeCloseTo(nextPriceOf(parent).usd!, 10);
+    expect(nextPriceOf(part(1000)).passUsd).toBeCloseTo(0.8 * (1 / 8) ** 0.32, 10);
+  });
 });
 
 describe('calibrationOf', () => {

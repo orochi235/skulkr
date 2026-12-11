@@ -675,8 +675,10 @@ under `carried`, and it takes that defect's fix word where its own sighting has 
 new read the carried passes ahead of the part's own, each carried defect sighted where the parent saw it
 (`withInherited` in `saturation.mjs`). The stop rule's pass limits (`minPasses`, `max`) count the carried passes since
 the parent's code last moved (`carried.after`) beside the part's own until the part's code moves, so a part is as far
-along as its parent was (Mike, 2026-12-07); the cost of a pass and `scour arms` count the part's own passes alone
-(Mike, 2026-11-29). The dashboard shows a carried defect as "seen in 2
+along as its parent was (Mike, 2026-12-07). `scour arms` counts the part's own passes alone (Mike, 2026-11-29); the
+next defect's price does too from the part's second pass, and before it reads the carried passes, each one's cost
+scaled to the part's size by `lines^0.32` (the arms' first read, below; the parent's `carried.lines`, kept since 2026-12-11),
+so a fresh part is priced, and shown saturated, as its parent was (Mike, 2026-12-11). The dashboard shows a carried defect as "seen in 2
 of 16 passes (2 before the split)". The parent's
 place in the fix queue goes to the parts carrying an open defect, and its ledger is set aside to `<area>.<commit>`, so
 nothing fixes or delves it again: the fix queue reads past one and `queue add`, `queue run` and `bump --fix` refuse it

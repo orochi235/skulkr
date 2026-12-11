@@ -6,7 +6,7 @@ import { existsSync, readdirSync } from 'node:fs';
 import { ledgerOf } from './ledger.mjs';
 import { medianOf } from './median.mjs';
 import { scourAreasAt } from './scourAreas.mjs';
-import { chao2, estimateOf, stopRuleOf, yieldRows } from './saturation.mjs';
+import { chao2, estimateOf, stopRuleOf, withInherited, yieldRows } from './saturation.mjs';
 import { ledgerLinesOf, perKloc } from './scourLines.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
 
@@ -166,19 +166,37 @@ export const scourRuleOf = (cfg, root, { max = cfg.saturate.max, perDefect, usd,
 };
 
 
+/** A pass's cost grows with its area's lines as `lines^0.32` (docs/scour.md "Arms", first read). */
+const COST_EXPONENT = 0.32;
+
+/**
+ * The passes `ledger`'s price reads: its own from its second on; under two, those it inherited from a split's parent or a
+ * carry's main donor too (`withInherited`), each pass's cost scaled to its size by `COST_EXPONENT` where both sizes are
+ * known, so a fresh part is priced as its parent was rather than not at all (Mike, 2026-12-11).
+ */
+const pricedOf = (ledger) => {
+  if (ledger.occasions.length >= 2 || !ledger.carried?.occasions?.length) return ledger;
+  const { lines } = ledger;
+  const scale = lines && ledger.carried.lines ? (lines / ledger.carried.lines) ** COST_EXPONENT : 1;
+  const all = withInherited(ledger);
+  return { ...all, occasions: all.occasions.map((o) => (o.inherited && o.costUsd !== undefined ? { ...o, costUsd: o.costUsd * scale } : o)) };
+};
+
 /**
  * The price of `ledger`'s next defect: `usd`, the average cost of its last five passes (by `sources`, where any are
  * given and it has some) over the new defects its next pass should find (`expectedNew`, Chao2's expectation times `factor`), and `passUsd`, that average. `usd` is
- * undefined under two passes and Infinity when no new defect is expected. Under `priceBy` `kloc` it is per defect per
+ * undefined under two passes, its inherited ones counted while it has fewer of its own (`pricedOf`), and Infinity when no new defect is expected. Under `priceBy` `kloc` it is per defect per
  * thousand lines, `usd × lines / 1000`, and undefined where `ledger.lines` is not known.
  */
 export const nextPriceOf = (ledger, factor = 1, priceBy = 'defect', sources = /** @type {string[] | undefined} */ (undefined)) => {
-  const occasions = inOrder(ledger);
+  const priced = pricedOf(ledger);
+  const occasions = inOrder(priced);
   const theirs = sources ? occasions.filter((o) => sources.includes(o.source)) : [];
   const last = (theirs.length ? theirs : occasions).slice(-WINDOW);
   const passUsd = last.length ? costOf(last) / last.length : undefined;
-  // The chance a finding is new reads the inherited passes too; the sightings a pass makes, only the ledger's own.
-  const own = chao2(occasions, ledger.defects);
+  // The chance a finding is new reads the inherited passes too; the sightings a pass makes, only the ledger's own
+  // from its second pass on.
+  const own = chao2(occasions, priced.defects);
   const all = estimateOf(ledger);
   const e = own.nextNew === undefined || all.nextNew === undefined ? undefined : (all.nextNew * own.U) / own.m;
   if (e === undefined || passUsd === undefined) return { usd: undefined, expectedNew: undefined, passUsd };

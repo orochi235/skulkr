@@ -768,7 +768,9 @@ calibration factor: across every pass from the fourth on of the project's ledger
 defects passes found over those Chao2 expected, 1 until twenty passes measure it. Chao2 alone runs high: on weasel's
 212 such passes (2026-11-25) passes found 0.73 of what it expected, so the uncalibrated price ran 1.3–1.8× low.
 The price ranks passes correctly where the plain trailing rate (the last five passes' cost over their new defects)
-does not: a trailing price over $3 was followed by passes finding defects at $1.37. It has no value under two passes.
+does not: a trailing price over $3 was followed by passes finding defects at $1.37. It has no value under two passes,
+counting, for a split's part or a carry's fresh receiver with fewer of its own, the passes it inherited (docs/scour.md
+"Subareas").
 On weasel, a fresh area's first five passes found defects at about 40¢ each, passes 16–20 at about $2.60
 (2026-11-25), and every ledger that ran to the old stop rule ended with its next defect priced at $1.30–3.60.
 

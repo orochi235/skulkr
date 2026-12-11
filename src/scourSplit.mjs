@@ -16,7 +16,7 @@ import { resolvedFile } from './scourTriage.mjs';
 import { appendHistory } from './scourHistory.mjs';
 import { carryPendingIn, moveWhyOrNone } from './scourCarry.mjs';
 import { fileLinesFor } from './scourMoveWhy.mjs';
-import { carriedDefectOf } from './scourCarried.mjs';
+import { carriedDefectOf, carriedPassesOf } from './scourCarried.mjs';
 import { movedAfterOf } from './saturation.mjs';
 
 /**
@@ -35,7 +35,7 @@ export const splitLedgerOf = (parent, parts, open = () => true) => {
     share.defects.push(carriedDefectOf(d, parent, `D${share.defects.length + 1}`));
     if (open(d)) share.open += 1;
   }
-  const carried = { area: parent.area, commit: parent.commit, occasions: parent.occasions, after: movedAfterOf(parent) };
+  const carried = carriedPassesOf(parent, movedAfterOf(parent));
   return new Map([...shares].map(([id, { defects, open: n }]) => [id, { defects, carried, open: n }]));
 };
 
