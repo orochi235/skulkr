@@ -27,10 +27,20 @@ export const fixSpentOf = (r: ScourHistoryRow, area?: string): number | null =>
 export const rowAreasOf = (r: ScourHistoryRow): readonly string[] =>
   (r.kind === 'fix' || r.kind === 'spot') && (r.areas?.length ?? 0) > 1 ? r.areas! : [];
 
-/** What a click on History row `r` picks: a run over several areas picks them together, as a group the detail panel
- *  lists (`areaSetPickOf`); any other row its own area. */
+/** What a click on History row `r` picks: a split or carry itself (`splitPickOf`); a run over several areas picks them
+ *  together, as a group the detail panel lists (`areaSetPickOf`); any other row its own area. */
 export const rowPickOf = (r: ScourHistoryRow): string => {
+  if (r.kind === 'split') return splitPickOf(r);
   const areas = rowAreasOf(r);
   if (areas.length) return areaSetPickOf(r.kind === 'spot' ? `spot fix round ${r.round ?? '?'}` : `fix run ${r.run ?? '?'}`, areas);
   return r.ledger ?? r.area ?? r.areas?.[0] ?? '';
 };
+
+const SPLIT = 'split:';
+
+/** The pick naming split or carry row `r`, which the detail panel shows (`SplitDetail`): `split:<area>@<commit>@<when>`. */
+export const splitPickOf = (r: ScourHistoryRow): string => `${SPLIT}${r.area ?? r.ledger ?? ''}@${(r.commit ?? '').slice(0, 10)}@${r.ended ?? r.started ?? ''}`;
+
+/** The split or carry row `pick` names among `rows`, or null for any other pick or one no row matches. */
+export const splitRowOf = (pick: string | null, rows: readonly ScourHistoryRow[]): ScourHistoryRow | null =>
+  (pick?.startsWith(SPLIT) ? rows.find((r) => r.kind === 'split' && splitPickOf(r) === pick) ?? null : null);

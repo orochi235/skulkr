@@ -530,7 +530,10 @@ splits every free parent at once. The Split tab shows only while a parent waits 
 
 Each split appends a `kind: 'split'` line to `history.jsonl`, and History shows it as `1 → n`. A split from before
 these lines is read back from its parts' ledgers, which name their parent and its commit (`carried`), and is dated
-by when its first part's ledger directory was made (`src/scourSplitHistory.mjs`).
+by when its first part's ledger directory was made (`src/scourSplitHistory.mjs`). A line also records its `moves`:
+each part's defects as numbered in the parent and in the part, and for a carry the files that moved. Clicking the row
+shows them in the detail panel (`SplitDetail`), with each defect's claim; an older line's moves are read back from the
+ledgers (2026-12-11).
 
 ### Lanes
 

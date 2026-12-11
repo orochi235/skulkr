@@ -41,6 +41,8 @@ import s from './SaturationPage.module.css';
 import { AreaName } from './areaNames';
 import { PointAtProvider } from './pointAt';
 import { GroupDetail } from './GroupDetail';
+import { SplitPick } from './SplitDetail';
+import { splitRowOf } from './historyRows';
 import { useAskedBump, withAskedBump } from './bumpOverlay';
 import { areaSetOf, carriedPickOf, groupMembersOf, groupNameOf } from './groupPick';
 
@@ -196,6 +198,7 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
   const unscoured = useMemo(() => (state.status !== 'ready' || !picked || ledger || !areaIds.includes(picked) ? null
     : unscouredInfoOf(picked, subareas, state.areaLines, state.areaTargets, queue, state.planned, map.status === 'ready' ? map.map.areas : [])), [state, picked, ledger, areaIds, subareas, queue, map]);
   const totals = useMemo(() => headerTotalsOf(ledgers), [ledgers]);
+  const split = state.status === 'ready' ? splitRowOf(picked, state.history) : null;
 
   const heading = tenant !== null ? <TenantTitle names={names} current={tenant} onChoose={choose} /> : <AppTitle />;
   const going = goingTextOf(ledgers);
@@ -268,6 +271,7 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
               )}
               {ledger && !wholeLedger ? <p className={s.note}>Reading <AreaName id={ledger.id} />…</p>
                 : ledger && wholeLedger ? <LedgerDetail ledger={wholeLedger} ejected={state.status === 'ready' ? state.ejected : undefined} ledgers={whole ?? []} history={state.status === 'ready' ? state.history : []} picked={defectPick} onPickDefect={pickDefect} places={placesOf(ledger.area, ledger.running !== null && ledger.running.does !== 'fix')} actions={bumpAndShow && <BumpButtons ledger={ledger} queue={queue} fixQueue={fixQueue} onBump={bumpAndShow} tier={listedTiers?.[ledger.area]} {...(tierArea ? { onTier: tierArea } : {})} />} />
+                : split ? <SplitPick row={split} listed={ledgers} urlOf={ledgerUrlOf} onPick={pick} onPickDefect={pickDefect} />
                 : group !== null ? <GroupDetail name={group} members={groupMembers} ledgers={ledgers} queue={queue} fixQueue={fixQueue} tiers={listedTiers ?? NO_TIERS} computedIds={state.status === 'ready' ? state.computedIds : undefined} onBump={bumpAndShow} onTier={tierArea} onPick={pick} />
                 : unscoured ? <UnscouredArea info={unscoured} places={placesOf(unscoured.id, false)} actions={bumpAndShow && <BumpButtons ledger={{ area: unscoured.id, running: null, stopped: null }} queue={queue} fixQueue={fixQueue} onBump={bumpAndShow} queues={['delve']} tier={listedTiers?.[unscoured.id]} {...(tierArea ? { onTier: tierArea } : {})} />} />
                 : <p className={s.note}>{picked ? <><AreaName id={picked} /> has no saturation ledger.</> : 'Pick an area for its defects.'}</p>}

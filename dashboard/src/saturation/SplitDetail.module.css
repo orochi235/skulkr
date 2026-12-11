@@ -1,0 +1,73 @@
+.moves {
+  display: flex;
+  flex-direction: column;
+  gap: var(--wzl-space-4);
+}
+
+/* An area's name in the title and each part's head, picking it. */
+.area {
+  all: unset;
+  cursor: pointer;
+  font-family: var(--wzl-font-mono);
+}
+
+.area:hover { text-decoration: underline; }
+
+.area:focus-visible { outline: 2px solid var(--wzl-focus-ring, currentColor); outline-offset: 2px; }
+
+.to {
+  display: flex;
+  align-items: baseline;
+  gap: var(--wzl-space-3);
+  margin: 0 0 var(--wzl-space-2);
+  font-size: var(--wzl-font-size-md);
+}
+
+.counts {
+  font-size: var(--wzl-font-size-sm);
+  font-weight: normal;
+  color: var(--wzl-fg-muted);
+}
+
+.files {
+  margin: 0 0 var(--wzl-space-2);
+  padding-inline-start: var(--wzl-space-4);
+  font-family: var(--wzl-font-mono);
+  font-size: var(--wzl-font-size-sm);
+  list-style: none;
+}
+
+.defects {
+  border-collapse: collapse;
+  font-size: var(--wzl-font-size-sm);
+}
+
+.defects td {
+  padding: var(--wzl-space-1) var(--wzl-space-3) var(--wzl-space-1) 0;
+  vertical-align: baseline;
+}
+
+.ids {
+  white-space: nowrap;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.idPick {
+  all: unset;
+  cursor: pointer;
+  font-family: var(--wzl-font-mono);
+}
+
+.idPick:hover:not(:disabled) { text-decoration: underline; }
+
+.idPick:disabled { cursor: default; color: var(--wzl-fg-muted); }
+
+.idPick:focus-visible { outline: 2px solid var(--wzl-focus-ring, currentColor); outline-offset: 2px; }
+
+.severity { color: var(--wzl-fg-muted); white-space: nowrap; }
+
+.where {
+  font-family: var(--wzl-font-mono);
+  color: var(--wzl-fg-muted);
+}

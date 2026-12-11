@@ -38,8 +38,8 @@ export const ownersOf = (areas, unsplit) => {
  * @param {{ held?: Set<string>, isDonor?: (d: { id: string, to: string[] }) => boolean }} [opts]
  *
  * Answers `{ donors, receivers }`. A donor is a ledger some of whose files another area holds now: `retires` when its
- * area is gone or holds no files, `to` the areas taking its files, `taking` those taking an open defect, `movedTo` each
- * carried defect's new place by its id here. Each defect whose `where` names a moved file goes to the area holding it,
+ * area is gone or holds no files, `to` the areas taking its files, `filesTo` the files each takes, `taking` those taking
+ * an open defect, `movedTo` each carried defect's new place by its id here. Each defect whose `where` names a moved file goes to the area holding it,
  * open or closed, keeping how it closed through `carried` (`scourCarried.mjs`); a retiring donor's others go to the area
  * that took most of its files. A receiver is `{ id, fresh, defects, carried }`:
  * one with no ledger (`fresh`) takes `carried` from its main donor, the one that moved it the most files (more passes on
@@ -79,7 +79,8 @@ export const carryPlanOf = (ledgers, areas, parents, isOpenOf, { held = new Set(
     const to = [...files.keys()];
     if ([...carries.keys()].some((r) => held.has(r))) continue;
     if (!retires && !carries.size && to.every((r) => byLedger.has(r))) continue;
-    donors.push({ id, ledger, retires, files, carries, taking, to });
+    const filesTo = new Map(to.map((r) => [r, [...moved].flatMap(([f, at]) => (at === r ? [f] : []))]));
+    donors.push({ id, ledger, retires, files, filesTo, carries, taking, to });
   }
 
   const receivers = new Map();
@@ -104,10 +105,18 @@ export const carryPlanOf = (ledgers, areas, parents, isOpenOf, { held = new Set(
     return { id, fresh, defects, ...(main ? { carried: { area: main.ledger.area, commit: main.ledger.commit, occasions: main.ledger.occasions, after: movedAfterOf(main.ledger) } } : {}) };
   });
   return {
-    donors: donors.map((d) => ({ id: d.id, retires: d.retires, to: d.to, taking: [...d.taking], movedTo: movedTo.get(d.id) })),
+    donors: donors.map((d) => ({ id: d.id, retires: d.retires, to: d.to, taking: [...d.taking], movedTo: movedTo.get(d.id), filesTo: d.filesTo })),
     receivers: out,
   };
 };
+
+/** What donor `d` (`carryPlanOf`'s) moved into each of its receivers, as its History line records it (`SplitMove`): the
+ *  files, and each defect's id there and here. */
+export const carryMovesOf = (d) => d.to.map((r) => ({
+  to: r,
+  files: d.filesTo.get(r) ?? [],
+  defects: [...d.movedTo].flatMap(([from, at]) => (at.area === r ? [{ from, to: at.id }] : [])),
+}));
 
 /** The fix queue after donor `d` (`carryPlanOf`'s) carries: its place goes to the receivers taking an open defect, after
  *  itself where it keeps its area, as a split hands its parent's place to its parts. */
@@ -183,7 +192,7 @@ export const carryPendingIn = async (cfg, root, { only = [], into, commit = free
     const ended = new Date().toISOString();
     const carried = donors.map((d) => {
       const was = byId.get(d.id);
-      appendHistory(cfg, { kind: 'split', moved: true, ledger: d.id, area: d.id, commit: was.commit, parts: d.to, defects: d.movedTo.size, started, ended, usd: 0 });
+      appendHistory(cfg, { kind: 'split', moved: true, ledger: d.id, area: d.id, commit: was.commit, parts: d.to, defects: d.movedTo.size, retired: d.retires, moves: carryMovesOf(d), started, ended, usd: 0 });
       return { from: d.id, to: d.to, defects: d.movedTo.size, ...(d.retires ? { retired: true, commit: was.commit } : {}) };
     });
     return { carried, skipped };

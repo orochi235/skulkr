@@ -75,7 +75,9 @@ export const startScourLedger = async (cfg, root, id, commit) => {
     if (queue.includes(parent)) writeFixQueue(cfg, queueAfterSplit(queue, parent, parts.filter((p) => shares.get(p.id).open).map((p) => p.id)));
     appendHistory(cfg, {
       kind: 'split', ledger: parent, area: parent, commit: held.commit, parts: parts.map((p) => p.id),
-      defects: parts.reduce((n, p) => n + shares.get(p.id).defects.length, 0), started, ended: new Date().toISOString(), usd: 0,
+      defects: parts.reduce((n, p) => n + shares.get(p.id).defects.length, 0), retired: true,
+      moves: parts.map((p) => ({ to: p.id, defects: shares.get(p.id).defects.map((d) => ({ from: d.carried.id, to: d.id })) })),
+      started, ended: new Date().toISOString(), usd: 0,
     });
     return { ...empty, ...ledgerShareOf(shares.get(id)) };
   });

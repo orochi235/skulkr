@@ -17,7 +17,7 @@ describe('carryPlanOf', () => {
     const old = ledger('plot_2', ['g/a.ts', 'g/b.ts'], [defect('D1', 'g/a.ts:3', [1, 2]), defect('D2', 'g/b.ts:9', [2]), defect('D3', 'prose', [1]), defect('D4', 'g/a.ts:1', [1])], 6);
     const isOpenOf = () => (d: any) => d.id !== 'D4';
     const plan = carryPlanOf([['plot_2', old]], [{ id: 'plot.gantt', files: ['g/a.ts', 'g/b.ts'] }], [], isOpenOf);
-    expect(plan.donors).toEqual([{ id: 'plot_2', retires: true, to: ['plot.gantt'], taking: ['plot.gantt'], movedTo: expect.any(Map) }]);
+    expect(plan.donors).toEqual([{ id: 'plot_2', retires: true, to: ['plot.gantt'], taking: ['plot.gantt'], movedTo: expect.any(Map), filesTo: expect.any(Map) }]);
     const [r] = plan.receivers;
     expect(r).toMatchObject({ id: 'plot.gantt', fresh: true, carried: { area: 'plot_2', commit: old.commit, occasions: old.occasions } });
     // A retiring donor's defect naming no file goes to the area that took most of its files.
@@ -101,7 +101,10 @@ describe('carryPendingIn', () => {
     expect(ledgerOf(cfg, 'old')).toBeUndefined();
     expect(existsSync(ledgerDirOf(cfg, `old.${commit.slice(0, 10)}`))).toBe(true);
     expect(fixQueueOf(cfg)).toEqual(['a']);
-    expect(JSON.parse(readFileSync(historyPathOf(cfg), 'utf8').trim())).toMatchObject({ kind: 'split', moved: true, ledger: 'old', area: 'old', parts: ['a'], defects: 1, usd: 0 });
+    expect(JSON.parse(readFileSync(historyPathOf(cfg), 'utf8').trim())).toMatchObject({
+      kind: 'split', moved: true, ledger: 'old', area: 'old', parts: ['a'], defects: 1, usd: 0, retired: true,
+      moves: [{ to: 'a', files: ['a/x.ts'], defects: [{ from: 'D1', to: 'D1' }] }],
+    });
     expect(await carryPendingIn(cfg, root)).toEqual({ carried: [], skipped: [] });
   });
 

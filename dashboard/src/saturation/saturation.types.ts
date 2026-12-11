@@ -269,11 +269,28 @@ export interface SplitQueueRow {
   readonly run?: boolean;
 }
 
+/** What a split or a carry moved into one part: the files (absent for a split's part, which holds all of its own, and
+ *  where not recorded), and each defect's id in the donor (`from`) and the part (`to`). */
+export interface SplitMove {
+  readonly to: string;
+  readonly files?: readonly string[];
+  readonly defects: readonly { readonly from: string; readonly to: string }[];
+}
+
 export interface ScourHistoryRow {
   /** `spot`: a spot fix round (docs/scour.md "Spot fix rounds"), fixed by hand across `areas`. */
   readonly kind: 'delve' | 'fix' | 'split' | 'spot';
-  /** A split's parts. */
+  /** A split's parts, or the areas a carry (`moved`) moved files into. */
   readonly parts?: readonly string[];
+  /** A carry: files of `area` that another area holds now, moved there with their defects; else a split of a parent. */
+  readonly moved?: boolean;
+  /** A split's or carry's commit: the parent's or donor's ledger's. */
+  readonly commit?: string;
+  /** A split's or carry's moves, one per part; `movesDerived` where read back from the ledgers rather than recorded. */
+  readonly moves?: readonly SplitMove[];
+  readonly movesDerived?: boolean;
+  /** Whether the parent or donor gave up its ledger, set aside; absent where an old line cannot tell. */
+  readonly retired?: boolean;
   /** A fix run that was a spot fix (docs/scour.md "Spot fixes"). */
   readonly spot?: boolean;
   /** A guided fix run (docs/scour.md "Guided fix runs"); none from an older service. */

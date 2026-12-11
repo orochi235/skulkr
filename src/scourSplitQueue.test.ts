@@ -23,6 +23,15 @@ describe('the split queue', () => {
     expect(rows[1]).toMatchObject({ kind: 'split', area: 'p', parts: ['p_1', 'p_2'], defects: 3, started: '2026-12-01T09:00:00Z', derived: true });
   });
 
+  it("reads an older carry's moves back: its receiver's carried defects and the donor's files the receiver lists", () => {
+    const ledgers = [
+      ['old', { area: 'old', commit: 'c1', files: ['a/x.ts', 'o/y.ts'], defects: [] }],
+      ['a', { area: 'a', commit: 'c2', files: ['a/x.ts', 'a/z.ts'], defects: [{ id: 'D4', carried: { area: 'old', commit: 'c1', id: 'D2' } }, { id: 'D5', carried: { area: 'else', commit: 'c1', id: 'D1' } }] }],
+    ] as [string, object][];
+    const [row] = splitHistoryOf(ledgers, [{ kind: 'split', moved: true, area: 'old', commit: 'c1', parts: ['a'], defects: 1 }], () => null);
+    expect(row).toMatchObject({ retired: false, movesDerived: true, moves: [{ to: 'a', files: ['a/x.ts'], defects: [{ from: 'D2', to: 'D4' }] }] });
+  });
+
   it('draws the cut under the rows above it, at the top when there are none', () => {
     const rows = [{ area: 'a', parts: ['a_1', 'a_2'], open: 3, held: null, run: true }, { area: 'b', parts: ['b_1'], open: 0, held: 'fix' }];
     const lines = splitQueueLines(rows);
