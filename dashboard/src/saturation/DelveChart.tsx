@@ -206,7 +206,7 @@ export function DelveChart({ ledger, max = null, live = false, onPickDefect, tra
       {lead > 0 && (
         <CarriedColumn defects={unsighted} pieces={inPile.pieces} x={0} base={base} traced={traced} titled={!onTrace} setTraced={setTraced}
           onPickDefect={onPickDefect} onToggleRun={(j) => toggleRun(`in:${j}`)}
-          tileClass={(d) => [stateAt(states, d.id).state === 'closed' ? s.settled : '', merging(d) ? s.merging : '', held(d) ? s.heldAgain : '', d.sightings > HOT ? s.hot : ''].filter(Boolean).join(' ')} />
+          tileClass={(d) => [stateAt(states, d.id).state === 'closed' ? s.settled : '', merging(d) ? s.merging : '', held(d) ? s.held : '', d.sightings > HOT ? s.hot : ''].filter(Boolean).join(' ')} />
       )}
     </svg>
   );

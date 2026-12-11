@@ -21,7 +21,7 @@ export function CarriedColumn({ defects, pieces, x, base, tileClass, traced, tit
   defects: readonly SaturationDefect[];
   pieces: ReturnType<typeof carriedPiecesOf>['pieces'];
   x: number; base: number;
-  /** A tile's classes besides its novelty and trace: settled, held, merging, hot. */
+  /** A tile's classes besides its trace: settled, held, merging, hot. Each tile is drawn as a first sighting, as its parent first saw it. */
   tileClass: (d: SaturationDefect) => string;
   traced: string | null;
   /** Whether tiles carry their own tooltips; off when the page's callout titles them. */
@@ -46,7 +46,7 @@ export function CarriedColumn({ defects, pieces, x, base, tileClass, traced, tit
         const d = defects[piece.tile]!;
         return (
           <Tile key={`in-${d.id}`} tile={`in:${d.id}`} x={x} y={y}
-            className={[s.again, d.id === traced ? s.traced : '', tileClass(d)].filter(Boolean).join(' ')}
+            className={[s.new, d.id === traced ? s.traced : '', tileClass(d)].filter(Boolean).join(' ')}
             title={titled ? carriedTitleOf(d) : null} onEnter={() => setTraced(d.id)} onLeave={() => setTraced(null)}
             onPick={onPickDefect ? () => onPickDefect(d.id) : undefined} />
         );
