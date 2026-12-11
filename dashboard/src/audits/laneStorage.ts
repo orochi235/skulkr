@@ -1,6 +1,7 @@
 /** The prefs store's storage: this browser's, but for the tenant's own settings, which go to and come from the dev
  *  server: the Runs tab's lanes (`limits.json`, `skulkr scour lanes`) and the Stop gates tab (`stops.json`, `skulkr
- *  scour gates`). */
+ *  scour gates`). A reset sends the tab's default there too. */
+import { prefLeafAt, prefStoredReset, type PrefGroup } from '@weasel-js/prefs';
 import { localStorageAdapter } from '@weasel-js/storage';
 import type { SettingsUrl } from '@dash/dataSource';
 
@@ -98,21 +99,31 @@ export const bindLanes = (url: SettingsUrl | null): Promise<void> => bindTo(LANE
 /** Points the Stop gates tab at a tenant's, or at none. */
 export const bindGates = (url: SettingsUrl | null): Promise<void> => bindTo(GATE_PREFS, url);
 
-export const laneStorage: typeof localStorageAdapter = {
+/** Sends `v`, `key`'s new value, to the tenant holding it, if one does; refused, reads the tenant's back and throws. */
+const sendToTenant = async (key: string, v: unknown): Promise<void> => {
+  const hit = groupOf(key);
+  const url = hit && bound.get(hit[0]);
+  if (!hit || !url || !isValue(v)) return;
+  const res = await fetch(url(hit[1].write(v)), { method: 'POST' });
+  if (!res.ok) {
+    // Refused (every gate off, say): read back what the tenant holds, so the tab shows it.
+    void bindTo(hit[0], url);
+    throw new Error(`${key.slice(PREFS_PREFIX.length)} did not change: ${await res.text()}`);
+  }
+};
+
+/** The prefs store's storage for `schema`: a tenant pref's change goes to the tenant, and a reset, which deletes its
+ *  record, sends the schema's default, so the tenant does not keep the value the tab no longer shows. */
+export const createTenantStorage = (schema: PrefGroup): typeof localStorageAdapter => ({
   ...localStorageAdapter,
   set: async (key, value) => {
     await localStorageAdapter.set(key, value);
-    const hit = groupOf(key);
-    const url = hit && bound.get(hit[0]);
-    const v = valueOf(value);
-    if (hit && url && isValue(v)) {
-      const res = await fetch(url(hit[1].write(v)), { method: 'POST' });
-      if (!res.ok) {
-        // Refused (every gate off, say): read back what the tenant holds, so the tab shows it.
-        void bindTo(hit[0], url);
-        throw new Error(`${key.slice(PREFS_PREFIX.length)} did not change: ${await res.text()}`);
-      }
-    }
+    await sendToTenant(key, valueOf(value));
+  },
+  delete: async (key) => {
+    await localStorageAdapter.delete(key);
+    const leaf = prefLeafAt(schema, key.slice(PREFS_PREFIX.length));
+    if (leaf) await sendToTenant(key, prefStoredReset(leaf));
   },
   subscribe: (prefix, on) => {
     const mine = (changes: Change[]) => { const hit = changes.filter(([k]) => k.startsWith(prefix)); if (hit.length) on(hit); };
@@ -120,4 +131,4 @@ export const laneStorage: typeof localStorageAdapter = {
     const stop = localStorageAdapter.subscribe?.(prefix, on);
     return () => { listeners.delete(mine); stop?.(); };
   },
-};
+});

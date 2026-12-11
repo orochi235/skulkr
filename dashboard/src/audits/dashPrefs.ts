@@ -1,7 +1,7 @@
 /** The viewer's dashboard settings: one prefs store, kept in this browser, that the prefs dialog edits and the page reads. */
 import { pref, type PrefPath, type PrefsMigration } from '@weasel-js/prefs';
 import { usePref, usePrefsStore } from '@weasel-js/prefs/react';
-import { PREFS_PREFIX, laneStorage } from './laneStorage';
+import { PREFS_PREFIX, createTenantStorage } from './laneStorage';
 import { ALL_METRICS, HEAT_METRIC_SPECS, HEAT_METRICS, SATURATION_METRICS, SCOUR_COLOR_METRICS, type HeatMetric } from './heatMetrics';
 import { SCHEME_RAMPS } from './heatSchemes';
 
@@ -169,7 +169,9 @@ export const DASH_MIGRATIONS: readonly PrefsMigration[] = MOVES.map((moves) => (
 export type DashPrefs = typeof DASH_PREFS;
 
 /** The page's one store over `DASH_PREFS`; every component naming it shares it. */
-export const useDashPrefs = () => usePrefsStore(DASH_PREFS, { storage: laneStorage, prefix: PREFS_PREFIX, migrations: DASH_MIGRATIONS });
+const DASH_STORAGE = createTenantStorage(DASH_PREFS);
+
+export const useDashPrefs = () => usePrefsStore(DASH_PREFS, { storage: DASH_STORAGE, prefix: PREFS_PREFIX, migrations: DASH_MIGRATIONS });
 
 /** One dashboard setting as React state. */
 export const useDashPref = <P extends PrefPath<DashPrefs>>(path: P) => usePref(useDashPrefs(), path);
