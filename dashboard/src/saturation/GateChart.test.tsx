@@ -16,7 +16,6 @@ describe('gatesOf', () => {
   it('reads each gate as its figure over its threshold, under 1 where it stops the delve', () => {
     const p = pass(6, { unseenPerKloc: 0.5, unseen: 3, nextNew: 0.4, nextUsd: 4, nextYield: 0.5 });
     expect(gatesOf(ledger(800, [p])).map((g) => [g.key, g.ratioOf(p)])).toEqual([['unseen', 0.5], ['nextNew', 2], ['price', 0.5], ['yield', 0.5]]);
-    expect(gatesOf(ledger(800, [p])).filter((g) => g.watch).map((g) => g.key)).toEqual(['yield']);
   });
   it('holds unseen defects to one where the lines are not known, and skips a gate with no figure', () => {
     const p = pass(2, { unseen: 3 });

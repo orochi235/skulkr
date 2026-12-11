@@ -11,8 +11,6 @@ export interface Gate {
   /** Its word in the key, kept short; `tip` says what it plots. */
   readonly label: string;
   readonly tip: string;
-  /** Drawn dotted for comparison: no stop rule holds a delve to it. */
-  readonly watch?: boolean;
   readonly className: string;
   readonly ratioOf: (p: SaturationPass) => number | null;
   /** Its figure at a pass as the callout reads it, and the threshold it is drawn against. */
@@ -20,7 +18,7 @@ export interface Gate {
   readonly stop: string;
 }
 
-/** The next yield a watched line is drawn against: one new defect expected from the next pass. Not a gate yet. */
+/** The next yield its line is drawn against: one new defect expected from the next pass. Not a gate yet. */
 export const YIELD_WATCH = 1;
 
 const ratio = (value: number | null, stop: number | null | undefined): number | null =>
@@ -45,7 +43,7 @@ export const gatesOf = (l: SaturationLedger): Gate[] => {
   }
   gates.push({ key: 'price', label: 'price', tip: 'The per-defect limit over the next defect\'s price', className: s.price!,
     ratioOf: (p) => (p.nextUsd ? l.limit.usd / p.nextUsd : null), figureOf: (p) => usdOrDash(p.nextUsd), stop: `over ${usd(l.limit.usd)}` });
-  gates.push({ key: 'yield', label: 'yield', tip: `Watched, not a gate: next yield over ${YIELD_WATCH}`, className: s.yield!, watch: true, ratioOf: (p) => ratio(p.nextYield ?? null, YIELD_WATCH),
+  gates.push({ key: 'yield', label: 'yield', tip: `Watched, not a gate: next yield over ${YIELD_WATCH}`, className: s.yield!, ratioOf: (p) => ratio(p.nextYield ?? null, YIELD_WATCH),
     figureOf: (p) => estimate(p.nextYield ?? null, 2), stop: `under ${YIELD_WATCH}` });
   return gates;
 };
@@ -151,7 +149,7 @@ export function GateChart({ ledger }: { ledger: SaturationLedger }) {
           const points = passes.map((p) => ({ p, r: g.ratioOf(p) })).filter((d): d is { p: SaturationPass; r: number } => d.r !== null);
           return (
             <g key={g.key} className={g.className}>
-              <polyline className={g.watch ? `${s.line} ${s.watch}` : s.line} points={points.map(({ p, r }) => `${xOf(p.n)},${yOf(r)}`).join(' ')} />
+              <polyline className={s.line} points={points.map(({ p, r }) => `${xOf(p.n)},${yOf(r)}`).join(' ')} />
             </g>
           );
         })}
@@ -168,7 +166,7 @@ export function GateChart({ ledger }: { ledger: SaturationLedger }) {
       {shown && box && <GateCallout pass={shown} gates={gates} anchor={{ x: box.left + xOf(shown.n), y: box.top + PAD_T, width: 0, height: H - PAD_B - PAD_T }} />}
       </div>
       <span className={s.key}>
-        {gates.map((g) => <span key={g.key} className={g.className} title={g.tip}><span className={g.watch ? `${s.swatch} ${s.watch}` : s.swatch} />{g.label}</span>)}
+        {gates.map((g) => <span key={g.key} className={g.className} title={g.tip}><span className={s.swatch} />{g.label}</span>)}
         {fixes.length > 0 && <span className={s.fixKey}>┊ fix landed</span>}
       </span>
     </section>

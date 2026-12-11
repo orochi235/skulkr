@@ -31,5 +31,3 @@
   vertical-align: middle;
   background: var(--gate);
 }
-
-.swatch.watch { height: 0; background: none; border-top: 2px dotted var(--gate); }

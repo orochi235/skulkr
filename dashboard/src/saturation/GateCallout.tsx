@@ -15,7 +15,7 @@ export function GateCallout({ pass, gates, anchor }: {
         <tbody>
           {gates.map((g) => (
             <tr key={g.key} className={g.className}>
-              <th scope="row"><span className={g.watch ? `${s.swatch} ${s.watch}` : s.swatch} />{g.label}</th>
+              <th scope="row"><span className={s.swatch} />{g.label}</th>
               <td className={s.num}>{g.figureOf(pass)}</td>
               <td className={s.stop}>{g.stop}</td>
             </tr>

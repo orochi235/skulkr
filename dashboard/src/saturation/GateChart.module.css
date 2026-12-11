@@ -54,7 +54,7 @@
 
 .price { --gate: var(--wzl-warning); }
 
-.yield { --gate: var(--wzl-fg-muted); }
+.yield { --gate: var(--wzl-swatch-fuchsia); }
 
 .line { fill: none; stroke: var(--gate); stroke-width: 1.5; stroke-linejoin: round; }
 
@@ -70,9 +70,6 @@
 
 .swatch { width: 10px; height: 2px; background: var(--gate); }
 
-/* A watched line, no gate: dotted. */
-.line.watch { stroke-dasharray: 1.5 2.5; stroke-linecap: round; }
-.swatch.watch { height: 0; background: none; border-top: 2px dotted var(--gate); }
 
 /* The hovered pass: a guide down the plot and a dot where each line crosses it. */
 .guide { stroke: var(--wzl-fg-muted); stroke-width: 1; }
