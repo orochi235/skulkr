@@ -192,22 +192,26 @@ const orNull = (n) => (n === undefined || !Number.isFinite(n) ? null : n);
 
 /**
  * The ledger's yield by pass, for the dashboard: each pass's findings, new defects and cost, and the estimates, spend,
- * next defect's price and per-kloc figures (from `ledger.lines`) as they stood after it; null where one has no value.
+ * next pass's expected new defects (`nextYield`), next defect's price and per-kloc figures (from `ledger.lines`) as they stood after it; null where one has no value.
  */
-export const passRowsOf = (ledger, factor = 1) => yieldRows(ledger).map((r) => ({
-  n: r.n,
-  source: r.source,
-  findings: r.findings,
-  new: r.new,
-  distinct: r.stats.S,
-  unseen: orNull(r.stats.f0),
-  nextNew: orNull(r.stats.nextNew),
-  costUsd: r.costUsd ?? 0,
-  spentUsd: r.spentUsd,
-  usdPerDefect: orNull(r.usdPerDefect),
-  nextUsd: orNull(nextPriceOf({ ...ledger, occasions: ledger.occasions.filter((o) => o.n <= r.n) }, factor).usd),
-  defectsPerKloc: perKloc(r.stats.S, ledger.lines),
-  unseenPerKloc: perKloc(r.stats.f0, ledger.lines),
-  costPerKloc: perKloc(r.costUsd ?? 0, ledger.lines),
-  at: r.at ?? null,
-}));
+export const passRowsOf = (ledger, factor = 1) => yieldRows(ledger).map((r) => {
+  const price = nextPriceOf({ ...ledger, occasions: ledger.occasions.filter((o) => o.n <= r.n) }, factor);
+  return {
+    n: r.n,
+    source: r.source,
+    findings: r.findings,
+    new: r.new,
+    distinct: r.stats.S,
+    unseen: orNull(r.stats.f0),
+    nextNew: orNull(r.stats.nextNew),
+    costUsd: r.costUsd ?? 0,
+    spentUsd: r.spentUsd,
+    usdPerDefect: orNull(r.usdPerDefect),
+    nextYield: orNull(price.expectedNew),
+    nextUsd: orNull(price.usd),
+    defectsPerKloc: perKloc(r.stats.S, ledger.lines),
+    unseenPerKloc: perKloc(r.stats.f0, ledger.lines),
+    costPerKloc: perKloc(r.costUsd ?? 0, ledger.lines),
+    at: r.at ?? null,
+  };
+});

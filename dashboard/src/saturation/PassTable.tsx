@@ -18,6 +18,7 @@ const COLUMNS: readonly DataGridColumn<Row>[] = [
   { id: 'unseen', header: 'Unseen', accessor: (p) => p.unseen, render: (p) => estimate(p.unseen), numeric: true },
   { id: 'unseenPerKloc', header: 'Unseen /kloc', accessor: (p) => p.unseenPerKloc, render: (p) => estimate(p.unseenPerKloc), numeric: true },
   { id: 'nextNew', header: 'Next new', accessor: (p) => p.nextNew, render: (p) => percent(p.nextNew), numeric: true },
+  { id: 'nextYield', header: 'Next yield', accessor: (p) => p.nextYield ?? null, render: (p) => estimate(p.nextYield ?? null), numeric: true },
   { id: 'costUsd', header: 'Pass $', accessor: (p) => p.costUsd, render: (p) => usd(p.costUsd), numeric: true },
   { id: 'costPerKloc', header: 'Pass $ /kloc', accessor: (p) => p.costPerKloc, render: (p) => usdOrDash(p.costPerKloc), numeric: true },
   { id: 'spentUsd', header: 'Total $', accessor: (p) => p.spentUsd, render: (p) => usd(p.spentUsd), numeric: true },

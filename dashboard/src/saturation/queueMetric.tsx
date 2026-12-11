@@ -29,6 +29,7 @@ const whole = (n: number) => n.toLocaleString('en-US');
 export const QUEUE_METRICS: readonly Metric[] = [
   { id: 'saturation', label: 'Saturation', of: (l) => saturationShareOf(l), show: share, heat: 'saturation' },
   { id: 'chance', label: 'Chance', of: (l) => l.nextNew, show: share, tone: nextNewFigureClassOf },
+  { id: 'yield', label: 'Yield', of: (l) => l.nextYield ?? null, show: (n) => estimate(n, 1), tone: () => s.left! },
   { id: 'left', label: 'Left', of: (l) => l.unseen, show: (n) => estimate(n, 0), tone: () => s.left! },
   { id: 'next', label: 'Next $', of: (l) => l.nextUsd, show: (n) => usd(n) },
   { id: 'spent', label: 'Spent', of: (l) => l.costUsd, show: (n) => usd(n, 0) },

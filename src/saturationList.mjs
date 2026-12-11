@@ -60,6 +60,8 @@ export const ledgerSummaryOf = (cfg, id, ledger, registered = () => new Map(), r
     total: stats.total ?? null,
     unseen: stats.f0 ?? null,
     nextNew: stats.nextNew ?? null,
+    // The new defects the next pass should find: `nextNew` times a pass's findings, calibrated (`nextPriceOf`).
+    nextYield: price.expectedNew === undefined || !Number.isFinite(price.expectedNew) ? null : price.expectedNew,
     nextUsd: price.usd === undefined || !Number.isFinite(price.usd) ? null : price.usd,
     openingUsd: rule.openingUsd ?? null,
     limit: { usd: rule.stopUsdPerDefect, times: rule.limit?.times ?? null, goingUsd: rule.limit?.goingUsd ?? null, text: limitText(rule) },
@@ -228,12 +230,13 @@ export const ledgerListLines = (list) => {
     fixed(l.unseen, 1).padStart(6),
     fixed(l.unseenPerKloc, 1).padStart(6),
     (l.nextNew === null ? '–' : `${(l.nextNew * 100).toFixed(1)}%`).padStart(8),
+    fixed(l.nextYield, 2).padStart(10),
     usd(l.nextUsd).padStart(6),
     usd(l.costUsd).padStart(7),
     usd(l.usdPerKloc).padStart(7),
   ].join('  ');
   return [
-    `${'area'.padEnd(width)}   lines  occ  distinct  /kloc  unseen  /kloc  next-new  next $     cost    /kloc`,
+    `${'area'.padEnd(width)}   lines  occ  distinct  /kloc  unseen  /kloc  next-new  next-yield  next $     cost    /kloc`,
     ...list.map(cells),
     ...(list.some((l) => l.priceBy === 'kloc') ? ['next $ is per defect/kloc; – where an area\'s lines are not known, and no price limit stops it'] : []),
   ];

@@ -34,6 +34,8 @@ export interface SaturationPass {
   readonly distinct: number;
   readonly unseen: number | null;
   readonly nextNew: number | null;
+  /** The new defects the next pass should find, as it stood after this pass. */
+  readonly nextYield?: number | null;
   readonly costUsd: number;
   readonly spentUsd: number;
   readonly usdPerDefect: number | null;
@@ -71,8 +73,10 @@ export interface SaturationLedger {
   /** Chao2's estimate of the defects the area holds, null under two occasions; `unseen` is it less `distinct`. */
   readonly total: number | null;
   readonly unseen: number | null;
-  /** The chance the next occasion's finding is new. */
+  /** The chance the next occasion's finding is new: the share of its findings expected to be new, not the chance of any. */
   readonly nextNew: number | null;
+  /** The new defects the next pass should find: `nextNew` times a pass's findings, calibrated; null under two occasions. */
+  readonly nextYield?: number | null;
   /** What the next defect should cost (README "The price of the next defect"); null under two occasions or with none expected. */
   readonly nextUsd: number | null;
   /** The opening price, what a new defect cost over every delved area's first passes, in `priceBy`'s unit: what the

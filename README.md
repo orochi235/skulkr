@@ -725,6 +725,12 @@ pooling treats Claude and Codex as one reviewer, which runs low while they find 
 count is Chapman's and the next-new chance the larger of Chao2's and Chapman's unseen share. The queue's price, Left and
 Chance read the same estimate (Mike, 2026-12-04; `core.core.geometry` read 0.4 unseen pooled and 4.5 by Chapman).
 
+**Next new and next yield.** Next new is one minus Chao's sample coverage: the share of the next pass's findings
+expected to be defects no pass has found, not the chance it finds any. Next yield is the count behind it, the new
+defects the next pass should find: next new times the findings a pass makes (`U/m`), times the project's calibration
+factor. It is the divisor of the next defect's price, and `ls`, the ledger panel, the live delve row, the Passes table
+and the queues' Yield metric show it (Mike, 2026-12-11).
+
 One gate stands apart: once a delve has found a single defect `saturate.stopSeen` times (5), it stops, even before
 `minPasses`, so that defect is fixed before it fills later passes (2026-11-30); 0 turns it off. See "Spot fixes".
 

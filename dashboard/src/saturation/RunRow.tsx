@@ -15,7 +15,7 @@ import { FixShelf, shelfCountsOf } from './FixShelf';
 import { isWhole, statesOf, unsettledFoundOf } from './fixStatus';
 import { PassPill } from './PassPill';
 import { mostCommonOf } from './mostCommon';
-import { STAT_TONE, leftStatOf, nextDefectStatOf, nextNewStatOf, passStatOf, shelfToneOf, type Stat } from './LedgerHero';
+import { STAT_TONE, leftStatOf, nextDefectStatOf, nextNewStatOf, nextYieldStatOf, passStatOf, shelfToneOf, type Stat } from './LedgerHero';
 import { GroupShelves, groupStatsOf, groupedAwayIn, runGroupsIn } from './guidedGroup';
 import { sharedPrefixOf } from './runGroups';
 import type { ListedLedger, ScourHistoryRow, ScourJob, ScourLanding, ScourLive, SaturationLedger, Tally } from './saturation.types';
@@ -101,6 +101,7 @@ export const liveStatsOf = (l: SaturationLedger, from = 1): Stat[] => {
     ['found', String(unsettledFoundOf(l)), undefined, `Defects with a sighting no fix has settled; ${l.distinct} found in all.`],
     lit(leftStatOf(l)),
     lit(nextNewStatOf(l, STAT_TONE.estimate)),
+    lit(nextYieldStatOf(l, STAT_TONE.estimate)),
     lit(nextDefectStatOf(l, STAT_TONE.estimate)),
     lit(passTimeStatOf(l, r.since)),
     lit(mostCommonStatOf(l, from)),

@@ -3,7 +3,7 @@ import { QuantityText } from '@weasel-js/ui/components/QuantityText';
 import { Focusable, Tooltip, TooltipTrigger } from '@weasel-js/ui/components/Tooltip';
 import { tileClassOf } from './FixShelf';
 import { heroCountsOf } from './fixStatus';
-import { percent, usd, usdDigits, WHOLE_PERCENT } from './format';
+import { estimate, percent, usd, usdDigits, WHOLE_PERCENT } from './format';
 import type { SaturationLedger } from './saturation.types';
 import s from './LedgerHero.module.css';
 
@@ -69,9 +69,15 @@ export const nextNewFigureClassOf = (ledger: Pick<SaturationLedger, 'nextNew' | 
  *  under the stop rule's. */
 export const nextNewStatOf = (ledger: SaturationLedger, tone: string): Stat => {
   const stop = ledger.stops?.nextNew;
-  const what = 'The estimated chance that the next pass finds a defect no pass has found yet.';
+  const what = 'The estimated share of the next pass\'s findings that are defects no pass has found yet: not the chance it finds any.';
   return ['next new', heroPercentOf(ledger.nextNew), `${toneAt(tone, nextNewPastOf(ledger))} ${s.start}`, stop != null ? `${what} A delve stops once this is under ${percent(stop)}.` : what];
 };
+
+/** The new defects the next pass should find, to one decimal, in tone `tone`. */
+export const nextYieldStatOf = (ledger: SaturationLedger, tone: string): Stat => [
+  'next yield', estimate(ledger.nextYield ?? null), tone,
+  'The estimated number of new defects the next pass finds: next new times the findings a pass makes, calibrated on past passes.',
+];
 
 /** The pass under way in a live delve, amber at the last one its `max` allows. */
 /** The pass a delve on `ledger` is on, numbered as its stop rule counts: from its code's last move (`own`). */
@@ -154,6 +160,7 @@ export function LedgerHero({ ledger, delvePasses = 0 }: {
     ...(delvePasses > 0 ? [['this delve', String(delvePasses), undefined, 'Passes the live delve has landed, counting those before a spot fix it paused for.'] as Stat] : []),
     leftStatOf(ledger),
     nextNewStatOf(ledger, s.estimate!),
+    nextYieldStatOf(ledger, s.estimate!),
     nextDefectStatOf(ledger, s.estimate!),
     limitStatOf(ledger),
   ];
