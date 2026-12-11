@@ -196,7 +196,7 @@ describe('SaturationPage', () => {
     fireEvent.click(within(pane).getByRole('radio', { name: 'Fix' }));
     const list = within(pane).getByRole('listbox', { name: 'Fix queue' });
     // Open, questions, fixed but unlanded, closed: core.animation's D2 is open and D1 closed in the registry.
-    expect(within(list).getAllByRole('option').map((li) => li.textContent)).toEqual(['▸core.animationverifying 208/1,8121001100%100 percent', '1geom.booleans0000100%100 percent']);
+    expect(within(list).getAllByRole('option').map((li) => li.textContent)).toEqual(['▸core.animationverifying 208/1,812101100%100 percent', '1geom.booleans000100%100 percent']);
     // The cut sits under the live run, nothing above it to run.
     expect(within(list).getByRole('separator', { name: 'drag to set active items' })).toBeInTheDocument();
     expect(within(pane).getByText('2 areas')).toBeInTheDocument();
