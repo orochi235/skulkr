@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { resultText, whenText } from './HistoryList';
 import { areaSetOf } from './groupPick';
-import { fixResultOf, rowPickOf } from './historyRows';
+import { fixResultOf, fixShortOf, rowPickOf } from './historyRows';
 import { tallyMarksOf } from './TallyMarks';
 import type { ScourHistoryRow } from './saturation.types';
 
@@ -40,5 +40,12 @@ describe('a run over several areas', () => {
 
   it("reads an area's share of the run where the server gives one, else the whole", () => {
     expect([fixResultOf(run, 'b'), fixResultOf(run, 'a'), fixResultOf(run)]).toEqual(['1 closed of 1', '3 closed of 3', '3 closed of 3']);
+  });
+
+  it('shortens an outcome to closed/total, of every state, an area\'s share where given', () => {
+    const tally = (closed: number, landing: number) => ({ open: 1, fixing: 0, fixed: 0, landing, closed, question: 0, later: 1, closedBy: {} });
+    const r = { ...run, tally: tally(4, 2), byArea: { b: { tally: tally(1, 0), result: '' } } } as unknown as ScourHistoryRow;
+    expect([fixShortOf(r), fixShortOf(r, 'b'), fixShortOf(r, 'c')]).toEqual(['4/8', '1/3', '4/8']);
+    expect(fixShortOf({ kind: 'spot', fixed: 2, defects: 3 } as unknown as ScourHistoryRow)).toBe('2/3');
   });
 });
