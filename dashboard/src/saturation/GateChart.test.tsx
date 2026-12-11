@@ -65,7 +65,7 @@ describe('GateChart', () => {
     expect(screen.queryByRole('tooltip')).toBeNull();
   });
 
-  it("reads the y ticks in a line's own figures while it is pointed at, and the ratios again after; a gate drawn against 1 leaves them", () => {
+  it("reads the y ticks in a line's own figures while it is pointed at, and the ratios again after; a gate drawn against 1 only tints them", () => {
     const passes = [pass(2, { unseen: 2, nextNew: 0.5, nextUsd: 1, nextYield: 2 }), pass(3, { unseen: 1, nextNew: 0.3, nextUsd: 1.5, nextYield: 1 })];
     const { container } = render(<GateChart ledger={ledger(null, passes)} />);
     const ticks = () => [...container.querySelectorAll('text')].map((t) => t.textContent).filter((x) => x !== '2' && x !== '3');
@@ -80,6 +80,7 @@ describe('GateChart', () => {
     expect(ticks()).toEqual(['¼', '1', '4', '16']);
     fireEvent.pointerEnter(hits[3]!);
     expect(ticks()).toEqual(['¼', '1', '4', '16']);
+    expect(container.querySelector('text')!.getAttribute('class')).toMatch(/tinted/);
     fireEvent.pointerLeave(hits[3]!);
     expect([0.0625, 0.25, 1.5, 12.4].map(short)).toEqual(['.063', '.25', '1.5', '12']);
   });

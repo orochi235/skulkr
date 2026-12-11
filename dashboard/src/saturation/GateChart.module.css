@@ -87,3 +87,6 @@
   text-anchor: end;
   pointer-events: none;
 }
+
+/* The axis's own ticks while a line drawn against 1 is pointed at: in its color. */
+.tick.tinted { fill: var(--gate); }

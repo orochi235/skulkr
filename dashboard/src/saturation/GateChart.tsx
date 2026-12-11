@@ -125,8 +125,9 @@ export function GateChart({ ledger }: { ledger: SaturationLedger }) {
   const fixes = fixMarksOf(ledger.fixLandings ?? [], last);
   const xOf = (n: number) => PAD_L + ((n - FIRST) / Math.max(1, last - FIRST)) * (W - PAD_L - 4);
   const gates = gatesOf(ledger);
-  // A gate whose figures are the ratios themselves (a threshold of 1) leaves the axis as it is.
-  const ticksBy = gates.find((g) => g.key === focused && TICKS.some((t) => g.tickOf(2 ** t.at) !== short(2 ** t.at))) ?? null;
+  // A gate whose figures are the ratios themselves (a threshold of 1) keeps the axis's words, only in its color.
+  const pointed = gates.find((g) => g.key === focused) ?? null;
+  const ticksBy = pointed && TICKS.some((t) => pointed.tickOf(2 ** t.at) !== short(2 ** t.at)) ? pointed : null;
   const minPasses = ledger.stops?.minPasses ?? 0;
   const gatesToStop = ledger.stops?.gates ?? 1;
   // The pass nearest the pointer, as the x axis places passes.
@@ -147,7 +148,7 @@ export function GateChart({ ledger }: { ledger: SaturationLedger }) {
         {TICKS.map((t) => (
           <g key={t.at}>
             <line className={t.at === 0 ? s.stop : s.grid} x1={PAD_L} x2={W} y1={yOf(2 ** t.at)} y2={yOf(2 ** t.at)} />
-            {!ticksBy && <text className={s.tick} x={PAD_L - 4} y={yOf(2 ** t.at) + 4}>{t.text}</text>}
+            {!ticksBy && <text className={pointed ? `${s.tick} ${pointed.className} ${s.tinted}` : s.tick} x={PAD_L - 4} y={yOf(2 ** t.at) + 4}>{t.text}</text>}
           </g>
         ))}
         {ticksBy && (
