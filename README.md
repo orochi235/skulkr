@@ -242,6 +242,11 @@ the fix queue all take areas by priority first (a bump still goes ahead in the s
 | `5` | after every other area due | after every other area, and a delve stops at `saturate.minPasses` passes |
 | `off` | never | never |
 
+**The cutoff.** `skulkr tier '*' <1-5>` ignores every area whose priority is past it: at `3`, priorities 4 and 5 are
+`off` to rounds, `scour run`, and the fix queue, as if each had its own `off`, and `5` clears it (Mike, 2026-12-11). It
+is stored as the rule on `*` and changes no area's own rule, so an area's `on` takes it back from under the cutoff, and
+the dashboard's topbar sets it with its "Run up to" slider.
+
 The dashboard sets a priority with a five-stop slider in an area's and a group's detail panel, beside Ignore (`off`),
 the slider live on an ignored area too, and its maps shade by priority under the `priority` lens.
 

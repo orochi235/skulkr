@@ -16,6 +16,8 @@ import { bindLanes } from '@dash/audits/laneStorage';
 import { titleFor } from '@dash/title';
 import { readSize, useViewerPref } from '@dash/audits/viewerPref';
 import { BumpButtons, type BumpArea, type TierArea } from './BumpButtons';
+import { PrioritySlider } from './PrioritySlider';
+import { CUTOFF_KEY, cutoffOf, cutoffText, type TierLevel } from './priority';
 import { LedgerDetail, type DefectPick } from './LedgerDetail';
 import { LandingPanel } from './LandingPanel';
 import { HandFixes, SpotCard, spotAreasOf, spotLandingOf } from './HandFixes';
@@ -213,6 +215,7 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
   const header = state.status === 'ready' ? (
     <span className={s.stamp}>
       <HeaderStats stats={headerStatsOf({ ...totals, spots, ejected: state.status === 'ready' ? state.ejected.length : 0, going: going || null })} tail={<SpendTally ledgers={ledgers} />} />
+      {tierArea && <PrioritySlider label="Run up to" value={cutoffOf(listedTiers)} textOf={cutoffText} onChange={(p) => { tierArea(CUTOFF_KEY, String(p) as TierLevel).catch(() => {}); }} />}
       <AccountBadge account={state.account} />
     </span>
   ) : null;

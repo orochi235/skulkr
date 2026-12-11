@@ -10,7 +10,8 @@
  * until it settles; `5` (formerly `low`) also caps a delve at `saturate.minPasses`; `off` keeps it out of rounds and
  * of any scour that does not name it; `3` is the default. A prefix covers itself and every id under it
  * (`diagram-formats` covers `diagram-formats.drawXml`), and an area covers its scour subareas (`apps.site` covers
- * `apps.site_1`, and whatever the rename table renamed that to).
+ * `apps.site_1`, and whatever the rename table renamed that to). The rule on `*` is no prefix but the cutoff: an area
+ * whose priority is past it is ignored, unless a stance of its own says `on`.
  */
 import { join } from 'node:path';
 import { readJson, writeJson } from './json.mjs';
@@ -87,7 +88,7 @@ const covers = (prefix, id, renames) => under(prefix, id) || under(prefix, slotF
 /** The longest prefix among `rules` covering `id` whose rule has `field`; undefined for none. */
 const decidingIn = (rules, id, field, renames) => {
   let best;
-  for (const [prefix, word] of rules) if (field in ruleOf(word) && covers(prefix, id, renames) && (best === undefined || prefix.length > best.length)) best = prefix;
+  for (const [prefix, word] of rules) if (prefix !== CUTOFF && field in ruleOf(word) && covers(prefix, id, renames) && (best === undefined || prefix.length > best.length)) best = prefix;
   return best;
 };
 
@@ -97,10 +98,30 @@ export const priorityIn = (rules, id, renames = {}) => {
   return prefix === undefined ? DEFAULT_LEVEL : ruleOf(rules.get(prefix)).priority;
 };
 
-/** Whether `rules` ignore area `id`: its longest covering stance, else not. */
+/** The rule key holding the priority cutoff: an area whose priority is past it (a higher number) is ignored. */
+export const CUTOFF = '*';
+
+/** The lowest priority `rules` still run, `'1'`…`'5'`; `'5'`, every priority, when no cutoff is set. */
+export const cutoffIn = (rules) => (rules.has(CUTOFF) ? ruleOf(rules.get(CUTOFF))?.priority ?? LOW : LOW);
+
+/** Whether `rules` ignore area `id`: its longest covering stance, else whether its priority is past the cutoff. An
+ *  `on` stance takes an area back from under the cutoff, as it does from a shorter prefix's `off`. */
 export const ignoredIn = (rules, id, renames = {}) => {
   const prefix = decidingIn(rules, id, 'off', renames);
-  return prefix !== undefined && ruleOf(rules.get(prefix)).off;
+  if (prefix !== undefined) return ruleOf(rules.get(prefix)).off;
+  return byLevel(priorityIn(rules, id, renames), cutoffIn(rules)) > 0;
+};
+
+/** Sets the priority cutoff to `level` (`'5'` clears it); answers whether anything changed. */
+export const setCutoff = (cfg, level) => {
+  const at = levelOf(level);
+  if (!at || at === 'off') throw new Error(`a cutoff is a priority, 1 to 5, not ${level}`);
+  const rules = tierRulesOf(cfg);
+  if (cutoffIn(rules) === at) return false;
+  if (at === LOW) rules.delete(CUTOFF);
+  else rules.set(CUTOFF, at);
+  writeJson(tiersPath(cfg), Object.fromEntries(sortedOf(rules)), 1);
+  return true;
 };
 
 /** The level `rules` give area `id`: `off` where it is ignored, else its priority. */
@@ -164,3 +185,9 @@ export const setTier = (cfg, prefix, word, { cascade = false, renames = {} } = {
 /** The ids among `ids` off the default (through `renames`, the rename table), each with its level as `listedIn` gives
  *  it: what the dashboard reads. */
 export const tieredIn = (rules, ids, renames = {}) => ids.map((id) => [id, listedIn(rules, id, renames)]).filter(([, level]) => level !== DEFAULT_LEVEL);
+
+/** `tieredIn`, with the cutoff under `CUTOFF` where one is set: the dashboard's `tiers`. */
+export const servedTiersIn = (rules, ids, renames = {}) => ({
+  ...Object.fromEntries(tieredIn(rules, ids, renames)),
+  ...(cutoffIn(rules) === LOW ? {} : { [CUTOFF]: cutoffIn(rules) }),
+});

@@ -9,12 +9,14 @@ const STOPS = PRIORITIES.map((value) => ({ value, label: String(value) }));
  * A five-stop slider setting an area's priority, 1 (highest) to 5. A drag shows where it is as it goes and sets the
  * priority once, where it lands; `value` null shows a group whose areas differ, at the default.
  */
-export function PrioritySlider({ value, onChange, disabled = false, label = 'Priority' }: {
+export function PrioritySlider({ value, onChange, disabled = false, label = 'Priority', textOf = priorityText }: {
   value: number | null; onChange: (priority: number) => void; disabled?: boolean; label?: string;
+  /** What a stop means, for its spoken value and title. */
+  textOf?: (priority: number) => string;
 }) {
   const [dragging, setDragging] = useState<number | null>(null);
   const shown = dragging ?? value ?? 3;
-  const text = dragging === null && value === null ? 'mixed' : priorityText(shown);
+  const text = dragging === null && value === null ? 'mixed' : textOf(shown);
   return (
     <span className={s.priority} title={text}>
       <span className={s.caption}>{label}</span>

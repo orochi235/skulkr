@@ -26,3 +26,16 @@ export const priorityText = (p: number): string =>
   p === 1 ? 'priority 1: first, and in every round until it settles'
   : p === 5 ? 'priority 5: last, and its delves stop at the minimum passes'
   : `priority ${p}${p === DEFAULT_PRIORITY ? ', the default' : ''}`;
+
+/** The tiers key holding the cutoff (`CUTOFF` in `src/tiers.mjs`): areas past its priority are ignored. */
+export const CUTOFF_KEY = '*';
+
+/** The cutoff a listing's tiers give: the lowest priority still run, 5 for every one. */
+export const cutoffOf = (tiers: Readonly<Record<string, string>> | null): number => {
+  const n = Number(tiers?.[CUTOFF_KEY]);
+  return PRIORITIES.includes(n as 1) ? n : 5;
+};
+
+/** What a cutoff runs, for its slider's spoken value and title. */
+export const cutoffText = (p: number): string =>
+  p === 5 ? 'every priority runs' : `priorities 1 to ${p} run; ${p + 1 === 5 ? '5 is' : `${p + 1} to 5 are`} ignored`;

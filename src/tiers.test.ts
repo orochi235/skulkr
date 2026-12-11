@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { levelOf, listedIn, priorityIn, setTier, tierIn, tierRulesOf, tiersPath } from './tiers.mjs';
+import { cutoffIn, levelOf, listedIn, priorityIn, servedTiersIn, setCutoff, setTier, tierIn, tierRulesOf, tiersPath } from './tiers.mjs';
 
 const dirs: string[] = [];
 afterEach(() => {
@@ -88,5 +88,22 @@ describe('tiers', () => {
 
   it('reads the former words as priorities', () => {
     expect([levelOf('pin'), levelOf('normal'), levelOf('low'), levelOf(2), levelOf('off'), levelOf('6')]).toEqual(['1', '3', '5', '2', 'off', undefined]);
+  });
+
+  it('ignores an area past the cutoff unless its own stance takes it back, and 5 clears the cutoff', () => {
+    const cfg = cfgIn();
+    setTier(cfg, 'geom', '4');
+    setTier(cfg, 'text', '5');
+    expect(setCutoff(cfg, '3')).toBe(true);
+    // Taken back once the cutoff ignores it: an `on` nothing needs is dropped.
+    expect(setTier(cfg, 'text.layout', 'on')).toBe(true);
+    const rules = tierRulesOf(cfg);
+    expect(cutoffIn(rules)).toBe('3');
+    expect(['geom.paths', 'text.shaping', 'text.layout', 'core'].map((id) => tierIn(rules, id))).toEqual(['off', 'off', '5', '3']);
+    expect(servedTiersIn(rules, ['geom.paths', 'core'])).toEqual({ 'geom.paths': 'off 4', '*': '3' });
+    expect(setCutoff(cfg, '3')).toBe(false);
+    expect(setCutoff(cfg, '5')).toBe(true);
+    expect(JSON.parse(readFileSync(tiersPath(cfg), 'utf8'))).toEqual({ geom: '4', text: '5', 'text.layout': 'on' });
+    expect(tierIn(tierRulesOf(cfg), 'geom.paths')).toBe('4');
   });
 });
