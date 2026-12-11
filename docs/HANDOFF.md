@@ -10,6 +10,29 @@ On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. **First, from `~/sr
 Commit each verified change on `main` without asking (Mike, 2026-11-27). Other sessions (skulkr-ba, skulkr-af) work
 in this checkout: stage by file, never a directory.
 
+## Stop gates tab, queue question pills, and two asks waiting (2026-12-11 ~16:00), committed on `main`
+
+Mike, ~15:27: "in queue rows, if an area has open questions, add a pill using the question color with the icon and the
+number of open questions". Done, both queues (`StatusMarks` in `queueMarks.tsx`); seen in the browser.
+
+Mike, ~15:35: "i want a new prefs panel (inside the modal) where you can toggle and adjust each gate"; then "go, ship
+using current settings". Read as no change in behavior: yield is a gate shipped switched off. Built per README "Stop
+gates" (`src/stops.mjs`, `src/gatesCommand.mjs`, the dashboard's `gates` route and Stop gates tab). Root suite green on
+the fleet; the dashboard's fleet failures are the filed `pref.ramp` TODO. **Not yet seen in a browser**: the dashboard
+dev server must restart to serve `/api/t/<tenant>/gates` (ask Mike first; it is his open page). Then check that the
+tab reads weasel's gates and that a change lands in `~/.local/state/skulkr/weasel/stops.json`.
+
+Two asks waiting on Mike's go, each pitched in chat:
+
+- ~15:50, "shouldn't new split areas inherit a fork of their parent's history and start with the same saturation?"
+  The stop rule already counts carried passes (docs/scour.md "Subareas"), but `nextPriceOf` (`src/scourPrice.mjs`)
+  takes findings and cost per pass from the part's own passes only, so a fresh part has no price and the map's
+  saturation reads 0%. Pitched: under two own passes, price from the carried passes, findings from carried sightings
+  (already this part's defects), cost per pass scaled by the arms fit (`lines^0.32`).
+- ~16:00, "why are all of the entries in an 'in' stack white?" `CarriedColumn.tsx` gives every tile `s.again`, the
+  repeat-sighting gray (near white on dark). Pitched: color a carried tile as its first sighting in the parent (accent
+  open, held color, faded closed).
+
 ## Next yield, the stop gates chart, and the priority cutoff (2026-12-11 ~15:30), committed on `main`
 
 Mike, ~14:00: "how does next new actually work? is it the odds of finding one or more in the next pass, or the predicted
