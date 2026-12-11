@@ -30,8 +30,8 @@ line drawn against 1 (yield, unseen at 1) (Mike's asks, in order, ~15:00–15:25
 
 Mike, ~15:10: "can we add a slider to the topbar that ignores areas above a given priority?" Ruled (AskUserQuestion):
 runs skip them, not a view filter. Built as `skulkr tier '*' <1-5>` (README "The cutoff"), set by the topbar's "Run up
-to" slider; an area's own `on` takes it back. **Not yet seen in a browser**, and moving it changes what the service
-runs next.
+to" slider; an area's own `on` takes it back. Seen rendering at 5 ("every priority runs", 2026-12-11 ~17:05), not
+moved: moving it changes what the service runs next.
 
 Also: "most common" on a live row counts open defects only; the hero's top row leads with passes.
 `dashboard/src/saturation/served.drive723.test.tsx` fails at `main` independently (filed in docs/TODO.md).
