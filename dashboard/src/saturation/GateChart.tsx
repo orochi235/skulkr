@@ -58,8 +58,8 @@ export const gatesOf = (l: SaturationLedger): Gate[] => {
 /** The chart's least width and height; it grows to fill its box, which takes the room left in its row. */
 const MIN_W = 240;
 const MIN_H = 84;
-/** The y ticks' margin left of the plot, with the box's padding wide enough for a gate's own figures (`$.13`). */
-const PAD_L = 22;
+/** The y ticks' margin left of the plot, with the box's padding wide enough for a gate's own figures (`$.064`). */
+const PAD_L = 26;
 const PAD_B = 14;
 /** Room over the top gridline, so its tick and a line at the axis's top are not cut. */
 const PAD_T = 6;
