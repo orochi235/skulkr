@@ -2,7 +2,7 @@ import type { ItemListRow } from '@weasel-js/ui/components/ItemList';
 import { Fragment, useMemo } from 'react';
 import { fixSidesOf, unqueuedOf } from './queueCut';
 import type { OrderQueue, QueueColumn } from './QueueRows';
-import { STAT_GLYPH } from './HeaderStats';
+import { STAT_GLYPH, toneClassOf } from './HeaderStats';
 import { Figure, QueueFrame, queueCells } from './QueueFrame';
 import { sortedRows, type QueueSort } from './queueOrder';
 import { AreaName } from './areaNames';
@@ -19,7 +19,6 @@ import s from './ScourQueue.module.css';
 const FIX_COLUMNS: readonly QueueColumn[] = [
   { id: 'area', label: 'Area' }, { id: 'open', label: 'Open', num: true, glyph: STAT_GLYPH.open, tone: 'found' },
   { id: 'questions', label: 'Questions', num: true, glyph: STAT_GLYPH.questions, tone: 'asked' },
-  { id: 'unlanded', label: 'Fixed (unlanded)', num: true, glyph: STAT_GLYPH.unlanded, tone: 'unlanded' },
   { id: 'closed', label: 'Closed', num: true, glyph: STAT_GLYPH.closed, tone: 'fixed' },
 ];
 
@@ -58,7 +57,9 @@ export function FixList({ rows, ledgers, runs, bumped, picked, onPick, sort, onS
     const each = ids.map((id) => fixFigureOf(byArea.get(id), ledgerOf.get(id), column));
     return each.every((n) => n == null) ? null : each.reduce<number>((sum, n) => sum + (n ?? 0), 0);
   };
-  const figures = (ids: readonly string[]) => <>{FIX_COLUMNS.slice(1).map((c) => <Figure key={c.id} tone={c.tone}>{sumOf(ids, c.id) ?? '–'}</Figure>)}<Figure>{ids.length === 1 ? <RampTint color={metricColor(ledgerOf.get(ids[0]!))}>{queueMetricText(metric, ledgerOf.get(ids[0]!))}</RampTint> : '–'}</Figure></>;
+  // Closed carries the fixes not yet landed as a +N, as the header's closed does.
+  const unlandedOf = (ids: readonly string[]) => { const n = sumOf(ids, 'unlanded') ?? 0; return n > 0 && <span className={toneClassOf('unlanded')} title={`${n} fixed, not landed`}>+{n}</span>; };
+  const figures = (ids: readonly string[]) => <>{FIX_COLUMNS.slice(1).map((c) => <Figure key={c.id} tone={c.tone}>{sumOf(ids, c.id) ?? '–'}{c.id === 'closed' && unlandedOf(ids)}</Figure>)}<Figure>{ids.length === 1 ? <RampTint color={metricColor(ledgerOf.get(ids[0]!))}>{queueMetricText(metric, ledgerOf.get(ids[0]!))}</RampTint> : '–'}</Figure></>;
   const columns = [...FIX_COLUMNS, { id: 'metric', label: queueMetricLabel(metric), num: true, head: onMetric && <QueueMetricMenu metric={metric} onMetric={onMetric} label="Fix queue metric" /> }];
   const unqueued = useMemo(() => unqueuedOf(rows, ledgers), [rows, ledgers]);
   if (rows.length === 0 && unqueued.length === 0) return <p className={s.empty}>Nothing to fix: add areas with <code>skulkr scour queue add</code>.</p>;

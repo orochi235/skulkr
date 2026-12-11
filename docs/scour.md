@@ -469,8 +469,8 @@ drain queue it, so a ruling on an area never delved to a stop (weasel's `hud.hos
 waiting on a delve that will not queue it.
 
 The Scour page draws each row's figures from its area's served tally of defect states (2026-12-10): Open (less those
-waiting on a question), Questions, Fixed (unlanded), those fixed on a verified branch whose run has not landed, in a
-softer lime (Mike's pick), and Closed. A live fix run over several areas is one row, as it is one card and one History
+waiting on a question), Questions, and Closed, followed by a `+N` in a softer lime (Mike's pick) for those fixed on a
+verified branch whose run has not landed, as the header's closed count shows them (Mike, 2026-12-11). A live fix run over several areas is one row, as it is one card and one History
 row.
 
 Every area with defects open to fix lists too, queued or not, after the queued ones in the same order (Mike,
