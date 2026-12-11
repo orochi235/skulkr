@@ -15,7 +15,7 @@ describe('whenText and resultText', () => {
   it("reads a delve's passes and new defects, and a fix run's tally of its defects", () => {
     expect(resultText({ kind: 'delve', from: 2, to: 20, found: 13 } as ScourHistoryRow)).toBe('19 passes · 13 new');
     expect(resultText({ kind: 'delve', from: 6, to: 6, found: 0 } as ScourHistoryRow)).toBe('1 pass · 0 new');
-    expect(resultText({ kind: 'fix', defects: 13, tally: { closed: 5, closedBy: { landed: 3, dismissed: 2 }, landing: 0, fixed: 6, fixing: 0, question: 1, open: 1 }, result: '5 closed, 6 fixed, 1 question, 1 open of 13' } as ScourHistoryRow)).toBe('9/13 fixed');
+    expect(resultText({ kind: 'fix', defects: 13, tally: { closed: 5, closedBy: { landed: 3, dismissed: 2 }, landing: 0, fixed: 6, fixing: 0, question: 1, open: 1 }, result: '5 closed, 6 fixed, 1 question, 1 open of 13' } as unknown as ScourHistoryRow)).toBe('9/13 fixed');
     expect(resultText({ kind: 'spot', fixed: 4, defects: 4 } as ScourHistoryRow)).toBe('4/4 fixed');
     expect(resultText({ kind: 'split', parts: ['a_1', 'a_2', 'a_3'] } as unknown as ScourHistoryRow)).toBe('1 → 3');
   });
