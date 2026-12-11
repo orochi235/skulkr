@@ -46,10 +46,14 @@ export type ShelfOrder = 'batch' | 'status';
 /** Whether a defect has its verdict: touched, and not out in a batch. */
 const isDone = (states: DefectStates, id: string) => { const st = stateAt(states, id); return st.tile !== 'waiting' && st.state !== 'fixing'; };
 
+/** Whether a defect needs no more fixing: closed, or fixed on a branch (landing or not). */
+const isSettled = (states: DefectStates, id: string) => ['closed', 'fixed', 'landing'].includes(stateAt(states, id).state);
+
 /** Each group's tiles laid along the shelf, their x and status, the group's label and its x, and the shelf's width. By
  *  batch: a group per batch still to finish, then the defects the last run gave a verdict outside the plan and its own
- *  batches (`extra`), then every done batch's defects in one group at the end, with those the last run's batches handed
- *  it that the plan has since closed. By status: one unlabeled group of every tile, in the key's order. `batchName`, given,
+ *  batches (`extra`), then those of done batches a verdict left open (`not fixed`, a question) in an `open` group, then
+ *  the rest of every done batch's defects in one group at the end, with those the last run's batches handed it that the
+ *  plan has since closed. By status: one unlabeled group of every tile, in the key's order. `batchName`, given,
  *  labels each batch in place of `b<n>` (a guided group's area), its group widened to fit it. */
 export const shelfLayoutOf = (shelf: FixShelfData, states: DefectStates, order: ShelfOrder = 'batch', batchName?: string) => {
   const tiles = (b: { n: number | null; defects: FixShelfData['batches'][number]['defects'] }) => b.defects.map((d) => ({ ...d, batch: b.n, status: stateAt(states, d.id).tile }));
@@ -58,11 +62,15 @@ export const shelfLayoutOf = (shelf: FixShelfData, states: DefectStates, order: 
   const extra = loose(plan.extra);
   const ran = loose(plan.ran);
   const done = shelf.batches.filter((b) => b.defects.every((d) => isDone(states, d.id)));
-  const doneTiles = [...done.flatMap(tiles), ...tiles(ran)];
+  const verdicted = [...done.flatMap(tiles), ...tiles(ran)];
+  // A verdict that left its defect open (`not fixed`, a question) puts it back in line, not among the done.
+  const reopened = verdicted.filter((t) => !isSettled(states, t.id));
+  const doneTiles = verdicted.filter((t) => isSettled(states, t.id));
   // By status the batches dissolve: one run of every tile, unlabeled.
   const sets = order === 'status' ? [{ key: 'all', label: '', tiles: [...shelf.batches.flatMap(tiles), ...tiles(ran), ...tiles(extra)] }] : [
     ...shelf.batches.filter((b) => !done.includes(b)).map((b) => ({ key: `b${b.n}`, label: batchName ?? `b${b.n}`, tiles: tiles(b) })),
     ...(extra.defects.length ? [{ key: 'extra', label: 'extra', tiles: tiles(extra) }] : []),
+    ...(reopened.length ? [{ key: 'open', label: 'open', tiles: reopened }] : []),
     ...(doneTiles.length ? [{ key: 'done', label: 'done', tiles: doneTiles }] : []),
   ];
   let x = 0;
@@ -154,7 +162,8 @@ export function FixShelfAbout() {
         commit, written after, then checking (the fixer&apos;s checks and verify), and repairing only where a failing
         test is laid at its commits; a fixer&apos;s commit names its defects in a <code>Defect:</code> trailer. A dot
         above a tile marks a defect most reviews keep finding. A batch whose every defect has a verdict joins the done
-        group at the end; the defects a run gave a verdict outside its plan, as a fixer fixing past its batch does,
+        group at the end, but for a defect its verdict left open (not fixed, or a question), which stands in an open
+        group before it; the defects a run gave a verdict outside its plan, as a fixer fixing past its batch does,
         stand in an extra group before it. The switch orders each group&apos;s tiles by batch or by status. Click a tile to jump to its row.
       </p>
       <FixShelfKey />
