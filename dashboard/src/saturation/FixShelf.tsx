@@ -75,16 +75,15 @@ export const shelfLayoutOf = (shelf: FixShelfData, states: DefectStates, order: 
   ];
   let x = 0;
   const groups = sets.map((set) => {
-    const start = x;
     const sorted = order === 'status' ? [...set.tiles].sort((a, b) => KEY.indexOf(a.status) - KEY.indexOf(b.status)) : set.tiles;
-    const books = sorted.map((t) => {
-      const book = { ...t, x, h: BOOK_H };
-      x += BOOK_W + GAP;
-      return book;
-    });
-    const end = Math.max(x - GAP + DEPTH, start + set.label.length * LABEL_CHAR_W);
-    x = end + GROUP_GAP;
-    return { key: set.key, label: set.label, books, labelX: (start + end) / 2 };
+    const run = sorted.length * (BOOK_W + GAP) - GAP + DEPTH;
+    const span = Math.max(run, set.label.length * LABEL_CHAR_W);
+    // Tiles and caption share one center: a caption wider than its tiles stands them in its middle.
+    const first = x + (span - run) / 2;
+    const books = sorted.map((t, i) => ({ ...t, x: first + i * (BOOK_W + GAP), h: BOOK_H }));
+    const labelX = x + span / 2;
+    x += span + GROUP_GAP;
+    return { key: set.key, label: set.label, books, labelX };
   });
   return { groups, width: Math.max(0, x - GROUP_GAP) };
 };
