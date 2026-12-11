@@ -242,8 +242,11 @@
 /* A head showing an icon in place of its word sits centered over its column; a word keeps its column's alignment. */
 .sort.marked { text-align: center; }
 
-/* A head mark in its ramp's own color, at full strength rather than toned to read as text. */
-.headRamp { color: var(--ramp-color, currentColor); }
+/* A head mark in its ramp's hue, lifted to where it reads in either color mode, at twice the chroma: the ramp's ends are near black or white,
+ *  too dull to read as a mark. */
+.headRamp {
+  color: light-dark(oklch(from var(--ramp-color, currentColor) 0.5 calc(c * 2) h), oklch(from var(--ramp-color, currentColor) 0.72 calc(c * 2) h));
+}
 
 .sort:hover,
 .sorted { color: var(--wzl-fg); }
