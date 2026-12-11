@@ -75,3 +75,17 @@
 .guide { stroke: var(--wzl-fg-muted); stroke-width: 1; }
 .dot { fill: var(--gate); stroke: var(--wzl-bg); stroke-width: 1; }
 .chart { cursor: crosshair; }
+
+/* A wide, unpainted stroke over each line, so a pointer or a finger finds it. */
+.hit { fill: none; stroke: transparent; stroke-width: 10; pointer-events: stroke; }
+
+/* The y ticks while a line is pointed at: its figures, in its color, inside the plot over a halo of the box. */
+.gateTick {
+  composes: numeric from '@weasel-js/theme/numeric.module.css';
+  font-size: 11px;
+  fill: var(--gate);
+  paint-order: stroke;
+  stroke: var(--wzl-bg-raised, var(--wzl-bg));
+  stroke-width: 3px;
+  pointer-events: none;
+}

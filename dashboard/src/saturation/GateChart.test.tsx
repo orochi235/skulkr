@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { fixMarksOf, GateChart, gatesOf } from './GateChart';
+import { fixMarksOf, GateChart, gatesOf, short } from './GateChart';
 import type { SaturationLedger, SaturationPass } from './saturation.types';
 
 const pass = (n: number, f: Partial<SaturationPass>): SaturationPass => ({
@@ -29,7 +29,7 @@ describe('GateChart', () => {
   it('draws a line per gate and the watched next yield from pass 2, and nothing for one pass', () => {
     const passes = [pass(1, {}), pass(2, { unseen: 2, nextNew: 0.5, nextUsd: 1, nextYield: 2 }), pass(3, { unseen: 1, nextNew: 0.3, nextUsd: 1.5, nextYield: 1 })];
     const { container } = render(<GateChart ledger={ledger(null, passes)} />);
-    expect([...container.querySelectorAll('polyline')].map((p) => p.getAttribute('points')!.split(' ').length)).toEqual([2, 2, 2, 2]);
+    expect([...container.querySelectorAll('g > polyline:first-child')].map((p) => p.getAttribute('points')!.split(' ').length)).toEqual([2, 2, 2, 2]);
     expect(render(<GateChart ledger={ledger(null, [pass(1, {})])} />).container.innerHTML).toBe('');
   });
 
@@ -63,5 +63,21 @@ describe('GateChart', () => {
     expect([...screen.getByRole('tooltip').querySelectorAll('tr')].map((r) => r.className.includes('trips'))).toEqual([false, false, false, true]);
     fireEvent.pointerLeave(svg);
     expect(screen.queryByRole('tooltip')).toBeNull();
+  });
+
+  it("reads the y ticks in a line's own figures while it is pointed at, and the ratios again after", () => {
+    const passes = [pass(2, { unseen: 2, nextNew: 0.5, nextUsd: 1, nextYield: 2 }), pass(3, { unseen: 1, nextNew: 0.3, nextUsd: 1.5, nextYield: 1 })];
+    const { container } = render(<GateChart ledger={ledger(null, passes)} />);
+    const ticks = () => [...container.querySelectorAll('text')].map((t) => t.textContent).filter((x) => x !== '2' && x !== '3');
+    expect(ticks()).toEqual(['¼', '1', '4', '16']);
+    const hits = container.querySelectorAll('g > polyline:last-child');
+    fireEvent.pointerEnter(hits[1]!);
+    expect(ticks()).toEqual(['5%', '20%', '80%', '320%']);
+    fireEvent.pointerLeave(hits[1]!);
+    fireEvent.pointerDown(hits[2]!);
+    expect(ticks()).toEqual(['$8', '$2', '$.5', '$.13']);
+    fireEvent.pointerLeave(hits[2]!);
+    expect(ticks()).toEqual(['¼', '1', '4', '16']);
+    expect([0.0625, 0.25, 1.5, 12.4].map(short)).toEqual(['.063', '.25', '1.5', '12']);
   });
 });

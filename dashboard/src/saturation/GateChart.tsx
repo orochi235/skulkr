@@ -15,11 +15,17 @@ export interface Gate {
   readonly ratioOf: (p: SaturationPass) => number | null;
   /** Its figure at a pass as the callout reads it, and the threshold it is drawn against. */
   readonly figureOf: (p: SaturationPass) => string;
+  /** The figure a ratio on the axis stands for, short, for the y ticks while this gate's line is pointed at. */
+  readonly tickOf: (ratio: number) => string;
   readonly stop: string;
 }
 
 /** The next yield its line is drawn against: one new defect expected from the next pass. Not a gate yet. */
 export const YIELD_WATCH = 1;
+
+/** `n` in at most three characters' worth of digits: whole from 10, one place from 1, two significant under it. */
+export const short = (n: number): string =>
+  n >= 10 ? String(Math.round(n)) : n >= 1 ? String(Number(n.toFixed(1))) : String(Number(n.toPrecision(2))).replace(/^0\./, '.');
 
 const ratio = (value: number | null, stop: number | null | undefined): number | null =>
   value === null || !stop || !Number.isFinite(value) ? null : value / stop;
@@ -33,18 +39,19 @@ export const gatesOf = (l: SaturationLedger): Gate[] => {
   const gates: Gate[] = [
     perKloc
       ? { key: 'unseen', label: 'unseen', tip: `Unseen defects per thousand lines, over ${stops!.unseenPerKloc}`, className: s.unseen!, ratioOf: (p) => ratio(p.unseenPerKloc, stops!.unseenPerKloc),
-        figureOf: (p) => `${estimate(p.unseenPerKloc)}/kloc`, stop: `under ${stops!.unseenPerKloc}/kloc` }
+        figureOf: (p) => `${estimate(p.unseenPerKloc)}/kloc`, stop: `under ${stops!.unseenPerKloc}/kloc`, tickOf: (r) => short(r * stops!.unseenPerKloc!) }
       : { key: 'unseen', label: 'unseen', tip: 'Unseen defects, over 1', className: s.unseen!, ratioOf: (p) => ratio(p.unseen, 1),
-        figureOf: (p) => estimate(p.unseen), stop: 'under 1' },
+        figureOf: (p) => estimate(p.unseen), stop: 'under 1', tickOf: (r) => short(r) },
   ];
   if (stops?.nextNew != null) {
     gates.push({ key: 'nextNew', label: 'new', tip: `Next new, over ${stops.nextNew}`, className: s.nextNew!, ratioOf: (p) => ratio(p.nextNew, stops.nextNew),
-      figureOf: (p) => percent(p.nextNew), stop: `under ${percent(stops.nextNew, 0)}` });
+      figureOf: (p) => percent(p.nextNew), stop: `under ${percent(stops.nextNew, 0)}`, tickOf: (r) => `${short(r * stops.nextNew! * 100)}%` });
   }
   gates.push({ key: 'price', label: 'price', tip: 'The per-defect limit over the next defect\'s price', className: s.price!,
-    ratioOf: (p) => (p.nextUsd ? l.limit.usd / p.nextUsd : null), figureOf: (p) => usdOrDash(p.nextUsd), stop: `over ${usd(l.limit.usd)}` });
+    ratioOf: (p) => (p.nextUsd ? l.limit.usd / p.nextUsd : null), figureOf: (p) => usdOrDash(p.nextUsd), stop: `over ${usd(l.limit.usd)}`,
+    tickOf: (r) => `$${short(l.limit.usd / r)}` });
   gates.push({ key: 'yield', label: 'yield', tip: `Watched, not a gate: next yield over ${YIELD_WATCH}`, className: s.yield!, ratioOf: (p) => ratio(p.nextYield ?? null, YIELD_WATCH),
-    figureOf: (p) => estimate(p.nextYield ?? null, 2), stop: `under ${YIELD_WATCH}` });
+    figureOf: (p) => estimate(p.nextYield ?? null, 2), stop: `under ${YIELD_WATCH}`, tickOf: (r) => short(r * YIELD_WATCH) });
   return gates;
 };
 
@@ -109,6 +116,8 @@ export function GateChart({ ledger }: { ledger: SaturationLedger }) {
   const { w: W, h: H } = useFillSize(fill);
   const svg = useRef<SVGSVGElement>(null);
   const [hovered, setHovered] = useState<number | null>(null);
+  // The gate whose line the pointer or a touch is on: the y ticks read its figures, in its color.
+  const [focused, setFocused] = useState<Gate['key'] | null>(null);
   const yOf = yIn(H);
   const passes = ledger.passes.filter((p) => p.n >= FIRST);
   if (passes.length < 1) return null;
@@ -116,6 +125,7 @@ export function GateChart({ ledger }: { ledger: SaturationLedger }) {
   const fixes = fixMarksOf(ledger.fixLandings ?? [], last);
   const xOf = (n: number) => PAD_L + ((n - FIRST) / Math.max(1, last - FIRST)) * (W - PAD_L - 4);
   const gates = gatesOf(ledger);
+  const ticksBy = gates.find((g) => g.key === focused) ?? null;
   const minPasses = ledger.stops?.minPasses ?? 0;
   const gatesToStop = ledger.stops?.gates ?? 1;
   // The pass nearest the pointer, as the x axis places passes.
@@ -136,9 +146,14 @@ export function GateChart({ ledger }: { ledger: SaturationLedger }) {
         {TICKS.map((t) => (
           <g key={t.at}>
             <line className={t.at === 0 ? s.stop : s.grid} x1={PAD_L} x2={W} y1={yOf(2 ** t.at)} y2={yOf(2 ** t.at)} />
-            <text className={s.tick} x={PAD_L - 4} y={yOf(2 ** t.at) + 4}>{t.text}</text>
+            {!ticksBy && <text className={s.tick} x={PAD_L - 4} y={yOf(2 ** t.at) + 4}>{t.text}</text>}
           </g>
         ))}
+        {ticksBy && (
+          <g className={ticksBy.className}>
+            {TICKS.map((t) => <text key={t.at} className={s.gateTick} x={PAD_L + 2} y={yOf(2 ** t.at) - 2}>{ticksBy.tickOf(2 ** t.at)}</text>)}
+          </g>
+        )}
         {fixes.map((f) => {
           const x = xOf(f.at) + f.nudge * FIX_GAP;
           return <line key={f.run} className={s.fix} x1={x} x2={x} y1={PAD_T} y2={H - PAD_B}><title>{f.after === 0 ? `Fix run ${f.run} landed before the first pass` : `Fix run ${f.run} landed after pass ${f.after}`}</title></line>;
@@ -147,9 +162,11 @@ export function GateChart({ ledger }: { ledger: SaturationLedger }) {
         <text className={s.passTick} x={xOf(last)} y={H - 1}>{last}</text>
         {gates.map((g) => {
           const points = passes.map((p) => ({ p, r: g.ratioOf(p) })).filter((d): d is { p: SaturationPass; r: number } => d.r !== null);
+          const line = points.map(({ p, r }) => `${xOf(p.n)},${yOf(r)}`).join(' ');
           return (
             <g key={g.key} className={g.className}>
-              <polyline className={s.line} points={points.map(({ p, r }) => `${xOf(p.n)},${yOf(r)}`).join(' ')} />
+              <polyline className={s.line} points={line} />
+              <polyline className={s.hit} points={line} onPointerEnter={() => setFocused(g.key)} onPointerDown={() => setFocused(g.key)} onPointerLeave={() => setFocused(null)} />
             </g>
           );
         })}
