@@ -33,6 +33,15 @@ Mike's asks, word for word, all built and committed:
 - "make the opacity of those left-panel col headers (e.g. queues, tree) fully opaque again".
 - "i think we're budgeting too much width for group labels in shelf view": measured with `dashboard/src/textWidth.ts`.
 
+- ~17:55, "let's make an icon for saturated. i want a fat teardrop outline, and then a fill line inside of it, below
+  which is solid": `SaturatedGlyph.tsx`, on the ledger's saturation tag in place of the word. Mike: "i like the
+  saturation icon. the default fill in the sample is good for now. it doesn't have to be dynamic fill yet". It skipped
+  weasel `docs/icons.md`'s process (registry glyph on 20×20, proofing large, pixel grid at 1× and 2×, beside its
+  neighbors); offered to redo it that way, unanswered.
+- ~18:05, "is there a way we can tweak oswald numeric so that its glyphs don't get wider at higher weights?": pitched,
+  not built, no go yet: in weasel `packages/theme/scripts/oswald-tabular.py` `tabulate`, one advance for every weight
+  (the widest digit at 700), advance deltas zero, outlines centered per master; costs looser figures at light weights.
+
 Trap found and fixed: a tenant's `stops.json` holding a full `stopsOff` list read a gate added later as on (found share
 was on for weasel and blits for minutes; nothing stopped on it). It now records `stopsKnown`. A Stop gates tab reset
 writes every key to the tenant; a dashboard server change to `plugin.ts` needs `emilia restart dashboard` before the
