@@ -10,6 +10,17 @@ On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. **First, from `~/sr
 Commit each verified change on `main` without asking (Mike, 2026-11-27). Other sessions (skulkr-ba, skulkr-af) work
 in this checkout: stage by file, never a directory.
 
+## Five more drives (2026-12-10 ~21:30, kouhai #five-drives-dec10-late)
+
+Mike: "resolve any open questions in weasel findings and then let's do 5 more rounds". Done: all 16 open questions
+ruled (15 `fix` with a direction, `diagram.layered.placement` D1 dismissed as its documented contract), which queued
+their areas: core.canvas.reach, core.debug, diagram-formats.dot, text.measure, geom.paths.transform,
+labkit.controls.fields, prefs-schema.kinds, routing, routing.interactions.dispatcher.gestures,
+ui.components.Slider.hooks, ui.components.Slider.readouts. To do: 5 drives, same method as the twelve below
+(`hybrid.mjs --plan 8 --floor 6` from `~/src/weasel` to pick groups, `group.sh <areas…>` or `open.sh <area>`, two fixers
+at once, rule, `ask` any question left, land). The ruled areas above are natural groups (Slider hooks + readouts; core
+reach + debug; routing + gestures). Settle the kouhai task when the fifth lands.
+
 ## Twelve drives (2026-12-10 ~20:00, kouhai t-1124 #twelve-drives-dec10)
 
 Mike: "do 12 more drives". The fix queue held 178 open over 95 small areas, no family reaching `hybrid.mjs`'s floor
@@ -17,7 +28,7 @@ of 12, so these are hybrid groups at a lower floor (`hybrid.mjs --floor N`, db66
 `examples/weasel/guided/group.sh <areas…>`, two fixers at once, "How a round runs" below. All twelve are open: 750 font,
 751 animator, 752 audio, 753 core, 754 guides, 755 hud, 756 plot, 757 stroke, 758 diagram, 759 text landing (logs
 `/private/tmp/claude-501/s/569239383014/scratchpad/land/land-<N>.log`; check with `scour drive ls --tenant weasel`);
-fixers 760 rig (`open.sh rig`) and 761 paint-kinds + paint.patterns + path-tools still working. On each report: rule,
+760 rig and 761 paint-kinds + paint.patterns + path-tools fixed; 758 relanded after its fixer repaired a line-break test. On each report: rule,
 record a question it left with `scour drive <its area> ask Dn "…"` (54bac4a; fixers before 757's brief don't run it
 themselves), land. Settle t-1124 when the twelfth lands. Questions for Mike: core.canvas.reach D1, core.debug D1,
 diagram.layered.placement D1, diagram-formats.dot D1, text.measure D19, animator.engine.codec D5, and fixers' calls in
