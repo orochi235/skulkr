@@ -26,7 +26,7 @@ export function QueueHead({ columns, sort, onSort }: {
         const dir = sort?.column === c.id ? sort.dir : null;
         const marked = Boolean(c.glyph || c.mark);
         const button = (
-          <button key={c.id} type="button" className={`${s.sort}${c.num && !c.head ? ` ${s.num}` : ''}${marked ? ` ${s.marked}` : ''}${dir ? ` ${s.sorted}` : ''}`}
+          <button key={c.id} type="button" className={`${s.sort}${c.num && !c.head ? ` ${s.num}` : ''}${dir ? ` ${s.sorted}` : ''}`}
             aria-sort={dir === 'asc' ? 'ascending' : dir === 'desc' ? 'descending' : 'none'}
             aria-label={marked ? c.label : undefined}
             title={`${marked ? `${c.label} · ` : ''}${dir !== null && dir !== firstDirOf(Boolean(c.num)) ? 'Back to queue order' : `Sort by ${c.label.toLowerCase()}`}`}
