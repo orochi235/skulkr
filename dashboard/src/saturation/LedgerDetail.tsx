@@ -184,21 +184,24 @@ export function LedgerDetail({ ledger, picked: pick, onPickDefect, places = null
   return (
     <section className={s.detail} aria-label={`${ledger.area}'s defects`}>
       <header className={s.head} {...hostEvents}>
-        <div className={`${s.titleRow} ${s.summaryTitle}`}><h2 className={s.title}><AreaName id={ledger.id} /></h2>{tag}{places}<DelveAbout ledger={ledger} picks /><span className={s.end}><CyclePicker options={cycleOptions} value={cycle} onChange={setCycle} />{actions}</span></div>
+        <div className={`${s.headRow} ${s.summaryTitle}`}>
+          <span className={s.titleRow}><h2 className={s.title}><AreaName id={ledger.id} /></h2>{tag}{places}<DelveAbout ledger={ledger} picks /></span>
+          <StopStatus ledger={ledger} className={s.headStatus} />
+          <span className={s.end}><CyclePicker options={cycleOptions} value={cycle} onChange={setCycle} />{actions}</span>
+        </div>
         <div className={s.summary}>
           <LedgerHero ledger={ledger} delvePasses={liveDelvePassesOf(ledger, history)} />
           <LedgerFacts ledger={ledger} />
-          <div className={s.stack}>
-            <StopStatus ledger={ledger} />
-            {ledger.fix && ledger.fix.batches.length > 0 && (
+          {ledger.fix && ledger.fix.batches.length > 0 && (
+            <div className={s.stack}>
               <section className={s.fixBox} aria-label="Fix plan">
                 <div className={s.titleRow}>
                   <span className={s.facts}>{fixFactsOf(ledger.fix, states)}</span><FixShelfAbout /><span className={s.end}><ShelfOrderSwitch order={shelfOrder} onChange={setShelfOrder} /></span>
                 </div>
                 <FixShelf shelf={ledger.fix} states={states} order={shelfOrder} onPickDefect={pickDefect} traced={traced} onTrace={setTraced} />
               </section>
-            )}
-          </div>
+            </div>
+          )}
           <GateChart ledger={ledger} />
           <Cycles rows={history} area={ledger.id} from={carriedFrom} picked={cycle} onPick={setCycle} />
           <section className={s.legend} aria-label="Legend">

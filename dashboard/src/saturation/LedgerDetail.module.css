@@ -44,7 +44,6 @@
   min-width: 0;
 }
 
-.stack:has(> .fixBox) > :first-child { inline-size: 0; min-inline-size: 100%; }
 
 .scroll {
   flex: 1 1 0;
@@ -115,6 +114,25 @@
   display: flex;
   align-items: center;
   gap: var(--wzl-space-2);
+}
+
+/* The detail's head: its title and marks, the stop rule's state centered on the row while the sides leave it room,
+ * clipped before either side is, and the picker and actions at the end. */
+.headRow {
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr);
+  align-items: center;
+  gap: var(--wzl-space-4);
+}
+
+.headRow > .end { justify-self: end; }
+
+.headStatus {
+  min-width: 0;
+  padding: var(--wzl-space-1) var(--wzl-space-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* A defect most passes keep finding: the spot fix's radio, in the header's spot color. */

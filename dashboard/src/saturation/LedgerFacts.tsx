@@ -92,11 +92,8 @@ export function LedgerFacts({ ledger }: { ledger: SaturationLedger }) {
   );
 }
 
-/** Whether a ledger's stop rule holds, and why, in a box of its own. */
-export function StopStatus({ ledger }: { ledger: SaturationLedger }) {
-  return (
-    <p className={ledger.stopped ? `${s.status} ${s.stopped}` : s.status}>
-      {ledger.stopped ? <>Stopped: {ledger.stopped}.</> : 'Not saturated yet: the stop rule does not hold.'}
-    </p>
-  );
+/** Whether a ledger's stop rule holds, and why, in a box of its own; its whole text on hover, where `className` clips it. */
+export function StopStatus({ ledger, className }: { ledger: SaturationLedger; className?: string | undefined }) {
+  const text = ledger.stopped ? `Stopped: ${ledger.stopped}.` : 'Not saturated yet: the stop rule does not hold.';
+  return <p className={[s.status, ledger.stopped && s.stopped, className].filter(Boolean).join(' ')} title={text}>{text}</p>;
 }
