@@ -169,6 +169,7 @@ export function SaturationMap({ areas, shownAs = NO_ALIASES, lines = NO_LINES, i
       <Treemap
         scene={scene} selection={selection} areas={sized} palette={colors} phases={NO_PHASES} liveColors={liveColors} onHover={() => {}} pointAt={pointAt} lit={pointAt?.id ?? null}
         colorByPref="saturation.colorBy" metrics={SCOUR_COLOR_METRICS} bare numbered byOnes framesPickable rises={rises} risesScale={riseScales} {...(icons ? { glyphs: icons } : {})}
+        sizeUnit={sizeBy === 'lines' && Object.keys(lines).length > 0 ? 'lines' : 'files'}
         legendExtra={(<>
           <select className={s.legendSelect} aria-label="Size the map by" value={sizeBy} onChange={(e) => setSizeBy(e.currentTarget.value as 'files' | 'lines')}>
             <option value="files">size: files</option>

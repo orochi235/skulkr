@@ -12,6 +12,8 @@ import { MapArrow, pointedBoxIn } from './MapArrow';
 import { useSharedBreath } from './breath';
 import { heatScaleOf, type HeatScale } from './areaData';
 import { HeatLegend } from './HeatLegend';
+import { MapScale } from './MapScale';
+import { mapScaleOf } from './mapScale';
 import { LockMark } from './Marks';
 import { HEAT_METRICS, HEAT_METRIC_SPECS, metricScaleOf, type HeatMetric } from './heatMetrics';
 import { metricStopsFor, type HeatScheme } from './heatSchemes';
@@ -81,6 +83,8 @@ export interface TreemapProps {
   readonly risesScale?: boolean;
   /** A control the page adds to the legend, after the heat scale. */
   readonly legendExtra?: ReactNode;
+  /** What `areas`' sizes count, for the legend's scale: files unless each carries its lines as `size`. */
+  readonly sizeUnit?: 'files' | 'lines';
   /** Each live area's color where the page names one, over its phase's; such an area also glows in it. */
   readonly liveColors?: ReadonlyMap<string, string> | null;
   /** Let a frame's title band be clicked, selecting its node (`frameIdOf`) for the whole group. */
@@ -97,7 +101,7 @@ const NO_GLYPHS: Readonly<Record<string, string>> = {};
 const RECUT_FADE_MS = 1800;
 const HALF_STOPS = Array.from({ length: MAX_HALVES + 1 }, (_, i) => i);
 
-export function Treemap({ scene, selection, areas, palette, phases, estimates, onHover, lit = null, areasPerRound = 16, glyphs = NO_GLYPHS, asOf = null, inColor = null, heat: heatGiven, recut = null, header, thermal, colorByPref = 'audits.colorBy', metrics = HEAT_METRICS, bare = false, numbered = !bare, byOnes = false, rises: risesGiven = null, risesScale = false, legendExtra = null, liveColors = null, framesPickable = false, pointAt = null }: TreemapProps) {
+export function Treemap({ scene, selection, areas, palette, phases, estimates, onHover, lit = null, areasPerRound = 16, glyphs = NO_GLYPHS, asOf = null, inColor = null, heat: heatGiven, recut = null, header, thermal, colorByPref = 'audits.colorBy', metrics = HEAT_METRICS, bare = false, numbered = !bare, byOnes = false, rises: risesGiven = null, risesScale = false, legendExtra = null, sizeUnit = 'files', liveColors = null, framesPickable = false, pointAt = null }: TreemapProps) {
   // How much of the queue's head to number on the map, each in its area's corner: half rounds of it, or areas one by one.
   const [halves, setHalves] = useDashPref('audits.upcoming');
   const [counted, setCounted] = useDashPref('saturation.upcoming');
@@ -179,6 +183,7 @@ export function Treemap({ scene, selection, areas, palette, phases, estimates, o
     };
   }, [palette.font.ui, palette.font.numeric]);
   const layout = useMemo(() => layoutMap(areas, size.width, size.height, leanRight), [areas, size, leanRight]);
+  const scale = useMemo(() => mapScaleOf(layout.cells, areas), [layout, areas]);
   const pointedBox = useMemo(() => pointedBoxIn(layout, rises, pointAt?.id ?? null), [layout, rises, pointAt]);
   useLayoutEffect(() => {
     // The area an arrow points at glows in the arrow's color, not the live one.
@@ -241,6 +246,7 @@ export function Treemap({ scene, selection, areas, palette, phases, estimates, o
         <HeatLegend heat={heat} stops={colorBy === 'left' && !invert ? null : shades.depth} />
         <Checkbox className={s.invert} isSelected={invert} onChange={setInvert}>invert ramp</Checkbox>
         {legendExtra}
+        <MapScale scale={scale} unit={sizeUnit} />
         {!bare && <span>· passes: ● five, ○ one</span>}
         {/* Kept in place, faded and out of reach, for a past round, so the legend and the map above it never move. */}
         <span className={asOf === null ? s.nowKeys : `${s.nowKeys} ${s.nowOff}`} inert={asOf !== null} aria-hidden={asOf !== null || undefined}>

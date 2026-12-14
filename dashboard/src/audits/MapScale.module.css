@@ -1,0 +1,18 @@
+.scale {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--wzl-space-1);
+}
+
+.swatch {
+  flex: none;
+  fill: color-mix(in srgb, var(--wzl-fg) 25%, transparent);
+  stroke: var(--wzl-fg);
+  stroke-width: 1;
+}
+
+/* Fixed to its widest label, so the keys after it hold still as the map resizes. */
+.count {
+  composes: numeric from '@weasel-js/theme/numeric.module.css';
+  min-width: 13ch;
+}
