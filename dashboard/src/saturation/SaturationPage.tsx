@@ -250,7 +250,7 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
               <ScourQueue
                 mode={queueMode} onMode={(m) => { setQueueMode(m); keepQueueMode(m); }}
                 queue={queue} planned={state.status === 'ready' ? state.planned : 0} cut={state.status === 'ready' ? state.delveCut : []} fixQueue={fixQueue} splitQueue={splitQueue} ledgers={ledgers} {...(bumps ? { bumps } : {})} picked={picked} onPick={pick}
-                {...(bumpArea ? { onOrder: bumpArea } : {})} {...(runAreas ? { onRun: runAreas } : {})} reveal={reveal} drains={{ fix: state.status === 'ready' ? state.fixDrain ?? null : null, delve: state.status === 'ready' ? state.delveDrain ?? null : null, split: state.status === 'ready' ? state.splitDrain : null }}
+                {...(bumpArea ? { onOrder: bumpArea } : {})} {...(runAreas ? { onRun: runAreas } : {})} reveal={reveal} tiers={listedTiers ?? null} drains={{ fix: state.status === 'ready' ? state.fixDrain ?? null : null, delve: state.status === 'ready' ? state.delveDrain ?? null : null, split: state.status === 'ready' ? state.splitDrain : null }}
               />
               <ResizeHandle
                 orientation="horizontal" value={queueHeight} min={QUEUE.min} max={QUEUE.max}

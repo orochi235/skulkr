@@ -1,4 +1,4 @@
-import { useMemo, type ReactNode } from 'react';
+import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import { QuantityText } from '@weasel-js/ui/components/QuantityText';
 import { useDashPref } from '@dash/audits/dashPrefs';
 import { rampAt } from '@dash/audits/heat';
@@ -10,6 +10,7 @@ import type { QueueColumn } from './QueueRows';
 import { RampTint } from './RampTint';
 import { SaturatedGlyph } from './SaturatedGlyph';
 import type { ListedLedger } from './saturation.types';
+import { priorityOf } from './priority';
 import s from './ScourQueue.module.css';
 
 /** A metric a queue's last column can show: its word, its value for a ledger, how that value reads, the map metric
@@ -42,7 +43,24 @@ export const QUEUE_METRICS: readonly Metric[] = [
   { id: 'passes', label: 'Passes', of: (l) => l.occasions, show: whole },
   { id: 'lines', label: 'Lines', of: (l) => l.lines, show: whole },
   { id: 'found', label: 'Found', of: (l) => l.distinct, show: whole },
+  // Read off the tenant's tiers by area (`QueueTiers`), not the ledger, so an area no delve has read has one too.
+  { id: 'priority', label: 'Priority', of: () => null, show: whole },
 ];
+
+const PRIORITY = 'priority';
+
+/** The tenant's tiers by area, as the tier route lists them, for the queues' priority metric; null until they load. */
+const QueueTiers = createContext<Readonly<Record<string, string>> | null>(null);
+export const QueueTiersProvider = QueueTiers.Provider;
+
+/** An area's priority (1 first), null until the tiers load. */
+export type PriorityLookup = (area: string) => number | null;
+
+/** The priority lookup the queues' metric reads, from the nearest `QueueTiersProvider`. */
+export function useQueuePriority(): PriorityLookup {
+  const tiers = useContext(QueueTiers);
+  return useMemo(() => (area: string) => (tiers ? priorityOf(tiers[area]) : null), [tiers]);
+}
 
 /** Each queue's metric until a viewer picks one: the chance of a new defect, in both. */
 export const DEFAULT_FIX_METRIC = 'chance';
@@ -53,15 +71,16 @@ export const readQueueMetric = (stored: string): string | undefined => (QUEUE_ME
 
 const metricAt = (id: string): Metric => (id === SATURATION.id ? SATURATION : QUEUE_METRICS.find((m) => m.id === id) ?? QUEUE_METRICS[0]!);
 
-/** `id`'s value for `ledger`, null where it has none. */
-export const queueMetricOf = (id: string, ledger: ListedLedger | undefined): number | null => (ledger ? metricAt(id).of(ledger) : null);
+/** `id`'s value for `ledger`, the row of `area`, null where it has none; priority reads `priority` by `area`. */
+export const queueMetricOf = (id: string, ledger: ListedLedger | undefined, area = ledger?.area, priority?: PriorityLookup): number | null =>
+  id === PRIORITY ? (area !== undefined && priority ? priority(area) : null) : ledger ? metricAt(id).of(ledger) : null;
 
 /** `id`'s value for `ledger` as its cell shows it, a dash where it has none. */
-export const queueMetricText = (id: string, ledger: ListedLedger | undefined): ReactNode => {
-  const n = queueMetricOf(id, ledger);
+export const queueMetricText = (id: string, ledger: ListedLedger | undefined, area = ledger?.area, priority?: PriorityLookup): ReactNode => {
+  const n = queueMetricOf(id, ledger, area, priority);
   if (n === null) return '–';
   const { show, tone } = metricAt(id);
-  return tone ? <span className={tone(ledger!)}>{show(n)}</span> : show(n);
+  return tone && ledger ? <span className={tone(ledger)}>{show(n)}</span> : show(n);
 };
 
 /** Each ledger's cell color for metric `id`: the color the map gives its value on its `heat` metric's ramp, scale,

@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { render, renderHook, screen } from '@testing-library/react';
 import { heatStopsOf } from '@dash/audits/heatSchemes';
 import { HEAT_METRIC_SPECS } from '@dash/audits/heatMetrics';
-import { QUEUE_METRICS, queueMetricOf, saturationColumn, useQueueMetricColor } from './queueMetric';
+import { createElement, type ReactNode } from 'react';
+import { QUEUE_METRICS, QueueTiersProvider, queueMetricOf, saturationColumn, useQueueMetricColor, useQueuePriority } from './queueMetric';
 import { QueueHead } from './QueueRows';
 import type { ListedLedger } from './saturation.types';
 
@@ -39,5 +40,15 @@ describe('saturationColumn', () => {
     const head = screen.getByRole('button', { name: 'Saturation' });
     expect(head.querySelector('svg')).not.toBeNull();
     expect(head.textContent).toBe('');
+  });
+});
+
+describe('the priority metric', () => {
+  it("reads an area's priority from the tenant's tiers, ledger or not, the default where none is set", () => {
+    const tiers = { a: '1', b: 'off 5' };
+    const wrapper = ({ children }: { children: ReactNode }) => createElement(QueueTiersProvider, { value: tiers }, children);
+    const { result } = renderHook(() => useQueuePriority(), { wrapper });
+    expect(['a', 'b', 'c'].map((id) => queueMetricOf('priority', undefined, id, result.current))).toEqual([1, 5, 3]);
+    expect(queueMetricOf('priority', undefined, 'a', renderHook(() => useQueuePriority()).result.current)).toBeNull();
   });
 });
