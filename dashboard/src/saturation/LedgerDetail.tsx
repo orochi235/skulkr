@@ -23,6 +23,8 @@ import { WhereRefs } from '@dash/areaFiles/WhereRefs';
 import { CommitLink } from './CommitLink';
 import s from './LedgerDetail.module.css';
 
+const groupOfRow = (r: TableRow) => r.group;
+
 const NO_EJECTED: ReadonlyMap<string, EjectedDefect> = new Map();
 const NO_EJECTIONS: readonly EjectedDefect[] = [];
 
@@ -71,7 +73,7 @@ export const columnsFor = (shelf: FixShelfData | null | undefined, states: Defec
 };
 
 /** A ledger's defects split by whether each is closed (its served state), the unresolved first; a group only where it
- *  has rows. Each is its own table, sorted on its own: weasel's DataGrid cannot group rows. A set-aside ledger is served
+ *  has rows, each a group of the one table (`tableRowsOf`), sorted within itself. A set-aside ledger is served
  *  no states, its defects living on in its successor's, so its rows stay in one group. */
 export const defectGroupsOf = (ledger: SaturationLedger) => {
   if (!ledger.states) return ledger.defects.length ? [{ label: 'Defects', closed: false, rows: ledger.defects }] : [];
@@ -132,6 +134,36 @@ export const resolvedColumnsFor = (columns: readonly DataGridColumn<SaturationDe
   { id: 'resolvedAt', header: 'Resolved', numeric: true, accessor: (d) => resolvedAtOf(d, shelf) ?? '', render: (d) => resolvedAtOf(d, shelf) ?? '–', className: s.date },
 ];
 
+/** One row of the defects table: a defect `d` of the ledger `of`, in the group labeled `group`. */
+export type TableRow = { id: string; d: SaturationDefect; of: SaturationLedger; group: string; closed: boolean };
+
+/** The groups' rows as one table's, each keyed by its ledger and defect, since a set-aside ledger reuses ids. */
+export const tableRowsOf = (groups: ReturnType<typeof tableGroupsOf>): TableRow[] =>
+  groups.flatMap((g) => g.rows.map((d) => ({ id: `${g.of.id}/${d.id}`, d, of: g.of, group: g.label, closed: g.closed })));
+
+/** One table's columns over rows of several ledgers: each ledger's resolved columns (`byLedger`), in the order of the
+ *  widest, a cell drawn by its row's ledger's column and '–' where that ledger has none (a Fix column with no plan). */
+export const liftColumns = (byLedger: ReadonlyMap<SaturationLedger, readonly DataGridColumn<SaturationDefect>[]>): DataGridColumn<TableRow>[] => {
+  const widest = [...byLedger.values()].reduce<readonly DataGridColumn<SaturationDefect>[]>((a, b) => (b.length > a.length ? b : a), []);
+  return widest.map((c) => {
+    const colOf = (r: TableRow) => byLedger.get(r.of)?.find((x) => x.id === c.id);
+    const valueOf = (r: TableRow) => {
+      const col = colOf(r);
+      if (!col) return null;
+      return col.accessor ? col.accessor(r.d) : (Reflect.get(r.d, col.id) as string | number | null | undefined);
+    };
+    return {
+      id: c.id, header: c.header, className: c.className, numeric: c.numeric, sortable: c.sortable,
+      accessor: valueOf,
+      render: (r) => {
+        const col = colOf(r);
+        if (!col) return '–';
+        return col.render ? col.render(r.d) : String(valueOf(r) ?? '');
+      },
+    };
+  });
+};
+
 /** A picked defect, with its area; `n` counts picks, so picking the same defect again scrolls to it again. */
 export type DefectPick = { area: string; id: string; n: number };
 
@@ -176,10 +208,11 @@ export function LedgerDetail({ ledger, picked: pick, onPickDefect, places = null
   const aside = useMemo(() => (cycle !== null ? [] : [...new Set(cycleOptions.map((o) => o.ledger))]
     .flatMap((id) => (id && id !== ledger.id ? ledgers.filter((l) => l.id === id) : []))), [cycle, cycleOptions, ledger.id, ledgers]);
   const groups = useMemo(() => tableGroupsOf(tabled, passes, aside), [tabled, passes, aside]);
-  const columnsOf = useMemo(() => new Map([...new Set(groups.map((g) => g.of))].map((l) => {
-    const open = columnsFor(l.fix, statesOf(l), new Map(ejected.filter((e) => e.area === l.id).map((e) => [e.id, e])));
-    return [l, { open, closed: resolvedColumnsFor(open, l.fix) }] as const;
-  })), [groups, ejected]);
+  const rows = useMemo(() => tableRowsOf(groups), [groups]);
+  const columns = useMemo(() => liftColumns(new Map([...new Set(groups.map((g) => g.of))].map((l) => [
+    l, resolvedColumnsFor(columnsFor(l.fix, statesOf(l), new Map(ejected.filter((e) => e.area === l.id).map((e) => [e.id, e]))), l.fix),
+  ] as const))), [groups, ejected]);
+  const counts = useMemo(() => new Map(groups.map((g) => [g.label, g.rows.length])), [groups]);
   const pickDefect = useCallback((id: string) => onPickDefect(ledger.id, id), [onPickDefect, ledger.id]);
   return (
     <section className={s.detail} aria-label={`${ledger.area}'s defects`}>
@@ -214,15 +247,11 @@ export function LedgerDetail({ ledger, picked: pick, onPickDefect, places = null
       </header>
       <FilesSplit id={ledger.area}>
       <div ref={scroll} className={s.scroll}>
-        {groups.map((g) => (
-          <div key={g.label}>
-            {groups.length > 1 && <h3 className={s.group}>{g.label} · <span className={s.num}>{g.rows.length}</span></h3>}
-            <DataGrid
-              rows={g.rows} columns={columnsOf.get(g.of)![g.closed ? 'closed' : 'open']} defaultSort={{ columnId: g.closed ? 'resolvedAt' : 'sightings', direction: 'desc' }} empty="No defects."
-              rowClassName={(d) => [g.of === ledger && d.id === picked?.id ? s.picked : '', g.closed ? s.closed : ''].filter(Boolean).join(' ') || undefined}
-            />
-          </div>
-        ))}
+        <DataGrid
+          rows={rows} columns={columns} defaultSort={{ columnId: 'sightings', direction: 'desc' }} empty="No defects."
+          groupOf={groups.length > 1 ? groupOfRow : undefined} groupHeader={(g) => <>{g} · <span className={s.num}>{counts.get(g)}</span></>}
+          rowClassName={(r) => [r.of === ledger && r.d.id === picked?.id ? s.picked : '', r.closed ? s.closed : ''].filter(Boolean).join(' ') || undefined}
+        />
       </div>
       </FilesSplit>
     </section>

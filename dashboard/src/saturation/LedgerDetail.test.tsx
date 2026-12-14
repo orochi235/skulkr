@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { defectGroupsOf, fixFactsOf, resolvedAtOf, tableGroupsOf } from './LedgerDetail';
+import { columnsFor, defectGroupsOf, fixFactsOf, liftColumns, resolvedAtOf, tableGroupsOf, tableRowsOf } from './LedgerDetail';
 import { leftStatOf, limitStatOf, nextDefectStatOf, nextNewFigureClassOf, nextNewStatOf, passStatOf } from './LedgerHero';
 import { heroCountsOf, statesOf } from './fixStatus';
 import type { DefectState, SaturationLedger } from './saturation.types';
@@ -46,6 +46,17 @@ describe("the defects table's groups", () => {
     const tally = { open: 1, fixing: 1, fixed: 2, landing: 1, closed: 3, question: 2, closedBy: { landed: 2, dismissed: 1 } };
     expect(heroCountsOf({ distinct: 10, unseen: 2.5, tally })).toEqual({ found: 10, open: 3, questions: 2, fixing: 1, unlanded: 3, closed: 3, closedBy: { landed: 2, dismissed: 1 }, unseen: 2.5 });
     expect(heroCountsOf({ distinct: 2, unseen: null, tally: null })).toMatchObject({ open: 0, closed: 0 });
+  });
+
+  it("lays every group into one table, a set-aside ledger's rows keyed apart and drawn by its own columns", () => {
+    const area = { ...ledgerWith([defect('D1')], { D1: { state: 'open', reason: null, run: 1, tile: 'not fixed' } }), id: 'a' } as SaturationLedger;
+    const aside = { ...ledgerWith([defect('D1')]), id: 'a.e368628b30', states: null, fix: null } as SaturationLedger;
+    const rows = tableRowsOf(tableGroupsOf(area, null, [aside]));
+    expect(rows.map((r) => [r.id, r.group])).toEqual([['a/D1', 'Unresolved'], ['a.e368628b30/D1', 'Defects, set aside in a.e368628b30']]);
+    const columns = liftColumns(new Map([[area, columnsFor(area.fix, statesOf(area))], [aside, columnsFor(null, statesOf(aside))]]));
+    const fix = columns.find((c) => c.id === 'fix')!;
+    expect(rows.map((r) => fix.render!(r) === '–')).toEqual([false, true]);
+    expect(rows.map((r) => columns.find((c) => c.id === 'sightings')!.accessor!(r))).toEqual([1, 1]);
   });
 
   it('shows one group while nothing is resolved', () => {
