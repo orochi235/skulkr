@@ -32,7 +32,7 @@ describe('the served model', () => {
     const listed = listedLedgerOf(ledger);
     const queue = { unlanded: fixFigureOf(queueRow, listed, 'unlanded'), closed: fixFigureOf(queueRow, listed, 'closed'), open: fixFigureOf(queueRow, listed, 'open') };
     expect(queue).toEqual({ unlanded: 8, closed: 5, open: 0 });
-    expect([hero.get('fixed (unlanded)'), hero.get('closed'), hero.get('open')]).toEqual(['8', '5', '0']);
+    expect([hero.get('fixing'), hero.get('closed'), hero.get('open')]).toEqual(['8', '5', '0']);
     expect(screen.getByText('5 closed, 8 fixed of 13')).toBeTruthy();
   });
 });
