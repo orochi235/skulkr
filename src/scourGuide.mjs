@@ -24,12 +24,13 @@ import { PLANNED, advanceGuide, askLineFor, guidedVerdictsOf, leaseBatchesOf, re
 import { GUIDED, guidedCommitsOf } from './scourGuideLog.mjs';
 import { addGuideTree, guideLines, holdFor, jobDirOf, lockOf, requireSession } from './scourGuideRun.mjs';
 import { dropGroup, landGroup, openGroup, takeUpGroup } from './scourGuideGroup.mjs';
+import { drivePickIn } from './scourGuidePick.mjs';
 import { aliasesFor, formerIdsIn } from './scourIds.mjs';
 import { takeOverFixRun } from './scourTakeover.mjs';
 import { filesOf } from './scourTriage.mjs';
 import { requireAreaFilesAt } from './scourAreas.mjs';
 
-export const GUIDE_USAGE = 'usage: skulkr scour drive ls [--json] | drive <area> [--defects D1,… | --batch k,… | --take] | drive <area> <area>… (a group) | drive <area> say "…" | drive <area> ask <Dn> "…" | drive <area> --next | drive <area> --land [--agent <id>]; a fix run number <N> stands for its areas';
+export const GUIDE_USAGE = 'usage: skulkr scour drive ls [--json] | drive (the next from the fix queue) | drive <area> [--solo | --defects D1,… | --batch k,… | --take] | drive <area> <area>… (a group) | drive <area> say "…" | drive <area> ask <Dn> "…" | drive <area> --next | drive <area> --land [--agent <id>]; a fix run number <N> stands for its areas';
 
 /** The guided run on `id` still open (unfinished, or finished without landing, and not dropped), with its batch's `GUIDED` record; null for none. */
 export const openGuidedRunOf = (cfg, id) => {
@@ -199,11 +200,27 @@ export const scourGuide = (cfg, runner, root, words, args, say, env = process.en
     if (args.land || args.next || args.take) throw new Error(`${GUIDE_USAGE}\n--land, --next and --take name one area; a group's --land names any of its areas`);
     return openGroup(cfg, root, words, args, say, env);
   }
-  if (!id) throw new Error(GUIDE_USAGE);
+  const fresh = args.defects === undefined && args.batch === undefined && !args.land && !args.next && !args.take;
+  if (!id) {
+    if (!fresh || args.solo) throw new Error(GUIDE_USAGE);
+    return openPicked(cfg, root, null, args, say, env);
+  }
   if (verb === 'say') return sayGuide(cfg, id, text.join(' '), say, env);
   if (verb === 'ask') return askGuide(cfg, id, text, env);
   if (args.land) return landGuide(cfg, runner, root, id, args, say, env);
   if (args.next) return nextGuide(cfg, root, id, say, env);
   if (args.take && !openGuidedRunOf(cfg, id)) return takeOverFixRun(cfg, root, id, say, env);
+  // `--experiment` tags only the named area, so its drive stays that area's alone.
+  if (fresh && !args.solo && args.experiment === undefined && !openGuidedRunOf(cfg, id)) return openPicked(cfg, root, id, args, say, env);
   return openGuide(cfg, root, id, args, say, env);
+};
+
+/** Opens the drive `drivePickIn` picks for `id` (null for the fix queue's next): a hybrid group, naming its areas and
+ *  their open defects first, or the one area as `openGuide` does. */
+const openPicked = (cfg, root, id, args, say, env) => {
+  requireSession(env);
+  const pick = drivePickIn(cfg, root, id);
+  if (!pick) throw new Error('nothing to drive: no area on the fix queue has a batch to fix that no run holds');
+  if (pick.pooled) say(`${pick.ids.length > 1 ? 'hybrid drive' : 'next drive'}: ${pick.ids.join(', ')} (${pick.open} open)`);
+  return pick.ids.length > 1 ? openGroup(cfg, root, pick.ids, args, say, env) : openGuide(cfg, root, pick.ids[0], args, say, env);
 };

@@ -6,8 +6,8 @@
 import { execFileSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { HYBRID, hybridPoolOf, nextHybridGroupOf } from '../../../src/scourHybrid.mjs';
 
-const TARGET = 16, MAX_AREAS = 10, BIG = 13;
 const S = '/Users/mike/src/skulkr/bin/skulkr.mjs', WEASEL = '/Users/mike/src/weasel';
 const args = process.argv.slice(2);
 if (args.includes('-h') || args.includes('--help')) {
@@ -19,47 +19,16 @@ if (bad) { console.error(`hybrid.mjs: unknown flag ${bad}`); process.exit(2); }
 const planAt = args.indexOf('--plan');
 const plan = planAt >= 0 ? Number(args[planAt + 1]) : 0;
 const floorAt = args.indexOf('--floor');
-const FLOOR = floorAt >= 0 ? Number(args[floorAt + 1]) : 12;
+const FLOOR = floorAt >= 0 ? Number(args[floorAt + 1]) : HYBRID.floor;
 if (!(FLOOR > 0)) { console.error('hybrid.mjs: --floor takes a positive number'); process.exit(2); }
 
 const skulkr = (...a) => execFileSync('node', [S, ...a, '--tenant', 'weasel'], { cwd: WEASEL, encoding: 'utf8' });
 const held = new Set(JSON.parse(skulkr('scour', 'drive', 'ls', '--json')).runs.flatMap((r) => [r.area, ...(r.with ?? [])]));
-// Small areas only: one with BIG or more open defects gets a drive of its own.
-const areas = skulkr('scour', 'queue', 'ls').split('\n')
+const rows = skulkr('scour', 'queue', 'ls').split('\n')
   .map((l) => l.match(/^(\S+)\s+(\d+)\s+(\d+)/)).filter(Boolean)
-  // `open` counts questions too; an area with no batch holds only questions, nothing a fixer can take.
-  .map(([, area, open, batches]) => ({ area, open: Number(open), batches: Number(batches) }))
-  .filter((a) => a.open > 0 && a.batches > 0 && a.open < BIG && !held.has(a.area))
-  .sort((a, b) => a.area.localeCompare(b.area));
-
-/** An area's family path: its dotted segments, a recut's `_N` suffix dropped. */
-const pathOf = (area) => area.split('.').map((s) => s.replace(/_\d+$/, ''));
-
-/** The next group: under the deepest prefix whose small areas sum to FLOOR or more, siblings in name order packed to TARGET. */
-const nextGroup = (pool) => {
-  const prefixes = new Map();
-  for (const a of pool) {
-    const p = pathOf(a.area);
-    for (let d = 1; d <= p.length; d++) {
-      const key = p.slice(0, d).join('.');
-      prefixes.set(key, [...(prefixes.get(key) ?? []), a]);
-    }
-  }
-  const fits = [...prefixes].filter(([, ms]) => ms.length > 1 && ms.reduce((s, m) => s + m.open, 0) >= FLOOR)
-    .sort(([a], [b]) => b.split('.').length - a.split('.').length || a.localeCompare(b));
-  for (const [, members] of fits) {
-    const group = [];
-    let sum = 0;
-    for (const m of members) {
-      if (group.length === MAX_AREAS || sum >= TARGET) break;
-      if (group.length && sum + m.open > TARGET + 4) continue;
-      group.push(m);
-      sum += m.open;
-    }
-    if (group.length > 1 && sum >= FLOOR) return group;
-  }
-  return null;
-};
+  .map(([, area, open, batches]) => ({ area, open: Number(open), batches: Number(batches) }));
+const areas = hybridPoolOf(rows, held);
+const nextGroup = (pool) => nextHybridGroupOf(pool, { floor: FLOOR });
 
 if (plan) {
   let pool = areas;

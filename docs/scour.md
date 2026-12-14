@@ -170,7 +170,18 @@ Pass the same PID when opening the run, posting progress, and landing.
 
 #### Guided groups
 
-`skulkr scour drive <area> <area>…` opens a guided group (`src/scourGuideGroup.mjs`, Mike, 2026-12-07), a **hybrid drive** in shorthand when its areas are related small ones pooled to about 16 defects (Mike, 2026-12-09); `examples/weasel/guided/hybrid.mjs --open` picks and opens weasel's next one: one session,
+`skulkr scour drive <area> <area>…` opens a guided group (`src/scourGuideGroup.mjs`, Mike, 2026-12-07), a **hybrid drive** in shorthand when its areas are related small ones pooled to about 16 defects (Mike, 2026-12-09).
+A drive is hybrid by default (Mike, 2026-12-14; `src/scourHybrid.mjs` picks, `src/scourGuidePick.mjs` reads the fix
+queue for it). A small area is one under 13 open defects with a batch to fix; an area's family is its dotted id, a
+recut's `_N` dropped, so `layout.grid_2` sits under `layout.grid` and `layout`. `scour drive <area>` on a small area
+with no guided run open widens to a group: the area, then small siblings no run or live process holds and with no
+unlanded fix branch, in name order, under the deepest family prefix whose group reaches 12 open, else under its whole
+family, packed to about 16 open and at most 10 areas. With no sibling to pool it opens the area alone, as it does a big
+area, and `--solo`, `--defects`, `--batch` or `--experiment` keep it alone. Bare `scour drive` opens the fix queue's
+next: the deepest family of small areas reaching 12 open, packed the same way, else the queue's top area with a batch
+that nothing holds, widened as a named one is; it refuses when no area qualifies. Widening or picking prints
+`hybrid drive: <areas> (<n> open)` (`next drive:` for one area) before the usual output.
+`examples/weasel/guided/hybrid.mjs --plan N` lists weasel's next groups with the same picker. A group is one session,
 one worktree and one branch, `scour<N>-group-b1` from `main`'s tip, as one fix run `N` (2026-12-10): its one record's
 `areas` holds each area's batch, and each area keeps its own defects file and hold, its lease naming `fix-<N>`, so
 ledgers, the registry and the Scour page stay per area. A group opened before then has a run and record per area, each

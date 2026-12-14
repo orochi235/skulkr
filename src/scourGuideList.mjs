@@ -41,13 +41,10 @@ const holderOf = (lease) => (lease ? { pid: lease.pid ?? null, session: lease.se
  * `inMain(branch, base)` answers whether `main` holds a branch that has moved past `base`: a row whose branch it holds
  * reads `landed, unrecorded`.
  */
-export const guidedRunsIn = (cfg, runs, inMain, statesOf) => runs
-  .filter((r) => r.record?.guided && !r.record.dropped && areasOfRun(r).length)
-  .flatMap((r) => {
+export const guidedRunsIn = (cfg, runs, inMain, statesOf) => openGuidedRunsIn(runs)
+  .map(({ run: r, guide }) => {
     const [first, ...others] = areasOfRun(r);
     const { area } = first;
-    const guide = readJson(join(jobDirOf(first, area, r.record.guide?.n ?? 1), GUIDED));
-    if (guidedLandedOf(r.record, guide)) return [];
     const lease = leaseAt(lockOf(cfg, area));
     const own = lease && lease.jobs === `fix-${first.run}` ? lease : null;
     const alive = heldAlive(own);
@@ -57,7 +54,17 @@ export const guidedRunsIn = (cfg, runs, inMain, statesOf) => runs
         : r.record.finished ? (landed(r.record.landing) ? 'left out' : 'not landed') : 'orphaned';
     const held = heldDefectsOf(r);
     const tally = heldTallyOf(r, held, statesOf);
-    return [{ run: r.n, area, branch, state, holder: holderOf(own), alive, landing: r.record.landing ?? null, since: r.record.started ?? r.started, defects: held.reduce((n, h) => n + h.ids.length, 0), tally, result: tallyText(tally), ...(others.length ? { with: others.map((a) => a.area) } : {}) }];
+    return { run: r.n, area, branch, state, holder: holderOf(own), alive, landing: r.record.landing ?? null, since: r.record.started ?? r.started, defects: held.reduce((n, h) => n + h.ids.length, 0), tally, result: tallyText(tally), ...(others.length ? { with: others.map((a) => a.area) } : {}) };
+  });
+
+/** The guided runs in `runs` (`fixRunsIn`'s) not dropped and not landed, oldest first: `{ run, guide }`, `guide` its
+ *  first area's `GUIDED` record. What `scour drive ls` lists, and what a hybrid drive leaves out. */
+export const openGuidedRunsIn = (runs) => runs
+  .filter((r) => r.record?.guided && !r.record.dropped && areasOfRun(r).length)
+  .flatMap((r) => {
+    const [first] = areasOfRun(r);
+    const guide = readJson(join(jobDirOf(first, first.area, r.record.guide?.n ?? 1), GUIDED));
+    return guidedLandedOf(r.record, guide) ? [] : [{ run: r, guide }];
   });
 
 /** Removes each area lock under the scour state whose holder is dead, so none waits for the next command on its area
