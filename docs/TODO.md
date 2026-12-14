@@ -2,6 +2,12 @@
 
 Open work on skulkr. Each entry says when it closes.
 
+- [ ] (P2) A fix branch whose area retired before it landed is stranded (2026-12-14, windease). Carry retires an
+  area whose files a split took (`nuts.trees` → `nuts.trees.7c8dbd0498`), moving its open defects to the receivers,
+  but `scour fix <area> --land` and `drive --land` then answer "has no scour ledger", so fix runs 17 and 22's
+  branches (21 and 19 defects fixed) could only land by hand, and the receivers' copies stayed open until ruled
+  `fixed`. Closes when landing a retired area's branch works and closes the receivers' moved copies of its fixed
+  defects.
 - [ ] (P3) The dashboard's README and a `main.tsx` comment still describe the 2.0.0 pin (2026-12-13, found reading
   6909233 for weasel's guide, Chapter 58). The README's "weasel" section says the page is pinned to 2.0.0 and calls
   the round lens, `anchorRect`, `LiveQuantity`, `outline.mask`, `hang`, and `rarityTones`/`toneAt` unreleased, needing
