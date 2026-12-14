@@ -306,10 +306,13 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* A chance's `%` as the hero sets it (LedgerHero.module.css), at 64.4% with its top level with the digits', but kept in
- * flow. In Oswald Tabular at 200 the digits' ink stands 0.819em and the `%`'s 0.83 of its own (canvas, 2026-12-02), so
- * it rises (0.819 − 0.644 × 0.83) / 0.644 = 0.44 of its em. */
+/* A chance's `%` as the hero sets it (LedgerHero.module.css), at 64.4% with its top level with the digits', hung past
+ * the figure at zero width so the digits right-align with a column's percent-less figures (Mike, 2026-12-13). In Oswald
+ * Tabular at 200 the digits' ink stands 0.819em and the `%`'s 0.83 of its own (canvas, 2026-12-02), so it rises
+ * (0.819 − 0.644 × 0.83) / 0.644 = 0.44 of its em. */
 .num [data-part='percentSign'] {
+  display: inline-block;
+  inline-size: 0;
   font-size: 64.4%;
   vertical-align: 0.44em;
 }
