@@ -39,6 +39,10 @@ export const ownersOf = (areas, unsplit) => {
  * to touch: a donor among them, or one carrying into one, is left out; so is one `isDonor({ id, to })` refuses.
  * `successorsOf(ledger)` (`successorsFor`'s answer, or none) follows a listed file that is gone to the files that took
  * its code: they count as its files, and each defect naming it goes where the one its `where` names is held.
+ * @param {[string, any][]} ledgers
+ * @param {{ id: string, files: string[], parent?: string }[]} areas
+ * @param {string[]} parents
+ * @param {(ledger: any) => (d: any) => boolean} isOpenOf
  * @param {{ held?: Set<string>, isDonor?: (d: { id: string, to: string[] }) => boolean, successorsOf?: (ledger: object) => ({ filesOf: (f: string) => string[], fileFor: (f: string, where: string) => string | undefined } | null) }} [opts]
  *
  * Answers `{ donors, receivers }`. A donor is a ledger some of whose files another area holds now: `retires` when its
