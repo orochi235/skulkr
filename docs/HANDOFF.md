@@ -10,6 +10,33 @@ On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. **First, from `~/sr
 Commit each verified change on `main` without asking (Mike, 2026-11-27). Other sessions (skulkr-ba, skulkr-af) work
 in this checkout: stage by file, never a directory.
 
+## Defects follow files, fix-run pruning, pause badge, scoped rename (2026-12-14), committed
+
+Mike's asks, word for word; each is built, committed and tested:
+
+- "when we reorganize areas, we should take the defects from the old area and, if possible, make sure they follow the
+  new subarea. we probably want to go back through the database and backfill this change" (d4b8096): carry moves a
+  carried defect whose `where` names a file another area holds (or a gone file, followed from the commit it was found
+  at); split follows a gone file to its successor's part. Decided: a reviewer's own finding in another area's file
+  stays put. Backfill ran (`scour carry` on windease, blits, weasel: 4, 290, 236 moved). **Left:** a rerun of
+  `skulkr scour carry --tenant blits` (skipped `panel.ui.panel`, held) and `--tenant weasel` (skipped
+  `ui.components.transport`). Ledger backups `scour-ledgers.bak-2026-12-14.tgz` sit in each tenant's state directory:
+  delete once Mike has checked the moves.
+- "also let's clean up the old fix dirs and set something up to always do that once the branch merges" / "we can save
+  them for a few days" (be61824): `saturate.pruneDays` (3), each landing prunes due runs' logs and mboxes; `skulkr
+  scour prune [--dry]`. Ran it: weasel 3.6 GB to 291 MB, blits to 50 MB. Runs that ended unlanded keep everything.
+- "the dashboard doesn't seem to update state when a job is paused" (f12c0ac): live runs serve `held`; the run card
+  shows `pausing`/`paused`. Not seen on screen (nothing was paused).
+- "can we fix things so rename doesn't get blocked by irrelevant running or paused(!!) jobs?" (40be26d): refusals only
+  for live work whose files the rename moves or rewrites. **Left:** weasel and blits renames still stop on name clashes
+  (`labkit.loupe_2`, `routing.interactions.dispatcher_1`; blits `core.deep`), each needing a new name or `--clear`:
+  Mike's call, not asked yet.
+- Ruled out: `~` for range names (git refs refuse it; `~b<n>` marks batches). Mike said "leave it" to `+`.
+- windease's grid move was reverted by another session (4cdd032); nothing to backfill.
+
+Trap: another session's uncommitted edits in `README.md`, `bin/skulkr.mjs`, `src/saturate.mjs`, `src/scourGuide*.mjs`,
+`docs/scour.md` and the dashboard; this session staged only its own hunks (built from `HEAD` via `git update-index`).
+
 ## Pause, select-all, priority column, and weasel's gate tests (2026-12-13), committed
 
 Mike's asks, word for word; each is built, committed and tested (one file at a time, or on the fleet):
