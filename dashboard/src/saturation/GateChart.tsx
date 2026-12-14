@@ -99,20 +99,17 @@ const TICKS = [{ at: -2, text: '¼' }, { at: 0, text: '1' }, { at: 2, text: '4' 
 /** The first pass a gate has a figure for, where the x axis starts. */
 const FIRST = 2;
 
-/** The room between fix lines that landed after the same pass, in px. */
+/** The room between fix lines that landed after the same pass, and between the first and its pass, in px. */
 const FIX_GAP = 3;
 
-/** Each landed fix run as a line on a chart whose passes run from `FIRST` to `last`: halfway past the pass it landed
- *  after, held to the axis, so one after the last pass sits on that pass rather than where no pass is yet, and spread
- *  `FIX_GAP` apart from the others at that spot (`nudge`, in gaps). */
+/** Each landed fix run as a line on a chart whose passes run from `FIRST` to `last`: just past the pass it landed
+ *  after, held to the axis, so one after the last pass sits by that pass rather than where no pass is yet, and those at
+ *  one spot `FIX_GAP` apart in landing order (`nudge`, in gaps from the pass). */
 export const fixMarksOf = (landings: readonly { run: number; after: number }[], last: number) => {
-  const at = (after: number) => Math.max(FIRST, Math.min(after + 0.5, last));
+  const at = (after: number) => Math.max(FIRST, Math.min(after, last));
   const spots = new Map<number, number[]>();
   for (const f of landings) spots.set(at(f.after), [...(spots.get(at(f.after)) ?? []), f.run]);
-  return landings.map((f) => {
-    const runs = spots.get(at(f.after))!;
-    return { run: f.run, after: f.after, at: at(f.after), nudge: runs.indexOf(f.run) - (runs.length - 1) / 2 };
-  });
+  return landings.map((f) => ({ run: f.run, after: f.after, at: at(f.after), nudge: spots.get(at(f.after))!.indexOf(f.run) + 1 }));
 };
 
 /** A ratio's y in a chart `h` tall. */
@@ -138,7 +135,7 @@ const useFillSize = (ref: RefObject<HTMLElement | null>): { w: number; h: number
 
 /** Each stop gate's figure per pass, over its own threshold on one log axis, so a line under the `stop` rule at 1 is a
  *  gate that would stop the delve there; passes before the rule's first are shaded, and each landed fix run is a
- *  dashed line between the passes it fell between (`fixMarksOf`). Nothing under two passes. */
+ *  dashed line just past the pass it landed after (`fixMarksOf`). Nothing under two passes. */
 export function GateChart({ ledger }: { ledger: SaturationLedger }) {
   const fill = useRef<HTMLDivElement>(null);
   const { w: W, h: H } = useFillSize(fill);

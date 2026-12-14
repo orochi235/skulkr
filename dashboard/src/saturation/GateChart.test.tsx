@@ -45,22 +45,22 @@ describe('GateChart', () => {
     expect(render(<GateChart ledger={ledger(null, [pass(1, {})])} />).container.innerHTML).toBe('');
   });
 
-  it('marks every landed fix run: between passes, after the last, before the axis, and side by side at one spot', () => {
+  it('marks every landed fix run: just past its pass, after the last, before the axis, and side by side at one spot', () => {
     const passes = [2, 3, 4].map((n) => pass(n, { unseen: 2, nextNew: 0.5, nextUsd: 1 }));
     const fixLandings = [{ run: 36, after: 0 }, { run: 38, after: 3 }, { run: 39, after: 3 }, { run: 40, after: 4 }];
     const { container } = render(<GateChart ledger={{ ...ledger(null, passes), fixLandings }} />);
     expect([...container.querySelectorAll('line title')].map((t) => t.textContent)).toEqual([
       'Fix run 36 landed before the first pass', 'Fix run 38 landed after pass 3', 'Fix run 39 landed after pass 3', 'Fix run 40 landed after pass 4',
     ]);
-    expect(fixMarksOf(fixLandings, 4).map((f) => [f.at, f.nudge])).toEqual([[2, 0], [3.5, -0.5], [3.5, 0.5], [4, 0]]);
+    expect(fixMarksOf(fixLandings, 4).map((f) => [f.at, f.nudge])).toEqual([[2, 1], [3, 1], [3, 2], [4, 1]]);
   });
 
-  it('draws a fix run that landed after the last pass on that pass, with no room right of it', () => {
+  it('draws a fix run that landed after the last pass just past that pass, with no room right of it', () => {
     const passes = [2, 3, 4].map((n) => pass(n, { unseen: 2, nextNew: 0.5, nextUsd: 1 }));
     const { container } = render(<GateChart ledger={{ ...ledger(null, passes), fixLandings: [{ run: 40, after: 4 }] }} />);
     const fixX = container.querySelector('line title')!.parentElement!.getAttribute('x1');
     const lastTick = [...container.querySelectorAll('text')].findLast((t) => t.textContent === '4')!;
-    expect(fixX).toBe(lastTick.getAttribute('x'));
+    expect(Number(fixX)).toBe(Number(lastTick.getAttribute('x')) + 3);
   });
 
   it('calls out every gate at the pass nearest the pointer, beside its threshold, a tripped one in the secondary accent, and drops it on leaving', () => {
