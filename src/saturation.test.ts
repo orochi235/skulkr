@@ -220,6 +220,11 @@ describe("a part's inherited passes", () => {
     expect(withInherited(mixed).defects.map((d: { sightings: number[] }) => d.sightings)).toEqual([[-3, -1, 2], [-2], [1], []]);
   });
 
+  it('sights a defect carried twice on the passes of the donor it first came from', () => {
+    const twice = { ...part, defects: [{ id: 'D1', sightings: [], carried: { area: 'mid', commit: 'm', id: 'D9', sightings: [], from: { area: 'src', commit: 'c', id: 'D4', sightings: [1, 3] } } }] };
+    expect(withInherited(twice).defects.map((d: { sightings: number[] }) => d.sightings)).toEqual([[-3, -1]]);
+  });
+
   it('leaves a ledger with nothing inherited as it is', () => {
     const plain = { occasions: [{ n: 1 }], defects: [] };
     expect(withInherited(plain)).toBe(plain);

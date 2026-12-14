@@ -4,6 +4,7 @@
  */
 import { chapman } from './rounds.mjs';
 import { COUNTED } from './stops.mjs';
+import { carriedLinksOf } from './scourCarried.mjs';
 
 /** The occasion numbers of `occasions`, whether given as numbers or as the ledger's occasion records. */
 const numbersOf = (occasions) => new Set(occasions.map((o) => (typeof o === 'number' ? o : o.n)));
@@ -48,7 +49,11 @@ export const withInherited = (ledger) => {
     ...ledger,
     occasions: [...passes.map((o) => ({ ...o, n: at(o.n), inherited: true })), ...ledger.occasions],
     // A defect carried from another donor than the passes' (`scourCarry.mjs`) was never seen on them.
-    defects: ledger.defects.map((d) => (d.carried?.sightings?.length && d.carried.area === ledger.carried.area ? { ...d, sightings: [...d.carried.sightings.map(at), ...d.sightings] } : d)),
+    defects: ledger.defects.map((d) => {
+      // A defect carried twice names its last donor first; the passes can come from the one before.
+      const hop = carriedLinksOf(d).find((c) => c.area === ledger.carried.area);
+      return hop?.sightings?.length ? { ...d, sightings: [...hop.sightings.map(at), ...d.sightings] } : d;
+    }),
   };
 };
 
