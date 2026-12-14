@@ -17,8 +17,13 @@ export const queueCells = (place: ReactNode, area: ReactNode, figures: ReactNode
   </span>
 );
 
-/** The priority column's head, before the area's: sortable as any figure is. */
-export const PRIORITY_COLUMN: QueueColumn = { id: 'priority', label: 'Priority', num: true, mark: 'P' };
+/** A filled five-pointed star, the priority column's head. */
+const StarGlyph = () => (
+  <svg width={12} height={12} viewBox="0 0 12 12" aria-hidden><polygon points="6.00,0.40 7.47,4.38 11.71,4.55 8.38,7.17 9.53,11.25 6.00,8.90 2.47,11.25 3.62,7.17 0.29,4.55 4.53,4.38" fill="currentColor" /></svg>
+);
+
+/** The priority column's head, before the area's: a star centered over its badges, sorted 1 first. */
+export const PRIORITY_COLUMN: QueueColumn = { id: 'priority', label: 'Priority', mark: <StarGlyph />, center: true };
 
 /** An area's priority (1 first) in its column, a round badge in an item quality's color, 1 legendary to 5 poor; `–` until the tiers
  *  load or for a row of no one area. */

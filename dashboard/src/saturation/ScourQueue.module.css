@@ -263,6 +263,7 @@
 }
 
 .sort.num { text-align: end; }
+.sort.centered { text-align: center; }
 
 /* A head mark in its ramp's hue, lifted to where it reads in either color mode, at twice the chroma: the ramp's ends are near black or white,
  *  too dull to read as a mark. */
