@@ -2,6 +2,10 @@
 
 Open work on skulkr. Each entry says when it closes.
 
+- [ ] (P2) Scour's state directory grows without bound (2026-12-14): weasel's `<state>/scour/` is 3.6 GB, of which
+  3.6 GB is 889 `fix-<n>/` directories (each run's `jobs/` logs and test-batch logs, up to 39 MB a run), against
+  12 MB of ledgers and 24 MB of reviews. Nothing prunes a landed or ended run's directory. Closes when a run's logs
+  are capped or pruned once it lands or ends, keeping what History, cost, and the dashboard read.
 - [ ] (P2) A fix branch whose area retired before it landed is stranded (2026-12-14, windease). Carry retires an
   area whose files a split took (`nuts.trees` → `nuts.trees.7c8dbd0498`), moving its open defects to the receivers,
   but `scour fix <area> --land` and `drive --land` then answer "has no scour ledger", so fix runs 17 and 22's
