@@ -15,6 +15,13 @@ export const groupPickOf = (name: string): string => frameIdOf(name);
 
 const SET = 'areas:';
 
+/** The pick naming every area on the map at once, as Mod+A picks them. */
+export const ALL_AREAS_PICK = '*';
+
+/** Every area on a map of `areas`, each as the area that tracks its cell (`shownAs`), once each, in map order. */
+export const allMembersOf = (areas: readonly TreeArea[], shownAs: ReadonlyMap<string, string>): string[] =>
+  [...new Set(areas.map((a) => trackerOf(a.id, shownAs)))];
+
 /** The pick naming areas `ids` together under `label` (a History row's run over several areas): `areas:<label>:<id>,…`. */
 export const areaSetPickOf = (label: string, ids: readonly string[]): string => `${SET}${label.replaceAll(':', ' ')}:${ids.join(',')}`;
 

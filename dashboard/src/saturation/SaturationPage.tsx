@@ -48,7 +48,8 @@ import { SplitPick } from './SplitDetail';
 import { SaturationTag } from './SaturationTag';
 import { splitRowOf } from './historyRows';
 import { useAskedBump, withAskedBump } from './bumpOverlay';
-import { areaSetOf, carriedPickOf, groupMembersOf, groupNameOf } from './groupPick';
+import { ALL_AREAS_PICK, allMembersOf, areaSetOf, carriedPickOf, groupMembersOf, groupNameOf } from './groupPick';
+import { useSelectAllKey } from '@dash/audits/useSelectAllKey';
 
 const LIST = { min: 280, max: 900, initial: 460 } as const;
 const MAP = { min: 120, max: 2000, initial: 360 } as const;
@@ -131,6 +132,7 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
   useEffect(() => setEveryMs(anyRunning ? SATURATION_LIVE_POLL_MS : SATURATION_POLL_MS), [anyRunning]);
   const [picked, pick] = useSaturationArea(tenant);
   usePickHistory(picked, pick);
+  useSelectAllKey(useCallback(() => pick(ALL_AREAS_PICK), [pick]));
   // A tile clicked on a live run's chart or the ledger's own: its area picked, its row scrolled to and marked.
   const [defectPick, setDefectPick] = useState<DefectPick | null>(null);
   const pickDefect = useCallback((area: string, id: string) => {
@@ -197,11 +199,12 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
   const carried = picked && shown ? carriedPickOf(picked, ledgers, shown.areas, shown.shownAs) : null;
   useEffect(() => { if (carried) pick(carried); }, [carried, pick]);
   // A group picked by its title band on the map, the areas under it nested by name as the map nests them; or a History
-  // row's areas picked together, under the row's name.
+  // row's areas picked together, under the row's name; or every area, by Mod+A.
   const frame = groupNameOf(picked);
   const areaSet = useMemo(() => areaSetOf(picked), [picked]);
-  const group = frame ?? areaSet?.label ?? null;
-  const groupMembers = useMemo(() => (areaSet ? areaSet.members : frame !== null && shown ? groupMembersOf(frame, shown.areas, shown.shownAs) : []), [areaSet, frame, shown]);
+  const everyArea = picked === ALL_AREAS_PICK;
+  const group = frame ?? areaSet?.label ?? (everyArea ? 'all areas' : null);
+  const groupMembers = useMemo(() => (areaSet ? areaSet.members : !shown ? [] : everyArea ? allMembersOf(shown.areas, shown.shownAs) : frame !== null ? groupMembersOf(frame, shown.areas, shown.shownAs) : []), [areaSet, everyArea, frame, shown]);
   // A picked area no delve has read yet: what scour and rounds know of it, in place of a ledger's detail.
   const unscoured = useMemo(() => (state.status !== 'ready' || !picked || ledger || !areaIds.includes(picked) ? null
     : unscouredInfoOf(picked, subareas, state.areaLines, state.areaTargets, queue, state.planned, map.status === 'ready' ? map.map.areas : [])), [state, picked, ledger, areaIds, subareas, queue, map]);
