@@ -25,3 +25,15 @@
   padding: 0;
   font-size: var(--queue-size);
 }
+
+/* The row closing a queue, under its last area, that its cut sits above when every area is above it. */
+.endRow { cursor: default; }
+
+.endLabel {
+  flex: 1 1 auto;
+  font-size: var(--wzl-font-size-2xs);
+  color: var(--wzl-fg-subtle, var(--wzl-fg-muted));
+  text-align: center;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}

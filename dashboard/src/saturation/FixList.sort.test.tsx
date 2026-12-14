@@ -21,11 +21,26 @@ describe('FixList under a column sort', () => {
       </WeaselProvider>,
     );
     const list = screen.getByRole('listbox', { name: 'Fix queue' });
-    expect(within(list).getAllByRole('option').map((li) => li.textContent)).toEqual(['2–b900––', '1–a100––', '3–c500––', '4–d200––']);
+    expect(within(list).getAllByRole('option').map((li) => li.textContent)).toEqual(['2–b900––', '1–a100––', '3–c500––', '4–d200––', 'end of queue']);
     const cut = within(list).getByRole('separator', { name: 'drag to set active items' });
     const [, a, c] = within(list).getAllByRole('option');
     expect(a!.compareDocumentPosition(cut) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(cut.compareDocumentPosition(c!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('draws the cut above the end of the queue when every area is above it', () => {
+    renderWithIcons(
+      <WeaselProvider>
+        <FixList rows={[row('a', 1, true), row('b', 2, true)]} ledgers={[]} runs={new Map()} bumped={[]} picked={null} onPick={() => {}}
+          sort={null} onSort={() => {}} onOrder={undefined} onRun={async () => {}} />
+      </WeaselProvider>,
+    );
+    const list = screen.getByRole('listbox', { name: 'Fix queue' });
+    const options = within(list).getAllByRole('option');
+    const cut = within(list).getByRole('separator', { name: 'drag to set active items' });
+    expect(options.at(-1)!.textContent).toBe('end of queue');
+    expect(options.at(-2)!.compareDocumentPosition(cut) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(cut.compareDocumentPosition(options.at(-1)!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("counts an area's open questions apart from its open defects, from the row's tally, else its ledger's", () => {

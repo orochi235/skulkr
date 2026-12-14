@@ -20,7 +20,8 @@ describe('FixList', () => {
       </WeaselProvider>,
     );
     const rows = within(screen.getByRole('listbox', { name: 'Fix queue' })).getAllByRole('option');
-    expect(rows).toHaveLength(2);
+    // The run's row, ui.four's, and the end of the queue.
+    expect(rows).toHaveLength(3);
     for (const area of ['one', 'two', 'three']) expect(rows[0]!.textContent).toContain(area);
     expect(within(rows[0]!).getAllByLabelText('fix run 7')).toHaveLength(1);
   });

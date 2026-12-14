@@ -5,6 +5,7 @@ import { QueueHead, type QueueColumn } from './QueueRows';
 import { toneClassOf, type StatTone } from './HeaderStats';
 import type { QueueSort } from './queueOrder';
 import { placeClassFor } from './queueMarks';
+import { END_OF_QUEUE } from './useQueueCut';
 import { priorityText } from './priority';
 import s from './ScourQueue.module.css';
 import f from './QueueCut.module.css';
@@ -46,7 +47,9 @@ export function Figure({ className, tone, children }: { className?: string | und
  */
 export function QueueFrame({ label, columns, sort, onSort, error, rows, listProps, queued, className, select, tail }: {
   label: string; columns: readonly QueueColumn[]; sort: QueueSort; onSort: (sort: QueueSort) => void;
-  error: string | null; rows: readonly ItemListRow[]; listProps: { className?: string | undefined }; queued: number; className?: string;
+  error: string | null; rows: readonly ItemListRow[]; queued: number; className?: string;
+  /** `useQueueCut`'s list props, and whether the list closes with the row its cut names at the bottom (`END_OF_QUEUE`). */
+  listProps: { className?: string | undefined; endRow?: boolean };
   /** A row pressed with its modifiers, and a range Shift+arrow keys reach: `useQueueCut`'s `select`. */
   select: { press: (id: string, mods: EventModifiers) => void; range: (ids: string[]) => void };
   /** Rows under the queue, apart from its cut and drag, with their heading: areas it should hold and does not. */
@@ -54,19 +57,23 @@ export function QueueFrame({ label, columns, sort, onSort, error, rows, listProp
 }) {
   // The list's grid sizes, on each row's label too: a dragged row's ghost copies the label outside this list.
   const grid = [s.queue, className, placeClassFor(queued)].filter(Boolean).join(' ');
-  const scoped = rows.map((row) => ({ ...row, label: <span className={`${s.scope} ${grid}`}>{row.label}</span> }));
+  const { endRow, ...itemListProps } = listProps;
+  const scoped = [
+    ...rows.map((row) => ({ ...row, label: <span className={`${s.scope} ${grid}`}>{row.label}</span> })),
+    ...(endRow ? [{ id: END_OF_QUEUE, muted: true, className: f.endRow, label: <span className={f.endLabel}>end of queue</span> }] : []),
+  ];
   return (
     <div className={`${s.scroll} ${grid}`}>
       <QueueHead columns={columns} sort={sort} onSort={onSort} />
       {error && <p className={s.error} role="alert">{error}</p>}
       <ItemList
-        {...listProps}
-        className={[f.list, listProps.className].filter(Boolean).join(' ')}
+        {...itemListProps}
+        className={[f.list, itemListProps.className].filter(Boolean).join(' ')}
         rows={scoped}
         selectionMode="multiple"
         containerProps={{ 'aria-label': label }}
-        onAction={(id, _i, mods) => select.press(id, mods)}
-        onSelectRange={select.range}
+        onAction={(id, _i, mods) => { if (id !== END_OF_QUEUE) select.press(id, mods); }}
+        onSelectRange={(ids) => select.range(ids.filter((id) => id !== END_OF_QUEUE))}
       />
       {tail && tail.rows.length > 0 && (
         <>

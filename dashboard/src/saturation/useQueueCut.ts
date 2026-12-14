@@ -7,6 +7,10 @@ import type { OrderQueue } from './QueueRows';
 import type { QueueSort } from './queueOrder';
 import { useQueueSelection } from './useQueueSelection';
 
+/** The id of the row closing a queue, under its last area, that the cut names when every area is above it: ItemList
+ *  names a cut by the row below it, so with no such row a cut could not sit at the bottom, nor be drawn there. */
+export const END_OF_QUEUE = '\u0000end';
+
 /** The cut's slot among the rows a drag measures. */
 const CUT_SLOT = '\u0000cut';
 
@@ -86,7 +90,7 @@ export function useQueueCut({ run: runNow, rest: restNow, lead, onRun, onOrder, 
   const target = drag.state.targetIndex;
   const atCut = cut !== undefined && target === run.length;
   const cutProps = onRun ? {
-    cuts: cut ? [cut] : [],
+    cuts: cut ? [cut] : queued.length > 0 ? [END_OF_QUEUE] : [],
     // The cut may sit above the first row, when nothing is above it.
     minGroup: 0,
     onCutsChange: (cuts: string[]) => {
@@ -112,7 +116,7 @@ export function useQueueCut({ run: runNow, rest: restNow, lead, onRun, onOrder, 
   /** A queued row's drag props, at its place among the rows as drawn (the queue's order unless sorted). */
   const rowProps = (id: string) => (movable ? { rowProps: { ...drag.rowProps(id, slotOf(drawn.indexOf(id))), 'data-queued': true, 'data-area': id } } : {});
   return {
-    queued, shown: drawn, error, listProps, rowProps, dragging: (id: string) => drag.state.draggedIds?.includes(id),
+    queued, shown: drawn, error, listProps: { ...listProps, endRow: Boolean(onRun) && queued.length > 0 }, rowProps, dragging: (id: string) => drag.state.draggedIds?.includes(id),
     selected: selection.isSelected, select: { press: selection.press, range: selection.range },
   };
 }
