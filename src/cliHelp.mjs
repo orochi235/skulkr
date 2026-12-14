@@ -7,11 +7,12 @@ import { SATURATE_FLAGS, SATURATE_USAGE } from './saturate.mjs';
 
 const CONFIG = '[--config <file> | --tenant <name>] [--root <dir>]';
 
-export const USAGE = `usage: skulkr <init|night|partition|map|fetch|defects|registry|q|tier|pin|unpin|scour|trial|service|config|tenants|menu|jams> ${CONFIG} [--local] …
+export const USAGE = `usage: skulkr <init|grant|night|partition|map|fetch|defects|registry|q|tier|pin|unpin|scour|trial|service|config|tenants|menu|jams> ${CONFIG} [--local] …
        skulkr <command> --help`;
 
 const COMMANDS = {
-  init: 'usage: skulkr init — write .skulkr/config.mjs, guessed from the repository',
+  init: 'usage: skulkr init — write .skulkr/config.mjs, guessed from the repository, and grant its Codex permissions',
+  grant: `usage: skulkr grant ${CONFIG} — grant the project's Codex permissions in Codex's config, so a session driving skulkr on it never stops to ask`,
   night: `usage: skulkr night ${CONFIG} [--areas K] [--only a,b] [--nodes a,b] [--dry] [--no-merge] [--trial preload] [--anyway] [--sweep] [--scheduled] [--fix-only [a,b]] [--local] [--local-fix] [--resume N] [--cap-usd N] [--budget-review N] [--budget-match N] [--budget-fix N]`,
   partition: `usage: skulkr partition ${CONFIG} [--ref R] [--write] — write .skulkr/partition.json, once it is committed only with --write`,
   map: `usage: skulkr map ${CONFIG} [--out FILE] [--cached-jobs] — print the dashboard's map as JSON`,

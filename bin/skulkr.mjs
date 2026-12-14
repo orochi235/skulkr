@@ -4,7 +4,8 @@
  * registered tenant's, else `SKULKR_CONFIG`, else `.skulkr/config.mjs` or `skulkr.config.mjs` in `--root`, `SKULKR_ROOT` or the working
  * directory). README.md says what each does.
  *
- *   skulkr init                 writes a starter .skulkr/config.mjs for the repository here
+ *   skulkr init                 writes a starter .skulkr/config.mjs for the repository here, and grants its Codex permissions
+ *   skulkr grant                grants the project's Codex permissions in Codex's config
  *   skulkr registry             writes the defect registry, .skulkr/defects/, from the record, uncommitted
  *   skulkr q <sql> [--json]     queries the index of the record, built first when stale
  *   skulkr night [flags]        one run (a round); `--dry` prints its plan
@@ -31,6 +32,7 @@ import { loadConfig } from '../src/config.mjs';
 import { defectsFor } from '../src/defects.mjs';
 import { fetchCommand } from '../src/fetch.mjs';
 import { initCommand } from '../src/init.mjs';
+import { codexGrantsFor, grantCodex, grantLine } from '../src/codexGrant.mjs';
 import { readRegistry, writeRegistry } from '../src/registry.mjs';
 import { queryIndex, rowsText } from '../src/recordIndex.mjs';
 import { mapCommand } from '../src/map.mjs';
@@ -63,6 +65,9 @@ const takeOptions = (argv) => {
   return { opts, rest };
 };
 
+/** Grants `cfg`'s project the Codex permissions a session driving skulkr on it needs, and says so. */
+const grantFor = (cfg) => console.log(grantLine(grantCodex(codexGrantsFor({ root: mainCheckout(cfg), state: cfg.state })), cfg.name));
+
 /** `skulkr tenants ls|add|rm`. */
 const tenantsCommand = async ([verb, ...args]) => {
   const flag = (name) => {
@@ -84,6 +89,7 @@ const tenantsCommand = async ([verb, ...args]) => {
     const cfg = await loadConfig({ config });
     const entry = addTenant({ name: name ?? cfg.name, config: cfg.file, readOnly });
     console.log(`added ${entry.name}: ${entry.config}${entry.readOnly ? ' (read-only)' : ''}`);
+    grantFor(cfg);
     return 0;
   }
   if (verb === 'rm') {
@@ -145,7 +151,7 @@ const pinCommand = (cfg, root, verb, id) => {
   setLevel(cfg, root, partitionAt(cfg, root, cfg.git.main).map((a) => a.id), tierRulesOf(cfg), ruleKeyFor(cfg, root, id), verb === 'pin' ? PINNED : DEFAULT_LEVEL);
 };
 
-const COMMAND_NAMES = Object.fromEntries(['init', 'night', 'partition', 'map', 'fetch', 'defects', 'registry', 'q', 'tier', 'pin', 'unpin', 'scour', 'saturate', 'sat', 'trial', 'service', 'config', 'tenants', 'menu', 'jams'].map((c) => [c, true]));
+const COMMAND_NAMES = Object.fromEntries(['init', 'grant', 'night', 'partition', 'map', 'fetch', 'defects', 'registry', 'q', 'tier', 'pin', 'unpin', 'scour', 'saturate', 'sat', 'trial', 'service', 'config', 'tenants', 'menu', 'jams'].map((c) => [c, true]));
 
 /** Whether `skulkr service` hosts the registry: no config named and at least one tenant registered. */
 const hostsRegistry = (opts) => opts.config === undefined && opts.root === undefined && !process.env.SKULKR_CONFIG && readTenants().length > 0;
@@ -172,6 +178,7 @@ const main = async () => {
   if (command === 'init') {
     const path = initCommand();
     console.log(`wrote ${path}; check its guesses, then run \`skulkr partition\` and \`skulkr night --dry\``);
+    grantFor(await loadConfig({ config: path }));
     return 0;
   }
   if (command === 'service' && hostsRegistry(opts)) {
@@ -182,6 +189,10 @@ const main = async () => {
   if (command === 'config') {
     // `root` as every command finds it, so a reader opening the project's files needs no fallback of its own.
     console.log(JSON.stringify({ ...cfg, root: mainCheckout(cfg) }, (k, v) => (v instanceof RegExp ? String(v) : typeof v === 'function' ? '[function]' : v), 1));
+    return 0;
+  }
+  if (command === 'grant') {
+    grantFor(cfg);
     return 0;
   }
   const root = () => mainCheckout(cfg);

@@ -1092,6 +1092,24 @@ the service never starts or stops one: its rounds run under another service.
 On the machine this was extracted on, weasel is registered from `examples/weasel.config.mjs` (root `~/src/weasel`,
 state `~/.local/state/weasel-skulkr`), read-only since 2026-11-25 so the service starts none of its rounds. What is left of the cutover is in "Moving weasel over".
 
+## Codex permissions
+
+A Codex session driving skulkr on a project writes outside its own workspace: the project's `.git` (which Codex's
+sandbox keeps read-only even inside the workspace), its `.worktrees/`, the tenant's state, and the homes skulkr's own
+jobs write (`~/.config/onto`, `~/.codex`, `~/.config/anthropic`, `~/.config/skulkr`). Without a grant, each of those
+stops the session to ask. `skulkr grant` writes the grant into Codex's config (`$CODEX_HOME/config.toml`, else
+`~/.codex/config.toml`); `skulkr init` and `skulkr tenants add` run it too:
+
+- the project's main checkout trusted, under `[projects."<root>"]`;
+- each path above `"write"` in the default permission profile's `filesystem` table, the main checkout and its Git
+  common directory included, and the profile's network on;
+- where no profile of your own is the default, a `skulkr` profile extending the default (`:workspace` when unset)
+  made the default.
+
+Nothing else in the file changes, and granting again changes nothing. Where chezmoi manages the file (not as a
+template), `chezmoi add` brings its source in line, since Codex writes the file itself and an apply from a stale
+source would undo the grant.
+
 ## The dashboard
 
 `dashboard/` is a standalone Vite app that draws the treemap of areas, the live runs' lanes, the rounds and calibration charts, the
