@@ -1,4 +1,5 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ledgerDirOf, ledgerOf, withLedgerHeld, writeLedger } from './ledger.mjs';
 import { estimateOf, withInherited } from './saturation.mjs';
@@ -115,6 +116,36 @@ describe('carryPendingIn', () => {
     writeFixQueue(cfg, ['z', 'a', 'y']);
     await carryPendingIn(cfg, root);
     expect(fixQueueOf(cfg)).toEqual(['z', 'a', 'b', 'y']);
+  });
+
+  it('follows a file split across areas to the parts that took each defect\'s code, and a renamed one to its new name', async () => {
+    const { root, cfg, git } = project(['a', 'b', 'c']);
+    const fn = (name: string) => `export function ${name}(n: number) {\n  const doubled = n * 2;\n  const tripled = n * 3;\n  return doubled + tripled + ${name.length};\n}\n`;
+    writeFileSync(join(root, 'a', 'big.ts'), `import { x } from './x';\n${fn('alpha')}${fn('beta')}`);
+    writeFileSync(join(root, 'a', 'old.ts'), fn('gamma'));
+    // Shares big.ts's lines from before the split, which changes only its import: it took none of big.ts's code.
+    writeFileSync(join(root, 'c', 'x.ts'), `import { y } from './y';\n${fn('alpha')}`);
+    git('add', '.');
+    git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'big');
+    const before = git('rev-parse', 'HEAD');
+    git('rm', '-q', 'a/big.ts');
+    git('mv', 'a/old.ts', 'b/renamed.ts');
+    writeFileSync(join(root, 'b', 'alpha.ts'), `import { x } from '../a/x';\n${fn('alpha')}`);
+    writeFileSync(join(root, 'c', 'beta.ts'), `import { x } from '../a/x';\n${fn('beta')}`);
+    writeFileSync(join(root, 'c', 'x.ts'), `import { y } from './z';\n${fn('alpha')}`);
+    git('add', '.');
+    git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'split');
+    writeLedger(cfg, { ...ledger('a', ['a/x.ts', 'a/big.ts', 'a/old.ts'], [defect('D1', 'a/big.ts:3 (alpha)', [1]), defect('D2', 'a/big.ts:10', [1]), defect('D3', 'a/old.ts:2 (gamma)', [1]), defect('D4', 'a/x.ts:1', [1])]), commit: before });
+    const done = await carryPendingIn(cfg, root);
+    expect(done.carried).toEqual([{ from: 'a', to: ['b', 'c'], defects: 3 }]);
+    expect(ledgerOf(cfg, 'a')!.defects.map((d: any) => [d.id, d.movedTo ?? null])).toEqual([
+      ['D1', { area: 'b', id: 'D1' }], ['D2', { area: 'c', id: 'D1' }], ['D3', { area: 'b', id: 'D2' }], ['D4', null],
+    ]);
+    expect(ledgerOf(cfg, 'b')!.defects.map((d: any) => d.carried.id)).toEqual(['D1', 'D3']);
+    expect(JSON.parse(readFileSync(historyPathOf(cfg), 'utf8').trim()).moves).toMatchObject([
+      { to: 'b', files: ['b/alpha.ts', 'b/renamed.ts'] }, { to: 'c', files: ['c/beta.ts'] },
+    ]);
+    expect(await carryPendingIn(cfg, root)).toEqual({ carried: [], skipped: [] });
   });
 
   it('skips a donor another process holds', async () => {

@@ -17,6 +17,7 @@ import { queueAfterSplit } from './scourSplit.mjs';
 import { resolvedFile } from './scourTriage.mjs';
 import { registeredIn, registryLinesOf } from './saturationList.mjs';
 import { fileLinesFor, moveWhyOf } from './scourMoveWhy.mjs';
+import { successorsFor } from './scourSuccessors.mjs';
 
 /** A ledger directory set aside by a split, a carry or a fresh delve: `<area>.<10 hex>`, `-<ms>` after it on a clash. */
 const SET_ASIDE = /\.[0-9a-f]{10}(-\d+)?$/;
@@ -36,7 +37,9 @@ export const ownersOf = (areas, unsplit) => {
  * ledger stands, their parts' receivers), and `isOpenOf(ledger)`, which of its defects are open, which says only which
  * receivers join the fix queue. `held` names ledgers not
  * to touch: a donor among them, or one carrying into one, is left out; so is one `isDonor({ id, to })` refuses.
- * @param {{ held?: Set<string>, isDonor?: (d: { id: string, to: string[] }) => boolean }} [opts]
+ * `successorsOf(ledger)` (`successorsFor`'s answer, or none) follows a listed file that is gone to the files that took
+ * its code: they count as its files, and each defect naming it goes where the one its `where` names is held.
+ * @param {{ held?: Set<string>, isDonor?: (d: { id: string, to: string[] }) => boolean, successorsOf?: (ledger: object) => ({ filesOf: (f: string) => string[], fileFor: (f: string, where: string) => string | undefined } | null) }} [opts]
  *
  * Answers `{ donors, receivers }`. A donor is a ledger some of whose files another area holds now: `retires` when its
  * area is gone or holds no files, `to` the areas taking its files, `filesTo` the files each takes, `taking` those taking
@@ -47,7 +50,7 @@ export const ownersOf = (areas, unsplit) => {
  * a tie), and its defects numbered from D1; one with a ledger, its defects numbered after its highest.
  * A donor with nothing to carry, no retirement, and no receiver to start is no donor: a carry run twice does nothing more.
  */
-export const carryPlanOf = (ledgers, areas, parents, isOpenOf, { held = new Set(), isDonor = () => true } = {}) => {
+export const carryPlanOf = (ledgers, areas, parents, isOpenOf, { held = new Set(), isDonor = () => true, successorsOf = () => null } = {}) => {
   const live = ledgers.filter(([id, l]) => l.area === id && !SET_ASIDE.test(id));
   const byLedger = new Map(live);
   const cut = new Set(parents);
@@ -58,13 +61,14 @@ export const carryPlanOf = (ledgers, areas, parents, isOpenOf, { held = new Set(
   const donors = [];
   for (const [id, ledger] of live) {
     if (cut.has(id) || held.has(id)) continue;
-    const files = new Map();
-    for (const f of ledger.files ?? []) {
-      const to = owner.get(f);
-      if (to && to !== id) files.set(to, (files.get(to) ?? 0) + 1);
-    }
-    if (!files.size || !isDonor({ id, to: [...files.keys()] })) continue;
+    const next = successorsOf(ledger);
+    // A listed file no area holds may be gone: the files that took its code stand in for it.
+    const gone = new Map((ledger.files ?? []).flatMap((f) => (!owner.has(f) && next ? [[f, next.filesOf(f).filter((g) => owner.get(g) && owner.get(g) !== id)]] : [])).filter(([, s]) => s.length));
     const moved = new Map((ledger.files ?? []).flatMap((f) => (owner.get(f) && owner.get(f) !== id ? [[f, owner.get(f)]] : [])));
+    const taken = [...moved, ...[...gone.values()].flat().map((g) => [g, owner.get(g)])];
+    const files = new Map();
+    for (const [, to] of taken) files.set(to, (files.get(to) ?? 0) + 1);
+    if (!files.size || !isDonor({ id, to: [...files.keys()] })) continue;
     const retires = !filesOf.get(id);
     const top = [...files].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0][0];
     const open = isOpenOf(ledger);
@@ -72,7 +76,9 @@ export const carryPlanOf = (ledgers, areas, parents, isOpenOf, { held = new Set(
     const taking = new Set();
     for (const d of ledger.defects) {
       if (d.movedTo) continue;
-      const to = moved.get(resolvedFile(d.where, ledger.files)) ?? (retires ? top : undefined);
+      const file = resolvedFile(d.where, ledger.files);
+      const successor = gone.has(file) ? next.fileFor(file, d.where) : undefined;
+      const to = moved.get(file) ?? (gone.get(file)?.includes(successor) ? owner.get(successor) : undefined) ?? (retires ? top : undefined);
       if (!to) continue;
       carries.set(to, [...(carries.get(to) ?? []), d]);
       if (open(d)) taking.add(to);
@@ -80,7 +86,7 @@ export const carryPlanOf = (ledgers, areas, parents, isOpenOf, { held = new Set(
     const to = [...files.keys()];
     if ([...carries.keys()].some((r) => held.has(r))) continue;
     if (!retires && !carries.size && to.every((r) => byLedger.has(r))) continue;
-    const filesTo = new Map(to.map((r) => [r, [...moved].flatMap(([f, at]) => (at === r ? [f] : []))]));
+    const filesTo = new Map(to.map((r) => [r, taken.flatMap(([f, at]) => (at === r ? [f] : []))]));
     donors.push({ id, ledger, retires, files, filesTo, carries, taking, to });
   }
 
@@ -176,14 +182,20 @@ export const carryPendingIn = async (cfg, root, { only = [], into, commit = free
     return openTestFor(ledger, read.runs, registryLinesOf(ledger, read.registered), read.rulings);
   };
   const isDonor = (d) => (!only.length || only.includes(d.id)) && (!into || d.to.includes(into));
-  const chosen = carryPlanOf(liveLedgersOf(cfg), areas, parents, isOpenOf, { isDonor }).donors;
+  const successors = new Map();
+  const successorsOf = (ledger) => {
+    if (!ledger.commit) return null;
+    if (!successors.has(ledger.commit)) successors.set(ledger.commit, successorsFor(root, ledger.commit, commit));
+    return successors.get(ledger.commit);
+  };
+  const chosen = carryPlanOf(liveLedgersOf(cfg), areas, parents, isOpenOf, { isDonor, successorsOf }).donors;
   if (!chosen.length) return { carried: [], skipped: [] };
   const ids = [...new Set(chosen.flatMap((d) => [d.id, ...d.to.filter((r) => ledgerOf(cfg, r))]))].sort();
   const done = await holdingAll(cfg, ids, async (skipped) => {
     const started = new Date().toISOString();
     const ledgers = liveLedgersOf(cfg);
     const byId = new Map(ledgers);
-    const { donors, receivers } = carryPlanOf(ledgers, areas, parents, isOpenOf, { isDonor, held: new Set(skipped.map((s) => s.area)) });
+    const { donors, receivers } = carryPlanOf(ledgers, areas, parents, isOpenOf, { isDonor, successorsOf, held: new Set(skipped.map((s) => s.area)) });
     const added = new Map(receivers.map((r) => [r.id, r]));
     for (const r of receivers) {
       if (!r.fresh) continue;

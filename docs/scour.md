@@ -728,6 +728,10 @@ carry leaves a parent and its parts alone until the split has run.
   receiver's highest, with no sightings of its own and its donor's id and sightings under `carried`, as a split carries
   one; it closes in the receiver as it closed in the donor ("Subareas"), and counts in the receiver's estimates as an
   open carried defect does.
+- **A file that is gone** counts as moved to the files that took its code (`src/scourSuccessors.mjs`): the commit that
+  deleted it renamed it, or split it into files that commit added, or added lines to, sharing at least three of its
+  lines (imports aside, which a split copies into every part). A defect naming it goes to the area holding the part
+  that declares its `where`'s symbol, else the part holding its line and the lines around it, else the part sharing the most.
 - **A receiver with no ledger** gets one, even with nothing open to carry, holding its main donor's passes as
   `carried.occasions` (the donor that moved it the most files, more passes on a tie). Only that donor's defects are
   sighted on those passes; another donor's count from the receiver's own.
