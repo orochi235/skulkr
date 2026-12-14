@@ -86,6 +86,17 @@ describe('scour rename', () => {
     expect(existsSync(join(scourStateDirOf(cfg), 'src'))).toBe(true);
   });
 
+  it("applies past live work on an area it does not touch, a paused delve's included", () => {
+    const { root, cfg } = setUp();
+    const state = scourStateDirOf(cfg);
+    mkdirSync(join(state, 'lib'), { recursive: true });
+    writeFileSync(join(state, 'lib', 'ledger.json'), JSON.stringify({ area: 'lib', commit: 'c', files: [], occasions: [], defects: [] }));
+    writeFileSync(join(state, 'lib', 'lock'), JSON.stringify({ pid: process.pid, at: new Date().toISOString(), does: 'delve' }));
+    writeFileSync(join(state, 'pause.json'), JSON.stringify({ delve: new Date().toISOString() }));
+    renameCommand(cfg, root, [], { apply: true }, () => {});
+    expect(existsSync(join(state, 'sources', 'ledger.json')) && existsSync(join(state, 'lib', 'lock'))).toBe(true);
+  });
+
   it('reads no live area id as a former one, though the former ids say it was', () => {
     const { root, cfg } = project(['src', 'lib']);
     const state = scourStateDirOf(cfg);

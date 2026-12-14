@@ -46,7 +46,7 @@ const entriesIn = (dir) => (existsSync(dir) ? readdirSync(dir, { withFileTypes: 
 const jsonFilesIn = (dir) => entriesIn(dir).filter((e) => e.isFile() && /\.jsonl?$/.test(e.name)).map((e) => join(dir, e.name));
 
 /** `path`'s text with its ids renamed, or null where nothing changes or it does not parse. */
-const rewrittenAt = (path, former) => {
+export const rewrittenAt = (path, former) => {
   if (!existsSync(path)) return null;
   const text = readFileSync(path, 'utf8');
   // Written back in the layout it was read in: on one line, or indented by one space or two.
@@ -70,7 +70,8 @@ const RUN = /^fix-\d+$/;
  *   and fix runs' per-batch directories;
  * - `landed`: `{ from, to }` landed ledger directories, relative to `root`;
  * - `rewrites`: `{ path, text }` JSON files whose ids change, at their paths before any move;
- * - `conflicts`: moves whose target is there already.
+ * - `conflicts`: moves whose target is there already;
+ * - `former`, as given, so each rewrite is read again as it is made.
  */
 export const renamePlanIn = (cfg, root, former) => {
   const state = scourStateDirOf(cfg);
@@ -115,7 +116,7 @@ export const renamePlanIn = (cfg, root, former) => {
     }
   }
   const conflicts = [...moves.map((m) => m.to), ...landed.map((m) => join(root, m.to))].filter((p) => existsSync(p));
-  return { moves, landed, rewrites, conflicts };
+  return { moves, landed, rewrites, conflicts, former };
 };
 
 /** Whether any ledger, landed or not, still sits under a former id: what a rename has yet to move. Cheap: a stat per

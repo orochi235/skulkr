@@ -114,7 +114,7 @@ export const nameCommand = (cfg, root, words, { clear = false, file: list } = {}
   const pending = renamesPendingIn(cfg, root, formerBefore).length > 0;
   after = { ...after, formerNames: Object.fromEntries(Object.entries(after.formerNames).filter(([old]) => !live.has(old))) };
   const plan = pending ? { moves: [], landed: [], rewrites: [], conflicts: [] } : renamePlanIn(cfg, root, formerIdsFrom(after.renames, after.formerNames, live));
-  const busy = plan.moves.length || plan.landed.length ? renameRefusalsIn(cfg) : [];
+  const busy = plan.moves.length || plan.landed.length ? renameRefusalsIn(cfg, plan) : [];
   if (busy.length) throw new Error(`renaming now would move ids under live work:\n  ${busy.join('\n  ')}`);
   if (plan.conflicts.length) throw new Error(`renaming would move onto paths already there:\n  ${plan.conflicts.join('\n  ')}`);
   requireNothingStaged(root);

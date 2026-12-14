@@ -15,7 +15,7 @@ import { areasOfRun } from './fixRun.mjs';
 import { formerIdsAt, formerNamesIn, namesFileOf, renamesIn } from './scourIds.mjs';
 import { driftLinesFor, nameDriftAt } from './scourNameDrift.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
-import { renameClashesAt, renamePlanIn, renamesPendingIn, unfrozenDefaultsAt } from './scourRenamePlan.mjs';
+import { renameClashesAt, renamePlanIn, renamesPendingIn, rewrittenAt, unfrozenDefaultsAt } from './scourRenamePlan.mjs';
 import { trainOf } from './scourTrain.mjs';
 
 export const RENAME_USAGE = 'usage: skulkr scour rename [--apply]';
@@ -28,21 +28,33 @@ const heldLedgersIn = (cfg) => {
     .map((e) => [e.name, leaseAt(join(state, e.name, 'lock'))]).filter(([, lease]) => heldAlive(lease));
 };
 
-/** Why moving ids now would break something live, a line each: a drain, the landing train, a held ledger (a delve, a
- *  fix run, a split, a guided session), or an open guided run; none when nothing is. */
-export const renameRefusalsIn = (cfg) => {
+/** Whether `plan` (`renamePlanIn`'s) moves or rewrites `path` or anything under it. */
+const touchesIn = (plan) => {
+  const paths = [...plan.moves.map((m) => m.from), ...plan.rewrites.map((r) => r.path)];
+  return (path) => paths.some((p) => p === path || p.startsWith(`${path}/`));
+};
+
+/** Why making `plan` (`renamePlanIn`'s) now would break something live, a line each: live work whose files it moves or
+ *  rewrites. A held ledger (a delve, a fix run, a split, a guided session, paused or not) or an open guided run counts
+ *  when the plan moves or rewrites its directory or a ledger it holds; a drain or the landing train, when it rewrites
+ *  the state directory's own files (queues, bumps, the train), which they write. Live work on other areas never counts. */
+export const renameRefusalsIn = (cfg, plan) => {
+  const touches = touchesIn(plan);
+  const state = scourStateDirOf(cfg);
+  const sharedTouched = plan.rewrites.some((r) => dirname(r.path) === state);
   const out = [];
   for (const kind of ['delve', 'fix', 'split']) {
     const pid = liveDrainOf(cfg, kind);
-    if (pid) out.push(`the ${kind} drain runs (pid ${pid})`);
+    if (pid && sharedTouched) out.push(`the ${kind} drain runs (pid ${pid}), and the rename rewrites the state directory's own files`);
   }
   const train = trainOf(cfg);
-  if (train) out.push(`a landing runs (pid ${train.pid}, led by ${train.leader?.area ?? 'an area'})`);
+  if (train && sharedTouched) out.push(`a landing runs (pid ${train.pid}, led by ${train.leader?.area ?? 'an area'}), and the rename rewrites the state directory's own files`);
   for (const run of fixRunsIn(cfg)) {
     const r = run.record;
-    if (r?.guided && !r.dropped && (!r.finished || !hasLanded(r.landing))) out.push(`guided fix ${run.n} on ${areasOfRun(run).map((a) => a.area).join(', ')} is open`);
+    const areas = areasOfRun(run).map((a) => a.area);
+    if (r?.guided && !r.dropped && (!r.finished || !hasLanded(r.landing)) && (touches(run.dir) || areas.some((a) => touches(join(state, a))))) out.push(`guided fix ${run.n} on ${areas.join(', ')} is open`);
   }
-  for (const [id, lease] of heldLedgersIn(cfg)) out.push(`${id} is held by a live ${lease.does ?? 'scour'} (pid ${lease.pid})`);
+  for (const [id, lease] of heldLedgersIn(cfg)) if (touches(join(state, id)) || (lease.jobs && touches(join(state, lease.jobs)))) out.push(`${id} is held by a live ${lease.does ?? 'scour'} (pid ${lease.pid})`);
   return out;
 };
 
@@ -62,7 +74,10 @@ export const writeJsonAt = (path, value) => {
  * caller to commit.
  */
 export const applyRenamePlan = (cfg, root, plan) => {
-  for (const { path, text } of plan.rewrites) {
+  for (const { path, text: planned } of plan.rewrites) {
+    // Read again: live work elsewhere may have appended since the plan (a delve's History line).
+    const text = plan.former ? rewrittenAt(path, plan.former) : planned;
+    if (text === null) continue;
     writeFileSync(`${path}.${process.pid}`, text);
     renameSync(`${path}.${process.pid}`, path);
   }
@@ -118,7 +133,7 @@ export const renameCommand = (cfg, root, words, { apply = false }, say) => {
   for (const { path } of plan.rewrites) say(`rewrite ${path}`);
   for (const path of plan.conflicts) say(`taken   ${path}`);
   for (const line of driftLinesFor(nameDriftAt(cfg, root))) say(line);
-  const refusals = renameRefusalsIn(cfg);
+  const refusals = renameRefusalsIn(cfg, plan);
   for (const why of refusals) say(`busy    ${why}`);
   say(`${countOf(Object.keys(defaults).length, 'default name')} to freeze, ${countOf(plan.moves.length, 'state path')} and ${countOf(plan.landed.length, 'landed ledger directory', 'landed ledger directories')} to move, ${countOf(plan.rewrites.length, 'file')} to rewrite`);
   if (!apply) {
