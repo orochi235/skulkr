@@ -11,7 +11,7 @@ import { fixRunsIn } from './scourFixStatus.mjs';
 import { appendHistory } from './scourHistory.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
 import { rulingsUnder } from './scourRulings.mjs';
-import { carriedDefectOf, carriedPassesOf } from './scourCarried.mjs';
+import { carriedDefectOf, carriedLinksOf, carriedPassesOf } from './scourCarried.mjs';
 import { movedAfterOf } from './saturation.mjs';
 import { queueAfterSplit } from './scourSplit.mjs';
 import { resolvedFile } from './scourTriage.mjs';
@@ -48,7 +48,8 @@ export const ownersOf = (areas, unsplit) => {
  * that took most of its files. A receiver is `{ id, fresh, defects, carried }`:
  * one with no ledger (`fresh`) takes `carried` from its main donor, the one that moved it the most files (more passes on
  * a tie), and its defects numbered from D1; one with a ledger, its defects numbered after its highest.
- * A donor with nothing to carry, no retirement, and no receiver to start is no donor: a carry run twice does nothing more.
+ * A carried defect whose `where` names a file another area holds, or a gone file whose code another area holds (followed
+ * from the commit it was found at), goes there too, wherever an earlier split or carry put it. A donor with nothing to carry, no retirement, and no receiver to start is no donor: a carry run twice does nothing more.
  */
 export const carryPlanOf = (ledgers, areas, parents, isOpenOf, { held = new Set(), isDonor = () => true, successorsOf = () => null } = {}) => {
   const live = ledgers.filter(([id, l]) => l.area === id && !SET_ASIDE.test(id));
@@ -58,6 +59,7 @@ export const carryPlanOf = (ledgers, areas, parents, isOpenOf, { held = new Set(
   const owner = ownersOf(areas, unsplit);
   const filesOf = new Map(areas.map((a) => [a.id, a.files.length]));
 
+  let allFiles;
   const donors = [];
   for (const [id, ledger] of live) {
     if (cut.has(id) || held.has(id)) continue;
@@ -68,6 +70,18 @@ export const carryPlanOf = (ledgers, areas, parents, isOpenOf, { held = new Set(
     const taken = [...moved, ...[...gone.values()].flat().map((g) => [g, owner.get(g)])];
     const files = new Map();
     for (const [, to] of taken) files.set(to, (files.get(to) ?? 0) + 1);
+    // A carried-in defect naming a file another area holds, which an earlier split or carry put here, follows it.
+    const strays = new Map(ledger.defects.flatMap((d) => {
+      if (d.movedTo || !d.carried) return [];
+      allFiles ??= [...owner.keys()];
+      const file = resolvedFile(d.where, ledger.files);
+      let at = owner.get(file) ?? owner.get(resolvedFile(d.where, allFiles));
+      // A file gone before this ledger froze is followed from the commit its defect was found at.
+      const found = carriedLinksOf(d).at(-1)?.commit;
+      if (!at && file && found) try { at = owner.get(successorsOf({ commit: found })?.fileFor(file, d.where)); } catch { /* history unreadable: stays */ }
+      return at && at !== id ? [[d.id, at]] : [];
+    }));
+    for (const to of strays.values()) if (!files.has(to)) files.set(to, 0);
     if (!files.size || !isDonor({ id, to: [...files.keys()] })) continue;
     const retires = !filesOf.get(id);
     const top = [...files].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0][0];
@@ -78,7 +92,7 @@ export const carryPlanOf = (ledgers, areas, parents, isOpenOf, { held = new Set(
       if (d.movedTo) continue;
       const file = resolvedFile(d.where, ledger.files);
       const successor = gone.has(file) ? next.fileFor(file, d.where) : undefined;
-      const to = moved.get(file) ?? (gone.get(file)?.includes(successor) ? owner.get(successor) : undefined) ?? (retires ? top : undefined);
+      const to = moved.get(file) ?? (gone.get(file)?.includes(successor) ? owner.get(successor) : undefined) ?? strays.get(d.id) ?? (retires ? top : undefined);
       if (!to) continue;
       carries.set(to, [...(carries.get(to) ?? []), d]);
       if (open(d)) taking.add(to);

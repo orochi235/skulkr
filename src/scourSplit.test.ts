@@ -31,6 +31,12 @@ describe('splitLedgerOf', () => {
   it('resolves a bare file name to the part file it is the tail of', () => {
     expect(splitLedgerOf(parent, parts).get('src_2')!.defects.map((d: any) => d.carried.id)).toEqual(['D2', 'D3']);
   });
+  it('sends a defect in a file that is gone to the part holding the file that took its code', () => {
+    const was = { ...parent, files: [...parent.files, 'src/gone.ts'], defects: [defect('D1', 'src/gone.ts:3 (draw)', [1])] };
+    const successors = { fileFor: (f: string, where: string) => (f === 'src/gone.ts' && where.includes('draw') ? 'src/b.ts' : undefined) };
+    expect(splitLedgerOf(was, parts, () => true, successors).get('src_2')!.defects.map((d: any) => d.carried.id)).toEqual(['D1']);
+    expect(splitLedgerOf(was, parts).get('src_1')!.defects.map((d: any) => d.carried.id)).toEqual(['D1']);
+  });
   it("leaves a part's estimate to its own passes: carried defects count only once a pass of its own sees them", () => {
     const { defects } = splitLedgerOf(parent, parts).get('src_1')!;
     expect(chao2([], defects).S).toBe(0);

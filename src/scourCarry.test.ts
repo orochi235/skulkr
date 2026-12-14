@@ -77,6 +77,29 @@ describe('carryPlanOf', () => {
     expect(gantt.defects[0].carried).toEqual({ area: 'plot_2', commit: old.commit, id: 'D1', sightings: [1], from: was.carried });
   });
 
+  it('moves a carried defect naming a file another area holds to that area, and leaves its own findings be', () => {
+    const was = { area: 'blend', commit: 'b0', id: 'D9', sightings: [1] };
+    const stray = { ...defect('D1', 'g/edit.ts:4 applyEdit', [], { sightings: [] }), carried: was };
+    const own = defect('D2', 'g/edit.ts:9', [1]);
+    const blend = ledger('blend_1', ['b/a.ts'], [stray, own, defect('D3', 'b/a.ts:1', [1])]);
+    const score = ledger('score', ['g/edit.ts'], []);
+    const areas = [{ id: 'blend_1', files: ['b/a.ts'] }, { id: 'score', files: ['g/edit.ts'] }];
+    const plan = carryPlanOf([['blend_1', blend], ['score', score]], areas, [], allOpen);
+    expect(plan.donors).toMatchObject([{ id: 'blend_1', retires: false, to: ['score'], taking: ['score'] }]);
+    expect([...plan.donors[0]!.movedTo!]).toEqual([['D1', { area: 'score', id: 'D1' }]]);
+    expect(plan.receivers[0].defects[0].carried).toMatchObject({ area: 'blend_1', id: 'D1', from: was });
+    const marked = { ...stray, movedTo: { area: 'score', id: 'D1' } };
+    expect(carryPlanOf([['blend_1', { ...blend, defects: [marked, ...blend.defects.slice(1)] }], ['score', score]], areas, [], allOpen).donors).toEqual([]);
+  });
+
+  it('follows a carried defect naming a file gone before its ledger froze from the commit it was found at', () => {
+    const stray = { ...defect('D1', 'g/old.ts:4 draw', [], { sightings: [] }), carried: { area: 'plot', commit: 'f0und', id: 'D2', sightings: [1] } };
+    const here = ledger('plot_1', ['p/a.ts'], [stray]);
+    const areas = [{ id: 'plot_1', files: ['p/a.ts'] }, { id: 'draw', files: ['g/new.ts'] }];
+    const successorsOf = (l: any) => (l.commit === 'f0und' ? { filesOf: () => ['g/new.ts'], fileFor: () => 'g/new.ts' } : null);
+    expect(carryPlanOf([['plot_1', here]], areas, [], allOpen, { successorsOf }).receivers.map((r: any) => [r.id, r.defects.length])).toEqual([['draw', 1]]);
+  });
+
   it('leaves out a held donor, and one carrying into a held ledger', () => {
     const smil = ledger('svg.smil', ['s/a.ts', 's/b.ts'], [defect('D1', 's/b.ts:2', [1])]);
     const readers = ledger('svg.readers', ['s/r.ts'], []);

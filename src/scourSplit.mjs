@@ -18,20 +18,30 @@ import { carryPendingIn, moveWhyOrNone } from './scourCarry.mjs';
 import { fileLinesFor } from './scourMoveWhy.mjs';
 import { carriedDefectOf, carriedPassesOf } from './scourCarried.mjs';
 import { movedAfterOf } from './saturation.mjs';
+import { successorsFor } from './scourSuccessors.mjs';
 
 /**
  * Each part's share of `parent`'s ledger, by part id: `{ defects, carried, open }`. `parts` are `{ id, files }`; every
- * defect goes to the part holding the file its `where` names, or to the first part when it names none of theirs; `open`
- * says which are open, and a share's `open` how many of its defects are.
+ * defect goes to the part holding the file its `where` names, or, for a file that is gone, the file `successors`
+ * (`successorsFor`'s answer) says took the code it names, else to the first part; `open` says which are open, and a
+ * share's `open` how many of its defects are.
  * @param {(d: any) => boolean} [open]
+ * @param {{ fileFor: (f: string, where: string) => string | undefined } | null} [successors]
  */
-export const splitLedgerOf = (parent, parts, open = () => true) => {
+export const splitLedgerOf = (parent, parts, open = () => true, successors = null) => {
   const owner = new Map(parts.flatMap((p) => p.files.map((f) => [f, p.id])));
   const known = parts.flatMap((p) => p.files);
   const shares = new Map(parts.map((p) => [p.id, { defects: [], open: 0 }]));
+  const partOf = (d) => {
+    const at = owner.get(resolvedFile(d.where, known));
+    if (at || !successors) return at;
+    const file = resolvedFile(d.where, parent.files ?? []);
+    if (!file || !(parent.files ?? []).includes(file)) return undefined;
+    try { return owner.get(successors.fileFor(file, d.where)); } catch { return undefined; }
+  };
   for (const d of parent.defects) {
     if (d.movedTo) continue;
-    const share = shares.get(owner.get(resolvedFile(d.where, known)) ?? parts[0].id);
+    const share = shares.get(partOf(d) ?? parts[0].id);
     share.defects.push(carriedDefectOf(d, parent, `D${share.defects.length + 1}`));
     if (open(d)) share.open += 1;
   }
@@ -68,7 +78,7 @@ export const startScourLedger = async (cfg, root, id, commit, by = `starting ${i
     if (!held) return empty;
     const parts = scourAreasAt(cfg, root, commit).filter((a) => a.parent === parent);
     const registry = registryLinesOf(held, registeredIn(cfg, root));
-    const shares = splitLedgerOf(held, parts, openTestFor(held, fixRunsIn(cfg), registry, rulingsUnder(cfg, root)));
+    const shares = splitLedgerOf(held, parts, openTestFor(held, fixRunsIn(cfg), registry, rulingsUnder(cfg, root)), held.commit ? successorsFor(root, held.commit, commit) : null);
     for (const p of parts) {
       if (p.id === id || ledgerOf(cfg, p.id)) continue;
       writeLedger(cfg, { ...emptyScourLedgerAt(cfg, root, p.id, commit), ...ledgerShareOf(shares.get(p.id)) });

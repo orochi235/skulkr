@@ -672,8 +672,8 @@ Rounds keep `partitionAt`, so the partition and weasel's parity are untouched.
 
 **An already-delved area** splits its ledger when the first of its parts starts one (`startScourLedger`), or sooner: `skulkr scour split [parents…]` splits every delved parent none of whose parts has a ledger, skipping one a live process holds, and the delve drain does the same before each delve it starts (2026-12-01; until then each part showed the whole parent's figures and the parent's Scour button sat disabled). The split: every part
 without a ledger takes the parent's defects, open and closed alike (Mike, 2026-12-07: until then only open ones moved,
-and a part showed none of what its parent's fix runs had fixed), whose `where` names one of its files, or the first
-part when it names none of theirs. Each is numbered afresh with no sightings, its parent's id and sightings under
+and a part showed none of what its parent's fix runs had fixed), whose `where` names one of its files, or, for a file that is gone, the part holding the file that took the code it
+names (`src/scourSuccessors.mjs`, as a carry follows one), else the first part. Each is numbered afresh with no sightings, its parent's id and sightings under
 `carried` (with any earlier carry's under `carried.from`), and the parent's passes are kept as the ledger's
 `carried.occasions`. A carried defect closes as it closed where it was found, read through `carried`, never copied:
 a fix run's verdict on it there (`fixStatusesFor`, marked `carried` on the shelf), a ruling on it there
@@ -728,6 +728,10 @@ carry leaves a parent and its parts alone until the split has run.
   receiver's highest, with no sightings of its own and its donor's id and sightings under `carried`, as a split carries
   one; it closes in the receiver as it closed in the donor ("Subareas"), and counts in the receiver's estimates as an
   open carried defect does.
+- **A carried defect in the wrong area** follows its file (Mike, 2026-12-14): one an earlier split or carry put where
+  its `where` names a file another area holds (a split's first-part fallback, a retiring donor's leftovers, a later
+  recut), or a gone file whose code another area holds, followed from the commit the defect was found at. The
+  reviewer's own findings in another area's file stay where they were found.
 - **A file that is gone** counts as moved to the files that took its code (`src/scourSuccessors.mjs`): the commit that
   deleted it renamed it, or split it into files that commit added, or added lines to, sharing at least three of its
   lines (imports aside, which a split copies into every part). A defect naming it goes to the area holding the part
