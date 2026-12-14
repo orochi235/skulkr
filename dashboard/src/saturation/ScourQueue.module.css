@@ -144,7 +144,8 @@
 }
 
 /* A queue's priority column, before the area's: each a small round badge, bold dark text on World of Warcraft's item
- * quality colors, 1 legendary down to 5 poor (common's white skipped, unseen on a light page). */
+ * quality colors as the theme's swatches give them, 1 legendary down to 5 poor (common's white skipped, unseen on a
+ * light page). */
 .priority { text-align: center; }
 
 .priorityBadge {
@@ -153,18 +154,19 @@
   inline-size: 1.4em;
   block-size: 1.4em;
   border-radius: 50%;
-  background: var(--p-color);
+  /* The swatches' own chroma, softened. */
+  background: oklch(from var(--p-color) l calc(c * 0.7) h);
   color: #111;
   font-size: 0.8em;
-  font-weight: var(--wzl-font-weight-bold);
+  font-weight: var(--wzl-font-weight-heavy);
   line-height: 1;
 }
 
-.p1 { --p-color: #ff8000; } /* legendary */
-.p2 { --p-color: #a335ee; } /* epic */
-.p3 { --p-color: #0070dd; } /* rare */
-.p4 { --p-color: #1eff00; } /* uncommon */
-.p5 { --p-color: #9d9d9d; } /* poor */
+.p1 { --p-color: var(--wzl-swatch-amber); } /* legendary */
+.p2 { --p-color: var(--wzl-swatch-violet); } /* epic */
+.p3 { --p-color: var(--wzl-swatch-blue); } /* rare */
+.p4 { --p-color: var(--wzl-swatch-green); } /* uncommon */
+.p5 { --p-color: var(--wzl-gray-400); } /* poor */
 
 /* The delve queue's Left figures in light blue, by request; deeper in light mode to read on white. */
 .left { color: var(--sk-estimate); }
