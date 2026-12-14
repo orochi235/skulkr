@@ -2,6 +2,13 @@
 
 Open work on skulkr. Each entry says when it closes.
 
+- [ ] (P2) `scour carry` cannot follow a file that was split or renamed (2026-12-14, windease `4bf2f1c`). windease
+  split `src/react/presets.tsx` into `src/react/presets/` (14 files), which the partition now holds as a new area,
+  `react.presets`. The `react.presets-hooks` ledger's defects whose `where` names `presets.tsx` stayed on it:
+  `scour carry react.presets-hooks` answered "no ledger lists files another area holds now", since no area holds
+  a deleted path. Carry should resolve a gone file through git's rename and copy detection (or the commit that
+  deleted it) to the files that took its code, and move the defect to the area holding them. Closes when that
+  carry moves those defects to `react.presets`, with a test.
 - [ ] (P3) The dashboard's README and a `main.tsx` comment still describe the 2.0.0 pin (2026-12-13, found reading
   6909233 for weasel's guide, Chapter 58). The README's "weasel" section says the page is pinned to 2.0.0 and calls
   the round lens, `anchorRect`, `LiveQuantity`, `outline.mask`, `hang`, and `rarityTones`/`toneAt` unreleased, needing
