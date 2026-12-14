@@ -58,6 +58,17 @@ describe('carryPlanOf', () => {
     expect(all.defects.map((d: any) => d.sightings)).toEqual([[-3, -2], []]);
   });
 
+  it('leaves a file to the ledger that took it from its donor, when both still list it', () => {
+    const helpers = ledger('stories.helpers', ['h/x.ts', 'p/board.ts'], [defect('D1', 'p/board.ts:3', [1, 2], { movedTo: { area: 'stories.pack', id: 'D2' } })], 3);
+    const pack = ledger('stories.pack', ['p/board.ts', 'p/code.ts'], [defect('D1', 'p/board.ts:9', [2]), { ...defect('D2', 'p/board.ts:3', []), carried: { area: 'stories.helpers', commit: helpers.commit, id: 'D1', sightings: [1, 2] } }], 3);
+    const areas = [{ id: 'stories.helpers', files: ['h/x.ts'] }, { id: 'stories.pack', files: ['p/code.ts'] }, { id: 'stories.cards', files: ['p/board.ts'] }];
+    const plan = carryPlanOf([['stories.helpers', helpers], ['stories.pack', pack]], areas, [], allOpen);
+    expect(plan.donors.map((d: any) => d.id)).toEqual(['stories.pack']);
+    const [r] = plan.receivers;
+    expect(r.carried?.area).toBe('stories.pack');
+    expect(withInherited({ ...r, occasions: [] }).defects.map((d: any) => d.sightings)).toEqual([[-2], []]);
+  });
+
   it("leaves a parent cut into parts to split, and its parts' files with it while its ledger stands", () => {
     const parent = ledger('src', ['src/a.ts', 'src/b.ts'], [defect('D1', 'src/a.ts:1', [1])]);
     const near = ledger('lib', ['lib/x.ts', 'src/b.ts'], [defect('D1', 'src/b.ts:1', [1])]);

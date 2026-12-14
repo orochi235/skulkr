@@ -53,7 +53,8 @@ export const ownersOf = (areas, unsplit) => {
  * one with no ledger (`fresh`) takes `carried` from its main donor, the one that moved it the most files (more passes on
  * a tie), and its defects numbered from D1; one with a ledger, its defects numbered after its highest.
  * A carried defect whose `where` names a file another area holds, or a gone file whose code another area holds (followed
- * from the commit it was found at), goes there too, wherever an earlier split or carry put it. A donor with nothing to carry, no retirement, and no receiver to start is no donor: a carry run twice does nothing more.
+ * from the commit it was found at), goes there too, wherever an earlier split or carry put it. A file a donor lists that a live
+ * ledger carrying its defects or passes also lists is that ledger's: the donor gave it away and its list froze before. A donor with nothing to carry, no retirement, and no receiver to start is no donor: a carry run twice does nothing more.
  */
 export const carryPlanOf = (ledgers, areas, parents, isOpenOf, { held = new Set(), isDonor = () => true, successorsOf = () => null } = {}) => {
   const live = ledgers.filter(([id, l]) => l.area === id && !SET_ASIDE.test(id));
@@ -63,14 +64,24 @@ export const carryPlanOf = (ledgers, areas, parents, isOpenOf, { held = new Set(
   const owner = ownersOf(areas, unsplit);
   const filesOf = new Map(areas.map((a) => [a.id, a.files.length]));
 
+  // A live ledger that carried a donor's defects or passes took over the files both list: the donor's own list
+  // froze before it gave them away, so its claim on them is stale.
+  const listedByHeirs = new Map();
+  for (const [heir, l] of live) {
+    const from = new Set([l.carried?.area, ...l.defects.flatMap((d) => carriedLinksOf(d).map((c) => c.area))]);
+    for (const a of from) if (a && a !== heir) listedByHeirs.set(a, new Set([...(listedByHeirs.get(a) ?? []), ...(l.files ?? [])]));
+  }
+
   let allFiles;
   const donors = [];
   for (const [id, ledger] of live) {
     if (cut.has(id) || held.has(id)) continue;
     const next = successorsOf(ledger);
+    const given = listedByHeirs.get(id);
+    const listed = given ? (ledger.files ?? []).filter((f) => !given.has(f)) : (ledger.files ?? []);
     // A listed file no area holds may be gone: the files that took its code stand in for it.
-    const gone = new Map((ledger.files ?? []).flatMap((f) => (!owner.has(f) && next ? [[f, next.filesOf(f).filter((g) => owner.get(g) && owner.get(g) !== id)]] : [])).filter(([, s]) => s.length));
-    const moved = new Map((ledger.files ?? []).flatMap((f) => (owner.get(f) && owner.get(f) !== id ? [[f, owner.get(f)]] : [])));
+    const gone = new Map(listed.flatMap((f) => (!owner.has(f) && next ? [[f, next.filesOf(f).filter((g) => owner.get(g) && owner.get(g) !== id)]] : [])).filter(([, s]) => s.length));
+    const moved = new Map(listed.flatMap((f) => (owner.get(f) && owner.get(f) !== id ? [[f, owner.get(f)]] : [])));
     const taken = [...moved, ...[...gone.values()].flat().map((g) => [g, owner.get(g)])];
     const files = new Map();
     for (const [, to] of taken) files.set(to, (files.get(to) ?? 0) + 1);
