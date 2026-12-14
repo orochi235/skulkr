@@ -1,5 +1,10 @@
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { jamLine, jamsOf } from './jams.mjs';
+import { jamLine, jamsOf, stalledIn } from './jams.mjs';
+import { holdDrain, writeCut } from './scourCut.mjs';
+import { scourStateDirOf } from './scourPaths.mjs';
 
 const at = '2026-12-09T00:45:00.000Z';
 const now = Date.parse('2026-12-09T01:10:00.000Z');
@@ -23,5 +28,22 @@ describe('jamsOf', () => {
     ];
     expect(jamsOf(locks, { holdMin: 120, now })).toEqual([]);
     expect(jamsOf(locks, { holdMin: 20, now }).map((j: { kind: string; minutes: number }) => [j.kind, j.minutes])).toEqual([['long', 25], ['long', 25]]);
+  });
+});
+
+describe('stalledIn', () => {
+  it('names a queue with areas above its cut once no drain is live and it is not paused', () => {
+    const state = mkdtempSync(join(tmpdir(), 'skulkr-jams-'));
+    try {
+      const cfg = { state, record: { dir: '.skulkr' }, saturate: {} };
+      writeCut(cfg, 'delve', ['a', 'b']);
+      const release = holdDrain(cfg, 'delve');
+      expect(stalledIn(cfg)).toEqual([]);
+      release();
+      expect(stalledIn(cfg)).toEqual([{ kind: 'stalled', queue: 'delve', waiting: 2 }]);
+      expect(jamLine(stalledIn(cfg)[0])).toBe('jam: the delve queue has 2 above its cut and no drain; `skulkr scour run --cut` starts one');
+      writeFileSync(join(scourStateDirOf(cfg), 'pause.json'), JSON.stringify({ delve: '2026-12-14T00:00:00Z' }));
+      expect(stalledIn(cfg)).toEqual([]);
+    } finally { rmSync(state, { recursive: true, force: true }); }
   });
 });

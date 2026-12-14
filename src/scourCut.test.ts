@@ -45,6 +45,29 @@ describe("the fix queue's cut", () => {
     await expect(done).resolves.toBeUndefined();
   });
 
+  it('tries a job that died before its lease once more, and drains on when it starts', async () => {
+    const cfg = cfgIn();
+    let above = ['a', 'b'];
+    const said: string[] = [];
+    const leased = new Set<string>();
+    let tries = 0;
+    const done = drainCut(cfg, 'fix', {
+      above: () => above, live: () => [...leased], putBack: (id: string) => { above = [id, ...above]; }, lanes: () => 1, refill: () => true,
+      say: (l: string) => said.push(l), label: 'fix queue', logOf: (id: string) => join(cfg.state, `${id}.log`), pollMs: 1,
+      start: async (id: string) => {
+        above = above.filter((x) => x !== id);
+        if (id === 'a' && tries++ === 0) return { exitCode: 1, signalCode: null };
+        const child = { exitCode: null as number | null, signalCode: null };
+        leased.add(id);
+        setTimeout(() => { leased.delete(id); child.exitCode = 0; }, 5);
+        return child;
+      },
+    });
+    await expect(done).resolves.toBeUndefined();
+    expect(tries).toBe(2);
+    expect(said).toEqual(["fix queue: a's job died before it started (exit 1); put it back, trying again in 0s"]);
+  });
+
   it('records the live drain and lets it go', () => {
     const cfg = cfgIn();
     expect(liveDrainOf(cfg)).toBeNull();

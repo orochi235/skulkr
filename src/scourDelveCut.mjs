@@ -57,8 +57,8 @@ export const liveDelveDrainOf = (cfg) => liveDrainOf(cfg, 'delve');
  * the cut no delve holds, drops it from the cut and its bump, and starts `skulkr scour delve <area> --sources …`
  * (`delveSourcesFor`); it ends once the
  * cut is empty and its delves are done. With `refill()` false it starts none past its first `lanes()`, so a delve that
- * ends is not replaced, and it ends with its last. A delve that dies before taking its lease puts its area back and
- * stops the drain.
+ * ends is not replaced, and it ends with its last. A delve that dies before taking its lease puts its area back to be
+ * tried again after a poll; a second such death in a row stops the drain.
  */
 export const drainDelveCut = async (cfg, { root, say, lanes = () => lanesOf(cfg).delves, refill = () => lanesOf(cfg).delveRefill, liveDelves = () => liveScoursIn(cfg, 'delve'), holds = (area) => holdsFilesAt(cfg, root, area), pollMs = 30_000 }) => {
   if (!cfg.file) throw new Error('the delve drain starts its delves with --config, and this config has no file');

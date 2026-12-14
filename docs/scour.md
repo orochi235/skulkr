@@ -529,8 +529,9 @@ cut back at the top. Whenever fewer delves are live than its lanes ("Lanes"), co
 holds, drops it from the cut and its bump, and starts `scour delve <area> --sources …` locally, logging to
 `<state>/scour/delve-<area>.log`. An area reviews with the sources it was cut with, `scour cut <area>… --sources
 codex` (kept in `<state>/scour/delve-sources.json` until its delve starts, and through a later cut that names none
-while it stays above the cut), else the lanes' `delveSources` ("Lanes") as the delve starts (Mike, 2026-12-05). A delve that dies before its lease puts its area back at the head of the cut
-and stops the drain. The drain ends once the cut is empty and its delves have ended.
+while it stays above the cut), else the lanes' `delveSources` ("Lanes") as the delve starts (Mike, 2026-12-05). A delve that dies before its lease puts its area back at the head of the cut,
+to be tried again after a poll, the drain's log quoting the end of its log; a second such death in a row stops the drain
+(2026-12-14: one transient death stopped windease's drain with 18 areas above the cut). The drain ends once the cut is empty and its delves have ended.
 
 On the Scour page the Delve list is an `ItemList` like Fix's: the live delves, the
 planned areas (below), which no cut takes, then the queued rows with the cut, which drags and moves by key as Fix's

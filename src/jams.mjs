@@ -2,13 +2,17 @@
  * Jams: landings stuck on each other, read from the locks on disk (README "Jams"). Each process waiting for a lock is an
  * edge to the process holding it: the merge lock (`merge.lock`, its waiters in `merge.lock.waiting/`), the tenant's
  * fleet gate (`fleet.mjs`), and a train's riders waiting on their leader. A cycle is a deadlock, which no wait ends; a
- * lock held past `saturate.jamHoldMin` minutes is a long hold, worth a look.
+ * lock held past `saturate.jamHoldMin` minutes is a long hold, worth a look. A queue with items above its cut, not
+ * paused, and no drain live is stalled: nothing will take them.
  */
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fleetDir, readFleet } from './fleet.mjs';
 import { heldAlive, leaseAt } from './lease.mjs';
 import { mergeLock } from './runs.mjs';
+import { QUEUE_KINDS, cutOf, liveDrainOf } from './scourCut.mjs';
+import { fixQueueOf } from './scourFixQueue.mjs';
+import { isPaused } from './scourPause.mjs';
 import { trainOf } from './scourTrain.mjs';
 
 const live = (dir) => {
@@ -71,10 +75,19 @@ export const jamsOf = (locks, { holdMin, now = Date.now() }) => {
   return [...cycles.map((cycle) => ({ kind: 'deadlock', cycle })), ...long];
 };
 
+/** `{ kind: 'stalled', queue, waiting }` for each queue with items above its cut, not paused, and no drain live. */
+export const stalledIn = (cfg) => QUEUE_KINDS
+  // The fix cut keeps areas the queue has since dropped until its drain prunes them.
+  .map((queue) => ({ queue, waiting: (queue === 'fix' ? cutOf(cfg, queue).filter((id) => fixQueueOf(cfg).includes(id)) : cutOf(cfg, queue)).length }))
+  .filter(({ queue, waiting }) => waiting > 0 && !isPaused(cfg, queue) && liveDrainOf(cfg, queue) === null)
+  .map((s) => ({ kind: 'stalled', ...s }));
+
 /** The jams in `cfg`'s tenant now. */
-export const jamsIn = (cfg, now = Date.now()) => jamsOf(locksIn(cfg), { holdMin: cfg.saturate.jamHoldMin ?? 120, now });
+export const jamsIn = (cfg, now = Date.now()) => [...jamsOf(locksIn(cfg), { holdMin: cfg.saturate.jamHoldMin ?? 120, now }), ...stalledIn(cfg)];
 
 /** A jam as one line. */
-export const jamLine = (j) => (j.kind === 'deadlock'
+export const jamLine = (j) => (j.kind === 'stalled'
+  ? `jam: the ${j.queue} queue has ${j.waiting} above its cut and no drain; \`skulkr scour ${j.queue === 'fix' ? 'fix --queue' : j.queue === 'delve' ? 'run --cut' : 'split --queue'}\` starts one`
+  : j.kind === 'deadlock'
   ? `jam: deadlock: ${j.cycle.map((p) => `${p.who} (pid ${p.pid}) waits for ${p.waitsFor}`).join(', held by ')}, held by ${j.cycle[0].who}; end one of them`
   : `jam: ${j.lock} held ${j.minutes} min by ${j.holder.who} (pid ${j.holder.pid})`);

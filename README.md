@@ -514,7 +514,8 @@ onto's queue: a landing holds the merge lock, and every run waiting to land wait
 `skulkr jams` (exit 1 on any) reads the locks a landing waits on, the merge lock, the tenant's fleet gate and a
 landing train's leader, from their files under the state directory, and names each cycle of processes waiting on one
 another: a deadlock, which no wait ends, and so needs one of them ended. It also names a lock held past
-`saturate.jamHoldMin` minutes (120). The service logs each jam as it appears and clears, its status carries them so
+`saturate.jamHoldMin` minutes (120), and a stalled queue: one with items above its cut, not paused, and no drain live,
+which nothing will take until a drain starts (2026-12-14). The service logs each jam as it appears and clears, its status carries them so
 the menu bar lists them among its problems, and `scour drive ls` prints them under its runs (2026-12-08, after
 weasel's 398 and 412 sat deadlocked on the merge lock and the fleet gate).
 

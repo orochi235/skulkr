@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { saturateArgsOf } from './saturate.mjs';
+import { scourStateDirOf } from './scourPaths.mjs';
 import { cutOf, writeCut } from './scourCut.mjs';
 import { setLanes } from './lanes.mjs';
 import { cutSourcesOf, delveSourcesFor, drainDelveCut, liveDelveDrainOf, scourCutCommand } from './scourDelveCut.mjs';
@@ -38,6 +39,7 @@ describe("the delve queue's cut", () => {
       .rejects.toThrow(/died before it started/);
     expect(delveCutOf(cfg)).toEqual(['a', 'b']);
     expect(said.find((l) => l.startsWith('delve cut: started'))).toMatch(/^delve cut: started a on claude /);
+    expect(said.filter((l) => l.includes('died before it started')).map((l) => l.replace(/^.*; /, ''))).toEqual(['put it back, trying again in 0s', `see ${join(scourStateDirOf(cfg), 'delve-a.log')}`]);
     expect(liveDelveDrainOf(cfg)).toBeNull();
   });
 

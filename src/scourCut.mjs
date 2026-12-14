@@ -90,6 +90,17 @@ export const spawnScour = (cfg, root, argv, log) => {
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+/** How many starts in a row may die before their lease before a drain stops. */
+const START_TRIES = 2;
+
+/** The last lines of a dead job's log, as a clause, since its next start overwrites the log. */
+const tailOf = (log) => {
+  try {
+    const lines = readFileSync(log, 'utf8').trim().split('\n').filter(Boolean).slice(-3);
+    return lines.length ? `: ${lines.join(' / ').slice(0, 400)}` : '';
+  } catch { return ''; }
+};
+
 /** How long a wake waits for the rest of a burst of writes (a cut and its queue), so the burst costs one check. */
 export const WAKE_DEBOUNCE_MS = 300;
 
@@ -148,7 +159,8 @@ const endedOf = (child) => child.exitCode !== null || (child.signalCode ?? null)
  * Queue `kind`'s drain: whenever fewer than `lanes()` of its jobs are busy, it takes the item `pick` names of those above
  * the cut (`above()`, which may prune the cut first), and `start`s it, which takes it off the queue and answers its child
  * process (`{ exitCode, signalCode? }`, both null while it runs). It waits for a started job's lease (`live()` naming it) before counting
- * lanes again; one that exits failing before then goes back (`putBack`) and stops the drain. It ends once nothing is above
+ * lanes again; one that exits failing before then goes back (`putBack`) to be tried again after a poll, and a second such death in a
+ * row stops the drain. It ends once nothing is above
  * the cut and its own jobs are done. With `refill()` false it starts none past its first `lanes()`, and ends with its last.
  * While `paused()` it starts none (`scourPause.mjs`) and does not end with its cut still full.
  * It checks every `pollMs`, and sooner once its cut, the queue, the bumps, the pause or the lanes change, or one of its jobs ends.
@@ -162,8 +174,9 @@ export const drainCut = async (cfg, kind, { above, live, start, putBack, pick = 
   const mine = new Map();
   let started = 0;
   let held = false;
+  let deaths = 0;
   const release = holdDrain(cfg, kind);
-  const sleep = (ms) => waker.sleepFor(ms);
+  const nap = (ms) => waker.sleepFor(ms);
   try {
     for (;;) {
       tick();
@@ -178,7 +191,7 @@ export const drainCut = async (cfg, kind, { above, live, start, putBack, pick = 
       // Refills off: past its first lanes it starts none, so a job that ends is not replaced, and it ends with its last.
       if (!refill() && started >= lanes()) {
         if (mine.size === 0) return;
-        await sleep(pollMs);
+        await nap(pollMs);
         continue;
       }
       if (paused() !== held) {
@@ -187,7 +200,7 @@ export const drainCut = async (cfg, kind, { above, live, start, putBack, pick = 
       }
       const id = !held && busy(now) < lanes() ? pick(ids, now) : undefined;
       if (id === undefined) {
-        await sleep(pollMs);
+        await nap(pollMs);
         continue;
       }
       const child = await start(id);
@@ -197,15 +210,23 @@ export const drainCut = async (cfg, kind, { above, live, start, putBack, pick = 
       // A job ending frees its lane: the drain checks again then rather than at its next poll.
       child.once?.('exit', waker.wake);
       // Its lease takes a moment; wait for it before counting lanes again.
-      for (let i = 0; i < 20 && !live().includes(id) && !endedOf(child); i++) await sleep(1000);
-      // Dead before its lease, the job never started: it goes back where it was, and the drain stops rather than
+      for (let i = 0; i < 20 && !live().includes(id) && !endedOf(child); i++) await nap(1000);
+      // Dead before its lease, the job never started: it goes back where it was and is tried again after a poll, a
+      // passing cause (a lock a split held) clearing by then. A second death in a row stops the drain rather than
       // emptying the queue into a launcher that cannot run (a node binary an upgrade removed).
       if (endedOf(child) && child.exitCode !== 0 && !live().includes(id)) {
         mine.delete(id);
         putBack(id);
-        say(`${label}: ${id}'s job died before it started (exit ${child.exitCode ?? child.signalCode}); put it back and stopped; see ${logOf(id)}`);
-        throw new Error(`the ${kind} job of ${id} died before it started; see ${logOf(id)}`);
-      }
+        deaths += 1;
+        const why = `${id}'s job died before it started (exit ${child.exitCode ?? child.signalCode})${tailOf(logOf(id))}`;
+        if (deaths >= START_TRIES) {
+          say(`${label}: ${why}; put it back and stopped; see ${logOf(id)}`);
+          throw new Error(`the ${kind} job of ${id} died before it started; see ${logOf(id)}`);
+        }
+        say(`${label}: ${why}; put it back, trying again in ${Math.round(pollMs / 1000)}s`);
+        // A plain timer: the put-back rewrites the cut, which would ring the waker at once.
+        await sleep(pollMs);
+      } else deaths = 0;
     }
   } finally {
     waker.close();
