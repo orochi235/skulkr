@@ -20,6 +20,7 @@ import { GroupShelves, groupStatsOf, groupedAwayIn, runGroupsIn } from './guided
 import { sharedPrefixOf } from './runGroups';
 import type { ListedLedger, ScourHistoryRow, ScourJob, ScourLanding, ScourLive, SaturationLedger, Tally } from './saturation.types';
 import { StageBadge } from './StageBadge';
+import { PauseBadge } from './PauseBadge';
 import { Pulse, lastMovedOf } from './Pulse';
 import { RunCard, RunClock } from './RunCard';
 import { AreaFilesHover } from '@dash/areaFiles/AreaFilesHover';
@@ -227,7 +228,7 @@ export function LiveRun({ ledger: l, delve, start = null, riders: landingRiders 
   return (
     <RunCard
       host={hostEvents} pill={pill} title={<AreaName id={l.id} lit={shared} />} onTitle={() => onPick(l.id)}
-      marks={pill !== 'land' ? r.jobs.map((j) => <PassPill key={j.key} jobKey={j.key} />) : r.landing && <StageBadge stage={r.landing} repairs={r.landingRepairs} />}
+      marks={pill !== 'land' ? <><PauseBadge run={r} />{r.jobs.map((j) => <PassPill key={j.key} jobKey={j.key} />)}</> : r.landing && <StageBadge stage={r.landing} repairs={r.landingRepairs} />}
       facts={<><AreaSize ledger={l} />{r.run != null && <RunTag run={r.run} lead />}{delve != null && <RunTag run={delve} delve lead />}<AccountBadge account={r.account} />pid {r.pid}</>}
       clock={<LiveClock run={r} pill={pill} stamp={stamp} span={span} onSpan={() => setSpan(span === 'run' ? 'step' : 'run')} />}
       about={<DelveAbout ledger={l} />}

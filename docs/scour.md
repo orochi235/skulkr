@@ -591,7 +591,8 @@ takes it back (`src/scourPause.mjs`, Mike, 2026-12-13). A live delve holds befor
 its next batch, keeping its lease, worktree and place, and goes on from there once the pause clears; a fix run's
 landing, once its batches are done, is not held. Each drain starts nothing while its kind is paused and waits rather
 than ends, and a session's `scour next` answers `pause`. A halt ends a held run at once. Guided runs are not held. The
-pause lives in `<state>/scour/pause.json`, and a live run's `paused` says whether it holds.
+pause lives in `<state>/scour/pause.json`. A live run's `paused` says its kind is paused and `held` that it holds
+now, its log's last line its wait; the Scour page's run card reads them as a `pausing` or `paused` badge (2026-12-14).
 
 ### Bumps
 

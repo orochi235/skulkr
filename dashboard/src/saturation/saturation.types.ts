@@ -255,6 +255,10 @@ export interface ScourLive {
   readonly batches?: readonly { readonly n: number; readonly ids: readonly string[] }[] | null;
   /** A fix run's spend on its batches back so far; null for a delve, none from an older service. */
   readonly spentUsd?: number | null;
+  /** Its kind is paused (`skulkr scour pause`): it holds once its current pass or batch ends (none from an older service). */
+  readonly paused?: boolean;
+  /** Holding now, before its next pass or batch (none from an older service). */
+  readonly held?: boolean;
   readonly jobs: readonly ScourJob[];
   /** The last lines of its `scour.log`, each led by its ISO time. */
   readonly log: readonly string[];

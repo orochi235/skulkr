@@ -206,6 +206,8 @@ export const liveScourOf = (cfg, id, n = 8) => {
   const record = lease.jobs ? readJson(join(scourStateDirOf(cfg), lease.jobs, 'record.json')) : null;
   const haltedAt = haltedAtOf(record, id);
   const jobs = lease.jobs ? fixJobsIn(join(scourStateDirOf(cfg), lease.jobs), record, id) : jobsIn(dir);
+  const logged = existsSync(log) && statSync(log).mtimeMs >= Date.parse(lease.at);
+  const paused = !lease.guided && !lease.landing && (lease.does === 'delve' || lease.does === 'fix') && isPaused(cfg, lease.does);
   return {
     pid: lease.pid,
     since: lease.at,
@@ -222,7 +224,9 @@ export const liveScourOf = (cfg, id, n = 8) => {
     // Asked to end after its current pass or batch (`scourHalt.mjs`).
     halted: isHalted(cfg, id),
     // Held before its next pass or batch while its kind is paused (`scourPause.mjs`); a guided run never holds.
-    paused: !lease.guided && !lease.landing && (lease.does === 'delve' || lease.does === 'fix') && isPaused(cfg, lease.does),
+    paused,
+    // Holding now, its current pass or batch done: `waitWhilePaused` said so last in its log.
+    held: paused && logged && / paused; waiting for /.test(lastLines(log, 1)[0] ?? ''),
     batches: lease.batches ?? null,
     // A fix run's lease names its run directory, `fix-<N>`; its branches are `<prefix><N>-…` (`scour59`).
     run: runOfLease(cfg, lease, record),
@@ -231,6 +235,6 @@ export const liveScourOf = (cfg, id, n = 8) => {
     // A fix run's spend on the batches back so far (a batch's cost is known once it ends); null for a delve.
     spentUsd: lease.jobs ? spentOf(record, id, Boolean(lease.guided), lease.guided ? openBatchCostOf(cfg, join(scourStateDirOf(cfg), lease.jobs), id, record) : null) : null,
     jobs,
-    log: existsSync(log) && statSync(log).mtimeMs >= Date.parse(lease.at) ? lastLines(log, n) : [],
+    log: logged ? lastLines(log, n) : [],
   };
 };
