@@ -164,20 +164,26 @@ export function Treemap({ scene, selection, areas, palette, phases, estimates, o
     ? new Map([...risesGiven].map(([id, r]) => [id, (r * size.height) / RISE_REFERENCE_PX])) : risesGiven), [risesGiven, risesScale, size.height]);
   // Room for the tallest cell's lid, which leans out past the right edge.
   const leanRight = useMemo(() => (rises ? Math.ceil(riseOffsetOf(Math.max(0, ...rises.values())).dx) : 0), [rises]);
+  // The map's text is set in the theme's faces, which the canvas draws from the document's fonts once each loads. Labels
+  // are fitted by measuring them, so a face that loads after the first layout lays them out again (`fontsLoaded`).
+  const [fontsLoaded, setFontsLoaded] = useState(0);
+  useEffect(() => {
+    const families = [palette.font.ui, palette.font.numeric];
+    const releases = families.map((family) => registerCanvasFont(family));
+    let live = true;
+    const loads = families.map((family) => document.fonts?.load(`12px "${family}"`, '0123456789 abc').catch(() => []) ?? Promise.resolve([]));
+    void Promise.all(loads).then(() => { if (live) setFontsLoaded((n) => n + 1); });
+    return () => {
+      live = false;
+      releases.forEach((release) => release());
+    };
+  }, [palette.font.ui, palette.font.numeric]);
   const layout = useMemo(() => layoutMap(areas, size.width, size.height, leanRight), [areas, size, leanRight]);
   const pointedBox = useMemo(() => pointedBoxIn(layout, rises, pointAt?.id ?? null), [layout, rises, pointAt]);
   useLayoutEffect(() => {
     // The area an arrow points at glows in the arrow's color, not the live one.
     syncAuditScene(scene, auditNodeSpecs(areas, layout, shades, phases, lit, places, estimates, glyphs, inColor, gray / 100, heat, values, bare, rises, liveColors, framesPickable, pointAt?.id === lit ? pointer : undefined));
-  }, [scene, areas, layout, shades, phases, lit, places, estimates, glyphs, inColor, gray, heat, values, bare, rises, liveColors, framesPickable, pointAt, pointer]);
-
-  // The map's text is set in the theme's faces, which the canvas draws from the document's fonts once each loads.
-  useEffect(() => {
-    const families = [palette.font.ui, palette.font.numeric];
-    const releases = families.map((family) => registerCanvasFont(family));
-    for (const family of families) void document.fonts?.load(`10px "${family}"`, '0123456789 abc').catch(() => {});
-    return () => releases.forEach((release) => release());
-  }, [palette.font.ui, palette.font.numeric]);
+  }, [scene, areas, layout, shades, phases, lit, places, estimates, glyphs, inColor, gray, heat, values, bare, rises, liveColors, framesPickable, pointAt, pointer, fontsLoaded]);
 
   // Keyed by the ids themselves, so a map refresh that leaves the same cells live does not restart the breath.
   const anyLive = areas.some((a) => a.status === 'tonight');
