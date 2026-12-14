@@ -425,6 +425,16 @@ per ejection, unpruned: a few hundred bytes each). `scour ls --json`'s `ejected`
 are still open, and the Scour page counts them in the header (the eject mark, red) and marks each in its ledger's
 defects table, the failure that ejected it on hover.
 
+### Pruning
+
+A fix run's directory (`<state>/scour/fix-<N>/`) is nearly all logs and patch files: weasel's 889 runs held 3.7 GB of
+them against 16 MB of records and reports (2026-12-14). Once a run has landed and `saturate.pruneDays` (3) days have
+passed, its `.log`, `.own`, `.mbox`, `.txt` and `.err` files are deleted and a `pruned.json` says how much went; its
+records, reports, costs and job markers stay, so History, the dashboard and verdicts read it as before. Each landing
+prunes every run that is due; `skulkr scour prune [--dry]` does it by hand. A run that ended without landing keeps
+everything, its patches included, since its branch may still land (Mike, 2026-12-14). `pruneDays: null` keeps every
+run whole.
+
 ### Verify pool
 
 Built 2026-11-30 (`src/scourVerifyPool.mjs`, `src/scourVerifyPoolRun.mjs`); on where `saturate.verifyPool` is

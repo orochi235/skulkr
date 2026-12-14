@@ -39,6 +39,7 @@ import { HALTED, isHalted } from './scourHalt.mjs';
 import { waitWhilePaused } from './scourPause.mjs';
 import { BATCH_MAX, SIZE_LIMIT, fixPlanFor, fixPlanLines, filesOf } from './scourTriage.mjs';
 import { requireAreaFilesAt } from './scourAreas.mjs';
+import { pruneFixRunsQuietly } from './scourPrune.mjs';
 
 
 /** Claims the next fix run: one past the highest `fix-<N>` in the scour state directory, its directory made here.
@@ -363,6 +364,7 @@ const fixBatches = async (cfg, runner, root, id, ledger, batches, n, runDir, arg
     keep();
     setStage(landed(record.landing) ? 'landed' : 'ended');
     group?.ended(record);
+    if (landed(record.landing)) pruneFixRunsQuietly(cfg, say);
   }
   return record;
 };
