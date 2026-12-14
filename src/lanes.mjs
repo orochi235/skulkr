@@ -30,7 +30,7 @@ export const lanesOf = (cfg) => {
     fixRuns: count(l.fixRuns, cfg.saturate.fixLanes ?? 1),
     delveRefill: typeof l.delveRefill === 'boolean' ? l.delveRefill : true,
     fixRefill: typeof l.fixRefill === 'boolean' ? l.fixRefill : true,
-    delveSources: isSources(l.delveSources) ? l.delveSources : cfg.saturate.sources ?? ['claude'],
+    delveSources: isSources(l.delveSources) ? l.delveSources : cfg.saturate.sources ?? ['codex'],
   };
 };
 

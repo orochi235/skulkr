@@ -128,7 +128,7 @@ export default {
   keepNights: 30,                     // run directories kept; see "Where things go"
   state: undefined,                   // default ~/.local/state/skulkr/<name>
   sweep: null,                        // an extra check beside the reviews; see "A sweep"
-  saturate: { max: 40, sources: ['claude'], stopNextNew: 0.2, matcher: 'claude' }, // `skulkr scour`; see "Scour"
+  saturate: { max: 40, sources: ['codex'], stopNextNew: 0.2, matcher: 'claude' }, // `skulkr scour`; see "Scour"
   icons: null,                        // the map's area icons; see "Area icons"
 };
 ```
@@ -614,7 +614,7 @@ registry"). `docs/scour.md` holds the fix stage's design and detail.
 
 | Stage | What happens | Kept in |
 |---|---|---|
-| delve | One blind review of the area per source in `--sources` (`saturate.sources`, `claude`), at the ledger's frozen commit | `<state>/scour/<area>/reviews/` |
+| delve | One blind review of the area per source in `--sources` (`saturate.sources`, `codex`), at the ledger's frozen commit | `<state>/scour/<area>/reviews/` |
 | fold | The **ledger matcher** says which of a review's findings are defects the ledger holds and which are new | the ledger's `occasions` and `defects` |
 | stop rule | After each pass: the estimates and the next defect's price against their limits, `--max`, `--usd` | the stop reason on `ls`, the report |
 | spot fix | A delve that has found one defect `saturate.stopSeen` times (5) pauses, even before `minPasses`, and that defect alone is fixed, by a fix run or by hand; the area can then delve again | the ledger's `spotFixes` |
