@@ -143,9 +143,28 @@
   color: var(--wzl-fg-muted);
 }
 
-/* A queue's priority column, before the area's; the default muted, so the areas set apart stand out. */
+/* A queue's priority column, before the area's: each a small round badge, bold dark text on World of Warcraft's item
+ * quality colors, 1 legendary down to 5 poor (common's white skipped, unseen on a light page). */
 .priority { text-align: center; }
-.defaultPriority { color: var(--wzl-fg-muted); }
+
+.priorityBadge {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 1.4em;
+  block-size: 1.4em;
+  border-radius: 50%;
+  background: var(--p-color);
+  color: #111;
+  font-size: 0.8em;
+  font-weight: var(--wzl-font-weight-bold);
+  line-height: 1;
+}
+
+.p1 { --p-color: #ff8000; } /* legendary */
+.p2 { --p-color: #a335ee; } /* epic */
+.p3 { --p-color: #0070dd; } /* rare */
+.p4 { --p-color: #1eff00; } /* uncommon */
+.p5 { --p-color: #9d9d9d; } /* poor */
 
 /* The delve queue's Left figures in light blue, by request; deeper in light mode to read on white. */
 .left { color: var(--sk-estimate); }
@@ -163,11 +182,11 @@
 
 /* Delve's figure columns: open, fixed, saturation, and the chosen metric, wide enough for its menu; its size rides after
  *  the area's name. */
-.delveFigures { --lead-columns: calc(1.2 * var(--figure-size)); --figure-columns: calc(2.2 * var(--figure-size)) calc(2.2 * var(--figure-size)) calc(2.6 * var(--figure-size)) calc(5.6 * var(--figure-size)); }
+.delveFigures { --lead-columns: calc(1.6 * var(--figure-size)); --figure-columns: calc(2.2 * var(--figure-size)) calc(2.2 * var(--figure-size)) calc(2.6 * var(--figure-size)) calc(5.6 * var(--figure-size)); }
 
 /* Fix's figure columns: open, questions, closed with its +N fixed but unlanded, saturation, and the chosen metric, wide
  *  enough for its menu. */
-.fixFigures { --lead-columns: calc(1.2 * var(--figure-size)); --figure-columns: calc(2.2 * var(--figure-size)) calc(2.2 * var(--figure-size)) calc(3.6 * var(--figure-size)) calc(2.6 * var(--figure-size)) calc(5.6 * var(--figure-size)); }
+.fixFigures { --lead-columns: calc(1.6 * var(--figure-size)); --figure-columns: calc(2.2 * var(--figure-size)) calc(2.2 * var(--figure-size)) calc(3.6 * var(--figure-size)) calc(2.6 * var(--figure-size)) calc(5.6 * var(--figure-size)); }
 
 /* The metric column's ellipsis, with its native menu laid over it unseen, so a click on it opens the menu and a click on
  *  the word beside it sorts. */

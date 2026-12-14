@@ -5,7 +5,7 @@ import { QueueHead, type QueueColumn } from './QueueRows';
 import { toneClassOf, type StatTone } from './HeaderStats';
 import type { QueueSort } from './queueOrder';
 import { placeClassFor } from './queueMarks';
-import { DEFAULT_PRIORITY, priorityText } from './priority';
+import { priorityText } from './priority';
 import s from './ScourQueue.module.css';
 import f from './QueueCut.module.css';
 
@@ -20,12 +20,12 @@ export const queueCells = (place: ReactNode, area: ReactNode, figures: ReactNode
 /** The priority column's head, before the area's: sortable as any figure is. */
 export const PRIORITY_COLUMN: QueueColumn = { id: 'priority', label: 'Priority', num: true, mark: 'P' };
 
-/** An area's priority (1 first) in its column, the default muted so the areas set apart stand out; `–` until the tiers
+/** An area's priority (1 first) in its column, a round badge in an item quality's color, 1 legendary to 5 poor; `–` until the tiers
  *  load or for a row of no one area. */
 export function PriorityCell({ priority }: { priority: number | null }) {
   return (
-    <span className={[s.num, s.figure, s.priority, priority === DEFAULT_PRIORITY && s.defaultPriority].filter(Boolean).join(' ')} title={priority === null ? undefined : priorityText(priority)}>
-      {priority ?? '–'}
+    <span className={`${s.num} ${s.figure} ${s.priority}`} title={priority === null ? undefined : priorityText(priority)}>
+      {priority === null ? '–' : <span className={`${s.priorityBadge} ${s[`p${priority}`] ?? ''}`}>{priority}</span>}
     </span>
   );
 }
