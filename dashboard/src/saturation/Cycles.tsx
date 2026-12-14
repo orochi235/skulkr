@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from 'react';
 import { whenText } from './HistoryList';
 import { usd } from './format';
 import type { ScourHistoryRow } from './saturation.types';
@@ -5,6 +6,9 @@ import s from './Cycles.module.css';
 import { RunTag } from './RunTag';
 import { SpotGlyph } from './SpotGlyph';
 import { fixResultOf, fixShortOf, fixSpentOf, rowOnArea } from './historyRows';
+
+/** The most rows the table claims room for. */
+const MAX_ROWS = 6;
 
 /** One delve-and-fix cycle of an area: its delves (several when one stopped and another went on before any fix), and the
  *  fix run that ended it, null while none has. */
@@ -64,6 +68,15 @@ export function Cycles({ rows, area, from = null, picked = null, onPick }: {
   rows: readonly ScourHistoryRow[]; area: string; from?: string | null; picked?: number | null; onPick?: (i: number | null) => void;
 }) {
   const cycles = cyclesOf(rows, area, from);
+  // The newest cycles are the last rows: the table opens scrolled to them, and follows a new one in.
+  const scrollRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    // How many rows it claims room for; past that it takes only the room its row has to spare, and scrolls.
+    el.style.setProperty('--rows', String(Math.min(cycles.length, MAX_ROWS)));
+    el.scrollTop = el.scrollHeight;
+  }, [area, cycles.length]);
   if (cycles.length === 0) return null;
   const now = new Date();
   const options = cycleOptionsOf(cycles, area);
@@ -71,6 +84,7 @@ export function Cycles({ rows, area, from = null, picked = null, onPick }: {
   const pick = (i: number) => onPick?.(picked === i ? null : i);
   return (
     <section className={s.box} aria-label="Cycles">
+      <div ref={scrollRef} className={s.scroll}>
       <table className={s.grid}>
         <thead>
           <tr>
@@ -107,6 +121,7 @@ export function Cycles({ rows, area, from = null, picked = null, onPick }: {
           })}
         </tbody>
       </table>
+      </div>
     </section>
   );
 }

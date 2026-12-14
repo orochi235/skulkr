@@ -1,13 +1,35 @@
 /* An area's delve-and-fix cycles, a box set as the yield grid is (LedgerFacts.module.css), under its stop gates chart. */
-.box { composes: box from './box.module.css'; padding: var(--wzl-space-3) var(--wzl-space-5); }
+.box {
+  composes: box from './box.module.css';
+  display: flex;
+  flex-direction: column;
+  padding: var(--wzl-space-3) var(--wzl-space-5);
+}
 
 .grid {
   composes: numeric from '@weasel-js/theme/numeric.module.css';
   border-collapse: separate;
   border-spacing: 0;
-  /* Into the box's padding by the end cells' room, so the text keeps its place. */
+  font-size: var(--wzl-font-size-sm);
+}
+
+/* Claims room for the header and up to six rows (`--rows`), and grows into whatever height the boxes beside it give the
+ * row; the rest scrolls beneath the header. Into the box's padding by the end cells' room, so the text keeps its place. */
+.scroll {
+  flex: 1 1 auto;
+  height: 0;
+  min-height: calc((var(--rows, 6) + 1) * 1.45em + var(--wzl-space-1));
+  overflow-y: auto;
   margin-inline: calc(-1 * var(--wzl-space-3));
   font-size: var(--wzl-font-size-sm);
+  overscroll-behavior: contain;
+}
+
+.grid thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--wzl-surface);
 }
 
 .grid th,
