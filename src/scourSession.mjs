@@ -26,6 +26,7 @@ import { foldsUnmatched, foldWith, stageReport, tellOccasion, unfoldedTextOf, un
 import { ledgerLinesOf } from './scourLines.mjs';
 import { nextPriceOf, scourRuleOf } from './scourPrice.mjs';
 import { HALTED, isHalted } from './scourHalt.mjs';
+import { pauseWhyFor } from './scourPause.mjs';
 import { releaseFinished } from './scourRelease.mjs';
 import { writeReport } from './saturationReport.mjs';
 import { readIf } from './text.mjs';
@@ -235,7 +236,7 @@ export const scourNext = async (cfg, root, id, args, tell, env = process.env) =>
     if (first) say(`saturate ${id} at ${reviewCommitOf(ledger).slice(0, 10)}: ${ledger.files.length} files, ${ledger.occasions.length} occasions so far, by this session's subagents`);
     if (!existsSync(treeOf(cfg, root, id))) addWorktree(root, `${cfg.naming.prefix}-saturate-${id}`, reviewCommitOf(ledger));
     const ruleNow = () => scourRuleOf(cfg, root, args);
-    const paused = args.metered ? null : meteredWhy(env);
+    const paused = (args.metered ? null : meteredWhy(env)) ?? pauseWhyFor(cfg, 'delve');
     // A task handed out while paused stays recorded, so the next call after the pause hands it out again.
     const give = (step) => {
       if (!paused) return step;

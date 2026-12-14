@@ -574,6 +574,15 @@ further. A fix run lands what its finished batches fixed, its record marked `hal
 landing, or a fix run of one batch, is refused. A process started before this was built does not read the ask. A
 guided fix run ("Guided fix runs") is dropped at once.
 
+### Pausing
+
+`skulkr scour pause [delve|fix]…` pauses delves, fix runs, or both when neither is named, until `scour pause --clear`
+takes it back (`src/scourPause.mjs`, Mike, 2026-12-13). A live delve holds before its next pass and a fix run before
+its next batch, keeping its lease, worktree and place, and goes on from there once the pause clears; a fix run's
+landing, once its batches are done, is not held. Each drain starts nothing while its kind is paused and waits rather
+than ends, and a session's `scour next` answers `pause`. A halt ends a held run at once. Guided runs are not held. The
+pause lives in `<state>/scour/pause.json`, and a live run's `paused` says whether it holds.
+
 ### Bumps
 
 `skulkr scour bump <area>…` puts areas at the head of the delve queue, and `--fix` at the head of the fix queue,

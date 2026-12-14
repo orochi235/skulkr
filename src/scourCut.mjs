@@ -136,7 +136,7 @@ export const createWaker = (watches, debounceMs = WAKE_DEBOUNCE_MS) => {
 
 /** What wakes queue `kind`'s drain: its cut, the fix queue and bumps, and the lanes' `limits.json`. */
 const wakesOf = (cfg, kind) => [
-  { dir: scourStateDirOf(cfg), names: [`${kind}-run.json`, 'fix-queue.json', 'bumps.json'] },
+  { dir: scourStateDirOf(cfg), names: [`${kind}-run.json`, 'fix-queue.json', 'bumps.json', 'pause.json'] },
   { dir: cfg.state, names: ['limits.json'] },
 ];
 
@@ -150,16 +150,18 @@ const endedOf = (child) => child.exitCode !== null || (child.signalCode ?? null)
  * process (`{ exitCode, signalCode? }`, both null while it runs). It waits for a started job's lease (`live()` naming it) before counting
  * lanes again; one that exits failing before then goes back (`putBack`) and stops the drain. It ends once nothing is above
  * the cut and its own jobs are done. With `refill()` false it starts none past its first `lanes()`, and ends with its last.
- * It checks every `pollMs`, and sooner once its cut, the queue, the bumps or the lanes change, or one of its jobs ends.
+ * While `paused()` it starts none (`scourPause.mjs`) and does not end with its cut still full.
+ * It checks every `pollMs`, and sooner once its cut, the queue, the bumps, the pause or the lanes change, or one of its jobs ends.
  * @param {{ above: () => string[], live: () => string[], start: (id: string) => Promise<{ exitCode: number | null }>,
  *   putBack: (id: string) => void, pick?: (above: string[], live: string[]) => string | undefined,
- *   busy?: (live: string[]) => number, reap?: (id: string, child: { exitCode: number | null }) => void, tick?: () => void,
+ *   busy?: (live: string[]) => number, paused?: () => boolean, reap?: (id: string, child: { exitCode: number | null }) => void, tick?: () => void,
  *   lanes: () => number, refill: () => boolean, say: (line: string) => void, label: string, logOf: (id: string) => string,
  *   pollMs?: number, waker?: { sleepFor: (ms: number) => Promise<void>, wake: () => void, close: () => void } }} opts
  */
-export const drainCut = async (cfg, kind, { above, live, start, putBack, pick = (ids, busyIds) => ids.find((id) => !busyIds.includes(id)), busy = (ids) => ids.length, reap = () => {}, tick = () => {}, lanes, refill, say, label, logOf, pollMs = 30_000, waker = createWaker(wakesOf(cfg, kind)) }) => {
+export const drainCut = async (cfg, kind, { above, live, start, putBack, pick = (ids, busyIds) => ids.find((id) => !busyIds.includes(id)), busy = (ids) => ids.length, paused = () => false, reap = () => {}, tick = () => {}, lanes, refill, say, label, logOf, pollMs = 30_000, waker = createWaker(wakesOf(cfg, kind)) }) => {
   const mine = new Map();
   let started = 0;
+  let held = false;
   const release = holdDrain(cfg, kind);
   const sleep = (ms) => waker.sleepFor(ms);
   try {
@@ -179,7 +181,11 @@ export const drainCut = async (cfg, kind, { above, live, start, putBack, pick = 
         await sleep(pollMs);
         continue;
       }
-      const id = busy(now) < lanes() ? pick(ids, now) : undefined;
+      if (paused() !== held) {
+        held = !held;
+        say(`${label}: ${held ? 'paused; starting none until `skulkr scour pause --clear`' : 'resumed'}`);
+      }
+      const id = !held && busy(now) < lanes() ? pick(ids, now) : undefined;
       if (id === undefined) {
         await sleep(pollMs);
         continue;

@@ -16,7 +16,7 @@ import { onStopSignal } from './scourTeardown.mjs';
 import { JOB_IN } from './config.mjs';
 import { readJson } from './json.mjs';
 import { areaOf, areasOfRun, setRunStage, writeRunRecord } from './fixRun.mjs';
-import { freezeCommitOf, ledgerOf, withLedgerHeld } from './ledger.mjs';
+import { freezeCommitOf, ledgerDirOf, ledgerOf, withLedgerHeld } from './ledger.mjs';
 import { loggingSay } from './delveLive.mjs';
 import { localFixOf } from './args.mjs';
 import { createSaturateContext } from './saturateJobs.mjs';
@@ -36,6 +36,7 @@ import { revertedDefectsOf, trailerFixesOf, withLandingRead, withTrailersRead, w
 import { holdsChanges, landed, landingOf } from './scourCycles.mjs';
 import { releaseFinished } from './scourRelease.mjs';
 import { HALTED, isHalted } from './scourHalt.mjs';
+import { waitWhilePaused } from './scourPause.mjs';
 import { BATCH_MAX, SIZE_LIMIT, fixPlanFor, fixPlanLines, filesOf } from './scourTriage.mjs';
 import { requireAreaFilesAt } from './scourAreas.mjs';
 
@@ -267,6 +268,8 @@ const fixBatches = async (cfg, runner, root, id, ledger, batches, n, runDir, arg
     say(`scour fix ${n} on ${id} at ${commit.slice(0, 10)}, ${tipOf(on)}${why} (ledger at ${ledger.commit.slice(0, 10)}): ${seed ? 'landing only' : `${batches.length} batches`}`);
     let at = on;
     for (const b of batches) {
+      // Paused (`scourPause.mjs`), it holds before its next batch; a halt meanwhile ends it.
+      await waitWhilePaused(cfg, 'fix', { say, label: `scour fix ${n}`, until: () => isHalted(cfg, id), watches: [{ dir: ledgerDirOf(cfg, id), names: ['halt.json'] }] });
       // Asked to end after its current batch: what is fixed still lands, and the rest stay open.
       if (isHalted(cfg, id)) {
         record.halted = true;

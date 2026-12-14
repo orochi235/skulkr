@@ -9,6 +9,7 @@ import { readJson } from './json.mjs';
 import { heldAlive, leaseAt } from './lease.mjs';
 import { ledgerDirOf } from './ledger.mjs';
 import { isHalted } from './scourHalt.mjs';
+import { isPaused } from './scourPause.mjs';
 import { parseFindings } from './findings.mjs';
 import { lineTextOf, loggedFindings } from './progress.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
@@ -220,6 +221,8 @@ export const liveScourOf = (cfg, id, n = 8) => {
     guided: Boolean(lease.guided),
     // Asked to end after its current pass or batch (`scourHalt.mjs`).
     halted: isHalted(cfg, id),
+    // Held before its next pass or batch while its kind is paused (`scourPause.mjs`); a guided run never holds.
+    paused: !lease.guided && !lease.landing && (lease.does === 'delve' || lease.does === 'fix') && isPaused(cfg, lease.does),
     batches: lease.batches ?? null,
     // A fix run's lease names its run directory, `fix-<N>`; its branches are `<prefix><N>-…` (`scour59`).
     run: runOfLease(cfg, lease, record),

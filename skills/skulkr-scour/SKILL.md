@@ -42,7 +42,8 @@ list when one stops. Launch the subagents in the background and wait for their n
 `next` prints `pause <area>: <why>` instead of a task when it cannot show the session is on its plan's usage (it
 looks metered, or its transcript can't be read). Then launch nothing more for any area: let the subagents already out
 finish, run `next --agent <id>` for each so their passes are kept, and tell the user why it paused. Pass `--metered`
-only when the user has approved metered spending for this run, in this conversation.
+only when the user has approved metered spending for this run, in this conversation. `next` pauses the same way while
+`skulkr scour pause` holds delves; `--metered` does not get past that one.
 
 ## When something goes wrong
 

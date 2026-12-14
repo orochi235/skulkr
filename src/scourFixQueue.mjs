@@ -22,6 +22,7 @@ import { clearedIn, ruledOutIn, rulingsOn, rulingsUnder } from './scourRulings.m
 import { holdsFilesAt } from './scourAreas.mjs';
 import { createStatesLookup } from './fixRunTally.mjs';
 import { tallyOf } from './defectState.mjs';
+import { isPaused } from './scourPause.mjs';
 
 const queueFileOf = (cfg) => join(scourStateDirOf(cfg), 'fix-queue.json');
 
@@ -273,6 +274,7 @@ export const drainFixQueue = async (cfg, { lanes = () => 1, refill = () => true,
     // A ruling made since the last check, a fix by hand among them, settles its area's spot defect first.
     tick: settle,
     live: liveFixes,
+    paused: () => isPaused(cfg, 'fix'),
     // A run past fixing gives up its lane: its landing waits on the merge lock, and runs finishing meanwhile land with it.
     busy: (live) => live.filter((area) => !landing(area)).length,
     above: () => {

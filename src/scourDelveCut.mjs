@@ -16,6 +16,7 @@ import { requireSources } from './saturateJobs.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
 import { splitPendingIn } from './scourSplit.mjs';
 import { carryPendingIn } from './scourCarry.mjs';
+import { isPaused } from './scourPause.mjs';
 
 const sourcesFileOf = (cfg) => join(scourStateDirOf(cfg), 'delve-sources.json');
 
@@ -65,6 +66,7 @@ export const drainDelveCut = async (cfg, { root, say, lanes = () => lanesOf(cfg)
   return drainCut(cfg, 'delve', {
     label: 'delve cut', logOf, lanes, refill, say, pollMs,
     live: liveDelves,
+    paused: () => isPaused(cfg, 'delve'),
     above: () => cutOf(cfg, 'delve'),
     putBack: (area) => writeCut(cfg, 'delve', [area, ...cutOf(cfg, 'delve')]),
     start: async (area) => {
