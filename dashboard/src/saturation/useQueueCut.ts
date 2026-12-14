@@ -23,12 +23,14 @@ export type RunAreas = (ids: readonly string[]) => Promise<void>;
  * across it too, and one landing below bumps the rows from the cut through it (`onOrder`). A move shows at once and
  * spins the cut until the next `run` and `rest` arrive. Rows select several at once (`useQueueSelection`), and a drag
  * moves every selected row. A double click on a row below the cut moves it to the head of the rows below. Sorted by a column (`view`), each side
- * is sorted on its own, so the cut stays and drags, and a drag only moves rows across it: dropped above, they join the
- * rows above at their end; below, they head the rows below. `shown` is the queued rows as the list draws them.
+ * is sorted on its own, so the cut stays and drags; a drop there sets the order as drawn, from the head through the
+ * dropped rows (and every row above the cut), and turns the sort off (`onSort`) so the move shows. `shown` is the queued
+ * rows as the list draws them.
  */
-export function useQueueCut({ run: runNow, rest: restNow, lead, onRun, onOrder, picked, onPick, sort, view }: {
+export function useQueueCut({ run: runNow, rest: restNow, lead, onRun, onOrder, picked, onPick, sort, onSort, view }: {
   run: readonly string[]; rest: readonly string[]; lead: readonly string[];
-  onRun: RunAreas | undefined; onOrder: OrderQueue | undefined; picked: string | null; onPick: (id: string) => void; sort: QueueSort;
+  onRun: RunAreas | undefined; onOrder: OrderQueue | undefined; picked: string | null; onPick: (id: string) => void;
+  sort: QueueSort; onSort: (sort: QueueSort) => void;
   view: (ids: readonly string[]) => string[];
 }) {
   // A move just made, shown until the next rows arrive.
@@ -49,8 +51,9 @@ export function useQueueCut({ run: runNow, rest: restNow, lead, onRun, onOrder, 
   };
   const cut = shown.rest[0];
   const selection = useQueueSelection({ picked, order: [...lead, ...shown.run, ...shown.rest], onPick });
-  const reorder = (dragged: readonly string[], target: number) => {
-    const next = afterQueueDrag(run, rest, dragged, target);
+  /** A drop at `target` among `from`'s rows, the queue's own order or as drawn. */
+  const reorder = (dragged: readonly string[], target: number, from: { run: readonly string[]; rest: readonly string[] } = { run, rest }) => {
+    const next = afterQueueDrag(from.run, from.rest, dragged, target);
     const calls = [];
     if (onRun && next.run.join('\n') !== run.join('\n')) calls.push(onRun(next.run));
     // Only the dragged rows are bumped by hand; those above them in the head are carried, to keep their places.
@@ -59,8 +62,8 @@ export function useQueueCut({ run: runNow, rest: restNow, lead, onRun, onOrder, 
   };
   /** A row below the cut moved to the head of the rows below it, as a drop just under the cut would. */
   const toHead = (id: string) => {
-    if (!movable || !rest.includes(id) || rest[0] === id) return;
-    reorder([id], run.length + 1);
+    if (!movable || !rest.includes(id) || shown.rest[0] === id) return;
+    reorderShown([id], run.length + 1);
   };
   // The drag's pointer capture sends a double click to the list, not the row, so the row is found by where it was.
   const toHeadRef = useLatest(toHead);
@@ -75,9 +78,10 @@ export function useQueueCut({ run: runNow, rest: restNow, lead, onRun, onOrder, 
   // The cut bar is a slot of the drag's own, so a drop beside it lands on the side of it the pointer is on; without
   // it, the row just below the cut dropped just above it would be a drop in place.
   const slotOf = (i: number) => (cut !== undefined && i >= run.length ? i + 1 : i);
-  // Sorted, a drop's place among the drawn rows means only which side of the cut it is on.
-  const reorderShown = (dragged: readonly string[], target: number) =>
-    reorder(dragged, sort === null ? target : target <= run.length ? run.length : run.length + 1);
+  const reorderShown = (dragged: readonly string[], target: number) => {
+    reorder(dragged, target, shown);
+    if (sort !== null) onSort(null);
+  };
   const drag = useReorderDragList({
     items: [...shown.run, ...(cut === undefined ? [] : [CUT_SLOT]), ...shown.rest].map((id) => ({ id, label: id })),
     // Dragging a selected row drags every selected queued row with it.

@@ -36,7 +36,7 @@ export const fixFigureOf = (row: FixQueueRow | undefined, ledger: ListedLedger |
 /**
  * The fix queue as an `ItemList`: its live runs, then the queued areas, split by a cut the drain runs the areas above
  * (docs/scour.md "Fix queue"). Dragging the cut down runs more, up fewer; a queued row drags across it too. Sorted by a
- * column, each side of the cut is sorted on its own; the cut still drags, and no row does.
+ * column, each side of the cut is sorted on its own, and a drop sets the order as drawn (`useQueueCut`).
  */
 export function FixList({ rows, ledgers, runs, bumped, picked, onPick, sort, onSort, onOrder, onRun, metric = DEFAULT_FIX_METRIC, onMetric }: {
   /** The metric the last column shows (`QUEUE_METRICS`), and a change of it. */
@@ -51,7 +51,7 @@ export function FixList({ rows, ledgers, runs, bumped, picked, onPick, sort, onS
   const byArea = new Map(rows.map((r) => [r.area, r]));
   const ledgerOf = new Map(ledgers.map((l) => [l.id, l]));
   const priority = useQueuePriority();
-  const { queued, shown, error, listProps, rowProps, dragging, selected, select } = useQueueCut({ run: sides.run, rest: sides.rest, lead, onRun, onOrder, picked, onPick, sort, view: (ids) => sortedRows(ids, sort, (id, c) => (c === 'area' ? id : c === 'priority' ? priority(id) : c === 'metric' ? queueMetricOf(metric, ledgerOf.get(id), id, priority) : c === 'saturation' ? queueMetricOf(c, ledgerOf.get(id)) : fixFigureOf(byArea.get(id), ledgerOf.get(id), c))) });
+  const { queued, shown, error, listProps, rowProps, dragging, selected, select } = useQueueCut({ run: sides.run, rest: sides.rest, lead, onRun, onOrder, picked, onPick, sort, onSort, view: (ids) => sortedRows(ids, sort, (id, c) => (c === 'area' ? id : c === 'priority' ? priority(id) : c === 'metric' ? queueMetricOf(metric, ledgerOf.get(id), id, priority) : c === 'saturation' ? queueMetricOf(c, ledgerOf.get(id)) : fixFigureOf(byArea.get(id), ledgerOf.get(id), c))) });
   const metricColor = useQueueMetricColor(metric, ledgers);
   const saturationColor = useQueueMetricColor('saturation', ledgers);
   // A row's figures summed over its areas; saturation and the metric, a share or a price, only for a row of one.

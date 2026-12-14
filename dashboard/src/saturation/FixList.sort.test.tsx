@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { cleanup, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { WeaselProvider } from '@weasel-js/core';
 import { renderWithIcons } from '@dash/test/icons';
 import { FixList, fixFigureOf } from './FixList';
@@ -26,6 +26,25 @@ describe('FixList under a column sort', () => {
     const [, a, c] = within(list).getAllByRole('option');
     expect(a!.compareDocumentPosition(cut) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(cut.compareDocumentPosition(c!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('moves a row among the rows as drawn, sets that order through it, and turns the sort off', async () => {
+    // Below the cut the queue's own order is c d e; sorted most open first it draws e d c.
+    const rows = [row('a', 1, true), row('c', 2, false), row('d', 5, false), row('e', 9, false)];
+    const orders: [readonly string[], readonly string[] | undefined][] = [];
+    const sorts: unknown[] = [];
+    renderWithIcons(
+      <WeaselProvider>
+        <FixList rows={rows} ledgers={[]} runs={new Map()} bumped={[]} picked={null} onPick={() => {}}
+          sort={{ column: 'open', dir: 'desc' }} onSort={(next) => sorts.push(next)}
+          onOrder={async (head, keep) => { orders.push([head, keep]); }} onRun={async () => {}} />
+      </WeaselProvider>,
+    );
+    const c = within(screen.getByRole('listbox', { name: 'Fix queue' })).getAllByRole('option').find((li) => li.textContent?.includes('c'))!;
+    c.focus();
+    fireEvent.keyDown(c, { key: 'ArrowUp', altKey: true });
+    expect(orders).toEqual([[['e', 'c'], ['e']]]);
+    expect(sorts).toEqual([null]);
   });
 
   it('draws the cut above the end of the queue when every area is above it', () => {

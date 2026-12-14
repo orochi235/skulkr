@@ -51,7 +51,7 @@ export function DelveList({ queue, planned, cut, delving, ledgers, bumped, picke
   const lead = [...delving.map((l) => l.id), ...sides.planned];
   const byArea = new Map(ledgers.filter((l) => l.id === l.area).map((l) => [l.area, l]));
   const priority = useQueuePriority();
-  const { queued, shown, error, listProps, rowProps, dragging, selected, select } = useQueueCut({ run: sides.run, rest: sides.rest, lead, onRun, onOrder, picked, onPick, sort, view: (ids) => sortedRows(ids, sort, (id, c) => (c === 'area' ? id : delveFigureOf(byArea.get(id), c, metric, id, priority))) });
+  const { queued, shown, error, listProps, rowProps, dragging, selected, select } = useQueueCut({ run: sides.run, rest: sides.rest, lead, onRun, onOrder, picked, onPick, sort, onSort, view: (ids) => sortedRows(ids, sort, (id, c) => (c === 'area' ? id : delveFigureOf(byArea.get(id), c, metric, id, priority))) });
   const metricColor = useQueueMetricColor(metric, ledgers);
   const saturationColor = useQueueMetricColor('saturation', ledgers);
   const cached = useRowCache();
