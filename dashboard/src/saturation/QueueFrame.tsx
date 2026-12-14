@@ -5,15 +5,30 @@ import { QueueHead, type QueueColumn } from './QueueRows';
 import { toneClassOf, type StatTone } from './HeaderStats';
 import type { QueueSort } from './queueOrder';
 import { placeClassFor } from './queueMarks';
+import { DEFAULT_PRIORITY, priorityText } from './priority';
 import s from './ScourQueue.module.css';
 import f from './QueueCut.module.css';
 
-/** A queue row's cells: its place, its area and its figures, on the queue's grid. */
-export const queueCells = (place: ReactNode, area: ReactNode, figures: ReactNode, { title }: { title?: string | undefined } = {}) => (
+/** A queue row's cells: its place, its priority where the queue shows one (`PriorityCell`), its area and its figures,
+ *  on the queue's grid. */
+export const queueCells = (place: ReactNode, area: ReactNode, figures: ReactNode, { title, priority }: { title?: string | undefined; priority?: ReactNode } = {}) => (
   <span className={`${s.cells} ${f.cells}`} title={title}>
-    <span className={`${s.num} ${s.place}`}>{place}</span>{area}{figures}
+    <span className={`${s.num} ${s.place}`}>{place}</span>{priority}{area}{figures}
   </span>
 );
+
+/** The priority column's head, before the area's: sortable as any figure is. */
+export const PRIORITY_COLUMN: QueueColumn = { id: 'priority', label: 'Priority', num: true, mark: 'P' };
+
+/** An area's priority (1 first) in its column, the default muted so the areas set apart stand out; `–` until the tiers
+ *  load or for a row of no one area. */
+export function PriorityCell({ priority }: { priority: number | null }) {
+  return (
+    <span className={[s.num, s.figure, s.priority, priority === DEFAULT_PRIORITY && s.defaultPriority].filter(Boolean).join(' ')} title={priority === null ? undefined : priorityText(priority)}>
+      {priority ?? '–'}
+    </span>
+  );
+}
 
 /** A queue row's figure: right-aligned and tabular, a size under the area's, in its column's tone. */
 export function Figure({ className, tone, children }: { className?: string | undefined; tone?: StatTone | undefined; children: ReactNode }) {

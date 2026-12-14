@@ -114,7 +114,7 @@
 /* One grid for the heads and every row; the figure columns' widths in the figures' font, each wide enough for its head. */
 .cells {
   display: grid;
-  grid-template-columns: var(--place-w) minmax(0, 1fr) var(--figure-columns, calc(3.2 * var(--figure-size)) calc(3.2 * var(--figure-size)));
+  grid-template-columns: var(--place-w) var(--lead-columns,) minmax(0, 1fr) var(--figure-columns, calc(3.2 * var(--figure-size)) calc(3.2 * var(--figure-size)));
   gap: var(--wzl-space-2);
   align-items: baseline;
   padding: 1px var(--wzl-space-2) 1px var(--wzl-space-1);
@@ -143,6 +143,10 @@
   color: var(--wzl-fg-muted);
 }
 
+/* A queue's priority column, before the area's; the default muted, so the areas set apart stand out. */
+.priority { text-align: center; }
+.defaultPriority { color: var(--wzl-fg-muted); }
+
 /* The delve queue's Left figures in light blue, by request; deeper in light mode to read on white. */
 .left { color: var(--sk-estimate); }
 
@@ -155,15 +159,15 @@
 /* A figure cell (`Figure`): the figures' font. A queue's figures pack closer, the area kept clear of the first. */
 .figure { font-size: var(--figure-size); }
 .queue .cells { column-gap: var(--wzl-space-1); }
-.queue .cells > :nth-child(2) { margin-inline-end: var(--wzl-space-2); }
+.queue .cells > .area { margin-inline-end: var(--wzl-space-2); }
 
 /* Delve's figure columns: open, fixed, saturation, and the chosen metric, wide enough for its menu; its size rides after
  *  the area's name. */
-.delveFigures { --figure-columns: calc(2.2 * var(--figure-size)) calc(2.2 * var(--figure-size)) calc(2.6 * var(--figure-size)) calc(5.6 * var(--figure-size)); }
+.delveFigures { --lead-columns: calc(1.2 * var(--figure-size)); --figure-columns: calc(2.2 * var(--figure-size)) calc(2.2 * var(--figure-size)) calc(2.6 * var(--figure-size)) calc(5.6 * var(--figure-size)); }
 
 /* Fix's figure columns: open, questions, closed with its +N fixed but unlanded, saturation, and the chosen metric, wide
  *  enough for its menu. */
-.fixFigures { --figure-columns: calc(2.2 * var(--figure-size)) calc(2.2 * var(--figure-size)) calc(3.6 * var(--figure-size)) calc(2.6 * var(--figure-size)) calc(5.6 * var(--figure-size)); }
+.fixFigures { --lead-columns: calc(1.2 * var(--figure-size)); --figure-columns: calc(2.2 * var(--figure-size)) calc(2.2 * var(--figure-size)) calc(3.6 * var(--figure-size)) calc(2.6 * var(--figure-size)) calc(5.6 * var(--figure-size)); }
 
 /* The metric column's ellipsis, with its native menu laid over it unseen, so a click on it opens the menu and a click on
  *  the word beside it sorts. */

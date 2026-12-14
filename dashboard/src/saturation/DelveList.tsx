@@ -3,7 +3,7 @@ import { AreaName } from './areaNames';
 import { klocText, usd } from './format';
 import { KlocTint } from './KlocTint';
 import { delveSidesOf } from './queueCut';
-import { Figure, QueueFrame, queueCells } from './QueueFrame';
+import { Figure, PRIORITY_COLUMN, PriorityCell, QueueFrame, queueCells } from './QueueFrame';
 import { BumpMark, ExperimentMark, StatusMarks } from './queueMarks';
 import { sortedRows, type QueueSort } from './queueOrder';
 import type { OrderQueue, QueueColumn } from './QueueRows';
@@ -17,13 +17,13 @@ import { useRowCache } from './rowCache';
 import s from './ScourQueue.module.css';
 
 const DELVE_COLUMNS: readonly QueueColumn[] = [
-  { id: 'area', label: 'Area' }, { id: 'open', label: 'Open', num: true, glyph: STAT_GLYPH.open, tone: 'found' },
+  PRIORITY_COLUMN, { id: 'area', label: 'Area' }, { id: 'open', label: 'Open', num: true, glyph: STAT_GLYPH.open, tone: 'found' },
   { id: 'closed', label: 'Closed', num: true, glyph: STAT_GLYPH.closed, tone: 'fixed' },
 ];
 
-/** A delve row's sortable figures: its open defects, those closed, its saturation, and the chosen `metric`'s value. */
+/** A delve row's sortable figures: its priority, its open defects, those closed, its saturation, and the chosen `metric`'s value. */
 export const delveFigureOf = (ledger: ListedLedger | undefined, column: string, metric = DEFAULT_DELVE_METRIC, area = ledger?.area, priority?: PriorityLookup): number | null | undefined =>
-  column === 'open' ? ledger?.counts.open : column === 'closed' ? ledger?.counts.closed : column === 'saturation' ? queueMetricOf(column, ledger) : column === 'metric' ? queueMetricOf(metric, ledger, area, priority) : undefined;
+  column === 'priority' ? queueMetricOf(column, ledger, area, priority) : column === 'open' ? ledger?.counts.open : column === 'closed' ? ledger?.counts.closed : column === 'saturation' ? queueMetricOf(column, ledger) : column === 'metric' ? queueMetricOf(metric, ledger, area, priority) : undefined;
 
 /** A queued area's row's hover text: its next defect's price where its ledger has one, else that it is ranked at the
  *  project's opening price. */
@@ -79,16 +79,16 @@ export function DelveList({ queue, planned, cut, delving, ledgers, bumped, picke
   const items: ItemListRow[] = [
     ...delving.map((l): ItemListRow => ({
       id: l.id, selected: selected(l.id),
-      label: queueCells('▸', <span className={`${s.area} ${s.sized}`}><span className={s.name}><AreaName id={l.id} /></span><ExperimentMark ledger={byArea.get(l.id) ?? l} /><span className={`${s.size} ${s.fixing}`}>{delvingText(l)}</span></span>, figures(l.id, byArea.get(l.id) ?? l), { title: `${l.id}: delving now` }),
+      label: queueCells('▸', <span className={`${s.area} ${s.sized}`}><span className={s.name}><AreaName id={l.id} /></span><ExperimentMark ledger={byArea.get(l.id) ?? l} /><span className={`${s.size} ${s.fixing}`}>{delvingText(l)}</span></span>, figures(l.id, byArea.get(l.id) ?? l), { title: `${l.id}: delving now`, priority: <PriorityCell priority={priority(l.id)} /> }),
     })),
     ...sides.planned.map((id): ItemListRow => ({
       id, selected: selected(id),
-      label: queueCells('·', areaCell(id), figures(id), { title: `${queueTitleOf(id, byArea.get(id))}; planned by a live scour run` }),
+      label: queueCells('·', areaCell(id), figures(id), { title: `${queueTitleOf(id, byArea.get(id))}; planned by a live scour run`, priority: <PriorityCell priority={priority(id)} /> }),
     })),
     ...shown.map((id): ItemListRow => {
       const i = queued.indexOf(id);
       const ledger = byArea.get(id);
-      const label = cached(id, [ledger, i, bumped.includes(id), metric, metricColor, saturationColor], () => queueCells(i + 1, areaCell(id), figures(id), { title: queueTitleOf(id, ledger) }));
+      const label = cached(id, [ledger, i, bumped.includes(id), metric, metricColor, saturationColor, priority(id)], () => queueCells(i + 1, areaCell(id), figures(id), { title: queueTitleOf(id, ledger), priority: <PriorityCell priority={priority(id)} /> }));
       return { id, selected: selected(id), dragging: dragging(id), label, ...rowProps(id) };
     }),
   ];

@@ -3,7 +3,7 @@ import { Fragment, useMemo } from 'react';
 import { fixSidesOf, unqueuedOf } from './queueCut';
 import type { OrderQueue, QueueColumn } from './QueueRows';
 import { STAT_GLYPH, toneClassOf } from './HeaderStats';
-import { Figure, QueueFrame, queueCells } from './QueueFrame';
+import { Figure, PRIORITY_COLUMN, PriorityCell, QueueFrame, queueCells } from './QueueFrame';
 import { sortedRows, type QueueSort } from './queueOrder';
 import { AreaName } from './areaNames';
 import { countsOfTally } from './fixStatus';
@@ -17,7 +17,7 @@ import { RampTint } from './RampTint';
 import s from './ScourQueue.module.css';
 
 const FIX_COLUMNS: readonly QueueColumn[] = [
-  { id: 'area', label: 'Area' }, { id: 'open', label: 'Open', num: true, glyph: STAT_GLYPH.open, tone: 'found' },
+  PRIORITY_COLUMN, { id: 'area', label: 'Area' }, { id: 'open', label: 'Open', num: true, glyph: STAT_GLYPH.open, tone: 'found' },
   { id: 'questions', label: 'Questions', num: true, glyph: STAT_GLYPH.questions, tone: 'asked' },
   { id: 'closed', label: 'Closed', num: true, glyph: STAT_GLYPH.closed, tone: 'fixed' },
 ];
@@ -51,7 +51,7 @@ export function FixList({ rows, ledgers, runs, bumped, picked, onPick, sort, onS
   const byArea = new Map(rows.map((r) => [r.area, r]));
   const ledgerOf = new Map(ledgers.map((l) => [l.id, l]));
   const priority = useQueuePriority();
-  const { queued, shown, error, listProps, rowProps, dragging, selected, select } = useQueueCut({ run: sides.run, rest: sides.rest, lead, onRun, onOrder, picked, onPick, sort, view: (ids) => sortedRows(ids, sort, (id, c) => (c === 'area' ? id : c === 'metric' ? queueMetricOf(metric, ledgerOf.get(id), id, priority) : c === 'saturation' ? queueMetricOf(c, ledgerOf.get(id)) : fixFigureOf(byArea.get(id), ledgerOf.get(id), c))) });
+  const { queued, shown, error, listProps, rowProps, dragging, selected, select } = useQueueCut({ run: sides.run, rest: sides.rest, lead, onRun, onOrder, picked, onPick, sort, view: (ids) => sortedRows(ids, sort, (id, c) => (c === 'area' ? id : c === 'priority' ? priority(id) : c === 'metric' ? queueMetricOf(metric, ledgerOf.get(id), id, priority) : c === 'saturation' ? queueMetricOf(c, ledgerOf.get(id)) : fixFigureOf(byArea.get(id), ledgerOf.get(id), c))) });
   const metricColor = useQueueMetricColor(metric, ledgers);
   const saturationColor = useQueueMetricColor('saturation', ledgers);
   // A row's figures summed over its areas; saturation and the metric, a share or a price, only for a row of one.
@@ -61,13 +61,13 @@ export function FixList({ rows, ledgers, runs, bumped, picked, onPick, sort, onS
   };
   // Closed carries the fixes not yet landed as a +N, as the header's closed does.
   const unlandedOf = (ids: readonly string[]) => { const n = sumOf(ids, 'unlanded') ?? 0; return n > 0 && <span className={toneClassOf('unlanded')} title={`${n} fixed, not landed`}>+{n}</span>; };
-  const figures = (ids: readonly string[]) => <>{FIX_COLUMNS.slice(1).map((c) => <Figure key={c.id} tone={c.tone}>{sumOf(ids, c.id) ?? '–'}{c.id === 'closed' && unlandedOf(ids)}</Figure>)}<Figure>{ids.length === 1 ? <SaturationCell ledger={ledgerOf.get(ids[0]!)} color={saturationColor} /> : '–'}</Figure><Figure>{ids.length === 1 ? <RampTint color={metricColor(ledgerOf.get(ids[0]!))}>{queueMetricText(metric, ledgerOf.get(ids[0]!), ids[0], priority)}</RampTint> : '–'}</Figure></>;
+  const figures = (ids: readonly string[]) => <>{FIX_COLUMNS.slice(2).map((c) => <Figure key={c.id} tone={c.tone}>{sumOf(ids, c.id) ?? '–'}{c.id === 'closed' && unlandedOf(ids)}</Figure>)}<Figure>{ids.length === 1 ? <SaturationCell ledger={ledgerOf.get(ids[0]!)} color={saturationColor} /> : '–'}</Figure><Figure>{ids.length === 1 ? <RampTint color={metricColor(ledgerOf.get(ids[0]!))}>{queueMetricText(metric, ledgerOf.get(ids[0]!), ids[0], priority)}</RampTint> : '–'}</Figure></>;
   const columns = [...FIX_COLUMNS, saturationColumn(ledgers), queueMetricColumn(metric, onMetric, 'Fix queue metric')];
   const unqueued = useMemo(() => unqueuedOf(rows, ledgers), [rows, ledgers]);
   if (rows.length === 0 && unqueued.length === 0) return <p className={s.empty}>Nothing to fix: add areas with <code>skulkr scour queue add</code>.</p>;
   const tail: ItemListRow[] = unqueued.map(({ area, why }) => ({
     id: area, selected: selected(area),
-    label: queueCells('·', <span className={`${s.area} ${s.sized}`}><span className={s.name}><AreaName id={area} /></span><span className={s.size}>{why}</span></span>, figures([area]), { title: `${area}: open defects, ${why}` }),
+    label: queueCells('·', <span className={`${s.area} ${s.sized}`}><span className={s.name}><AreaName id={area} /></span><span className={s.size}>{why}</span></span>, figures([area]), { title: `${area}: open defects, ${why}`, priority: <PriorityCell priority={priority(area)} /> }),
   }));
   const items: ItemListRow[] = [
     ...liveRuns.map((areas): ItemListRow => {
@@ -77,7 +77,7 @@ export function FixList({ rows, ledgers, runs, bumped, picked, onPick, sort, onS
       const names = areas.map((a, i) => <Fragment key={a}>{i > 0 && ', '}<AreaName id={a} shown={i > 0 ? a.slice(shared.length) : a} /></Fragment>);
       return {
         id: area, selected: selected(area),
-        label: queueCells('▸', <span className={`${s.area} ${s.sized}`}>{runs.has(area) && <RunTag run={runs.get(area)!} lead />}<span className={s.name}>{names}</span><ExperimentMark ledger={ledgerOf.get(area)} /><span className={`${s.size} ${s.fixing}`}>{live.step}{live.defects ? ` ${live.defects}` : ''}</span></span>, figures(areas), { title: `${areas.join(', ')}: fixing now` }),
+        label: queueCells('▸', <span className={`${s.area} ${s.sized}`}>{runs.has(area) && <RunTag run={runs.get(area)!} lead />}<span className={s.name}>{names}</span><ExperimentMark ledger={ledgerOf.get(area)} /><span className={`${s.size} ${s.fixing}`}>{live.step}{live.defects ? ` ${live.defects}` : ''}</span></span>, figures(areas), { title: `${areas.join(', ')}: fixing now`, priority: <PriorityCell priority={areas.length === 1 ? priority(area) : null} /> }),
       };
     }),
     ...shown.map((id): ItemListRow => {
@@ -85,7 +85,7 @@ export function FixList({ rows, ledgers, runs, bumped, picked, onPick, sort, onS
       const i = queued.indexOf(id);
       return {
         id, selected: selected(id), dragging: dragging(id),
-        label: queueCells(i + 1, <span className={`${s.area} ${s.sized}`}>{bumped.includes(id) && <BumpMark />}<span className={s.name}><AreaName id={id} /></span><ExperimentMark ledger={ledgerOf.get(id)} /><StatusMarks spot={row?.spotDefect} ledger={ledgerOf.get(id)} questions={fixFigureOf(row, ledgerOf.get(id), 'questions')} /></span>, figures([id])),
+        label: queueCells(i + 1, <span className={`${s.area} ${s.sized}`}>{bumped.includes(id) && <BumpMark />}<span className={s.name}><AreaName id={id} /></span><ExperimentMark ledger={ledgerOf.get(id)} /><StatusMarks spot={row?.spotDefect} ledger={ledgerOf.get(id)} questions={fixFigureOf(row, ledgerOf.get(id), 'questions')} /></span>, figures([id]), { priority: <PriorityCell priority={priority(id)} /> }),
         ...rowProps(id),
       };
     }),
