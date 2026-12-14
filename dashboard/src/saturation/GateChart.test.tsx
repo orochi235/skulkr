@@ -63,6 +63,14 @@ describe('GateChart', () => {
     expect(Number(fixX)).toBe(Number(lastTick.getAttribute('x')) + 3);
   });
 
+  it('makes room right of the last pass for every fix line past it', () => {
+    const passes = [2, 3, 4].map((n) => pass(n, { unseen: 2, nextNew: 0.5, nextUsd: 1 }));
+    const { container } = render(<GateChart ledger={{ ...ledger(null, passes), fixLandings: [40, 41, 42].map((run) => ({ run, after: 4 })) }} />);
+    const xs = [...container.querySelectorAll('line title')].map((t) => Number(t.parentElement!.getAttribute('x1')));
+    const width = Number(container.querySelector('svg')!.getAttribute('width') ?? container.querySelector('svg')!.getAttribute('viewBox')!.split(' ')[2]);
+    expect(Math.max(...xs)).toBeLessThan(width);
+  });
+
   it('calls out every gate at the pass nearest the pointer, beside its threshold, a tripped one in the secondary accent, and drops it on leaving', () => {
     const passes = [pass(2, { unseen: 2, nextNew: 0.5, nextUsd: 1, nextYield: 1.25 }), pass(3, { unseen: 1, nextNew: 0.3, nextUsd: 1.5, nextYield: 0.5 })];
     const { container } = render(<GateChart ledger={ledger(null, passes)} />);

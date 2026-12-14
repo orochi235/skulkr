@@ -96,6 +96,9 @@ const LO = -2;
 const HI = 4;
 const TICKS = [{ at: -2, text: '¼' }, { at: 0, text: '1' }, { at: 2, text: '4' }, { at: 4, text: '16' }];
 
+/** The room right of the last pass, in px, with no fix line past it. */
+const PAD_R = 4;
+
 /** The first pass a gate has a figure for, where the x axis starts. */
 const FIRST = 2;
 
@@ -148,7 +151,9 @@ export function GateChart({ ledger }: { ledger: SaturationLedger }) {
   if (passes.length < 1) return null;
   const last = Math.max(ledger.passes.at(-1)!.n, FIRST);
   const fixes = fixMarksOf(ledger.fixLandings ?? [], last);
-  const xOf = (n: number) => PAD_L + ((n - FIRST) / Math.max(1, last - FIRST)) * (W - PAD_L - 4);
+  // Room right of the last pass for the fix lines drawn just past it.
+  const padR = Math.max(PAD_R, ...fixes.filter((f) => f.at === last).map((f) => f.nudge * FIX_GAP + 2));
+  const xOf = (n: number) => PAD_L + ((n - FIRST) / Math.max(1, last - FIRST)) * (W - PAD_L - padR);
   const gates = gatesOf(ledger);
   // A gate whose figures are the ratios themselves (a threshold of 1) keeps the axis's words, only in its color.
   const pointed = gates.find((g) => g.key === focused) ?? null;
@@ -158,7 +163,7 @@ export function GateChart({ ledger }: { ledger: SaturationLedger }) {
   // The pass nearest the pointer, as the x axis places passes.
   const passAt = (clientX: number): number | null => {
     const left = svg.current?.getBoundingClientRect().left ?? 0;
-    const n = FIRST + ((clientX - left - PAD_L) / Math.max(1, W - PAD_L - 4)) * Math.max(1, last - FIRST);
+    const n = FIRST + ((clientX - left - PAD_L) / Math.max(1, W - PAD_L - padR)) * Math.max(1, last - FIRST);
     return passes.reduce((best, p) => (Math.abs(p.n - n) < Math.abs(best.n - n) ? p : best)).n;
   };
   const shown = hovered === null ? undefined : passes.find((p) => p.n === hovered);
