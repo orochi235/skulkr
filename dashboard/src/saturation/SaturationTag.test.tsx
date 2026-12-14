@@ -16,4 +16,11 @@ describe('SaturationTag', () => {
     expect(screen.getByTitle(/Saturation/).textContent).toMatch(/^11%/);
     expect(screen.getByRole('img', { name: 'saturated' })).toBeTruthy();
   });
+
+  it('shows a dash where the area has no saturation, or no ledger', () => {
+    renderWithIcons(<SaturationTag ledger={undefined} ledgers={[]} />);
+    const tag = screen.getByTitle(/Saturation/);
+    expect(tag.textContent).toBe('–');
+    expect(tag.hasAttribute('data-empty')).toBe(true);
+  });
 });
