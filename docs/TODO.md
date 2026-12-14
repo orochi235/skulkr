@@ -2,6 +2,11 @@
 
 Open work on skulkr. Each entry says when it closes.
 
+- [ ] (P3) The dashboard's README and a `main.tsx` comment still describe the 2.0.0 pin (2026-12-13, found reading
+  6909233 for weasel's guide, Chapter 58). The README's "weasel" section says the page is pinned to 2.0.0 and calls
+  the round lens, `anchorRect`, `LiveQuantity`, `outline.mask`, `hang`, and `rarityTones`/`toneAt` unreleased, needing
+  the alpo link; the comment above `warmPrograms` says it is absent from 2.0.0. The manifest pins 2.1.0, which
+  carries all of them. Closes when both describe the 2.1.0 pin.
 - [ ] (P3) The Cycles table's highlighted rows restate weasel's `.highlightWeight` (`Cycles.module.css`, 2026-12-11):
   CSS `composes` resolves through `node_modules`, the published `@weasel-js/theme`, not alpo's linked checkout, and
   the module is unreleased (weasel `ec7e787c44`). Weasel versions lockstep, so it ships with weasel's next release
