@@ -44,13 +44,19 @@ export const waitWhilePaused = async (cfg, kind, { say, label, until = () => fal
 
 const USAGE = 'usage: skulkr scour pause [delve|fix]… [--clear]';
 
-/** `skulkr scour pause [delve|fix]… [--clear]`: pauses the kinds named, both when none is, or takes the pause back;
- *  `liveOf(kind)` names the areas a live run of that kind holds. */
+/** `skulkr scour pause [delve|fix]… [--clear]`: pauses the kinds named, or takes the pause back (both kinds when
+ *  `--clear` names none). Named nothing, it pauses nothing and says what is paused: a bare `scour pause` paused both
+ *  queues by mistake (2026-12-15). `liveOf(kind)` names the areas a live run of that kind holds. */
 export const pauseCommand = (cfg, words, args, say, liveOf) => {
   const bad = words.filter((w) => !PAUSE_KINDS.includes(w));
   if (bad.length) throw new Error(`${USAGE}; not ${bad.join(' ')}`);
-  const kinds = words.length ? [...new Set(words)] : PAUSE_KINDS;
   const was = pausesOf(cfg);
+  if (!words.length && !args.clear) {
+    for (const kind of PAUSE_KINDS) say(`${kind}: ${was[kind] ? `paused since ${was[kind]}` : 'not paused'}`);
+    say(`pause one with \`skulkr scour pause ${PAUSE_KINDS.join('|')}\`, both with \`skulkr scour pause ${PAUSE_KINDS.join(' ')}\``);
+    return was;
+  }
+  const kinds = words.length ? [...new Set(words)] : PAUSE_KINDS;
   const now = new Date().toISOString();
   const next = args.clear ? Object.fromEntries(Object.entries(was).filter(([k]) => !kinds.includes(k))) : { ...Object.fromEntries(kinds.map((k) => [k, now])), ...was };
   if (Object.keys(next).length) writeJson(pauseFileOf(cfg), next);

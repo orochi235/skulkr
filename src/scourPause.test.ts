@@ -23,7 +23,9 @@ describe('skulkr scour pause', () => {
     const cfg = cfgIn();
     expect(pause(cfg, ['fix'], false, { fix: ['src'] })).toEqual(['fix: paused; src holds after its current batch, and the drain starts none']);
     expect([isPaused(cfg, 'delve'), isPaused(cfg, 'fix')]).toEqual([false, true]);
-    pause(cfg, []);
+    expect(pause(cfg, [])).toEqual(['delve: not paused', expect.stringMatching(/^fix: paused since /), expect.stringMatching(/^pause one with/)]);
+    expect(Object.keys(pausesOf(cfg))).toEqual(['fix']);
+    pause(cfg, ['delve', 'fix']);
     expect(Object.keys(pausesOf(cfg)).sort()).toEqual(['delve', 'fix']);
     pause(cfg, ['delve'], true);
     expect([isPaused(cfg, 'delve'), isPaused(cfg, 'fix')]).toEqual([false, true]);

@@ -609,8 +609,9 @@ guided fix run ("Guided fix runs") is dropped at once.
 
 ### Pausing
 
-`skulkr scour pause [delve|fix]…` pauses delves, fix runs, or both when neither is named, until `scour pause --clear`
-takes it back (`src/scourPause.mjs`, Mike, 2026-12-13). A live delve holds before its next pass and a fix run before
+`skulkr scour pause delve|fix…` pauses delves, fix runs, or both when both are named, until `scour pause --clear`
+takes it back (both when it names neither); a bare `scour pause` only says what is paused (2026-12-15: it used to pause
+both, and a session pausing by mistake held windease's queues) (`src/scourPause.mjs`, Mike, 2026-12-13). A live delve holds before its next pass and a fix run before
 its next batch, keeping its lease, worktree and place, and goes on from there once the pause clears; a fix run's
 landing, once its batches are done, is not held. Each drain starts nothing while its kind is paused and waits rather
 than ends, and a session's `scour next` answers `pause`. A halt ends a held run at once. Guided runs are not held. The
