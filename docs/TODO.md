@@ -2,6 +2,60 @@
 
 Open work on skulkr. Each entry says when it closes.
 
+### One pathway per decision (audit, 2026-12-14)
+
+Mike: "audit the project in general for things that we do in more than one way instead of being pushed through the
+same code path". Three read-only reviewers reported these; each is a reading of the code, not yet checked by a run, so
+confirm both sites before fixing. Each closes when one definition serves every site named.
+
+- [ ] (P1) Whether a spot defect is closed: `defectStateFor` (`defectState.mjs`) closes a dismissal even after a failed
+  verify and any registry status but open/question; `settleRuledSpots` (`scourSpot.mjs` ~172) wants `run.verified`,
+  counts only registry `fixed`, ignores `moved`. A dismissed D3 reads closed on the page and keeps its delve paused at
+  `stopSeen`. One: `defectStatesOf(...)`.
+- [ ] (P1) A fixer's verdict line read twice: `verdictOf` (`findings.mjs` ~126, rounds) and `verdictIn`
+  (`fixVerdicts.mjs` ~15, scour), with different source tags and order; `(A): not fixed — 1a2b3c4 already fixed it`
+  reads fixed in one, not fixed in the other. `progress.mjs` `hasVerdicts` is a third. One: `verdictIn`.
+- [ ] (P1) Pass, fail, or no verdict for a verify: `verify.mjs` `verdictOf` (exit 0 and no failed file), `preflight.mjs`
+  ~119 (exit alone; parses `verify.exit` itself), `gateRun.mjs` `crashedIn`. Exit 0 with `Test Files 1 failed` passes
+  the preflight, fails the verify. One: `verdictOf`, reading `cfg.gate.failPrefix`.
+- [ ] (P2) A drain judged alive: `liveDrainOf` (`scourCut.mjs` ~47) uses a bare `kill(pid, 0)`; every lease uses
+  `heldAlive` (`lease.mjs`), which also refuses a pid reused after a reboot. The drain file has `at`; use `heldAlive`.
+- [ ] (P2) What sits above a queue's cut: each drain's `above()` filters its own way (fix: still queued; split: split
+  pending; delve: none) and `jams.stalledIn` copies only fix's, so a split parent the delve drain already split reads as
+  a stalled split queue. One exported `aboveCutOf(cfg, kind)`.
+- [ ] (P2) vitest `FAIL` lines parsed twice: `gate.mjs` `failedTestsIn` (needs `.test`/`.spec` and ` > `) and
+  `verify.mjs` `failedTestsIn` (also scripts and whole files); weasel's `scripts/ci-checks.gate.ts` failures miss the
+  gate's list. And test counts: `progress.mjs` `testTally` (first `Tests` line) vs `verify.mjs` `summaryCountsOf`.
+- [ ] (P2) `fleet-fail:` lines: `gate.mjs` `whereOf` vs `preflight.mjs` `testsToRerun` and ~77; and `capstone.mjs` ~28,
+  ~36 hardcode weasel's `^fleet-fail:` rather than `cfg.gate.failPrefix` (a project value outside `config.mjs`).
+- [ ] (P2) The dashboard's delve-queue place, three ways: `subareaMap.ts` `queuePlacesOf` (counts planned areas),
+  `queueCut.ts` `queuePlacesOf` (cut first, skips planned), `UnscouredArea.tsx` `delveQueueText`; with 2 planned, the
+  Delve list's #3 is the map's #5. Serve each area's place from `scour ls --json`.
+- [ ] (P2) Whether an area is delving: `running.does !== 'fix'` (`LedgerDetail`, `SaturationPage`, `BumpButtons`,
+  `groupPick`) vs `=== 'delve'` (`ScourQueue`, `queueCut`); a fold or ingest reads as delving on one, not the other.
+- [ ] (P2) Open, and each state's word and color: Fix (`FixList.tsx` ~32) and `TallyMarks` subtract questions from Open,
+  the Delve list, hero, header and map don't; the unlanded state has five words (the hero's is a second "fixing");
+  "checking" is "verifying" only in `RunRow`; a question is teal, pink, or `--wzl-warning` by place. One table by state.
+- [ ] (P2) A fix run's landing phase read from its log text (`RunRow.tsx` `fixPhaseOf`) though the record has `stage`,
+  which `markLandings` sets only on a landing's leader, never a rider. Serve `stage` for every run.
+- [ ] (P3) Set aside: `l.id === l.area` inline at 12 dashboard sites, `ledger.tally === null` in `LedgerHero`, and
+  `isSetAsideOf`'s copy of the server's name regex. Serve a `setAside` flag.
+- [ ] (P3) Scour's command words: the dispatch in `saturate.mjs`, `RESERVED` (`scourNames.mjs`, lacks `pause`, `why`,
+  `local`, `experiment`), `NOT_JOBS` (`scourExperiment.mjs`), and `QUEUE_KINDS` in both `scourCut.mjs` and
+  `scourQueueWords.mjs`. One table of words.
+- [ ] (P3) `fix-<N>` lease names: the regex at seven sites, each folding a guided group its own way. One
+  `fixRunNumberIn` and an exported `runOfLease`.
+- [ ] (P3) Closing verdicts: `CLOSED_UNFIXED` (`saturation.mjs`), `SETTLED_UNFIXED` (`scourSpot.mjs`), `ENTRY_REASON`
+  (`defectState.mjs`, adds `moved`), `CLOSING_VERDICTS` (`defectCost.mjs`). One set in `fixVerdicts.mjs`.
+- [ ] (P3) A run landed: `stageOf` (`fixRun.mjs`), `scourSpot.mjs` ~159, `fixSpend.mjs` (also wants `finished`),
+  `cycledIn`. One: `run.stage === 'landed'`.
+- [ ] (P3) Copies: filling a ledger's `lines` at six sites (`scourPrice.mjs` ~87 passes no root); `lock` and
+  `halt.json` paths spelled out at ~10 and 3 sites; the findings-section parser in `progress.mjs` and `findings.mjs`;
+  the round task prefix in `night.mjs` ~224 vs `names.jobOf`, and weasel's sweep naming its task by hand; `areasHeld`
+  recomputed in `plan.mjs` and `resume.mjs`; `merge-base --is-ancestor` wrapped five times; night-log lines written
+  as template strings and parsed by hand in `nightLog.mjs`; dashboard plural helpers (three), duration formats on one
+  stat row, and fix-bump eligibility for one area vs a group.
+
 - [ ] (P2) A fix branch whose area retired before it landed is stranded (2026-12-14, windease). Carry retires an
   area whose files a split took (`nuts.trees` → `nuts.trees.7c8dbd0498`), moving its open defects to the receivers,
   but `scour fix <area> --land` and `drive --land` then answer "has no scour ledger", so fix runs 17 and 22's
