@@ -3,7 +3,7 @@ import { setTier } from './tiers.mjs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ledgerOf, writeLedger } from './ledger.mjs';
-import { saturateCommand } from './saturate.mjs';
+import { saturateArgsOf, saturateCommand } from './saturate.mjs';
 import { chao2 } from './saturation.mjs';
 import { fakeRunner, project, scratch } from './scourTestKit.ts';
 
@@ -31,6 +31,20 @@ describe('skulkr saturate', () => {
     expect(report).toContain('Stopped: reached the limit of 5 occasions.');
     expect(report).toMatch(/\|\s+5 \| claude\s+\|\s+5 \|\s+2 \|\s+13 \|\s+8 \|\s+2 \|\s+25\.8 \|\s+12\.8 \|\s+32\.3% \|/);
     expect(existsSync(join(root, '.worktrees/audit-saturate-src'))).toBe(false);
+  });
+
+  it('runs --at-least N rounds whatever the stop gates say, as the delve drain does for an area queued by hand', async () => {
+    const { root, cfg } = project();
+    await saturateCommand(cfg, fakeRunner([['A'], ['B']]), root, ['src', '--max', '2'], () => {});
+    const lines: string[] = [];
+    await saturateCommand(cfg, fakeRunner([['C']]), root, ['src', '--max', '2'], (l) => lines.push(l));
+    expect(ledgerOf(cfg, 'src').occasions).toHaveLength(2);
+    expect(lines.some((l) => /stopped, reached the limit of 2/.test(l))).toBe(true);
+    lines.length = 0;
+    await saturateCommand(cfg, fakeRunner([['C']]), root, ['src', '--max', '2', '--at-least', '1'], (l) => lines.push(l));
+    expect(ledgerOf(cfg, 'src').occasions).toHaveLength(3);
+    expect(lines.some((l) => /stopped, reached the limit of 2/.test(l))).toBe(true);
+    expect(() => saturateArgsOf(cfg, ['src', '--at-least', '0'])).toThrow(/--at-least wants a whole number/);
   });
 
   it("takes this machine's slots under a runner that keeps jobs local, though the config lists no nodes", async () => {

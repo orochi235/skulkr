@@ -368,6 +368,10 @@ weasel cutover.
   - a split's part or carry's receiver whose files changed after its donor's passes reviewed them counting those passes
     as before its code moved, so it delves its minimum again, where it inherited them as passes on its current code when
     the fix run that moved them had not yet moved its donor's ledger (2026-12-14).
+  - a spot defect settled by the same closed state the Scour page shows (`defectState.mjs`), so a dismissal after a failed
+    verify, a move, and any closing registry line release its paused delve too (2026-12-14).
+  - the delve drain starting each area with `--at-least 1`, so an area queued by hand delves once whatever its stop
+    gates and pass limits say (docs/scour.md "Delve queue cut", Mike, 2026-12-14).
   Everything else stays at parity.
 - Never run a real round from here against a project without being asked: a run spends money and fast-forwards
   that project's `main`.

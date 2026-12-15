@@ -55,8 +55,8 @@ export const liveDelveDrainOf = (cfg) => liveDrainOf(cfg, 'delve');
 
 /**
  * `skulkr scour delve drain`, the delve drain: whenever fewer delves than `lanes()` are live, it takes the first area above
- * the cut no scour holds (a guided fix waiting to land holds its areas), leaving a held one in the cut, drops it from the cut and its bump, and starts `skulkr scour delve <area> --sources …`
- * (`delveSourcesFor`); it ends once the
+ * the cut no scour holds (a guided fix waiting to land holds its areas), leaving a held one in the cut, drops it from the cut and its bump, and starts `skulkr scour delve <area> --sources … --at-least 1`
+ * (`delveSourcesFor`), so an area queued by hand delves once whatever its stop gates say; it ends once the
  * cut is empty and its delves are done. With `refill()` false it starts none past its first `lanes()`, so a delve that
  * ends is not replaced, and it ends with its last. A delve that dies before taking its lease puts its area back to be
  * tried again after a poll; a second such death in a row stops the drain.
@@ -86,7 +86,8 @@ export const drainDelveCut = async (cfg, { root, say, lanes = () => lanesOf(cfg)
         delete own[area];
         writeCutSources(cfg, own);
       }
-      const child = spawnScour(cfg, root, ['delve', area, '--sources', sources.join(',')], logOf(area));
+      // Queued by hand, it delves at least once, whatever its gates say (Mike, 2026-12-14).
+      const child = spawnScour(cfg, root, ['delve', area, '--sources', sources.join(','), '--at-least', '1'], logOf(area));
       say(`delve cut: started ${area} on ${sources.join(', ')} (pid ${child.pid}, ${live + 1} of ${lanes()} at once); log ${logOf(area)}`);
       return child;
     },
