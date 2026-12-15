@@ -2,6 +2,18 @@
 
 Open work on skulkr. Each entry says when it closes.
 
+### Landings and drags (2026-12-15)
+
+- [ ] weasel's `DragGhost` (or `ItemList`'s `GhostRows`) should draw rows in the dragged list's own row metrics
+  (`--wzl-control-h`, font size, line height), not the theme root's: skulkr's queues set them by hand on any
+  `[inert]:has(.scope)` (`ScourQueue.module.css`, 17ed80a). Closes when weasel ships it and that rule goes.
+- [ ] Conflict repairs in windease's combined landing (fix 174, 2026-12-15 05:19) failed verify on 132 of 180 and 120 of
+  172 test files, though they committed nothing: a broken tree or runner rather than a bad resolution? Read
+  `fix-174/jobs/` repair-conflict logs. Closes on a diagnosis, fixed or filed.
+- [ ] A gate failure no branch is blamed for (an e2e test: `e2e/workspace.spec.ts:318`, run 173's focus change) sends a
+  train's riders to land one at a time, a gate each. Bisect the riders instead (half the batch, then half again)?
+  Closes on a decision with Mike.
+
 ### One pathway per decision (audit, 2026-12-14)
 
 Mike: "audit the project in general for things that we do in more than one way instead of being pushed through the
