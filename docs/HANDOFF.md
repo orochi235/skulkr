@@ -83,6 +83,14 @@ Done and committed on `main` (each verified on the fleet: typecheck plus the tou
   weasel unchanged. 173 landed meanwhile (beae6454, green on its rebuilt batch). The 174 train went red on two
   `e2e/workspace.spec.ts` seam tests (r2 log); its riders 175, 176, 177, 179 land alone on the old code. 174
   relaunched on the new code at ~00:50 (log: `/private/tmp/claude-501/s/510999104123/scratchpad/land3-174.log`).
+- 70ba5e9: Mike (~05:50) on focus stopping after one pass (stopSeen on D21, closed by run 16 at pass 3 but sighted 10
+  times since on related, different announcer bugs), asked "which would you choose?", then "ok, split them off" and "do
+  your recommendation in full": a finding on code holding a defect's landed fix is a new defect with `recurs`, never a
+  sighting (`src/scourFixedHere.mjs`, `matchOf`'s `fixed`); `scour unsight [areas…] [--dry]` took the old ones out of
+  the counts: windease 557, blits 353, weasel 136 sightings (focus: unseen 54 → 72, next-new 23% → 33%). Handoff step 3
+  is this. **Left:** 7 windease ledgers held during the run (stories.*, store_3 …) and 2 delves started on the old
+  code (core.tear-testkit, core.split-snapshot): run `skulkr scour unsight` in each tenant again once they are free.
+- Step 0 done: 173 through 186 all landed (174 at 0837f22383 after its relaunch); 187+ are the guided session's.
 
 Mike's later asks this session, word for word (2026-12-15, EST): ~00:14 "merge all of the pending fixes in windease into
 a single batch. this is fucking retarded"; ~00:25 "drag ghosts when i drag a range select in the delve queue are bigger
@@ -105,7 +113,7 @@ Next, in order:
    `{area, id}`). Then sweep the page for every other place a donor's or run's whole figure stands for an area's share.
 2. Decide with Mike whether to move the 38 stale ledgers now (each `moveForMissingFix`, skipping any a live scour
    holds: throttle was held by the windease delve drain at ~23:50) rather than waiting for their delves.
-3. **Separate finding, unfixed:** closed defects re-sighted at review commits that *contain* their fix: weasel 126,
+3. **Done in 70ba5e9 (see above):** closed defects re-sighted at review commits that *contain* their fix: weasel 126,
    blits 395, windease 523 sightings (e.g. windease `dnd_2` D2: fixed by runs 39, 63, 136, 155/164 and re-found after
    each). Either partial fixes or the matcher folding a similar new finding onto a closed defect; either way it skews
    Chao2. Diagnose before fixing; file it in TODO if not done now.
