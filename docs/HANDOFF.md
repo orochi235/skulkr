@@ -10,6 +10,30 @@ On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. **First, from `~/sr
 Commit each verified change on `main` without asking (Mike, 2026-11-27). Other sessions (skulkr-ba, skulkr-af) work
 in this checkout: stage by file, never a directory.
 
+## One pathway per decision: audit filed, fixes next (2026-12-14, late)
+
+Mike, word for word (2026-12-14 ~23:45 EST): "we need to audit the project in general for things that we do in more
+than one way instead of being pushed through the same code path" — then "skulkr, i mean". The term for it is single
+source of truth.
+
+Done: three read-only reviewers audited scour, the rounds pipeline, and the dashboard; their findings are filed,
+unverified, in `docs/TODO.md` under "One pathway per decision (audit, 2026-12-14)" (738f0b7). **Next: work them P1
+first.** For each, read both sites to confirm, make one definition every site uses, test (one file here; two or more
+via `onto do --kind test`), commit, and retire the entry. A finding that turns out wrong gets cut with a line why.
+
+Same evening, committed and tested: queue commands unified as `scour <delve|fix|split> run|ls|drain`, `fix add|drop`,
+verb-first accepted, old forms aliased with a notice (84b3f48; Mike picked kind-first with the swapped order allowed);
+delve queue judging inherited passes as the delve does (eabd6e5); a split's or carry's inherited passes counted as
+before a move where the receiver's files changed since (55ba6af; windease's throttle and snapshot ledgers repaired to
+`carried.after: 3` with that same `carriedAtOf`); Cycles cut at the split that made an area (402355d); the live delve
+stat labeled `repeats`, count only (6c9dd2d). The windease delve drain (pid 93235, started 22:40) runs the fixed drain
+code; the dashboard dev server may need a restart to send the new queue command forms.
+
+Shared checkout: other sessions' uncommitted edits sit in README.md, bin/skulkr.mjs, docs/scour.md, src/saturate.mjs,
+src/scourGuide*.mjs, dashboard SaturationPage*. To commit your own change to one of those, write it to the index
+blob and the worktree alike (`git show :<path>`, edit, `git hash-object -w`, `git update-index --cacheinfo`) or
+`git apply --cached` your hunk alone.
+
 ## Defects follow files, fix-run pruning, pause badge, scoped rename (2026-12-14), committed
 
 Mike's asks, word for word; each is built, committed and tested:
