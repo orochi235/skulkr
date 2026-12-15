@@ -59,7 +59,7 @@ describe('spot fixes', () => {
 describe("a carried area's cycles", () => {
   it("counts only its own share of the donor's delves and fix runs, its own rows whole", () => {
     const delve = row({ ledger: 'snap', area: 'snap', from: 1, to: 3, found: 30 });
-    const fix = row({ kind: 'fix', ledger: null, areas: ['snap'], run: 14, usd: 24, tally: { closed: 24, landing: 0, fixed: 0, fixing: 0, question: 0, open: 0 } });
+    const fix = row({ kind: 'fix', ledger: null, areas: ['snap'], run: 14, usd: 24, tally: { closed: 24, landing: 0, fixed: 0, fixing: 0, question: 0, open: 0, closedBy: {} } });
     const share = {
       defects: [
         { id: 'D1', carried: { area: 'snap', id: 'D4', firstSeen: 2 } },
