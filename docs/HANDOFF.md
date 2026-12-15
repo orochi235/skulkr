@@ -60,6 +60,13 @@ Done and committed on `main` (each verified on the fleet: typecheck plus the tou
   delve drain ran split and carry scans (25–65 s) before every start; `drainCut` now takes `prepare`, awaited once per
   burst of starts. Restarted windease's drain on it (its cut was empty by then; 3 delves live; the 46 queued are below
   the cut, which by design nothing takes).
+- The combined train (174 + 172, 173, 175, 176, 177) went red at 05:24 on one e2e test, `e2e/workspace.spec.ts:318`
+  (arrow keys across roots), blamed on no branch; almost surely 173 (focus: `src/focus/resolve.cross-root…`). Relaunched
+  174, 175, 176, and 177 as a second train (`land2-*.log` in this session's scratchpad), 173 left to land alone. 172 landed
+  alone at 05:3x. Check `skulkr scour drive ls --tenant windease`; 173 will likely go red and need its focus change fixed.
+- 8b80838: Cycles counts an inherited cycle's New, Fixed and fix Spent as the area's own share (throttle's run 14: 9/9,
+  was 24/24); `carried.firstSeen` served. Handoff step 1's sweep beyond Cycles is still open.
+- 17ed80a: a dragged queue row's ghost sized as its row (28 → 23.2 px, measured headless against the live dashboard).
 - 02e793a: a bare `scour pause` prints what is paused rather than pausing both queues (a session did so by mistake).
 
 Next, in order:
