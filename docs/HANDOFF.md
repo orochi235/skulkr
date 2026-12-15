@@ -91,6 +91,14 @@ Done and committed on `main` (each verified on the fleet: typecheck plus the tou
   is this. **Left:** 7 windease ledgers held during the run (stories.*, store_3 …) and 2 delves started on the old
   code (core.tear-testkit, core.split-snapshot): run `skulkr scour unsight` in each tenant again once they are free.
 - Step 0 done: 173 through 186 all landed (174 at 0837f22383 after its relaunch); 187+ are the guided session's.
+- Next session (2026-12-15 ~06:00), each verified on the fleet and its TODO entry retired:
+  - 215eb46: step 5 done, rounds' `verdictOf` reads `verdictIn`; exactly the 125 measured verdicts moved, CLAUDE.md parity line.
+  - 37cd1ad: step 4's P1 done, `gateVerdictOf` (verify.mjs): the preflight passes as a verify does, and its no-verdict
+    test and the gate's crash rerun share one `crashed` (null without a `failPrefix`); README "Preflight", parity line.
+  - 7736b9f: `liveDrainOf` judges by `heldAlive`. 5cc7f5f: `aboveCutOf` (`src/scourAbove.mjs`) for every drain and
+    `jams`. 3d51480: the dashboard's `delvingOf` (`=== 'delve'`; groupPick's any-holder check kept).
+  - The dashboard's fleet typecheck has 46 errors at the parent commit too (old weasel dists on the node), and
+    `SaturationPage.test.tsx` fails to import there (`pref.ramp`); it passes here.
 
 Mike's later asks this session, word for word (2026-12-15, EST): ~00:14 "merge all of the pending fixes in windease into
 a single batch. this is fucking retarded"; ~00:25 "drag ghosts when i drag a range select in the delve queue are bigger
@@ -117,10 +125,11 @@ Next, in order:
    blits 395, windease 523 sightings (e.g. windease `dnd_2` D2: fixed by runs 39, 63, 136, 155/164 and re-found after
    each). Either partial fixes or the matcher folding a similar new finding onto a closed defect; either way it skews
    Chao2. Diagnose before fixing; file it in TODO if not done now.
-5. Unify the verdict readers: rounds' `verdictOf` (`findings.mjs` ~126) reads through `verdictIn`, its default `not
+5. (Done, 215eb46.) Unify the verdict readers: rounds' `verdictOf` (`findings.mjs` ~126) reads through `verdictIn`, its default `not
    fixed` kept; check `itemOf`'s claim/note split and `fixTallyOf` still read weasel's reports (rerun the comparison over
    `~/src/weasel/.skulkr/round-*/*/fix.md`: only the 125 measured changes), add the CLAUDE.md parity line, retire the entry.
-4. Continue the audit: next P1 "pass, fail, or no verdict for a verify" (`verify.mjs` `verdictOf` vs `preflight.mjs`
+4. Continue the audit (P1s done; next the P2s left: vitest `FAIL` parsing, `fleet-fail:` hardcoded in `capstone.mjs`, the
+   dashboard's delve-queue place). Was: next P1 "pass, fail, or no verdict for a verify" (`verify.mjs` `verdictOf` vs `preflight.mjs`
    ~119 `runPreflight`'s `ok`, exit alone, vs `gateRun.mjs` `crashedIn`). Was reading it when the throttle report came.
 
 Scratch scripts (may be cleared): `/private/tmp/claude-501/s/152679587131/scratchpad/stale-now.mjs` (ledgers whose
