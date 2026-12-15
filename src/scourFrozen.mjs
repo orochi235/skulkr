@@ -3,7 +3,7 @@ import { addWorktree, gitIn, removeWorktree } from './batch.mjs';
 import { loggingSay } from './delveLive.mjs';
 import { freezeCommitOf, requireSameCommit, reviewCommitOf, withLedgerHeld } from './ledger.mjs';
 import { ledgerLinesOf } from './scourLines.mjs';
-import { moveForMissingFix } from './scourMove.mjs';
+import { moveForMissingFix, moveToMain } from './scourMove.mjs';
 import { startScourLedger } from './scourSplit.mjs';
 import { onStopSignal, pruneJobs } from './scourTeardown.mjs';
 
@@ -12,8 +12,9 @@ export const pad = (n) => String(n).padStart(2, '0');
 
 /**
  * The area's ledger and a frozen worktree of its commit, held by this process alone, then `work` run with them; the
- * worktree and the hold are let go however it ends, a stop signal included (`scourTeardown.mjs`). An existing ledger resumes at its own commit, wherever `main` has
- * gone since, unless `at` names another commit, which is refused unless `acceptOther`; with `fresh`, it is moved aside to `<area>.<commit>`.
+ * worktree and the hold are let go however it ends, a stop signal included (`scourTeardown.mjs`). An existing ledger's delve
+ * moves it to `main`'s tip first (`moveToMain`); a fold resumes at the commit it reviews. `at` naming another commit
+ * than the ledger's is refused unless `acceptOther`; with `fresh`, the ledger is moved aside to `<area>.<commit>`.
  * A new ledger freezes at `at`, else `main`'s tip. `about` goes on the hold's lease, and `work`'s `say` also writes the
  * ledger's `scour.log`.
  */
@@ -27,8 +28,13 @@ export const withFrozen = async (cfg, root, id, { fresh, at, acceptOther, about,
     const commit = wanted ?? freezeCommitOf(cfg, root);
     ledger = await startScourLedger(cfg, root, id, commit, `${id}'s first ${about?.does ?? 'pass'}`);
   }
-  // A ledger reviewing code a landed fix of its own defects is missing from moves to `main` first (`moveForMissingFix`).
-  if (held && wanted === undefined) ledger = moveForMissingFix(cfg, root, id, logged) ?? ledger;
+  // A ledger reviewing code a landed fix of its own defects is missing from moves to `main` first (`moveForMissingFix`),
+  // restarting its pass limits as the landing would have; any other drift of `main` since its passes moves it too
+  // (`moveToMain`), so a delve always reviews `main`'s tip.
+  if (held && wanted === undefined) {
+    ledger = moveForMissingFix(cfg, root, id, logged) ?? ledger;
+    if (about?.does === 'delve') ledger = moveToMain(cfg, root, id, logged) ?? ledger;
+  }
   if (ledger.lines === undefined) ledger = { ...ledger, lines: ledgerLinesOf(cfg, root, ledger, id) };
   const commit = reviewCommitOf(ledger);
   pruneJobs(cfg, id);

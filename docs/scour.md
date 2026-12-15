@@ -12,7 +12,7 @@ It is for whoever builds the stages, and for deciding what each one owes the nex
 
 ## Why stages
 
-A round reviews an area twice and estimates what is left. Saturation reviews one area at one frozen commit until
+A round reviews an area twice and estimates what is left. Saturation reviews one area, at `main`'s tip as each delve starts, until
 further reviews stop finding new defects. That gives a near-complete list of what the area holds, and a total to test
 the rounds' estimates against. Today the whole thing is one command, and its defects stop at the ledger: nothing
 checks them against the current code, and nothing fixes them.
@@ -54,8 +54,23 @@ matcher gets such defects in a list apart, told never to sight one: a finding th
 third pass, took ten later findings in as sightings, on related but different bugs in `announcer.ts`: none opened, no
 fixer saw them, Chao2 read them as recaptures, and the `stopSeen` gate kept pausing focus for a spot fix of a defect
 already closed. `skulkr scour unsight [areas…] [--dry]` takes the sightings made that way out of the counts, each kept on
-its defect's `late`, set-aside ledgers too. A sighting on code without the fix (a stale ledger, a pass before the
-landing) still counts.
+its defect's `late`, set-aside ledgers too. A sighting on code without the fix (a pass before the landing) still
+counts. A defect ruled `fixed --in <sha>` (a hand fix, or any fix that reached `main` by another path) is fixed in the
+code a pass reviews where that commit holds the sha, as a landed fix run's is (Mike, 2026-12-15).
+
+### Following `main`
+
+Scour runs over a live code base (Mike, 2026-12-15: "this is supposed to be running over a live code base and
+accounting for drift in whatever way it can"). Each delve first moves its area's ledger to `main`'s tip (`moveToMain`,
+`src/scourMove.mjs`), the `main` branch, not the checkout's `HEAD`, recording the move in the ledger's `drifts` with
+`kept`, the share of the area's lines at the tip unchanged since the commit its passes last read. A drift discards no
+pass: Chao2 counts every pass, as after any move. Toward the stop rule's pass limits (`minPasses`, `max`), each pass
+counts as the share of the code it read still standing, the product of every later drift's `kept`, and the sum rounds
+down; inherited passes are weighed by every drift of the receiver's own. A landed fix run's or spot fix's move still
+restarts those limits outright ("Landing", "Spot fixes"). Before this, a ledger resumed at the commit it froze at
+until a fix run or spot fix moved it, so a hand fix, another area's fix, or any other change never reached its
+passes: of weasel's `fixed --in` rulings whose first sighting could be placed, 40 of 168 were found on code from
+before a fix `main` already held.
 
 ### Spot fixes
 
@@ -829,7 +844,7 @@ it, so rounds, which read the partition alone, are untouched.
 - The workflow is called **scour**: it both searches an area thoroughly and scrubs it clean. `skulkr scour` is the
   command, `saturate` and `sat` its aliases; "saturated" still names the stop rule's condition (2026-11-25).
 - Scour runs as stages that each run on their own: delve, fold, triage, fix (2026-11-25; first drafted as scan and sort).
-- The search stage is **delve**: review after review over one frozen commit, digging until the stop rule holds;
+- The search stage is **delve**: review after review over `main` as it stands, digging until the stop rule holds;
   `skulkr scour delve <area>`, so the command never says "scour scan" (2026-11-25; first named trawl).
 - **ask** is agents reviewing other agents' work: a fixer's `question` verdicts and declined defects go to a
   reviewing agent, not a person. Anything that needs a person is pulled out of the pipeline and logged (2026-11-25).

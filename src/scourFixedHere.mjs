@@ -1,29 +1,39 @@
 /**
  * Which of a ledger's defects are fixed in the code a pass reviews (docs/scour.md "Fixed in the code reviewed"): closed
- * by a fix run whose landing that commit holds. A finding there that reads like one is a new defect, never a sighting
+ * by a fix run whose landing that commit holds, or ruled fixed in a commit it holds. A finding there that reads like one is a new defect, never a sighting
  * of it (Mike, 2026-12-15: windease's focus D21, fixed by run 16, folded ten later findings in and so hid them).
  */
 import { gitIn } from './batch.mjs';
 import { defectStatesOf } from './defectState.mjs';
 import { runNumbered } from './fixRun.mjs';
 import { reviewCommitOf } from './ledger.mjs';
+import { rulingsOn, rulingsUnder } from './scourRulings.mjs';
 import { holds, landedShaOf } from './scourCycles.mjs';
 import { fixRunsIn } from './scourFixStatus.mjs';
 
-/** Each defect of `ledger` closed by a landed fix run whose landing commit `at` holds, `Map<id, run>`, over `runs`
- *  (`fixRunsIn`'s); `held` caches whether `at` holds each run's landing across calls. */
-export const fixedAtOf = (root, ledger, runs, at = reviewCommitOf(ledger), held = new Map()) => {
+/** Each defect of `ledger` fixed in commit `at`, `Map<id, run | sha>`: closed by a landed fix run (`runs`, `fixRunsIn`'s)
+ *  whose landing `at` holds, its run's number, or by a `fixed` ruling (`rulings`, `rulingsUnder`'s) whose `in` commit
+ *  `at` holds, that commit: a hand fix, or a fix by any other path to `main` (Mike, 2026-12-15). `held` caches whether
+ *  `at` holds each landing across calls. */
+export const fixedAtOf = (root, ledger, runs, at = reviewCommitOf(ledger), held = new Map(), rulings = []) => {
   const git = gitIn(root);
   const own = new Set(ledger.defects.map((d) => d.id));
+  const ruled = rulingsOn(ledger, rulings);
   const out = new Map();
-  for (const [id, s] of defectStatesOf(ledger, runs)) {
-    if (!own.has(id) || s.state !== 'closed' || s.reason !== 'landed' || s.run === null) continue;
-    const key = `${s.run}@${at}`;
-    if (!held.has(key)) {
-      const sha = landedShaOf(runNumbered(runs, s.run)?.record?.landing);
-      held.set(key, Boolean(sha) && holds(git, at, sha));
+  const holdsOnce = (key, sha) => {
+    if (!held.has(key)) held.set(key, Boolean(sha) && holds(git, at, sha));
+    return held.get(key);
+  };
+  for (const [id, s] of defectStatesOf(ledger, runs, rulings)) {
+    if (!own.has(id) || s.state !== 'closed') continue;
+    if (s.reason === 'landed' && s.run !== null) {
+      if (holdsOnce(`${s.run}@${at}`, landedShaOf(runNumbered(runs, s.run)?.record?.landing))) out.set(id, s.run);
+    } else if (s.reason === 'ruled fixed' && ruled[id]?.in) {
+      const sha = ruled[id].in;
+      let full = null;
+      try { full = git('rev-parse', '--verify', '--quiet', `${sha}^{commit}`); } catch { /* not a commit here */ }
+      if (holdsOnce(`${sha}@${at}`, full)) out.set(id, sha);
     }
-    if (held.get(key)) out.set(id, s.run);
   }
   return out;
 };
@@ -31,12 +41,13 @@ export const fixedAtOf = (root, ledger, runs, at = reviewCommitOf(ledger), held 
 /** {@link fixedAtOf} for the commit `ledger` reviews now, under `root` (else `cfg.root`); empty with neither. */
 export const fixedHereOf = (cfg, root, ledger) => {
   const at = root ?? cfg.root;
-  return at ? fixedAtOf(at, ledger, fixRunsIn(cfg)) : new Map();
+  return at ? fixedAtOf(at, ledger, fixRunsIn(cfg), reviewCommitOf(ledger), new Map(), rulingsUnder(cfg, cfg.root ?? at)) : new Map();
 };
 
-/** The commit occasion `n` of `ledger` reviewed: its first commit, moved by each spot fix or fix-run move before it. */
+/** The commit occasion `n` of `ledger` reviewed: its first commit, moved by each spot fix, fix-run move or drift to
+ *  `main` (`moveToMain`) before it. */
 export const occasionCommitOf = (ledger, n) => {
-  const moves = [...(ledger.spotFixes ?? []), ...(ledger.fixMoves ?? [])].filter((m) => m.to && m.after < n).sort((a, b) => a.after - b.after);
+  const moves = [...(ledger.spotFixes ?? []), ...(ledger.fixMoves ?? []), ...(ledger.drifts ?? [])].filter((m) => m.to && m.after < n).sort((a, b) => a.after - b.after);
   return moves.at(-1)?.to ?? ledger.commit;
 };
 
@@ -44,11 +55,11 @@ export const occasionCommitOf = (ledger, n) => {
  * Each sighting of `ledger` on code that held its defect's landed fix, `[{ id, n, run }]`: sightings the matcher made
  * before it was told which defects the reviewed code has fixed, which `scour unsight` takes out of the counts.
  */
-export const lateSightingsOf = (root, ledger, runs) => {
+export const lateSightingsOf = (root, ledger, runs, rulings = []) => {
   const held = new Map();
   const byCommit = new Map();
   const fixedAt = (at) => {
-    if (!byCommit.has(at)) byCommit.set(at, fixedAtOf(root, ledger, runs, at, held));
+    if (!byCommit.has(at)) byCommit.set(at, fixedAtOf(root, ledger, runs, at, held, rulings));
     return byCommit.get(at);
   };
   const out = [];

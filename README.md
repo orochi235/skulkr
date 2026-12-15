@@ -601,7 +601,7 @@ Running one reviewer of each pair on each agent, `agent: { review: … }` aside,
 ## Scour
 
 A round's two reviews estimate what an area holds from one overlap. `skulkr scour` (aliases `saturate`, `sat`) asks the
-question harder for one area: blind reviews of it, again and again, at one frozen commit with no fixes between them,
+question harder for one area: blind reviews of it, again and again, each delve's at `main`'s tip (docs/scour.md "Following `main`"),
 until capture–recapture says further reviews would find little new; then it fixes what they found. Nothing it records
 feeds a round's history, calibration or queue; its landed defects and their fixes reach the registry ("The defect
 registry"). `docs/scour.md` holds the fix stage's design and detail.
@@ -615,7 +615,7 @@ registry"). `docs/scour.md` holds the fix stage's design and detail.
 
 | Stage | What happens | Kept in |
 |---|---|---|
-| delve | One blind review of the area per source in `--sources` (`saturate.sources`, `codex`), at the ledger's frozen commit | `<state>/scour/<area>/reviews/` |
+| delve | One blind review of the area per source in `--sources` (`saturate.sources`, `codex`), at `main`'s tip, where the delve moves the ledger first | `<state>/scour/<area>/reviews/` |
 | fold | The **ledger matcher** says which of a review's findings are defects the ledger holds and which are new | the ledger's `occasions` and `defects` |
 | stop rule | After each pass: the estimates and the next defect's price against their limits, `--max`, `--usd` | the stop reason on `ls`, the report |
 | spot fix | A delve that has found one defect `saturate.stopSeen` times (5) pauses, even before `minPasses`, and that defect alone is fixed, by a fix run or by hand; the area can then delve again | the ledger's `spotFixes` |

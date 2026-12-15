@@ -389,6 +389,12 @@ weasel cutover.
     tallies with them (Mike: "i don't care", 2026-12-15).
   - the preflight passing as a verify does, exit 0 with no test file counted failed, rather than on exit alone
     (`gateVerdictOf`, 2026-12-15); the gate's rerun after a run naming no failure unchanged.
+  - each delve reviewing `main`'s tip, its ledger moved there first and the move kept in `drifts` with the share of the
+    area's lines unchanged (`kept`), each earlier pass counting toward the stop rule's pass limits by the share of the
+    code it read still standing; and a defect ruled `fixed --in <sha>` fixed in the code a pass reviews where that commit
+    holds the sha, so the matcher never sights it there and `scour unsight` takes such sightings out (docs/scour.md
+    "Following `main`", Mike, 2026-12-15: 40 of weasel's 168 placeable `fixed --in` defects were found on code from
+    before their fix).
   Everything else stays at parity.
 - Never run a real round from here against a project without being asked: a run spends money and fast-forwards
   that project's `main`.

@@ -70,4 +70,12 @@ describe('against a landed fix run', () => {
     expect(ledgerOf(p.cfg, 'src').defects[0]).toMatchObject({ sightings: [1, 2], sources: { codex: [1, 2] }, late: [3] });
     expect(unsightIn(p.cfg, p.root).changed).toEqual([]);
   });
+
+  it('names a defect ruled fixed in a commit the reviewed code holds, as a hand fix', () => {
+    const p = landed();
+    const ledger = ledgerOf(p.cfg, 'src');
+    const rulings = [{ area: 'src', commit: p.reviewed, id: 'D2', ruling: 'fixed', in: p.tip.slice(0, 10), date: new Date().toISOString() }];
+    expect([...fixedAtOf(p.root, ledger, fixRunsIn(p.cfg), p.tip, new Map(), rulings)]).toEqual([['D1', 9], ['D2', p.tip.slice(0, 10)]]);
+    expect([...fixedAtOf(p.root, ledger, fixRunsIn(p.cfg), p.reviewed, new Map(), rulings)]).toEqual([]);
+  });
 });

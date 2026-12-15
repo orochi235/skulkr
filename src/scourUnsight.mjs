@@ -12,6 +12,7 @@ import { takeLease } from './lease.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
 import { fixRunsIn } from './scourFixStatus.mjs';
 import { lateSightingsOf, withoutLate } from './scourFixedHere.mjs';
+import { rulingsUnder } from './scourRulings.mjs';
 
 /** The ledger directories under the state directory, set-aside ones included, or `ids` alone. */
 const ledgerDirsOf = (cfg, ids) => {
@@ -24,11 +25,12 @@ const ledgerDirsOf = (cfg, ids) => {
 /** Answers `{ changed: [{ id, sightings, defects }], skipped: [{ id, why }] }`; writes nothing with `dry`. */
 export const unsightIn = (cfg, root, ids = [], { dry = false } = {}) => {
   const runs = fixRunsIn(cfg);
+  const rulings = rulingsUnder(cfg, root);
   const changed = [];
   const skipped = [];
   for (const id of ledgerDirsOf(cfg, ids)) {
     const ledger = ledgerOf(cfg, id);
-    const late = lateSightingsOf(root, ledger, runs);
+    const late = lateSightingsOf(root, ledger, runs, rulings);
     if (!late.length) continue;
     const row = { id, sightings: late.length, defects: new Set(late.map((s) => s.id)).size };
     if (dry) { changed.push(row); continue; }
@@ -37,7 +39,7 @@ export const unsightIn = (cfg, root, ids = [], { dry = false } = {}) => {
     try {
       // Read again under the lease: a pass may have folded in meanwhile.
       const now = ledgerOf(cfg, id);
-      writeJson(join(ledgerDirOf(cfg, id), 'ledger.json'), withoutLate(now, lateSightingsOf(root, now, runs)), 1);
+      writeJson(join(ledgerDirOf(cfg, id), 'ledger.json'), withoutLate(now, lateSightingsOf(root, now, runs, rulings)), 1);
       changed.push(row);
     } finally {
       release();

@@ -5,6 +5,7 @@
  */
 import { gitIn } from './batch.mjs';
 import { freezeCommitOf, ledgerOf, reviewCommitOf, writeLedger } from './ledger.mjs';
+import { linesByFileAt } from './scourLines.mjs';
 import { changedIn } from './scourSpot.mjs';
 import { defectStatesOf } from './defectState.mjs';
 import { runNumbered } from './fixRun.mjs';
@@ -66,4 +67,42 @@ export const moveForMissingFix = (cfg, root, id, say, runs = fixRunsIn(cfg)) => 
   if (run === null) return null;
   say(`ledger: ${id} reviews ${reviewCommitOf(ledger).slice(0, 10)}, without fix run ${run}'s landing`);
   return moveLedgerAfterFix(cfg, root, id, run, say);
+};
+
+/** The share of `files`' lines at `to` that stand unchanged since `from`, by `git diff --numstat`: the lines at `from`
+ *  less those deleted, over the lines at `to`; 1 where nothing changed, 0 where the files hold no lines at `to`. */
+export const keptShareOf = (root, from, to, files) => {
+  if (!files.length || !changedIn(gitIn(root), from, to, files)) return 1;
+  const before = [...linesByFileAt(root, from, files).values()].reduce((a, b) => a + b, 0);
+  let added = 0;
+  let deleted = 0;
+  for (const line of gitIn(root)('diff', '--numstat', from, to, '--', ...files).split('\n')) {
+    const [a, d] = line.split('\t');
+    if (/^\d+$/.test(a)) added += Number(a);
+    if (/^\d+$/.test(d)) deleted += Number(d);
+  }
+  const after = before - deleted + added;
+  return after > 0 ? Math.max(0, Math.min(1, (before - deleted) / after)) : 0;
+};
+
+/**
+ * Moves area `id`'s ledger to `main`'s tip before a delve, wherever `main` has gone since the commit its passes review
+ * (Mike, 2026-12-15: scour runs over a live code base, never a frozen one). The move is recorded in `drifts`, with
+ * `kept`, the share of the area's lines its earlier passes still read (`keptShareOf`): a drift discards no pass, but
+ * weighs each toward the stop rule's pass limits by what of the code it read is still there (`passesSinceMoveOf`).
+ * A landed fix run's move (`moveLedgerAfterFix`) still restarts those limits. Answers the ledger written, or null where
+ * it already reviews `main`'s tip.
+ */
+export const moveToMain = (cfg, root, id, say) => {
+  const ledger = ledgerOf(cfg, id);
+  if (!ledger?.occasions) return null;
+  const from = reviewCommitOf(ledger);
+  const to = freezeCommitOf(cfg, root);
+  if (to === from) return null;
+  const after = Math.max(0, ...ledger.occasions.map((o) => o.n));
+  const kept = keptShareOf(root, from, to, ledger.files);
+  const next = { ...ledger, reviewAt: to, drifts: [...(ledger.drifts ?? []), { after, from, to, kept: Math.round(kept * 1000) / 1000 }] };
+  writeLedger(cfg, next);
+  say(`ledger: ${id} moves to ${cfg.git.main} at ${to.slice(0, 10)}${kept < 1 ? `; ${Math.round((1 - kept) * 100)}% of its lines changed since its passes read them` : ''}`);
+  return next;
 };

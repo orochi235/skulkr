@@ -77,14 +77,20 @@ export const withCurrentPasses = (ledger) => {
   return after > 0 ? { ...all, occasions: all.occasions.filter((o) => o.n > after) } : all;
 };
 
-/** The passes the stop rule's pass limits count: `ledger`'s own since its code last moved, and while it has not moved,
+/** The share of the code pass `n` of `ledger` read that `main`'s tip, where its last delve moved it, still holds: the
+ *  product of each later drift's `kept` (`moveToMain`, `scourMove.mjs`); 1 with none. */
+export const keptSinceOf = (ledger, n) => (ledger.drifts ?? []).filter((d) => d.after >= n).reduce((share, d) => share * (d.kept ?? 1), 1);
+
+/** The passes the stop rule's pass limits count, each weighed by the share of the code it read still standing
+ *  (`keptSinceOf`, Mike, 2026-12-15) and the sum rounded down: `ledger`'s own since its code last moved, and while it has not moved,
  *  the passes it inherited from its parent or main donor since that one's code last moved (`carried.after`), so a
  *  split's part or a carry's fresh receiver is as far along as its parent (Mike, 2026-12-07). */
 const passesSinceMoveOf = (ledger, after) => {
-  const own = ledger.occasions.filter((o) => o.n > after).length;
+  const own = ledger.occasions.filter((o) => o.n > after).reduce((sum, o) => sum + keptSinceOf(ledger, o.n), 0);
   const carried = ledger.carried;
-  if (after > 0 || !carried?.occasions?.length) return own;
-  return own + carried.occasions.filter((o) => o.n > (carried.after ?? 0)).length;
+  // Inherited passes read the code before every drift of the receiver's own.
+  const inherited = after > 0 || !carried?.occasions?.length ? 0 : carried.occasions.filter((o) => o.n > (carried.after ?? 0)).length * keptSinceOf(ledger, 0);
+  return Math.floor(own + inherited + 1e-9);
 };
 
 /** Chao2 over every pass `ledger` has had, inherited ones included: a move of its code discards none (Mike,

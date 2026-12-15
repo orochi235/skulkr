@@ -3,7 +3,8 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ledgerOf, reviewCommitOf, writeLedger } from './ledger.mjs';
 import { landedShaOf } from './scourCycles.mjs';
-import { carriedAtOf, moveForMissingFix } from './scourMove.mjs';
+import { carriedAtOf, keptShareOf, moveForMissingFix, moveToMain } from './scourMove.mjs';
+import { estimateOf } from './saturation.mjs';
 import { project } from './scourTestKit.ts';
 
 describe('carriedAtOf', () => {
@@ -68,5 +69,29 @@ describe('moveForMissingFix', () => {
     expect(landedShaOf('main merged the batch at 37a90b783e, since main moved during the landing')).toBe('37a90b783e');
     expect(landedShaOf('main merged e7e2699dc1 by hand (backfilled)')).toBe('e7e2699dc1');
     expect(landedShaOf('not fast-forwarded: main moved')).toBeNull();
+  });
+});
+
+describe('moveToMain', () => {
+  it("moves a ledger to main's tip, weighing its passes by the share of its lines still unchanged", () => {
+    const p = project(['src', 'lib']);
+    writeFileSync(join(p.root, 'src', 'x.ts'), 'a\nb\nc\nd\n');
+    p.git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qam', 'four lines');
+    const reviewed = p.git('rev-parse', 'HEAD');
+    writeLedger(p.cfg, { area: 'src', commit: reviewed, files: ['src/x.ts'], occasions: [1, 2, 3, 4].map((n) => ({ n })), defects: [] });
+    expect(moveToMain(p.cfg, p.root, 'src', () => {})).toBeNull();
+    writeFileSync(join(p.root, 'src', 'x.ts'), 'a\nb\nc\nD\n');
+    p.git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qam', 'one line changes');
+    const tip = p.git('rev-parse', 'HEAD');
+    expect(keptShareOf(p.root, reviewed, tip, ['src/x.ts'])).toBe(0.75);
+    const lines: string[] = [];
+    moveToMain(p.cfg, p.root, 'src', (l: string) => lines.push(l));
+    const ledger = ledgerOf(p.cfg, 'src');
+    expect(reviewCommitOf(ledger)).toBe(tip);
+    expect(ledger.drifts).toEqual([{ after: 4, from: reviewed, to: tip, kept: 0.75 }]);
+    expect(lines[0]).toMatch(/25% of its lines changed/);
+    // Four passes on code three quarters of which still stands count as three toward the pass limits.
+    expect(estimateOf(ledger).own).toBe(3);
+    expect(estimateOf({ ...ledger, occasions: [...ledger.occasions, { n: 5 }] }).own).toBe(4);
   });
 });
