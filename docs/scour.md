@@ -803,7 +803,9 @@ carry leaves a parent and its parts alone until the split has run.
   that declares its `where`'s symbol, else the part holding its line and the lines around it, else the part sharing the most.
 - **A receiver with no ledger** gets one, even with nothing open to carry, holding its main donor's passes as
   `carried.occasions` (the donor that moved it the most files, more passes on a tie). Only that donor's defects are
-  sighted on those passes; another donor's count from the receiver's own.
+  sighted on those passes; another donor's count from the receiver's own. A file a donor still lists after giving it away
+  belongs to the live ledger that also lists it and carries its defects or passes, so a later move hands that ledger's
+  passes on, not the old donor's (`skulkr@0bcb6d3`).
 - **A donor whose area is gone or empty retires:** set aside to `<area>.<commit>` as a split sets a parent aside, its
   other defects to the area that took most of its files, its fix-queue place to the receivers that took open
   defects. A donor that stays keeps its moved defects, each marked `movedTo` and closed, so its estimate is unchanged,
