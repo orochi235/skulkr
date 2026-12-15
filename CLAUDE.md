@@ -360,6 +360,8 @@ weasel cutover.
     (docs/scour.md "Subareas", Mike, 2026-12-11; weasel: 443 to 527 of 668 areas priced, going rate unchanged at $0.636).
   - the delve and fix drains passing over an area another scour holds (a guided fix waiting to land, a delve), leaving it in
     the cut, where the delve drain started it, failed on its lock twice, and stopped (windease, 2026-12-14).
+  - a second drain of a queue refusing to start while one is live, rather than taking its record and leaving the first
+    running unrecorded (2026-12-14).
   Everything else stays at parity.
 - Never run a real round from here against a project without being asked: a run spends money and fast-forwards
   that project's `main`.

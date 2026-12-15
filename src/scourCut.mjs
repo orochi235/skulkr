@@ -56,8 +56,11 @@ export const liveDrainOf = (cfg, kind) => {
   } catch { return null; }
 };
 
-/** Records this process as queue `kind`'s live drain; answers a release for its end. */
+/** Records this process as queue `kind`'s live drain; answers a release for its end. Refuses while another is live,
+ *  whose record a second drain would otherwise take, leaving the first running unrecorded. */
 export const holdDrain = (cfg, kind) => {
+  const live = liveDrainOf(cfg, kind);
+  if (live !== null && live !== process.pid) throw new Error(`a ${kind} drain is already running (pid ${live})`);
   mkdirSync(scourStateDirOf(cfg), { recursive: true });
   writeJson(drainFileOf(cfg, kind), { pid: process.pid, at: new Date().toISOString() });
   return () => {
