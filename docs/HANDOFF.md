@@ -44,7 +44,19 @@ Done and committed on `main` (each verified on the fleet: typecheck plus the tou
 - e5762b2: Mike (2026-12-15) "keep them in the list even if they're temporarily locked": the delve queue keeps an area
   a fix run holds, its row marked `locked: fix <N>`; only live delves are left out (the Delve list heads them).
 
+- e66f586: Mike (2026-12-15 ~00:10) "locked items should go to the bottom of the queue and be uninteractable", then
+  "ok except now i count 38 areas and the topbar says 49": `scourQueueIn` now lists every area but a live delve's (the
+  queue's order, then stopped areas, then fix-locked ones); `DelveList` renders locked rows last, muted, out of the
+  cut, drag and selection (`rowProps` handlers `preventDefault`). Windease read 49 of 49. **Unfinished:** a
+  `DelveList.test.tsx` for the locked rows (needs a fuller `ListedLedger` fixture: figures read `counts`, a cost's
+  `usd`; see `FixList.sort.test.tsx` for the `WeaselProvider` + `renderWithIcons` wrapper), and a look at the page.
+
 Next, in order:
+0. **Mike (2026-12-15 ~00:15), word for word: "and can we land all these fucking queued fixes"** (windease, whose
+   Scour page he is on). Find what is waiting to land (`skulkr scour ls --json --tenant windease`: `waiting`,
+   `landings`, `fixQueue`, guided runs; `skulkr jams --tenant windease`), see why each has not landed, and land them
+   (`scour land --all`, `scour fix <area> --land`, `scour drive <N> --land` as each needs). Landing fast-forwards
+   windease's `main`: he asked for it.
 1. **Cycles shows a donor's whole figures on an inherited cycle** (the "24 fixed, lists 9"). `Cycles.tsx` draws the
    donor's fix row (`fixShortOf`, run 14's 24/24) and delve rows (Passes, New, Spent) for cycles `cyclesOf` borrows
    from `carriedFrom` before the split; throttle holds only 9 of those defects. Fix: for a row not on the area itself,
