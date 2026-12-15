@@ -230,7 +230,7 @@ export const carryPendingIn = async (cfg, root, { only = [], into, commit = free
     for (const r of receivers) {
       if (!r.fresh) continue;
       const empty = emptyScourLedgerAt(cfg, root, r.id, commit);
-      writeLedger(cfg, { ...empty, defects: r.defects, ...(r.carried ? { carried: carriedAtOf(root, r.carried, empty.files, commit) } : {}) });
+      writeLedger(cfg, { ...empty, defects: r.defects, ...(r.carried ? { carried: carriedAtOf(root, r.carried, empty.files, commit, (read ??= { runs: fixRunsIn(cfg), registered: registeredIn(cfg, root), rulings: rulingsUnder(cfg, root) }).runs) } : {}) });
     }
     const touched = new Set([...receivers.filter((r) => !r.fresh).map((r) => r.id), ...donors.filter((d) => !d.retires).map((d) => d.id)]);
     for (const id of touched) {

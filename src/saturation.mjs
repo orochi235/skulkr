@@ -88,8 +88,9 @@ export const keptSinceOf = (ledger, n) => (ledger.drifts ?? []).filter((d) => d.
 const passesSinceMoveOf = (ledger, after) => {
   const own = ledger.occasions.filter((o) => o.n > after).reduce((sum, o) => sum + keptSinceOf(ledger, o.n), 0);
   const carried = ledger.carried;
-  // Inherited passes read the code before every drift of the receiver's own.
-  const inherited = after > 0 || !carried?.occasions?.length ? 0 : carried.occasions.filter((o) => o.n > (carried.after ?? 0)).length * keptSinceOf(ledger, 0);
+  // Inherited passes read the code before every drift of the receiver's own, and `kept` of it where it was made
+  // (`carriedAtOf`).
+  const inherited = after > 0 || !carried?.occasions?.length ? 0 : carried.occasions.filter((o) => o.n > (carried.after ?? 0)).length * (carried.kept ?? 1) * keptSinceOf(ledger, 0);
   return Math.floor(own + inherited + 1e-9);
 };
 

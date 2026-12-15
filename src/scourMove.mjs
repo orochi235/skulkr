@@ -9,18 +9,32 @@ import { areaFilesAt } from './scourAreas.mjs';
 import { linesByFileAt } from './scourLines.mjs';
 import { changedIn } from './scourSpot.mjs';
 import { defectStatesOf } from './defectState.mjs';
-import { runNumbered } from './fixRun.mjs';
+import { areasOfRun, runNumbered } from './fixRun.mjs';
 import { holds, landedShaOf } from './scourCycles.mjs';
 import { fixRunsIn } from './scourFixStatus.mjs';
 
-/** `carried`, the passes a receiver holding `files` at `commit` inherits, with every one of them before its code moved
- *  where those files changed since the donor's passes reviewed them: a fix run that landed in between moved them, though
- *  its move may not be on the donor's ledger yet (windease's throttle, split after fix run 14 and before its move). */
-export const carriedAtOf = (root, carried, files, commit) => {
+/**
+ * `carried`, the passes a receiver holding `files` at `commit` inherits, as far as they read its code. Where a fix run
+ * of the donor landed between the commit the donor's passes reviewed and `commit` (`runs`, `fixRunsIn`'s), every one
+ * of them counts as before its code moved, as a landing's own move restarts the pass limits: the donor's ledger may
+ * not have moved yet (windease's throttle, split after fix run 14 and before its move). Any other change to `files`
+ * since weighs them by the share of their lines still standing (`kept`, multiplied over hops), as a drift to `main`
+ * weighs a ledger's own passes (docs/scour.md "Following `main`", Mike, 2026-12-15); before, any change zeroed them.
+ */
+export const carriedAtOf = (root, carried, files, commit, runs = []) => {
   if (!carried?.occasions?.length) return carried;
   const last = Math.max(...carried.occasions.map((o) => o.n));
-  if (carried.after >= last || !changedIn(gitIn(root), carried.reviewAt ?? carried.commit, commit, files)) return carried;
-  return { ...carried, after: last };
+  const from = carried.reviewAt ?? carried.commit;
+  const git = gitIn(root);
+  if (carried.after >= last || !changedIn(git, from, commit, files)) return carried;
+  const fixed = runs.some((run) => {
+    if (!areasOfRun(run).some((a) => a.area === carried.area)) return false;
+    const sha = landedShaOf(run.record?.landing);
+    return Boolean(sha) && holds(git, commit, sha) && !holds(git, from, sha);
+  });
+  if (fixed) return { ...carried, after: last };
+  const kept = (carried.kept ?? 1) * keptShareOf(root, from, commit, files);
+  return { ...carried, kept: Math.round(kept * 1000) / 1000 };
 };
 
 /** The files area `id` holds at `main`'s tip, as the partition cuts it there (`areaFilesAt`), so a ledger following

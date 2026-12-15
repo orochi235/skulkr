@@ -8,15 +8,34 @@ import { estimateOf } from './saturation.mjs';
 import { project } from './scourTestKit.ts';
 
 describe('carriedAtOf', () => {
-  it("counts a receiver's inherited passes as before its code moved where its files changed since they reviewed them", () => {
+  const changedSince = () => {
     const p = project(['src', 'lib']);
+    writeFileSync(join(p.root, 'src', 'x.ts'), 'a\nb\nc\nd\n');
+    p.git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qam', 'four lines');
     const reviewed = p.git('rev-parse', 'HEAD');
-    writeFileSync(join(p.root, 'src', 'x.ts'), 'export const x = 2;\n');
-    p.git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qam', 'fix run lands');
+    writeFileSync(join(p.root, 'src', 'x.ts'), 'a\nb\nc\nD\n');
+    p.git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qam', 'one line changes');
     const now = p.git('rev-parse', 'HEAD');
     const carried = { area: 'parent', commit: reviewed, occasions: [{ n: 1 }, { n: 2 }, { n: 3 }], after: 0 };
-    expect(carriedAtOf(p.root, carried, ['src/x.ts'], now).after).toBe(3);
-    expect(carriedAtOf(p.root, carried, ['lib/x.ts'], now).after).toBe(0);
+    return { ...p, reviewed, now, carried };
+  };
+
+  it("counts a receiver's inherited passes as before its code moved where a fix run of its donor landed since they reviewed it", () => {
+    const p = changedSince();
+    const runs = [{ n: 14, record: { area: 'parent', landing: `main fast-forwarded to ${p.now.slice(0, 10)}` } }];
+    expect(carriedAtOf(p.root, p.carried, ['src/x.ts'], p.now, runs).after).toBe(3);
+    // Another area's run is drift, as is a change with no run.
+    expect(carriedAtOf(p.root, p.carried, ['src/x.ts'], p.now, [{ ...runs[0], record: { ...runs[0].record, area: 'other' } }])).toMatchObject({ after: 0, kept: 0.75 });
+  });
+
+  it('weighs inherited passes by the share of their lines still standing where the files drifted, and leaves untouched files alone', () => {
+    const p = changedSince();
+    expect(carriedAtOf(p.root, p.carried, ['src/x.ts'], p.now)).toMatchObject({ after: 0, kept: 0.75 });
+    expect(carriedAtOf(p.root, { ...p.carried, kept: 0.5 }, ['src/x.ts'], p.now).kept).toBe(0.375);
+    expect(carriedAtOf(p.root, p.carried, ['lib/x.ts'], p.now)).toBe(p.carried);
+    // Three inherited passes on code three quarters of which stands count as two toward the pass limits.
+    const receiver = { area: 'src', commit: p.now, files: ['src/x.ts'], occasions: [], defects: [], carried: carriedAtOf(p.root, p.carried, ['src/x.ts'], p.now) };
+    expect(estimateOf(receiver).own).toBe(2);
   });
 });
 

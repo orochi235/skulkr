@@ -79,11 +79,12 @@ export const startScourLedger = async (cfg, root, id, commit, by = `starting ${i
     if (!held) return empty;
     const parts = scourAreasAt(cfg, root, commit).filter((a) => a.parent === parent);
     const registry = registryLinesOf(held, registeredIn(cfg, root));
-    const shares = splitLedgerOf(held, parts, openTestFor(held, fixRunsIn(cfg), registry, rulingsUnder(cfg, root)), held.commit ? successorsFor(root, held.commit, commit) : null);
+    const runs = fixRunsIn(cfg);
+    const shares = splitLedgerOf(held, parts, openTestFor(held, runs, registry, rulingsUnder(cfg, root)), held.commit ? successorsFor(root, held.commit, commit) : null);
     for (const p of parts) {
       if (p.id === id || ledgerOf(cfg, p.id)) continue;
       const share = ledgerShareOf(shares.get(p.id));
-      writeLedger(cfg, { ...emptyScourLedgerAt(cfg, root, p.id, commit), ...share, carried: carriedAtOf(root, share.carried, p.files, commit) });
+      writeLedger(cfg, { ...emptyScourLedgerAt(cfg, root, p.id, commit), ...share, carried: carriedAtOf(root, share.carried, p.files, commit, runs) });
     }
     const queue = fixQueueOf(cfg);
     if (queue.includes(parent)) writeFixQueue(cfg, queueAfterSplit(queue, parent, parts.filter((p) => shares.get(p.id).open).map((p) => p.id)));
