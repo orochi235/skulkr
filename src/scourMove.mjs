@@ -5,6 +5,7 @@
  */
 import { gitIn } from './batch.mjs';
 import { freezeCommitOf, ledgerOf, reviewCommitOf, writeLedger } from './ledger.mjs';
+import { areaFilesAt } from './scourAreas.mjs';
 import { linesByFileAt } from './scourLines.mjs';
 import { changedIn } from './scourSpot.mjs';
 import { defectStatesOf } from './defectState.mjs';
@@ -22,6 +23,14 @@ export const carriedAtOf = (root, carried, files, commit) => {
   return { ...carried, after: last };
 };
 
+/** The files area `id` holds at `main`'s tip, as the partition cuts it there (`areaFilesAt`), so a ledger following
+ *  `main` reviews a file the area gains and drops one it loses; `files`, the ledger's own, where `main` has no such area. */
+const filesAtMainOf = (cfg, root, id, files) => {
+  let now = [];
+  try { now = areaFilesAt(cfg, root, id); } catch { /* no partition to read: keep the ledger's own */ }
+  return now.length ? now : files;
+};
+
 /** Moves area `id`'s ledger to `main`'s tip after fix run `run` landed, recording the move in `fixMoves`; answers the
  *  ledger written, or null when the area has no ledger or its code did not move. */
 export const moveLedgerAfterFix = (cfg, root, id, run, say) => {
@@ -32,8 +41,9 @@ export const moveLedgerAfterFix = (cfg, root, id, run, say) => {
   const to = freezeCommitOf(cfg, root);
   if (to === from) return null;
   const after = Math.max(0, ...ledger.occasions.map((o) => o.n));
-  const changed = changedIn(git, from, to, ledger.files);
-  const next = { ...ledger, reviewAt: to, fixMoves: [...(ledger.fixMoves ?? []), { run, after, from, to, changed }] };
+  const files = filesAtMainOf(cfg, root, id, ledger.files);
+  const changed = changedIn(git, from, to, [...new Set([...ledger.files, ...files])]) || files.length !== ledger.files.length || files.some((f) => !ledger.files.includes(f));
+  const next = { ...ledger, files, reviewAt: to, fixMoves: [...(ledger.fixMoves ?? []), { run, after, from, to, changed }] };
   writeLedger(cfg, next);
   say(`ledger: ${id} moves to ${to.slice(0, 10)}${changed ? `; its next delve runs its ${cfg.saturate.minPasses} passes again` : ''}`);
   return next;
@@ -100,9 +110,13 @@ export const moveToMain = (cfg, root, id, say) => {
   const to = freezeCommitOf(cfg, root);
   if (to === from) return null;
   const after = Math.max(0, ...ledger.occasions.map((o) => o.n));
-  const kept = keptShareOf(root, from, to, ledger.files);
-  const next = { ...ledger, reviewAt: to, drifts: [...(ledger.drifts ?? []), { after, from, to, kept: Math.round(kept * 1000) / 1000 }] };
+  const files = filesAtMainOf(cfg, root, id, ledger.files);
+  // Lines of a file the area gained count as added, of one it lost as deleted.
+  const kept = keptShareOf(root, from, to, [...new Set([...ledger.files, ...files])]);
+  const gained = files.filter((f) => !ledger.files.includes(f)).length;
+  const lost = ledger.files.filter((f) => !files.includes(f)).length;
+  const next = { ...ledger, files, reviewAt: to, drifts: [...(ledger.drifts ?? []), { after, from, to, kept: Math.round(kept * 1000) / 1000, ...(gained ? { gained } : {}), ...(lost ? { lost } : {}) }] };
   writeLedger(cfg, next);
-  say(`ledger: ${id} moves to ${cfg.git.main} at ${to.slice(0, 10)}${kept < 1 ? `; ${Math.round((1 - kept) * 100)}% of its lines changed since its passes read them` : ''}`);
+  say(`ledger: ${id} moves to ${cfg.git.main} at ${to.slice(0, 10)}${kept < 1 ? `; ${Math.round((1 - kept) * 100)}% of its lines changed since its passes read them` : ''}${gained || lost ? `; ${gained} files joined it, ${lost} left` : ''}`);
   return next;
 };

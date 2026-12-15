@@ -63,7 +63,9 @@ code a pass reviews where that commit holds the sha, as a landed fix run's is (M
 Scour runs over a live code base (Mike, 2026-12-15: "this is supposed to be running over a live code base and
 accounting for drift in whatever way it can"). Each delve first moves its area's ledger to `main`'s tip (`moveToMain`,
 `src/scourMove.mjs`), the `main` branch, not the checkout's `HEAD`, recording the move in the ledger's `drifts` with
-`kept`, the share of the area's lines at the tip unchanged since the commit its passes last read. A drift discards no
+`kept`, the share of the area's lines at the tip unchanged since the commit its passes last read. The move takes the
+area's files as the partition cuts it at the tip, a landed fix run's move too, so a file the area gains is reviewed
+and its lines count as added (`gained`), and one it loses drops out, its lines counted as deleted (`lost`). A drift discards no
 pass: Chao2 counts every pass, as after any move. Toward the stop rule's pass limits (`minPasses`, `max`), each pass
 counts as the share of the code it read still standing, the product of every later drift's `kept`, and the sum rounds
 down; inherited passes are weighed by every drift of the receiver's own. A landed fix run's or spot fix's move still

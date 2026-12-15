@@ -86,8 +86,10 @@ describe('skulkr saturate', () => {
     };
     await saturateCommand(cfg, resumed, root, ['src', '--max', '2'], () => {});
     // The review reads main's tip, the ledger keeping the commit it froze at as its identity (docs/scour.md "Following `main`").
-    expect(trees).toEqual([tip, tip]);
-    expect(ledgerOf(cfg, 'src')).toMatchObject({ commit: first, reviewAt: tip, files: ['src/x.ts'], drifts: [{ after: 1, from: first, to: tip, kept: 1 }] });
+    expect(new Set(trees)).toEqual(new Set([tip]));
+    // y.ts joined the area: half its lines are new, so its first pass counts as half toward --max and two more run.
+    expect(ledgerOf(cfg, 'src')).toMatchObject({ commit: first, reviewAt: tip, files: ['src/x.ts', 'src/y.ts'], drifts: [{ after: 1, from: first, to: tip, kept: 0.5, gained: 1 }] });
+    expect(ledgerOf(cfg, 'src').occasions).toHaveLength(3);
     await saturateCommand(cfg, fakeRunner([['C']]), root, ['src', '--max', '1', '--fresh'], () => {});
     const ledger = ledgerOf(cfg, 'src');
     expect(ledger.commit).toBe(git('rev-parse', 'main'));
