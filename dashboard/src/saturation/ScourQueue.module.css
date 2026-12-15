@@ -10,6 +10,20 @@
   display: contents;
 }
 
+/* A dragged queue row's ghost portals to the theme root, out of reach of QueueCut's `.list` row sizes: its rows stood a
+   control tall, taller than the rows they stand for. The ghost (the inert box holding a queue row) sizes them as `.list` does. */
+:global([inert]):has(.scope) {
+  --wzl-control-h: calc(1.45 * var(--queue-size));
+  font-size: var(--queue-size);
+  /* ItemList's list sets its rows' line height; the ghost is outside it. */
+  line-height: var(--wzl-leading-snug);
+}
+
+:global([inert]):has(.scope) > * {
+  height: auto;
+  min-height: var(--wzl-control-h);
+}
+
 /* Set as the ledger tree below it is: its rows' font, a smaller muted head, columns sized by the rows' font. */
 .pane {
   display: flex;
