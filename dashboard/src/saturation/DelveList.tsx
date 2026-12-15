@@ -51,7 +51,8 @@ export function DelveList({ queue, planned, cut, delving, ledgers, bumped, picke
   bumped: readonly string[]; picked: string | null; onPick: (id: string) => void;
   sort: QueueSort; onSort: (sort: QueueSort) => void; onOrder: OrderQueue | undefined; onRun: RunAreas | undefined;
 }) {
-  // Locked rows (a fix run holds the area) sit below the rest, out of the cut, the drag and the selection.
+  // Locked rows (a fix run holds the area) sit below the rest, out of the cut, the drag and the selection; a click on
+  // one still shows its panel.
   const byLedger = new Map(ledgers.filter((l) => l.id === l.area).map((l) => [l.area, l]));
   const locked = queue.filter((id) => lockedText(byLedger.get(id)) !== null);
   const free = (ids: readonly string[]) => ids.filter((id) => !locked.includes(id));
@@ -71,7 +72,7 @@ export function DelveList({ queue, planned, cut, delving, ledgers, bumped, picke
       <span className={`${s.area} ${s.sized}`}>
         {bumped.includes(id) && <BumpMark />}<span className={s.name}><AreaName id={id} /></span><ExperimentMark ledger={ledger} /><StatusMarks ledger={ledger} questions={ledger?.counts.questions} />
         {ledger?.lines != null && <KlocTint lines={ledger.lines} className={`${s.size} ${s.lines}`}>({klocText(ledger.lines)}k)</KlocTint>}
-        {lockedText(ledger) && <span className={`${s.size} ${s.fixing}`} title={`${id}: ${lockedText(ledger)}; it waits at the bottom, untouchable, until then`}>{lockedText(ledger)}</span>}
+        {lockedText(ledger) && <span className={`${s.size} ${s.fixing}`} title={`${id}: ${lockedText(ledger)}; it waits at the bottom, out of the cut and the drag, until then`}>{lockedText(ledger)}</span>}
       </span>
     );
   };
@@ -104,9 +105,10 @@ export function DelveList({ queue, planned, cut, delving, ledgers, bumped, picke
   // Under the queue's end, so a cut dragged to the bottom stays above them.
   const lockedRows: ItemListRow[] = [
     ...locked.map((id): ItemListRow => ({
-      id, muted: true,
+      id, muted: true, selected: picked === id,
       label: queueCells('', areaCell(id), figures(id), { title: `${id}: ${lockedText(byArea.get(id))}; it rejoins the queue when that ends`, priority: <PriorityCell priority={priority(id)} /> }),
-      rowProps: { onPointerDown: (e) => e.preventDefault(), onClick: (e) => e.preventDefault(), onKeyDown: (e) => e.preventDefault() },
+      // A click shows its area's panel (Mike, 2026-12-15) but takes it into no selection or drag.
+      rowProps: { onPointerDown: (e) => e.preventDefault(), onClick: (e) => { e.preventDefault(); onPick(id); }, onKeyDown: (e) => e.preventDefault() },
     })),
   ];
   return <QueueFrame label="Delve queue" className={s.delveFigures} columns={columns} sort={sort} onSort={onSort} error={error} rows={items} after={lockedRows} listProps={listProps} queued={queued.length} select={select} />;
