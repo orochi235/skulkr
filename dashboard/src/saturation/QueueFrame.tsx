@@ -45,9 +45,12 @@ export function Figure({ className, tone, children }: { className?: string | und
  * One queue split by a cut (Fix, Delve, Split): its column heads, a move's error, and its rows as an `ItemList`, with
  * the cut and drag `useQueueCut` gives (`listProps`). `queued` counts the numbered rows, which size the place column.
  */
-export function QueueFrame({ label, columns, sort, onSort, error, rows, listProps, queued, className, select, tail }: {
+export function QueueFrame({ label, columns, sort, onSort, error, rows, after = [], listProps, queued, className, select, tail }: {
   label: string; columns: readonly QueueColumn[]; sort: QueueSort; onSort: (sort: QueueSort) => void;
   error: string | null; rows: readonly ItemListRow[]; queued: number; className?: string;
+  /** Rows drawn after the queue's end, in the same list: rows out of the queue's reach, as the delve queue's locked
+   *  areas are, so a cut dragged to the end stays above them. */
+  after?: readonly ItemListRow[];
   /** `useQueueCut`'s list props, and whether the list closes with the row its cut names at the bottom (`END_OF_QUEUE`). */
   listProps: { className?: string | undefined; endRow?: boolean };
   /** A row pressed with its modifiers, and a range Shift+arrow keys reach: `useQueueCut`'s `select`. */
@@ -61,6 +64,7 @@ export function QueueFrame({ label, columns, sort, onSort, error, rows, listProp
   const scoped = [
     ...rows.map((row) => ({ ...row, label: <span className={`${s.scope} ${grid}`}>{row.label}</span> })),
     ...(endRow ? [{ id: END_OF_QUEUE, muted: true, className: f.endRow, label: <span className={f.endLabel}>end of queue</span> }] : []),
+    ...after.map((row) => ({ ...row, label: <span className={`${s.scope} ${grid}`}>{row.label}</span> })),
   ];
   return (
     <div className={`${s.scroll} ${grid}`}>

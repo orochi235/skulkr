@@ -100,12 +100,15 @@ export function DelveList({ queue, planned, cut, delving, ledgers, bumped, picke
       const label = cached(id, [ledger, i, bumped.includes(id), metric, metricColor, saturationColor, priority(id)], () => queueCells(i + 1, areaCell(id), figures(id), { title: queueTitleOf(id, ledger), priority: <PriorityCell priority={priority(id)} /> }));
       return { id, selected: selected(id), dragging: dragging(id), label, ...rowProps(id) };
     }),
+  ];
+  // Under the queue's end, so a cut dragged to the bottom stays above them.
+  const lockedRows: ItemListRow[] = [
     ...locked.map((id): ItemListRow => ({
       id, muted: true,
       label: queueCells('', areaCell(id), figures(id), { title: `${id}: ${lockedText(byArea.get(id))}; it rejoins the queue when that ends`, priority: <PriorityCell priority={priority(id)} /> }),
       rowProps: { onPointerDown: (e) => e.preventDefault(), onClick: (e) => e.preventDefault(), onKeyDown: (e) => e.preventDefault() },
     })),
   ];
-  return <QueueFrame label="Delve queue" className={s.delveFigures} columns={columns} sort={sort} onSort={onSort} error={error} rows={items} listProps={listProps} queued={queued.length} select={select} />;
+  return <QueueFrame label="Delve queue" className={s.delveFigures} columns={columns} sort={sort} onSort={onSort} error={error} rows={items} after={lockedRows} listProps={listProps} queued={queued.length} select={select} />;
 }
 
