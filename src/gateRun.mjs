@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { catchUpWithMain, gitIn, runGate } from './batch.mjs';
 import { failedWhereIn } from './gate.mjs';
 import { fleetDir, waitForFleet } from './fleet.mjs';
-import { isTestPath } from './verify.mjs';
+import { gateVerdictOf, isTestPath } from './verify.mjs';
 
 /** How many times a batch rebuilt on a moved main that conflicted is tested again before leaving the fast-forward to fail. */
 const MAIN_CATCH_UPS = 2;
@@ -31,10 +31,9 @@ export const failuresIn = (log, gate) => {
 };
 
 /** Whether the gate log at `log` names no failure though the gate failed: only where the gate marks its failures. */
-const crashedIn = (log, gate) => {
-  if (!gate.failPrefix) return false;
+const crashedIn = (log, status, gate) => {
   try {
-    return failedWhereIn(readFileSync(log, 'utf8'), gate).length === 0;
+    return gateVerdictOf(String(status), readFileSync(log, 'utf8'), gate).crashed === true;
   } catch {
     return false;
   }
@@ -71,7 +70,7 @@ const testBatch = async ({ cfg, root, batch, nightDir, merge, say, tip, rebuild,
     let status = await runGate(cfg, { root, batch, logPath: log, extra });
     say(`gate: ${gate} ${status === 0 ? 'passed' : `failed (${status}); its log is ${log}`}`);
     // A failed gate whose log names no failure crashed or was killed, which says nothing of the batch: run it once more.
-    if (status !== 0 && crashedIn(log, cfg.gate)) {
+    if (status !== 0 && crashedIn(log, status, cfg.gate)) {
       say(`gate: ${gate} named no failure, as a crashed run does; running it once more`);
       log = freshLog(nightDir, `${logName}${suffix}.rerun`, cfg.gate.logSuffix);
       status = await runGate(cfg, { root, batch, logPath: log, extra });

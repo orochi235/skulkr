@@ -12,7 +12,7 @@ import { dispatch } from './dispatch.mjs';
 import { failedWhereIn, failKeyOf, failLinesIn } from './gate.mjs';
 import { jobDir, treeLines } from './jobs.mjs';
 import { q, readIf } from './text.mjs';
-import { ON_FLEET, TIMED_OUT, checksOnFleet, isTestPath, onFleetLines } from './verify.mjs';
+import { ON_FLEET, checksOnFleet, gateVerdictOf, isTestPath, onFleetLines } from './verify.mjs';
 import { landingEnv } from './runner/index.mjs';
 
 /** The config's preflight, or undefined when it names none. */
@@ -116,8 +116,10 @@ export const runPreflight = async (ctx, { tree, commit, tests = /** @type {{ pla
   ]);
   const log = join(nightDir, `${label}.preflight.log`);
   writeFileSync(log, parts.map((p) => p.text).join('\n'));
-  const unrun = parts.some((p) => !Number.isInteger(p.exit) || p.exit === TIMED_OUT || (p.exit !== 0 && !failedWhereIn(p.text, cfg.gate).length));
-  return { ok: parts.every((p) => p.exit === 0), unrun, log };
+  const verdicts = parts.map((p) => gateVerdictOf(p.exit, p.text, cfg.gate));
+  // No verdict: never ran, timed out, or failed naming no failure (or under a gate whose lines cannot say).
+  const unrun = verdicts.some((v) => v.unrun || v.timedOut || v.crashed !== false);
+  return { ok: verdicts.every((v) => v.ok), unrun, log };
 };
 
 /** Each failure a gate log's text names, as its `failPrefix` line gives it: a test's line or a step's, once each. */

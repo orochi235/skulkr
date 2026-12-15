@@ -8,6 +8,7 @@
 import { join } from 'node:path';
 import { CHECKS_PROOF, JOB_IN, JOB_OUT } from './config.mjs';
 import { stripAnsi } from './ansi.mjs';
+import { failedWhereIn } from './gate.mjs';
 import { q, readIf } from './text.mjs';
 
 
@@ -242,6 +243,18 @@ export const verdictOf = (exitText, log) => {
     : counts?.failed ? (tests?.failed ? `${tests.failed} of ${tests.total} tests failed, in ${counts.failed} of ${counts.total} test files` : `${counts.failed} of ${counts.total} test files failed`)
       : `exited ${exit}`;
   return { ok, exit, counts, tests, affected, failedFiles, why, ...(exit === TIMED_OUT ? { timedOut: true } : {}), ...(unhandledIn(log) ? { unhandled: true } : {}) };
+};
+
+/**
+ * {@link verdictOf} as a gate's reader takes it, by the gate's `failPrefix` lines: `failedWhere`, the files or steps they
+ * name, and `crashed`, whether a failed run named none, as a crashed run does; null where the gate has no `failPrefix`,
+ * so no line can tell a crash from a failure. The preflight and the gate's rerun both judge a run by it.
+ */
+export const gateVerdictOf = (exitText, log, gate) => {
+  const verdict = verdictOf(exitText, log);
+  const failedWhere = gate?.failPrefix ? failedWhereIn(log, gate) : null;
+  const crashed = verdict.ok || verdict.unrun ? false : failedWhere === null ? null : failedWhere.length === 0;
+  return { ...verdict, failedWhere: failedWhere ?? [], crashed };
 };
 
 /** The verdict a job left in `dir`, with its log and the files it checked. */

@@ -387,6 +387,8 @@ weasel cutover.
     `duplicate of …, fixed <sha>` lines count `duplicate`, not fixed, 2 `not a defect` lines `duplicate`, and 5 `(no
     longer applies) … fixed in <sha>` lines `not a defect`, 125 of 4,753 verdicts in 602 round `fix.md`s, 9 areas'
     tallies with them (Mike: "i don't care", 2026-12-15).
+  - the preflight passing as a verify does, exit 0 with no test file counted failed, rather than on exit alone
+    (`gateVerdictOf`, 2026-12-15); the gate's rerun after a run naming no failure unchanged.
   Everything else stays at parity.
 - Never run a real round from here against a project without being asked: a run spends money and fast-forwards
   that project's `main`.

@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { TIMED_OUT, affectedOf, failedFilesIn, failedTestsIn, failureExcerpt, fileCountsOf, isTestPath, needsGui, testCountsOf, verdictOf, verdictText, verifyLine, verifyLines } from './verify.mjs';
+import { TIMED_OUT, affectedOf, failedFilesIn, failedTestsIn, failureExcerpt, fileCountsOf, gateVerdictOf, isTestPath, needsGui, testCountsOf, verdictOf, verdictText, verifyLine, verifyLines } from './verify.mjs';
 
 const dirs: string[] = [];
 afterEach(() => {
@@ -122,6 +122,22 @@ describe('needsGui', () => {
   it('without a probe, dispatches it for any changed file; without a GUI command, never', () => {
     expect(needsGui({ ...verify, gui: { command: 'run-gui' } }, jobOut({ 'verify.files': 'a.ts' }))).toBe(true);
     expect(needsGui({ command: 'run' }, jobOut({ 'verify.files': 'a.ts', 'gui.exit': '1' }))).toBe(false);
+  });
+});
+
+describe('gateVerdictOf', () => {
+  const gate = { failPrefix: 'onto: fail ' };
+
+  it('fails a run that exits 0 with a failed test file, as a verify does', () => {
+    expect(gateVerdictOf('0', ' Test Files  1 failed | 2 passed (3)\nonto: fail a.test.ts :: it breaks', gate))
+      .toMatchObject({ ok: false, failedWhere: ['a.test.ts'], crashed: false });
+  });
+
+  it('reads a failure naming no failure line as crashed, and cannot tell without a prefix', () => {
+    expect(gateVerdictOf('1', 'Segmentation fault', gate).crashed).toBe(true);
+    expect(gateVerdictOf('1', 'Segmentation fault', {}).crashed).toBeNull();
+    expect(gateVerdictOf('0', ' Test Files  3 passed (3)', gate)).toMatchObject({ ok: true, crashed: false });
+    expect(gateVerdictOf('', '', gate)).toMatchObject({ unrun: true, crashed: false });
   });
 });
 

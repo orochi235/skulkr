@@ -20,9 +20,6 @@ Mike: "audit the project in general for things that we do in more than one way i
 same code path". Three read-only reviewers reported these; each is a reading of the code, not yet checked by a run, so
 confirm both sites before fixing. Each closes when one definition serves every site named.
 
-- [ ] (P1) Pass, fail, or no verdict for a verify: `verify.mjs` `verdictOf` (exit 0 and no failed file), `preflight.mjs`
-  ~119 (exit alone; parses `verify.exit` itself), `gateRun.mjs` `crashedIn`. Exit 0 with `Test Files 1 failed` passes
-  the preflight, fails the verify. One: `verdictOf`, reading `cfg.gate.failPrefix`.
 - [ ] (P2) A drain judged alive: `liveDrainOf` (`scourCut.mjs` ~47) uses a bare `kill(pid, 0)`; every lease uses
   `heldAlive` (`lease.mjs`), which also refuses a pid reused after a reboot. The drain file has `at`; use `heldAlive`.
 - [ ] (P2) What sits above a queue's cut: each drain's `above()` filters its own way (fix: still queued; split: split
