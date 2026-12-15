@@ -54,7 +54,7 @@ export default {
     outcome: {},                      // per run, the word of its closing `<word> passed|failed` log line; else the gate's own result
     jobs: {},                         // per run, a regex on its runner jobs' task names; a run without one takes the rest
     labels: {},                       // per run, its name on the dashboard; a run without one shows its key
-    failPrefix: undefined,            // what starts each failure line in its log (weasel's 'fleet-fail:'); unset, failures are not read
+    failPrefix: undefined,            // what starts each failure line in its log (weasel's 'fleet-fail:'); unset, onto's 'onto: fail ' where the command runs onto, else failures are not read
     blame: null,                      // or (logText, step) => paths: what a failed step's output blames; see "Verify and repair"
     fit: null,                        // or ({ root, tree }) => what it committed, or null: fits the batch to a check it fails only by a cap, before each gate
   },

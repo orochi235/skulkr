@@ -9,7 +9,7 @@ import { stripAnsi } from './ansi.mjs';
 import { addWorktree, gitIn, removeWorktree } from './batch.mjs';
 import { JOB_OUT } from './config.mjs';
 import { dispatch } from './dispatch.mjs';
-import { failedWhereIn, failLinesIn } from './gate.mjs';
+import { failedWhereIn, failKeyOf, failLinesIn } from './gate.mjs';
 import { jobDir, treeLines } from './jobs.mjs';
 import { q, readIf } from './text.mjs';
 import { ON_FLEET, TIMED_OUT, checksOnFleet, isTestPath, onFleetLines } from './verify.mjs';
@@ -156,7 +156,8 @@ export const failingOnMain = async (ctx, logPath) => {
 /** The red log at `logPath` less the failure lines `keys`, written beside it as `<log>.own`; answers its path. */
 export const withoutKeys = (logPath, keys, gate) => {
   const drop = new Set(keys);
-  const own = stripAnsi(readFileSync(logPath, 'utf8')).split('\n').filter((l) => !(l.startsWith(gate.failPrefix) && drop.has(l.slice(gate.failPrefix.length).trim())));
+  const lines = stripAnsi(readFileSync(logPath, 'utf8')).split('\n');
+  const own = lines.filter((l) => !(l.startsWith(gate.failPrefix) && drop.has(failKeyOf(l.slice(gate.failPrefix.length).trim(), lines))));
   const path = `${logPath}.own`;
   writeFileSync(path, own.join('\n'));
   return path;

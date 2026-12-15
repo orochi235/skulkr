@@ -7,6 +7,7 @@ import { existsSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { defaultFailPrefix } from './gate.mjs';
 import { liveStops } from './stops.mjs';
 
 export const CONFIG_FILE = 'skulkr.config.mjs';
@@ -538,7 +539,7 @@ export const resolveConfig = (user = {}, { file, root, local = false, env = proc
     /** The repository paths a finding's `where` line cites. */
     citedRe: tops.length ? new RegExp(`((?:${tops.map(escape).join('|')})\\/[\\w./@-]+\\.\\w+)`, 'g') : /([\w@-][\w.@-]*\/[\w./@-]+\.\w+)/g,
     briefPath,
-    gate: { ...c.gate, logSuffix: `.${c.gate.name.replace(/[^\w.-]+/g, '-')}.log` },
+    gate: { ...c.gate, failPrefix: c.gate.failPrefix ?? defaultFailPrefix(c.gate.command), logSuffix: `.${c.gate.name.replace(/[^\w.-]+/g, '-')}.log` },
     names: namesFor(name, c.naming),
   };
 };

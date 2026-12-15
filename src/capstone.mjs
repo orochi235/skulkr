@@ -45,7 +45,7 @@ export const failureTextFor = (text, file) => {
   const lines = stripAnsi(text).split('\n');
   const out = [];
   lines.forEach((line, i) => {
-    if (line.startsWith('onto: fail ') && line.includes(file)) out.push(line.split('\t').slice(1).join('\t'));
+    if (line.startsWith('onto: fail ') && (line.includes(file) || line.includes(` > ${file.split('/').at(-1)} > `))) out.push(line.split('\t').slice(1).join('\t'));
     if (!/\bFAIL\b/.test(line) || !line.includes(file)) return;
     for (let j = i + 1; j < Math.min(lines.length, i + 1 + BLOCK_LINES) && !BLOCK_END.test(lines[j]); j++) out.push(lines[j]);
   });

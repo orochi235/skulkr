@@ -34,6 +34,34 @@ describe('failureKeysIn and withoutKeys', () => {
   });
 });
 
+describe("an onto gate's own failure lines", () => {
+  const onto = resolveConfig({ gate: { name: 'test', command: ['onto', 'test'] } });
+  const ONTO_LOG = [
+    '  ✘  419 [chromium] › e2e/workspace.spec.ts:318:3 › roots › arrow keys cross',
+    'onto: failed 1/428 tests',
+    'onto: fail chromium > workspace.spec.ts > roots > arrow keys cross\tError: expect(received).toBe(expected)',
+    'onto: fail apps/fw/test/main.test.ts > the page > starts once',
+    'onto: failed 2/428 tests',
+  ].join('\n');
+
+  it('reads them where the gate runs onto and sets no prefix, its counts left out', () => {
+    expect(onto.gate.failPrefix).toBe('onto: fail ');
+    expect(resolveConfig({ gate: { command: ['npm', 'test'] } }).gate.failPrefix).toBeUndefined();
+    expect(failureKeysIn(ONTO_LOG, onto.gate)).toEqual([
+      'chromium e2e/workspace.spec.ts :: roots > arrow keys cross',
+      'tests apps/fw/test/main.test.ts :: the page > starts once',
+    ]);
+    expect(testsToRerun(ONTO_LOG, onto).plain).toEqual(['e2e/workspace.spec.ts', 'apps/fw/test/main.test.ts']);
+  });
+
+  it('drops a shared one from the log by its key', () => {
+    const path = join(temp(), 'gate.log');
+    writeFileSync(path, ONTO_LOG);
+    const own = readFileSync(withoutKeys(path, ['chromium e2e/workspace.spec.ts :: roots > arrow keys cross'], onto.gate), 'utf8');
+    expect(failureKeysIn(own, onto.gate)).toEqual(['tests apps/fw/test/main.test.ts :: the page > starts once']);
+  });
+});
+
 describe('testChecked', () => {
   const red = (dir: string, text: string) => {
     const log = join(dir, 'pre.log');

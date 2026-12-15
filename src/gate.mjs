@@ -120,7 +120,39 @@ export const gateFailuresOf = (nightDir, gate) => {
   return gateFailuresIn(readFileSync(join(nightDir, file), 'utf8'), gate);
 };
 
-export const failLinesIn = (lines, gate) => lines.filter((l) => l.startsWith(gate.failPrefix)).map((l) => l.slice(gate.failPrefix.length).trim());
+/** onto's own failure lines (`onto: fail <test>[\t<reason>]`; the space keeps out its `onto: failed` counts), the prefix a gate that runs `onto` and sets none reads. */
+export const ONTO_FAIL = 'onto: fail ';
+
+/** The `gate.failPrefix` a config leaves unset: onto's, where the gate's command runs `onto`; none otherwise. */
+export const defaultFailPrefix = (command) => ((Array.isArray(command) ? command[0] : String(command ?? '').trim().split(/\s+/)[0]) === 'onto' ? ONTO_FAIL : undefined);
+
+const FILE_SEGMENT = /^[\w./@-]+\.[cm]?[jt]sx?$/;
+
+/**
+ * One failure line's key, after its prefix: a line already in the gate's own form (`<project> <file> :: <test>`, or a
+ * step's `<run> <command>`) as it is; an onto test line (`[<project> > ]<file> > <describe> > … > <test>\t<reason>`) in
+ * that form, its reason dropped and a bare file name resolved to the first repository path in `lines` ending in it
+ * (`e2e/workspace.spec.ts` for playwright's `workspace.spec.ts`), as `tests` when it names no project.
+ */
+export const failKeyOf = (rest, lines = []) => {
+  const name = rest.split('\t')[0].trim();
+  if (name.includes(' :: ') || !name.includes(' > ')) return name;
+  const segs = name.split(' > ');
+  const at = segs.findIndex((seg) => FILE_SEGMENT.test(seg));
+  if (at < 0) return name;
+  let file = segs[at];
+  if (!file.includes('/')) {
+    const re = new RegExp(`((?:[\\w.@-]+/)+${escapeRe(file)})(?=[:\\s)]|$)`);
+    for (const line of lines) {
+      const m = re.exec(line);
+      if (m) { file = m[1]; break; }
+    }
+  }
+  const project = at > 0 ? segs.slice(0, at).join('/').replace(/\s+/g, '-') : 'tests';
+  return `${project} ${file} :: ${segs.slice(at + 1).join(' > ')}`;
+};
+
+export const failLinesIn = (lines, gate) => lines.filter((l) => l.startsWith(gate.failPrefix)).map((l) => failKeyOf(l.slice(gate.failPrefix.length).trim(), lines));
 /** Where a `fleet-fail:` line failed: a test's line names its project, file and test; a step's names its command. */
 const whereOf = (l) => (l.includes(' :: ') ? l.split(' :: ')[0].split(' ').at(-1) : l.replace(/^\S+ /, ''));
 
