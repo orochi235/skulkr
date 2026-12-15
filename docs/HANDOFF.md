@@ -74,6 +74,15 @@ Done and committed on `main` (each verified on the fleet: typecheck plus the tou
   was 24/24); `carried.firstSeen` served. Handoff step 1's sweep beyond Cycles is still open.
 - 17ed80a: a dragged queue row's ghost sized as its row (28 → 23.2 px, measured headless against the live dashboard).
 - 02e793a: a bare `scour pause` prints what is paused rather than pausing both queues (a session did so by mistake).
+- 2dbe34e: Mike (00:40) "i should still be able to click on a locked entry to show its bottom panel": a locked
+  delve-queue row's click picks its area (panel shows, row highlighted), still out of the cut, drag and selection.
+  Checked live (`#windease/scour`, store_2).
+- 17f17c9: the blame gap. windease's and blits' gates (`onto test`, no `gate.failPrefix`) never had a failure read:
+  every red gate a "crash", no capstone, and relands giving up "names no failure of its own". `gate.failPrefix` now
+  defaults to `'onto: fail '` where the gate's command runs onto (`defaultFailPrefix`, `failKeyOf` in `gate.mjs`);
+  weasel unchanged. 173 landed meanwhile (beae6454, green on its rebuilt batch). The 174 train went red on two
+  `e2e/workspace.spec.ts` seam tests (r2 log); its riders 175, 176, 177, 179 land alone on the old code. 174
+  relaunched on the new code at ~00:50 (log: `/private/tmp/claude-501/s/510999104123/scratchpad/land3-174.log`).
 
 Mike's later asks this session, word for word (2026-12-15, EST): ~00:14 "merge all of the pending fixes in windease into
 a single batch. this is fucking retarded"; ~00:25 "drag ghosts when i drag a range select in the delve queue are bigger
