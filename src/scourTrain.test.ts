@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSyn
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { awaitResult, closeTrain, dropTrain, etasOf, gatherRiders, isLanding, joinTrain, landsSoon, openTrain, postResults, soonToLandIn, trainOf, verifySecondsIn } from './scourTrain.mjs';
+import { awaitResult, closeTrain, dropTrain, etasOf, gatherRiders, isLanding, joinTrain, landsSoon, lanesOfRiders, openTrain, postResults, soonToLandIn, trainOf, verifySecondsIn } from './scourTrain.mjs';
 
 describe('the landing train', () => {
   const dirs: string[] = [];
@@ -35,6 +35,16 @@ describe('the landing train', () => {
     expect(trainOf(cfg).riders.map((r: { area: string }) => r.area)).toEqual(['b']);
     otherLeader(cfg, { open: false });
     expect(await joinTrain(cfg, { area: 'c', branch: 'scour3-c-b1', tip: 'def' })).toBe(false);
+  });
+
+  it("lets a guided group ride, its other areas' lanes landing in the leader's batch", async () => {
+    const cfg = cfgIn();
+    otherLeader(cfg);
+    const lanes = [{ area: 'c', branch: 'scour2-group-b1' }, { area: 'd', branch: 'scour2-group-b1' }];
+    expect(await joinTrain(cfg, { area: 'b', branch: 'scour2-group-b1', tip: 'abc', lanes })).toBe(true);
+    expect(lanesOfRiders(trainOf(cfg).riders)).toEqual([
+      { area: 'b', branch: 'scour2-group-b1' }, { area: 'c', branch: 'scour2-group-b1' }, { area: 'd', branch: 'scour2-group-b1' },
+    ]);
   });
 
   it('opens, closes to joiners, posts results, and drops its own train', async () => {

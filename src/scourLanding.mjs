@@ -12,7 +12,7 @@ import { scourStateDirOf } from './scourPaths.mjs';
 import { liveScourOf, scourLogOf } from './delveLive.mjs';
 import { branchTipIn, fixBranchesOf } from './scourFixBase.mjs';
 import { runsIn } from './scourLand.mjs';
-import { trainOf } from './scourTrain.mjs';
+import { lanesOfRiders, trainOf } from './scourTrain.mjs';
 import { LANDING_STAGES, areasOfRun, runNumbered, stageOfRun } from './fixRun.mjs';
 import { fixRunsIn } from './scourFixStatus.mjs';
 
@@ -82,7 +82,7 @@ export const landingsIn = (cfg, list, runs = fixRunsIn(cfg)) => {
   const byBranch = new Map();
   // A lane names its area; a line from before lanes did is read by its run, which names one area.
   const byRun = new Map(list.filter((l) => l.running?.run != null).map((l) => [l.running.run, l.area]));
-  const riding = (l) => train && train.pid !== l.running.pid && train.riders.some((r) => r.area === l.area && r.pid === l.running.pid);
+  const riding = (l) => train && train.pid !== l.running.pid && train.riders.some((r) => r.pid === l.running.pid);
   const leads = new Map();
   for (const l of list.filter((x) => x.running?.does === 'fix' && x.running.run != null && !riding(x))) {
     const run = runNumbered(runs, l.running.run);
@@ -92,14 +92,14 @@ export const landingsIn = (cfg, list, runs = fixRunsIn(cfg)) => {
   }
   const found = [...leads.values()].map(({ l, run }) => {
     const path = scourLogOf(cfg, l.id);
-    const led = train?.pid === l.running.pid ? [train.leader, ...train.riders] : [];
+    const led = train?.pid === l.running.pid ? [train.leader, ...lanesOfRiders(train.riders)] : [];
     const log = (existsSync(path) ? landingOfLog(readFileSync(path, 'utf8').split('\n').filter(Boolean)) : null)
       ?? { line: null, at: null, steps: [], batch: null, lanes: [] };
     const since = run.landingSince ?? l.running.since;
     const landing = { ...log, stage: run.stage, since, line: log.line ?? '' };
     for (const r of led) byBranch.set(r.branch, r.area);
     const lanes = landing.lanes.length ? landing.lanes
-      : led.length ? led.map((r) => ({ branch: r.branch, commits: null }))
+      : led.length ? led.map((r) => ({ branch: r.branch, commits: null, area: r.area }))
         : areasOfRun(run).filter((a) => a.area !== l.area).map((a) => ({ branch: run.branch, run: run.n, commits: null, area: a.area }));
     const repairs = repairsIn(join(run.dir, 'jobs'), landing, former);
     return { ...landing, repairs, area: l.area, run: run.n, pid: l.running.pid, lanes: lanes.map((x) => ({ ...x, area: x.area ?? byRun.get(x.run) ?? byBranch.get(x.branch) ?? areaOfBranch(x.branch, former) })) };

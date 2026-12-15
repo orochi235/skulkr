@@ -92,13 +92,17 @@ export const etasOf = (cfg, areas, jobs, now = Date.now()) => {
 };
 
 /**
- * Adds `rider` (`{ area, branch, tip, run }`) to an open train led by another process. Answers whether it joined.
+ * Adds `rider` (`{ area, branch, tip, run, lanes? }`) to an open train led by another process; `lanes`, a guided group's
+ * other areas on its branch (`{ area, branch }`), land in the leader's batch with it. Answers whether it joined.
  */
 export const joinTrain = (cfg, rider) => withTrainLock(cfg, (train) => {
   if (!train?.open || train.pid === process.pid) return false;
   writeTrain(cfg, { ...train, riders: [...train.riders, { ...rider, pid: process.pid }] });
   return true;
 });
+
+/** The lanes `riders` land in a leader's batch: each rider's own, then its group's other areas'. */
+export const lanesOfRiders = (riders) => riders.flatMap((r) => [{ area: r.area, branch: r.branch }, ...(r.lanes ?? [])]);
 
 /** Opens a train led by this process for `leader` (`{ area, branch, run }`); false when a live one is open already. */
 export const openTrain = (cfg, leader) => withTrainLock(cfg, (train) => {
@@ -164,7 +168,7 @@ export const gatherRiders = async (cfg, area, { waitMs, pollMs = 15_000, say, jo
   const until = Date.now() + waitMs;
   let told = '';
   for (;;) {
-    const riders = [...(trainOf(cfg)?.riders ?? []).map((r) => r.area), ...skip];
+    const riders = [...lanesOfRiders(trainOf(cfg)?.riders ?? []).map((l) => l.area), ...skip];
     const near = soonToLandIn(cfg, area, riders);
     const etas = near.length ? etasOf(cfg, near, jobs()) : {};
     const soon = near.filter((id) => etas[id] === null || Date.now() + etas[id] * 1000 <= until);

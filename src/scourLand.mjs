@@ -19,7 +19,7 @@ import { fixBranchesOf } from './scourFixBase.mjs';
 import { fixRecordDirOf, formerLandedDirOf, landedDirOf, scourStateDirOf } from './scourPaths.mjs';
 import { fixRunsIn } from './scourFixStatus.mjs';
 import { areasOfRun } from './fixRun.mjs';
-import { awaitResult, dropTrain, gatherRiders, joinTrain, openTrain, postResults, trainOf } from './scourTrain.mjs';
+import { awaitResult, dropTrain, gatherRiders, joinTrain, lanesOfRiders, openTrain, postResults, trainOf } from './scourTrain.mjs';
 import { combiningIn } from './scourLanding.mjs';
 import { fleetDir, handFleetToGate, waitForFleet } from './fleet.mjs';
 import { ledgerOf } from './ledger.mjs';
@@ -109,11 +109,11 @@ export const riderLandedIn = (git, r, mainTip) => [r.branch, r.tip].some((ref) =
 export const landFixBranch = async ({ ctx, cfg, root, area, branch, runs, say, train = true, waitMs = (cfg.saturate.landWait ?? 0) * 1000, pollMs, runner = null, lanes: extra = [], onGate = undefined }) => {
   const git = gitIn(root);
   const tip = git('rev-parse', `${branch}^{commit}`);
-  // `extra`, a guided group's other areas on the same branch, land in this batch: such a landing leads or lands alone, never rides.
-  const own = [{ area, branch }, ...extra];
+  // `extra`, a guided group's other areas on the same branch, land in the same batch as `area`, whether it leads or rides.
+  const own = [{ area, branch }, ...extra.map((l) => ({ area: l.area, branch: l.branch }))];
   if (!train || cfg.saturate.trains === false) return landBranches({ ctx, cfg, root, onGate, lanes: own, runs, say });
-  const leader = extra.length ? null : trainOf(cfg);
-  if (leader && await joinTrain(cfg, { area, branch, tip })) {
+  const leader = trainOf(cfg);
+  if (leader && await joinTrain(cfg, { area, branch, tip, ...(extra.length ? { lanes: own.slice(1) } : {}) })) {
     ctx.setStage?.('boarding');
     say(`train: ${branch} joins ${leader.leader.area}'s landing (pid ${leader.pid})`);
     const result = await awaitResult(cfg, area, leader, { pollMs });
@@ -121,7 +121,7 @@ export const landFixBranch = async ({ ctx, cfg, root, area, branch, runs, say, t
     // The leader's batch left this branch out, went red, or died: land alone, from the branch as it was.
     say(`train: ${result ? `not landed with ${leader.leader.area} (${result.report})` : `${leader.leader.area}'s landing ended with no result`}; landing alone`);
     restoreBranch(git, branch, tip, cfg.git.main);
-    return landBranches({ ctx, cfg, root, onGate, lanes: [{ area, branch }], runs: fixRunsIn(cfg), say });
+    return landBranches({ ctx, cfg, root, onGate, lanes: own, runs: fixRunsIn(cfg), say });
   }
   if (!await openTrain(cfg, { area, branch })) return landBranches({ ctx, cfg, root, onGate, lanes: own, runs, say });
   ctx.setStage?.('boarding');
@@ -144,12 +144,13 @@ export const landFixBranch = async ({ ctx, cfg, root, area, branch, runs, say, t
     };
     const riders = await gatherRiders(cfg, area, { waitMs, pollMs, say, waited, skip, fleet, jobs: () => runner?.jobs?.(new Date(Date.now() - 86_400_000).toISOString()) ?? [], combining: () => (cfg.saturate.boardWhileCombining === false ? [] : combiningIn(cfg, area).filter((id) => !skip.includes(id))) });
     const landStart = Date.now();
-    if (riders.length) say(`train: landing ${riders.map((r) => r.area).join(', ')} in the same batch`);
-    const report = await landBranches({ ctx, cfg, root, onGate, lanes: [...own, ...riders], runs: riders.length ? fixRunsIn(cfg) : runs, say });
+    const riding = lanesOfRiders(riders);
+    if (riding.length) say(`train: landing ${riding.map((l) => l.area).join(', ')} in the same batch`);
+    const report = await landBranches({ ctx, cfg, root, onGate, lanes: [...own, ...riding], runs: riders.length ? fixRunsIn(cfg) : runs, say });
     const mainTip = git('rev-parse', cfg.git.main);
     await postResults(cfg, Object.fromEntries(riders.map((r) => [r.area, { landed: riderLandedIn(git, r, mainTip), report }])));
     noteLanding(cfg, {
-      at: new Date().toISOString(), area, riders: riders.map((r) => r.area), boardMin: (landStart - boarded) / 60_000,
+      at: new Date().toISOString(), area, riders: riding.map((l) => l.area), boardMin: (landStart - boarded) / 60_000,
       waitedMin: Object.fromEntries(Object.entries(waited).map(([k, ms]) => [k, ms / 60_000])), landMin: (Date.now() - landStart) / 60_000,
       landPreflight: cfg.saturate.landPreflight !== false, boardWhileCombining: cfg.saturate.boardWhileCombining !== false,
       landed: landed(tip), report,
