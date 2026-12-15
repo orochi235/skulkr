@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { cycleLabelsOf, cycleOptionsOf, Cycles, cyclesOf } from './Cycles';
+import { cycleLabelsOf, cycleOptionsOf, Cycles, cyclesOf, fixShareOf, newOf } from './Cycles';
 import type { ScourHistoryRow } from './saturation.types';
 
 const row = (r: Partial<ScourHistoryRow>): ScourHistoryRow => ({ kind: 'delve', ledger: 'a', area: null, started: null, ended: null, usd: 1, ...r });
@@ -57,6 +57,28 @@ describe('spot fixes', () => {
 });
 
 describe("a carried area's cycles", () => {
+  it("counts only its own share of the donor's delves and fix runs, its own rows whole", () => {
+    const delve = row({ ledger: 'snap', area: 'snap', from: 1, to: 3, found: 30 });
+    const fix = row({ kind: 'fix', ledger: null, areas: ['snap'], run: 14, usd: 24, tally: { closed: 24, landing: 0, fixed: 0, fixing: 0, question: 0, open: 0 } });
+    const share = {
+      defects: [
+        { id: 'D1', carried: { area: 'snap', id: 'D4', firstSeen: 2 } },
+        { id: 'D2', carried: { area: 'snap', id: 'D9', firstSeen: 5 } },
+        { id: 'D3' },
+      ],
+      states: {
+        D1: { state: 'closed' as const, reason: 'landed' as const, run: 14, tile: 'fixed' as const },
+        D2: { state: 'closed' as const, reason: 'landed' as const, run: 14, tile: 'fixed' as const },
+        D3: { state: 'open' as const, reason: null, run: null, tile: 'waiting' as const },
+      },
+    };
+    expect(newOf(delve, 'throttle', share)).toBe(1);
+    expect(newOf(delve, 'throttle', {})).toBeNull();
+    expect(newOf(delve, 'snap', share)).toBe(30);
+    expect(fixShareOf(fix, 'throttle', share)).toEqual({ short: '2/2', spent: 2 });
+    expect(fixShareOf(fix, 'snap', share)).toEqual({ short: '24/24', spent: 24 });
+  });
+
   it("take its donor's runs only up to the split that moved its files in", () => {
     const rows = [
       row({ started: '1', ledger: 'd', area: 'd', from: 1, to: 3 }), row({ started: '2', kind: 'fix', ledger: null, areas: ['d'], run: 14 }),

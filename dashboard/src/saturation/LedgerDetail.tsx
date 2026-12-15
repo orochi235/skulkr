@@ -240,7 +240,7 @@ export function LedgerDetail({ ledger, picked: pick, onPickDefect, places = null
             </div>
           )}
           <GateChart ledger={ledger} />
-          <Cycles rows={history} area={ledger.id} from={carriedFrom} picked={cycle} onPick={setCycle} />
+          <Cycles rows={history} area={ledger.id} from={carriedFrom} share={{ defects: ledger.defects, states: ledger.states }} picked={cycle} onPick={setCycle} />
           <section className={s.legend} aria-label="Legend">
             <div><h3 className={s.legendTitle}>Passes</h3><DelveKey codex={hasCodexPass(ledger)} held={hasHeldDefect(ledger)} /></div>
             {ledger.fix && ledger.fix.batches.length > 0 && <div className={s.legendFixes}><h3 className={s.legendTitle}>Fixes</h3><FixShelfKey /></div>}

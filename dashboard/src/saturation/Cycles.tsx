@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef } from 'react';
 import { whenText } from './HistoryList';
 import { usd } from './format';
-import type { ScourHistoryRow } from './saturation.types';
+import type { DefectState, SaturationDefect, ScourHistoryRow } from './saturation.types';
 import s from './Cycles.module.css';
 import { RunTag } from './RunTag';
 import { SpotGlyph } from './SpotGlyph';
@@ -63,13 +63,45 @@ export const cycleLabelsOf = (cycles: readonly Cycle[]): string[] => {
 };
 
 const sum = (rows: readonly ScourHistoryRow[], f: (r: ScourHistoryRow) => number) => rows.reduce((n, r) => n + f(r), 0);
+
+/** What `area` holds of the runs it inherited from `from`: its own defects and their served states. */
+export interface CycleShare {
+  readonly defects?: readonly Pick<SaturationDefect, 'id' | 'carried'>[];
+  readonly states?: Readonly<Record<string, DefectState>> | null;
+}
+
+/** Whether History row `r` is `area`'s own, rather than one of the area whose passes it carries. */
+const ownRow = (r: ScourHistoryRow, area: string) => rowOnArea(r, area, (x) => x.area ?? x.ledger);
+
+/** A delve's new defects as `area` counts them: its own row's `found`; an inherited one's, the defects `area` holds
+ *  that it first sighted (`carried.firstSeen` in its passes), null where the ledger's defects are not at hand. */
+export const newOf = (d: ScourHistoryRow, area: string, share: CycleShare): number | null => {
+  if (ownRow(d, area)) return d.found ?? 0;
+  if (!share.defects) return null;
+  return share.defects.filter((x) => x.carried?.area === (d.area ?? d.ledger) && x.carried.firstSeen != null
+    && x.carried.firstSeen >= (d.from ?? 0) && x.carried.firstSeen <= (d.to ?? -1)).length;
+};
+
+/** A fix run's outcome and spend as `area` counts them: its own share (`fixShortOf`, `fixSpentOf`); for a run it
+ *  inherited, only the defects it holds that the run's word stands on, closed of all, and the run's spend scaled by
+ *  their share of the run's defects. Null where the states are not at hand. */
+export const fixShareOf = (f: ScourHistoryRow, area: string, share: CycleShare): { short: string; spent: number | null } | null => {
+  if (ownRow(f, area)) return { short: fixShortOf(f, area), spent: fixSpentOf(f, area) };
+  if (!share.states) return null;
+  const held = Object.values(share.states).filter((x) => x.run === f.run);
+  const closed = held.filter((x) => x.state === 'closed').length;
+  const t = f.tally;
+  const runTotal = t ? t.closed + t.landing + t.fixed + t.fixing + t.question + t.open + (t.later ?? 0) : f.defects ?? 0;
+  const spent = fixSpentOf(f);
+  return { short: `${closed}/${held.length}`, spent: spent != null && runTotal > 0 ? spent * (held.length / runTotal) : null };
+};
 const passesOf = (r: ScourHistoryRow) => (r.to ?? 0) - (r.from ?? 0) + 1;
 
 /** The area's cycles as a table, set as the yield grid is: each delve's passes, new defects and spend, then its fix run's
  *  outcome and spend (this area's share of a run over several areas); a stretch a spot fix ended is marked as the map marks one, by its label. A cycle with a delve is picked by clicking its row or its number, as the dropdown picks
  *  it; `picked` is marked. */
-export function Cycles({ rows, area, from = null, picked = null, onPick }: {
-  rows: readonly ScourHistoryRow[]; area: string; from?: string | null; picked?: number | null; onPick?: (i: number | null) => void;
+export function Cycles({ rows, area, from = null, share = {}, picked = null, onPick }: {
+  rows: readonly ScourHistoryRow[]; area: string; from?: string | null; share?: CycleShare; picked?: number | null; onPick?: (i: number | null) => void;
 }) {
   const cycles = cyclesOf(rows, area, from);
   // The newest cycles are the last rows: the table opens scrolled to them, and follows a new one in.
@@ -104,7 +136,9 @@ export function Cycles({ rows, area, from = null, picked = null, onPick }: {
           {cycles.map((c, i) => {
             const last = c.delves.at(-1);
             const live = c.delves.some((d) => d.running) || c.fix?.running;
-            const spent = c.fix ? fixSpentOf(c.fix, area) : null;
+            const fixed = c.fix ? fixShareOf(c.fix, area, share) : null;
+            const news = c.delves.map((d) => newOf(d, area, share));
+            const carried = from !== null && [...c.delves, ...(c.fix ? [c.fix] : [])].some((r) => !ownRow(r, area));
             const pickable = Boolean(onPick && options[i]?.passes);
             const cls = [live ? s.live : '', pickable ? s.pickable : '', picked === i ? s.picked : ''].filter(Boolean).join(' ') || undefined;
             return (
@@ -114,12 +148,12 @@ export function Cycles({ rows, area, from = null, picked = null, onPick }: {
                   : labels[i]}</th>
                 <td className={s.when}>{last ? (last.running ? 'now' : whenText(last.ended ?? last.started, now)) : '–'}</td>
                 <td>{c.delves.length ? sum(c.delves, passesOf) : '–'}</td>
-                <td>{c.delves.length ? sum(c.delves, (d) => d.found ?? 0) : '–'}</td>
-                <td>{c.delves.length ? usd(sum(c.delves, (d) => d.usd ?? 0)) : '–'}</td>
+                <td title={carried ? `This area's defects first sighted in these passes of ${from}` : undefined}>{c.delves.length ? (news.some((n) => n === null) ? '–' : news.reduce((a: number, n) => a + (n ?? 0), 0)) : '–'}</td>
+                <td title={carried ? `What ${from}'s delves spent, over all its files` : undefined}>{c.delves.length ? usd(sum(c.delves, (d) => d.usd ?? 0)) : '–'}</td>
                 <td className={s.when}>{c.fix ? (c.fix.running ? 'now' : whenText(c.fix.ended ?? c.fix.started, now)) : '–'}</td>
                 <td>{c.fix?.run != null ? <RunTag run={c.fix.run} /> : '–'}</td>
-                <td title={c.fix ? fixResultOf(c.fix, area) : undefined}>{c.fix ? fixShortOf(c.fix, area) : '–'}</td>
-                <td>{spent != null ? usd(spent) : '–'}</td>
+                <td title={c.fix ? (ownRow(c.fix, area) ? fixResultOf(c.fix, area) : `Of this area's defects, those fix run ${c.fix.run} on ${from} closed`) : undefined}>{fixed ? fixed.short : '–'}</td>
+                <td title={c.fix && !ownRow(c.fix, area) ? `This area's share of fix run ${c.fix.run}'s spend, by its defects` : undefined}>{fixed?.spent != null ? usd(fixed.spent) : '–'}</td>
               </tr>
             );
           })}

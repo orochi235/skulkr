@@ -87,7 +87,7 @@ export const ledgerSummaryOf = (cfg, id, ledger, registered = () => new Map(), r
       firstOccasion: d.firstOccasion ?? null,
       sources: Object.keys(d.sources ?? {}).filter((s) => d.sources[s].length),
       onlyBy: d.sightings.length + inheritedOf(d, ledger) ? null : d.source ?? null,
-      ...(d.carried?.area ? { carried: { area: d.carried.area, id: d.carried.id } } : {}),
+      ...(d.carried?.area ? { carried: { area: d.carried.area, id: d.carried.id, ...(d.carried.sightings?.length ? { firstSeen: Math.min(...d.carried.sightings) } : {}) } } : {}),
       registry: inRegistry.get(d.id) ?? null,
     })),
   };
