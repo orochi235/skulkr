@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { columnsFor, defectGroupsOf, fixFactsOf, liftColumns, resolvedAtOf, tableGroupsOf, tableRowsOf } from './LedgerDetail';
+import { asideLedgersOf, columnsFor, defectGroupsOf, fixFactsOf, liftColumns, resolvedAtOf, tableGroupsOf, tableRowsOf } from './LedgerDetail';
 import { leftStatOf, limitStatOf, nextDefectStatOf, nextNewFigureClassOf, nextNewStatOf, passStatOf } from './LedgerHero';
 import { heroCountsOf, statesOf } from './fixStatus';
 import type { DefectState, SaturationLedger } from './saturation.types';
@@ -24,6 +24,13 @@ describe("the defects table's groups", () => {
       ['Unresolved', 'a', 1], ['Defects, set aside in a.e368628b30', 'a.e368628b30', 2],
     ]);
     expect(tableGroupsOf(area, [1, 1], [aside]).map((g) => g.of.id)).toEqual(['a']);
+  });
+
+  it("lists the area's own set-aside ledgers, never the live ledger of the area it carries passes from", () => {
+    const of = (id: string) => ({ ...ledgerWith([]), id }) as SaturationLedger;
+    const ledgers = [of('snapshot'), of('snapshot.e368628b30'), of('core.split-snapshot')];
+    const cycles = ['core.split-snapshot', 'snapshot.e368628b30', 'snapshot', null].map((ledger) => ({ label: '', ledger, passes: null }));
+    expect(asideLedgersOf(cycles, 'snapshot', ledgers).map((l) => l.id)).toEqual(['snapshot.e368628b30']);
   });
 
   it("dates a resolved defect by its registry line, else by the ruling over its fix verdict, on the viewer's clock", () => {

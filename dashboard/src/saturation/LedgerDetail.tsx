@@ -1,4 +1,4 @@
-import { CyclePicker, Cycles, cycleOptionsOf, cyclesOf } from './Cycles';
+import { CyclePicker, Cycles, cycleOptionsOf, cyclesOf, isSetAsideOf, type CycleOption } from './Cycles';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Checkbox } from '@weasel-js/ui/components/Checkbox';
 import { useDashPref } from '@dash/audits/dashPrefs';
@@ -85,6 +85,10 @@ export const defectGroupsOf = (ledger: SaturationLedger) => {
     { label: 'Resolved', closed: true, rows: closed },
   ].filter((g) => g.rows.length > 0);
 };
+
+/** The ledgers `cycles` read that `area` set aside itself, for the table with no cycle picked. */
+export const asideLedgersOf = (cycles: readonly CycleOption[], area: string, ledgers: readonly SaturationLedger[]) =>
+  [...new Set(cycles.map((o) => o.ledger))].flatMap((id) => (id && isSetAsideOf(id, area) ? ledgers.filter((l) => l.id === id) : []));
 
 /** The table's groups, each with the ledger `of` it: `tabled`'s (the area's `ledger`, or a set-aside one a picked cycle
  *  read), cut to `passes` when one cycle is picked; with none, then each `aside` ledger's under its own heads. */
@@ -204,9 +208,9 @@ export function LedgerDetail({ ledger, picked: pick, onPickDefect, places = null
   useEffect(() => setTraced(null), [ledger.id, setTraced]);
   // A set-aside ledger shown whole: its cycle read all of it.
   const passes = tabled === ledger ? option?.passes ?? null : null;
-  // With no cycle picked, every cycle's: the area's ledger, then each ledger a fresh delve set aside, under its own heads.
-  const aside = useMemo(() => (cycle !== null ? [] : [...new Set(cycleOptions.map((o) => o.ledger))]
-    .flatMap((id) => (id && id !== ledger.id ? ledgers.filter((l) => l.id === id) : []))), [cycle, cycleOptions, ledger.id, ledgers]);
+  // With no cycle picked, every cycle's: the area's ledger, then each of its own a fresh delve set aside, under its own heads.
+  // A carry donor's cycles are left out: what it carried is the area's own, the rest its donor's.
+  const aside = useMemo(() => (cycle !== null ? [] : asideLedgersOf(cycleOptions, ledger.id, ledgers)), [cycle, cycleOptions, ledger.id, ledgers]);
   const groups = useMemo(() => tableGroupsOf(tabled, passes, aside), [tabled, passes, aside]);
   const rows = useMemo(() => tableRowsOf(groups), [groups]);
   const columns = useMemo(() => liftColumns(new Map([...new Set(groups.map((g) => g.of))].map((l) => [

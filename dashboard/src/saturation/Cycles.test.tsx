@@ -57,6 +57,12 @@ describe('spot fixes', () => {
 });
 
 describe('the cycle dropdown', () => {
+  it('names a carry donor\'s cycle by its area, not as set aside', () => {
+    const rows = [row({ started: '1', ledger: 'core.split-snapshot', area: 'core.split-snapshot', from: 1, to: 3 })];
+    expect(cycleOptionsOf(cyclesOf(rows, 'snapshot', 'core.split-snapshot'), 'snapshot').map((o) => o.label))
+      .toEqual(['Cycle 1: passes 1–3 of core.split-snapshot']);
+  });
+
   it('offers each cycle by its passes, on the ledger its delves read, a set-aside one named so', () => {
     const rows = [
       row({ started: '1', ledger: 'a.c1f6644a67', area: 'a', from: 1, to: 5 }), row({ started: '2', kind: 'fix', ledger: null, areas: ['a'], run: 4 }),

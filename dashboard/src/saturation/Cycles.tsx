@@ -126,13 +126,17 @@ export function Cycles({ rows, area, from = null, picked = null, onPick }: {
   );
 }
 
-/** A cycle as the detail's dropdown offers it: its label, the ledger its delves read (the area's own, or one a fresh delve
- *  has since set aside), and the passes of that ledger they delved; both null for a cycle that delved nothing. */
+/** A cycle as the detail's dropdown offers it: its label, the ledger its delves read (the area's own, one a fresh delve
+ *  has since set aside, or that of the area whose passes it carries), and the passes of that ledger they delved; both null for a cycle that delved nothing. */
 export interface CycleOption {
   readonly label: string;
   readonly ledger: string | null;
   readonly passes: readonly [number, number] | null;
 }
+
+/** Whether ledger `id` is one of `area`'s own set aside by a split, carry or fresh delve (`<area>.<10 hex>`), rather than
+ *  the live ledger of the area whose passes `area` carries. */
+export const isSetAsideOf = (id: string, area: string) => id.startsWith(`${area}.`) && /^[0-9a-f]{10}(-\d+)?$/.test(id.slice(area.length + 1));
 
 /** `cycles` of area `area` as dropdown options, each reading the ledger its last delve did. */
 export const cycleOptionsOf = (cycles: readonly Cycle[], area: string): CycleOption[] => {
@@ -142,7 +146,8 @@ export const cycleOptionsOf = (cycles: readonly Cycle[], area: string): CycleOpt
     const to = Math.max(...c.delves.map((d) => d.to ?? -Infinity));
     const delved = c.delves.length > 0 && Number.isFinite(from) && Number.isFinite(to);
     const ledger = delved ? c.delves.at(-1)!.ledger ?? area : null;
-    const what = !delved ? 'no delve' : ledger === area ? `passes ${from}–${to}` : `passes ${from}–${to}, set-aside ledger`;
+    const what = !delved ? 'no delve' : ledger === area ? `passes ${from}–${to}`
+      : isSetAsideOf(ledger, area) ? `passes ${from}–${to}, set-aside ledger` : `passes ${from}–${to} of ${ledger}`;
     return { label: `Cycle ${labels[i]}: ${what}${c.fix ? `, ${c.fix.spot ? 'spot fix' : 'fix run'} ${c.fix.run}` : ''}`, ledger, passes: delved ? [from, to] : null };
   });
 };
