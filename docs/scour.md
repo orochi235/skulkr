@@ -45,6 +45,18 @@ saving from three open. A held area whose spot defect settles with that many sti
 let go. `spotWhole: 0` keeps every pause a spot fix. A delve that stops by any other gate with defects still open
 queues its area at the fix queue's end, below the cut, unless it is queued already (Mike, 2026-12-04).
 
+### Fixed in the code reviewed
+
+A defect whose fix run has landed, in code a pass reviews that holds that landing, cannot be seen there again. The
+matcher gets such defects in a list apart, told never to sight one: a finding that reads like one is a new defect, its
+`recurs` naming the fixed one, and a sighting the matcher makes of one anyway turns into that new defect
+(`src/scourFixedHere.mjs`, `matchOf`). Before this (Mike, 2026-12-15), windease's focus D21, fixed by run 16 at its
+third pass, took ten later findings in as sightings, on related but different bugs in `announcer.ts`: none opened, no
+fixer saw them, Chao2 read them as recaptures, and the `stopSeen` gate kept pausing focus for a spot fix of a defect
+already closed. `skulkr scour unsight [areas…] [--dry]` takes the sightings made that way out of the counts, each kept on
+its defect's `late`, set-aside ledgers too. A sighting on code without the fix (a stale ledger, a pass before the
+landing) still counts.
+
 ### Spot fixes
 
 **By hand for weasel since 2026-11-30** (`saturate.spotFix: 'hand'`): Mike chose hand-fixed batches of 12 (below, "Spot fix rounds")

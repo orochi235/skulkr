@@ -379,6 +379,10 @@ weasel cutover.
   - the delve queue keeping an area a fix run holds, marked locked, rather than leaving it out (Mike, 2026-12-15).
   - a guided group's landing riding an open landing train, its areas landing in the leader's batch, rather than landing
     alone in a batch of its own (docs/scour.md "Landing train", Mike: "land all these fucking queued fixes", 2026-12-15).
+  - a finding on code holding a defect's landed fix no longer folded in as that defect's sighting but kept as a new
+    defect whose `recurs` names it, and `scour unsight` taking such sightings already made out of every count, so Chao2,
+    the stop rule, the queue's price and order, and the `stopSeen` gate with them (docs/scour.md "Fixed in the code
+    reviewed", Mike, 2026-12-15).
   Everything else stays at parity.
 - Never run a real round from here against a project without being asked: a run spends money and fast-forwards
   that project's `main`.

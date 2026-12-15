@@ -31,6 +31,7 @@ import { releaseFinished } from './scourRelease.mjs';
 import { writeReport } from './saturationReport.mjs';
 import { readIf } from './text.mjs';
 import { requireAreaFilesAt } from './scourAreas.mjs';
+import { fixedHereOf } from './scourFixedHere.mjs';
 
 const MATCH_ATTEMPTS = 2;
 const SOURCE = 'claude';
@@ -167,7 +168,7 @@ const matchTask = (cfg, root, ledger, attempt, spent, say) => {
   const entry = ledger.unfolded[0];
   const dir = occasionJobsOf(cfg, id, entry.key);
   const report = entry.kind === 'ingest' ? { raw: unfoldedTextOf(cfg, ledger) } : { findings: entry.findings };
-  const body = ledgerMatchPrompt(fill(readIf(cfg.briefPath('ledgerMatch')), projectVars(cfg, 'matcher')), ledger, report);
+  const body = ledgerMatchPrompt(fill(readIf(cfg.briefPath('ledgerMatch')), projectVars(cfg, 'matcher')), ledger, report, fixedHereOf(cfg, root, ledger));
   const instructions = '- **Read no files.**';
   const prompt = subagentPrompt(cfg, treeOf(cfg, root, id), 'the JSON the brief asks for', instructions, body);
   const task = { kind: 'match', step: `match${attempt}`, key: entry.key, attempt, spent, prompt: join(dir, `match${attempt}.md`) };
@@ -197,7 +198,7 @@ const takeAnswer = (cfg, root, ledger, task, args, env, rule, say) => {
   const spent = { costUsd: task.spent.costUsd + costUsd, minutes: task.spent.minutes + minutes };
   try {
     const entry = ledger.unfolded[0];
-    const match = matchOf(out, ledger, entry.kind === 'ingest' ? undefined : entry.findings);
+    const match = matchOf(out, ledger, entry.kind === 'ingest' ? undefined : entry.findings, fixedHereOf(cfg, root, ledger));
     const next = foldWith(cfg, ledger, { match, ...spent, matcher: models.join(",") });
     tellOccasion(cfg, say, next, rule);
     return { ledger: next };

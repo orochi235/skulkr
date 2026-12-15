@@ -140,10 +140,10 @@ const runLedgerMatch = async (ctx, area, key, attempt, prompt) => {
 
 /**
  * The ledger matcher's checked answer for a report (`{ findings }` parsed, or `{ raw }` to enumerate), tried once
- * more on a reply that does not check out. Answers `{ match, costUsd, minutes, matcher, usages }`, `matcher` the models the reply came from and `usages` each attempt's raw usage record; throws after the second bad reply.
+ * more on a reply that does not check out, `fixed` the defects fixed in the code reviewed (`fixedHereOf`'s). Answers `{ match, costUsd, minutes, matcher, usages }`, `matcher` the models the reply came from and `usages` each attempt's raw usage record; throws after the second bad reply.
  */
-export const matchReport = async (ctx, area, key, ledger, report) => {
-  const prompt = ledgerMatchPrompt(fill(readFileSync(ctx.cfg.briefPath('ledgerMatch'), 'utf8'), projectVars(ctx.cfg, 'matcher')), ledger, report);
+export const matchReport = async (ctx, area, key, ledger, report, fixed = new Map()) => {
+  const prompt = ledgerMatchPrompt(fill(readFileSync(ctx.cfg.briefPath('ledgerMatch'), 'utf8'), projectVars(ctx.cfg, 'matcher')), ledger, report, fixed);
   let costUsd = 0;
   let minutes = 0;
   const usages = [];
@@ -154,7 +154,7 @@ export const matchReport = async (ctx, area, key, ledger, report) => {
     minutes += run.minutes;
     usages.push(run.usage);
     try {
-      return { match: matchOf(run.reply, ledger, report.findings), costUsd, minutes, usages, ...(run.models.length ? { matcher: run.models.join(',') } : {}) };
+      return { match: matchOf(run.reply, ledger, report.findings, fixed), costUsd, minutes, usages, ...(run.models.length ? { matcher: run.models.join(',') } : {}) };
     } catch (error) {
       errors.push(error.message);
       ctx.say(`ledger match ${key}: attempt ${attempt} unusable (${error.message})`);

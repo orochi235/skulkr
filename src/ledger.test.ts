@@ -73,6 +73,35 @@ describe('matchOf', () => {
   });
 });
 
+describe('defects fixed in the code reviewed', () => {
+  const fixed = new Map([['D1', 16]]);
+  const findings = [{ claim: 'drops the final row', where: 'a/x.ts:4', severity: 'high' }, { claim: 'leaks a timer', where: 'a/x.ts:9' }];
+
+  it('lists them apart in the prompt, and nothing changes with none', () => {
+    const with_ = ledgerMatchPrompt('brief', two(), { findings }, fixed);
+    expect(with_).toContain('# Fixed in the code reviewed');
+    expect(with_.split('# Fixed in the code reviewed')[0]).not.toContain('D1. drops the last row');
+    expect(with_.split('# Fixed in the code reviewed')[1]).toContain('D1. drops the last row');
+    expect(ledgerMatchPrompt('brief', two(), { findings })).not.toContain('Fixed in the code');
+  });
+
+  it('turns a sighting of one into a new defect that recurs it, and keeps a sighting of an open one', () => {
+    const match = matchOf(JSON.stringify({ sightings: [{ finding: 0, defect: 'D1' }, { finding: 1, defect: 'D2' }] }), two(), findings, fixed);
+    expect(match.sightings).toEqual([{ finding: 1, defect: 'D2' }]);
+    expect(match.new).toEqual([{ finding: 0, claim: 'drops the final row', where: 'a/x.ts:4', severity: 'high', recurs: 'D1' }]);
+    const l = withOccasion(two(), occ(2, 'codex'), match);
+    expect(l.defects.find((d: { id: string }) => d.id === 'D1')).toMatchObject({ sightings: [1] });
+    expect(l.defects.at(-1)).toMatchObject({ id: 'D3', recurs: 'D1', sightings: [2] });
+  });
+
+  it("drops the sighting where the finding sights an open defect too, and keeps a new defect's own recurs", () => {
+    const reply = { sightings: [{ finding: 0, defect: 'D1' }, { finding: 0, defect: 'D2' }], new: [{ finding: 1, claim: 'leaks', where: 'w', recurs: 'D1' }] };
+    const match = matchOf(JSON.stringify(reply), two(), findings, fixed);
+    expect(match.sightings).toEqual([{ finding: 0, defect: 'D2' }]);
+    expect(match.new).toEqual([{ finding: 1, claim: 'leaks', where: 'w', severity: '', recurs: 'D1' }]);
+  });
+});
+
 describe('ledgerMatchPrompt', () => {
   it('lists the ledger, then the findings numbered from 0 or the whole report', () => {
     const p = ledgerMatchPrompt('BRIEF', two(), { findings: [{ claim: 'k', where: 'w' }] });

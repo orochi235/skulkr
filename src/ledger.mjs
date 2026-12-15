@@ -123,25 +123,34 @@ export { severityOf };
 
 /**
  * The ledger matcher's prompt: its brief, the ledger's defects, then the new report, either as its parsed `findings`
- * numbered from 0 or, for an ingested report, as `raw` text for the matcher to enumerate.
+ * numbered from 0 or, for an ingested report, as `raw` text for the matcher to enumerate. The defects in `fixed`
+ * (`fixedHereOf`'s: their landed fix is in the code reviewed) are listed apart, never to be sighted: a finding like one
+ * is new, its `recurs` naming it.
  * @param {{ findings?: { claim: string, where: string }[], raw?: string }} report
+ * @param {Map<string, number>} [fixed]
  */
-export const ledgerMatchPrompt = (brief, ledger, report) => {
+export const ledgerMatchPrompt = (brief, ledger, report, fixed = new Map()) => {
   const { findings, raw } = report;
-  const defects = ledger.defects.map((d) => `${d.id}. ${d.claim}\n   where: ${d.where}`).join('\n') || '(empty)';
+  const line = (d) => `${d.id}. ${d.claim}\n   where: ${d.where}`;
+  const defects = ledger.defects.filter((d) => !fixed.has(d.id)).map(line).join('\n') || '(empty)';
+  const gone = ledger.defects.filter((d) => fixed.has(d.id));
+  const fixedPart = gone.length
+    ? `\n\n# Fixed in the code reviewed\n\nThese defects' fixes are in the code the report reviewed, so the report cannot have seen them. Never sight one: a finding that reads like one is a new defect, under \`new\` with \`"recurs": "<its id>"\`.\n\n${gone.map(line).join('\n')}`
+    : '';
   const body = raw !== undefined
     ? `# The new report, whole\n\nEnumerate its findings yourself and reply with \`findings\` as well.\n\n${raw}`
     : `# The new report's findings\n\n${(findings ?? []).map((f, i) => `${i}. ${f.claim}\n   where: ${f.where}`).join('\n') || '(empty)'}`;
-  return `${brief}\n\n# The ledger\n\n${defects}\n\n${body}\n`;
+  return `${brief}\n\n# The ledger\n\n${defects}${fixedPart}\n\n${body}\n`;
 };
 
 /**
  * The matcher's reply, checked: `{ findings, sightings, new }`, `findings` the report's (`given`, or for an ingest, the
  * reply's own list). Each finding is accounted for once: sighting one or more ledger defects, new, or the `same` as a
  * new one before it in the report (`same`, which folds nothing further in, listed as `{ finding, as }`); every defect
- * id exists. Throws on anything else.
+ * id exists. A sighting of a defect in `fixed` (`fixedHereOf`'s) is no sighting: a finding with no other sighting is
+ * new, `recurs` naming that defect. Throws on anything else.
  */
-export const matchOf = (reply, ledger, given) => {
+export const matchOf = (reply, ledger, given, fixed = new Map()) => {
   const json = firstJson(reply);
   const findings = given ?? json.findings;
   if (!Array.isArray(findings)) throw new Error('the reply lists no `findings`');
@@ -154,9 +163,12 @@ export const matchOf = (reply, ledger, given) => {
     return i;
   };
   const sighted = new Set();
+  // Sightings of a defect fixed in the code reviewed, by finding: none count, and a finding with no other is new.
+  const recurring = new Map();
   for (const s of sightings) {
     index(s.finding, 'a sighting');
     if (!ids.has(s.defect)) throw new Error(`a sighting names ${s.defect}, which the ledger does not hold`);
+    if (fixed.has(s.defect)) { if (!recurring.has(s.finding)) recurring.set(s.finding, s.defect); continue; }
     sighted.add(s.finding);
   }
   const isNew = new Set();
@@ -164,6 +176,13 @@ export const matchOf = (reply, ledger, given) => {
     index(f.finding, 'a new defect');
     if (typeof f.claim !== 'string' || !f.claim.trim()) throw new Error(`new finding ${f.finding} has no claim`);
     isNew.add(f.finding);
+  }
+  const recursOf = (f) => (typeof f.recurs === 'string' && ids.has(f.recurs) ? f.recurs : recurring.get(f.finding));
+  const turned = [...recurring].filter(([i]) => !sighted.has(i) && !isNew.has(i))
+    .map(([i, defect]) => ({ finding: i, claim: String(findings[i]?.claim ?? '').trim(), where: String(findings[i]?.where ?? '').trim(), severity: String(findings[i]?.severity ?? ''), recurs: defect }));
+  for (const t of turned) {
+    if (!t.claim) throw new Error(`finding ${t.finding} sights fixed ${t.recurs} and has no claim to stand as new`);
+    isNew.add(t.finding);
   }
   const same = Array.isArray(json.same) ? json.same : [];
   const repeated = new Set();
@@ -177,8 +196,11 @@ export const matchOf = (reply, ledger, given) => {
   if (missing.length) throw new Error(`findings ${missing.join(', ')} are not accounted for`);
   return {
     findings: findings.map(findingOf),
-    sightings: sightings.map((s) => ({ finding: s.finding, defect: s.defect })),
-    new: fresh.map((f) => ({ finding: f.finding, claim: f.claim.trim(), where: String(f.where ?? '').trim(), severity: String(f.severity ?? '').toLowerCase() })),
+    sightings: sightings.filter((s) => !fixed.has(s.defect)).map((s) => ({ finding: s.finding, defect: s.defect })),
+    new: [...fresh, ...turned].map((f) => {
+      const recurs = recursOf(f);
+      return { finding: f.finding, claim: f.claim.trim(), where: String(f.where ?? '').trim(), severity: String(f.severity ?? '').toLowerCase(), ...(recurs ? { recurs } : {}) };
+    }),
     same: same.map((d) => ({ finding: d.finding, as: d.as })),
   };
 };
@@ -215,7 +237,7 @@ export const withOccasion = (ledger, occasion, match) => {
   for (const f of match.new) {
     const found = match.findings[f.finding] ?? {};
     const triage = triageFrom(found);
-    defects.push({ id: nextId(defects), claim: f.claim, where: f.where, severity: f.severity || found.severity || '', ...triage, firstOccasion: n, sightings: [n], sources: { [source]: [n] } });
+    defects.push({ id: nextId(defects), claim: f.claim, where: f.where, severity: f.severity || found.severity || '', ...triage, ...(f.recurs ? { recurs: f.recurs } : {}), firstOccasion: n, sightings: [n], sources: { [source]: [n] } });
   }
   return { ...ledger, occasions: [...ledger.occasions, { ...occasion, findings: match.findings.length }], defects };
 };

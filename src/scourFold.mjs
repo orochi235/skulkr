@@ -10,6 +10,7 @@ import { estimateOf, limitText, priceUnitFor, yieldRows } from './saturation.mjs
 import { nextPriceOf } from './scourPrice.mjs';
 import { writeReport } from './saturationReport.mjs';
 import { matchReport, occasionJobsOf } from './saturateJobs.mjs';
+import { fixedHereOf } from './scourFixedHere.mjs';
 
 /** The progress line for occasion `o`, the last folded into `ledger`, under the stop rule `rule` (`scourRuleOf`). */
 export const occasionLine = (ledger, o, rule) => {
@@ -89,7 +90,7 @@ const foldNext = async (ctx, ledger) => {
   const area = { id: ledger.area, files: ledger.files };
   const matched = foldsUnmatched(ledger)
     ? unmatched(ledger)
-    : await matchReport(ctx, area, key, ledger, kind === 'ingest' ? { raw: unfoldedTextOf(ctx.cfg, ledger) } : { findings });
+    : await matchReport(ctx, area, key, ledger, kind === 'ingest' ? { raw: unfoldedTextOf(ctx.cfg, ledger) } : { findings }, fixedHereOf(ctx.cfg, ctx.root, ledger));
   return foldWith(ctx.cfg, ledger, matched);
 };
 
