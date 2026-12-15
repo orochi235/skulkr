@@ -19,4 +19,8 @@ describe('bumpBlockOf', () => {
     expect(bumpBlockOf(ledger({ running: { does: 'fix' } as SaturationLedger['running'] }), ['a'], []).fix).toBe('Fixing now');
     expect(bumpBlockOf(ledger({ running: { does: 'delve' } as SaturationLedger['running'] }), ['b'], []).delve).toBe('Delving now');
   });
+
+  it('reads only a delve as delving: a fold holding the area leaves it bumpable in the queue it keeps its place in', () => {
+    expect(bumpBlockOf(ledger({ running: { does: 'fold' } as SaturationLedger['running'] }), ['b', 'a'], []).delve).toBeNull();
+  });
 });

@@ -28,8 +28,6 @@ confirm both sites before fixing. Each closes when one definition serves every s
 - [ ] (P2) The dashboard's delve-queue place, three ways: `subareaMap.ts` `queuePlacesOf` (counts planned areas),
   `queueCut.ts` `queuePlacesOf` (cut first, skips planned), `UnscouredArea.tsx` `delveQueueText`; with 2 planned, the
   Delve list's #3 is the map's #5. Serve each area's place from `scour ls --json`.
-- [ ] (P2) Whether an area is delving: `running.does !== 'fix'` (`LedgerDetail`, `SaturationPage`, `BumpButtons`,
-  `groupPick`) vs `=== 'delve'` (`ScourQueue`, `queueCut`); a fold or ingest reads as delving on one, not the other.
 - [ ] (P2) Open, and each state's word and color: Fix (`FixList.tsx` ~32) and `TallyMarks` subtract questions from Open,
   the Delve list, hero, header and map don't; the unlanded state has five words (the hero's is a second "fixing");
   "checking" is "verifying" only in `RunRow`; a question is teal, pink, or `--wzl-warning` by place. One table by state.

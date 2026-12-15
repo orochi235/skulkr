@@ -5,6 +5,7 @@ import { PrioritySlider } from './PrioritySlider';
 import { ignoredBy, priorityOf, type TierLevel } from './priority';
 import type { FixQueueRow, SaturationLedger } from './saturation.types';
 import s from './BumpButtons.module.css';
+import { delvingOf } from './queueCut';
 
 export type BumpQueue = 'delve' | 'fix';
 
@@ -22,7 +23,7 @@ export type BumpTarget = Pick<SaturationLedger, 'area' | 'running' | 'stopped'>;
 export const bumpBlockOf = (ledger: BumpTarget, queue: readonly string[], fixQueue: readonly FixQueueRow[]): Record<BumpQueue, string | null> => {
   const id = ledger.area;
   const fixing = ledger.running?.does === 'fix';
-  const delving = ledger.running !== null && !fixing;
+  const delving = delvingOf(ledger.running);
   return {
     delve: delving ? 'Delving now' : queue[0] === id ? 'First in the delve queue' : !queue.includes(id) ? `Not in the delve queue${ledger.stopped ? `: ${ledger.stopped}` : ''}` : null,
     fix: fixing ? 'Fixing now' : fixQueue.find((r) => !r.running)?.area === id ? 'First in the fix queue' : null,

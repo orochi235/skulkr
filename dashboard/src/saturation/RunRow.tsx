@@ -29,6 +29,7 @@ import { LANDING_STAGES } from './landingStages';
 import { liveDelveStartOf } from './delveStart';
 import { medianPassMinutesOf, passMinutesOf } from './passTime';
 import { klocText, usd } from './format';
+import { delvingOf } from './queueCut';
 
 /** What each live job's log said last (`recent`), newest first, each led by the job's key: a run's log says nothing
  *  between batches or passes, so these show it working. Untimed, since a job's log lines carry no time. */
@@ -252,7 +253,7 @@ export function LiveRun({ ledger: l, delve, start = null, riders: landingRiders 
         ? <GroupShelves members={group} onPickDefect={onPickDefect} traced={traced} onTrace={setTraced} />
         : r.does === 'fix'
         ? run.fix && <FixShelf shelf={run.fix} states={states} onPickDefect={pickDefect} traced={traced} onTrace={setTraced} />
-        : <DelveChart ledger={l} max={r.max} live={r.does === 'delve'} onPickDefect={pickDefect} traced={traced} onTrace={setTraced} fold={fold}
+        : <DelveChart ledger={l} max={r.max} live={delvingOf(r)} onPickDefect={pickDefect} traced={traced} onTrace={setTraced} fold={fold}
           from={start ?? 1} />}
       jobs={r.jobs.length > 0 && <ul className={s.jobs}>{r.jobs.map((j) => <JobLine key={j.key} job={j} />)}</ul>}
       pulse={<Pulse at={lastMovedOf(r)} stamp={stamp} />}
@@ -302,7 +303,7 @@ export function RunRow({ ledgers, history = [], landings = [], stamp, onPick, on
   const away = groupedAwayIn(groups);
   const live = carded.filter((l) => !away.has(l.id));
   if (!live.length && !lead) return null;
-  const delves = liveDelveNumbersFor(history, live.filter((l) => l.running!.does === 'delve').map((l) => ({ area: l.area, since: l.running!.since })));
+  const delves = liveDelveNumbersFor(history, live.filter((l) => delvingOf(l.running)).map((l) => ({ area: l.area, since: l.running!.since })));
   return (
     <section className={s.now} aria-label="Scouring now">
       {lead}

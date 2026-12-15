@@ -2,7 +2,7 @@ import type { ItemListRow } from '@weasel-js/ui/components/ItemList';
 import { AreaName } from './areaNames';
 import { klocText, usd } from './format';
 import { KlocTint } from './KlocTint';
-import { delveSidesOf } from './queueCut';
+import { delveSidesOf, delvingOf } from './queueCut';
 import { Figure, PRIORITY_COLUMN, PriorityCell, QueueFrame, queueCells } from './QueueFrame';
 import { BumpMark, ExperimentMark, StatusMarks } from './queueMarks';
 import { sortedRows, type QueueSort } from './queueOrder';
@@ -42,7 +42,7 @@ export const delvingText = (l: ListedLedger): string => `pass ${passUnderWayOf(l
  */
 /** What holds a queued area for now, a fix run or another scour; null when nothing does. */
 export const lockedText = (ledger: ListedLedger | undefined): string | null =>
-  !ledger?.running || ledger.running.does === 'delve' ? null : ledger.running.does === 'fix' && ledger.running.run != null ? `locked: fix ${ledger.running.run}` : `locked: ${ledger.running.does ?? 'held'}`;
+  !ledger?.running || delvingOf(ledger.running) ? null : ledger.running.does === 'fix' && ledger.running.run != null ? `locked: fix ${ledger.running.run}` : `locked: ${ledger.running.does ?? 'held'}`;
 
 export function DelveList({ queue, planned, cut, delving, ledgers, bumped, picked, onPick, sort, onSort, onOrder, onRun, metric = DEFAULT_DELVE_METRIC, onMetric }: {
   /** The metric the last column shows (`QUEUE_METRICS`), and a change of it. */

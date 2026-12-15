@@ -6,6 +6,10 @@
 import { movedOrder } from './queueOrder';
 import type { FixQueueRow, ListedLedger } from './saturation.types';
 
+/** Whether a live scour `running` is a delve: the one holder the delve queue leaves out (a fold, an ingest, a split or a
+ *  carry holds an area without delving it, and the area keeps its place). */
+export const delvingOf = (running: { does?: string | null } | null | undefined): boolean => running?.does === 'delve';
+
 /** A fix queue's rows by side of the cut: live runs, those above it (`run`), and the rest; `cut` the first of the rest,
  *  null when every queued area is above it. */
 export const fixSidesOf = (rows: readonly FixQueueRow[]) => {
@@ -72,5 +76,5 @@ export const unqueuedOf = (rows: readonly FixQueueRow[], ledgers: readonly Liste
   const listed = new Set(rows.map((r) => r.area));
   return ledgers.filter((l) => l.id === l.area && !listed.has(l.id) && l.counts.open > 0)
     .sort((a, b) => b.counts.open - a.counts.open)
-    .map((l) => ({ area: l.id, why: l.running?.does === 'delve' ? 'delving' : l.stopped === null ? 'delve unfinished' : 'not queued' }));
+    .map((l) => ({ area: l.id, why: delvingOf(l.running) ? 'delving' : l.stopped === null ? 'delve unfinished' : 'not queued' }));
 };

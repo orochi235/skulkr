@@ -22,6 +22,7 @@ import { FilesSplit } from '@dash/areaFiles/FilesSplit';
 import { WhereRefs } from '@dash/areaFiles/WhereRefs';
 import { CommitLink } from './CommitLink';
 import s from './LedgerDetail.module.css';
+import { delvingOf } from './queueCut';
 
 const groupOfRow = (r: TableRow) => r.group;
 
@@ -204,7 +205,7 @@ export function LedgerDetail({ ledger, picked: pick, onPickDefect, places = null
   const states = statesOf(ledger);
   const [fold, setFold] = useDashPref('saturation.collapseResolved');
   // Only a delve grows the chart toward its cap; a fix run's max counts batches, not passes.
-  const delving = ledger.running !== null && ledger.running.does !== 'fix';
+  const delving = delvingOf(ledger.running);
   useEffect(() => setTraced(null), [ledger.id, setTraced]);
   // A set-aside ledger shown whole: its cycle read all of it.
   const passes = tabled === ledger ? option?.passes ?? null : null;

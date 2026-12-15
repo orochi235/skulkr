@@ -12,6 +12,7 @@ import { readQueueSort, type QueueSort } from './queueOrder';
 import { useEffect, useRef } from 'react';
 import { useViewerChoice } from '@dash/audits/viewerPref';
 import { DEFAULT_DELVE_METRIC, DEFAULT_FIX_METRIC, QueueTiersProvider, readQueueMetric } from './queueMetric';
+import { delvingOf } from './queueCut';
 
 export type QueueMode = QueueKind;
 
@@ -106,7 +107,7 @@ export function ScourQueue({ mode: chosen, onMode, queue, planned = 0, cut = [],
 /** The ledgers a live delve holds, which the delve queue leaves out: the Delve list heads them, marked `▸`, as Fix does its
  *  live runs, so an area stays under Delve until its delve ends. */
 export const liveDelvesOf = (ledgers: readonly ListedLedger[]): readonly ListedLedger[] =>
-  ledgers.filter((l) => l.id === l.area && l.running?.does === 'delve');
+  ledgers.filter((l) => l.id === l.area && delvingOf(l.running));
 
 /** How long after a bump a changed queue scrolls its row into view again, while the listing catches up. */
 const REVEAL_MS = 5_000;
