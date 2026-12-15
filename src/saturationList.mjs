@@ -204,8 +204,8 @@ export const createServedLookup = (cfg, root, runs = fixRunsIn(cfg)) => {
  * above the delve queue's cut (`cutOf`) not planned, and `ids`, those first and then every other area of the
  * partition at `main`'s tip that `scour run` would delve, in the order it would take them (bumped first, `low` tiers
  * last, none `off`); `list` is `ledgerListOf`'s. Its live delves, which the page lists apart, are left out of all
- * three; an area another scour holds (a fix run) keeps its place, locked until that lets it go (Mike, 2026-12-15), and
- * the drain passes it by meanwhile.
+ * three; a stopped area follows the areas the stop rule still delves; an area another scour holds (a fix run) stays listed, locked, at the end of `ids` until that lets it go (Mike,
+ * 2026-12-15), and the drain passes it by meanwhile.
  */
 export const scourQueueIn = (cfg, root, list, runs = fixRunsIn(cfg)) => {
   const held = new Set(list.filter((l) => l.running?.does === 'delve').map((l) => l.area));
@@ -213,8 +213,15 @@ export const scourQueueIn = (cfg, root, list, runs = fixRunsIn(cfg)) => {
   const planned = plannedIn(cfg).filter((id) => !held.has(id) && known.includes(id));
   const cut = cutOf(cfg, 'delve').filter((id) => !held.has(id) && known.includes(id) && !planned.includes(id));
   const first = new Set([...planned, ...cut]);
-  const ranked = withBumpsFirst(scourQueueOf(candidatePricesOf(cfg, root, known, delveRulesFor(cfg, root), tierFor(cfg), cycledIn(runs)), (id) => held.has(id)).map((c) => c.id), bumpsOf(cfg).delve);
-  return { planned, cut, ids: [...first, ...ranked.filter((id) => !first.has(id))] };
+  const candidates = candidatePricesOf(cfg, root, known, delveRulesFor(cfg, root), tierFor(cfg), cycledIn(runs));
+  // A stopped area stays listed after the rest, so the list holds every area (Mike, 2026-12-15); queued by hand, it
+  // delves once.
+  const stopped = candidates.filter((c) => c.stopped && !held.has(c.id)).map((c) => c.id);
+  const ranked = [...withBumpsFirst(scourQueueOf(candidates, (id) => held.has(id)).map((c) => c.id), bumpsOf(cfg).delve), ...stopped];
+  // A locked area (a fix run holds it) goes last, below the cut's reach, until it is let go (Mike, 2026-12-15).
+  const locked = new Set(list.filter((l) => l.running && l.running.does !== 'delve').map((l) => l.area));
+  const order = [...first, ...ranked.filter((id) => !first.has(id))];
+  return { planned, cut, ids: [...order.filter((id) => !locked.has(id)), ...order.filter((id) => locked.has(id))] };
 };
 
 const fixed = (n, digits) => (n === null ? '–' : n.toFixed(digits));
