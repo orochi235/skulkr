@@ -75,6 +75,13 @@ Done and committed on `main` (each verified on the fleet: typecheck plus the tou
 - 17ed80a: a dragged queue row's ghost sized as its row (28 → 23.2 px, measured headless against the live dashboard).
 - 02e793a: a bare `scour pause` prints what is paused rather than pausing both queues (a session did so by mistake).
 
+Mike's later asks this session, word for word (2026-12-15, EST): ~00:14 "merge all of the pending fixes in windease into
+a single batch. this is fucking retarded"; ~00:25 "drag ghosts when i drag a range select in the delve queue are bigger
+than they render per-row" (done, 17ed80a); ~00:30 "the drag line in the queue, when it goes to the bottom, ends up on
+the wrong side of the locked items" (done, 0833972). The number step 0 moves: windease fix runs not in `main`, read by
+`skulkr scour drive ls --tenant windease` (run from ~/src/windease; `node ~/src/skulkr/bin/skulkr.mjs` if `skulkr` is
+not on PATH).
+
 Next, in order:
 0. **Mike (2026-12-15 ~00:15), word for word: "and can we land all these fucking queued fixes"** (windease, whose
    Scour page he is on). Find what is waiting to land (`skulkr scour ls --json --tenant windease`: `waiting`,
