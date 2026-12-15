@@ -705,7 +705,7 @@ Rounds keep `partitionAt`, so the partition and weasel's parity are untouched.
 | Fix, landing | unchanged: a subarea is an area to both; landed under `.skulkr/scour/<subarea>/` |
 | Dashboard | `scour ls --json` lists `subareas`; the Scour map draws a split area as a frame of its parts, labeled `part N` (`dashboard/src/saturation/subareaMap.ts`), each part its own box. While the parent's own ledger is still live and no part has one, the map draws the parent as one cell until it splits, and a queue row naming a part leads to it (Mike, 2026-12-02). `scour ls --json`'s `areaLines` gives every area's lines, and the legend's `size: lines` sizes each cell by them in place of files (2026-11-29). `areaTargets` gives each area's arm target (null for a control); picking an area with no ledger shows what scour and rounds know of it — files, lines, target and cut, delve queue place, tier, and its partition area's rounds — with a Scour button (`UnscouredArea.tsx`, 2026-11-29). The ledger list nests parts under their parent |
 
-**An already-delved area** splits its ledger when the first of its parts starts one (`startScourLedger`), or sooner: `skulkr scour split [parents…]` splits every delved parent none of whose parts has a ledger, skipping one a live process holds, and the delve drain does the same before each delve it starts (2026-12-01; until then each part showed the whole parent's figures and the parent's Scour button sat disabled). The split: every part
+**An already-delved area** splits its ledger when the first of its parts starts one (`startScourLedger`), or sooner: `skulkr scour split [parents…]` splits every delved parent none of whose parts has a ledger, skipping one a live process holds, and the delve drain does the same before each burst of delves it starts (once per burst since 2026-12-15, Mike: "there are no delves running despite there being more than a dozen items in the queue": the scans before every start took 25–65 s each; 2026-12-01; until then each part showed the whole parent's figures and the parent's Scour button sat disabled). The split: every part
 without a ledger takes the parent's defects, open and closed alike (Mike, 2026-12-07: until then only open ones moved,
 and a part showed none of what its parent's fix runs had fixed), whose `where` names one of its files, or, for a file that is gone, the part holding the file that took the code it
 names (`src/scourSuccessors.mjs`, as a carry follows one), else the first part. Each is numbered afresh with no sightings, its parent's id and sightings under
@@ -781,7 +781,7 @@ carry leaves a parent and its parts alone until the split has run.
 - **Rulings and history follow:** a carried defect with no ruling of its own stands under its donor's last ruling on
   it (`rulingsOn`), as a split part's now does. Each carry adds a `split` line with `moved: true` to `history.jsonl`,
   and the dashboard's Cycles for a receiver include its main donor's delves and fix runs.
-- **When:** by hand, before each delve the delve drain starts, and when an area's first ledger starts. A ledger a live
+- **When:** by hand, before each burst of delves the delve drain starts, and when an area's first ledger starts. A ledger a live
   process holds is skipped, as split skips one.
 - **What earlier splits and carries left behind:** `skulkr scour carry --closed` (`src/scourCarryClosed.mjs`) brings
   each set-aside donor's defects that no ledger holds as carried from it to the live ledger of the area holding its

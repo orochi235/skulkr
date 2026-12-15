@@ -71,12 +71,15 @@ export const drainDelveCut = async (cfg, { root, say, lanes = () => lanesOf(cfg)
     paused: () => isPaused(cfg, 'delve'),
     above: () => cutOf(cfg, 'delve'),
     putBack: (area) => writeCut(cfg, 'delve', [area, ...cutOf(cfg, 'delve')]),
+    // Once per burst of starts, not per start (each scan took 25–65 s): a parent whose fix run held it at the last split
+    // (or newly cut) splits now, so its parts' figures are their own,
+    prepare: async () => {
+      await splitPendingIn(cfg, root, [], 'the delve cut, before starting delves').then(({ split }) => split.length && say(`delve cut: split ${split.map((x) => x.parent).join(', ')}`), (e) => say(`delve cut: split failed: ${e.message}`));
+      // and a ledger whose files another area holds now carries its open defects there.
+      await carryPendingIn(cfg, root, { by: 'the delve cut, before starting delves' }).then(({ carried }) => carried.length && say(`delve cut: carried ${carried.map((x) => `${x.from} → ${x.to.join(', ')}`).join('; ')}`), (e) => say(`delve cut: carry failed: ${e.message}`));
+    },
     start: async (area) => {
       const live = liveDelves().length;
-      // A parent whose fix run held it at the last split (or newly cut) splits now, so its parts' figures are their own.
-      await splitPendingIn(cfg, root, [], `the delve cut, before delving ${area}`).then(({ split }) => split.length && say(`delve cut: split ${split.map((x) => x.parent).join(', ')}`), (e) => say(`delve cut: split failed: ${e.message}`));
-      // And a ledger whose files another area holds now carries its open defects there.
-      await carryPendingIn(cfg, root, { by: `the delve cut, before delving ${area}` }).then(({ carried }) => carried.length && say(`delve cut: carried ${carried.map((x) => `${x.from} → ${x.to.join(', ')}`).join('; ')}`), (e) => say(`delve cut: carry failed: ${e.message}`));
       writeCut(cfg, 'delve', cutOf(cfg, 'delve').filter((id) => id !== area));
       if (bumpsOf(cfg).delve.includes(area)) bump(cfg, 'delve', [area], true);
       if (!holds(area)) { say(`delve cut: ${area} holds no files; dropped`); return null; }
