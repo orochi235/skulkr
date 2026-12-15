@@ -69,13 +69,14 @@ describe('skulkr saturate', () => {
     expect(readFileSync(join(cfg.state, 'scour/src/report.md'), 'utf8')).toContain('claude × codex');
   });
 
-  it("resumes at the ledger's own commit after main moves, and --fresh sets it aside for a new one at the tip", async () => {
+  it("moves the ledger to main's tip after main moves, and --fresh sets it aside for a new one at the tip", async () => {
     const { root, cfg, git } = project();
     await saturateCommand(cfg, fakeRunner([['A']]), root, ['src', '--max', '1'], () => {});
     const first = git('rev-parse', 'main');
     writeFileSync(join(root, 'src/y.ts'), 'export const y = 2;\n');
     git('add', '.');
     git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'more');
+    const tip = git('rev-parse', 'main');
     const trees: string[] = [];
     const resumed = fakeRunner([['B']]);
     const run = resumed.run;
@@ -84,9 +85,9 @@ describe('skulkr saturate', () => {
       return run(job, opts);
     };
     await saturateCommand(cfg, resumed, root, ['src', '--max', '2'], () => {});
-    // The review and its ledger match, both in the tree at the ledger's commit.
-    expect(trees).toEqual([first, first]);
-    expect(ledgerOf(cfg, 'src')).toMatchObject({ commit: first, files: ['src/x.ts'] });
+    // The review reads main's tip, the ledger keeping the commit it froze at as its identity (docs/scour.md "Following `main`").
+    expect(trees).toEqual([tip, tip]);
+    expect(ledgerOf(cfg, 'src')).toMatchObject({ commit: first, reviewAt: tip, files: ['src/x.ts'], drifts: [{ after: 1, from: first, to: tip, kept: 1 }] });
     await saturateCommand(cfg, fakeRunner([['C']]), root, ['src', '--max', '1', '--fresh'], () => {});
     const ledger = ledgerOf(cfg, 'src');
     expect(ledger.commit).toBe(git('rev-parse', 'main'));

@@ -55,7 +55,7 @@ describe('fixCarried', () => {
   };
 
   it("readies the frozen tree as a reviewed area's fixer does, and records the summary a fix-only area has always had", async () => {
-    const reply = JSON.stringify({ type: 'result', is_error: false, result: 'fixed [r1-1]; one question', total_cost_usd: 2 });
+    const reply = JSON.stringify({ type: 'result', is_error: false, result: '[r1-1] x: question — which way should it go?', total_cost_usd: 2 });
     const ctx = {
       cfg: resolveConfig({}), round: 7, commit: 'c0ffee', date: '2026-11-21', frozen: scratch(), nightDir: scratch(),
       frozenTree: 't', identity: {}, budget: { fix: 15 }, total: { fix: 1 }, say: () => {}, progress: () => {}, usage: () => {}, refuse: () => {},
@@ -75,6 +75,6 @@ describe('fixCarried', () => {
     expect(JSON.parse(readFileSync(join(ctx.frozen, '.skulkr/in/checks.json'), 'utf8'))).toEqual(ctx.cfg.checks.tally);
     expect(existsSync(join(ctx.frozen, '.skulkr/in/progress.mjs'))).toBe(true);
     expect(readFileSync(join(ctx.nightDir, 'areas/a/files.txt'), 'utf8')).toBe('a/x.ts\n');
-    expect(readFileSync(join(ctx.nightDir, 'areas/a/fix.md'), 'utf8')).toBe('fixed [r1-1]; one question');
+    expect(readFileSync(join(ctx.nightDir, 'areas/a/fix.md'), 'utf8')).toBe('[r1-1] x: question — which way should it go?');
   });
 });
