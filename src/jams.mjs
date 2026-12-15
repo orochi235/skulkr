@@ -87,7 +87,7 @@ export const jamsIn = (cfg, now = Date.now()) => [...jamsOf(locksIn(cfg), { hold
 
 /** A jam as one line. */
 export const jamLine = (j) => (j.kind === 'stalled'
-  ? `jam: the ${j.queue} queue has ${j.waiting} above its cut and no drain; \`skulkr scour ${j.queue === 'fix' ? 'fix --queue' : j.queue === 'delve' ? 'run --cut' : 'split --queue'}\` starts one`
+  ? `jam: the ${j.queue} queue has ${j.waiting} above its cut and no drain; \`skulkr scour ${j.queue} drain\` starts one`
   : j.kind === 'deadlock'
   ? `jam: deadlock: ${j.cycle.map((p) => `${p.who} (pid ${p.pid}) waits for ${p.waitsFor}`).join(', held by ')}, held by ${j.cycle[0].who}; end one of them`
   : `jam: ${j.lock} held ${j.minutes} min by ${j.holder.who} (pid ${j.holder.pid})`);

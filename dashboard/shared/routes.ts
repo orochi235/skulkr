@@ -21,7 +21,7 @@ export const tenantPinPath = (name: string): string => `api/t/${encodeURICompone
 export const tenantBumpPath = (name: string): string => `api/t/${encodeURIComponent(name)}/bump`;
 
 /** Where a POST sets the areas above the fix queue's cut (`?id=<area>&id=…&queue=fix`, none for no area; `skulkr scour
- *  queue run`) or the delve queue's (`queue=delve`, `skulkr scour cut`) in tenant `name`, starting its drain if none runs. */
+ *  fix run`) or the delve queue's (`queue=delve`, `skulkr scour delve run`) in tenant `name`, starting its drain if none runs. */
 export const tenantRunPath = (name: string): string => `api/t/${encodeURIComponent(name)}/run`;
 
 /** Where a POST sets an area's tier (`?id=<area>&tier=pin|normal|low|off`, `skulkr tier`) in tenant `name`. */

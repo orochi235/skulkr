@@ -1,6 +1,6 @@
 /**
  * The delve queue's cut (docs/scour.md "Delve queue cut"): the areas above it, which the delve drain delves to their
- * stop rule, kept in `<state>/scour/delve-run.json`, and the drain `skulkr scour cut` starts when none is live, its pid
+ * stop rule, kept in `<state>/scour/delve-run.json`, and the drain `skulkr scour delve run` starts when none is live, its pid
  * in `delve-drain.json`. As many delves run at once as its lanes say (`lanes.mjs`), read again at every check. Below the
  * cut, areas wait and nothing takes them. An area cut with `--sources` keeps them in `delve-sources.json` until its
  * delve starts; the rest review with the lanes' `delveSources`.
@@ -54,7 +54,7 @@ export const delveRulesFor = (cfg, root, ledgers = undefined) => {
 export const liveDelveDrainOf = (cfg) => liveDrainOf(cfg, 'delve');
 
 /**
- * `skulkr scour run --cut`, the delve drain: whenever fewer delves than `lanes()` are live, it takes the first area above
+ * `skulkr scour delve drain`, the delve drain: whenever fewer delves than `lanes()` are live, it takes the first area above
  * the cut no scour holds (a guided fix waiting to land holds its areas), leaving a held one in the cut, drops it from the cut and its bump, and starts `skulkr scour delve <area> --sources …`
  * (`delveSourcesFor`); it ends once the
  * cut is empty and its delves are done. With `refill()` false it starts none past its first `lanes()`, so a delve that
@@ -93,23 +93,23 @@ export const drainDelveCut = async (cfg, { root, say, lanes = () => lanesOf(cfg)
   });
 };
 
-/** `skulkr scour cut [areas…] [--sources a,b] [--clear]`: sets the areas above the delve queue's cut, those named
+/** `skulkr scour delve run [areas…] [--sources a,b]` and `delve ls` (`queueArgvOf` reads them as `cut`, `cut --clear`): sets the areas above the delve queue's cut, those named
  *  reviewing with `--sources` when it is given, and starts the drain if any are and none is live; with neither, prints
  *  the cut. An area keeps sources it was cut with through a later cut that names none, while it stays above the cut. */
 export const scourCutCommand = (cfg, root, ids, args, say) => {
-  if (args.clear && ids.length) throw new Error('scour cut takes areas or --clear, not both');
-  if (args.sourcesGiven && !ids.length) throw new Error('scour cut --sources names the areas it applies to');
+  if (args.clear && ids.length) throw new Error('scour delve run takes areas, or none to clear its cut');
+  if (args.sourcesGiven && !ids.length) throw new Error('scour delve run --sources names the areas it applies to');
   if (args.sourcesGiven) requireSources(cfg, args.sources);
   if (ids.length || args.clear) {
     const known = new Set(scourAreasAt(cfg, root, cfg.git.main).map((a) => a.id));
     const unknown = ids.filter((id) => !known.has(id));
-    if (unknown.length) throw new Error(`scour cut: no area ${unknown.map((w) => JSON.stringify(w)).join(', ')} at ${cfg.git.main}`);
+    if (unknown.length) throw new Error(`scour delve run: no area ${unknown.map((w) => JSON.stringify(w)).join(', ')} at ${cfg.git.main}`);
     writeCut(cfg, 'delve', ids);
     const kept = Object.fromEntries(Object.entries(cutSourcesOf(cfg)).filter(([id]) => ids.includes(id)));
     if (args.sourcesGiven) for (const id of ids) kept[id] = args.sources;
     writeCutSources(cfg, kept);
     if (ids.length) {
-      const drain = startDrainOf(cfg, root, 'delve', ['run', '--cut']);
+      const drain = startDrainOf(cfg, root, 'delve', ['delve', 'drain']);
       say(drain.started ? `delve drain started (pid ${drain.pid})` : `delve drain live (pid ${drain.pid})`);
     }
   }

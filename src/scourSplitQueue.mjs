@@ -1,7 +1,7 @@
 /**
  * The split queue (docs/scour.md "Queues"): delved parents whose parts have no ledger yet, each waiting to be split. Its
- * cut works as the fix and delve queues' do (`scourCut.mjs`): `skulkr scour split cut <parents…>` sets the parents above
- * it and starts the drain, `scour split --queue`, which splits each as soon as no process holds it.
+ * cut works as the fix and delve queues' do (`scourCut.mjs`): `skulkr scour split run <parents…>` sets the parents above
+ * it and starts the drain, `scour split drain`, which splits each as soon as no process holds it.
  */
 import { holderOf } from './delveLive.mjs';
 import { ledgerOf } from './ledger.mjs';
@@ -48,7 +48,7 @@ export const splitQueueLines = (rows) => {
 };
 
 /**
- * `skulkr scour split --queue`, the split drain: takes the first parent above the cut that no process holds, off the cut,
+ * `skulkr scour split drain`, the split drain: takes the first parent above the cut that no process holds, off the cut,
  * and splits it in this process; waits while every one is held; ends once the cut holds no pending parent.
  */
 export const drainSplitCut = async (cfg, { root, say, pollMs = 30_000 }) => {
@@ -80,21 +80,21 @@ export const drainSplitCut = async (cfg, { root, say, pollMs = 30_000 }) => {
 };
 
 /**
- * `skulkr scour split [parents…] | split ls | split cut <parents…> | split cut --clear | split --queue`: splits now, lists
+ * `skulkr scour split [parents…] | split ls | split run [parents…] | split drain` (`queueArgvOf` reads the last two as `split cut`, `split --queue`): splits now, lists
  * the queue, sets the parents above its cut (starting the drain when any are), or runs the drain.
  */
 export const scourSplitCommand = async (cfg, root, rest, args, say) => {
   if (args.queue) return drainSplitCut(cfg, { root, say: withStamps(say) });
   const [verb, ...ids] = rest;
   if (verb === 'cut') {
-    if (args.clear && ids.length) throw new Error('scour split cut takes parents or --clear, not both');
-    if (!args.clear && !ids.length) throw new Error('scour split cut takes parents, or --clear');
+    if (args.clear && ids.length) throw new Error('scour split run takes parents, or none to clear its cut');
+    if (!args.clear && !ids.length) throw new Error('scour split run takes parents, or none to clear its cut');
     const waiting = new Set(pendingSplitsAt(cfg, root, cfg.git.main).map((p) => p.parent));
     const unknown = ids.filter((id) => !waiting.has(id));
-    if (unknown.length) throw new Error(`scour split cut: ${unknown.join(', ')} ${unknown.length > 1 ? 'do' : 'does'} not wait to split`);
+    if (unknown.length) throw new Error(`scour split run: ${unknown.join(', ')} ${unknown.length > 1 ? 'do' : 'does'} not wait to split`);
     writeCut(cfg, 'split', ids);
     if (ids.length) {
-      const drain = startDrainOf(cfg, root, 'split', ['split', '--queue']);
+      const drain = startDrainOf(cfg, root, 'split', ['split', 'drain']);
       say(drain.started ? `split drain started (pid ${drain.pid})` : `split drain live (pid ${drain.pid})`);
     }
   }

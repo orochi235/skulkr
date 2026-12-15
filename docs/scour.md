@@ -53,7 +53,7 @@ whole-area fix's $0.34 and 6. The delve still pauses at `stopSeen`, and its area
 spot icon, and History draws it on the delve that paused, read from its stop reason (`spotDefect`, 2026-12-04). A spot defect holds back only the delve: the drain fixes an area above the cut whole, its spot defect
 among the rest, and lets its hold go (2026-12-01). Below the cut, the `fixed` ruling of the hand fix settles it as
 below, taking it off the queue and heading the delve queue. The pause records a hold, the area and its defect, in `<state>/scour/fix-holds.json`, and
-only a held area leaves the queue when its defect settles: one already queued to fix whole (`queue add`, a fix bump)
+only a held area leaves the queue when its defect settles: one already queued to fix whole (`fix add`, a fix bump)
 keeps its place, its delve unbumped, since its other defects still wait for a fix (2026-12-01, after a ruling's settle
 took 47 areas queued whole off the queue). `stopSeen: 0` turns off the pause and the icon too.
 
@@ -224,7 +224,7 @@ holds it, so a session can hand its guided run to another (2026-12-07).
 | **judge** | the ledger | whether to scan again: the stop rule, and which source to add next from the per-source estimates | Flow control over scanning process | Prefs that govern batch flow control | Configured | inside the loop |
 | **land** | a stopped ledger | `.skulkr/scour/<area>/<commit>/` and the registry lines it adds, committed to `main` | Saves results from recent scans to the database | | Automatic | `scour land`, run by hand; a fix run's landing also lands its area's ledger (2026-11-29) |
 | **triage** | the registry's open saturation defects | a fix plan: groups similar defects and decides how/whether to assign them to fixers | Selects, batches, and prepares defects for fixing | The fix queue on the Scour page: what the next fix run takes, in what batches, with a way to hold a defect back | Implicit | yes: `scour fix` plans each run's batches (`src/scourTriage.mjs`, 2026-11-26), and the fix queue orders areas ("Fix queue") |
-| **fix** | a fix plan | fixer commits, landed by the verify, batch, gate and merge that rounds also use | Writes, commits, and tests fixes. The kernel of the use case | | Implicit | yes: `skulkr scour fix` (2026-11-26) and `scour fix --queue`; `--fix-only` rounds still take no scour defects |
+| **fix** | a fix plan | fixer commits, landed by the verify, batch, gate and merge that rounds also use | Writes, commits, and tests fixes. The kernel of the use case | | Implicit | yes: `skulkr scour fix` (2026-11-26) and `scour fix drain`; `--fix-only` rounds still take no scour defects |
 | **ask** | `question` verdicts and declined defects | an agent's ruling on each: fix it (back to triage) or not a defect (to close); what needs a person leaves the pipeline, logged | Happens automatically; deferred questions are logged and diverted from the pipeline for now | Updates: progress bar and frequent log events/status updates; a "needs you" list on the Scour page of what left the pipeline | Implicit | by hand only: `skulkr scour rule` records a person's or a session's ruling ("Rulings"); no agent rules yet, and rounds leave theirs in `fix.md` |
 | **close** | the landed fix | each defect's registry status, against its ledger id | Database changes and state updates visible on site | | Implicit | yes: the landing's record commit rewrites the registry from the committed fix records and rulings (`src/registryFixes.mjs`, 2026-11-28) |
 | **compare** | landed ledgers and the rounds' estimates | how far each round's Chapman estimate, and each calibration factor, was from the saturated total for the same area | Update analytics in database | Charts and readouts in the app | Passive: always on the page, nothing to act on | no |
@@ -313,7 +313,7 @@ their verify and checks on the fleet (`runner: 'local'`, so `checksOnFleet` hold
 
 Built 2026-11-27 (`src/scourLand.mjs`). Once its batches end, a fix run lands the area's newest fix branch, which
 stacking makes hold every unlanded fix of the area, through the rounds' own `batchAndTest`: batch with conflict
-repair, gate, capstone repair, and the fast-forward and push of `main`. With `--ready` (also on `fix --queue`) it
+repair, gate, capstone repair, and the fast-forward and push of `main`. With `--ready` (also on `fix drain`) it
 lands nothing and records the branch as `ready`, for the repository's own batching.
 
 - **Names.** `config.mjs:namesFor(name, naming)` makes the name set; `cfg.names` is the config's, and a landing uses
@@ -476,8 +476,8 @@ verify CPU, since fixes seldom finish together; a 10-minute hold saves 32% for a
 
 ### Fix queue
 
-Areas waiting for a fix run, in order, in `<state>/scour/fix-queue.json` (`src/scourFixQueue.mjs`). `skulkr scour queue
-add|drop <area>…` edits it and `queue ls` prints it: the areas a live fix run holds first, by batch and the run's defects worked through across all its batches (`fixing 2/3 · 9/17`, 2026-11-29), then each queued
+Areas waiting for a fix run, in order, in `<state>/scour/fix-queue.json` (`src/scourFixQueue.mjs`). `skulkr scour fix
+add|drop <area>…` edits it and `fix ls` prints it: the areas a live fix run holds first, by batch and the run's defects worked through across all its batches (`fixing 2/3 · 9/17`, 2026-11-29), then each queued
 area's defects no fix run has settled and the batches triage makes of them: areas whose delve is complete (it stopped on a gate of
 the stop rule) and with at least `saturate.fixFirstMin` open defects (3) first, then the most open defects, then queued
 order (2026-11-28; the minimum, so a finished area's leftovers wait behind big ones, from 2026-11-28 ~21:35). Each queued row
@@ -495,14 +495,14 @@ verified branch whose run has not landed, as the header's closed count shows the
 row.
 
 Every area with defects open to fix lists too, queued or not, after the queued ones in the same order (Mike,
-2026-12-08): a fix run that leaves defects, or a delve that never stops, queues nothing, and `queue ls` once showed
-blits 6 of its 35 such areas. `queue drop` on one only gives up its queued place; `skulkr tier <area> off` keeps it off.
+2026-12-08): a fix run that leaves defects, or a delve that never stops, queues nothing, and `fix ls` once showed
+blits 6 of its 35 such areas. `fix drop` on one only gives up its queued place; `skulkr tier <area> off` keeps it off.
 
 A cut splits the queued rows (Mike, 2026-12-01): the drain runs the areas above it, and nothing takes those below.
-`skulkr scour queue run <area>…` queues any of them that left the queue and sets the areas above it, in `<state>/scour/fix-run.json` (`src/scourCut.mjs`), and
+`skulkr scour fix run <area>…` queues any of them that left the queue and sets the areas above it, in `<state>/scour/fix-run.json` (`src/scourCut.mjs`), and
 starts a drain, detached and logging to `<state>/scour/fix-drain.log`, unless one is live (`fix-drain.json` holds its
-pid); `queue run` with no areas puts the cut back at the top. Those areas list first, and `queue ls` draws the cut under
-them. `skulkr scour fix --queue [--lanes N]` is the drain: whenever fewer fix runs than its lanes ("Lanes") are
+pid); `fix run` with no areas puts the cut back at the top. Those areas list first, and `fix ls` draws the cut under
+them. `skulkr scour fix drain [--lanes N]` is the drain: whenever fewer fix runs than its lanes ("Lanes") are
 live and still fixing, counting runs started by hand but not one past fixing that only waits to land (2026-11-30:
 landings wait on the merge lock, and runs finishing meanwhile land with it), it takes the first area above the cut off
 the queue and the cut's list and starts `scour fix <area>` as a detached process logging to
@@ -523,12 +523,12 @@ where it was dropped among the rows as drawn, and the sort turns off to show it 
 ### Delve queue cut
 
 The Delve queue has a cut too (Mike, 2026-12-01): the delve drain delves the areas above it to their stop rule, and
-nothing takes those below. `skulkr scour cut <area>…` sets them, in `<state>/scour/delve-run.json`
-(`src/scourDelveCut.mjs`, through `scourCut.mjs`, "Queues"), and starts a drain, `skulkr scour run --cut`, detached and logging to
-`<state>/scour/delve-drain.log`, unless one is live (`delve-drain.json` holds its pid); `scour cut --clear` puts the
+nothing takes those below. `skulkr scour delve run <area>…` sets them, in `<state>/scour/delve-run.json`
+(`src/scourDelveCut.mjs`, through `scourCut.mjs`, "Queues"), and starts a drain, `skulkr scour delve drain`, detached and logging to
+`<state>/scour/delve-drain.log`, unless one is live (`delve-drain.json` holds its pid); `scour delve run` with no areas puts the
 cut back at the top. Whenever fewer delves are live than its lanes ("Lanes"), counting delves started by hand, the drain takes the first area above the cut no scour
 holds (a delve, or a guided fix waiting to land: that one stays in the cut until let go), drops it from the cut and its bump, and starts `scour delve <area> --sources …` locally, logging to
-`<state>/scour/delve-<area>.log`. An area reviews with the sources it was cut with, `scour cut <area>… --sources
+`<state>/scour/delve-<area>.log`. An area reviews with the sources it was cut with, `scour delve run <area>… --sources
 codex` (kept in `<state>/scour/delve-sources.json` until its delve starts, and through a later cut that names none
 while it stays above the cut), else the lanes' `delveSources` ("Lanes") as the delve starts (Mike, 2026-12-05). A delve that dies before its lease puts its area back at the head of the cut,
 to be tried again after a poll, the drain's log quoting the end of its log; a second such death in a row stops the drain
@@ -545,9 +545,17 @@ its cut in `<state>/scour/<kind>-run.json` and its live drain's pid in `<kind>-d
 loop, `drainCut` in `src/scourCut.mjs`. A queue supplies only what it takes next and how it starts one. On the page,
 every list draws through `QueueFrame.tsx`: its rows and the cut.
 
+Each queue answers the same commands, its kind first (Mike, 2026-12-14): `skulkr scour <delve|fix|split> run [areas…]`
+sets the areas above its cut and starts its drain, `run` with none clears the cut, `ls` prints it, and `drain` is the
+drain `run` starts. Only the fix queue has `add` and `drop`, since the delve and split queues hold every area that
+qualifies. The verb may come first (`scour run delve a`), the one order slip the two words allow
+(`src/scourQueueWords.mjs`); a form from before (`scour cut`, `scour queue …`, `scour split cut`, `run --cut`, `fix
+--queue`, `split --queue`) still runs and prints its new spelling. `run`, `add`, `drop`, `ls`, and `drain` cannot
+name an area.
+
 The **split queue** holds delved parents whose parts have no ledger yet ("Subareas"), which `scour split` skipped
-because a fix run or delve held them. `skulkr scour split ls` lists them, and `scour split cut <parents…>` sets those
-above the cut and starts the drain, `scour split --queue`. The drain splits each parent in its own process as soon
+because a fix run or delve held them. `skulkr scour split ls` lists them, and `scour split run <parents…>` sets those
+above the cut and starts the drain, `scour split drain`. The drain splits each parent in its own process as soon
 as nothing holds it, and ends once the cut is empty. A split costs no model call, so `scour split` with no words still
 splits every free parent at once. The Split tab shows only while a parent waits or its drain runs.
 
@@ -612,7 +620,7 @@ now, its log's last line its wait; the Scour page's run card reads them as a `pa
 `skulkr scour bump <area>…` puts areas at the head of the delve queue, and `--fix` at the head of the fix queue,
 queuing them there if they weren't; `--clear` takes a bump back (2026-11-28). The Scour page's queue marks a bumped row with a bolt before its area
 (2026-11-30), except one bumped only to hold its place: `--keep <area>,…` names those, kept in `bumps.json`'s `kept`, as a
-drag sends the rows above the one it moved (Mike, 2026-12-07). A fix run takes its area off the fix queue and its bump when it starts, as `queue drop` does, so a run
+drag sends the rows above the one it moved (Mike, 2026-12-07). A fix run takes its area off the fix queue and its bump when it starts, as `fix drop` does, so a run
 started by hand leaves no queued place behind. Bumps live in `<state>/scour/bumps.json`
 (`src/scourBumps.mjs`), newest first, and each queue reads them before its own order, so the newest bump goes first.
 A delve bump clears when `scour run` starts that area, a fix bump when the drain starts its fix run. A finished job also gives up its queue (`src/scourRelease.mjs`, Mike, 2026-12-03): a delve that stops, by its stop rule rather than a halt, leaves the delve queue's cut and its bump, and a fix run that lands, guided or not, leaves the fix queue, its cut, and its bump. A pinned area keeps its places, and so does an area a fix hold keeps queued for a ruling. A delve bump on
@@ -715,7 +723,7 @@ scaled to the part's size by `lines^0.32` (the arms' first read, below; the pare
 so a fresh part is priced, and shown saturated, as its parent was (Mike, 2026-12-11). The dashboard shows a carried defect as "seen in 2
 of 16 passes (2 before the split)". The parent's
 place in the fix queue goes to the parts carrying an open defect, and its ledger is set aside to `<area>.<commit>`, so
-nothing fixes or delves it again: the fix queue reads past one and `queue add`, `queue run` and `bump --fix` refuse it
+nothing fixes or delves it again: the fix queue reads past one and `fix add`, `fix run` and `bump --fix` refuse it
 (2026-12-01). It stays for pricing, delve history and landing. The registry reads a part's ledger as its partition area's.
 
 **The experiment.** Each area's arm comes from a hash of its id and is recorded as the ledger's `target`; an area under

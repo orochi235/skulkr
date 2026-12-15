@@ -7,7 +7,7 @@ cd "$(dirname "$0")/.." || exit 1
 parts=(apps.draw.src.dev_1 apps.draw.src.dev_2 apps.site.demos.part1_1 apps.site.demos.part1_2 apps.site.demos.part2_1
   apps.site.demos.part2_2 apps.site.demos.part3_1 apps.site.demos.part3_2 apps.site_1 apps.site_2 apps.site_3
   core.canvas.SceneCanvas.part2_1 core.canvas.SceneCanvas.part2_2 core.canvas.part1_1 core.canvas.part1_2)
-queued=$(node bin/skulkr.mjs scour queue ls --tenant weasel)
+queued=$(node bin/skulkr.mjs scour fix ls --tenant weasel)
 for p in "${parts[@]}"; do
   if grep -q "^$p " <<<"$queued"; then echo "refusing: $p is still on the fix queue, so a fresh delve would read unfixed code"; exit 1; fi
 done

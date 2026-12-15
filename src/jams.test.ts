@@ -41,7 +41,7 @@ describe('stalledIn', () => {
       expect(stalledIn(cfg)).toEqual([]);
       release();
       expect(stalledIn(cfg)).toEqual([{ kind: 'stalled', queue: 'delve', waiting: 2 }]);
-      expect(jamLine(stalledIn(cfg)[0])).toBe('jam: the delve queue has 2 above its cut and no drain; `skulkr scour run --cut` starts one');
+      expect(jamLine(stalledIn(cfg)[0])).toBe('jam: the delve queue has 2 above its cut and no drain; `skulkr scour delve drain` starts one');
       writeFileSync(join(scourStateDirOf(cfg), 'pause.json'), JSON.stringify({ delve: '2026-12-14T00:00:00Z' }));
       expect(stalledIn(cfg)).toEqual([]);
     } finally { rmSync(state, { recursive: true, force: true }); }

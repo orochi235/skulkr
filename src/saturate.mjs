@@ -5,18 +5,17 @@
  *   skulkr scour next <area> [--agent <id>] [--metered] [--release] [--max N] [--per-defect $] [--price-by defect|kloc] [--at <sha>]
  *   skulkr scour [delve] <area> [--fleet] [--account <dir>] [--metered] [--sources claude,codex] [--max N] [--per-defect $] [--price-by defect|kloc] [--usd $] [--passes N --force] [--at <sha>] [--fresh] [--matcher <agent>] [--experiment <name>]
  *   skulkr scour run [areas…] [--fleet] [--account <dir>] [--metered] [--by finish|cheapest|spread] [--usd $] [--passes N] [--per-defect $] [--price-by defect|kloc] [--fresh] [--matcher <agent>] [--experiment <name>]
- *   skulkr scour run --cut
- *   skulkr scour cut [areas…] [--sources claude,codex] [--clear]
- *   skulkr scour split [parents…] | split ls | split cut <parents…>|--clear | split --queue
+ *   skulkr scour split [parents…]
+ *   skulkr scour delve|fix|split run [areas…] [--sources claude,codex] [--lanes N] | ls | drain   (verb first works too)
+ *   skulkr scour fix add|drop <area>…
  *   skulkr scour carry [areas…] | carry --closed
  *   skulkr scour why <area> <commit> <when> [files…] [--at <ref>]
  *   skulkr scour areas [areas…] [--at <sha>] [--json]
  *   skulkr scour fold <area> [--matcher <agent>]
  *   skulkr scour ingest <area> <report.md> --source <name> [--at <sha>]
  *   skulkr scour import <area> <dir> --at <sha> [--fresh]
- *   skulkr scour fix <area> [--dry] [--batch k,…] [--defects D1,…] [--on <ref>] [--ready] [--spot] [--local-fix] [--experiment <name>] | <area> --land | --queue [--lanes N] [--ready] [--local-fix]
+ *   skulkr scour fix <area> [--dry] [--batch k,…] [--defects D1,…] [--on <ref>] [--ready] [--spot] [--local-fix] [--experiment <name>] | <area> --land
  *   skulkr scour drive [<area>] [--solo | --defects D1,… | --batch k,…] [--experiment <name>] | <area> <area>… | <area> --take | <area> say "…" | <area> --next | <area> --land
- *   skulkr scour queue add|drop <area>… | run [areas…] [--lanes N] | ls
  *   skulkr scour bump <area>… [--fix] [--clear] [--keep <area>,…]
  *   skulkr scour lanes [--delves N] [--fix-runs N] [--delve-refill on|off] [--fix-refill on|off] [--delve-sources a,b] [--json]
  *   skulkr scour gates [--unseen N|on|off] [--new N|on|off] [--price $|Nx|on|off] [--yield N|on|off] [--found N|on|off] [--seen N|on|off] [--need N] [--min N] [--max N] [--json]
@@ -79,6 +78,7 @@ import { GATE_FLAGS, gatesCommand } from './gatesCommand.mjs';
 import { saturateWith } from './stops.mjs';
 import { liveDrainOf, startDrainOf, withStamps, writeCut } from './scourCut.mjs';
 import { drainDelveCut, liveDelveDrainOf, scourCutCommand } from './scourDelveCut.mjs';
+import { queueArgvOf, queueSpellingOf } from './scourQueueWords.mjs';
 import { drainFixQueue, dropFromFixQueue, setFixHold, fixQueueIn, fixQueueLines, fixQueueOf, requireFixable, withQueued, writeFixQueue } from './scourFixQueue.mjs';
 import { landTogether } from './scourLandTogether.mjs';
 import { writeReport } from './saturationReport.mjs';
@@ -99,7 +99,7 @@ const setFixLanesFrom = (cfg, args) => {
   setLanes(cfg, { fixRuns: n });
 };
 
-export const SATURATE_USAGE = 'usage: skulkr scour next <area> [--agent <id>] [--metered] [--release] [--max N] [--per-defect $] [--price-by defect|kloc] [--at <sha>] | [delve] <area> [--fleet] [--account <config dir>] [--metered] [--sources claude,codex] [--max N] [--per-defect $] [--price-by defect|kloc] [--usd $] [--passes N --force] [--at <sha>] [--fresh] [--matcher <agent>] [--experiment <name>] | run [areas…] [--fleet] [--account <config dir>] [--metered] [--by finish|cheapest|spread] [--usd $] [--passes N] [--per-defect $] [--price-by defect|kloc] [--fresh] [--matcher <agent>] [--experiment <name>] | run --cut | cut [areas…] [--sources claude,codex] [--clear] | split [parents…] | split ls | split cut <parents…> | split cut --clear | split --queue | carry [areas…] | carry --closed | prune [--dry] | why <area> <commit> <when> [files…] [--at <ref>] | areas [areas…] [--at <sha>] [--json] | fold <area> [--matcher <agent>] | ingest <area> <report.md> --source <name> [--at <sha>] [--matcher <agent>] [--force] | import <area> <dir> --at <sha> [--fresh] | fix <area> [--dry] [--batch k,…] [--defects D1,…] [--size N] [--on <ref>] [--ready] [--spot] [--local-fix] [--experiment <name>] | batches [--json] | arms [--json] | fix <area>… --land | fix --queue [--lanes N] [--ready] [--local-fix] | drive ls [--json] | drive [<area>] [--solo | --defects D1,… | --batch k,…] [--experiment <name>] | drive <area> <area>… | drive <area> --take | drive <area> say "…" | drive <area> --next | drive <area> --land | queue add|drop <area>… | queue run [areas…] [--lanes N] | queue ls | lanes [--delves N] [--fix-runs N] [--delve-refill on|off] [--fix-refill on|off] [--delve-sources claude,codex] [--json] | gates [--unseen N|on|off] [--new N|on|off] [--price $|Nx|on|off] [--yield N|on|off] [--found N|on|off] [--seen N|on|off] [--need N] [--min N] [--max N] [--json] | bump <area>… [--fix] [--clear] [--keep <area>,…] | halt <area>… [--clear] | pause [delve|fix]… [--clear] | flag <area> <ids…> [--clear] | rule [<area> [<ids…> fix|dismiss|filed|fixed --why "…" [--in <where filed, or the fixing commit>]]] | land <area>… | land --all | ls [--json] | ls --source <name> --ids | report <area> | rm <area> | name [<area> <name> | <area> --clear | --file <path>] | rename [--apply] | experiment <area> [<name> [--from-pass N] | --clear]';
+export const SATURATE_USAGE = 'usage: skulkr scour next <area> [--agent <id>] [--metered] [--release] [--max N] [--per-defect $] [--price-by defect|kloc] [--at <sha>] | [delve] <area> [--fleet] [--account <config dir>] [--metered] [--sources claude,codex] [--max N] [--per-defect $] [--price-by defect|kloc] [--usd $] [--passes N --force] [--at <sha>] [--fresh] [--matcher <agent>] [--experiment <name>] | run [areas…] [--fleet] [--account <config dir>] [--metered] [--by finish|cheapest|spread] [--usd $] [--passes N] [--per-defect $] [--price-by defect|kloc] [--fresh] [--matcher <agent>] [--experiment <name>] | split [parents…] | delve|fix|split run [areas…] [--sources claude,codex] [--lanes N] | fix add|drop <area>… | delve|fix|split ls | delve|fix|split drain [--lanes N] [--ready] [--local-fix] | carry [areas…] | carry --closed | prune [--dry] | why <area> <commit> <when> [files…] [--at <ref>] | areas [areas…] [--at <sha>] [--json] | fold <area> [--matcher <agent>] | ingest <area> <report.md> --source <name> [--at <sha>] [--matcher <agent>] [--force] | import <area> <dir> --at <sha> [--fresh] | fix <area> [--dry] [--batch k,…] [--defects D1,…] [--size N] [--on <ref>] [--ready] [--spot] [--local-fix] [--experiment <name>] | batches [--json] | arms [--json] | fix <area>… --land | drive ls [--json] | drive [<area>] [--solo | --defects D1,… | --batch k,…] [--experiment <name>] | drive <area> <area>… | drive <area> --take | drive <area> say "…" | drive <area> --next | drive <area> --land | lanes [--delves N] [--fix-runs N] [--delve-refill on|off] [--fix-refill on|off] [--delve-sources claude,codex] [--json] | gates [--unseen N|on|off] [--new N|on|off] [--price $|Nx|on|off] [--yield N|on|off] [--found N|on|off] [--seen N|on|off] [--need N] [--min N] [--max N] [--json] | bump <area>… [--fix] [--clear] [--keep <area>,…] | halt <area>… [--clear] | pause [delve|fix]… [--clear] | flag <area> <ids…> [--clear] | rule [<area> [<ids…> fix|dismiss|filed|fixed --why "…" [--in <where filed, or the fixing commit>]]] | land <area>… | land --all | ls [--json] | ls --source <name> --ids | report <area> | rm <area> | name [<area> <name> | <area> --clear | --file <path>] | rename [--apply] | experiment <area> [<name> [--from-pass N] | --clear]';
 
 /** `skulkr scour`'s flags: `flags` stand alone, `values` take the word after them. `--fleet` is read by the CLI. */
 export const SATURATE_FLAGS = {
@@ -263,7 +263,9 @@ const progressNow = (runner) => {
 export const saturateCommand = async (cfgIn, runner, root, argv, say = (line) => console.log(line), { fleet = true, env = process.env } = {}) => {
   // The rename table lives under the root, and readers with no root at hand (tiers) find it through `cfg.root`.
   const cfg0 = cfgIn.root ? cfgIn : { ...cfgIn, root };
-  const args = saturateArgsOf(cfg0, argv);
+  const former = queueSpellingOf(argv, SATURATE_FLAGS.values);
+  if (former) console.error(`skulkr: this is now \`skulkr ${former}\``);
+  const args = saturateArgsOf(cfg0, queueArgvOf(argv, SATURATE_FLAGS.values));
   const placed = fleet ? cfg0 : localScourConfigOf(cfg0, args, env);
   const cfg = args.matcher ? { ...placed, saturate: saturateWith(placed.saturate, { matcher: args.matcher }) } : placed;
   requireLedgerMatcher(cfg);
@@ -321,7 +323,7 @@ export const saturateCommand = async (cfgIn, runner, root, argv, say = (line) =>
       writeCut(cfg, 'fix', ids);
       if (ids.length) {
         setFixLanesFrom(cfg, args);
-        const drain = startDrainOf(cfg, root, 'fix', ['fix', '--queue']);
+        const drain = startDrainOf(cfg, root, 'fix', ['fix', 'drain']);
         say(drain.started ? `fix drain started (pid ${drain.pid})` : `fix drain live (pid ${drain.pid})`);
       }
     } else if (verb !== 'ls' && verb !== undefined) throw new Error(SATURATE_USAGE);
@@ -446,7 +448,7 @@ export const saturateCommand = async (cfgIn, runner, root, argv, say = (line) =>
     return undefined;
   }
   if (first === 'run' && args.cut) {
-    if (rest.length) throw new Error('scour run --cut takes no areas: it delves those above the delve queue\'s cut');
+    if (rest.length) throw new Error('scour delve drain takes no areas: it delves those above the delve queue\'s cut');
     return drainDelveCut(cfg, { root, say: withStamps(say) });
   }
   if (first === 'run') return scourRun(cfg, runner, root, { ...args, words: rest }, say);

@@ -64,7 +64,7 @@ export function FixList({ rows, ledgers, runs, bumped, picked, onPick, sort, onS
   const figures = (ids: readonly string[]) => <>{FIX_COLUMNS.slice(2).map((c) => <Figure key={c.id} tone={c.tone}>{sumOf(ids, c.id) ?? '–'}{c.id === 'closed' && unlandedOf(ids)}</Figure>)}<Figure>{ids.length === 1 ? <SaturationCell ledger={ledgerOf.get(ids[0]!)} color={saturationColor} /> : '–'}</Figure><Figure>{ids.length === 1 ? <RampTint color={metricColor(ledgerOf.get(ids[0]!))}>{queueMetricText(metric, ledgerOf.get(ids[0]!), ids[0], priority)}</RampTint> : '–'}</Figure></>;
   const columns = [...FIX_COLUMNS, saturationColumn(ledgers), queueMetricColumn(metric, onMetric, 'Fix queue metric')];
   const unqueued = useMemo(() => unqueuedOf(rows, ledgers), [rows, ledgers]);
-  if (rows.length === 0 && unqueued.length === 0) return <p className={s.empty}>Nothing to fix: add areas with <code>skulkr scour queue add</code>.</p>;
+  if (rows.length === 0 && unqueued.length === 0) return <p className={s.empty}>Nothing to fix: add areas with <code>skulkr scour fix add</code>.</p>;
   const tail: ItemListRow[] = unqueued.map(({ area, why }) => ({
     id: area, selected: selected(area),
     label: queueCells('·', <span className={`${s.area} ${s.sized}`}><span className={s.name}><AreaName id={area} /></span><span className={s.size}>{why}</span></span>, figures([area]), { title: `${area}: open defects, ${why}`, priority: <PriorityCell priority={priority(area)} /> }),

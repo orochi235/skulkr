@@ -228,17 +228,11 @@ export function tenantArgs(tenants: readonly DashTenant[], name: string, what: '
   // `area` here is the flags setting lanes (`--delves 3`), none to read them.
   if (what === 'lanes') return ['saturate', ...pick, 'lanes', ...[area ?? []].flat(), '--json'];
   if (what === 'gates') return ['saturate', ...pick, 'gates', ...[area ?? []].flat(), '--json'];
-  if (what === 'run') return ['saturate', ...pick, 'queue', 'run', ...[area ?? []].flat()];
+  if (what === 'run') return ['saturate', ...pick, 'fix', 'run', ...[area ?? []].flat()];
   // `area` here is the donor, its ledger's commit, the line's time, and the files moved.
   if (what === 'why') return ['saturate', ...pick, 'why', ...[area ?? []].flat()];
-  if (what === 'cut') {
-    const ids = [area ?? []].flat();
-    return ['saturate', ...pick, 'cut', ...(ids.length ? ids : ['--clear'])];
-  }
-  if (what === 'split-cut') {
-    const ids = [area ?? []].flat();
-    return ['saturate', ...pick, 'split', 'cut', ...(ids.length ? ids : ['--clear'])];
-  }
+  if (what === 'cut') return ['saturate', ...pick, 'delve', 'run', ...[area ?? []].flat()];
+  if (what === 'split-cut') return ['saturate', ...pick, 'split', 'run', ...[area ?? []].flat()];
   if (what === 'bump-delve' || what === 'bump-fix') return ['saturate', ...pick, 'bump', ...[area ?? ''].flat(), ...(what === 'bump-fix' ? ['--fix'] : [])];
   const one = typeof area === 'string' ? area : '';
   if (what === 'tier') return ['tier', ...pick, one, level ?? ''];

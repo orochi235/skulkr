@@ -26,5 +26,5 @@ means `node ~/src/skulkr/bin/skulkr.mjs`.
    alone on the checkout's branch. Commit any TODO entry from step 2 yourself, by explicit path.
 4. **Check:** `skulkr scour rule <area>` no longer lists them.
 
-A `fix` ruling only puts the defect back in the plan; queueing a fix run (`skulkr scour queue add <area>`) is a
+A `fix` ruling only puts the defect back in the plan; queueing a fix run (`skulkr scour fix add <area>`) is a
 separate step, taken only when asked. Leave pushing to whoever owns the project's `main`.

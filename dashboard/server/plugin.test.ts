@@ -69,11 +69,11 @@ describe('tenants', () => {
     expect(tenantArgs(list, 'solo', 'map', null)).toEqual(['map', '--cached-jobs']);
     expect(tenantArgs(list, 'weasel', 'unpin', 'core.ops')).toEqual(['unpin', '--tenant', 'weasel', 'core.ops']);
     expect(tenantArgs(list, 'weasel', 'saturation', null)).toEqual(['saturate', '--tenant', 'weasel', 'ls', '--json']);
-    expect(tenantArgs(list, 'weasel', 'cut', ['a', 'b'])).toEqual(['saturate', '--tenant', 'weasel', 'cut', 'a', 'b']);
+    expect(tenantArgs(list, 'weasel', 'cut', ['a', 'b'])).toEqual(['saturate', '--tenant', 'weasel', 'delve', 'run', 'a', 'b']);
     expect(tenantArgs(list, 'weasel', 'why', ['svg', 'c0ffee', '2026-12-11T00:00:00Z', 'a.ts'])).toEqual(['saturate', '--tenant', 'weasel', 'why', 'svg', 'c0ffee', '2026-12-11T00:00:00Z', 'a.ts']);
-    expect(tenantArgs(list, 'weasel', 'cut', [])).toEqual(['saturate', '--tenant', 'weasel', 'cut', '--clear']);
-    expect(tenantArgs(list, 'weasel', 'split-cut', ['p'])).toEqual(['saturate', '--tenant', 'weasel', 'split', 'cut', 'p']);
-    expect(tenantArgs(list, 'weasel', 'split-cut', [])).toEqual(['saturate', '--tenant', 'weasel', 'split', 'cut', '--clear']);
+    expect(tenantArgs(list, 'weasel', 'cut', [])).toEqual(['saturate', '--tenant', 'weasel', 'delve', 'run']);
+    expect(tenantArgs(list, 'weasel', 'split-cut', ['p'])).toEqual(['saturate', '--tenant', 'weasel', 'split', 'run', 'p']);
+    expect(tenantArgs(list, 'weasel', 'split-cut', [])).toEqual(['saturate', '--tenant', 'weasel', 'split', 'run']);
     expect(tenantArgs(list, 'nope', 'map', null)).toBeNull();
   });
 

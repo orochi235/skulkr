@@ -1,6 +1,6 @@
 /**
  * The fix queue (docs/scour.md "Fix queue"): areas waiting for `skulkr scour fix`, in order, kept in
- * `<state>/scour/fix-queue.json`. `scour queue add|drop|ls` edits and prints it; `scour fix --queue [--lanes N]` drains
+ * `<state>/scour/fix-queue.json`. `scour fix add|drop|ls` edits and prints it; `scour fix drain [--lanes N]` drains
  * it, starting the first area whenever fewer than N fix runs are live, any fix run counting, queued or not.
  */
 import { byLevel, tierFor } from './tiers.mjs';
@@ -257,10 +257,10 @@ export const fixQueueLines = (rows) => {
 };
 
 /**
- * `skulkr scour fix --queue`: every 30 seconds, while fewer than `lanes()` fix runs are live and still fixing (as `liveFixes`
+ * `skulkr scour fix drain`: every 30 seconds, while fewer than `lanes()` fix runs are live and still fixing (as `liveFixes`
  * counts them, less those `landing` says only land)
  * and an area above the cut (`cutOf(cfg, 'fix')`) is queued, takes the one `next` names (the first queued row of `fixQueueIn`, so
- * `queue ls` shows the order it takes them in), else the first above the cut, off the queue and the cut's list, and starts
+ * `fix ls` shows the order it takes them in), else the first above the cut, off the queue and the cut's list, and starts
  * `skulkr scour fix <area>` as its own process, detached, its output in `<state>/scour/fix-<area>.log`. It starts no
  * delve: a settled spot fix leaves its area's delve for someone to start. Ends once nothing above the cut
  * is queued and the runs it started have ended, so the cut is back at the top. With `refill()` false it starts none past
