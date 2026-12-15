@@ -203,10 +203,12 @@ export const createServedLookup = (cfg, root, runs = fixRunsIn(cfg)) => {
  * The Scour page's delve queue: `planned`, the areas live `scour run`s have still to delve (`plannedIn`), `cut`, those
  * above the delve queue's cut (`cutOf`) not planned, and `ids`, those first and then every other area of the
  * partition at `main`'s tip that `scour run` would delve, in the order it would take them (bumped first, `low` tiers
- * last, none `off`); `list` is `ledgerListOf`'s, whose `running` ledgers are left out of all three.
+ * last, none `off`); `list` is `ledgerListOf`'s. Its live delves, which the page lists apart, are left out of all
+ * three; an area another scour holds (a fix run) keeps its place, locked until that lets it go (Mike, 2026-12-15), and
+ * the drain passes it by meanwhile.
  */
 export const scourQueueIn = (cfg, root, list, runs = fixRunsIn(cfg)) => {
-  const held = new Set(list.filter((l) => l.running).map((l) => l.area));
+  const held = new Set(list.filter((l) => l.running?.does === 'delve').map((l) => l.area));
   const known = scourAreasAt(cfg, root, cfg.git.main).map((a) => a.id);
   const planned = plannedIn(cfg).filter((id) => !held.has(id) && known.includes(id));
   const cut = cutOf(cfg, 'delve').filter((id) => !held.has(id) && known.includes(id) && !planned.includes(id));

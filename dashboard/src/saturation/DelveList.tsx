@@ -40,6 +40,10 @@ export const delvingText = (l: ListedLedger): string => `pass ${passUnderWayOf(l
  * split by a cut the drain delves the areas above (docs/scour.md "Delve queue cut"). Dragging the cut down delves more,
  * up fewer; a queued row drags across it too, and one dropped below it is bumped.
  */
+/** What holds a queued area for now, a fix run or another scour; null when nothing does. */
+export const lockedText = (ledger: ListedLedger | undefined): string | null =>
+  !ledger?.running || ledger.running.does === 'delve' ? null : ledger.running.does === 'fix' && ledger.running.run != null ? `locked: fix ${ledger.running.run}` : `locked: ${ledger.running.does ?? 'held'}`;
+
 export function DelveList({ queue, planned, cut, delving, ledgers, bumped, picked, onPick, sort, onSort, onOrder, onRun, metric = DEFAULT_DELVE_METRIC, onMetric }: {
   /** The metric the last column shows (`QUEUE_METRICS`), and a change of it. */
   metric?: string; onMetric?: (id: string) => void;
@@ -56,13 +60,14 @@ export function DelveList({ queue, planned, cut, delving, ledgers, bumped, picke
   const saturationColor = useQueueMetricColor('saturation', ledgers);
   const cached = useRowCache();
   const columns = [...DELVE_COLUMNS, saturationColumn(ledgers), queueMetricColumn(metric, onMetric, 'Delve queue metric')];
-  if (queue.length === 0 && delving.length === 0) return <p className={s.empty}>Nothing to delve: every area has stopped or is held.</p>;
+  if (queue.length === 0 && delving.length === 0) return <p className={s.empty}>Nothing to delve: every area has stopped or is delving.</p>;
   const areaCell = (id: string) => {
     const ledger = byArea.get(id);
     return (
       <span className={`${s.area} ${s.sized}`}>
         {bumped.includes(id) && <BumpMark />}<span className={s.name}><AreaName id={id} /></span><ExperimentMark ledger={ledger} /><StatusMarks ledger={ledger} questions={ledger?.counts.questions} />
         {ledger?.lines != null && <KlocTint lines={ledger.lines} className={`${s.size} ${s.lines}`}>({klocText(ledger.lines)}k)</KlocTint>}
+        {lockedText(ledger) && <span className={`${s.size} ${s.fixing}`} title={`${id}: ${lockedText(ledger)}; it keeps its place, and the drain passes it by until then`}>{lockedText(ledger)}</span>}
       </span>
     );
   };

@@ -159,4 +159,16 @@ describe('carriedLandingsOf', () => {
     };
     expect(carriedLandingsOf(runs, statuses)).toEqual([25]);
   });
+
+  it("keeps an area a fix run holds on the delve queue, locked, and leaves out a live delve's, which the page lists apart", async () => {
+    const { project } = await import('./scourTestKit.ts');
+    const { scourQueueIn } = await import('./saturationList.mjs');
+    const { cfg, root } = project(['src', 'lib', 'app']);
+    const list = [{ area: 'src', running: { does: 'fix', run: 3 } }, { area: 'lib', running: { does: 'delve' } }];
+    const { ids } = scourQueueIn(cfg, root, list, []);
+    expect(ids).toContain('src');
+    expect(ids).toContain('app');
+    expect(ids).not.toContain('lib');
+  });
 });
+

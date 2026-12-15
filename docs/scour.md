@@ -536,7 +536,8 @@ to be tried again after a poll, the drain's log quoting the end of its log; a se
 (2026-12-14: one transient death stopped windease's drain with 18 areas above the cut). The drain ends once the cut is empty and its delves have ended.
 
 On the Scour page the Delve list is an `ItemList` like Fix's: the live delves, the
-planned areas (below), which no cut takes, then the queued rows with the cut, which drags and moves by key as Fix's
+planned areas (below), which no cut takes, then the queued rows with the cut (an area a fix run holds keeps its row,
+marked `locked: fix <N>`, and the drain passes it by until the run lets it go; Mike, 2026-12-15), which drags and moves by key as Fix's
 does (`useQueueCut.ts` holds both lists' cut and drag).
 
 ### Queues

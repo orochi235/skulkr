@@ -376,6 +376,7 @@ weasel cutover.
     carry's receiver made before its donor's fix landed, or a landing from before landings moved ledgers) moving the
     ledger to `main` first, as a landing does, so its passes restart there (windease's throttle, Mike, 2026-12-14; 27
     of weasel's ledgers, 8 of blits', 3 of windease's).
+  - the delve queue keeping an area a fix run holds, marked locked, rather than leaving it out (Mike, 2026-12-15).
   Everything else stays at parity.
 - Never run a real round from here against a project without being asked: a run spends money and fast-forwards
   that project's `main`.
