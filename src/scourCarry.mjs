@@ -13,6 +13,7 @@ import { scourStateDirOf } from './scourPaths.mjs';
 import { rulingsUnder } from './scourRulings.mjs';
 import { carriedDefectOf, carriedLinksOf, carriedPassesOf } from './scourCarried.mjs';
 import { movedAfterOf } from './saturation.mjs';
+import { carriedAtOf } from './scourMove.mjs';
 import { queueAfterSplit } from './scourSplit.mjs';
 import { resolvedFile } from './scourTriage.mjs';
 import { registeredIn, registryLinesOf } from './saturationList.mjs';
@@ -228,7 +229,8 @@ export const carryPendingIn = async (cfg, root, { only = [], into, commit = free
     const added = new Map(receivers.map((r) => [r.id, r]));
     for (const r of receivers) {
       if (!r.fresh) continue;
-      writeLedger(cfg, { ...emptyScourLedgerAt(cfg, root, r.id, commit), defects: r.defects, ...(r.carried ? { carried: r.carried } : {}) });
+      const empty = emptyScourLedgerAt(cfg, root, r.id, commit);
+      writeLedger(cfg, { ...empty, defects: r.defects, ...(r.carried ? { carried: carriedAtOf(root, r.carried, empty.files, commit) } : {}) });
     }
     const touched = new Set([...receivers.filter((r) => !r.fresh).map((r) => r.id), ...donors.filter((d) => !d.retires).map((d) => d.id)]);
     for (const id of touched) {

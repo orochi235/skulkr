@@ -16,7 +16,8 @@ export const carriedDefectOf = (d, donor, id) => {
  * scales their cost to the receiver's (`nextPriceOf`).
  */
 export const carriedPassesOf = (donor, after) => ({
-  area: donor.area, commit: donor.commit, occasions: donor.occasions, after, ...(donor.lines ? { lines: donor.lines } : {}),
+  area: donor.area, commit: donor.commit, ...(donor.reviewAt ? { reviewAt: donor.reviewAt } : {}), occasions: donor.occasions, after,
+  ...(donor.lines ? { lines: donor.lines } : {}),
 });
 
 /** The places `d` was carried from, nearest first: each `{ area, commit, id }`; none for a defect found where it is. */

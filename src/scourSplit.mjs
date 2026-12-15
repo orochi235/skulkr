@@ -6,6 +6,7 @@
 import { renameSync, existsSync } from 'node:fs';
 import { freezeCommitOf, ledgerDirOf, ledgerOf, withLedgerHeld, writeLedger } from './ledger.mjs';
 import { emptyScourLedgerAt, requireScourAreaAt, scourAreasAt } from './scourAreas.mjs';
+import { carriedAtOf } from './scourMove.mjs';
 import { pinCut } from './scourCuts.mjs';
 import { renamesIn, slotFor } from './scourIds.mjs';
 import { fixQueueOf, openTestFor, writeFixQueue } from './scourFixQueue.mjs';
@@ -81,7 +82,8 @@ export const startScourLedger = async (cfg, root, id, commit, by = `starting ${i
     const shares = splitLedgerOf(held, parts, openTestFor(held, fixRunsIn(cfg), registry, rulingsUnder(cfg, root)), held.commit ? successorsFor(root, held.commit, commit) : null);
     for (const p of parts) {
       if (p.id === id || ledgerOf(cfg, p.id)) continue;
-      writeLedger(cfg, { ...emptyScourLedgerAt(cfg, root, p.id, commit), ...ledgerShareOf(shares.get(p.id)) });
+      const share = ledgerShareOf(shares.get(p.id));
+      writeLedger(cfg, { ...emptyScourLedgerAt(cfg, root, p.id, commit), ...share, carried: carriedAtOf(root, share.carried, p.files, commit) });
     }
     const queue = fixQueueOf(cfg);
     if (queue.includes(parent)) writeFixQueue(cfg, queueAfterSplit(queue, parent, parts.filter((p) => shares.get(p.id).open).map((p) => p.id)));

@@ -7,6 +7,16 @@ import { gitIn } from './batch.mjs';
 import { freezeCommitOf, ledgerOf, reviewCommitOf, writeLedger } from './ledger.mjs';
 import { changedIn } from './scourSpot.mjs';
 
+/** `carried`, the passes a receiver holding `files` at `commit` inherits, with every one of them before its code moved
+ *  where those files changed since the donor's passes reviewed them: a fix run that landed in between moved them, though
+ *  its move may not be on the donor's ledger yet (windease's throttle, split after fix run 14 and before its move). */
+export const carriedAtOf = (root, carried, files, commit) => {
+  if (!carried?.occasions?.length) return carried;
+  const last = Math.max(...carried.occasions.map((o) => o.n));
+  if (carried.after >= last || !changedIn(gitIn(root), carried.reviewAt ?? carried.commit, commit, files)) return carried;
+  return { ...carried, after: last };
+};
+
 /** Moves area `id`'s ledger to `main`'s tip after fix run `run` landed, recording the move in `fixMoves`; answers the
  *  ledger written, or null when the area has no ledger or its code did not move. */
 export const moveLedgerAfterFix = (cfg, root, id, run, say) => {

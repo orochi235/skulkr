@@ -365,6 +365,9 @@ weasel cutover.
   - the delve queue and `scour ls` judging a split's part or carry's receiver by the passes it inherited, as its delve
     does, so one they settle is stopped rather than heading the queue as never delved, its delve starting and stopping at
     once each time the cut takes the queue's head (windease's throttle and snapshot, 2026-12-14).
+  - a split's part or carry's receiver whose files changed after its donor's passes reviewed them counting those passes
+    as before its code moved, so it delves its minimum again, where it inherited them as passes on its current code when
+    the fix run that moved them had not yet moved its donor's ledger (2026-12-14).
   Everything else stays at parity.
 - Never run a real round from here against a project without being asked: a run spends money and fast-forwards
   that project's `main`.
