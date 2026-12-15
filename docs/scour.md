@@ -68,7 +68,9 @@ area's files as the partition cuts it at the tip, a landed fix run's move too, s
 and its lines count as added (`gained`), and one it loses drops out, its lines counted as deleted (`lost`). A drift discards no
 pass: Chao2 counts every pass, as after any move. Toward the stop rule's pass limits (`minPasses`, `max`), each pass
 counts as the share of the code it read still standing, the product of every later drift's `kept`, and the sum rounds
-down; inherited passes are weighed by every drift of the receiver's own. A landed fix run's or spot fix's move still
+down; inherited passes are weighed by every drift of the receiver's own, and a split's part or carry's receiver
+weighs them when it is made by what of its files still stands since the donor's passes read them (`carried.kept`),
+where it used to count none of them on any change; only a fix run of the donor landed in between restarts them. A landed fix run's or spot fix's move still
 restarts those limits outright ("Landing", "Spot fixes"). Before this, a ledger resumed at the commit it froze at
 until a fix run or spot fix moved it, so a hand fix, another area's fix, or any other change never reached its
 passes: of weasel's `fixed --in` rulings whose first sighting could be placed, 40 of 168 were found on code from
