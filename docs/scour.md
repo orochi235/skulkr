@@ -526,8 +526,8 @@ The Delve queue has a cut too (Mike, 2026-12-01): the delve drain delves the are
 nothing takes those below. `skulkr scour cut <area>…` sets them, in `<state>/scour/delve-run.json`
 (`src/scourDelveCut.mjs`, through `scourCut.mjs`, "Queues"), and starts a drain, `skulkr scour run --cut`, detached and logging to
 `<state>/scour/delve-drain.log`, unless one is live (`delve-drain.json` holds its pid); `scour cut --clear` puts the
-cut back at the top. Whenever fewer delves are live than its lanes ("Lanes"), counting delves started by hand, the drain takes the first area above the cut no delve
-holds, drops it from the cut and its bump, and starts `scour delve <area> --sources …` locally, logging to
+cut back at the top. Whenever fewer delves are live than its lanes ("Lanes"), counting delves started by hand, the drain takes the first area above the cut no scour
+holds (a delve, or a guided fix waiting to land: that one stays in the cut until let go), drops it from the cut and its bump, and starts `scour delve <area> --sources …` locally, logging to
 `<state>/scour/delve-<area>.log`. An area reviews with the sources it was cut with, `scour cut <area>… --sources
 codex` (kept in `<state>/scour/delve-sources.json` until its delve starts, and through a later cut that names none
 while it stays above the cut), else the lanes' `delveSources` ("Lanes") as the delve starts (Mike, 2026-12-05). A delve that dies before its lease puts its area back at the head of the cut,
