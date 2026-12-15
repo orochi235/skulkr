@@ -20,11 +20,15 @@ export interface Cycle {
 const at = (r: ScourHistoryRow) => r.started ?? r.ended ?? '';
 
 /** `area`'s cycles, oldest first, from History's rows, its set-aside ledgers' delves included, and those of the area
- *  `from` whose passes its ledger carries (`carriedFrom`): delves gather until a fix run closes them; a fix run with no
- *  delve before it is a cycle of its own. */
+ *  `from` whose passes its ledger carries (`carriedFrom`) up to the split or carry that moved its files into `area`, after
+ *  which `from`'s runs are its own: delves gather until a fix run closes them; a fix run with no delve before it is a
+ *  cycle of its own. */
 export const cyclesOf = (rows: readonly ScourHistoryRow[], area: string, from: string | null = null): Cycle[] => {
   const key = (r: ScourHistoryRow) => r.area ?? r.ledger;
-  const mine = rows.filter((r) => rowOnArea(r, area, key) || (from !== null && rowOnArea(r, from, key))).toSorted((a, b) => at(a).localeCompare(at(b)));
+  const moves = from === null ? [] : rows.filter((r) => (r.kind === 'split') && key(r) === from && r.parts?.includes(area)).map(at);
+  const until = moves.length ? moves.reduce((a, b) => (a > b ? a : b)) : null;
+  const fromMine = (r: ScourHistoryRow) => from !== null && rowOnArea(r, from, key) && (until === null || at(r) <= until);
+  const mine = rows.filter((r) => rowOnArea(r, area, key) || fromMine(r)).toSorted((a, b) => at(a).localeCompare(at(b)));
   const cycles: Cycle[] = [];
   let delves: ScourHistoryRow[] = [];
   for (const r of mine) {

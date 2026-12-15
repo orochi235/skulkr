@@ -56,6 +56,17 @@ describe('spot fixes', () => {
   });
 });
 
+describe("a carried area's cycles", () => {
+  it("take its donor's runs only up to the split that moved its files in", () => {
+    const rows = [
+      row({ started: '1', ledger: 'd', area: 'd', from: 1, to: 3 }), row({ started: '2', kind: 'fix', ledger: null, areas: ['d'], run: 14 }),
+      row({ started: '3', kind: 'split', ledger: 'd', area: 'd', parts: ['t'], moved: true }),
+      row({ started: '4', ledger: 'd', area: 'd', from: 4, to: 5 }), row({ started: '5', kind: 'fix', ledger: null, areas: ['d'], run: 65 }),
+    ];
+    expect(cyclesOf(rows, 't', 'd').map((c) => [c.delves.length, c.fix?.run ?? null])).toEqual([[1, 14]]);
+  });
+});
+
 describe('the cycle dropdown', () => {
   it('names a carry donor\'s cycle by its area, not as set aside', () => {
     const rows = [row({ started: '1', ledger: 'core.split-snapshot', area: 'core.split-snapshot', from: 1, to: 3 })];
