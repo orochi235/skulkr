@@ -10,29 +10,59 @@ On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. **First, from `~/sr
 Commit each verified change on `main` without asking (Mike, 2026-11-27). Other sessions (skulkr-ba, skulkr-af) work
 in this checkout: stage by file, never a directory.
 
-## One pathway per decision: audit filed, fixes next (2026-12-14, late)
+## One pathway per decision, and stale ledgers (2026-12-15, ~00:00), in progress
 
 Mike, word for word (2026-12-14 ~23:45 EST): "we need to audit the project in general for things that we do in more
-than one way instead of being pushed through the same code path" — then "skulkr, i mean". The term for it is single
-source of truth.
+than one way instead of being pushed through the same code path" — then "skulkr, i mean". The audit's findings are
+in `docs/TODO.md` under "One pathway per decision (audit, 2026-12-14)", unverified; work them P1 first: read both
+sites, make one definition, test (one file here; more via `onto do --kind test`), commit, retire the entry.
 
-Done: three read-only reviewers audited scour, the rounds pipeline, and the dashboard; their findings are filed,
-unverified, in `docs/TODO.md` under "One pathway per decision (audit, 2026-12-14)" (738f0b7). **Next: work them P1
-first.** For each, read both sites to confirm, make one definition every site uses, test (one file here; two or more
-via `onto do --kind test`), commit, and retire the entry. A finding that turns out wrong gets cut with a line why.
+Then, mid-session, word for word:
+- (~23:40) "also when i add something to a delve queue it should run at least one round no matter what the stop gates say"
+- (~23:50) "ok now throttle says 24 fixed in the cycle list but only lists 0" then "9*" (it lists 9), then "but i
+  think it's been making you fuck up saturation counts on those areas too"
+- (~23:55) "when we find shit like that where the data doesn't match we need to immediately diagnose it and look for
+  other places where it's happening instead of leaving the other instances of it lying there" (saved as the memory
+  `mismatch-means-sweep`).
 
-Same evening, committed and tested: queue commands unified as `scour <delve|fix|split> run|ls|drain`, `fix add|drop`,
-verb-first accepted, old forms aliased with a notice (84b3f48; Mike picked kind-first with the swapped order allowed);
-delve queue judging inherited passes as the delve does (eabd6e5); a split's or carry's inherited passes counted as
-before a move where the receiver's files changed since (55ba6af; windease's throttle and snapshot ledgers repaired to
-`carried.after: 3` with that same `carriedAtOf`); Cycles cut at the split that made an area (402355d); the live delve
-stat labeled `repeats`, count only (6c9dd2d). The windease delve drain (pid 93235, started 22:40) runs the fixed drain
-code; the dashboard dev server may need a restart to send the new queue command forms.
+Done and committed on `main` (each verified on the fleet: typecheck plus the touched test files):
+- 6b588d6: P1 "whether a spot defect is closed" — `settleRuledSpots` reads `defectState.mjs` (`storedStatesOn`,
+  `closingVerdictOf`, `CLOSED_UNFIXED`); entry retired.
+- 2e263f5: the delve drain starts each area with `--at-least 1` (new `scour delve --at-least N`: its first N rounds skip
+  the stop rule and pass limits). docs/scour.md "Delve queue cut", CLAUDE.md parity.
+- aa9b5eb: P1 "a fixer's verdict line read twice" **measured, not done**: reading rounds through `verdictIn` changes
+  125 of 4,753 verdicts in weasel's 602 round `fix.md`s (118 `duplicate of …, fixed <sha>` lines rounds count fixed
+  would read `duplicate`). A weasel round-record parity change: **ask Mike** before doing it. Numbers are on the entry.
+- 67540b7: the throttle root cause. A split's part or carry's receiver froze at `main` before its donor's fix run
+  landed, and a landing moves only its own area's ledger, so throttle's delve reviewed `77edb81` (pre-run-14) and
+  re-sighted the 9 defects run 14 fixed. `withFrozen` now moves any ledger whose review commit lacks a landed fix of
+  one of its defects (`moveForMissingFix`/`missingFixOf` in `src/scourMove.mjs`, `landedShaOf` in `scourCycles.mjs`).
+  Swept every tenant (scratch script below): 38 ledgers review such stale code (weasel 27, blits 8, windease 3:
+  throttle, snapshot, nuts.strip-scenarios). They self-heal on their next delve; until then `ls`, the queue and the
+  page still count their stale passes.
+
+Next, in order:
+1. **Cycles shows a donor's whole figures on an inherited cycle** (the "24 fixed, lists 9"). `Cycles.tsx` draws the
+   donor's fix row (`fixShortOf`, run 14's 24/24) and delve rows (Passes, New, Spent) for cycles `cyclesOf` borrows
+   from `carriedFrom` before the split; throttle holds only 9 of those defects. Fix: for a row not on the area itself,
+   count the area's own share: Fixed from `ledger.states` (states whose `run` is the fix's run), New from the carried
+   defects first sighted in those passes (serve `carried.sightings` in `saturationList.mjs` ~90, which now serves only
+   `{area, id}`). Then sweep the page for every other place a donor's or run's whole figure stands for an area's share.
+2. Decide with Mike whether to move the 38 stale ledgers now (each `moveForMissingFix`, skipping any a live scour
+   holds: throttle was held by the windease delve drain at ~23:50) rather than waiting for their delves.
+3. **Separate finding, unfixed:** closed defects re-sighted at review commits that *contain* their fix: weasel 126,
+   blits 395, windease 523 sightings (e.g. windease `dnd_2` D2: fixed by runs 39, 63, 136, 155/164 and re-found after
+   each). Either partial fixes or the matcher folding a similar new finding onto a closed defect; either way it skews
+   Chao2. Diagnose before fixing; file it in TODO if not done now.
+4. Continue the audit: next P1 "pass, fail, or no verdict for a verify" (`verify.mjs` `verdictOf` vs `preflight.mjs`
+   ~119 `runPreflight`'s `ok`, exit alone, vs `gateRun.mjs` `crashedIn`). Was reading it when the throttle report came.
+
+Scratch scripts (may be cleared): `/private/tmp/claude-501/s/152679587131/scratchpad/stale-now.mjs` (ledgers whose
+review commit lacks a landed fix; runs all three tenants in ~2 min) and `sweep.mjs` (late sightings by review commit).
 
 Shared checkout: other sessions' uncommitted edits sit in README.md, bin/skulkr.mjs, docs/scour.md, src/saturate.mjs,
 src/scourGuide*.mjs, dashboard SaturationPage*. To commit your own change to one of those, write it to the index
-blob and the worktree alike (`git show :<path>`, edit, `git hash-object -w`, `git update-index --cacheinfo`) or
-`git apply --cached` your hunk alone.
+blob and the worktree alike (`git show :<path>`, edit, `git hash-object -w`, `git update-index --cacheinfo`).
 
 ## Defects follow files, fix-run pruning, pause badge, scoped rename (2026-12-14), committed
 
