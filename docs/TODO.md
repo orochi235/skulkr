@@ -20,8 +20,6 @@ Mike: "audit the project in general for things that we do in more than one way i
 same code path". Three read-only reviewers reported these; each is a reading of the code, not yet checked by a run, so
 confirm both sites before fixing. Each closes when one definition serves every site named.
 
-- [ ] (P2) A drain judged alive: `liveDrainOf` (`scourCut.mjs` ~47) uses a bare `kill(pid, 0)`; every lease uses
-  `heldAlive` (`lease.mjs`), which also refuses a pid reused after a reboot. The drain file has `at`; use `heldAlive`.
 - [ ] (P2) What sits above a queue's cut: each drain's `above()` filters its own way (fix: still queued; split: split
   pending; delve: none) and `jams.stalledIn` copies only fix's, so a split parent the delve drain already split reads as
   a stalled split queue. One exported `aboveCutOf(cfg, kind)`.

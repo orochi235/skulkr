@@ -7,6 +7,7 @@ import { spawn } from 'node:child_process';
 import { mkdirSync, openSync, readFileSync, renameSync, rmSync, watch, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { heldAlive } from './lease.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
 
 export const BIN = fileURLToPath(new URL('../bin/skulkr.mjs', import.meta.url));
@@ -44,15 +45,12 @@ export const withRunFirst = (rows, run, key = 'area') => {
   return [...above, ...rows.filter((r) => !at.has(r[key]))];
 };
 
-const alive = (pid) => {
-  try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; }
-};
-
-/** Queue `kind`'s live drain's pid, or null. */
+/** Queue `kind`'s live drain's pid, or null: alive as a lease's holder is ({@link heldAlive}), so a pid reused since
+ *  a reboot is not it. */
 export const liveDrainOf = (cfg, kind) => {
   try {
-    const { pid } = JSON.parse(readFileSync(drainFileOf(cfg, kind), 'utf8'));
-    return Number.isInteger(pid) && alive(pid) ? pid : null;
+    const record = JSON.parse(readFileSync(drainFileOf(cfg, kind), 'utf8'));
+    return Number.isInteger(record.pid) && heldAlive(record) ? record.pid : null;
   } catch { return null; }
 };
 

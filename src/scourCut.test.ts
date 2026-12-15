@@ -107,6 +107,13 @@ describe("the fix queue's cut", () => {
     expect(liveDrainOf(cfg)).toBe(process.ppid);
   });
 
+  it('reads a drain recorded before this boot as dead, though its pid now answers', () => {
+    const cfg = cfgIn();
+    mkdirSync(scourStateDirOf(cfg), { recursive: true });
+    writeFileSync(join(scourStateDirOf(cfg), 'fix-drain.json'), JSON.stringify({ pid: process.pid, at: '2000-01-01T00:00:00Z' }));
+    expect(liveDrainOf(cfg)).toBeNull();
+  });
+
   it('puts an area back and stops when its fix run dies before it starts', async () => {
     const cfg = { ...cfgIn(), file: '/nonexistent/config.mjs' };
     writeFixQueue(cfg, ['a', 'b']);
