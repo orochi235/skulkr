@@ -109,10 +109,10 @@ export const liveStatsOf = (l: SaturationLedger, from = 1): Stat[] => {
   ];
 };
 
-/** The defect this delve's passes have reported most often, as `D7 ×5`, its claim in the tooltip. */
+/** How often this delve's passes have reported its most common defect, as `×5`, the defect in the tooltip. */
 const mostCommonStatOf = (l: SaturationLedger, from: number): Stat => {
   const top = mostCommonOf(l, from);
-  return ['most common', top ? `${top.defect.id} ×${top.seen}` : '–', undefined,
+  return ['most common', top ? `×${top.seen}` : '–', undefined,
     top ? `${top.defect.id}, still open, reported by ${top.seen} of this delve's passes: ${top.defect.claim}` : 'The open defect this delve\'s passes have reported most often.'];
 };
 
