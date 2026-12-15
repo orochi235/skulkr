@@ -32,7 +32,7 @@ Done and committed on `main` (each verified on the fleet: typecheck plus the tou
   the stop rule and pass limits). docs/scour.md "Delve queue cut", CLAUDE.md parity.
 - aa9b5eb: P1 "a fixer's verdict line read twice" **measured, not done**: reading rounds through `verdictIn` changes
   125 of 4,753 verdicts in weasel's 602 round `fix.md`s (118 `duplicate of …, fixed <sha>` lines rounds count fixed
-  would read `duplicate`). A weasel round-record parity change: **ask Mike** before doing it. Numbers are on the entry.
+  would read `duplicate`). Mike (2026-12-15), asked whether to take that parity change: "i don't care". Decided: unify on `verdictIn` (step 5 below). Numbers are on the entry.
 - 67540b7: the throttle root cause. A split's part or carry's receiver froze at `main` before its donor's fix run
   landed, and a landing moves only its own area's ledger, so throttle's delve reviewed `77edb81` (pre-run-14) and
   re-sighted the 9 defects run 14 fixed. `withFrozen` now moves any ledger whose review commit lacks a landed fix of
@@ -54,6 +54,9 @@ Next, in order:
    blits 395, windease 523 sightings (e.g. windease `dnd_2` D2: fixed by runs 39, 63, 136, 155/164 and re-found after
    each). Either partial fixes or the matcher folding a similar new finding onto a closed defect; either way it skews
    Chao2. Diagnose before fixing; file it in TODO if not done now.
+5. Unify the verdict readers: rounds' `verdictOf` (`findings.mjs` ~126) reads through `verdictIn`, its default `not
+   fixed` kept; check `itemOf`'s claim/note split and `fixTallyOf` still read weasel's reports (rerun the comparison over
+   `~/src/weasel/.skulkr/round-*/*/fix.md`: only the 125 measured changes), add the CLAUDE.md parity line, retire the entry.
 4. Continue the audit: next P1 "pass, fail, or no verdict for a verify" (`verify.mjs` `verdictOf` vs `preflight.mjs`
    ~119 `runPreflight`'s `ok`, exit alone, vs `gateRun.mjs` `crashedIn`). Was reading it when the throttle report came.
 

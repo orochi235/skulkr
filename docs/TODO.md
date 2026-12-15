@@ -14,7 +14,7 @@ confirm both sites before fixing. Each closes when one definition serves every s
   Checked 2026-12-14: that example reads `not fixed` in both. Reading rounds through `verdictIn` changes 125 of 4,753
   verdicts across weasel's 602 round `fix.md`s: 118 `duplicate of A's …, fixed <sha>` lines rounds count as fixed
   become `duplicate`, 5 `(no longer applies) … fixed in <sha>` become `not a defect`, 2 `not a defect` become
-  `duplicate`. A parity change to weasel's round record, so it waits on Mike. `hasVerdicts` asks only whether text
+  `duplicate`. A parity change to weasel's round record; Mike (2026-12-15: "i don't care") left it to us: unify on `verdictIn`, a `duplicate of …, fixed <sha>` line counting `duplicate`, and note it in CLAUDE.md's parity list. `hasVerdicts` asks only whether text
   holds verdicts, not which.
 - [ ] (P1) Pass, fail, or no verdict for a verify: `verify.mjs` `verdictOf` (exit 0 and no failed file), `preflight.mjs`
   ~119 (exit alone; parses `verify.exit` itself), `gateRun.mjs` `crashedIn`. Exit 0 with `Test Files 1 failed` passes
