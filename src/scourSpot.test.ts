@@ -201,7 +201,7 @@ describe('spot fixes', () => {
     const run = (landedAt: string | null) => {
       const dir = join(p.cfg.state, 'scour', 'fix-9');
       mkdirSync(dir, { recursive: true });
-      writeFileSync(join(dir, 'record.json'), JSON.stringify({ run: 9, area: 'src', commit: p.commit, batches: [{ n: 1, branch: 'scour9-src-b1', verify: { ok: true }, verdicts: [{ id: 'D1', verdict: 'fixed', line: '[D1] x: fixed abc' }] }], ...(landedAt ? { landedAt } : {}) }));
+      writeFileSync(join(dir, 'record.json'), JSON.stringify({ run: 9, area: 'src', commit: p.commit, batches: [{ n: 1, branch: 'scour9-src-b1', verify: { ok: true }, verdicts: [{ id: 'D1', verdict: 'fixed', line: '[D1] x: fixed abc' }] }], ...(landedAt ? { landedAt, landing: 'main fast-forwarded to abc1234' } : {}) }));
     };
     run(null);
     expect(settleRuledSpots(p.cfg, p.root, () => {})).toEqual([]);
@@ -212,11 +212,29 @@ describe('spot fixes', () => {
 
   it('settles a spot defect a landed fix run fixed though a ruling directed its fix', () => {
     const p = pausedProject();
-    writeRulings(p, [{ area: 'src', commit: p.commit, id: 'D1', ruling: 'fix', why: 'do it this way' }]);
+    writeRulings(p, [{ area: 'src', commit: p.commit, id: 'D1', ruling: 'fix', why: 'do it this way', date: '2026-01-01T00:00:00.000Z' }]);
     const dir = join(p.cfg.state, 'scour', 'fix-9');
     mkdirSync(dir, { recursive: true });
-    writeFileSync(join(dir, 'record.json'), JSON.stringify({ run: 9, area: 'src', commit: p.commit, batches: [{ n: 1, branch: 'scour9-src-b1', verify: { ok: true }, verdicts: [{ id: 'D1', verdict: 'fixed', line: '[D1] x: fixed abc' }] }], landedAt: new Date().toISOString() }));
+    writeFileSync(join(dir, 'record.json'), JSON.stringify({ run: 9, area: 'src', commit: p.commit, batches: [{ n: 1, branch: 'scour9-src-b1', verify: { ok: true }, verdicts: [{ id: 'D1', verdict: 'fixed', line: '[D1] x: fixed abc' }] }], landedAt: new Date().toISOString(), landing: 'main fast-forwarded to abc1234' }));
     expect(settleRuledSpots(p.cfg, p.root, () => {})).toEqual(['src']);
+  });
+
+  it('settles a spot defect a fix run dismissed though its verify failed, as the Scour page reads it closed', () => {
+    const p = pausedProject();
+    const dir = join(p.cfg.state, 'scour', 'fix-9');
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, 'record.json'), JSON.stringify({ run: 9, area: 'src', commit: p.commit, batches: [{ n: 1, branch: 'scour9-src-b1', verify: { ok: false }, verdicts: [{ id: 'D1', verdict: 'not a defect', line: '[D1] x: not a defect — fine' }] }] }));
+    expect(settleRuledSpots(p.cfg, p.root, () => {})).toEqual(['src']);
+    expect(ledgerOf(p.cfg, 'src').spotFixes).toEqual([expect.objectContaining({ id: 'D1', verdict: 'not a defect' })]);
+  });
+
+  it('settles a spot defect the registry closes unfixed (moved, declined), as the Scour page reads it closed', () => {
+    for (const status of ['moved', 'declined']) {
+      const p = pausedProject();
+      const registered = () => new Map([['D1', { id: 'd-1', status }]]);
+      expect(settleRuledSpots(p.cfg, p.root, () => {}, registered, ['src'])).toEqual(['src']);
+      expect(ledgerOf(p.cfg, 'src').spotFixes).toEqual([expect.objectContaining({ id: 'D1', verdict: status })]);
+    }
   });
 
   it('settles a spot defect fixed by a run whose landing was backfilled as merged by hand', () => {

@@ -8,10 +8,6 @@ Mike: "audit the project in general for things that we do in more than one way i
 same code path". Three read-only reviewers reported these; each is a reading of the code, not yet checked by a run, so
 confirm both sites before fixing. Each closes when one definition serves every site named.
 
-- [ ] (P1) Whether a spot defect is closed: `defectStateFor` (`defectState.mjs`) closes a dismissal even after a failed
-  verify and any registry status but open/question; `settleRuledSpots` (`scourSpot.mjs` ~172) wants `run.verified`,
-  counts only registry `fixed`, ignores `moved`. A dismissed D3 reads closed on the page and keeps its delve paused at
-  `stopSeen`. One: `defectStatesOf(...)`.
 - [ ] (P1) A fixer's verdict line read twice: `verdictOf` (`findings.mjs` ~126, rounds) and `verdictIn`
   (`fixVerdicts.mjs` ~15, scour), with different source tags and order; `(A): not fixed — 1a2b3c4 already fixed it`
   reads fixed in one, not fixed in the other. `progress.mjs` `hasVerdicts` is a third. One: `verdictIn`.

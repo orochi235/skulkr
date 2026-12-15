@@ -25,6 +25,17 @@ const REGISTRY_TILE = { fixed: 'fixed', dismissed: 'not a defect', duplicate: 'd
 /** What a closing fix entry's verdict, or the ruling standing as it, says closed it. */
 const ENTRY_REASON = { 'not a defect': 'dismissed', duplicate: 'duplicate', filed: 'filed', moved: 'moved' };
 
+/** The verdict each closing reason stands for, as a fix run would have written it; a registry closing is its tile's. */
+const REASON_VERDICT = { landed: 'fixed', 'ruled fixed': 'fixed', dismissed: 'not a defect', duplicate: 'duplicate', filed: 'filed', moved: 'moved' };
+
+/** Verdicts that close a defect though nothing fixed it: a fix entry's (`ENTRY_REASON`'s) and the registry's. */
+export const CLOSED_UNFIXED = new Set([...Object.keys(ENTRY_REASON), ...Object.values(REGISTRY_TILE).filter((t) => t !== 'fixed')]);
+
+/** The verdict a closed `state` (`defectStatesOf`'s) stands for, `fixed` or one of `CLOSED_UNFIXED`; null while it is
+ *  not closed. */
+export const closingVerdictOf = (state) =>
+  state?.state !== 'closed' ? null : state.reason === 'registry' ? state.tile : REASON_VERDICT[state.reason] ?? null;
+
 /** Run stages that leave a verified fix `fixed` rather than `landing`; `landed` closes it. */
 const NOT_LANDING = new Set(['fixing', 'ended']);
 
@@ -97,9 +108,15 @@ const PLANNED = new Set(['open', 'question']);
 /** Whether a defect of `ledger` waits for a fix plan, as its state says, from its fix `statuses` (`fixStatusesFor`'s
  *  over `runs`), `ruled` (`rulingsOn`'s) and `registry`, its defects' registry lines by id. */
 export const openTestOn = (ledger, statuses, ruled, registry, runs) => {
-  const registered = { defects: ledger.defects.map((d) => ({ id: d.id, registry: registry.get(d.id) ?? null })) };
-  const states = statesFor(registered, withRulings(statuses, ruled, (n) => runStartIn(runs, n)), [], runs);
+  const states = storedStatesOn(ledger, statuses, ruled, registry, runs);
   return (d) => PLANNED.has(states.get(d.id)?.state ?? 'open');
+};
+
+/** A stored ledger's states, as `defectStatesOf` decides them for a served one: its fix `statuses` (`fixStatusesFor`'s
+ *  over `runs`) with `ruled` (`rulingsOn`'s) applied, and `registry`, its defects' registry lines by id. */
+export const storedStatesOn = (ledger, statuses, ruled, registry, runs) => {
+  const registered = { defects: ledger.defects.map((d) => ({ id: d.id, registry: registry.get(d.id) ?? null })) };
+  return statesFor(registered, withRulings(statuses, ruled, (n) => runStartIn(runs, n)), [], runs);
 };
 
 /** Whether a defect of `ledger` is still open: no fix run (`runs`) fixed, dismissed or carried it away and no registry
