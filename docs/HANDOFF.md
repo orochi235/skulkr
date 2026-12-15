@@ -51,6 +51,17 @@ Done and committed on `main` (each verified on the fleet: typecheck plus the tou
   `DelveList.test.tsx` for the locked rows (needs a fuller `ListedLedger` fixture: figures read `counts`, a cost's
   `usd`; see `FixList.sort.test.tsx` for the `WeaselProvider` + `renderWithIcons` wrapper), and a look at the page.
 
+- 6716ea5: why windease's fixes queued (step 0 below): a guided group's landing never rode a landing train, so with
+  every hybrid drive a group, each landed alone, one gate at a time (`landings.jsonl`: no riders since 23:45). A rider now
+  carries its group's lanes (`lanesOfRiders`). Mike, mid-fix: "merge all of the pending fixes in windease into a single
+  batch". Stopped and relaunched runs 172, 173, 175, 176, and 177's `--land` (173's own config had `trains: false`; all
+  relaunched with `/var/folders/…/windease-drive-nCU9nF/config.mjs`), and all five boarded 174's train: one batch.
+- e48053d: Mike (~05:11Z) "there are no delves running despite there being more than a dozen items in the queue": the
+  delve drain ran split and carry scans (25–65 s) before every start; `drainCut` now takes `prepare`, awaited once per
+  burst of starts. Restarted windease's drain on it (its cut was empty by then; 3 delves live; the 46 queued are below
+  the cut, which by design nothing takes).
+- 02e793a: a bare `scour pause` prints what is paused rather than pausing both queues (a session did so by mistake).
+
 Next, in order:
 0. **Mike (2026-12-15 ~00:15), word for word: "and can we land all these fucking queued fixes"** (windease, whose
    Scour page he is on). Find what is waiting to land (`skulkr scour ls --json --tenant windease`: `waiting`,
