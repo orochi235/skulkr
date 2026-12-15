@@ -3,6 +3,7 @@ import { addWorktree, gitIn, removeWorktree } from './batch.mjs';
 import { loggingSay } from './delveLive.mjs';
 import { freezeCommitOf, requireSameCommit, reviewCommitOf, withLedgerHeld } from './ledger.mjs';
 import { ledgerLinesOf } from './scourLines.mjs';
+import { moveForMissingFix } from './scourMove.mjs';
 import { startScourLedger } from './scourSplit.mjs';
 import { onStopSignal, pruneJobs } from './scourTeardown.mjs';
 
@@ -26,6 +27,8 @@ export const withFrozen = async (cfg, root, id, { fresh, at, acceptOther, about,
     const commit = wanted ?? freezeCommitOf(cfg, root);
     ledger = await startScourLedger(cfg, root, id, commit, `${id}'s first ${about?.does ?? 'pass'}`);
   }
+  // A ledger reviewing code a landed fix of its own defects is missing from moves to `main` first (`moveForMissingFix`).
+  if (held && wanted === undefined) ledger = moveForMissingFix(cfg, root, id, logged) ?? ledger;
   if (ledger.lines === undefined) ledger = { ...ledger, lines: ledgerLinesOf(cfg, root, ledger, id) };
   const commit = reviewCommitOf(ledger);
   pruneJobs(cfg, id);

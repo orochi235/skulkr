@@ -7,6 +7,10 @@ import { areasOfRun } from './fixRun.mjs';
 /** Whether a fix run's `landing` (`landFixBranch`'s report) says it reached `main`. */
 export const landed = (landing) => typeof landing === 'string' && /^(landed with \S+: )?main (fast-forwarded|merged)/.test(landing);
 
+/** The commit a landed fix run's `landing` says `main` took (`fast-forwarded to <sha>`, `merged the batch at <sha>`,
+ *  `merged <sha> by hand`); null for a landing that names none or did not land. */
+export const landedShaOf = (landing) => (landed(landing) ? /main (?:fast-forwarded to|merged(?: the batch at)?) ([0-9a-f]{7,40})\b/.exec(landing)?.[1] ?? null : null);
+
 /** Whether `main` holds `sha`, through `git`. */
 export const holds = (git, main, sha) => {
   try { git('merge-base', '--is-ancestor', sha, main); return true; } catch { return false; }

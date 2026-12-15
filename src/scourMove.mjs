@@ -6,6 +6,10 @@
 import { gitIn } from './batch.mjs';
 import { freezeCommitOf, ledgerOf, reviewCommitOf, writeLedger } from './ledger.mjs';
 import { changedIn } from './scourSpot.mjs';
+import { defectStatesOf } from './defectState.mjs';
+import { runNumbered } from './fixRun.mjs';
+import { holds, landedShaOf } from './scourCycles.mjs';
+import { fixRunsIn } from './scourFixStatus.mjs';
 
 /** `carried`, the passes a receiver holding `files` at `commit` inherits, with every one of them before its code moved
  *  where those files changed since the donor's passes reviewed them: a fix run that landed in between moved them, though
@@ -32,4 +36,34 @@ export const moveLedgerAfterFix = (cfg, root, id, run, say) => {
   writeLedger(cfg, next);
   say(`ledger: ${id} moves to ${to.slice(0, 10)}${changed ? `; its next delve runs its ${cfg.saturate.minPasses} passes again` : ''}`);
   return next;
+};
+
+/** A fix run whose landing closed one of `ledger`'s defects (its own, or carried in from the area the run fixed) and is
+ *  not in the commit its passes review; null when every such landing is. `runs` are `fixRunsIn`'s. */
+export const missingFixOf = (root, ledger, runs) => {
+  const git = gitIn(root);
+  const at = reviewCommitOf(ledger);
+  const seen = new Set();
+  for (const s of defectStatesOf(ledger, runs).values()) {
+    if (s.state !== 'closed' || s.reason !== 'landed' || s.run === null || seen.has(s.run)) continue;
+    seen.add(s.run);
+    const sha = landedShaOf(runNumbered(runs, s.run)?.record?.landing);
+    if (sha && !holds(git, at, sha)) return s.run;
+  }
+  return null;
+};
+
+/**
+ * Moves area `id`'s ledger to `main`'s tip, as a landing does (`moveLedgerAfterFix`), where it reviews code without a
+ * landed fix of one of its defects: a split's part or a carry's receiver made before its donor's fix landed (windease's
+ * throttle, Mike, 2026-12-14), or a landing from before landings moved ledgers. Otherwise its passes re-find what is
+ * fixed, and count it toward the estimate. Answers the ledger written, or null.
+ */
+export const moveForMissingFix = (cfg, root, id, say, runs = fixRunsIn(cfg)) => {
+  const ledger = ledgerOf(cfg, id);
+  if (!ledger?.occasions) return null;
+  const run = missingFixOf(root, ledger, runs);
+  if (run === null) return null;
+  say(`ledger: ${id} reviews ${reviewCommitOf(ledger).slice(0, 10)}, without fix run ${run}'s landing`);
+  return moveLedgerAfterFix(cfg, root, id, run, say);
 };

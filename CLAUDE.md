@@ -372,6 +372,10 @@ weasel cutover.
     verify, a move, and any closing registry line release its paused delve too (2026-12-14).
   - the delve drain starting each area with `--at-least 1`, so an area queued by hand delves once whatever its stop
     gates and pass limits say (docs/scour.md "Delve queue cut", Mike, 2026-12-14).
+  - a delve, ingest or fold whose ledger reviews code without a landed fix of one of its defects (a split's part or a
+    carry's receiver made before its donor's fix landed, or a landing from before landings moved ledgers) moving the
+    ledger to `main` first, as a landing does, so its passes restart there (windease's throttle, Mike, 2026-12-14; 27
+    of weasel's ledgers, 8 of blits', 3 of windease's).
   Everything else stays at parity.
 - Never run a real round from here against a project without being asked: a run spends money and fast-forwards
   that project's `main`.
