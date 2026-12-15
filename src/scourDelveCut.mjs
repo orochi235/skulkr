@@ -11,6 +11,7 @@ import { lanesOf, liveScoursIn } from './lanes.mjs';
 import { holdsFilesAt, scourAreasAt } from './scourAreas.mjs';
 import { scourRuleOf } from './scourPrice.mjs';
 import { bump, bumpsOf } from './scourBumps.mjs';
+import { aboveCutOf } from './scourAbove.mjs';
 import { cutOf, drainCut, liveDrainOf, spawnScour, startDrainOf, writeCut, writeJson } from './scourCut.mjs';
 import { requireSources } from './saturateJobs.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
@@ -69,7 +70,7 @@ export const drainDelveCut = async (cfg, { root, say, lanes = () => lanesOf(cfg)
     live: liveDelves,
     pick: (ids, busy) => ids.find((id) => !busy.includes(id) && holderOf(cfg, id) === null),
     paused: () => isPaused(cfg, 'delve'),
-    above: () => cutOf(cfg, 'delve'),
+    above: () => aboveCutOf(cfg, 'delve'),
     putBack: (area) => writeCut(cfg, 'delve', [area, ...cutOf(cfg, 'delve')]),
     // Once per burst of starts, not per start (each scan took 25–65 s): a parent whose fix run held it at the last split
     // (or newly cut) splits now, so its parts' figures are their own,

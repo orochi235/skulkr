@@ -10,8 +10,8 @@ import { join } from 'node:path';
 import { fleetDir, readFleet } from './fleet.mjs';
 import { heldAlive, leaseAt } from './lease.mjs';
 import { mergeLock } from './runs.mjs';
-import { QUEUE_KINDS, cutOf, liveDrainOf } from './scourCut.mjs';
-import { fixQueueOf } from './scourFixQueue.mjs';
+import { aboveCutOf } from './scourAbove.mjs';
+import { QUEUE_KINDS, liveDrainOf } from './scourCut.mjs';
 import { isPaused } from './scourPause.mjs';
 import { trainOf } from './scourTrain.mjs';
 
@@ -77,8 +77,7 @@ export const jamsOf = (locks, { holdMin, now = Date.now() }) => {
 
 /** `{ kind: 'stalled', queue, waiting }` for each queue with items above its cut, not paused, and no drain live. */
 export const stalledIn = (cfg) => QUEUE_KINDS
-  // The fix cut keeps areas the queue has since dropped until its drain prunes them.
-  .map((queue) => ({ queue, waiting: (queue === 'fix' ? cutOf(cfg, queue).filter((id) => fixQueueOf(cfg).includes(id)) : cutOf(cfg, queue)).length }))
+  .map((queue) => ({ queue, waiting: aboveCutOf(cfg, queue).length }))
   .filter(({ queue, waiting }) => waiting > 0 && !isPaused(cfg, queue) && liveDrainOf(cfg, queue) === null)
   .map((s) => ({ kind: 'stalled', ...s }));
 

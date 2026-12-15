@@ -5,6 +5,7 @@
  */
 import { holderOf } from './delveLive.mjs';
 import { ledgerOf } from './ledger.mjs';
+import { aboveCutOf } from './scourAbove.mjs';
 import { cutOf, drainCut, liveDrainOf, startDrainOf, withRunFirst, withStamps, writeCut } from './scourCut.mjs';
 import { openTestFor } from './scourFixQueue.mjs';
 import { fixRunsIn } from './scourFixStatus.mjs';
@@ -52,17 +53,10 @@ export const splitQueueLines = (rows) => {
  * and splits it in this process; waits while every one is held; ends once the cut holds no pending parent.
  */
 export const drainSplitCut = async (cfg, { root, say, pollMs = 30_000 }) => {
-  const pending = () => new Set(pendingSplitsAt(cfg, root, cfg.git.main).map((p) => p.parent));
   return drainCut(cfg, 'split', {
     label: 'split cut', logOf: () => join(scourStateDirOf(cfg), 'split-drain.log'), lanes: () => 1, refill: () => true, say, pollMs,
     live: () => [],
-    above: () => {
-      const cut = cutOf(cfg, 'split');
-      if (cut.length === 0) return [];
-      const waiting = pending();
-      if (cut.some((id) => !waiting.has(id))) writeCut(cfg, 'split', cut.filter((id) => waiting.has(id)));
-      return cut.filter((id) => waiting.has(id));
-    },
+    above: () => aboveCutOf(cfg, 'split', { root, prune: true }),
     pick: (above) => above.find((parent) => holderOf(cfg, parent) === null),
     putBack: (parent) => writeCut(cfg, 'split', [parent, ...cutOf(cfg, 'split')]),
     start: async (parent) => {

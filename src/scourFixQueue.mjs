@@ -17,6 +17,7 @@ import { isLanding } from './scourTrain.mjs';
 import { fixRunsIn, openTestFor, registryLinesIn } from './scourFixStatus.mjs';
 import { registeredIn, registryLinesOf } from './saturationList.mjs';
 import { fixPlanFor } from './scourTriage.mjs';
+import { aboveCutOf } from './scourAbove.mjs';
 import { cutOf, drainCut, spawnScour, withRunFirst, writeCut } from './scourCut.mjs';
 import { clearedIn, ruledOutIn, rulingsOn, rulingsUnder } from './scourRulings.mjs';
 import { holdsFilesAt } from './scourAreas.mjs';
@@ -278,13 +279,8 @@ export const drainFixQueue = async (cfg, { lanes = () => 1, refill = () => true,
     paused: () => isPaused(cfg, 'fix'),
     // A run past fixing gives up its lane: its landing waits on the merge lock, and runs finishing meanwhile land with it.
     busy: (live) => live.filter((area) => !landing(area)).length,
-    above: () => {
-      // Areas no longer queued, taken by hand or dropped, leave the cut's list.
-      const queued = fixQueueOf(cfg);
-      const run = cutOf(cfg, 'fix');
-      if (run.some((id) => !queued.includes(id))) writeCut(cfg, 'fix', run.filter((id) => queued.includes(id)));
-      return run.filter((id) => queued.includes(id));
-    },
+    // Areas no longer queued, taken by hand or dropped, leave the cut's list.
+    above: () => aboveCutOf(cfg, 'fix', { prune: true }),
     // An area a delve or other scour holds stays in the cut until it lets go; one a fix run holds is dropped at start.
     pick: (above) => {
       const free = above.filter((id) => [null, 'fix'].includes(holderOf(cfg, id)));

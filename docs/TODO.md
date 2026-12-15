@@ -20,9 +20,6 @@ Mike: "audit the project in general for things that we do in more than one way i
 same code path". Three read-only reviewers reported these; each is a reading of the code, not yet checked by a run, so
 confirm both sites before fixing. Each closes when one definition serves every site named.
 
-- [ ] (P2) What sits above a queue's cut: each drain's `above()` filters its own way (fix: still queued; split: split
-  pending; delve: none) and `jams.stalledIn` copies only fix's, so a split parent the delve drain already split reads as
-  a stalled split queue. One exported `aboveCutOf(cfg, kind)`.
 - [ ] (P2) vitest `FAIL` lines parsed twice: `gate.mjs` `failedTestsIn` (needs `.test`/`.spec` and ` > `) and
   `verify.mjs` `failedTestsIn` (also scripts and whole files); weasel's `scripts/ci-checks.gate.ts` failures miss the
   gate's list. And test counts: `progress.mjs` `testTally` (first `Tests` line) vs `verify.mjs` `summaryCountsOf`.

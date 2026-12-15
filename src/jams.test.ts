@@ -3,7 +3,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { jamLine, jamsOf, stalledIn } from './jams.mjs';
-import { holdDrain, writeCut } from './scourCut.mjs';
+import { aboveCutOf } from './scourAbove.mjs';
+import { cutOf, holdDrain, writeCut } from './scourCut.mjs';
+import { writeFixQueue } from './scourFixQueue.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
 
 const at = '2026-12-09T00:45:00.000Z';
@@ -44,6 +46,18 @@ describe('stalledIn', () => {
       expect(jamLine(stalledIn(cfg)[0])).toBe('jam: the delve queue has 2 above its cut and no drain; `skulkr scour delve drain` starts one');
       writeFileSync(join(scourStateDirOf(cfg), 'pause.json'), JSON.stringify({ delve: '2026-12-14T00:00:00Z' }));
       expect(stalledIn(cfg)).toEqual([]);
+    } finally { rmSync(state, { recursive: true, force: true }); }
+  });
+
+  it('counts only the fix cut\'s areas the queue still holds, as its drain does (aboveCutOf)', () => {
+    const state = mkdtempSync(join(tmpdir(), 'skulkr-jams-'));
+    try {
+      const cfg = { state, record: { dir: '.skulkr' }, saturate: {} };
+      writeFixQueue(cfg, ['a']);
+      writeCut(cfg, 'fix', ['a', 'gone']);
+      expect(stalledIn(cfg)).toEqual([{ kind: 'stalled', queue: 'fix', waiting: 1 }]);
+      expect(aboveCutOf(cfg, 'fix', { prune: true })).toEqual(['a']);
+      expect(cutOf(cfg, 'fix')).toEqual(['a']);
     } finally { rmSync(state, { recursive: true, force: true }); }
   });
 });
