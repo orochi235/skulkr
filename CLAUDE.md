@@ -383,6 +383,10 @@ weasel cutover.
     defect whose `recurs` names it, and `scour unsight` taking such sightings already made out of every count, so Chao2,
     the stop rule, the queue's price and order, and the `stopSeen` gate with them (docs/scour.md "Fixed in the code
     reviewed", Mike, 2026-12-15).
+  - a round fixer's verdict read as a scour fixer's is (`verdictIn`), its first verdict after its source: weasel's 118
+    `duplicate of …, fixed <sha>` lines count `duplicate`, not fixed, 2 `not a defect` lines `duplicate`, and 5 `(no
+    longer applies) … fixed in <sha>` lines `not a defect`, 125 of 4,753 verdicts in 602 round `fix.md`s, 9 areas'
+    tallies with them (Mike: "i don't care", 2026-12-15).
   Everything else stays at parity.
 - Never run a real round from here against a project without being asked: a run spends money and fast-forwards
   that project's `main`.

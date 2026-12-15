@@ -1,4 +1,5 @@
 /** Reading a reviewer's findings file and checking the matcher's answer against the two lists. */
+import { verdictIn } from './fixVerdicts.mjs';
 import { FIXED_MARK } from './progress.mjs';
 
 /** Every `##` section of a findings file, each `{ claim, where, body }`, `where` empty where it has no `where:` line. */
@@ -122,12 +123,9 @@ const SHAS = /^(?:fixed (?:in )?)?`?[0-9a-f]{7,}`?(?:(?:,| and) `?[0-9a-f]{7,}`?
 /** A report's text with markdown emphasis and list marks off. */
 const plain = (text) => text.replace(/^\s*[-*]\s+/, '').replace(/\*\*/g, '').trim();
 
-/** What a verdict paragraph says of its finding: fixed, not a defect, a question, or a duplicate. */
-const verdictOf = (text) => (FIXED_MARK.test(text) || FIXED_BARE.test(text) ? 'fixed'
-  : /\bnot a defect\b/i.test(text) ? 'not a defect'
-  : /\bduplicate of\b/i.test(text) ? 'duplicate'
-  : /\bquestion\b/i.test(text) ? 'question'
-  : 'not fixed');
+/** What a verdict paragraph says of its finding, read as a scour fixer's line is ({@link verdictIn}): fixed, not a
+ *  defect, a question, or a duplicate; `not fixed` where it names none. */
+const verdictOf = (text) => verdictIn(text).verdict ?? 'not fixed';
 
 /**
  * One defect as a fixer's report tells it: what was broken (`claim`), which reviewer listed it (`from`, `extra` for one

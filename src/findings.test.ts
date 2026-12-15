@@ -82,6 +82,8 @@ describe('fixTallyOf', () => {
       '', 'Extra:', 'lengths disagreed in the last bit: fixed a769170623', '', 'tally: 3 of 4 fixed, 0 extra fixed',
     ].join('\n');
     expect(fixTallyOf(report)).toEqual({ fixed: 2, of: 2, extra: 1, deferred: 0, dismissed: 0 });
+    // Read as a scour fixer's line is (`verdictIn`): the duplicate's first verdict after its source, not its sha.
+    expect(reportItems(report).map((i: any) => i.verdict)).toEqual(['fixed', 'duplicate', 'fixed', 'fixed']);
   });
 
   it('counts a report with no tally from its verdict lines, extras apart and checks left out', () => {
