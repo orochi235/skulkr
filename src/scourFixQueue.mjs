@@ -23,6 +23,7 @@ import { holdsFilesAt } from './scourAreas.mjs';
 import { createStatesLookup } from './fixRunTally.mjs';
 import { tallyOf } from './defectState.mjs';
 import { isPaused } from './scourPause.mjs';
+import { holderOf } from './delveLive.mjs';
 
 const queueFileOf = (cfg) => join(scourStateDirOf(cfg), 'fix-queue.json');
 
@@ -284,9 +285,11 @@ export const drainFixQueue = async (cfg, { lanes = () => 1, refill = () => true,
       if (run.some((id) => !queued.includes(id))) writeCut(cfg, 'fix', run.filter((id) => queued.includes(id)));
       return run.filter((id) => queued.includes(id));
     },
+    // An area a delve or other scour holds stays in the cut until it lets go; one a fix run holds is dropped at start.
     pick: (above) => {
+      const free = above.filter((id) => [null, 'fix'].includes(holderOf(cfg, id)));
       const picked = next();
-      return picked && above.includes(picked) ? picked : above[0];
+      return picked && free.includes(picked) ? picked : free[0];
     },
     reap: (area, child) => {
       if (child.exitCode !== NOT_LAUNCHED_EXIT) return;

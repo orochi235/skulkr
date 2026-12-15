@@ -1,4 +1,4 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -41,6 +41,18 @@ describe("the delve queue's cut", () => {
     expect(said.find((l) => l.startsWith('delve cut: started'))).toMatch(/^delve cut: started a on claude /);
     expect(said.filter((l) => l.includes('died before it started')).map((l) => l.replace(/^.*; /, ''))).toEqual(['put it back, trying again in 0s', `see ${join(scourStateDirOf(cfg), 'delve-a.log')}`]);
     expect(liveDelveDrainOf(cfg)).toBeNull();
+  });
+
+  it('passes over an area another scour holds, such as a guided fix waiting to land, leaving it in the cut', async () => {
+    const cfg = { ...cfgIn(), file: '/nonexistent/config.mjs' };
+    writeDelveCut(cfg, ['held', 'b']);
+    mkdirSync(join(scourStateDirOf(cfg), 'held'), { recursive: true });
+    writeFileSync(join(scourStateDirOf(cfg), 'held', 'lock'), JSON.stringify({ pid: process.pid, at: new Date().toISOString(), does: 'fix', guided: true }));
+    const said: string[] = [];
+    await expect(drainDelveCut(cfg, { root: cfg.state, say: (l: string) => said.push(l), liveDelves: () => [], holds: () => true, pollMs: 1 }))
+      .rejects.toThrow(/the delve job of b died/);
+    expect(said.filter((l) => l.startsWith('delve cut: started')).map((l) => l.split(' ')[3])).toEqual(['b', 'b']);
+    expect(delveCutOf(cfg)).toEqual(['b', 'held']);
   });
 
   it('drops an area holding no files from the cut without starting it', async () => {

@@ -358,6 +358,8 @@ weasel cutover.
   - a split's part or a carry's fresh receiver under two passes of its own priced from the passes it inherited, each
     one's cost scaled by `(lines / carried.lines)^0.32`, and `carried.lines` kept on new splits and carries
     (docs/scour.md "Subareas", Mike, 2026-12-11; weasel: 443 to 527 of 668 areas priced, going rate unchanged at $0.636).
+  - the delve and fix drains passing over an area another scour holds (a guided fix waiting to land, a delve), leaving it in
+    the cut, where the delve drain started it, failed on its lock twice, and stopped (windease, 2026-12-14).
   Everything else stays at parity.
 - Never run a real round from here against a project without being asked: a run spends money and fast-forwards
   that project's `main`.

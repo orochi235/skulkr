@@ -17,6 +17,7 @@ import { scourStateDirOf } from './scourPaths.mjs';
 import { splitPendingIn } from './scourSplit.mjs';
 import { carryPendingIn } from './scourCarry.mjs';
 import { isPaused } from './scourPause.mjs';
+import { holderOf } from './delveLive.mjs';
 
 const sourcesFileOf = (cfg) => join(scourStateDirOf(cfg), 'delve-sources.json');
 
@@ -54,7 +55,7 @@ export const liveDelveDrainOf = (cfg) => liveDrainOf(cfg, 'delve');
 
 /**
  * `skulkr scour run --cut`, the delve drain: whenever fewer delves than `lanes()` are live, it takes the first area above
- * the cut no delve holds, drops it from the cut and its bump, and starts `skulkr scour delve <area> --sources …`
+ * the cut no scour holds (a guided fix waiting to land holds its areas), leaving a held one in the cut, drops it from the cut and its bump, and starts `skulkr scour delve <area> --sources …`
  * (`delveSourcesFor`); it ends once the
  * cut is empty and its delves are done. With `refill()` false it starts none past its first `lanes()`, so a delve that
  * ends is not replaced, and it ends with its last. A delve that dies before taking its lease puts its area back to be
@@ -66,6 +67,7 @@ export const drainDelveCut = async (cfg, { root, say, lanes = () => lanesOf(cfg)
   return drainCut(cfg, 'delve', {
     label: 'delve cut', logOf, lanes, refill, say, pollMs,
     live: liveDelves,
+    pick: (ids, busy) => ids.find((id) => !busy.includes(id) && holderOf(cfg, id) === null),
     paused: () => isPaused(cfg, 'delve'),
     above: () => cutOf(cfg, 'delve'),
     putBack: (area) => writeCut(cfg, 'delve', [area, ...cutOf(cfg, 'delve')]),

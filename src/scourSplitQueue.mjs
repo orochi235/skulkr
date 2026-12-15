@@ -3,7 +3,7 @@
  * cut works as the fix and delve queues' do (`scourCut.mjs`): `skulkr scour split cut <parents…>` sets the parents above
  * it and starts the drain, `scour split --queue`, which splits each as soon as no process holds it.
  */
-import { liveScourOf } from './delveLive.mjs';
+import { holderOf } from './delveLive.mjs';
 import { ledgerOf } from './ledger.mjs';
 import { cutOf, drainCut, liveDrainOf, startDrainOf, withRunFirst, withStamps, writeCut } from './scourCut.mjs';
 import { openTestFor } from './scourFixQueue.mjs';
@@ -15,7 +15,6 @@ import { registeredIn, registryLinesOf } from './saturationList.mjs';
 import { join } from 'node:path';
 
 /** What holds `parent`'s ledger now (`fix`, `delve`, …), or null. */
-const holderOf = (cfg, parent) => liveScourOf(cfg, parent, 0)?.does ?? null;
 
 /**
  * The split queue as the Scour page and `scour split ls` show it: each pending parent (`area`), its `parts`, the `open`

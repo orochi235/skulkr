@@ -196,6 +196,9 @@ export const withJobProgress = (list, progress) => list.map((l) => {
  * `batches` (`{ n, ids }`, null for any other holder or a run started before they were recorded), its jobs out, and the last
  * `n` lines of its `scour.log`; null when no live process holds it.
  */
+/** What a live scour holding area `id`'s ledger is doing (`delve`, `fix`, …), or null when none holds it. */
+export const holderOf = (cfg, id) => liveScourOf(cfg, id, 0)?.does ?? null;
+
 export const liveScourOf = (cfg, id, n = 8) => {
   const dir = ledgerDirOf(cfg, id);
   const lease = leaseAt(join(dir, 'lock'));
