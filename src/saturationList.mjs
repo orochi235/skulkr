@@ -11,7 +11,7 @@ import { liveScourOf } from './delveLive.mjs';
 import { ledgerOf, reviewCommitOf } from './ledger.mjs';
 import { experimentOf } from './scourExperiment.mjs';
 import { queryIndex } from './recordIndex.mjs';
-import { estimateOf, limitText, sourcesOf, stopReason, trippedGatesOf } from './saturation.mjs';
+import { estimateOf, limitText, passCountOf, sourcesOf, stopReason, trippedGatesOf } from './saturation.mjs';
 import { scourAreasAt } from './scourAreas.mjs';
 import { delveRulesFor } from './scourDelveCut.mjs';
 import { nextPriceOf, passRowsOf, scourRuleOf } from './scourPrice.mjs';
@@ -72,8 +72,8 @@ export const ledgerSummaryOf = (cfg, id, ledger, registered = () => new Map(), r
     usdPerKloc: perKloc(costUsd, ledger.lines),
     passes: passRowsOf(ledger, rule.factor),
     spotFixes: (ledger.spotFixes ?? []).map((f) => ({ id: f.id, verdict: f.verdict ?? null, after: f.after })),
-    stopped: ledger.occasions.length ? stopReason(stats, rule, { price, lines: ledger.lines }) : null,
-    tripped: ledger.occasions.length ? trippedGatesOf(stats, rule, { price, lines: ledger.lines }) : [],
+    stopped: passCountOf(ledger) ? stopReason(stats, rule, { price, lines: ledger.lines }) : null,
+    tripped: passCountOf(ledger) ? trippedGatesOf(stats, rule, { price, lines: ledger.lines }) : [],
     updated: ledger.occasions.at(-1)?.at ?? null,
     defects: ledger.defects.map((d) => ({
       id: d.id,

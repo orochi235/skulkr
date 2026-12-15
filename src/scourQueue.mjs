@@ -3,7 +3,7 @@
  * README "Scour", "Choosing the next pass".
  */
 import { ledgerOf } from './ledger.mjs';
-import { estimateOf, stopReason } from './saturation.mjs';
+import { estimateOf, passCountOf, stopReason } from './saturation.mjs';
 import { ledgerLinesOf } from './scourLines.mjs';
 import { nextPriceOf } from './scourPrice.mjs';
 import { cycledIn } from './scourCycles.mjs';
@@ -25,12 +25,14 @@ export const candidatePricesOf = (cfg, root, ids, ruleFor, tier = allNormal, cyc
   return { ...candidateOf(cfg, root, id, ledger, ruleFor(id)), tier: level, cycled: cycled.has(id), ...(low ? { stopped: low } : {}) };
 });
 
-const candidateOf = (cfg, root, id, ledger, rule) => {
+/** `id`'s place on the delve queue; an area judged by passes it inherited is begun, and stopped where they settle it. */
+export const candidateOf = (cfg, root, id, ledger, rule) => {
   if (!ledger) return { id, usd: rule.openingUsd, stopped: null, known: 0, begun: false };
-  const begun = ledger.occasions.length > 0;
+  const passes = passCountOf(ledger);
+  const begun = passes > 0;
   const lines = ledgerLinesOf(cfg, root, ledger, id);
   const known = lines ? ledger.defects.length / (lines / 1000) : 0;
-  if (ledger.occasions.length < 2) return { id, usd: rule.openingUsd, stopped: null, known, begun };
+  if (passes < 2) return { id, usd: rule.openingUsd, stopped: null, known, begun };
   const price = nextPriceOf({ ...ledger, lines }, rule.factor, rule.priceBy, rule.sources);
   return { id, usd: price.usd, stopped: stopReason(estimateOf(ledger), rule, { price, lines }), known, begun };
 };

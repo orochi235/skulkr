@@ -40,6 +40,9 @@ export const chao2 = (occasions, defects) => {
  * first, numbered from `-k` to `-1` ahead of its own, each marked `inherited`, and each defect it carries sighted on
  * them where the parent saw it. Any other ledger as it is.
  */
+/** The passes the stop rule judges `ledger` by: its own and those it inherited from a split's parent or a carry's donor. */
+export const passCountOf = (ledger) => withInherited(ledger).occasions.length;
+
 export const withInherited = (ledger) => {
   const passes = ledger.carried?.occasions ?? [];
   if (!passes.length) return ledger;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { scourQueueOf } from './scourQueue.mjs';
+import { candidateOf, scourQueueOf } from './scourQueue.mjs';
 
 describe('scourQueueOf', () => {
   it('orders by next-defect price, ties as given, leaving out stopped and held areas', () => {
@@ -57,5 +57,20 @@ describe('scourQueueOf', () => {
       { id: 'd', usd: 0.3, stopped: null, known: 0 },
     ];
     expect(scourQueueOf(candidates).map((c) => c.id)).toEqual(['d', 'b', 'a', 'c']);
+  });
+});
+
+describe('candidateOf', () => {
+  it("judges a split's part by the passes it inherited, so one they settle never heads the queue", () => {
+    // Its parent's three passes saw each of its two defects every time: nothing left unseen.
+    const part = {
+      area: 'part', lines: 1000, files: ['a.ts'], occasions: [],
+      carried: { area: 'parent', commit: 'c', occasions: [{ n: 1 }, { n: 2 }, { n: 3 }] },
+      defects: [1, 2].map((k) => ({ id: `D${k}`, sightings: [], carried: { area: 'parent', commit: 'c', id: `D${k}`, sightings: [1, 2, 3] } })),
+    };
+    const rule = { max: 40, factor: 1, stopNextNew: 0.1, stopUnseenPerKloc: 1, openingUsd: 1 };
+    const c = candidateOf({}, '/nowhere', 'part', part, rule);
+    expect(c.begun).toBe(true);
+    expect(c.stopped).toMatch(/unseen|next review/);
   });
 });
