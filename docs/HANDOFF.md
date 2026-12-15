@@ -41,6 +41,9 @@ Done and committed on `main` (each verified on the fleet: typecheck plus the tou
   throttle, snapshot, nuts.strip-scenarios). They self-heal on their next delve; until then `ls`, the queue and the
   page still count their stale passes.
 
+- e5762b2: Mike (2026-12-15) "keep them in the list even if they're temporarily locked": the delve queue keeps an area
+  a fix run holds, its row marked `locked: fix <N>`; only live delves are left out (the Delve list heads them).
+
 Next, in order:
 1. **Cycles shows a donor's whole figures on an inherited cycle** (the "24 fixed, lists 9"). `Cycles.tsx` draws the
    donor's fix row (`fixShortOf`, run 14's 24/24) and delve rows (Passes, New, Spent) for cycles `cyclesOf` borrows
