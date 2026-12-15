@@ -97,6 +97,11 @@ Done and committed on `main` (each verified on the fleet: typecheck plus the tou
     test and the gate's crash rerun share one `crashed` (null without a `failPrefix`); README "Preflight", parity line.
   - 7736b9f: `liveDrainOf` judges by `heldAlive`. 5cc7f5f: `aboveCutOf` (`src/scourAbove.mjs`) for every drain and
     `jams`. 3d51480: the dashboard's `delvingOf` (`=== 'delve'`; groupPick's any-holder check kept).
+  - Step 2 done (Mike: "move them now"): 37 stale ledgers moved (weasel 29, blits 8; windease's 3 had healed), none held;
+    the script is `/private/tmp/claude-501/s/849563978283/scratchpad/move-stale.mjs`.
+  - Rulings (Mike: "process new rulings"): 45 defects triaged across the three tenants, 39 recorded (37 fix, 1 filed in
+    windease TODO.md 7d82b782, weasel modes D4 fixed by 8f6057f8af); the 6 asks are on the rulings form as q38–q42, with
+    prefs-schema.kinds D8 folded into q01. Scratch: `…/849563978283/scratchpad/rulings/` (`record.py <tenant>`).
   - The dashboard's fleet typecheck has 46 errors at the parent commit too (old weasel dists on the node), and
     `SaturationPage.test.tsx` fails to import there (`pref.ramp`); it passes here.
 
