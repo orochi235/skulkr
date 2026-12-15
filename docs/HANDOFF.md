@@ -64,6 +64,12 @@ Done and committed on `main` (each verified on the fleet: typecheck plus the tou
   (arrow keys across roots), blamed on no branch; almost surely 173 (focus: `src/focus/resolve.cross-root…`). Relaunched
   174, 175, 176, and 177 as a second train (`land2-*.log` in this session's scratchpad), 173 left to land alone. 172 landed
   alone at 05:3x. Check `skulkr scour drive ls --tenant windease`; 173 will likely go red and need its focus change fixed.
+- 173 went red alone at 05:32 on that same e2e test: its focus change breaks arrow keys across roots. Not landed; needs
+  a fix (a guided drive on focus, or `scour fix focus --land` after one). Its reland gave up, "its last gate names no
+  failure of its own": **gap to fix** — a batch of one branch whose failure `main` does not share should lay that failure
+  at the branch even when `gate.blame` maps no path (e2e tests), so the reland repair runs.
+- 0833972: the delve queue's locked rows drawn after the end-of-queue row, so a cut dragged to the bottom stays above
+  them (Mike: "ends up on the wrong side of the locked items").
 - 8b80838: Cycles counts an inherited cycle's New, Fixed and fix Spent as the area's own share (throttle's run 14: 9/9,
   was 24/24); `carried.firstSeen` served. Handoff step 1's sweep beyond Cycles is still open.
 - 17ed80a: a dragged queue row's ghost sized as its row (28 → 23.2 px, measured headless against the live dashboard).
