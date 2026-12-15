@@ -146,7 +146,7 @@ export const cycleOptionsOf = (cycles: readonly Cycle[], area: string): CycleOpt
     const to = Math.max(...c.delves.map((d) => d.to ?? -Infinity));
     const delved = c.delves.length > 0 && Number.isFinite(from) && Number.isFinite(to);
     const ledger = delved ? c.delves.at(-1)!.ledger ?? area : null;
-    const what = !delved ? 'no delve' : ledger === area ? `passes ${from}–${to}`
+    const what = !delved || ledger === null ? 'no delve' : ledger === area ? `passes ${from}–${to}`
       : isSetAsideOf(ledger, area) ? `passes ${from}–${to}, set-aside ledger` : `passes ${from}–${to} of ${ledger}`;
     return { label: `Cycle ${labels[i]}: ${what}${c.fix ? `, ${c.fix.spot ? 'spot fix' : 'fix run'} ${c.fix.run}` : ''}`, ledger, passes: delved ? [from, to] : null };
   });
