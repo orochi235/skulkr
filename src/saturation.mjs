@@ -240,6 +240,9 @@ export const limitText = ({ stopUsdPerDefect, limit, priceBy }) => (limit?.times
  * moves (`stats.own`, from `estimateOf`).
  * With `gatesOff`, a delve short of its `saturate.delveMin` passes, no gate stops it: only `max`, the spot fix pause
  * and a dollar cap do (Mike, 2026-12-15).
+ * @param {any} stats
+ * @param {any} rule
+ * @param {{ price?: any, spentUsd?: number, lines?: number | null, gatesOff?: boolean }} [options]
  */
 export const stopReason = (stats, rule, { price, spentUsd, lines, gatesOff = false } = {}) => {
   const { max, minPasses = 0, stopGates = 1, stopNextNew, stopUnseenPerKloc, stopUsdPerDefect, usd } = rule;
