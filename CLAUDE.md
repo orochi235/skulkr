@@ -398,6 +398,8 @@ weasel cutover.
   - a split's part or carry's receiver whose files changed since its donor's passes read them weighing those passes by
     the share of its lines still standing (`carried.kept`), not counting none of them, unless a fix run of the donor
     landed in between (Mike, 2026-12-15).
+  - every delve running `saturate.delveMin` (3) passes before any stop gate stops it, `max`, a dollar cap and the spot
+    fix pause still stopping it sooner (`scour gates --per-delve`, README "Stop gates", Mike, 2026-12-15).
   Everything else stays at parity.
 - Never run a real round from here against a project without being asked: a run spends money and fast-forwards
   that project's `main`.

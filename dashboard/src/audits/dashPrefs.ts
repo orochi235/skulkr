@@ -47,6 +47,7 @@ function gatePrefs() {
       min: 1, max: 5, step: 1, control: 'slider',
     }),
     min: pref.number('Passes before any gate counts', 3, { description: `No gate stops a delve before this many passes; ${tenant}.`, min: 1, max: 12, step: 1, control: 'slider' }),
+    perDelve: pref.number('Passes every delve runs', 3, { description: `No gate stops a delve before it has run this many passes of its own; the most passes, a dollar cap and a spot fix pause still can. ${tenant}.`, min: 0, max: 12, step: 1, control: 'slider' }),
     max: pref.number('Most passes', 40, { description: `A delve stops at this many passes whatever its gates say; ${tenant}.`, min: 5, max: 80, step: 5, control: 'slider' }),
     seen: gate('Spot fix pause', true, `Pause a delve for a spot fix once one defect has been found this many times; ${tenant}.`,
       pref.number('After, times found', 5, { min: 2, max: 20, step: 1, control: 'slider' })),

@@ -238,13 +238,15 @@ export const limitText = ({ stopUsdPerDefect, limit, priceBy }) => (limit?.times
  * go on. Unseen defects are held to `stopUnseenPerKloc` per thousand lines, or under one where the lines are not known.
  * `max` and `minPasses` count the ledger's passes on its current code, inherited ones included until its own code
  * moves (`stats.own`, from `estimateOf`).
+ * With `gatesOff`, a delve short of its `saturate.delveMin` passes, no gate stops it: only `max`, the spot fix pause
+ * and a dollar cap do (Mike, 2026-12-15).
  */
-export const stopReason = (stats, rule, { price, spentUsd, lines } = {}) => {
+export const stopReason = (stats, rule, { price, spentUsd, lines, gatesOff = false } = {}) => {
   const { max, minPasses = 0, stopGates = 1, stopNextNew, stopUnseenPerKloc, stopUsdPerDefect, usd } = rule;
   const own = stats.own ?? stats.m;
   if (own >= max) return `reached the limit of ${max} occasions`;
   if (isSeenOut(stats, rule)) return seenOutWhy(stats.mostSeenId ?? 'a defect', stats.mostSeen);
-  if (own >= minPasses) {
+  if (own >= minPasses && !gatesOff) {
     const tripped = trippedGatesOf(stats, rule, { price, lines });
     // Never more than the gates switched on, which could otherwise never all trip.
     const need = Math.min(Math.max(1, stopGates), COUNTED.filter((g) => !(rule.stopsOff ?? []).includes(g)).length);

@@ -54,6 +54,7 @@ export const GATE_PREFS: readonly TenantPref[] = [
   { key: `${PREFS_PREFIX}gates.found.at`, read: (j) => { const v = positive(j.found); return v === undefined ? undefined : Math.round(v * 100); }, write: (v) => ({ found: Number(v) / 100 }) },
   { key: `${PREFS_PREFIX}gates.seen.at`, read: (j) => positive(j.seen), write: (v) => ({ seen: v }) },
   same('gates.need', 'need'), same('gates.min', 'min'), same('gates.max', 'max'),
+  { key: `${PREFS_PREFIX}gates.perDelve`, read: (j) => (typeof j.perDelve === 'number' ? j.perDelve : undefined), write: (v) => ({ 'per-delve': v }) },
 ];
 
 type Change = [key: string, value: unknown];

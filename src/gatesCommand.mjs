@@ -2,10 +2,10 @@
 import { COUNTED, GATES, setStops, stopGatesOf } from './stops.mjs';
 import { limitSpecOf } from './scourPrice.mjs';
 
-/** Each gate flag's `saturate` key; `--need`, `--min` and `--max` take a value only, the gates `on`, `off` or one. */
+/** Each gate flag's `saturate` key; `--need`, `--min`, `--per-delve` and `--max` take a value only, the gates `on`, `off` or one. */
 const FLAGS = {
   unseen: 'stopUnseenPerKloc', new: 'stopNextNew', price: 'stopUsdPerDefect', yield: 'stopNextYield', found: 'stopFoundShare', seen: 'stopSeen',
-  need: 'stopGates', min: 'minPasses', max: 'max',
+  need: 'stopGates', min: 'minPasses', 'per-delve': 'delveMin', max: 'max',
 };
 
 /** The flags `scour gates` takes, as `SATURATE_FLAGS` lists them. */
@@ -47,11 +47,12 @@ export const gateLinesOf = (g) => [
   `yield ${word('yield', g.off)}: the next pass expected to find under ${g.yield} new ${g.yield === 1 ? 'defect' : 'defects'}`,
   `found ${word('found', g.off)}: ${Math.round(g.found * 100)}% or more of the defects estimated found`,
   `stops once ${g.need} of the ${COUNTED.filter((c) => !g.off.includes(c)).length} on trip, from pass ${g.min}, and at ${g.max} passes`,
+  `every delve runs at least ${g.perDelve} ${g.perDelve === 1 ? 'pass' : 'passes'} before a gate stops it, unless the pass limit, a dollar cap, or a spot fix pause does`,
   `seen ${word('seen', g.off)}: a delve paused for a spot fix once one defect is found ${g.seen ?? '–'} times`,
 ];
 
 /** `skulkr scour gates [--unseen N|on|off] [--new N|on|off] [--price $|Nx|on|off] [--yield N|on|off] [--found N|on|off]
- *  [--seen N|on|off] [--need N] [--min N] [--max N] [--json]`. */
+ *  [--seen N|on|off] [--need N] [--min N] [--per-delve N] [--max N] [--json]`. */
 export const gatesCommand = (cfg, words, args, say) => {
   if (words.length) throw new Error(`scour gates takes flags, not ${words.join(' ')}`);
   const patch = stopsPatchFor(args.gates ?? {}, stopGatesOf(cfg).off);

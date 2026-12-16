@@ -16,7 +16,7 @@ export const COUNTED = ['unseen', 'new', 'price', 'yield', 'found'];
 /** The `saturate` keys `stops.json` may set, each with its kind. */
 const KEYS = {
   stopUnseenPerKloc: 'positive', stopNextNew: 'share', stopUsdPerDefect: 'limit', stopNextYield: 'positive', stopFoundShare: 'share',
-  stopGates: 'count', minPasses: 'whole', max: 'count', stopSeen: 'count', stopsOff: 'off',
+  stopGates: 'count', minPasses: 'whole', delveMin: 'whole', max: 'count', stopSeen: 'count', stopsOff: 'off',
 };
 
 const pathOf = (cfg) => join(cfg.state, 'stops.json');
@@ -122,6 +122,6 @@ export const stopGatesOf = (cfg) => {
   if (!seen && !off.includes('seen')) off.push('seen');
   return {
     unseen: at('stopUnseenPerKloc'), new: at('stopNextNew'), price: at('stopUsdPerDefect'), yield: at('stopNextYield'), found: at('stopFoundShare'),
-    need: at('stopGates'), min: at('minPasses'), max: at('max'), seen: seen || null, off,
+    need: at('stopGates'), min: at('minPasses'), perDelve: at('delveMin') ?? 0, max: at('max'), seen: seen || null, off,
   };
 };

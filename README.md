@@ -756,15 +756,17 @@ that its passes have already found. It is a gate under `saturate.stopFoundShare`
 It is not the map's "saturation" color, which places the next defect's price between the going rate and the limit.
 
 **Stop gates.** Each gate (`unseen`, `new`, `price`, `yield`, `found`, and the spot fix pause `seen`) can be switched off, and
-each threshold, `stopGates`, `minPasses` and `max` set, per tenant, without editing the config: `skulkr scour gates
+each threshold, `stopGates`, `minPasses`, `delveMin` and `max` set, per tenant, without editing the config: `skulkr scour gates
 [--unseen N|on|off] [--new N|on|off] [--price $|Nx|on|off] [--yield N|on|off] [--found N|on|off] [--seen N|on|off] [--need N] [--min N]
-[--max N]` prints them, or sets those named first, in `<state>/stops.json`, over the config's `saturate` keys
+[--per-delve N] [--max N]` prints them, or sets those named first, in `<state>/stops.json`, over the config's `saturate` keys
 (`stopsOff` lists the gates off, `['yield', 'found']` by default). The dashboard's Stop gates prefs tab sets the same file for
 the tenant shown. The config reads the file again at each use (a second at most), so a drain or delve already going
 takes a change at its next check. The file's `stopsOff` speaks only for the gates it lists in `stopsKnown` (those
 before `found` where it names none), so a gate added later takes the config's default there. A gate switched off trips nothing and the stop rule asks no more gates to trip at once
 than are on; at least one of the counted gates stays on. The Stop gates chart still draws one switched off, dotted and faint, as
-`<gate> off` (2026-12-11).
+`<gate> off` (2026-12-11). `saturate.delveMin` (3, `--per-delve`, the prefs' "Passes every delve runs") is how many
+passes every delve runs before any gate stops it; `max`, a dollar cap and the spot fix pause still stop it sooner, and
+a delve's own `--max` below it caps it (Mike, 2026-12-15).
 
 One gate stands apart: once a delve has found a single defect `saturate.stopSeen` times (5), it stops, even before
 `minPasses`, so that defect is fixed before it fills later passes (2026-11-30); 0, or `seen` in `stopsOff`, turns it

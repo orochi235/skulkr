@@ -240,7 +240,7 @@ export function tenantArgs(tenants: readonly DashTenant[], name: string, what: '
 }
 
 /** The stop gates' query keys, each its `skulkr scour gates` flag; the gates take on, off or a number, the rest a number. */
-const GATE_KEYS = ['unseen', 'new', 'price', 'yield', 'found', 'seen', 'need', 'min', 'max'];
+const GATE_KEYS = ['unseen', 'new', 'price', 'yield', 'found', 'seen', 'need', 'min', 'per-delve', 'max'];
 const SWITCHED = new Set(['unseen', 'new', 'price', 'yield', 'found', 'seen']);
 
 /** The `skulkr scour gates` flags a POST's query asks for; refuses a key there is no gate setting for, or none. */

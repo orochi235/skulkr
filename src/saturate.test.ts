@@ -69,6 +69,22 @@ describe('skulkr saturate', () => {
     expect(readFileSync(join(cfg.state, 'scour/src/report.md'), 'utf8')).toContain('claude × codex');
   });
 
+  it('runs saturate.delveMin passes in every delve before a gate stops it, an explicit --max below it capping it', async () => {
+    const { root, cfg } = project();
+    await saturateCommand(cfg, fakeRunner([['A'], ['A'], ['A'], ['A'], ['A'], ['A']]), root, ['src', '--max', '9'], () => {});
+    const settled = ledgerOf(cfg, 'src').occasions.length;
+    // A gate stops the next delve at once without the floor.
+    cfg.saturate.delveMin = 0;
+    await saturateCommand(cfg, fakeRunner([['A']]), root, ['src'], () => {});
+    expect(ledgerOf(cfg, 'src').occasions).toHaveLength(settled);
+    cfg.saturate.delveMin = 3;
+    // Empty reviews, so the seen gate's spot fix pause, which the floor leaves alone, never trips.
+    await saturateCommand(cfg, fakeRunner([[], [], [], []]), root, ['src'], () => {});
+    expect(ledgerOf(cfg, 'src').occasions).toHaveLength(settled + 3);
+    await saturateCommand(cfg, fakeRunner([[], [], []]), root, ['src', '--max', String(settled + 4)], () => {});
+    expect(ledgerOf(cfg, 'src').occasions).toHaveLength(settled + 4);
+  });
+
   it("moves the ledger to main's tip after main moves, and --fresh sets it aside for a new one at the tip", async () => {
     const { root, cfg, git } = project();
     await saturateCommand(cfg, fakeRunner([['A']]), root, ['src', '--max', '1'], () => {});
@@ -237,6 +253,8 @@ describe('skulkr saturate', () => {
     const tip = git('rev-parse', 'HEAD');
     const paused = ledgerOf(cfg, 'src');
     writeLedger(cfg, { ...paused, reviewAt: tip, spotFixes: [{ id: 'D1', after: 5 }] });
+    // A gate stops this delve after its first pass, so no passes are owed every delve.
+    cfg.saturate.delveMin = 0;
     const lines: string[] = [];
     await saturateCommand(cfg, fakeRunner([['B']]), root, ['src', '--max', '6'], (l) => lines.push(l));
     expect(lines[0]).toMatch(new RegExp(`^saturate src at ${tip.slice(0, 10)}: `));

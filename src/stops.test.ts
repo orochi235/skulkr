@@ -66,4 +66,16 @@ describe("a tenant's stop gates", () => {
     expect(stopsPatchFor({ yield: 'on', new: '15%', price: '3x', seen: 'off' }, ['yield'])).toEqual({ stopsOff: ['seen'], stopNextNew: 0.15, stopUsdPerDefect: { times: 3 } });
     expect(() => stopsPatchFor({ need: 'off' }, [])).toThrow(/takes a number/);
   });
+
+  it('reads and sets the passes every delve runs, 3 by default', () => {
+    vi.useFakeTimers();
+    const base = cfgIn();
+    const cfg = liveStops({ ...base, saturate: { ...base.saturate, delveMin: 3 } });
+    expect(stopGatesOf(cfg).perDelve).toBe(3);
+    expect(stopsPatchFor({ 'per-delve': '5' }, [])).toEqual({ delveMin: 5 });
+    setStops(cfg, { delveMin: 5 });
+    vi.advanceTimersByTime(1500);
+    expect(stopGatesOf(cfg).perDelve).toBe(5);
+    expect(cfg.saturate.delveMin).toBe(5);
+  });
 });
