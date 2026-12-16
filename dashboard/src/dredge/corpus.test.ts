@@ -29,7 +29,7 @@ describe('the dredged corpus', () => {
     const passes = (...at: string[]) => at.map((iso, i) => ({ n: i + 1, at: iso }));
     const donor = { ...ledger('a', [{ ...defect('D4', null), firstOccasion: 2 }]), passes: passes('2026-12-01T00:00:00Z', '2026-12-02T00:00:00Z') } as unknown as SaturationLedger;
     const carried = { ...defect('D1', 'd-1'), firstOccasion: null, carried: { area: 'a', id: 'D4', firstSeen: 2 }, registry: { id: 'd-1', status: 'fixed', sha: 'abc', date: '2026-12-05T00:00:00Z' } };
-    const receiver = { ...ledger('b', [carried], ['D1']), passes: passes('2026-12-03T00:00:00Z') } as unknown as SaturationLedger;
+    const receiver = { ...ledger('b', [carried as unknown as ReturnType<typeof defect>], ['D1']), passes: passes('2026-12-03T00:00:00Z') } as unknown as SaturationLedger;
     const [row] = corpusRowsOf([receiver], categories, [donor]);
     expect([row!.foundAt, row!.closedAt]).toEqual([Date.parse('2026-12-02T00:00:00Z'), Date.parse('2026-12-05T00:00:00Z')]);
     // Without its donor at hand it has no date, and a range over first sightings leaves it out.
