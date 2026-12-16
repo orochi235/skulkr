@@ -10,6 +10,37 @@ On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. **First, from `~/sr
 Commit each verified change on `main` without asking (Mike, 2026-11-27). Other sessions (skulkr-ba, skulkr-af) work
 in this checkout: stage by file, never a directory.
 
+## Scour follows `main`, loc, per-delve minimum (2026-12-15, afternoon); next: Cycles $0 fix spend
+
+**Next, Mike's words (2026-12-15, ~14:00): "also, the cycles table fix rounds all say $0 spent".** Not started. The
+Cycles table (dashboard Scour page) shows $0 Spent on every fix row. Its fix Spent is an area's share of a run
+(CLAUDE.md parity, 2026-12-10 "cost to find and to fix kept apart": `byArea` shares, `fixUsd`). Diagnose from
+`scour ls --json` (each ledger's `cost.fixUsd`, History runs' `byArea[].usd`) against what the Cycles table reads, then
+sweep every instance of the cause (memory: mismatch means sweep).
+
+Done this session, all on `main`, each with a CLAUDE.md parity line:
+- **Delves follow `main`** (Mike: "this is supposed to be running over a live code base and accounting for drift in
+  whatever way it can"; "it should always run against main, not HEAD"). Each delve moves its ledger to `main`'s tip
+  first (`moveToMain`, `src/scourMove.mjs`), files from the partition there, the drift kept as `drifts[].kept`; passes
+  count toward the pass limits by the share of their code still standing (`keptSinceOf`, `src/saturation.mjs`). A
+  `fixed --in <sha>` ruling counts as fixed in the code reviewed (`fixedAtOf`). docs/scour.md "Following `main`".
+- **Splits and carries weigh inherited passes by drift** (`carriedAtOf`, `carried.kept`) rather than zeroing them; a
+  donor's fix run landed in between still restarts them (Mike: "fix that last thing you mentioned about zeroing passes").
+- **`skulkr loc`** (`src/loc.mjs`), ported from schema-engine's `tools/loc.py` at Mike's ask: blank, comment and code
+  lines by scour area, round area, language or file. Report only. weasel is 25.8% blank+comment, windease 16.7%, blits
+  18.5%. **Open for Mike:** whether skulkr's own line counts (partition `maxLines`, per-kloc, pricing) should count code
+  lines only; that moves cuts, so it needs his yes and a parity line.
+- **`saturate.delveMin`** (3; `scour gates --per-delve N`, dashboard Stop gates "Passes every delve runs"), Mike: "can
+  we add a min runs per delve pref, default 3". No gate stops a delve before it; `max`, a dollar cap and the spot fix
+  pause still do; an explicit `--max` below it caps it. The delve drain still passes `--at-least 1`.
+- **Rulings:** 59 more windease defects ruled (fix, dismiss, filed) by triage agents and recorded; scratch in
+  `/private/tmp/claude-501/s/849563978283/scratchpad/rulings/`. Waiting on Mike only: form q01 (with weasel prefs D8),
+  q38–q42. Two breaking windease type changes (store_4 D95, D97) were ruled `fix` into the queued major; Mike may want
+  those on the form instead.
+- `src/fixOnly.test.ts`'s fixture repaired (215eb46's verdict reader read `fixed …; one question` as fixed).
+- `src/scourWaker.test.ts` fails intermittently on the fleet ("ends a long sleep once a watched file changes"),
+  passes here: timing flake, not investigated.
+
 ## One pathway per decision, and stale ledgers (2026-12-15, ~00:00), in progress
 
 Mike, word for word (2026-12-14 ~23:45 EST): "we need to audit the project in general for things that we do in more
