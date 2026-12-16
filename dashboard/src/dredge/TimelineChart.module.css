@@ -1,0 +1,45 @@
+.box { display: flex; flex-direction: column; gap: var(--wzl-space-1); flex: none; }
+.head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--wzl-space-3); }
+.title { margin: 0; font-size: var(--wzl-font-size-sm); font-weight: var(--wzl-font-weight-bold); }
+.note { color: var(--wzl-fg-muted); font-size: var(--wzl-font-size-xs); margin: 0; }
+.figure { font-variant-numeric: tabular-nums; color: var(--wzl-fg-muted); }
+
+.key { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 2px var(--wzl-space-2); }
+.keyItem {
+  display: inline-flex; align-items: center; gap: 4px; font: inherit; font-size: var(--wzl-font-size-xs); color: var(--wzl-fg);
+  background: none; border: 1px solid transparent; border-radius: var(--wzl-radius-sm); padding: 0 4px; cursor: pointer;
+}
+.keyItem:disabled { cursor: default; }
+.keyItem[aria-pressed='true'] { border-color: var(--wzl-accent); }
+.swatch { display: inline-block; width: 10px; height: 3px; border-radius: 1px; background: var(--c); }
+.keyItem.faint, .line.faint { opacity: 0.3; }
+
+/* The plot fills its row's width at a fixed height; the svg is drawn to the measured width. */
+.plot { position: relative; min-width: 0; }
+.chart { display: block; touch-action: none; cursor: crosshair; user-select: none; }
+.grid { stroke: var(--wzl-border); stroke-width: 0.5; }
+.yTick, .xTick { font-size: 11px; fill: var(--wzl-fg-muted); font-variant-numeric: tabular-nums; }
+.yTick { text-anchor: end; }
+.line { fill: none; stroke: var(--c); stroke-width: 2; stroke-linejoin: round; }
+.guide { stroke: var(--wzl-fg-muted); stroke-width: 1; stroke-dasharray: 2 2; pointer-events: none; }
+.outside { fill: color-mix(in srgb, var(--wzl-fg) 10%, transparent); pointer-events: none; }
+
+.callout { font-size: var(--wzl-font-size-xs); }
+.when { font-weight: var(--wzl-font-weight-bold); margin-bottom: 2px; }
+.counts { border-collapse: collapse; }
+.counts td { padding: 0 4px 0 0; }
+.counts .figure { text-align: end; color: var(--wzl-fg); }
+
+/* The reference categorical palette (dataviz skill, references/palette.md), its own steps in each mode, in fixed order:
+ * a category keeps its hue while the facets change, as the lines are ranked over the picked areas whole. */
+.c1 { --c: light-dark(#257de0, #338ced); }
+.c2 { --c: light-dark(#f47230, #e76624); }
+.c3 { --c: light-dark(#00b894, #00a888); }
+.c4 { --c: light-dark(#f2a600, #d28e05); }
+.c5 { --c: light-dark(#ee7fac, #e24d8b); }
+.c6 { --c: light-dark(#008a17, #0aac23); }
+.c7 { --c: light-dark(#6a4ce2, #9887ef); }
+.c8 { --c: light-dark(#ec4647, #eb6263); }
+.other { --c: light-dark(#8a8a8a, #9c9c9c); }
+.uncategorized { --c: light-dark(#b5b5b5, #6b6b6b); }
+.uncategorized.line { stroke-dasharray: 4 3; }

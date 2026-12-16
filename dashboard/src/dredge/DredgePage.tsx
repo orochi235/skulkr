@@ -13,7 +13,9 @@ import { readSize, useViewerPref } from '@dash/audits/viewerPref';
 import { useSaturation } from '@dash/saturation/useSaturation';
 import { useWholeLedgers } from '@dash/saturation/useWholeLedgers';
 import { AreaName } from '@dash/saturation/areaNames';
-import { corpusRowsOf, filteredRows, NO_FILTER, severityRank, tallyBy, toggled, UNCATEGORIZED, type CategoryList, type CorpusFilter, type CorpusRow, type CorpusState } from './corpus';
+import { corpusRowsOf, filteredRows, NO_FILTER, severityRank, tallyBy, toggled, UNCATEGORIZED, type CategoryList, type CorpusFilter, type CorpusRow, type CorpusState, type TimelineMode } from './corpus';
+import { lineKeysOf } from './timeline';
+import { rangeText, Timeline } from './TimelineChart';
 import s from './DredgePage.module.css';
 
 const LIST = { min: 180, max: 520, initial: 260 } as const;
@@ -72,6 +74,7 @@ export function DredgePage({ base = import.meta.env.BASE_URL, dev = true }: { ba
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: 'severity', dir: 1 });
   const [chosen, setChosen] = useState<string | null>(null);
   const [query, setQuery] = useState('');
+  const [mode, setMode] = useState<TimelineMode>('found');
   const [listWidth, setListWidth, keepListWidth] = useViewerPref('dredge.list', LIST.initial, readSize);
   const [detailWidth, setDetailWidth, keepDetailWidth] = useViewerPref('dredge.detail', DETAIL.initial, readSize);
   const root = useRef<HTMLDivElement>(null);
@@ -91,7 +94,13 @@ export function DredgePage({ base = import.meta.env.BASE_URL, dev = true }: { ba
   const own = useMemo(() => ledgers.filter((l) => l.id === l.area).toSorted((a, b) => a.area.localeCompare(b.area)), [ledgers]);
   const listed = useMemo(() => own.filter((l) => l.area.toLowerCase().includes(query.trim().toLowerCase())), [own, query]);
   const whole = useWholeLedgers(tenant === null ? null : ledgerUrlFor(base, tenant), picked, ledgers);
-  const rows = useMemo(() => corpusRowsOf(whole ?? [], categories), [whole, categories]);
+  // The areas the picked ones' carried defects came from, read too so those defects are dated by their first sighting.
+  const donorIds = useMemo(() => [...new Set((whole ?? []).flatMap((l) => l.defects.flatMap((d) => (d.carried ? [d.carried.area] : []))))]
+    .filter((a) => !picked.includes(a) && own.some((l) => l.id === a)).sort(), [whole, picked, own]);
+  const donors = useWholeLedgers(tenant === null || !donorIds.length ? null : ledgerUrlFor(base, tenant), donorIds, ledgers);
+  const rows = useMemo(() => corpusRowsOf(whole ?? [], categories, donors ?? []), [whole, categories, donors]);
+  const lineKeys = useMemo(() => lineKeysOf(rows), [rows]);
+  const overTime = useMemo(() => filteredRows(rows, filter, ['range', 'categories']), [rows, filter]);
   const shown = useMemo(() => filteredRows(rows, filter).toSorted((a, b) => sort.dir * compare(sort.key)(a, b) || a.key.localeCompare(b.key)), [rows, filter, sort]);
   const byCategory = useMemo(() => tallyBy(filteredRows(rows, filter, ['categories']), (r) => r.category), [rows, filter]);
   const byArea = useMemo(() => tallyBy(filteredRows(rows, filter, ['areas']), (r) => r.area), [rows, filter]);
@@ -157,11 +166,14 @@ export function DredgePage({ base = import.meta.env.BASE_URL, dev = true }: { ba
                     </button>
                   ))}
                 </span>
-                {(filter.categories.length > 0 || filter.severities.length > 0 || filter.areas.length > 0 || filter.state !== 'all') && (
+                {filter.range && <button type="button" className={`${s.chip} ${s.on}`} onClick={() => setFilter({ ...filter, range: null })} title="Let the time range go">{rangeText(filter.range)} ×</button>}
+                {(filter.categories.length > 0 || filter.severities.length > 0 || filter.areas.length > 0 || filter.state !== 'all' || filter.range) && (
                   <button type="button" className={s.chip} onClick={() => setFilter(NO_FILTER)}>Clear filters</button>
                 )}
                 <span className={s.count}>{shown.length.toLocaleString('en-US')} of {rows.length.toLocaleString('en-US')} defects</span>
               </div>
+              <Timeline rows={overTime} keys={lineKeys} mode={mode} onMode={setMode} range={filter.range} onRange={(range) => setFilter({ ...filter, range })}
+                picked={filter.categories} onToggle={(c) => setFilter({ ...filter, categories: toggled(filter.categories, c) })} what={what} />
               <div className={s.charts}>
                 <section aria-label="By category">
                   <h3 className={s.chartTitle}>By category <span className={s.legend}><span className={s.open} /> open <span className={s.closed} /> closed</span></h3>

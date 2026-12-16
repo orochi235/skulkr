@@ -101,6 +101,9 @@ export const DASH_PREFS = pref.group('Dashboard', {
     schemes: pref.group('Heat colors by metric', schemePrefs()),
   }),
   audits: pref.group('Audits page', {
+    show: pref.boolean('Show the Audits page', false, {
+      description: "Put the Audits page in the header's page switch; off, it is reached only by a link to it.",
+    }),
     colorBy: pref.enum<HeatMetric>('Color by', 'left', metricOptions(HEAT_METRICS), {
       description: 'What the map shades its areas by; the legend under the map switches it too.',
     }),

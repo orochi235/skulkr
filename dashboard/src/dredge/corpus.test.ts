@@ -4,7 +4,7 @@ import type { SaturationLedger } from '@dash/saturation/saturation.types';
 
 const defect = (id: string, registry: string | null, severity = 'medium') => ({ id, claim: `claim ${id}`, where: 'a.ts:1', severity, sightings: 2, seenAt: [], firstOccasion: 1, sources: [], onlyBy: null, registry: registry ? { id: registry, status: 'open', sha: null } : null });
 const ledger = (area: string, defects: ReturnType<typeof defect>[], closed: string[] = []) =>
-  ({ id: area, area, defects, states: Object.fromEntries(closed.map((id) => [id, { state: 'closed', reason: 'landed', run: 1, tile: 'fixed' }])) }) as unknown as SaturationLedger;
+  ({ id: area, area, defects, passes: [], states: Object.fromEntries(closed.map((id) => [id, { state: 'closed', reason: 'landed', run: 1, tile: 'fixed' }])) }) as unknown as SaturationLedger;
 const categories: CategoryList = {
   version: 1, taxonomy: [{ id: 'lifecycle', what: 'leaks' }], uncategorized: 1,
   byId: { 'd-1': { category: 'lifecycle', cause: 'no dispose', scenario: 'close twice', size: 'line' }, 'd-2': { category: null, cause: null, scenario: null, size: null } },
@@ -23,5 +23,19 @@ describe('the dredged corpus', () => {
     expect(filteredRows(rows, f, ['severities']).map((r) => r.key)).toEqual(['a/D2', 'b/D1']);
     expect(filteredRows(rows, { ...NO_FILTER, state: 'closed' }).map((r) => r.key)).toEqual(['a/D1']);
     expect(toggled(toggled([], 'x'), 'x')).toEqual([]);
+  });
+
+  it("dates each defect by the pass that first sighted it, a carried one by its donor's, and a closed one by its registry line", () => {
+    const passes = (...at: string[]) => at.map((iso, i) => ({ n: i + 1, at: iso }));
+    const donor = { ...ledger('a', [{ ...defect('D4', null), firstOccasion: 2 }]), passes: passes('2026-12-01T00:00:00Z', '2026-12-02T00:00:00Z') } as unknown as SaturationLedger;
+    const carried = { ...defect('D1', 'd-1'), firstOccasion: null, carried: { area: 'a', id: 'D4', firstSeen: 2 }, registry: { id: 'd-1', status: 'fixed', sha: 'abc', date: '2026-12-05T00:00:00Z' } };
+    const receiver = { ...ledger('b', [carried], ['D1']), passes: passes('2026-12-03T00:00:00Z') } as unknown as SaturationLedger;
+    const [row] = corpusRowsOf([receiver], categories, [donor]);
+    expect([row!.foundAt, row!.closedAt]).toEqual([Date.parse('2026-12-02T00:00:00Z'), Date.parse('2026-12-05T00:00:00Z')]);
+    // Without its donor at hand it has no date, and a range over first sightings leaves it out.
+    const [alone] = corpusRowsOf([receiver], categories);
+    expect(alone!.foundAt).toBeNull();
+    const range = { mode: 'found' as const, from: Date.parse('2026-12-01T00:00:00Z'), to: Date.parse('2026-12-02T00:00:00Z') };
+    expect(filteredRows([row!, alone!], { ...NO_FILTER, range }).map((r) => r.foundAt)).toEqual([row!.foundAt]);
   });
 });
