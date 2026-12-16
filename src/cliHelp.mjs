@@ -7,7 +7,7 @@ import { SATURATE_FLAGS, SATURATE_USAGE } from './saturate.mjs';
 
 const CONFIG = '[--config <file> | --tenant <name>] [--root <dir>]';
 
-export const USAGE = `usage: skulkr <init|grant|night|partition|map|fetch|defects|registry|q|tier|pin|unpin|scour|trial|service|config|tenants|menu|jams|loc> ${CONFIG} [--local] …
+export const USAGE = `usage: skulkr <init|grant|night|partition|map|fetch|defects|registry|q|tier|pin|unpin|scour|trial|service|config|tenants|menu|jams|loc|categorize> ${CONFIG} [--local] …
        skulkr <command> --help`;
 
 const COMMANDS = {
@@ -28,6 +28,7 @@ const COMMANDS = {
   service: `usage: skulkr service ${CONFIG} — run the schedule, the dashboard's server, and every registered tenant's rounds`,
   config: `usage: skulkr config ${CONFIG} — print the resolved config as JSON`,
   tenants: 'usage: skulkr tenants ls [--json] | add <config> [--name n] [--read-only] | rm <name>',
+  categorize: `usage: skulkr categorize [--dry] [--limit <n>] ${CONFIG} — names the kind of bug each registry defect is, by a cheap model, for the dashboard's Defects page`,
   jams: `usage: skulkr jams [--json] ${CONFIG} — landings deadlocked on each other's locks, and locks held past saturate.jamHoldMin minutes; exits 1 on any`,
   loc: `usage: skulkr loc [--by area|partition|language|file] [--prefix <area>] [--ref <commit>] [--json] ${CONFIG} — the project's lines by area, split into blank, comment and code`,
   menu: 'usage: skulkr menu — the menu bar app\'s status, as JSON',
@@ -46,6 +47,7 @@ const FLAGS = {
   map: { flags: ['--cached-jobs'], values: ['--out'] },
   fetch: { values: ['--every'] },
   q: { flags: ['--json'] },
+  categorize: { flags: ['--dry'], values: ['--limit'] },
   jams: { flags: ['--json'] },
   loc: { flags: ['--json'], values: ['--by', '--prefix', '--ref'] },
   scour: SATURATE_FLAGS,

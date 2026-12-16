@@ -20,6 +20,7 @@
  *   skulkr service              the long-running service (requests on stdin): the config's project, or with
  *                              none named, every registered tenant
  *   skulkr config               the resolved config, as JSON
+ *   skulkr categorize [--dry] [--limit N]  names each registry defect's kind of bug (src/defectCategories.mjs)
  *   skulkr jams [--json]        landings deadlocked on each other's locks, and long-held locks; exits 1 on any
  *   skulkr tenants ls [--json]  the registered tenants
  *   skulkr tenants add <config> [--name n] [--read-only]
@@ -151,7 +152,7 @@ const pinCommand = (cfg, root, verb, id) => {
   setLevel(cfg, root, partitionAt(cfg, root, cfg.git.main).map((a) => a.id), tierRulesOf(cfg), ruleKeyFor(cfg, root, id), verb === 'pin' ? PINNED : DEFAULT_LEVEL);
 };
 
-const COMMAND_NAMES = Object.fromEntries(['init', 'grant', 'night', 'partition', 'map', 'fetch', 'defects', 'registry', 'q', 'tier', 'pin', 'unpin', 'scour', 'saturate', 'sat', 'trial', 'service', 'config', 'tenants', 'menu', 'jams', 'loc'].map((c) => [c, true]));
+const COMMAND_NAMES = Object.fromEntries(['init', 'grant', 'night', 'partition', 'map', 'fetch', 'defects', 'registry', 'q', 'tier', 'pin', 'unpin', 'scour', 'saturate', 'sat', 'trial', 'service', 'config', 'tenants', 'menu', 'jams', 'loc', 'categorize'].map((c) => [c, true]));
 
 /** Whether `skulkr service` hosts the registry: no config named and at least one tenant registered. */
 const hostsRegistry = (opts) => opts.config === undefined && opts.root === undefined && !process.env.SKULKR_CONFIG && readTenants().length > 0;
@@ -202,6 +203,13 @@ const main = async () => {
     if (rest.includes('--json')) console.log(JSON.stringify(jams));
     else console.log(jams.length ? jams.map(jamLine).join('\n') : 'no jams');
     return jams.length ? 1 : 0;
+  }
+  if (command === 'categorize') {
+    const { categorize } = await import('../src/defectCategories.mjs');
+    const limit = rest.includes('--limit') ? Number(rest[rest.indexOf('--limit') + 1]) : Infinity;
+    const got = categorize(cfg, root(), { limit, dry: rest.includes('--dry'), say: (l) => console.log(l) });
+    console.log(`categorize: ${got.classified} classified, ${got.left} left, $${got.costUsd.toFixed(2)}`);
+    return 0;
   }
   if (command === 'loc') {
     const { locCommand } = await import('../src/loc.mjs');
