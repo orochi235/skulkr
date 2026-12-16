@@ -1,6 +1,7 @@
 import { SegmentedBar } from '@weasel-js/ui/components/Segmented';
 import { markedBumpsOf } from './bumpOverlay';
-import type { FixQueueRow, ListedLedger, QueueBumps, QueueKind, SplitQueueRow } from './saturation.types';
+import type { FixQueueRow, ListedLedger, QueueBumps, QueueKind, ScourHistoryRow, SplitQueueRow } from './saturation.types';
+import { cycleCountsOf } from './cycleCounts';
 import s from './ScourQueue.module.css';
 import type { OrderQueue } from './QueueRows';
 import { FixList } from './FixList';
@@ -9,7 +10,7 @@ import { SplitList } from './SplitList';
 import type { RunAreas } from './useQueueCut';
 export { fixingCellsOf } from './queueMarks';
 import { readQueueSort, type QueueSort } from './queueOrder';
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useViewerChoice } from '@dash/audits/viewerPref';
 import { DEFAULT_DELVE_METRIC, DEFAULT_FIX_METRIC, QueueTiersProvider, readQueueMetric } from './queueMetric';
 import { delvingOf } from './queueCut';
@@ -37,7 +38,9 @@ export const queueIdsFor = (mode: QueueMode, queue: readonly string[], fixQueue:
  * heads scroll with its rows, pinned at the top, so the two share one width, and sort the view by their column; with
  * `onOrder` and no sort, dragging a queued row reorders its queue.
  */
-export function ScourQueue({ mode: chosen, onMode, queue, planned = 0, cut = [], fixQueue, splitQueue = [], ledgers, bumps = NO_BUMPS, picked, onPick, onOrder, onRun, drains = NO_DRAINS, reveal = 0, tiers = null }: {
+export function ScourQueue({ mode: chosen, onMode, queue, planned = 0, cut = [], fixQueue, splitQueue = [], ledgers, bumps = NO_BUMPS, picked, onPick, onOrder, onRun, drains = NO_DRAINS, reveal = 0, tiers = null, history }: {
+  /** The history, from which the delve queue counts each area's cycles; none, its column shows dashes. */
+  history?: readonly ScourHistoryRow[];
   mode: QueueMode; onMode: (mode: QueueMode) => void;
   queue: readonly string[]; planned?: number;
   /** The areas above the delve queue's cut. */
@@ -84,6 +87,7 @@ export function ScourQueue({ mode: chosen, onMode, queue, planned = 0, cut = [],
     if (row) row.scrollIntoView({ block: 'nearest' });
     else pane.current?.querySelector<HTMLElement>('[role="option"]')?.scrollIntoView({ block: 'nearest' });
   }, [reveal, mode, queue, fixQueue]);
+  const cycles = useMemo(() => (history ? cycleCountsOf(history, ledgers) : undefined), [history, ledgers]);
   const count = mode === 'fix' ? fixQueue.length : mode === 'split' ? splitQueue.length : delving.length + queue.length;
   return (
     <QueueTiersProvider value={tiers}>
@@ -98,7 +102,7 @@ export function ScourQueue({ mode: chosen, onMode, queue, planned = 0, cut = [],
         ? <SplitList rows={splitQueue} picked={picked} onPick={onPick} onRun={runFor('split')} {...sortFor('split')} />
         : mode === 'fix'
         ? <FixList rows={fixQueue} ledgers={ledgers} runs={fixRunsOf(ledgers)} bumped={markedBumpsOf(bumps, 'fix')} picked={picked} onPick={onPick} onOrder={orderFor('fix')} onRun={runFor('fix')} metric={fixMetric} onMetric={setFixMetric} {...sortFor('fix')} />
-        : <DelveList queue={queue} planned={planned} cut={cut} delving={delving} ledgers={ledgers} bumped={markedBumpsOf(bumps, 'delve')} picked={picked} onPick={onPick} onOrder={orderFor('delve')} onRun={runFor('delve')} metric={delveMetric} onMetric={setDelveMetric} {...sortFor('delve')} />}
+        : <DelveList cycles={cycles} queue={queue} planned={planned} cut={cut} delving={delving} ledgers={ledgers} bumped={markedBumpsOf(bumps, 'delve')} picked={picked} onPick={onPick} onOrder={orderFor('delve')} onRun={runFor('delve')} metric={delveMetric} onMetric={setDelveMetric} {...sortFor('delve')} />}
     </section>
     </QueueTiersProvider>
   );

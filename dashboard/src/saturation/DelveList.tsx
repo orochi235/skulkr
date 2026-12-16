@@ -19,11 +19,13 @@ import s from './ScourQueue.module.css';
 const DELVE_COLUMNS: readonly QueueColumn[] = [
   PRIORITY_COLUMN, { id: 'area', label: 'Area' }, { id: 'open', label: 'Open', num: true, glyph: STAT_GLYPH.open, tone: 'found' },
   { id: 'closed', label: 'Closed', num: true, glyph: STAT_GLYPH.closed, tone: 'fixed' },
+  { id: 'cycles', label: 'Cycles', num: true, glyph: 'ui:loop' },
 ];
 
-/** A delve row's sortable figures: its priority, its open defects, those closed, its saturation, and the chosen `metric`'s value. */
-export const delveFigureOf = (ledger: ListedLedger | undefined, column: string, metric = DEFAULT_DELVE_METRIC, area = ledger?.area, priority?: PriorityLookup): number | null | undefined =>
-  column === 'priority' ? queueMetricOf(column, ledger, area, priority) : column === 'open' ? ledger?.counts.open : column === 'closed' ? ledger?.counts.closed : column === 'saturation' ? queueMetricOf(column, ledger) : column === 'metric' ? queueMetricOf(metric, ledger, area, priority) : undefined;
+/** A delve row's sortable figures: its priority, its open defects, those closed, the cycles it has been through
+ *  (`cycles`, `cycleCountsOf`'s), its saturation, and the chosen `metric`'s value. */
+export const delveFigureOf = (ledger: ListedLedger | undefined, column: string, metric = DEFAULT_DELVE_METRIC, area = ledger?.area, priority?: PriorityLookup, cycles?: ReadonlyMap<string, number>): number | null | undefined =>
+  column === 'cycles' ? (area !== undefined ? cycles?.get(area) : undefined) : column === 'priority' ? queueMetricOf(column, ledger, area, priority) : column === 'open' ? ledger?.counts.open : column === 'closed' ? ledger?.counts.closed : column === 'saturation' ? queueMetricOf(column, ledger) : column === 'metric' ? queueMetricOf(metric, ledger, area, priority) : undefined;
 
 /** A queued area's row's hover text: its next defect's price where its ledger has one, else that it is ranked at the
  *  project's opening price. */
@@ -44,7 +46,9 @@ export const delvingText = (l: ListedLedger): string => `pass ${passUnderWayOf(l
 export const lockedText = (ledger: ListedLedger | undefined): string | null =>
   !ledger?.running || delvingOf(ledger.running) ? null : ledger.running.does === 'fix' && ledger.running.run != null ? `locked: fix ${ledger.running.run}` : `locked: ${ledger.running.does ?? 'held'}`;
 
-export function DelveList({ queue, planned, cut, delving, ledgers, bumped, picked, onPick, sort, onSort, onOrder, onRun, metric = DEFAULT_DELVE_METRIC, onMetric }: {
+export function DelveList({ queue, planned, cut, delving, ledgers, cycles, bumped, picked, onPick, sort, onSort, onOrder, onRun, metric = DEFAULT_DELVE_METRIC, onMetric }: {
+  /** The cycles each area has been through (`cycleCountsOf`), by area; a dash until the history loads. */
+  cycles?: ReadonlyMap<string, number>;
   /** The metric the last column shows (`QUEUE_METRICS`), and a change of it. */
   metric?: string; onMetric?: (id: string) => void;
   queue: readonly string[]; planned: number; cut: readonly string[]; delving: readonly ListedLedger[]; ledgers: readonly ListedLedger[];
@@ -60,7 +64,7 @@ export function DelveList({ queue, planned, cut, delving, ledgers, bumped, picke
   const lead = [...delving.map((l) => l.id), ...sides.planned];
   const byArea = new Map(ledgers.filter((l) => l.id === l.area).map((l) => [l.area, l]));
   const priority = useQueuePriority();
-  const { queued, shown, error, listProps, rowProps, dragging, selected, select } = useQueueCut({ run: sides.run, rest: sides.rest, lead, onRun, onOrder, picked, onPick, sort, onSort, view: (ids) => sortedRows(ids, sort, (id, c) => (c === 'area' ? id : delveFigureOf(byArea.get(id), c, metric, id, priority))) });
+  const { queued, shown, error, listProps, rowProps, dragging, selected, select } = useQueueCut({ run: sides.run, rest: sides.rest, lead, onRun, onOrder, picked, onPick, sort, onSort, view: (ids) => sortedRows(ids, sort, (id, c) => (c === 'area' ? id : delveFigureOf(byArea.get(id), c, metric, id, priority, cycles))) });
   const metricColor = useQueueMetricColor(metric, ledgers);
   const saturationColor = useQueueMetricColor('saturation', ledgers);
   const cached = useRowCache();
@@ -81,6 +85,7 @@ export function DelveList({ queue, planned, cut, delving, ledgers, bumped, picke
       <>
         <Figure tone="found">{ledger?.counts.open ?? '–'}</Figure>
         <Figure tone="fixed">{ledger?.counts.closed ?? '–'}</Figure>
+        <Figure>{(ledger ? cycles?.get(ledger.area) : undefined) ?? '–'}</Figure>
         <Figure><SaturationCell ledger={ledger} color={saturationColor} /></Figure>
         <Figure><RampTint color={metricColor(ledger)}>{queueMetricText(metric, ledger, id, priority)}</RampTint></Figure>
       </>
@@ -98,7 +103,7 @@ export function DelveList({ queue, planned, cut, delving, ledgers, bumped, picke
     ...shown.map((id): ItemListRow => {
       const i = queued.indexOf(id);
       const ledger = byArea.get(id);
-      const label = cached(id, [ledger, i, bumped.includes(id), metric, metricColor, saturationColor, priority(id)], () => queueCells(i + 1, areaCell(id), figures(id), { title: queueTitleOf(id, ledger), priority: <PriorityCell priority={priority(id)} /> }));
+      const label = cached(id, [ledger, i, bumped.includes(id), metric, metricColor, saturationColor, priority(id), cycles?.get(id)], () => queueCells(i + 1, areaCell(id), figures(id), { title: queueTitleOf(id, ledger), priority: <PriorityCell priority={priority(id)} /> }));
       return { id, selected: selected(id), dragging: dragging(id), label, ...rowProps(id) };
     }),
   ];
