@@ -174,8 +174,11 @@ changes, and at the last batch.
 
 `scour drive <area> --land` records the batch: `fixed` at the first commit naming each defect, `not fixed` for the
 rest. A batch's cost (`src/guidedCost.mjs`, 2026-12-06) is its fixer's: the Claude Code subagent transcripts begun
-since the batch opened that name its worktree more than any other, or subagent `--agent <id>`'s; none found, it is
-unknown (null), not free. The live row's spend adds the open batch's fixer so far. Batches the session never opened stay open defects. It lands the last branch as `scour fix --land` would, through gate, repairs and fast-forward, so the
+since the batch opened that name its worktree more than any other, or subagent `--agent <id>`'s. A batch a Codex
+session guided (its `fix.log` says so) costs what that thread spent from the batch's opening until it was recorded or
+the thread opened another batch, read from the thread's rollout under `$CODEX_HOME/sessions` and priced by
+`codex.prices` (`src/codexCost.mjs`, 2026-12-15: windease's and blits' 481 batches had all read $0). None found, it is
+unknown (null), not free, and so is a run's or area's spend that no batch knows. The live row's spend adds the open batch's fixer so far. Batches the session never opened stay open defects. It lands the last branch as `scour fix --land` would, through gate, repairs and fast-forward, so the
 registry closes what it fixed. First, before waiting for the merge lock, every batch's commits get the verify a fixer's
 get (`src/scourGuideVerify.mjs`, 2026-12-06): on the 2026-12-05 landings, 8 of 11 red guided landings failed a check
 the verify runs, each costing a capstone cycle of 10–25 minutes under the lock. A failing verify starts no landing and
