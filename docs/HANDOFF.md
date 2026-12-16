@@ -18,6 +18,14 @@ Cycles table (dashboard Scour page) shows $0 Spent on every fix row. Its fix Spe
 `scour ls --json` (each ledger's `cost.fixUsd`, History runs' `byArea[].usd`) against what the Cycles table reads, then
 sweep every instance of the cause (memory: mismatch means sweep).
 
+**Then, Mike's words (2026-12-15, ~14:30): "can we add a dashboard page that lives alongside scour and shows stats
+from the current repo?"** Not started; he asked for this handoff before building. Read: a new dashboard page beside
+the Scour page (`dashboard/src/saturation/`), for the tenant shown. "Stats" is unspecified; the likely first content is
+`skulkr loc --json` (blank/comment/code by area, language), served the way the gates and lanes are (a tenant route in
+`dashboard/shared/routes.ts`, run through `tenantArgs` in `dashboard/server/plugin.ts`). Confirm with Mike what else
+it shows before going past that. Dashboard prefs, lanes and gates code are the pattern to follow; every panel is
+resizable by default.
+
 Done this session, all on `main`, each with a CLAUDE.md parity line:
 - **Delves follow `main`** (Mike: "this is supposed to be running over a live code base and accounting for drift in
   whatever way it can"; "it should always run against main, not HEAD"). Each delve moves its ledger to `main`'s tip
