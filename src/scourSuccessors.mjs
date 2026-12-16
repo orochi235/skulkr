@@ -4,6 +4,7 @@
  * by the symbol or the line it names.
  */
 import { execFileSync } from 'node:child_process';
+import { textsIn } from './gitTexts.mjs';
 
 /** The most renames or splits followed from one file. */
 const HOPS = 4;
@@ -43,6 +44,13 @@ export const pickFor = (files, old, where) => {
   return best[1] > 0 ? best[0] : files[0][0];
 };
 
+/** What each file of `diff`, a `git diff --unified=0` with `b/` prefixes, gained: its added lines as one text, by path. */
+export const addedIn = (diff) => new Map(diff.split(/^(?=diff --git )/m).flatMap((section) => {
+  const lines = section.split('\n');
+  const path = lines.find((l) => l.startsWith('+++ b/'))?.slice(6).replace(/\t$/, '');
+  return path ? [[path, lines.filter((l) => l.startsWith('+') && !l.startsWith('+++')).map((l) => l.slice(1)).join('\n')]] : [];
+}));
+
 /** Of `candidates` (`[path, text]`), those sharing at least `SHARED` of `old`'s telling lines, most shared first. */
 export const takersOf = (old, candidates) => {
   const lines = new Set(old.split('\n').map((l) => l.trim()).filter(telling));
@@ -56,15 +64,23 @@ export const takersOf = (old, candidates) => {
 /**
  * Successors of the files a ledger frozen at `from` lists, read from `root`'s history up to `to`: `filesOf(file)` the
  * files at `to` that took a gone file's code (none for a file still there), `fileFor(file, where)` the one of them a
- * defect's `where` names. Answers are cached; git is read only for a file that is gone.
+ * defect's `where` names. Answers are cached; git is read only for a file that is gone, a commit's files in one call each
+ * way: a process per file was 800 for one carry scan, which held a drain's first delve for minutes on a loaded machine.
  */
 export const successorsFor = (root, from, to) => {
-  const git = (args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', maxBuffer: 1 << 26, stdio: ['ignore', 'pipe', 'ignore'] });
+  const git = (args) => execFileSync('git', ['-c', 'core.quotePath=false', ...args], { cwd: root, encoding: 'utf8', maxBuffer: 1 << 30, stdio: ['ignore', 'pipe', 'ignore'] });
   const textAt = (commit, file) => { try { return git(['show', `${commit}:${file}`]); } catch { return null; } };
   const nowText = new Map();
   const now = (file) => {
     if (!nowText.has(file)) nowText.set(file, textAt(to, file));
     return nowText.get(file);
+  };
+  /** Reads `files` at `to` ahead of `now`, in one call. */
+  const readNow = (files) => {
+    const ask = files.filter((f) => !nowText.has(f));
+    if (!ask.length) return;
+    const texts = textsIn(root, ask.map((f) => `${to}:${f}`));
+    for (const f of ask) nowText.set(f, texts.get(`${to}:${f}`) ?? null);
   };
   /** The files the commit deleting `file` (after `since`) moved its code to, or none found. */
   const stepOf = (file, since) => {
@@ -75,8 +91,10 @@ export const successorsFor = (root, from, to) => {
     if (renamed) return { commit: c, files: [renamed[2]] };
     const old = textAt(`${c}^`, file) ?? '';
     // A changed file is scored by what that commit added to it, so an importer whose import lines alone changed shares nothing.
-    const addedTo = (a) => git(['diff', '--unified=0', `${c}^`, c, '--', a]).split('\n').filter((l) => l.startsWith('+') && !l.startsWith('+++')).map((l) => l.slice(1)).join('\n');
-    const candidates = status.flatMap(([s, a]) => (s === 'A' ? [[a, textAt(c, a) ?? '']] : s === 'M' ? [[a, addedTo(a)]] : []));
+    const gained = status.some(([st]) => st === 'M') ? addedIn(git(['diff', '--unified=0', '--no-renames', '--no-ext-diff', '--src-prefix=a/', '--dst-prefix=b/', '--diff-filter=M', `${c}^`, c])) : new Map();
+    const fresh = status.flatMap(([st, a]) => (st === 'A' ? [`${c}:${a}`] : []));
+    const texts = fresh.length ? textsIn(root, fresh) : new Map();
+    const candidates = status.flatMap(([st, a]) => (st === 'A' ? [[a, texts.get(`${c}:${a}`) ?? '']] : st === 'M' ? [[a, gained.get(a) ?? '']] : []));
     return { commit: c, files: takersOf(old, candidates) };
   };
   const found = new Map();
@@ -88,6 +106,7 @@ export const successorsFor = (root, from, to) => {
       for (let hop = 0; hop < HOPS && front.length; hop++) {
         front = front.flatMap(([f, since]) => {
           const { commit, files } = stepOf(f, since);
+          readNow(files);
           return files.flatMap((g) => (now(g) !== null ? (out.push(g), []) : [[g, commit]]));
         });
       }
