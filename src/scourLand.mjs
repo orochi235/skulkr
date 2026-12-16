@@ -19,7 +19,7 @@ import { fixBranchesOf } from './scourFixBase.mjs';
 import { fixRecordDirOf, formerLandedDirOf, landedDirOf, scourStateDirOf } from './scourPaths.mjs';
 import { fixRunsIn } from './scourFixStatus.mjs';
 import { areasOfRun } from './fixRun.mjs';
-import { awaitResult, dropTrain, gatherRiders, joinTrain, lanesOfRiders, openTrain, postResults, trainOf } from './scourTrain.mjs';
+import { boardTrain, dropTrain, gatherRiders, lanesOfRiders, postResults } from './scourTrain.mjs';
 import { combiningIn } from './scourLanding.mjs';
 import { fleetDir, handFleetToGate, waitForFleet } from './fleet.mjs';
 import { ledgerOf } from './ledger.mjs';
@@ -112,18 +112,12 @@ export const landFixBranch = async ({ ctx, cfg, root, area, branch, runs, say, t
   // `extra`, a guided group's other areas on the same branch, land in the same batch as `area`, whether it leads or rides.
   const own = [{ area, branch }, ...extra.map((l) => ({ area: l.area, branch: l.branch }))];
   if (!train || cfg.saturate.trains === false) return landBranches({ ctx, cfg, root, onGate, lanes: own, runs, say });
-  const leader = trainOf(cfg);
-  if (leader && await joinTrain(cfg, { area, branch, tip, ...(extra.length ? { lanes: own.slice(1) } : {}) })) {
-    ctx.setStage?.('boarding');
-    say(`train: ${branch} joins ${leader.leader.area}'s landing (pid ${leader.pid})`);
-    const result = await awaitResult(cfg, area, leader, { pollMs });
-    if (result?.landed) return `landed with ${leader.leader.area}: ${result.report}`;
-    // The leader's batch left this branch out, went red, or died: land alone, from the branch as it was.
-    say(`train: ${result ? `not landed with ${leader.leader.area} (${result.report})` : `${leader.leader.area}'s landing ended with no result`}; landing alone`);
-    restoreBranch(git, branch, tip, cfg.git.main);
-    return landBranches({ ctx, cfg, root, onGate, lanes: own, runs: fixRunsIn(cfg), say });
-  }
-  if (!await openTrain(cfg, { area, branch })) return landBranches({ ctx, cfg, root, onGate, lanes: own, runs, say });
+  const seat = await boardTrain(cfg, { area, branch, tip, ...(extra.length ? { lanes: own.slice(1) } : {}) }, {
+    pollMs, say, onBoard: () => ctx.setStage?.('boarding'), restore: () => restoreBranch(git, branch, tip, cfg.git.main),
+  });
+  if (seat.landed) return seat.landed;
+  if (seat.rode) runs = fixRunsIn(cfg);
+  if (!seat.led) return landBranches({ ctx, cfg, root, onGate, lanes: own, runs, say });
   ctx.setStage?.('boarding');
   let freeFleet = () => {};
   try {

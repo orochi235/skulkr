@@ -101,6 +101,39 @@ export const joinTrain = (cfg, rider) => withTrainLock(cfg, (train) => {
   return true;
 });
 
+/**
+ * Puts `rider` (`joinTrain`'s) on a landing train: rides an open one, or opens one this process leads. A ride that does
+ * not land it (the leader's batch left it out, went red, or died) calls `restore` and boards the next train, up to
+ * `reboards` times, before landing alone; each such landing used to gate alone even when others waited behind the same
+ * merge lock (2026-12-16, Mike: "if several branches are waiting on the fleet for a merge, batch them into one run").
+ * Answers `{ landed: report }` when a ride landed it, `{ led: true }` when it now leads an open train, or
+ * `{ alone: true }`; `rode` says whether it rode a train first, so `fixRunsIn` must be read again.
+ */
+export const boardTrain = async (cfg, rider, { pollMs, say, restore = () => {}, onBoard = () => {}, reboards = 1 }) => {
+  let rode = false;
+  for (let tries = 0; tries < 5; tries++) {
+    const leader = trainOf(cfg);
+    if (leader && await joinTrain(cfg, rider)) {
+      onBoard();
+      rode = true;
+      say(`train: ${rider.branch} joins ${leader.leader.area}'s landing (pid ${leader.pid})`);
+      const result = await awaitResult(cfg, rider.area, leader, { pollMs });
+      if (result?.landed) return { landed: `landed with ${leader.leader.area}: ${result.report}`, rode };
+      const why = result ? `not landed with ${leader.leader.area} (${result.report})` : `${leader.leader.area}'s landing ended with no result`;
+      restore();
+      if (reboards-- > 0) {
+        say(`train: ${why}; boarding the next train`);
+        continue;
+      }
+      say(`train: ${why}; landing alone`);
+      return { alone: true, rode };
+    }
+    // A train another process opened between the look and the open is joined on the next pass.
+    if (await openTrain(cfg, { area: rider.area, branch: rider.branch })) return { led: true, rode };
+  }
+  return { alone: true, rode };
+};
+
 /** The lanes `riders` land in a leader's batch: each rider's own, then its group's other areas'. */
 export const lanesOfRiders = (riders) => riders.flatMap((r) => [{ area: r.area, branch: r.branch }, ...(r.lanes ?? [])]);
 

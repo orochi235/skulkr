@@ -270,12 +270,6 @@ confirm both sites before fixing. Each closes when one definition serves every s
   pays its own fix, landing and gate. ui.components.NumberField had five at its 11th pass (D4 7, D5 6, D1/D3/D6 5) and
   ran five spot fixes back to back (fix runs 89, 101, 108, 112, 115) over about three hours. Closes when one spot fix takes every
   defect at or over the limit, and settling records each.
-- [ ] (P1) A landing train's rider lands alone after riding a landing that took it (2026-11-30): the leader posts its
-  results and drops `landing-train.json` in the same breath (`scourLand.mjs` `landFixBranch`'s `finally`), so a rider
-  polling every 15 s (`awaitResult`) finds no file, reads it as the leader dying, and runs a second landing of a branch
-  `main` already holds (`0 commits from fix runs`, a duplicate ledger record, a second preflight and gate). Seen on
-  `apps.chart.src.pipeline` riding `diagram-elk` to weasel `bb518c2c74`. Closes when the leader keeps its results until
-  every rider has read them, or a rider checks `main` for its tip before landing alone.
 - [ ] (P3) The ledger hero and live readout draw their own `StatRow` (`dashboard/src/saturation/LedgerHero.tsx`), a copy
   of the one weasel's `ui` extracted from it (2026-11-27); a fix to one, like dropping the 4ch floor (2026-11-29), has
   to be made twice. Closes when the Scour page renders weasel's `StatRow`, its hung `$`/`%` and tones moved there.

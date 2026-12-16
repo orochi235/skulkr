@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSyn
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { awaitResult, closeTrain, dropTrain, etasOf, gatherRiders, isLanding, joinTrain, landsSoon, lanesOfRiders, openTrain, postResults, soonToLandIn, trainOf, verifySecondsIn } from './scourTrain.mjs';
+import { awaitResult, boardTrain, closeTrain, dropTrain, etasOf, gatherRiders, isLanding, joinTrain, landsSoon, lanesOfRiders, openTrain, postResults, soonToLandIn, trainOf, verifySecondsIn } from './scourTrain.mjs';
 
 describe('the landing train', () => {
   const dirs: string[] = [];
@@ -114,6 +114,39 @@ describe('the landing train', () => {
     expect(polls).toBe(4);
     expect(said).toEqual(["train: waiting for b's landing to finish combining"]);
     expect(trainOf(cfg).open).toBe(false);
+  });
+
+  /** A train `otherLeader` opened whose leader already posted `result` for area `b`. */
+  const postedFor = (cfg: { state: string }, result: object) => {
+    otherLeader(cfg);
+    writeFileSync(join(cfg.state, 'scour', `landing-results-${process.ppid}.json`), JSON.stringify({ results: { b: result } }));
+  };
+  const rider = { area: 'b', branch: 'scour2-b-b1', tip: 'abc' };
+  /** Closes the ridden train, as its leader does on posting results. */
+  const closing = (cfg: { state: string }, calls: string[]) => () => {
+    calls.push('restore');
+    writeFileSync(trainFile(cfg), JSON.stringify({ ...JSON.parse(readFileSync(trainFile(cfg), 'utf8')), open: false }));
+  };
+
+  it('a rider its leader did not land boards the next train, leading it when none is open', async () => {
+    const cfg = cfgIn();
+    postedFor(cfg, { landed: false, report: 'red: batch kept' });
+    const calls: string[] = [];
+    const said: string[] = [];
+    const seat = await boardTrain(cfg, rider, { pollMs: 5, say: (l: string) => said.push(l), restore: closing(cfg, calls) });
+    expect(seat).toEqual({ led: true, rode: true });
+    expect(calls).toEqual(['restore']);
+    expect(trainOf(cfg)).toMatchObject({ pid: process.pid, open: true, leader: { area: 'b' } });
+    expect(said.at(-1)).toContain('boarding the next train');
+  });
+
+  it('a rider out of reboards lands alone, and one its leader landed is done', async () => {
+    const cfg = cfgIn();
+    postedFor(cfg, { landed: false, report: 'red: batch kept' });
+    expect(await boardTrain(cfg, rider, { pollMs: 5, say: () => {}, restore: closing(cfg, []), reboards: 0 })).toEqual({ alone: true, rode: true });
+    const green = cfgIn();
+    postedFor(green, { landed: true, report: 'main fast-forwarded to abc' });
+    expect((await boardTrain(green, rider, { pollMs: 5, say: () => {} })).landed).toContain('main fast-forwarded to abc');
   });
 
   it('as leader, keeps boarding while it waits for the fleet, and lands a run that joins meanwhile', async () => {
