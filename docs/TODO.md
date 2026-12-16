@@ -270,6 +270,11 @@ confirm both sites before fixing. Each closes when one definition serves every s
   pays its own fix, landing and gate. ui.components.NumberField had five at its 11th pass (D4 7, D5 6, D1/D3/D6 5) and
   ran five spot fixes back to back (fix runs 89, 101, 108, 112, 115) over about three hours. Closes when one spot fix takes every
   defect at or over the limit, and settling records each.
+- [ ] (P2) A train leader closes when the merge lock looks free, not when it holds it (2026-12-16): `gatherRiders` polls
+  `waitForLockAndCombining`, closes, and `batchAndTest` then waits for the lock again, closed, behind anyone who took it
+  between (a lone lander, a round). windease's `core.split-snapshot` sat closed 22 min that way at 04:06. `a0feccb` made
+  lone landers rarer; closes when the leader takes the merge lock while still boarding and hands it to `batchAndTest`, as
+  `handFleetToGate` does the fleet gate (minding the lock/fleet deadlock `freeHandedFleet` guards).
 - [ ] (P3) The ledger hero and live readout draw their own `StatRow` (`dashboard/src/saturation/LedgerHero.tsx`), a copy
   of the one weasel's `ui` extracted from it (2026-11-27); a fix to one, like dropping the 4ch floor (2026-11-29), has
   to be made twice. Closes when the Scour page renders weasel's `StatRow`, its hung `$`/`%` and tones moved there.
