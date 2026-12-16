@@ -10,6 +10,45 @@ On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. **First, from `~/sr
 Commit each verified change on `main` without asking (Mike, 2026-11-27). Other sessions (skulkr-ba, skulkr-af) work
 in this checkout: stage by file, never a directory.
 
+## Dredge, categories, Codex fix cost (2026-12-15, evening); next: Dredge's timeline
+
+Mike's asks, word for word (2026-12-15 EST), in the order to take them:
+1. (~20:05) "can we get a line chart of different classes of defect, cumulative, over time, in the current
+   selection? i think a big part of this page will be treating this like the timeline view in a cloud log console,
+   where it's very flexible and one of the main query surfaces" (kouhai t-1286). Read: on Dredge, cumulative defects
+   by category over time (first sighting's date; closings as a second view), a brushed time range filtering the
+   bars and table like the other facets. Read the `dataviz` skill first; cap its height near 400 px (user CLAUDE.md).
+2. (~19:58) "another thing i want to be able to do from the dredge page is find defects i can flag for a new scan
+   that looks for the same problem elsewhere in the codebase" (t-1285). Needs a design with Mike: a reviewer brief
+   seeded from the flagged defect's claim, cause and scenario, which areas it sweeps, where its findings land.
+3. (~20:10) "also can we design a 'bug' icon for defects? workshop a bunch of different concepts. a 3/4 view of an ant
+   is one idea" (t-1287). Several concepts side by side for Mike to pick; the dashboard's own glyphs are `icons.ts`.
+4. Still queued from earlier: the repo stats page beside Scour (section below, "Then").
+
+Settle each kouhai task as it lands.
+
+Done this session, all on `main`:
+- 94ed744: **Cycles' $0 fix spend.** windease's and blits' guided drives run under Codex, and `guidedCostOf` read only
+  Claude transcripts, so all their batches recorded `costUsd: null`, summed as $0. A Codex-guided batch is now priced
+  from its thread's rollout (`src/codexCost.mjs`); `runCostOf` serves null, shown as "–", where no cost is known.
+  Backfilled the state records (windease 385 batches, $299.25; blits 96, $22.85; backups in
+  `/private/tmp/claude-501/s/050833523109/scratchpad/*-scour-backup`). The committed record copies under each
+  tenant's `.skulkr/scour/fix-N/` still say null; they were not rewritten.
+- 2397286: `stopReason`'s options typed (a27b579 had left 18 type errors in `saturation.test.ts`).
+- 3d4361b: **Cycles column in the delve queue** (Mike: "pick an icon for the header": `ui:loop`), from
+  `cycleCountsOf` (`dashboard/src/saturation/cycleCounts.ts`), counted as the Cycles table numbers them.
+- 0b60b99: **`skulkr categorize`**, which Mike chose ("Model-classified") over facets alone: a fixed 13-category
+  taxonomy in `src/defectCategories.mjs`, the match role's agent (Haiku) reading 60 claims a call with their triage,
+  kept by registry id in `<state>/categories.json`. **Backfill running** in this session's background (windease,
+  then blits, then weasel: about 1.5 h for weasel); log `/private/tmp/claude-501/s/050833523109/scratchpad/categorize.log`.
+  If it died, run `skulkr categorize --tenant <t>` again: it resumes where it stopped. `--dry` shows what is left.
+- 5f5ad00: **Dredge** (Mike named it: "can we call the second dashboard mode 'dredge'?"), `#<tenant>/dredge/<a>,<b>`,
+  `dashboard/src/dredge/`: area list, state and severity facets, category and area bars narrowing a sortable table,
+  a detail pane with triage; resizable panes. Checked live on windease (3 areas, 204 defects). Defects in no
+  registry line yet (unlanded ledgers) read `uncategorized` and stay so until their ledger lands.
+- Mike on naming, so it isn't overdone: delve and dredge are accidentally Magic keywords; "almost by accident is
+  enough", so nothing gets named after the theme on purpose.
+
 ## Scour follows `main`, loc, per-delve minimum (2026-12-15, afternoon); next: Cycles $0 fix spend
 
 **Next, Mike's words (2026-12-15, ~14:00): "also, the cycles table fix rounds all say $0 spent".** Not started. The
