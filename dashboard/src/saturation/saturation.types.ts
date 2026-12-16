@@ -368,7 +368,7 @@ export interface ScourHistoryRow {
   readonly result?: string;
   /** A fix run over several areas: each area's share of its defects, as `tally` and `result` give the whole, and of what
    *  it spent, as `usd` does. */
-  readonly byArea?: Readonly<Record<string, { readonly tally: DefectTally; readonly result: string; readonly usd?: number }>>;
+  readonly byArea?: Readonly<Record<string, { readonly tally: DefectTally; readonly result: string; readonly usd?: number | null }>>;
 }
 
 /** How many defects stand in each state (the server's `tallyOf`, or for a fix run `heldTallyOf`), of the closed, how

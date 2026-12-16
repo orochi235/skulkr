@@ -191,7 +191,7 @@ export const fixEntryOf = (run, statesOf, running = false, guidesOf) => {
     defects: held.reduce((sum, h) => sum + h.ids.length, 0),
     tally,
     result: tallyText(tally),
-    ...(held.length > 1 ? { byArea: Object.fromEntries(held.map((h) => [h.area.area, { ...withResult(heldTallyOf(run, [h], statesOf)), usd: cost.byArea[h.area.area] ?? 0 }])) } : {}),
+    ...(held.length > 1 ? { byArea: Object.fromEntries(held.map((h) => [h.area.area, { ...withResult(heldTallyOf(run, [h], statesOf)), usd: cost.byArea[h.area.area] ?? null }])) } : {}),
     usd: cost.usd,
     running,
   };

@@ -20,8 +20,10 @@ export const fixShortOf = (r: ScourHistoryRow, area?: string): string => {
 };
 
 /** What a fix or spot row spent, `area`'s share where given and the run has several areas; null where unknown. */
-export const fixSpentOf = (r: ScourHistoryRow, area?: string): number | null =>
-  (area !== undefined ? r.byArea?.[area]?.usd : undefined) ?? r.usd ?? null;
+export const fixSpentOf = (r: ScourHistoryRow, area?: string): number | null => {
+  const share = area !== undefined ? r.byArea?.[area] : undefined;
+  return (share ? share.usd : r.usd) ?? null;
+};
 
 /** The areas a History row spans where it spans several: a fix run's or a spot fix round's; else none. */
 export const rowAreasOf = (r: ScourHistoryRow): readonly string[] =>

@@ -80,7 +80,7 @@ export const recordGuideBatch = (open, { cfg, agent, env } = {}) => {
 const batchCostOf = (open, cfg, agent, env) => {
   if (!cfg?.claude?.prices) return null;
   try {
-    return guidedCostOf({ guide: open.guide, jobDir: jobDirOf(open, open.guide.area, open.guide.n), guidedFile: GUIDED, prices: cfg.claude.prices, agent, env });
+    return guidedCostOf({ guide: open.guide, jobDir: jobDirOf(open, open.guide.area, open.guide.n), guidedFile: GUIDED, prices: cfg.claude.prices, codexPrices: cfg.codex?.prices, agent, env });
   } catch (error) {
     if (agent) throw error;
     return null;

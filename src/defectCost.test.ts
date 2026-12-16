@@ -31,6 +31,10 @@ describe('defect cost', () => {
       run(3, [{ area: 'z', batches: [{ cost: 7, verdicts: [v('D9', 'fixed')] }] }]),
     ];
     expect(runCostOf(runs[1]!)).toEqual({ usd: 6, byArea: { x: 2, y: 4 } });
+    // A cost no batch knows is unknown, not free: an area's, and the run's where no area's is known.
+    const unpriced = run(4, [{ area: 'x', batches: [{ cost: null }, { cost: null }] }, { area: 'y', batches: [{ cost: 1.5 }, { cost: null }] }]);
+    expect(runCostOf(unpriced)).toEqual({ usd: 1.5, byArea: { x: null, y: 1.5 } });
+    expect(runCostOf(run(5, [{ area: 'x', batches: [{ cost: null }] }]))).toEqual({ usd: null, byArea: { x: null } });
     const ledger = {
       id: 'x', area: 'x',
       occasions: [{ n: 1, costUsd: 1 }, { n: 2, costUsd: 2.5 }, { n: 3 }],
@@ -53,7 +57,7 @@ describe('defect cost', () => {
     expect(costOf(ledger, runs)).toEqual({ fixUsd: 5, perFound: 0.35, perClosed: 2.5 });
     const costs = runs.map(runCostOf);
     const areas = ['x', 'y', 'z'].map((area) => costOf({ id: area, area, occasions: [], defects: [] }, runs, costs));
-    expect(areas.reduce((sum, c) => sum + c.fixUsd, 0)).toBe(runs.reduce((sum, r) => sum + runCostOf(r).usd, 0));
+    expect(areas.reduce((sum, c) => sum + c.fixUsd, 0)).toBe(runs.reduce((sum, r) => sum + (runCostOf(r).usd ?? 0), 0));
     expect(areas[1]).toEqual({ fixUsd: 4, perFound: null, perClosed: null });
     // A set-aside ledger (`<area>.<commit>`) counts only runs on its own id, not its area's.
     expect(costOf({ ...ledger, id: 'x.abc', states: null }, runs)).toMatchObject({ fixUsd: 0, perClosed: null });

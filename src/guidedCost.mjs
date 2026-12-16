@@ -4,8 +4,9 @@
  * batch's. `--agent <id>` names it outright.
  */
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
-import { basename, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { configDirsOf, transcriptAt, transcriptCostOf } from './agentCost.mjs';
+import { codexStretchCostOf, codexThreadOf, nextOpenedBy } from './codexCost.mjs';
 import { CLOSING_VERDICTS } from './defectCost.mjs';
 import { areaOf } from './fixRun.mjs';
 
@@ -57,19 +58,38 @@ export const fixerTranscriptsOf = (tree, opened, env = process.env) => {
 };
 
 /**
- * What guided batch `guide` cost, in dollars: its fixers' transcripts priced by `prices`, or subagent `agent`'s when
- * named; null when none is found, so a reader shows its cost as unknown rather than free. `jobDir` is the batch's job
- * directory, whose `guided.json` was written when it opened.
- * @param {{ guide: { tree: string }, jobDir: string, guidedFile: string, prices: Record<string, any>, agent?: string, env?: NodeJS.ProcessEnv }} options
+ * What guided batch `guide` cost, in dollars: for a batch a Codex session guided (its `fix.log` says so), what that
+ * thread spent from the batch's opening until `until` (ms, now by default) or until it opened another batch, priced by
+ * `codexPrices`; otherwise its fixers' transcripts priced by `prices`, or subagent `agent`'s when named. Null when none
+ * is found, so a reader shows its cost as unknown rather than free. `jobDir` is the batch's job directory
+ * (`fix-<N>/jobs/<area>~b<n>`), whose `guided.json` was written when it opened.
+ * @param {{ guide: { tree: string, n?: number }, jobDir: string, guidedFile: string, prices: Record<string, any>, codexPrices?: Record<string, any>, agent?: string, until?: number, env?: NodeJS.ProcessEnv }} options
  * @returns {number | null}
  */
-export const guidedCostOf = ({ guide, jobDir, guidedFile, prices, agent, env = process.env }) => {
+export const guidedCostOf = ({ guide, jobDir, guidedFile, prices, codexPrices, agent, until, env = process.env }) => {
+  const opened = statSync(join(jobDir, guidedFile)).birthtimeMs;
+  const thread = agent ? null : codexThreadOf(readHead(join(jobDir, 'fix.log')));
+  if (thread) {
+    const runDir = dirname(dirname(jobDir));
+    const n = guide.n ?? Number(/~b(\d+)$/.exec(jobDir)?.[1]);
+    const to = Math.min(until ?? Date.now(), nextOpenedBy(dirname(runDir), thread, opened, basename(runDir), n));
+    return codexStretchCostOf({ id: thread, from: opened, to, prices: codexPrices, env });
+  }
   const paths = agent
     ? [transcriptAt(agent, { session: env.CLAUDE_CODE_SESSION_ID, env })].filter(Boolean)
-    : fixerTranscriptsOf(guide.tree, statSync(join(jobDir, guidedFile)).birthtimeMs, env);
+    : fixerTranscriptsOf(guide.tree, opened, env);
   if (agent && paths.length === 0) throw new Error(`no transcript for subagent ${agent}; --agent wants the id the Agent tool gave back`);
   if (paths.length === 0) return null;
   return paths.reduce((sum, p) => sum + transcriptCostOf(p, prices).costUsd, 0);
+};
+
+/** A file's first 200 characters, or '' where there is none. */
+const readHead = (path) => {
+  try {
+    return readFileSync(path, 'utf8').slice(0, 200);
+  } catch {
+    return '';
+  }
 };
 
 /**
@@ -83,7 +103,7 @@ export const openBatchCostOf = (cfg, runDir, id, record, env = process.env) => {
   const guide = existsSync(join(jobDir, 'guided.json')) ? JSON.parse(readFileSync(join(jobDir, 'guided.json'), 'utf8')) : null;
   if (!guide?.tree) return null;
   try {
-    return guidedCostOf({ guide, jobDir, guidedFile: 'guided.json', prices: cfg.claude.prices, env });
+    return guidedCostOf({ guide, jobDir, guidedFile: 'guided.json', prices: cfg.claude.prices, codexPrices: cfg.codex?.prices, env });
   } catch {
     return null;
   }

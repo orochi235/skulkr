@@ -11,11 +11,18 @@ const DISMISSED = new Set(['dismissed', 'duplicate']);
 /** What `ledger`'s delve passes cost, in dollars: the list serves it as the ledger's `costUsd`. */
 export const detectUsdOf = (ledger) => ledger.occasions.reduce((sum, o) => sum + (o.costUsd ?? 0), 0);
 
-/** What fix run `run` (`fixRunsIn`'s) cost, in dollars, and each of its areas' part of that. */
+/** What fix run `run` (`fixRunsIn`'s) cost, in dollars, and each of its areas' part of that: null for an area none of
+ *  whose batches has a known cost (a guided batch whose session was never found), and for the run where no area's is
+ *  known, so a reader shows it as unknown rather than free. */
 export const runCostOf = (run) => {
   const byArea = {};
-  for (const a of areasOfRun(run)) byArea[a.area] = (byArea[a.area] ?? 0) + (a.batches ?? []).reduce((sum, b) => sum + (b.costUsd ?? 0), 0);
-  return { usd: Object.values(byArea).reduce((sum, u) => sum + u, 0), byArea };
+  for (const a of areasOfRun(run)) {
+    const known = (a.batches ?? []).map((b) => b.costUsd).filter((c) => c != null);
+    const prior = byArea[a.area] ?? null;
+    byArea[a.area] = known.length ? (prior ?? 0) + known.reduce((sum, c) => sum + c, 0) : prior;
+  }
+  const known = Object.values(byArea).filter((u) => u != null);
+  return { usd: known.length ? known.reduce((sum, u) => sum + u, 0) : null, byArea };
 };
 
 /**
@@ -32,7 +39,7 @@ export const costOf = (ledger, runs, costs = runs.map(runCostOf)) => {
   let fixUsd = 0;
   runs.forEach((r, i) => {
     if (!Object.hasOwn(costs[i].byArea, id)) return;
-    fixUsd += costs[i].byArea[id];
+    fixUsd += costs[i].byArea[id] ?? 0;
     own.set(r.n, areasOfRun(r).filter((a) => a.area === id).flatMap((a) => a.batches ?? []).flatMap((b) => b.verdicts ?? []));
   });
   const dismissedBy = (n, defect) => (own.get(n) ?? []).some((v) => v.id === defect && v.verdict !== 'fixed' && CLOSING_VERDICTS.has(v.verdict));
