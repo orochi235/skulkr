@@ -217,7 +217,7 @@ export async function listTenants(run: SkulkrRunner): Promise<DashTenant[]> {
 /** What a tenant route asks the CLI: its map (from the fleet listings `skulkr fetch` keeps), one area's defects, to pin
  *  or unpin one, its saturation ledgers, or to bump areas (`area`, one or several in order) in the delve or fix queue, or to set those above the fix, delve or split queue's cut,
  *  or to set its tier to `level`, or to read or set its drains' lanes (`area` the flags); null for a tenant there is none of. */
-export function tenantArgs(tenants: readonly DashTenant[], name: string, what: 'map' | 'area' | 'files' | 'pin' | 'unpin' | 'saturation' | 'bump-delve' | 'bump-fix' | 'run' | 'cut' | 'split-cut' | 'tier' | 'lanes' | 'gates' | 'why', area: string | readonly string[] | null, level?: string): string[] | null {
+export function tenantArgs(tenants: readonly DashTenant[], name: string, what: 'map' | 'area' | 'files' | 'pin' | 'unpin' | 'saturation' | 'bump-delve' | 'bump-fix' | 'run' | 'cut' | 'split-cut' | 'tier' | 'lanes' | 'gates' | 'why' | 'categories', area: string | readonly string[] | null, level?: string): string[] | null {
   const t = tenants.find((x) => x.name === name);
   if (!t) return null;
   // Options first, so an area id the CLI would read as a flag is never placed before them.
@@ -225,6 +225,7 @@ export function tenantArgs(tenants: readonly DashTenant[], name: string, what: '
   if (what === 'map') return ['map', ...pick, '--cached-jobs'];
   if (what === 'saturation') return ['saturate', ...pick, 'ls', '--json'];
   if (what === 'files') return ['saturate', ...pick, 'areas', '--json'];
+  if (what === 'categories') return ['categorize', ...pick, '--json'];
   // `area` here is the flags setting lanes (`--delves 3`), none to read them.
   if (what === 'lanes') return ['saturate', ...pick, 'lanes', ...[area ?? []].flat(), '--json'];
   if (what === 'gates') return ['saturate', ...pick, 'gates', ...[area ?? []].flat(), '--json'];
@@ -423,6 +424,8 @@ export function createRoutes(options: SkulkrRunnerOptions, cli: SkulkrRunner = c
         const answer = await saturationOf(tenant, tenantArgs(list, tenant, 'saturation', null)!)();
         return { ...answer, text: summed(answer.text) };
       }
+      // Each registry defect's category and triage, for the Dredge page.
+      if (what === 'categories') return (await run(tenantArgs(list, tenant, 'categories', null)!)).trim();
       // A picked ledger's defects, passes and fix shelf, which the listing leaves out, from the same kept listing.
       if (what === 'ledger') {
         const ids = new URLSearchParams(query).getAll('id');

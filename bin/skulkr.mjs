@@ -20,7 +20,7 @@
  *   skulkr service              the long-running service (requests on stdin): the config's project, or with
  *                              none named, every registered tenant
  *   skulkr config               the resolved config, as JSON
- *   skulkr categorize [--dry] [--limit N]  names each registry defect's kind of bug (src/defectCategories.mjs)
+ *   skulkr categorize [--dry] [--limit N] [--json]  names each registry defect's kind of bug (src/defectCategories.mjs)
  *   skulkr jams [--json]        landings deadlocked on each other's locks, and long-held locks; exits 1 on any
  *   skulkr tenants ls [--json]  the registered tenants
  *   skulkr tenants add <config> [--name n] [--read-only]
@@ -205,7 +205,11 @@ const main = async () => {
     return jams.length ? 1 : 0;
   }
   if (command === 'categorize') {
-    const { categorize } = await import('../src/defectCategories.mjs');
+    const { categorize, categoryListOf } = await import('../src/defectCategories.mjs');
+    if (rest.includes('--json')) {
+      process.stdout.write(`${JSON.stringify(categoryListOf(cfg, root()))}\n`);
+      return 0;
+    }
     const limit = rest.includes('--limit') ? Number(rest[rest.indexOf('--limit') + 1]) : Infinity;
     const got = categorize(cfg, root(), { limit, dry: rest.includes('--dry'), say: (l) => console.log(l) });
     console.log(`categorize: ${got.classified} classified, ${got.left} left, $${got.costUsd.toFixed(2)}`);

@@ -1,5 +1,5 @@
 import type { TierLevel } from './saturation/priority';
-import { TENANTS_PATH, tenantAreaPath, tenantFilesPath, tenantOpenPath, tenantLedgerPath, tenantWhyPath, tenantSaturationPath, tenantEventsPath, tenantScourEventsPath, tenantMapPath, tenantPinPath, tenantBumpPath, tenantRunPath, tenantTierPath, tenantLanesPath, tenantGatesPath, tenantTailPath, tenantLogPath } from '@shared/routes';
+import { TENANTS_PATH, tenantAreaPath, tenantFilesPath, tenantOpenPath, tenantLedgerPath, tenantCategoriesPath, tenantWhyPath, tenantSaturationPath, tenantEventsPath, tenantScourEventsPath, tenantMapPath, tenantPinPath, tenantBumpPath, tenantRunPath, tenantTierPath, tenantLanesPath, tenantGatesPath, tenantTailPath, tenantLogPath } from '@shared/routes';
 import type { QueueKind } from './saturation/saturation.types';
 
 /**
@@ -81,6 +81,9 @@ export const scourEventsUrlFor = (base: string, name: string): string | null => 
 /** Where it reads tenant `name`'s saturation ledgers. */
 export const saturationUrl = (base: string, name: string): string =>
   SNAPSHOT ? `${base}snapshot/${enc(name)}/saturation.json` : `${base}${tenantSaturationPath(name)}`;
+
+/** Where it reads tenant `name`'s defect categories; null for a snapshot, which keeps none. */
+export const categoriesUrlFor = (base: string, name: string): string | null => (SNAPSHOT ? null : `${base}${tenantCategoriesPath(name)}`);
 
 /** Where it reads ledgers of tenant `name` whole, by id; null for a snapshot, whose listing holds them whole already. */
 export const ledgerUrlFor = (base: string, name: string): ((ids: readonly string[]) => string) | null =>

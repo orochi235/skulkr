@@ -117,3 +117,19 @@ export const categorize = (cfg, root, { batch = 60, limit = Infinity, dry = fals
   }
   return { classified, left: todo.length - classified, costUsd };
 };
+
+/**
+ * `skulkr categorize --json`: the taxonomy and, by registry id, each defect's category (null where none is kept yet)
+ * with its triage's `cause`, `scenario` and `size`, for the dashboard's Dredge page; `uncategorized`, how many have none.
+ */
+export const categoryListOf = (cfg, root) => {
+  const kept = readCategories(cfg).byId;
+  const byId = {};
+  let uncategorized = 0;
+  for (const e of readRegistry(cfg, root)) {
+    const category = kept[e.id] ?? null;
+    if (!category) uncategorized++;
+    byId[e.id] = { category, cause: e.triage?.cause ?? null, scenario: e.triage?.scenario ?? null, size: e.triage?.size ?? null };
+  }
+  return { version: TAXONOMY_VERSION, taxonomy: CATEGORIES.map(([id, what]) => ({ id, what })), byId, uncategorized };
+};

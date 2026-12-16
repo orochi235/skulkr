@@ -1,10 +1,11 @@
-/** The dashboard's pages: the audit map, and the saturation ledgers. */
-export type PageView = 'audits' | 'saturation';
+/** The dashboard's pages: the audit map, the saturation ledgers, and Dredge, the defect corpus by category. */
+export type PageView = 'audits' | 'saturation' | 'dredge';
 
 /**
  * The page's URL hash: the tenant shown, the page, the round the map shows it after where that is a past one
  * (`#weasel@41/audits`), and on the saturation page the area picked (`#weasel/scour/core.animation`). The Scour page
- * is the default: a hash naming no page shows it, unless it names a round (`#weasel@41`, the old audits link).
+ * is the default: a hash naming no page shows it, unless it names a round (`#weasel@41`, the old audits link). The
+ * Dredge page names its areas comma-joined (`#weasel/dredge/core.animation,core.store`).
  */
 export interface HashState {
   readonly tenant: string;
@@ -29,8 +30,8 @@ export function readHash(hash: string = window.location.hash): Required<HashStat
   const round = Number(at);
   const hasRound = at !== undefined && at !== '' && Number.isInteger(round) && round >= 0;
   // `scour` names the page; `saturation`, its first name, is still read.
-  const view: PageView = page === 'audits' || (page === undefined && hasRound) ? 'audits' : 'saturation';
-  const area = (page === 'scour' || page === 'saturation') && rest.length ? decode(rest.join('/')) || null : null;
+  const view: PageView = page === 'audits' || (page === undefined && hasRound) ? 'audits' : page === 'dredge' ? 'dredge' : 'saturation';
+  const area = (page === 'scour' || page === 'saturation' || page === 'dredge') && rest.length ? decode(rest.join('/')) || null : null;
   return { tenant, round: hasRound ? round : null, view, area };
 }
 
@@ -38,5 +39,6 @@ export function readHash(hash: string = window.location.hash): Required<HashStat
 export const hashFor = ({ tenant, round, view = 'saturation', area = null }: HashState): string => {
   const head = `#${encodeURIComponent(tenant)}${round === null ? '' : `@${round}`}`;
   if (view === 'audits') return `${head}/audits`;
+  if (view === 'dredge') return `${head}/dredge${area ? `/${encodeURIComponent(area)}` : ''}`;
   return `${head}/scour${area ? `/${encodeURIComponent(area)}` : ''}`;
 };
