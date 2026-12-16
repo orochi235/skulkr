@@ -1,5 +1,6 @@
 .tag {
   flex: none;
+  margin-inline-start: var(--wzl-space-2); /* with the title row's gap, twice what parts its other marks */
   display: inline-flex;
   align-items: center;
   gap: 0.3em;
