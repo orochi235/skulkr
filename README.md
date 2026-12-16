@@ -519,6 +519,15 @@ which nothing will take until a drain starts (2026-12-14). The service logs each
 the menu bar lists them among its problems, and `scour drive ls` prints them under its runs (2026-12-08, after
 weasel's 398 and 412 sat deadlocked on the merge lock and the fleet gate).
 
+### Lines of code
+
+`skulkr loc [--by area|partition|language|file] [--prefix <area>] [--ref <commit>] [--json]` counts the project's
+source at `main` (or `--ref`) by scour area, round area, language or file, split into blank, comment and code lines
+(`src/loc.mjs`, ported from schema-engine's `tools/loc.py`, 2026-12-15). A comment-only line is comment, a line of
+code with a trailing comment is code (`trail` counts them), and a Python docstring is comment. It reports and writes
+nothing. Every other line count in skulkr, the partition's `maxLines` and scour's per-thousand-lines figures among
+them, still counts every line, blank and comment ones included.
+
 ### Watching a run
 
 While jobs run, the run prints a heartbeat line for each, every 2 minutes when it has moved and every 10 when it has not

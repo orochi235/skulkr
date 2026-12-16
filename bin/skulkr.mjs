@@ -151,7 +151,7 @@ const pinCommand = (cfg, root, verb, id) => {
   setLevel(cfg, root, partitionAt(cfg, root, cfg.git.main).map((a) => a.id), tierRulesOf(cfg), ruleKeyFor(cfg, root, id), verb === 'pin' ? PINNED : DEFAULT_LEVEL);
 };
 
-const COMMAND_NAMES = Object.fromEntries(['init', 'grant', 'night', 'partition', 'map', 'fetch', 'defects', 'registry', 'q', 'tier', 'pin', 'unpin', 'scour', 'saturate', 'sat', 'trial', 'service', 'config', 'tenants', 'menu', 'jams'].map((c) => [c, true]));
+const COMMAND_NAMES = Object.fromEntries(['init', 'grant', 'night', 'partition', 'map', 'fetch', 'defects', 'registry', 'q', 'tier', 'pin', 'unpin', 'scour', 'saturate', 'sat', 'trial', 'service', 'config', 'tenants', 'menu', 'jams', 'loc'].map((c) => [c, true]));
 
 /** Whether `skulkr service` hosts the registry: no config named and at least one tenant registered. */
 const hostsRegistry = (opts) => opts.config === undefined && opts.root === undefined && !process.env.SKULKR_CONFIG && readTenants().length > 0;
@@ -202,6 +202,11 @@ const main = async () => {
     if (rest.includes('--json')) console.log(JSON.stringify(jams));
     else console.log(jams.length ? jams.map(jamLine).join('\n') : 'no jams');
     return jams.length ? 1 : 0;
+  }
+  if (command === 'loc') {
+    const { locCommand } = await import('../src/loc.mjs');
+    locCommand(cfg, root(), rest);
+    return 0;
   }
   switch (command) {
     case 'night':
