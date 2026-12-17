@@ -229,10 +229,8 @@ confirm both sites before fixing. Each closes when one definition serves every s
   The node installs `@weasel-js/*` 2.0.0 from npm, and the dashboard uses unreleased weasel through an alpo link to
   `~/src/weasel` that only this machine has. Closes when a weasel release carries `pref.ramp`, `selection`, and the scene
   slot `cache` (82e446b511) and the dashboard pins it.
-- [ ] (P1) The dashboard's typecheck fails on `main` (18f83c9, 2026-12-07): `areaData.ts` and two tests build an
-  `AuditArea` whose `last` lacks `date` and `distinct`, the only errors left on the one-fix-model branch (2026-12-10).
-  `AuditsPage.test.tsx`'s "opens an area picked from the queue" also fails, finding no `core.ops` button in the round 41
-  lanes. Closes when `npm run typecheck` and that test pass.
+- [ ] (P1) `AuditsPage.test.tsx`'s "opens an area picked from the queue" fails on `main` (2026-12-07, still on
+  2026-12-17), finding no `core.ops` button in the round 41 lanes. Closes when that test passes.
 
 - [ ] (P1) A drain runs on the dashboard's Claude account, always (Mike, 2026-12-02: "we should always put the drain
   and the dashboard on the same account"). Today a drain keeps whatever `CLAUDE_CONFIG_DIR` the process that started it
@@ -376,8 +374,8 @@ confirm both sites before fixing. Each closes when one definition serves every s
 - [ ] (P2) The dashboard runs on unreleased weasel (`dashboard/README.md`): `Tooltip`'s `anchorRect` (41906fd420, only on
   weasel's `batch/2026-11-27-scour`) and `LiveQuantity` (2e6a59c4be, on weasel `main`). Until a weasel release carries
   both: the hover cards draw at the window's top-left whenever the linked `~/src/weasel` dist lacks 41906fd420; the
-  fleet's dashboard suite fails six files on missing exports; and the dashboard typecheck runs nowhere (the hook
-  refuses it here, and fleet nodes have no alpo). Closes when a weasel release has both and the dashboard pins it.
+  fleet's dashboard suite fails six files on missing exports; and the fleet's dashboard typecheck checks against
+  published weasel, not the linked one. Closes when a weasel release has both and the dashboard pins it.
 
 - [ ] (P2) On the Scour page in a window 900px tall with two live runs, the ledger's defects table gets no height at
   all: the live runs, the map and the ledger's header fill the right column, which does not scroll, so a picked
