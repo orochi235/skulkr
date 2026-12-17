@@ -18,11 +18,10 @@ ruling and not on a form card, from `node ~/src/skulkr/bin/skulkr.mjs scour rule
 `~/src/windease`) less the cards listed in windease's `docs/HANDOFF.md`, "Ruling scour defects". It was 14 at the
 start; all 14 are ruled.
 
-- **Ruled and committed on windease's local `main`, unpushed:** 13 by triage agents, recorded before Mike had looked
+- **Ruled, committed and pushed on windease's `main`:** 13 by triage agents, recorded before Mike had looked
   (told so; he objected to none), and `snapshot` D59 by him: drop the missing panes "but also warn".
-- **Waits on Mike: weasel `prefs-schema.kinds` D8.** A settings key holding a dot can't be used in conditions. He ruled
-  path segments; the fixer found that breaks a published type and the saved format. Asked: escape the dot instead
-  (recommended), or go ahead with the breaking change? weasel's six other `question` states are already ruled `fix`.
+- **Weasel `prefs-schema.kinds` D8 is ruled** (2026-12-17, weasel `48f51bc32f`, unpushed): escape a dot in a key
+  (`locales.en\.US`), no breaking change. No fix run is queued for it.
 - **Not triaged:** `throttle` D55, D56, D60 and D61 arrived during the round, and a live windease delve drain (not
   started here) keeps adding more. Triage only if Mike asks. D56 is to be fixed with D58 (two separate rescans of one
   order); their being two defects is right, and he was told so.
@@ -34,10 +33,9 @@ start; all 14 are ruled.
 
 Also this session: the Cycles table lists newest first; the dashboard typecheck passes on the fleet (`onto do --kind
 typecheck … -- npm --prefix dashboard run typecheck`); a live delve's chart no longer vanishes once its ledger has more
-passes than the cap. The Pages deploy failed on three stale dashboard tests, now fixed and passing here; it runs on the next push.
-In `~/src/emilia`, two commits (account column, saved session names) have no remote to go to: Mike was asked whether to
-create a private `orochi235/emilia` and has not answered. windease's `drive-refill.mjs`, a Codex session's watcher
-stuck on an error, was left running; he was offered a kill and has not answered.
+passes than the cap. The Pages deploy failed on three
+stale dashboard tests; they are fixed and it passes. `~/src/emilia` is pushed to a new private `orochi235/emilia`, and
+windease's stuck `drive-refill.mjs` is killed.
 
 ## Dredge, categories, Codex fix cost (2026-12-15, evening); next: Dredge's timeline
 
