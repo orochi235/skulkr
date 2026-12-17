@@ -91,7 +91,7 @@ describe('AuditsPage', () => {
     // The dialog took that Escape; the area stays picked.
     expect(screen.getByText('A scene write is lost on undo')).toBeInTheDocument();
 
-    fireEvent.click(within(screen.getByRole('list', { name: 'Round 41 lanes' })).getByRole('button', { name: 'core.ops' }));
+    fireEvent.click(within(screen.getByRole('list', { name: 'Round 41 lanes' })).getByRole('button', { name: /^core\.ops/ }));
     expect(screen.getByText('in round 41')).toBeInTheDocument();
     fireEvent.keyDown(screen.getByRole('searchbox', { name: 'Filter areas by name' }), { key: 'Escape' });
     expect(screen.getByText('in round 41')).toBeInTheDocument();

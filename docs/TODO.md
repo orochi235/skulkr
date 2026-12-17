@@ -229,8 +229,6 @@ confirm both sites before fixing. Each closes when one definition serves every s
   The node installs `@weasel-js/*` 2.0.0 from npm, and the dashboard uses unreleased weasel through an alpo link to
   `~/src/weasel` that only this machine has. Closes when a weasel release carries `pref.ramp`, `selection`, and the scene
   slot `cache` (82e446b511) and the dashboard pins it.
-- [ ] (P1) `AuditsPage.test.tsx`'s "opens an area picked from the queue" fails on `main` (2026-12-07, still on
-  2026-12-17), finding no `core.ops` button in the round 41 lanes. Closes when that test passes.
 
 - [ ] (P1) A drain runs on the dashboard's Claude account, always (Mike, 2026-12-02: "we should always put the drain
   and the dashboard on the same account"). Today a drain keeps whatever `CLAUDE_CONFIG_DIR` the process that started it

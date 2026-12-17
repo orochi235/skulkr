@@ -34,7 +34,7 @@ start; all 14 are ruled.
 
 Also this session: the Cycles table lists newest first; the dashboard typecheck passes on the fleet (`onto do --kind
 typecheck … -- npm --prefix dashboard run typecheck`); a live delve's chart no longer vanishes once its ledger has more
-passes than the cap. The Pages deploy still fails, log unread, `AuditsPage.test.tsx` a likely cause (`docs/TODO.md`).
+passes than the cap. The Pages deploy failed on three stale dashboard tests, now fixed and passing here; it runs on the next push.
 In `~/src/emilia`, two commits (account column, saved session names) have no remote to go to: Mike was asked whether to
 create a private `orochi235/emilia` and has not answered. windease's `drive-refill.mjs`, a Codex session's watcher
 stuck on an error, was left running; he was offered a kill and has not answered.

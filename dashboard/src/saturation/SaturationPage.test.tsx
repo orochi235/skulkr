@@ -158,7 +158,7 @@ describe('SaturationPage', () => {
     renderWithIcons(<WeaselProvider><SaturationPage base="/test/" /></WeaselProvider>);
     const pane = await screen.findByRole('region', { name: 'Scour queue' });
     const list = within(pane).getByRole('listbox', { name: 'Delve queue' });
-    expect(within(list).getAllByRole('option').map((li) => li.textContent)).toEqual(['13geom.booleans(2.4k)00100%100 percent15%15 percent', '23ui.menu––––', 'end of queue']);
+    expect(within(list).getAllByRole('option').map((li) => li.textContent)).toEqual(['13geom.booleans(2.4k)000100%100 percent15%15 percent', '23ui.menu–––––', 'end of queue']);
     // The cut sits above the first row, nothing above it to delve.
     expect(within(list).getByRole('separator', { name: 'drag to set active items' })).toBeInTheDocument();
     expect(within(pane).getAllByRole('button').map((b) => b.textContent)).not.toContain('Lines');

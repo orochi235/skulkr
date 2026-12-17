@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { cleanup, screen } from '@testing-library/react';
+import { cleanup, screen, within } from '@testing-library/react';
 import { WeaselProvider } from '@weasel-js/core';
 import { renderWithIcons } from '@dash/test/icons';
 import { fixFigureOf } from './FixList';
@@ -33,6 +33,7 @@ describe('the served model', () => {
     const queue = { unlanded: fixFigureOf(queueRow, listed, 'unlanded'), closed: fixFigureOf(queueRow, listed, 'closed'), open: fixFigureOf(queueRow, listed, 'open') };
     expect(queue).toEqual({ unlanded: 8, closed: 5, open: 0 });
     expect([hero.get('fixing'), hero.get('closed'), hero.get('open')]).toEqual(['8', '5', '0']);
-    expect(screen.getByText('5 closed, 8 fixed of 13')).toBeTruthy();
+    const row = screen.getByTitle(/5 closed, 8 fixed of 13/);
+    expect(['closed', 'fixed, not landed'].map((label) => within(row).getByLabelText(label).parentElement!.textContent)).toEqual(['5', '8']);
   });
 });
