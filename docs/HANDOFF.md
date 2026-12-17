@@ -44,14 +44,10 @@ start; all 14 are ruled.
   (told so; he objected to none), and `snapshot` D59 by him: drop the missing panes "but also warn".
 - **Weasel `prefs-schema.kinds` D8 is ruled** (2026-12-17, weasel `48f51bc32f`, unpushed): escape a dot in a key
   (`locales.en\.US`), no breaking change. No fix run is queued for it.
-- **Not triaged:** `throttle` D55, D56, D60 and D61 arrived during the round, and a live windease delve drain (not
-  started here) keeps adding more. Triage only if Mike asks. D56 is to be fixed with D58 (two separate rescans of one
-  order); their being two defects is right, and he was told so.
-- **Leave the form's defects alone.** The form (https://claude.ai/artifact/LPoD5q9KPHGmNDNksDoVAd) reads "not found" from
-  the `pw` account, so his answers are read from the account that owns it, likely `msb`. Proposals for them, with
-  evidence, are in `~/.local/state/skulkr/windease/triage-2026-12-17/p{2,3,4}.jsonl` (`BRIEF.md` there is the agents'
-  brief). Five say the code is already fixed: container-host_2 D92, layout.desktop D90, layout.floating-gridcells D62
-  and layout.grid_2 D81, checked against `main`, and core.events-history D144, not checked. None is recorded.
+- **New questions from delves, also done** (2026-12-17, ~17:00): 43 more windease defects ruled, every form card answered and
+  recorded by another session, and nothing waiting in windease, weasel or blits. Committed on windease's `main`, unpushed;
+  no fix run queued. Proposals with evidence are in `~/.local/state/skulkr/windease/triage-2026-12-17b/p{1..6}.jsonl`.
+  windease's delve drain, not started here, keeps filing more.
 
 Also this session: the Cycles table lists newest first; the dashboard typecheck passes on the fleet (`onto do --kind
 typecheck … -- npm --prefix dashboard run typecheck`); a live delve's chart no longer vanishes once its ledger has more
