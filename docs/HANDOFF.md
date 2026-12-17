@@ -10,6 +10,33 @@ On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. **First, from `~/sr
 Commit each verified change on `main` without asking (Mike, 2026-11-27). Other sessions (skulkr-ba, skulkr-af) work
 in this checkout: stage by file, never a directory.
 
+## Three dashboard asks still owed (passed on 2026-12-17)
+
+Mike, 2026-12-17: "are these still not done? if so, pass the baton and get them done". That is the go for all three
+below, the third included (it was "awaiting go"). Settle each kouhai task as it lands.
+
+- **t-1146 #title-breaks-border.** Mike, 2026-12-11: "also can we try making the cycles panel's title sit on top of the
+  border and break it, the way things in the transom topbar do? ideally there should be a built-in motif for this in
+  weasel". The Cycles box is `dashboard/src/saturation/Cycles.module.css` (`.box` composes `box.module.css`); its
+  title is now the first header cell (`.grid thead .title`). Look at transom's topbar for the look, and in weasel for
+  an existing fieldset/legend-style motif (SidebarPanel stances, `--wzl-panel-title-inset`) before writing one; if
+  weasel lacks it, the motif belongs in weasel (linked via alpo), not hand-rolled here. Mike also said on 2026-12-11
+  "make sure you don't lose my panel title motif change or anything else": nothing of his was found in the tree then.
+- **t-1145 #area-count-cube-icon.** Mike, 2026-12-11: "let's also change the area-count topbar icon to a 2.5d outlined
+  cube". Header stats are in `dashboard/src/saturation/HeaderStats.tsx` (`STAT_GLYPH`, plus the areas stat further
+  down). A new glyph goes in `dashboard/src/icons.ts` on ui's 20×20 frame and stroke, or in weasel's ui table if
+  it is general.
+- **t-1155 #fold-set-aside-defects.** Mike asked 2026-12-11 "what's with the defects, set-aside entries?"; my answer:
+  a set-aside ledger (`<area>.<commit>`) is served `states: null`, so its rows sat in one bare "Defects, set aside in
+  …" group with no open/closed split, ids colliding with the current ledger's (on `apps.chart.src.pipeline`, 9
+  cycle-1 defects, all fixed 9/9, beside the current ledger's D1–D3). Proposal, now approved: serve set-aside
+  ledgers' states too, fold their rows into the one Unresolved/Resolved split with a cycle tag on each id ("c1 D4"),
+  drop the separate heads. Since then another session landed 5a585d1 (groups in one DataGrid) and 50abd4d (no donor
+  ledgers as set-aside): re-read `tableGroupsOf`/`defectGroupsOf` in `LedgerDetail.tsx` first.
+
+Typecheck: `npm run typecheck` in `dashboard/` is refused here by a hook and a fleet node can't see the alpo link;
+say so rather than skip silently. Done the same day: 29b971e, c5fb7c5, ac50230, b1c0ab2; t-1144 settled by 57b0aaf.
+
 ## Scour questions not on the rulings form (2026-12-17)
 
 Mike, word for word (2026-12-17 ~15:24 EST): "let's drain the new question queue", then (~15:31) "no i wanted to just go
