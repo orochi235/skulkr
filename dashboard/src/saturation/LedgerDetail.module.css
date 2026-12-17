@@ -65,6 +65,9 @@
   white-space: nowrap;
 }
 
+/* The cycle a set-aside ledger's defect was found in, before its id: muted, so the id still leads. */
+.cycleTag { color: var(--wzl-fg-muted); font-size: 0.85em; }
+
 .claim { min-width: 24ch; }
 
 .where {

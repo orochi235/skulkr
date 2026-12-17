@@ -1,3 +1,4 @@
+import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { asideLedgersOf, columnsFor, defectGroupsOf, fixFactsOf, liftColumns, resolvedAtOf, tableGroupsOf, tableRowsOf } from './LedgerDetail';
 import { leftStatOf, limitStatOf, nextDefectStatOf, nextNewFigureClassOf, nextNewStatOf, passStatOf } from './LedgerHero';
@@ -16,21 +17,20 @@ const ledgerWith = (defects: ReturnType<typeof defect>[], states: Record<string,
 }) as unknown as SaturationLedger;
 
 describe("the defects table's groups", () => {
-  it('shows every cycle with none picked, a set-aside ledger\'s defects under their own heads', () => {
+  it("shows every cycle with none picked, a set-aside ledger's defects folded into the same groups by their states", () => {
     const area = { ...ledgerWith([defect('D1')]), id: 'a' } as SaturationLedger;
-    // A set-aside ledger is served no states: its defects are its successor's to settle.
-    const aside = { ...ledgerWith([defect('D1'), defect('D2')]), id: 'a.e368628b30', states: null } as SaturationLedger;
-    expect(tableGroupsOf(area, null, [aside]).map((g) => [g.label, g.of.id, g.rows.length])).toEqual([
-      ['Unresolved', 'a', 1], ['Defects, set aside in a.e368628b30', 'a.e368628b30', 2],
+    const aside = { ...ledgerWith([defect('D1'), defect('D2')], { D2: closed('landed') }), id: 'a.e368628b30' } as SaturationLedger;
+    expect(tableGroupsOf(area, null, [{ of: aside, tag: 'c1' }]).map((g) => [g.label, g.of.id, g.tag, g.rows.length])).toEqual([
+      ['Unresolved', 'a', null, 1], ['Unresolved', 'a.e368628b30', 'c1', 1], ['Resolved', 'a.e368628b30', 'c1', 1],
     ]);
-    expect(tableGroupsOf(area, [1, 1], [aside]).map((g) => g.of.id)).toEqual(['a']);
+    expect(tableGroupsOf(area, [1, 1], [{ of: aside, tag: 'c1' }]).map((g) => g.of.id)).toEqual(['a']);
   });
 
   it("lists the area's own set-aside ledgers, never the live ledger of the area it carries passes from", () => {
     const of = (id: string) => ({ ...ledgerWith([]), id }) as SaturationLedger;
     const ledgers = [of('snapshot'), of('snapshot.e368628b30'), of('core.split-snapshot')];
-    const cycles = ['core.split-snapshot', 'snapshot.e368628b30', 'snapshot', null].map((ledger) => ({ label: '', ledger, passes: null }));
-    expect(asideLedgersOf(cycles, 'snapshot', ledgers).map((l) => l.id)).toEqual(['snapshot.e368628b30']);
+    const cycles = ['core.split-snapshot', 'snapshot.e368628b30', 'snapshot', null].map((ledger, i) => ({ label: '', cycle: String(i + 1), ledger, passes: null }));
+    expect(asideLedgersOf(cycles, 'snapshot', ledgers).map((a) => [a.of.id, a.tag])).toEqual([['snapshot.e368628b30', 'c2']]);
   });
 
   it("dates a resolved defect by its registry line, else by the ruling over its fix verdict, on the viewer's clock", () => {
@@ -55,15 +55,21 @@ describe("the defects table's groups", () => {
     expect(heroCountsOf({ distinct: 2, unseen: null, tally: null })).toMatchObject({ open: 0, closed: 0 });
   });
 
-  it("lays every group into one table, a set-aside ledger's rows keyed apart and drawn by its own columns", () => {
+  it("lays every group into one table, a set-aside ledger's rows keyed apart, tagged with their cycle and drawn by its own columns", () => {
     const area = { ...ledgerWith([defect('D1')], { D1: { state: 'open', reason: null, run: 1, tile: 'not fixed' } }), id: 'a' } as SaturationLedger;
-    const aside = { ...ledgerWith([defect('D1')]), id: 'a.e368628b30', states: null, fix: null } as SaturationLedger;
-    const rows = tableRowsOf(tableGroupsOf(area, null, [aside]));
-    expect(rows.map((r) => [r.id, r.group])).toEqual([['a/D1', 'Unresolved'], ['a.e368628b30/D1', 'Defects, set aside in a.e368628b30']]);
+    const aside = { ...ledgerWith([defect('D1')]), id: 'a.e368628b30', fix: null } as SaturationLedger;
+    const rows = tableRowsOf(tableGroupsOf(area, null, [{ of: aside, tag: 'c1' }]));
+    expect(rows.map((r) => [r.id, r.group, r.tag])).toEqual([['a/D1', 'Unresolved', null], ['a.e368628b30/D1', 'Unresolved', 'c1']]);
     const columns = liftColumns(new Map([[area, columnsFor(area.fix, statesOf(area))], [aside, columnsFor(null, statesOf(aside))]]));
     const fix = columns.find((c) => c.id === 'fix')!;
     expect(rows.map((r) => fix.render!(r) === '–')).toEqual([false, true]);
     expect(rows.map((r) => columns.find((c) => c.id === 'sightings')!.accessor!(r))).toEqual([1, 1]);
+    const { container } = render(<>{columns.find((c) => c.id === 'id')!.render!(rows[1]!)}</>);
+    expect(container.textContent).toBe('c1 D1');
+  });
+
+  it('reads a ledger served no states as all unresolved', () => {
+    expect(defectGroupsOf({ ...ledgerWith([defect('D1')]), states: null } as SaturationLedger).map((g) => g.label)).toEqual(['Unresolved']);
   });
 
   it('shows one group while nothing is resolved', () => {

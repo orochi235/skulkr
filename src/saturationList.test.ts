@@ -38,14 +38,20 @@ describe('skulkr saturate ls', () => {
     expect(only.states).toEqual({ D1: waiting, D2: waiting });
   });
 
-  it('serves no defect states for a set-aside ledger, which no fix run reads', () => {
+  it("serves a set-aside ledger's defect states from the fix runs on its own commit, and no tally", () => {
     const state = mkdtempSync(join(tmpdir(), 'skulkr-satls-'));
     dirs.push(state);
     const cfg = resolveConfig({ name: 'proj', state });
     const ledger = withOccasion(emptyLedger('src', 'c0ffee', ['src/x.ts']), { n: 1, source: 'claude', kind: 'review', file: '', costUsd: 0, minutes: 1, at: '2026-11-25T01:00:00Z' }, allNew([{ claim: 'A', where: 'src/x.ts:1', body: '' }]));
     mkdirSync(ledgerDirOf(cfg, 'src.c0ffee'), { recursive: true });
     writeFileSync(join(ledgerDirOf(cfg, 'src.c0ffee'), 'ledger.json'), JSON.stringify(ledger));
-    expect(ledgerListOf(cfg).find((l) => l.id === 'src.c0ffee')?.states).toBeNull();
+    const run = (n: number, ledgerCommit: string, verdict: string) => ({
+      n, dir: join(state, `fix-${n}`), jobs: [], record: { finished: true, areas: [{ area: 'src', ledgerCommit, batches: [{ n: 1, verdicts: [{ id: 'D1', verdict }] }] }] },
+    });
+    // Run 2 fixed the D1 of a later ledger on the area, not this one's.
+    const aside = ledgerListOf(cfg, undefined, [run(1, 'c0ffee', 'not a defect'), run(2, 'beef', 'fixed')] as never).find((l) => l.id === 'src.c0ffee');
+    expect(aside?.states).toMatchObject({ D1: { state: 'closed', reason: 'dismissed', run: 1 } });
+    expect(aside?.tally).toBeNull();
   });
 
   it("carries an area's experiment tag, set by `scour experiment` beside the ledger, and drops it once cleared", () => {

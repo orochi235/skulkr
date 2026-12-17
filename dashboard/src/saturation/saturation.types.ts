@@ -121,8 +121,8 @@ export interface SaturationLedger {
   readonly experiment?: { readonly name: string; readonly kind: 'delve' | 'fix'; readonly fromPass: number | null; readonly at: string } | null;
   /** Each settled spot or hand fix: its defect, its verdict, and the pass it settled after (docs/scour.md "Spot fixes"). */
   readonly spotFixes?: readonly { readonly id: string; readonly verdict: string | null; readonly after: number }[];
-  /** Each defect's state by id, as the server decides it (`src/defectState.mjs`), and those summed; both null for a
-   *  set-aside ledger, whose defects no fix run reads. */
+  /** Each defect's state by id, as the server decides it (`src/defectState.mjs`; a set-aside ledger's from the fix runs
+   *  and rulings on its own commit), and those summed, null for a set-aside ledger, whose defects count in no figure. */
   readonly states?: Readonly<Record<string, DefectState>> | null;
   readonly tally?: DefectTally | null;
 }

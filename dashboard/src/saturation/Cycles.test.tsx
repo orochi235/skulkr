@@ -103,9 +103,9 @@ describe('the cycle dropdown', () => {
       row({ started: '5', from: 5, to: 7 }), row({ started: '6', kind: 'fix', ledger: null, areas: ['a'], run: 10 }),
     ];
     expect(cycleOptionsOf(cyclesOf(rows, 'a'), 'a')).toEqual([
-      { label: 'Cycle 1: passes 1–5, set-aside ledger, fix run 4', ledger: 'a.c1f6644a67', passes: [1, 5] },
-      { label: 'Cycle 2: passes 1–4, fix run 9', ledger: 'a', passes: [1, 4] },
-      { label: 'Cycle 3: passes 5–7, fix run 10', ledger: 'a', passes: [5, 7] },
+      { cycle: '1', label: 'Cycle 1: passes 1–5, set-aside ledger, fix run 4', ledger: 'a.c1f6644a67', passes: [1, 5] },
+      { cycle: '2', label: 'Cycle 2: passes 1–4, fix run 9', ledger: 'a', passes: [1, 4] },
+      { cycle: '3', label: 'Cycle 3: passes 5–7, fix run 10', ledger: 'a', passes: [5, 7] },
     ]);
   });
 });

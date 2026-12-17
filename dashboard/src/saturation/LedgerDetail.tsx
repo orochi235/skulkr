@@ -74,12 +74,11 @@ export const columnsFor = (shelf: FixShelfData | null | undefined, states: Defec
 };
 
 /** A ledger's defects split by whether each is closed (its served state), the unresolved first; a group only where it
- *  has rows, each a group of the one table (`tableRowsOf`), sorted within itself. A set-aside ledger is served
- *  no states, its defects living on in its successor's, so its rows stay in one group. */
+ *  has rows, each a group of the one table (`tableRowsOf`), sorted within itself. A ledger served no states (from a
+ *  server older than set-aside states) has every row unresolved. */
 export const defectGroupsOf = (ledger: SaturationLedger) => {
-  if (!ledger.states) return ledger.defects.length ? [{ label: 'Defects', closed: false, rows: ledger.defects }] : [];
   const states = statesOf(ledger);
-  const closed = ledger.defects.filter((d) => stateAt(states, d.id).state === 'closed');
+  const closed = ledger.states ? ledger.defects.filter((d) => stateAt(states, d.id).state === 'closed') : [];
   const open = ledger.defects.filter((d) => !closed.includes(d));
   return [
     { label: 'Unresolved', closed: false, rows: open },
@@ -87,16 +86,25 @@ export const defectGroupsOf = (ledger: SaturationLedger) => {
   ].filter((g) => g.rows.length > 0);
 };
 
-/** The ledgers `cycles` read that `area` set aside itself, for the table with no cycle picked. */
-export const asideLedgersOf = (cycles: readonly CycleOption[], area: string, ledgers: readonly SaturationLedger[]) =>
-  [...new Set(cycles.map((o) => o.ledger))].flatMap((id) => (id && isSetAsideOf(id, area) ? ledgers.filter((l) => l.id === id) : []));
+/** A set-aside ledger the table folds in, and the tag its rows' ids wear: the cycle that read it, `c1`. */
+export type AsideLedger = { of: SaturationLedger; tag: string };
 
-/** The table's groups, each with the ledger `of` it: `tabled`'s (the area's `ledger`, or a set-aside one a picked cycle
- *  read), cut to `passes` when one cycle is picked; with none, then each `aside` ledger's under its own heads. */
-export const tableGroupsOf = (tabled: SaturationLedger, passes: readonly [number, number] | null, aside: readonly SaturationLedger[]) => {
-  const all = defectGroupsOf(tabled).map((g) => ({ ...g, of: tabled }));
+/** The ledgers `cycles` read that `area` set aside itself, for the table with no cycle picked, each tagged with the
+ *  first cycle that read it. */
+export const asideLedgersOf = (cycles: readonly CycleOption[], area: string, ledgers: readonly SaturationLedger[]): AsideLedger[] =>
+  [...new Set(cycles.map((o) => o.ledger))].flatMap((id) => (id && isSetAsideOf(id, area)
+    ? ledgers.filter((l) => l.id === id).map((of) => ({ of, tag: `c${cycles.find((o) => o.ledger === id)!.cycle}` }))
+    : []));
+
+/** The table's groups, each with the ledger `of` it and the `tag` its rows' ids wear: `tabled`'s (the area's `ledger`,
+ *  or a set-aside one a picked cycle read), cut to `passes` when one cycle is picked; with none, each `aside` ledger's
+ *  rows folded into the same Unresolved and Resolved groups after the area's own, their ids tagged with their cycle
+ *  (Mike, 2026-12-17). */
+export const tableGroupsOf = (tabled: SaturationLedger, passes: readonly [number, number] | null, aside: readonly AsideLedger[]) => {
+  const all = defectGroupsOf(tabled).map((g) => ({ ...g, of: tabled, tag: null as string | null }));
   if (!passes) {
-    return [...all, ...aside.flatMap((l) => defectGroupsOf(l).map((g) => ({ ...g, label: `${g.label}, set aside in ${l.id}`, of: l })))];
+    const folded = [...all, ...aside.flatMap((a) => defectGroupsOf(a.of).map((g) => ({ ...g, of: a.of, tag: a.tag })))];
+    return [...folded.filter((g) => !g.closed), ...folded.filter((g) => g.closed)];
   }
   const [from, to] = passes;
   return all.map((g) => ({ ...g, rows: g.rows.filter((d) => d.firstOccasion !== null && d.firstOccasion >= from && d.firstOccasion <= to) }))
@@ -139,12 +147,13 @@ export const resolvedColumnsFor = (columns: readonly DataGridColumn<SaturationDe
   { id: 'resolvedAt', header: 'Resolved', numeric: true, accessor: (d) => resolvedAtOf(d, shelf) ?? '', render: (d) => resolvedAtOf(d, shelf) ?? '–', className: s.date },
 ];
 
-/** One row of the defects table: a defect `d` of the ledger `of`, in the group labeled `group`. */
-export type TableRow = { id: string; d: SaturationDefect; of: SaturationLedger; group: string; closed: boolean };
+/** One row of the defects table: a defect `d` of the ledger `of`, in the group labeled `group`; `tag`, the cycle a
+ *  set-aside ledger's row wears before its id, null for the area's own. */
+export type TableRow = { id: string; d: SaturationDefect; of: SaturationLedger; group: string; closed: boolean; tag: string | null };
 
 /** The groups' rows as one table's, each keyed by its ledger and defect, since a set-aside ledger reuses ids. */
 export const tableRowsOf = (groups: ReturnType<typeof tableGroupsOf>): TableRow[] =>
-  groups.flatMap((g) => g.rows.map((d) => ({ id: `${g.of.id}/${d.id}`, d, of: g.of, group: g.label, closed: g.closed })));
+  groups.flatMap((g) => g.rows.map((d) => ({ id: `${g.of.id}/${d.id}`, d, of: g.of, group: g.label, closed: g.closed, tag: g.tag })));
 
 /** One table's columns over rows of several ledgers: each ledger's resolved columns (`byLedger`), in the order of the
  *  widest, a cell drawn by its row's ledger's column and '–' where that ledger has none (a Fix column with no plan). */
@@ -163,7 +172,10 @@ export const liftColumns = (byLedger: ReadonlyMap<SaturationLedger, readonly Dat
       render: (r) => {
         const col = colOf(r);
         if (!col) return '–';
-        return col.render ? col.render(r.d) : String(valueOf(r) ?? '');
+        const cell = col.render ? col.render(r.d) : String(valueOf(r) ?? '');
+        // A set-aside ledger's id wears its cycle, since its ids repeat the area's own; `data-aside` keeps a pick's
+        // scroll on the area's row.
+        return c.id === 'id' && r.tag ? <span data-aside=""><span className={s.cycleTag}>{r.tag}</span> {cell}</span> : cell;
       },
     };
   });
@@ -196,7 +208,7 @@ export function LedgerDetail({ ledger, picked: pick, onPickDefect, places = null
   const scroll = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!picked) return;
-    const cell = scroll.current?.querySelector(`[data-defect="${CSS.escape(picked.id)}"]`);
+    const cell = scroll.current?.querySelector(`[data-defect="${CSS.escape(picked.id)}"]:not([data-aside] *)`);
     cell?.closest('tr')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }, [picked]);
   // The defect hovered on either chart, traced on both, its callout over the header.
@@ -209,7 +221,7 @@ export function LedgerDetail({ ledger, picked: pick, onPickDefect, places = null
   useEffect(() => setTraced(null), [ledger.id, setTraced]);
   // A set-aside ledger shown whole: its cycle read all of it.
   const passes = tabled === ledger ? option?.passes ?? null : null;
-  // With no cycle picked, every cycle's: the area's ledger, then each of its own a fresh delve set aside, under its own heads.
+  // With no cycle picked, every cycle's: the area's ledger, and folded in with it each of its own a fresh delve set aside.
   // A carry donor's cycles are left out: what it carried is the area's own, the rest its donor's.
   const aside = useMemo(() => (cycle !== null ? [] : asideLedgersOf(cycleOptions, ledger.id, ledgers)), [cycle, cycleOptions, ledger.id, ledgers]);
   const groups = useMemo(() => tableGroupsOf(tabled, passes, aside), [tabled, passes, aside]);
@@ -217,11 +229,15 @@ export function LedgerDetail({ ledger, picked: pick, onPickDefect, places = null
   const columns = useMemo(() => liftColumns(new Map([...new Set(groups.map((g) => g.of))].map((l) => [
     l, resolvedColumnsFor(columnsFor(l.fix, statesOf(l), new Map(ejected.filter((e) => e.area === l.id).map((e) => [e.id, e]))), l.fix),
   ] as const))), [groups, ejected]);
-  const counts = useMemo(() => new Map(groups.map((g) => [g.label, g.rows.length])), [groups]);
+  const counts = useMemo(() => {
+    const out = new Map<string, number>();
+    for (const g of groups) out.set(g.label, (out.get(g.label) ?? 0) + g.rows.length);
+    return out;
+  }, [groups]);
   // Spread into the grid rather than written on it: published weasel (2.1.0) has no row groups yet and ignores these, and
   // a prop written out would fail the typecheck against it.
   const grouping = {
-    groupOf: groups.length > 1 ? groupOfRow : undefined,
+    groupOf: counts.size > 1 ? groupOfRow : undefined,
     groupHeader: (g: string) => <>{g} · <span className={s.num}>{counts.get(g)}</span></>,
   };
   const pickDefect = useCallback((id: string) => onPickDefect(ledger.id, id), [onPickDefect, ledger.id]);

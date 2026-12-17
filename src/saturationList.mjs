@@ -144,7 +144,8 @@ export const registeredIn = (cfg, root) => {
 /**
  * Every ledger in `cfg`'s state directory, summed up, by id; each landed one's defects with their registry lines from
  * `root`'s record, `running`, what a live scour process holding it is doing (`liveScourOf`), else null, `states`,
- * each defect's state by id (`defectStatesOf`), and `tally`, theirs summed (`tallyOf`): both null for a set-aside ledger;
+ * each defect's state by id (`defectStatesOf`; a set-aside ledger's from the runs and rulings on its commit), and `tally`,
+ * theirs summed (`tallyOf`), null for a set-aside ledger;
  * and `cost`, what finding and fixing its defects cost (`costOf`).
  */
 export const ledgerListOf = (cfg, root, runs = fixRunsIn(cfg)) => {
@@ -164,8 +165,11 @@ export const ledgerListOf = (cfg, root, runs = fixRunsIn(cfg)) => {
     const running = liveScourOf(cfg, id);
     const shelf = id === ledger.area ? servedShelfOf(cfg, ledger, summary.defects, runs, running, rulings) : null;
     const listed = { ...summary, lastCommit: lastCommits[id] ?? null, running, fix: withRegistryFixes(shelf, summary.defects), fixLandings: fixLandingsOf(runs, id, ledger.occasions), carriedLandings: carriedLandingsOf(runs, shelf?.statuses), experiment: experimentOf(cfg, id) };
-    const states = id === ledger.area ? defectStatesOf(listed, runs) : null;
-    const served = { ...listed, states: states && Object.fromEntries(states), tally: states && tallyOf(states.values()) };
+    // A set-aside ledger has no shelf: its states are read from the fix runs and rulings on its own frozen commit, and
+    // its tally stays null, its defects counted in no area's figures (Mike, 2026-12-17).
+    const whole = id === ledger.area;
+    const states = whole ? defectStatesOf(listed, runs) : defectStatesOf({ ...listed, fix: undefined }, runs, rulings);
+    const served = { ...listed, states: Object.fromEntries(states), tally: whole ? tallyOf(states.values()) : null };
     return { ...served, cost: costOf({ ...ledger, id, states: served.states }, runs, runCosts) };
   });
 };

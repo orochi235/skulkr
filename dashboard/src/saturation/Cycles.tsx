@@ -173,6 +173,8 @@ export function Cycles({ rows, area, from = null, share = {}, picked = null, onP
  *  has since set aside, or that of the area whose passes it carries), and the passes of that ledger they delved; both null for a cycle that delved nothing. */
 export interface CycleOption {
   readonly label: string;
+  /** The cycle's number as the table's first column shows it, `2a` for a stretch a spot fix ended. */
+  readonly cycle: string;
   readonly ledger: string | null;
   readonly passes: readonly [number, number] | null;
 }
@@ -191,7 +193,7 @@ export const cycleOptionsOf = (cycles: readonly Cycle[], area: string): CycleOpt
     const ledger = delved ? c.delves.at(-1)!.ledger ?? area : null;
     const what = !delved || ledger === null ? 'no delve' : ledger === area ? `passes ${from}–${to}`
       : isSetAsideOf(ledger, area) ? `passes ${from}–${to}, set-aside ledger` : `passes ${from}–${to} of ${ledger}`;
-    return { label: `Cycle ${labels[i]}: ${what}${c.fix ? `, ${c.fix.spot ? 'spot fix' : 'fix run'} ${c.fix.run}` : ''}`, ledger, passes: delved ? [from, to] : null };
+    return { cycle: labels[i]!, label: `Cycle ${labels[i]}: ${what}${c.fix ? `, ${c.fix.spot ? 'spot fix' : 'fix run'} ${c.fix.run}` : ''}`, ledger, passes: delved ? [from, to] : null };
   });
 };
 

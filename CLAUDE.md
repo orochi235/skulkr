@@ -400,6 +400,10 @@ weasel cutover.
     landed in between (Mike, 2026-12-15).
   - every delve running `saturate.delveMin` (3) passes before any stop gate stops it, `max`, a dollar cap and the spot
     fix pause still stopping it sooner (`scour gates --per-delve`, README "Stop gates", Mike, 2026-12-15).
+  - a set-aside ledger served its defects' states, from the fix runs and rulings on its own commit, its tally still
+    null, so the Dredge corpus no longer reads its closed defects as open, and the Scour page folding its rows into the
+    area's Unresolved and Resolved groups with their cycle on each id (`c1 D4`; weasel: 161 set-aside ledgers, 1,350
+    closed and 182 open; Mike, 2026-12-17).
   Everything else stays at parity.
 - Never run a real round from here against a project without being asked: a run spends money and fast-forwards
   that project's `main`.
