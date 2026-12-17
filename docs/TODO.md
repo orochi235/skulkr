@@ -508,3 +508,13 @@ confirm both sites before fixing. Each closes when one definition serves every s
   delve drain started it (React's duplicate-key warning in the dashboard's dev log): likely the area was both live and
   still above the cut, or in a plan, for one read. Closes when the list dedupes an area by id across its live, planned
   and queued rows.
+
+- [ ] (P3) Tell reviewers what an area's rulings say is not a defect, and A/B test briefs (Mike, 2026-12-17: not worth
+  the effort yet). Measured 2026-12-17: windease's dismissed defects were sighted 281 times after their dismissal,
+  108 before, about 3% of its sightings, ten defects making 198 of them (`dnd_2` D1, 38); weasel's 20 after, 460 before.
+  First, a paragraph in windease's reviewer brief on where browser and DOM code may live, which covers at least four of
+  the ten. Then `scripts/reviewTrial.mjs` comparing two briefs on the same frozen code (real defects found, dismissed
+  ones repeated, cost). Only if enough repeats remain, a note per area: for a defect sighted twice since a dismissal
+  with a reason, that reason and "report it only if this reason is wrong", dropped once the code it cites changes.
+  Noted defects would have to leave every pass's count, or Chao2 reads the area as finished early. Closes when windease's
+  repeats after dismissal fall under 1% of its sightings, or Mike drops it.
