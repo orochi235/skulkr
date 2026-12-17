@@ -1,3 +1,4 @@
+import { MotifFrame, motifs } from '@weasel-js/ui';
 import { useLayoutEffect, useRef } from 'react';
 import { whenText } from './HistoryList';
 import { usd } from './format';
@@ -9,6 +10,8 @@ import { fixResultOf, fixShortOf, fixSpentOf, rowOnArea } from './historyRows';
 
 /** The most rows the table claims room for. */
 const MAX_ROWS = 6;
+/** The title cut into the top border at its start. */
+const NOTCH = motifs.notch({ align: 'start' });
 
 /** One delve-and-fix cycle of an area: its delves (several when one stopped and another went on before any fix), and the
  *  fix run that ended it, null while none has. */
@@ -119,12 +122,13 @@ export function Cycles({ rows, area, from = null, share = {}, picked = null, onP
   const labels = cycleLabelsOf(cycles);
   const pick = (i: number) => onPick?.(picked === i ? null : i);
   return (
-    <section className={s.box} aria-label="Cycles">
+    // Titled in weasel's notch motif: the title cuts the box's top border rather than heading its first column.
+    <MotifFrame motif={NOTCH} title="Cycles" className={s.box}>
       <div ref={scrollRef} className={s.scroll}>
       <table className={s.grid}>
         <thead>
           <tr>
-            <th scope="col" className={s.title}>Cycles</th><th scope="col">Delved</th><th scope="col">Passes</th><th scope="col">New</th><th scope="col">Spent</th>
+            <th scope="col" aria-label="Cycle" /><th scope="col">Delved</th><th scope="col">Passes</th><th scope="col">New</th><th scope="col">Spent</th>
             <th scope="col">Fixed</th><th scope="col">Run</th><th scope="col">Fixed</th><th scope="col">Spent</th>
           </tr>
         </thead>
@@ -161,7 +165,7 @@ export function Cycles({ rows, area, from = null, share = {}, picked = null, onP
         </tbody>
       </table>
       </div>
-    </section>
+    </MotifFrame>
   );
 }
 

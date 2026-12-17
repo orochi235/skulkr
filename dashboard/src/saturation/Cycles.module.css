@@ -1,9 +1,11 @@
-/* An area's delve-and-fix cycles, a box set as the yield grid is (LedgerFacts.module.css), under its stop gates chart. */
+/* An area's delve-and-fix cycles, under its stop gates chart: weasel's notch frame (its title cut into the top border),
+ * edged and filled as the boxes beside it are (box.module.css). `--_edge` is the color the notch motif outlines with,
+ * which a motif's own class may redefine. */
 .box {
-  composes: box from './box.module.css';
+  --_edge: var(--wzl-border-strong);
   display: flex;
   flex-direction: column;
-  padding: var(--wzl-space-3) var(--wzl-space-5);
+  background: var(--wzl-surface);
 }
 
 .grid {
@@ -52,11 +54,6 @@
   padding-block-end: var(--wzl-space-1);
   font-weight: 600;
   color: var(--wzl-fg-muted);
-}
-
-.grid thead .title {
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .grid tbody th { font-weight: inherit; color: var(--wzl-fg-muted); }
