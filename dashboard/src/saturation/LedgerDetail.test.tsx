@@ -127,7 +127,7 @@ describe("the hero's price figures", () => {
     } as const;
     const landed = statesOf({ states: { D1: closed('landed'), D2: closed('landed'), D3: closed('landed') } });
     const unlanded = statesOf({ states: { D1: closed('landed'), D2: closed('landed'), D3: { state: 'fixed', reason: null, run: 2, tile: 'merging' } } });
-    expect(fixFactsOf(shelf as never, landed)).toBe('Fix plan · 1 batches · 1 of 2 closed');
-    expect(fixFactsOf(shelf as never, unlanded)).toBe('Fix plan · 1 batches · 0 of 2 closed, 1 unlanded');
+    expect(fixFactsOf(shelf as never, landed)).toBe('1 batches · 1 of 2 closed');
+    expect(fixFactsOf(shelf as never, unlanded)).toBe('1 batches · 0 of 2 closed, 1 unlanded');
   });
 });

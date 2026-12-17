@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { estimate, percent, usd, usdOrDash } from './format';
 import { GateCallout } from './GateCallout';
 import type { SaturationLedger, SaturationPass } from './saturation.types';
+import { NotchBox } from './NotchBox';
 import s from './GateChart.module.css';
 
 /** A stop gate, read per pass as how far it stands from stopping: its figure over its threshold, oriented so that
@@ -169,8 +170,7 @@ export function GateChart({ ledger }: { ledger: SaturationLedger }) {
   const shown = hovered === null ? undefined : passes.find((p) => p.n === hovered);
   const box = svg.current?.getBoundingClientRect();
   return (
-    <section className={s.box} aria-label="Stop gates per pass">
-      <h3 className={s.title}>Stop gates{gatesToStop > 1 && <span className={s.need}> · {gatesToStop} at once stop it</span>}</h3>
+    <NotchBox title={<>Stop gates{gatesToStop > 1 && <span className={s.need}> · {gatesToStop} at once stop it</span>}</>} className={s.box}>
       <div ref={fill} className={s.fill}>
       <svg ref={svg} className={s.chart} onPointerMove={(e) => setHovered(passAt(e.clientX))} onPointerLeave={() => setHovered(null)} viewBox={`0 0 ${W} ${H}`} width={W} height={H} role="img" aria-label="Each stop gate's figure per pass, over its threshold">
         {minPasses > FIRST && <rect className={s.early} x={PAD_L} y={PAD_T} width={Math.max(0, xOf(Math.min(minPasses, last)) - PAD_L)} height={H - PAD_B - PAD_T}><title>{`No gate stops a delve before pass ${minPasses}`}</title></rect>}
@@ -218,6 +218,6 @@ export function GateChart({ ledger }: { ledger: SaturationLedger }) {
         {gates.map((g) => <span key={g.key} className={g.off ? `${g.className} ${s.off}` : g.className} title={g.tip}><span className={s.swatch} />{g.label}</span>)}
         {fixes.length > 0 && <span className={s.fixKey}>┊ fix landed</span>}
       </span>
-    </section>
+    </NotchBox>
   );
 }

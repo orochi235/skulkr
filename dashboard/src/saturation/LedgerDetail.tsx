@@ -22,6 +22,7 @@ import { FilesSplit } from '@dash/areaFiles/FilesSplit';
 import { WhereRefs } from '@dash/areaFiles/WhereRefs';
 import { CommitLink } from './CommitLink';
 import s from './LedgerDetail.module.css';
+import { NotchBox } from './NotchBox';
 import { delvingOf } from './queueCut';
 
 const groupOfRow = (r: TableRow) => r.group;
@@ -122,7 +123,7 @@ export const fixFactsOf = (shelf: FixShelfData, states: DefectStates): string =>
   const fixing = count((st) => st.state === 'fixing');
   const extra = plan.extra.length ? ` + ${plan.extra.length} extra` : '';
   const under = [unlanded ? `${unlanded} unlanded` : '', fixing ? `${fixing} fixing` : ''].filter(Boolean).join(', ');
-  return `Fix plan · ${shelf.batches.length} batches${extra} · ${closed} of ${plan.all.length} closed${under ? `, ${under}` : ''}${shelf.ask.length ? ` · ${shelf.ask.length} to ask` : ''}`;
+  return `${shelf.batches.length} batches${extra} · ${closed} of ${plan.all.length} closed${under ? `, ${under}` : ''}${shelf.ask.length ? ` · ${shelf.ask.length} to ask` : ''}`;
 };
 
 /** A defect's registry status, with the commit that resolved it. */
@@ -254,20 +255,18 @@ export function LedgerDetail({ ledger, picked: pick, onPickDefect, places = null
           <LedgerFacts ledger={ledger} />
           {ledger.fix && ledger.fix.batches.length > 0 && (
             <div className={s.stack}>
-              <section className={s.fixBox} aria-label="Fix plan">
+              <NotchBox title="Fix plan" actions={<ShelfOrderSwitch order={shelfOrder} onChange={setShelfOrder} />} className={s.fixBox}>
                 <div className={s.titleRow}>
-                  <span className={s.facts}>{fixFactsOf(ledger.fix, states)}</span><FixShelfAbout /><span className={s.end}><ShelfOrderSwitch order={shelfOrder} onChange={setShelfOrder} /></span>
+                  <span className={s.facts}>{fixFactsOf(ledger.fix, states)}</span><FixShelfAbout />
                 </div>
                 <FixShelf shelf={ledger.fix} states={states} order={shelfOrder} onPickDefect={pickDefect} traced={traced} onTrace={setTraced} />
-              </section>
+              </NotchBox>
             </div>
           )}
           <GateChart ledger={ledger} />
           <Cycles rows={history} area={ledger.id} from={carriedFrom} share={{ defects: ledger.defects, states: ledger.states }} picked={cycle} onPick={setCycle} />
-          <section className={s.legend} aria-label="Legend">
-            <div><h3 className={s.legendTitle}>Passes</h3><DelveKey codex={hasCodexPass(ledger)} held={hasHeldDefect(ledger)} /></div>
-            {ledger.fix && ledger.fix.batches.length > 0 && <div className={s.legendFixes}><h3 className={s.legendTitle}>Fixes</h3><FixShelfKey /></div>}
-          </section>
+          <NotchBox title="Passes" className={s.legend}><DelveKey codex={hasCodexPass(ledger)} held={hasHeldDefect(ledger)} /></NotchBox>
+          {ledger.fix && ledger.fix.batches.length > 0 && <NotchBox title="Fixes" className={`${s.legend} ${s.legendFixes}`}><FixShelfKey /></NotchBox>}
           <div className={s.chart}><DelveChart ledger={ledger} max={delving ? ledger.running!.max : null} live={delving} onPickDefect={pickDefect} traced={traced} onTrace={setTraced} fold={fold} /><div className={s.chartFoot}><PassTableButton ledger={ledger} /><Checkbox isSelected={fold} onChange={setFold}>Fold resolved passes</Checkbox></div></div>
         </div>
         <DefectCallout ledger={ledger} states={states} id={traced} at={pointer} />

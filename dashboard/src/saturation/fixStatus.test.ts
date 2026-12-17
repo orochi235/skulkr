@@ -20,6 +20,6 @@ describe('the served states', () => {
     const plan = planIdsOf(shelf);
     expect(plan).toEqual({ batched: ['D1', 'D2', 'D3'], ran: ['D8'], extra: ['D9'], all: ['D1', 'D2', 'D3', 'D8', 'D9'] });
     expect(Object.fromEntries(shelfCountsOf(shelf, states))).toEqual({ merging: 3, fixed: 1, declined: 1 });
-    expect(fixFactsOf(shelf, states)).toBe('Fix plan · 1 batches + 1 extra · 2 of 5 closed, 3 unlanded');
+    expect(fixFactsOf(shelf, states)).toBe('1 batches + 1 extra · 2 of 5 closed, 3 unlanded');
   });
 });

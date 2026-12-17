@@ -34,7 +34,8 @@
 
 .summaryTitle { margin-block-end: var(--wzl-space-3); }
 
-.fixBox { composes: box from './box.module.css'; flex: 1 1 auto; min-width: 0; padding: var(--wzl-space-3) var(--wzl-space-5); }
+/* The fix plan's NotchBox: its facts over the shelf. */
+.fixBox { flex: 1 1 auto; min-width: 0; }
 
 /* The stop rule's status over the fix plan, both the plan's width: the status wraps rather than widening the column. */
 .stack {
@@ -139,10 +140,6 @@
 
 /* The color legend, last box in the top row. */
 .legend {
-  composes: box from './box.module.css';
-  display: flex;
-  gap: var(--wzl-space-7);
-  padding: var(--wzl-space-3) var(--wzl-space-5);
   white-space: nowrap;
 }
 
@@ -150,17 +147,6 @@
 .legend span:has(> span) { display: grid; gap: 1px var(--wzl-space-5); }
 
 .legendFixes span:has(> span) { grid-template-rows: repeat(6, auto); grid-auto-flow: column; }
-
-.legendTitle {
-  margin: 0;
-  font-size: var(--wzl-font-size-2xs);
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--wzl-fg-muted);
-}
-
-.legendTitle { margin-block-end: var(--wzl-space-1); }
 
 /* Pushed to the far end of its row: the fix plan's order switch. */
 .end { display: inline-flex; align-items: center; gap: var(--wzl-space-2); margin-inline-start: auto; }

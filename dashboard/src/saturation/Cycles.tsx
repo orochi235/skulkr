@@ -1,17 +1,15 @@
-import { MotifFrame, motifs } from '@weasel-js/ui';
 import { useLayoutEffect, useRef } from 'react';
 import { whenText } from './HistoryList';
 import { usd } from './format';
 import type { DefectState, SaturationDefect, ScourHistoryRow } from './saturation.types';
 import s from './Cycles.module.css';
 import { RunTag } from './RunTag';
+import { NotchBox } from './NotchBox';
 import { SpotGlyph } from './SpotGlyph';
 import { fixResultOf, fixShortOf, fixSpentOf, rowOnArea } from './historyRows';
 
 /** The most rows the table claims room for. */
 const MAX_ROWS = 6;
-/** The title cut into the top border at its start. */
-const NOTCH = motifs.notch({ align: 'start' });
 
 /** One delve-and-fix cycle of an area: its delves (several when one stopped and another went on before any fix), and the
  *  fix run that ended it, null while none has. */
@@ -122,8 +120,7 @@ export function Cycles({ rows, area, from = null, share = {}, picked = null, onP
   const labels = cycleLabelsOf(cycles);
   const pick = (i: number) => onPick?.(picked === i ? null : i);
   return (
-    // Titled in weasel's notch motif: the title cuts the box's top border rather than heading its first column.
-    <MotifFrame motif={NOTCH} title="Cycles" className={s.box}>
+    <NotchBox title="Cycles" className={s.box}>
       <div ref={scrollRef} className={s.scroll}>
       <table className={s.grid}>
         <thead>
@@ -165,7 +162,7 @@ export function Cycles({ rows, area, from = null, share = {}, picked = null, onP
         </tbody>
       </table>
       </div>
-    </MotifFrame>
+    </NotchBox>
   );
 }
 

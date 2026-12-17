@@ -1,15 +1,8 @@
-/* An area's delve-and-fix cycles, under its stop gates chart: weasel's notch frame (its title cut into the top border),
- * edged and filled as the boxes beside it are (box.module.css). `--_edge` is the color the notch motif outlines with,
- * which a motif's own class may redefine. */
+/* An area's delve-and-fix cycles, under its stop gates chart, in a NotchBox. */
 .box {
-  --_edge: var(--wzl-border-strong);
   display: flex;
   flex-direction: column;
-  background: var(--wzl-surface);
 }
-
-/* The title's ink: the frame's own (`--wzl-fg-subtle`) reads faint in its light weight (Mike, 2026-12-17: "brighter"). */
-.box > legend { color: var(--wzl-fg); }
 
 .grid {
   composes: numeric from '@weasel-js/theme/numeric.module.css';

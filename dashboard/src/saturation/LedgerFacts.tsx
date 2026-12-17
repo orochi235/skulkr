@@ -3,6 +3,7 @@ import { agoText, estimate, linesText, sourcesText, usd, usdOrDash } from './for
 import { startedText } from '@dash/audits/runData';
 import { heroCountsOf } from './fixStatus';
 import type { SaturationLedger } from './saturation.types';
+import { NotchBox } from './NotchBox';
 import s from './LedgerFacts.module.css';
 
 /** A label, its value, and whether the value is an estimate (set in sky blue, as the hero's are). */
@@ -50,24 +51,23 @@ export const yieldGridOf = (ledger: SaturationLedger) => {
 
 export function FactList({ title, facts }: { title: string; facts: readonly Fact[] }) {
   return (
-    <section className={s.box} aria-label={title}>
-      <h3 className={s.title}>{title}</h3>
+    <NotchBox title={title} className={s.box}>
       <dl className={s.list}>
         {facts.map(([label, value, estimated]) => (
           <div key={label} className={s.row}><dt>{label}</dt><dd className={estimated ? s.estimate : undefined}>{value}</dd></div>
         ))}
       </dl>
-    </section>
+    </NotchBox>
   );
 }
 
 function YieldGrid({ ledger }: { ledger: SaturationLedger }) {
   const { cols, rows } = yieldGridOf(ledger);
   return (
-    <section className={s.box} aria-label="Yield">
+    <NotchBox title="Yield" className={s.box}>
       <table className={s.grid}>
         <thead>
-          <tr><th scope="col" className={s.title}>Yield</th>{cols.map((c) => <th key={c} scope="col">{c}</th>)}</tr>
+          <tr><th scope="col" aria-label="Of the defects" />{cols.map((c) => <th key={c} scope="col">{c}</th>)}</tr>
         </thead>
         <tbody>
           {rows.map((r) => (
@@ -78,7 +78,7 @@ function YieldGrid({ ledger }: { ledger: SaturationLedger }) {
           ))}
         </tbody>
       </table>
-    </section>
+    </NotchBox>
   );
 }
 

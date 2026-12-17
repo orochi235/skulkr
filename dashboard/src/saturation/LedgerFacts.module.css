@@ -11,19 +11,10 @@
   gap: var(--wzl-space-4);
 }
 
-/* The fact boxes, tighter than the hero's. */
-.box { composes: box from './box.module.css'; padding: var(--wzl-space-3) var(--wzl-space-5); }
+/* The fact boxes, each a NotchBox. */
+.box { min-width: 0; }
 
 .groups > .box:last-child { min-width: 11rem; }
-
-.title {
-  margin: 0 0 var(--wzl-space-1);
-  font-size: var(--wzl-font-size-2xs);
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--wzl-fg-muted);
-}
 
 .list {
   composes: numeric from '@weasel-js/theme/numeric.module.css';

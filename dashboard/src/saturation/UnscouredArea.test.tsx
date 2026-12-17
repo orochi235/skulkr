@@ -47,6 +47,6 @@ describe('an area no delve has read', () => {
     render(<UnscouredArea info={unscouredInfoOf('svg.part3', subareas, lines, targets, ['svg.part3'], 0, [svg3])} />);
     expect(screen.getByRole('heading', { name: 'svg.part3' })).toBeInTheDocument();
     expect(screen.getByText('Not delved yet: no scour ledger.')).toBeInTheDocument();
-    for (const box of ['Scope', 'Scour', 'Rounds']) expect(screen.getByRole('region', { name: box })).toBeInTheDocument();
+    for (const box of ['Scope', 'Scour', 'Rounds']) expect(screen.getByRole('group', { name: box })).toBeInTheDocument();
   });
 });

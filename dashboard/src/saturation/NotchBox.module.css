@@ -1,0 +1,10 @@
+/* A box of the ledger's summary row in weasel's notch frame: its title cut into the top border, edged and filled as the
+ * untitled boxes beside it are (box.module.css). `--_edge` is the color the notch motif outlines with, which a motif's
+ * own class may redefine. */
+.box {
+  --_edge: var(--wzl-border-strong);
+  background: var(--wzl-surface);
+}
+
+/* The title's ink: the frame's own (`--wzl-fg-subtle`) reads faint in its light weight (Mike, 2026-12-17: "brighter"). */
+.box > legend { color: var(--wzl-fg); }
