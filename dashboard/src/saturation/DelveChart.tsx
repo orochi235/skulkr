@@ -29,10 +29,14 @@ export const stacksOf = (defects: readonly SaturationDefect[], passes: number) =
     .map((d) => ({ defect: d, novelty: noveltyOf(d, i + 1) }))
     .sort((a, b) => ORDER[a.novelty] - ORDER[b.novelty] || Number(a.defect.id.slice(1)) - Number(b.defect.id.slice(1))));
 
-/** The passes the axis spans: a finished ledger's own; a live one's through `last`, the newest pass out, never past its
- *  cap; so the chart is only as wide as what it draws. */
-export const spanOf = (done: number, max: number | null, live: boolean, last = done + 1): number =>
-  Math.max(2, live ? Math.min(max ?? Infinity, Math.max(done, last)) : done);
+/** The passes the axis spans: a finished ledger's own; a live one's through `last`, the newest pass out; so the chart is
+ *  only as wide as what it draws. */
+export const spanOf = (done: number, live: boolean, last = done): number => Math.max(2, live ? Math.max(done, last) : done);
+
+/** The ledger's pass that a live delve's cap `max` falls on. The cap counts passes on the area's current code (`own`),
+ *  which restarts as the code moves, so a ledger of 43 passes can be on pass 1 of 40. */
+export const capPassOf = (ledger: Pick<SaturationLedger, 'occasions' | 'own'>, max: number | null): number =>
+  max === null ? Infinity : max + ledger.occasions - Math.floor(ledger.own ?? ledger.occasions);
 
 /** The passes a live delve has out, by number: those its running jobs' keys (`25-claude`) name past the `done` ones. None
  *  between passes, while it folds and judges whether to run another. */
@@ -118,8 +122,8 @@ export function DelveChart({ ledger, max = null, live = false, onPickDefect, tra
   const ghosts = Math.max(0, Math.round(ledger.unseen ?? 0));
   const out = live ? passesOutOf(ledger, done) : [];
   // A delve just under way still draws an axis of `FRESH` passes, up to its cap, rather than a stub.
-  const least = from + (live ? Math.min(FRESH, (max ?? Infinity) - from + 1) : 2) - 1;
-  const columns = columnsOf(Math.max(least, spanOf(done, max, live, out.at(-1) ?? done)), folds, open, from);
+  const least = from + (live ? Math.max(1, Math.min(FRESH, capPassOf(ledger, max) - from + 1)) : 2) - 1;
+  const columns = columnsOf(Math.max(least, spanOf(done, live, out.at(-1))), folds, open, from);
   const folding = columns.some((c) => 'from' in c || c.opened !== null);
   const passes = columns.flatMap((c) => ('pass' in c && c.pass <= done ? [c.pass] : []));
   // A pass out stacks a neutral tile per finding written so far; they take their colors when the pass folds.

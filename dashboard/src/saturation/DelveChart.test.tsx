@@ -150,16 +150,22 @@ describe('DelveChart', () => {
     expect(fresh(5)).toBe(`0 0 ${2 * 38} 30`);
   });
 
+  it("counts a live delve's cap from where its code last moved, so one past that many passes in all still draws", () => {
+    const { container } = render(<DelveChart ledger={{ ...ledger, own: 1 }} live max={2} from={3} />);
+    expect(tiledPasses(container)).toEqual(['3']);
+    expect(container.querySelector('svg')!.getAttribute('viewBox')).toMatch(/^0 0 76 /);
+  });
+
   it('marks a pass that found nothing with a patch on the ground', () => {
     const { container } = render(<DelveChart ledger={{ ...ledger, occasions: 4 }} />);
     expect([...container.querySelectorAll('title')].map((t) => t.textContent)).toContain('pass 4 · no findings');
   });
 
-  it('spans a finished ledger by its passes, and a live one through its newest pass out, up to its cap', () => {
-    expect(spanOf(25, 40, false)).toBe(25);
-    expect(spanOf(6, 40, true)).toBe(7);
-    expect(spanOf(20, 40, true, 22)).toBe(22);
-    expect(spanOf(40, 40, true)).toBe(40);
+  it('spans a finished ledger by its passes, and a live one through its newest pass out', () => {
+    expect(spanOf(25, false)).toBe(25);
+    expect(spanOf(6, true, 7)).toBe(7);
+    expect(spanOf(20, true, 22)).toBe(22);
+    expect(spanOf(40, true)).toBe(40);
   });
 
   it("counts as found only the defects a fix has not settled every sighting of", () => {
