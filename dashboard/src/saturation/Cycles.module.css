@@ -8,6 +8,9 @@
   background: var(--wzl-surface);
 }
 
+/* The title's ink: the frame's own (`--wzl-fg-subtle`) reads faint in its light weight (Mike, 2026-12-17: "brighter"). */
+.box > legend { color: var(--wzl-fg); }
+
 .grid {
   composes: numeric from '@weasel-js/theme/numeric.module.css';
   border-collapse: separate;
