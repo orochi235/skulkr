@@ -97,21 +97,21 @@ export const fixShareOf = (f: ScourHistoryRow, area: string, share: CycleShare):
 };
 const passesOf = (r: ScourHistoryRow) => (r.to ?? 0) - (r.from ?? 0) + 1;
 
-/** The area's cycles as a table, set as the yield grid is: each delve's passes, new defects and spend, then its fix run's
+/** The area's cycles as a table, newest first, set as the yield grid is: each delve's passes, new defects and spend, then its fix run's
  *  outcome and spend (this area's share of a run over several areas); a stretch a spot fix ended is marked as the map marks one, by its label. A cycle with a delve is picked by clicking its row or its number, as the dropdown picks
  *  it; `picked` is marked. */
 export function Cycles({ rows, area, from = null, share = {}, picked = null, onPick }: {
   rows: readonly ScourHistoryRow[]; area: string; from?: string | null; share?: CycleShare; picked?: number | null; onPick?: (i: number | null) => void;
 }) {
   const cycles = cyclesOf(rows, area, from);
-  // The newest cycles are the last rows: the table opens scrolled to them, and follows a new one in.
+  // The newest cycles are the first rows: the table opens at them, and goes back to the top as a new one comes in.
   const scrollRef = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
     // How many rows it claims room for; past that it takes only the room its row has to spare, and scrolls.
     el.style.setProperty('--rows', String(Math.min(cycles.length, MAX_ROWS)));
-    el.scrollTop = el.scrollHeight;
+    el.scrollTop = 0;
   }, [area, cycles.length]);
   if (cycles.length === 0) return null;
   const now = new Date();
@@ -133,7 +133,8 @@ export function Cycles({ rows, area, from = null, share = {}, picked = null, onP
           const at = (e.target as HTMLElement).closest('tr')?.dataset.cycle;
           if (at !== undefined && !(e.target as HTMLElement).closest('button')) pick(Number(at));
         }}>
-          {cycles.map((c, i) => {
+          {/* Newest first; `i` stays the cycle's place oldest first, which its label and a pick go by. */}
+          {cycles.map((c, i) => [c, i] as const).toReversed().map(([c, i]) => {
             const last = c.delves.at(-1);
             const live = c.delves.some((d) => d.running) || c.fix?.running;
             const fixed = c.fix ? fixShareOf(c.fix, area, share) : null;

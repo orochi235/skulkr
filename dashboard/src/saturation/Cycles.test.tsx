@@ -115,12 +115,17 @@ describe('the cycles table', () => {
   it('picks a cycle by a click on its row or its number, and unpicks it by another', () => {
     const picks: (number | null)[] = [];
     const { rerender } = render(<Cycles rows={rows} area="a" onPick={(i) => picks.push(i)} />);
-    fireEvent.click(screen.getAllByRole('row')[1]!.querySelector('td')!);
+    fireEvent.click(screen.getAllByRole('row')[2]!.querySelector('td')!);
     fireEvent.click(screen.getByRole('button', { name: "Show cycle 1's defects" }));
     rerender(<Cycles rows={rows} area="a" picked={0} onPick={(i) => picks.push(i)} />);
     fireEvent.click(screen.getByRole('button', { name: "Show cycle 1's defects" }));
     expect(picks).toEqual([0, 0, null]);
     expect(screen.queryByRole('button', { name: "Show cycle 2's defects" })).toBeNull();
+  });
+
+  it('lists the newest cycle first, each keeping its number', () => {
+    render(<Cycles rows={rows} area="a" />);
+    expect(screen.getAllByRole('rowheader').map((h) => h.textContent)).toEqual(['2', '1']);
   });
 
   it("spends a run over several areas as the area's share, not the whole run's", () => {
