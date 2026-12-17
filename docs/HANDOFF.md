@@ -10,6 +10,35 @@ On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. **First, from `~/sr
 Commit each verified change on `main` without asking (Mike, 2026-11-27). Other sessions (skulkr-ba, skulkr-af) work
 in this checkout: stage by file, never a directory.
 
+## Scour questions not on the rulings form (2026-12-17)
+
+Mike, word for word (2026-12-17 ~15:24 EST): "let's drain the new question queue", then (~15:31) "no i wanted to just go
+over the ones that hadn't been put there yet", there being the rulings form. The number this moves: defects awaiting a
+ruling and not on a form card, from `node ~/src/skulkr/bin/skulkr.mjs scour rule --tenant windease` (run in
+`~/src/windease`) less the cards listed in windease's `docs/HANDOFF.md`, "Ruling scour defects". It was 14 at the
+start; all 14 are ruled.
+
+- **Ruled and committed on windease's local `main`, unpushed:** 13 by triage agents, recorded before Mike had looked
+  (told so; he objected to none), and `snapshot` D59 by him: drop the missing panes "but also warn".
+- **Waits on Mike: weasel `prefs-schema.kinds` D8.** A settings key holding a dot can't be used in conditions. He ruled
+  path segments; the fixer found that breaks a published type and the saved format. Asked: escape the dot instead
+  (recommended), or go ahead with the breaking change? weasel's six other `question` states are already ruled `fix`.
+- **Not triaged:** `throttle` D55, D56, D60 and D61 arrived during the round, and a live windease delve drain (not
+  started here) keeps adding more. Triage only if Mike asks. D56 is to be fixed with D58 (two separate rescans of one
+  order); their being two defects is right, and he was told so.
+- **Leave the form's defects alone.** The form (https://claude.ai/artifact/LPoD5q9KPHGmNDNksDoVAd) reads "not found" from
+  the `pw` account, so his answers are read from the account that owns it, likely `msb`. Proposals for them, with
+  evidence, are in `~/.local/state/skulkr/windease/triage-2026-12-17/p{2,3,4}.jsonl` (`BRIEF.md` there is the agents'
+  brief). Five say the code is already fixed: container-host_2 D92, layout.desktop D90, layout.floating-gridcells D62
+  and layout.grid_2 D81, checked against `main`, and core.events-history D144, not checked. None is recorded.
+
+Also this session: the Cycles table lists newest first; the dashboard typecheck passes on the fleet (`onto do --kind
+typecheck … -- npm --prefix dashboard run typecheck`); a live delve's chart no longer vanishes once its ledger has more
+passes than the cap. The Pages deploy still fails, log unread, `AuditsPage.test.tsx` a likely cause (`docs/TODO.md`).
+In `~/src/emilia`, two commits (account column, saved session names) have no remote to go to: Mike was asked whether to
+create a private `orochi235/emilia` and has not answered. windease's `drive-refill.mjs`, a Codex session's watcher
+stuck on an error, was left running; he was offered a kill and has not answered.
+
 ## Dredge, categories, Codex fix cost (2026-12-15, evening); next: Dredge's timeline
 
 Mike's asks, word for word (2026-12-15 EST), in the order to take them:
