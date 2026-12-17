@@ -23,14 +23,16 @@ can't see the alpo link); each touched test file passes.
 Mike answered the form (most via "Take every pick left open", answers sharing timestamp 20:54:41.026Z). Recorded as
 windease rulings on its `main`: q54–q60 and q64–q77 (30 fix, 2 `fixed`: floating-gridcells D62 in 6d0555f3, grid_2 D81
 in 1fa6d51a); cards and answers deleted (form version 1797541324-688a). Each `fix` queued its area on windease's fix
-queue (13 areas); no runs started. **Waiting on Mike, answers left on the form:**
-- q01 (map keys with a dot): take-all picked (a) "leave it", but he ruled weasel prefs-schema.kinds D8 escape syntax (c,
-  weasel 48f51bc32f) the same day. Its note reads "i need " (unfinished).
-- q10 (weasel Slider.hooks D17): he chose (b); fix run 762 (d87ab3fa1e) already landed (a) per a 2026-12-11 ruling.
-- q35 (weasel geom.paths.transform D31, D40): he chose (a) live corners; fix run 766 (9151c785a7) landed (b) bake.
-- q37 (weasel labkit.trial.history D14): closed by guided fix 321; his (a) also asks a doc sentence on `render` (swap
-  to different hooks must change the instrument's id or key) in `packages/labkit/src/instrument/types.ts`, not yet
-  written.
+queue (13 areas); no runs started. **The four left open, decided (Mike: "you decide", 2026-12-17):** the form still holds their answers; leave them.
+- q01 (weasel prefs-schema.kinds D8): escape syntax stands (48f51bc32f). He said yes to it in chat; the form's (a) came
+  from take-all.
+- q10 (weasel Slider.hooks D17): run 762's (a), the full list and true index, stands. It is the card's recommendation and
+  correct; (b) would only document the bug.
+- q35 (weasel geom.paths.transform D31, D40): run 766's (b), bake, stands. The form's (a) came from take-all, and the
+  exact outline and box are landed and tested.
+- q37 (weasel labkit.trial.history D14): the `render` sentence is written (weasel 8c19eaf65b): a replacement must call
+  the same hooks, or the host remounts it under a new key. Guided fix 321 keeps the output mounted on purpose (forge's
+  frame), so the card's "change the id or key" is only the key.
 
 ## Scour questions not on the rulings form (2026-12-17)
 
