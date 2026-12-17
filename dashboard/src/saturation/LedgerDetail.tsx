@@ -218,6 +218,12 @@ export function LedgerDetail({ ledger, picked: pick, onPickDefect, places = null
     l, resolvedColumnsFor(columnsFor(l.fix, statesOf(l), new Map(ejected.filter((e) => e.area === l.id).map((e) => [e.id, e]))), l.fix),
   ] as const))), [groups, ejected]);
   const counts = useMemo(() => new Map(groups.map((g) => [g.label, g.rows.length])), [groups]);
+  // Spread into the grid rather than written on it: published weasel (2.1.0) has no row groups yet and ignores these, and
+  // a prop written out would fail the typecheck against it.
+  const grouping = {
+    groupOf: groups.length > 1 ? groupOfRow : undefined,
+    groupHeader: (g: string) => <>{g} · <span className={s.num}>{counts.get(g)}</span></>,
+  };
   const pickDefect = useCallback((id: string) => onPickDefect(ledger.id, id), [onPickDefect, ledger.id]);
   return (
     <section className={s.detail} aria-label={`${ledger.area}'s defects`}>
@@ -254,7 +260,7 @@ export function LedgerDetail({ ledger, picked: pick, onPickDefect, places = null
       <div ref={scroll} className={s.scroll}>
         <DataGrid
           rows={rows} columns={columns} defaultSort={{ columnId: 'sightings', direction: 'desc' }} empty="No defects."
-          groupOf={groups.length > 1 ? groupOfRow : undefined} groupHeader={(g) => <>{g} · <span className={s.num}>{counts.get(g)}</span></>}
+          {...grouping}
           rowClassName={(r) => [r.of === ledger && r.d.id === picked?.id ? s.picked : '', r.closed ? s.closed : ''].filter(Boolean).join(' ') || undefined}
         />
       </div>
