@@ -8,3 +8,7 @@
 
 /* The title's ink: the frame's own (`--wzl-fg-subtle`) reads faint in its light weight (Mike, 2026-12-17: "brighter"). */
 .box > legend { color: var(--wzl-fg); }
+
+/* The title's text in line with the box's contents: the legend is pulled back by its own inline padding, the gap it
+ * cuts in the border, which still shows before it (Mike, 2026-12-17). `[data-align]` outranks the motif's own margin. */
+.box > legend[data-align] { margin-inline-start: calc(-1 * var(--wzl-space-3)); }
