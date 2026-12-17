@@ -18,6 +18,20 @@ the defects table's groups (8c7ef58). Nit left: the untitled boxes (hero, delve 
 ones, whose border runs through their legend's middle. The dashboard typecheck was not run (refused here; the fleet
 can't see the alpo link); each touched test file passes.
 
+## Rulings form answers of 2026-12-17: 21 recorded, 4 back to Mike
+
+Mike answered the form (most via "Take every pick left open", answers sharing timestamp 20:54:41.026Z). Recorded as
+windease rulings on its `main`: q54–q60 and q64–q77 (30 fix, 2 `fixed`: floating-gridcells D62 in 6d0555f3, grid_2 D81
+in 1fa6d51a); cards and answers deleted (form version 1797541324-688a). Each `fix` queued its area on windease's fix
+queue (13 areas); no runs started. **Waiting on Mike, answers left on the form:**
+- q01 (map keys with a dot): take-all picked (a) "leave it", but he ruled weasel prefs-schema.kinds D8 escape syntax (c,
+  weasel 48f51bc32f) the same day. Its note reads "i need " (unfinished).
+- q10 (weasel Slider.hooks D17): he chose (b); fix run 762 (d87ab3fa1e) already landed (a) per a 2026-12-11 ruling.
+- q35 (weasel geom.paths.transform D31, D40): he chose (a) live corners; fix run 766 (9151c785a7) landed (b) bake.
+- q37 (weasel labkit.trial.history D14): closed by guided fix 321; his (a) also asks a doc sentence on `render` (swap
+  to different hooks must change the instrument's id or key) in `packages/labkit/src/instrument/types.ts`, not yet
+  written.
+
 ## Scour questions not on the rulings form (2026-12-17)
 
 Mike, word for word (2026-12-17 ~15:24 EST): "let's drain the new question queue", then (~15:31) "no i wanted to just go
