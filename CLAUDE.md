@@ -404,6 +404,9 @@ weasel cutover.
     null, so the Dredge corpus no longer reads its closed defects as open, and the Scour page folding its rows into the
     area's Unresolved and Resolved groups with their cycle on each id (`c1 D4`; weasel: 161 set-aside ledgers, 1,350
     closed and 182 open; Mike, 2026-12-17).
+  - a fixer handed the fixed defects a recurring one follows, and its brief, weasel's and the guided one too, having it
+    state the rule a defect breaks and check the rule's other inputs and places (docs/scour.md "Fixed in the code
+    reviewed", 2026-12-17).
   Everything else stays at parity.
 - Never run a real round from here against a project without being asked: a run spends money and fast-forwards
   that project's `main`.

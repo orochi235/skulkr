@@ -30,8 +30,13 @@ What you write ships under the repo owner's name.
 2. Reproduce it with a test that fails before the fix (plain example test beside the code), and keep the test only
    when it pins behavior someone relies on. A degenerate input no caller passes (NaN, an empty string, a negative size)
    gets a throwaway check, never a committed test.
-3. Fix it, the general way: if the same mistake sits elsewhere in this area, fix those too. Fix the cause, not the
-   symptom: find where the wrong value or state first arises (the code that produces it, the type that admits it, the
+3. Fix the rule, not the case. State the rule the code breaks in one sentence, about every input and not only
+   the one reported ("a config compares by content", not "two `Date`s compare equal"). List the other kinds of input
+   the rule covers and the other places in the area that decide it, check each one, and fix those that break it. One that breaks it outside the area goes in your report.
+   A finding marked `recurs` follows fixes that covered one case each. Read those fixes first (`git log --grep`
+   their ids, or blame the lines). If it is the same rule again, add no further case: replace what decides it, so one
+   place answers for every input. Where that is bigger than this batch, report it as a question that says so.
+   Fix the cause, not the symptom: find where the wrong value or state first arises (the code that produces it, the type that admits it, the
    owner of the invariant it breaks) and fix it there, not with a guard where it finally does harm. A check bolted on
    downstream leaves every other consumer exposed and costs every call; a fix at the source repairs them all. Keep functions under 120
    lines and files under 400 (`npm run check:size` is advisory; a function past the cap is decomposed along what owns

@@ -38,19 +38,32 @@ export const filesOf = (d, known = []) => {
   return listed.length ? [...new Set(listed)] : [resolvedFile(d.where, known)].filter(Boolean);
 };
 
+/** The fixed defects `d` recurs from, oldest first, each its ledger's: the one its `recurs` names, the one that names, and on back. */
+export const recurredIn = (ledger, d) => {
+  const byId = new Map(ledger.defects.map((x) => [x.id, x]));
+  const back = [];
+  const seen = new Set([d.id]);
+  for (let at = byId.get(d.recurs); at && !seen.has(at.id); at = byId.get(at.recurs)) {
+    seen.add(at.id);
+    back.unshift({ id: at.id, claim: at.claim, where: at.where });
+  }
+  return back;
+};
+
 /**
  * The fix plan for a ledger's open defects: `design`-sized ones set aside to ask unless `cleared` (`clearedIn`'s, ids a
  * `fix` ruling sends back, each to its ruling's `why`, carried as `direction` at any size), the rest in batches of defects
  * that share a file a fix would touch or a stated cause, so one fixer reads each file once. A group larger than
- * `size` (`BATCH_MAX` unless given) is split in file and line order, keeping neighbors together. Each defect carries `recurrent`.
+ * `size` (`BATCH_MAX` unless given) is split in file and line order, keeping neighbors together. Each defect carries `recurrent`,
+ * and one that `recurs` the fixed defects before it as `recurred` (`recurredIn`'s).
  */
-export const fixPlanFor = (ledger, { open = () => true, recurrent, size = BATCH_MAX, cleared = new Map() } = {}) => {
+export const fixPlanFor = (ledger, { open = /** @type {(d: any) => boolean} */ (() => true), recurrent, size = BATCH_MAX, cleared = new Map() } = {}) => {
   const occasions = ledger.occasions.length;
   // The ledger's files, and the full paths reviewers named outside them, which a shorter mention may be the tail of.
   const named = ledger.defects.flatMap((d) => (d.fix ?? []).map(fileOf)).filter((f) => (f.match(/\//g) ?? []).length >= 2);
   const known = [...new Set([...(ledger.files ?? []), ...named])];
   const defects = ledger.defects.filter(open).map((d) => ({ ...d, files: filesOf(d, known), recurrent: isRecurrent(d.sightings.length, occasions, recurrent),
-    ...(cleared.get(d.id) ? { direction: cleared.get(d.id) } : {}) }));
+    ...(cleared.get(d.id) ? { direction: cleared.get(d.id) } : {}), ...(d.recurs ? { recurred: recurredIn(ledger, d) } : {}) }));
   const ask = defects.filter((d) => d.size === 'design' && !cleared.has(d.id));
   const toFix = defects.filter((d) => d.size !== 'design' || cleared.has(d.id));
   // Union-find over the defects, joined by shared files and shared causes.

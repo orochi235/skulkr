@@ -49,6 +49,16 @@ describe('scour fix triage', () => {
     expect(plan.batches.flatMap((b: { defects: object[] }) => b.defects)).toEqual([expect.objectContaining({ id: 'D1', direction: 'compute scales from every token' })]);
   });
 
+  it('hands a defect that recurs the fixed ones before it, oldest first, stopping at a loop or a missing id', () => {
+    const open = (x: { id: string }) => x.id === 'D3';
+    const handed = (first: Record<string, unknown>) => fixPlanFor(ledgerOf([d('D1', 'src/a.ts:1', first), d('D2', 'src/a.ts:2', { recurs: 'D1' }),
+      d('D3', 'src/a.ts:3', { recurs: 'D2' })]), { open }).batches[0]!.defects;
+    for (const first of [{}, { recurs: 'D3' }, { recurs: 'D99' }]) {
+      expect(scourFindingsMarkdown(handed(first))).toMatch(/- recurs: .*\n  - \[D1\] claim D1 \(src\/a\.ts:1\)\n  - \[D2\] claim D2 \(src\/a\.ts:2\)\n/);
+    }
+    expect(scourFindingsMarkdown(fixPlanFor(ledgerOf([d('D1', 'src/a.ts:1')])).batches[0]!.defects)).not.toMatch(/recurs/);
+  });
+
   it('caps batches at the size given, never packing small ones past it, and refuses a size outside 1 to 32', () => {
     const plan = fixPlanFor(ledgerOf([d('D1', 'src/a.ts:1'), d('D2', 'src/a.ts:2'), d('D3', 'src/b.ts:1'), d('D4', 'src/c.ts:1')]), { size: 1 });
     expect(plan.batches.map((b: { defects: unknown[] }) => b.defects.length)).toEqual([1, 1, 1, 1]);

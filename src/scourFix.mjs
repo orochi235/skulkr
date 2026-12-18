@@ -71,6 +71,10 @@ export const scourFindingsMarkdown = (defects) => defects.map((d) => [
   ...(d.direction ? [`- cleared to fix, the ruling's direction: ${d.direction}`] : []),
   ...(d.confidence ? [`- confidence: ${d.confidence}`] : []),
   `- seen in ${d.sightings.length} review${d.sightings.length === 1 ? '' : 's'}${d.recurrent ? ' (recurrent: most reviews find it)' : ''}`,
+  ...(d.recurred?.length ? [
+    '- recurs: reads like these defects, each already fixed in this code, oldest first. The match is a model\'s, so check it:',
+    ...d.recurred.map((r) => `  - [${r.id}] ${r.claim} (${r.where})`),
+  ] : []),
   '',
 ].join('\n')).join('\n');
 

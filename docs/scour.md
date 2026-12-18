@@ -58,6 +58,9 @@ its defect's `late`, set-aside ledgers too. A sighting on code without the fix (
 counts. A defect ruled `fixed --in <sha>` (a hand fix, or any fix that reached `main` by another path) is fixed in the
 code a pass reviews where that commit holds the sha, as a landed fix run's is (Mike, 2026-12-15).
 
+A fixer handed a defect with a `recurs` gets the fixed ones before it too, oldest first (`recurredIn`), and its brief
+has it fix the rule they share rather than add another case.
+
 ### Following `main`
 
 Scour runs over a live code base (Mike, 2026-12-15: "this is supposed to be running over a live code base and
