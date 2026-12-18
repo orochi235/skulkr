@@ -11,6 +11,7 @@ import { loggingSay } from './delveLive.mjs';
 import { readJson, writeJson } from './json.mjs';
 import { heldAlive, leaseAt } from './lease.mjs';
 import { ledgerOf } from './ledger.mjs';
+import { guidedRuleOf } from './brief.mjs';
 import { defectsBatchOf, fixBatchesFor, scourFindingsMarkdown } from './scourFix.mjs';
 import { fixRunsIn } from './scourFixStatus.mjs';
 import { areaOf } from './fixRun.mjs';
@@ -118,7 +119,7 @@ export const takeOverFixRun = async (cfg, root, id, say, env, { waitMs = 90_000 
   const tree = addGuideTree(cfg, root, n, branch, branch);
   const guide = { area: id, aliases: aliasesFor(formerIdsIn(cfg, root), id), n: batch.n, ids: batch.ids, branch, base, tree, root, defects: defects.map((d) => ({ id: d.id, recurrent: d.recurrent, files: filesOf(d, ledger.files) })) };
   const dir = jobDirOf(run, id, batch.n);
-  writeFileSync(join(dir, 'scour.md'), scourFindingsMarkdown(defects));
+  writeFileSync(join(dir, 'scour.md'), `${guidedRuleOf(cfg)}${scourFindingsMarkdown(defects)}`);
   writeJson(join(dir, GUIDED), guide, 1);
   appendFileSync(join(dir, 'fix.log'), `skulkr: taken over by ${session}, keeping the fixer's ${kept} commits\n`);
   const left = lease.batches.length - done - 1;

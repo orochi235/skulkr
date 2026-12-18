@@ -19,6 +19,13 @@ export const projectVars = (cfg, role) => ({
   instructions: briefAgentOf(cfg, role).instructions, coAuthor: briefAgentOf(cfg, role).coAuthor,
 });
 
+/** The fixer brief's "Fix the rule, not the case" section, for a guided fix's session, which reads no brief. Empty when
+ *  the brief has none. */
+export const guidedRuleOf = (cfg) => {
+  const section = /^## Fix the rule, not the case\n[\s\S]*?(?=^## |(?![\s\S]))/m.exec(brief(cfg, 'fixer'))?.[0]?.trim();
+  return section ? `${section}\n\n` : '';
+};
+
 /**
  * The fixer brief's "Before reporting" section, retitled and filled for a guided fix's session (docs/scour.md "Guided
  * fix runs"). The session runs on the machine driving the round, so where the project has a fleet (the onto runner, or

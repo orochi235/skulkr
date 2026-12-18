@@ -59,7 +59,8 @@ counts. A defect ruled `fixed --in <sha>` (a hand fix, or any fix that reached `
 code a pass reviews where that commit holds the sha, as a landed fix run's is (Mike, 2026-12-15).
 
 A fixer handed a defect with a `recurs` gets the fixed ones before it too, oldest first (`recurredIn`), and its brief
-has it fix the rule they share rather than add another case.
+has it fix the rule they share rather than add another case; a guided session, which reads no brief, gets that section
+at the head of its defects file (`guidedRuleOf`).
 
 ### Following `main`
 

@@ -6,7 +6,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { guidedChecksOf } from './brief.mjs';
+import { guidedChecksOf, guidedRuleOf } from './brief.mjs';
 import { areaOf, withAreaEdited } from './fixRun.mjs';
 import { guidedCostOf } from './guidedCost.mjs';
 import { readJson, writeJson } from './json.mjs';
@@ -28,7 +28,7 @@ export const writeGuideBatch = (cfg, run, id, b, { aliases, branch, base, tree, 
   const guide = { area: id, aliases, n: b.n, ids: b.defects.map((d) => d.id), branch, base, tree, root, defects: b.defects.map((d) => ({ id: d.id, recurrent: d.recurrent, files: d.files })), ...(group ? { group } : {}) };
   const dir = jobDirOf(run, id, b.n);
   mkdirSync(dir, { recursive: true });
-  writeFileSync(join(dir, 'scour.md'), `${head}${guidedChecksOf(cfg)}${scourFindingsMarkdown(b.defects)}`);
+  writeFileSync(join(dir, 'scour.md'), `${head}${guidedRuleOf(cfg)}${guidedChecksOf(cfg)}${scourFindingsMarkdown(b.defects)}`);
   writeJson(join(dir, GUIDED), guide, 1);
   writeFileSync(join(dir, 'fix.log'), `${first}\n`);
   return guide;

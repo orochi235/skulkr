@@ -74,7 +74,7 @@ describe('skulkr scour drive --take', () => {
     expect(git('log', '--format=%s', 'main..scour1-src-b1')).toBe('fix one');
     expect(said).toContain('the fixer left 1 paths uncommitted, not kept: src/half.ts');
     expect(said.some((l) => l.includes('1 batches not started stay open'))).toBe(true);
-    expect(readFileSync(join(runDir, 'jobs', 'src~b1', 'scour.md'), 'utf8')).toContain('D2');
+    expect(readFileSync(join(runDir, 'jobs', 'src~b1', 'scour.md'), 'utf8')).toMatch(/^## Fix the rule, not the case\n[\s\S]*D2/);
     expect(liveScourOf(cfg, 'src')).toMatchObject({ guided: true, batches: [{ n: 1, ids: ['D1', 'D2'] }] });
 
     const { r: landed } = await guide('src', '--land');

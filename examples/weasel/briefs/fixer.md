@@ -33,12 +33,7 @@ What you write ships under the repo owner's name.
    degenerate input no caller passes (NaN, an empty string, a negative size) gets no permanent test: check the fix
    with a throwaway script or a test you delete before committing, and say so on its report line. Each test runs on
    every verify and gate from now on; it has to be worth that.
-3. Fix the rule, not the case. State the rule the code breaks in one sentence, about every input and not only
-   the one reported ("a config compares by content", not "two `Date`s compare equal"). List the other kinds of input
-   the rule covers and the other places in the area that decide it, check each one, and fix those that break it. One that breaks it outside the area goes in your report.
-   A finding marked `recurs` follows fixes that covered one case each. Read those fixes first (`git log --grep`
-   their ids, or blame the lines). If it is the same rule again, add no further case: replace what decides it, so one
-   place answers for every input. Where that is bigger than this batch, report it as a question that says so.
+3. Fix it as "Fix the rule, not the case" below says.
    Fix the cause, not the symptom: find where the wrong value or state first arises (the code that produces it, the
    type that admits it, the owner of the invariant it breaks) and fix it there, not with a guard where it finally does
    harm. A check bolted on downstream leaves every other consumer exposed and costs every call; a fix at the source
@@ -60,6 +55,17 @@ What you write ships under the repo owner's name.
 6. A finding that needs a behavior call nobody has made: make the strict call, in the types where you can (misuse
    throws or warns, with an opt-in override, where you can't), record it in `docs/unruled.md` in that file's format,
    and say so in your report.
+
+## Fix the rule, not the case
+
+Before fixing a finding, state the rule the code breaks in one sentence, about every input and not only the one
+reported ("a config compares by content", not "two `Date`s compare equal"). List the other kinds of input the rule
+covers and the other places in the area that decide it, check each one, and fix those that break it. One that breaks it
+outside the area goes in your report.
+
+A finding marked `recurs` follows fixes that covered one case each. Read those fixes first (`git log --grep` their ids,
+or blame the lines). If it is the same rule again, add no further case: replace what decides it, so one place answers
+for every input. Where that is bigger than this batch, report it as a question that says so.
 
 ## Carried findings
 

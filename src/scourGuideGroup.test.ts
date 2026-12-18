@@ -86,7 +86,7 @@ describe('skulkr scour drive <area> <area>…', () => {
       expect(open.record).toMatchObject({ guided: true, areas: [{ area: 'src' }, { area: 'lib' }] });
       expect(open.guide).toMatchObject({ branch: 'scour1-group-b1', tree: r.guide.tree, ids: ['D1', 'D2'] });
       expect(liveScourOf(cfg, area)).toMatchObject({ does: 'fix', guided: true });
-      expect(readFileSync(join(open.dir, 'jobs', `${area}~b1`, 'scour.md'), 'utf8')).toMatch(/^# Guided group: src, lib\n\n.*`Defect: <area> D3`/);
+      expect(readFileSync(join(open.dir, 'jobs', `${area}~b1`, 'scour.md'), 'utf8')).toMatch(/^# Guided group: src, lib\n\n.*`Defect: <area> D3`[\s\S]*\n## Fix the rule, not the case\n[\s\S]*\n## Before `--land`/);
     }
     const { said: listed } = await guide('ls');
     expect(listed.find((l) => /\bsrc\b/.test(l))).toMatch(/fixing.*with lib$/);
