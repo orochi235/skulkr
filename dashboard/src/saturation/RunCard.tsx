@@ -24,7 +24,7 @@ export function RunClock({ word, tip, reading, onClick }: { word: string; tip?: 
 /**
  * One card in the Scour page's top row, the frame every kind of run is drawn in so they stay alike: a header of its pill
  * (what it does, in that kind's color), its title (a button with `onTitle`), `marks` (a stage, a pause), muted `facts`,
- * the clock pushed to the corner with `step` (the pass or batch under way) at its left, `about`, and `below` (lines of their own under the title); then its figures in a box
+ * the clock pushed to the corner with `step` (the pass or batch under way and the account it runs under) at its left, `about`, and `below` (lines of their own under the title); then its figures in a box
  * with `chart` beside them, its job lines, its `pulse` (when it last moved), and the newest of its log.
  */
 export function RunCard({ label, pill, title, onTitle, marks, facts, step, clock, about, below, stats, chart, jobs, pulse, log, children, host }: {

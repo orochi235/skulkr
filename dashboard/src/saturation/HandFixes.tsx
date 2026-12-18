@@ -120,7 +120,7 @@ export function SpotCard({ batch, ledgers, onPickDefect, stamp }: {
   };
   return (
     <RunCard
-      host={hostEvents} label="Spot fix rounds" pill={batch.phase === 'landing' ? 'land' : 'spot'} title={spotBranchOf(batch)} facts={<>{batch.phase}<AccountBadge account={batch.account} /></>}
+      host={hostEvents} label="Spot fix rounds" pill={batch.phase === 'landing' ? 'land' : 'spot'} title={spotBranchOf(batch)} facts={batch.phase} step={<AccountBadge account={batch.account} />}
       clock={<RunClock word="batch" tip="Since the batch branch was made." reading={elapsedReading(batch.start, null, true, stamp)} />}
       stats={{ label: 'This batch', stats: handStatsOf(batch, per, shelf) }}
       chart={<FixShelf shelf={shelf} states={handStatesOf(shelf)} onPickDefect={pick} traced={traced} onTrace={setTraced} />}
