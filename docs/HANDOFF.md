@@ -47,14 +47,6 @@ gates and moved the going rate from $0.0903 to $0.0913.
   of dismissed defects repeat them less" says how it closes. Their prompts hold "Ruled not a defect": seen in
   windease's live `react.container` delve, started 14:41 EST.
 
-## A list of defect patterns (2026-12-18): offered, not answered
-
-Mike asked: "have we been keeping a list of the types of pattern we've found in the data?" Told him: the 13 categories are kept
-(`src/defectCategories.mjs`, on Dredge; `skulkr categorize --tenant windease --dry` counts what is uncategorized), but
-the structural causes are only `[scour]` TODO entries, deleted once fixed (weasel 6838d1f4cc, windease dd347195, and
-blits's `docs/TODO.md`). Offered `docs/defect-patterns.md` here: each pattern with its count, example defects, projects,
-what fixed it, and whether it came back, the retired ones rebuilt from git. He has not said yes: ask before writing it.
-
 ## Local-model scan (2026-12-17): merged; the benchmark is held at Mike's word
 
 Mike pasted a handoff titled "add a local-model pass to skulkr" (2026-12-17). Its goal, word for word: "Add a local LLM as
