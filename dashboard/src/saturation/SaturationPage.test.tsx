@@ -61,6 +61,15 @@ const unfoldAll = (root: Element) => {
 };
 
 describe('SaturationPage', () => {
+  it('shows the map and a picked area before the first ledger exists', async () => {
+    serve([], ['ui.menu']);
+    window.location.hash = '#weasel/scour/ui.menu';
+    renderWithIcons(<WeaselProvider><SaturationPage base="/test/" /></WeaselProvider>);
+
+    expect(await screen.findByLabelText('Size the map by')).toBeInTheDocument();
+    expect(await screen.findByRole('region', { name: 'ui.menu, not delved yet' })).toBeInTheDocument();
+  });
+
   it('shows what each live scour process is doing, and picks its area when its name is clicked', async () => {
     serve([{ ...LEDGERS[0]!, running: {
       pid: 2804, since: new Date(Date.now() - 47 * 60_000).toISOString(), account: 'ABC', does: 'delve', max: 40,
