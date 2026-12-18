@@ -26,6 +26,11 @@ gemini subscription so we can try that out too" (2026-12-17, about 22:05).
   fails in full runs on teitou (filed, P3).
 - **Task 7 step 1 is done** (2026-12-18): the 35 uncertain defects checked, 28 of them real at `24267f500e`; the `--key`
   list and the evidence are in `docs/scour.md`, "The benchmark's key". Steps 2 to 5 wait on the server.
+- **Held at Mike's word (2026-12-18, ~11:45):** the loaded model stomped on his blits benchmark on teitou
+  (`blits-clock-list-ab`), so he stopped the server and wants the benchmark out of the way first. Load nothing there until
+  he says. The server was proven from here before that: `qwen4-35b-a3b-mlx` (6-bit, 46 GB) at 65,536 context and one
+  request at a time, with `loaded_context_length` in `/api/v0/models`. It left teitou 7% free memory, so a 4-bit version was
+  suggested; he has not picked. Then one pass first (`--passes 1`), with no fleet job on teitou, and unload after.
 - **Next: Task 7, the benchmark**, free scan first. The check of the loaded context reads LM Studio's `/api/v0/models`,
   never tried against a real server: confirm `loaded_context_length` is there. He asked how to set the context (answered
   2026-12-18: reload with 65536, one request at a time, Serve on Local Network) and is to say when it is up.
