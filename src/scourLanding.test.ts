@@ -59,6 +59,21 @@ describe('the landing a fix run leads', () => {
     expect(lanes?.map((l: { run: number; area?: string }) => [l.run, l.area])).toEqual([[7, 'b'], [7, 'a']]);
   });
 
+  it('reads its lanes, marks and batch from its newest try, once a red landing repaired its branch and lands again', () => {
+    const red = log('scour fix 300 on a at f5f5: landing only',
+      'land: scour300-group-b1, 7 commits from fix runs 300, onto main, for a', 'land: scour300-group-b1, 7 commits from fix runs 300, onto main, for b',
+      'record: .skulkr/defects/ committed on batch/2026-12-18-scour300 at 4dc287e38d',
+      'repair scour300-group-b1 capstone: left out, not repairable this round',
+      'land: red: batch/2026-12-18-scour300 and its branches kept', "reland 1: repairing scour300-group-b1 for its last gate's 1 failures");
+    expect(landingOfLog(red)?.lanes.map((l: { area?: string }) => l.area)).toEqual(['a', 'b']);
+    const again = [...red, `${at(7)} reland 1: landing scour300-group-b1 again`];
+    expect(landingOfLog(again)).toMatchObject({ lanes: [], batch: null });
+    const landing = landingOfLog([...again, `${at(8)} land: scour300-group-b1, 2 commits from fix runs 300, onto main, for a`,
+      `${at(9)} land: scour300-group-b1, 2 commits from fix runs 300, onto main, for b`]);
+    expect(landing?.lanes).toEqual(['a', 'b'].map((area) => ({ branch: 'scour300-group-b1', run: 300, commits: 2, out: null, area })));
+    expect(landing?.steps).toHaveLength(8);
+  });
+
   it('is none while it rides another run\'s train, and its own once it lands alone', () => {
     const rides = log('scour fix 3 on a: 1 batches', 'train: scour3-a-b1 joins b\'s landing (pid 9)');
     expect(landingOfLog(rides)).toBeNull();
@@ -195,6 +210,14 @@ describe('the landings live fix runs lead', () => {
     const list = [run('a', 1, { stage: 'boarding', landingSince: at(1) }), run('b', 2, { stage: 'boarding', landingSince: at(2) }, [], process.ppid)];
     writeFileSync(join(cfg.state, 'scour', 'landing-train.json'), JSON.stringify({ pid: process.ppid, at: new Date().toISOString(), open: true, leader: { area: 'b', branch: 'scour2-b-b1' }, riders: [{ area: 'a', branch: 'scour1-a-b1', pid: process.pid }], results: {} }));
     expect(landingsIn(cfg, list).map((l: { area: string }) => l.area)).toEqual(['b']);
+  });
+
+  it("lists a train leader's own group whole, ahead of its riders", () => {
+    const { cfg, run } = stateWithRuns();
+    const record = { stage: 'boarding', landingSince: at(1), areas: [{ area: 'a', batches: [] }, { area: 'b', batches: [] }] };
+    const list = [run('a', 7, record), run('b', 7, record)];
+    writeFileSync(join(cfg.state, 'scour', 'landing-train.json'), JSON.stringify({ pid: process.pid, at: new Date().toISOString(), open: true, leader: { area: 'a', branch: 'scour7-group-b1' }, riders: [{ area: 'c', branch: 'scour8-c-b1', pid: process.ppid }], results: {} }));
+    expect(landingsIn(cfg, list)[0].lanes.map((x: { area: string; branch: string }) => [x.area, x.branch])).toEqual([['a', 'scour7-group-b1'], ['b', 'scour7-group-b1'], ['c', 'scour8-c-b1']]);
   });
 });
 

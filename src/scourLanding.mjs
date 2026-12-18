@@ -19,6 +19,8 @@ import { fixRunsIn } from './scourFixStatus.mjs';
 const LANE = /^land: (\S+), (\d+) commits from fix runs ([\d, ]+), onto [^\s,]+(?:, for (\S+))?/;
 const JOINS = /^train: (\S+) joins (\S+)'s landing/;
 const ALONE = /^train: .*; landing alone$/;
+/** A landing that ended red starting over on its repaired branch. */
+const AGAIN = /^reland \d+: landing \S+ again$/;
 const BATCH = /committed on (batch\/\S+) at /;
 /** Lines naming a branch, or its id (`stroke_4-b1` for `scour233-stroke_4-b1`), that its batch or capstone left out:
  *  a merge it would not take, a branch it would not repair, a repair not started, failing its verify, or not applying. */
@@ -37,7 +39,8 @@ const STEPS = 8;
  * to landing alone: `line`, its newest line, and `at`, when it was written (null for none); `steps`, its newest lines
  * (`{ at, text }`); `batch`, the batch branch once its record says; `lanes`, each branch its `land:` lines merge
  * (`{ branch, run, commits }`, `run` the first fix run its line names), each lane's `out` `left out` or `repaired` once
- * a line says so. Null while it rides another run's train (`train: … joins`).
+ * a line says so. A landing that ended red and lands again merges its branches again, so `batch` and `lanes` are its
+ * newest try's. Null while it rides another run's train (`train: … joins`).
  */
 export const landingOfLog = (lines) => {
   const read = lines.map((l) => {
@@ -49,9 +52,10 @@ export const landingOfLog = (lines) => {
   if (joined > alone) return null;
   const from = Math.max(alone, read.findLastIndex((l) => /^scour fix \d+ on /.test(l.text)));
   const after = read.slice(from + 1).filter((l) => l.at.length > 0);
+  const latest = after.slice(after.findLastIndex((l) => AGAIN.test(l.text)) + 1);
   const named = (branch, token) => token === branch || branch.replace(/^\D+\d+-/, '') === token;
   const outOf = (branch) => {
-    const marks = after.flatMap((l) => {
+    const marks = latest.flatMap((l) => {
       if (OUT.some((re) => named(branch, re.exec(l.text)?.[1]))) return ['left out'];
       const p = PATCHED.exec(l.text);
       return p && p[1] === branch ? ['repaired'] : [];
@@ -61,8 +65,8 @@ export const landingOfLog = (lines) => {
   return {
     line: after.at(-1)?.text ?? null, at: after.at(-1)?.at ?? null,
     steps: after.slice(-STEPS),
-    batch: after.map((l) => BATCH.exec(l.text)?.[1]).filter(Boolean).at(-1) ?? null,
-    lanes: after.flatMap((l) => {
+    batch: latest.map((l) => BATCH.exec(l.text)?.[1]).filter(Boolean).at(-1) ?? null,
+    lanes: latest.flatMap((l) => {
       const m = LANE.exec(l.text);
       return m ? [{ branch: m[1], run: Number(m[3].split(',')[0]), commits: Number(m[2]), out: outOf(m[1]), ...(m[4] ? { area: m[4] } : {}) }] : [];
     }),
@@ -72,8 +76,8 @@ export const landingOfLog = (lines) => {
 /**
  * Each landing a live fix run in `list` (`ledgerListOf`'s) leads, newest first: its `stage` and `since` from its run's
  * record, `landingOfLog`'s facts from its log, `area` and `run` (its fix run), `pid`, and each lane's `area`. A run
- * whose areas each hold a lease is one landing, under its first area's. Before its `land:` lines, its lanes are the
- * riders that joined its train, or a run of several areas' other areas, their commit counts null. A run riding
+ * whose areas each hold a lease is one landing, under its first area's. Before its `land:` lines, its lanes are its
+ * train's, its run's areas and then the riders that joined it, or a run of several areas' other areas, their commit counts null. A run riding
  * another's train leads none.
  */
 export const landingsIn = (cfg, list, runs = fixRunsIn(cfg)) => {
@@ -92,7 +96,9 @@ export const landingsIn = (cfg, list, runs = fixRunsIn(cfg)) => {
   }
   const found = [...leads.values()].map(({ l, run }) => {
     const path = scourLogOf(cfg, l.id);
-    const led = train?.pid === l.running.pid ? [train.leader, ...lanesOfRiders(train.riders)] : [];
+    const led = train?.pid === l.running.pid
+      ? [train.leader, ...areasOfRun(run).filter((a) => a.area !== train.leader.area).map((a) => ({ area: a.area, branch: train.leader.branch })), ...lanesOfRiders(train.riders)]
+      : [];
     const log = (existsSync(path) ? landingOfLog(readFileSync(path, 'utf8').split('\n').filter(Boolean)) : null)
       ?? { line: null, at: null, steps: [], batch: null, lanes: [] };
     const since = run.landingSince ?? l.running.since;
