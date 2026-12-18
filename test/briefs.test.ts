@@ -10,6 +10,7 @@ const FILLED: Record<string, string[]> = {
   ledgerMatch: [],
   fixer: ['round', 'area', 'commit', 'source'],
   repair: ['round', 'area', 'attempt', 'command', 'failures', 'baseline', 'log'],
+  scan: [],
   conflict: ['round', 'area', 'branch', 'batch', 'paths', 'ours', 'theirs', 'command'],
 };
 const PROJECT = Object.keys(projectVars(resolveConfig({}), 'fixer'));
@@ -21,6 +22,13 @@ describe('briefs', () => {
     for (const role of Object.keys(FILLED)) {
       for (const name of used(cfg.briefPath(role))) expect([...FILLED[role], ...PROJECT]).toContain(name);
     }
+  });
+
+  it("give a scan the reviewer's account of what counts", () => {
+    const cfg = resolveConfig({});
+    const text = (role: string) => readFileSync(cfg.briefPath(role), 'utf8');
+    const counts = /^## What counts\n[\s\S]*?(?=^Look hardest at)/m.exec(text('reviewer'))![0].trim();
+    for (const role of ['scan']) expect(text(role)).toContain(counts);
   });
 
   it('as weasel overrides them, name only variables that get filled', () => {

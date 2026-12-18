@@ -46,6 +46,10 @@ describe('mergeLeads', () => {
     expect(merged([found(one, 10)], [found('the resize listener is never removed', 10)])).toHaveLength(2);
   });
 
+  it('joins two findings worded the same, however short', () => {
+    expect(merged([found('x is y', 10)], [found('x is y', 10)])).toHaveLength(1);
+  });
+
   it('never joins two findings of one pass', () => {
     expect(merged([found(one, 10), found(two, 10)])).toHaveLength(2);
     expect(merged([found(one, 10)], [found(one, 10), found(two, 10)]).map((l) => l.passes)).toEqual([[1, 2], [2]]);

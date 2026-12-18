@@ -6,9 +6,10 @@ import http from 'node:http';
 import https from 'node:https';
 
 /** A request that failed: `down` (nothing answers, or the connection dropped), `model` (none set, offered, or loaded),
- *  `timeout`, `context` (the prompt or reply outgrew the model's context), or `http` (any other error answer). */
+ *  `timeout`, `context` (the prompt or reply outgrew the model's context), `unfinished` (a reply short of its closing
+ *  line), or `http` (any other error answer). */
 export class LmStudioError extends Error {
-  /** @param {'down' | 'model' | 'timeout' | 'context' | 'http'} kind @param {string} message */
+  /** @param {'down' | 'model' | 'timeout' | 'context' | 'unfinished' | 'http'} kind @param {string} message */
   constructor(kind, message) {
     super(message);
     this.name = 'LmStudioError';
@@ -111,6 +112,15 @@ const withoutThinking = (text) => {
   return end < 0 ? rest : rest.slice(end + '</think>'.length);
 };
 
+/** One event of a streamed reply. */
+const eventIn = (data) => {
+  try {
+    return JSON.parse(data);
+  } catch {
+    throw new LmStudioError('http', `LM Studio sent a line that is not JSON: ${data.slice(0, 100)}`);
+  }
+};
+
 /** `prompt` answered by `lm.model`: `{ text, promptTokens, outputTokens, seconds }`, the counts null when the server gives none. */
 export const complete = async (lm, prompt) => {
   const started = Date.now();
@@ -121,7 +131,7 @@ export const complete = async (lm, prompt) => {
   const read = (line) => {
     const data = /^data:\s*(.*)$/.exec(line)?.[1];
     if (!data || data === '[DONE]') return;
-    const event = JSON.parse(data);
+    const event = eventIn(data);
     if (event.error) throw refusal(messageIn(data), 'an error');
     usage = event.usage ?? usage;
     const choice = event.choices?.[0];

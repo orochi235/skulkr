@@ -121,7 +121,8 @@ export default {
 
   areasPerRound: 16,
   maxUnmergedRounds: 0,               // stranded rounds allowed before a new one waits (see "Stranded rounds")
-  budget: { review: 8, match: 1, ledgerMatch: 3, fix: 15, capUsd: 160, areaCapUsd: undefined, areaGuessUsd: 10, nightUsd: undefined }, // list-price dollars; areaCapUsd, when set, caps a run at that much per area in place of capUsd
+  budget: { review: 8, match: 1, ledgerMatch: 3, fix: 15, scanVerify: 3, scanProve: 5, capUsd: 160, areaCapUsd: undefined, areaGuessUsd: 10, nightUsd: undefined }, // list-price dollars; areaCapUsd, when set, caps a run at that much per area in place of capUsd
+  lmstudio: { baseUrl: 'http://localhost:1234/v1', model: undefined, bundleTokens: 32_000, passes: 3, concurrency: 1, timeoutMin: 20 }, // the model `skulkr scour scan` asks (docs/scour.md "Scan"); SKULKR_BASE_URL and SKULKR_MODEL override the first two
   schedule: { startAt: '23:00', stopAt: '07:00', continuous: false }, // the service's start; when a scheduled or continuous run stops dispatching
   early: { share: 0.5, left: 0.25, coresFree: 0.5 }, // or null; see "Early landings"
   conflicts: { repair: true },        // a conflicting branch gets a repair job; see the "batch" step
@@ -674,6 +675,7 @@ the spellings before 2026-12-14 (`scour cut`, `scour queue …`, `scour split cu
 | `rule` | Lists what on the area awaits a ruling, or records one ("Rulings") |
 | `batches` | Every fix run's batches, then cost, minutes and share fixed per defect at each batch size |
 | `arms` | The subarea experiment's read and prior (docs/scour.md "Subareas") |
+| `scan` | Has a model on LM Studio read an area and list possible bugs, scored against a landed ledger with `--score` and checked by Claude with `--verify`; never writes a ledger (docs/scour.md "Scan") |
 | `land`, `ls`, `report`, `rm` | Commit ledgers to `main`, list them, rewrite one's report, delete one |
 | `name` | Shows an area by a name in place of its id, resolved back wherever an area is asked for; lists names with no area (docs/scour.md "Names") |
 
@@ -1190,6 +1192,7 @@ LaunchAgent, so install from a shell where `node` and `onto` resolve, and set ei
 | Each commit's lines changed, for `staleLines` and calibration's `lines` | `~/.cache/skulkr/<name>/churn.json` | only the commits after the oldest pass asked about: any area's last pass, or the first of a pair of passes; rewritten without the rest on each build that adds one, and dropped when the partition's `roots`, `extensions` or `exclude` change |
 | The dashboard's last map and Scour ledgers, answered at once on a reload | `~/.cache/skulkr/<name>/map.json` and `saturation.json` | one file each per tenant, overwritten by each good build (about 2 MB for weasel's ledgers) |
 | A scour ledger | `<state>/scour/<area>/`: `ledger.json`, `reviews/`, and `jobs/` while an occasion runs | `saturate.max` occasions; each occasion's job outputs deleted once it is recorded; `skulkr scour rm <area>` deletes the lot. `--fresh` moves an old ledger aside to `<area>.<commit>`, kept until `rm <area>.<commit>` |
+| A local model's scan | `<state>/scan/<area>/<time>/`: each bundle and reply, `leads.json`, and `report.md` | one directory per scan, a few hundred KB; delete them by hand |
 | A landed scour ledger | `<record.dir>/scour/<area>/<commit>/` in the project, committed to `main` | one directory per area and frozen commit, replaced by each landing of it; at most `saturate.max` reviews |
 | The defect registry | `<record.dir>/defects/<area>.jsonl` in the project, committed | one line per defect, rewritten whole at each record commit and landing |
 | The index | `<record.dir>/cache/skulkr.db` in the checkout, ignored by git | one file, replaced whenever the record changes |

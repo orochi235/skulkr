@@ -38,8 +38,9 @@ export const checkedFindings = (text, { files, linesOf }) => {
 
 const wordsOf = (claim) => new Set(claim.replace(/([a-z\d])([A-Z])/g, '$1 $2').toLowerCase().split(/[^a-z\d]+/).filter((w) => w.length > 2 && !STOP.has(w)));
 
-/** The share of the shorter claim's words that both hold. */
+/** The share of the shorter claim's words that both hold; 1 for one claim worded the same. */
 const likeness = (a, b) => {
+  if (a === b) return 1;
   const [x, y] = [wordsOf(a), wordsOf(b)];
   const least = Math.min(x.size, y.size);
   return least ? [...x].filter((w) => y.has(w)).length / least : 0;

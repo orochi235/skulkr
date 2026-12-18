@@ -724,6 +724,30 @@ Three passes per setup is a small sample, and with so little overlap the area is
 drew from a large pool. The split's lead is the one result large enough to act on. Every pass reported all its files
 read, because its prompt preloads them, so files read says nothing here.
 
+## Scan
+
+`skulkr scour scan <area>` (`src/scourScan.mjs`, Mike, 2026-12-17) has a model served by LM Studio read an area and list
+possible bugs, its **leads**. The reading costs nothing, so the question is what it costs Claude to sort the leads. A
+scan never writes a ledger, so no estimate, price, queue, or stop rule sees it.
+
+    SKULKR_BASE_URL=http://host:1234/v1 SKULKR_MODEL=<id> skulkr scour scan <area> [--at <sha>] [--passes N]
+
+- **Bundles** (`src/scanBundle.mjs`): the area's files at the commit (`--at`, else `main`'s tip), every line numbered,
+  then the files that import them or that they import, marked as context. A bundle holds at most `lmstudio.bundleTokens`,
+  estimated at 3.5 characters a token. An area over that becomes several, files that import each other together. Context
+  that does not fit is left out, tests first and then the largest; a file over the budget goes alone. The log names each
+  file left out, and each workspace package imported by name, which is not followed.
+- **Passes:** each bundle is read `lmstudio.passes` times, `lmstudio.concurrency` requests at once, with `briefs/scan.md`
+  and the project's reviewer rules. The model gets no tools. A reply short of its closing line is asked for once more.
+- **Failures** (`src/lmstudio.mjs`): a server that is off, or does not offer the model, ends the scan before anything is
+  sent. A timeout, a dropped connection, or a context overflow fails that one pass, and the report counts it. LM Studio
+  may cut a long prompt without an error, so a prompt it counts as far fewer tokens than its length allows is an overflow too.
+- **Leads** (`src/scanLeads.mjs`): a finding that cites no file of the area, or a line the file lacks, is dropped and
+  counted. Findings of different passes within ten lines of each other, whose claims share 0.4 of the shorter one's
+  words, are one lead, which keeps the passes that found it.
+
+Load the model with a context of at least twice `bundleTokens`, since it thinks and replies in what the bundle leaves.
+
 ## Subareas
 
 **Built** (planned 2026-11-28, Mike's go): the cut, the arms and scour's

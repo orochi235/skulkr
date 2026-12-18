@@ -1,33 +1,6 @@
-import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
-import type { AddressInfo } from 'node:net';
-import { afterEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { complete, listModels, requireModel } from './lmstudio.mjs';
-
-const open: (() => void)[] = [];
-afterEach(() => { for (const close of open.splice(0)) close(); });
-
-/** A server answering every request with `answer`, handed the request's parsed body; its base URL and what it was sent. */
-const serve = async (answer: (res: ServerResponse, body: any, req: IncomingMessage) => void) => {
-  const bodies: any[] = [];
-  const server = createServer((req, res) => {
-    let text = '';
-    req.on('data', (c) => { text += c; });
-    req.on('end', () => {
-      const body = text ? JSON.parse(text) : null;
-      bodies.push(body);
-      answer(res, body, req);
-    });
-  });
-  await new Promise<void>((ready) => server.listen(0, '127.0.0.1', ready));
-  open.push(() => { server.closeAllConnections(); server.close(); });
-  const lm = { baseUrl: `http://127.0.0.1:${(server.address() as AddressInfo).port}/v1`, model: 'm', timeoutMin: 1 };
-  return { lm, bodies, server };
-};
-const event = (o: object) => `data: ${JSON.stringify(o)}\n\n`;
-const delta = (d: object, finish: string | null = null) => event({ choices: [{ index: 0, delta: d, finish_reason: finish }] });
-const usage = (prompt: number, completion = 5) => event({ choices: [], usage: { prompt_tokens: prompt, completion_tokens: completion } });
-const reply = (text: string, { prompt = 100 } = {}) => `${delta({ content: text })}${delta({}, 'stop')}${usage(prompt)}data: [DONE]\n\n`;
-const models = (...ids: string[]) => (res: ServerResponse) => res.end(JSON.stringify({ data: ids.map((id) => ({ id })) }));
+import { delta, event, models, reply, serve, usage } from './lmstudioTestKit.ts';
 
 describe('complete', () => {
   it('joins streamed content, split anywhere, and reads the usage', async () => {
@@ -84,6 +57,11 @@ describe('complete', () => {
     await expect(complete(short.lm, 'hi')).rejects.toMatchObject({ kind: 'context' });
     const cut = await serve((res) => res.end(reply('<!-- done: 0 findings -->', { prompt: 99 })));
     await expect(complete(cut.lm, 'x'.repeat(600))).rejects.toMatchObject({ kind: 'context', message: expect.stringMatching(/cut/) });
+  });
+
+  it('refuses a stream that is not JSON', async () => {
+    const { lm } = await serve((res) => res.end('data: {"choices\n\n'));
+    await expect(complete(lm, 'hi')).rejects.toMatchObject({ kind: 'http' });
   });
 
   it('gives up after timeoutMin and closes its connection', async () => {
