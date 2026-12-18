@@ -36,6 +36,7 @@ weasel cutover.
   --expect 3m -- npx vitest run --maxWorkers=2 <file> <file> …`, after committing, since the node syncs from git. The
   whole suite is `onto test`.
 - `npm run typecheck`.
+- `vitest run -u <file>` takes the file as `-u`'s value and runs the whole suite: put `-u` last.
 
 ## Rules
 
@@ -420,3 +421,6 @@ weasel cutover.
 
 Open work lives in `docs/TODO.md`. Search it rather than reading it whole once it grows; retire an entry in the
 change that finishes it.
+
+`docs/HANDOFF.md` holds only work in flight: cut a section in the change that finishes it, first moving any open item or
+trap it alone records to `docs/TODO.md` or the doc it belongs in (Mike, 2026-12-18).

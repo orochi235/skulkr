@@ -521,3 +521,42 @@ confirm both sites before fixing. Each closes when one definition serves every s
   ledger moved to newer code (331 of weasel's 591 landed ledgers), so their recall figures are low. `src/answerKey.mjs`
   keys them right now. Closes when their summaries are recomputed from the kept JSONL
   (`~/.local/state/weasel-skulkr/trials/`), or marked as graded on the old key.
+
+### Moved from the handoff (2026-12-18)
+
+- [ ] (P2) Flag a defect on Dredge for a scan that looks for the same problem elsewhere (Mike, 2026-12-15: "find defects i
+  can flag for a new scan that looks for the same problem elsewhere in the codebase"). Needs a design with him: the
+  reviewer's brief, seeded from the defect's claim, cause and scenario, which areas it sweeps, and where finds land.
+- [ ] (P2) A dashboard page beside Scour with stats on the current repository (Mike, 2026-12-15). `skulkr loc --json` is
+  the likely first content, served as the gates and lanes are; ask him what else it shows.
+- [ ] (P3) Design a bug icon for defects (Mike, 2026-12-15: "workshop a bunch of different concepts. a 3/4 view of an ant
+  is one idea"): several side by side for him to pick.
+- [ ] (P3) An icon for estimated, unseen defects on the areas tree's Unseen head. Mocks were shown 2026-12-10, the dashed
+  warning triangle recommended, a dashed lens second; Mike has not picked.
+- [ ] (P2) Run `skulkr scour unsight` again in each tenant: on 2026-12-18 `--dry` found 145 sightings left in windease's
+  19 ledgers, 43 in blits's, and 5 in weasel's, on defects whose fix the reviewed code held. They skew Chao2.
+- [ ] (P2) Run `skulkr categorize --tenant windease`: 1,504 of its defects have no category (2026-12-18).
+- [ ] (P2) Scour renames stop on name clashes: weasel's `diagram-formats_1`, `gestures_1`, `labkit.loupe_2`, and
+  `plot.part1_1`, and blits's `core.deep`. Each needs a new name or `--clear`, Mike's call. `scour rename` lists them, and
+  the areas whose names drifted off their files.
+- [ ] (P3) Delete the old ledger backups once Mike agrees: `scour.bak-2026-12-07-carry-closed` (weasel 2.0 GB, blits 47 MB),
+  each tenant's `scour-ledgers.bak-2026-12-14.tgz`, and `bumps.json.before-*` in the state directories.
+- [ ] (P3) The dashboard has no Pause button for `skulkr scour pause` (2026-12-13).
+- [ ] (P3) `DelveList` has no test for its locked rows, drawn last and kept out of the cut, drag and selection (e66f586).
+- [ ] (P2) Ask Mike whether to change the stop rule (measured 2026-12-17, recommended, not ruled): switch off the next-new
+  gate, order passes by the last three passes' new defects per dollar, and stop on a floor of that or a budget. 145 of
+  214 areas first under the gate went back over it within three passes. Replayed for the same money, new defects found
+  under the gates against that order: weasel 356 and 443, blits 593 and 877, windease 3,180 and 3,320
+  (`~/.local/state/skulkr/replay-ordering-2026-12-17.mjs`). Codex stays the default reviewer by the same
+  recommendation: Claude found 17 for $16.58 where Codex found 12 for $3.36 on the same five areas.
+- [ ] (P3) Read again whether fixers now fix the rule, not the case (e5e8c47, 2e7b3b7, 2026-12-17): the share of new
+  windease defects whose ledger entry has `recurs`, about 10% before. Closes on a reading after some fix runs.
+- [ ] (P3) Ask Mike whether skulkr's line counts (partition `maxLines`, per-kloc, pricing) should count code lines only:
+  comments and blanks are 16 to 26% by `skulkr loc`. It moves cuts, so it needs a parity line.
+- [ ] (P3) Weasel's kit remembering view state (Mike, 2026-12-11: "this should happen by default in weasel; i think
+  there's ongoing work somewhere to support it"). None was found; proposed a `stateKey` prop and controlled
+  `sort`/`onSortChange` on `DataGrid`, without which the defect and pass tables' sorts can't be kept. He has not answered.
+- [ ] (P3) A second prune of weasel's degenerate-input tests, about 700 candidates in ui, audio, guides, forge,
+  path-tools, labkit, and stroke (first pass ce688cefdc). Needs Mike's go.
+- [ ] (P3) Calls made for Mike on 2026-12-06 and never confirmed: fix batches filled to the cap with unrelated groups
+  (0f3df84), and priority 1 keeping the old pin's every-round pick (4fc5ec3). Each is one revert if he disagrees.
