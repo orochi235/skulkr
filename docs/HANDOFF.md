@@ -13,16 +13,30 @@ edits in a file you change, commit only your own hunks through the index (`git h
 The rulings form is https://claude.ai/artifact/LPoD5q9KPHGmNDNksDoVAd. q01, q10, q35, and q37 still hold answers there
 though each is decided and in the code: leave them.
 
-## Dashboard changes of 2026-12-18: not yet seen in a browser
+## Dashboard changes of 2026-12-18: committed, the run cards not yet seen
 
-Shipped and pushed, tests green: the header's lifetime found (seen live), the defects table's short Where column
-(6677027), and the Stop gates chart's growing axis (f49588c). The machine's load, near 450, kept every local browser from
-loading the page for the last two.
+Mike, in order: "can we add a \"lifetime\" (found) number to the top row of widgets?", then "oh, i wanted lifetime defects in
+the active job widgets' title bar, not the topbar"; "can we move the pass number/model name to the left of the ticking
+clock?"; "let's move the account badge over to that side as well"; "swap the position of the last two things we moved".
+So a live run's title bar ends: account badge, pass pill, clock; and reads `N found lifetime` after its size.
 
-- **Next:** open `http://localhost:5214/#windease/scour/react.container` and look at both: rows no taller than their claim,
-  and the unseen line falling rather than flat along the top.
-- **Unsight:** `react.container`'s 30 late sightings wait on its live delve; a retry loop ran in the session that wrote
-  this. Check with `skulkr scour unsight react.container --dry --tenant windease`, then retire its TODO entry.
+- **Seen live and good:** the Where column, the Stop gates axis, and the raised map's room at the top. The suite and types
+  pass on studio at 4832c43. The header's closed count now counts a carried defect once (`src/scourTotals.mjs`).
+- **Next:** look at a live run's title bar at `http://localhost:5214/#windease/scour`. The lifetime shows once the page
+  serves a listing made since 0a395b4 (`totals` without `found`). The load here stalls local browsers; what worked: a
+  playwright script on studio in `/tmp/skulkr-pw`, through `ssh -R 5214:localhost:5214 studio.local`.
+- **Found, not looked into:** the dev server's `saturate ls --json` ran for minutes (windease's about 7, weasel's over 10)
+  while the same command by hand took 12 s. The page shows old figures meanwhile.
+- **Unpushed:** `git log --oneline @{u}..HEAD`. His "yes" to pushing covered the earlier commits, which fixed the portfolio
+  demo (live, checked). Ask before pushing these; a push touching `dashboard/` redeploys the demo.
+- **Unsight:** `react.container`'s 30 late sightings wait on its live delve. Once free: `skulkr scour unsight react.container
+  --tenant windease`, then retire its TODO entry.
+
+## Defect patterns (2026-12-18): a P1 to-do, not started
+
+Mike: "we want to start compiling a list of patterns that show up and start using them to tailor a list of things to look
+for, either at the beginning of a pipeline for a project or during it. add a p1 todo for that". It is the first entry in
+`docs/TODO.md`, with its sources. He asked only for the to-do; design it with him before building.
 
 ## Windease's scour questions (2026-12-18): three batches ruled
 
