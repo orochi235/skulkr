@@ -156,7 +156,8 @@ brief's `tally:` line are read back by the pipeline, so a replacement must keep 
 
 ### Cutting the areas
 
-The process to follow when adopting any project (Mike, 2026-12-06, from adopting blits). An area is what two
+The process to follow when adopting any project (Mike, 2026-12-06, from adopting blits); the `skulkr-onboard` skill walks
+an agent through it. An area is what two
 reviewers each read end to end, so its size sets what a pass costs and finds; scour's first read of the arms favors
 about 1,000 lines ("Subareas").
 
@@ -164,10 +165,13 @@ about 1,000 lines ("Subareas").
    area, left areas of 10k lines where `src/` was one flat directory of long files.
 2. **Fix the project's directories first.** Areas follow directories, so a flat tree cuts into arbitrary runs of
    names. Where one directory holds dozens of unrelated files, propose reorganizing the project by topic (the
-   owner's call, and a change to their repository) before tuning the cut: folders give the areas their names.
+   owner's call, and a change to their repository) before tuning the cut: folders give the areas their names. The
+   config has no setting that assigns files to areas, on purpose: a second layout beside the directories would drift
+   from them (Mike, 2026-12-18, from adopting perch).
 3. **Cap both:** `maxFiles: 10`, `maxLines: 1000`, `minFiles: 3`.
 4. **Set `chunkBy: 'imports'`**, so a directory still over the caps splits into parts of files that import each
-   other, each named for its hub file (`core.history.seek.restored`) rather than numbered.
+   other, each named for its hub file (`core.history.seek.restored`) rather than numbered. It reads only relative
+   JavaScript and TypeScript imports; in another language, split the directory instead.
 5. **Keep ids short.** An `areaId` that drops grouping levels (blits: `src/engine/lanes` → `core.lanes`) reads
    better; skulkr refuses one that gives two directories the same id.
 6. **Raise `areasPerRound` to match.** blits went from 4 to 16 when its 25 areas became 133.
