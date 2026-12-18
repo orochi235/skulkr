@@ -10,7 +10,7 @@ On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. **First, from `~/sr
 Commit each verified change on `main` without asking (Mike, 2026-11-27). Other sessions (skulkr-ba, skulkr-af) work
 in this checkout: stage by file, never a directory.
 
-## Local-model scan (2026-12-17): reviewed and green, waiting to merge
+## Local-model scan (2026-12-17): merged; the benchmark is next
 
 Mike pasted a handoff titled "add a local-model pass to skulkr" (2026-12-17). Its goal, word for word: "Add a local LLM as
 a cheap first pass that generates bug candidates. Claude Code then tries to disprove each one. The local model
@@ -18,18 +18,15 @@ supplements the existing flow and doesn't replace it." He then said "yes" to the
 "native" to how to build it. While it was being built: "teitou is running the local model. i also bought a $20/month
 gemini subscription so we can try that out too" (2026-12-17, about 22:05).
 
-- **Where:** branch `local-model-scan`, worktree `.worktrees/local-model-scan`; `git log --oneline main..local-model-scan`.
-  Tasks 1 to 6 of `docs/superpowers/plans/2026-12-17-local-model-scan.md` are committed, each with its tests passing, and
-  the typecheck passes. The plan's ledger, with every ruling made, is
-  `.worktrees/local-model-scan/.superpowers/sdd/2026-12-17-local-model-scan/progress.md`.
-- **Reviewed and fixed**, the smaller findings too (Mike: "do the deferred minors"): 8775e68, 08cd88d, and d59d880, the
-  branch's tip, where the root suite (1,275) and the typecheck pass on the fleet. The dashboard's 505 passed on msb-uai
-  and studio at 8dc1c26; nothing under `dashboard/` has changed on the branch. `scourWaker.test.ts` failed once on teitou
-  in a full run, then passed there five times alone.
-- **Next:** 1. Merge into `main` once the other session's edits to `README.md`, `docs/scour.md`, and `src/saturate.mjs` in the
-  main checkout are committed (`scour drive commit`, for managed Codex sessions); until then git refuses it. Those files may then conflict with the branch.
-  2. Task 7, the benchmark. The check of the loaded context reads LM Studio's `/api/v0/models`, never tried against a real
-  server: confirm `loaded_context_length` is there first.
+- **Where:** on `main` at 18790eb (2026-12-18), worktree and branch removed. Tasks 1 to 6 of
+  `docs/superpowers/plans/2026-12-17-local-model-scan.md`, its review's findings fixed, the smaller ones too. The other
+  session's waiting edits went in first, at his word: `scour drive commit` (c5f5744) and the Scour page before a first
+  ledger (f6e2d10). Left untracked: `AGENTS.md`, `.codex/`, and `scripts/resume-weasel-guided-215.sh`.
+- **Checks at 18790eb:** typecheck and the dashboard's 506 pass; the root suite passes but for `scourWaker.test.ts`, which
+  fails in full runs on teitou (filed, P3).
+- **Next: Task 7, the benchmark**, free scan first. The check of the loaded context reads LM Studio's `/api/v0/models`,
+  never tried against a real server: confirm `loaded_context_length` is there. He asked how to set the context (answered
+  2026-12-18: reload with 65536, one request at a time, Serve on Local Network) and is to say when it is up.
 - **The benchmark waits on teitou and on Mike.** On 2026-12-17 LM Studio there had `qwen4-35b-a3b-mlx` loaded (46 GB),
   but its server was off, its context was 8,192 tokens where a scan needs 65,536, and it ran 4 requests in parallel.
   onto's listing then showed teitou 25 GB into swap under memory pressure, so a longer context may not fit; a smaller

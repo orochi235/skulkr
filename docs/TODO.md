@@ -225,6 +225,10 @@ confirm both sites before fixing. Each closes when one definition serves every s
 - [ ] (P3) `scourLand.test.ts`'s "leaves main and the branch alone when the gate is red" times out at 5 s (5.2–5.9 s
   measured 2026-12-02, at `HEAD` too, under load from two fleet landings and an agent's test runs). Closes when it
   passes in an idle run, or its timeout is raised with a reason.
+- [ ] (P3) `scourWaker.test.ts`'s "ends a long sleep once a watched file changes" fails in full runs on teitou: both of
+  2026-12-17 and 12-18 read `slept` 2 s after the write, where studio and msb-uai pass and teitou passes it alone, five
+  times of five. Not known: whether `createWaker`'s (`src/scourCut.mjs`) file event comes late there or never. Closes
+  when a full run on teitou passes, with the longer wait it needs or a fix for a lost event.
 - [ ] (P2) The dashboard's suite fails on a fleet tree whose `dashboard/node_modules` is stale (`TypeError: pref.ramp is
   not a function`, 2026-12-07). onto's node plugin reinstalls only when the root lockfile changes, so on 2026-12-17
   `skulkr-wt1` on msb-uai and studio still had `@weasel-js/*` 2.0.0 against a lockfile pinning 2.1.0. After `npm
