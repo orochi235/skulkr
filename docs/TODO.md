@@ -548,8 +548,6 @@ confirm both sites before fixing. Each closes when one definition serves every s
   is one idea"): several side by side for him to pick.
 - [ ] (P3) An icon for estimated, unseen defects on the areas tree's Unseen head. Mocks were shown 2026-12-10, the dashed
   warning triangle recommended, a dashed lens second; Mike has not picked.
-- [ ] (P2) Run `skulkr scour unsight react.container --tenant windease` once its delve lets go: its 30 sightings are the
-  last of 193 on defects whose fix the reviewed code held (2026-12-18). They skew Chao2.
 - [ ] (P3) The areas tree's group rows (`dashboard/src/saturation/ledgerTree.ts`) sum their areas' closed defects, so one
   carried between two areas of a group counts in each, and so do Dredge's counts (`corpusRowsOf`). The header counts each
   once (`src/scourTotals.mjs`, 2026-12-18).
