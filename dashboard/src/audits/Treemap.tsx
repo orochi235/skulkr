@@ -6,7 +6,7 @@ import { useAnimator } from '@weasel-js/animator/react';
 import { watchResize } from '@weasel-js/react';
 import * as presets from '@weasel-js/editing/presets';
 import { auditNodeSpecs, flashRecut, syncAuditScene, type AuditPalette, type AuditScene } from './auditScene';
-import { layoutMap, mapScaleOf } from './mapLayout';
+import { layoutClearing, mapScaleOf } from './mapLayout';
 import { riseOffsetOf } from './auditPainter';
 import { MapArrow, pointedBoxIn } from './MapArrow';
 import { useSharedBreath } from './breath';
@@ -181,7 +181,7 @@ export function Treemap({ scene, selection, areas, palette, phases, estimates, o
       releases.forEach((release) => release());
     };
   }, [palette.font.ui, palette.font.numeric]);
-  const layout = useMemo(() => layoutMap(areas, size.width, size.height, leanRight), [areas, size, leanRight]);
+  const layout = useMemo(() => layoutClearing(areas, size.width, size.height, leanRight, (id) => -riseOffsetOf(rises?.get(id) ?? 0).dy), [areas, size, leanRight, rises]);
   const scale = useMemo(() => mapScaleOf(layout.cells, areas), [layout, areas]);
   const pointedBox = useMemo(() => pointedBoxIn(layout, rises, pointAt?.id ?? null), [layout, rises, pointAt]);
   useLayoutEffect(() => {

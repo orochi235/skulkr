@@ -117,12 +117,13 @@ export const framePadOf = (depth: number) => (depth === 0
 const titledAt = (b: Box, depth: number) => (depth === 0 ? b.width > 40 && b.height > 40 : b.width > 40 && b.height > 36);
 
 /** Every frame the areas' paths make and every area as one cell, nested, in a `width` × `height` box, each sized by its
- *  `size`, else its files; `right` pixels kept clear at the right edge, where a raised cell's lid leans out. */
+ *  `size`, else its files; `right` and `top` pixels kept clear at those edges, where a raised cell's lid leans out. */
 export function layoutMap(
   areas: readonly TreeArea[],
   width: number,
   height: number,
   right = 0,
+  top = 0,
 ): { frames: MapFrame[]; cells: MapCell[] } {
   const frames: MapFrame[] = [];
   const cells: MapCell[] = [];
@@ -138,12 +139,26 @@ export function layoutMap(
       const titled = titledAt(frame, depth);
       frames.push({ ...frame, name: node.name, parent, depth, files: node.files, titled });
       const { pad, title } = framePadOf(depth);
-      const top = titled ? title : pad;
-      place(node.children, { x: frame.x, y: frame.y + top, width: frame.width, height: frame.height - top - pad }, depth + 1, node.name);
+      const head = titled ? title : pad;
+      place(node.children, { x: frame.x, y: frame.y + head, width: frame.width, height: frame.height - head - pad }, depth + 1, node.name);
     }
   };
-  place(areaTree(areas), inset({ x: 0, y: 0, width: Math.max(0, width - right), height }, MAP_PADDING.outer), 0, null);
+  place(areaTree(areas), inset({ x: 0, y: top, width: Math.max(0, width - right), height: Math.max(0, height - top) }, MAP_PADDING.outer), 0, null);
   return { frames, cells };
+}
+
+/** `layoutMap` with as much of the top kept clear as its raised cells need: `liftOf` is how far above its footprint an
+ *  area's lid draws. Only the cells near the top need any, and which those are shifts with the room left, so the map is
+ *  laid out again until every lid fits; the tallest lift is always enough. */
+export function layoutClearing(areas: readonly TreeArea[], width: number, height: number, right: number, liftOf: (id: string) => number): ReturnType<typeof layoutMap> {
+  const most = Math.ceil(Math.max(0, ...areas.map((a) => liftOf(a.id))));
+  for (let top = 0, tries = 0; tries < 4 && top < most; tries++) {
+    const layout = layoutMap(areas, width, height, right, top);
+    const over = Math.max(0, ...layout.cells.map((c) => liftOf(c.id) - c.y));
+    if (over <= 0) return layout;
+    top = Math.ceil(top + over);
+  }
+  return layoutMap(areas, width, height, right, most);
 }
 
 /** The side of an area's icon, the same in every cell, and the room it keeps from the cell's edges. */
