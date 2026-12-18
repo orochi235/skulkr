@@ -9,7 +9,7 @@ import { fill, projectVars } from './brief.mjs';
 import { isFinished } from './findings.mjs';
 import { textsIn } from './gitTexts.mjs';
 import { freezeCommitOf } from './ledger.mjs';
-import { LmStudioError, complete, requireModel } from './lmstudio.mjs';
+import { LmStudioError, complete, contextOf, requireModel } from './lmstudio.mjs';
 import { bundlesOf, linesIn, tokensOf } from './scanBundle.mjs';
 import { judgeLeads, requireJudges } from './scanJudge.mjs';
 import { checkedFindings, mergeLeads } from './scanLeads.mjs';
@@ -25,7 +25,7 @@ const readOnce = async (lm, prompt, file) => {
   for (const name of [`${file}.md`, `${file}-again.md`]) {
     const r = await complete(lm, prompt);
     writeFileSync(name, r.text);
-    outputTokens += r.outputTokens ?? 0;
+    outputTokens += r.outputTokens;
     seconds += r.seconds;
     if (isFinished(r.text)) return { text: r.text, promptTokens: r.promptTokens, outputTokens, seconds };
   }
@@ -64,6 +64,7 @@ export const scourScan = async (cfg, runner, root, id, args, say) => {
   const commit = candidate?.ledger.commit ?? freezeCommitOf(cfg, root, args.at);
   const listed = candidate?.ledger.files ?? requireScourAreaAt(cfg, root, id, commit).files;
   await requireModel(lm);
+  const context = await contextOf(lm);
 
   const passes = args.passes ?? lm.passes;
   const dir = join(cfg.state, 'scan', id, new Date().toISOString().replace(/[:.]/g, '-'));
@@ -79,6 +80,7 @@ export const scourScan = async (cfg, runner, root, id, args, say) => {
   const found = Array.from({ length: passes }, (_, i) => ({ pass: i + 1, findings: [] }));
   const dropped = [];
   const failures = [];
+  const read = [];
   let finished = 0;
   let outputTokens = 0;
   let asking = 0;
@@ -88,16 +90,21 @@ export const scourScan = async (cfg, runner, root, id, args, say) => {
     for (let next = queue.shift(); next; next = queue.shift()) {
       const { pass, bundle } = next;
       const which = `scan ${id}: pass ${pass}/${passes}, bundle ${bundle}/${bundles.length}`;
+      const estimated = tokensOf(prompts[bundle - 1]);
       try {
+        if (context && estimated > context) {
+          throw new LmStudioError('context', `not sent: about ${estimated} tokens, over the loaded context of ${context} tokens; load the model with a longer context, or lower lmstudio.bundleTokens`);
+        }
         const r = await readOnce(lm, prompts[bundle - 1], join(dir, `reply-${bundle}-${pass}`));
         const checked = checkedFindings(r.text, { files, linesOf: (f) => lineCounts.get(f) ?? 0 });
         found[pass - 1].findings.push(...checked.kept);
         dropped.push(...checked.dropped.map((d) => ({ bundle, pass, ...d })));
+        read.push({ bundle, pass, read: r.promptTokens, estimated });
         finished += 1;
         outputTokens += r.outputTokens;
         asking += r.seconds;
         say(`${which}: ${checked.kept.length + checked.dropped.length} findings, ${checked.dropped.length} dropped, ${(r.seconds / 60).toFixed(1)} min, ${rate(r.outputTokens, r.seconds)} tokens/s; `
-          + `prompt of ${r.promptTokens ?? 'unknown'} tokens, ${tokensOf(prompts[bundle - 1])} estimated`);
+          + `prompt of ${r.promptTokens} tokens, ${estimated} estimated`);
       } catch (error) {
         if (!(error instanceof LmStudioError)) throw error;
         failures.push({ bundle, pass, kind: error.kind, message: error.message });
@@ -110,7 +117,7 @@ export const scourScan = async (cfg, runner, root, id, args, say) => {
   const inOrder = (a, b) => a.pass - b.pass || a.bundle - b.bundle;
   const result = {
     area: id, commit, model: lm.model, passes, files, bundles: bundles.map(({ text: _, ...b }) => b), leads: mergeLeads(found),
-    dropped: dropped.sort(inOrder), failures: failures.sort(inOrder), seconds: (Date.now() - started) / 1000, outputTokens, tokensPerSecond: rate(outputTokens, asking),
+    dropped: dropped.sort(inOrder), failures: failures.sort(inOrder), prompts: read.sort(inOrder), seconds: (Date.now() - started) / 1000, outputTokens, tokensPerSecond: rate(outputTokens, asking),
   };
   const save = () => {
     writeFileSync(join(dir, 'leads.json'), `${JSON.stringify(result, null, 2)}\n`);

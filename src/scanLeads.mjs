@@ -24,7 +24,7 @@ export const checkedFindings = (text, { files, linesOf }) => {
   const kept = [];
   const dropped = [];
   for (const { claim, where, body } of parseFindings(text)) {
-    const plain = where.replace(/[`*]/g, '').replace(/#L?(?=\d)/, ':');
+    const plain = where.replace(/[`*]/g, '').replace(/#L?(?=\d)/, ':').replace(/,(?=\s|$)/g, '');
     const file = resolvedFile(plain, files);
     const line = lineIn(plain);
     const why = !file || !files.includes(file) ? 'cites no file of the area'

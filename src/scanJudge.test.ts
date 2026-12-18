@@ -11,7 +11,7 @@ import { scourScan } from './scourScan.mjs';
 import { project } from './scourTestKit.ts';
 
 type Answer = string | object;
-type Answers = { match?: Answer; verify?: Answer; prove?: Answer; usage?: object };
+type Answers = { match?: Answer; verify?: Answer; prove?: Answer; usage?: object; hold?: (cwd: string) => Promise<void> | void };
 const CLAIMS = ['x is never used', 'y overflows past ten', 'zeta listener leaks'];
 const verdicts = (o: Record<string, string>) => ({ verdicts: Object.entries(o).map(([id, verdict]) => ({ id, verdict, why: `why ${id}` })) });
 
@@ -22,6 +22,7 @@ const judging = (answers: Answers) => {
     const step = /match\d$/.test(job.task) ? 'match' : /verify$/.test(job.task) ? 'verify' : 'prove';
     const file = { match: 'ledger-match.md', verify: 'verify.md', prove: 'prove.md' }[step]!;
     jobs.push({ step, task: job.task, shell: job.shell, prompt: readFileSync(join(cwd, JOB_IN, 'src', file), 'utf8') });
+    await answers.hold?.(cwd);
     mkdirSync(job.to, { recursive: true });
     writeFileSync(join(job.to, 'started'), '');
     writeFileSync(join(job.to, 'exit'), '0');
@@ -61,7 +62,7 @@ const judged = async (answers: Answers, { claims = CLAIMS, landed = true } = {})
   let asked = 0;
   const text = `${claims.map((c) => `## ${c}\n- where: src/x.ts:1\n- scenario: detail of ${c}\n- severity: low\n\n`).join('')}<!-- done: ${claims.length} findings -->`;
   const { lm } = await serve((res, _body, req) => {
-    if (req.url === '/v1/models') res.end(JSON.stringify({ data: [{ id: 'm' }] }));
+    if (req.method === 'GET') res.end(JSON.stringify({ data: [{ id: 'm' }] }));
     else { asked += 1; res.end(reply(text, { prompt: 2000 })); }
   });
   const runner = judging(answers);
@@ -159,6 +160,26 @@ describe('scour scan --verify', () => {
     expect(r.costUsd).toBe(1);
   });
 
+  it('leaves the worktree of another scan of the same area alone', async () => {
+    let second: Promise<any> | undefined;
+    const kept: boolean[] = [];
+    const s = await judged({
+      verify: verdicts({ L1: 'confirmed' }),
+      // The second scan judges, start to finish, while the first's verify job runs.
+      hold: async (cwd) => {
+        if (second) return;
+        second = s.scan({ verify: true });
+        await second;
+        kept.push(existsSync(join(cwd, JOB_IN, 'src', 'verify.md')));
+      },
+    });
+    await s.scan({ verify: true });
+    await second;
+    expect(kept).toEqual([true]);
+    expect(new Set(s.runner.ran.map((j) => j.task)).size).toBe(2);
+    expect(execFileSync('git', ['worktree', 'list'], { cwd: s.root, encoding: 'utf8' })).not.toContain('-scan-');
+  });
+
   it('starts no job when there are no leads', async () => {
     const s = await judged({}, { claims: [] });
     const r = await s.scan({ score: true, verify: true, prove: true });
@@ -182,7 +203,7 @@ describe('scour scan --verify', () => {
 it('reports what was hit, missed, and wrong, and what it cost', () => {
   const lead = (n: number, claim: string, passes: number[], more: object) => ({ id: `L${n}`, claim, where: `src/x.ts:${n}`, body: 'body', severity: 'low', file: 'src/x.ts', line: n, passes, claims: [claim], why: `why ${n}`, ...more });
   const text = scanReport({
-    area: 'src', model: 'm', commit: 'c'.repeat(40), files: ['src/x.ts'], bundles: [{}], passes: 3, seconds: 600, outputTokens: 24000, tokensPerSecond: 40, dropped: [], failures: [],
+    area: 'src', model: 'm', commit: 'c'.repeat(40), files: ['src/x.ts'], bundles: [{}], passes: 3, seconds: 600, outputTokens: 24000, tokensPerSecond: 40, dropped: [], failures: [], prompts: [],
     costUsd: 1.5, errors: [],
     score: {
       ledger: 'src@cccccccccc', keyIds: ['D1', 'D2'], keyTotal: 2, keyHit: ['D1'], confirmedHit: ['D1', 'D3'], dismissedHit: ['D4'], unresolvedHit: [], duplicateHit: [], unmatched: [],

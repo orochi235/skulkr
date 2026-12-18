@@ -12,6 +12,8 @@ describe('checkedFindings', () => {
     ['**`src/a.ts:12`** (`f`)', 'src/a.ts', 12],
     ['`src/a.ts` line 12', 'src/a.ts', 12],
     ['src/a.ts#L12', 'src/a.ts', 12],
+    ['src/a.ts, line 12', 'src/a.ts', 12],
+    ['`src/a.ts`, lines 12-20', 'src/a.ts', 12],
     ['deep/b.ts:40', 'src/deep/b.ts', 40],
   ])('keeps a finding at %s', (where, file, line) => {
     const { kept, dropped } = check(where);

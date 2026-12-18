@@ -81,5 +81,6 @@ export const scanReport = (r) => [
   '',
   ...(r.leads.length ? r.leads.flatMap((l) => leadLines(r, l)) : ['No leads.', '']),
   ...(r.dropped.length ? ['## Dropped', '', ...r.dropped.map((d) => `- pass ${d.pass}, bundle ${d.bundle}: ${d.claim} (${d.where}): ${d.why}`), ''] : []),
+  ...(r.prompts.length ? ['## Prompts', '', ...r.prompts.map((p) => `- pass ${p.pass}, bundle ${p.bundle}: ${p.read} tokens read, ${p.estimated} estimated`), ''] : []),
   ...(r.failures.length ? ['## Failed', '', ...r.failures.map((f) => `- pass ${f.pass}, bundle ${f.bundle}: ${f.kind}: ${f.message}`), ''] : []),
 ].join('\n');

@@ -11,11 +11,11 @@ const finding = (claim: string, where = 'src/x.ts:1') => `## ${claim}\n- where: 
 const done = (...claims: string[]) => reply(`${claims.map((c) => finding(c)).join('')}<!-- done: ${claims.length} findings -->`, { prompt: 2000 });
 
 /** A project, and a server offering `m` that answers its nth completion (from 1) with `answer`. */
-const scanning = async (answer: (n: number, res: ServerResponse, prompt: string) => void, settings: object = {}) => {
+const scanning = async (answer: (n: number, res: ServerResponse, prompt: string) => void, settings: object = {}, context?: number) => {
   const { root, cfg, git } = project();
   let n = 0;
   const { lm, server } = await serve((res, body, req) => {
-    if (req.url === '/v1/models') res.end(JSON.stringify({ data: [{ id: 'm' }] }));
+    if (req.method === 'GET') res.end(JSON.stringify({ data: [{ id: 'm', loaded_context_length: context }] }));
     else answer(++n, res, body.messages[0].content);
   });
   const runner = fakeRunner([]);
@@ -44,6 +44,8 @@ describe('scourScan', () => {
     expect(s.runner.tasks).toEqual([]);
     expect(existsSync(join(s.cfg.state, 'scour'))).toBe(false);
     expect(s.git('status', '--porcelain')).toBe('');
+    expect(r.prompts).toEqual([1, 2, 3].map((pass) => ({ bundle: 1, pass, read: 2000, estimated: expect.any(Number) })));
+    expect(readFileSync(join(r.dir, 'report.md'), 'utf8')).toMatch(/## Prompts\n\n- pass 1, bundle 1: 2000 tokens read, \d+ estimated\n/);
     expect(s.said).toContainEqual(expect.stringMatching(/^scan src: pass 2\/3, bundle 1\/1: 2 findings, 0 dropped, [\d.]+ min, \d+ tokens\/s/));
   });
 
@@ -91,6 +93,14 @@ describe('scourScan', () => {
     const off = await scanning((_n, res) => res.end(done()));
     await new Promise((closed) => off.server.close(closed));
     await expect(off.scan()).rejects.toMatchObject({ kind: 'down' });
+  });
+
+  it("sends no bundle estimated over the loaded model's context", async () => {
+    const s = await scanning((_n, res) => res.end(done('x')), {}, 100);
+    await expect(s.scan()).rejects.toThrow(/context of 100 tokens/);
+    expect(s.asked()).toBe(0);
+    const { failures } = JSON.parse(readFileSync(join(resultsOf(s.cfg)[0], 'leads.json'), 'utf8'));
+    expect(failures.map((f: any) => [f.pass, f.kind])).toEqual([[1, 'context'], [2, 'context'], [3, 'context']]);
   });
 
   it('succeeds with no leads when nothing is found', async () => {

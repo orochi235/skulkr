@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { complete, listModels, requireModel } from './lmstudio.mjs';
+import { complete, contextOf, listModels, requireModel } from './lmstudio.mjs';
 import { delta, event, models, reply, serve, usage } from './lmstudioTestKit.ts';
 
 describe('complete', () => {
@@ -59,6 +59,11 @@ describe('complete', () => {
     await expect(complete(cut.lm, 'x'.repeat(600))).rejects.toMatchObject({ kind: 'context', message: expect.stringMatching(/cut/) });
   });
 
+  it('refuses a reply with no token count, since nothing shows the prompt was read whole', async () => {
+    const { lm } = await serve((res) => res.end(delta({ content: '<!-- done: 0 findings -->' }) + delta({}, 'stop')));
+    await expect(complete(lm, 'hi')).rejects.toMatchObject({ kind: 'context', message: expect.stringMatching(/no token count/) });
+  });
+
   it('refuses a stream that is not JSON', async () => {
     const { lm } = await serve((res) => res.end('data: {"choices\n\n'));
     await expect(complete(lm, 'hi')).rejects.toMatchObject({ kind: 'http' });
@@ -77,6 +82,21 @@ describe('complete', () => {
     await expect(complete(dropped.lm, 'hi')).rejects.toMatchObject({ kind: 'down' });
     const ended = await serve((res) => res.end(delta({ content: 'x' })));
     await expect(complete(ended.lm, 'hi')).rejects.toMatchObject({ kind: 'down' });
+  });
+});
+
+describe('contextOf', () => {
+  it("reads the loaded model's context length beside the OpenAI API, and null when the server does not say", async () => {
+    const asked: (string | undefined)[] = [];
+    const says = async (status: number, body: unknown) => {
+      const { lm } = await serve((res, _body, req) => { asked.push(req.url); res.statusCode = status; res.end(typeof body === 'string' ? body : JSON.stringify(body)); });
+      return contextOf(lm);
+    };
+    expect(await says(200, { data: [{ id: 'n', loaded_context_length: 1 }, { id: 'm', loaded_context_length: 8192 }] })).toBe(8192);
+    expect(asked).toEqual(['/api/v0/models']);
+    expect(await says(200, { data: [{ id: 'm', max_context_length: 262144 }] })).toBe(null);
+    expect(await says(200, 'not JSON')).toBe(null);
+    expect(await says(404, {})).toBe(null);
   });
 });
 

@@ -4,7 +4,7 @@
  * unresolved tried with tests. Every job's files go under the scan's own directory, so no ledger can be written.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { preloadedFiles } from './area.mjs';
 import { scoreOf } from './answerKey.mjs';
 import { addWorktree, gitIn, removeWorktree } from './batch.mjs';
@@ -35,7 +35,7 @@ export const requireJudges = (cfg, args) => {
 export const scoreLeads = async (ctx, area, candidate, leads) => {
   const { ledger } = candidate;
   const match = leads.length
-    ? (await matchReport(ctx, area, 'score', ledger, { findings: leads.map(({ claim, where }) => ({ claim, where })) })).match
+    ? (await matchReport(ctx, area, `score-${basename(ctx.cfg.state)}`, ledger, { findings: leads.map(({ claim, where }) => ({ claim, where })) })).match
     : { sightings: [], new: [] };
   const matchOfLead = new Map(leads.map((l, i) => {
     const ids = [...new Set(match.sightings.filter((s) => s.finding === i).map((s) => s.defect))];
@@ -77,7 +77,7 @@ const judge = async (ctx, area, leads, { cfg, step, role, kind, budget, shell, b
   writeFileSync(join(inDir, 'files.txt'), `${area.files.join('\n')}\n`);
   const to = join(occasionJobsOf(cfg, area.id, step), 'job');
   const run = await dispatch({ ...ctx, cfg, budget }, area, role, {
-    kind, shell, to, task: `${cfg.name}-scan-${area.id}-${step}`, logPath: join(to, '..', `${step}.log`),
+    kind, shell, to, task: `${cfg.name}-scan-${area.id}-${basename(cfg.state)}-${step}`, logPath: join(to, '..', `${step}.log`),
     about: `${step === 'verify' ? 'Tries to disprove' : 'Writes tests for'} ${leads.length} claimed defects in area ${area.id}, from a local model's scan.`, ...spec,
   });
   const stopped = stoppedBeforeModel(to);
@@ -121,10 +121,11 @@ export const judgeLeads = async (cfg, runner, root, { area, commit, leads, candi
   const drop = () => { if (frozen) removeWorktree(root, frozen); };
   const off = onStopSignal(drop);
   try {
-    // One job at a time, in slots of the scan's own.
+    // One job at a time, in slots of the scan's own. The worktree and tasks carry its directory's name, so two scans
+    // of an area can judge at once.
     mkdirSync(dir, { recursive: true });
     writeFileSync(join(dir, 'limits.json'), `${JSON.stringify({ review: 1, agents: 1 })}\n`);
-    frozen = addWorktree(root, `${cfg.naming.prefix}-scan-${area.id}`, commit);
+    frozen = addWorktree(root, `${cfg.naming.prefix}-scan-${area.id}-${basename(dir)}`, commit);
     const ctx = createSaturateContext({ cfg: { ...cfg, state: dir }, runner, frozen, base: commit, commit, area: area.id, say });
     const note = ctx.usage;
     ctx.usage = (record) => {

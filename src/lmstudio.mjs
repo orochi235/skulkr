@@ -105,6 +105,20 @@ export const requireModel = async (lm) => {
   throw new LmStudioError('model', lm.model ? `LM Studio at ${lm.baseUrl} has no model ${lm.model}; ${list}` : `no model set: set lmstudio.model in the config, or SKULKR_MODEL. At ${lm.baseUrl}, ${list}`);
 };
 
+/**
+ * The context, in tokens, `lm.model` is loaded with, or null when the server does not say: it is in LM Studio's own
+ * listing, beside the OpenAI one, and not every version gives it.
+ */
+export const contextOf = async (lm) => {
+  let text = '';
+  try {
+    await request({ ...lm, baseUrl: new URL(lm.baseUrl).origin }, '/api/v0/models', { timeoutMin: Math.min(lm.timeoutMin, LIST_TIMEOUT_MIN), onText: (t) => { text += t; } });
+    return JSON.parse(text).data.find((m) => m.id === lm.model)?.loaded_context_length ?? null;
+  } catch {
+    return null;
+  }
+};
+
 /** A reply without the model's thinking, which some templates open before the reply starts, and a cut one never closes. */
 const withoutThinking = (text) => {
   const rest = text.replace(/<think>[\s\S]*?(?:<\/think>|$)/g, '');
@@ -121,7 +135,8 @@ const eventIn = (data) => {
   }
 };
 
-/** `prompt` answered by `lm.model`: `{ text, promptTokens, outputTokens, seconds }`, the counts null when the server gives none. */
+/** `prompt` answered by `lm.model`: `{ text, promptTokens, outputTokens, seconds }`. A reply with no token count is
+ *  refused, since only the count shows the server read the whole prompt. */
 export const complete = async (lm, prompt) => {
   const started = Date.now();
   let text = '';
@@ -148,8 +163,9 @@ export const complete = async (lm, prompt) => {
   });
   if (!finish) throw new LmStudioError('down', `LM Studio at ${lm.baseUrl} ended its reply unfinished`);
   if (finish === 'length') throw new LmStudioError('context', 'the reply ran out of context before it finished; load the model with a longer context, or lower lmstudio.bundleTokens');
-  if (usage && usage.prompt_tokens < prompt.length / LEAST_TOKENS_PER_CHARS) {
+  if (!usage) throw new LmStudioError('context', 'the reply came with no token count, so nothing shows the server read the whole prompt');
+  if (usage.prompt_tokens < prompt.length / LEAST_TOKENS_PER_CHARS) {
     throw new LmStudioError('context', `the prompt was cut: the server read ${usage.prompt_tokens} tokens of ${prompt.length} characters; load the model with a longer context, or lower lmstudio.bundleTokens`);
   }
-  return { text: withoutThinking(text), promptTokens: usage?.prompt_tokens ?? null, outputTokens: usage?.completion_tokens ?? null, seconds: (Date.now() - started) / 1000 };
+  return { text: withoutThinking(text), promptTokens: usage.prompt_tokens, outputTokens: usage.completion_tokens, seconds: (Date.now() - started) / 1000 };
 };

@@ -741,7 +741,10 @@ scan never writes a ledger, so no estimate, price, queue, or stop rule sees it.
   and the project's reviewer rules. The model gets no tools. A reply short of its closing line is asked for once more.
 - **Failures** (`src/lmstudio.mjs`): a server that is off, or does not offer the model, ends the scan before anything is
   sent. A timeout, a dropped connection, or a context overflow fails that one pass, and the report counts it. LM Studio
-  may cut a long prompt without an error, so a prompt it counts as far fewer tokens than its length allows is an overflow too.
+  may cut a long prompt without an error, so three more count as overflows: a bundle estimated over the context the model
+  is loaded with, where LM Studio's own listing (`/api/v0/models`) gives it, which is not sent; a prompt the server counts
+  as far fewer tokens than its length allows; and a reply with no token count. A smaller cut can still pass, so the report
+  lists the tokens read beside the estimate for each pass.
 - **Leads** (`src/scanLeads.mjs`): a finding that cites no file of the area, or a line the file lacks, is dropped and
   counted. Findings of different passes within ten lines of each other, whose claims share 0.4 of the shorter one's
   words, are one lead, which keeps the passes that found it.
