@@ -2,6 +2,12 @@
 
 Open work on skulkr. Each entry says when it closes.
 
+- [ ] (P1) A "resolve questions" UI on the dashboard (Mike, 2026-12-18): a modal "listing active questions in various
+  states" that "lets you answer them inline or outsource them to an agent". The questions are the defects whose served
+  state is `question` (`src/defectState.mjs`), counted in the Scour page's header today with nothing to open; an inline
+  answer records what `skulkr scour rule` does (`src/scourRulings.mjs`). To settle with him: which states it lists
+  (waiting, out with an agent, answered), and whether an agent's answer is recorded as the ruling or proposed for him to
+  accept. Closes when a question can be answered, or handed to an agent, from the page.
 - [ ] (P1) Compile the patterns that show up in the defects found, and use them to tailor what reviewers look for, at the
   start of a project's pipeline or during it (Mike, 2026-12-18: "we want to start compiling a list of patterns that show
   up and start using them to tailor a list of things to look for, either at the beginning of a pipeline for a project or
