@@ -23,12 +23,12 @@ export function RunClock({ word, tip, reading, onClick }: { word: string; tip?: 
 
 /**
  * One card in the Scour page's top row, the frame every kind of run is drawn in so they stay alike: a header of its pill
- * (what it does, in that kind's color), its title (a button with `onTitle`), `marks` (pass pills, a stage), muted `facts`,
- * the clock pushed to the corner, `about`, and `below` (lines of their own under the title); then its figures in a box
+ * (what it does, in that kind's color), its title (a button with `onTitle`), `marks` (a stage, a pause), muted `facts`,
+ * the clock pushed to the corner with `step` (the pass or batch under way) at its left, `about`, and `below` (lines of their own under the title); then its figures in a box
  * with `chart` beside them, its job lines, its `pulse` (when it last moved), and the newest of its log.
  */
-export function RunCard({ label, pill, title, onTitle, marks, facts, clock, about, below, stats, chart, jobs, pulse, log, children, host }: {
-  label?: string; pill: string; title: ReactNode; onTitle?: () => void; marks?: ReactNode; facts?: ReactNode; clock: ReactNode; about?: ReactNode;
+export function RunCard({ label, pill, title, onTitle, marks, facts, step, clock, about, below, stats, chart, jobs, pulse, log, children, host }: {
+  label?: string; pill: string; title: ReactNode; onTitle?: () => void; marks?: ReactNode; facts?: ReactNode; step?: ReactNode; clock: ReactNode; about?: ReactNode;
   below?: ReactNode; stats?: { label: string; stats: readonly Stat[] } | null; chart?: ReactNode; jobs?: ReactNode; pulse?: ReactNode; log?: readonly string[];
   /** Drawn last, over the card: a callout. */
   children?: ReactNode;
@@ -43,7 +43,7 @@ export function RunCard({ label, pill, title, onTitle, marks, facts, clock, abou
           : <span className={s.title}>{title}</span>}
         {marks}
         {facts && <span className={s.facts}>{facts}</span>}
-        {clock}
+        <span className={s.end}>{step}{clock}</span>
         {about && <span>{about}</span>}
         {below}
       </header>

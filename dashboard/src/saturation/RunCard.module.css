@@ -36,10 +36,18 @@
   white-space: pre;
 }
 
-/* The clock, pushed to the row's end before the about button, so its ticking moves only its own left edge. Its time is
-   the title's size; its word stays small. */
-.clock {
+/* The step under way and the clock, pushed to the row's end before the about button. */
+.end {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: var(--wzl-space-1) var(--wzl-space-3);
   margin-inline-start: auto;
+}
+
+/* The clock: its time is the title's size, its word small. */
+.clock {
   composes: numeric from '@weasel-js/theme/numeric.module.css';
   color: var(--wzl-fg-muted);
   white-space: nowrap;
