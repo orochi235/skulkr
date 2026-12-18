@@ -81,7 +81,8 @@ React). `npm run typecheck` checks against the linked checkout's types while a l
 ## The demo
 
 `npm run snapshot -- <tenant>` writes what the page reads for one registered tenant as static files in `demo/`
-(home paths as `~`), and `npm run build:demo` builds a page that reads them, for `/skulkr/`.
+(home paths as `~`), and `npm run build:demo` builds a page that reads them, for `/skulkr/`. The snapshot holds the audit
+map alone, so the demo shows the Audits page whatever the hash names.
 `.github/workflows/pages.yml` builds and deploys it on every push to `main` that touches `dashboard/`, to
 michaelbaker.tech/skulkr/. The committed snapshot is weasel's, mid-round 65 (2026-11-21); refreshing it is the
 snapshot command and a commit.
