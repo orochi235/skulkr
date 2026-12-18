@@ -33,8 +33,8 @@ told its ruling (docs/scour.md "Dismissed and found again"). On windease that pu
 gates and moved the going rate from $0.0903 to $0.0913.
 
 - **Next:** once delves started after 13:45 EST have run, count their repeats: the TODO entry "Check that reviewers told
-  of dismissed defects repeat them less" says how it closes. Their prompts should hold "Ruled not a defect"; none had run
-  by the handoff, so that is proven on a real ledger but not in a live delve.
+  of dismissed defects repeat them less" says how it closes. Their prompts hold "Ruled not a defect": seen in
+  windease's live `react.container` delve, started 14:41 EST.
 
 ## A list of defect patterns (2026-12-18): offered, not answered
 

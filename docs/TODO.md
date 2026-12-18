@@ -121,8 +121,7 @@ confirm both sites before fixing. Each closes when one definition serves every s
   when the test pins the new name and passes.
 - [ ] (P2) Run `skulkr scour carry --closed --tenant blits` again once `core.mix.debug.tap` is free: the rerun of
   2026-12-07 ~12:30 carried weasel's five held receivers and the rest of blits', and skipped that one, held by a
-  running scour. Closes when a run for each tenant moves nothing and skips nothing, and the backups beside each tenant's `scour/`
-  (`scour.bak-2026-12-07-carry-closed`) are deleted.
+  running scour. Closes when a run for each tenant moves nothing and skips nothing.
 - [ ] (P1) The dashboard's vite dev server stops seeing file edits: after an edit, `/src/...` keeps serving the old
   module until a restart (`emilia restart skulkr/dashboard`), while `?t=<now>` serves the new one (seen 2026-12-08,
   twice, on `FixList`/`queueCut` and `LedgerList`). An open page then fails on a missing export. Suspect the alpo
@@ -539,8 +538,8 @@ confirm both sites before fixing. Each closes when one definition serves every s
 - [ ] (P2) Scour renames stop on name clashes: weasel's `diagram-formats_1`, `gestures_1`, `labkit.loupe_2`, and
   `plot.part1_1`, and blits's `core.deep`. Each needs a new name or `--clear`, Mike's call. `scour rename` lists them, and
   the areas whose names drifted off their files.
-- [ ] (P3) Delete the old ledger backups once Mike agrees: `scour.bak-2026-12-07-carry-closed` (weasel 2.0 GB, blits 47 MB),
-  each tenant's `scour-ledgers.bak-2026-12-14.tgz`, and `bumps.json.before-*` in the state directories.
+- [ ] (P3) Delete the small ledger backups left once Mike agrees: each tenant's `scour-ledgers.bak-2026-12-14.tgz` (5 MB
+  in all), and `bumps.json.before-*` in the state directories.
 - [ ] (P3) The dashboard has no Pause button for `skulkr scour pause` (2026-12-13).
 - [ ] (P3) `DelveList` has no test for its locked rows, drawn last and kept out of the cut, drag and selection (e66f586).
 - [ ] (P2) Ask Mike whether to change the stop rule (measured 2026-12-17, recommended, not ruled): switch off the next-new
