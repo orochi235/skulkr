@@ -10,6 +10,31 @@ On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. **First, from `~/sr
 Commit each verified change on `main` without asking (Mike, 2026-11-27). Other sessions (skulkr-ba, skulkr-af) work
 in this checkout: stage by file, never a directory.
 
+## Reading the defect data (2026-12-17): fixer change merged, Claude and Codex compared
+
+Mike, word for word (2026-12-17): "are there any more architectural findings that we can glean from the defect data in
+the three projects we've run against?", "file these in their respective project todos and flag them as scour
+optimizations", then "assume those have all been handled. are there other patterns or leads we can find in all that bug
+data?", and "ok" to each of: drafting the fixer change, merging it, and running the Claude test.
+
+- **Structural findings:** filed under "Scour optimizations from the defect read of 2026-12-17", tagged `[scour]`, in
+  weasel (6838d1f4cc), blits (4e364534a), and windease (dd347195). Another session ("Scour optimization todos") is
+  building blits's, the `Setting` entry first.
+- **Fixes cover the case, not the rule:** about 10% of windease's findings recur from a fixed one. e5e8c47 and 2e7b3b7,
+  on `main`, hand a fixer the fixed defects before a recurring one, and the rule section to guided sessions too.
+  The number it moves: the share of new windease defects whose ledger entry has `recurs`. Read it again after some fix
+  runs under the new brief.
+- **Mike, 2026-12-17:** "i wouldn't consider any area to be \"finished\"; anything that happens to land on those criteria
+  probably did so by accident and would fall back off of it given another pass". The passes agree: 145 of 214 areas
+  first under the 20% next-new gate went back over it within three more passes, and passes under it found no fewer new
+  defects than those over it (`scour ls --json`, each ledger's `passes`). Offered, not answered: replay past passes to
+  compare the stop gates with picking each pass by expected new defects per dollar, free.
+- **Claude against Codex**, same code, eight passes each (windease snapshot and throttle, blits core.fling and
+  core.lanes.lane): Claude found 17 new defects for $16.58, Codex 12 for $3.36, 3 of them shared. Three areas stopped on
+  their dollar caps before three passes. A Claude pass cost $2.07 on average, against the $0.76 weasel's old passes
+  suggested; why was not looked into. The finds are unverified, and in the ledgers. Recommended, not ruled: keep Codex
+  as the default, and no regular Claude passes.
+
 ## Dashboard asks of 2026-12-17: done
 
 t-1146, t-1145 and t-1155 settled: the ledger summary's titled boxes are weasel's notch frame (`NotchBox.tsx`, e4af003;
