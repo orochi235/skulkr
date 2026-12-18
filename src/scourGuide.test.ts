@@ -65,6 +65,21 @@ describe('skulkr scour drive', () => {
     expect(liveScourOf(cfg, 'src')!.jobs[0].line).toBe('skulkr: says: taking up D1');
   });
 
+  it('commits explicit paths with batch trailers and leaves unrelated staged files alone', async () => {
+    const { git, guide } = guidable();
+    const { r } = await guide('src', '--defects', 'D1');
+    const tree = r.guide.tree;
+    writeFileSync(join(tree, 'src', 'fixed.ts'), 'export const fixed = true;\n');
+    writeFileSync(join(tree, 'src', 'other.ts'), 'export const other = true;\n');
+    execFileSync('git', ['add', 'src/other.ts'], { cwd: tree });
+    await expect(guide('commit', 'src', '--defects', 'D2', '--message', 'Fix one', 'src/fixed.ts')).rejects.toThrow('D2 is not in');
+    await expect(guide('commit', 'src', '--defects', 'D1', '--message', 'Fix one', 'src')).rejects.toThrow('individual file');
+    await guide('commit', 'src', '--defects', 'D1', '--message', 'Fix one', 'src/fixed.ts');
+    expect(git('log', '-1', '--format=%B', r.guide.branch)).toBe('Fix one\n\nDefect: src D1');
+    expect(git('show', '--format=', '--name-only', r.guide.branch)).toBe('src/fixed.ts');
+    expect(execFileSync('git', ['diff', '--cached', '--name-only'], { cwd: tree, encoding: 'utf8' }).trim()).toBe('src/other.ts');
+  });
+
   it("readies the worktree it makes with the config's `setup.worktree`, on opening and on taking the run back up", async () => {
     const { cfg, guide } = guidable();
     cfg.setup.worktree = 'echo ready >> readied';
