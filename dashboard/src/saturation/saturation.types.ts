@@ -74,6 +74,9 @@ export interface SaturationLedger {
   readonly sources: Readonly<Record<string, number>>;
   readonly costUsd: number;
   readonly distinct: number;
+  /** Every defect its area's ledgers have held, the ones set aside too, each once (`lifetimesIn`); none on a set-aside
+   *  ledger, or from an older service. */
+  readonly lifetime?: number;
   /** Chao2's estimate of the defects the area holds, null under two occasions; `unseen` is it less `distinct`. */
   readonly total: number | null;
   readonly unseen: number | null;
@@ -163,9 +166,8 @@ export interface HeroCounts {
 }
 
 /** Every ledger's defects, each counted once however many ledgers a split or carry copied it into (`defectTotalsOf`,
- *  `src/scourTotals.mjs`): all ever `found`, and those that stand `closed`. */
+ *  `src/scourTotals.mjs`): those that stand `closed`. */
 export interface DefectTotals {
-  readonly found: number;
   readonly closed: number;
 }
 

@@ -509,9 +509,10 @@ per ejection, unpruned: a few hundred bytes each). `scour ls --json`'s `ejected`
 are still open, and the Scour page counts them in the header (the eject mark, red) and marks each in its ledger's
 defects table, the failure that ejected it on hover.
 
-`scour ls --json`'s `totals` is `{ found, closed }` over every ledger, each defect counted once (`src/scourTotals.mjs`):
-a split or a carry copies a defect into its receiver while the donor keeps it. The page's header shows `found` as the
-defects found over the project's lifetime, and takes its closed count from there too.
+`scour ls --json`'s `totals.closed` is the closed defects over every ledger, and each area's own ledger's `lifetime` every
+defect its ledgers have held, the set-aside ones too, each counted once (`src/scourTotals.mjs`): a split or a carry
+copies a defect into its receiver while the donor keeps it. The page's header takes its closed count from the first, and
+a live run's card shows the second in its title bar.
 
 ### Pruning
 

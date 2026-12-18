@@ -28,14 +28,14 @@ export interface HeaderStat {
 }
 
 /** The icon each counted thing wears, in the header and over a queue's column of it. */
-export const STAT_GLYPH = { lifetime: 'ui:loupe', scoured: 'ui:cube', open: 'ui:warning', unlanded: 'ui:workBranch', fixing: 'ui:busy', closed: 'ui:check', questions: 'ui:unknown' } as const satisfies Record<string, Parameters<typeof icon>[0]>;
+export const STAT_GLYPH = { scoured: 'ui:cube', open: 'ui:warning', unlanded: 'ui:workBranch', fixing: 'ui:busy', closed: 'ui:check', questions: 'ui:unknown' } as const satisfies Record<string, Parameters<typeof icon>[0]>;
 
 const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
 
 /** The header's counts over each area's own ledger: one set aside by a split, carry or fresh delve has its defects in
- *  its successor already, so counting it too would count them twice. `totals`, the service's, says how many defects were
- *  ever found (`lifetime`) and how many are closed, each once; with none (an older service) "closed" is the ledgers' sum,
- *  which counts a carried defect in each area holding it, and there is no lifetime. */
+ *  its successor already, so counting it too would count them twice. `totals`, the service's, says how many are closed,
+ *  each once; with none (an older service) "closed" is the ledgers' sum, which counts a carried defect in each area
+ *  holding it. */
 export const headerTotalsOf = (ledgers: readonly Pick<ListedLedger, 'id' | 'area' | 'counts'>[], totals: DefectTotals | null = null) => {
   const own = ledgers.filter((l) => l.id === l.area);
   return {
@@ -43,15 +43,14 @@ export const headerTotalsOf = (ledgers: readonly Pick<ListedLedger, 'id' | 'area
     open: own.reduce((n, l) => n + l.counts.open, 0),
     unlanded: own.reduce((n, l) => n + l.counts.unlanded, 0),
     closed: totals?.closed ?? own.reduce((n, l) => n + l.counts.closed, 0),
-    lifetime: totals?.found ?? null,
     // A listing from before the count's field reads none.
     questions: own.reduce((n, l) => n + (l.counts.questions ?? 0), 0),
   };
 };
 
 /** The header's stats, each shown only where it has something to say. */
-export function headerStatsOf({ scoured, open, unlanded, closed, questions, spots, ejected = 0, lifetime = null, going }: {
-  scoured: number; open: number; unlanded: number; closed: number; questions: number; spots: number; ejected?: number; lifetime?: number | null; going: string | null;
+export function headerStatsOf({ scoured, open, unlanded, closed, questions, spots, ejected = 0, going }: {
+  scoured: number; open: number; unlanded: number; closed: number; questions: number; spots: number; ejected?: number; going: string | null;
 }): HeaderStat[] {
   const stats: (HeaderStat | false)[] = [
     { key: 'open', glyph: STAT_GLYPH.open, value: open.toLocaleString(), label: plural(open, 'defect open', 'defects open'), tone: 'found' },
@@ -63,8 +62,6 @@ export function headerStatsOf({ scoured, open, unlanded, closed, questions, spot
     spots > 0 && { key: 'spots', glyph: 'spot', value: spots.toLocaleString(), label: plural(spots, 'spot fix open', 'spot fixes open'), tone: 'spot' },
     ejected > 0 && { key: 'ejected', glyph: 'eject', value: ejected.toLocaleString(), label: plural(ejected, 'fix ejected', 'fixes ejected'), tone: 'ejected',
       why: "Open defects whose fix a landing reverted because its gate's failures were laid at it; each goes back to be fixed alone" },
-    lifetime !== null && { key: 'lifetime', glyph: STAT_GLYPH.lifetime, value: lifetime.toLocaleString(), label: `${plural(lifetime, 'defect', 'defects')} found, lifetime`,
-      why: 'Every defect ever found here, open or closed, each counted once; those later ruled not a defect are included' },
     { key: 'scoured', glyph: STAT_GLYPH.scoured, value: scoured.toLocaleString(), label: plural(scoured, 'area scoured', 'areas scoured'),
       why: 'Areas with a ledger of their own, not counting the earlier ledgers set aside when an area was delved again or split' },
     going !== null && { key: 'going', glyph: 'ui:curveGaussian', value: going, label: 'avg', why: 'The average a delve now pays to find a defect; the limit is a multiple of it.' },
