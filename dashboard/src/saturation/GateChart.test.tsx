@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
-import { fixMarksOf, GateChart, gatesOf, short } from './GateChart';
+import { axisTopOf, fixMarksOf, GateChart, gatesOf, short, ticksTo } from './GateChart';
 import type { SaturationLedger, SaturationPass } from './saturation.types';
 
 const pass = (n: number, f: Partial<SaturationPass>): SaturationPass => ({
@@ -22,6 +22,27 @@ describe('gatesOf', () => {
     const gates = gatesOf(ledger(null, [p]));
     expect(gates[0]!.tip).toBe('Unseen defects, over 1');
     expect(gates.map((g) => g.ratioOf(p) && Number(g.ratioOf(p)!.toFixed(6)))).toEqual([3, null, null, null, 5]);
+  });
+});
+
+describe('the y axis', () => {
+  it('tops out at 16 times the threshold, or past the highest figure drawn', () => {
+    expect(axisTopOf([])).toBe(4);
+    expect(axisTopOf([0, 0.1, 16])).toBe(4);
+    expect(axisTopOf([3, 27.8])).toBe(5);
+    expect(axisTopOf([393])).toBe(9);
+  });
+
+  it('ticks every fourfold up to its top, sparser on a tall one', () => {
+    expect(ticksTo(4).map((t) => t.text)).toEqual(['¼', '1', '4', '16']);
+    expect(ticksTo(7).map((t) => t.text)).toEqual(['¼', '1', '4', '16', '64']);
+    expect(ticksTo(12).map((t) => t.text)).toEqual(['¼', '1', '16', '256', '4096']);
+  });
+
+  it('keeps apart two passes both far past 16 times the threshold', () => {
+    const { container } = render(<GateChart ledger={ledger(800, [pass(2, { unseenPerKloc: 200 }), pass(3, { unseenPerKloc: 40 })])} />);
+    const [from, to] = container.querySelector('polyline')!.getAttribute('points')!.split(' ').map((q) => Number(q.split(',')[1]));
+    expect(from).toBeLessThan(to!);
   });
 });
 
@@ -92,7 +113,7 @@ describe('GateChart', () => {
     expect(ticks()).toEqual(['¼', '1', '4', '16']);
     const hits = container.querySelectorAll('g > polyline:last-child');
     fireEvent.pointerEnter(hits[1]!);
-    expect(ticks()).toEqual(['5%', '20%', '80%', '320%']);
+    expect(ticks()).toEqual(['5%', '20%', '80%', '']);
     fireEvent.pointerLeave(hits[1]!);
     fireEvent.pointerDown(hits[2]!);
     expect(ticks()).toEqual(['$8', '$2', '$.5', '$.13']);

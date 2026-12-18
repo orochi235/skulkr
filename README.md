@@ -762,6 +762,8 @@ over it.
 **Found share.** The share of the defects an area is estimated to hold (`S / total`, Chao2's or Chapman's as above)
 that its passes have already found. It is a gate under `saturate.stopFoundShare` (0.9), shipped switched off (Mike,
 2026-12-11); the Stop gates chart draws it as the unfound share over its allowance, so it crosses 1 where the gate trips.
+That chart's axis tops out at 16 times a gate's threshold, or past the highest figure drawn (Mike, 2026-12-18): unseen
+defects per kloc start out hundreds of times theirs.
 It is not the map's "saturation" color, which places the next defect's price between the going rate and the limit.
 
 **Stop gates.** Each gate (`unseen`, `new`, `price`, `yield`, `found`, and the spot fix pause `seen`) can be switched off, and

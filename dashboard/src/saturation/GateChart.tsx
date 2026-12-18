@@ -16,7 +16,8 @@ export interface Gate {
   readonly ratioOf: (p: SaturationPass) => number | null;
   /** Its figure at a pass as the callout reads it, and the threshold it is drawn against. */
   readonly figureOf: (p: SaturationPass) => string;
-  /** The figure a ratio on the axis stands for, short, for the y ticks while this gate's line is pointed at. */
+  /** The figure a ratio on the axis stands for, short, for the y ticks while this gate's line is pointed at; empty for
+   *  a share past 100%. */
   readonly tickOf: (ratio: number) => string;
   readonly stop: string;
   /** Switched off for the tenant (`skulkr scour gates`): drawn, dotted, though it stops nothing. */
@@ -68,7 +69,7 @@ const gatesOn = (l: SaturationLedger, stops: SaturationLedger['stops'], yieldAt:
   ];
   if (stops?.nextNew != null) {
     gates.push({ off: false, key: 'nextNew', label: 'new', tip: `Next new, over ${stops.nextNew}`, className: s.nextNew!, ratioOf: (p) => ratio(p.nextNew, stops.nextNew),
-      figureOf: (p) => percent(p.nextNew), stop: `under ${percent(stops.nextNew, 0)}`, tickOf: (r) => `${short(r * stops.nextNew! * 100)}%` });
+      figureOf: (p) => percent(p.nextNew), stop: `under ${percent(stops.nextNew, 0)}`, tickOf: (r) => (r * stops.nextNew! > 1 ? '' : `${short(r * stops.nextNew! * 100)}%`) });
   }
   gates.push({ off: false, key: 'price', label: 'price', tip: 'The per-defect limit over the next defect\'s price', className: s.price!,
     ratioOf: (p) => (p.nextUsd ? l.limit.usd / p.nextUsd : null), figureOf: (p) => usdOrDash(p.nextUsd), stop: `over ${usd(l.limit.usd)}`,
@@ -80,7 +81,7 @@ const gatesOn = (l: SaturationLedger, stops: SaturationLedger['stops'], yieldAt:
   gates.push({ off: false, key: 'found', label: 'found', tip: `Found share, under ${percent(foundAt, 0)}`, className: s.found!,
     ratioOf: (p) => { const f = foundShareOf(p); return f === null ? null : Math.max(1 - f, 1e-6) / (1 - foundAt); },
     figureOf: (p) => percent(foundShareOf(p)), stop: `${percent(foundAt, 0)} or more`,
-    tickOf: (r) => `${short(Math.max(0, 1 - r * (1 - foundAt)) * 100)}%` });
+    tickOf: (r) => (r * (1 - foundAt) > 1 ? '' : `${short((1 - r * (1 - foundAt)) * 100)}%`) });
   return gates;
 };
 
@@ -92,10 +93,22 @@ const PAD_L = 26;
 const PAD_B = 14;
 /** Room over the top gridline, so its tick and a line at the axis's top are not cut. */
 const PAD_T = 6;
-/** The y axis, log₂ of the ratio: a quarter of the way to stopping at the bottom, 16 times past it at the top. */
+/** The y axis, log₂ of the ratio: a quarter of the way to stopping at the bottom, and at least 16 times past it at the
+ *  top, or as far as the highest figure drawn (`axisTopOf`). */
 const LO = -2;
-const HI = 4;
-const TICKS = [{ at: -2, text: '¼' }, { at: 0, text: '1' }, { at: 2, text: '4' }, { at: 4, text: '16' }];
+const LEAST_HI = 4;
+
+/** The axis's top for `ratios`, a whole power of two over the highest: unseen defects per kloc start out hundreds of
+ *  times their threshold, and would lie flat along a fixed top. */
+export const axisTopOf = (ratios: readonly number[]): number =>
+  ratios.reduce((hi, r) => Math.max(hi, Math.ceil(Math.log2(Math.max(r, 1)))), LEAST_HI);
+
+/** The axis's ticks up to `hi`: every fourfold, or every sixteenfold over 1 where those would crowd. */
+export const ticksTo = (hi: number): { at: number; text: string }[] => {
+  const step = hi > 9 ? 4 : 2;
+  const over = Array.from({ length: Math.floor(hi / step) + 1 }, (_, i) => ({ at: i * step, text: short(2 ** (i * step)) }));
+  return [{ at: LO, text: '¼' }, ...over];
+};
 
 /** The room right of the last pass, in px, with no fix line past it. */
 const PAD_R = 4;
@@ -116,10 +129,10 @@ export const fixMarksOf = (landings: readonly { run: number; after: number }[], 
   return landings.map((f) => ({ run: f.run, after: f.after, at: at(f.after), nudge: spots.get(at(f.after))!.indexOf(f.run) + 1 }));
 };
 
-/** A ratio's y in a chart `h` tall. */
-const yIn = (h: number) => (r: number) => {
-  const v = Math.min(HI, Math.max(LO, Math.log2(Math.max(r, 2 ** LO))));
-  return PAD_T + ((HI - v) / (HI - LO)) * (h - PAD_B - PAD_T);
+/** A ratio's y in a chart `h` tall whose axis tops out at `hi`. */
+const yIn = (h: number, hi: number) => (r: number) => {
+  const v = Math.min(hi, Math.max(LO, Math.log2(Math.max(r, 2 ** LO))));
+  return PAD_T + ((hi - v) / (hi - LO)) * (h - PAD_B - PAD_T);
 };
 
 /** The width and height the element at `ref` has to give, measured as it resizes; at least `MIN_W` by `MIN_H`. */
@@ -147,7 +160,6 @@ export function GateChart({ ledger }: { ledger: SaturationLedger }) {
   const [hovered, setHovered] = useState<number | null>(null);
   // The gate whose line the pointer or a touch is on: the y ticks read its figures, in its color.
   const [focused, setFocused] = useState<Gate['key'] | null>(null);
-  const yOf = yIn(H);
   const passes = ledger.passes.filter((p) => p.n >= FIRST);
   if (passes.length < 1) return null;
   const last = Math.max(ledger.passes.at(-1)!.n, FIRST);
@@ -156,9 +168,12 @@ export function GateChart({ ledger }: { ledger: SaturationLedger }) {
   const padR = Math.max(PAD_R, ...fixes.filter((f) => f.at === last).map((f) => f.nudge * FIX_GAP + 2));
   const xOf = (n: number) => PAD_L + ((n - FIRST) / Math.max(1, last - FIRST)) * (W - PAD_L - padR);
   const gates = gatesOf(ledger);
+  const hi = axisTopOf(gates.flatMap((g) => passes.map((p) => g.ratioOf(p) ?? 0)));
+  const ticks = ticksTo(hi);
+  const yOf = yIn(H, hi);
   // A gate whose figures are the ratios themselves (a threshold of 1) keeps the axis's words, only in its color.
   const pointed = gates.find((g) => g.key === focused) ?? null;
-  const ticksBy = pointed && TICKS.some((t) => pointed.tickOf(2 ** t.at) !== short(2 ** t.at)) ? pointed : null;
+  const ticksBy = pointed && ticks.some((t) => pointed.tickOf(2 ** t.at) !== short(2 ** t.at)) ? pointed : null;
   const minPasses = ledger.stops?.minPasses ?? 0;
   const gatesToStop = Math.min(ledger.stops?.gates ?? 1, gates.filter((g) => !g.off).length);
   // The pass nearest the pointer, as the x axis places passes.
@@ -175,7 +190,7 @@ export function GateChart({ ledger }: { ledger: SaturationLedger }) {
       <svg ref={svg} className={s.chart} onPointerMove={(e) => setHovered(passAt(e.clientX))} onPointerLeave={() => setHovered(null)} viewBox={`0 0 ${W} ${H}`} width={W} height={H} role="img" aria-label="Each stop gate's figure per pass, over its threshold">
         {minPasses > FIRST && <rect className={s.early} x={PAD_L} y={PAD_T} width={Math.max(0, xOf(Math.min(minPasses, last)) - PAD_L)} height={H - PAD_B - PAD_T}><title>{`No gate stops a delve before pass ${minPasses}`}</title></rect>}
         <rect className={s.stopBand} x={PAD_L} y={yOf(1)} width={W - PAD_L} height={H - PAD_B - yOf(1)} />
-        {TICKS.map((t) => (
+        {ticks.map((t) => (
           <g key={t.at}>
             <line className={t.at === 0 ? s.stop : s.grid} x1={PAD_L} x2={W} y1={yOf(2 ** t.at)} y2={yOf(2 ** t.at)} />
             {!ticksBy && <text className={pointed ? `${s.tick} ${pointed.className} ${s.tinted}` : s.tick} x={PAD_L - 4} y={yOf(2 ** t.at) + 4}>{t.text}</text>}
@@ -183,7 +198,7 @@ export function GateChart({ ledger }: { ledger: SaturationLedger }) {
         ))}
         {ticksBy && (
           <g className={ticksBy.className}>
-            {TICKS.map((t) => <text key={t.at} className={s.gateTick} x={PAD_L - 4} y={yOf(2 ** t.at) + 4}>{ticksBy.tickOf(2 ** t.at)}</text>)}
+            {ticks.map((t) => <text key={t.at} className={s.gateTick} x={PAD_L - 4} y={yOf(2 ** t.at) + 4}>{ticksBy.tickOf(2 ** t.at)}</text>)}
           </g>
         )}
         {fixes.map((f) => {
