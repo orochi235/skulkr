@@ -178,6 +178,8 @@ about 1,000 lines ("Subareas").
 7. **Recut between runs.** Each command computes the areas from the config when it starts, so a run started before
    a recut keeps the old areas, and a later command naming one of them fails. After a recut, `skulkr scour carry`
    and `skulkr scour split` move any ledger whose files changed areas.
+8. **Rank the areas, if the owner wants to.** A first guess at priorities, by what a defect in each would cost, sends
+   the first passes where they matter ("Tiers"). The owner agrees to it before any is set (Mike, 2026-12-18).
 
 ## A run
 

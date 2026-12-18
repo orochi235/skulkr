@@ -1,6 +1,6 @@
 ---
 name: skulkr-onboard
-description: Put a repository on skulkr and cut it into areas for scour and nightly rounds. Use on "onboard this repo to skulkr", "set this up for skulkr/scour", "partition this for scour", "recut the areas", or when an area list shows `part1`, `part2` ids.
+description: Put a repository on skulkr, cut it into areas for scour and nightly rounds, and offer a first ranking of their priorities. Use on "onboard this repo to skulkr", "set this up for skulkr/scour", "partition this for scour", "recut the areas", or when an area list shows `part1`, `part2` ids.
 ---
 
 # Onboard a repository to skulkr
@@ -73,5 +73,42 @@ Commit `.skulkr/`, then:
     skulkr tenants add "$PWD/.skulkr/config.mjs" --read-only   # the service shows it and starts nothing
     skulkr night --dry --tenant <name>                         # the plan, at no cost
 
-`tenants add` also grants the repository's paths in `~/.codex/config.toml`; say so. Stop there: delves, rounds, and
-fix runs spend money, so each waits to be asked for.
+`tenants add` also grants the repository's paths in `~/.codex/config.toml`; say so.
+
+## 6. Offer a first ranking of the areas
+
+Offer, in a line or two and without a question dialog, to rank the areas by priority, so the first money goes where a
+defect matters most. Like the restructure, it is an offer: if they pass, every area stays at 3 and the onboarding is
+done.
+
+If they accept, propose a table of area, priority, and the reason in a few words, and set nothing until they have
+agreed to it or changed it. Rank from what the code does, read in step 1, and from git:
+
+- **What a defect costs.** Lost or corrupted data, security, money, and silently wrong output rank above a crash, and a
+  crash above a cosmetic fault.
+- **How much depends on it.** A parser or a core every other area calls ranks above a leaf.
+- **How likely defects are.** Recent churn, a history of fixes (`git log --since='3 months ago' --format=%s -- <dir>`),
+  intricate logic, and thin tests all raise it.
+
+| Priority | Give it to |
+|---|---|
+| `1` | one to three areas at most: each is picked in every round until it settles |
+| `2` | the rest of what matters most |
+| `3` | the default; most areas, and any you can't argue for moving |
+| `4` | low stakes: developer tools, demos, the docs site |
+| `5` | last of all, and its delves stop at `saturate.minPasses` passes |
+
+Never propose `off` or a cutoff as part of the ranking: those stop an area from being read at all. If one looks not
+worth auditing, say so separately.
+
+Set what they agreed to, leaving out the 3s that need no rule:
+
+    skulkr tier <prefix> <1-5>     # covers the area and every id under it at a dot
+    skulkr tier                    # the rules as set
+
+Set a shorter prefix before the longer ones under it, since setting it clears theirs; a 3 under a prefix that isn't 3
+does need its own rule. The rules are kept in skulkr's state directory, so there is nothing to commit. Call the ranking
+preliminary: it is a guess made before any pass, to be changed once passes show where the defects are. README "Tiers"
+has the rest.
+
+Stop there: delves, rounds, and fix runs spend money, so each waits to be asked for.
