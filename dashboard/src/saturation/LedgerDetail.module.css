@@ -74,8 +74,6 @@
 .where {
   font-family: var(--wzl-font-mono);
   font-size: var(--wzl-font-size-xs);
-  overflow-wrap: anywhere;
-  max-width: 40ch;
 }
 
 .unlanded { color: var(--wzl-fg-muted); }

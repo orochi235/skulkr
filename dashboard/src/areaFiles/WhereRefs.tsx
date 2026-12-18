@@ -1,25 +1,28 @@
 import type { KeyboardEvent, MouseEvent } from 'react';
 import { InlineMarkdown } from '@weasel-js/ui/components/InlineMarkdown';
-import { fileRefsIn } from './fileRefs';
+import { placesIn, shortPathOf } from './fileRefs';
 import { useOpenFile } from './useOpenFile';
 import s from './WhereRefs.module.css';
 
-/** A defect's `where`, each file it names opening in the editor at its line on a click, or Enter or Space; the text as
- *  it is where the page cannot open files, as a snapshot. */
+/** A defect's `where`, short enough for a table's column: each file it names on a line of its own, as its name and line,
+ *  the whole text on hover. Each opens in the editor at its line on a click, or Enter or Space, where the page can open
+ *  files (a snapshot cannot). Text naming no file is cut to the column. */
 export function WhereRefs({ text }: { text: string }) {
   const { open, failed } = useOpenFile();
-  if (!open) return <InlineMarkdown text={text} />;
+  const places = placesIn(text);
+  if (!places.length) return <span className={s.place} title={text}><span className={s.name}><InlineMarkdown text={text} /></span></span>;
   return (
     <>
-      {fileRefsIn(text).map((part, i) => {
-        if (typeof part === 'string') return part;
-        const go = (e: MouseEvent | KeyboardEvent) => { e.preventDefault(); open(part.path, part.line); };
+      {places.map((p) => {
+        const label = <><span className={s.name}>{shortPathOf(p.path)}</span>{p.text.slice(p.path.length)}</>;
+        if (!open) return <span key={p.text} className={s.place} title={text}>{label}</span>;
+        const go = (e: MouseEvent | KeyboardEvent) => { e.preventDefault(); open(p.path, p.line); };
         return (
           <span
-            key={i} role="button" tabIndex={0} className={s.ref} title={`Open ${part.path}${part.line ? ` at line ${part.line}` : ''} in the editor`}
+            key={p.text} role="button" tabIndex={0} className={`${s.place} ${s.ref}`} title={`${text}\nClick to open ${p.text} in the editor`}
             onClick={go} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && go(e)}
           >
-            {part.text}
+            {label}
           </span>
         );
       })}

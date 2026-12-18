@@ -18,3 +18,15 @@ export function fileRefsIn(text: string): (string | FileRef)[] {
   if (at < plain.length) out.push(plain.slice(at));
   return out;
 }
+
+/** A path's file name; an `index` file's with the directory it is the index of, since its own name says nothing. */
+export const shortPathOf = (path: string): string => {
+  const parts = path.split('/');
+  return parts.slice(/^index\.\w+$/.test(parts.at(-1)!) ? -2 : -1).join('/');
+};
+
+/** The files `text` names, each once per line it is named at, in order. */
+export const placesIn = (text: string): FileRef[] => {
+  const refs = fileRefsIn(text).filter((p): p is FileRef => typeof p !== 'string');
+  return refs.filter((r, i) => refs.findIndex((o) => o.text === r.text) === i);
+};

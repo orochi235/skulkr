@@ -1,3 +1,17 @@
+/* One place, on one line: a name too long for it is cut, never its line number. */
+.place {
+  display: flex;
+  width: max-content;
+  max-width: 28ch;
+  white-space: nowrap;
+}
+
+.name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .ref {
   cursor: pointer;
   border-radius: var(--wzl-radius-sm);
