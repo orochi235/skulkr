@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { commitsIn, foundIn, verifyingOf, withJobProgress } from './delveLive.mjs';
+import { commitsIn, foundIn, limitedUntilIn, verifyingOf, withJobProgress } from './delveLive.mjs';
 
 const job = (step: string, line: string, progress: { done: number; of: number } | null = null) => ({ key: 'b1', step, at: null, line, progress });
 
@@ -17,6 +17,17 @@ describe('verifyingOf', () => {
   it('names the fleet task of a verify step with its own log, and leaves a working fixer alone', () => {
     expect(verifyingOf(job('verify-fix-gui', 'skulkr: on the fleet as weasel-verify-gui-9a'))).toMatchObject({ step: 'verify-fix-gui', fleet: 'weasel-verify-gui-9a' });
     expect(verifyingOf(job('fix', 'skulkr: says: adding the test'))).toEqual(job('fix', 'skulkr: says: adding the test'));
+  });
+});
+
+describe('limitedUntilIn', () => {
+  const said = '2026-12-18T17:35:38.625Z review-codex layout.shelf-stack: stopped by the usage limit; running it again after 2026-12-21T21:01:00.000Z';
+  const at = (step: string, time: string) => ({ key: '22-codex', step, at: time });
+  it('reads when a held job runs again, and none once the job writes its log again', () => {
+    expect(limitedUntilIn([said, '2026-12-18T17:36:00.000Z something else'], at('review', '2026-12-18T17:35:27.631Z'))).toBe('2026-12-21T21:01:00.000Z');
+    expect(limitedUntilIn([said], at('review', '2026-12-18T17:50:00.000Z'))).toBeNull();
+    expect(limitedUntilIn([said], at('match', '2026-12-18T17:35:27.631Z'))).toBeNull();
+    expect(limitedUntilIn([], at('review', '2026-12-18T17:35:27.631Z'))).toBeNull();
   });
 });
 

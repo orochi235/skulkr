@@ -58,6 +58,9 @@ describe('stepWordsOf and tallyText', () => {
     expect([job(null), job('fix'), job('verify'), job('verify-fix-gui', 'weasel-verify-gui-1'), job('repair-2'), job('review')].map(stepWordsOf))
       .toEqual(['starting', 'fixing', 'verifying', 'verifying on fleet', 'repairing 2', 'review']);
   });
+  it('says a job a usage limit holds is waiting, and when it resets', () => {
+    expect(stepWordsOf({ ...job('review'), limitedUntil: new Date(2026, 11, 21, 16, 1).toISOString() })).toBe('waiting on the usage limit, resets Mon 4:01 PM');
+  });
   it('writes a tally with its failures, and nothing without one', () => {
     expect(tallyText('tests', { done: 24, total: 1812, failed: 1 })).toBe('tests 24/1,812, 1 failed');
     expect(tallyText('checks', { done: 2, total: 2 })).toBe('checks 2/2');

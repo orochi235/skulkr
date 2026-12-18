@@ -407,6 +407,8 @@ weasel cutover.
   - a fixer handed the fixed defects a recurring one follows, and its brief, weasel's and the guided one too, having it
     state the rule a defect breaks and check the rule's other inputs and places (docs/scour.md "Fixed in the code
     reviewed", 2026-12-17).
+  - a model job a usage limit stopped trying again every 15 minutes until the limit's reset, which can come early, rather
+    than sleeping to the time its refusal named (README "Limits", 2026-12-18).
   Everything else stays at parity.
 - Never run a real round from here against a project without being asked: a run spends money and fast-forwards
   that project's `main`.

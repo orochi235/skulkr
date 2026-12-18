@@ -150,6 +150,17 @@ const spentOf = (record, id, guided, open) => {
   return known.reduce((sum, b) => sum + b.costUsd, open ?? 0);
 };
 
+const LIMITED = /^(\S+) (\S+) .*: stopped by the usage limit; running it again after (\d{4}-[\d:.T-]+Z)/;
+
+/**
+ * When the usage limit holding `job` resets, as scour log `lines` last said (`dispatch`'s line naming the job's step),
+ * or null for a job it does not hold: one whose own log has been written since is running again.
+ */
+export const limitedUntilIn = (lines, job) => {
+  const said = lines.map((l) => LIMITED.exec(l)).findLast((m) => m && job.step && m[2].startsWith(job.step));
+  return said && Date.parse(said[1]) >= Date.parse(job.at) ? said[3] : null;
+};
+
 const VERIFYING = /^skulkr: verifying the fixer/;
 const ON_FLEET = /^skulkr: on the fleet as (\S+)/;
 
@@ -210,6 +221,9 @@ export const liveScourOf = (cfg, id, n = 8) => {
   const haltedAt = haltedAtOf(record, id);
   const jobs = lease.jobs ? fixJobsIn(join(scourStateDirOf(cfg), lease.jobs), record, id) : jobsIn(dir);
   const logged = existsSync(log) && statSync(log).mtimeMs >= Date.parse(lease.at);
+  const recent = logged ? lastLines(log, 40) : [];
+  // Only a job a usage limit holds carries `limitedUntil`.
+  const limitOf = (j) => { const until = limitedUntilIn(recent, j); return until ? { limitedUntil: until } : {}; };
   const paused = !lease.guided && !lease.landing && (lease.does === 'delve' || lease.does === 'fix') && isPaused(cfg, lease.does);
   return {
     pid: lease.pid,
@@ -237,7 +251,7 @@ export const liveScourOf = (cfg, id, n = 8) => {
     runDir: lease.jobs ? join(scourStateDirOf(cfg), lease.jobs) : null,
     // A fix run's spend on the batches back so far (a batch's cost is known once it ends); null for a delve.
     spentUsd: lease.jobs ? spentOf(record, id, Boolean(lease.guided), lease.guided ? openBatchCostOf(cfg, join(scourStateDirOf(cfg), lease.jobs), id, record) : null) : null,
-    jobs,
+    jobs: jobs.map((j) => ({ ...j, ...limitOf(j) })),
     log: logged ? lastLines(log, n) : [],
   };
 };

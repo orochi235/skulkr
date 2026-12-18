@@ -106,6 +106,9 @@ export const earlierMinutes = (dir) => {
 
 /** How long past a usage limit's reset a job waits before it runs again, so it does not meet the limit still in force. */
 const LIMIT_SLACK_MS = 2 * 60_000;
+/** The longest a job waits on a usage limit before trying again: a limit can lift before the time its refusal named
+ *  (a reset spent, credits bought), and a try the limit still refuses costs nothing. */
+const LIMIT_RETRY_MS = 15 * 60_000;
 
 /**
  * Runs one job of `area` as `role`. Answers where it ran, how long it took, the model's reply, and the job's usage
@@ -124,6 +127,7 @@ export const dispatch = async (ctx, area, role, spec) => {
   let roomWaits = 0;
   let refusals = 0;
   let firstRefused;
+  let limitedUntil;
   for (let launches = 1; ; launches++) {
     const slot = await ctx.acquire(poolFor(ctx, role));
     // Under the local runner a model job also holds one of the machine's agents, whatever its role.
@@ -181,9 +185,12 @@ export const dispatch = async (ctx, area, role, spec) => {
     // limit resets, unless the run is stopped or past its deadline first.
     const reset = error ? agent.limitResetOf?.(reply, new Date()) ?? null : null;
     if (reset && !ctx.stopped?.() && !(ctx.deadline && reset >= ctx.deadline)) {
-      ctx.say(`${role} ${area.id}: stopped by the usage limit; running it again after ${reset.toISOString()}`);
-      if (reply) ctx.usage({ area: area.id, role, node, ...record, exit, limited: true });
-      await (ctx.sleep ?? sleep)(Math.max(0, reset.getTime() - Date.now()) + LIMIT_SLACK_MS);
+      // Each try logs its line, whose time says the job is waiting still (`limitedUntilIn`); a try the same limit refused
+      // again ran nothing, so it adds no usage record.
+      ctx.say(`${role} ${area.id}: stopped by the usage limit; running it again after ${reset.toISOString()}, or sooner if it lifts`);
+      if (reply && (limitedUntil !== reset.getTime() || record.costUsd > 0)) ctx.usage({ area: area.id, role, node, ...record, exit, limited: true });
+      limitedUntil = reset.getTime();
+      await (ctx.sleep ?? sleep)(Math.min(Math.max(0, reset.getTime() - Date.now()) + LIMIT_SLACK_MS, LIMIT_RETRY_MS));
       launches -= 1;
       continue;
     }

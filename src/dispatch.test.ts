@@ -123,6 +123,29 @@ describe('dispatch of a model job the usage limit stopped', () => {
     expect(said[0]).toMatch(/^match a: stopped by the usage limit; running it again after /);
   });
 
+  it('tries again within 15 minutes of a limit days off, which may lift early, recording its usage once', async () => {
+    const limited = JSON.stringify({ type: 'turn.failed', error: { message: "You've hit your usage limit. Try again at Dec 21st, 2099 4:01 PM." } });
+    const spec = { ...job({}), kind: 'review', shell: 'true', task: 't', timeoutMin: 5 };
+    let runs = 0;
+    const waits: number[] = [];
+    const usages: object[] = [];
+    const ctx = {
+      cfg: { agent: 'codex', codex: {} }, frozen: '/nowhere', base: 'b', say: () => {}, usage: (u: object) => usages.push(u), refuse: () => {}, budget: { match: 1 },
+      sleep: async (ms: number) => { waits.push(ms); },
+      acquire: async () => ({ node: 'placed', placed: true, release: () => {} }),
+      runner: { run: async () => {
+        runs += 1;
+        writeFileSync(join(spec.to, 'exit'), runs < 3 ? '1' : '0');
+        writeFileSync(join(spec.to, 'codex.jsonl'), runs < 3 ? limited : JSON.stringify({ type: 'item.completed', item: { type: 'agent_message', text: 'done' } }));
+        return { status: 0 };
+      } },
+    };
+    await dispatch(ctx, { id: 'a' }, 'match', { ...spec, logPath: join(spec.to, 'j.log') });
+    expect(runs).toBe(3);
+    expect(waits).toEqual([15 * 60_000, 15 * 60_000]);
+    expect(usages.filter((u) => 'limited' in u)).toHaveLength(1);
+  });
+
   it('takes the stopped answer as it is once the run is stopped', async () => {
     const limited = JSON.stringify({ type: 'result', is_error: true, result: 'You have hit your usage limit', total_cost_usd: 2 });
     const spec = { ...job({}), kind: 'review', shell: 'true', task: 't', timeoutMin: 5 };

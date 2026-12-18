@@ -216,6 +216,8 @@ export interface ScourJob {
   /** Its log's last few `skulkr:` lines, oldest first, the commands it runs left out. */
   readonly recent?: readonly string[];
   readonly progress: { readonly done: number; readonly of: number } | null;
+  /** When the account's usage limit holding the job resets, which it waits for; absent for a job none holds. */
+  readonly limitedUntil?: string;
   /** A fix batch's commits so far of those its fixer is to make, from its `skulkr: commit N/M` lines (none, from its opening counter); absent before either. */
   readonly commits?: { readonly done: number; readonly of: number };
   /** A delve pass's findings so far: its reviewer's findings file once back, else its log's finding lines; absent with none. */
