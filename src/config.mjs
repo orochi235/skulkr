@@ -148,7 +148,7 @@ export const DEFAULTS = {
    */
   review: { preload: true },
   /** Brief templates, paths relative to the config file; unset uses the shipped default. */
-  briefs: { reviewer: undefined, matcher: undefined, fixer: undefined, repair: undefined, conflict: undefined, ledgerMatch: undefined, scourTriage: undefined, scourSubagent: undefined },
+  briefs: { reviewer: undefined, matcher: undefined, fixer: undefined, repair: undefined, conflict: undefined, ledgerMatch: undefined, scourTriage: undefined, scourSubagent: undefined, scan: undefined, scanVerify: undefined, scanProve: undefined },
 
   /**
    * `skulkr scour` (README "Scour"): `max` occasions at most, one review per source in `sources` (agent names)
@@ -308,6 +308,14 @@ export const DEFAULTS = {
     reviewExpect: '8m',
   },
 
+  /**
+   * The model `skulkr scour scan` asks for leads (docs/scour.md "Scan"), served by LM Studio at `baseUrl`
+   * (`SKULKR_BASE_URL` overrides it) under the id `model` (`SKULKR_MODEL`). A bundle of an area's code holds at most
+   * `bundleTokens`, leaving the rest of the model's context to think and reply in; each is read `passes` times,
+   * `concurrency` requests at once, each given up on after `timeoutMin`.
+   */
+  lmstudio: { baseUrl: 'http://localhost:1234/v1', model: undefined, bundleTokens: 32_000, passes: 3, concurrency: 1, timeoutMin: 20 },
+
   areasPerRound: 16,
   /** How many rounds may sit with their batch unmerged (`stranded.mjs`) before a new round waits; `--anyway` starts one regardless. */
   maxUnmergedRounds: 0,
@@ -316,7 +324,7 @@ export const DEFAULTS = {
    * in its place, the guess at an area's cost, and `nightUsd`, what continuous mode may spend from one `stopAt` to the
    * next (unset: no continuous mode).
    */
-  budget: { review: 8, match: 1, ledgerMatch: 3, fix: 15, capUsd: 160, areaCapUsd: undefined, areaGuessUsd: 10, nightUsd: undefined },
+  budget: { review: 8, match: 1, ledgerMatch: 3, fix: 15, scanVerify: 3, scanProve: 5, capUsd: 160, areaCapUsd: undefined, areaGuessUsd: 10, nightUsd: undefined },
   /**
    * Local clock times: the service starts a run at `startAt`; a run the schedule or continuous mode started
    * (`--scheduled`) stops dispatching at the first `stopAt`; one started by hand has no deadline.
@@ -522,6 +530,7 @@ export const resolveConfig = (user = {}, { file, root, local = false, env = proc
     name,
     file,
     local: { ...c.local, on },
+    lmstudio: { ...c.lmstudio, baseUrl: env.SKULKR_BASE_URL || c.lmstudio.baseUrl, model: env.SKULKR_MODEL || c.lmstudio.model },
     nodes: nodesFor(c.nodes, c.runner, c.local?.agents),
     concurrency: concurrencyFor(c.concurrency, nodesFor(c.nodes, c.runner, c.local?.agents)),
     root: root ?? (c.root ? resolve(base, expandHome(c.root)) : undefined),

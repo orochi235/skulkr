@@ -9,6 +9,15 @@ import weasel from '../examples/weasel.config.mjs';
 import { weaselConfig } from './weaselConfig.ts';
 
 describe('resolveConfig', () => {
+  it('points a scan at LM Studio on this machine until the config or the environment says otherwise', () => {
+    const env = { SKULKR_BASE_URL: 'http://teitou:1234/v1', SKULKR_MODEL: 'm' };
+    const mine = { lmstudio: { baseUrl: 'http://here/v1', model: 'mine' } };
+    expect(resolveConfig({}, { env: {} }).lmstudio).toEqual({ baseUrl: 'http://localhost:1234/v1', model: undefined, bundleTokens: 32000, passes: 3, concurrency: 1, timeoutMin: 20 });
+    expect(resolveConfig(mine, { env }).lmstudio).toMatchObject({ baseUrl: 'http://teitou:1234/v1', model: 'm' });
+    expect(resolveConfig(mine, { env: { SKULKR_BASE_URL: '', SKULKR_MODEL: '' } }).lmstudio).toMatchObject({ baseUrl: 'http://here/v1', model: 'mine' });
+    expect(resolveConfig({}).budget).toMatchObject({ scanVerify: 3, scanProve: 5 });
+  });
+
   it('lays a project config over the defaults, objects key by key and arrays whole', () => {
     expect(merge({ a: { b: 1, c: 2 }, l: [1, 2] }, { a: { c: 3 }, l: [9] })).toEqual({ a: { b: 1, c: 3 }, l: [9] });
     const cfg = resolveConfig({ name: 'demo', budget: { capUsd: 20 } });
