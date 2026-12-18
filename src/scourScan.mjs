@@ -55,6 +55,7 @@ const candidateFor = (cfg, root, id, { at, key = [] }) => {
  * (`scanJudge.mjs`), each lead then carrying its `matched`, `verdict`, and `why`.
  * @param {any} cfg @param {any} runner @param {string} root @param {string} id
  * @param {{ at?: string, passes?: number, score?: boolean, key?: string[], verify?: boolean, prove?: boolean, metered?: boolean }} args @param {(line: string) => void} say
+ * @returns {Promise<any>}
  */
 export const scourScan = async (cfg, runner, root, id, args, say) => {
   const lm = cfg.lmstudio;
