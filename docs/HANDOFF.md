@@ -13,20 +13,19 @@ edits in a file you change, commit only your own hunks through the index (`git h
 The rulings form is https://claude.ai/artifact/LPoD5q9KPHGmNDNksDoVAd. q01, q10, q35, and q37 still hold answers there
 though each is decided and in the code: leave them.
 
-## Dashboard changes of 2026-12-18: committed, the run cards not yet seen
+## Dashboard changes of 2026-12-18: seen live; the slow listing waits on Mike
 
-Mike, in order: "can we add a \"lifetime\" (found) number to the top row of widgets?", then "oh, i wanted lifetime defects in
-the active job widgets' title bar, not the topbar"; "can we move the pass number/model name to the left of the ticking
-clock?"; "let's move the account badge over to that side as well"; "swap the position of the last two things we moved".
-So a live run's title bar ends: account badge, pass pill, clock; and reads `N found lifetime` after its size.
+The run cards' title bar was seen live on windease at 15:35: lifetime found, account badge, pass pill, and clock all show,
+in the order he asked for. Local browsers stall under load here; a playwright script on studio in `/tmp/skulkr-pw`, through
+`ssh -R 5214:localhost:5214 studio.local`, works.
 
-- **Seen live and good:** the Where column, the Stop gates axis, and the raised map's room at the top. The suite and types
-  pass on studio at 4832c43. The header's closed count now counts a carried defect once (`src/scourTotals.mjs`).
-- **Next:** look at a live run's title bar at `http://localhost:5214/#windease/scour`. The lifetime shows once the page
-  serves a listing made since 0a395b4 (`totals` without `found`). The load here stalls local browsers; what worked: a
-  playwright script on studio in `/tmp/skulkr-pw`, through `ssh -R 5214:localhost:5214 studio.local`.
-- **Found, not looked into:** the dev server's `saturate ls --json` ran for minutes (windease's about 7, weasel's over 10)
-  while the same command by hand took 12 s. The page shows old figures meanwhile.
+- **The dev server's slow `saturate ls --json`:** emilia's launchd job sets no `ProcessType`, so launchd holds it, the dev
+  servers it starts, and their children at priority 20, against 31 for a terminal's. Two throwaway jobs showed it:
+  `Interactive` ran at 31, and `taskpolicy -B` (`foreground` in `dashboard/server/plugin.ts`) left the other at 20. At a
+  load near 300 the listing got 1.4 s of CPU in 30 s. Not yet timed after a fix.
+- **Waits on Mike:** adding `ProcessType` `Interactive` to `~/src/emilia/scripts/install-service.sh`, reloading the job,
+  and restarting this dev server, since a running one keeps its old priority. Then time a listing, and correct
+  `foreground`'s comment or drop it.
 - **Unpushed:** `git log --oneline @{u}..HEAD`. His "yes" to pushing covered the earlier commits, which fixed the portfolio
   demo (live, checked). Ask before pushing these; a push touching `dashboard/` redeploys the demo.
 - **Unsight:** `react.container`'s 30 late sightings wait on its live delve. Once free: `skulkr scour unsight react.container
