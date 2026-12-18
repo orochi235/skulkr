@@ -13,7 +13,7 @@ in this checkout: stage by file, never a directory.
 ## Windease's scour questions (2026-12-18): three batches ruled
 
 The number it moves: defects awaiting a ruling, from `cd ~/src/windease && node ~/src/skulkr/bin/skulkr.mjs scour rule
---config .skulkr/config.mjs`. The day's batches (69, 22, then 10) are recorded on windease's `main`, unpushed; a `fix`
+--config .skulkr/config.mjs`. The day's batches (69, 22, then 11) are recorded on windease's `main`, unpushed; a `fix`
 ruling queues its area, and he has asked for no fix run.
 
 - **Told him, no objection yet:** `meta` and `activity` become read-only types in 3.0.0 (store_3 D143, store_4 D112),
