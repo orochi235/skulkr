@@ -13,24 +13,6 @@ edits in a file you change, commit only your own hunks through the index (`git h
 The rulings form is https://claude.ai/artifact/LPoD5q9KPHGmNDNksDoVAd. q01, q10, q35, and q37 still hold answers there
 though each is decided and in the code: leave them.
 
-## Dashboard changes of 2026-12-18: seen live; the slow listing waits on Mike
-
-The run cards' title bar was seen live on windease at 15:35: lifetime found, account badge, pass pill, and clock all show,
-in the order he asked for. Local browsers stall under load here; a playwright script on studio in `/tmp/skulkr-pw`, through
-`ssh -R 5214:localhost:5214 studio.local`, works.
-
-- **The dev server's slow `saturate ls --json`:** emilia's launchd job sets no `ProcessType`, so launchd holds it, the dev
-  servers it starts, and their children at priority 20, against 31 for a terminal's. Two throwaway jobs showed it:
-  `Interactive` ran at 31, and `taskpolicy -B` (`foreground` in `dashboard/server/plugin.ts`) left the other at 20. At a
-  load near 300 the listing got 1.4 s of CPU in 30 s. Not yet timed after a fix.
-- **Waits on Mike:** adding `ProcessType` `Interactive` to `~/src/emilia/scripts/install-service.sh`, reloading the job,
-  and restarting this dev server, since a running one keeps its old priority. Then time a listing, and correct
-  `foreground`'s comment or drop it.
-- **Unpushed:** `git log --oneline @{u}..HEAD`. His "yes" to pushing covered the earlier commits, which fixed the portfolio
-  demo (live, checked). Ask before pushing these; a push touching `dashboard/` redeploys the demo.
-- **Unsight:** `react.container`'s 30 late sightings wait on its live delve. Once free: `skulkr scour unsight react.container
-  --tenant windease`, then retire its TODO entry.
-
 ## Defect patterns (2026-12-18): a P1 to-do, not started
 
 Mike: "we want to start compiling a list of patterns that show up and start using them to tailor a list of things to look

@@ -63,9 +63,12 @@ const failureOf = (error: ExecFileException): string =>
     : error.signal ? `${error.message} (killed by ${error.signal})` : `${error.message} (exit ${error.code ?? '?'})`;
 
 /**
- * Lifts macOS's background policy off a child the server started. A server started by a launchd agent runs its children
- * as background work, held to the efficiency cores; on a loaded machine a map build then got 0.23 s of CPU in 32 s and
- * hit its timeout, where the same build from a terminal took 13 s (2026-11-25).
+ * Lifts macOS's background policy (`PRIO_DARWIN_BG`) off a child the server started. A server started by a launchd agent
+ * of `ProcessType` Background runs its children held to the efficiency cores; on a loaded machine a map build then got
+ * 0.23 s of CPU in 32 s and hit its timeout, where the same build from a terminal took 13 s (2026-11-25).
+ *
+ * It does not lift the lower priority (20, not 31) of an agent that sets no `ProcessType`: only the agent's plist can, as
+ * emilia's does with Interactive. Windease's listing went from minutes to 14 s by that alone (2026-12-18).
  */
 const foreground = (pid: number | undefined) => {
   if (process.platform !== 'darwin' || !pid) return;
