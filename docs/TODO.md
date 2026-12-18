@@ -532,9 +532,11 @@ confirm both sites before fixing. Each closes when one definition serves every s
   is one idea"): several side by side for him to pick.
 - [ ] (P3) An icon for estimated, unseen defects on the areas tree's Unseen head. Mocks were shown 2026-12-10, the dashed
   warning triangle recommended, a dashed lens second; Mike has not picked.
-- [ ] (P2) Run `skulkr scour unsight` again in each tenant: on 2026-12-18 `--dry` found 145 sightings left in windease's
-  19 ledgers, 43 in blits's, and 5 in weasel's, on defects whose fix the reviewed code held. They skew Chao2.
-- [ ] (P2) Run `skulkr categorize --tenant windease`: 1,504 of its defects have no category (2026-12-18).
+- [ ] (P2) Run `skulkr scour unsight react.container --tenant windease` once its delve lets go: its 30 sightings are the
+  last of 193 on defects whose fix the reviewed code held (2026-12-18). They skew Chao2.
+- [ ] (P3) The areas tree's group rows (`dashboard/src/saturation/ledgerTree.ts`) sum their areas' closed defects, so one
+  carried between two areas of a group counts in each, and so do Dredge's counts (`corpusRowsOf`). The header counts each
+  once (`src/scourTotals.mjs`, 2026-12-18).
 - [ ] (P2) Scour renames stop on name clashes: weasel's `diagram-formats_1`, `gestures_1`, `labkit.loupe_2`, and
   `plot.part1_1`, and blits's `core.deep`. Each needs a new name or `--clear`, Mike's call. `scour rename` lists them, and
   the areas whose names drifted off their files.
