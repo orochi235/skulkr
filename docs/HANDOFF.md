@@ -13,6 +13,17 @@ edits in a file you change, commit only your own hunks through the index (`git h
 The rulings form is https://claude.ai/artifact/LPoD5q9KPHGmNDNksDoVAd. q01, q10, q35, and q37 still hold answers there
 though each is decided and in the code: leave them.
 
+## Dashboard changes of 2026-12-18: not yet seen in a browser
+
+Shipped and pushed, tests green: the header's lifetime found (seen live), the defects table's short Where column
+(6677027), and the Stop gates chart's growing axis (f49588c). The machine's load, near 450, kept every local browser from
+loading the page for the last two.
+
+- **Next:** open `http://localhost:5214/#windease/scour/react.container` and look at both: rows no taller than their claim,
+  and the unseen line falling rather than flat along the top.
+- **Unsight:** `react.container`'s 30 late sightings wait on its live delve; a retry loop ran in the session that wrote
+  this. Check with `skulkr scour unsight react.container --dry --tenant windease`, then retire its TODO entry.
+
 ## Windease's scour questions (2026-12-18): three batches ruled
 
 The number it moves: defects awaiting a ruling, from `cd ~/src/windease && node ~/src/skulkr/bin/skulkr.mjs scour rule

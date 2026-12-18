@@ -540,8 +540,6 @@ confirm both sites before fixing. Each closes when one definition serves every s
 - [ ] (P2) Scour renames stop on name clashes: weasel's `diagram-formats_1`, `gestures_1`, `labkit.loupe_2`, and
   `plot.part1_1`, and blits's `core.deep`. Each needs a new name or `--clear`, Mike's call. `scour rename` lists them, and
   the areas whose names drifted off their files.
-- [ ] (P3) Delete the small ledger backups left once Mike agrees: each tenant's `scour-ledgers.bak-2026-12-14.tgz` (5 MB
-  in all), and `bumps.json.before-*` in the state directories.
 - [ ] (P3) The dashboard has no Pause button for `skulkr scour pause` (2026-12-13).
 - [ ] (P3) `DelveList` has no test for its locked rows, drawn last and kept out of the cut, drag and selection (e66f586).
 - [ ] (P2) Ask Mike whether to change the stop rule (measured 2026-12-17, recommended, not ruled): switch off the next-new
