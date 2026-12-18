@@ -10,6 +10,27 @@ On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. **First, from `~/sr
 Commit each verified change on `main` without asking (Mike, 2026-11-27). Other sessions (skulkr-ba, skulkr-af) work
 in this checkout: stage by file, never a directory.
 
+## Local-model scan (2026-12-17): design and plan approved, nothing built
+
+Mike pasted a handoff titled "add a local-model pass to skulkr" (2026-12-17). Its goal, word for word: "Add a local LLM as
+a cheap first pass that generates bug candidates. Claude Code then tries to disprove each one. The local model
+supplements the existing flow and doesn't replace it." He then said "yes" to the approach, "ok" to the design, and
+"native" to how to build it.
+
+- **Next:** superpowers:executing-plans on `docs/superpowers/plans/2026-12-17-local-model-scan.md`, from Task 1, in this
+  session style: one implementer, then one fresh reviewer on the most capable model over the whole branch. The design is
+  `docs/superpowers/specs/2026-12-17-local-model-scan-design.md`; read both.
+- **Where:** a worktree from `main`. `README.md`, `docs/scour.md`, and `src/saturate.mjs` hold another session's
+  uncommitted edits in this checkout, and the plan changes all three. If they are still uncommitted at the end, leave the
+  branch unmerged and tell Mike.
+- **The number it moves:** Claude's dollars per confirmed lead, against about 7¢ for a Codex pass on weasel (2026-12-06).
+  `skulkr scour scan`'s report will print it. Whether it finds defects Codex and Claude miss counts too.
+- **Task 7, the benchmark, waits on Mike:** his go for up to $14, the model loaded on teitou (still downloading when he
+  last said), context at 64K or more, thinking on, network serving on, and no fleet jobs on teitou.
+- **Stop after the benchmark** and show him the numbers. Filing confirmed leads in a ledger is a separate decision.
+- **Told Mike already:** the review trials' answer key is wrong for 331 of weasel's 591 landed ledgers
+  (`scripts/reviewTrialKey.mjs` ignores ledger moves). Task 1 fixes it and files a TODO to recheck old trials.
+
 ## Reading the defect data (2026-12-17): fixer change merged, Claude and Codex compared
 
 Mike, word for word (2026-12-17): "are there any more architectural findings that we can glean from the defect data in
