@@ -1,6 +1,6 @@
 # A local-model scan: design
 
-Status: awaiting Mike's approval (2026-12-17). Nothing is built.
+Status: approved by Mike (2026-12-17). Plan: `docs/superpowers/plans/2026-12-17-local-model-scan.md`.
 
 ## Intent
 
@@ -34,13 +34,13 @@ Built now: steps 1 and 2 below. Then stop and read the numbers.
 
 ## The command
 
-    skulkr scour scan <area> [--at <sha>] [--passes N] [--score] [--verify] [--prove]
+    skulkr scour scan <area> [--at <sha>] [--passes N] [--score [--key D1,…]] [--verify [--prove]]
 
 - With no flags it scans and merges, spending nothing. `--score`, `--verify`, and `--prove` each start Claude jobs.
-- `--at` defaults to `main`'s tip. The area's files come from scour's areas at that commit, or from the area's ledger
-  when `--score` is given.
+- `--at` defaults to `main`'s tip, and the area's files come from scour's areas there. With `--score`, both come from
+  the area's landed ledger. `--key` adds defects checked by hand to the score.
 - Results go to `<state>/scan/<area>/<time>/`: each bundle, each raw reply, `leads.json`, `verdicts.json`, and
-  `report.md`. Nothing is written under `<state>/scour/` except the matcher's own job files, or in the project.
+  `report.md`. Nothing is written under `<state>/scour/` or in the project.
 
 ## Settings
 
@@ -66,8 +66,8 @@ bundles along its imports. Context is dropped first, tests before source and lar
 estimated from characters, then corrected by the `usage` the server returns.
 
 **Scan.** A small HTTP client (`src/lmstudio.mjs`), no SDK and no tools given to the model. It is called from the
-process running the command, not through a runner: there is no tree or shell for a runner to place. It streams, because
-Node's `fetch` gives up on a reply whose headers take five minutes, which a long think can.
+process running the command, not through a runner: there is no tree or shell for a runner to place. It streams,
+through `node:http` rather than `fetch`, whose own five-minute limits a long think can pass.
 
 **Format.** The reviewer's existing Markdown (`where`, `scenario`, `severity`, `confidence`), read by `parseFindings`,
 not the handoff's JSON. `scenario` holds both its `trigger` and `consequence`. This also avoids depending on JSON schema
@@ -85,8 +85,10 @@ two end the scan before it starts; the others fail one bundle's pass and the sca
 apart, since a duplicate costs a little verification and a wrong merge hides a bug. Each lead keeps how many passes
 found it.
 
-**Score.** The existing ledger matcher compares the leads with a copy of the ledger held in memory, restricted to the
-answer key. Its output is hits, misses, and unmatched leads. The ledger on disk is never written.
+**Score.** The existing ledger matcher compares the leads with the whole landed ledger, and the review trials' scoring
+(`scripts/reviewTrialKey.mjs`, moved to `src/`) sorts the matches: hits, misses, dismissed defects, and unmatched leads.
+That key ignored a ledger moving to newer commits, which made it wrong for 331 of weasel's 591 landed ledgers
+(2026-12-17), so it is fixed first. The ledger on disk is never written.
 
 **Verify.** One read-only Claude reviewer job per area takes all the leads at once and tries to disprove each, with
 `briefs/scanVerify.md`. A lead is `confirmed` only with the code path traced, `rejected` with the reason, and otherwise
@@ -105,12 +107,12 @@ passes moved to newer code after the 6th and again after the 24th, and fixes cha
 
 | Group | Defects | Use |
 |---|---|---|
-| Certain: found by passes 1–6, or brought in from the parent area and fixed after this commit | 11 (D1–D11) | the score |
-| Found on later code | 33 | each checked by hand against this commit before the run; those present join the score, reported apart |
+| Certain: found by passes 1–6 | 9 (D3–D11) | the score |
+| Brought in from the parent area, or found on later code | 35 (D1, D2, and the rest) | each checked by hand against this commit before the run; those present join the score. D1 and D2 were fixed after this commit, so they were very likely there |
 | Dismissed as not defects | 2 (D19, D28) | a lead matching one is a false alarm |
 
 The report gives hits, misses, false alarms (rejected leads), confirmed leads the ledger lacks, leads by how many passes
-found them, wall time, tokens per second, and Claude's cost per confirmed lead beside Codex's 7¢. One area of 11 to 44
+found them, wall time, tokens per second, and Claude's cost per confirmed lead beside Codex's 7¢. One area of 9 to 44
 defects shows whether this is worth pursuing, not a precise rate.
 
 Claude's spend on the run is capped at $14: the matcher $3 an attempt for at most two, verify $3, prove $5.
