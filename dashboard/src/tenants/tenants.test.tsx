@@ -56,13 +56,14 @@ describe('useTenantChoice', () => {
 });
 
 describe('TenantTitle', () => {
-  it('names the tenant in a menu of every tenant, even when there is one', () => {
+  it('names the tenant in a menu of every tenant by name, even when there is one', () => {
     const onChoose = vi.fn();
     const { rerender } = render(<h1><TenantTitle names={['weasel']} current="weasel" onChoose={onChoose} /></h1>);
     const menu = screen.getByRole('combobox', { name: 'Project' });
     expect(menu).toHaveValue('weasel');
     expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['weasel']);
     rerender(<h1><TenantTitle names={['weasel', 'demo']} current="weasel" onChoose={onChoose} /></h1>);
+    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['demo', 'weasel']);
     fireEvent.change(screen.getByRole('combobox', { name: 'Project' }), { target: { value: 'demo' } });
     expect(onChoose).toHaveBeenCalledWith('demo');
     expect(screen.getByRole('heading')).toHaveTextContent(/^skulkr⨯/);
