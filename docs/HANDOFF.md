@@ -10,23 +10,20 @@ On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. **First, from `~/sr
 Commit each verified change on `main` without asking (Mike, 2026-11-27). Other sessions (skulkr-ba, skulkr-af) work
 in this checkout: stage by file, never a directory.
 
-## Windease's scour questions (2026-12-18): 69 ruled, newer ones waiting; next
+## Windease's scour questions (2026-12-18): 91 ruled, none waiting; three delves need ending
 
-Mike, word for word (2026-12-18, ~11:50 EST): "let's process any new questions in windease". The number it moves:
-defects awaiting a ruling, from `cd ~/src/windease && node ~/src/skulkr/bin/skulkr.mjs scour rule --config
-.skulkr/config.mjs`.
+The number it moves: defects awaiting a ruling, from `cd ~/src/windease && node ~/src/skulkr/bin/skulkr.mjs scour rule
+--config .skulkr/config.mjs`. Both of the day's batches (69, then 22) are recorded on windease's `main`, unpushed; a `fix`
+ruling queues its area, and he has asked for no fix run.
 
-- **Done:** the 69 waiting when the round began, eight of them Mike's own calls, each recorded as "Maintainer ruled
-  (2026-12-18)". Committed on windease's `main`, unpushed; no fix run queued, and he has asked for none.
 - **Told him, no objection yet:** `meta` and `activity` become read-only types in 3.0.0 (store_3 D143, store_4 D112),
   following store_4 D95. dnd_1 D284 is ruled `fix` to finish dnd_1 D173: delete `copyPolicyData`.
-- **Next:** windease's delve drain kept filing while the round ran (core.events-history, focus, layout.grid_1, and
-  react.dnd_2 so far). He was told these would be taken in one batch once the delves end: check with
-  `pgrep -fl "skulkr.mjs scour delve"`. Expect layout.grid_1 D78 and D79 to repeat layout.grid_2 D85 and D96, both
-  dismissed this round.
-- **Method:** windease's `docs/HANDOFF.md`, "Ruling scour defects": read-only agents by area under
-  `scripts/scour-guided/ruling-brief.md`; record each group's clear rulings as it reports, then bring Mike the questions
-  with AskUserQuestion, recommendation first.
+- **Three delves sleep until 2026-12-21 16:01** (pids 16972, 63077, 79983: layout.shelf-stack, layout.strip_2,
+  layout.strip_1): Codex's limit stopped them at 12:35, and Mike then spent a weekly reset, which they cannot see. A hook
+  refuses an agent the kill, so he was asked to run it; their areas are at the cut's head, so the drain restarts them.
+  Processes started since try every 15 minutes.
+- **Next:** the delve drain files more as it runs; rule those in a batch when he asks or the delves end.
+- **Method:** windease's `docs/HANDOFF.md`, "Ruling scour defects".
 
 ## A list of defect patterns (2026-12-18): offered, not answered
 
