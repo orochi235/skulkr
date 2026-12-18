@@ -10,26 +10,41 @@ On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. **First, from `~/sr
 Commit each verified change on `main` without asking (Mike, 2026-11-27). Other sessions (skulkr-ba, skulkr-af) work
 in this checkout: stage by file, never a directory.
 
-## Local-model scan (2026-12-17): design and plan approved, nothing built
+## Local-model scan (2026-12-17): built through Task 6, unreviewed, unmerged
 
 Mike pasted a handoff titled "add a local-model pass to skulkr" (2026-12-17). Its goal, word for word: "Add a local LLM as
 a cheap first pass that generates bug candidates. Claude Code then tries to disprove each one. The local model
 supplements the existing flow and doesn't replace it." He then said "yes" to the approach, "ok" to the design, and
-"native" to how to build it.
+"native" to how to build it. While it was being built: "teitou is running the local model. i also bought a $20/month
+gemini subscription so we can try that out too" (2026-12-17, about 22:05).
 
-- **Next:** superpowers:executing-plans on `docs/superpowers/plans/2026-12-17-local-model-scan.md`, from Task 1, in this
-  session style: one implementer, then one fresh reviewer on the most capable model over the whole branch. The design is
-  `docs/superpowers/specs/2026-12-17-local-model-scan-design.md`; read both.
-- **Where:** a worktree from `main`. `README.md`, `docs/scour.md`, and `src/saturate.mjs` hold another session's
-  uncommitted edits in this checkout, and the plan changes all three. If they are still uncommitted at the end, leave the
-  branch unmerged and tell Mike.
+- **Where:** branch `local-model-scan`, worktree `.worktrees/local-model-scan`; `git log --oneline main..local-model-scan`.
+  Tasks 1 to 6 of `docs/superpowers/plans/2026-12-17-local-model-scan.md` are committed, each with its tests passing, and
+  the typecheck passes. The plan's ledger, with every ruling made, is
+  `.worktrees/local-model-scan/.superpowers/sdd/2026-12-17-local-model-scan/progress.md`.
+- **Next, in order** (superpowers:executing-plans, from "Final Review"):
+  1. The suite, read on 2026-12-17 at the branch's tip: every root test passes on the fleet (`npx vitest run`). The dashboard's
+     own tests fail on msb-uai (21 failures, such as `instant is not a function`). The branch changes nothing under
+     `dashboard/`, so a stale linked library on that node is likely; not checked. Run them on `main` to confirm before landing.
+  2. One fresh reviewer, on the most capable model, over the whole branch, with the plan's Review Focus. Have it check one
+     known gap too: two scans of one area that both judge share the worktree `<prefix>-scan-<area>`, and the second deletes the first's.
+  3. One fix pass, then land. `README.md`, `docs/scour.md`, and `src/saturate.mjs` hold another session's uncommitted
+     edits in the main checkout: if they still do, leave the branch unmerged and tell Mike.
+  4. Task 7, the benchmark.
+- **The benchmark waits on teitou and on Mike.** On 2026-12-17 LM Studio there had `qwen4-35b-a3b-mlx` loaded (46 GB),
+  but its server was off, its context was 8,192 tokens where a scan needs 65,536, and it ran 4 requests in parallel.
+  onto's listing then showed teitou 25 GB into swap under memory pressure, so a longer context may not fit; a smaller
+  quantization would. Mike was asked to turn on the server, on the network, and reload with that context and one request
+  at a time, or to say he wants it done over ssh (`~/.lmstudio/bin/lms` on teitou). He has not answered. The free scan
+  needs only that; `--score --verify --prove` also needs his go for up to $14, which he has not given.
 - **The number it moves:** Claude's dollars per confirmed lead, against about 7¢ for a Codex pass on weasel (2026-12-06).
-  `skulkr scour scan`'s report will print it. Whether it finds defects Codex and Claude miss counts too.
-- **Task 7, the benchmark, waits on Mike:** his go for up to $14, the model loaded on teitou (still downloading when he
-  last said), context at 64K or more, thinking on, network serving on, and no fleet jobs on teitou.
+  `skulkr scour scan`'s report prints it. Whether it finds defects Codex and Claude miss counts too.
 - **Stop after the benchmark** and show him the numbers. Filing confirmed leads in a ledger is a separate decision.
-- **Told Mike already:** the review trials' answer key is wrong for 331 of weasel's 591 landed ledgers
-  (`scripts/reviewTrialKey.mjs` ignores ledger moves). Task 1 fixes it and files a TODO to recheck old trials.
+- **Then Gemini** (kouhai t-1333 #try-gemini-reviews): nothing is designed, and no `gemini` CLI is installed here. Check first
+  whether his subscription covers scripted use.
+- **Told Mike already:** the review trials' answer key was wrong for 331 of weasel's 591 landed ledgers. Task 1 fixes it
+  on the branch, with a TODO to recheck old trials.
+- **Trap:** `vitest run -u <file>` takes the file as `-u`'s value and runs the whole suite here. Put `-u` last.
 
 ## Reading the defect data (2026-12-17): fixer change merged, Claude and Codex compared
 

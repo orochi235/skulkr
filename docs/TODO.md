@@ -231,10 +231,11 @@ confirm both sites before fixing. Each closes when one definition serves every s
   defects as plain misses; a scan stopped partway leaves its replies unmerged; a lead the prover leaves out loses the
   verifier's `why`; and a scan killed outright leaves its `<prefix>-scan-…` worktree. Closes when each is fixed with a
   test, or ruled not worth it once the benchmark says whether scans stay.
-- [ ] (P2) The dashboard's suite fails on the fleet: 18 files, `TypeError: pref.ramp is not a function` (2026-12-07).
-  The node installs `@weasel-js/*` 2.0.0 from npm, and the dashboard uses unreleased weasel through an alpo link to
-  `~/src/weasel` that only this machine has. Closes when a weasel release carries `pref.ramp`, `selection`, and the scene
-  slot `cache` (82e446b511) and the dashboard pins it.
+- [ ] (P2) The dashboard's suite fails on a fleet tree whose `dashboard/node_modules` is stale (`TypeError: pref.ramp is
+  not a function`, 2026-12-07). onto's node plugin reinstalls only when the root lockfile changes, so on 2026-12-17
+  `skulkr-wt1` on msb-uai and studio still had `@weasel-js/*` 2.0.0 against a lockfile pinning 2.1.0. After `npm
+  --prefix dashboard ci` in each, all 505 tests pass there; other trees and nodes were not checked. Closes when onto
+  reinstalls on a changed nested lockfile ("A node's setup drifts" in `~/src/onto/docs/TODO.md`).
 
 - [ ] (P1) A drain runs on the dashboard's Claude account, always (Mike, 2026-12-02: "we should always put the drain
   and the dashboard on the same account"). Today a drain keeps whatever `CLAUDE_CONFIG_DIR` the process that started it
