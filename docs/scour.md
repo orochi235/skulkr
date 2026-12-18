@@ -748,6 +748,21 @@ scan never writes a ledger, so no estimate, price, queue, or stop rule sees it.
 
 Load the model with a context of at least twice `bundleTokens`, since it thinks and replies in what the bundle leaves.
 
+Three flags have Claude judge the leads (`src/scanJudge.mjs`), one job at a time, from a worktree dropped afterward:
+
+- `--score` matches the leads against a landed ledger with the ledger matcher: the one at `--at`, else the area's with the
+  most passes. The scan then reads that ledger's commit and files. Its key is the confirmed defects that a pass over that
+  same commit first saw (`src/answerKey.mjs`), plus any `--key D1,…` adds after a check by hand.
+- `--verify` gives every lead to one read-only reviewer (`briefs/scanVerify.md`, at most `budget.scanVerify`, $3), who
+  tries to disprove each: `confirmed`, `rejected`, or `unresolved`. It is not told what the ledger holds or how many
+  passes found a lead.
+- `--prove`, with `--verify`, has a second job (`briefs/scanProve.md`, at most `budget.scanProve`, $5) write tests for the
+  unresolved. A test that fails on the claimed behavior confirms its lead; one that passes settles nothing. The tests are thrown away.
+
+With no leads, no job starts. A step that fails is listed in the report and the scan's results stand, and a job that shows
+metered usage stops those after it unless `--metered`. The report gives hits, misses, and false alarms, also by how many
+passes found each lead, and Claude's dollars per confirmed lead, the number to set beside a paid reviewer's cost per defect.
+
 ## Subareas
 
 **Built** (planned 2026-11-28, Mike's go): the cut, the arms and scour's

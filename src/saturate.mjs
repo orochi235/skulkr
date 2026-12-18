@@ -454,7 +454,8 @@ export const saturateCommand = async (cfgIn, runner, root, argv, say = (line) =>
   }
   if (first === 'scan') {
     if (rest.length !== 1) throw new Error(SATURATE_USAGE);
-    return scourScan(cfg, runner, root, rest[0], args, say);
+    // Its jobs' checks go to the fleet, as a local fix run's do.
+    return scourScan(fleet ? cfg : { ...cfg, runner: 'local' }, runner, root, rest[0], args, say);
   }
   if (first === 'rm') {
     if (!rest[0]) throw new Error(SATURATE_USAGE);

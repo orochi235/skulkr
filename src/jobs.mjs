@@ -147,6 +147,17 @@ export const fixShell = (cfg, area, budgetUsd, findings, local = null, { verify 
   ].join('\n');
 
 /**
+ * A scan's prover (`scanJudge.mjs`): the tree readied as a fixer's, and the model given `prove.md` to write tests for
+ * `leads` claims. Its verdicts are its reply; nothing it commits is verified or handed back.
+ */
+export const proveShell = (cfg, area, budgetUsd, leads) =>
+  [
+    'set -e', ...prelude(cfg), fresh, ...treeLines(cfg), ...(verifiesOnFleet(cfg) ? onFleetLines(verifiesOnFleet(cfg)) : []), 'set +e',
+    agentLine(cfg, 'fix', `${JOB_IN}/${area}/prove.md`, budgetUsd, commitProgress(leads)),
+    'exit 0',
+  ].join('\n');
+
+/**
  * A repair: the area's commits applied, the model given `repair.md`, and every commit since the frozen tree handed
  * back and verified, as a fixer's are. It streams through the fixer's progress filter, so its log shows its work live.
  * @param {{ account?: string } | null} [local] as {@link fixShell}'s

@@ -11,6 +11,8 @@ const FILLED: Record<string, string[]> = {
   fixer: ['round', 'area', 'commit', 'source'],
   repair: ['round', 'area', 'attempt', 'command', 'failures', 'baseline', 'log'],
   scan: [],
+  scanVerify: [],
+  scanProve: [],
   conflict: ['round', 'area', 'branch', 'batch', 'paths', 'ours', 'theirs', 'command'],
 };
 const PROJECT = Object.keys(projectVars(resolveConfig({}), 'fixer'));
@@ -24,11 +26,11 @@ describe('briefs', () => {
     }
   });
 
-  it("give a scan the reviewer's account of what counts", () => {
+  it("give a scan and its verifier the reviewer's account of what counts", () => {
     const cfg = resolveConfig({});
     const text = (role: string) => readFileSync(cfg.briefPath(role), 'utf8');
     const counts = /^## What counts\n[\s\S]*?(?=^Look hardest at)/m.exec(text('reviewer'))![0].trim();
-    for (const role of ['scan']) expect(text(role)).toContain(counts);
+    for (const role of ['scan', 'scanVerify']) expect(text(role)).toContain(counts);
   });
 
   it('as weasel overrides them, name only variables that get filled', () => {
@@ -40,7 +42,7 @@ describe('briefs', () => {
 
   it("put every brief's test files on the fleet in one call under the local runner, and run them bare otherwise", () => {
     const as = (over: object, role: string) => { const cfg = resolveConfig({ name: 'p', ...over }); return fill(brief(cfg, role), projectVars(cfg, role)); };
-    for (const role of ['fixer', 'repair', 'conflict']) {
+    for (const role of ['fixer', 'repair', 'conflict', 'scanProve']) {
       expect(as({}, role)).toContain('.skulkr/in/on-fleet test 10 tests -- npm test -- <file>');
       expect(as({ runner: 'onto' }, role)).toContain('`npm test -- <file>`');
     }
