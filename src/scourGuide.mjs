@@ -6,9 +6,9 @@
  * landing, gate and all. No model job runs.
  */
 import { jamLine, jamsIn } from './jams.mjs';
-import { appendFileSync, existsSync, rmSync } from 'node:fs';
+import { appendFileSync, existsSync, lstatSync, realpathSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
-import { removeWorktree } from './batch.mjs';
+import { gitIn, removeWorktree } from './batch.mjs';
 import { loggingSay } from './delveLive.mjs';
 import { readJson, writeJson } from './json.mjs';
 import { heldAlive, leaseAt } from './lease.mjs';
@@ -30,7 +30,7 @@ import { takeOverFixRun } from './scourTakeover.mjs';
 import { filesOf } from './scourTriage.mjs';
 import { requireAreaFilesAt } from './scourAreas.mjs';
 
-export const GUIDE_USAGE = 'usage: skulkr scour drive ls [--json] | drive (the next from the fix queue) | drive <area> [--solo | --defects D1,… | --batch k,… | --take] | drive <area> <area>… (a group) | drive <area> say "…" | drive <area> ask <Dn> "…" | drive <area> --next | drive <area> --land [--agent <id>]; a fix run number <N> stands for its areas';
+export const GUIDE_USAGE = 'usage: skulkr scour drive ls [--json] | drive (the next from the fix queue) | drive <area> [--solo | --defects D1,… | --batch k,… | --take] | drive <area> <area>… (a group) | drive <area> say "…" | drive <area> ask <Dn> "…" | drive <area> --next | drive commit <area> --defects D1,… --message "…" <file>… | drive <area> --land [--agent <id>]; a fix run number <N> stands for its areas';
 
 /** The guided run on `id` still open (unfinished, or finished without landing, and not dropped), with its batch's `GUIDED` record; null for none. */
 export const openGuidedRunOf = (cfg, id) => {
@@ -110,6 +110,49 @@ const requireOwnGuide = (cfg, id, env) => {
   const own = areasOfRun(open).find((a) => a.area === id);
   holdFor(cfg, id, session, own.run, leaseBatchesOf(own, open.guide));
   return { ...open, session };
+};
+
+/** Commit only the named paths on the current guided branch, recording this area's defect trailers. */
+const commitGuide = (cfg, root, id, paths, args, say, env) => {
+  const title = args.message?.trim();
+  const defects = [...new Set((args.defects ?? '').split(',').map((defect) => defect.trim()))];
+  if (!id || !title || /[\r\n]/.test(title) || !paths.length || defects.some((defect) => !/^D\d+$/.test(defect))) {
+    throw new Error(GUIDE_USAGE);
+  }
+  if (args.land || args.next || args.take) throw new Error('drive commit only commits to the current guided branch');
+  if (paths.some((path) => path.split('/').some((part) => !part || part === '.' || part === '..' || part.toLowerCase() === '.git'))) {
+    throw new Error('drive commit wants individual file paths relative to the guided worktree');
+  }
+
+  const open = requireOwnGuide(cfg, id, env);
+  const { guide } = open;
+  const earlier = (areaOf(open.record, id)?.batches ?? [])
+    .filter((batch) => batch.n !== guide.n)
+    .flatMap((batch) => (batch.verdicts ?? []).filter((verdict) => verdict.verdict === 'fixed').map((verdict) => verdict.id));
+  const outsideBatch = defects.find((defect) => !guide.ids.includes(defect) && !earlier.includes(defect));
+  if (outsideBatch) throw new Error(`${outsideBatch} is not in ${id}'s batch (${guide.ids.join(' ')})`);
+  if (!existsSync(guide.tree)) throw new Error(`${guide.tree} is missing; take up the drive again first`);
+
+  const git = gitIn(guide.tree);
+  const commonDir = (runGit) => realpathSync(runGit('rev-parse', '--path-format=absolute', '--git-common-dir'));
+  if (realpathSync(git('rev-parse', '--show-toplevel')) !== realpathSync(guide.tree)
+    || commonDir(git) !== commonDir(gitIn(root))
+    || git('symbolic-ref', '--quiet', 'HEAD') !== `refs/heads/${guide.branch}`) {
+    throw new Error(`${guide.tree} is no longer on the expected guided branch ${guide.branch}`);
+  }
+
+  const added = [];
+  for (const path of paths) {
+    const entry = lstatSync(join(guide.tree, path), { throwIfNoEntry: false });
+    const tracked = git('--literal-pathspecs', 'ls-files', '-z', '--', path).split('\0');
+    if (entry?.isDirectory() || (!entry && !tracked.includes(path))) throw new Error(`drive commit needs an individual file: ${path}`);
+    if (!tracked.includes(path)) added.push(path);
+  }
+
+  if (added.length) git('--literal-pathspecs', 'add', '--intent-to-add', '--', ...added);
+  const trailers = defects.map((defect) => `Defect: ${id} ${defect}`).join('\n');
+  say(git('--literal-pathspecs', 'commit', '--only', '-m', title, '-m', trailers, '--', ...paths));
+  return open;
 };
 
 /** `scour drive <area> --next`: records the batch the session finished and opens the next, stacked on its tip. */
@@ -193,6 +236,7 @@ const listGuides = (cfg, root, args, say) => {
 /** `skulkr scour drive …`, `env` being the one Claude Code gives the commands it runs. */
 export const scourGuide = (cfg, runner, root, words, args, say, env = process.env) => {
   const [word, verb, ...text] = words;
+  if (word === 'commit') return commitGuide(cfg, root, verb, text, args, say, env);
   if (word === 'ls' && verb === undefined) return listGuides(cfg, root, args, say);
   // A run number names the run by its first area: a group's --land, take-up and halt from any member are the run's.
   const id = word && (verb === undefined || verb === 'say' || verb === 'ask') ? areaIdsFor(cfg, [word])[0] : word;

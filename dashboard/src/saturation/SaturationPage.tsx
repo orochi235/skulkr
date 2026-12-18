@@ -234,9 +234,6 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
         {state.status === 'loading' && <p className={s.note}>Reading the saturation ledgers…</p>}
         {state.status === 'failed' && <p className={s.note}>Couldn&apos;t read the saturation ledgers: {state.error}</p>}
         {state.status === 'ready' && state.error && <p className={`${s.note} ${s.stale}`}>The last refresh failed ({state.error}); showing the ledgers before it.</p>}
-        {state.status === 'ready' && !ledgers.length && (
-          <p className={s.note}>No saturation ledger yet. <code>skulkr saturate &lt;area&gt;</code> starts one.</p>
-        )}
         {state.status === 'ready' && <RunRow ledgers={ledgers} history={state.history} landings={state.landings} stamp={state.stamp} onPick={pick} onPickDefect={pickDefect} lead={handFixes && spotFixing && <HandFixes data={handFixes} ledgers={spotLedgers} onPickDefect={pickDefect} stamp={state.stamp} />} />}
         {state.status === 'ready' && (cardedIn(ledgers, state.landings).length > 0 || spotFixing) && (
           <ResizeHandle
@@ -244,7 +241,7 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
             onInput={setNowHeight} onChange={keepNowHeight} aria-label="Resize what is running now"
           />
         )}
-        {state.status === 'ready' && ledgers.length > 0 && (
+        {state.status === 'ready' && (
           <div className={s.main}>
             <div className={[s.left, landing && s.withLanding].filter(Boolean).join(' ')}>
               <ScourQueue

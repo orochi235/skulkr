@@ -180,6 +180,7 @@ const main = async () => {
     const path = initCommand();
     console.log(`wrote ${path}; check its guesses, then run \`skulkr partition\` and \`skulkr night --dry\``);
     grantFor(await loadConfig({ config: path }));
+    console.log('For guided drives in managed Codex, see docs/scour.md#managed-codex-sessions in the Skulkr checkout.');
     return 0;
   }
   if (command === 'service' && hostsRegistry(opts)) {

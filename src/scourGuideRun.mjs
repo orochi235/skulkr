@@ -48,7 +48,8 @@ export const guideLines = (run, guide, later = []) => [
   `branch: ${guide.branch} at ${guide.base.slice(0, 10)}`,
   `worktree: ${guide.tree}`,
   `defects: ${join(jobDirOf(run, guide.area, guide.n), 'scour.md')}`,
-  'commit each fix there with a `Defect: <id>` trailer; `skulkr scour drive <area> say "…"` for the Scour page',
+  'use `skulkr scour drive commit <area> --defects D1,… --message "…" <file>…` to commit fixes',
+  'use `skulkr scour drive <area> say "…"` for the Scour page',
   later.length
     ? `then \`--next\` for batch ${later[0].n} (${later.map((b) => b.ids.length).reduce((a, b) => a + b, 0)} defects in ${later.length} batches left), and \`--land\` after the last`
     : '`--land` when done',

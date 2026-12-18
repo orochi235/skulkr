@@ -206,6 +206,24 @@ When process inspection is unavailable, a Codex launcher can pass `CODEX_SESSION
 `CODEX_THREAD_ID`. Use the PID of the session or a lease owner that stays alive for the guided work.
 Pass the same PID when opening the run, posting progress, and landing.
 
+#### Managed Codex sessions
+
+When onboarding a tenant for guided fixes, check that the session can write the project's Git metadata and
+guided worktrees and the tenant's Skulkr state. If the sandbox requires approval, run the guided commit through
+the Skulkr CLI. From any directory, give it the tenant and the changed file paths relative to the guided worktree:
+
+```sh
+node /path/to/skulkr/bin/skulkr.mjs scour drive commit my-area --tenant my-project --defects D1,D7 --message "Fix the drop order" src/drop.ts
+```
+
+The command commits the named files on the held drive's current branch and adds the defect trailers. A
+verification repair can name a defect already fixed in an earlier batch of that drive. The
+reusable Codex approval prefix is `["node", "/path/to/skulkr/bin/skulkr.mjs", "scour", "drive", "commit"]`.
+Use the absolute path for the installed CLI and save the prefix on the first approval. Opening, advancing,
+landing, and running fleet tests use their own commands and permissions.
+For sessions authorized to manage the whole drive lifecycle, save the wider prefix ending in
+`"scour", "drive"` during onboarding. The fleet test prefix is `["onto", "do", "--kind", "test"]`.
+
 #### Guided groups
 
 `skulkr scour drive <area> <area>…` opens a guided group (`src/scourGuideGroup.mjs`, Mike, 2026-12-07), a **hybrid drive** in shorthand when its areas are related small ones pooled to about 16 defects (Mike, 2026-12-09).
