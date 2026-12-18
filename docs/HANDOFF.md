@@ -23,8 +23,9 @@ gemini subscription so we can try that out too" (2026-12-17, about 22:05).
   the typecheck passes. The plan's ledger, with every ruling made, is
   `.worktrees/local-model-scan/.superpowers/sdd/2026-12-17-local-model-scan/progress.md`.
 - **Next, in order** (superpowers:executing-plans, from "Final Review"):
-  1. `onto test` from the worktree, if no result for the branch's tip is at hand: the whole suite, on the fleet. It
-     must pass, or fail only what `main` fails.
+  1. The suite, read on 2026-12-17 at the branch's tip: every root test passes on the fleet (`npx vitest run`). The dashboard's
+     own tests fail on msb-uai (21 failures, such as `instant is not a function`). The branch changes nothing under
+     `dashboard/`, so a stale linked library on that node is likely; not checked. Run them on `main` to confirm before landing.
   2. One fresh reviewer, on the most capable model, over the whole branch, with the plan's Review Focus. Have it check one
      known gap too: two scans of one area that both judge share the worktree `<prefix>-scan-<area>`, and the second deletes the first's.
   3. One fix pass, then land. `README.md`, `docs/scour.md`, and `src/saturate.mjs` hold another session's uncommitted
