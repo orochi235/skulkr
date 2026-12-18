@@ -10,20 +10,28 @@ On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. **First, from `~/sr
 Commit each verified change on `main` without asking (Mike, 2026-11-27). Other sessions (skulkr-ba, skulkr-af) work
 in this checkout: stage by file, never a directory.
 
-## Windease's scour questions (2026-12-18): 91 ruled, none waiting; three delves need ending
+## Windease's scour questions (2026-12-18): three batches ruled
 
 The number it moves: defects awaiting a ruling, from `cd ~/src/windease && node ~/src/skulkr/bin/skulkr.mjs scour rule
---config .skulkr/config.mjs`. Both of the day's batches (69, then 22) are recorded on windease's `main`, unpushed; a `fix`
+--config .skulkr/config.mjs`. The day's batches (69, 22, then 10) are recorded on windease's `main`, unpushed; a `fix`
 ruling queues its area, and he has asked for no fix run.
 
 - **Told him, no objection yet:** `meta` and `activity` become read-only types in 3.0.0 (store_3 D143, store_4 D112),
   following store_4 D95. dnd_1 D284 is ruled `fix` to finish dnd_1 D173: delete `copyPolicyData`.
-- **Three delves sleep until 2026-12-21 16:01** (pids 16972, 63077, 79983: layout.shelf-stack, layout.strip_2,
-  layout.strip_1): Codex's limit stopped them at 12:35, and Mike then spent a weekly reset, which they cannot see. A hook
-  refuses an agent the kill, so he was asked to run it; their areas are at the cut's head, so the drain restarts them.
-  Processes started since try every 15 minutes.
 - **Next:** the delve drain files more as it runs; rule those in a batch when he asks or the delves end.
 - **Method:** windease's `docs/HANDOFF.md`, "Ruling scour defects".
+
+## Dismissed defects found again (2026-12-18): shipped, to be checked
+
+Mike, word for word: "there seems to be a bug in which nuts.grid-invariants keeps finding the same bug in each pass but
+not registering it as a repeat", then "yes" to both parts of the fix. It was registered (D10, 14 sightings); it had been
+dismissed, and reviewers are never told. Now a dismissed defect sighted again leaves every estimate, and reviewers are
+told its ruling (docs/scour.md "Dismissed and found again"). On windease that put nine stopped areas back under their
+gates and moved the going rate from $0.0903 to $0.0913.
+
+- **Next:** once delves started after 13:45 EST have run, count their repeats: the TODO entry "Check that reviewers told
+  of dismissed defects repeat them less" says how it closes. Their prompts should hold "Ruled not a defect"; none had run
+  by the handoff, so that is proven on a real ledger but not in a live delve.
 
 ## A list of defect patterns (2026-12-18): offered, not answered
 
