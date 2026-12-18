@@ -65,6 +65,9 @@ export interface SaturationLedger {
   readonly own?: number;
   /** A part's passes carried from its parent's ledger, ahead of its own (absent from older servers). */
   readonly inheritedPasses?: number;
+  /** When each of those passes ran, oldest first, or, where its donor had none of its own, those its donor inherited
+   *  (absent where there are none, and from older servers). */
+  readonly inheritedAt?: readonly string[];
   /** The area whose passes it carries: a part's parent, or the main donor a carry gave it a ledger from. */
   readonly carriedFrom?: string;
   /** Occasions by source. */
@@ -370,8 +373,14 @@ export interface ScourHistoryRow {
   readonly result?: string;
   /** A fix run over several areas: each area's share of its defects, as `tally` and `result` give the whole, and of what
    *  it spent, as `usd` does. */
-  readonly byArea?: Readonly<Record<string, { readonly tally: DefectTally; readonly result: string; readonly usd?: number | null }>>;
+  readonly byArea?: Readonly<Record<string, { readonly tally: DefectTally; readonly result: string; readonly usd?: number | null; readonly retaken?: Retaken }>>;
+  /** Which of a fix run's defects later runs took up again; none, or from an older service, absent. */
+  readonly retaken?: Retaken;
 }
+
+/** Of a fix run's defects, those a later run took up again, by the next run that did: how many, and how many of them the
+ *  run's own tally counts closed (the server's `retakenOf`). */
+export type Retaken = Readonly<Record<string, { readonly defects: number; readonly closed: number }>>;
 
 /** How many defects stand in each state (the server's `tallyOf`, or for a fix run `heldTallyOf`), of the closed, how
  *  many by each reason, and on a fix run's, `later`, those a later run's word settled since. */

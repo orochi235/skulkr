@@ -13,10 +13,15 @@ export const fixResultOf = (r: ScourHistoryRow, area?: string): string =>
 /** A fix or spot row's outcome as `closed/total`: a fix run's closed of all its defects, `area`'s share where given and
  *  the run has several areas, a spot round's fixed of its defects. */
 export const fixShortOf = (r: ScourHistoryRow, area?: string): string => {
+  const { closed, total } = closedOf(r, area);
+  return `${closed}/${total}`;
+};
+
+/** The figures `fixShortOf` words. */
+export const closedOf = (r: ScourHistoryRow, area?: string): { closed: number; total: number } => {
   const t = (area !== undefined ? r.byArea?.[area]?.tally : undefined) ?? r.tally;
-  if (!t) return `${r.fixed ?? 0}/${r.defects ?? 0}`;
-  const total = t.closed + t.landing + t.fixed + t.fixing + t.question + t.open + (t.later ?? 0);
-  return `${t.closed}/${total}`;
+  if (!t) return { closed: r.fixed ?? 0, total: r.defects ?? 0 };
+  return { closed: t.closed, total: t.closed + t.landing + t.fixed + t.fixing + t.question + t.open + (t.later ?? 0) };
 };
 
 /** What a fix or spot row spent, `area`'s share where given and the run has several areas; null where unknown. */

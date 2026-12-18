@@ -29,7 +29,7 @@ import { costOf, detectUsdOf, runCostOf } from './defectCost.mjs';
 import { fixRunsIn, fixShelfOf, registryLinesIn, withRegistryFixes } from './scourFixStatus.mjs';
 import { rulingsOn, rulingsUnder } from './scourRulings.mjs';
 import { defectStatesOf, tallyOf } from './defectState.mjs';
-import { carriedLinksOf, ledgerKeyOf } from './scourCarried.mjs';
+import { carriedLinksOf, inheritedAtOf, ledgerKeyOf } from './scourCarried.mjs';
 
 /**
  * One ledger's summary and defects; `id` is its directory, an area or a set-aside `<area>.<commit>`. `registered`
@@ -160,11 +160,14 @@ export const ledgerListOf = (cfg, root, runs = fixRunsIn(cfg)) => {
   const runCosts = runs.map(runCostOf);
   const rulings = rulingsUnder(cfg, root);
   const lastCommits = lastCommitsFor(cfg, root, ledgers.map(([id, ledger]) => ({ id, files: ledger.files })));
+  const byKey = new Map(ledgers.map(([, ledger]) => [ledgerKeyOf(ledger.area, ledger.commit), ledger]));
+  const donorOf = (link) => byKey.get(ledgerKeyOf(link.area, link.commit));
   return ledgers.map(([id, ledger]) => {
+    const inheritedAt = inheritedAtOf(ledger, donorOf);
     const summary = ledgerSummaryOf(cfg, id, ledger, registered, ruleFor(ledger.area));
     const running = liveScourOf(cfg, id);
     const shelf = id === ledger.area ? servedShelfOf(cfg, ledger, summary.defects, runs, running, rulings) : null;
-    const listed = { ...summary, lastCommit: lastCommits[id] ?? null, running, fix: withRegistryFixes(shelf, summary.defects), fixLandings: fixLandingsOf(runs, id, ledger.occasions), carriedLandings: carriedLandingsOf(runs, shelf?.statuses), experiment: experimentOf(cfg, id) };
+    const listed = { ...summary, ...(inheritedAt.length ? { inheritedAt } : {}), lastCommit: lastCommits[id] ?? null, running, fix: withRegistryFixes(shelf, summary.defects), fixLandings: fixLandingsOf(runs, id, ledger.occasions), carriedLandings: carriedLandingsOf(runs, shelf?.statuses), experiment: experimentOf(cfg, id) };
     // A set-aside ledger has no shelf: its states are read from the fix runs and rulings on its own frozen commit, and
     // its tally stays null, its defects counted in no area's figures (Mike, 2026-12-17).
     const whole = id === ledger.area;

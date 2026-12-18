@@ -6,42 +6,43 @@ import s from './Cycles.module.css';
 import { RunTag } from './RunTag';
 import { NotchBox } from './NotchBox';
 import { SpotGlyph } from './SpotGlyph';
-import { fixResultOf, fixShortOf, fixSpentOf, rowOnArea } from './historyRows';
+import { closedOf, fixResultOf, fixSpentOf, rowOnArea } from './historyRows';
 
 /** The most rows the table claims room for. */
 const MAX_ROWS = 6;
 
 /** One delve-and-fix cycle of an area: its delves (several when one stopped and another went on before any fix), and the
- *  fix run that ended it, null while none has. */
+ *  fix runs after them, oldest first, up to the next delve; none while the cycle still waits on one. */
 export interface Cycle {
   readonly delves: readonly ScourHistoryRow[];
-  readonly fix: ScourHistoryRow | null;
+  readonly fixes: readonly ScourHistoryRow[];
 }
 
 const at = (r: ScourHistoryRow) => r.started ?? r.ended ?? '';
 
 /** `area`'s cycles, oldest first, from History's rows, its set-aside ledgers' delves included, and those of the area
  *  `from` whose passes its ledger carries (`carriedFrom`) up to the split or carry that moved its files into `area`, after
- *  which `from`'s runs are its own: delves gather until a fix run closes them; a fix run with no delve before it is a
- *  cycle of its own. */
+ *  which `from`'s runs are its own: delves gather until a fix run closes them, and every fix run before the next delve joins
+ *  that cycle (Mike, 2026-12-18). Fix runs with no delve before any of them, on an ingested report's defects, are one
+ *  cycle together. */
 export const cyclesOf = (rows: readonly ScourHistoryRow[], area: string, from: string | null = null): Cycle[] => {
   const key = (r: ScourHistoryRow) => r.area ?? r.ledger;
   const moves = from === null ? [] : rows.filter((r) => (r.kind === 'split') && key(r) === from && r.parts?.includes(area)).map(at);
   const until = moves.length ? moves.reduce((a, b) => (a > b ? a : b)) : null;
   const fromMine = (r: ScourHistoryRow) => from !== null && rowOnArea(r, from, key) && (until === null || at(r) <= until);
   const mine = rows.filter((r) => rowOnArea(r, area, key) || fromMine(r)).toSorted((a, b) => at(a).localeCompare(at(b)));
-  const cycles: Cycle[] = [];
-  let delves: ScourHistoryRow[] = [];
+  const cycles: { delves: ScourHistoryRow[]; fixes: ScourHistoryRow[] }[] = [];
   for (const r of mine) {
-    if (r.kind === 'delve') delves.push(r);
-    else if (r.kind === 'fix') {
-      cycles.push({ delves, fix: r });
-      delves = [];
-    }
+    if (r.kind !== 'delve' && r.kind !== 'fix') continue;
+    let last = cycles.at(-1);
+    if (!last || (r.kind === 'delve' && last.fixes.length)) cycles.push(last = { delves: [], fixes: [] });
+    (r.kind === 'delve' ? last.delves : last.fixes).push(r);
   }
-  if (delves.length) cycles.push({ delves, fix: null });
   return cycles;
 };
+
+/** Whether spot fixes alone ended the cycle's stretch, so its area's delve went on after it. */
+const spotOnly = (c: Cycle) => c.fixes.length > 0 && c.fixes.every((f) => f.spot);
 
 /** Each of `cycles`' labels. A spot fix pauses its area's delve rather than ending a cycle, so cycles are numbered by
  *  their full fix runs, and the stretches a spot fix ends are lettered within the cycle the next full fix ends: `3a`,
@@ -57,7 +58,7 @@ export const cycleLabelsOf = (cycles: readonly Cycle[]): string[] => {
   };
   for (const [i, c] of cycles.entries()) {
     part.push(i);
-    if (!c.fix?.spot) close();
+    if (!spotOnly(c)) close();
   }
   if (part.length) close();
   return labels;
@@ -74,6 +75,9 @@ export interface CycleShare {
 /** Whether History row `r` is `area`'s own, rather than one of the area whose passes it carries. */
 const ownRow = (r: ScourHistoryRow, area: string) => rowOnArea(r, area, (x) => x.area ?? x.ledger);
 
+/** What fix runs came to for an area. */
+interface FixShare { readonly closed: number; readonly total: number; readonly spent: number | null }
+
 /** A delve's new defects as `area` counts them: its own row's `found`; an inherited one's, the defects `area` holds
  *  that it first sighted (`carried.firstSeen` in its passes), null where the ledger's defects are not at hand. */
 export const newOf = (d: ScourHistoryRow, area: string, share: CycleShare): number | null => {
@@ -83,26 +87,52 @@ export const newOf = (d: ScourHistoryRow, area: string, share: CycleShare): numb
     && x.carried.firstSeen >= (d.from ?? 0) && x.carried.firstSeen <= (d.to ?? -1)).length;
 };
 
-/** A fix run's outcome and spend as `area` counts them: its own share (`fixShortOf`, `fixSpentOf`); for a run it
+/** A fix run's closed defects, all it held, and spend as `area` counts them: its own share (`closedOf`, `fixSpentOf`); for a run it
  *  inherited, only the defects it holds that the run's word stands on, closed of all, and the run's spend scaled by
  *  their share of the run's defects. Null where the states are not at hand. */
-export const fixShareOf = (f: ScourHistoryRow, area: string, share: CycleShare): { short: string; spent: number | null } | null => {
-  if (ownRow(f, area)) return { short: fixShortOf(f, area), spent: fixSpentOf(f, area) };
+export const fixShareOf = (f: ScourHistoryRow, area: string, share: CycleShare): FixShare | null => {
+  if (ownRow(f, area)) return { ...closedOf(f, area), spent: fixSpentOf(f, area) };
   if (!share.states) return null;
   const held = Object.values(share.states).filter((x) => x.run === f.run);
   const closed = held.filter((x) => x.state === 'closed').length;
   const t = f.tally;
   const runTotal = t ? t.closed + t.landing + t.fixed + t.fixing + t.question + t.open + (t.later ?? 0) : f.defects ?? 0;
   const spent = fixSpentOf(f);
-  return { short: `${closed}/${held.length}`, spent: spent != null && runTotal > 0 ? spent * (held.length / runTotal) : null };
+  return { closed, total: held.length, spent: spent != null && runTotal > 0 ? spent * (held.length / runTotal) : null };
+};
+
+/** A cycle's fix runs' outcome and spend together as `area` counts them, a defect several of them took counted once, by
+ *  the last that did (`retaken`); null where one's is not at hand. */
+export const fixesShareOf = (fixes: readonly ScourHistoryRow[], area: string, share: CycleShare): FixShare | null => {
+  const each = fixes.map((f) => fixShareOf(f, area, share));
+  if (each.length === 0 || each.some((x) => x === null)) return null;
+  const sumOf = (f: (x: FixShare) => number) => each.reduce((n, x) => n + f(x!), 0);
+  // An inherited run's share is already only the defects whose state stands on it.
+  const again = fixes.filter((f) => ownRow(f, area)).flatMap((f) => {
+    const retaken = f.byArea?.[area] ? f.byArea[area].retaken : f.retaken;
+    return fixes.flatMap((g) => (g !== f && g.run != null && retaken?.[g.run] ? [retaken[g.run]!] : []));
+  });
+  return {
+    closed: sumOf((x) => x.closed) - again.reduce((n, x) => n + x.closed, 0),
+    total: sumOf((x) => x.total) - again.reduce((n, x) => n + x.defects, 0),
+    spent: each.every((x) => x!.spent === null) ? null : sumOf((x) => x.spent ?? 0),
+  };
+};
+
+/** When the reviews ran that a cycle's fixes answer where it has no delve: the latest of `reviewed` before its first fix. */
+export const reviewedBefore = (c: Cycle, reviewed: readonly string[]): string | null => {
+  const first = c.fixes[0] && at(c.fixes[0]);
+  const before = first ? reviewed.filter((t) => t <= first) : [];
+  return before.length ? before.reduce((a, b) => (a > b ? a : b)) : null;
 };
 const passesOf = (r: ScourHistoryRow) => (r.to ?? 0) - (r.from ?? 0) + 1;
 
-/** The area's cycles as a table, newest first, set as the yield grid is: each delve's passes, new defects and spend, then its fix run's
- *  outcome and spend (this area's share of a run over several areas); a stretch a spot fix ended is marked as the map marks one, by its label. A cycle with a delve is picked by clicking its row or its number, as the dropdown picks
+/** The area's cycles as a table, newest first, set as the yield grid is: each delve's passes, new defects and spend, then its fix runs'
+ *  outcome and spend together (this area's share of a run over several areas), dated by the last; a cycle with no delve
+ *  takes its date from `reviewed`, when the area's passes ran; a stretch a spot fix ended is marked as the map marks one, by its label. A cycle with a delve is picked by clicking its row or its number, as the dropdown picks
  *  it; `picked` is marked. */
-export function Cycles({ rows, area, from = null, share = {}, picked = null, onPick }: {
-  rows: readonly ScourHistoryRow[]; area: string; from?: string | null; share?: CycleShare; picked?: number | null; onPick?: (i: number | null) => void;
+export function Cycles({ rows, area, from = null, share = {}, reviewed = [], picked = null, onPick }: {
+  rows: readonly ScourHistoryRow[]; area: string; from?: string | null; share?: CycleShare; reviewed?: readonly string[]; picked?: number | null; onPick?: (i: number | null) => void;
 }) {
   const cycles = cyclesOf(rows, area, from);
   // The newest cycles are the first rows: the table opens at them, and goes back to the top as a new one comes in.
@@ -137,25 +167,27 @@ export function Cycles({ rows, area, from = null, share = {}, picked = null, onP
           {/* Newest first; `i` stays the cycle's place oldest first, which its label and a pick go by. */}
           {cycles.map((c, i) => [c, i] as const).toReversed().map(([c, i]) => {
             const last = c.delves.at(-1);
-            const live = c.delves.some((d) => d.running) || c.fix?.running;
-            const fixed = c.fix ? fixShareOf(c.fix, area, share) : null;
+            const live = c.delves.some((d) => d.running) || c.fixes.some((f) => f.running);
+            const fixed = fixesShareOf(c.fixes, area, share);
+            const lastFix = c.fixes.at(-1);
+            const report = last ? null : reviewedBefore(c, reviewed);
             const news = c.delves.map((d) => newOf(d, area, share));
-            const carried = from !== null && [...c.delves, ...(c.fix ? [c.fix] : [])].some((r) => !ownRow(r, area));
+            const carried = from !== null && [...c.delves, ...c.fixes].some((r) => !ownRow(r, area));
             const pickable = Boolean(onPick && options[i]?.passes);
             const cls = [live ? s.live : '', pickable ? s.pickable : '', picked === i ? s.picked : ''].filter(Boolean).join(' ') || undefined;
             return (
-              <tr key={`${i}-${c.fix?.run ?? ''}`} className={cls} data-cycle={pickable ? i : undefined}>
-                <th scope="row">{c.fix?.spot && <span className={s.spot} title="A spot fix ended this stretch: it paused the delve, which went on after it" role="img" aria-label="spot fix"><SpotGlyph /></span>}{pickable
+              <tr key={i} className={cls} data-cycle={pickable ? i : undefined}>
+                <th scope="row">{spotOnly(c) && <span className={s.spot} title="A spot fix ended this stretch: it paused the delve, which went on after it" role="img" aria-label="spot fix"><SpotGlyph /></span>}{pickable
                   ? <button type="button" className={s.pick} aria-pressed={picked === i} aria-label={`Show cycle ${labels[i]}'s defects`} onClick={() => pick(i)}>{labels[i]}</button>
                   : labels[i]}</th>
-                <td className={s.when}>{last ? (last.running ? 'now' : whenText(last.ended ?? last.started, now)) : '–'}</td>
+                <td className={s.when} title={report ? 'An ingested or inherited review: no delve of its own ran before these fixes' : undefined}>{last ? (last.running ? 'now' : whenText(last.ended ?? last.started, now)) : report ? whenText(report, now) : '–'}</td>
                 <td>{c.delves.length ? sum(c.delves, passesOf) : '–'}</td>
                 <td title={carried ? `This area's defects first sighted in these passes of ${from}` : undefined}>{c.delves.length ? (news.some((n) => n === null) ? '–' : news.reduce((a: number, n) => a + (n ?? 0), 0)) : '–'}</td>
                 <td title={carried ? `What ${from}'s delves spent, over all its files` : undefined}>{c.delves.length ? usd(sum(c.delves, (d) => d.usd ?? 0)) : '–'}</td>
-                <td className={s.when}>{c.fix ? (c.fix.running ? 'now' : whenText(c.fix.ended ?? c.fix.started, now)) : '–'}</td>
-                <td>{c.fix?.run != null ? <RunTag run={c.fix.run} /> : '–'}</td>
-                <td title={c.fix ? (ownRow(c.fix, area) ? fixResultOf(c.fix, area) : `Of this area's defects, those fix run ${c.fix.run} on ${from} closed`) : undefined}>{fixed ? fixed.short : '–'}</td>
-                <td title={c.fix && !ownRow(c.fix, area) ? `This area's share of fix run ${c.fix.run}'s spend, by its defects` : undefined}>{fixed?.spent != null ? usd(fixed.spent) : '–'}</td>
+                <td className={s.when}>{lastFix ? (c.fixes.some((f) => f.running) ? 'now' : whenText(lastFix.ended ?? lastFix.started, now)) : '–'}</td>
+                <td><span className={s.runs}>{c.fixes.length ? c.fixes.map((f) => f.run != null && <RunTag key={f.run} run={f.run} />) : '–'}</span></td>
+                <td title={c.fixes.map((f) => (ownRow(f, area) ? `${c.fixes.length > 1 ? `Run ${f.run}: ` : ''}${fixResultOf(f, area)}` : `Of this area's defects, those fix run ${f.run} on ${from} closed`)).join('\n') || undefined}>{fixed ? `${fixed.closed}/${fixed.total}` : '–'}</td>
+                <td title={c.fixes.filter((f) => !ownRow(f, area)).map((f) => `This area's share of fix run ${f.run}'s spend, by its defects`).join('\n') || undefined}>{fixed?.spent != null ? usd(fixed.spent) : '–'}</td>
               </tr>
             );
           })}
@@ -190,7 +222,7 @@ export const cycleOptionsOf = (cycles: readonly Cycle[], area: string): CycleOpt
     const ledger = delved ? c.delves.at(-1)!.ledger ?? area : null;
     const what = !delved || ledger === null ? 'no delve' : ledger === area ? `passes ${from}–${to}`
       : isSetAsideOf(ledger, area) ? `passes ${from}–${to}, set-aside ledger` : `passes ${from}–${to} of ${ledger}`;
-    return { cycle: labels[i]!, label: `Cycle ${labels[i]}: ${what}${c.fix ? `, ${c.fix.spot ? 'spot fix' : 'fix run'} ${c.fix.run}` : ''}`, ledger, passes: delved ? [from, to] : null };
+    return { cycle: labels[i]!, label: `Cycle ${labels[i]}: ${what}${c.fixes.map((f) => `, ${f.spot ? 'spot fix' : 'fix run'} ${f.run}`).join('')}`, ledger, passes: delved ? [from, to] : null };
   });
 };
 

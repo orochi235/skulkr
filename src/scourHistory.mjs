@@ -13,7 +13,7 @@ import { scourStateDirOf } from './scourPaths.mjs';
 import { ledgerDirOf } from './ledger.mjs';
 import { splitHistoryOf, withFileLinesIn } from './scourSplitHistory.mjs';
 import { linesByBlobIn } from './scourLines.mjs';
-import { createStatesLookup, heldDefectsOf, heldTallyOf, tallyText } from './fixRunTally.mjs';
+import { createNextHolder, createStatesLookup, heldDefectsOf, heldTallyOf, retakenOf, tallyText } from './fixRunTally.mjs';
 import { seenOutDefectIn } from './saturation.mjs';
 
 /** The most lines `history.jsonl` keeps; older ones are dropped as a delve appends. */
@@ -172,12 +172,17 @@ const withResult = (tally) => ({ tally, result: tallyText(tally) });
  *  (`tally`, `heldTallyOf`'s, each area's read through `statesOf`, `createStatesLookup`'s, and `result`, its text), each
  *  area's share of those and of what it spent where it holds several (`byArea`), and what it spent (`runCostOf`);
  *  `running` while its live fix process is this run. A landed run ends when `main` took it (`landedAt`), not when its
- *  process ended, which for a run riding another's landing, or one stopped and landed by hand, can be earlier. */
-export const fixEntryOf = (run, statesOf, running = false, guidesOf) => {
+ *  process ended, which for a run riding another's landing, or one stopped and landed by hand, can be earlier. `retaken`,
+ *  of the run and of each area's share, is which of its defects later runs took up again (`retakenOf`, by `nextHolder`). */
+export const fixEntryOf = (run, statesOf, running = false, guidesOf, nextHolder = () => null) => {
   const { n, record } = run;
   const held = heldDefectsOf(run, guidesOf);
   const tally = heldTallyOf(run, held, statesOf);
   const cost = runCostOf(run);
+  const retakenIn = (some) => {
+    const retaken = retakenOf(run, some, statesOf, nextHolder);
+    return Object.keys(retaken).length ? { retaken } : {};
+  };
   return {
     kind: 'fix',
     run: n,
@@ -191,7 +196,8 @@ export const fixEntryOf = (run, statesOf, running = false, guidesOf) => {
     defects: held.reduce((sum, h) => sum + h.ids.length, 0),
     tally,
     result: tallyText(tally),
-    ...(held.length > 1 ? { byArea: Object.fromEntries(held.map((h) => [h.area.area, { ...withResult(heldTallyOf(run, [h], statesOf)), usd: cost.byArea[h.area.area] ?? null }])) } : {}),
+    ...retakenIn(held),
+    ...(held.length > 1 ? { byArea: Object.fromEntries(held.map((h) => [h.area.area, { ...withResult(heldTallyOf(run, [h], statesOf)), ...retakenIn([h]), usd: cost.byArea[h.area.area] ?? null }])) } : {}),
     usd: cost.usd,
     running,
   };
@@ -236,8 +242,10 @@ export const scourHistoryIn = (cfg, list, runs, ledgerOf, handFixes = null, ruli
     return ledger ? [[l.id, ledger]] : [];
   });
   const statesOf = createStatesLookup(cfg, (area) => list.filter((l) => l.area === area), runs, rulings);
+  const recorded = runs.filter((r) => r.record);
+  const nextHolder = createNextHolder(recorded);
   const fixes = [
-    ...runs.filter((r) => r.record).map((r) => fixEntryOf(r, statesOf, !r.record.finished && areasOfRun(r).some((a) => fixing.has(a.area) && newestRun.get(a.area) === r.n))),
+    ...recorded.map((r) => fixEntryOf(r, statesOf, !r.record.finished && areasOfRun(r).some((a) => fixing.has(a.area) && newestRun.get(a.area) === r.n), undefined, nextHolder)),
     ...(handFixes?.batches ?? []).map(spotRoundEntryOf),
   ];
   const bornAt = (id) => {

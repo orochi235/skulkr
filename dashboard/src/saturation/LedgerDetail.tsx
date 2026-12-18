@@ -200,6 +200,7 @@ export function LedgerDetail({ ledger, picked: pick, onPickDefect, places = null
 }) {
   const carriedFrom = ledger.carriedFrom ?? null;
   const cycleOptions = useMemo(() => cycleOptionsOf(cyclesOf(history, ledger.id, carriedFrom), ledger.id), [history, ledger.id, carriedFrom]);
+  const reviewed = useMemo(() => [...ledger.inheritedAt ?? [], ...ledger.passes.flatMap((p) => p.at ?? [])], [ledger.inheritedAt, ledger.passes]);
   const [cycle, setCycle] = useState<number | null>(null);
   useEffect(() => setCycle(null), [ledger.id]);
   const option = cycle === null ? null : cycleOptions[cycle] ?? null;
@@ -264,7 +265,7 @@ export function LedgerDetail({ ledger, picked: pick, onPickDefect, places = null
             </div>
           )}
           <GateChart ledger={ledger} />
-          <Cycles rows={history} area={ledger.id} from={carriedFrom} share={{ defects: ledger.defects, states: ledger.states }} picked={cycle} onPick={setCycle} />
+          <Cycles rows={history} area={ledger.id} from={carriedFrom} share={{ defects: ledger.defects, states: ledger.states }} reviewed={reviewed} picked={cycle} onPick={setCycle} />
           <NotchBox title="Passes" className={s.legend}><DelveKey codex={hasCodexPass(ledger)} held={hasHeldDefect(ledger)} /></NotchBox>
           {ledger.fix && ledger.fix.batches.length > 0 && <NotchBox title="Fixes" className={`${s.legend} ${s.legendFixes}`}><FixShelfKey /></NotchBox>}
           <div className={s.chart}><DelveChart ledger={ledger} max={delving ? ledger.running!.max : null} live={delving} onPickDefect={pickDefect} traced={traced} onTrace={setTraced} fold={fold} /><div className={s.chartFoot}><PassTableButton ledger={ledger} /><Checkbox isSelected={fold} onChange={setFold}>Fold resolved passes</Checkbox></div></div>

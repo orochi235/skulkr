@@ -54,6 +54,9 @@
 
 .grid tbody th { font-weight: inherit; color: var(--wzl-fg-muted); }
 
+/* A cycle's fix runs, side by side. */
+.runs { display: inline-flex; gap: var(--wzl-space-1); }
+
 /* A date reads as a label, not a figure. */
 .grid .when { color: var(--wzl-fg-muted); }
 

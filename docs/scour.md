@@ -671,6 +671,11 @@ An area is cycled once a fix run has landed for it (`src/scourCycles.mjs`): its 
 queues take every cycled area after those still on their first cycle, the delve queue after its `low` tier, the fix
 queue before everything else it sorts by (Mike, 2026-11-28, until a repeat cycle is smoothed). An ingested report is no delve: History reads none from it, so it opens no cycle (Mike, 2026-12-03).
 
+The dashboard's Cycles table gives each cycle one row: its delves, and every fix run before the next delve, together
+(Mike, 2026-12-18). A defect several of those runs took counts once, by History's `retaken`. Fix runs with no delve
+before them are one row, dated by the ingested or inherited review they answer (the ledger's `passes` and
+`inheritedAt`), so only the current cycle can lack a date.
+
 ### Canceling
 
 `skulkr scour halt <area>…` asks the process holding the area's ledger to end once its current pass or batch is done

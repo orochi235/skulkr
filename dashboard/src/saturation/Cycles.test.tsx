@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { cycleLabelsOf, cycleOptionsOf, Cycles, cyclesOf, fixShareOf, newOf } from './Cycles';
+import { cycleLabelsOf, cycleOptionsOf, Cycles, cyclesOf, fixesShareOf, fixShareOf, newOf } from './Cycles';
 import type { ScourHistoryRow } from './saturation.types';
 
 const row = (r: Partial<ScourHistoryRow>): ScourHistoryRow => ({ kind: 'delve', ledger: 'a', area: null, started: null, ended: null, usd: 1, ...r });
@@ -15,8 +15,8 @@ describe('an area\'s cycles', () => {
       row({ started: '2026-11-29T09:00:00Z', from: 1, to: 6, found: 3, running: true }),
     ];
     const cycles = cyclesOf(rows, 'a');
-    expect(cycles.map((c) => [c.delves.map((d) => d.from), c.fix?.run ?? null])).toEqual([[[1, 6], 7], [[1], null]]);
-    expect(cyclesOf(rows, 'b').map((c) => c.fix?.run ?? null)).toEqual([7]);
+    expect(cycles.map((c) => [c.delves.map((d) => d.from), c.fixes.map((f) => f.run)])).toEqual([[[1, 6], [7]], [[1], []]]);
+    expect(cyclesOf(rows, 'b').map((c) => c.fixes.map((f) => f.run))).toEqual([[7]]);
   });
 
   it("takes in the delves and fix runs of the area whose passes its ledger carries", () => {
@@ -28,12 +28,12 @@ describe('an area\'s cycles', () => {
       row({ started: '5', ledger: 'other', area: 'other', from: 1, to: 2 }),
     ];
     const cycles = cyclesOf(rows, 'plot.gantt', 'plot_2');
-    expect(cycles.map((c) => [c.delves.map((d) => d.ledger), c.fix?.run ?? null])).toEqual([[['plot_2.c0ffee0000'], 228], [['plot.gantt'], null]]);
+    expect(cycles.map((c) => [c.delves.map((d) => d.ledger), c.fixes.map((f) => f.run)])).toEqual([[['plot_2.c0ffee0000'], [228]], [['plot.gantt'], []]]);
     expect(cyclesOf(rows, 'plot.gantt')).toHaveLength(1);
   });
 
   it('makes a fix run with no delve before it a cycle of its own', () => {
-    expect(cyclesOf([row({ kind: 'fix', ledger: null, areas: ['a'], run: 3 })], 'a')).toEqual([{ delves: [], fix: expect.objectContaining({ run: 3 }) }]);
+    expect(cyclesOf([row({ kind: 'fix', ledger: null, areas: ['a'], run: 3 })], 'a')).toEqual([{ delves: [], fixes: [expect.objectContaining({ run: 3 })] }]);
   });
 });
 
@@ -75,8 +75,8 @@ describe("a carried area's cycles", () => {
     expect(newOf(delve, 'throttle', share)).toBe(1);
     expect(newOf(delve, 'throttle', {})).toBeNull();
     expect(newOf(delve, 'snap', share)).toBe(30);
-    expect(fixShareOf(fix, 'throttle', share)).toEqual({ short: '2/2', spent: 2 });
-    expect(fixShareOf(fix, 'snap', share)).toEqual({ short: '24/24', spent: 24 });
+    expect(fixShareOf(fix, 'throttle', share)).toEqual({ closed: 2, total: 2, spent: 2 });
+    expect(fixShareOf(fix, 'snap', share)).toEqual({ closed: 24, total: 24, spent: 24 });
   });
 
   it("take its donor's runs only up to the split that moved its files in", () => {
@@ -85,7 +85,7 @@ describe("a carried area's cycles", () => {
       row({ started: '3', kind: 'split', ledger: 'd', area: 'd', parts: ['t'], moved: true }),
       row({ started: '4', ledger: 'd', area: 'd', from: 4, to: 5 }), row({ started: '5', kind: 'fix', ledger: null, areas: ['d'], run: 65 }),
     ];
-    expect(cyclesOf(rows, 't', 'd').map((c) => [c.delves.length, c.fix?.run ?? null])).toEqual([[1, 14]]);
+    expect(cyclesOf(rows, 't', 'd').map((c) => [c.delves.length, c.fixes.map((f) => f.run)])).toEqual([[1, [14]]]);
   });
 });
 
@@ -111,7 +111,7 @@ describe('the cycle dropdown', () => {
 });
 
 describe('the cycles table', () => {
-  const rows = [row({ started: '1', from: 1, to: 5 }), row({ started: '2', kind: 'fix', ledger: null, areas: ['a'], run: 4 }), row({ started: '3', kind: 'fix', ledger: null, areas: ['a'], run: 5 })];
+  const rows = [row({ started: '1', from: 1, to: 5 }), row({ started: '2', kind: 'fix', ledger: null, areas: ['a'], run: 4 }), row({ started: '3', kind: 'fix', ledger: null, areas: ['a'], run: 5 }), row({ started: '4', from: 6, to: 7 })];
   it('picks a cycle by a click on its row or its number, and unpicks it by another', () => {
     const picks: (number | null)[] = [];
     const { rerender } = render(<Cycles rows={rows} area="a" onPick={(i) => picks.push(i)} />);
@@ -120,12 +120,26 @@ describe('the cycles table', () => {
     rerender(<Cycles rows={rows} area="a" picked={0} onPick={(i) => picks.push(i)} />);
     fireEvent.click(screen.getByRole('button', { name: "Show cycle 1's defects" }));
     expect(picks).toEqual([0, 0, null]);
-    expect(screen.queryByRole('button', { name: "Show cycle 2's defects" })).toBeNull();
   });
 
   it('lists the newest cycle first, each keeping its number', () => {
     render(<Cycles rows={rows} area="a" />);
     expect(screen.getAllByRole('rowheader').map((h) => h.textContent)).toEqual(['2', '1']);
+  });
+
+  it('gives a cycle every fix run before the next delve, a defect two of them took counted once', () => {
+    const tally = (closed: number, later = 0) => ({ open: 0, fixing: 0, fixed: 0, landing: 0, closed, question: 0, closedBy: {}, later });
+    const first = row({ started: '2026-12-02T01:00:00Z', kind: 'fix', ledger: null, areas: ['a'], run: 4, usd: 3, tally: tally(5, 2), retaken: { 5: { defects: 3, closed: 1 }, 9: { defects: 1, closed: 0 } } });
+    const second = row({ started: '2026-12-03T01:00:00Z', kind: 'fix', ledger: null, areas: ['a'], run: 5, usd: 1, tally: tally(3) });
+    expect(fixesShareOf([first, second], 'a', {})).toEqual({ closed: 7, total: 7, spent: 4 });
+    render(<Cycles rows={[row({ started: '2026-12-01T01:00:00Z', from: 1, to: 5 }), first, second, row({ started: '2026-12-04T01:00:00Z', from: 6, to: 7 })]} area="a" />);
+    const cells = screen.getAllByRole('row')[2]!.querySelectorAll('td');
+    expect([...cells].slice(5).map((c) => c.textContent)).toEqual(['45', '7/7', '$4.00']);
+  });
+
+  it('dates a cycle with no delve by the review its fixes answer', () => {
+    render(<Cycles rows={[row({ started: '2026-12-10T03:06:00Z', kind: 'fix', ledger: null, areas: ['a'], run: 552 })]} area="a" reviewed={['2026-12-09T12:00:00Z', '2026-12-11T12:00:00Z']} />);
+    expect(screen.getAllByRole('row')[1]!.querySelector('td')!.textContent).not.toBe('–');
   });
 
   it("spends a run over several areas as the area's share, not the whole run's", () => {

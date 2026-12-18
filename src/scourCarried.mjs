@@ -20,6 +20,20 @@ export const carriedPassesOf = (donor, after) => ({
   ...(donor.lines ? { lines: donor.lines } : {}),
 });
 
+/**
+ * When the passes `ledger` inherited ran, oldest first: its donor's, or, where its donor had reviewed nothing itself, those
+ * its donor inherited, and so on back. `donorOf` answers the ledger a link (`{ area, commit }`) names, if it is kept.
+ */
+export const inheritedAtOf = (ledger, donorOf) => {
+  const seen = new Set();
+  for (let c = ledger.carried; c?.area && !seen.has(ledgerKeyOf(c.area, c.commit)); c = donorOf(c)?.carried) {
+    seen.add(ledgerKeyOf(c.area, c.commit));
+    const dates = [...(c.occasions ?? []), ...(donorOf(c)?.occasions ?? []).filter((o) => !c.occasions?.length)].flatMap((o) => (o.at ? [o.at] : []));
+    if (dates.length) return dates;
+  }
+  return [];
+};
+
 /** The places `d` was carried from, nearest first: each `{ area, commit, id }`; none for a defect found where it is. */
 export const carriedLinksOf = (d) => {
   const out = [];

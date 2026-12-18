@@ -73,6 +73,9 @@ describe('one tally of defect states', () => {
     const byRun = new Map(rows.map((r: any) => [r.run, r]));
     expect(byRun.get(4)).toMatchObject({ tally: { fixed: 2, open: 0, later: 1 }, result: '2 fixed, 1 taken by a later run of 3' });
     expect(byRun.get(5)).toMatchObject({ tally: { fixed: 1, later: 0 }, result: '1 fixed of 1' });
+    // What run 5 took up again of run 4's, for a cycle that adds the two.
+    expect(byRun.get(4).retaken).toEqual({ 5: { defects: 1, closed: 0 } });
+    expect(byRun.get(5)).not.toHaveProperty('retaken');
     const [queued] = fixQueueIn(cfg, list, runs);
     expect(queued.tally.fixed).toBe(byRun.get(4).tally.fixed + byRun.get(5).tally.fixed);
   });

@@ -58,18 +58,49 @@ export const heldDefectsOf = (run, guidesOf = guidesIn) => areasOfRun(run).map((
  *  (`createStatesLookup`'s), with `later`: those whose state stands on a later run's word, which that run's row counts,
  *  not this one. A closing with no run (a ruling, the registry) counts here as it stands. */
 export const heldTallyOf = (run, held, statesOf) => {
-  const current = [];
-  let later = 0;
-  for (const { area, ids } of held) {
-    const states = statesOf(area);
-    const own = area.run ?? run.n;
-    for (const id of ids) {
-      const s = states.get(id) ?? WAITING;
-      if (s.run !== null && s.run > own && s.run !== run.n) later++;
-      else current.push(s);
+  const each = heldStatesOf(run, held, statesOf);
+  const current = each.filter((x) => !x.later);
+  return { ...tallyOf(current.map((x) => x.state)), later: each.length - current.length };
+};
+
+/** Each defect fix run `run` holds with its state, and whether that state stands on a later run's word (`later`). */
+const heldStatesOf = (run, held, statesOf) => held.flatMap(({ area, ids }) => {
+  const states = statesOf(area);
+  const own = area.run ?? run.n;
+  return ids.map((id) => {
+    const state = states.get(id) ?? WAITING;
+    return { area, id, state, later: state.run !== null && state.run > own && state.run !== run.n };
+  });
+});
+
+const heldKey = (area, id) => `${area.area}\0${area.ledgerCommit ?? ''}\0${id}`;
+
+/** A lookup, over `runs`, of the next run after run `n` that holds an area's defect too: its number, or null. */
+export const createNextHolder = (runs, guidesOf) => {
+  const holders = new Map();
+  for (const run of [...runs].sort((a, b) => a.n - b.n)) {
+    for (const { area, ids } of heldDefectsOf(run, guidesOf)) {
+      for (const id of ids) {
+        const key = heldKey(area, id);
+        holders.set(key, [...(holders.get(key) ?? []), run.n]);
+      }
     }
   }
-  return { ...tallyOf(current), later };
+  return (area, id, n) => holders.get(heldKey(area, id))?.find((other) => other > n) ?? null;
+};
+
+/** Of the defects fix run `run` holds, those a later run took up again, by the next run that did: how many (`defects`),
+ *  and how many of them `run`'s own tally counts closed (`closed`), so rows added together count a defect once. */
+export const retakenOf = (run, held, statesOf, nextHolder) => {
+  const out = {};
+  for (const { area, id, state, later } of heldStatesOf(run, held, statesOf)) {
+    const next = nextHolder(area, id, run.n);
+    if (next === null) continue;
+    const at = out[next] ??= { defects: 0, closed: 0 };
+    at.defects++;
+    if (!later && state.state === 'closed') at.closed++;
+  }
+  return out;
 };
 
 /** The order a tally reads in: what needs nothing more first, what waits on someone last, what a later run took after. */
