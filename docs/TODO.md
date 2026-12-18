@@ -512,15 +512,11 @@ confirm both sites before fixing. Each closes when one definition serves every s
   still above the cut, or in a plan, for one read. Closes when the list dedupes an area by id across its live, planned
   and queued rows.
 
-- [ ] (P3) Tell reviewers what an area's rulings say is not a defect, and A/B test briefs (Mike, 2026-12-17: not worth
-  the effort yet). Measured 2026-12-17: windease's dismissed defects were sighted 281 times after their dismissal,
-  108 before, about 3% of its sightings, ten defects making 198 of them (`dnd_2` D1, 38); weasel's 20 after, 460 before.
-  First, a paragraph in windease's reviewer brief on where browser and DOM code may live, which covers at least four of
-  the ten. Then `scripts/reviewTrial.mjs` comparing two briefs on the same frozen code (real defects found, dismissed
-  ones repeated, cost). Only if enough repeats remain, a note per area: for a defect sighted twice since a dismissal
-  with a reason, that reason and "report it only if this reason is wrong", dropped once the code it cites changes.
-  Noted defects would have to leave every pass's count, or Chao2 reads the area as finished early. Closes when windease's
-  repeats after dismissal fall under 1% of its sightings, or Mike drops it.
+- [ ] (P3) Check that reviewers told of dismissed defects repeat them less (docs/scour.md "Dismissed and found again",
+  shipped 2026-12-18 at Mike's word). Before it, 431 of windease's 9,125 sightings came after their defect's dismissal,
+  67 defects making them. If enough remain, next is a paragraph in windease's reviewer brief on where browser and DOM code may live,
+  which covers at least four of the ten most repeated. Closes when windease's passes run since then repeat dismissed defects
+  in under 1% of their sightings, or Mike drops it.
 - [ ] (P2) Review trials run before 2026-12-17 graded recall on an answer key that held defects first seen after the
   ledger moved to newer code (331 of weasel's 591 landed ledgers), so their recall figures are low. `src/answerKey.mjs`
   keys them right now. Closes when their summaries are recomputed from the kept JSONL

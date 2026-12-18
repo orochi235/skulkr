@@ -62,6 +62,23 @@ A fixer handed a defect with a `recurs` gets the fixed ones before it too, oldes
 has it fix the rule they share rather than add another case; a guided session, which reads no brief, gets that section
 at the head of its defects file (`guidedRuleOf`).
 
+### Dismissed and found again
+
+A pass reviews blind, so a defect ruled `dismiss` whose code still looks wrong is reported pass after pass: windease's
+nuts.grid-invariants D10 took 14 sightings, and six of one delve's nine passes found nothing but it and another dismissed
+one (2026-12-18). Once a pass sights a dismissed defect after its ruling, the defect is noted (`src/scourNoted.mjs`), and
+two things follow:
+
+- **Its area's reviewers are told** its claim and the ruling's reason, to report it only if the reason is wrong for the
+  code as it stands. One reported even so is still matched to it, and the pass's log line says so (`D10 again though
+  ruled not a defect`), since the ruling may no longer hold.
+- **The estimates leave it out whole**: Chao2, Chapman, the next-new chance, the `stopSeen` gate, and every price. Its
+  repeats read as recaptures, which made the next-new chance too low and stopped delves early; and with reviewers
+  told to skip it, its earlier sightings alone would keep it a singleton and swell the unseen count.
+
+A dismissed defect no pass has found again counts as before. A later ruling other than `dismiss` ends the note. It is read
+from the rulings each time, never written in the ledger, and the defect keeps its sightings and its place on the page.
+
 ### Following `main`
 
 Scour runs over a live code base (Mike, 2026-12-15: "this is supposed to be running over a live code base and

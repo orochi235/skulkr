@@ -6,6 +6,15 @@ import { chapman } from './rounds.mjs';
 import { COUNTED } from './stops.mjs';
 import { carriedLinksOf } from './scourCarried.mjs';
 
+/** Marks a defect dismissed and found again since, holding why (`withNoted`, `scourNoted.mjs`). A symbol, so a copy of
+ *  the defect keeps it and JSON never stores it. */
+export const NOTED = Symbol('noted');
+
+/** `ledger` as its estimates read it, without its noted defects: they are none, and a reviewer told of one skips it, so
+ *  counted they would read as recaptures of a real defect, or as a singleton for good. */
+export const withoutNoted = (ledger) =>
+  (ledger.defects.some((d) => d[NOTED]) ? { ...ledger, defects: ledger.defects.filter((d) => !d[NOTED]) } : ledger);
+
 /** The occasion numbers of `occasions`, whether given as numbers or as the ledger's occasion records. */
 const numbersOf = (occasions) => new Set(occasions.map((o) => (typeof o === 'number' ? o : o.n)));
 
@@ -98,7 +107,8 @@ const passesSinceMoveOf = (ledger, after) => {
  *  2026-12-03, reversing 2026-12-02's cut to the passes since); `own`, the passes the stop rule's pass limits count
  *  (`passesSinceMoveOf`), so a delve after the code moves runs its minimum again (Mike, 2026-12-03); and `total`, every
  *  pass it ever had. */
-export const estimateOf = (ledger) => {
+export const estimateOf = (whole) => {
+  const ledger = withoutNoted(whole);
   const all = withInherited(ledger);
   const most = mostSeenOf(ledger);
   const after = movedAfterOf(ledger);
@@ -146,6 +156,7 @@ const seenCountsOf = (ledger) => {
   const last = new Map((ledger.spotFixes ?? []).map((f) => [f.id, f]));
   return ledger.defects.map((d) => {
     const f = last.get(d.id);
+    if (d[NOTED]) return { id: d.id, count: 0 };
     if (f && CLOSED_UNFIXED.has(f.verdict)) return { id: d.id, count: 0 };
     return { id: d.id, count: (d.sightings ?? []).filter((n) => n > (f?.after ?? 0)).length };
   });
@@ -161,7 +172,7 @@ export const sourcesOf = (ledger) => [...new Set(ledger.occasions.map((o) => o.s
 
 /** Chao2 per source, over that source's occasions on the current code alone: `{ source: stats }`. */
 export const perSource = (ledger) => {
-  const all = withCurrentPasses(ledger);
+  const all = withCurrentPasses(withoutNoted(ledger));
   return Object.fromEntries(sourcesOf(all).map((s) => [s, chao2(all.occasions.filter((o) => o.source === s), all.defects)]));
 };
 
@@ -171,7 +182,8 @@ export const perSource = (ledger) => {
  */
 export const chapmanPairs = (ledger) => {
   const sources = sourcesOf(ledger);
-  const seenBy = (s) => new Set(ledger.defects.filter((d) => d.sources?.[s]?.length).map((d) => d.id));
+  const { defects } = withoutNoted(ledger);
+  const seenBy = (s) => new Set(defects.filter((d) => d.sources?.[s]?.length).map((d) => d.id));
   return sources.flatMap((a, i) => sources.slice(i + 1).map((b) => {
     const [x, y] = [seenBy(a), seenBy(b)];
     const overlap = [...x].filter((id) => y.has(id)).length;
@@ -189,10 +201,11 @@ export const estimatesOf = (ledger) => ({ combined: estimateOf(ledger), perSourc
  */
 export const yieldRows = (ledger) => {
   const occasions = [...ledger.occasions].sort((a, b) => a.n - b.n);
+  const { defects } = withoutNoted(ledger);
   let spentUsd = 0;
   return occasions.map((o, i) => {
     spentUsd += o.costUsd ?? 0;
-    const stats = chao2(occasions.slice(0, i + 1), ledger.defects);
+    const stats = chao2(occasions.slice(0, i + 1), defects);
     return {
       ...o,
       // A carried defect's first sighting here is no find: another area found it.

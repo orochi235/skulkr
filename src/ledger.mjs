@@ -13,13 +13,14 @@ import { partitionAt } from './partition.mjs';
 import { readJson, writeJson } from './json.mjs';
 import { takeLease } from './lease.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
+import { withNoted } from './scourNoted.mjs';
 import { mergedTriage, triageFrom, triageOf } from './triageFields.mjs';
 
 /** The directory holding `area`'s ledger. */
 export const ledgerDirOf = (cfg, area) => join(scourStateDirOf(cfg), area);
 
-/** `area`'s ledger, or undefined when it has none. */
-export const ledgerOf = (cfg, area) => readJson(join(ledgerDirOf(cfg, area), 'ledger.json'));
+/** `area`'s ledger, its noted defects marked (`withNoted`), or undefined when it has none. */
+export const ledgerOf = (cfg, area) => withNoted(cfg, readJson(join(ledgerDirOf(cfg, area), 'ledger.json')));
 
 /** Whether ledger `id` is set aside (`<area>.<commit>`, by a split or a fresh delve): its ledger's area is not its id.
  *  Nothing fixes or delves it again; it stays for pricing, history and landing. */

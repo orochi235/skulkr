@@ -6,11 +6,12 @@
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { allNew, keepReview, ledgerDirOf, withOccasion, writeLedger } from './ledger.mjs';
-import { estimateOf, limitText, priceUnitFor, yieldRows } from './saturation.mjs';
+import { NOTED, estimateOf, limitText, priceUnitFor, yieldRows } from './saturation.mjs';
 import { nextPriceOf } from './scourPrice.mjs';
 import { writeReport } from './saturationReport.mjs';
 import { matchReport, occasionJobsOf } from './saturateJobs.mjs';
 import { fixedHereOf } from './scourFixedHere.mjs';
+import { withNoted } from './scourNoted.mjs';
 
 /** The progress line for occasion `o`, the last folded into `ledger`, under the stop rule `rule` (`scourRuleOf`). */
 export const occasionLine = (ledger, o, rule) => {
@@ -25,7 +26,9 @@ export const occasionLine = (ledger, o, rule) => {
   const nextUsd = price === undefined ? unpriced : Number.isFinite(price) ? `$${price.toFixed(2)}${priceUnitFor(priceBy)}` : 'none expected';
   const limit = priceBy === 'kloc' ? limitText({ ...rule, limit: undefined }) : `$${rule.stopUsdPerDefect.toFixed(2)}`;
   const { own } = estimateOf(ledger);
-  return `${own}/${max}${own === o.n ? '' : ` (pass ${o.n})`} ${o.source}: ${o.findings} findings, ${r.new} new; distinct ${s.S}; unseen ≈ ${unseen}; next-new ${next}; $${o.costUsd.toFixed(2)}; ${perDefect}/defect, next ≈ ${nextUsd} (limit ${limit})`;
+  // A reviewer told of a ruling reported it all the same: worth a look, since its reason may be wrong now.
+  const noted = ledger.defects.filter((d) => d[NOTED] && d.sightings.includes(o.n)).map((d) => d.id);
+  return `${own}/${max}${own === o.n ? '' : ` (pass ${o.n})`} ${o.source}: ${o.findings} findings, ${r.new} new${noted.length ? `, ${noted.join(' and ')} again though ruled not a defect` : ''}; distinct ${s.S}; unseen ≈ ${unseen}; next-new ${next}; $${o.costUsd.toFixed(2)}; ${perDefect}/defect, next ≈ ${nextUsd} (limit ${limit})`;
 };
 
 /** The file a report waits in until it is folded, relative to the ledger's directory. */
@@ -75,7 +78,7 @@ export const foldWith = (cfg, ledger, matched) => {
   writeLedger(cfg, next);
   rmSync(join(dir, file), { force: true });
   rmSync(occasionJobsOf(cfg, ledger.area, key), { recursive: true, force: true });
-  return next;
+  return withNoted(cfg, next);
 };
 
 /** The answer for a report that folds without a matcher. */

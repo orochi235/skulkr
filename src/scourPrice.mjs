@@ -6,7 +6,7 @@ import { existsSync, readdirSync } from 'node:fs';
 import { ledgerOf } from './ledger.mjs';
 import { medianOf } from './median.mjs';
 import { scourAreasAt } from './scourAreas.mjs';
-import { chao2, estimateOf, stopRuleOf, withInherited, yieldRows } from './saturation.mjs';
+import { chao2, estimateOf, stopRuleOf, withInherited, withoutNoted, yieldRows } from './saturation.mjs';
 import { ledgerLinesOf, perKloc } from './scourLines.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
 
@@ -33,7 +33,7 @@ export const calibrationOf = (ledgers) => {
   let expected = 0;
   let found = 0;
   let passes = 0;
-  for (const ledger of ledgers) {
+  for (const ledger of ledgers.map(withoutNoted)) {
     const occasions = inOrder(ledger);
     for (let k = 3; k < occasions.length; k++) {
       const e = expectedNewOf(chao2(occasions.slice(0, k), ledger.defects));
@@ -67,7 +67,7 @@ export const openingPriceOf = (ledgers, fallback, priceBy = 'defect', sources = 
   const priced = sources && ledgers.some((l) => firstOf(l).length >= WINDOW) ? firstOf : (ledger) => inOrder(ledger).slice(0, WINDOW);
   let spent = 0;
   let found = 0;
-  for (const ledger of ledgers) {
+  for (const ledger of ledgers.map(withoutNoted)) {
     const first = priced(ledger);
     if (first.length < WINDOW || (kloc && !ledger.lines)) continue;
     spent += costOf(first);
@@ -189,7 +189,7 @@ const pricedOf = (ledger) => {
  * thousand lines, `usd × lines / 1000`, and undefined where `ledger.lines` is not known.
  */
 export const nextPriceOf = (ledger, factor = 1, priceBy = 'defect', sources = /** @type {string[] | undefined} */ (undefined)) => {
-  const priced = pricedOf(ledger);
+  const priced = pricedOf(withoutNoted(ledger));
   const occasions = inOrder(priced);
   const theirs = sources ? occasions.filter((o) => sources.includes(o.source)) : [];
   const last = (theirs.length ? theirs : occasions).slice(-WINDOW);

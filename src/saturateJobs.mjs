@@ -100,16 +100,16 @@ const taskOf = (cfg, area, key, step) => `${cfg.name}-saturate-${area}-${key}-${
 
 /**
  * One blind review of `area` (`{ id, files }`) by `source`, a round's reviewer job exactly: the config's reviewer brief,
- * its files preloaded where `review.preload` and the agent allow. Answers `{ text, findings, finished, costUsd, minutes, usage }`, `usage` the job's raw usage record.
+ * then `notes`, what it is told of the area's rulings (`notedSectionOf`), its files preloaded where `review.preload` and the agent allow. Answers `{ text, findings, finished, costUsd, minutes, usage }`, `usage` the job's raw usage record.
  */
-export const runReview = async (ctx, area, key, source) => {
+export const runReview = async (ctx, area, key, source, notes = '') => {
   const cfg = sourceConfigOf(ctx.cfg, source);
   const inDir = stageIn({ ...ctx, cfg }, area);
   const vars = { ...projectVars(cfg, 'reviewer'), round: 'saturation', area: area.id, commit: ctx.commit, out: `${JOB_OUT}/findings.md`, files: reviewFileList(ctx.frozen, area.files, recentlyChanged(ctx.frozen, area.files)) };
   const agent = agentFor(cfg, 'review');
   const preloading = Boolean(cfg.review?.preload && agent.stdin);
   const prompt = `saturate-review-${source}.md`;
-  writeFileSync(join(inDir, prompt), `${fill(brief(cfg, 'reviewer'), vars)}\n\n${readFileSync(cfg.briefPath('scourTriage'), 'utf8')}${preloading ? `\n\n${preloadedFiles(ctx.frozen, area.files)}` : ''}`);
+  writeFileSync(join(inDir, prompt), `${fill(brief(cfg, 'reviewer'), vars)}\n\n${readFileSync(cfg.briefPath('scourTriage'), 'utf8')}${notes}${preloading ? `\n\n${preloadedFiles(ctx.frozen, area.files)}` : ''}`);
   writeFileSync(join(inDir, 'files.txt'), `${area.files.join('\n')}\n`);
   const to = join(occasionJobsOf(cfg, area.id, key), 'review');
   const run = await dispatch({ ...ctx, cfg }, area, `review-${source}`, {

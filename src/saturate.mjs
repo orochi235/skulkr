@@ -86,6 +86,7 @@ import { landTogether } from './scourLandTogether.mjs';
 import { writeReport } from './saturationReport.mjs';
 import { createSaturateContext, occasionJobsOf, requireLedgerMatcher, requireSources, runReview, sourcesAgentOf } from './saturateJobs.mjs';
 import { foldPending, stageReport } from './scourFold.mjs';
+import { notedSectionOf, withNoted } from './scourNoted.mjs';
 import { scourScan } from './scourScan.mjs';
 import { scourUnsightCommand } from './scourUnsight.mjs';
 import { nextLines, scourNext } from './scourSession.mjs';
@@ -198,6 +199,8 @@ export const saturateArea = async (cfg, runner, root, id, args, tell) => {
     try {
       for (let pass = 0; ; pass++) {
         await waitWhilePaused(cfg, 'delve', { say, label: `saturate ${id}`, until: () => isHalted(cfg, id), watches: [{ dir: ledgerDirOf(cfg, id), names: ['halt.json'] }] });
+        // A ruling made since the last pass counts from this one.
+        ledger = withNoted(cfg, ledger);
         const rule = ruleNow();
         const price = nextPriceOf(ledger, rule.factor, rule.priceBy, rule.sources);
         const stats = estimateOf(ledger);
@@ -223,7 +226,7 @@ export const saturateArea = async (cfg, runner, root, id, args, tell) => {
         const batch = forced || pass < floor ? args.sources : args.sources.slice(0, rule.max - stats.own);
         const at = ledger.occasions.length;
         const keys = batch.map((source, i) => `${pad(at + 1 + i)}-${source}`);
-        const reviews = await Promise.all(batch.map((source, i) => runReview(ctx, area, keys[i], source)));
+        const reviews = await Promise.all(batch.map((source, i) => runReview(ctx, area, keys[i], source, notedSectionOf(ledger))));
         let finished = 0;
         for (const [i, r] of reviews.entries()) {
           if (!r.finished) {
