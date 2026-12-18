@@ -177,10 +177,23 @@ describe('scour scan --verify', () => {
   });
 
   it("keeps the verifier's reason for a lead the prover leaves out", async () => {
-    const s = await judged({ verify: verdicts({ L1: 'unresolved', L2: 'unresolved', L3: 'rejected' }), prove: verdicts({ L2: 'confirmed' }), hold: () => new Promise((r) => { setTimeout(r, 300); }) });
+    const s = await judged({ verify: verdicts({ L1: 'unresolved', L2: 'unresolved', L3: 'rejected' }), prove: verdicts({ L2: 'confirmed' }) });
     const r = await s.scan({ verify: true, prove: true });
-    expect(JSON.parse(readFileSync(join(r.dir, 'leads.json'), 'utf8')).seconds).toBeLessThan(0.3);
     expect(r.leads.map((l: any) => [l.verdict, l.why])).toEqual([['unresolved', 'why L1'], ['confirmed', 'why L2'], ['rejected', 'why L3']]);
+  });
+
+  it("gives the reading's time, without the judging's", async () => {
+    const before: number[] = [];
+    const secondsIn = (dir: string) => JSON.parse(readFileSync(join(dir, 'leads.json'), 'utf8')).seconds;
+    const s = await judged({
+      verify: verdicts({ L1: 'confirmed' }),
+      hold: () => {
+        const at = join(s.cfg.state, 'scan/src');
+        before.push(secondsIn(join(at, readdirSync(at)[0])));
+      },
+    });
+    const r = await s.scan({ verify: true });
+    expect(secondsIn(r.dir)).toBe(before[0]);
   });
 
   it('removes the worktree a scan killed outright left, and no live scan\'s', async () => {
