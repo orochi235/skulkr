@@ -13,12 +13,27 @@ the lighting transforms together. A directory of 100 sibling files cut in filena
 
 ## 1. Measure
 
-List source lines per directory, tests and fixtures left out. Any directory holding more than about 1,250 lines of its
-own files will be cut.
+List source lines per directory, tests and fixtures left out, and read enough to say what each directory is about. The
+project needs restructuring first if any of these holds:
 
-## 2. Split oversized directories by topic, before writing the config
+- A directory has more than about 1,250 lines of its own files, so skulkr will cut it.
+- A directory mixes unrelated topics, or is a catch-all (`utils`, `misc`, `lib`), whatever its size.
+- One file over about 1,250 lines holds several topics.
+- One topic's files are scattered over directories that have nothing else in common.
 
-Areas follow directories. So directories come first, then topic within a directory that is too big:
+## 2. If it needs restructuring, ask before going on
+
+Stop and ask the user, with the question tool where there is one. Show:
+
+- what is wrong, with figures: "`src/render` has 10,400 lines in 100 sibling files";
+- the layout you propose: each new directory, its topic, and its lines;
+- what it costs: files moved, and imports, package boundaries, or public paths that change.
+
+Offer restructuring first (recommended), restructuring only the worst directories, and onboarding as it stands, naming
+the directories that would then be cut in filename order. Write no config and move nothing until they answer. Skip the
+question only if they have already asked for the restructuring, or nothing in step 1 holds.
+
+Once they agree, directories come first, then topic within a directory that is too big:
 
 - Read what the files in it do and which call which, and group them by that. Never by name or by size alone.
 - Move each group into a subdirectory named for its topic. Split a file that holds several topics.
@@ -27,7 +42,6 @@ Areas follow directories. So directories come first, then topic within a directo
   types from the parent keeps importers unchanged.
 - **The moves go in the repository, not in skulkr.** Don't add a setting that maps files to areas: a second layout
   beside the directories drifts from them (Mike, 2026-12-18).
-- A large reorganization is the owner's call. Propose the groups unless they have already asked for it.
 - Update what names the old paths: embeds, package manifests, docs links, and tests that glob or walk a directory. A
   glob that now matches nothing can pass silently.
 - Commit the moves on their own, with the full suite green, before the config.
@@ -53,7 +67,7 @@ Swift) are worked examples. Check:
     skulkr scour areas      # id, lines, and files of each area
 
 Done when no id ends in `.part<N>` or `_<N>`, no area is over 1,250 lines, and each id names a topic. Otherwise go back
-to step 2. If the repository has ledgers already, follow the README on `scour carry` after a recut.
+to step 2, unless the user chose to onboard as it stands. If the repository has ledgers already, follow the README on `scour carry` after a recut.
 
 ## 5. Commit and register
 
