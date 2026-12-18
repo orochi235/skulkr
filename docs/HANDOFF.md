@@ -24,6 +24,8 @@ gemini subscription so we can try that out too" (2026-12-17, about 22:05).
   ledger (f6e2d10). Left untracked: `AGENTS.md`, `.codex/`, and `scripts/resume-weasel-guided-215.sh`.
 - **Checks at 18790eb:** typecheck and the dashboard's 506 pass; the root suite passes but for `scourWaker.test.ts`, which
   fails in full runs on teitou (filed, P3).
+- **Task 7 step 1 is done** (2026-12-18): the 35 uncertain defects checked, 28 of them real at `24267f500e`; the `--key`
+  list and the evidence are in `docs/scour.md`, "The benchmark's key". Steps 2 to 5 wait on the server.
 - **Next: Task 7, the benchmark**, free scan first. The check of the loaded context reads LM Studio's `/api/v0/models`,
   never tried against a real server: confirm `loaded_context_length` is there. He asked how to set the context (answered
   2026-12-18: reload with 65536, one request at a time, Serve on Local Network) and is to say when it is up.

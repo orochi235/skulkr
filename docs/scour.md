@@ -787,6 +787,53 @@ With no leads, no job starts. A step that fails is listed in the report and the 
 metered usage stops those after it unless `--metered`. The report gives hits, misses, and false alarms, also by how many
 passes found each lead, and Claude's dollars per confirmed lead, the number to set beside a paid reviewer's cost per defect.
 
+### The benchmark's key
+
+The benchmark area is weasel's `quantity.units` at `24267f500e`. Its ledger moved to newer code as it went, so only 9 of its
+44 confirmed defects (D3 to D11) are certain to exist at that commit. The other 35 were checked by running each one's
+scenario on that commit's code (2026-12-18). 28 exist there, for a key of 37:
+
+    --key D2,D12,D13,D14,D15,D16,D17,D18,D20,D21,D22,D23,D24,D25,D26,D27,D29,D30,D31,D32,D33,D35,D39,D40,D41,D42,D44,D46
+
+| Defect | What the code at `24267f500e` does |
+|---|---|
+| D2 | a 10 in bar in a scope offset by 1e16 measures 0 px |
+| D12 | `toneAt` at -5 gives `#00000000` |
+| D13 | `snapToStep(3.2, 1, -Infinity)` is NaN |
+| D14 | the converted view writes `2.5cm` and parses it as NaN |
+| D15 | the ledger's own example gives a clean `0.4`, but ArrowUp from `1.1 + 2.2` gives `3.4000000000000004` |
+| D16, D24, D26, D27 | `1e3mm`, `5.ft`, `3/4in`, and `1,5cm` throw |
+| D17 | `Infinityin` and `NaNin` |
+| D18 | a 0.0625 in bar is labeled `0.063in` |
+| D20 | with a pt-based system, a 500 cm bar is labeled `196.85in` |
+| D21 | a size of 5 resolves to 110, offset included |
+| D22 | 20,000 nested `neg` nodes overflow the stack |
+| D23 | 0.1 degC converted to degC is `0.10000000000002274` |
+| D25 | ArrowUp from 1e-21 by 1e-21 gives 0 |
+| D29 | half the claim: `places: -1` throws a bare `RangeError`, but a fractional `places` is truncated, not NaN |
+| D30 | a bar with room for 1.234567890126 px is 1.23456789013 px |
+| D31 | 0.3 over `[0.1, 0.5]` takes the first stop, not the one at 0.5 |
+| D32 | a 10 degC length measures 283.15 K |
+| D33 | `snapToStep(10.5, 1, 1e-15)` is `11.000000000000002` |
+| D35 | a node that is its own `left` is still being read after a million steps |
+| D39, D42 | no tone at infinity over `[0, Infinity]`, nor at 50 over `[-Infinity, 100]` |
+| D40 | `1e308 / (1e308 * 10)`, written out in digits, is 0 |
+| D41 | ArrowDown from 10.5 past an endless max of 10 gives 9.5, not 10 |
+| D44 | the same amount is red in one unit and blue in the reversed one |
+| D46 | `snapToStep(1e308, 0.1)` is Infinity |
+
+Seven are left out:
+
+| Defect | Why |
+|---|---|
+| D1 | returns 0, not the NaN claimed: D25's loss of places, in `snapToStep` |
+| D34 | exponents are not read at all, spaced or not, which is D16 |
+| D36 | `1E3` is never read as a power of ten |
+| D37 | writes `1e+210px`, as it should |
+| D38 | the long denominator is rejected, as it should be |
+| D43 | `″` is an unknown unit here, which is D5 |
+| D45 | `/min` cannot be read at all, which is D10 |
+
 ## Subareas
 
 **Built** (planned 2026-11-28, Mike's go): the cut, the arms and scour's

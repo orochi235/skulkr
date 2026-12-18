@@ -227,7 +227,7 @@ it('keys only confirmed defects first seen by a pass over the ledger\'s own comm
 
 Needs the model loaded on teitou and Mike's go, since it spends up to $14.
 
-- [ ] **Step 1: Check the 35 uncertain defects** (D1, D2, and D12–D46 less the dismissed D19 and D28) by reading `quantity.units`' files at `24267f500e`, and write each verdict with its evidence to `docs/scour.md`'s Scan section. D1 and D2 came from the parent area, and their fixes land after this commit.
+- [x] **Step 1: Check the 35 uncertain defects** (D1, D2, and D12–D46 less the dismissed D19 and D28) by reading `quantity.units`' files at `24267f500e`, and write each verdict with its evidence to `docs/scour.md`'s Scan section. D1 and D2 came from the parent area, and their fixes land after this commit.
 - [ ] **Step 2: Check the server.** `curl http://teitou:1234/v1/models` lists the model; record its exact id. Confirm a context of at least 64K, thinking on, and no fleet job on teitou.
 - [ ] **Step 3: Scan only.** `SKULKR_BASE_URL=http://teitou:1234/v1 SKULKR_MODEL=<id> skulkr scour scan quantity.units --tenant weasel --at 24267f500e`. Read the replies and tune the merge constants. Costs nothing.
 - [ ] **Step 4: Run it again** with `--score --key <ids from Step 1> --verify --prove`.
