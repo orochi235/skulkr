@@ -19,13 +19,14 @@ const scoreLines = (r) => {
   const beyond = (ids) => ids.filter((id) => !score.keyIds.includes(id)).map(named);
   const lacking = r.leads.filter((l) => l.matched === 'new');
   const ruled = ['confirmed', 'rejected', 'unresolved'].map((v) => `${lacking.filter((l) => l.verdict === v).length} ${v}`).join(', ');
+  const missedUnread = score.unread.length ? `; ${score.unread.length} of the misses ${score.unread.length === 1 ? 'is' : 'are'} in a file no pass read` : '';
   return [
     `## Against ${score.ledger}`,
     '',
-    `Found ${score.keyHit.length} of the ${score.keyTotal} defects known to be in this code. ${lacking.length} leads match nothing in the ledger${lacking.some((l) => l.verdict) ? `: ${ruled}` : ''}.`,
+    `Found ${score.keyHit.length} of the ${score.keyTotal} defects known to be in this code${missedUnread}. ${lacking.length} leads match nothing in the ledger${lacking.some((l) => l.verdict) ? `: ${ruled}` : ''}.`,
     '',
     ...list('Hits', score.keyHit.map(named)),
-    ...list('Misses', score.keyIds.filter((id) => !score.keyHit.includes(id)).map(named)),
+    ...list('Misses', score.keyIds.filter((id) => !score.keyHit.includes(id)).map((id) => `${named(id)}${score.unread.includes(id) ? ' (in a file no pass read)' : ''}`)),
     ...list('Defects the ledger first saw in later code', beyond(score.confirmedHit)),
     ...list('Dismissed defects reported again', beyond(score.dismissedHit)),
     ...list('Other ledger defects', beyond([...score.unresolvedHit, ...score.duplicateHit])),
@@ -76,6 +77,8 @@ export const scanReport = (r) => [
   `${r.model} read ${r.files.length} files at \`${r.commit.slice(0, 10)}\` in ${r.bundles.length} bundles, ${r.passes} passes each: ${minutes(r.seconds)}, `
     + `${r.outputTokens} tokens written at ${r.tokensPerSecond} a second. ${r.leads.length} leads, ${r.dropped.length} findings dropped, ${r.failures.length} passes failed.`,
   '',
+  ...(r.waiting ? [`${r.waiting} of ${r.passes * r.bundles.length} reads had not finished when this was written.`, ''] : []),
+  ...(r.unread.length ? [`No pass read ${r.unread.map((f) => `\`${f}\``).join(', ')}.`, ''] : []),
   ...judgedLines(r),
   '## Leads',
   '',

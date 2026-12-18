@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -38,15 +38,20 @@ const judging = (answers: Answers) => {
 
 const defect = (n: number, claim: string, at: number) => ({ id: `D${n}`, claim, where: 'src/x.ts:1', severity: 'low', firstOccasion: at, sightings: [at], sources: {} });
 /** A project whose area `src` has a landed ledger at its first commit, then one more commit; and a server whose passes find `claims`. */
-const judged = async (answers: Answers, { claims = CLAIMS, landed = true } = {}) => {
+const judged = async (answers: Answers, { claims = CLAIMS, landed = true, unread = false } = {}) => {
   const { root, cfg, git } = project();
-  const commit = git('rev-parse', 'HEAD');
   const save = (msg: string) => { git('add', '.'); git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', msg); };
+  if (unread) {
+    // A second file, over the bundle budget, so it goes alone, and the server refuses it.
+    writeFileSync(join(root, 'src/big.ts'), 'export const big = 1;\n'.repeat(200));
+    save('big');
+  }
+  const commit = git('rev-parse', 'HEAD');
   const at = join(root, '.skulkr/scour/src', commit.slice(0, 10));
   const ledger = {
-    area: 'src', commit, files: ['src/x.ts'], lines: 1, spotFixes: [{ after: 1, from: commit, to: 'b'.repeat(40) }],
+    area: 'src', commit, files: ['src/x.ts', ...(unread ? ['src/big.ts'] : [])], lines: 1, spotFixes: [{ after: 1, from: commit, to: 'b'.repeat(40) }],
     occasions: [{ n: 1, source: 'claude', costUsd: 1 }, { n: 2, source: 'claude', costUsd: 1 }],
-    defects: [defect(1, 'x is unused', 1), defect(2, 'x is mistyped', 1), defect(3, 'found later', 2), defect(4, 'no defect at all', 1)],
+    defects: [defect(1, 'x is unused', 1), { ...defect(2, 'x is mistyped', 1), ...(unread ? { where: 'src/big.ts:3' } : {}) }, defect(3, 'found later', 2), defect(4, 'no defect at all', 1)],
   };
   if (landed) {
     mkdirSync(at, { recursive: true });
@@ -61,13 +66,14 @@ const judged = async (answers: Answers, { claims = CLAIMS, landed = true } = {})
   save('later');
   let asked = 0;
   const text = `${claims.map((c) => `## ${c}\n- where: src/x.ts:1\n- scenario: detail of ${c}\n- severity: low\n\n`).join('')}<!-- done: ${claims.length} findings -->`;
-  const { lm } = await serve((res, _body, req) => {
+  const { lm } = await serve((res, body, req) => {
     if (req.method === 'GET') res.end(JSON.stringify({ data: [{ id: 'm' }] }));
+    else if (unread && body.messages[0].content.includes('### `src/big.ts`')) { res.statusCode = 400; res.end('{"error":"greater than the context length"}'); }
     else { asked += 1; res.end(reply(text, { prompt: 2000 })); }
   });
   const runner = judging(answers);
   const said: string[] = [];
-  const scan = (args: object, over: object = {}) => scourScan({ ...localScourConfigOf(cfg, args, {}), runner: 'local', lmstudio: { ...cfg.lmstudio, ...lm, passes: 2 }, ...over }, runner, root, 'src', args, (l: string) => said.push(l));
+  const scan = (args: object, over: object = {}) => scourScan({ ...localScourConfigOf(cfg, args, {}), runner: 'local', lmstudio: { ...cfg.lmstudio, ...lm, passes: 2, ...(unread ? { bundleTokens: 200 } : {}) }, ...over }, runner, root, 'src', args, (l: string) => said.push(l));
   return { scan, root, cfg, git, commit, runner, said, asked: () => asked, ledgerFile: join(at, 'ledger.json') };
 };
 const MATCH = { sightings: [{ finding: 0, defect: 'D1' }, { finding: 1, defect: 'D4' }], new: [{ finding: 2, claim: CLAIMS[2], where: 'src/x.ts:1', severity: 'low' }] };
@@ -90,6 +96,16 @@ describe('scour scan --score', () => {
     expect(readdirSync(held)).toEqual(['ledger.json']);
     expect(execFileSync('git', ['worktree', 'list'], { cwd: s.root, encoding: 'utf8' })).not.toContain('-scan-');
     expect(s.git('status', '--porcelain', '--', '.skulkr', 'src')).toBe('');
+  });
+
+  it('sets apart a miss in a file no pass read', async () => {
+    const s = await judged({ match: { sightings: [], new: CLAIMS.map((claim, finding) => ({ finding, claim, where: 'src/x.ts:1', severity: 'low' })) } }, { unread: true });
+    const r = await s.scan({ score: true });
+    expect(r.unread).toEqual(['src/big.ts']);
+    expect(r.score.unread).toEqual(['D2']);
+    const text = readFileSync(join(r.dir, 'report.md'), 'utf8');
+    expect(text).toContain('Found 0 of the 2 defects known to be in this code; 1 of the misses is in a file no pass read.');
+    expect(text).toContain('- D2: x is mistyped (in a file no pass read)');
   });
 
   it('adds defects checked by hand to the key', async () => {
@@ -160,6 +176,22 @@ describe('scour scan --verify', () => {
     expect(r.costUsd).toBe(1);
   });
 
+  it("keeps the verifier's reason for a lead the prover leaves out", async () => {
+    const s = await judged({ verify: verdicts({ L1: 'unresolved', L2: 'unresolved', L3: 'rejected' }), prove: verdicts({ L2: 'confirmed' }), hold: () => new Promise((r) => { setTimeout(r, 300); }) });
+    const r = await s.scan({ verify: true, prove: true });
+    expect(JSON.parse(readFileSync(join(r.dir, 'leads.json'), 'utf8')).seconds).toBeLessThan(0.3);
+    expect(r.leads.map((l: any) => [l.verdict, l.why])).toEqual([['unresolved', 'why L1'], ['confirmed', 'why L2'], ['rejected', 'why L3']]);
+  });
+
+  it('removes the worktree a scan killed outright left, and no live scan\'s', async () => {
+    const s = await judged({ verify: verdicts({ L1: 'confirmed' }) });
+    const { pid: dead } = spawnSync('true');
+    const tree = (pid: number) => join(s.root, '.worktrees', `${s.cfg.naming.prefix}-scan-src-${pid}-2026-12-17T22-00-00-000Z`);
+    for (const pid of [dead, process.pid]) s.git('worktree', 'add', '--detach', tree(pid), 'HEAD');
+    await s.scan({ verify: true });
+    expect([dead, process.pid].map((pid) => existsSync(tree(pid)))).toEqual([false, true]);
+  });
+
   it('leaves the worktree of another scan of the same area alone', async () => {
     let second: Promise<any> | undefined;
     const kept: boolean[] = [];
@@ -203,10 +235,10 @@ describe('scour scan --verify', () => {
 it('reports what was hit, missed, and wrong, and what it cost', () => {
   const lead = (n: number, claim: string, passes: number[], more: object) => ({ id: `L${n}`, claim, where: `src/x.ts:${n}`, body: 'body', severity: 'low', file: 'src/x.ts', line: n, passes, claims: [claim], why: `why ${n}`, ...more });
   const text = scanReport({
-    area: 'src', model: 'm', commit: 'c'.repeat(40), files: ['src/x.ts'], bundles: [{}], passes: 3, seconds: 600, outputTokens: 24000, tokensPerSecond: 40, dropped: [], failures: [], prompts: [],
+    area: 'src', model: 'm', commit: 'c'.repeat(40), files: ['src/x.ts'], bundles: [{}], passes: 3, seconds: 600, outputTokens: 24000, tokensPerSecond: 40, dropped: [], failures: [], prompts: [], unread: [], waiting: 0,
     costUsd: 1.5, errors: [],
     score: {
-      ledger: 'src@cccccccccc', keyIds: ['D1', 'D2'], keyTotal: 2, keyHit: ['D1'], confirmedHit: ['D1', 'D3'], dismissedHit: ['D4'], unresolvedHit: [], duplicateHit: [], unmatched: [],
+      ledger: 'src@cccccccccc', keyIds: ['D1', 'D2'], keyTotal: 2, keyHit: ['D1'], confirmedHit: ['D1', 'D3'], dismissedHit: ['D4'], unresolvedHit: [], duplicateHit: [], unmatched: [], unread: [],
       claims: { D1: 'one', D2: 'two', D3: 'three', D4: 'four' },
     },
     leads: [

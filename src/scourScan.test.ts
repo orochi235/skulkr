@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { ServerResponse } from 'node:http';
 import { describe, expect, it } from 'vitest';
@@ -101,6 +101,46 @@ describe('scourScan', () => {
     expect(s.asked()).toBe(0);
     const { failures } = JSON.parse(readFileSync(join(resultsOf(s.cfg)[0], 'leads.json'), 'utf8'));
     expect(failures.map((f: any) => [f.pass, f.kind])).toEqual([[1, 'context'], [2, 'context'], [3, 'context']]);
+  });
+
+  it('sends a bundle whose prompt did not fit once, and one whose reply ran long again', async () => {
+    const prompt = await scanning((_n, res) => { res.statusCode = 400; res.end('{"error":"greater than the context length"}'); });
+    await expect(prompt.scan()).rejects.toThrow(/every pass failed/);
+    expect(prompt.asked()).toBe(1);
+    const { failures } = JSON.parse(readFileSync(join(resultsOf(prompt.cfg)[0], 'leads.json'), 'utf8'));
+    expect(failures.map((f: any) => [f.pass, f.kind])).toEqual([[1, 'context'], [2, 'context'], [3, 'context']]);
+    expect(failures[1].message).toMatch(/^not sent again: /);
+    const long = await scanning((n, res) => res.end(n === 1 ? delta({ content: 'x' }, 'length') : done('x')));
+    expect((await long.scan()).leads.map((l: any) => l.passes)).toEqual([[2, 3]]);
+  });
+
+  it('names the files no pass read', async () => {
+    const s = await scanning((_n, res, prompt) => {
+      if (prompt.includes('### `src/big.ts`')) { res.statusCode = 400; res.end('{"error":"greater than the context length"}'); } else res.end(done('x is never used'));
+    }, { bundleTokens: 200 });
+    writeFileSync(join(s.root, 'src/big.ts'), 'export const big = 1;\n'.repeat(200));
+    s.git('add', '.');
+    s.git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'big');
+    const r = await s.scan({ passes: 1 });
+    expect(r.bundles).toHaveLength(2);
+    expect(r.unread).toEqual(['src/big.ts']);
+    expect(readFileSync(join(r.dir, 'report.md'), 'utf8')).toContain('No pass read `src/big.ts`.');
+  });
+
+  it('writes its leads after each pass, so a stopped scan keeps them merged', async () => {
+    const seen: any[] = [];
+    const s = await scanning((n, res) => {
+      if (n > 1) {
+        const [dir] = resultsOf(s.cfg);
+        seen.push(JSON.parse(readFileSync(join(dir, 'leads.json'), 'utf8')), readFileSync(join(dir, 'report.md'), 'utf8'));
+      }
+      res.end(done('x'));
+    });
+    const r = await s.scan({ passes: 2 });
+    expect(seen[0]).toMatchObject({ leads: [{ claim: 'x', passes: [1] }], waiting: 1 });
+    expect(seen[1]).toContain('1 of 2 reads had not finished when this was written.');
+    expect(r.waiting).toBe(0);
+    expect(readFileSync(join(r.dir, 'report.md'), 'utf8')).not.toContain('had not finished');
   });
 
   it('succeeds with no leads when nothing is found', async () => {

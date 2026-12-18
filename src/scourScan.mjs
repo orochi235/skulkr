@@ -15,6 +15,7 @@ import { judgeLeads, requireJudges } from './scanJudge.mjs';
 import { checkedFindings, mergeLeads } from './scanLeads.mjs';
 import { scanReport } from './scanReport.mjs';
 import { requireScourAreaAt } from './scourAreas.mjs';
+import { resolvedFile } from './scourTriage.mjs';
 import { readIf } from './text.mjs';
 
 /** One bundle read once: the reply's text, asked for again when it stops short of its closing line. Each reply is kept
@@ -81,17 +82,37 @@ export const scourScan = async (cfg, runner, root, id, args, say) => {
   const dropped = [];
   const failures = [];
   const read = [];
-  let finished = 0;
   let outputTokens = 0;
   let asking = 0;
   const started = Date.now();
   const queue = found.flatMap(({ pass }) => bundles.map((_, i) => ({ pass, bundle: i + 1 })));
+  const inOrder = (a, b) => a.pass - b.pass || a.bundle - b.bundle;
+  const judging = {};
+  const resultOf = () => {
+    const readBundles = new Set(read.map((r) => r.bundle - 1));
+    return {
+      area: id, commit, model: lm.model, passes, files, bundles: bundles.map(({ text: _, ...b }) => b), leads: mergeLeads(found),
+      dropped: dropped.sort(inOrder), failures: failures.sort(inOrder), prompts: read.sort(inOrder),
+      unread: bundles.flatMap((b, i) => (readBundles.has(i) ? [] : b.files)), waiting: passes * bundles.length - read.length - failures.length,
+      seconds: (Date.now() - started) / 1000, outputTokens, tokensPerSecond: rate(outputTokens, asking), ...judging,
+    };
+  };
+  // Written after every read, so a scan stopped partway leaves what it found merged.
+  const save = () => {
+    const result = resultOf();
+    writeFileSync(join(dir, 'leads.json'), `${JSON.stringify(result, null, 2)}\n`);
+    writeFileSync(join(dir, 'report.md'), scanReport(result));
+    return result;
+  };
   const work = async () => {
     for (let next = queue.shift(); next; next = queue.shift()) {
       const { pass, bundle } = next;
       const which = `scan ${id}: pass ${pass}/${passes}, bundle ${bundle}/${bundles.length}`;
       const estimated = tokensOf(prompts[bundle - 1]);
+      // A prompt that did not fit once will not fit again; a reply that ran long may come out shorter.
+      const misfit = failures.find((f) => f.bundle === bundle && f.kind === 'context');
       try {
+        if (misfit) throw new LmStudioError('context', `not sent again: ${misfit.message.replace(/^not sent again: /, '')}`);
         if (context && estimated > context) {
           throw new LmStudioError('context', `not sent: about ${estimated} tokens, over the loaded context of ${context} tokens; load the model with a longer context, or lower lmstudio.bundleTokens`);
         }
@@ -100,7 +121,6 @@ export const scourScan = async (cfg, runner, root, id, args, say) => {
         found[pass - 1].findings.push(...checked.kept);
         dropped.push(...checked.dropped.map((d) => ({ bundle, pass, ...d })));
         read.push({ bundle, pass, read: r.promptTokens, estimated });
-        finished += 1;
         outputTokens += r.outputTokens;
         asking += r.seconds;
         say(`${which}: ${checked.kept.length + checked.dropped.length} findings, ${checked.dropped.length} dropped, ${(r.seconds / 60).toFixed(1)} min, ${rate(r.outputTokens, r.seconds)} tokens/s; `
@@ -110,29 +130,27 @@ export const scourScan = async (cfg, runner, root, id, args, say) => {
         failures.push({ bundle, pass, kind: error.kind, message: error.message });
         say(`${which}: failed, ${error.kind}: ${error.message}`);
       }
+      save();
     }
   };
   await Promise.all(Array.from({ length: Math.max(1, lm.concurrency) }, work));
 
-  const inOrder = (a, b) => a.pass - b.pass || a.bundle - b.bundle;
-  const result = {
-    area: id, commit, model: lm.model, passes, files, bundles: bundles.map(({ text: _, ...b }) => b), leads: mergeLeads(found),
-    dropped: dropped.sort(inOrder), failures: failures.sort(inOrder), prompts: read.sort(inOrder), seconds: (Date.now() - started) / 1000, outputTokens, tokensPerSecond: rate(outputTokens, asking),
-  };
-  const save = () => {
-    writeFileSync(join(dir, 'leads.json'), `${JSON.stringify(result, null, 2)}\n`);
-    writeFileSync(join(dir, 'report.md'), scanReport(result));
-  };
-  save();
-  if (!finished) throw new Error(`scan ${id}: every pass failed, the first on ${failures[0]?.message ?? 'nothing to read'}; see ${dir}`);
+  const result = save();
+  if (!read.length) throw new Error(`scan ${id}: every pass failed, the first on ${failures[0]?.message ?? 'nothing to read'}; see ${dir}`);
   say(`scan ${id}: ${result.leads.length} leads, ${dropped.length} dropped, ${failures.length} failed; ${join(dir, 'report.md')}`);
   if (candidate || args.verify) {
     const { matchOfLead, verdicts, ...judged } = await judgeLeads(cfg, runner, root, { area: { id, files }, commit, leads: result.leads, candidate, args, dir, say });
-    Object.assign(result, judged, {
+    const { score } = judged;
+    if (score) {
+      const whereOf = new Map(candidate.ledger.defects.map((d) => [d.id, d.where]));
+      score.unread = score.keyIds.filter((d) => !score.keyHit.includes(d) && result.unread.includes(resolvedFile(whereOf.get(d), files)));
+    }
+    Object.assign(judging, judged, {
+      seconds: result.seconds,
       leads: result.leads.map((l) => ({ ...l, ...(matchOfLead ? { matched: matchOfLead.get(l.id) } : {}), ...verdicts?.get(l.id) })),
     });
     writeFileSync(join(dir, 'verdicts.json'), `${JSON.stringify({ ...judged, matched: Object.fromEntries(matchOfLead ?? []), verdicts: Object.fromEntries(verdicts ?? []) }, null, 2)}\n`);
-    save();
+    Object.assign(result, save());
     say(`scan ${id}: judged for $${judged.costUsd.toFixed(2)}; ${join(dir, 'report.md')}`);
   }
   return { dir, ...result };

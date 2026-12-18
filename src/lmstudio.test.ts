@@ -19,6 +19,14 @@ describe('complete', () => {
     expect((await thinking(reply('<think>## draft</think>\n## real'))).trim()).toBe('## real');
     expect((await thinking(reply('## draft</think>\n## real'))).trim()).toBe('## real');
     expect(await thinking(reply('<think>## draft'))).toBe('');
+    expect((await thinking(reply('<think>a draft on `</think>` tags\n## draft\n</think>\n## real'))).trim()).toBe('## real');
+    expect((await thinking(reply('<think></think>## real'))).trim()).toBe('## real');
+  });
+
+  it('keeps findings that quote the thinking tags', async () => {
+    const text = '## one\n- scenario: text after `</think>` is lost\n\n## two\n- scenario: an unclosed `<think>` cuts the rest\n\n<!-- done: 2 findings -->';
+    expect((await complete((await serve((res) => res.end(reply(text)))).lm, 'hi')).text).toBe(text);
+    expect((await complete((await serve((res) => res.end(reply(`<think>\ndraft\n</think>\n${text}`)))).lm, 'hi')).text.trim()).toBe(text);
   });
 
   it('sends the prompt as one user message, with no tools', async () => {
@@ -54,7 +62,9 @@ describe('complete', () => {
 
   it('refuses a reply the context cut short, or one to a prompt the server cut', async () => {
     const short = await serve((res) => res.end(delta({ content: 'x' }, 'length') + usage(100)));
-    await expect(complete(short.lm, 'hi')).rejects.toMatchObject({ kind: 'context' });
+    await expect(complete(short.lm, 'hi')).rejects.toMatchObject({ kind: 'reply' });
+    const midway = await serve((res) => res.end(delta({ reasoning_content: 'hm' }) + event({ error: { message: 'Reached context length of 8192 tokens' } })));
+    await expect(complete(midway.lm, 'hi')).rejects.toMatchObject({ kind: 'reply' });
     const cut = await serve((res) => res.end(reply('<!-- done: 0 findings -->', { prompt: 99 })));
     await expect(complete(cut.lm, 'x'.repeat(600))).rejects.toMatchObject({ kind: 'context', message: expect.stringMatching(/cut/) });
   });

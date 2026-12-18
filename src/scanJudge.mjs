@@ -3,7 +3,7 @@
  * ledger's defects, then each confirmed, rejected, or left unresolved by a reviewer who tries to disprove it, and the
  * unresolved tried with tests. Every job's files go under the scan's own directory, so no ledger can be written.
  */
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { preloadedFiles } from './area.mjs';
 import { scoreOf } from './answerKey.mjs';
@@ -12,6 +12,7 @@ import { agentFor } from './agent/index.mjs';
 import { fill, projectVars } from './brief.mjs';
 import { dispatch } from './dispatch.mjs';
 import { firstJson } from './findings.mjs';
+import { heldAlive } from './lease.mjs';
 import { proveShell, reviewShell, stageIn, stoppedBeforeModel, timeoutOf } from './jobs.mjs';
 import { createSaturateContext, matchReport, occasionJobsOf, requireSources, sourceConfigOf } from './saturateJobs.mjs';
 import { onStopSignal } from './scourTeardown.mjs';
@@ -47,7 +48,8 @@ export const scoreLeads = async (ctx, area, candidate, leads) => {
 
 /**
  * A judging job's verdicts, one for each of `leads`: one the reply leaves out, or whose verdict is not in `allowed`, is
- * `unresolved`. A reply with no list of them leaves every lead so and answers why as `error`.
+ * `unresolved`. A reply with no list of them leaves every lead so and answers why as `error`. `given` holds the leads
+ * the reply gave a reason for.
  */
 const verdictsIn = (reply, leads, allowed) => {
   let list = [];
@@ -64,13 +66,13 @@ const verdictsIn = (reply, leads, allowed) => {
     const v = given.get(l.id);
     return [l.id, { verdict: allowed.includes(v?.verdict) ? v.verdict : 'unresolved', why: String(v?.why ?? 'no verdict given') }];
   }));
-  return { verdicts, ...(error ? { error } : {}) };
+  return { verdicts, given: new Set(list.filter((v) => v?.why).map((v) => v.id)), ...(error ? { error } : {}) };
 };
 
 /** The leads as a judge is shown them: nothing of what the ledger holds, or of how many passes found each. */
 const claimsList = (leads) => `# The claims\n\n${leads.map((l) => `## ${l.id}. ${l.claim}\n\n${l.body}`).join('\n\n')}`;
 
-/** One judging job over `leads`, run once: `{ verdicts, error? }`. */
+/** One judging job over `leads`, run once: `{ verdicts, given, error? }`. */
 const judge = async (ctx, area, leads, { cfg, step, role, kind, budget, shell, brief, after = '', allowed, ...spec }) => {
   const inDir = stageIn({ ...ctx, cfg }, area);
   writeFileSync(join(inDir, `${step}.md`), `${brief}\n\n${claimsList(leads)}${after}\n`);
@@ -109,6 +111,20 @@ export const proveLeads = (ctx, area, leads) => {
   });
 };
 
+/** The worktree of the scan of `area` whose results are in `dir`, this process's pid in it for `deadTreesIn`. */
+const treeName = (cfg, area, dir) => `${cfg.naming.prefix}-scan-${area}-${process.pid}-${basename(dir)}`;
+const TREE = /-(\d+)-\d{4}-\d\d-\d\dT[\d-]+Z$/;
+
+/** Scan worktrees under `root` whose process was killed before it could remove them. */
+const deadTreesIn = (cfg, root) => {
+  const at = join(root, '.worktrees');
+  if (!existsSync(at)) return [];
+  return readdirSync(at).filter((n) => {
+    const pid = n.startsWith(`${cfg.naming.prefix}-scan-`) && TREE.exec(n)?.[1];
+    return pid && !heldAlive({ pid: Number(pid) });
+  }).map((n) => join(at, n));
+};
+
 /**
  * The judging `args` asks for over a scan's `leads` of `area` (`{ id, files }`) at `commit`, its files under `dir`.
  * Answers `{ score?, matchOfLead?, verdicts?, costUsd, errors }`; a step that fails is an error, and the scan stands.
@@ -125,7 +141,8 @@ export const judgeLeads = async (cfg, runner, root, { area, commit, leads, candi
     // of an area can judge at once.
     mkdirSync(dir, { recursive: true });
     writeFileSync(join(dir, 'limits.json'), `${JSON.stringify({ review: 1, agents: 1 })}\n`);
-    frozen = addWorktree(root, `${cfg.naming.prefix}-scan-${area.id}-${basename(dir)}`, commit);
+    for (const tree of deadTreesIn(cfg, root)) removeWorktree(root, tree);
+    frozen = addWorktree(root, treeName(cfg, area.id, dir), commit);
     const ctx = createSaturateContext({ cfg: { ...cfg, state: dir }, runner, frozen, base: commit, commit, area: area.id, say });
     const note = ctx.usage;
     ctx.usage = (record) => {
@@ -142,8 +159,8 @@ export const judgeLeads = async (cfg, runner, root, { area, commit, leads, candi
       ...(args.prove ? [['prove', async () => {
         const left = leads.filter((l) => out.verdicts.get(l.id).verdict === 'unresolved');
         if (!left.length) return;
-        const { verdicts, error } = await proveLeads(ctx, area, left);
-        for (const [id, v] of verdicts) if (v.verdict === 'confirmed' || !error) out.verdicts.set(id, { ...v, proved: v.verdict === 'confirmed' });
+        const { verdicts, given, error } = await proveLeads(ctx, area, left);
+        for (const [id, v] of verdicts) if (v.verdict === 'confirmed' || given.has(id)) out.verdicts.set(id, { ...v, proved: v.verdict === 'confirmed' });
         if (error) throw new Error(error);
       }]] : []),
     ];

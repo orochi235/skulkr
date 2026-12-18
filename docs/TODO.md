@@ -225,12 +225,6 @@ confirm both sites before fixing. Each closes when one definition serves every s
 - [ ] (P3) `scourLand.test.ts`'s "leaves main and the branch alone when the gate is red" times out at 5 s (5.2–5.9 s
   measured 2026-12-02, at `HEAD` too, under load from two fleet landings and an agent's test runs). Closes when it
   passes in an idle run, or its timeout is raised with a reason.
-- [ ] (P3) `skulkr scour scan`'s smaller gaps, from its review (2026-12-17): a finding that quotes `</think>` drops every
-  finding before it (`withoutThinking`, `src/lmstudio.mjs`); a bundle too long for the context is sent again each pass
-  where the server does not give its context length; the report names no file that went unread, so `--score` counts its
-  defects as plain misses; a scan stopped partway leaves its replies unmerged; a lead the prover leaves out loses the
-  verifier's `why`; and a scan killed outright leaves its `<prefix>-scan-…` worktree. Closes when each is fixed with a
-  test, or ruled not worth it once the benchmark says whether scans stay.
 - [ ] (P2) The dashboard's suite fails on a fleet tree whose `dashboard/node_modules` is stale (`TypeError: pref.ramp is
   not a function`, 2026-12-07). onto's node plugin reinstalls only when the root lockfile changes, so on 2026-12-17
   `skulkr-wt1` on msb-uai and studio still had `@weasel-js/*` 2.0.0 against a lockfile pinning 2.1.0. After `npm

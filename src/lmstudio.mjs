@@ -6,10 +6,10 @@ import http from 'node:http';
 import https from 'node:https';
 
 /** A request that failed: `down` (nothing answers, or the connection dropped), `model` (none set, offered, or loaded),
- *  `timeout`, `context` (the prompt or reply outgrew the model's context), `unfinished` (a reply short of its closing
- *  line), or `http` (any other error answer). */
+ *  `timeout`, `context` (the prompt outgrew the model's context, or may have), `reply` (the reply outgrew what the prompt
+ *  left of it), `unfinished` (a reply short of its closing line), or `http` (any other error answer). */
 export class LmStudioError extends Error {
-  /** @param {'down' | 'model' | 'timeout' | 'context' | 'unfinished' | 'http'} kind @param {string} message */
+  /** @param {'down' | 'model' | 'timeout' | 'context' | 'reply' | 'unfinished' | 'http'} kind @param {string} message */
   constructor(kind, message) {
     super(message);
     this.name = 'LmStudioError';
@@ -119,11 +119,21 @@ export const contextOf = async (lm) => {
   }
 };
 
-/** A reply without the model's thinking, which some templates open before the reply starts, and a cut one never closes. */
+/** A `</think>` that ends its line, as a model's own does; one quoted in a finding has text or a backtick after it. */
+const CLOSES = /<\/think>[ \t]*(?=\r?\n|$)/;
+
+/**
+ * A reply without the model's thinking: each `<think>` that starts a line, to its close, or to the end in a reply cut
+ * short. Some templates open the thinking before the reply starts, so a close with no open cuts all before it.
+ */
 const withoutThinking = (text) => {
-  const rest = text.replace(/<think>[\s\S]*?(?:<\/think>|$)/g, '');
-  const end = rest.lastIndexOf('</think>');
-  return end < 0 ? rest : rest.slice(end + '</think>'.length);
+  const open = /^[ \t]*<think>/m.exec(text);
+  const opened = CLOSES.exec(open ? text.slice(0, open.index) : text);
+  if (opened) return withoutThinking(text.slice(opened.index + opened[0].length));
+  if (!open) return text;
+  const inside = text.slice(open.index + open[0].length);
+  const close = CLOSES.exec(inside) ?? /<\/think>/.exec(inside);
+  return text.slice(0, open.index) + (close ? withoutThinking(inside.slice(close.index + close[0].length)) : '');
 };
 
 /** One event of a streamed reply. */
@@ -143,14 +153,19 @@ export const complete = async (lm, prompt) => {
   let pending = '';
   let usage = null;
   let finish = null;
+  let begun = false;
   const read = (line) => {
     const data = /^data:\s*(.*)$/.exec(line)?.[1];
     if (!data || data === '[DONE]') return;
     const event = eventIn(data);
-    if (event.error) throw refusal(messageIn(data), 'an error');
+    if (event.error) {
+      const error = refusal(messageIn(data), 'an error');
+      throw begun && error.kind === 'context' ? new LmStudioError('reply', error.message) : error;
+    }
     usage = event.usage ?? usage;
     const choice = event.choices?.[0];
     text += choice?.delta?.content ?? '';
+    begun ||= Boolean(choice?.delta?.content || choice?.delta?.reasoning_content);
     finish = choice?.finish_reason ?? finish;
   };
   await request(lm, '/chat/completions', {
@@ -162,7 +177,7 @@ export const complete = async (lm, prompt) => {
     },
   });
   if (!finish) throw new LmStudioError('down', `LM Studio at ${lm.baseUrl} ended its reply unfinished`);
-  if (finish === 'length') throw new LmStudioError('context', 'the reply ran out of context before it finished; load the model with a longer context, or lower lmstudio.bundleTokens');
+  if (finish === 'length') throw new LmStudioError('reply', 'the reply ran out of context before it finished; load the model with a longer context, or lower lmstudio.bundleTokens');
   if (!usage) throw new LmStudioError('context', 'the reply came with no token count, so nothing shows the server read the whole prompt');
   if (usage.prompt_tokens < prompt.length / LEAST_TOKENS_PER_CHARS) {
     throw new LmStudioError('context', `the prompt was cut: the server read ${usage.prompt_tokens} tokens of ${prompt.length} characters; load the model with a longer context, or lower lmstudio.bundleTokens`);
