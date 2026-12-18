@@ -42,6 +42,7 @@
   flex-wrap: wrap;
   align-items: baseline;
   justify-content: flex-end;
+  color: var(--wzl-fg-muted);
   gap: var(--wzl-space-1) var(--wzl-space-3);
   margin-inline-start: auto;
 }
