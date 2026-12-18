@@ -162,6 +162,13 @@ export interface HeroCounts {
   readonly unseen: number | null;
 }
 
+/** Every ledger's defects, each counted once however many ledgers a split or carry copied it into (`defectTotalsOf`,
+ *  `src/scourTotals.mjs`): all ever `found`, and those that stand `closed`. */
+export interface DefectTotals {
+  readonly found: number;
+  readonly closed: number;
+}
+
 /** A ledger as the page's poll lists it (`listedLedgerOf`): its `counts` and its last fix run, and its defects, passes,
  *  fix shelf and states only while a live scour process holds it; the rest come from its own route when it is picked. */
 export type ListedLedger = Omit<SaturationLedger, 'defects' | 'passes' | 'fix' | 'states'> & Partial<Pick<SaturationLedger, 'defects' | 'passes' | 'fix' | 'states'>> & {

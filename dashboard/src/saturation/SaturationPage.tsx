@@ -208,7 +208,7 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
   // A picked area no delve has read yet: what scour and rounds know of it, in place of a ledger's detail.
   const unscoured = useMemo(() => (state.status !== 'ready' || !picked || ledger || !areaIds.includes(picked) ? null
     : unscouredInfoOf(picked, subareas, state.areaLines, state.areaTargets, queue, state.planned, map.status === 'ready' ? map.map.areas : [])), [state, picked, ledger, areaIds, subareas, queue, map]);
-  const totals = useMemo(() => headerTotalsOf(ledgers), [ledgers]);
+  const totals = useMemo(() => headerTotalsOf(ledgers, listed?.totals ?? null), [ledgers, listed?.totals]);
   const split = state.status === 'ready' ? splitRowOf(picked, state.history) : null;
 
   const heading = tenant !== null ? <TenantTitle names={names} current={tenant} onChoose={choose} /> : <AppTitle />;

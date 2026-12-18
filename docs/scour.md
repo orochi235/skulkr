@@ -509,6 +509,10 @@ per ejection, unpruned: a few hundred bytes each). `scour ls --json`'s `ejected`
 are still open, and the Scour page counts them in the header (the eject mark, red) and marks each in its ledger's
 defects table, the failure that ejected it on hover.
 
+`scour ls --json`'s `totals` is `{ found, closed }` over every ledger, each defect counted once (`src/scourTotals.mjs`):
+a split or a carry copies a defect into its receiver while the donor keeps it. The page's header shows `found` as the
+defects found over the project's lifetime, and takes its closed count from there too.
+
 ### Pruning
 
 A fix run's directory (`<state>/scour/fix-<N>/`) is nearly all logs and patch files: weasel's 889 runs held 3.7 GB of
