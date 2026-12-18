@@ -31,8 +31,8 @@ gemini subscription so we can try that out too" (2026-12-17, about 22:05).
   but its server was off, its context was 8,192 tokens where a scan needs 65,536, and it ran 4 requests in parallel.
   onto's listing then showed teitou 25 GB into swap under memory pressure, so a longer context may not fit; a smaller
   quantization would. Mike was asked to turn on the server, on the network, and reload with that context and one request
-  at a time, or to say he wants it done over ssh (`~/.lmstudio/bin/lms` on teitou). He has not answered. The free scan
-  needs only that; `--score --verify --prove` also needs his go for up to $14, which he has not given.
+  at a time, or to say he wants it done over ssh (`~/.lmstudio/bin/lms` on teitou). He is doing it himself
+  (2026-12-18), and has not said it is up. The free scan needs only that; `--score --verify --prove` also needs his go for up to $14, which he has not given.
 - **The number it moves:** Claude's dollars per confirmed lead, against about 7¢ for a Codex pass on weasel (2026-12-06).
   `skulkr scour scan`'s report prints it. Whether it finds defects Codex and Claude miss counts too.
 - **Stop after the benchmark** and show him the numbers. Filing confirmed leads in a ledger is a separate decision.
