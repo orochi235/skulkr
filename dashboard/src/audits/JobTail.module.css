@@ -1,7 +1,5 @@
 .tail[role='tooltip'] {
   /* Weasel's Tooltip places it, below the pointer and inside the window; this only dresses it, its arrow too. */
-  --wzl-surface: var(--audit-panel);
-  --wzl-border: var(--audit-rule);
   inline-size: min(620px, calc(100vw - 16px));
   max-inline-size: none;
   padding: var(--wzl-space-2) var(--wzl-space-3);

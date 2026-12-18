@@ -1,7 +1,5 @@
 .callout[role='tooltip'] {
   /* Weasel's Tooltip places it; this only dresses it, as the job tail's callout is dressed. */
-  --wzl-surface: var(--audit-panel);
-  --wzl-border: var(--audit-rule);
   max-inline-size: min(720px, calc(100vw - 16px));
   padding: var(--wzl-space-2) var(--wzl-space-3);
   border-radius: 6px;
