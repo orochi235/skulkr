@@ -13,7 +13,7 @@ import { loadRunner } from '../src/runner/index.mjs';
 import { createSaturateContext, matchReport, requireSources, runReview } from '../src/saturateJobs.mjs';
 import { onStopSignal } from '../src/scourTeardown.mjs';
 import { localScourConfigOf } from '../src/saturate.mjs';
-import { candidatesUnder, isMature, scoreOf, spread } from './reviewTrialKey.mjs';
+import { candidatesUnder, isMature, scoreOf, spread } from '../src/answerKey.mjs';
 import { f, mean, readRows, summarize } from './reviewTrialSummary.mjs';
 
 const USAGE = `usage: node scripts/reviewTrial.mjs --tenant <name> [options]

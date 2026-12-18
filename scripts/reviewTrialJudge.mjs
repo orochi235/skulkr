@@ -19,7 +19,7 @@ import { dispatch } from '../src/dispatch.mjs';
 import { reviewShell, stageIn } from '../src/jobs.mjs';
 import { agentFor } from '../src/agent/index.mjs';
 import { firstJson } from '../src/findings.mjs';
-import { candidatesUnder, spread } from './reviewTrialKey.mjs';
+import { candidatesUnder, spread } from '../src/answerKey.mjs';
 import { f, passKeyOf, readRows, summarize } from './reviewTrialSummary.mjs';
 
 const USAGE = `usage: node scripts/reviewTrialJudge.mjs --tenant <name> --trial <file> [options]

@@ -1,10 +1,11 @@
 /**
- * `reviewTrial.mjs`'s answer key: which landed scour ledgers are mature enough to grade a review against, what each of
- * their defects turned out to be, and a matched pass scored against that.
+ * The answer key a review is graded on: which landed scour ledgers are mature enough to grade against, what each of their
+ * defects turned out to be, and a matched pass scored against that.
  */
-import { landedLedgersUnder } from '../src/scourPaths.mjs';
-import { readRegistry } from '../src/registry.mjs';
-import { rulingsOn, rulingsUnder } from '../src/scourRulings.mjs';
+import { landedLedgersUnder } from './scourPaths.mjs';
+import { readRegistry } from './registry.mjs';
+import { occasionCommitOf } from './scourFixedHere.mjs';
+import { rulingsOn, rulingsUnder } from './scourRulings.mjs';
 
 /**
  * A defect's class: `confirmed` (fixed, filed, or ruled `fix`), `dismissed` (ruled or verified not a defect),
@@ -17,9 +18,19 @@ const classOf = (status, ruling) => {
 };
 
 /**
+ * The ids of `ledger`'s confirmed defects (`classes`, id to class) that a pass over the ledger's own commit first saw,
+ * so they are known to exist there: a defect no pass here sighted, or one first seen after the ledger moved to newer
+ * code, may not.
+ */
+export const keyIdsOf = (ledger, classes) => {
+  const reviewed = new Map(ledger.occasions.map((o) => [o.n, o.reviewed ?? occasionCommitOf(ledger, o.n)]));
+  return ledger.defects.filter((d) => classes.get(d.id) === 'confirmed' && reviewed.get(d.firstOccasion ?? d.sightings?.[0]) === ledger.commit).map((d) => d.id);
+};
+
+/**
  * Every landed ledger under `root` as a candidate: `{ key, ledger, defects, keyIds, resolved }`. `defects` maps each
- * ledger defect to its class. `keyIds` are the confirmed defects first seen by a pass that reviewed the ledger's own
- * commit, the tree a trial freezes: a defect first seen after a spot fix moved the review commit may not exist there.
+ * ledger defect to its class. `keyIds` is {@link keyIdsOf}'s: the defects to find in the tree a trial freezes, the
+ * ledger's own commit.
  */
 export const candidatesUnder = (cfg, root) => {
   const status = new Map();
@@ -28,9 +39,8 @@ export const candidatesUnder = (cfg, root) => {
   return landedLedgersUnder(cfg, root).map(({ area, short, ledger }) => {
     const key = `${area}@${short}`;
     const ruled = rulingsOn(ledger, rulings);
-    const reviewedAt = new Map(ledger.occasions.map((o) => [o.n, o.reviewed ?? ledger.commit]));
     const defects = new Map(ledger.defects.map((d) => [d.id, classOf(status.get(`${key}/${d.id}`), ruled[d.id]?.ruling)]));
-    const keyIds = ledger.defects.filter((d) => defects.get(d.id) === 'confirmed' && reviewedAt.get(d.firstOccasion ?? d.sightings[0]) === ledger.commit).map((d) => d.id);
+    const keyIds = keyIdsOf(ledger, defects);
     const settled = [...defects.values()].filter((c) => c !== 'unresolved').length;
     return { key, ledger, defects, keyIds, resolved: ledger.defects.length ? settled / ledger.defects.length : 0 };
   });

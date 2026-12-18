@@ -516,3 +516,7 @@ confirm both sites before fixing. Each closes when one definition serves every s
   with a reason, that reason and "report it only if this reason is wrong", dropped once the code it cites changes.
   Noted defects would have to leave every pass's count, or Chao2 reads the area as finished early. Closes when windease's
   repeats after dismissal fall under 1% of its sightings, or Mike drops it.
+- [ ] (P2) Review trials run before 2026-12-17 graded recall on an answer key that held defects first seen after the
+  ledger moved to newer code (331 of weasel's 591 landed ledgers), so their recall figures are low. `src/answerKey.mjs`
+  keys them right now. Closes when their summaries are recomputed from the kept JSONL
+  (`~/.local/state/weasel-skulkr/trials/`), or marked as graded on the old key.

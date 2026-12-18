@@ -15,7 +15,7 @@ import { createSaturateContext, requireSources } from '../src/saturateJobs.mjs';
 import { onStopSignal } from '../src/scourTeardown.mjs';
 import { localScourConfigOf } from '../src/saturate.mjs';
 import { requireAgents } from '../src/agent/index.mjs';
-import { spread } from './reviewTrialKey.mjs';
+import { spread } from '../src/answerKey.mjs';
 import { f, mean, readRows } from './reviewTrialSummary.mjs';
 import { createOverlay, fixCasesUnder } from './fixTrialCases.mjs';
 import { configFor, runFixer, runHidden, runJudge } from './fixTrialJobs.mjs';
