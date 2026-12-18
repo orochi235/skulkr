@@ -24,7 +24,7 @@ function typedExports(name, dir) {
 const links = activeLinks(root);
 let project = 'tsconfig.json';
 if (links.length) {
-  const own = JSON.parse(readFileSync(join(root, 'tsconfig.json'), 'utf8')).compilerOptions.paths ?? {};
+  const own = JSON.parse(readFileSync(join(root, 'tsconfig.paths.json'), 'utf8')).compilerOptions.paths ?? {};
   const linked = links.flatMap((a) => [...a.packages].flatMap(([name, dir]) => typedExports(name, dir)));
   const react = Object.fromEntries(['react', 'react-dom'].flatMap((n) => [
     [n, [`./node_modules/@types/${n}`]], [`${n}/*`, [`./node_modules/@types/${n}/*`]],
