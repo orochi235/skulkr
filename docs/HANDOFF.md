@@ -22,10 +22,10 @@ gemini subscription so we can try that out too" (2026-12-17, about 22:05).
   Tasks 1 to 6 of `docs/superpowers/plans/2026-12-17-local-model-scan.md` are committed, each with its tests passing, and
   the typecheck passes. The plan's ledger, with every ruling made, is
   `.worktrees/local-model-scan/.superpowers/sdd/2026-12-17-local-model-scan/progress.md`.
-- **Reviewed and fixed** (8775e68): a prompt LM Studio may have cut fails its pass, each judging scan has its own worktree,
-  and a citation written `src/a.ts, line 12` counts. The smaller findings are one P3 in the branch's `docs/TODO.md`. At
-  469cefc, with `main` merged in, the root suite passes on studio (1,267); the typecheck passes at 8775e68; the dashboard's
-  505 pass on msb-uai and studio. `scourWaker.test.ts` failed once on teitou under load, then passed there five times alone.
+- **Reviewed and fixed**, the smaller findings too (Mike: "do the deferred minors"): 8775e68, 08cd88d, and d59d880, the
+  branch's tip, where the root suite (1,275) and the typecheck pass on the fleet. The dashboard's 505 passed on msb-uai
+  and studio at 8dc1c26; nothing under `dashboard/` has changed on the branch. `scourWaker.test.ts` failed once on teitou
+  in a full run, then passed there five times alone.
 - **Next:** 1. Merge into `main` once the other session's edits to `README.md`, `docs/scour.md`, and `src/saturate.mjs` in the
   main checkout are committed (`scour drive commit`, for managed Codex sessions); until then git refuses it. Those files may then conflict with the branch.
   2. Task 7, the benchmark. The check of the loaded context reads LM Studio's `/api/v0/models`, never tried against a real
