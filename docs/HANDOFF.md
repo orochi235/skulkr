@@ -48,8 +48,13 @@ data?", and "ok" to each of: drafting the fixer change, merging it, and running 
 - **Mike, 2026-12-17:** "i wouldn't consider any area to be \"finished\"; anything that happens to land on those criteria
   probably did so by accident and would fall back off of it given another pass". The passes agree: 145 of 214 areas
   first under the 20% next-new gate went back over it within three more passes, and passes under it found no fewer new
-  defects than those over it (`scour ls --json`, each ledger's `passes`). Offered, not answered: replay past passes to
-  compare the stop gates with picking each pass by expected new defects per dollar, free.
+  defects than those over it (`scour ls --json`, each ledger's `passes`). Replayed the same day ("test the
+  dollars-per-defect ordering against past passes"), each area's first three passes given, Codex-only areas, new defects
+  for the money the gates spend: weasel 356 under the gates, 417 by `nextYield` per dollar, 443 by the last three
+  passes' new per dollar; blits 593, 826, 877; windease 3,180, 3,179, 3,320, against 3,248 at random. Next-new chance
+  as an order is worse than random in blits and windease. Script and its data:
+  `~/.local/state/skulkr/replay-ordering-2026-12-17.mjs`. Recommended, not ruled: switch off the next-new gate, order
+  passes by the last three's new per dollar, and stop on a floor of new per dollar or a budget.
 - **Claude against Codex**, same code, eight passes each (windease snapshot and throttle, blits core.fling and
   core.lanes.lane): Claude found 17 new defects for $16.58, Codex 12 for $3.36, 3 of them shared. Three areas stopped on
   their dollar caps before three passes. A Claude pass cost $2.07 on average, against the $0.76 weasel's old passes
