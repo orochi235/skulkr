@@ -74,9 +74,9 @@ export interface SaturationLedger {
   readonly sources: Readonly<Record<string, number>>;
   readonly costUsd: number;
   readonly distinct: number;
-  /** Every defect its area's ledgers have held, the ones set aside too, each once (`lifetimesIn`); none on a set-aside
+  /** The defects its area's ledgers have had fixed, the ones set aside too, each once (`fixedEverIn`); none on a set-aside
    *  ledger, or from an older service. */
-  readonly lifetime?: number;
+  readonly fixedEver?: number;
   /** Chao2's estimate of the defects the area holds, null under two occasions; `unseen` is it less `distinct`. */
   readonly total: number | null;
   readonly unseen: number | null;

@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { defectTotalsOf, withLifetimes } from './scourTotals.mjs';
+import { defectTotalsOf, withFixedEver } from './scourTotals.mjs';
 
-const ledger = (id: string, area: string, defects: [claim: string, state: string][]) => ({
+const ledger = (id: string, area: string, defects: [claim: string, state: string, reason?: string][]) => ({
   id, area,
   defects: defects.map(([claim], i) => ({ id: `D${i + 1}`, claim })),
-  states: Object.fromEntries(defects.map(([, state], i) => [`D${i + 1}`, { state }])),
+  states: Object.fromEntries(defects.map(([, state, reason], i) => [`D${i + 1}`, { state, reason }])),
 });
 
 describe('defectTotalsOf', () => {
@@ -31,13 +31,14 @@ describe('defectTotalsOf', () => {
   });
 });
 
-describe('withLifetimes', () => {
-  it("counts an area's defects over its own ledger and those set aside from it, each once, on its own ledger alone", () => {
-    const listed = withLifetimes([
-      ledger('a', 'a', [['leaks', 'open'], ['throws', 'closed']]),
-      ledger('a.44b8f7d83e', 'a', [['leaks', 'closed'], ['drifts', 'closed']]),
+describe('withFixedEver', () => {
+  it("counts the defects fixed in an area's own ledger and those set aside from it, each once, on its own ledger alone", () => {
+    const listed = withFixedEver([
+      ledger('a', 'a', [['leaks', 'open'], ['throws', 'closed', 'landed'], ['hangs', 'closed', 'dismissed'], ['skips', 'fixed']]),
+      ledger('a.44b8f7d83e', 'a', [['leaks', 'closed', 'landed'], ['throws', 'closed', 'landed'], ['drifts', 'closed', 'ruled fixed'], ['stalls', 'closed', 'duplicate']]),
       ledger('b', 'b', []),
     ]);
-    expect(listed.map((l) => l.lifetime)).toEqual([3, undefined, 0]);
+    // Its own ledger holds `leaks` open, whatever the one set aside says.
+    expect(listed.map((l) => l.fixedEver)).toEqual([2, undefined, 0]);
   });
 });

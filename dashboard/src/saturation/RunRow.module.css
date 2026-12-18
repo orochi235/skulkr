@@ -37,6 +37,8 @@
 .kloc { margin-inline-end: 0.5em; }
 .files { white-space: nowrap; }
 .page { vertical-align: -1px; margin-inline-start: 2px; }
+/* Centered where the page icon is, its extra height kept out of the row's. */
+.fixedEver { vertical-align: -1px; margin-block: -2px; margin-inline-start: 3px; }
 
 .jobs {
   list-style: none;

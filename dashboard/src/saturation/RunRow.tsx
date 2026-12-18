@@ -235,7 +235,7 @@ export function LiveRun({ ledger: l, delve, start = null, riders: landingRiders 
     <RunCard
       host={hostEvents} pill={pill} title={<AreaName id={l.id} lit={shared} />} onTitle={() => onPick(l.id)}
       marks={pill !== 'land' ? <PauseBadge run={r} /> : r.landing && <StageBadge stage={r.landing} repairs={r.landingRepairs} />}
-      facts={<><AreaSize ledger={l} /><Lifetime ledgers={group ?? [l]} />{r.run != null && <RunTag run={r.run} lead />}{delve != null && <RunTag run={delve} delve lead />}pid {r.pid}</>}
+      facts={<><AreaSize ledger={l} /><FixedEver ledgers={group ?? [l]} />{r.run != null && <RunTag run={r.run} lead />}{delve != null && <RunTag run={delve} delve lead />}pid {r.pid}</>}
       step={<><AccountBadge account={r.account} />{pill !== 'land' && r.jobs.map((j) => <PassPill key={j.key} jobKey={j.key} />)}</>}
       clock={<LiveClock run={r} pill={pill} stamp={stamp} span={span} onSpan={() => setSpan(span === 'run' ? 'step' : 'run')} />}
       about={<DelveAbout ledger={l} />}
@@ -318,14 +318,14 @@ export function RunRow({ ledgers, history = [], landings = [], stamp, onPick, on
   );
 }
 
-/** How many defects a live run's areas have ever turned up (`lifetime`), in its header; nothing from an older service. */
-function Lifetime({ ledgers }: { ledgers: readonly SaturationLedger[] }) {
-  const counts = ledgers.flatMap((l) => l.lifetime ?? []);
+/** How many defects a live run's areas have ever had fixed (`fixedEver`), in its header with a circled check; nothing from an older service. */
+function FixedEver({ ledgers }: { ledgers: readonly SaturationLedger[] }) {
+  const counts = ledgers.flatMap((l) => l.fixedEver ?? []);
   if (!counts.length) return null;
   const n = counts.reduce((a, b) => a + b, 0);
   return (
     <>
-      <span title={`${n.toLocaleString('en-US')} ${n === 1 ? 'defect' : 'defects'} found here over its lifetime, fixed, dismissed, and open alike`}>{n.toLocaleString('en-US')} found lifetime</span>
+      <span title={`${n.toLocaleString('en-US')} ${n === 1 ? 'defect' : 'defects'} fixed here over its lifetime`}>{n.toLocaleString('en-US')}<Icon name={icon('checkCircle')} size={15} aria-label="fixed in its lifetime" className={s.fixedEver} /></span>
       {' · '}
     </>
   );

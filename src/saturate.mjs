@@ -34,7 +34,7 @@ import { experimentCommand, requireExperimentJob, tagExperiment, tagFixRunFor } 
 import { accountLabelFor, configDir } from './account.mjs';
 import { unknownFlagError } from './cliFlags.mjs';
 import { ejectedListedIn } from './scourEject.mjs';
-import { defectTotalsOf, withLifetimes } from './scourTotals.mjs';
+import { defectTotalsOf, withFixedEver } from './scourTotals.mjs';
 import { bumpCommand } from './scourBumpCommand.mjs';
 import { areaIdsFor, dropGuide, openGuidedRunOf, scourGuide } from './scourGuide.mjs';
 import { flagDefects } from './scourFlags.mjs';
@@ -449,7 +449,7 @@ export const saturateCommand = async (cfgIn, runner, root, argv, say = (line) =>
       const ids = [...new Set([...Object.keys(areaLines), ...list.map((l) => l.id)])];
       const renames = renamesIn(cfg, root);
       const tiers = servedTiersIn(tierRulesOf(cfg), ids, renames);
-      say(JSON.stringify({ ledgers: withLifetimes(list), totals: defectTotalsOf(list), queue: queue.ids, planned: queue.planned, delveCut: queue.cut, subareas: subareasAt(cfg, root, cfg.git.main), areaLines, tiers, areaTargets: areaTargetsAt(cfg, root, cfg.git.main), fixQueue, history: scourHistoryIn(cfg, list, runs, ledgerOf, handFixes, rulings, root), landings, waiting: waitingBranchesIn(cfg, root, list, runs, landings), guided: guidedListIn(cfg, root, runs, list, rulings), bumps: bumpsOf(cfg), handFixes, ejected: ejectedListedIn(cfg, list, runs, rulings), fixDrain: liveDrainOf(cfg, 'fix'), delveDrain: liveDelveDrainOf(cfg), splitQueue: splitQueueIn(cfg, root, runs), splitDrain: liveSplitDrainOf(cfg), computedIds: computedIdsFor(renames, ids), account: accountLabelFor(configDir()), commitUrl: commitUrlIn(root), asOf: new Date().toISOString() }));
+      say(JSON.stringify({ ledgers: withFixedEver(list), totals: defectTotalsOf(list), queue: queue.ids, planned: queue.planned, delveCut: queue.cut, subareas: subareasAt(cfg, root, cfg.git.main), areaLines, tiers, areaTargets: areaTargetsAt(cfg, root, cfg.git.main), fixQueue, history: scourHistoryIn(cfg, list, runs, ledgerOf, handFixes, rulings, root), landings, waiting: waitingBranchesIn(cfg, root, list, runs, landings), guided: guidedListIn(cfg, root, runs, list, rulings), bumps: bumpsOf(cfg), handFixes, ejected: ejectedListedIn(cfg, list, runs, rulings), fixDrain: liveDrainOf(cfg, 'fix'), delveDrain: liveDelveDrainOf(cfg), splitQueue: splitQueueIn(cfg, root, runs), splitDrain: liveSplitDrainOf(cfg), computedIds: computedIdsFor(renames, ids), account: accountLabelFor(configDir()), commitUrl: commitUrlIn(root), asOf: new Date().toISOString() }));
     } else {
       for (const line of ledgerListLines(list)) say(line);
     }

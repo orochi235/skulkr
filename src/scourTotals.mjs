@@ -4,6 +4,8 @@
  * read as 7,968, blits' 4,647 as 5,873, 2026-12-18). Copies share their claim word for word.
  */
 
+import { closingVerdictOf } from './defectState.mjs';
+
 const keyOf = (l, d) => String(d.claim ?? '').trim() || `${l.id}/${d.id}`;
 
 /**
@@ -27,19 +29,24 @@ export const defectTotalsOf = (ledgers) => {
   return { closed: [...new Map([...aside, ...own]).values()].filter(Boolean).length };
 };
 
-/** Each area's `lifetime` by area: the distinct defects its ledgers among `ledgers` hold, its own and those set aside
- *  by a split or a fresh delve. */
-export const lifetimesIn = (ledgers) => {
+/** Each area's `fixedEver` by area: the distinct defects its ledgers among `ledgers`, its own and those set aside by a
+ *  split or a fresh delve, hold as fixed (landed, or ruled or registered so), not closed any other way. Its own
+ *  ledger's word stands for a defect both hold. */
+export const fixedEverIn = (ledgers) => {
   const held = new Map();
   for (const l of ledgers) {
-    if (!held.has(l.area)) held.set(l.area, new Set());
-    for (const d of l.defects ?? []) held.get(l.area).add(keyOf(l, d));
+    if (!held.has(l.area)) held.set(l.area, { own: new Map(), aside: new Map() });
+    const into = held.get(l.area)[l.id === l.area ? 'own' : 'aside'];
+    for (const d of l.defects ?? []) {
+      const key = keyOf(l, d);
+      into.set(key, into.get(key) || closingVerdictOf(l.states?.[d.id]) === 'fixed');
+    }
   }
-  return new Map([...held].map(([area, keys]) => [area, keys.size]));
+  return new Map([...held].map(([area, { own, aside }]) => [area, [...new Map([...aside, ...own]).values()].filter(Boolean).length]));
 };
 
-/** `ledgers` with each area's own given its `lifetime`. */
-export const withLifetimes = (ledgers) => {
-  const of = lifetimesIn(ledgers);
-  return ledgers.map((l) => (l.id === l.area ? { ...l, lifetime: of.get(l.area) } : l));
+/** `ledgers` with each area's own given its `fixedEver`. */
+export const withFixedEver = (ledgers) => {
+  const of = fixedEverIn(ledgers);
+  return ledgers.map((l) => (l.id === l.area ? { ...l, fixedEver: of.get(l.area) } : l));
 };
