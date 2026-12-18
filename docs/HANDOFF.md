@@ -10,7 +10,33 @@ On `main`; unpushed commits: `git log --oneline @{u}..HEAD`. **First, from `~/sr
 Commit each verified change on `main` without asking (Mike, 2026-11-27). Other sessions (skulkr-ba, skulkr-af) work
 in this checkout: stage by file, never a directory.
 
-## Local-model scan (2026-12-17): merged; the benchmark is next
+## Windease's scour questions (2026-12-18): 69 ruled, newer ones waiting; next
+
+Mike, word for word (2026-12-18, ~11:50 EST): "let's process any new questions in windease". The number it moves:
+defects awaiting a ruling, from `cd ~/src/windease && node ~/src/skulkr/bin/skulkr.mjs scour rule --config
+.skulkr/config.mjs`.
+
+- **Done:** the 69 waiting when the round began, eight of them Mike's own calls, each recorded as "Maintainer ruled
+  (2026-12-18)". Committed on windease's `main`, unpushed; no fix run queued, and he has asked for none.
+- **Told him, no objection yet:** `meta` and `activity` become read-only types in 3.0.0 (store_3 D143, store_4 D112),
+  following store_4 D95. dnd_1 D284 is ruled `fix` to finish dnd_1 D173: delete `copyPolicyData`.
+- **Next:** windease's delve drain kept filing while the round ran (core.events-history, focus, layout.grid_1, and
+  react.dnd_2 so far). He was told these would be taken in one batch once the delves end: check with
+  `pgrep -fl "skulkr.mjs scour delve"`. Expect layout.grid_1 D78 and D79 to repeat layout.grid_2 D85 and D96, both
+  dismissed this round.
+- **Method:** windease's `docs/HANDOFF.md`, "Ruling scour defects": read-only agents by area under
+  `scripts/scour-guided/ruling-brief.md`; record each group's clear rulings as it reports, then bring Mike the questions
+  with AskUserQuestion, recommendation first.
+
+## A list of defect patterns (2026-12-18): offered, not answered
+
+Mike asked: "have we been keeping a list of the types of pattern we've found in the data?" Told him: the 13 categories are kept
+(`src/defectCategories.mjs`, on Dredge; `skulkr categorize --tenant windease --dry` counts what is uncategorized), but
+the structural causes are only `[scour]` TODO entries, deleted once fixed (weasel 6838d1f4cc, windease dd347195, and
+blits's `docs/TODO.md`). Offered `docs/defect-patterns.md` here: each pattern with its count, example defects, projects,
+what fixed it, and whether it came back, the retired ones rebuilt from git. He has not said yes: ask before writing it.
+
+## Local-model scan (2026-12-17): merged; the benchmark is held at Mike's word
 
 Mike pasted a handoff titled "add a local-model pass to skulkr" (2026-12-17). Its goal, word for word: "Add a local LLM as
 a cheap first pass that generates bug candidates. Claude Code then tries to disprove each one. The local model
@@ -31,15 +57,11 @@ gemini subscription so we can try that out too" (2026-12-17, about 22:05).
   he says. The server was proven from here before that: `qwen4-35b-a3b-mlx` (6-bit, 46 GB) at 65,536 context and one
   request at a time, with `loaded_context_length` in `/api/v0/models`. It left teitou 7% free memory, so a 4-bit version was
   suggested; he has not picked. Then one pass first (`--passes 1`), with no fleet job on teitou, and unload after.
-- **Next: Task 7, the benchmark**, free scan first. The check of the loaded context reads LM Studio's `/api/v0/models`,
-  never tried against a real server: confirm `loaded_context_length` is there. He asked how to set the context (answered
-  2026-12-18: reload with 65536, one request at a time, Serve on Local Network) and is to say when it is up.
-- **The benchmark waits on teitou and on Mike.** On 2026-12-17 LM Studio there had `qwen4-35b-a3b-mlx` loaded (46 GB),
-  but its server was off, its context was 8,192 tokens where a scan needs 65,536, and it ran 4 requests in parallel.
-  onto's listing then showed teitou 25 GB into swap under memory pressure, so a longer context may not fit; a smaller
-  quantization would. Mike was asked to turn on the server, on the network, and reload with that context and one request
-  at a time, or to say he wants it done over ssh (`~/.lmstudio/bin/lms` on teitou). He is doing it himself
-  (2026-12-18), and has not said it is up. The free scan needs only that; `--score --verify --prove` also needs his go for up to $14, which he has not given.
+- **Next, once he says the benchmark is done and names the model** (kouhai t-1336 #run-local-scan-pass): `SKULKR_BASE_URL=http://teitou:1234/v1
+  SKULKR_MODEL=<id> skulkr scour scan quantity.units --tenant weasel --at 24267f500e --passes 1`. The `lms load` and
+  `lms server start` flags: `--context-length 65536 --parallel 1`, and `--bind 0.0.0.0 --port 1234`.
+- **Keep fleet jobs off teitou** too while his benchmark is pending: pin with `onto do --node studio`.
+- **Claude's judging** (`--score --verify --prove`) also needs his go for up to $14, which he has not given.
 - **The number it moves:** Claude's dollars per confirmed lead, against about 7¢ for a Codex pass on weasel (2026-12-06).
   `skulkr scour scan`'s report prints it. Whether it finds defects Codex and Claude miss counts too.
 - **Stop after the benchmark** and show him the numbers. Filing confirmed leads in a ledger is a separate decision.
@@ -79,14 +101,6 @@ data?", and "ok" to each of: drafting the fixer change, merging it, and running 
   suggested; why was not looked into. The finds are unverified, and in the ledgers. Recommended, not ruled: keep Codex
   as the default, and no regular Claude passes.
 
-## Dashboard asks of 2026-12-17: done
-
-t-1146, t-1145 and t-1155 settled: the ledger summary's titled boxes are weasel's notch frame (`NotchBox.tsx`, e4af003;
-Cycles 62c5d2c, ink b521f91), the areas count wears `ui:cube` (8e437a4), and set-aside ledgers serve states and fold into
-the defects table's groups (8c7ef58). Nit left: the untitled boxes (hero, delve chart) sit about 4px above the notched
-ones, whose border runs through their legend's middle. The dashboard typecheck was not run (refused here; the fleet
-can't see the alpo link); each touched test file passes.
-
 ## Rulings form answers of 2026-12-17: 21 recorded, 4 back to Mike
 
 Mike answered the form (most via "Take every pick left open", answers sharing timestamp 20:54:41.026Z). Recorded as
@@ -102,29 +116,6 @@ queue (13 areas); no runs started. **The four left open, decided (Mike: "you dec
 - q37 (weasel labkit.trial.history D14): the `render` sentence is written (weasel 8c19eaf65b): a replacement must call
   the same hooks, or the host remounts it under a new key. Guided fix 321 keeps the output mounted on purpose (forge's
   frame), so the card's "change the id or key" is only the key.
-
-## Scour questions not on the rulings form (2026-12-17)
-
-Mike, word for word (2026-12-17 ~15:24 EST): "let's drain the new question queue", then (~15:31) "no i wanted to just go
-over the ones that hadn't been put there yet", there being the rulings form. The number this moves: defects awaiting a
-ruling and not on a form card, from `node ~/src/skulkr/bin/skulkr.mjs scour rule --tenant windease` (run in
-`~/src/windease`) less the cards listed in windease's `docs/HANDOFF.md`, "Ruling scour defects". It was 14 at the
-start; all 14 are ruled.
-
-- **Ruled, committed and pushed on windease's `main`:** 13 by triage agents, recorded before Mike had looked
-  (told so; he objected to none), and `snapshot` D59 by him: drop the missing panes "but also warn".
-- **Weasel `prefs-schema.kinds` D8 is ruled** (2026-12-17, weasel `48f51bc32f`, unpushed): escape a dot in a key
-  (`locales.en\.US`), no breaking change. No fix run is queued for it.
-- **New questions from delves, also done** (2026-12-17, ~17:00): 43 more windease defects ruled, every form card answered and
-  recorded by another session, and nothing waiting in windease, weasel or blits. Committed on windease's `main`, unpushed;
-  no fix run queued. Proposals with evidence are in `~/.local/state/skulkr/windease/triage-2026-12-17b/p{1..6}.jsonl`.
-  windease's delve drain, not started here, keeps filing more.
-
-Also this session: the Cycles table lists newest first; the dashboard typecheck passes on the fleet (`onto do --kind
-typecheck … -- npm --prefix dashboard run typecheck`); a live delve's chart no longer vanishes once its ledger has more
-passes than the cap. The Pages deploy failed on three
-stale dashboard tests; they are fixed and it passes. `~/src/emilia` is pushed to a new private `orochi235/emilia`, and
-windease's stuck `drive-refill.mjs` is killed.
 
 ## Dredge, categories, Codex fix cost (2026-12-15, evening); next: Dredge's timeline
 
