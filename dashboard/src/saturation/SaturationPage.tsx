@@ -211,7 +211,7 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
   const totals = useMemo(() => headerTotalsOf(ledgers, listed?.totals ?? null), [ledgers, listed?.totals]);
   const split = state.status === 'ready' ? splitRowOf(picked, state.history) : null;
 
-  const heading = tenant !== null ? <TenantTitle names={names} current={tenant} onChoose={choose} /> : <AppTitle />;
+  const heading = tenant !== null ? <TenantTitle names={names} current={tenant} error={tenants.status === 'ready' ? tenants.error : undefined} onChoose={choose} /> : <AppTitle />;
   const going = goingTextOf(ledgers);
   const spots = state.status === 'ready' ? state.fixQueue.filter((r) => r.spot).length : 0;
   const handFixes = state.status === 'ready' && state.handFixes?.batches.length ? state.handFixes : null;

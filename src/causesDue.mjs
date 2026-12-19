@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readCauses, unreadOf } from './defectCauses.mjs';
 import { readRegistry } from './registry.mjs';
+import { nodeBin } from './nodeBin.mjs';
 
 const BIN = fileURLToPath(new URL('../bin/skulkr.mjs', import.meta.url));
 
@@ -23,7 +24,7 @@ export const readCausesWhenDue = (cfg, root, say) => {
     if (!unread) return;
     const path = join(cfg.state, 'causes.log');
     const log = openSync(path, 'w');
-    const child = spawn(process.execPath, [BIN, 'causes', '--read', '--config', cfg.file, '--root', root], { cwd: root, detached: true, stdio: ['ignore', log, log] });
+    const child = spawn(nodeBin(), [BIN, 'causes', '--read', '--config', cfg.file, '--root', root], { cwd: root, detached: true, stdio: ['ignore', log, log] });
     child.on('error', (error) => say(`causes: the read could not start (${error.message})`));
     child.unref();
     closeSync(log);

@@ -268,7 +268,7 @@ export function AuditsPage({ source = {} }: { source?: AuditsSource } = {}) {
       <span className={stale === null ? s.stamp : `${s.stamp} ${s.stale}`}>{stampOf(map, stale)}</span>
     </>
   ) : null;
-  const heading = tenant !== null ? <TenantTitle names={names} current={tenant} onChoose={choose} /> : undefined;
+  const heading = tenant !== null ? <TenantTitle names={names} current={tenant} error={tenants.status === 'ready' ? tenants.error : undefined} onChoose={choose} /> : undefined;
   const noServer = tenants.status === 'no-server' || state.status === 'no-server';
   const failed = tenants.status === 'failed' ? `Couldn't read the tenants: ${tenants.error}`
     : tenants.status === 'ready' && !names.length ? 'The dev server reads no tenant: register one with skulkr tenants add.'

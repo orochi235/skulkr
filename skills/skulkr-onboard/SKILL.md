@@ -73,13 +73,23 @@ Commit `.skulkr/`, then:
     skulkr tenants add "$PWD/.skulkr/config.mjs" --read-only   # the service shows it and starts nothing
     skulkr night --dry --tenant <name>                         # the plan, at no cost
 
+Then see that it arrived. Registering is not enough: a running dashboard that cannot start the CLI keeps serving its old
+list. `emilia ls` gives the dashboard's URL (`skulkr/dashboard`):
+
+    curl -si <url>/api/tenants; sleep 6; curl -si <url>/api/tenants   # the first answer can be the list before
+    curl -s <url>/api/t/<name>/saturation | head -c 300               # its areas
+
+Both must hold before you say the onboarding is done: the second list names the repository, and its page has its areas.
+An `X-Skulkr-Build-Error` header says why the list is an old one; find that cause and fix it, or say plainly that the
+repository is not showing yet and why. With no dashboard running, say you could not check.
+
 `tenants add` also grants the repository's paths in `~/.codex/config.toml`; say so.
 
 ## 6. Offer a first ranking of the areas
 
 Offer, in a line or two and without a question dialog, to rank the areas by priority, so the first money goes where a
 defect matters most. Like the restructure, it is an offer: if they pass, every area stays at 3 and the onboarding is
-done.
+done, once step 5's check has passed.
 
 If they accept, propose a table of area, priority, and the reason in a few words, and set nothing until they have
 agreed to it or changed it. Rank from what the code does, read in step 1, and from git:

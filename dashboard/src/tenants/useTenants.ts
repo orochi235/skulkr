@@ -2,10 +2,12 @@ import { useEffect, useState } from 'react';
 import { after } from '@weasel-js/registry';
 import { useViewerPref } from '@dash/audits/viewerPref';
 import { hashFor, readHash } from '@dash/hash';
+import { STALE_HEADER } from '@shared/routes';
 
 export type TenantsState =
   | { readonly status: 'loading' }
-  | { readonly status: 'ready'; readonly names: readonly string[] }
+  /** `error`: why the list could not be read again, so a project registered since is missing from it. */
+  | { readonly status: 'ready'; readonly names: readonly string[]; readonly error?: string }
   | { readonly status: 'failed'; readonly error: string }
   /** No dev server answers the route: a build, or a server without the plugin. */
   | { readonly status: 'no-server' };
@@ -58,9 +60,11 @@ export function useTenants({ url, dev, everyMs = TENANTS_POLL_MS }: { url: strin
         const list = (await res.json()) as { name: string }[];
         const names = list.map((t) => t.name);
         keepNames(url, names);
-        if (live) setState((was) => (was.status === 'ready' && was.names.join('\n') === names.join('\n') ? was : { status: 'ready', names }));
+        const stale = res.headers.get(STALE_HEADER);
+        const error = stale ? decodeURIComponent(stale) : undefined;
+        if (live) setState((was) => (was.status === 'ready' && was.names.join('\n') === names.join('\n') && was.error === error ? was : { status: 'ready', names, ...(error ? { error } : {}) }));
       } catch (e) {
-        if (live) setState((was) => (was.status === 'ready' ? was : { status: 'failed', error: (e as Error).message }));
+        if (live) setState((was) => (was.status === 'ready' ? { ...was, error: (e as Error).message } : { status: 'failed', error: (e as Error).message }));
       }
     };
     const loop = () => {

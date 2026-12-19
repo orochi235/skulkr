@@ -21,6 +21,7 @@ import { fixRunsIn, fixStatusesFor } from './scourFixStatus.mjs';
 import { areaOf, areasOfRun } from './fixRun.mjs';
 import { mostSeenOf } from './saturation.mjs';
 import { CLOSED_UNFIXED, closingVerdictOf, storedStatesOn } from './defectState.mjs';
+import { nodeBin } from './nodeBin.mjs';
 
 const BIN = fileURLToPath(new URL('../bin/skulkr.mjs', import.meta.url));
 
@@ -84,7 +85,7 @@ export const startSpotFix = (cfg, root, area, defect, say) => {
     return null;
   }
   const log = spotLogOf(cfg, area);
-  const child = spawn(process.execPath, [BIN, 'scour', 'fix', area, '--defects', defect, '--spot', '--config', cfg.file],
+  const child = spawn(nodeBin(), [BIN, 'scour', 'fix', area, '--defects', defect, '--spot', '--config', cfg.file],
     { cwd: root, detached: true, stdio: ['ignore', openSync(log, 'w'), openSync(log, 'a')] });
   child.unref();
   say(`saturate ${area}: paused for a spot fix of ${defect} (pid ${child.pid}); log ${log}`);

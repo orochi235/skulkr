@@ -110,7 +110,7 @@ export function DredgePage({ base = import.meta.env.BASE_URL, dev = true }: { ba
   const most = Math.max(1, ...byCategory.map((c) => c.total));
   const mostArea = Math.max(1, ...byArea.map((c) => c.total));
 
-  const heading = tenant !== null ? <TenantTitle names={names} current={tenant} onChoose={choose} /> : <AppTitle />;
+  const heading = tenant !== null ? <TenantTitle names={names} current={tenant} error={tenants.status === 'ready' ? tenants.error : undefined} onChoose={choose} /> : <AppTitle />;
   const header = categories && categories.uncategorized > 0
     ? <span className={s.note}>{categories.uncategorized.toLocaleString('en-US')} defects not yet categorized (<code>skulkr categorize</code>)</span>
     : null;

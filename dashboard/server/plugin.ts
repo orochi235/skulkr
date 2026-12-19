@@ -28,6 +28,7 @@ import { OpenRefusal, createEditorLauncher, createOpenFile } from './openFile.ts
 import { jobTailOf, nightLogTailOf } from './jobTail.ts';
 import { listedLedgerOf } from '../src/saturation/fixStatus.ts';
 import type { SaturationLedger } from '../src/saturation/saturation.types.ts';
+import { nodeBin } from '../../src/nodeBin.mjs';
 
 /** The levels the tier route takes: a priority (1 highest, 3 the default), `off` or `on` (ignoring an area or taking
  *  that back, keeping its priority), and `normal`, the CLI's word for 3. */
@@ -81,7 +82,7 @@ export function createSkulkrRunner({ bin = SKULKR_BIN, env = process.env, cwd, e
   return (args) => new Promise((done, fail) => {
     // A map takes seconds, and minutes on a machine a round has loaded; past this it is killed, and the page keeps the
     // map before it.
-    const child = exec(process.execPath, [bin, ...args], { cwd: dir, env, maxBuffer: 32 * 1024 * 1024, timeout: MAP_TIMEOUT_MS },
+    const child = exec(nodeBin(), [bin, ...args], { cwd: dir, env, maxBuffer: 32 * 1024 * 1024, timeout: MAP_TIMEOUT_MS },
       (error, stdout, stderr) => (error ? fail(new Error(String(stderr).trim() || failureOf(error))) : done(String(stdout))));
     foreground(child?.pid);
   });
@@ -94,7 +95,7 @@ export type SkulkrStarter = (args: readonly string[]) => { stop: () => void };
 export function createSkulkrStarter({ bin = SKULKR_BIN, env = process.env, cwd }: SkulkrRunnerOptions = {}): SkulkrStarter {
   const dir = cwd ?? env.SKULKR_ROOT ?? process.cwd();
   return (args) => {
-    const child = spawn(process.execPath, [bin, ...args], { cwd: dir, env, stdio: ['pipe', 'ignore', 'inherit'] });
+    const child = spawn(nodeBin(), [bin, ...args], { cwd: dir, env, stdio: ['pipe', 'ignore', 'inherit'] });
     child.on('error', () => {});
     foreground(child.pid);
     return {
@@ -389,8 +390,10 @@ export function createRoutes(options: SkulkrRunnerOptions, cli: SkulkrRunner = c
       return;
     }
     // The registry is kept like a map, so a tenant added while the server runs shows up within FRESH_MS.
-    const tenants = keptTenants().then(({ text }) => JSON.parse(text) as DashTenant[]);
-    if (listing) return void json(res, tenants.then((list) => JSON.stringify(list.map(({ name }) => ({ name })))));
+    const listed = keptTenants();
+    const namesOf = (text: string) => JSON.stringify((JSON.parse(text) as DashTenant[]).map(({ name }) => ({ name })));
+    if (listing) return void json(res, listed.then(({ text, error }) => ({ text: namesOf(text), error })));
+    const tenants = listed.then(({ text }) => JSON.parse(text) as DashTenant[]);
     const { tenant, what } = route!;
     if (what === 'scour-events') {
       tenants.then((list) => {

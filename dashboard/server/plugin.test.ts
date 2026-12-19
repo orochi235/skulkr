@@ -5,8 +5,9 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { SKULKR_BIN, createKeptMap, createSharedRun, createRoutes, createSkulkrRunner, isWholeJson, listTenants, tenantArgs } from './plugin';
+import { FRESH_MS, SKULKR_BIN, createKeptMap, createSharedRun, createRoutes, createSkulkrRunner, isWholeJson, listTenants, tenantArgs } from './plugin';
 import { STALE_HEADER, parseTenantPath, tenantMapPath } from '../shared/routes';
+import { nodeBin } from '../../src/nodeBin.mjs';
 
 /** Lets a rebuild a route started without waiting for it finish. */
 const settled = () => new Promise((done) => setTimeout(done, 0));
@@ -45,7 +46,7 @@ describe('createSkulkrRunner', () => {
     const env = { SKULKR_CONFIG: '/p/skulkr.config.mjs', SKULKR_ROOT: '/p' };
     expect(await createSkulkrRunner({ env, exec })(['defects', 'core.ops'])).toBe('[]');
     expect(SKULKR_BIN).toMatch(/\/bin\/skulkr\.mjs$/);
-    expect(calls[0]).toMatchObject({ file: process.execPath, args: [SKULKR_BIN, 'defects', 'core.ops'], opts: { cwd: '/p', env } });
+    expect(calls[0]).toMatchObject({ file: nodeBin(), args: [SKULKR_BIN, 'defects', 'core.ops'], opts: { cwd: '/p', env } });
   });
 
   it("fails with the CLI's own complaint", async () => {
@@ -104,6 +105,25 @@ describe('createRoutes', () => {
   }
   const tenants = '[{"name":"weasel"}]';
   const map = JSON.stringify({ areas: [{ id: 'core.ops' }] });
+
+  it('says why the list of tenants is an old one, beside the list', async () => {
+    let broken = false;
+    let at = 0;
+    const clock = vi.spyOn(Date, 'now').mockImplementation(() => at);
+    const { get } = routesOver(async () => {
+      if (broken) throw new Error('dyld: Library not loaded');
+      return tenants;
+    });
+    expect((await get('/api/tenants')).headers[STALE_HEADER.toLowerCase()]).toBeUndefined();
+    broken = true;
+    at = FRESH_MS + 1;
+    await get('/api/tenants');
+    await new Promise((done) => setTimeout(done, 0));
+    const stale = await get('/api/tenants');
+    clock.mockRestore();
+    expect(stale).toMatchObject({ status: 200, body: tenants });
+    expect(decodeURIComponent(String(stale.headers[STALE_HEADER.toLowerCase()]))).toContain('Library not loaded');
+  });
 
   it("asks the CLI for an area among the tenant's own only, and refuses one it could read as a flag", async () => {
     const { cli, get } = routesOver(async (args) => (args[0] === 'tenants' ? tenants : args[0] === 'map' ? map : '[]'));

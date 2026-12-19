@@ -19,6 +19,7 @@ import { requestOf } from './serviceCore.mjs';
 import { jamLine, jamsIn } from './jams.mjs';
 import { clearIdle, lastFinished, lastStartedAt, liveRuns, requestStop, writeContinuous, writeIdle } from './runs.mjs';
 import { readTenants, tenantsPath } from './tenants.mjs';
+import { nodeBin } from './nodeBin.mjs';
 
 /**
  * The skulkr each run starts: `SKULKR_BIN` (a checkout's `bin/skulkr.mjs`, so runs pick up its latest code without the
@@ -93,7 +94,7 @@ export const createTenant = (name, cfg, { readOnly = false, runtime = { children
     let child;
     try {
       // A process group of its own, so a restarting service (every `onto sync`) never takes its runs down with it.
-      child = spawn(process.execPath, [BIN, 'night', ...base, ...args], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], detached: true });
+      child = spawn(nodeBin(), [BIN, 'night', ...base, ...args], { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'], detached: true });
     } catch (error) {
       failed(error.message ?? error);
     }
@@ -158,7 +159,7 @@ export const createTenant = (name, cfg, { readOnly = false, runtime = { children
       },
       plan: () =>
         new Promise((done) => {
-          execFile(process.execPath, [BIN, 'night', ...base, '--dry'], { cwd: root, env }, (error, stdout, stderr) => {
+          execFile(nodeBin(), [BIN, 'night', ...base, '--dry'], { cwd: root, env }, (error, stdout, stderr) => {
             done((error ? `${stdout}${stderr}` : stdout).trim().split('\n'));
           });
         }),

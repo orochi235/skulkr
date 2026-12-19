@@ -8,6 +8,7 @@ import { mkdirSync, openSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { scourStateDirOf } from './scourPaths.mjs';
+import { nodeBin } from './nodeBin.mjs';
 
 const BIN = fileURLToPath(new URL('../bin/skulkr.mjs', import.meta.url));
 
@@ -21,7 +22,7 @@ export const landTogether = async (cfg, areas, { root, say, bin = BIN }) => {
   mkdirSync(scourStateDirOf(cfg), { recursive: true });
   const runs = areas.map((area) => {
     const log = join(scourStateDirOf(cfg), `land-${area}.log`);
-    const child = spawn(process.execPath, [bin, 'scour', 'fix', area, '--land', '--config', cfg.file], { cwd: root, stdio: ['ignore', openSync(log, 'w'), openSync(log, 'a')] });
+    const child = spawn(nodeBin(), [bin, 'scour', 'fix', area, '--land', '--config', cfg.file], { cwd: root, stdio: ['ignore', openSync(log, 'w'), openSync(log, 'a')] });
     say(`land: started ${area} (pid ${child.pid}); log ${log}`);
     return { area, log, done: new Promise((done) => child.on('exit', (code) => done(code))) };
   });
