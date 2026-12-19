@@ -137,7 +137,8 @@ random scenes).
   `src/` (16%), from about 3,200 of its lines (about 5%, counted 2026-12-19). They model the engine a second time, which
   is mistake 1. `checkPatch` now plays a real mix.
 - **blits, its demos and apps.** 2,197 of 5,189 (42%), from a little under half the code: no denser than the library, but
-  nearly half of what was found and fixed.
+  nearly half of what was found and fixed. Area priority is what is meant to hold this down (Mike, 2026-12-19): blits has
+  `apps` at 4 and `site.src` at 5. A priority only orders the queues; `skulkr tier '*' <1-5>` sets a cutoff.
 
 ## Sources
 
