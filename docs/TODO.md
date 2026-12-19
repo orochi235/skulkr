@@ -21,6 +21,10 @@ Open work on skulkr. Each entry says when it closes.
   new ones; docs/HANDOFF.md has its first run. Design first: telling reviewers what to look for makes them find the same things, which skews the overlap the
   estimates rest on. Closes when a project's reviewers get a list made from its own and other projects' patterns, with
   a measure of whether they find more per dollar for it.
+- [ ] `skulkr causes` says how many defects a cause made, not how lately (2026-12-19). On windease all but 24 of 5,031 were
+  found on code from before the structural fixes, so `--file` would file causes the code no longer has. Show the date of
+  the newest code each cause was found on, and have `--file` leave out one not found since a date given. Closes when
+  `--file --dry` on windease lists only causes found in code that holds its 2026-12-18 fixes.
 
 ### Landings and drags (2026-12-15)
 

@@ -13,22 +13,25 @@ edits in a file you change, commit only your own hunks through the index (`git h
 The rulings form is https://claude.ai/artifact/LPoD5q9KPHGmNDNksDoVAd. q01, q10, q35, and q37 still hold answers there
 though each is decided and in the code: leave them.
 
-## Recurring causes (2026-12-19): one windease batch read, the rest waits on Mike
+## Recurring causes (2026-12-19): windease read whole, nothing filed
 
 Mike, word for word (2026-12-19, about 00:10 EST), on "the skulkr step that groups new defects by cause and files one
-structural fix for each recurring cause": "do the second". Built in 30caba1 (README "Recurring causes"). The number it
-moves: defects found on code that already holds a cause's structural fix, which `skulkr causes` prints as CAME BACK.
+structural fix for each recurring cause": "do the second"; then, on reading the rest, "ok, do windease" (about 00:30).
+Built in 30caba1 (README "Recurring causes"). The number it moves: defects found on code that already holds a cause's
+structural fix, which `skulkr causes --tenant windease` prints as CAME BACK.
 
-- **Done:** the one batch he approved on windease. 200 of 5,031 defects, $0.39, 80 seconds, 19 causes over 101 defects.
-  Five match fixes already on windease's `main` and are recorded with `--done`; none has come back, but every defect in
-  the batch was found before 2026-12-16, so that says nothing yet. Three new ones were confirmed in the code and are rows
-  in `docs/defect-patterns.md`: strategy lookup, strip resize formulas, and the drag's kept hover. The other 11 are unchecked.
-- **Quality:** claims and scenarios of the new causes' defects fit, but for d-064b1d1f5e, which is no hover defect. It named
-  no cause for "whether a pane is showing", the open row said to make about 9% of library defects.
-- **Next, on his go:** the rest, at the batch's price: windease 25 batches, about $10; blits 23, about $9; weasel 56, about
-  $22. Later prompts carry more known causes, so allow somewhat more. `node bin/skulkr.mjs causes --tenant <t> --read`.
-  A defect read before its cause was named stays under none until `--again` rereads it, which costs again.
-- **Before any `--file`:** record causes already fixed with `--done`, or it files them as new work.
+- **Done:** all 5,031 windease defects read, $10.66 in all, about 3,060 of them under 108 causes, 64 recurring. Nine of
+  those are fixed on windease's `main` and recorded with `--done`. 55 recur with no fix recorded.
+- **The catch:** all but 24 of the defects were found on code from before 2026-12-16, and the structural fixes landed
+  2026-12-15 to 12-18. So "not filed" does not mean still there, and nothing can have come back yet. `--file` would write
+  55 to-dos, most about code that has since changed: do not run it as is.
+- **Confirmed in today's code** (rows in `docs/defect-patterns.md`): who is shown, strip resize formulas, strategy lookup,
+  the drag's kept hover. `page.ts` also still builds one inner layout input by hand. Raising a pane is half done: flow and
+  desktop rows rank it (ba676553), other rows still reorder `childOrder`. The rest are unchecked.
+- **Still producing:** `packer-contract-clauses-check-chosen-aspects`, 8 of the 24 late defects, 46 in all, every one about
+  `src/test-utils/pack-contract.ts`, a test helper.
+- **Asked, waiting on Mike:** whether to add the four confirmed causes to windease's `TODO.md` by hand, and whether to
+  hold blits (about $10) and weasel (about $24) until their areas have delved the changed code. Recommended: yes to both.
 - **Ruled:** `causes.every` stays 0, so no landing starts a read by itself (Mike, 2026-12-19: "off for now").
 - **Offered, not answered:** "design for the states you already have" as a fifth shared rule in `~/.claude/CLAUDE.md`
   (weasel, blits, and windease have their own lists), and reading a sample of the `contract` defects, about 20% in each
