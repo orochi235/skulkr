@@ -30,8 +30,8 @@ structural fix, which `skulkr causes --tenant windease` prints as CAME BACK.
   desktop rows rank it (ba676553), other rows still reorder `childOrder`. The rest are unchecked.
 - **Still producing:** `packer-contract-clauses-check-chosen-aspects`, 8 of the 24 late defects, 46 in all, every one about
   `src/test-utils/pack-contract.ts`, a test helper.
-- **Asked, waiting on Mike:** whether to add the four confirmed causes to windease's `TODO.md` by hand, and whether to
-  hold blits (about $10) and weasel (about $24) until their areas have delved the changed code. Recommended: yes to both.
+- **Filed:** the four confirmed causes are in windease's `TODO.md` ("Scour optimizations"), on his "ok" (2026-12-19).
+- **Held, on the same "ok":** reading blits (about $10) and weasel (about $24), until their areas have delved the changed code.
 - **Ruled:** `causes.every` stays 0, so no landing starts a read by itself (Mike, 2026-12-19: "off for now").
 - **Offered, not answered:** "design for the states you already have" as a fifth shared rule in `~/.claude/CLAUDE.md`
   (weasel, blits, and windease have their own lists), and reading a sample of the `contract` defects, about 20% in each
