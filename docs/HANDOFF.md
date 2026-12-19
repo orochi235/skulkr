@@ -22,9 +22,11 @@ CAME BACK.
 
 - **Not done:** no model has read a defect. What a read costs is unmeasured, and `skulkr causes --read --dry` says how many
   batches each tenant would take. It runs on the ledger matcher's model, under `budget.ledgerMatch` a batch.
-- **Next:** ask Mike for one batch on windease (`skulkr causes --tenant windease --read --limit 200`). Check its causes
+- **Next:** one batch on windease, which Mike approved ("ok", 2026-12-19, about 00:30), capped at $3:
+  `node bin/skulkr.mjs causes --tenant windease --read --limit 200`. A first try was stopped partway so this handoff could
+  come first; if `skulkr causes --tenant windease` still counts every defect unread, it kept nothing. Check its causes
   against windease's rows in `docs/defect-patterns.md`, which were confirmed in the code, then give him the cost of the rest.
-- **Waiting on Mike:** `causes.every` is 0, so no landing starts a read by itself. Turning it on spends money unasked: his call.
+- **Ruled:** `causes.every` stays 0, so no landing starts a read by itself (Mike, 2026-12-19: "off for now").
 - **Offered, not answered:** "design for the states you already have" as a fifth shared rule in `~/.claude/CLAUDE.md`
   (weasel, blits, and windease have their own lists), and reading a sample of the `contract` defects, about 20% in each
   repository, to see what is behind them.
