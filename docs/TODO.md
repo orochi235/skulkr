@@ -17,7 +17,8 @@ Open work on skulkr. Each entry says when it closes.
   earlier stage in the development lifecycle at some point, maybe even as part of the skulkr pipeline"; and some are "really pointed
   feedback on weak points in our dev methodology. e.g. building things that allow state to get out of sync. that's just
   bad fundamentals". So the list is also for whoever designs and writes the code, not only reviewers.
-  Design first: telling reviewers what to look for makes them find the same things, which skews the overlap the
+  `skulkr causes` (2026-12-19) finds
+  new ones; docs/HANDOFF.md has its first run. Design first: telling reviewers what to look for makes them find the same things, which skews the overlap the
   estimates rest on. Closes when a project's reviewers get a list made from its own and other projects' patterns, with
   a measure of whether they find more per dollar for it.
 

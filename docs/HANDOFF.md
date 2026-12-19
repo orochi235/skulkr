@@ -13,6 +13,22 @@ edits in a file you change, commit only your own hunks through the index (`git h
 The rulings form is https://claude.ai/artifact/LPoD5q9KPHGmNDNksDoVAd. q01, q10, q35, and q37 still hold answers there
 though each is decided and in the code: leave them.
 
+## Recurring causes (2026-12-19): `skulkr causes` built, never run on real defects
+
+Mike, word for word (2026-12-19, about 00:10 EST), on "the skulkr step that groups new defects by cause and files one
+structural fix for each recurring cause": "do the second". Built, with tests, in 30caba1 (README "Recurring causes").
+The number it moves: defects found on code that already holds a cause's structural fix, which `skulkr causes` prints as
+CAME BACK.
+
+- **Not done:** no model has read a defect. What a read costs is unmeasured, and `skulkr causes --read --dry` says how many
+  batches each tenant would take. It runs on the ledger matcher's model, under `budget.ledgerMatch` a batch.
+- **Next:** ask Mike for one batch on windease (`skulkr causes --tenant windease --read --limit 200`). Check its causes
+  against windease's rows in `docs/defect-patterns.md`, which were confirmed in the code, then give him the cost of the rest.
+- **Waiting on Mike:** `causes.every` is 0, so no landing starts a read by itself. Turning it on spends money unasked: his call.
+- **Offered, not answered:** "design for the states you already have" as a fifth shared rule in `~/.claude/CLAUDE.md`
+  (weasel, blits, and windease have their own lists), and reading a sample of the `contract` defects, about 20% in each
+  repository, to see what is behind them.
+
 ## Windease's scour questions (2026-12-18): three batches ruled
 
 The number it moves: defects awaiting a ruling, from `cd ~/src/windease && node ~/src/skulkr/bin/skulkr.mjs scour rule
