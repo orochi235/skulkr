@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { estimate, percent, usd, usdOrDash } from './format';
 import { GateCallout } from './GateCallout';
 import type { SaturationLedger, SaturationPass } from './saturation.types';
@@ -135,18 +135,18 @@ const yIn = (h: number, hi: number) => (r: number) => {
   return PAD_T + ((hi - v) / (hi - LO)) * (h - PAD_B - PAD_T);
 };
 
-/** The width and height the element at `ref` has to give, measured as it resizes; at least `MIN_W` by `MIN_H`. */
-const useFillSize = (ref: RefObject<HTMLElement | null>): { w: number; h: number } => {
+/** The width and height `el` has to give, measured as it resizes; at least `MIN_W` by `MIN_H`. Takes the element itself
+ *  rather than a ref, so a chart that drew nothing until the area's second pass is measured once it draws. */
+const useFillSize = (el: HTMLElement | null): { w: number; h: number } => {
   const [size, setSize] = useState({ w: MIN_W, h: MIN_H });
   useLayoutEffect(() => {
-    const el = ref.current;
     if (!el || typeof ResizeObserver === 'undefined') return undefined;
     const ro = new ResizeObserver(([e]) => setSize({
       w: Math.max(MIN_W, Math.floor(e!.contentRect.width)), h: Math.max(MIN_H, Math.floor(e!.contentRect.height)),
     }));
     ro.observe(el);
     return () => ro.disconnect();
-  }, [ref]);
+  }, [el]);
   return size;
 };
 
@@ -154,7 +154,7 @@ const useFillSize = (ref: RefObject<HTMLElement | null>): { w: number; h: number
  *  gate that would stop the delve there; passes before the rule's first are shaded, and each landed fix run is a
  *  dashed line just past the pass it landed after (`fixMarksOf`). Nothing under two passes. */
 export function GateChart({ ledger }: { ledger: SaturationLedger }) {
-  const fill = useRef<HTMLDivElement>(null);
+  const [fill, setFill] = useState<HTMLDivElement | null>(null);
   const { w: W, h: H } = useFillSize(fill);
   const svg = useRef<SVGSVGElement>(null);
   const [hovered, setHovered] = useState<number | null>(null);
@@ -186,7 +186,7 @@ export function GateChart({ ledger }: { ledger: SaturationLedger }) {
   const box = svg.current?.getBoundingClientRect();
   return (
     <NotchBox title={<>Stop gates{gatesToStop > 1 && <span className={s.need}> · {gatesToStop} at once stop it</span>}</>} className={s.box}>
-      <div ref={fill} className={s.fill}>
+      <div ref={setFill} className={s.fill}>
       <svg ref={svg} className={s.chart} onPointerMove={(e) => setHovered(passAt(e.clientX))} onPointerLeave={() => setHovered(null)} viewBox={`0 0 ${W} ${H}`} width={W} height={H} role="img" aria-label="Each stop gate's figure per pass, over its threshold">
         {minPasses > FIRST && <rect className={s.early} x={PAD_L} y={PAD_T} width={Math.max(0, xOf(Math.min(minPasses, last)) - PAD_L)} height={H - PAD_B - PAD_T}><title>{`No gate stops a delve before pass ${minPasses}`}</title></rect>}
         <rect className={s.stopBand} x={PAD_L} y={yOf(1)} width={W - PAD_L} height={H - PAD_B - yOf(1)} />

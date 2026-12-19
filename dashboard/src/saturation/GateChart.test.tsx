@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { axisTopOf, fixMarksOf, GateChart, gatesOf, short, ticksTo } from './GateChart';
 import type { SaturationLedger, SaturationPass } from './saturation.types';
 
@@ -64,6 +64,24 @@ describe('GateChart', () => {
     const { container } = render(<GateChart ledger={ledger(null, passes)} />);
     expect([...container.querySelectorAll('g > polyline:first-child')].map((p) => p.getAttribute('points')!.split(' ').length)).toEqual([2, 2, 2, 2, 2]);
     expect(render(<GateChart ledger={ledger(null, [pass(1, {})])} />).container.innerHTML).toBe('');
+  });
+
+  describe('its width', () => {
+    afterEach(() => vi.unstubAllGlobals());
+
+    it("is its box's, for a chart mounted before the area had a pass to draw", () => {
+      const seen = new Map<Element, (w: number) => void>();
+      vi.stubGlobal('ResizeObserver', class {
+        constructor(private readonly cb: (entries: unknown[]) => void) {}
+        observe(el: Element) { seen.set(el, (width) => this.cb([{ contentRect: { width, height: 90 } }])); }
+        disconnect() {}
+      });
+      const { container, rerender } = render(<GateChart ledger={ledger(null, [pass(1, {})])} />);
+      rerender(<GateChart ledger={ledger(null, [pass(1, {}), pass(2, { unseen: 2 })])} />);
+      const svg = container.querySelector('svg[role="img"]')!;
+      act(() => seen.get(svg.parentElement!)?.(600));
+      expect(svg.getAttribute('width')).toBe('600');
+    });
   });
 
   it('marks every landed fix run: just past its pass, after the last, before the axis, and side by side at one spot', () => {
