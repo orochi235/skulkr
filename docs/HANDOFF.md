@@ -13,19 +13,22 @@ edits in a file you change, commit only your own hunks through the index (`git h
 The rulings form is https://claude.ai/artifact/LPoD5q9KPHGmNDNksDoVAd. q01, q10, q35, and q37 still hold answers there
 though each is decided and in the code: leave them.
 
-## Recurring causes (2026-12-19): `skulkr causes` built, never run on real defects
+## Recurring causes (2026-12-19): one windease batch read, the rest waits on Mike
 
 Mike, word for word (2026-12-19, about 00:10 EST), on "the skulkr step that groups new defects by cause and files one
-structural fix for each recurring cause": "do the second". Built, with tests, in 30caba1 (README "Recurring causes").
-The number it moves: defects found on code that already holds a cause's structural fix, which `skulkr causes` prints as
-CAME BACK.
+structural fix for each recurring cause": "do the second". Built in 30caba1 (README "Recurring causes"). The number it
+moves: defects found on code that already holds a cause's structural fix, which `skulkr causes` prints as CAME BACK.
 
-- **Not done:** no model has read a defect. What a read costs is unmeasured, and `skulkr causes --read --dry` says how many
-  batches each tenant would take. It runs on the ledger matcher's model, under `budget.ledgerMatch` a batch.
-- **Next:** one batch on windease, which Mike approved ("ok", 2026-12-19, about 00:30), capped at $3:
-  `node bin/skulkr.mjs causes --tenant windease --read --limit 200`. A first try was stopped partway so this handoff could
-  come first; if `skulkr causes --tenant windease` still counts every defect unread, it kept nothing. Check its causes
-  against windease's rows in `docs/defect-patterns.md`, which were confirmed in the code, then give him the cost of the rest.
+- **Done:** the one batch he approved on windease. 200 of 5,031 defects, $0.39, 80 seconds, 19 causes over 101 defects.
+  Five match fixes already on windease's `main` and are recorded with `--done`; none has come back, but every defect in
+  the batch was found before 2026-12-16, so that says nothing yet. Three new ones were confirmed in the code and are rows
+  in `docs/defect-patterns.md`: strategy lookup, strip resize formulas, and the drag's kept hover. The other 11 are unchecked.
+- **Quality:** claims and scenarios of the new causes' defects fit, but for d-064b1d1f5e, which is no hover defect. It named
+  no cause for "whether a pane is showing", the open row said to make about 9% of library defects.
+- **Next, on his go:** the rest, at the batch's price: windease 25 batches, about $10; blits 23, about $9; weasel 56, about
+  $22. Later prompts carry more known causes, so allow somewhat more. `node bin/skulkr.mjs causes --tenant <t> --read`.
+  A defect read before its cause was named stays under none until `--again` rereads it, which costs again.
+- **Before any `--file`:** record causes already fixed with `--done`, or it files them as new work.
 - **Ruled:** `causes.every` stays 0, so no landing starts a read by itself (Mike, 2026-12-19: "off for now").
 - **Offered, not answered:** "design for the states you already have" as a fifth shared rule in `~/.claude/CLAUDE.md`
   (weasel, blits, and windease have their own lists), and reading a sample of the `contract` defects, about 20% in each

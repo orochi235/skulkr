@@ -44,6 +44,8 @@ can they call this instead?
 | weasel | Shortcut text built separately by each surface | 69 | Mostly shared already; forge's own wording removed | Done 95149fc51f |
 | windease | A drop's preview, accept check, focus successor, and commit each predicted the result | 554 by keyword, about half true | The commit runs as a trial and is rolled back; all of them read its outcome (spec: drop-projection) | Done 2026-12-18 |
 | windease | No single answer to whether a pane is showing | about 9% of library defects | None yet | **Open** |
+| windease | A container's strategy is looked up by each caller in its own order: the host's registry, a supplied one, the last headless layout's, or a cache of the last float (`policyWorld` in `src/move.ts`, `splitDockingFrom` in `src/dnd/DragEngine/tree.ts`, `floatContext` in `src/tear.ts`, `focusLayoutInputs`) | 6 of 200 read by `skulkr causes`, 2026-12-19 | None yet | **Open** |
+| windease | A strip seam's limits and steps are worked out by formulas of their own, one set for each resize mode, that must agree with the layout (`src/layout/strip/bounds.ts`, `strip/drag/`); a grid's reach mostly packs a trial instead | 9 of 200 read by `skulkr causes`, 2026-12-19 | None yet | **Open** |
 | windease | Pointer sessions assembled three ways, each ending differently | 60 to 90 | `startPointerSession` owns the end conditions and teardown | Done 2026-12-17 |
 | windease | Callers outside the host built strategy inputs themselves and missed parts | 60 | One builder, taking a `LayoutContext` with no optional part; lint refuses the old way | Done f56cf456 |
 | blits | Turning a time back into a mix time, written six ways | 83 | One list of the clocks a voice ran on; `test/owners.test.ts` refuses another | Done 2026-12-18, but for the transport's own list |
@@ -73,6 +75,7 @@ someone adds a field here, what fails until they handle it?
 | weasel | Format readers and writers dropped fields with no warning | 108 of 292, by hand | A rule for every field of the model, checked by type, and a sweep that tests the rules are true (spec: format-coverage) | Done 2026-12-16 |
 | windease | Strategy wrappers copied the inner strategy's results key by key | 80 | Every geometric field has a kind, complete by type, and one transformer carries them | Done 23dccdb8 |
 | blits | Lookup tables each let go of a voice their own way, or never | 50 | One release point, and tests that fail when a table is forgotten. A retire event was rejected: registering is as easy to forget as a line in a list | Done 2026-12-18 |
+| windease | A drag keeps its last hover, and whatever can change the answer has to ask for a new sample (`resample` and `refreshHoverGeometry` in `src/dnd/DragEngine/engine.ts`) | 5 of 200 read by `skulkr causes`, 2026-12-19 | None yet. Nothing in the DOM reports every such change, so sampling each frame of a drag is the likely one | **Open** |
 | windease | Replacing a slot's occupant copied some of its state and lost the rest | 45 | `captureSlot` carries everything; a strategy's `renameChild` renames the ids it keeps | Done 2026-12-18 |
 
 ## 4. Calling outside code mid-change
