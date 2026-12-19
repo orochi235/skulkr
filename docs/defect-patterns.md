@@ -126,7 +126,8 @@ checked, and a word like "drag" can name the feature rather than the state, so t
 | blits, `src` and `packages` | 2,976 | 38% | reversed, sought, or replayed (13%); paged, projected, or read from history (12%); not yet started, or already gone (10%); owned or grouped (8%); paused, frozen, or rate 0 (7%) |
 | weasel | 7,514 | 36% | mid-gesture or mid-edit (12%); nested, grouped, or cloned (8%); replaced or remounted (7%); hidden, locked, disabled, or read-only (5%); zoomed, rotated, or far from the origin (5%); keyboard and focus (4%); undo (1%); right-to-left and vertical text (1%) |
 
-No general change yet: **open**. Two fixes above already work this way, and are the model: blits's `test/lifecycle.test.ts`
+Each project's `CLAUDE.md` lists its states, to be designed for before a feature is built (2026-12-19). Nothing enforces
+that yet: **open**. Two fixes above already work this way, and are the model: blits's `test/lifecycle.test.ts`
 (every public member in every phase) and weasel's drawn-walk differential test (every reader against the painter, over
 random scenes).
 
