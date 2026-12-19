@@ -12,7 +12,7 @@ Open work on skulkr. Each entry says when it closes.
   start of a project's pipeline or during it (Mike, 2026-12-18: "we want to start compiling a list of patterns that show
   up and start using them to tailor a list of things to look for, either at the beginning of a pipeline for a project or
   during it"). The list is
-  `docs/defect-patterns.md` (2026-12-19): seven mistakes in how we build things, with the 32 causes that show them, their counts, and what was changed. Left: example
+  `docs/defect-patterns.md` (2026-12-19): eight mistakes in how we build things, with the 32 causes that show them, their counts, and what was changed. Left: example
   defect ids in it, whether each came back, and its use. Mike, 2026-12-19: the findings are "worth pulling into an
   earlier stage in the development lifecycle at some point, maybe even as part of the skulkr pipeline"; and some are "really pointed
   feedback on weak points in our dev methodology. e.g. building things that allow state to get out of sync. that's just

@@ -1,6 +1,6 @@
 # Defect patterns
 
-Seven mistakes in how we build things, each of which kept producing defects in the projects skulkr audits. For whoever
+Eight mistakes in how we build things, each of which kept producing defects in the projects skulkr audits. For whoever
 designs and writes the code, and whoever tailors what reviewers look for. Using the list in the pipeline is the P1 entry
 in `docs/TODO.md`; nothing there reads this file yet.
 
@@ -12,11 +12,12 @@ in `docs/TODO.md`; nothing there reads this file yet.
 5. **We assume there is only one of a thing, and that it is still alive.**
 6. **We let the wrong use compile,** or make it the default.
 7. **We never say what is out of scope,** so every unusual input is a defect.
+8. **We build for the plain case,** and don't ask how a feature meets the states the project already has.
 
 The sections below are the evidence: where each mistake showed up, how many defects it made, and what was changed.
 
 **Keep it current.** Add a row under its mistake when a read of the defects finds a cause, not when it is fixed. A cause that fits none of
-the seven is a new mistake: add it. When a project retires
+the eight is a new mistake: add it. When a project retires
 its `[scour]` to-do, fill in the row's Change here in the same piece of work: the to-do is deleted, and this is what
 stays. Never delete a row.
 
@@ -110,6 +111,32 @@ The fix is a sentence in the docs that reviewers read too. NaN in weasel (sectio
 | Project | Pattern | Defects | Change | State |
 |---|---|---|---|---|
 | blits | Each unusual object a review thought of became a defect in the copying code | 59 | A written limit on what the engine copies (spec: plain-state) | Done 2026-12-15 |
+
+## 8. Building for the plain case
+
+Found 2026-12-19, reading about 250 defect claims at random: most are a feature that works alone and fails in a state it
+was never tried in. **Ask early:** what does this do in each state on the project's list, and in two at once?
+
+Share of undismissed defects whose claim names a state on the list (listings of 2026-12-17). Keyword counts, precision not
+checked, and a word like "drag" can name the feature rather than the state, so treat them as rough:
+
+| Project | Defects read | Name a state | The states |
+|---|---|---|---|
+| windease | 4,644 | 52% | mid-gesture or in a transaction (17%); zoomed, scrolled, turned, or warped (11%); nested or wrapped (11%); focus and keyboard (10%); hidden, collapsed, unplaced, or off the page (9%); pinned, locked, or sticky (8%) |
+| blits, `src` and `packages` | 2,976 | 38% | reversed, sought, or replayed (13%); paged, projected, or read from history (12%); not yet started, or already gone (10%); owned or grouped (8%); paused, frozen, or rate 0 (7%) |
+| weasel | 7,514 | 36% | mid-gesture or mid-edit (12%); nested, grouped, or cloned (8%); replaced or remounted (7%); hidden, locked, disabled, or read-only (5%); zoomed, rotated, or far from the origin (5%); keyboard and focus (4%); undo (1%); right-to-left and vertical text (1%) |
+
+No general change yet: **open**. Two fixes above already work this way, and are the model: blits's `test/lifecycle.test.ts`
+(every public member in every phase) and weasel's drawn-walk differential test (every reader against the painter, over
+random scenes).
+
+## Where one project's defects gather
+
+- **blits, its own checkers and debugger.** `src/testing*` and `src/engine/mix/debug` hold 421 of the 2,636 defects under
+  `src/` (16%), from about 3,200 of its lines (about 5%, counted 2026-12-19). They model the engine a second time, which
+  is mistake 1. `checkPatch` now plays a real mix.
+- **blits, its demos and apps.** 2,197 of 5,189 (42%), from a little under half the code: no denser than the library, but
+  nearly half of what was found and fixed.
 
 ## Sources
 
