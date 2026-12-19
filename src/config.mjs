@@ -347,6 +347,13 @@ export const DEFAULTS = {
    */
   conflicts: { repair: true },
 
+  /**
+   * `skulkr causes` (README "Recurring causes"): a cause recurs once it has made `min` defects in `areas` areas; `every`,
+   * how many unread defects a landed scour fix run starts a read at (0: never by itself), which costs model money; `todo`,
+   * the project's to-do file that `--file` writes to.
+   */
+  causes: { every: 0, min: 10, areas: 2, todo: 'docs/TODO.md' },
+
   /** An extra check run beside the reviews whose findings go to one fixer; see README "A sweep". */
   sweep: null,
 

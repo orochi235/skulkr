@@ -7,7 +7,7 @@ import { SATURATE_FLAGS, SATURATE_USAGE } from './saturate.mjs';
 
 const CONFIG = '[--config <file> | --tenant <name>] [--root <dir>]';
 
-export const USAGE = `usage: skulkr <init|grant|night|partition|map|fetch|defects|registry|q|tier|pin|unpin|scour|trial|service|config|tenants|menu|jams|loc|categorize> ${CONFIG} [--local] …
+export const USAGE = `usage: skulkr <init|grant|night|partition|map|fetch|defects|registry|q|tier|pin|unpin|scour|trial|service|config|tenants|menu|jams|loc|categorize|causes> ${CONFIG} [--local] …
        skulkr <command> --help`;
 
 const COMMANDS = {
@@ -29,6 +29,7 @@ const COMMANDS = {
   config: `usage: skulkr config ${CONFIG} — print the resolved config as JSON`,
   tenants: 'usage: skulkr tenants ls [--json] | add <config> [--name n] [--read-only] | rm <name>',
   categorize: `usage: skulkr categorize [--dry] [--limit <n>] [--json] ${CONFIG} — names the kind of bug each registry defect is, by a cheap model, for the dashboard's Dredge page`,
+  causes: `usage: skulkr causes [<cause>] [--json] | --read [--limit <n>] [--again] [--dry] | --file [--dry] | --done <cause> --in <sha>, with ${CONFIG} — what keeps making the project's defects, over every area: lists the causes that recur, or one's defects; --read puts new defects under a cause by a model, at a cost; --file writes each recurring cause to the project's to-do file; --done records its structural fix, so defects that come back are counted`,
   jams: `usage: skulkr jams [--json] ${CONFIG} — landings deadlocked on each other's locks, and locks held past saturate.jamHoldMin minutes; exits 1 on any`,
   loc: `usage: skulkr loc [--by area|partition|language|file] [--prefix <area>] [--ref <commit>] [--json] ${CONFIG} — the project's lines by area, split into blank, comment and code`,
   menu: 'usage: skulkr menu — the menu bar app\'s status, as JSON',
@@ -48,6 +49,7 @@ const FLAGS = {
   fetch: { values: ['--every'] },
   q: { flags: ['--json'] },
   categorize: { flags: ['--dry', '--json'], values: ['--limit'] },
+  causes: { flags: ['--read', '--again', '--file', '--dry', '--json'], values: ['--limit', '--done', '--in'] },
   jams: { flags: ['--json'] },
   loc: { flags: ['--json'], values: ['--by', '--prefix', '--ref'] },
   scour: SATURATE_FLAGS,

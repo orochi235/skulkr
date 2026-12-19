@@ -21,6 +21,9 @@
  *                              none named, every registered tenant
  *   skulkr config               the resolved config, as JSON
  *   skulkr categorize [--dry] [--limit N] [--json]  names each registry defect's kind of bug (src/defectCategories.mjs)
+ *   skulkr causes [<cause>] [--read [--limit N] [--again]] [--file] [--done <cause> --in <sha>] [--dry] [--json]  what keeps making
+ *                              the project's defects, over every area: lists the causes that recur, reads new defects
+ *                              (a model, at a cost), files each as one to-do, or records its structural fix
  *   skulkr jams [--json]        landings deadlocked on each other's locks, and long-held locks; exits 1 on any
  *   skulkr tenants ls [--json]  the registered tenants
  *   skulkr tenants add <config> [--name n] [--read-only]
@@ -152,7 +155,7 @@ const pinCommand = (cfg, root, verb, id) => {
   setLevel(cfg, root, partitionAt(cfg, root, cfg.git.main).map((a) => a.id), tierRulesOf(cfg), ruleKeyFor(cfg, root, id), verb === 'pin' ? PINNED : DEFAULT_LEVEL);
 };
 
-const COMMAND_NAMES = Object.fromEntries(['init', 'grant', 'night', 'partition', 'map', 'fetch', 'defects', 'registry', 'q', 'tier', 'pin', 'unpin', 'scour', 'saturate', 'sat', 'trial', 'service', 'config', 'tenants', 'menu', 'jams', 'loc', 'categorize'].map((c) => [c, true]));
+const COMMAND_NAMES = Object.fromEntries(['init', 'grant', 'night', 'partition', 'map', 'fetch', 'defects', 'registry', 'q', 'tier', 'pin', 'unpin', 'scour', 'saturate', 'sat', 'trial', 'service', 'config', 'tenants', 'menu', 'jams', 'loc', 'categorize', 'causes'].map((c) => [c, true]));
 
 /** Whether `skulkr service` hosts the registry: no config named and at least one tenant registered. */
 const hostsRegistry = (opts) => opts.config === undefined && opts.root === undefined && !process.env.SKULKR_CONFIG && readTenants().length > 0;
@@ -215,6 +218,10 @@ const main = async () => {
     const got = categorize(cfg, root(), { limit, dry: rest.includes('--dry'), say: (l) => console.log(l) });
     console.log(`categorize: ${got.classified} classified, ${got.left} left, $${got.costUsd.toFixed(2)}`);
     return 0;
+  }
+  if (command === 'causes') {
+    const { causesCommand } = await import('../src/causesCommand.mjs');
+    return causesCommand(cfg, root(), rest);
   }
   if (command === 'loc') {
     const { locCommand } = await import('../src/loc.mjs');

@@ -468,6 +468,29 @@ A ledger is read ahead of the first round reviewed at or after its commit. A rou
 in the same area, takes that defect over, and a later fixer's words close one; a defect only a ledger found is never
 handed to a fixer, so open findings and carried findings are the same with or without ledgers (2026-11-25).
 
+## Recurring causes
+
+A fixer sees one area and one batch, so it cannot know its bug is the fiftieth of a kind. `skulkr causes` reads the
+defects of every area together for the structure in the code that keeps making them, so it can be fixed once. The
+mistakes behind the ones found by hand are in `docs/defect-patterns.md`.
+
+| Command | Does |
+|---|---|
+| `skulkr causes` | Lists the causes that recur, most defects first, with how many are open and whether each is filed, fixed, or came back |
+| `skulkr causes <cause>` | One cause, and every defect under it |
+| `skulkr causes --read` | Has a model read the defects not read yet, 200 at a time, and put each under a known cause, a new one, or none. `--limit <n>` reads that many, `--again` also rereads those no cause fit, and `--dry` says how many and spends nothing |
+| `skulkr causes --file` | Writes each recurring cause not filed yet to the project's to-do file as one structural fix with its defects, uncommitted; `--dry` prints them |
+| `skulkr causes --done <cause> --in <sha>` | Records the structural fix. A defect under that cause found on code that already holds `<sha>` then reads as the cause coming back |
+
+`causes` in the config: a cause recurs at `min` defects (10) over `areas` areas (2); `todo` is the to-do file
+(`docs/TODO.md`); and `every` is how many unread defects make a landed scour fix run start a read by itself, logged to
+`causes.log` in the state directory. It is 0, never, by default, since a read costs model money.
+
+It reads on the ledger matcher's agent and model (`saturate.matcher`), with no tools, so it judges from each defect's
+claim, cause, and scenario and never opens the code: check a cause before acting on it. Dismissed and duplicate defects
+are left out. What it finds stays in the state directory (`causes.json`), and no reviewer is told of it, so the estimates
+of what is left are not skewed.
+
 ## The index
 
 `<record.dir>/cache/skulkr.db`, a SQLite database (`node:sqlite`) built from the committed record and ignored by git

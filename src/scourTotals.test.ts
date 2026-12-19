@@ -39,6 +39,6 @@ describe('withFixedEver', () => {
       ledger('b', 'b', []),
     ]);
     // Its own ledger holds `leaks` open, whatever the one set aside says.
-    expect(listed.map((l) => l.fixedEver)).toEqual([2, undefined, 0]);
+    expect(listed.map((l: { fixedEver?: number }) => l.fixedEver)).toEqual([2, undefined, 0]);
   });
 });

@@ -4,12 +4,9 @@
  * (`categories.json`, by registry id), not committed: they are a reading of the registry, made again at will. A change
  * of the taxonomy bumps `TAXONOMY_VERSION`, and `skulkr categorize` reads every defect again.
  */
-import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { JOB_OUT } from './config.mjs';
-import { agentFor } from './agent/index.mjs';
+import { askModel, defectLine, jsonIn } from './askModel.mjs';
 import { readRegistry } from './registry.mjs';
 
 /** The categories, each with what it covers, in the order the dashboard lists them; `other` last. */
@@ -48,8 +45,6 @@ const writeCategories = (cfg, kept) => {
   writeFileSync(categoriesFileOf(cfg), `${JSON.stringify(kept)}\n`);
 };
 
-const clip = (text, n) => (text && text.length > n ? `${text.slice(0, n)}…` : text ?? '');
-
 /** The prompt that asks for `entries`' categories (registry entries). */
 export const categoryPrompt = (entries) => [
   'Classify each software defect below into exactly one category, by the kind of bug it is.',
@@ -58,33 +53,15 @@ export const categoryPrompt = (entries) => [
   ...CATEGORIES.map(([c, what]) => `- ${c}: ${what}`),
   '',
   'Defects, one a line, as `id | claim | cause | scenario`:',
-  ...entries.map((e) => [e.id, clip(e.claim, 240), clip(e.triage?.cause, 200), clip(e.triage?.scenario, 300)].map((s) => String(s).replace(/\s+/g, ' ')).join(' | ')),
+  ...entries.map(defectLine),
   '',
   'Answer with one JSON object and nothing else, mapping each id to its category: {"d-…": "lifecycle", …}. Every id above, once.',
 ].join('\n');
 
 /** `reply`'s categories for `ids`: those it names with a known category; throws on a reply with no JSON object. */
 export const categoriesOf = (reply, ids) => {
-  const m = /\{[\s\S]*\}/.exec(reply);
-  if (!m) throw new Error('no JSON object in the reply');
-  const got = JSON.parse(m[0]);
+  const got = jsonIn(reply);
   return Object.fromEntries(ids.filter((id) => NAMES.has(got[id])).map((id) => [id, got[id]]));
-};
-
-/** Runs the `match` role's agent (a cheap model with no tools) on `prompt`, in a scratch directory; `{ reply, costUsd }`. */
-const ask = (cfg, prompt) => {
-  const dir = mkdtempSync(join(tmpdir(), 'skulkr-categorize-'));
-  try {
-    mkdirSync(join(dir, JOB_OUT), { recursive: true });
-    writeFileSync(join(dir, 'prompt.md'), prompt);
-    const agent = agentFor(cfg, 'match');
-    spawnSync('bash', ['-c', agent.line(cfg, 'match', { promptFile: 'prompt.md', budgetUsd: 1, stdin: true })], { cwd: dir, stdio: 'ignore' });
-    const raw = existsSync(join(dir, JOB_OUT, agent.resultFile)) ? readFileSync(join(dir, JOB_OUT, agent.resultFile), 'utf8') : '';
-    const { reply, record } = agent.resultOf(raw, { cfg, role: 'match' });
-    return { reply, costUsd: record?.costUsd ?? 0 };
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
 };
 
 /**
@@ -104,7 +81,7 @@ export const categorize = (cfg, root, { batch = 60, limit = Infinity, dry = fals
     const part = take.slice(i, i + batch);
     const ids = part.map((e) => e.id);
     try {
-      const run = ask(cfg, categoryPrompt(part));
+      const run = askModel(cfg, categoryPrompt(part));
       costUsd += run.costUsd;
       const got = categoriesOf(run.reply, ids);
       Object.assign(kept.byId, got);
