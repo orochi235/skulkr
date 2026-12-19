@@ -1,10 +1,22 @@
 # Defect patterns
 
-The structures that kept producing defects in the projects skulkr audits, and what was changed to stop each one. For
-whoever tailors what reviewers look for, or wants to rule these out while code is being designed and written. Using
-the list that way is the P1 entry in `docs/TODO.md`; nothing in the pipeline reads this file yet.
+Seven mistakes in how we build things, each of which kept producing defects in the projects skulkr audits. For whoever
+designs and writes the code, and whoever tailors what reviewers look for. Using the list in the pipeline is the P1 entry
+in `docs/TODO.md`; nothing there reads this file yet.
 
-**Keep it current.** Add a row when a read of the defects finds a cause, not when it is fixed. When a project retires
+1. **We write a second answer to a question the code already answers.**
+2. **We store what could be derived,** and the copies get out of step.
+3. **We rely on someone remembering.** A new field or case has to be added in several places, and nothing fails when one
+   is missed.
+4. **We call outside code before our own change is finished.**
+5. **We assume there is only one of a thing, and that it is still alive.**
+6. **We let the wrong use compile,** or make it the default.
+7. **We never say what is out of scope,** so every unusual input is a defect.
+
+The sections below are the evidence: where each mistake showed up, how many defects it made, and what was changed.
+
+**Keep it current.** Add a row under its mistake when a read of the defects finds a cause, not when it is fixed. A cause that fits none of
+the seven is a new mistake: add it. When a project retires
 its `[scour]` to-do, fill in the row's Change here in the same piece of work: the to-do is deleted, and this is what
 stays. Never delete a row.
 
@@ -16,7 +28,7 @@ sizes, not tallies. "By hand" means each record was read. Counts overlap between
 areas have to delve the changed code first. Then re-read the count with the row's filter, and put the answer and its
 date in the row. Filters are in the source entries, listed at the end.
 
-## 1. One question answered in several places
+## 1. Writing a second answer
 
 Each copy is fixed on its own, and the next case is missed in one of them. **Ask early:** who else works this out, and
 can they call this instead?
@@ -38,7 +50,7 @@ can they call this instead?
 | blits | CPU and WGSL copies of the same math drifted apart | 51 | Still two copies. Shader tables are keyed by the CPU's types, every entry is compared, and a test fails for a shader block no comparison ran | Done 2026-12-18 |
 | blits | The patch context built in four places, so `checkPatch` drove patches its own way | 42 | `checkPatch` plays a real mix; one setting builder; a test refuses another | Done a9fb103f4 |
 
-## 2. One fact stored twice
+## 2. Storing what could be derived
 
 **Ask early:** which copy is the truth, and can the other be derived from it?
 
@@ -49,7 +61,7 @@ can they call this instead?
 | windease | Reads mixed the store's true state with its published view | 120 | A computation takes one view, `store.truth` or `store.published`; lint refuses a read off the store | Done 1fa964dc |
 | blits | A kept result was not told its source changed, or was published before the work behind it succeeded | 23 of 160 sampled, by hand | One notice for a changed clock, one stamp for a kept result (spec: one-notice-one-stamp) | **Partly built** |
 
-## 3. A hand-kept list that nothing checks
+## 3. Relying on someone remembering
 
 A new field, table, or case has to be added to each list, and nothing says when one is missed. **Ask early:** when
 someone adds a field here, what fails until they handle it?
@@ -62,7 +74,7 @@ someone adds a field here, what fails until they handle it?
 | blits | Lookup tables each let go of a voice their own way, or never | 50 | One release point, and tests that fail when a table is forgotten. A retire event was rejected: registering is as easy to forget as a line in a list | Done 2026-12-18 |
 | windease | Replacing a slot's occupant copied some of its state and lost the rest | 45 | `captureSlot` carries everything; a strategy's `renameChild` renames the ids it keeps | Done 2026-12-18 |
 
-## 4. Outside code running in the middle of a change
+## 4. Calling outside code mid-change
 
 **Ask early:** if this callback calls back in, or throws, what does it see and what is left behind?
 
@@ -71,7 +83,7 @@ someone adds a field here, what fails until they handle it?
 | windease | Store events were emitted mid-operation, so listeners could change what was being worked on | 159 of 312 in `src/store` | Transactions: listeners run after commit, and a throw undoes everything (spec: transactions) | Done 2026-12-16 |
 | blits | Scratch buffers and module-level context reused across user callbacks | 63 | Buffers and ambient values are borrowed through `src/nest.ts`; a test refuses a new module-level `let`. A `const` array written in place is not covered | Done ebd9ff894 |
 
-## 5. Whose is it, and is it still alive?
+## 5. Assuming one of a thing, still alive
 
 **Ask early:** can there be two of these at once, and what does each method do after it has ended?
 
@@ -80,7 +92,7 @@ someone adds a field here, what fails until they handle it?
 | weasel | Cleanup, nested widgets, shared slots, late results, or a second pointer acted on another owner's instance | 120 of 312, by hand | Not one fix: registrations release only themselves, counted holds, an owner stack, a "mine, not nested" query, and two lint rules (spec: ownership-tokens) | Done 2026-12-16 |
 | blits | "Dropped", "parked", and "done" tested method by method | 52 | Phase is set and asked in one place; `test/lifecycle.test.ts` lists every public member in every phase | Done 2026-12-18 |
 
-## 6. A type or default that allows the mistake
+## 6. Letting the wrong use compile
 
 **Ask early:** can the wrong use be made not to compile, or the safe choice be the default?
 
@@ -91,7 +103,7 @@ someone adds a field here, what fails until they handle it?
 | blits | Options that exclude each other were optional fields, told apart differently by each reader | 31 | One reader per option set refuses bad mixes; types mark what each form excludes | Done 2026-12-18 |
 | blits | Shader rewriting matched names by spelling, without scope | 27 | Generated names avoid the author's own | Done 2026-12-18 |
 
-## 7. No stated limit, so every unusual input is a defect
+## 7. Never saying what is out of scope
 
 The fix is a sentence in the docs that reviewers read too. NaN in weasel (section 1) is also one of these.
 
