@@ -6,8 +6,8 @@ import { DataGrid, type DataGridColumn } from '@weasel-js/ui/components/DataGrid
 import { InlineMarkdown } from '@weasel-js/ui/components/InlineMarkdown';
 import { DelveAbout, DelveChart, DelveKey, hasCodexPass, hasHeldDefect } from './DelveChart';
 import { GateChart } from './GateChart';
-import { FixShelf, FixShelfAbout, FixShelfKey, FixStatusChip, FixSwatch, ShelfOrderSwitch } from './FixShelf';
-import { isUnlanded, planIdsOf, stateAt, statesOf, type DefectStates } from './fixStatus';
+import { FixShelfKey, FixStatusChip, FixSwatch } from './FixShelf';
+import { stateAt, statesOf, type DefectStates } from './fixStatus';
 import { LedgerHero } from './LedgerHero';
 import { PassTableButton } from './PassTable';
 import { AreaName } from './areaNames';
@@ -112,20 +112,6 @@ export const tableGroupsOf = (tabled: SaturationLedger, passes: readonly [number
     .filter((g) => g.rows.length > 0);
 };
 
-/** The shelf's caption: its batches, and of its tiles (`planIdsOf`'s) how many are closed, fixed on a branch not yet
- *  landed, and out now, by their served states. */
-export const fixFactsOf = (shelf: FixShelfData, states: DefectStates): string => {
-  const plan = planIdsOf(shelf);
-  const tiles = plan.all.map((id) => stateAt(states, id));
-  const count = (test: (st: (typeof tiles)[number]) => boolean) => tiles.filter(test).length;
-  const closed = count((st) => st.state === 'closed');
-  const unlanded = count(isUnlanded);
-  const fixing = count((st) => st.state === 'fixing');
-  const extra = plan.extra.length ? ` + ${plan.extra.length} extra` : '';
-  const under = [unlanded ? `${unlanded} unlanded` : '', fixing ? `${fixing} fixing` : ''].filter(Boolean).join(', ');
-  return `${shelf.batches.length} batches${extra} · ${closed} of ${plan.all.length} closed${under ? `, ${under}` : ''}${shelf.ask.length ? ` · ${shelf.ask.length} to ask` : ''}`;
-};
-
 /** A defect's registry status, with the commit that resolved it. */
 function statusOf(d: SaturationDefect) {
   if (!d.registry) return <span className={s.unlanded}>not landed</span>;
@@ -213,9 +199,8 @@ export function LedgerDetail({ ledger, picked: pick, onPickDefect, places = null
     const cell = scroll.current?.querySelector(`[data-defect="${CSS.escape(picked.id)}"]:not([data-aside] *)`);
     cell?.closest('tr')?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }, [picked]);
-  // The defect hovered on either chart, traced on both, its callout over the header.
+  // The defect hovered on the delve chart, its callout over the header.
   const { hostEvents, traced, setTraced, at: pointer } = useDefectCallout<HTMLElement>();
-  const [shelfOrder, setShelfOrder] = useDashPref('saturation.shelfOrder');
   const states = statesOf(ledger);
   const [fold, setFold] = useDashPref('saturation.collapseResolved');
   // Only a delve grows the chart toward its cap; a fix run's max counts batches, not passes.
@@ -254,16 +239,6 @@ export function LedgerDetail({ ledger, picked: pick, onPickDefect, places = null
         <div className={s.summary}>
           <LedgerHero ledger={ledger} delvePasses={liveDelvePassesOf(ledger, history)} />
           <LedgerFacts ledger={ledger} />
-          {ledger.fix && ledger.fix.batches.length > 0 && (
-            <div className={s.stack}>
-              <NotchBox title="Fix plan" actions={<ShelfOrderSwitch order={shelfOrder} onChange={setShelfOrder} />} className={s.fixBox}>
-                <div className={s.titleRow}>
-                  <span className={s.facts}>{fixFactsOf(ledger.fix, states)}</span><FixShelfAbout />
-                </div>
-                <FixShelf shelf={ledger.fix} states={states} order={shelfOrder} onPickDefect={pickDefect} traced={traced} onTrace={setTraced} />
-              </NotchBox>
-            </div>
-          )}
           <GateChart ledger={ledger} />
           <Cycles rows={history} area={ledger.id} from={carriedFrom} share={{ defects: ledger.defects, states: ledger.states }} reviewed={reviewed} picked={cycle} onPick={setCycle} />
           <NotchBox title="Passes" className={s.legend}><DelveKey codex={hasCodexPass(ledger)} held={hasHeldDefect(ledger)} /></NotchBox>

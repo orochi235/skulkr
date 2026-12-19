@@ -23,7 +23,7 @@
 
 .num { composes: numeric from '@weasel-js/theme/numeric.module.css'; }
 
-/* The hero, the fact boxes and the fix plan in a row under the title, each box wrapping to the next line when the
+/* The hero, the fact boxes and the charts in a row under the title, each box wrapping to the next line when the
    panel is too narrow for it. */
 .summary {
   display: flex;
@@ -33,18 +33,6 @@
 }
 
 .summaryTitle { margin-block-end: var(--wzl-space-3); }
-
-/* The fix plan's NotchBox: its facts over the shelf. */
-.fixBox { flex: 1 1 auto; min-width: 0; }
-
-/* The stop rule's status over the fix plan, both the plan's width: the status wraps rather than widening the column. */
-.stack {
-  display: flex;
-  flex-direction: column;
-  gap: var(--wzl-space-4);
-  min-width: 0;
-}
-
 
 .scroll {
   flex: 1 1 0;
@@ -146,7 +134,7 @@
 
 .legendFixes span:has(> span) { grid-template-rows: repeat(6, auto); grid-auto-flow: column; }
 
-/* Pushed to the far end of its row: the fix plan's order switch. */
+/* Pushed to the far end of its row: the cycle picker and the area's actions. */
 .end { display: inline-flex; align-items: center; gap: var(--wzl-space-2); margin-inline-start: auto; }
 
 /* An ejected fix's mark, in the header's ejected red. */

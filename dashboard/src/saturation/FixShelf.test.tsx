@@ -34,7 +34,7 @@ describe('FixShelf', () => {
     expect(pick).toHaveBeenCalledWith('D2');
   });
 
-  it('gathers done batches into one group at the end, and by status dissolves the batches into one run', () => {
+  it('gathers done batches into one group at the end', () => {
     const done: FixShelfData = {
       batches: [
         { n: 1, defects: [{ id: 'D1', size: null, recurrent: false }, { id: 'D2', size: null, recurrent: false }] },
@@ -48,9 +48,7 @@ describe('FixShelf', () => {
       },
     };
     const served = statesOf({ states: { D1: closed('dismissed', 'not a defect'), D2: closed('landed', 'fixed'), D3: fixing('writing'), D4: closed('landed', 'fixed') } });
-    const ids = (order: 'batch' | 'status') => shelfLayoutOf(done, served, order).groups.map((g) => [g.label, g.books.map((b) => b.id)]);
-    expect(ids('batch')).toEqual([['b2', ['D3']], ['done', ['D1', 'D2', 'D4']]]);
-    expect(ids('status')).toEqual([['', ['D3', 'D2', 'D4', 'D1']]]);
+    expect(shelfLayoutOf(done, served).groups.map((g) => [g.label, g.books.map((b) => b.id)])).toEqual([['b2', ['D3']], ['done', ['D1', 'D2', 'D4']]]);
   });
 
   it("keeps a traced defect's whole batch in color", () => {

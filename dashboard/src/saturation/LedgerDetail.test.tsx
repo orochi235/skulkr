@@ -1,6 +1,6 @@
 import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { asideLedgersOf, columnsFor, defectGroupsOf, fixFactsOf, liftColumns, resolvedAtOf, tableGroupsOf, tableRowsOf } from './LedgerDetail';
+import { asideLedgersOf, columnsFor, defectGroupsOf, liftColumns, resolvedAtOf, tableGroupsOf, tableRowsOf } from './LedgerDetail';
 import { leftStatOf, limitStatOf, nextDefectStatOf, nextNewFigureClassOf, nextNewStatOf, passStatOf } from './LedgerHero';
 import { heroCountsOf, statesOf } from './fixStatus';
 import type { DefectState, SaturationLedger } from './saturation.types';
@@ -117,17 +117,5 @@ describe("the hero's price figures", () => {
     expect([(value as { props: Record<string, unknown> }).props['aria-label'], tip]).toEqual(['$0.40', expect.stringMatching(/opening price/)]);
     expect(tone).toMatch(/^x \S/);
     expect(nextDefectStatOf(fresh(2), 'x').slice(1, 4)).toEqual(['–', 'x', expect.stringMatching(/next new defect.*over its limit, \$0.10/)]);
-  });
-
-  it('counts the fix plan\'s closed among its own defects, not earlier runs\' verdicts on defects it leaves out', () => {
-    const shelf = {
-      batches: [{ n: 1, defects: [{ id: 'D3', size: 'line', recurrent: false }, { id: 'D4', size: 'line', recurrent: false }] }],
-      ask: [],
-      statuses: { D1: { status: 'fixed', run: 1, branch: 'b', verified: true }, D2: { status: 'fixed', run: 1, branch: 'b', verified: true }, D3: { status: 'fixed', run: 2, branch: 'c', verified: true } },
-    } as const;
-    const landed = statesOf({ states: { D1: closed('landed'), D2: closed('landed'), D3: closed('landed') } });
-    const unlanded = statesOf({ states: { D1: closed('landed'), D2: closed('landed'), D3: { state: 'fixed', reason: null, run: 2, tile: 'merging' } } });
-    expect(fixFactsOf(shelf as never, landed)).toBe('1 batches · 1 of 2 closed');
-    expect(fixFactsOf(shelf as never, unlanded)).toBe('1 batches · 0 of 2 closed, 1 unlanded');
   });
 });

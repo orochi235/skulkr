@@ -84,8 +84,8 @@ export function DelveChart({ ledger, max = null, live = false, onPickDefect, tra
   ledger: SaturationLedger; max?: number | null; live?: boolean;
   /** Called with a tile's defect when it is clicked; without it, tiles only trace on hover. */
   onPickDefect?: (id: string) => void;
-  /** The defect traced, and what hears a hover change it, when the page shares the trace with another chart (the fix
-   *  shelf), whose callout stands in for its tiles' native tooltips; without them the chart keeps its own. */
+  /** The defect traced, and what hears a hover change it, when the page draws its own callout
+   *  (`DefectCallout`) in place of its tiles' native tooltips; without them the chart keeps its own. */
   traced?: string | null;
   onTrace?: (id: string | null) => void;
   /** Fold each run of passes whose findings are all resolved into one column a click unfolds, and each tall run of
