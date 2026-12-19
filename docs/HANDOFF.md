@@ -13,12 +13,6 @@ edits in a file you change, commit only your own hunks through the index (`git h
 The rulings form is https://claude.ai/artifact/LPoD5q9KPHGmNDNksDoVAd. q01, q10, q35, and q37 still hold answers there
 though each is decided and in the code: leave them.
 
-## Defect patterns (2026-12-18): a P1 to-do, not started
-
-Mike: "we want to start compiling a list of patterns that show up and start using them to tailor a list of things to look
-for, either at the beginning of a pipeline for a project or during it. add a p1 todo for that". It is the first entry in
-`docs/TODO.md`, with its sources. He asked only for the to-do; design it with him before building.
-
 ## Windease's scour questions (2026-12-18): three batches ruled
 
 The number it moves: defects awaiting a ruling, from `cd ~/src/windease && node ~/src/skulkr/bin/skulkr.mjs scour rule

@@ -11,9 +11,12 @@ Open work on skulkr. Each entry says when it closes.
 - [ ] (P1) Compile the patterns that show up in the defects found, and use them to tailor what reviewers look for, at the
   start of a project's pipeline or during it (Mike, 2026-12-18: "we want to start compiling a list of patterns that show
   up and start using them to tailor a list of things to look for, either at the beginning of a pipeline for a project or
-  during it"). Sources: the 13 categories (`src/defectCategories.mjs`, every tenant categorized), each defect's triage
-  cause, and the retired structural `[scour]` causes in git (weasel 6838d1f4cc, windease dd347195, blits's
-  `docs/TODO.md`). Each pattern wants its count, example defects, projects, what fixed it, and whether it came back.
+  during it"). The list is
+  `docs/defect-patterns.md` (2026-12-19): 30-odd structural causes, their counts, and what was changed. Left: example
+  defect ids in it, whether each came back, and its use. Mike, 2026-12-19: the findings are "worth pulling into an
+  earlier stage in the development lifecycle at some point, maybe even as part of the skulkr pipeline"; and some are "really pointed
+  feedback on weak points in our dev methodology. e.g. building things that allow state to get out of sync. that's just
+  bad fundamentals". So the list is also for whoever designs and writes the code, not only reviewers.
   Design first: telling reviewers what to look for makes them find the same things, which skews the overlap the
   estimates rest on. Closes when a project's reviewers get a list made from its own and other projects' patterns, with
   a measure of whether they find more per dollar for it.
