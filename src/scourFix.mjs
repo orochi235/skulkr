@@ -224,6 +224,28 @@ export const landFixRun = (cfg, runner, root, id, run, args, say, { again = fals
     () => fixBatches(cfg, runner, root, id, ledgerOf(cfg, id), [], run.n, run.dir, args, loggingSay(cfg, id, say), seed, again, group));
 };
 
+/**
+ * `tip` with `main` merged in, in the run's frozen tree `frozen`, where `main` has moved past it and merges without a
+ * conflict, so a batch stacked on an earlier one fixes, and is verified, on what `main` holds now rather than a tree
+ * missing its fixes since (weasel's fix 768, 2026-12-19: batch 2 started on batch 1's tip, cut 12 s before `main` fixed
+ * a test, and failed that test again). Answers the commit the batch starts on: the merge, or `tip` as it was.
+ */
+export const withMainMerged = (frozen, main, tip) => {
+  const git = gitIn(frozen);
+  try {
+    git('merge-base', '--is-ancestor', main, tip);
+    return tip;
+  } catch { /* main moved past tip */ }
+  git('checkout', '--quiet', '--detach', tip);
+  try {
+    git('merge', '--quiet', '--no-verify', '--no-edit', '-m', `Merge ${main} into the fix run's tree`, main);
+    return git('rev-parse', 'HEAD');
+  } catch {
+    try { git('merge', '--abort'); } catch { /* nothing to abort */ }
+    return tip;
+  }
+};
+
 /** Moves the run's frozen tree to `tip`, and its jobs with it: what they sync from, check against, and are told. */
 const moveTo = (ctx, tip, base) => {
   gitIn(ctx.frozen)('checkout', '--quiet', '--detach', tip);
@@ -283,7 +305,13 @@ const fixBatches = async (cfg, runner, root, id, ledger, batches, n, runDir, arg
         say(`scour fix ${n}: ${HALTED}; ${batches.length - areaOf(record, id).batches.length} of its ${batches.length} batches not started`);
         break;
       }
-      const tip = git('rev-parse', `${at}^{commit}`);
+      const stacked = git('rev-parse', `${at}^{commit}`);
+      const tip = at === cfg.git.main ? stacked : withMainMerged(frozen, cfg.git.main, stacked);
+      if (tip !== stacked) {
+        say(`batch ${b.n}: merged ${cfg.git.main} at ${git('rev-parse', '--short=10', cfg.git.main)} into the tip of \`${at}\`, which it had moved past`);
+        // What the tree failed before the merge says nothing of the merged one.
+        ctx.baseline = new Map();
+      }
       if (tip !== ctx.commit) moveTo(ctx, tip, baseOf(tip));
       const area = { id: `${id}~b${b.n}`, files: [...new Set([...ledger.files, ...b.files])] };
       const inDir = stageIn(ctx, area);

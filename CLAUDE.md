@@ -421,6 +421,10 @@ weasel cutover.
     first-three-pass rate counted as one pass more, in place of Chao2's calibrated expectation over five; so the stop
     rule's price gate, the going rate, the queue's price and order, and next yield with it; and the next-new gate
     switched off by default (README "The price of the next defect", Mike, 2026-12-19).
+  - a verify's failing file set aside with no frozen-tree check where `main` changed it since the verified tree and
+    the fix's commits do not touch it; frozen-tree answers kept on disk by tree, so no later context asks again; the
+    check running `checks.verify.baseline.command` where given (weasel's from 2026-12-19); and a scour fix run's
+    stacked batch merging a moved `main` into its tip first (README "Verify and repair", Mike, 2026-12-19).
   Everything else stays at parity.
 - Never run a real round from here against a project without being asked: a run spends money and fast-forwards
   that project's `main`.

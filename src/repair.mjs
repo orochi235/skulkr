@@ -5,11 +5,12 @@
  * to a repair job on the same area's commits, up to {@link MAX_REPAIRS} times. Nothing here reads the fixer's report.
  */
 import { createHash } from 'node:crypto';
-import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { brief, fill, projectVars } from './brief.mjs';
 import { JOB_IN } from './config.mjs';
 import { dispatch } from './dispatch.mjs';
+import { gitIn } from './batch.mjs';
 import { AREA_MBOX, baselineShell, stageIn, jobDir, repairShell, stoppedBeforeModel, timeoutOf, verifyShell } from './jobs.mjs';
 import { GUI_OUT, failedTestsIn, failureExcerpt, needsGui, verdictIn, verdictText, verifyOf } from './verify.mjs';
 import { landingEnv } from './runner/index.mjs';
@@ -63,6 +64,17 @@ export const baselineFailures = async (ctx, area, verdict) => {
   if (!files.length) return [];
   const known = (ctx.baseline ??= new Map());
   const key = (file) => `${verdict.gui ? 'gui' : 'plain'}\n${file}`;
+  const moved = movedOnMainIn(ctx, files.filter((file) => !known.has(key(file))), verdict.files ?? []);
+  if (moved.length) ctx.say?.(`verify ${area.id}: ${moved.join(', ')} changed on ${ctx.cfg.git.main} since ${ctx.commit.slice(0, 10)} and not in its commits; set aside with no frozen-tree check`);
+  // An empty set compares as a whole-file failure, so the file is set aside whatever tests fail in it.
+  for (const file of moved) known.set(key(file), Promise.resolve(new Set()));
+  // What an earlier check of this very tree answered (another batch, run or round on it), so none asks twice.
+  const kept = keptBaselinesOf(ctx);
+  for (const file of files) {
+    if (known.has(key(file)) || !Object.hasOwn(kept, key(file))) continue;
+    const tests = kept[key(file)];
+    known.set(key(file), Promise.resolve(tests ? new Set(tests) : null));
+  }
   const unknown = files.filter((file) => !known.has(key(file)));
   if (unknown.length) {
     // Named by what it checks, so a resume reuses only a run over the same files.
@@ -80,6 +92,14 @@ export const baselineFailures = async (ctx, area, verdict) => {
     // Otherwise each file it failed answers the tests failing in it there.
     const testsOf = (v, file) => (!v.unrun && v.counts !== undefined && v.failedFiles.includes(file) ? failedTestsIn(v.log).get(file) ?? new Set() : null);
     for (const file of unknown) known.set(key(file), ran.then((v) => testsOf(v, file)));
+    // Kept only from a run that gave an answer: one that never ran may be asked again.
+    ran.then((v) => {
+      if (v.unrun || v.counts === undefined) return;
+      keepBaselines(ctx, Object.fromEntries(unknown.map((file) => {
+        const tests = testsOf(v, file);
+        return [key(file), tests ? [...tests] : null];
+      })));
+    }, () => {});
   }
   const mine = failedTestsIn(verdict.log ?? '');
   const there = await Promise.all(files.map((file) => known.get(key(file))));
@@ -89,6 +109,42 @@ export const baselineFailures = async (ctx, area, verdict) => {
     return old !== null && (!now?.size || !old.size || [...now].every((t) => old.has(t)));
   };
   return files.filter((file, i) => same(file, there[i]));
+};
+
+/** Where the frozen-tree answers for tree `ctx.frozenTree` are kept, across batches, runs and rounds; null without a
+ *  state directory or tree. */
+const keptBaselinesPath = (ctx) => (ctx.cfg?.state && ctx.frozenTree ? join(ctx.cfg.state, 'baselines', `${ctx.frozenTree}.json`) : null);
+
+/** `{ "<plain|gui>\n<file>": [failing tests] | null }`, what checks of `ctx.frozenTree` answered: the tests of a file
+ *  failing there, or null where it did not fail. */
+const keptBaselinesOf = (ctx) => {
+  const path = keptBaselinesPath(ctx);
+  try { return path ? JSON.parse(readFileSync(path, 'utf8')) : {}; } catch { return {}; }
+};
+
+/** `answers` added to the kept answers for `ctx.frozenTree`. */
+const keepBaselines = (ctx, answers) => {
+  const path = keptBaselinesPath(ctx);
+  if (!path) return;
+  mkdirSync(join(ctx.cfg.state, 'baselines'), { recursive: true });
+  const tmp = `${path}.${process.pid}.tmp`;
+  writeFileSync(tmp, `${JSON.stringify({ ...keptBaselinesOf(ctx), ...answers }, null, 1)}\n`);
+  renameSync(tmp, path);
+};
+
+/**
+ * Of failing `files`, those `main` changed since the tree the check ran on (`ctx.commit`, by a three-dot diff) that the
+ * area's commits do not touch (`touched`, the files its verify was given): a failure there is `main`'s to answer, and
+ * the landing's preflight tests the batch with `main` merged in, so no frozen-tree job asks about it. None where
+ * `touched` is unknown. Weasel's fix 768 (2026-12-19) spent a fleet job rerunning a test `main` had fixed minutes
+ * after the run's tree was cut.
+ */
+export const movedOnMainIn = (ctx, files, touched) => {
+  if (!files.length || !touched.length || !ctx.frozen || !ctx.commit) return [];
+  try {
+    const changed = new Set(gitIn(ctx.frozen)('diff', '--name-only', `${ctx.commit}...${ctx.cfg.git.main}`, '--', ...files).split('\n').filter(Boolean));
+    return files.filter((file) => changed.has(file) && !touched.includes(file));
+  } catch { return []; }
 };
 
 /**
@@ -124,6 +180,7 @@ export const checkedIn = async (ctx, area, dir, mbox, label, extra = []) => {
   const beside = join(plain.dir, GUI_OUT);
   let ran = { ...verdictIn(beside), dir: beside, gui: true };
   if (ran.unrun) ran = await verifyJob({ gui: true, label, extra });
+  if (!ran.files?.length) ran = { ...ran, files: plain.files };
   const gui = await judged(ctx, area, ran);
   const sum = (k) => (plain.counts?.[k] ?? 0) + (gui.counts?.[k] ?? 0);
   const counts = plain.counts || gui.counts ? { failed: sum('failed'), passed: sum('passed'), total: sum('total') } : undefined;

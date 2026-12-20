@@ -183,13 +183,15 @@ export const verifyShell = (cfg, area, { gui = false } = {}) => {
 
 /**
  * The verify step on the frozen tree alone, no area's commits applied, over `$VERIFY_EXTRA`: which of the test files
- * an area's verify failed on fail without its commits too. Its GUI part with `gui`.
+ * an area's verify failed on fail without its commits too. Its GUI part with `gui`. `verify.baseline.command`, where
+ * the config gives one, runs in place of `verify.command`: the failing files alone, without the checks and builds the
+ * verify runs after its tests (weasel's ran its 36-check gate and a build to ask about one test file, 2026-12-19).
  */
 export const baselineShell = (cfg, { gui = false } = {}) => {
   const verify = verifyOf(cfg);
   return [
     'set -e', ...prelude(cfg), fresh, ...treeLines(cfg), 'set +e',
-    ...verifyLines(verify, gui ? { command: verify.gui.command, probe: null, fleet: verifiesOnFleet(cfg), gui } : { probe: null, fleet: verifiesOnFleet(cfg) }),
+    ...verifyLines(verify, gui ? { command: verify.gui.command, probe: null, fleet: verifiesOnFleet(cfg), gui } : { command: verify.baseline?.command ?? verify.command, probe: null, fleet: verifiesOnFleet(cfg) }),
     'exit 0',
   ].join('\n');
 };

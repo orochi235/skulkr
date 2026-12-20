@@ -120,6 +120,9 @@ export const DEFAULTS = {
      * is the changed files, `{related}` the same as `--related=<file>` each, `{base}` the commit they changed since. `gui`, where some tests need a GUI
      * node, is `{ command, probe }`: `probe` runs beside `command` and lists the test files the GUI part would
      * run, one a line; `command` then runs in a job of its own on a GUI node. `timeoutMin` bounds each run.
+     * `baseline`, `{ command }`, runs in place of `command` when skulkr asks whether a failing test file fails without
+     * the commits too (`{files}` the failing files alone): give one that runs only those tests, not the checks or
+     * builds `command` runs after them.
      */
     verify: null,
     /**

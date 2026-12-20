@@ -28,12 +28,12 @@ const reply = JSON.stringify({ type: 'result', is_error: false, result: 'fixed a
 
 type Job = { task: string; to: string; gui?: boolean; env?: Record<string, string>; kind: string };
 /** A round's context whose runner answers each job with the next files queued for its step (`repair`, `verify`). */
-const harness = (verify: object, queued: Record<string, Record<string, string>[]>) => {
+const harness = (verify: object, queued: Record<string, Record<string, string>[]>, state = scratch()) => {
   const night = scratch();
   const jobs: Job[] = [];
   const said: string[] = [];
   const ctx = {
-    cfg: resolveConfig({ checks: { verify } }), round: 7, frozen: scratch(), nightDir: night, base: 'b', frozenTree: 't', identity: {},
+    cfg: resolveConfig({ state, checks: { verify } }), round: 7, frozen: scratch(), nightDir: night, base: 'b', frozenTree: 't', identity: {},
     budget: { fix: 15 }, say: (l: string) => said.push(l), usage: () => {}, refuse: () => {},
     acquire: async () => ({ node: 'studio', release: () => {} }),
     runner: {
@@ -129,6 +129,18 @@ describe('verifyAndRepair', () => {
     const again = await verifyAndRepair(h.ctx, { id: 'b' }, { mbox: join(other, 'fix.mbox') }, other);
     expect(again.ok).toBe(true);
     expect(h.jobs).toHaveLength(1);
+  });
+
+  it("asks no check of a tree an earlier context's check answered, across runs and rounds", async () => {
+    const state = scratch();
+    const first = harness({ command: 'run {files}' }, { verify: [BROKEN] }, state);
+    write(first.fixDir, { ...FAILING, 'fix.mbox': mbox(2) });
+    expect((await verifyAndRepair(first.ctx, first.area, { mbox: join(first.fixDir, 'fix.mbox') }, first.fixDir)).ok).toBe(true);
+    const later = harness({ command: 'run {files}' }, { verify: [] }, state);
+    write(later.fixDir, { ...FAILING, 'fix.mbox': mbox(2) });
+    const got = await verifyAndRepair(later.ctx, later.area, { mbox: join(later.fixDir, 'fix.mbox') }, later.fixDir);
+    expect(got).toMatchObject({ ok: true, repairs: [], verify: { baseline: ['a/store.pbt.test.ts'] } });
+    expect(later.jobs).toEqual([]);
   });
 
   it('sets a file of checks aside only for the checks the frozen tree fails too', async () => {
