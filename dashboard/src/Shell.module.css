@@ -41,6 +41,10 @@
   white-space: nowrap;
   overflow-x: clip;
   text-overflow: ellipsis;
+  /* Room inside the clip for a focus ring at the title's edges (the project menu's: 2px out, 2px wide), taken back
+     outside so the title sits where it did. */
+  padding-inline: 4px;
+  margin-inline: -4px;
 }
 
 .nav {
