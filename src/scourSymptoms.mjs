@@ -67,8 +67,9 @@ export const markSymptomsRead = (cfg, root, ledger, ids, say) => {
   return marked;
 };
 
-/** `skulkr scour symptoms [<area> [[<ids…>] --read]]`. */
-export const symptomsCommand = (cfg, root, [area, ...ids], args, say) => {
+/** `skulkr scour symptoms [<area> [[<ids…>] --read]]`. @param {any} cfg @param {string} root @param {string[]} words @param {{ read?: boolean }} args @param {(line: string) => void} say */
+export const symptomsCommand = (cfg, root, words, args, say) => {
+  const [area, ...ids] = words;
   if (!area) {
     if (args.read) throw new Error('scour symptoms --read takes an area');
     for (const line of symptomLines(unreadSymptomsIn(cfg, root))) say(line);
