@@ -25,6 +25,7 @@
  *   skulkr scour report <area>
  *   skulkr scour scan <area> [--at <sha>] [--passes N] [--score [--key D1,…]] [--verify [--prove]] [--account <dir>] [--metered]
  *   skulkr scour rm <area>
+ *   skulkr scour symptoms [<area> [[<ids…>] --read]]
  *   skulkr scour name [<area> <name> | <area> --clear | --file <path>]
  *   skulkr scour experiment <area> [<name> [--from-pass N] | --clear]
  */
@@ -110,7 +111,7 @@ export const SATURATE_USAGE = 'usage: skulkr scour next <area> [--agent <id>] [-
 
 /** `skulkr scour`'s flags: `flags` stand alone, `values` take the word after them. `--fleet` is read by the CLI. */
 export const SATURATE_FLAGS = {
-  flags: ['--fresh', '--all', '--json', '--ids', '--metered', '--release', '--dry', '--clear', '--queue', '--land', '--take', '--next', '--ready', '--fix', '--spot', '--cut', '--fleet', '--local-fix', '--force', '--apply', '--closed', '--solo', '--score', '--verify', '--prove'],
+  flags: ['--fresh', '--all', '--json', '--ids', '--metered', '--release', '--dry', '--clear', '--queue', '--land', '--take', '--next', '--ready', '--fix', '--spot', '--cut', '--fleet', '--local-fix', '--force', '--apply', '--closed', '--solo', '--score', '--verify', '--prove', '--read'],
   values: ['--max', '--sources', '--source', '--at', '--why', '--in', '--agent', '--account', '--file', '--batch', '--defects', '--message', '--size', '--on', '--lanes', '--delves', '--fix-runs', '--delve-refill', '--fix-refill', '--delve-sources', '--usd', '--per-defect', '--passes', '--at-least', '--by', '--price-by', '--matcher', '--experiment', '--from-pass', '--keep', '--key', ...GATE_FLAGS.filter((f) => f !== '--max')],
 };
 
@@ -154,7 +155,7 @@ export const saturateArgsOf = (cfg, argv) => {
   const atLeast = flags['at-least'] === undefined ? undefined : Number(flags['at-least']);
   if (atLeast !== undefined && (!Number.isInteger(atLeast) || atLeast < 1)) throw new Error(`--at-least wants a whole number, not ${flags['at-least']}`);
   return {
-    words, max, sources, fresh: Boolean(flags.fresh), all: Boolean(flags.all), json: Boolean(flags.json), ids: Boolean(flags.ids), source: flags.source, at: flags.at, why: flags.why, in: flags.in, agent: flags.agent, metered: Boolean(flags.metered), release: Boolean(flags.release), account: flags.account, dry: Boolean(flags.dry), clear: Boolean(flags.clear), keep: flags.keep, file: flags.file, batch: flags.batch, defects: flags.defects, message: flags.message, size: flags.size, on: flags.on, queue: Boolean(flags.queue), land: Boolean(flags.land), take: Boolean(flags.take), next: Boolean(flags.next), ready: Boolean(flags.ready), spot: Boolean(flags.spot), fix: Boolean(flags.fix), cut: Boolean(flags.cut), force: Boolean(flags.force), apply: Boolean(flags.apply), closed: Boolean(flags.closed), solo: Boolean(flags.solo), localFix: Boolean(flags['local-fix']) || Boolean(cfg.localFix?.enabled), lanes: flags.lanes, delves: flags.delves, 'fix-runs': flags['fix-runs'], 'delve-refill': flags['delve-refill'], 'fix-refill': flags['fix-refill'], 'delve-sources': flags['delve-sources'], sourcesGiven: flags.sources !== undefined,
+    words, max, sources, fresh: Boolean(flags.fresh), all: Boolean(flags.all), json: Boolean(flags.json), ids: Boolean(flags.ids), source: flags.source, at: flags.at, why: flags.why, in: flags.in, agent: flags.agent, metered: Boolean(flags.metered), release: Boolean(flags.release), account: flags.account, dry: Boolean(flags.dry), clear: Boolean(flags.clear), read: Boolean(flags.read), keep: flags.keep, file: flags.file, batch: flags.batch, defects: flags.defects, message: flags.message, size: flags.size, on: flags.on, queue: Boolean(flags.queue), land: Boolean(flags.land), take: Boolean(flags.take), next: Boolean(flags.next), ready: Boolean(flags.ready), spot: Boolean(flags.spot), fix: Boolean(flags.fix), cut: Boolean(flags.cut), force: Boolean(flags.force), apply: Boolean(flags.apply), closed: Boolean(flags.closed), solo: Boolean(flags.solo), localFix: Boolean(flags['local-fix']) || Boolean(cfg.localFix?.enabled), lanes: flags.lanes, delves: flags.delves, 'fix-runs': flags['fix-runs'], 'delve-refill': flags['delve-refill'], 'fix-refill': flags['fix-refill'], 'delve-sources': flags['delve-sources'], sourcesGiven: flags.sources !== undefined,
     usd: dollars('usd'), atLeast, perDefect: flags['per-defect'] === undefined ? undefined : (limitSpecOf(flags['per-defect']), flags['per-defect']), passes, by: flags.by,
     priceBy: flags['price-by'] === undefined ? undefined : priceByOf(flags['price-by']), matcher: flags.matcher, experiment: flags.experiment, fromPass: flags['from-pass'],
     score: Boolean(flags.score), verify: Boolean(flags.verify), prove: Boolean(flags.prove), key: flags.key?.split(',').map((d) => d.trim()).filter(Boolean),
