@@ -70,7 +70,7 @@ const takeOptions = (argv) => {
 };
 
 /** Grants `cfg`'s project the Codex permissions a session driving skulkr on it needs, and says so. */
-const grantFor = (cfg) => console.log(grantLine(grantCodex(codexGrantsFor({ root: mainCheckout(cfg), state: cfg.state })), cfg.name));
+const grantFor = (cfg) => console.log(grantLine(grantCodex(codexGrantsFor({ name: cfg.name, root: mainCheckout(cfg), state: cfg.state })), cfg.name));
 
 /** `skulkr tenants ls|add|rm`. */
 const tenantsCommand = async ([verb, ...args]) => {

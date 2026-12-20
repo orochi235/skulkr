@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { withCodexGrants } from './codexGrant.mjs';
+import { fleetDir } from './fleet.mjs';
+import { codexGrantsFor, withCodexGrants } from './codexGrant.mjs';
 
 const grants = { trust: '/src/app', write: ['/src/app', '/state/app'] };
+
+describe('codexGrantsFor', () => {
+  it('covers the gate queue a landing waits in, which is outside the project\'s state', () => {
+    expect(codexGrantsFor({ name: 'app', root: '/src/app', state: '/state/app' }).write).toContain(fleetDir('app'));
+  });
+});
 
 describe('withCodexGrants', () => {
   it('adds to the default profile, keeping everything else', () => {

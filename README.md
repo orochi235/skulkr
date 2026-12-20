@@ -1163,8 +1163,8 @@ On the machine this was extracted on, weasel is registered from its own `.skulkr
 ## Codex permissions
 
 A Codex session driving skulkr on a project writes outside its own workspace: the project's `.git` (which Codex's
-sandbox keeps read-only even inside the workspace), its `.worktrees/`, the tenant's state, and the homes skulkr's own
-jobs write (`~/.config/onto`, `~/.codex`, `~/.config/anthropic`, `~/.config/skulkr`). Without a grant, each of those
+sandbox keeps read-only even inside the workspace), its `.worktrees/`, the tenant's state, its gate queue
+(`~/.local/state/skulkr/fleet/<name>`) and churn cache (`~/.cache/skulkr/<name>`), and the homes skulkr's own jobs write (`~/.config/onto`, `~/.codex`, `~/.config/anthropic`, `~/.config/skulkr`). Without a grant, each of those
 stops the session to ask. `skulkr grant` writes the grant into Codex's config (`$CODEX_HOME/config.toml`, else
 `~/.codex/config.toml`); `skulkr init` and `skulkr tenants add` run it too:
 

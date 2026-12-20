@@ -7,6 +7,8 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { churnCacheOf } from './churn.mjs';
+import { fleetDir } from './fleet.mjs';
 
 /** Codex's config file. */
 export const codexConfigPath = (env = process.env) => join(env.CODEX_HOME ?? join(homedir(), '.codex'), 'config.toml');
@@ -15,16 +17,17 @@ export const codexConfigPath = (env = process.env) => join(env.CODEX_HOME ?? joi
 const OWN_PROFILE = 'skulkr';
 
 /**
- * What a project whose main checkout is `root` and whose state is `state` needs: the checkout trusted, and write access
- * to it, its Git metadata (the sandbox keeps `.git` read-only even in the workspace), the tenant's state, and the homes
- * skulkr's own jobs write: onto's, Codex's, Claude's, and skulkr's registry.
+ * What the project `name`, whose main checkout is `root` and whose state is `state`, needs: the checkout trusted, and
+ * write access to it, its Git metadata (the sandbox keeps `.git` read-only even in the workspace), the tenant's state,
+ * its gate queue (kept outside that state, and a landing waits in it), its churn cache, and the homes skulkr's own jobs
+ * write: onto's, Codex's, Claude's, and skulkr's registry.
  */
-export const codexGrantsFor = ({ root, state }, home = homedir()) => {
+export const codexGrantsFor = ({ name, root, state }, home = homedir()) => {
   let common = join(root, '.git');
   try {
     common = execFileSync('git', ['-C', root, 'rev-parse', '--path-format=absolute', '--git-common-dir'], { encoding: 'utf8' }).trim();
   } catch { /* not a checkout yet: its .git */ }
-  const write = [root, common, state, join(home, '.config', 'onto'), join(home, '.codex'), join(home, '.config', 'anthropic'), join(home, '.config', 'skulkr')];
+  const write = [root, common, state, fleetDir(name), dirname(churnCacheOf(name)), join(home, '.config', 'onto'), join(home, '.codex'), join(home, '.config', 'anthropic'), join(home, '.config', 'skulkr')];
   return { trust: root, write: [...new Set(write)] };
 };
 
