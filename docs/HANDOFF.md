@@ -16,6 +16,18 @@ though each is decided and in the code: leave them.
 q78 (weasel, apps.theme-editor.src.editor D9) and q79 (diagram.effect.runner D14) were added 2026-12-19 and wait on Mike;
 the other 17 weasel defects waiting that day are ruled `fix`. Once he answers, record each with `skulkr scour rule`.
 
+## Symptom reading in the regular flow (2026-12-20): to design
+
+Mike, 2026-12-20: "weasel-c7 has been adding a new step to the fix pipeline where we double-check findings and
+determine which are symptoms. i want to find a way to work this into the regular flow so it doesn't have to be
+explicitly run every time". Today the step is `skulkr scour symptoms` (`src/scourSymptoms.mjs`; commits `ab36cdf`,
+`4bb4730`), driven by hand from the `skulkr-rule` skill's "Read the queue for symptoms" (skills/skulkr-rule/SKILL.md):
+list queued defects nobody read, judge which are symptoms of one cause, record a `fix` ruling per cause, mark the rest
+`--read`. Start by asking the weasel-c7 session (`ListAgents`, then `SendMessage`) what it has in flight, so the two
+don't collide. Then propose where it runs unattended: likely a model job the fix drain or a landing starts (as
+`causesDue.mjs` starts `skulkr causes`, through `askModel.mjs`), before an area's fix run takes its batches, so a fixer
+gets causes rather than their symptoms. Bring the options to Mike before building: it adds model spend to every run.
+
 ## Weasel's transport ledger collision (2026-12-19): rename the four clashes, then move and carry
 
 Mike, 2026-12-19 22:3x, on the Delve queue: "while queuing delves, their state spazzes out in the queue: at one point
