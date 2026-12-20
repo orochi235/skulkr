@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { ledgerDirOf, ledgerOf, writeLedger } from './ledger.mjs';
 import { NOTED, estimateOf, yieldRows } from './saturation.mjs';
 import { notedSectionOf, withNotedBy } from './scourNoted.mjs';
-import { calibrationOf, nextPriceOf } from './scourPrice.mjs';
+import { nextPriceOf, priorOf } from './scourPrice.mjs';
 import { rulingsFileOf } from './scourRulings.mjs';
 import { project } from './scourTestKit.ts';
 
@@ -46,7 +46,7 @@ describe('a noted defect', () => {
     expect(estimateOf(noted()).nextNew).toBeGreaterThan(estimateOf(ledger()).nextNew!);
     expect(yieldRows(noted()).at(-1)!.stats).toEqual(yieldRows(without()).at(-1)!.stats);
     expect(nextPriceOf(noted())).toEqual(nextPriceOf(without()));
-    expect(calibrationOf([noted()])).toEqual(calibrationOf([without()]));
+    expect(priorOf([noted()])).toEqual(priorOf([without()]));
   });
 
   it('is told to reviewers with its reason, and nothing is when none is noted', () => {

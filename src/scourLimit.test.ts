@@ -33,7 +33,7 @@ describe('goingRateOf', () => {
   it('is the opening price while an area of the partition has fewer than two passes, then the median next defect', () => {
     const { root, cfg: base } = project(['lib', 'src']);
     const cfg = { ...base, saturate: { ...base.saturate, minPasses: 5 } };
-    const pricing = { factor: 1, openingUsd: 0.25 };
+    const pricing = { prior: 0.5, openingUsd: 0.25 };
     writeLedger(cfg, ledgerOf('src', SEEN));
     expect(goingRateOf(cfg, root, pricing)).toBe(0.25);
     // Three passes are too few for a price: lib still counts as fresh.
@@ -50,7 +50,7 @@ describe('goingRateOf', () => {
     for (const area of ['a', 'b', 'c']) writeLedger(cfg, ledgerOf(area, SEEN));
     const cheap = ledgerOf('a', SEEN);
     writeLedger(cfg, { ...cheap, occasions: cheap.occasions.map((o) => ({ ...o, costUsd: 0.1 })) });
-    expect(goingRateOf(cfg, root, { factor: 1, openingUsd: 99 })).toBeCloseTo(nextPriceOf(ledgerOf('b', SEEN)).usd!, 10);
+    expect(goingRateOf(cfg, root, { prior: 0.5, openingUsd: 99 })).toBeCloseTo(nextPriceOf(ledgerOf('b', SEEN)).usd!, 10);
   });
 
   it("prices by the given sources' passes, from the areas they delved, or every area where they delved none", () => {
@@ -60,9 +60,9 @@ describe('goingRateOf', () => {
     writeLedger(cfg, codex('b'));
     writeLedger(cfg, codex('c'));
     const claude = nextPriceOf(ledgerOf('a', SEEN)).usd!;
-    expect(goingRateOf(cfg, root, { factor: 1, openingUsd: 99, sources: ['claude'] })).toBeCloseTo(claude, 10);
-    expect(goingRateOf(cfg, root, { factor: 1, openingUsd: 99, sources: ['codex'] })).toBeCloseTo(claude / 4, 10);
-    expect(goingRateOf(cfg, root, { factor: 1, openingUsd: 99, sources: ['gemini'] })).toBeCloseTo(claude / 4, 10);
+    expect(goingRateOf(cfg, root, { prior: 0.5, openingUsd: 99, sources: ['claude'] })).toBeCloseTo(claude, 10);
+    expect(goingRateOf(cfg, root, { prior: 0.5, openingUsd: 99, sources: ['codex'] })).toBeCloseTo(claude / 4, 10);
+    expect(goingRateOf(cfg, root, { prior: 0.5, openingUsd: 99, sources: ['gemini'] })).toBeCloseTo(claude / 4, 10);
   });
 });
 
@@ -91,7 +91,8 @@ describe('scourRuleOf', () => {
     // Deep ledgers of 4,000 and 1,000 lines with the same yield price at 4× and 1× per defect/kloc; the rate is their median.
     writeLedger(cfg, { ...ledgerOf('src', SEEN), lines: 4000 });
     writeLedger(cfg, { ...ledgerOf('lib', SEEN), lines: 1000 });
-    const perDefect = 2.5 * nextPriceOf(ledgerOf('src', SEEN)).usd!;
+    // The prior: half the 11 new defects of the first three passes, a pass.
+    const perDefect = 2.5 * nextPriceOf(ledgerOf('src', SEEN), 11 / 6).usd!;
     const rule = scourRuleOf(kloc, root, { perDefect: '3x' });
     expect(rule.priceBy).toBe('kloc');
     expect(rule.limit).toMatchObject({ times: 3 });
@@ -122,7 +123,7 @@ describe('scourRuleOf', () => {
 
 describe('occasionLine', () => {
   it('names the unit of the next price and the limit under kloc, and says when the lines are unknown', () => {
-    const rule = { max: 40, factor: 1, priceBy: 'kloc', stopUsdPerDefect: 2.5 };
+    const rule = { max: 40, prior: 0.5, priceBy: 'kloc', stopUsdPerDefect: 2.5 };
     const l = { ...ledgerOf('src', SEEN), occasions: ledgerOf('src', SEEN).occasions.map((o) => ({ ...o, findings: 1 })) };
     const next = (nextPriceOf(l).usd! * 2).toFixed(2);
     expect(occasionLine({ ...l, lines: 2000 }, l.occasions.at(-1), rule)).toMatch(new RegExp(`next ≈ \\$${next} per defect/kloc \\(limit \\$2\\.50 per defect/kloc\\)$`));

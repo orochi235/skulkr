@@ -24,9 +24,10 @@ describe('a delve\'s cost cutoffs', () => {
     const { root, cfg } = project();
     const lines: string[] = [];
     const seen = [['A', 'B', 'C', 'D'], ['D', 'B', 'E', 'F', 'G', 'H', 'I'], ['J', 'A', 'K', 'H'], ['A', 'D']];
-    await saturateCommand(early(cfg), fakeRunner(seen), root, ['src', '--per-defect', '0.3'], (l) => lines.push(l));
-    expect(occasionsOf(cfg, 'src')).toBe(3);
-    expect(lines).toContain('saturate src: stopped, the next defect would cost about $0.38, over the limit of $0.30');
+    // Passes 2 to 4 found 5, 2 and 0 for $0.60 each; the prior, from passes 1 to 3, is 11/6: $0.60 / (8.83 / 4).
+    await saturateCommand(early(cfg), fakeRunner(seen), root, ['src', '--per-defect', '0.25'], (l) => lines.push(l));
+    expect(occasionsOf(cfg, 'src')).toBe(4);
+    expect(lines).toContain('saturate src: stopped, the next defect would cost about $0.27, over the limit of $0.25');
   });
 });
 
