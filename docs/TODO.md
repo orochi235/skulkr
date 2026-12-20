@@ -564,12 +564,9 @@ confirm both sites before fixing. Each closes when one definition serves every s
   the areas whose names drifted off their files.
 - [ ] (P3) The dashboard has no Pause button for `skulkr scour pause` (2026-12-13).
 - [ ] (P3) `DelveList` has no test for its locked rows, drawn last and kept out of the cut, drag and selection (e66f586).
-- [ ] (P2) Ask Mike whether to change the stop rule (measured 2026-12-17, recommended, not ruled): switch off the next-new
-  gate, order passes by the last three passes' new defects per dollar, and stop on a floor of that or a budget. 145 of
-  214 areas first under the gate went back over it within three passes. Replayed for the same money, new defects found
-  under the gates against that order: weasel 356 and 443, blits 593 and 877, windease 3,180 and 3,320
-  (`~/.local/state/skulkr/replay-ordering-2026-12-17.mjs`). Codex stays the default reviewer by the same
-  recommendation: Claude found 17 for $16.58 where Codex found 12 for $3.36 on the same five areas.
+- [ ] (P3) The unseen gate still stops delves beside the recent-rate price (2026-12-19). The replay's recommendation
+  stopped on a floor of new defects per dollar or a budget alone; Mike's word was "do the stop rule change", and only
+  the next-new gate was named off. Closes when he rules whether `unseen` goes off too.
 - [ ] (P3) Read again whether fixers now fix the rule, not the case (e5e8c47, 2e7b3b7, 2026-12-17): the share of new
   windease defects whose ledger entry has `recurs`, about 10% before. Closes on a reading after some fix runs.
 - [ ] (P3) Ask Mike whether skulkr's line counts (partition `maxLines`, per-kloc, pricing) should count code lines only:
