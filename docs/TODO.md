@@ -500,10 +500,6 @@ confirm both sites before fixing. Each closes when one definition serves every s
 - [ ] (P3) The dashboard doesn't show an early landing (README "Early landings"): the run's `status.early` step
   reaches neither the map nor a lane, so only its gate progress shows. Closes when a run's lane shows its early
   landing's step.
-- [ ] (P2) Finish cutting weasel over to skulkr (README.md "Moving weasel over"). The `skulkr` service already runs
-  weasel's rounds from `examples/weasel.config.mjs` (2026-11-21); left are moving the config and its briefs into
-  weasel and deleting `scripts/skulk/`. Closes when weasel's own `skulkr.config.mjs` drives its rounds and
-  `scripts/skulk/` is gone. Waiting on the user's go.
 - [ ] (P3) The dashboard calls weasel's `warmPrograms()` before React renders, so the map's shaders compile during
   boot (merged from `warm-programs`, 2026-11-24), but no published `@weasel-js/core` exports it yet: against the pinned
   2.0.0 the call is skipped (`dashboard/src/main.tsx`). Closes when the pin moves to a release that has it and the

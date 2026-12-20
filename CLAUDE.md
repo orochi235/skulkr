@@ -27,8 +27,9 @@ weasel cutover.
 - `skills/` — agent skills that drive skulkr, linked into an agent's skills directory: `skulkr-onboard`, which puts a repository on skulkr, cuts its areas, and offers a first ranking of their priorities, `skulkr-scour`, which runs a
   scour's passes as the Claude Code session's own subagents, `skulkr-rule`, which records a session's ruling on a
   scour question with `skulkr scour rule`, and `skulkr-review-saturation`, Codex's hand-run saturation review, which ingests its report into the area's ledger.
-- `briefs/` — the shipped default briefs. `examples/weasel.config.mjs` and `examples/weasel/` are weasel's config,
-  briefs, and control-sweep adapter, kept to reproduce weasel's behavior exactly.
+- `briefs/` — the shipped default briefs. `examples/weasel.config.mjs` and `examples/weasel/` are a frozen copy of
+  weasel's config, briefs, and control-sweep adapter, which tests use as a real project's; weasel's live config is its
+  own `.skulkr/config.mjs`, with the rest under its `scripts/audit/` (2026-12-19, README "Moving weasel over").
 - `dashboard/` — the standalone Vite app, its own package (not a workspace); `dashboard/README.md`.
 
 ## Commands
@@ -42,8 +43,9 @@ weasel cutover.
 
 ## Rules
 
-- weasel must keep behaving as it did: a change to `src/` keeps `examples/weasel.config.mjs` producing the same
-  partition, plan, record, and map as weasel's own `scripts/skulk` until weasel cuts over, except where area stats
+- weasel must keep behaving as it did: a change to `src/` keeps weasel's config (its `.skulkr/config.mjs`, and the
+  frozen copy in `examples/`) producing the same partition, plan, record, and map as weasel's own `scripts/skulk`,
+  except where area stats
   now survive code changing outside the audits (2026-11-20, README "History follows files" and "Stale estimates"):
   - the queue's order among due areas (most lines changed since their last pass first) and the plan's listing of it;
   - which passes an area's history holds (by overlapping files, not id), so its passes' `est` and `left`, the

@@ -19,7 +19,7 @@ if (args.includes('-h') || args.includes('--help')) { console.log('usage: node s
 const dry = args.includes('--dry');
 const runs = args.filter((a) => a !== '--dry').map(Number);
 if (!runs.length || runs.some((n) => !Number.isInteger(n) || n < 1)) throw new Error('give fix run numbers');
-const cfg = await loadConfig({ config: join(import.meta.dirname, '../examples/weasel.config.mjs') });
+const cfg = await loadConfig({ config: join(process.env.HOME, 'src/weasel/.skulkr/config.mjs') });
 const root = cfg.root;
 const git = gitIn(root);
 const changed = [];

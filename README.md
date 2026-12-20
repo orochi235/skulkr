@@ -389,7 +389,7 @@ is checked on `main` before any branch is blamed for it, since a failure `main` 
 | `main` | A red preflight or gate runs the preflight again on `main`'s tip, over the failing test files, its GUI part beside it. A failure line `main` prints too is `main`'s: the capstone gets the log without it, though a gate's first capstone cycle starts its repairs on the whole log while this check runs, and a repair whose every failure turns out to be `main`'s applies nothing and leaves nothing out (2026-12-06); and a red result with nothing else left lands over it (a preflight with nothing else left goes on to the gate). The round's report and night log say `main red at <sha>: N failures it has too`, naming each with the commit that last touched it (for a step, the paths `gate.blame` reads). A check on `main` that gives no verdict sets nothing aside. A failed gate step the preflight does not run (weasel's postbuild steps) runs after it on `main` where the preflight's `steps(where, logText)` gives a command for it, printing its own failure line if it fails there too; a step it gives none for is named in the night log as not checked, and stays the batch's (2026-12-05). |
 
 weasel's preflight is `npx vitest run` over every project but the browser ones, on `scripts/ci-checks.gate.ts` and
-`{tests}`, with its `scripts/vitest-fleet-fail.mjs` reporter, and its GUI part the browser projects over the browser tests. Its `steps` (`examples/weasel/steps.mjs`) reruns a failed `check:unnameable` over the packages the gate's log names, built first; other postbuild steps are found only by the gate.
+`{tests}`, with its `scripts/vitest-fleet-fail.mjs` reporter, and its GUI part the browser projects over the browser tests. Its `steps` (weasel's `scripts/audit/steps.mjs`) reruns a failed `check:unnameable` over the packages the gate's log names, built first; other postbuild steps are found only by the gate.
 
 ## Early landings
 
@@ -523,7 +523,7 @@ an object:
 | `section(result, outcome)`, `line(result)` | the round README's section and the log's line |
 | `recordFiles` | `[from, to]` pairs copied from its directory into the record, beside `findings.md` and `fix.md` |
 
-weasel's control sweep, `examples/weasel/sweep.mjs`, is the example.
+weasel's control sweep, its `scripts/audit/sweep.mjs`, is the example.
 
 ## Runners
 
@@ -1155,8 +1155,8 @@ scheduled start. A scheduled start still waiting at its own `stopAt` is skipped 
 when started by hand. A tenant added `--read-only` is shown and its live rounds hold the fleet like any other's, but
 the service never starts or stops one: its rounds run under another service.
 
-On the machine this was extracted on, weasel is registered from `examples/weasel.config.mjs` (root `~/src/weasel`,
-state `~/.local/state/weasel-skulkr`), read-only since 2026-11-25 so the service starts none of its rounds. What is left of the cutover is in "Moving weasel over".
+On the machine this was extracted on, weasel is registered from its own `.skulkr/config.mjs` (state
+`~/.local/state/weasel-skulkr`), read-only since 2026-11-25 so the service starts none of its rounds ("Moving weasel over").
 
 ## Codex permissions
 
@@ -1213,7 +1213,7 @@ icons: {
 The `areas` key that is the area's id, else its longest dotted prefix, names its icon; `null` there means none.
 With no key matching, an area whose files all lie in one package by `packageOf` takes that package's icon, and an
 area spanning two takes none. The map carries each named icon's glyph once, in `icons`, and each area's icon name.
-weasel's (`examples/weasel/icons.mjs`) reads `PACKAGE_ICONS` from `apps/site/releaseIcons.ts` and the glyphs from
+weasel's (its `scripts/audit/icons.mjs`) reads `PACKAGE_ICONS` from `apps/site/releaseIcons.ts` and the glyphs from
 the `icons.table.json` files its icon generator writes, as text, so nothing of weasel is imported or built.
 
 ## The menu bar item
@@ -1262,15 +1262,14 @@ LaunchAgent, so install from a shell where `node` and `onto` resolve, and set ei
 ## Moving weasel over
 
 weasel's own copy (`scripts/skulk/` and WeaselDraw's audits page) was deleted from weasel on 2026-11-20, and its old
-state directory is gone. `examples/weasel.config.mjs` is weasel's live config, run from this
-repository, and reproduces what `scripts/skulk` did (on weasel's tree at round 49 the partition, the dry-run plan, and
-the map JSON came out identical, `project` aside). What is left:
+state directory is gone. Its config ran from this repository's `examples/weasel.config.mjs` until 2026-12-19 (Mike: "move
+it into weasel"), when it moved to weasel's `.skulkr/config.mjs`, its adapter (`sweep.mjs`, `steps.mjs`, `icons.mjs`),
+briefs and guided-run steps to weasel's `scripts/audit/`, and the adapter's own tests with them. Its `root` line went:
+unset is the repository holding the config. The partition and the dry-run plan came out identical under both.
 
-| Step | Detail |
-|---|---|
-| Move the config | `examples/weasel.config.mjs` → weasel's `.skulkr/config.mjs`; `examples/weasel/` (briefs, `sweep.mjs`, `steps.mjs`, `icons.mjs`) → weasel's `scripts/audit/`, and the config's `./weasel/` paths → `./scripts/audit/`. Its tests go with them (their imports then point at the skulkr checkout) or stay here. The `root: '~/src/weasel'` line goes: unset is the repository holding the config. |
-| Repoint text | The config's header names `scripts/skulk`; weasel's `docs/fleet.md` cites skulkr's README for the control sweep, now "A sweep". |
-| Re-register | `skulkr tenants rm weasel`, then `skulkr tenants add ~/src/weasel/.skulkr/config.mjs`, without `--read-only` once the service is to start its rounds. |
+`examples/weasel.config.mjs` and `examples/weasel/` stay here as a frozen copy: skulkr's tests use them as a real
+project's config, and the fleet that runs them has no weasel checkout. A change to weasel's live config reaches them
+only when copied. Left: the service starts weasel's rounds only once it is registered without `--read-only`.
 
 ## Developing
 

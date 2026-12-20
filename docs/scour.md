@@ -254,7 +254,7 @@ area, and `--solo`, `--defects`, `--batch` or `--experiment` keep it alone. Bare
 next: the deepest family of small areas reaching 12 open, packed the same way, else the queue's top area with a batch
 that nothing holds, widened as a named one is; it refuses when no area qualifies. Widening or picking prints
 `hybrid drive: <areas> (<n> open)` (`next drive:` for one area) before the usual output.
-`examples/weasel/guided/hybrid.mjs --plan N` lists weasel's next groups with the same picker. A group is one session,
+weasel's `scripts/audit/guided/hybrid.mjs --plan N` lists weasel's next groups with the same picker. A group is one session,
 one worktree and one branch, `scour<N>-group-b1` from `main`'s tip, as one fix run `N` (2026-12-10): its one record's
 `areas` holds each area's batch, and each area keeps its own defects file and hold, its lease naming `fix-<N>`, so
 ledgers, the registry and the Scour page stay per area. A group opened before then has a run and record per area, each
@@ -500,7 +500,7 @@ and the default `'eject'` does this instead, where the config has a preflight to
    above): the defects land `not fixed` and are open again, to be fixed on their own. A branch whose commit will not
    revert even with its tail is left out whole. Nothing found keeps the batch red, for a person.
 
-**weasel lands by capstone repair** (`examples/weasel.config.mjs`, Mike 2026-12-04, after its first real ejects
+**weasel lands by capstone repair** (its `.skulkr/config.mjs`, Mike 2026-12-04, after its first real ejects
 blamed wrong commits, gave up on a changeset conflict, and passed a type error as flaky), until this blame is proven on
 a real batch.
 

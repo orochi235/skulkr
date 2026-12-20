@@ -1,7 +1,6 @@
 /**
- * weasel's skulkr config: reproduces the nightly audit weasel's own `scripts/skulk` ran up to round 49. At cutover it
- * becomes `.skulkr/config.mjs` in weasel, with `weasel/` beside this file moved to `scripts/audit/` and the
- * `./weasel/` paths below changed to match (README.md "Moving weasel over").
+ * A frozen copy of weasel's skulkr config as of 2026-12-19, which skulkr's tests use as a real project's: weasel's live
+ * config is its own `.skulkr/config.mjs` (README.md "Moving weasel over"). Copy a change across by hand.
  */
 import { icons } from './weasel/icons.mjs';
 import { rerunStep } from './weasel/steps.mjs';
@@ -72,7 +71,7 @@ const NVM = 'export NVM_DIR="${NVM_DIR:-$HOME/.nvm}"; . "$NVM_DIR/nvm.sh" >/dev/
 
 const config = {
   name: 'weasel',
-  // Kept here in skulkr, so it names weasel's checkout; at cutover drop it: unset is the repo holding the config.
+  // Kept here in skulkr, so it names weasel's checkout; weasel's own copy leaves it unset.
   root: '~/src/weasel',
   state: '~/.local/state/weasel-skulkr',
   keepNights: 30,

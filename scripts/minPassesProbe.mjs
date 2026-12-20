@@ -28,7 +28,7 @@ const since = flag('--since', new Date(Date.now() - 48 * 3600e3).toISOString());
 const source = flag('--source', 'codex');
 const out = flag('--out', null);
 
-const cfg = await loadConfig({ root, config: flag('--config', join(import.meta.dirname, '../examples/weasel.config.mjs')) });
+const cfg = await loadConfig({ root, config: flag('--config', join(process.env.HOME, 'src/weasel/.skulkr/config.mjs')) });
 const dir = join(process.env.HOME, `.local/state/${cfg.name}-skulkr/scour`);
 const ledgers = stateLedgersOf(cfg);
 const factor = calibrationOf(ledgers).factor;
