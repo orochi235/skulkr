@@ -770,7 +770,7 @@ After each occasion skulkr prints a line, rewrites the report, and checks the st
 `$/defect` is everything spent so far over the defects found; `next` is what the next defect should cost (below).
 It stops once the combined estimate puts fewer than `saturate.stopUnseenPerKloc` (1) defects unseen per thousand
 lines (fewer than one, where the lines cannot be counted), the chance that the next occasion's finding
-is new falls under `saturate.stopNextNew` (20%), the next defect would cost over `--per-defect` dollars
+is new falls under `saturate.stopNextNew` (20%; switched off by default, Mike, 2026-12-19), the next defect would cost over `--per-defect` dollars
 (`saturate.stopUsdPerDefect`, 4× the going rate, below), another pass would take what this command has spent past `--usd`, or `--max`
 occasions (`saturate.max`, 40) are in the ledger on its current code. The estimates and the price are the stop gates: one tripping stops the delve, or `saturate.stopGates` of them at once where it is higher (2026-11-29); the limit of occasions and `--usd` stop it alone. None of the estimates stops a ledger before `saturate.minPasses` (3, Mike, 2026-12-06; 5 before) occasions: at two, forge.vite.part1 read as saturated with its next-new chance at 100% (2026-11-26). Both limits count only passes since a spot fix or a landed fix run last changed the area's own files (the estimates count every pass), so a delve after a fix runs its minimum again rather than stopping after one or two. A landed fix run moves the ledger onto the landed code (`reviewAt`, recorded in its `fixMoves`; `src/scourMove.mjs`, 2026-12-06), as a spot fix does: before, the next delve re-read the code from before the fix. On weasel, 3 Codex passes over 8 areas a guided fix had just cleared found 115 new defects (4.8 a pass), 72 of them in code older than the fixes, against 27 (1.1 a pass) over 8 never-fixed areas; the progress line reads `2/40 (pass 7)` where the two counts differ (Mike, 2026-12-03). `scour delve <area> --passes N --force` runs exactly N passes whatever the gates and pass limits say, `--usd` still holding: for an experiment that needs a fixed pass count on an area the gates would stop (2026-12-06).
 
@@ -781,12 +781,14 @@ Chance read the same estimate (Mike, 2026-12-04; `core.core.geometry` read 0.4 u
 
 **Next new and next yield.** Next new is one minus Chao's sample coverage: the share of the next pass's findings
 expected to be defects no pass has found, not the chance it finds any. Next yield is the count behind it, the new
-defects the next pass should find: next new times the findings a pass makes (`U/m`), times the project's calibration
-factor. It is the divisor of the next defect's price, and `ls`, the ledger panel, the live delve row, the Passes table
-and the queues' Yield metric show it (Mike, 2026-12-11). It is a gate too, under `saturate.stopNextYield` (1), shipped
+defects the next pass should find, read from what the area's last passes found, not from Chao2 (below, from
+2026-12-19). It is the divisor of the next defect's price, and `ls`, the ledger panel, the live delve row, the Passes
+table and the queues' Yield metric show it (Mike, 2026-12-11). It is a gate too, under `saturate.stopNextYield` (1), shipped
 switched off (Mike, 2026-12-11): on weasel's 2,344 pairs of consecutive passes, a next yield under 1 was followed by
 0.5–0.7 new defects found, half of those passes finding none, while passes under next new's 20% found more than those
-over it.
+over it. The next-new gate is switched off by default from 2026-12-19 (Mike): 145 of the 214 areas that first
+went under its 20% went back over it within three more passes, and passes under it found no fewer new defects than
+those over it.
 
 **Found share.** The share of the defects an area is estimated to hold (`S / total`, Chao2's or Chapman's as above)
 that its passes have already found. It is a gate under `saturate.stopFoundShare` (0.9), shipped switched off (Mike,
@@ -799,7 +801,7 @@ It is not the map's "saturation" color, which places the next defect's price bet
 each threshold, `stopGates`, `minPasses`, `delveMin` and `max` set, per tenant, without editing the config: `skulkr scour gates
 [--unseen N|on|off] [--new N|on|off] [--price $|Nx|on|off] [--yield N|on|off] [--found N|on|off] [--seen N|on|off] [--need N] [--min N]
 [--per-delve N] [--max N]` prints them, or sets those named first, in `<state>/stops.json`, over the config's `saturate` keys
-(`stopsOff` lists the gates off, `['yield', 'found']` by default). The dashboard's Stop gates prefs tab sets the same file for
+(`stopsOff` lists the gates off, `['new', 'yield', 'found']` by default; `new` from 2026-12-19). The dashboard's Stop gates prefs tab sets the same file for
 the tenant shown. The config reads the file again at each use (a second at most), so a drain or delve already going
 takes a change at its next check. The file's `stopsOff` speaks only for the gates it lists in `stopsKnown` (those
 before `found` where it names none), so a gate added later takes the config's default there. A gate switched off trips nothing and the stop rule asks no more gates to trip at once
@@ -821,15 +823,26 @@ comment lines included), once: a delve stores them as the ledger's `lines`, and 
 count in `lines.json` beside it. A pass costs much the same whatever an area's size: on weasel (2026-11-25), areas of
 1,200 and 5,600 lines cost $0.66 and $1.18 a pass, while their reviews found 21 and 8 defects per thousand lines.
 
-**The price of the next defect** is the average cost of the ledger's last five passes over the new defects its next
-pass should find. That count is Chao2's (the chance a finding is new, times the sightings a pass makes) times a
-calibration factor: across every pass from the fourth on of the project's ledgers in the state directory, the new
-defects passes found over those Chao2 expected, 1 until twenty passes measure it. Chao2 alone runs high: on weasel's
-212 such passes (2026-11-25) passes found 0.73 of what it expected, so the uncalibrated price ran 1.3–1.8× low.
-The price ranks passes correctly where the plain trailing rate (the last five passes' cost over their new defects)
-does not: a trailing price over $3 was followed by passes finding defects at $1.37. It has no value under two passes,
-counting, for a split's part or a carry's fresh receiver with fewer of its own, the passes it inherited (docs/scour.md
-"Subareas").
+**The price of the next defect** is the average cost of the ledger's last three passes over the new defects its
+next pass should find: what those three passes found, with a prior counted as one pass more, `(found + prior) / 4`.
+The prior is half the new defects a pass found over the first three passes of every ledger of the project, pooled,
+0.5 before any ledger has had three; with it, a run of empty passes prices high but never at Infinity. A defect
+carried in from another area is no find of the pass that first sights it here. Under three passes it reads those it
+has, and it has no price under two, counting, for a split's part or a carry's fresh receiver with fewer of its own,
+the passes it inherited (docs/scour.md "Subareas").
+
+Until 2026-12-19 the divisor was Chao2's expectation (the chance a finding is new, times the sightings a pass makes,
+times a calibration factor) and the cost averaged five passes. Replayed over every recorded pass on 2026-12-17
+(Codex-only areas, each given its first three passes, the passes then picked by each order for the money the gates
+spent), the recent rate found more: weasel 443 new defects against Chao2's 417 and the gates' 356, blits 877 against
+826 and 593, windease 3,320 against 3,179 and 3,180. Its rank correlation with the next pass's new defects per dollar
+was the highest of the orders tried (blits 0.46, windease 0.22); the chance of a new finding as an order did worse
+than random in blits and windease. Mike, 2026-12-17: "i wouldn't consider any area to be \"finished\"; anything that
+happens to land on those criteria probably did so by accident and would fall back off of it given another pass." The
+queue's price and order, the going rate, and the per-defect limit, which is a floor on new defects per dollar, all
+read this price, so the stop rule is that floor, the pass limits and a budget (Mike, 2026-12-19). It overturns a
+reading of 2026-11-25, on 212 of weasel's passes, that a trailing price over $3 was followed by passes finding defects
+at $1.37: the trailing rate then had no prior and five passes.
 On weasel, a fresh area's first five passes found defects at about 40¢ each, passes 16–20 at about $2.60
 (2026-11-25), and every ledger that ran to the old stop rule ended with its next defect priced at $1.30–3.60.
 

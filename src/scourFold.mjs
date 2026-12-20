@@ -15,13 +15,13 @@ import { withNoted } from './scourNoted.mjs';
 
 /** The progress line for occasion `o`, the last folded into `ledger`, under the stop rule `rule` (`scourRuleOf`). */
 export const occasionLine = (ledger, o, rule) => {
-  const { max, factor, priceBy, sources } = rule;
+  const { max, prior, priceBy, sources } = rule;
   const r = yieldRows(ledger).find((row) => row.n === o.n);
   const s = r.stats;
   const unseen = s.f0 === undefined ? '–' : s.f0.toFixed(1);
   const next = s.nextNew === undefined ? '–' : `${Math.round(s.nextNew * 100)}%`;
   const perDefect = r.usdPerDefect === undefined ? '–' : `$${r.usdPerDefect.toFixed(2)}`;
-  const price = nextPriceOf(ledger, factor, priceBy, sources).usd;
+  const price = nextPriceOf(ledger, prior, priceBy, sources).usd;
   const unpriced = priceBy === 'kloc' && !ledger.lines && s.m >= 2 ? 'unpriced, lines unknown' : '–';
   const nextUsd = price === undefined ? unpriced : Number.isFinite(price) ? `$${price.toFixed(2)}${priceUnitFor(priceBy)}` : 'none expected';
   const limit = priceBy === 'kloc' ? limitText({ ...rule, limit: undefined }) : `$${rule.stopUsdPerDefect.toFixed(2)}`;

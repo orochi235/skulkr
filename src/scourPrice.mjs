@@ -6,44 +6,40 @@ import { existsSync, readdirSync } from 'node:fs';
 import { ledgerOf } from './ledger.mjs';
 import { medianOf } from './median.mjs';
 import { scourAreasAt } from './scourAreas.mjs';
-import { chao2, estimateOf, stopRuleOf, withInherited, withoutNoted, yieldRows } from './saturation.mjs';
+import { estimateOf, stopRuleOf, withInherited, withoutNoted, yieldRows } from './saturation.mjs';
 import { ledgerLinesOf, perKloc } from './scourLines.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
 
-/** Passes the pass cost averages over, and the passes a ledger's opening price is taken from. */
+/** The passes a ledger's opening price is taken from. */
 const WINDOW = 5;
-/** Passes measured before a project's own calibration replaces 1. */
-const CALIBRATE_FROM = 20;
 
 const inOrder = (ledger) => [...ledger.occasions].sort((a, b) => a.n - b.n);
-/** Defects first sighted on pass `n`, carried ones included: new to Chao2, which reads the ledger without its donor's passes. */
-const newAt = (ledger, n) => ledger.defects.filter((d) => d.firstOccasion === n).length;
 /** Defects pass `n` found: first sighted there and carried from no other area. */
 const foundAt = (ledger, n) => ledger.defects.filter((d) => !d.carried && d.firstOccasion === n).length;
 const costOf = (occasions) => occasions.reduce((sum, o) => sum + (o.costUsd ?? 0), 0);
 
-/** Chao2's expected new defects on the next pass: the chance a finding is new, times the sightings a pass makes. */
-const expectedNewOf = (stats) => (stats.nextNew === undefined ? undefined : (stats.nextNew * stats.U) / stats.m);
+/** Passes a ledger's next pass is forecast from: its last three, and the first three of every ledger for the prior. */
+const RECENT = 3;
+/** The prior's new defects a pass where no ledger has had `RECENT` passes. */
+const PRIOR_FALLBACK = 0.5;
 
 /**
- * How many new defects a pass finds for each one Chao2 expected, over every pass of `ledgers` from the fourth on:
- * `{ factor, passes }`, the factor 1 until `CALIBRATE_FROM` passes give one.
+ * The prior a ledger's forecast starts from, as one pass more: half the new defects a pass found over the first
+ * `RECENT` passes of every ledger that has had them, pooled (by `sources`' own passes where any ledger has had that
+ * many); `PRIOR_FALLBACK` with none. Half, since an area's first passes find the most (the replay of 2026-12-17).
  */
-export const calibrationOf = (ledgers) => {
-  let expected = 0;
+export const priorOf = (ledgers, sources = /** @type {string[] | undefined} */ (undefined)) => {
+  const firstOf = (ledger) => (sources ? inOrder(ledger).filter((o) => sources.includes(o.source)) : inOrder(ledger)).slice(0, RECENT);
+  const pick = sources && ledgers.some((l) => firstOf(l).length >= RECENT) ? firstOf : (ledger) => inOrder(ledger).slice(0, RECENT);
   let found = 0;
   let passes = 0;
   for (const ledger of ledgers.map(withoutNoted)) {
-    const occasions = inOrder(ledger);
-    for (let k = 3; k < occasions.length; k++) {
-      const e = expectedNewOf(chao2(occasions.slice(0, k), ledger.defects));
-      if (e === undefined) continue;
-      expected += e;
-      found += newAt(ledger, occasions[k].n);
-      passes += 1;
-    }
+    const first = pick(ledger);
+    if (first.length < RECENT) continue;
+    found += first.reduce((sum, o) => sum + foundAt(ledger, o.n), 0);
+    passes += first.length;
   }
-  return { factor: passes >= CALIBRATE_FROM && expected > 0 ? found / expected : 1, passes };
+  return passes ? found / passes / 2 : PRIOR_FALLBACK;
 };
 
 /** The units a price can be in: dollars per defect, or per defect per thousand lines (README "Pricing by density"). */
@@ -89,11 +85,11 @@ export const stateLedgersOf = (cfg) => {
 };
 
 /**
- * The pricing every price in a command goes by: the calibration `factor`, `priceBy`, the unit, `sources`, the reviewers
+ * The pricing every price in a command goes by: the forecast's `prior` (`priorOf`), `priceBy`, the unit, `sources`, the reviewers
  * whose passes price a pass (`nextPriceOf`), and `openingUsd`, a fresh area's price in it.
  */
 export const pricingOf = (cfg, ledgers = stateLedgersOf(cfg), priceBy = cfg.saturate.priceBy ?? 'defect', sources = cfg.saturate.sources) => ({
-  factor: calibrationOf(ledgers).factor,
+  prior: priorOf(ledgers, sources),
   priceBy,
   sources,
   openingUsd: openingPriceOf(ledgers, cfg.saturate.openingUsdPerDefect, priceBy, sources),
@@ -123,9 +119,9 @@ export const limitSpecOf = (given) => {
  * with a pass by one of `sources`, each priced by those passes.
  * @param {any} cfg
  * @param {string | undefined} root
- * @param {{ factor: number, openingUsd: number, priceBy?: string, sources?: string[] }} opts
+ * @param {{ prior: number, openingUsd: number, priceBy?: string, sources?: string[] }} opts
  */
-export const goingRateOf = (cfg, root, { factor, openingUsd, priceBy = 'defect', sources }) => {
+export const goingRateOf = (cfg, root, { prior, openingUsd, priceBy = 'defect', sources }) => {
   const dir = scourStateDirOf(cfg);
   const deep = (existsSync(dir) ? readdirSync(dir) : []).flatMap((id) => {
     const ledger = ledgerOf(cfg, id);
@@ -142,7 +138,7 @@ export const goingRateOf = (cfg, root, { factor, openingUsd, priceBy = 'defect',
   // Priced by `sources`' own passes: a Codex pass cost a quarter of a Claude one on 2026-12-06 (README "Pricing by source").
   const theirs = sources ? deep.filter((l) => l.occasions.some((o) => sources.includes(o.source))) : deep;
   const ran = theirs.length ? theirs : deep;
-  const prices = ran.map((l) => nextPriceOf(l, factor, priceBy, sources).usd).filter((p) => p !== undefined && Number.isFinite(p));
+  const prices = ran.map((l) => nextPriceOf(l, prior, priceBy, sources).usd).filter((p) => p !== undefined && Number.isFinite(p));
   return Math.min(medianOf(prices) ?? Infinity, fresh ? openingUsd : Infinity);
 };
 
@@ -162,7 +158,7 @@ export const scourRuleOf = (cfg, root, { max = cfg.saturate.max, perDefect, usd,
     const goingUsd = goingRateOf(cfg, root, pricing);
     return { usd: spec.times * goingUsd, times: spec.times, goingUsd };
   })();
-  return { ...stopRuleOf(cfg, max, { perDefect: limit.usd, usd, factor: pricing.factor, priceBy: pricing.priceBy }), sources, limit, openingUsd: pricing.openingUsd };
+  return { ...stopRuleOf(cfg, max, { perDefect: limit.usd, usd, prior: pricing.prior, priceBy: pricing.priceBy }), sources, limit, openingUsd: pricing.openingUsd };
 };
 
 
@@ -182,25 +178,30 @@ const pricedOf = (ledger) => {
   return { ...all, occasions: all.occasions.map((o) => (o.inherited && o.costUsd !== undefined ? { ...o, costUsd: o.costUsd * scale } : o)) };
 };
 
+/** The new defects pass `o` of `ledger` (`withInherited`'s, for an inherited pass) found: those first sighted on it,
+ *  less one carried in from another area, which that area found; an inherited pass's, wherever they went since. */
+const newOn = (ledger, o) => (o.inherited
+  ? ledger.defects.filter((d) => d.sightings.length && Math.min(...d.sightings) === o.n).length
+  : foundAt(ledger, o.n));
+
 /**
- * The price of `ledger`'s next defect: `usd`, the average cost of its last five passes (by `sources`, where any are
- * given and it has some) over the new defects its next pass should find (`expectedNew`, Chao2's expectation times `factor`), and `passUsd`, that average. `usd` is
- * undefined under two passes, its inherited ones counted while it has fewer of its own (`pricedOf`), and Infinity when no new defect is expected. Under `priceBy` `kloc` it is per defect per
- * thousand lines, `usd × lines / 1000`, and undefined where `ledger.lines` is not known.
+ * The price of `ledger`'s next defect: `usd`, the average cost of its last three passes (by `sources`, where any are
+ * given and it has some) over the new defects its next pass should find (`expectedNew`): what those passes found, with
+ * `prior` (`priorOf`) as one pass more, so a run of empty passes prices high but never at Infinity; and `passUsd`, that
+ * average. Replayed over every recorded pass (2026-12-17), this order found more for the money than Chao2's
+ * expectation: weasel 443 new defects against 417, blits 877 against 826, windease 3,320 against 3,179 (README "The
+ * price of the next defect"). `usd` is undefined under two passes, its inherited ones counted while it has fewer of its
+ * own (`pricedOf`). Under `priceBy` `kloc` it is per defect per thousand lines, `usd × lines / 1000`, and undefined
+ * where `ledger.lines` is not known.
  */
-export const nextPriceOf = (ledger, factor = 1, priceBy = 'defect', sources = /** @type {string[] | undefined} */ (undefined)) => {
+export const nextPriceOf = (ledger, prior = PRIOR_FALLBACK, priceBy = 'defect', sources = /** @type {string[] | undefined} */ (undefined)) => {
   const priced = pricedOf(withoutNoted(ledger));
   const occasions = inOrder(priced);
   const theirs = sources ? occasions.filter((o) => sources.includes(o.source)) : [];
-  const last = (theirs.length ? theirs : occasions).slice(-WINDOW);
+  const last = (theirs.length ? theirs : occasions).slice(-RECENT);
   const passUsd = last.length ? costOf(last) / last.length : undefined;
-  // The chance a finding is new reads the inherited passes too; the sightings a pass makes, only the ledger's own
-  // from its second pass on.
-  const own = chao2(occasions, priced.defects);
-  const all = estimateOf(ledger);
-  const e = own.nextNew === undefined || all.nextNew === undefined ? undefined : (all.nextNew * own.U) / own.m;
-  if (e === undefined || passUsd === undefined) return { usd: undefined, expectedNew: undefined, passUsd };
-  const expectedNew = e * factor;
+  if (occasions.length < 2 || passUsd === undefined) return { usd: undefined, expectedNew: undefined, passUsd };
+  const expectedNew = (last.reduce((sum, o) => sum + newOn(priced, o), 0) + prior) / (last.length + 1);
   const usd = expectedNew > 0 ? passUsd / expectedNew : Infinity;
   if (priceBy !== 'kloc') return { usd, expectedNew, passUsd };
   return { usd: ledger.lines ? (usd * ledger.lines) / 1000 : undefined, expectedNew, passUsd };
@@ -212,8 +213,8 @@ const orNull = (n) => (n === undefined || !Number.isFinite(n) ? null : n);
  * The ledger's yield by pass, for the dashboard: each pass's findings, new defects and cost, and the estimates, spend,
  * next pass's expected new defects (`nextYield`), next defect's price and per-kloc figures (from `ledger.lines`) as they stood after it; null where one has no value.
  */
-export const passRowsOf = (ledger, factor = 1) => yieldRows(ledger).map((r) => {
-  const price = nextPriceOf({ ...ledger, occasions: ledger.occasions.filter((o) => o.n <= r.n) }, factor);
+export const passRowsOf = (ledger, prior = PRIOR_FALLBACK) => yieldRows(ledger).map((r) => {
+  const price = nextPriceOf({ ...ledger, occasions: ledger.occasions.filter((o) => o.n <= r.n) }, prior);
   return {
     n: r.n,
     source: r.source,

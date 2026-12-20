@@ -219,10 +219,10 @@ export const yieldRows = (ledger) => {
 
 /**
  * The stop rule `stopReason` takes: `max` occasions, `stopGates`, how many of its gates must trip at once (1), the config's `saturate.stopNextNew`, the most the next defect may
- * cost (`perDefect`, else `saturate.stopUsdPerDefect`), `usd`, the most one command may spend, if any, and `factor`,
- * the pricing calibration (`scourPrice.mjs`), and `priceBy`, the unit the limit and prices are in.
+ * cost (`perDefect`, else `saturate.stopUsdPerDefect`), `usd`, the most one command may spend, if any, `prior`, the
+ * next pass's forecast's prior (`priorOf`, `scourPrice.mjs`), and `priceBy`, the unit the limit and prices are in.
  */
-export const stopRuleOf = (cfg, max, { perDefect, usd, factor = 1, priceBy = 'defect' } = {}) => ({
+export const stopRuleOf = (cfg, max, { perDefect, usd, prior, priceBy = 'defect' } = {}) => ({
   max,
   minPasses: cfg.saturate.minPasses,
   stopGates: cfg.saturate.stopGates,
@@ -233,7 +233,7 @@ export const stopRuleOf = (cfg, max, { perDefect, usd, factor = 1, priceBy = 'de
   stopsOff: cfg.saturate.stopsOff ?? [],
   stopUsdPerDefect: perDefect ?? cfg.saturate.stopUsdPerDefect,
   usd,
-  factor,
+  prior,
   priceBy,
 });
 

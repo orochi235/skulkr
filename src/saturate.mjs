@@ -203,7 +203,7 @@ export const saturateArea = async (cfg, runner, root, id, args, tell) => {
         // A ruling made since the last pass counts from this one.
         ledger = withNoted(cfg, ledger);
         const rule = ruleNow();
-        const price = nextPriceOf(ledger, rule.factor, rule.priceBy, rule.sources);
+        const price = nextPriceOf(ledger, rule.prior, rule.priceBy, rule.sources);
         const stats = estimateOf(ledger);
         const stop = pass < floor ? null : stopReason(stats, rule, { price, spentUsd: spentOn(ledger) - startUsd, lines: ledger.lines, gatesOff: pass < perDelve });
         if (stop) {

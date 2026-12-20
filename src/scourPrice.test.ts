@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chao2 } from './saturation.mjs';
-import { calibrationOf, nextPriceOf, openingPriceOf, passRowsOf } from './scourPrice.mjs';
+import { nextPriceOf, openingPriceOf, passRowsOf, priorOf } from './scourPrice.mjs';
 
 /** A ledger whose occasion i (from 1) cost `costs[i-1]` and saw the defects in `seen[i-1]`. */
 const ledgerOf = (seen: string[][], costs = seen.map(() => 1), sources = seen.map(() => 'claude')) => {
@@ -13,28 +12,37 @@ const ledgerOf = (seen: string[][], costs = seen.map(() => 1), sources = seen.ma
   return { area: 'a', commit: 'c', files: [], occasions, defects };
 };
 
-/** The worked example of saturation.test.ts: Chao2 says 32.3% of the next findings are new, 4.4 sightings a pass. */
+/** The worked example of saturation.test.ts: its passes found 4, 5, 2, 0 and 2 new defects. */
 const SEEN = [['A', 'B', 'C', 'D'], ['D', 'B', 'E', 'F', 'G', 'H', 'I'], ['J', 'A', 'K', 'H'], ['A', 'D'], ['H', 'L', 'A', 'C', 'M']];
 
 describe('nextPriceOf', () => {
-  it('divides the last five passes\' average cost by the new defects Chao2 expects next', () => {
-    const p = nextPriceOf(ledgerOf(SEEN, [1, 1, 1, 0.5, 0.5]));
-    expect(p.passUsd).toBeCloseTo(0.8, 10);
-    expect(p.expectedNew).toBeCloseTo(0.3232 * 22 / 5, 3);
-    expect(p.usd).toBeCloseTo(0.8 / (0.3232 * 22 / 5), 2);
+  it('divides the last three passes\' average cost by what they found, the prior counted as one pass more', () => {
+    // Passes 3 to 5 found 2, 0 and 2 for $2: (4 + 0.5) / 4 a pass, at $2/3.
+    const p = nextPriceOf(ledgerOf(SEEN, [1, 1, 1, 0.5, 0.5]), 0.5);
+    expect(p.passUsd).toBeCloseTo(2 / 3, 10);
+    expect(p.expectedNew).toBeCloseTo(1.125, 10);
+    expect(p.usd).toBeCloseTo(2 / 3 / 1.125, 10);
   });
 
-  it('scales the expectation by the calibration factor, and has no price under two passes', () => {
-    expect(nextPriceOf(ledgerOf(SEEN), 0.5).usd).toBeCloseTo(2 * nextPriceOf(ledgerOf(SEEN)).usd!, 10);
+  it('forecasts from the passes it has under three, and has no price under two', () => {
+    expect(nextPriceOf(ledgerOf(SEEN.slice(0, 2)), 1).expectedNew).toBeCloseTo((4 + 5 + 1) / 3, 10);
     expect(nextPriceOf(ledgerOf([['A']])).usd).toBeUndefined();
   });
 
-  it('prices a ledger that expects nothing new at Infinity', () => {
-    expect(nextPriceOf(ledgerOf([['A', 'B'], ['A', 'B'], ['A', 'B']])).usd).toBe(Infinity);
+  it('prices a run of empty passes high by the prior, and at Infinity only with none', () => {
+    const empty = ledgerOf([['A', 'B'], ['A', 'B'], ['A', 'B'], ['A', 'B']]);
+    expect(nextPriceOf(empty, 0.4).usd).toBeCloseTo(1 / 0.1, 10);
+    expect(nextPriceOf(empty, 0).usd).toBe(Infinity);
+  });
+
+  it('counts a defect carried in from another area as no find of the pass that first sights it', () => {
+    const l = ledgerOf(SEEN);
+    const carried = { ...l, defects: l.defects.map((d) => (d.id === 'M' ? { ...d, carried: { area: 'b', commit: 'c', id: 'D1' } } : d)) };
+    expect(nextPriceOf(carried, 0).expectedNew).toBeCloseTo(nextPriceOf(l, 0).expectedNew! - 1 / 4, 10);
   });
 
   it('prices per defect per thousand lines under kloc, and not at all without the lines', () => {
-    const perDefect = nextPriceOf(ledgerOf(SEEN)).usd!;
+    const perDefect = nextPriceOf(ledgerOf(SEEN), 1).usd!;
     expect(nextPriceOf({ ...ledgerOf(SEEN), lines: 4000 }, 1, 'kloc').usd).toBeCloseTo(perDefect * 4, 10);
     expect(nextPriceOf({ ...ledgerOf(SEEN), lines: 500 }, 1, 'kloc').usd).toBeCloseTo(perDefect / 2, 10);
     expect(nextPriceOf(ledgerOf(SEEN), 1, 'kloc').usd).toBeUndefined();
@@ -45,9 +53,11 @@ describe('nextPriceOf', () => {
     const mixed = ledgerOf(SEEN, [1, 1, 0.25, 0.25, 0.25], ['claude', 'claude', 'codex', 'codex', 'codex']);
     expect(nextPriceOf(mixed, 1, 'defect', ['claude']).passUsd).toBeCloseTo(1, 10);
     expect(nextPriceOf(mixed, 1, 'defect', ['codex']).passUsd).toBeCloseTo(0.25, 10);
-    expect(nextPriceOf(mixed, 1, 'defect', ['gemini']).passUsd).toBeCloseTo(0.55, 10);
-    expect(nextPriceOf(mixed).passUsd).toBeCloseTo(0.55, 10);
-    expect(nextPriceOf(mixed, 1, 'defect', ['claude']).expectedNew).toBe(nextPriceOf(mixed).expectedNew);
+    expect(nextPriceOf(mixed, 1, 'defect', ['gemini']).passUsd).toBeCloseTo(0.25, 10);
+    expect(nextPriceOf(mixed).passUsd).toBeCloseTo(0.25, 10);
+    // Claude's two passes found 4 and 5; the last three, Codex's, 2, 0 and 2.
+    expect(nextPriceOf(mixed, 1, 'defect', ['claude']).expectedNew).toBeCloseTo(10 / 3, 10);
+    expect(nextPriceOf(mixed, 1).expectedNew).toBeCloseTo(5 / 4, 10);
   });
 
   it('prices a fresh split part from its parent\'s passes, their cost scaled to its size, until it has two of its own', () => {
@@ -58,25 +68,21 @@ describe('nextPriceOf', () => {
       defects: parent.defects.map((d, i) => ({ id: `D${i + 1}`, claim: d.claim, where: '', sightings: [], sources: {}, carried: { area: 'a', commit: 'c', id: d.id, sightings: d.sightings } })),
     });
     expect(nextPriceOf(part()).usd).toBeCloseTo(nextPriceOf(parent).usd!, 10);
-    expect(nextPriceOf(part(1000)).passUsd).toBeCloseTo(0.8 * (1 / 8) ** 0.32, 10);
+    expect(nextPriceOf(part(1000)).passUsd).toBeCloseTo((2 / 3) * (1 / 8) ** 0.32, 10);
   });
 });
 
-describe('calibrationOf', () => {
-  it('stays at 1 until twenty passes measure it', () => {
-    expect(calibrationOf([ledgerOf(SEEN)])).toEqual({ factor: 1, passes: 2 });
+describe('priorOf', () => {
+  it('is half the new defects a pass found over the first three passes of each ledger that has had them', () => {
+    // The worked example's first three passes found 4, 5 and 2; a ledger with two passes is left out.
+    expect(priorOf([ledgerOf(SEEN), ledgerOf(SEEN.slice(0, 2))])).toBeCloseTo(11 / 3 / 2, 10);
+    expect(priorOf([ledgerOf(SEEN.slice(0, 2))])).toBe(0.5);
   });
 
-  it('is what passes found over what Chao2 expected of them', () => {
-    // Each copy measures passes 4 and 5, which found 0 and 2 new defects.
-    const l = ledgerOf(SEEN);
-    const expected = (k: number) => {
-      const s = chao2(l.occasions.slice(0, k), l.defects);
-      return (s.nextNew! * s.U) / s.m;
-    };
-    const { factor, passes } = calibrationOf(Array.from({ length: 10 }, () => l));
-    expect(passes).toBe(20);
-    expect(factor).toBeCloseTo(2 / (expected(3) + expected(4)), 10);
+  it('pools only the given sources\' first passes, where any ledger has had three', () => {
+    const l = ledgerOf(SEEN, undefined, ['claude', 'claude', 'codex', 'codex', 'codex']);
+    expect(priorOf([l], ['codex'])).toBeCloseTo(4 / 3 / 2, 10);
+    expect(priorOf([l], ['claude'])).toBeCloseTo(11 / 3 / 2, 10);
   });
 });
 

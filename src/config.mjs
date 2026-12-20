@@ -152,7 +152,8 @@ export const DEFAULTS = {
 
   /**
    * `skulkr scour` (README "Scour"): `max` occasions at most, one review per source in `sources` (agent names)
-   * each iteration, stopping once the chance of a new finding falls under `stopNextNew`. A defect seen in
+   * each iteration, stopping at its gates: `stopNextNew`, the chance of a new finding, switched off by default
+   * (Mike, 2026-12-19: passes under it found no fewer new defects than those over it). A defect seen in
    * `recurrent.share` of a ledger's passes or more, and at least `recurrent.min` times, is flagged recurrent. `priceBy`
    * prices the next defect per `defect` or per defect per thousand lines (`kloc`). `subareas.arms` cuts each area past
    * its arm's target lines into parts, an arm a line count or null for whole (docs/scour.md "Subareas"); empty, none are cut.
@@ -171,7 +172,7 @@ export const DEFAULTS = {
    * `new`, `price`, `yield`, `found`, `seen`). A tenant's `stops.json` overrides every stop key
    * (README "Stop gates").
    */
-  saturate: { max: 40, minPasses: 3, delveMin: 3, stopGates: 1, stopSeen: 5, spotFix: 'run', spotWhole: 3, recurrent: { share: 0.25, min: 5 }, sources: ['codex'], stopNextNew: 0.2, stopUnseenPerKloc: 1, stopNextYield: 1, stopFoundShare: 0.9, stopsOff: ['yield', 'found'], stopUsdPerDefect: { times: 4 }, openingUsdPerDefect: 0.4, priceBy: 'defect', subareas: { arms: [], tolerance: 1.25 }, fixFirstMin: 3, fixLanes: 1, trains: true, landWait: 0, landCleanWait: 1800, landPreflight: false, landRepair: 'eject', ejectSteady: /\b(typecheck|tsc|lint)\b/, ejectDrop: /^\.changeset\/[^/]+\.md$/, boardWhileCombining: true, boardForFleet: true, jamHoldMin: 120, relands: 2, pruneDays: 3, delves: 2, verifyPool: false, handFixes: null, matcher: 'claude' },
+  saturate: { max: 40, minPasses: 3, delveMin: 3, stopGates: 1, stopSeen: 5, spotFix: 'run', spotWhole: 3, recurrent: { share: 0.25, min: 5 }, sources: ['codex'], stopNextNew: 0.2, stopUnseenPerKloc: 1, stopNextYield: 1, stopFoundShare: 0.9, stopsOff: ['new', 'yield', 'found'], stopUsdPerDefect: { times: 4 }, openingUsdPerDefect: 0.4, priceBy: 'defect', subareas: { arms: [], tolerance: 1.25 }, fixFirstMin: 3, fixLanes: 1, trains: true, landWait: 0, landCleanWait: 1800, landPreflight: false, landRepair: 'eject', ejectSteady: /\b(typecheck|tsc|lint)\b/, ejectDrop: /^\.changeset\/[^/]+\.md$/, boardWhileCombining: true, boardForFleet: true, jamHoldMin: 120, relands: 2, pruneDays: 3, delves: 2, verifyPool: false, handFixes: null, matcher: 'claude' },
 
   /**
    * How a batch is tested. `{ref}` in the command is the batch branch; `cwd` is `root` or `batch` (its worktree).

@@ -33,7 +33,7 @@ export const candidateOf = (cfg, root, id, ledger, rule) => {
   const lines = ledgerLinesOf(cfg, root, ledger, id);
   const known = lines ? ledger.defects.length / (lines / 1000) : 0;
   if (passes < 2) return { id, usd: rule.openingUsd, stopped: null, known, begun };
-  const price = nextPriceOf({ ...ledger, lines }, rule.factor, rule.priceBy, rule.sources);
+  const price = nextPriceOf({ ...ledger, lines }, rule.prior, rule.priceBy, rule.sources);
   return { id, usd: price.usd, stopped: stopReason(estimateOf(ledger), rule, { price, lines }), known, begun };
 };
 

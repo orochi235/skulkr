@@ -415,6 +415,10 @@ weasel cutover.
   - a defect ruled not a defect and sighted again since left out of every estimate and price (Chao2, the stop rule, the
     queue's price and order, Left and Chance, the going rate), and its area's scour reviewers told its claim and the
     ruling's reason (docs/scour.md "Dismissed and found again", Mike, 2026-12-18).
+  - the next defect's price read from the last three passes' cost and new defects, a prior of half a project's
+    first-three-pass rate counted as one pass more, in place of Chao2's calibrated expectation over five; so the stop
+    rule's price gate, the going rate, the queue's price and order, and next yield with it; and the next-new gate
+    switched off by default (README "The price of the next defect", Mike, 2026-12-19).
   Everything else stays at parity.
 - Never run a real round from here against a project without being asked: a run spends money and fast-forwards
   that project's `main`.

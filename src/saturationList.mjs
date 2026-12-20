@@ -38,7 +38,7 @@ import { carriedLinksOf, inheritedAtOf, ledgerKeyOf } from './scourCarried.mjs';
 export const ledgerSummaryOf = (cfg, id, ledger, registered = () => new Map(), rule = scourRuleOf(cfg, undefined)) => {
   const inRegistry = registryLinesOf(ledger, registered);
   const stats = estimateOf(ledger);
-  const price = nextPriceOf(ledger, rule.factor, rule.priceBy, rule.sources);
+  const price = nextPriceOf(ledger, rule.prior, rule.priceBy, rule.sources);
   const costUsd = detectUsdOf(ledger);
   const inheritedPasses = ledger.carried?.occasions?.length ?? 0;
   return {
@@ -70,7 +70,7 @@ export const ledgerSummaryOf = (cfg, id, ledger, registered = () => new Map(), r
     defectsPerKloc: perKloc(ledger.defects.length, ledger.lines),
     unseenPerKloc: perKloc(stats.f0, ledger.lines),
     usdPerKloc: perKloc(costUsd, ledger.lines),
-    passes: passRowsOf(ledger, rule.factor),
+    passes: passRowsOf(ledger, rule.prior),
     spotFixes: (ledger.spotFixes ?? []).map((f) => ({ id: f.id, verdict: f.verdict ?? null, after: f.after })),
     stopped: passCountOf(ledger) ? stopReason(stats, rule, { price, lines: ledger.lines }) : null,
     tripped: passCountOf(ledger) ? trippedGatesOf(stats, rule, { price, lines: ledger.lines }) : [],
