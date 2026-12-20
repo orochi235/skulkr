@@ -13,6 +13,9 @@ edits in a file you change, commit only your own hunks through the index (`git h
 The rulings form is https://claude.ai/artifact/LPoD5q9KPHGmNDNksDoVAd. q01, q10, q35, and q37 still hold answers there
 though each is decided and in the code: leave them.
 
+q78 (weasel, apps.theme-editor.src.editor D9) and q79 (diagram.effect.runner D14) were added 2026-12-19 and wait on Mike;
+the other 17 weasel defects waiting that day are ruled `fix`. Once he answers, record each with `skulkr scour rule`.
+
 ## Recurring causes (2026-12-19): windease read whole, nothing filed
 
 Mike, word for word (2026-12-19, about 00:10 EST), on "the skulkr step that groups new defects by cause and files one
