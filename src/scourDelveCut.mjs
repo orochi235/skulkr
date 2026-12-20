@@ -7,7 +7,9 @@
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { lanesOf, liveScoursIn } from './lanes.mjs';
+import { lanesOf, liveScoursIn, setLanes } from './lanes.mjs';
+import { ledgerOf } from './ledger.mjs';
+import { byLevel, tierFor } from './tiers.mjs';
 import { holdsFilesAt, scourAreasAt } from './scourAreas.mjs';
 import { scourRuleOf } from './scourPrice.mjs';
 import { bump, bumpsOf } from './scourBumps.mjs';
@@ -124,4 +126,40 @@ export const scourCutCommand = (cfg, root, ids, args, say) => {
   const lanes = lanesOf(cfg);
   say(`delves at once: ${lanes.delves}${lanes.delveRefill ? '' : ', none started as one ends'}; reviewing with ${lanes.delveSources.join(', ')} unless named`);
   return cut;
+};
+
+/** Scour's areas at `main`'s tip no ledger holds yet, by priority, then id: none ignored (`tier … off`), none that holds no
+ *  file, and no part of a split whose parent has a ledger, since splitting it gives the part one from the parent's. */
+export const unledgeredAreasOf = (cfg, root) => {
+  const tier = tierFor(cfg);
+  return scourAreasAt(cfg, root, cfg.git.main)
+    .filter((a) => a.files.length && tier(a.id) !== 'off' && !ledgerOf(cfg, a.id) && !(a.parent && ledgerOf(cfg, a.parent)))
+    .map((a) => ({ id: a.id, tier: tier(a.id) }))
+    .sort((a, b) => byLevel(a.tier, b.tier) || (a.id < b.id ? -1 : 1))
+    .map((a) => a.id);
+};
+
+/** `skulkr scour delve new [--lanes N] [--sources a,b] [--dry]`: every area with no ledger yet (`unledgeredAreasOf`) goes
+ *  above the delve queue's cut, after those already there, and the drain starts if none is live, delving `--lanes` of
+ *  them at once (set in the lanes, so a live drain takes it too). `--sources` sets the sources those it adds review
+ *  with; `--dry` lists them and changes nothing. Answers the areas it added. */
+export const delveNewCommand = (cfg, root, args, say) => {
+  const lanes = args.lanes === undefined ? undefined : Number(args.lanes);
+  if (lanes !== undefined && (!Number.isInteger(lanes) || lanes < 1)) throw new Error(`--lanes wants a whole number of delves, not ${args.lanes}`);
+  if (args.sourcesGiven) requireSources(cfg, args.sources);
+  const cut = cutOf(cfg, 'delve');
+  const fresh = unledgeredAreasOf(cfg, root).filter((id) => !cut.includes(id));
+  say(fresh.length ? `no ledger yet: ${fresh.join(' ')}` : 'every area has a ledger or is above the cut already');
+  if (args.dry) return fresh;
+  if (lanes !== undefined) setLanes(cfg, { delves: lanes });
+  if (fresh.length) {
+    writeCut(cfg, 'delve', [...cut, ...fresh]);
+    if (args.sourcesGiven) writeCutSources(cfg, { ...cutSourcesOf(cfg), ...Object.fromEntries(fresh.map((id) => [id, args.sources])) });
+  }
+  if (fresh.length || cut.length) {
+    const drain = startDrainOf(cfg, root, 'delve', ['delve', 'drain']);
+    say(drain.started ? `delve drain started (pid ${drain.pid})` : `delve drain live (pid ${drain.pid})`);
+  }
+  say(`delves at once: ${lanesOf(cfg).delves}; ${fresh.length + cut.length} above the cut`);
+  return fresh;
 };

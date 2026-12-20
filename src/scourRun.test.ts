@@ -4,6 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { ledgerOf } from './ledger.mjs';
 import { saturateCommand } from './saturate.mjs';
 import { fakeRunner, project } from './scourTestKit.ts';
+import { cutOf, writeCut } from './scourCut.mjs';
+import { lanesOf } from './lanes.mjs';
 
 const reviews = (tasks: string[]) => tasks.filter((t) => t.endsWith('-claude-claude')).map((t) => t.replace(/^proj-saturate-|-claude-claude$/g, ''));
 const occasionsOf = (cfg: unknown, id: string) => ledgerOf(cfg, id)?.occasions.length ?? 0;
@@ -78,5 +80,36 @@ describe('skulkr scour run', () => {
     const { root, cfg } = project();
     await expect(saturateCommand(cfg, fakeRunner([]), root, ['run'], () => {})).rejects.toThrow(/wants --usd/);
     await expect(saturateCommand(cfg, fakeRunner([]), root, ['run', 'src', '--by', 'random'], () => {})).rejects.toThrow(/--by wants one of finish, cheapest, spread/);
+  });
+});
+
+describe('skulkr scour delve new', () => {
+  it('lists the areas with no ledger yet, by priority, leaving out ignored ones and changing nothing on --dry', async () => {
+    const { root, cfg } = project(['lib', 'src', 'web']);
+    await saturateCommand(cfg, fakeRunner([['A']]), root, ['lib', '--max', '1'], () => {});
+    await saturateCommand(cfg, fakeRunner([]), root, ['delve', 'run'], () => {});
+    writeFileSync(join(cfg.state, 'tiers.json'), JSON.stringify({ web: '1', src: 'off' }));
+    const lines: string[] = [];
+    expect(await saturateCommand(cfg, fakeRunner([]), root, ['delve', 'new', '--dry'], (l) => lines.push(l))).toEqual(['web']);
+    expect(lines).toEqual(['no ledger yet: web']);
+    expect(cutOf(cfg, 'delve')).toEqual([]);
+  });
+
+  it('puts them above the cut after those already there, sets the lanes, and leaves a live drain to take them', async () => {
+    const { root, cfg } = project(['lib', 'src', 'web']);
+    await saturateCommand(cfg, fakeRunner([['A']]), root, ['lib', '--max', '1'], () => {});
+    writeCut(cfg, 'delve', ['lib']);
+    writeFileSync(join(cfg.state, 'scour', 'delve-drain.json'), JSON.stringify({ pid: process.pid, at: new Date().toISOString() }));
+    const lines: string[] = [];
+    await saturateCommand(cfg, fakeRunner([]), root, ['delve', 'new', '--lanes', '3'], (l) => lines.push(l));
+    expect(cutOf(cfg, 'delve')).toEqual(['lib', 'src', 'web']);
+    expect(lanesOf(cfg).delves).toBe(3);
+    expect(lines).toEqual(['no ledger yet: src web', `delve drain live (pid ${process.pid})`, 'delves at once: 3; 3 above the cut']);
+  });
+
+  it('refuses areas, and any other queue', async () => {
+    const { root, cfg } = project(['lib']);
+    await expect(saturateCommand(cfg, fakeRunner([]), root, ['delve', 'new', 'lib'], () => {})).rejects.toThrow(/takes no areas/);
+    await expect(saturateCommand(cfg, fakeRunner([]), root, ['fix', 'new'], () => {})).rejects.toThrow(/only the delve queue/);
   });
 });

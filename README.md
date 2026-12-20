@@ -674,6 +674,7 @@ registry"). `docs/scour.md` holds the fix stage's design and detail.
 
     skulkr scour run <areas…> [--usd <n>]      # delve each area to its stop rule (or one: skulkr scour delve <area>)
     skulkr scour delve run <area>…             # delve these areas: they go above the delve queue's cut, and a drain starts
+    skulkr scour delve new --lanes 4           # delve every area with no ledger yet, four at a time
     skulkr scour ls                            # every ledger: estimates, cost, defects, stop reason
     skulkr scour fix add <area>…               # queue stopped areas for fixing
     skulkr scour fix run <area>…               # run these areas: they go above the fix queue's cut, and a drain starts
@@ -693,6 +694,7 @@ the spellings before 2026-12-14 (`scour cut`, `scour queue …`, `scour split cu
 | `delve` | Delves one area until its stop rule holds; `delve` may be left out |
 | `run` | Delves several areas within one budget ("Choosing the next pass") |
 | `delve run [areas…]`, `fix run`, `split run` | Sets the areas above that queue's cut, the ones its drain takes, and starts the drain if none is live; no areas puts the cut back at the top. `delve run --sources` sets the sources they review with (docs/scour.md "Queues") |
+| `delve new` | Puts every area with no ledger yet above the delve queue's cut, after those there, and starts the drain if none is live; `--lanes N` sets the delve lanes first, `--sources` the sources those it adds review with, and `--dry` only lists them (docs/scour.md "Delve queue cut") |
 | `delve ls`, `fix ls`, `split ls` | Prints that queue with its cut; `fix ls` lists live runs first |
 | `fix add`, `fix drop` | Adds areas to the fix queue, or takes them off it; the delve and split queues hold every area that qualifies, so they have neither |
 | `delve drain`, `fix drain`, `split drain` | The drain `run` starts: whenever fewer jobs than its lanes say are live, starts the next area above the cut as a detached process logging to `<state>/scour/<kind>-<area>.log`; ends once nothing above the cut waits and its jobs have ended. `fix drain --lanes N` sets the fix lanes first |
