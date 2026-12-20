@@ -682,6 +682,8 @@ registry"). `docs/scour.md` holds the fix stage's design and detail.
     skulkr scour lanes --fix-runs 2            # how many delves and fix runs the drains keep going, and whether they refill
     skulkr scour rule <area>                   # what awaits a ruling; then rule it:
     skulkr scour rule <area> D7 dismiss --why "…"
+    skulkr scour symptoms                      # queued defects not yet read for a cause above the one recorded
+    skulkr scour symptoms <area> D7 --read     # read, and not a symptom
     skulkr scour land --all                    # commit every ledger to main
 
 `skulkr scour --help` prints the whole command line. A queue's commands also read verb first (`scour run delve a`), and

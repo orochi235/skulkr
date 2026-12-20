@@ -1,6 +1,6 @@
 ---
 name: skulkr-rule
-description: Record a ruling on a skulkr scour defect — a fix run's `question` verdict or a design-sized defect set aside to ask — so the Scour page and the fix plan see it. Use whenever a session resolves, decides, files, or dismisses a scour question or design-sized defect, including when Mike talks one through and makes the call himself.
+description: Record a ruling on a skulkr scour defect — a fix run's `question` verdict or a design-sized defect set aside to ask — so the Scour page and the fix plan see it, and read the fix queue for defects that describe a symptom rather than its cause. Use on "ingest new questions", and whenever a session resolves, decides, files, or dismisses a scour question or design-sized defect, including when Mike talks one through and makes the call himself.
 ---
 
 # Rule on scour questions
@@ -25,6 +25,31 @@ means `node ~/src/skulkr/bin/skulkr.mjs`.
    sharing one ruling and reason go in one call. It appends to `.skulkr/scour/rulings.jsonl` and commits that file
    alone on the checkout's branch. Commit any TODO entry from step 2 yourself, by explicit path.
 4. **Check:** `skulkr scour rule <area>` no longer lists them.
+5. **Read the queue for symptoms**, below, whenever bare `skulkr scour rule` ends with a count of queued defects not read.
+
+## Read the queue for symptoms
+
+A reviewer records one defect at a time, with the cause it saw from there. Fixed as written, several defects that one
+wrong design makes get a patch each, and the next delve finds the next case. This step finds the shared cause before a
+fixer starts.
+
+1. `skulkr scour symptoms` lists every queued defect nobody has read for this, with its recorded cause and the fixed
+   defects it recurs from. Read an area's whole list, then across areas, before judging any one.
+2. Look for:
+   - several defects in one function or file that are each another input the same code gets wrong;
+   - code that works out for itself something another part already knows (a regex over source a compiler has parsed, a
+     fake that models the real thing, a preview computed apart from its commit, two writers of one format);
+   - the same defect in copies of one file, or at each caller of one function;
+   - a `recurs` line: the last fix covered one case.
+3. Open the code and confirm the cause. Name the one place that would answer for every case, and check with `git log`
+   on the file that nobody tried and rejected it. A defect whose recorded cause is where the wrong value first arises
+   is not a symptom: most are not.
+4. For the symptoms, record one `fix` ruling per cause and area, naming the area's ids together, with a `--why` that
+   says what to change instead of patching each: the fixer is handed it as its direction. Where the cause is too big for
+   a fix run, or spans areas, rule them `filed` with one to-do for the cause. A change to public API or to what users
+   see goes to Mike first, with the ids left unread.
+5. Mark the rest: `skulkr scour symptoms <area> <ids…> --read`, or with no ids, everything still unread in the area.
+   Mark only what you read.
 
 A `fix` ruling only puts the defect back in the plan; queueing a fix run (`skulkr scour fix add <area>`) is a
 separate step, taken only when asked. Leave pushing to whoever owns the project's `main`.

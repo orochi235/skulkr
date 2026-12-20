@@ -60,7 +60,7 @@ export const tagFixRunFor = (cfg, first, rest, args) => {
 };
 
 /** The subcommands that start no job, so refuse `--experiment`; any other first word is a job's, or an area's delve. */
-const NOT_JOBS = ['next', 'cut', 'split', 'carry', 'areas', 'fold', 'ingest', 'import', 'batches', 'arms', 'queue', 'lanes', 'gates', 'bump', 'halt', 'flag', 'rule', 'land', 'ls', 'report', 'scan', 'rm', 'name', 'rename', 'prune', 'experiment'];
+const NOT_JOBS = ['next', 'cut', 'split', 'carry', 'areas', 'fold', 'ingest', 'import', 'batches', 'arms', 'queue', 'lanes', 'gates', 'bump', 'halt', 'flag', 'rule', 'symptoms', 'land', 'ls', 'report', 'scan', 'rm', 'name', 'rename', 'prune', 'experiment'];
 
 /** Refuses `--experiment` on a subcommand that starts no job, rather than ignoring it. */
 export const requireExperimentJob = (first, experiment) => {

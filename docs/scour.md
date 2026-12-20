@@ -745,6 +745,17 @@ Each ruling is a line in the project's `.skulkr/scour/rulings.jsonl` (area, the 
 ruling, `why`, `in`, date), committed alone on the branch the project's checkout has out. The last line on a defect
 stands, and a fix run started after it outranks it. The registry reads them too ("Close" above).
 
+### Symptoms
+
+A defect's `cause` is what one reviewer saw from one defect, so defects that share a wrong design arrive as separate
+local causes, and a fixer patches each. Of the 354 queued in weasel on 2026-12-20, read by hand, about a quarter
+were of that kind. So whoever rules on questions also reads the fix queue for them (Mike, 2026-12-20; the `skulkr-rule` skill says
+how). `skulkr scour symptoms [<area>]` (`src/scourSymptoms.mjs`) lists each open defect in a queued area that has no
+ruling and no read mark, with its recorded cause and what it recurs from; bare `skulkr scour rule` ends with their count.
+A symptom takes a `fix` ruling whose `why` names the cause, which the fixer is handed as its direction; `--read` marks the
+rest, in `<state>/scour/symptoms-read.json`, by area and ledger commit, so a new ledger is read again. Nothing holds an unread
+defect back from a fix run.
+
 ## Per-pass capacity
 
 A reviewer pass finds about 3 defects whatever the area's size: 2.3 under 1k lines, 3.2 at 4k+, so findings per
