@@ -123,6 +123,9 @@ describe('scourAreasAt under the rename table', () => {
     git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'names');
     expect(scourAreasAt(cfg, root).map((a: any) => a.id)).toEqual(['lib', 'src']);
     expect(renameClashesIn({ src: 'lib', x_1: 'y' }, [{ id: 'lib' }, { id: 'src' }, { id: 'x_1', parent: 'x' }])).toEqual([['src', 'lib']]);
+    // A name differing from another area's computed id only in case clashes too: their ledgers would share a directory.
+    expect(renameClashesIn({ x_2: 'x.transport' }, [{ id: 'x.Transport' }, { id: 'x_2', parent: 'x' }])).toEqual([['x_2', 'x.transport']]);
+    expect(renameClashesIn({ src: 'Src' }, [{ id: 'src' }])).toEqual([]);
   });
 });
 

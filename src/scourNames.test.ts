@@ -21,6 +21,8 @@ describe('requireNameable', () => {
     expect(() => requireNameable('src', 'src-b1', taken)).toThrow(/derives/);
     expect(() => requireNameable('src', 'rename', taken)).toThrow(/command's word/);
     expect(() => requireNameable('src', 'lib', taken)).toThrow(/is an area's id/);
+    expect(() => requireNameable('src', 'LIB', taken)).toThrow(/only in case/);
+    expect(() => requireNameable('src', 'Src', taken)).not.toThrow();
     expect(() => requireNameable('src', 'src.outline', taken)).not.toThrow();
   });
 });

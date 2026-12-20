@@ -127,7 +127,7 @@ export const renameCommand = (cfg, root, words, { apply = false }, say) => {
   const clashing = new Set(clashes.map(([slot]) => slot));
   const plan = renamePlanIn(cfg, root, formerIdsAt(cfg, root, Object.fromEntries(Object.entries(table).filter(([slot]) => !clashing.has(slot))), formerNames));
   for (const [slot, name] of Object.entries(defaults)) say(`freeze  ${slot} → ${name} (a default name)`);
-  for (const [slot, name] of clashes) say(`clash   ${slot} → ${name}: ${name} is another area's computed id now; \`skulkr scour name ${slot} <another name>\` or \`--clear\` it`);
+  for (const [slot, name] of clashes) say(`clash   ${slot} → ${name}: ${name} is another area's computed id now, or one differing only in case; \`skulkr scour name ${slot} <another name>\` or \`--clear\` it`);
   for (const { from, to } of plan.moves) say(`move    ${from} → ${to}`);
   for (const { from, to } of plan.landed) say(`land    ${from} → ${to}`);
   for (const { path } of plan.rewrites) say(`rewrite ${path}`);

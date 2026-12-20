@@ -50,11 +50,15 @@ const usableRenamesIn = (renames, computed) => {
   return Object.fromEntries(Object.entries(renames).filter(([slot]) => !clashes.has(slot)));
 };
 
-/** Each `[slot, name]` of `renames` whose name is the computed id of an area among `computed` (`{ id, parent }`) that is
- *  not renamed itself: a partition that came to make the name after it was set. */
+/** Each `[slot, name]` of `renames` whose name is, ignoring case, the computed id of another area among `computed`
+ *  (`{ id, parent }`) that is not renamed itself: a partition that came to make the name after it was set. Case counts
+ *  since a ledger's directory is named by its id, and on a case-insensitive disk `ui.components.transport` and
+ *  `ui.components.Transport` shared one (weasel, 2026-12-19). */
 export const renameClashesIn = (renames, computed) => {
-  const ids = new Set(computed.flatMap((a) => [a.id, ...(a.parent ? [a.parent] : [])]));
-  return Object.entries(renames).filter(([slot, name]) => name !== slot && ids.has(name) && !Object.hasOwn(renames, name));
+  const ids = [...new Set(computed.flatMap((a) => [a.id, ...(a.parent ? [a.parent] : [])]))];
+  const fold = (id) => id.toLowerCase();
+  return Object.entries(renames).filter(([slot, name]) => name !== slot
+    && ids.some((id) => id !== slot && fold(id) === fold(name) && !Object.hasOwn(renames, id)));
 };
 
 /** `computed` (scour's areas by computed id) under `renames`, sorted by id. */

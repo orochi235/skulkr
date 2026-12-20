@@ -29,6 +29,9 @@ export const requireNameable = (id, name, taken) => {
   if (/_\d+$|-b\d+$|\.[0-9a-f]{10}$/.test(name)) throw new Error(`${name} ends as an id scour derives does, so it cannot name an area`);
   if (RESERVED.has(name) || /^D\d+$/.test(name)) throw new Error(`${name} is a scour command's word, so it cannot name an area`);
   if (name !== id && taken.has(name)) throw new Error(`${name} is an area's id, or was one, so it cannot name ${id}`);
+  // A ledger's directory is named by its id, so on a case-insensitive disk ids differing only in case share one.
+  const twin = [...taken].find((t) => t !== id && t !== name && t.toLowerCase() === name.toLowerCase());
+  if (twin) throw new Error(`${name} differs from ${twin}, an area's id or a former one, only in case, so it cannot name ${id}: their ledgers would share a directory`);
 };
 
 const NAME_USAGE = 'usage: skulkr scour name [<area> <name> | <area> --clear | --file <path>]';
