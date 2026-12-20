@@ -121,3 +121,33 @@ export const groupSharesOf = (total, verdicts) => {
   const all = by.reduce((n, k) => n + k, 0);
   return by.map((k) => (all ? (total * k) / all : 0));
 };
+
+/**
+ * What the running fixer of area `area`'s batch `key` (`b2`) has spent so far, in dollars: its `claude -p` session's
+ * transcript under `configDir`'s projects, the one begun since the job `since` (ISO) that reads the batch's input
+ * directory, `.skulkr/in/<area>~<key>/`, priced by `prices`. Null where no such transcript is found or a model has no
+ * price: a batch's cost is otherwise known only once it ends (Mike, 2026-12-19: "spend doesn't show up on active fix
+ * widgets").
+ */
+export const runningFixerCostOf = ({ configDir, prices, area, key, since }) => {
+  const projects = configDir ? join(configDir, 'projects') : undefined;
+  const from = Date.parse(since);
+  if (!projects || !prices || !existsSync(projects) || Number.isNaN(from)) return null;
+  const marker = `.skulkr/in/${area}~${key}/`;
+  for (const p of readdirSync(projects, { withFileTypes: true })) {
+    if (!p.isDirectory()) continue;
+    const dir = join(projects, p.name);
+    if ((mtimeOf(dir) ?? -Infinity) < from) continue;
+    for (const f of readdirSync(dir)) {
+      if (!f.endsWith('.jsonl')) continue;
+      const path = join(dir, f);
+      if ((mtimeOf(path) ?? -Infinity) < from || !readFileSync(path, 'utf8').includes(marker)) continue;
+      try {
+        return transcriptCostOf(path, prices).costUsd;
+      } catch {
+        return null;
+      }
+    }
+  }
+  return null;
+};

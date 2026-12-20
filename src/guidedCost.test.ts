@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { guidedCostOf } from './guidedCost.mjs';
+import { guidedCostOf, runningFixerCostOf } from './guidedCost.mjs';
 import { scratch } from './scourTestKit.ts';
 
 const PRICES = { 'claude-opus-5-5': { input: 4, cacheRead: 0.2, output: 20 } };
@@ -32,5 +32,27 @@ describe('guidedCostOf', () => {
     transcript(config, 'mine', now, 'w-scour-guide7', 1_000_000);
     transcript(config, 'other', now, 'w-scour-guide8', 2_000_000);
     expect(cost()).toBeCloseTo(20);
+  });
+});
+
+describe('runningFixerCostOf', () => {
+  it("prices the session that reads the batch's input directory, begun since the job, and is null with none", () => {
+    const config = join(scratch(), 'config');
+    const session = (name: string, area: string, output: number) => {
+      const dir = join(config, 'projects', '-trees-t1');
+      mkdirSync(dir, { recursive: true });
+      const lines = [
+        { type: 'user', message: { role: 'user', content: `cat .skulkr/in/${area}~b1/scour.md` } },
+        { type: 'assistant', message: { id: `m-${name}`, model: 'claude-opus-5-5', content: [], usage: { output_tokens: output } } },
+      ];
+      writeFileSync(join(dir, `${name}.jsonl`), `${lines.map((l) => JSON.stringify(l)).join('\n')}\n`);
+    };
+    const since = new Date(Date.now() - 60_000).toISOString();
+    const ask = (area: string) => runningFixerCostOf({ configDir: config, prices: PRICES, area, key: 'b1', since });
+    expect(ask('a')).toBeNull();
+    session('other', 'b', 1_000_000);
+    session('mine', 'a', 50_000);
+    expect(ask('a')).toBeCloseTo(1, 10);
+    expect(runningFixerCostOf({ configDir: config, prices: PRICES, area: 'a', key: 'b1', since: new Date(Date.now() + 60_000).toISOString() })).toBeNull();
   });
 });

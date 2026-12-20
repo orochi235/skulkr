@@ -14,7 +14,7 @@ import { parseFindings } from './findings.mjs';
 import { lineTextOf, loggedFindings } from './progress.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
 import { fixLogTextIn, guidedCommittedAtIn } from './scourGuideLog.mjs';
-import { openBatchCostOf } from './guidedCost.mjs';
+import { openBatchCostOf, runningFixerCostOf } from './guidedCost.mjs';
 import { areaOf, areasOfRecord, runNumbered } from './fixRun.mjs';
 import { fixRunsIn } from './scourFixStatus.mjs';
 
@@ -150,6 +150,15 @@ const spentOf = (record, id, guided, open) => {
   return known.reduce((sum, b) => sum + b.costUsd, open ?? 0);
 };
 
+/** What the Claude fixers of area `id`'s batches still out (`jobs`, `fixJobsIn`'s) have spent so far, from their
+ *  transcripts under the lease's account (`runningFixerCostOf`); null where none is found, or the fixers run on Codex. */
+const runningCostOf = (cfg, lease, id, jobs) => {
+  if (lease.agent && lease.agent !== 'claude') return null;
+  const costs = jobs.filter((j) => /^b\d+$/.test(j.key) && j.started).map((j) => runningFixerCostOf({ configDir: lease.configDir ?? cfg.claude?.configDir, prices: cfg.claude?.prices, area: id, key: j.key, since: j.started }));
+  const known = costs.filter((c) => c != null);
+  return known.length ? known.reduce((s, c) => s + c, 0) : null;
+};
+
 const LIMITED = /^(\S+) (\S+) .*: stopped by the usage limit; running it again after (\d{4}-[\d:.T-]+Z)/;
 
 /**
@@ -249,8 +258,8 @@ export const liveScourOf = (cfg, id, n = 8) => {
     run: runOfLease(cfg, lease, record),
     // Where the area's record and jobs live: an old group's member keeps its own run directory.
     runDir: lease.jobs ? join(scourStateDirOf(cfg), lease.jobs) : null,
-    // A fix run's spend on the batches back so far (a batch's cost is known once it ends); null for a delve.
-    spentUsd: lease.jobs ? spentOf(record, id, Boolean(lease.guided), lease.guided ? openBatchCostOf(cfg, join(scourStateDirOf(cfg), lease.jobs), id, record) : null) : null,
+    // A fix run's spend: its batches back so far, and what the fixer of a batch still out has spent; null for a delve.
+    spentUsd: lease.jobs ? spentOf(record, id, Boolean(lease.guided), lease.guided ? openBatchCostOf(cfg, join(scourStateDirOf(cfg), lease.jobs), id, record) : runningCostOf(cfg, lease, id, jobs)) : null,
     jobs: jobs.map((j) => ({ ...j, ...limitOf(j) })),
     log: logged ? lastLines(log, n) : [],
   };
