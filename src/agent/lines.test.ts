@@ -5,8 +5,8 @@ import { agentFor } from './index.mjs';
 
 // The job lines each harness ran before stages had slots of their own (2026-12-20): a config that names no `agents`
 // must keep producing them exactly. Each key is a job; its value, the stage its shell now passes (before slots, a
-// repair's shell passed `fix`).
-const JOBS = { review: 'review', match: 'match', fix: 'fix', repair: 'fix' };
+// repair's shell passed `fix`, so the `repair` lines are those of `fix`).
+const JOBS = { review: 'review', match: 'match', fix: 'fix', repair: 'repair' };
 const linesOf = (cfg: ReturnType<typeof resolveConfig>) => Object.fromEntries(Object.entries(JOBS).flatMap(([job, stage]) =>
   [false, true].map((progress) => [`${job}${progress ? ' progress' : ''}`, agentFor(cfg, stage).line(cfg, stage, { promptFile: 'p.md', budgetUsd: 5, progress: progress ? '--x' : '', stdin: false })])));
 

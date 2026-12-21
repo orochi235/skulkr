@@ -44,6 +44,16 @@ describe('the codex agent', () => {
     expect(() => requireAgents(resolveConfig({ agent: { review: 'codex' }, codex: { models: { review: 'gpt-y' } } }))).toThrow("codex.prices['gpt-y']");
   });
 
+  it("runs a stage on its chain's model, with its kind's sandbox, and refuses a scan", () => {
+    const cfg = resolveConfig({ agents: { fix: 'codex' }, codex: { models: { fix: 'gpt-x' }, prices: { 'gpt-x': { input: 2, cachedInput: 0.5, output: 10 } } } });
+    expect(codex.problemFor(cfg, 'repair')).toBe('');
+    const conflict = codex.line(cfg, 'conflict', { promptFile: 'p.md' });
+    expect(conflict).toContain("--model 'gpt-x'");
+    expect(conflict).toContain('--add-dir');
+    expect(codex.line(cfg, 'scanVerify', { promptFile: 'p.md' })).not.toContain('--add-dir');
+    expect(codex.problemFor(cfg, 'scan')).toBe('codex runs no scan jobs');
+  });
+
   it("gives a codex reviewer the shipped codex brief, and every other role the config's", () => {
     const cfg = resolveConfig(priced);
     expect(briefPathFor(cfg, 'reviewer')).toMatch(/briefs\/codex\/reviewer\.md$/);

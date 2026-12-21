@@ -8,6 +8,7 @@ import { JOB_IN, JOB_OUT } from '../config.mjs';
 import { q } from '../text.mjs';
 import { weightedTokens } from '../usage.mjs';
 import { clock24Of, unreadResetFor, wallClockAfter } from './limits.mjs';
+import { kindOf, settingOf, stageOf } from './stages.mjs';
 
 const RESULT = 'claude.json';
 /** The progress filter, copied into each frozen tree's `.skulkr/in` so a node runs the one this run ships. */
@@ -16,15 +17,19 @@ const PROGRESS_IN = `${JOB_IN}/progress.mjs`;
 const model = (name) => (name ? ['--model', name] : []);
 const effort = (level) => (level ? ['--effort', level] : []);
 
-/** The flags that set what each role may do; `denied`, refused to every role, joins each role's own refusals. */
-const roleFlags = (c, role) => {
+/** The flags that set what `stage` may do, by its kind, and its model and effort, by its chain; `denied`, refused to
+ *  every stage, joins each kind's own refusals. */
+const stageFlags = (c, stage) => {
   const deny = (own) => {
     const all = [...own, ...(c.denied ?? [])];
     return all.length ? ['--disallowedTools', q(all.join(','))] : [];
   };
-  if (role === 'review') return ['--allowedTools', q(c.reviewTools.join(',')), ...deny(c.reviewDenied), ...model(c.models.review), ...effort(c.effort?.review)];
-  if (role === 'match') return [...deny(['Bash', 'Edit', 'Write', 'Task', 'Agent']), ...model(c.models.match), ...effort(c.effort?.match)];
-  return ['--dangerously-skip-permissions', ...deny(c.fixDenied ?? []), ...model(c.models.fix), ...effort(c.effort?.fix)];
+  const tuned = [...model(settingOf(c.models, stage)), ...effort(settingOf(c.effort, stage))];
+  const kind = kindOf(stage);
+  if (kind === 'review') return ['--allowedTools', q(c.reviewTools.join(',')), ...deny(c.reviewDenied), ...tuned];
+  if (kind === 'answer') return [...deny(['Bash', 'Edit', 'Write', 'Task', 'Agent']), ...tuned];
+  if (kind === 'edit') return ['--dangerously-skip-permissions', ...deny(c.fixDenied ?? []), ...tuned];
+  throw new Error(`claude runs no ${stage} jobs`);
 };
 
 /**
@@ -34,17 +39,19 @@ const roleFlags = (c, role) => {
  */
 const line = (cfg, role, { promptFile, budgetUsd, progress, stdin = false }) => {
   const c = cfg.claude;
+  const stage = stageOf(role);
+  const ttl = settingOf(c.cacheTtl, stage);
   return [
     ...(c.configDir ? [`CLAUDE_CONFIG_DIR=${c.configDir}`] : []),
-    ...(c.cacheTtl?.[role] ? [`CLAUDE_CODE_PROMPT_CACHE_TTL=${c.cacheTtl[role]}`] : []),
+    ...(ttl ? [`CLAUDE_CODE_PROMPT_CACHE_TTL=${ttl}`] : []),
     // A reviewer's write rule is relative to the working directory, which a `cd` would otherwise move.
-    ...(role === 'review' ? ['CLAUDE_BASH_MAINTAIN_PROJECT_WORKING_DIR=1'] : []),
+    ...(kindOf(stage) === 'review' ? ['CLAUDE_BASH_MAINTAIN_PROJECT_WORKING_DIR=1'] : []),
     `perl -e 'alarm shift; exec @ARGV' ${c.timeoutMin * 60}`,
     // A prompt too large for one argument (a trial's preloaded files) goes in on stdin.
     ...(stdin ? ['claude -p', `< ${q(promptFile)}`] : ['claude -p "$(cat', `${q(promptFile)})"`]),
     `--output-format ${progress ? 'stream-json --verbose' : 'json'} --strict-mcp-config`,
     ...(c.settingSources ? [`--setting-sources ${c.settingSources}`] : []),
-    `--max-budget-usd ${budgetUsd}`, ...roleFlags(c, role),
+    `--max-budget-usd ${budgetUsd}`, ...stageFlags(c, stage),
     progress
       ? `2> ${JOB_OUT}/claude.err | node ${PROGRESS_IN} ${progress} ${JOB_OUT}/${RESULT}; echo "\${PIPESTATUS[0]}" > ${JOB_OUT}/exit`
       : `> ${JOB_OUT}/${RESULT} 2> ${JOB_OUT}/claude.err; echo $? > ${JOB_OUT}/exit`,

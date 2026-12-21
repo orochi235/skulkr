@@ -20,6 +20,16 @@ describe('claude.line', () => {
     expect(lineFor(resolveConfig({ local: { fleetOnly: ['npm run checks:gate'] } }), 'fix')).not.toContain('--disallowedTools');
   });
 
+  it("sets flags by a stage's kind and its model by the stage's own slot", () => {
+    const cfg = resolveConfig({ agents: { conflict: 'claude' }, claude: { models: { conflict: 'opus' } } });
+    expect(lineFor(cfg, 'conflict')).toContain("--model opus");
+    expect(lineFor(cfg, 'conflict')).toContain('--dangerously-skip-permissions');
+    expect(lineFor(cfg, 'fix')).not.toContain('--model opus');
+    expect(lineFor(cfg, 'scanVerify')).toContain('--allowedTools');
+    expect(lineFor(cfg, 'scanVerify')).toContain('CLAUDE_BASH_MAINTAIN_PROJECT_WORKING_DIR=1');
+    expect(lineFor(cfg, 'causes')).toContain("--disallowedTools 'Bash,Edit,Write,Task,Agent'");
+  });
+
   it('refuses a fixer nothing when nothing is denied', () => {
     expect(lineFor(resolveConfig({}), 'fix')).not.toContain('--disallowedTools');
   });
