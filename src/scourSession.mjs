@@ -155,7 +155,7 @@ const reviewTask = (cfg, root, ledger, say) => {
     ...projectVars(cfg, 'reviewer'), round: 'saturation', area: id, commit: reviewCommitOf(ledger), out: 'your final reply',
     files: reviewFileList(tree, ledger.files, recentlyChanged(tree, ledger.files)),
   };
-  const body = `${fill(brief(sourceConfigOf(cfg, SOURCE), 'reviewer'), vars)}\n\n${readIf(cfg.briefPath('scourFixPlan'))}${notedSectionOf(ledger)}`;
+  const body = `${fill(brief(sourceConfigOf(cfg, SOURCE), 'reviewer'), vars)}\n\n${readIf(cfg.briefPath('scourTriage'))}${notedSectionOf(ledger)}`;
   const instructions = [
     `- **The brief says the tree's \`CLAUDE.md\` is already in your context; it is not.** Read \`${tree}/CLAUDE.md\` in your first turn too.`,
     preloadLine(dir, tree, ledger.files),

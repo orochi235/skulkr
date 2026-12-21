@@ -114,7 +114,7 @@ export const runReview = async (ctx, area, key, source, notes = '') => {
   const agent = agentFor(cfg, 'delve');
   const preloading = Boolean(cfg.review?.preload && agent.stdin);
   const prompt = `saturate-review-${source}.md`;
-  writeFileSync(join(inDir, prompt), `${fill(brief(cfg, 'reviewer'), vars)}\n\n${readFileSync(cfg.briefPath('scourFixPlan'), 'utf8')}${notes}${preloading ? `\n\n${preloadedFiles(ctx.frozen, area.files)}` : ''}`);
+  writeFileSync(join(inDir, prompt), `${fill(brief(cfg, 'reviewer'), vars)}\n\n${readFileSync(cfg.briefPath('scourTriage'), 'utf8')}${notes}${preloading ? `\n\n${preloadedFiles(ctx.frozen, area.files)}` : ''}`);
   writeFileSync(join(inDir, 'files.txt'), `${area.files.join('\n')}\n`);
   const to = join(occasionJobsOf(cfg, area.id, key), 'review');
   const run = await dispatch({ ...ctx, cfg }, area, `review-${source}`, {
