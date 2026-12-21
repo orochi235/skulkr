@@ -46,13 +46,13 @@
   --wzl-select-font-size: var(--wzl-font-size-md);
 }
 
-/* Rows read from their top line, however many lines a claim or path wraps to. */
-.scroll table td { vertical-align: top; }
+/* Rows read from their first line, however many lines a claim or path wraps to, every cell's text on one baseline
+   whatever its size or face (Mike, 2026-12-21). Specific enough to beat DataGrid's own `middle`, which `.scroll table td`
+   never did. */
+.scroll table tbody > tr > td { vertical-align: baseline; }
 
-.id {
-  font-family: var(--wzl-font-mono);
-  white-space: nowrap;
-}
+/* In the table's own face, as every other column but Where (Mike, 2026-12-21). */
+.id { white-space: nowrap; }
 
 /* The cycle a set-aside ledger's defect was found in, before its id: muted, so the id still leads. */
 .cycleTag { color: var(--wzl-fg-muted); font-size: 0.85em; }
