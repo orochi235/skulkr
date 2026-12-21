@@ -27,7 +27,8 @@ directories. What to build: `skills/skulkr-onboard/SKILL.md` looks for the patte
 in one area rather than splitting them; and it offers to move the file into its folder (as its `index.ts`, or a name
 of its own, with importers updated), as a commit in the onboarded repo. Ask Mike before moving files in blits itself, since
 that is a code change in another repository. Whether skulkr's partition should also join such a pair when it cuts areas
-is open: check `src/partition*.mjs` for how it groups.
+is open: check `src/partition*.mjs` for how it groups. The rule itself is now in Mike's `~/.claude/CLAUDE.md` "Coding
+rules" (2026-12-21): a module and a folder of the same name never sit side by side.
 
 Just finished (2026-12-21, on `main`, the whole suite passing on the fleet): pooled fix runs (`8675a16`, docs/scour.md
 "Pooled fix runs"), and one verify for a fix run of several batches (`b9ee5a8`, "One verify a run").
