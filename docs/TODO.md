@@ -12,6 +12,9 @@ Open work on skulkr. Each entry says when it closes.
   is not on the page, where the Stages table planned a "needs you" list (the resolve-questions modal above may be that
   place); triage may not rule `filed`, since filing writes the project's to-do list; and nothing starts its drain on its
   own, so the pipeline still waits on a person between delve and fix (Mike: "let's not worry about that just yet").
+  Smaller: a failed reply leaves no History line (its cost is on `usage.jsonl`); `triage-ask.json` and
+  `symptoms-read.json` are written with no lock, so two triage lanes ending together can lose a mark; a running job has
+  no live card or progress, only `held · triage` on its row; the served `untriaged` and `triageAsk` are not drawn.
   Closes when each is built or Mike drops it.
 - [ ] (P1) Compile the patterns that show up in the defects found, and use them to tailor what reviewers look for, at the
   start of a project's pipeline or during it (Mike, 2026-12-18: "we want to start compiling a list of patterns that show
