@@ -114,7 +114,8 @@ export const ruleDefects = (cfg, root, ledger, ids, ruling, { why, where }, say)
  * alone, once, with `message`; every group is checked before anything is written. A commit that meets another git's
  * lock is tried again after each of `lockRetryMs` (`gitIn`'s); one that still fails takes the lines back out of the
  * file before it throws, so no ruling stands uncommitted. Answers the rulings.
- */
+ * @param {any} cfg @param {string} root @param {any} ledger @param {{ ids: string[], ruling: string, why: string, in?: string }[]} groups
+ *  @param {(line: string) => void} say @param {string} [message] @param {{ lockRetryMs?: number[] }} [opts] */
 export const ruleGroups = (cfg, root, ledger, groups, say, message = `rule on scour ${ledger.area} ${groups.flatMap((g) => g.ids).join(' ')}`, { lockRetryMs = undefined } = {}) => {
   const known = new Set(ledger.defects.map((d) => d.id));
   for (const { ids, ruling, why, in: where } of groups) {

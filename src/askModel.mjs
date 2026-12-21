@@ -37,7 +37,10 @@ const runStageSync = (cfg, stage, prompt, { cwd, budgetUsd = 1 }) => {
 };
 
 /** Runs `stage`'s agent as `runStageSync` does, in a process group of its own handed to `onChild` (a `{ kill() }` that
- *  ends the whole group), so a stop signal can end the model with the job; resolves once it exits. */
+ *  ends the whole group), so a stop signal can end the model with the job; resolves once it exits.
+ *  @param {any} cfg @param {string} stage @param {string} prompt
+ *  @param {{ cwd: string, budgetUsd?: number, onChild?: (child: { kill: () => void }) => void }} opts
+ *  @returns {Promise<{ reply: string, record: any, costUsd: number }> | { reply: string, record: any, costUsd: number }} */
 export const runStage = (cfg, stage, prompt, { cwd, budgetUsd = 1, onChild = () => {} }) => {
   const { shell, resultOf } = stageShellIn(cfg, stage, prompt, { cwd, budgetUsd });
   return new Promise((resolve, reject) => {

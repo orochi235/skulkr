@@ -22,7 +22,7 @@ describe('parseTriageReply', () => {
     const got = parseTriageReply(reply({ rulings: [{ ids: ['D2', 'D3'], ruling: 'fix', why: 'one owner' }, { ids: ['D1'], ruling: 'fixed', why: 'done', in: 'abc123' }], ask: [], read: [] }), handed);
     expect(got.rulings).toHaveLength(2);
     expect(got.left).toEqual(['D4']);
-    expect(got.rulings[1].in).toBe('abc123'.padEnd(40, '0'));
+    expect((got.rulings[1] as { in?: string }).in).toBe('abc123'.padEnd(40, '0'));
   });
 
   it('finds the JSON past braces in the prose around it', () => {
