@@ -5,6 +5,10 @@ description: Record a ruling on a skulkr scour defect — a fix run's `question`
 
 # Rule on scour questions
 
+The triage stage does this skill's work unattended, one model job per area (`skulkr scour triage ls`, `skulkr scour
+triage run <area>…`; docs/scour.md "Triage"). This skill is the by-hand path: a session's or Mike's own call, and what
+triage put on its ask list.
+
 A ruling exists only once `skulkr scour rule` records it. A TODO entry, a commit message or a chat answer alone leaves
 the defect showing `question` or design-sized on the Scour page, and leaves its count in the fix queue.
 

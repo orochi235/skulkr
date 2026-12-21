@@ -29,7 +29,7 @@ Each stage reads only what the stage before it wrote, so any stage can be rerun 
 
 ```
 pick → [delve → fold → judge]* → land → triage → plan → fix (→ verify → batch → merge) → close
-                                                          ↘ ask
+                                          ↘ ask (a person)
                                    compare (any time after land)
 ```
 
@@ -298,7 +298,7 @@ holds it, so a session can hand its guided run to another (2026-12-07).
 | **land** | a stopped ledger | `.skulkr/scour/<area>/<commit>/` and the registry lines it adds, committed to `main` | Saves results from recent scans to the database | | Automatic | `scour land`, run by hand; a fix run's landing also lands its area's ledger (2026-11-29) |
 | **plan** | the registry's open saturation defects | a fix plan: groups similar defects and decides how/whether to assign them to fixers | Selects, batches, and prepares defects for fixing | The fix queue on the Scour page: what the next fix run takes, in what batches, with a way to hold a defect back | Implicit | yes: `scour fix` plans each run's batches (`src/scourFixPlan.mjs`, 2026-11-26), and the fix queue orders areas ("Fix queue") |
 | **fix** | a fix plan | fixer commits, landed by the verify, batch, gate and merge that rounds also use | Writes, commits, and tests fixes. The kernel of the use case | | Implicit | yes: `skulkr scour fix` (2026-11-26) and `scour fix drain`; `--fix-only` rounds still take no scour defects |
-| **ask** | `question` verdicts and declined defects | an agent's ruling on each: fix it (back to triage) or not a defect (to close); what needs a person leaves the pipeline, logged | Happens automatically; deferred questions are logged and diverted from the pipeline for now | Updates: progress bar and frequent log events/status updates; a "needs you" list on the Scour page of what left the pipeline | Implicit | by hand only: `skulkr scour rule` records a person's or a session's ruling ("Rulings"); no agent rules yet, and rounds leave theirs in `fix.md` |
+| **triage** | an area's `question` verdicts, its design-sized defects the plan set aside, and its queued defects unread for a shared cause | rulings (`fix` with a direction, `dismiss`, `fixed`), read marks, and an ask list of what is a person's call | One model job per area opens the code and rules, unattended | The Triage tab of the queue pane, and each job in History | Explicit: its drain is started like the others | yes (2026-12-20): `scour triage run|ls|drain` and `scour triage <area>` ("Triage"); `skulkr scour rule` still records a person's ruling |
 | **close** | the landed fix | each defect's registry status, against its ledger id | Database changes and state updates visible on site | | Implicit | yes: the landing's record commit rewrites the registry from the committed fix records and rulings (`src/registryFixes.mjs`, 2026-11-28) |
 | **compare** | landed ledgers and the rounds' estimates | how far each round's Chapman estimate, and each calibration factor, was from the saturated total for the same area | Update analytics in database | Charts and readouts in the app | Passive: always on the page, nothing to act on | no |
 
@@ -625,14 +625,14 @@ does (`useQueueCut.ts` holds both lists' cut and drag).
 
 ### Queues
 
-Fix, Delve and Split are one kind of queue (Mike, 2026-12-01: "genericize queue to apply to any action"). Each keeps
+Fix, Delve, Split and Triage are one kind of queue (Mike, 2026-12-01: "genericize queue to apply to any action"). Each keeps
 its cut in `<state>/scour/<kind>-run.json` and its live drain's pid in `<kind>-drain.json`, and every drain runs one
 loop, `drainCut` in `src/scourCut.mjs`. A queue supplies only what it takes next and how it starts one. On the page,
 every list draws through `QueueFrame.tsx`: its rows and the cut.
 
-Each queue answers the same commands, its kind first (Mike, 2026-12-14): `skulkr scour <delve|fix|split> run [areas…]`
+Each queue answers the same commands, its kind first (Mike, 2026-12-14): `skulkr scour <delve|fix|split|triage> run [areas…]`
 sets the areas above its cut and starts its drain, `run` with none clears the cut, `ls` prints it, and `drain` is the
-drain `run` starts. Only the fix queue has `add` and `drop`, since the delve and split queues hold every area that
+drain `run` starts. Only the fix queue has `add` and `drop`, since the delve, split and triage queues hold every area that
 qualifies. The verb may come first (`scour run delve a`), the one order slip the two words allow
 (`src/scourQueueWords.mjs`); a form from before (`scour cut`, `scour queue …`, `scour split cut`, `run --cut`, `fix
 --queue`, `split --queue`) still runs and prints its new spelling. `run`, `add`, `drop`, `ls`, and `drain` cannot
@@ -754,7 +754,34 @@ how). `skulkr scour symptoms [<area>]` (`src/scourSymptoms.mjs`) lists each open
 ruling and no read mark, with its recorded cause and what it recurs from; bare `skulkr scour rule` ends with their count.
 A symptom takes a `fix` ruling whose `why` names the cause, which the fixer is handed as its direction; `--read` marks the
 rest, in `<state>/scour/symptoms-read.json`, by area and ledger commit, so a new ledger is read again. Nothing holds an unread
-defect back from a fix run.
+defect back from a fix run. The triage stage ("Triage") does this unattended, and rules on questions in the same job.
+
+### Triage
+
+The triage stage rules on an area's questions and reads its unread queued defects for shared causes, as one model job per
+area, in place of a session running the `skulkr-rule` skill (Mike, 2026-12-20: "just make it a separate new stage in the
+pipeline … tie it to specific models/prompts just like the other steps"; "let's merge this step with the
+question-answering step and call it triage"; spec `docs/superpowers/specs/2026-12-20-triage-stage-design.md`).
+
+- **What it takes** (`src/scourTriageWork.mjs`): what bare `scour rule <area>` lists (a fix run's `question`, a
+  design-sized defect the plan set aside), and the area's open defects with no ruling and no read mark, less those
+  settled for the queue: put on the ask list, or left out of a reply (`attempted`). Settled ids stay unruled and unread for
+  a person, kept in `<state>/scour/triage-ask.json` by area and ledger commit as read marks are; new defects a delve adds
+  queue the area again.
+- **The job**, `skulkr scour triage <area>` (`src/scourTriageStage.mjs`): holds the ledger (`does: 'triage'`), checks
+  `main`'s tip out in a scratch worktree, and runs `agents.triage` (kind `read`: Claude's reviewer tools without writes,
+  Codex's `read-only` sandbox; on `fix`'s harness and models until given its own) on `briefs/triage.md` within
+  `budget.triage` ($3). Its reply is one JSON object of `rulings`, `ask` and `read`; one id twice, an id it was not
+  handed, `filed` (filing is a person's), a `fixed` naming no commit the repository holds, or an awaiting id in `read`
+  records nothing. Otherwise its rulings go in one commit of `rulings.jsonl`, its reads are marked, its asks and the ids
+  it left out are settled, and the spot and fix queue updates a ruling makes follow. Its cost goes on
+  `<state>/scour/usage.jsonl` and a `kind: 'triage'` line on History.
+- **The queue** (`src/scourTriageQueue.mjs`): every area not off with something to triage, those on the fix queue first
+  in its order, then by priority. `scour triage run <areas…>` sets the cut and starts the drain, `ls` lists it, `drain
+  [--lanes N]` is the drain, as many jobs at once as `lanes`' `triage` (`saturate.triageLanes`, 1; `scour lanes --triage
+  N`). The Triage tab shows while an area waits or the drain runs; the fix queue's rows carry their `untriaged` count.
+- **Fix does not wait** for triage: an area triage reached first goes to its fixer with the rulings' directions, one it
+  has not is fixed as before. Nothing starts the drain on its own yet.
 
 ## Per-pass capacity
 

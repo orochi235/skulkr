@@ -656,6 +656,7 @@ along its chain: `claude.models.conflict`, unset, is `claude.models.repair`, the
 | `scanProve` | edit | scanProve, fix | `claude` |
 | `causes` | answer | causes, fold, ledgerMatch, match | as `fold` |
 | `categorize` | answer | categorize, match | as `match` |
+| `triage` | read | triage, fix | as `fix` |
 | `scan` | scan | — | `lmstudio`, the only harness it takes |
 
 "As X" is X's harness unless the stage names its own: `agents: { fix: 'codex', conflict: 'claude' }` runs fixers and
@@ -711,6 +712,8 @@ registry"). `docs/scour.md` holds the fix stage's design and detail.
     skulkr scour rule <area> D7 dismiss --why "…"
     skulkr scour symptoms                      # queued defects not yet read for a cause above the one recorded
     skulkr scour symptoms <area> D7 --read     # read, and not a symptom
+    skulkr scour triage ls                     # areas the triage stage would rule and read (docs/scour.md "Triage")
+    skulkr scour triage run <area>…            # triage them unattended, one model job per area
     skulkr scour land --all                    # commit every ledger to main
 
 `skulkr scour --help` prints the whole command line. A queue's commands also read verb first (`scour run delve a`), and

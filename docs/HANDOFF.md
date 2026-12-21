@@ -16,7 +16,7 @@ though each is decided and in the code: leave them.
 q78 (weasel, apps.theme-editor.src.editor D9) and q79 (diagram.effect.runner D14) were added 2026-12-19 and wait on Mike;
 the other 17 weasel defects waiting that day are ruled `fix`. Once he answers, record each with `skulkr scour rule`.
 
-## Triage stage and agent slots (2026-12-20): slots built and reviewed; Gemini waits on Mike; triage plan next
+## Agent slots (2026-12-20): slots and the triage stage built; Gemini waits on Mike
 
 Mike, 2026-12-20: "weasel-c7 has been adding a new step to the fix pipeline where we double-check findings and determine
 which are symptoms. i want to find a way to work this into the regular flow so it doesn't have to be explicitly run every
@@ -35,9 +35,11 @@ about that just yet" — so the fix drain does not wait on triage (spec, "Fix do
   (git-ignored). Whole suite green on the fleet but for `scourTrain.test.ts`'s timing test, which passes alone.
 - **Next: Task 4, Gemini.** Asked whether to fetch `@google/gemini-cli` with npx and sign it in to record one stream per
   kind on a throwaway prompt (never project code), Mike answered "ok" (2026-12-20). Fetch it, have Mike sign in
-  (`! npx -y @google/gemini-cli` in the prompt), record the fixtures, and build Task 4 from the plan; then the triage plan.
-- **Then:** write the triage plan (superpowers:writing-plans) from its spec; triage is a stage of kind `read`, which
-  `stages.mjs` and both harnesses must learn (Claude throws on it today).
+  (`! npx -y @google/gemini-cli` in the prompt), record the fixtures, and build Task 4 from the plan. Gemini's harness
+  must also take the `read` kind, which the triage stage uses (Claude: reviewer tools without writes; Codex:
+  `--sandbox read-only`).
+- Triage: built on `main` 2026-12-20 from docs/superpowers/plans/2026-12-20-triage-stage.md (docs/scour.md "Triage");
+  never run against a project yet. Its open ends are in docs/TODO.md.
 - Deferred minors (the ledger's `Final: minor` lines): `scour scan` rejects a bad `agents.scan` only after scanning;
   `agentFor`'s error names `agents.<stage>` even when the bad name came from `agent` or `saturate.matcher`.
 - The weasel-c7 session was not reachable on 2026-12-20, so nobody has checked this against its work.

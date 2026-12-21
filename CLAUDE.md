@@ -13,7 +13,7 @@ weasel cutover.
   writes it as `.skulkr/defects/`, `recordIndex.mjs` builds the SQLite index `skulkr q` reads.
 - `src/defectCauses.mjs` — `skulkr causes`, what keeps making a project's defects (README "Recurring causes"): its command in
   `causesCommand.mjs`, the read a landing starts in `causesDue.mjs`; `askModel.mjs` is the one question it and `categorize` ask.
-- `src/saturate.mjs` — `skulkr scour` (README "Scour"): the fix queue in `scourFixQueue.mjs`, what a finished job gives up in `scourRelease.mjs`, rulings in `scourRulings.mjs`, queued defects not yet read for a shared cause (`symptoms`) in `scourSymptoms.mjs`, dismissed defects found again in `scourNoted.mjs`, session mode's `next` in `scourSession.mjs` (a subagent's cost in
+- `src/saturate.mjs` — `skulkr scour` (README "Scour"): the fix queue in `scourFixQueue.mjs`, what a finished job gives up in `scourRelease.mjs`, rulings in `scourRulings.mjs`, queued defects not yet read for a shared cause (`symptoms`) in `scourSymptoms.mjs`, the triage stage in `scourTriageWork.mjs` (what an area holds for it), `scourTriageStage.mjs` (its job) and `scourTriageQueue.mjs` (its queue and drain), the fix plan's batches in `scourFixPlan.mjs`, dismissed defects found again in `scourNoted.mjs`, session mode's `next` in `scourSession.mjs` (a subagent's cost in
   `agentCost.mjs`), folding in `scourFold.mjs`, `run` in `scourRun.mjs`, prices in `scourPrice.mjs`, fleet mode's jobs in `saturateJobs.mjs`, `import` in
   `saturateImport.mjs`, `guide` in `scourGuide.mjs` (its branch read for the page in `scourGuideLog.mjs`, what opening and taking over share in `scourGuideRun.mjs`, `--take` in `scourTakeover.mjs`, groups of areas in `scourGuideGroup.mjs`, which areas a fresh drive pools in `scourHybrid.mjs` and `scourGuidePick.mjs`), `land` in `saturateLand.mjs`, `ls` in `saturationList.mjs`, the ledger in `ledger.mjs`, subareas in `scourAreas.mjs` and their ledger split in `scourSplit.mjs`, a ledger carried to the areas holding its files after a recut in `scourCarry.mjs`, ids and the rename table in `scourIds.mjs` (`name` in `scourNames.mjs`, `rename` in `scourRename.mjs` and `scourRenamePlan.mjs`, names drifted off their files in `scourNameDrift.mjs`), the statistics in `saturation.mjs`, the report in `saturationReport.mjs`, `scan` (a model on LM Studio listing leads, never in a ledger) in `scourScan.mjs` (its client `lmstudio.mjs`, its prompt text `scanBundle.mjs`, citations and merging `scanLeads.mjs`, its report `scanReport.mjs`, Claude judging the leads `scanJudge.mjs`, graded on `answerKey.mjs`). Nothing in rounds reads them, but for `scourIds.mjs`, which tiers and the registry read to place a renamed scour area.
 - `src/` — the pipeline, plain Node ESM `.mjs` with no build. `config.mjs` holds every default and derives the
@@ -428,6 +428,10 @@ weasel cutover.
   - a conflict repair's and a scan prove's jobs named by their own stage, `conflict` and `scanProve`, where they read
     `repair` and `fix`: their dispatch lines, `usage.jsonl` role, and the record's dollar-ceiling list (README "Agents",
     Mike, 2026-12-20); a trial matcher on Codex priced as `match`, where it read $0.
+  - the triage stage (docs/scour.md "Triage", 2026-12-20): a queue, drain and model job of its own (`agents.triage`,
+    `budget.triage`, `saturate.triageLanes`), never started unasked, so with its drain not started nothing changes; the
+    fix plan's module renamed `scourFixPlan.mjs` (no behavior), and `scour symptoms` and bare `scour rule` ending with a
+    pointer to `scour triage ls`.
   Everything else stays at parity.
 - Never run a real round from here against a project without being asked: a run spends money and fast-forwards
   that project's `main`.
