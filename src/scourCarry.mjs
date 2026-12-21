@@ -15,7 +15,7 @@ import { carriedDefectOf, carriedLinksOf, carriedPassesOf } from './scourCarried
 import { movedAfterOf } from './saturation.mjs';
 import { carriedAtOf } from './scourMove.mjs';
 import { queueAfterSplit } from './scourSplit.mjs';
-import { resolvedFile } from './scourTriage.mjs';
+import { resolvedFile } from './scourFixPlan.mjs';
 import { registeredIn, registryLinesOf } from './saturationList.mjs';
 import { fileLinesFor, moveWhyOf } from './scourMoveWhy.mjs';
 import { successorsFor } from './scourSuccessors.mjs';

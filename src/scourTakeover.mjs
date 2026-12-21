@@ -18,7 +18,7 @@ import { areaOf } from './fixRun.mjs';
 import { GUIDED } from './scourGuideLog.mjs';
 import { addGuideTree, guideLines, holdFor, jobDirOf, lockOf, requireSession } from './scourGuideRun.mjs';
 import { aliasesFor, formerIdsIn } from './scourIds.mjs';
-import { filesOf } from './scourTriage.mjs';
+import { filesOf } from './scourFixPlan.mjs';
 
 const signal = (pid, sig) => {
   try {

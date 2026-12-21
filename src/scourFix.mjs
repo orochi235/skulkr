@@ -1,6 +1,6 @@
 /**
  * `skulkr scour fix <area>`: a fix run over one ledger's defects (docs/scour.md "Building the fix stage"). Triage
- * batches them (`scourTriage.mjs`); each batch goes to a round's fixer job, verified and repaired as a round's is, and
+ * batches them (`scourFixPlan.mjs`); each batch goes to a round's fixer job, verified and repaired as a round's is, and
  * its commits land on a branch of their own, `scour<N>-<area>-b<k>`. Batches stack (`scourFixBase.mjs`): each is fixed
  * on the tip of the last one that applied and verified, so the area's newest branch holds all its fixes. The run then
  * lands that branch on `main` (`scourLand.mjs`), or with `--ready` leaves it for the repository's own batching.
@@ -37,7 +37,7 @@ import { holdsChanges, landed, landingOf } from './scourCycles.mjs';
 import { releaseFinished } from './scourRelease.mjs';
 import { HALTED, isHalted } from './scourHalt.mjs';
 import { waitWhilePaused } from './scourPause.mjs';
-import { BATCH_MAX, SIZE_LIMIT, fixPlanFor, fixPlanLines, filesOf } from './scourTriage.mjs';
+import { BATCH_MAX, SIZE_LIMIT, fixPlanFor, fixPlanLines, filesOf } from './scourFixPlan.mjs';
 import { requireAreaFilesAt } from './scourAreas.mjs';
 import { pruneFixRunsQuietly } from './scourPrune.mjs';
 import { readCausesWhenDue } from './causesDue.mjs';

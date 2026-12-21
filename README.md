@@ -949,7 +949,7 @@ old one. A review that never finishes is kept beside the ledger as `unfinished-â
 
 ### Fixing
 
-**Fix runs.** `skulkr scour fix <area>` plans the area's open defects into batches (`src/scourTriage.mjs`): defects
+**Fix runs.** `skulkr scour fix <area>` plans the area's open defects into batches (`src/scourFixPlan.mjs`): defects
 join one batch when they share a file a fix would touch or a stated cause, never by severity, up to `--size` (16).
 Open means no fix run has settled it, the registry does not record it fixed, and no ruling dismissed, filed or fixed
 it; a design-sized defect is set aside to ask unless a `fix` ruling cleared it. Each batch runs through a round's fixer

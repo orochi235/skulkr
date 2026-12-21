@@ -28,7 +28,7 @@ Each stage reads only what the stage before it wrote, so any stage can be rerun 
 ## The flow
 
 ```
-pick → [delve → fold → judge]* → land → triage → fix (→ verify → batch → merge) → close
+pick → [delve → fold → judge]* → land → triage → plan → fix (→ verify → batch → merge) → close
                                                           ↘ ask
                                    compare (any time after land)
 ```
@@ -296,7 +296,7 @@ holds it, so a session can hand its guided run to another (2026-12-07).
 | **fold** | reports not yet in the ledger | the ledger's distinct defects and sightings (the ledger matcher) | Job results binned in the ledger | Items in various results lists | Implicit? | `scour fold <area>`, run by every delve; ingest only stages a report for it (2026-12-04) |
 | **judge** | the ledger | whether to scan again: the stop rule, and which source to add next from the per-source estimates | Flow control over scanning process | Prefs that govern batch flow control | Configured | inside the loop |
 | **land** | a stopped ledger | `.skulkr/scour/<area>/<commit>/` and the registry lines it adds, committed to `main` | Saves results from recent scans to the database | | Automatic | `scour land`, run by hand; a fix run's landing also lands its area's ledger (2026-11-29) |
-| **triage** | the registry's open saturation defects | a fix plan: groups similar defects and decides how/whether to assign them to fixers | Selects, batches, and prepares defects for fixing | The fix queue on the Scour page: what the next fix run takes, in what batches, with a way to hold a defect back | Implicit | yes: `scour fix` plans each run's batches (`src/scourTriage.mjs`, 2026-11-26), and the fix queue orders areas ("Fix queue") |
+| **plan** | the registry's open saturation defects | a fix plan: groups similar defects and decides how/whether to assign them to fixers | Selects, batches, and prepares defects for fixing | The fix queue on the Scour page: what the next fix run takes, in what batches, with a way to hold a defect back | Implicit | yes: `scour fix` plans each run's batches (`src/scourFixPlan.mjs`, 2026-11-26), and the fix queue orders areas ("Fix queue") |
 | **fix** | a fix plan | fixer commits, landed by the verify, batch, gate and merge that rounds also use | Writes, commits, and tests fixes. The kernel of the use case | | Implicit | yes: `skulkr scour fix` (2026-11-26) and `scour fix drain`; `--fix-only` rounds still take no scour defects |
 | **ask** | `question` verdicts and declined defects | an agent's ruling on each: fix it (back to triage) or not a defect (to close); what needs a person leaves the pipeline, logged | Happens automatically; deferred questions are logged and diverted from the pipeline for now | Updates: progress bar and frequent log events/status updates; a "needs you" list on the Scour page of what left the pipeline | Implicit | by hand only: `skulkr scour rule` records a person's or a session's ruling ("Rulings"); no agent rules yet, and rounds leave theirs in `fix.md` |
 | **close** | the landed fix | each defect's registry status, against its ledger id | Database changes and state updates visible on site | | Implicit | yes: the landing's record commit rewrites the registry from the committed fix records and rulings (`src/registryFixes.mjs`, 2026-11-28) |
@@ -309,14 +309,14 @@ holds it, so a session can hand its guided run to another (2026-12-07).
 | pick → delve | `<state>/scour/<area>/ledger.json` with its frozen `commit` and `files`, and no occasions yet |
 | delve → fold | `reviews/unfolded-<NN>-<source>.md` beside the ledger, listed in its `unfolded` until fold takes them |
 | fold → judge | the ledger's `occasions` and `defects`; every estimate is computed from these |
-| land → triage | `.skulkr/scour/…/ledger.json` and `.skulkr/defects/<area>.jsonl` |
-| triage → fix | the fix plan, computed when a fix run starts and never stored: batches of registry ids, each with the files they touch |
+| land → plan | `.skulkr/scour/…/ledger.json` and `.skulkr/defects/<area>.jsonl` |
+| plan → fix | the fix plan, computed when a fix run starts and never stored: batches of registry ids, each with the files they touch |
 | fix → close | scour's own fix record: the fixers' verdicts, naming registry ids |
 
 ## Building the fix stage
 
-**Built (2026-11-26): triage and fix.** `skulkr scour fix <area> [--dry] [--batch k,…] [--defects D1,…] [--size N] [--on <ref>] [--ready]`
-(`src/scourFix.mjs`) plans the area's batches (`src/scourTriage.mjs`), runs each through a round's fixer job
+**Built (2026-11-26): plan and fix.** `skulkr scour fix <area> [--dry] [--batch k,…] [--defects D1,…] [--size N] [--on <ref>] [--ready]`
+(`src/scourFix.mjs`) plans the area's batches (`src/scourFixPlan.mjs`), runs each through a round's fixer job
 (`area.mjs:fixInto`: verify and up to two repairs), and puts its commits on a branch of its own,
 `scour<N>-<area>-b<k>`. Its record, one row per defect with its verdict, and each batch's commits, verify, repairs
 and cost, is `<state>/scour/fix-<N>/record.json`. The run then lands (below). Locally, fixers run on this machine and
@@ -556,7 +556,7 @@ verify CPU, since fixes seldom finish together; a 10-minute hold saves 32% for a
 
 Areas waiting for a fix run, in order, in `<state>/scour/fix-queue.json` (`src/scourFixQueue.mjs`). `skulkr scour fix
 add|drop <area>…` edits it and `fix ls` prints it: the areas a live fix run holds first, by batch and the run's defects worked through across all its batches (`fixing 2/3 · 9/17`, 2026-11-29), then each queued
-area's defects no fix run has settled and the batches triage makes of them: areas whose delve is complete (it stopped on a gate of
+area's defects no fix run has settled and the batches the plan makes of them: areas whose delve is complete (it stopped on a gate of
 the stop rule) and with at least `saturate.fixFirstMin` open defects (3) first, then the most open defects, then queued
 order (2026-11-28; the minimum, so a finished area's leftovers wait behind big ones, from 2026-11-28 ~21:35). Each queued row
 also lists its blocking defects, those seen `saturate.stopSeen` times since their last spot fix that no ruling has closed,
@@ -729,7 +729,7 @@ order; a drop while it does sets the order as drawn, from the head through the d
 
 ### Rulings
 
-A ruling answers a fix run's `question` verdict or a design-sized defect triage set aside to ask (`src/scourRulings.mjs`,
+A ruling answers a fix run's `question` verdict or a design-sized defect the plan set aside to ask (`src/scourRulings.mjs`,
 2026-11-28). `skulkr scour rule <area>` lists what on the area awaits one, and `skulkr scour rule` alone what awaits one in
 every area; `skulkr scour rule <area> <ids…>
 fix|dismiss|filed|fixed --why "…" [--in <where>]` records it.
@@ -1033,7 +1033,7 @@ it, so rounds, which read the partition alone, are untouched.
   runs report that verdict's rate, and a check before fixing is added only if the rate shows fixers spending real
   money on vanished defects (2026-11-25).
 - **What triage knows about a defect comes from the agent that found it.** A delve's reviewer records it with the
-  finding, the ledger and registry keep it, and triage reads only that; nothing goes back to the code to learn it
+  finding, the ledger and registry keep it, and the plan reads only that; nothing goes back to the code to learn it
   (2026-11-25).
 - **ask's rulings route back into the pipeline**: "fix it" returns the defect to triage, "not a defect" sends it to
   close; what needs a person leaves the pipeline, logged and listed on the Scour page as "needs you" (2026-11-25).

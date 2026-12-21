@@ -4,7 +4,7 @@
  * little verification, where a wrong join hides a bug.
  */
 import { parseFindings, severityOf } from './findings.mjs';
-import { resolvedFile } from './scourTriage.mjs';
+import { resolvedFile } from './scourFixPlan.mjs';
 
 /** How far apart two passes may place one bug. */
 const LINES_APART = 10;

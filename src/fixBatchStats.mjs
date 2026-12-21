@@ -6,7 +6,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { areasOfRecord } from './fixRun.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
-import { BATCH_MAX } from './scourTriage.mjs';
+import { BATCH_MAX } from './scourFixPlan.mjs';
 
 /** Each batch of every fix run recorded in `dir`, in run and batch order: its size, the cap its run planned at,
  *  files, verdicts fixed, cost and minutes (`null` where the record has none). */

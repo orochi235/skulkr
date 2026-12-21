@@ -13,7 +13,7 @@ import { fixQueueOf } from './scourFixQueue.mjs';
 import { fixRunsIn, openTestFor } from './scourFixStatus.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
 import { rulingsOn, rulingsUnder } from './scourRulings.mjs';
-import { recurredIn } from './scourTriage.mjs';
+import { recurredIn } from './scourFixPlan.mjs';
 
 const readsFileOf = (cfg) => join(scourStateDirOf(cfg), 'symptoms-read.json');
 const keyOf = (ledger) => `${ledger.area}@${ledger.commit}`;

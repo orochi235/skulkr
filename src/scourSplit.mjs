@@ -13,7 +13,7 @@ import { fixQueueOf, openTestFor, writeFixQueue } from './scourFixQueue.mjs';
 import { fixRunsIn } from './scourFixStatus.mjs';
 import { registeredIn, registryLinesOf } from './saturationList.mjs';
 import { rulingsUnder } from './scourRulings.mjs';
-import { resolvedFile } from './scourTriage.mjs';
+import { resolvedFile } from './scourFixPlan.mjs';
 import { appendHistory } from './scourHistory.mjs';
 import { carryPendingIn, moveWhyOrNone } from './scourCarry.mjs';
 import { fileLinesFor } from './scourMoveWhy.mjs';

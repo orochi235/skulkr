@@ -2,7 +2,7 @@
  * Ingesting a report written for an area scour has cut (docs/scour.md "Ingest"): its findings dealt to the parts by the
  * file each cites, so every part takes the review as one occasion, with only its own findings.
  */
-import { resolvedFile } from './scourTriage.mjs';
+import { resolvedFile } from './scourFixPlan.mjs';
 
 const HEADING = /^#{2,6} /;
 const PATH_TOKEN = /[\w@.\-/]*[\w-]\.[a-z0-9]+(?=[#:)`\s,;]|$)/gi;

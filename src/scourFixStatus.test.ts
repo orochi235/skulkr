@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { writeLedger } from './ledger.mjs';
 import { fixWorkOf } from './scourFixQueue.mjs';
 import { fixShelfOf, fixStatusesFor, openTestFor, registryFixedIn, registryLinesIn, withRegistryFixes } from './scourFixStatus.mjs';
-import { BATCH_MAX, fixPlanFor } from './scourTriage.mjs';
+import { BATCH_MAX, fixPlanFor } from './scourFixPlan.mjs';
 import { project } from './scourTestKit.ts';
 
 describe('withRegistryFixes', () => {

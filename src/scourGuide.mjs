@@ -27,7 +27,7 @@ import { dropGroup, landGroup, openGroup, takeUpGroup } from './scourGuideGroup.
 import { drivePickIn } from './scourGuidePick.mjs';
 import { aliasesFor, formerIdsIn } from './scourIds.mjs';
 import { takeOverFixRun } from './scourTakeover.mjs';
-import { filesOf } from './scourTriage.mjs';
+import { filesOf } from './scourFixPlan.mjs';
 import { requireAreaFilesAt } from './scourAreas.mjs';
 
 export const GUIDE_USAGE = 'usage: skulkr scour drive ls [--json] | drive (the next from the fix queue) | drive <area> [--solo | --defects D1,… | --batch k,… | --take] | drive <area> <area>… (a group) | drive <area> say "…" | drive <area> ask <Dn> "…" | drive <area> --next | drive commit <area> --defects D1,… --message "…" <file>… | drive <area> --land [--agent <id>]; a fix run number <N> stands for its areas';

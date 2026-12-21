@@ -11,7 +11,7 @@ import { carriedDefectOf, carriedLinksOf, ledgerKeyOf } from './scourCarried.mjs
 import { numberOf, ownersOf } from './scourCarry.mjs';
 import { recordedLinesOf } from './scourHistory.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
-import { resolvedFile } from './scourTriage.mjs';
+import { resolvedFile } from './scourFixPlan.mjs';
 
 /** How far a set-aside directory's `-<ms>` suffix may sit from its split line's end and still be that split's. */
 const NEAR_MS = 2 * 60 * 1000;

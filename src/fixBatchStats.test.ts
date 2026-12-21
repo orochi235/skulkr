@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { fixBatchLines, fixBatchRowsIn, fixBatchSizesOf } from './fixBatchStats.mjs';
-import { BATCH_MAX } from './scourTriage.mjs';
+import { BATCH_MAX } from './scourFixPlan.mjs';
 
 const dirs: string[] = [];
 afterEach(() => { for (const d of dirs.splice(0)) rmSync(d, { recursive: true, force: true }); });

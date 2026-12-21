@@ -15,7 +15,7 @@ import { judgeLeads, requireJudges } from './scanJudge.mjs';
 import { checkedFindings, mergeLeads } from './scanLeads.mjs';
 import { scanReport } from './scanReport.mjs';
 import { requireScourAreaAt } from './scourAreas.mjs';
-import { resolvedFile } from './scourTriage.mjs';
+import { resolvedFile } from './scourFixPlan.mjs';
 import { readIf } from './text.mjs';
 
 /** One bundle read once: the reply's text, asked for again when it stops short of its closing line. Each reply is kept

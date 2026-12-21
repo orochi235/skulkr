@@ -11,7 +11,7 @@ import { openTestFor, openTestOn } from './defectState.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
 import { FLAGGED, scourFlagsOf } from './scourFlags.mjs';
 import { fixStagesIn } from './scourFixStage.mjs';
-import { fixPlanFor } from './scourTriage.mjs';
+import { fixPlanFor } from './scourFixPlan.mjs';
 import { clearedIn, withRulings } from './scourRulings.mjs';
 import { VERDICTS, batchVerifiedOf, fixStatusesFor, ownAreasOf, scourVerdictsOf, verdictIn, whyOf } from './fixVerdicts.mjs';
 

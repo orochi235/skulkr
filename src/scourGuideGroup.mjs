@@ -26,7 +26,7 @@ import { addGuideTree, holdFor, jobDirOf, lockOf, requireSession } from './scour
 import { aliasesFor, formerIdsIn } from './scourIds.mjs';
 import { releaseFinished } from './scourRelease.mjs';
 import { moveLedgerAfterFix } from './scourMove.mjs';
-import { filesOf } from './scourTriage.mjs';
+import { filesOf } from './scourFixPlan.mjs';
 import { requireAreaFilesAt } from './scourAreas.mjs';
 
 /** The most defects a group takes from one area, all in its one batch. */

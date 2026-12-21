@@ -16,7 +16,7 @@ import { scourStateDirOf } from './scourPaths.mjs';
 import { isLanding } from './scourTrain.mjs';
 import { fixRunsIn, openTestFor, registryLinesIn } from './scourFixStatus.mjs';
 import { registeredIn, registryLinesOf } from './saturationList.mjs';
-import { fixPlanFor } from './scourTriage.mjs';
+import { fixPlanFor } from './scourFixPlan.mjs';
 import { aboveCutOf } from './scourAbove.mjs';
 import { cutOf, drainCut, spawnScour, withRunFirst, writeCut } from './scourCut.mjs';
 import { clearedIn, ruledOutIn, rulingsOn, rulingsUnder } from './scourRulings.mjs';
