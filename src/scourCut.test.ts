@@ -147,10 +147,21 @@ describe("the fix queue's cut", () => {
     writeFixQueue(cfg, ['a']);
     writeFixRun(cfg, ['a']);
     const said: string[] = [];
-    await expect(drainFixQueue(cfg, { liveFixes: () => [], landing: () => false, holds: () => true, root: cfg.state, say: (l: string) => said.push(l), pollMs: 1 }))
+    await expect(drainFixQueue(cfg, { liveFixes: () => [], landing: () => false, holds: () => true, pool: () => ['a'], root: cfg.state, say: (l: string) => said.push(l), pollMs: 1 }))
       .rejects.toThrow(/died before it started/);
     expect(said[0]).toMatch(/^fix queue: started a \(/);
     expect(fixHoldsOf(cfg)).toEqual({});
+  });
+
+  it('pools a small area with the areas a guided drive on it would, as one run, and puts them all back when it dies', async () => {
+    const cfg = { ...cfgIn(), file: '/nonexistent/config.mjs' };
+    writeFixQueue(cfg, ['b', 'c', 'd']);
+    writeFixRun(cfg, ['b']);
+    const said: string[] = [];
+    await expect(drainFixQueue(cfg, { liveFixes: () => [], landing: () => false, holds: () => true, pool: () => ['b', 'c'], root: cfg.state, say: (l: string) => said.push(l), pollMs: 1 }))
+      .rejects.toThrow(/died before it started/);
+    expect(said[0]).toMatch(/^fix queue: started b pooled with c \(/);
+    expect(fixQueueOf(cfg).slice(0, 2)).toEqual(['b', 'c']);
   });
 
   it('keeps set-aside ledgers off the fix queue', () => {

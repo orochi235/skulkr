@@ -41,6 +41,7 @@ import { BATCH_MAX, SIZE_LIMIT, fixPlanFor, fixPlanLines, filesOf } from './scou
 import { requireAreaFilesAt } from './scourAreas.mjs';
 import { pruneFixRunsQuietly } from './scourPrune.mjs';
 import { readCausesWhenDue } from './causesDue.mjs';
+import { isPooled, ownOf, poolFindingsMarkdown, poolHooksOf, poolSource, poolSharesOf, poolVerdictsOf } from './scourFixPool.mjs';
 
 
 /** Claims the next fix run: one past the highest `fix-<N>` in the scour state directory, its directory made here.
@@ -148,6 +149,52 @@ export const scourFix = async (cfg, runner, root, id, args, say) => {
   }
 };
 
+/**
+ * `skulkr scour fix <area> <area>… [--dry] [--size N]`: one fix run over several areas' open defects, one fixer and one
+ * branch, as the fix queue's drain pools small areas (`scourFixPool.mjs`, docs/scour.md "Pooled fix runs"). Each area
+ * gives what its own run would plan (`fixBatchesFor`), all in one batch; an area with an unlanded fix branch is refused,
+ * since one shared branch cannot stack on it. Answers the run's record, or with `--dry` each area's plan.
+ */
+export const scourFixPooled = async (cfg, runner, root, ids, args, say) => {
+  requireUnsandboxed(runner, `scour fix ${ids.join(' ')}`);
+  if (args.defects !== undefined || args.batch !== undefined || args.spot || args.on !== undefined) throw new Error('--defects, --batch, --spot and --on take one area; a pooled fix run takes every planned defect of each');
+  const twice = ids.filter((a, i) => ids.indexOf(a) !== i);
+  if (twice.length) throw new Error(`named twice: ${[...new Set(twice)].join(', ')}`);
+  const runs = fixRunsIn(cfg);
+  const parts = ids.map((id) => {
+    const ledger = ledgerOf(cfg, id);
+    if (!ledger) throw new Error(`${id} has no scour ledger`);
+    if (!args.dry) requireAreaFilesAt(cfg, root, id);
+    const stacked = stackBranchFor(cfg, root, id, runs);
+    if (stacked && !args.dry) throw new Error(`${id} has an unlanded fix branch, ${stacked}; land it (\`skulkr scour fix ${id} --land\`) before pooling ${id}`);
+    const { plan, batches } = fixBatchesFor(cfg, root, id, ledger, { size: args.size });
+    return { id, ledger, plan, defects: batches.flatMap((b) => b.defects) };
+  });
+  if (args.dry) {
+    for (const p of parts) for (const line of fixPlanLines(p.id, p.plan)) say(line);
+    say(`pooled: ${parts.reduce((k, p) => k + p.defects.length, 0)} defects over ${parts.length} areas in one batch`);
+    return { plans: parts.map((p) => ({ area: p.id, plan: p.plan })) };
+  }
+  const empty = parts.filter((p) => !p.defects.length).map((p) => p.id);
+  if (empty.length) throw new Error(`nothing to fix in ${empty.join(', ')}; pool only areas with defects to fix`);
+  const total = parts.reduce((k, p) => k + p.defects.length, 0);
+  if (total > SIZE_LIMIT) throw new Error(`these areas hold ${total} defects to fix; a pooled batch holds at most ${SIZE_LIMIT}`);
+  const { n, runDir } = claimFixRunIn(cfg);
+  // The run takes each area's open defects, so their queued places are spent.
+  dropFromFixQueue(cfg, ids);
+  const batch = {
+    n: 1, defects: parts.flatMap((p) => p.defects), files: [...new Set(parts.flatMap((p) => p.defects.flatMap((d) => d.files ?? [])))].sort(),
+    parts: parts.map((p) => ({ area: p.id, defects: p.defects })),
+  };
+  const pool = parts.map((p) => ({ id: p.id, ledger: p.ledger }));
+  const [lead, ...others] = parts;
+  for (const p of others) loggingSay(cfg, p.id, () => {})(`scour fix ${n}: pooled with ${ids.filter((x) => x !== p.id).join(', ')}, through ${lead.id}'s log: ${p.defects.map((d) => d.id).join(' ')}`);
+  // Held as a delve holds it, each area, so the Scour page shows the run live and no delve starts on a ledger meanwhile.
+  const about = (p) => ({ does: 'fix', max: 1, jobs: `fix-${n}`, batches: [{ n: 1, ids: p.defects.map((d) => d.id) }] });
+  const work = () => withLedgerHeld(cfg, lead.id, { about: about(lead) }, () => fixBatches(cfg, runner, root, lead.id, lead.ledger, [batch], n, runDir, args, loggingSay(cfg, lead.id, say), null, true, null, pool));
+  return others.reduceRight((next, p) => () => withLedgerHeld(cfg, p.id, { about: about(p) }, next), work)();
+};
+
 /** What a fix run on ledger `id` would take with `args` (`--size`, `--defects`, `--batch`): the plan, and the batches it
  *  sends, empty when there is nothing to fix or with `--dry`. Throws for a defect or batch the plan does not hold. */
 export const fixBatchesFor = (cfg, root, id, ledger, args) => {
@@ -209,7 +256,13 @@ const relandFix = (cfg, runner, root, id, args, say) => {
   const run = runs.find((r) => areasOfRun(r).some((a) => a.area === id && a.batches.some((b) => b.branch === newest)));
   if (!run) throw new Error(`no fix run on record made ${newest}`);
   // A group's branch carries every area's fixes, so only the group's own landing records and releases them all.
-  if (areasOfRun(run).length > 1) throw new Error(`${newest} is guided group fix ${run.n}'s; \`skulkr scour drive ${run.n} --land\` lands every area of it`);
+  if (areasOfRun(run).length > 1 && !isPooled(run.record)) throw new Error(`${newest} is guided group fix ${run.n}'s; \`skulkr scour drive ${run.n} --land\` lands every area of it`);
+  // A pooled run lands through its first area, as it did, every other area held meanwhile and landing with it.
+  if (areasOfRun(run).length > 1) {
+    const [lead, ...others] = areasOfRun(run).map((a) => a.area);
+    const land = () => landFixRun(cfg, runner, root, lead, { n: run.n, dir: run.dir }, args, say, { again: true });
+    return others.reduceRight((work, a) => () => withLedgerHeld(cfg, a, { about: { does: 'fix', max: 1, jobs: `fix-${run.n}`, landing: true } }, work), land)();
+  }
   const own = areasOfRun(run).find((a) => a.area === id);
   return landFixRun(cfg, runner, root, id, { n: own.run, dir: own.dir }, args, say, { again: true });
 };
@@ -253,8 +306,9 @@ const moveTo = (ctx, tip, base) => {
 };
 
 /** Fix run `n`'s `batches` of ledger `id`, one at a time, recorded in `runDir`, then its landing. `seed` is the run's
- *  record when `--land` lands an earlier run's branch, which this run then keeps instead of starting one. */
-const fixBatches = async (cfg, runner, root, id, ledger, batches, n, runDir, args, say, seed = null, again = true, group = null) => {
+ *  record when `--land` lands an earlier run's branch, which this run then keeps instead of starting one. `pool`, a
+ *  pooled run's areas (`[{ id, ledger }]`, `id` first; `scourFixPool.mjs`), makes its one batch's `parts` theirs. */
+const fixBatches = async (cfg, runner, root, id, ledger, batches, n, runDir, args, say, seed = null, again = true, group = null, pool = null) => {
   const reverify = { reverify: seed?.guided ? n : null };
   const stacked = args.on === undefined ? stackBranchFor(cfg, root, id, fixRunsIn(cfg), reverify) : null;
   const on = args.on ?? stacked ?? cfg.git.main;
@@ -262,7 +316,8 @@ const fixBatches = async (cfg, runner, root, id, ledger, batches, n, runDir, arg
   const git = gitIn(root);
   const frozen = addWorktree(root, `${cfg.naming.prefix}-scour-fix${n}`, commit);
   const record = seed ? { ...seed, ...(again ? { relanded: new Date().toISOString() } : {}) }
-    : { run: n, areas: [{ area: id, ledgerCommit: ledger.commit, size: fixSizeOf(args.size), batches: [] }], commit, on, ...(args.spot ? { spot: true } : {}), started: new Date().toISOString() };
+    : { run: n, areas: pool ? pool.map((m) => ({ area: m.id, ledgerCommit: m.ledger.commit, size: fixSizeOf(args.size), batches: [] })) : [{ area: id, ledgerCommit: ledger.commit, size: fixSizeOf(args.size), batches: [] }],
+      commit, on, ...(pool ? { pooled: true } : {}), ...(args.spot ? { spot: true } : {}), started: new Date().toISOString() };
   const keep = (r = record) => writeRunRecord(runDir, r);
   const setStage = (stage) => setRunStage(cfg, n, stage);
   const baseOf = (tip) => {
@@ -277,6 +332,8 @@ const fixBatches = async (cfg, runner, root, id, ledger, batches, n, runDir, arg
   // A `--land` starts its landing over whatever stage the earlier attempt left, so it reads live, not `ended` or a dead
   // landing's `combining`.
   if (seed) setRunStage(cfg, n, 'verifying', { anew: true });
+  // A pooled run's landing takes its other areas along (`poolHooksOf`), set once its branch is known.
+  let hooks = group;
   try {
     const ctx = {
       ...createSaturateContext({ cfg, runner, frozen, base: baseOf(commit), commit, area: id, say }),
@@ -293,7 +350,7 @@ const fixBatches = async (cfg, runner, root, id, ledger, batches, n, runDir, arg
       setStage,
     };
     const why = stacked ? ', the area\'s newest fix branch' : '';
-    say(`scour fix ${n} on ${id} at ${commit.slice(0, 10)}, ${tipOf(on)}${why} (ledger at ${ledger.commit.slice(0, 10)}): ${seed ? 'landing only' : `${batches.length} batches`}`);
+    say(`scour fix ${n} on ${pool ? pool.map((m) => m.id).join(', ') : id} at ${commit.slice(0, 10)}, ${tipOf(on)}${why} (ledger at ${ledger.commit.slice(0, 10)}): ${seed ? 'landing only' : `${batches.length} batches`}`);
     let at = on;
     for (const b of batches) {
       // Paused (`scourPause.mjs`), it holds before its next batch; a halt meanwhile ends it.
@@ -313,13 +370,14 @@ const fixBatches = async (cfg, runner, root, id, ledger, batches, n, runDir, arg
         ctx.baseline = new Map();
       }
       if (tip !== ctx.commit) moveTo(ctx, tip, baseOf(tip));
-      const area = { id: `${id}~b${b.n}`, files: [...new Set([...ledger.files, ...b.files])] };
+      const area = { id: `${id}~b${b.n}`, files: [...new Set([...(pool ? pool.flatMap((m) => m.ledger.files) : ledger.files), ...b.files])] };
       const inDir = stageIn(ctx, area);
-      writeFileSync(join(inDir, 'scour.md'), scourFindingsMarkdown(b.defects));
+      writeFileSync(join(inDir, 'scour.md'), pool ? poolFindingsMarkdown(b.parts, scourFindingsMarkdown) : scourFindingsMarkdown(b.defects));
       const dir = join(runDir, 'batches', `b${b.n}`);
       mkdirSync(dir, { recursive: true });
       say(`batch ${b.n}: ${b.defects.length} defects (${b.defects.map((d) => d.id).join(' ')}) over ${b.files.length} files, on ${tipOf(at)}`);
-      const fixed = await fixInto(ctx, area, dir, b.defects.length, scourSource(area.id, ctx.commit, tipOf(at), ledger.commit, b.defects.length));
+      const source = pool ? poolSource(area.id, ctx.commit, tipOf(at), pool.map((m) => m.id), b.defects.length) : scourSource(area.id, ctx.commit, tipOf(at), ledger.commit, b.defects.length);
+      const fixed = await fixInto(ctx, area, dir, b.defects.length, source);
       // A fixer that never launched read nothing: its defects stay as they were, not `unread`, and the run stops.
       if (!fixed.launched) {
         record.notLaunched = b.n;
@@ -327,8 +385,13 @@ const fixBatches = async (cfg, runner, root, id, ledger, batches, n, runDir, arg
         throw Object.assign(new Error(`the fixer of ${area.id} never launched`), { exitCode: NOT_LAUNCHED_EXIT });
       }
       const mbox = fixed.mbox && existsSync(fixed.mbox) ? readFileSync(fixed.mbox, 'utf8') : '';
-      const verdicts = withRevertsRead(withTrailersRead(scourVerdictsOf(fixed.report, b.defects.map((d) => d.id)), trailerFixesOf(mbox)), revertedDefectsOf(mbox));
-      const branch = `scour${n}-${id}-b${b.n}`;
+      const fixes = trailerFixesOf(mbox);
+      const reverted = revertedDefectsOf(mbox);
+      // A pooled batch's verdicts, trailers and reverts each name their area (`<area> D3`), read area by area.
+      const byPart = pool ? poolVerdictsOf(fixed.report, b.parts, (vs, a) => withRevertsRead(withTrailersRead(vs, ownOf(fixes, a)), ownOf(reverted, a)))
+        : [withRevertsRead(withTrailersRead(scourVerdictsOf(fixed.report, b.defects.map((d) => d.id)), fixes), reverted)];
+      const verdicts = byPart.flat();
+      const branch = pool ? `scour${n}-group-b${b.n}` : `scour${n}-${id}-b${b.n}`;
       const applied = fixed.mbox ? branchWith(root, branch, ctx.commit, fixed.mbox) : false;
       // The next batch stacks on this one only if it is sound: a failed verify is kept on its branch for a look, not built on.
       if (applied && fixed.verify?.ok !== false) at = branch;
@@ -338,7 +401,15 @@ const fixBatches = async (cfg, runner, root, id, ledger, batches, n, runDir, arg
         commits: fixed.patches ?? 0, branch: applied ? branch : null, verify: fixed.verify ?? null, repairs: fixed.repairs?.length ?? 0,
         costUsd, minutes: fixed.minutes ?? 0,
       };
-      areaOf(record, id).batches.push(result);
+      if (!pool) areaOf(record, id).batches.push(result);
+      else {
+        // Each area keeps its own defects and verdicts on the shared branch, and its share of the cost and minutes.
+        const shares = poolSharesOf(costUsd, byPart);
+        b.parts.forEach((p, i) => areaOf(record, p.area).batches.push({
+          ...result, defects: p.defects.map((d) => ({ id: d.id, recurrent: d.recurrent, files: filesOf(d, pool[i].ledger.files) })), verdicts: byPart[i],
+          costUsd: shares[i], minutes: costUsd > 0 ? (result.minutes * shares[i]) / costUsd : result.minutes / b.parts.length,
+        }));
+      }
       keep();
       const tally = VERDICTS.map((v) => [v, verdicts.filter((x) => x.verdict === v).length]).filter(([, k]) => k > 0).map(([v, k]) => `${k} ${v}`).join(', ');
       say(`batch ${b.n}: ${tally || 'no verdicts read'}; ${result.commits} commits${applied ? ` on ${branch}` : ''}; verify ${result.verify?.ok === false ? 'failed' : result.verify ? 'passed' : 'not run'}; $${costUsd.toFixed(2)}`);
@@ -346,6 +417,7 @@ const fixBatches = async (cfg, runner, root, id, ledger, batches, n, runDir, arg
     // The area's newest branch holds every unlanded fix, this run's and any it stacked on.
     const newest = stackBranchFor(cfg, root, id, fixRunsIn(cfg), reverify);
     const tip = newest ? git('rev-parse', newest) : null;
+    if (!hooks && newest && isPooled(record)) hooks = poolHooksOf(cfg, root, record, id, newest, say);
     let verdict;
     if (!newest) say('land: no verified fix branch to land');
     else if (args.ready) {
@@ -355,13 +427,13 @@ const fixBatches = async (cfg, runner, root, id, ledger, batches, n, runDir, arg
       record.verifyRefused = new Date().toISOString();
       say(refusalText(verdict, id));
     } else {
-      group?.verified(record);
+      hooks?.verified(record);
       keep();
       // A landing that ends red repairs its branch and lands again (`scourReland.mjs`).
       for (let attempt = 1; ; attempt++) {
         const tip = gitIn(root)('rev-parse', `${newest}^{commit}`);
         const gates = [];
-        const report = await landFixBranch({ ctx, cfg, root, area: id, branch: newest, runs: fixRunsIn(cfg), say, runner, onGate: (g) => gates.push(g), ...(args.spot ? { waitMs: 0 } : {}), ...(group ? { lanes: group.lanes } : {}) });
+        const report = await landFixBranch({ ctx, cfg, root, area: id, branch: newest, runs: fixRunsIn(cfg), say, runner, onGate: (g) => gates.push(g), ...(args.spot ? { waitMs: 0 } : {}), ...(hooks ? { lanes: hooks.lanes } : {}) });
         record.landing = landingOf(report, holdsChanges(gitIn(root), cfg.git.main, tip), newest);
         Object.assign(record, withLandingRead(record, readJson(join(runDir, 'record.json'))));
         const red = landed(record.landing) || attempt > (cfg.saturate.relands ?? 0) || isHalted(cfg, id) ? null : redGateFor(gates, newest);
@@ -384,7 +456,7 @@ const fixBatches = async (cfg, runner, root, id, ledger, batches, n, runDir, arg
           releaseFinished(cfg, 'fix', id);
           moveLedgerAfterFix(cfg, root, id, n, say);
         }
-        group?.landed(record);
+        hooks?.landed(record);
       }
     }
     // A `--land` of a spot fix's branch settles its defect too, read off the run's record.
@@ -396,7 +468,7 @@ const fixBatches = async (cfg, runner, root, id, ledger, batches, n, runDir, arg
     record.finished = new Date().toISOString();
     keep();
     setStage(landed(record.landing) ? 'landed' : 'ended');
-    group?.ended(record);
+    hooks?.ended(record);
     if (landed(record.landing)) {
       pruneFixRunsQuietly(cfg, say);
       readCausesWhenDue(cfg, root, say);

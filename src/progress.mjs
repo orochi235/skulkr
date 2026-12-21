@@ -141,9 +141,14 @@ export const commitSubject = (command) => {
 };
 
 /** The defect ids a commit message's `Defect:` trailers name (`Defect: D3, D7`; `Defects:` too), read from the whole
- *  `git commit` command however it quotes the message, or from an mbox's message. */
-export const trailerDefectsOf = (message) =>
-  [...new Set([...String(message).replace(/\\n/g, '\n').matchAll(/\bDefects?:\s*(D\d+(?:\s*,?\s*D\d+)*)/gi)].flatMap((m) => m[1].match(/\bD\d+\b/g) ?? []))];
+ *  `git commit` command however it quotes the message, or from an mbox's message. A pooled fixer's or guided group's
+ *  `Defect: <area> D3` line, whose ids repeat across areas, reads as `<area> D3` (`scourFixPool.mjs`). */
+export const trailerDefectsOf = (message) => {
+  const text = String(message).replace(/\\n/g, '\n');
+  const bare = [...text.matchAll(/\bDefects?:\s*(D\d+(?:\s*,?\s*D\d+)*)/gi)].flatMap((m) => m[1].match(/\bD\d+\b/g) ?? []);
+  const qualified = [...text.matchAll(/\bDefect:[ \t]+([\w.-]+)[ \t]+(D\d+)\b/g)].filter(([, a]) => !/^D\d+$/.test(a)).map(([, a, id]) => `${a} ${id}`);
+  return [...new Set([...bare, ...qualified])];
+};
 
 /** The Bash tool calls the event's assistant message makes: each call's id and command. */
 const bashCalls = (event) => {

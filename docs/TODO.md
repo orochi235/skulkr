@@ -2,6 +2,8 @@
 
 Open work on skulkr. Each entry says when it closes.
 
+- [ ] (P2) Restart the dashboard dev server on 5214 (2026-12-21): it predates the Questions page's `rule` route
+  (`dashboard/server/plugin.ts` loads at start), so Rule fails there until it restarts.
 - [ ] (P3) The Questions page's two lags (final review, 2026-12-21): after rulings made out of list order before the
   listing rebuilds, `nextAfter` (`dashboard/src/questions/questionsModel.ts`) resumes after the last ruled row in list
   order rather than the rows just ruled; and the header's "N waiting on you" counts rows ruled but not yet dropped.

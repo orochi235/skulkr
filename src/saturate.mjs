@@ -75,7 +75,7 @@ import { pauseCommand, waitWhilePaused } from './scourPause.mjs';
 import { handFixesIn, withBatchSizes } from './handFixes.mjs';
 import { limitSpecOf, nextPriceOf, priceByOf, scourRuleOf } from './scourPrice.mjs';
 import { scourRun } from './scourRun.mjs';
-import { scourFix } from './scourFix.mjs';
+import { scourFix, scourFixPooled } from './scourFix.mjs';
 import { delveEntryFor, recordDelve, scourHistoryIn } from './scourHistory.mjs';
 import { dropSpentFromFixQueue, queueRuledToFix } from './scourSpent.mjs';
 import { fixRunsIn } from './scourFixStatus.mjs';
@@ -381,9 +381,11 @@ export const saturateCommand = async (cfgIn, runner, root, argv, say = (line) =>
   if (first === 'fix') {
     if (!rest[0]) throw new Error(SATURATE_USAGE);
     if (args.land && rest.length > 1) return landTogether(cfg, rest, { root, say });
-    if (rest.length > 1) throw new Error(`scour fix takes one area, or several with --land: ${rest.join(' ')}`);
     // A local fix run is the local runner's: its verify and its fixers' checks go to the fleet (`checksOnFleet`).
-    return scourFix(fleet ? cfg : { ...cfg, runner: 'local' }, runner, root, rest[0], args, say);
+    const fixCfg = fleet ? cfg : { ...cfg, runner: 'local' };
+    // Several areas pool into one fix run (`scourFixPool.mjs`).
+    if (rest.length > 1) return scourFixPooled(fixCfg, runner, root, rest, args, say);
+    return scourFix(fixCfg, runner, root, rest[0], args, say);
   }
   if (first === 'batches') return fixBatchesCommand(cfg, args, say);
   if (first === 'arms') return scourArmsCommand(cfg, root, args, say);

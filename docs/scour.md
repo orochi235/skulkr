@@ -274,6 +274,28 @@ finding is its passes, its fixing its part of each run's batches, each also per 
 own runs closed, by landing a fix or by their own dismissal (not an unlanded fix, nor a closing by a ruling, the
 registry, a filing, a move or a carry); a run over several areas shows each area its part.
 
+#### Pooled fix runs
+
+`skulkr scour fix <area> <area>… [--dry] [--size N] [--ready]` is one unguided fix run over several areas
+(`src/scourFixPool.mjs`, Mike, 2026-12-21: "we should use the same logic for batching regular and guided fixes"). Its
+areas are the ones a guided drive would pool: the fix queue's drain widens the area it takes by `drivePickIn`, the
+hybrid picker a drive uses, so a small area is fixed with its small siblings, and a big one, a spot fix, or one with no
+sibling to pool alone. Each area gives what its own run would plan (`fixBatchesFor`), all in one batch of at most 32
+defects, handed to one fixer in one file whose ids are `[<area> D3]`; the fixer leads its verdict lines with that form
+and names each fix with one `Defect: <area> D3` trailer line per defect, as a guided group's session does, since ids
+repeat across areas (`trailerDefectsOf` reads such a line as `<area> D3`). The run's record holds each area's batch on
+the shared branch `scour<N>-group-b1`, with its own defects, verdicts, and share of the cost and minutes, split as a
+guided group's is (`groupSharesOf`), and is marked `pooled`. The run lands through its first area, the others' lanes
+landing in the same batch, each released and its ledger moved after the landing; `scour fix <any of them> --land`
+lands a red one again whole. An area with an unlanded fix branch is refused, as a guided group refuses it. A run over
+one area is unchanged.
+
+Why (2026-12-21, weasel's fix run records): unguided runs put about 16 verifies and 9 landings per 100 defects on the
+fleet, against about 5 and 6.5 for guided ones, and the fleet's backlog is what pooling is for. Unguided runs cost less
+in model spend ($0.28 to $0.31 a defect against guided's $0.41 to $0.48, a similar share fixed); guided groups cost
+about 20% more a defect than one-area guided runs of the same size and fixed 5 to 8 points fewer, so pooling is for
+the fleet, not for dollars.
+
 ### Taking over a fix run
 
 `skulkr scour drive <area> --take` turns the area's live fix run into a guided run under its own number
@@ -584,9 +606,10 @@ them. `skulkr scour fix drain [--lanes N]` is the drain: whenever fewer fix runs
 live and still fixing, counting runs started by hand but not one past fixing that only waits to land (2026-11-30:
 landings wait on the merge lock, and runs finishing meanwhile land with it), it takes the first area above the cut off
 the queue and the cut's list and starts `scour fix <area>` as a detached process logging to
-`<state>/scour/fix-<area>.log`. The drain ends
+`<state>/scour/fix-<area>.log`, a small area pooled first with the areas a guided drive on it would take ("Pooled fix
+runs"; a pooled run takes one lane). The drain ends
 once nothing above the cut is queued and its runs have ended, so the cut is back at the top. A run that dies before
-its lease, or whose fixer never launches (it stops there, recording no verdicts and exiting 75), puts its area back at
+its lease, or whose fixer never launches (it stops there, recording no verdicts and exiting 75), puts its area (every area, pooled) back at
 the head of the queue and above the cut, and stops the drain, since its next run would fail the same way. Each run claims its own
 `fix-<N>` directory, so lanes started together never share a number.
 
