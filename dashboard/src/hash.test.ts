@@ -38,7 +38,7 @@ describe('the URL hash', () => {
   });
 
   it('names the Questions page, and the question picked on it by area and defect', () => {
-    const q = (area: string | null, question: string | null) => ({ tenant: 'weasel', round: null, view: 'questions', area, question });
+    const q = (area: string | null, question: string | null) => ({ tenant: 'weasel', round: null, view: 'questions' as const, area, question });
     expect(readHash('#weasel/questions')).toEqual(q(null, null));
     expect(readHash('#weasel/questions/core.store')).toEqual(q('core.store', null));
     expect(readHash('#weasel/questions/core.store/D14')).toEqual(q('core.store', 'D14'));
