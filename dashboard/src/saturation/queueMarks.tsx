@@ -45,10 +45,11 @@ export function ExperimentMark({ ledger }: { ledger?: Pick<ListedLedger, 'experi
 
 /** A queued row's status marks after its area: a radio button where its delve paused for a spot fix, a flag where a
  *  stop gate tripped at its last pass, and a pill counting its open questions, each saying why on hover. */
-export function StatusMarks({ spot, ledger, questions }: { spot?: string | undefined; ledger?: ListedLedger | undefined; questions?: number | null | undefined }) {
+export function StatusMarks({ spot, ledger, questions, untriaged }: { spot?: string | undefined; ledger?: ListedLedger | undefined; questions?: number | null | undefined; untriaged?: number | undefined }) {
   const tripped = ledger?.tripped ?? [];
   const asked = questions ?? 0;
-  if (!spot && tripped.length === 0 && asked === 0) return null;
+  const unread = untriaged ?? 0;
+  if (!spot && tripped.length === 0 && asked === 0 && unread === 0) return null;
   return (
     <span className={s.marks}>
       {spot && (
@@ -64,6 +65,11 @@ export function StatusMarks({ spot, ledger, questions }: { spot?: string | undef
       {asked > 0 && (
         <span className={s.questionPill} title={`${plural(asked, 'open question')}, waiting on a ruling (skulkr scour rule)`} role="img" aria-label={plural(asked, 'open question')}>
           <Icon name={icon(STAT_GLYPH.questions)} size={10} />{asked}
+        </span>
+      )}
+      {unread > 0 && (
+        <span className={s.triagePill} title={`${plural(unread, 'defect')} the triage stage has still to rule on or read for a shared cause (skulkr scour triage ls)`} role="img" aria-label={`${plural(unread, 'defect')} untriaged`}>
+          <Icon name={icon('ui:loupe')} size={10} />{unread}
         </span>
       )}
     </span>

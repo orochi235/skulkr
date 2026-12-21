@@ -346,6 +346,21 @@
   font-variant-numeric: tabular-nums;
 }
 
+.triagePill {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 4px;
+  border-radius: 3px;
+  background: none;
+  color: var(--wzl-fg-muted);
+  border: 1px solid currentColor;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+
 /* A chance's `%` as the hero sets it (LedgerHero.module.css), at 64.4% with its top level with the digits', hung past
  * the figure at zero width so the digits right-align with a column's percent-less figures (Mike, 2026-12-13). In Oswald
  * Tabular at 200 the digits' ink stands 0.819em and the `%`'s 0.83 of its own (canvas, 2026-12-02), so it rises

@@ -85,7 +85,7 @@ export function FixList({ rows, ledgers, runs, bumped, picked, onPick, sort, onS
       const i = queued.indexOf(id);
       return {
         id, selected: selected(id), dragging: dragging(id),
-        label: queueCells(i + 1, <span className={`${s.area} ${s.sized}`}>{bumped.includes(id) && <BumpMark />}<span className={s.name}><AreaName id={id} /></span><ExperimentMark ledger={ledgerOf.get(id)} /><StatusMarks spot={row?.spotDefect} ledger={ledgerOf.get(id)} questions={fixFigureOf(row, ledgerOf.get(id), 'questions')} /></span>, figures([id]), { priority: <PriorityCell priority={priority(id)} /> }),
+        label: queueCells(i + 1, <span className={`${s.area} ${s.sized}`}>{bumped.includes(id) && <BumpMark />}<span className={s.name}><AreaName id={id} /></span><ExperimentMark ledger={ledgerOf.get(id)} /><StatusMarks spot={row?.spotDefect} ledger={ledgerOf.get(id)} questions={fixFigureOf(row, ledgerOf.get(id), 'questions')} untriaged={row?.untriaged} /></span>, figures([id]), { priority: <PriorityCell priority={priority(id)} /> }),
         ...rowProps(id),
       };
     }),

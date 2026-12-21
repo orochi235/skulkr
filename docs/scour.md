@@ -775,11 +775,15 @@ question-answering step and call it triage"; spec `docs/superpowers/specs/2026-1
   handed, `filed` (filing is a person's), a `fixed` naming no commit the repository holds, or an awaiting id in `read`
   records nothing. Otherwise its rulings go in one commit of `rulings.jsonl`, its reads are marked, its asks and the ids
   it left out are settled, and the spot and fix queue updates a ruling makes follow. Its cost goes on
-  `<state>/scour/usage.jsonl` and a `kind: 'triage'` line on History.
+  `<state>/scour/usage.jsonl` and a `kind: 'triage'` line on History; a job whose reply records nothing still writes
+  that line, with `failed` saying why. The ask list and read marks are rewritten under a lock (`updateJson`), so two
+  lanes ending together keep each other's.
 - **The queue** (`src/scourTriageQueue.mjs`): every area not off with something to triage, those on the fix queue first
   in its order, then by priority. `scour triage run <areas…>` sets the cut and starts the drain, `ls` lists it, `drain
   [--lanes N]` is the drain, as many jobs at once as `lanes`' `triage` (`saturate.triageLanes`, 1; `scour lanes --triage
-  N`). The Triage tab shows while an area waits or the drain runs; the fix queue's rows carry their `untriaged` count.
+  N`). The Triage tab shows while an area waits, an ask stands or the drain runs: an area a triage job holds heads it,
+  marked `▸ triaging` with how long it has run (its row's `since`), and the ask list follows the queue as "Asks a
+  person", by area. The fix queue's rows carry their `untriaged` count as a loupe pill.
 - **Fix does not wait** for triage: an area triage reached first goes to its fixer with the rulings' directions, one it
   has not is fixed as before. Nothing starts the drain on its own yet.
 

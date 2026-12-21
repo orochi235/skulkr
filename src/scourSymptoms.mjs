@@ -5,8 +5,9 @@
  * `fix` ruling whose `why` names the cause to fix, which the fixer is handed as its direction, and the rest are marked
  * read. Kept in `<state>/scour/symptoms-read.json` as `{ "<area>@<ledger commit>": [ids] }`.
  */
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { updateJson } from './lease.mjs';
 import { ledgerOf } from './ledger.mjs';
 import { registeredIn, registryLinesOf } from './saturationList.mjs';
 import { fixQueueOf } from './scourFixQueue.mjs';
@@ -58,11 +59,9 @@ export const markSymptomsRead = (cfg, root, ledger, ids, say) => {
   const unknown = ids.filter((id) => !known.has(id));
   if (unknown.length) throw new Error(`${ledger.area} has no defect ${unknown.join(', ')}`);
   const marked = ids.length ? ids : (unreadSymptomsIn(cfg, root, [ledger.area])[0]?.defects ?? []).map((d) => d.id);
-  const reads = readsOf(cfg);
   const key = keyOf(ledger);
-  const path = readsFileOf(cfg);
-  mkdirSync(dirname(path), { recursive: true });
-  writeFileSync(path, `${JSON.stringify({ ...reads, [key]: [...new Set([...(reads[key] ?? []), ...marked])] }, null, 1)}\n`);
+  // Under its lock: two triage lanes ending together each keep the other's marks.
+  updateJson(readsFileOf(cfg), (reads) => ({ ...reads, [key]: [...new Set([...(reads[key] ?? []), ...marked])] }), { space: 1 });
   say(`${ledger.area}: ${marked.length} marked read`);
   return marked;
 };

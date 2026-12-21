@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { PLACED, createSlots } from './slots.mjs';
-import { bootedAt, heldAlive, leaseAt, pidAlive, takeLease, waitForLease } from './lease.mjs';
+import { bootedAt, heldAlive, leaseAt, pidAlive, takeLease, updateJson, waitForLease } from './lease.mjs';
 import { lockHolderOf, mergeLock } from './runs.mjs';
 import { weaselConfig } from '../test/weaselConfig.ts';
 
@@ -230,5 +230,19 @@ describe('spreading', () => {
     const dir = state();
     const slots = createSlots(weaselConfig(dir), ['studio', 'teitou']);
     expect([slots.take('fix')?.node, slots.take('fix')?.node, slots.take('fix')?.node]).toEqual(['studio', 'teitou', 'studio']);
+  });
+});
+
+describe('updateJson', () => {
+  it('keeps each change, and waits for a live holder of its lock before giving up', () => {
+    const dir = state();
+    const path = join(dir, 'marks.json');
+    updateJson(path, (was) => ({ ...was, a: 1 }));
+    expect(updateJson(path, (was) => ({ ...was, b: 2 }))).toEqual({ a: 1, b: 2 });
+    writeFileSync(`${path}.lock`, JSON.stringify({ pid: process.ppid, at: new Date().toISOString() }));
+    const t0 = Date.now();
+    expect(() => updateJson(path, (was) => ({ ...was, c: 3 }), { waitMs: 100 })).toThrow(/held its lock/);
+    expect(Date.now() - t0).toBeGreaterThanOrEqual(100);
+    expect(leaseAt(path)).toEqual({ a: 1, b: 2 });
   });
 });

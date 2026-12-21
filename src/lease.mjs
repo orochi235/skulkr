@@ -223,3 +223,30 @@ export const readyLease = (path) => {
 
 /** Drops this process's claim on the lease at `path`, if it has one. */
 export const dropClaim = (path) => rmSync(claimFile(path), { force: true });
+
+const sleepSync = (ms) => {
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+};
+
+/**
+ * Rewrites the JSON file at `path` as `change(what it holds, or {})` answers, under the lease `<path>.lock`, so two
+ * processes changing it at once each keep the other's change. Waits up to `waitMs` for the lease, then throws. Answers
+ * what it wrote. @param {string} path @param {(was: any) => any} change @param {{ waitMs?: number, space?: number }} [opts]
+ */
+export const updateJson = (path, change, { waitMs = 30_000, space = undefined } = {}) => {
+  const lock = `${path}.lock`;
+  const until = Date.now() + waitMs;
+  let release;
+  while (!(release = takeLease(lock, { does: 'update' }))) {
+    if (Date.now() > until) throw new Error(`${path}: another process held its lock past ${waitMs / 1000}s`);
+    sleepSync(25);
+  }
+  try {
+    const was = readJson(path);
+    const now = change(was && typeof was === 'object' ? was : {});
+    writeJson(path, now, space);
+    return now;
+  } finally {
+    release();
+  }
+};

@@ -97,6 +97,9 @@ describe('triageArea', () => {
     expect(existsSync(join(root, rulingsFileOf(cfg)))).toBe(false);
     expect(git('worktree', 'list').split('\n')).toHaveLength(1);
     expect(holderOf(cfg, 'src')).toBeNull();
+    const last = readFileSync(historyPathOf(cfg), 'utf8').trim().split('\n').map((l) => JSON.parse(l)).at(-1);
+    expect(last).toMatchObject({ kind: 'triage', area: 'src', rulings: 0, usd: 0.42 });
+    expect(last.failed).toMatch(/appears twice/);
   });
 
   it('removes its tree and ends its model when a stop signal comes mid-job', async () => {

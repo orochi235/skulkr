@@ -302,7 +302,18 @@ export interface TriageQueueRow {
   readonly awaiting: number;
   readonly unread: number;
   readonly held: string | null;
+  /** When the triage job holding it started, where one does; none from an older service. */
+  readonly since?: string;
   readonly run?: boolean;
+}
+
+/** What a triage job put on the ask list for a person (`scour triage ls`'s "triage asks a person"): the area, the
+ *  defects, why a person must decide them, and when it was asked. */
+export interface TriageAsk {
+  readonly area: string;
+  readonly ids: readonly string[];
+  readonly why: string;
+  readonly date: string;
 }
 
 /** What a split or a carry moved into one part: the files (all of a split's part's own; absent where not recorded),

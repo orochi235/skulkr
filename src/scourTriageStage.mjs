@@ -133,6 +133,11 @@ export const triageArea = async (cfg, root, area, say, { run = runStage, onStop 
     const tree = join(scratch, 'tree');
     const handedN = work.awaiting.length + work.unread.length;
     say(`skulkr: triage ${area}: ${work.awaiting.length} awaiting a ruling, ${work.unread.length} unread`);
+    // A job that fails still leaves its History line, saying why, so its spend is not only on `usage.jsonl`.
+    const failed = (e, usd = 0) => {
+      appendHistory(cfg, { kind: 'triage', area, commit: ledger.commit, started, ended: new Date().toISOString(), rulings: 0, fix: 0, dismiss: 0, fixed: 0, read: 0, ask: 0, left: 0, usd, failed: String(e?.message ?? e) });
+      return e;
+    };
     let answer;
     let model = null;
     const clear = () => {
@@ -145,6 +150,8 @@ export const triageArea = async (cfg, root, area, say, { run = runStage, onStop 
     try {
       git('worktree', 'add', '--quiet', '--detach', tree, cfg.git.main);
       answer = await run(cfg, 'triage', triagePromptOf(cfg, work), { cwd: tree, budgetUsd: cfg.budget.triage, onChild: (c) => { model = c; } });
+    } catch (e) {
+      throw failed(e);
     } finally {
       off();
       model = null;
@@ -161,10 +168,21 @@ export const triageArea = async (cfg, root, area, say, { run = runStage, onStop 
         return sha;
       } catch { return null; }
     };
-    const got = parseTriageReply(answer.reply, { awaiting: work.awaiting.map((a) => a.defect.id), unread: work.unread.map((d) => d.id), resolveCommit });
+    let got;
+    try {
+      got = parseTriageReply(answer.reply, { awaiting: work.awaiting.map((a) => a.defect.id), unread: work.unread.map((d) => d.id), resolveCommit });
+    } catch (e) {
+      throw failed(e, usd);
+    }
     const t = tally(got.rulings);
     const ruled = t.fix + t.dismiss + t.fixed;
-    if (got.rulings.length) ruleGroups(cfg, root, ledger, got.rulings, say, `triage ${area}: ${got.rulings.map((g) => `${g.ruling} ${g.ids.join(' ')}`).join('; ')}`);
+    if (got.rulings.length) {
+      try {
+        ruleGroups(cfg, root, ledger, got.rulings, say, `triage ${area}: ${got.rulings.map((g) => `${g.ruling} ${g.ids.join(' ')}`).join('; ')}`);
+      } catch (e) {
+        throw failed(e, usd);
+      }
+    }
     if (got.read.length) markSymptomsRead(cfg, root, ledger, got.read, say);
     if (got.ask.length || got.left.length) settleTriage(cfg, ledger, { ask: got.ask, attempted: got.left });
     if (got.rulings.length) {

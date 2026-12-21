@@ -231,10 +231,11 @@ export const scourHistoryOf = (delves, fixes) => [...delves, ...fixes]
   .sort((a, b) => (keyOf(a) < keyOf(b) ? 1 : keyOf(a) > keyOf(b) ? -1 : 0));
 
 /** Each recorded triage job (`scourTriageStage.mjs`) as a History row: its area, its rulings by kind, the defects it
- *  marked read and put on the ask list, what it spent. */
+ *  marked read and put on the ask list, what it spent, and for one whose reply recorded nothing, `failed`, why. */
 export const triageHistoryOf = (lines) => lines.filter((r) => r.kind === 'triage').map((r) => ({
   kind: 'triage', ledger: r.area, area: r.area, commit: r.commit, started: r.started ?? null, ended: r.ended ?? null, usd: r.usd ?? 0,
   rulings: r.rulings ?? 0, fix: r.fix ?? 0, dismiss: r.dismiss ?? 0, fixed: r.fixed ?? 0, read: r.read ?? 0, ask: r.ask ?? 0, left: r.left ?? 0,
+  ...(r.failed ? { failed: r.failed } : {}),
 }));
 
 /** The history `scour ls --json` carries, over `list` (`ledgerListOf`'s), `runs` (`fixRunsIn`'s), `handFixes`

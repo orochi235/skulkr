@@ -1,6 +1,6 @@
 import { SegmentedBar } from '@weasel-js/ui/components/Segmented';
 import { markedBumpsOf } from './bumpOverlay';
-import type { FixQueueRow, ListedLedger, QueueBumps, QueueKind, ScourHistoryRow, SplitQueueRow, TriageQueueRow } from './saturation.types';
+import type { FixQueueRow, ListedLedger, QueueBumps, QueueKind, ScourHistoryRow, SplitQueueRow, TriageAsk, TriageQueueRow } from './saturation.types';
 import { cycleCountsOf } from './cycleCounts';
 import s from './ScourQueue.module.css';
 import type { OrderQueue } from './QueueRows';
@@ -40,7 +40,7 @@ export const queueIdsFor = (mode: QueueMode, queue: readonly string[], fixQueue:
  * heads scroll with its rows, pinned at the top, so the two share one width, and sort the view by their column; with
  * `onOrder` and no sort, dragging a queued row reorders its queue.
  */
-export function ScourQueue({ mode: chosen, onMode, queue, planned = 0, cut = [], fixQueue, splitQueue = [], triageQueue = [], ledgers, bumps = NO_BUMPS, picked, onPick, onOrder, onRun, drains = NO_DRAINS, reveal = 0, tiers = null, history }: {
+export function ScourQueue({ mode: chosen, onMode, queue, planned = 0, cut = [], fixQueue, splitQueue = [], triageQueue = [], triageAsk = [], ledgers, bumps = NO_BUMPS, picked, onPick, onOrder, onRun, drains = NO_DRAINS, reveal = 0, tiers = null, history }: {
   /** The history, from which the delve queue counts each area's cycles; none, its column shows dashes. */
   history?: readonly ScourHistoryRow[];
   mode: QueueMode; onMode: (mode: QueueMode) => void;
@@ -52,6 +52,8 @@ export function ScourQueue({ mode: chosen, onMode, queue, planned = 0, cut = [],
   splitQueue?: readonly SplitQueueRow[];
   /** The areas waiting for the triage stage. */
   triageQueue?: readonly TriageQueueRow[];
+  /** What triage asks a person to decide, listed under the triage queue. */
+  triageAsk?: readonly TriageAsk[];
   ledgers: readonly ListedLedger[];
   /** The areas `skulkr scour bump` put at each queue's head, each row marked with a bolt. */
   bumps?: QueueBumps;
@@ -77,7 +79,7 @@ export function ScourQueue({ mode: chosen, onMode, queue, planned = 0, cut = [],
     triage: useViewerChoice<QueueSort>('saturation.sort.triage', null, readQueueSort, JSON.stringify),
   };
   const splitting = splitQueue.length > 0 || drains.split != null;
-  const triaging = triageQueue.length > 0 || drains.triage != null;
+  const triaging = triageQueue.length > 0 || triageAsk.length > 0 || drains.triage != null;
   // Split hides while nothing waits to split, and Triage while nothing waits for triage; a stored choice of either
   // shows Delve until something does.
   const mode = (chosen === 'split' && !splitting) || (chosen === 'triage' && !triaging) ? 'delve' : chosen;
@@ -106,7 +108,7 @@ export function ScourQueue({ mode: chosen, onMode, queue, planned = 0, cut = [],
         <DrainState drain={drains[mode] ?? null} />
       </header>
       {mode === 'triage'
-        ? <TriageList rows={triageQueue} picked={picked} onPick={onPick} onRun={runFor('triage')} {...sortFor('triage')} />
+        ? <TriageList rows={triageQueue} asks={triageAsk} picked={picked} onPick={onPick} onRun={runFor('triage')} {...sortFor('triage')} />
         : mode === 'split'
         ? <SplitList rows={splitQueue} picked={picked} onPick={onPick} onRun={runFor('split')} {...sortFor('split')} />
         : mode === 'fix'

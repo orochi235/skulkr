@@ -8,7 +8,8 @@ import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { holderOf } from './delveLive.mjs';
 import { lanesOf, liveScoursIn, setLanes } from './lanes.mjs';
-import { ledgerOf } from './ledger.mjs';
+import { leaseAt } from './lease.mjs';
+import { ledgerDirOf, ledgerOf } from './ledger.mjs';
 import { cutOf, drainCut, liveDrainOf, spawnScour, startDrainOf, withRunFirst, withStamps, writeCut } from './scourCut.mjs';
 import { fixQueueOf } from './scourFixQueue.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
@@ -25,14 +26,20 @@ const ledgeredAreasOf = (cfg) => {
 
 /**
  * The queue as `scour triage ls` and the Scour page show it: each area not off with something to triage, its
- * `awaiting` and `unread` counts and what `held` it now (null when nothing does), those above the cut first, marked `run`.
+ * `awaiting` and `unread` counts and what `held` it now (null when nothing does), with `since` when a triage job does,
+ * those above the cut first, marked `run`.
  */
 export const triageQueueIn = (cfg, root, opts = {}) => {
   const tier = tierFor(cfg);
   const areas = ledgeredAreasOf(cfg).filter((a) => tier(a) !== 'off');
   const works = triageWorksIn(cfg, root, areas, opts);
   const fixAt = new Map(fixQueueOf(cfg).map((id, i) => [id, i]));
-  const rows = [...works.values()].map(({ ledger, awaiting, unread }) => ({ area: ledger.area, awaiting: awaiting.length, unread: unread.length, held: holderOf(cfg, ledger.area) }));
+  const rows = [...works.values()].map(({ ledger, awaiting, unread }) => {
+    const held = holderOf(cfg, ledger.area);
+    // A triage job's start, for the page's live row.
+    const since = held === 'triage' ? leaseAt(join(ledgerDirOf(cfg, ledger.area), 'lock'))?.at ?? null : null;
+    return { area: ledger.area, awaiting: awaiting.length, unread: unread.length, held, ...(since ? { since } : {}) };
+  });
   rows.sort((a, b) => {
     const [fa, fb] = [fixAt.get(a.area), fixAt.get(b.area)];
     if (fa !== undefined || fb !== undefined) return (fa ?? Infinity) - (fb ?? Infinity);

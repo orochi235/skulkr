@@ -6,10 +6,10 @@
  * Kept in `<state>/scour/triage-ask.json` as `{ "<area>@<ledger commit>": { ask: [{ ids, why, date }], attempted } }`,
  * keyed as read marks are, so a move to `main` keeps them and a fresh ledger is triaged again.
  */
-import { existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { updateJson } from './lease.mjs';
 import { ledgerOf } from './ledger.mjs';
-import { writeJson } from './scourCut.mjs';
 import { fixRunsIn, fixShelfOf } from './scourFixStatus.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
 import { heldIdsIn, rulingsOn, rulingsUnder } from './scourRulings.mjs';
@@ -31,14 +31,15 @@ export const triageStateOf = (cfg) => {
  *  @param {any} cfg @param {{ area: string, commit: string }} ledger
  *  @param {{ ask?: { ids: string[], why: string }[], attempted?: string[] }} settled */
 export const settleTriage = (cfg, ledger, { ask = [], attempted = [] }) => {
-  const state = triageStateOf(cfg);
   const key = keyOf(ledger);
-  const was = state[key] ?? { ask: [], attempted: [] };
   const date = new Date().toISOString();
-  mkdirSync(scourStateDirOf(cfg), { recursive: true });
-  writeJson(triageAskFileOf(cfg), {
-    ...state,
-    [key]: { ask: [...was.ask, ...ask.map((a) => ({ ids: a.ids, why: a.why, date }))], attempted: [...new Set([...was.attempted, ...attempted])] },
+  // Under its lock: two triage lanes ending together each keep the other's marks.
+  updateJson(triageAskFileOf(cfg), (state) => {
+    const was = state[key] ?? { ask: [], attempted: [] };
+    return {
+      ...state,
+      [key]: { ask: [...(was.ask ?? []), ...ask.map((a) => ({ ids: a.ids, why: a.why, date }))], attempted: [...new Set([...(was.attempted ?? []), ...attempted])] },
+    };
   });
 };
 
