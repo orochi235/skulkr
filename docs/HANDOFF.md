@@ -16,6 +16,19 @@ though each is decided and in the code: leave them.
 q78 (weasel, apps.theme-editor.src.editor D9) and q79 (diagram.effect.runner D14) were added 2026-12-19 and wait on Mike;
 the other 17 weasel defects waiting that day are ruled `fix`. Once he answers, record each with `skulkr scour rule`.
 
+## Open question: filling fix batches (2026-12-21)
+
+Mike, word for word (2026-12-21, about 15:00 EST), asked mid-turn and not yet answered: "why aren't we combining fixes to
+fill a batch?" Lead, unchecked against what he is looking at: `fixPlanFor`'s packing (`src/scourFixPlan.mjs` ~91) fills a
+batch to the cap (`BATCH_MAX` 16) only from one area's ledger; each fix run is one area, so a small area's few defects get a
+fixer of their own, and only guided groups (`scourGuideGroup.mjs`) pool areas. First ask him which batches he means (a
+fix run's batches on the Scour page, or the drain's runs), then answer from the code, and say what pooling across areas
+would take.
+
+The Questions page (2026-12-21, spec `docs/superpowers/specs/2026-12-21-questions-page-design.md`) is done and on `main`;
+its two lags are in docs/TODO.md. The dashboard dev server on 5214 predates the `rule` route (`dashboard/server/plugin.ts`
+loads at start): it needs a restart before Rule works there.
+
 ## Agent slots (2026-12-20): slots and the triage stage built; Gemini waits on Mike
 
 Mike, 2026-12-20: "weasel-c7 has been adding a new step to the fix pipeline where we double-check findings and determine
