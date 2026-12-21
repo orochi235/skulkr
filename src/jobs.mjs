@@ -39,11 +39,11 @@ const fresh = `rm -rf ${JOB_OUT} && mkdir -p ${JOB_OUT}`;
 const prelude = (cfg) => (cfg.setup.prelude ? [cfg.setup.prelude] : []);
 
 /** A reviewer, counted through the files listed in `.skulkr/in/<area>/files.txt`. */
-export const reviewShell = (cfg, area, budgetUsd, prompt = 'review.md', stdin = false) =>
-  [...prelude(cfg), fresh, agentLine(cfg, 'review', `${JOB_IN}/${area}/${prompt}`, budgetUsd, q(`${JOB_IN}/${area}/files.txt`), stdin)].join(' && ');
+export const reviewShell = (cfg, area, budgetUsd, prompt = 'review.md', stdin = false, stage = 'review') =>
+  [...prelude(cfg), fresh, agentLine(cfg, stage, `${JOB_IN}/${area}/${prompt}`, budgetUsd, q(`${JOB_IN}/${area}/files.txt`), stdin)].join(' && ');
 
-export const matchShell = (cfg, area, budgetUsd, prompt = 'match.md') =>
-  [fresh, agentLine(cfg, 'match', `${JOB_IN}/${area}/${prompt}`, budgetUsd)].join(' && ');
+export const matchShell = (cfg, area, budgetUsd, prompt = 'match.md', stage = 'match') =>
+  [fresh, agentLine(cfg, stage, `${JOB_IN}/${area}/${prompt}`, budgetUsd)].join(' && ');
 
 /**
  * Files a job writes under its output when it stops before the model runs, each holding why: the synced tree is not
@@ -153,7 +153,7 @@ export const fixShell = (cfg, area, budgetUsd, findings, local = null, { verify 
 export const proveShell = (cfg, area, budgetUsd, leads) =>
   [
     'set -e', ...prelude(cfg), fresh, ...treeLines(cfg), ...(verifiesOnFleet(cfg) ? onFleetLines(verifiesOnFleet(cfg)) : []), 'set +e',
-    agentLine(cfg, 'fix', `${JOB_IN}/${area}/prove.md`, budgetUsd, commitProgress(leads)),
+    agentLine(cfg, 'scanProve', `${JOB_IN}/${area}/prove.md`, budgetUsd, commitProgress(leads)),
     'exit 0',
   ].join('\n');
 
@@ -163,10 +163,10 @@ export const proveShell = (cfg, area, budgetUsd, leads) =>
  * @param {{ account?: string } | null} [local] as {@link fixShell}'s
  * @param {{ verify?: boolean }} [opts] as {@link fixShell}'s
  */
-export const repairShell = (cfg, area, budgetUsd, local = null, { verify = true } = {}) =>
+export const repairShell = (cfg, area, budgetUsd, local = null, { verify = true, stage = 'repair' } = {}) =>
   [
     'set -e', ...prelude(cfg), fresh, ...treeLines(cfg), ...(verifiesOnFleet(cfg) ? onFleetLines(verifiesOnFleet(cfg)) : []), ...applyLines(area), 'set +e',
-    agentLine(localCfg(cfg, local), 'fix', `${JOB_IN}/${area}/repair.md`, budgetUsd, commitProgress(1)),
+    agentLine(localCfg(cfg, local), stage, `${JOB_IN}/${area}/repair.md`, budgetUsd, commitProgress(1)),
     ...handBackLines(cfg, local, verify),
   ].join('\n');
 

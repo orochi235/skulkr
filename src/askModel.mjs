@@ -6,16 +6,17 @@ import { join } from 'node:path';
 import { JOB_OUT } from './config.mjs';
 import { agentFor } from './agent/index.mjs';
 
-/** Runs `cfg`'s `match` agent on `prompt` in a scratch directory, spending `budgetUsd` at most; `{ reply, costUsd }`. */
-export const askModel = (cfg, prompt, { budgetUsd = 1 } = {}) => {
+/** Runs `stage`'s agent (`match`, `causes`, `categorize`) on `prompt` in a scratch directory, spending `budgetUsd` at
+ *  most; `{ reply, costUsd }`. */
+export const askModel = (cfg, prompt, { budgetUsd = 1, stage = 'match' } = {}) => {
   const dir = mkdtempSync(join(tmpdir(), 'skulkr-ask-'));
   try {
     mkdirSync(join(dir, JOB_OUT), { recursive: true });
     writeFileSync(join(dir, 'prompt.md'), prompt);
-    const agent = agentFor(cfg, 'match');
-    spawnSync('bash', ['-c', agent.line(cfg, 'match', { promptFile: 'prompt.md', budgetUsd, stdin: true })], { cwd: dir, stdio: 'ignore' });
+    const agent = agentFor(cfg, stage);
+    spawnSync('bash', ['-c', agent.line(cfg, stage, { promptFile: 'prompt.md', budgetUsd, stdin: true })], { cwd: dir, stdio: 'ignore' });
     const raw = existsSync(join(dir, JOB_OUT, agent.resultFile)) ? readFileSync(join(dir, JOB_OUT, agent.resultFile), 'utf8') : '';
-    const { reply, record } = agent.resultOf(raw, { cfg, role: 'match' });
+    const { reply, record } = agent.resultOf(raw, { cfg, role: stage });
     return { reply, costUsd: record?.costUsd ?? 0 };
   } finally {
     rmSync(dir, { recursive: true, force: true });

@@ -81,7 +81,7 @@ export const categorize = (cfg, root, { batch = 60, limit = Infinity, dry = fals
     const part = take.slice(i, i + batch);
     const ids = part.map((e) => e.id);
     try {
-      const run = askModel(cfg, categoryPrompt(part));
+      const run = askModel(cfg, categoryPrompt(part), { stage: 'categorize' });
       costUsd += run.costUsd;
       const got = categoriesOf(run.reply, ids);
       Object.assign(kept.byId, got);

@@ -9,6 +9,7 @@ import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFil
 import { join } from 'node:path';
 import { brief, fill, projectVars } from './brief.mjs';
 import { JOB_IN } from './config.mjs';
+import { settingOf } from './agent/stages.mjs';
 import { dispatch } from './dispatch.mjs';
 import { gitIn } from './batch.mjs';
 import { AREA_MBOX, baselineShell, stageIn, jobDir, repairShell, stoppedBeforeModel, timeoutOf, verifyShell } from './jobs.mjs';
@@ -194,7 +195,7 @@ export const checkedIn = async (ctx, area, dir, mbox, label, extra = []) => {
  * every commit of the area, how many commits the repair added, and the directory its verdict is in. `prompt` replaces
  * the repair brief, and `about` the job's description (a conflict repair's, `conflict.mjs`).
  */
-export const repairJob = async (ctx, area, { mbox, log, label, attempt, extra = [], baseline = [], prompt, about }) => {
+export const repairJob = async (ctx, area, { mbox, log, label, attempt, extra = [], baseline = [], prompt, about, role = 'repair' }) => {
   const inDir = stage(ctx, area.id, mbox);
   writeFileSync(join(inDir, 'verify.log'), log);
   const vars = {
@@ -206,8 +207,8 @@ export const repairJob = async (ctx, area, { mbox, log, label, attempt, extra = 
   };
   writeFileSync(join(inDir, 'repair.md'), prompt ?? fill(brief(ctx.cfg, 'repair'), vars));
   const to = jobDir(ctx.nightDir, area.id, `repair-${label}`);
-  const run = await dispatch(ctx, area, 'repair', {
-    kind: 'fix', expect: 'none', shell: repairShell(ctx.cfg, area.id, ctx.budget.fix, ctx.localFix, { verify: !ctx.verifyPool }), to, env: nodeEnv(ctx, extra),
+  const run = await dispatch(ctx, area, role, {
+    kind: 'fix', expect: 'none', shell: repairShell(ctx.cfg, area.id, settingOf(ctx.budget, role), ctx.localFix, { verify: !ctx.verifyPool, stage: role }), to, env: nodeEnv(ctx, extra),
     task: ctx.cfg.names.task(ctx.round, area.id, 'repair'), logPath: join(to, '..', `repair-${label}.log`), timeoutMin: timeoutOf(ctx.cfg),
     about: about ?? `Repairs ${ctx.cfg.names.roundWords(ctx.round)}'s fixes to area ${area.id}, whose tests fail, without weakening the tests.`,
   });

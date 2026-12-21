@@ -14,19 +14,20 @@ import { dispatch } from './dispatch.mjs';
 import { firstJson } from './findings.mjs';
 import { heldAlive } from './lease.mjs';
 import { proveShell, reviewShell, stageIn, stoppedBeforeModel, timeoutOf } from './jobs.mjs';
-import { createSaturateContext, matchReport, occasionJobsOf, requireSources, sourceConfigOf } from './saturateJobs.mjs';
+import { createSaturateContext, matchReport, occasionJobsOf } from './saturateJobs.mjs';
 import { onStopSignal } from './scourTeardown.mjs';
 import { readIf } from './text.mjs';
 
-/** `cfg` with both the verifier, a reviewer, and the prover, a fixer, run on Claude. */
-const judgeConfigOf = (cfg) => {
-  const reviewed = sourceConfigOf(cfg, 'claude');
-  return { ...reviewed, agent: { ...reviewed.agent, fix: 'claude' } };
-};
+/** The verifier and the prover run on their own stages' agents, `agents.scanVerify` and `agents.scanProve`, Claude
+ *  unless named (`src/agent/stages.mjs`). */
+const judgeConfigOf = (cfg) => cfg;
 
 /** Throws, before anything is sent, when the config cannot run the jobs `args` asks for. */
 export const requireJudges = (cfg, args) => {
-  if (args.verify) requireSources(judgeConfigOf(cfg), ['claude']);
+  for (const stage of args.verify ? ['scanVerify', ...(args.prove ? ['scanProve'] : [])] : []) {
+    const problem = agentFor(cfg, stage).problemFor?.(cfg, stage);
+    if (problem) throw new Error(`${problem} (config \`agents.${stage}\`)`);
+  }
 };
 
 /**
@@ -90,11 +91,11 @@ const judge = async (ctx, area, leads, { cfg, step, role, kind, budget, shell, b
 /** Each lead confirmed, rejected, or left unresolved by a read-only reviewer who tries to disprove it. */
 export const verifyLeads = (ctx, area, leads) => {
   const cfg = judgeConfigOf(ctx.cfg);
-  const agent = agentFor(cfg, 'review');
+  const agent = agentFor(cfg, 'scanVerify');
   const preloading = Boolean(cfg.review?.preload && agent.stdin);
   return judge(ctx, area, leads, {
     cfg, step: 'verify', role: 'review-verify', kind: 'review', expect: agent.reviewExpect(cfg),
-    budget: { ...ctx.budget, review: ctx.budget.scanVerify }, shell: reviewShell(cfg, area.id, ctx.budget.scanVerify, 'verify.md', preloading),
+    budget: { ...ctx.budget, review: ctx.budget.scanVerify }, shell: reviewShell(cfg, area.id, ctx.budget.scanVerify, 'verify.md', preloading, 'scanVerify'),
     brief: fill(readIf(cfg.briefPath('scanVerify')), projectVars(cfg, 'reviewer')),
     after: preloading ? `\n\n${preloadedFiles(ctx.frozen, area.files)}` : '', allowed: ['confirmed', 'rejected'],
   });
@@ -104,7 +105,7 @@ export const verifyLeads = (ctx, area, leads) => {
 export const proveLeads = (ctx, area, leads) => {
   const cfg = judgeConfigOf(ctx.cfg);
   return judge(ctx, area, leads, {
-    cfg, step: 'prove', role: 'fix', kind: 'fix', expect: 'none', timeoutMin: timeoutOf(cfg, { verify: false }),
+    cfg, step: 'prove', role: 'scanProve', kind: 'fix', expect: 'none', timeoutMin: timeoutOf(cfg, { verify: false }),
     env: { FROZEN_TREE: gitIn(ctx.frozen)('rev-parse', `${ctx.commit}^{tree}`) },
     budget: { ...ctx.budget, fix: ctx.budget.scanProve }, shell: proveShell(cfg, area.id, ctx.budget.scanProve, leads.length),
     brief: fill(readIf(cfg.briefPath('scanProve')), projectVars(cfg, 'fixer')), allowed: ['confirmed'],

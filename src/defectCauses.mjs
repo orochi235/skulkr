@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { askModel, defectLine, jsonIn } from './askModel.mjs';
 import { takeLease } from './lease.mjs';
 import { readRegistry } from './registry.mjs';
-import { ledgerMatchConfigOf } from './saturateJobs.mjs';
+import { settingOf } from './agent/stages.mjs';
 
 /** How many defects of one batch a new cause must explain to be kept: fewer is a guess. */
 export const NEW_CAUSE_MIN = 3;
@@ -114,12 +114,11 @@ export const readForCauses = (cfg, root, { batch = 200, limit = Infinity, again 
   return withCauses(cfg, (kept, keep) => {
     const todo = unreadOf(entries, kept, { again });
     const take = todo.slice(0, limit);
-    const model = ledgerMatchConfigOf(cfg);
     let [read, failed, costUsd] = [0, 0, 0];
     for (let i = 0; i < take.length; i += batch) {
       const part = take.slice(i, i + batch);
       try {
-        const run = ask(model, causePrompt(part, kept.causes), { budgetUsd: cfg.budget.ledgerMatch });
+        const run = ask(cfg, causePrompt(part, kept.causes), { budgetUsd: settingOf(cfg.budget, 'causes'), stage: 'causes' });
         costUsd += run.costUsd;
         const got = causesFrom(run.reply, part.map((e) => e.id), kept.causes);
         Object.assign(kept.causes, got.causes);

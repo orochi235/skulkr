@@ -1,7 +1,9 @@
-import { mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { resolveConfig } from './config.mjs';
 import { cameHome, dispatch, earlierMinutes, earlierReview, isPaidFor } from './dispatch.mjs';
 
 const dirs: string[] = [];
@@ -25,6 +27,15 @@ describe('cameHome', () => {
     expect(cameHome(job({ 'claude.json': ok, 'fix.mbox': '' }), 'fix')).toBeUndefined();
     expect(cameHome(job({ exit: '1', 'claude.json': ok.replace('"is_error":false', '"is_error":true') }), 'match')).toBeUndefined();
     expect(cameHome(job({ exit: '0', 'claude.json': ok }), 'fix')).toBeUndefined();
+  });
+  it('reads a conflict repair and a scan prove with the harness of their own stage', () => {
+    const events = readFileSync(fileURLToPath(new URL('./agent/fixtures/codex-events.jsonl', import.meta.url)), 'utf8');
+    const cfg = resolveConfig({ agents: { conflict: 'codex', scanProve: 'codex' } });
+    for (const role of ['conflict', 'scanProve']) {
+      expect(cameHome(job({ exit: '0', 'codex.jsonl': events, 'fix.mbox': '' }), role, cfg)).toBeDefined();
+      expect(cameHome(job({ exit: '0', 'codex.jsonl': events }), role, cfg)).toBeUndefined();
+    }
+    expect(cameHome(job({ exit: '0', 'codex.jsonl': events, 'fix.mbox': '' }), 'repair', cfg)).toBeUndefined();
   });
   it('reuses a repair only with its mbox, and a verify job by its verdict alone', () => {
     expect(cameHome(job({ exit: '0', 'claude.json': ok }), 'repair')).toBeUndefined();

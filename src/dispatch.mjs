@@ -9,7 +9,7 @@ import { isFinished, reviewText } from './findings.mjs';
 import { STARTED, runJob } from './jobs.mjs';
 import { readIf } from './text.mjs';
 import { readJson } from './json.mjs';
-import { agentFor } from './agent/index.mjs';
+import { agentFor, settingOf, stageOf } from './agent/index.mjs';
 
 const minutesSince = (t0) => (Date.now() - t0) / 60_000;
 /** How many times a job that never reached its node is launched before its area is recorded incomplete. */
@@ -22,15 +22,16 @@ const ROOM_WAITS = 120;
 const REFUSALS = 120;
 
 /** Roles that run in fixer slots, never on a node that takes no fixers: each runs the project's code. */
-const FIX_ROLES = new Set(['fix', 'repair', 'verify']);
+const FIX_ROLES = new Set(['fix', 'repair', 'conflict', 'scanProve', 'verify']);
 /** Roles whose job hands back commits as `fix.mbox`. */
-const COMMITTING = new Set(['fix', 'repair']);
+const COMMITTING = new Set(['fix', 'repair', 'conflict', 'scanProve']);
 
 /** The slots `role`'s job takes: a fixer or repair under `--local-fix` takes this machine's (`localFix`). */
 export const poolFor = (ctx, role) => (ctx.localFix && COMMITTING.has(role) ? 'localFix' : FIX_ROLES.has(role) ? 'fix' : 'review');
 
-/** The budget role a job's `--max-budget-usd` came from. */
-const budgetRole = (role) => (role.startsWith('review') ? 'review' : role === 'repair' ? 'fix' : role);
+/** The ceiling a job's `--max-budget-usd` came from: a reviewer's `review` (a scan's verify lays its own over it),
+ *  else its stage's along the chain. */
+const budgetOf = (budget, role) => (role.startsWith('review') ? budget.review : settingOf(budget, stageOf(role)));
 
 /**
  * A job's earlier result, when a resumed round finds one that came home whole: an exit code, a reply that is
@@ -196,7 +197,7 @@ export const dispatch = async (ctx, area, role, spec) => {
     }
     const usage = { area: area.id, role, node, ...record, exit };
     ctx.usage(usage);
-    if (usage.budgetHit) ctx.say(`${role} ${area.id} stopped at its $${ctx.budget[budgetRole(role)]} ceiling`);
+    if (usage.budgetHit) ctx.say(`${role} ${area.id} stopped at its $${budgetOf(ctx.budget, role)} ceiling`);
     return { status: result.status, launched: ran, node, minutes: minutesSince(t0), reply, usage };
   }
 };

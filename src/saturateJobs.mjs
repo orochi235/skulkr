@@ -11,6 +11,7 @@ import { dispatch } from './dispatch.mjs';
 import { isFinished, parseFindings, reviewText } from './findings.mjs';
 import { matchShell, reviewShell, stageIn } from './jobs.mjs';
 import { agentFor, requireAgents } from './agent/index.mjs';
+import { harnessNameOf } from './agent/stages.mjs';
 import { ledgerDirOf, ledgerMatchPrompt, matchOf } from './ledger.mjs';
 import { recentlyChanged, reviewFileList } from './reviewFiles.mjs';
 import { LOCAL_NODE, createSlots } from './slots.mjs';
@@ -27,19 +28,23 @@ const agentsWith = (cfg, over) => {
   return { ...base, ...over };
 };
 
-/** `cfg` with its reviews run by the agent named `source`. */
-export const sourceConfigOf = (cfg, source) => ({ ...cfg, agent: agentsWith(cfg, { review: source }) });
+/** `cfg` with its reviews run by the agent named `source`, whatever `agents.review` says: a delve's source is its slot. */
+export const sourceConfigOf = (cfg, source) => ({ ...cfg, agent: agentsWith(cfg, { review: source }), agents: { ...cfg.agents, review: source, delve: source } });
+
+/** `cfg` with the ledger matcher run on `matcher` for one command (`--matcher`), over `agents.fold` and `saturate.matcher`. */
+export const withMatcher = (cfg, matcher) => ({ ...cfg, agents: { ...cfg.agents, fold: matcher }, saturate: { ...cfg.saturate, matcher } });
 
 /**
  * `cfg` with its match jobs run as the ledger matcher: on the agent `saturate.matcher` names (`claude` by default,
  * `--matcher` for one command), on that agent's `models.ledgerMatch`, else Codex's `match` model.
  */
 export const ledgerMatchConfigOf = (cfg) => {
-  const name = cfg.saturate?.matcher ?? 'claude';
+  const name = harnessNameOf(cfg, 'fold');
   const c = cfg[name] ?? {};
   return {
     ...cfg,
     agent: agentsWith(cfg, { match: name }),
+    agents: { ...cfg.agents, match: name },
     [name]: { ...c, models: { ...c.models, match: c.models?.ledgerMatch ?? c.models?.match } },
   };
 };

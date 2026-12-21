@@ -87,7 +87,7 @@ import { queueArgvOf, queueSpellingOf } from './scourQueueWords.mjs';
 import { drainFixQueue, dropFromFixQueue, setFixHold, fixQueueIn, fixQueueLines, fixQueueOf, requireFixable, withQueued, writeFixQueue } from './scourFixQueue.mjs';
 import { landTogether } from './scourLandTogether.mjs';
 import { writeReport } from './saturationReport.mjs';
-import { createSaturateContext, occasionJobsOf, requireLedgerMatcher, requireSources, runReview, sourcesAgentOf } from './saturateJobs.mjs';
+import { createSaturateContext, occasionJobsOf, requireLedgerMatcher, requireSources, runReview, sourcesAgentOf, withMatcher } from './saturateJobs.mjs';
 import { foldPending, stageReport } from './scourFold.mjs';
 import { notedSectionOf, withNoted } from './scourNoted.mjs';
 import { scourScan } from './scourScan.mjs';
@@ -290,7 +290,7 @@ export const saturateCommand = async (cfgIn, runner, root, argv, say = (line) =>
   if (former) console.error(`skulkr: this is now \`skulkr ${former}\``);
   const args = saturateArgsOf(cfg0, queueArgvOf(argv, SATURATE_FLAGS.values));
   const placed = fleet ? cfg0 : localScourConfigOf(cfg0, args, env);
-  const cfg = args.matcher ? { ...placed, saturate: saturateWith(placed.saturate, { matcher: args.matcher }) } : placed;
+  const cfg = args.matcher ? withMatcher(placed, args.matcher) : placed;
   requireLedgerMatcher(cfg);
   if (!args.words[0]) throw new Error(SATURATE_USAGE);
   moveFormerScourState(cfg);
