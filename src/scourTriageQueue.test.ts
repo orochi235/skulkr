@@ -48,6 +48,14 @@ describe('the triage queue', () => {
     expect(cutOf(cfg, 'triage')).toEqual(['b']);
   });
 
+  it('lists what triage asks a person after the queue', async () => {
+    const { cfg, root, ledgers } = setUp();
+    settleTriage(cfg, ledgers.a, { ask: [{ ids: ['D1'], why: 'changes the API' }] });
+    const lines: string[] = [];
+    await scourTriageCommand(cfg, root, ['ls'], {}, (l: string) => lines.push(l));
+    expect(lines.slice(-2)).toEqual(['triage asks a person:', '  a D1: changes the API']);
+  });
+
   it('refuses to cut an area with nothing to triage', async () => {
     const { cfg, root } = setUp();
     await expect(scourTriageCommand(cfg, root, ['run', 'nowhere'], {}, () => {})).rejects.toThrow(/nowhere has nothing to triage/);

@@ -11,6 +11,8 @@ import { join } from 'node:path';
 import { agentFor, briefPathFor } from './agent/index.mjs';
 import { runStage } from './askModel.mjs';
 import { fill } from './brief.mjs';
+import { firstJson } from './findings.mjs';
+import { onStopSignal } from './scourTeardown.mjs';
 import { withLedgerHeld } from './ledger.mjs';
 import { appendHistory } from './scourHistory.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
@@ -27,18 +29,17 @@ const refuse = (why) => new Error(`triage reply: ${why}`);
 
 /**
  * The reply's one JSON object, checked against what the job was handed (`awaiting` and `unread` ids) and the repository
- * (`hasCommit`): `{ rulings, ask, read, left }`, `left` each handed id the reply names nowhere. Throws `triage reply: …`
- * on anything it cannot record whole, so a bad reply records nothing.
- * @param {string} reply @param {{ awaiting: string[], unread: string[], hasCommit: (sha: string) => boolean }} handed
+ * (`resolveCommit`, a commit's full sha on `main`, or null): `{ rulings, ask, read, left }`, `left` each handed id the
+ * reply names nowhere, a `fixed` ruling's `in` the full sha. Throws `triage reply: …` on anything it cannot record
+ * whole, so a bad reply records nothing.
+ * @param {string} reply @param {{ awaiting: string[], unread: string[], resolveCommit: (sha: string) => string | null }} handed
  */
-export const parseTriageReply = (reply, { awaiting, unread, hasCommit }) => {
-  const m = /\{[\s\S]*\}/.exec(String(reply ?? ''));
-  if (!m) throw refuse('no JSON object');
+export const parseTriageReply = (reply, { awaiting, unread, resolveCommit }) => {
   let body;
   try {
-    body = JSON.parse(m[0]);
-  } catch (e) {
-    throw refuse(`its JSON does not parse: ${e.message}`);
+    body = firstJson(String(reply ?? ''));
+  } catch {
+    throw refuse('no JSON object');
   }
   const list = (v, what) => {
     if (v === undefined) return [];
@@ -72,8 +73,9 @@ export const parseTriageReply = (reply, { awaiting, unread, hasCommit }) => {
     const group = { ids: ids(g, what), ruling: g.ruling, why: why(g, what) };
     if (g.ruling !== 'fixed') return group;
     if (typeof g.in !== 'string' || !g.in.trim()) throw refuse(`${what} is fixed and names no commit in \`in\``);
-    if (!hasCommit(g.in.trim())) throw refuse(`${what} is fixed in ${g.in}, and there is no commit ${g.in}`);
-    return { ...group, in: g.in.trim() };
+    const sha = resolveCommit(g.in.trim());
+    if (!sha) throw refuse(`${what} is fixed in ${g.in}, and there is no commit ${g.in} on main`);
+    return { ...group, in: sha };
   });
   const asks = ask.map((g, i) => ({ ids: ids(g, `ask ${i + 1}`), why: why(g, `ask ${i + 1}`) }));
   for (const id of read) {
@@ -113,13 +115,18 @@ const tally = (rulings) => {
  * makes, a `triage` line on History and one on `<state>/scour/usage.jsonl`. Answers its counts, or null when the area
  * holds nothing to triage. A reply it cannot record whole records nothing and throws. `run` is `runStage` but in tests.
  */
-export const triageArea = async (cfg, root, area, say, { run = runStage } = {}) => {
-  const work = triageWorkOf(cfg, root, area);
-  if (!work) {
+export const triageArea = async (cfg, root, area, say, { run = runStage, onStop = onStopSignal } = {}) => {
+  if (!triageWorkOf(cfg, root, area)) {
     say(`${area}: nothing to triage`);
     return null;
   }
   return withLedgerHeld(cfg, area, { about: { does: 'triage' } }, async (ledger) => {
+    // Read again under the lease, so the prompt and the rulings go by the same ledger.
+    const work = triageWorkOf(cfg, root, area);
+    if (!work) {
+      say(`${area}: nothing to triage`);
+      return null;
+    }
     const started = new Date().toISOString();
     const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
     const scratch = mkdtempSync(join(tmpdir(), `skulkr-triage-${area.replace(/[^\w.-]+/g, '-')}-`));
@@ -127,20 +134,34 @@ export const triageArea = async (cfg, root, area, say, { run = runStage } = {}) 
     const handedN = work.awaiting.length + work.unread.length;
     say(`skulkr: triage ${area}: ${work.awaiting.length} awaiting a ruling, ${work.unread.length} unread`);
     let answer;
+    let model = null;
+    const clear = () => {
+      model?.kill();
+      try { git('worktree', 'remove', '--force', tree); } catch { /* never made, or gone */ }
+      rmSync(scratch, { recursive: true, force: true });
+    };
+    // A stop signal ends the model with the job and takes the tree away, which a `finally` would not live to do.
+    const off = onStop(clear);
     try {
       git('worktree', 'add', '--quiet', '--detach', tree, cfg.git.main);
-      answer = await run(cfg, 'triage', triagePromptOf(cfg, work), { cwd: tree, budgetUsd: cfg.budget.triage });
+      answer = await run(cfg, 'triage', triagePromptOf(cfg, work), { cwd: tree, budgetUsd: cfg.budget.triage, onChild: (c) => { model = c; } });
     } finally {
-      try { git('worktree', 'remove', '--force', tree); } catch { /* never made */ }
-      rmSync(scratch, { recursive: true, force: true });
+      off();
+      model = null;
+      clear();
     }
     const usd = answer.costUsd ?? answer.record?.costUsd ?? 0;
     mkdirSync(scourStateDirOf(cfg), { recursive: true });
     appendFileSync(join(scourStateDirOf(cfg), 'usage.jsonl'), `${JSON.stringify({ stage: 'triage', area, at: new Date().toISOString(), ...answer.record })}\n`);
-    const hasCommit = (sha) => {
-      try { git('cat-file', '-e', `${sha}^{commit}`); return true; } catch { return false; }
+    // A fix on `main`, by its full sha: a branch name or a commit no landing took would hold a paused delve.
+    const resolveCommit = (rev) => {
+      try {
+        const sha = git('rev-parse', '--verify', '--quiet', `${rev}^{commit}`).trim();
+        git('merge-base', '--is-ancestor', sha, cfg.git.main);
+        return sha;
+      } catch { return null; }
     };
-    const got = parseTriageReply(answer.reply, { awaiting: work.awaiting.map((a) => a.defect.id), unread: work.unread.map((d) => d.id), hasCommit });
+    const got = parseTriageReply(answer.reply, { awaiting: work.awaiting.map((a) => a.defect.id), unread: work.unread.map((d) => d.id), resolveCommit });
     const t = tally(got.rulings);
     const ruled = t.fix + t.dismiss + t.fixed;
     if (got.rulings.length) ruleGroups(cfg, root, ledger, got.rulings, say, `triage ${area}: ${got.rulings.map((g) => `${g.ruling} ${g.ids.join(' ')}`).join('; ')}`);

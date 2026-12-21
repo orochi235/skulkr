@@ -42,6 +42,7 @@ import { areaIdsFor, dropGuide, openGuidedRunOf, scourGuide } from './scourGuide
 import { flagDefects } from './scourFlags.mjs';
 import { TRIAGE_POINTER, symptomsCommand, unreadSymptomsIn, unreadSymptomsLine } from './scourSymptoms.mjs';
 import { liveTriageDrainOf, scourTriageCommand, triageQueueIn } from './scourTriageQueue.mjs';
+import { askLines, askListIn } from './scourTriageWork.mjs';
 import { heldIn, heldLinesOf, ruleDefects, rulingsOn, rulingsUnder } from './scourRulings.mjs';
 import { fixShelfOf } from './scourFixStatus.mjs';
 import { existsSync, readdirSync, rmSync } from 'node:fs';
@@ -411,6 +412,7 @@ export const saturateCommand = async (cfgIn, runner, root, argv, say = (line) =>
       for (const line of held.length ? held : ['nothing awaits a ruling']) say(line);
       const unread = unreadSymptomsLine(unreadSymptomsIn(cfg, root));
       if (unread) say(unread);
+      for (const line of askLines(askListIn(cfg))) say(line);
       if (held.length || unread) say(TRIAGE_POINTER);
       return undefined;
     }
@@ -453,14 +455,14 @@ export const saturateCommand = async (cfgIn, runner, root, argv, say = (line) =>
       markLandings(list, landings, runs);
       clearStaleLocks(cfg);
       const rulings = rulingsUnder(cfg, root);
-      const triageQueue = triageQueueIn(cfg, root);
+      const triageQueue = triageQueueIn(cfg, root, { runs, rulings });
       const untriaged = new Map(triageQueue.map((r) => [r.area, r.awaiting + r.unread]));
       const fixQueue = fixQueueIn(cfg, list, runs, rulings).map((r) => ({ ...r, untriaged: r.running ? 0 : untriaged.get(r.area) ?? 0 }));
       const handFixes = withBatchSizes(handFixesIn(cfg, root), fixQueue);
       const ids = [...new Set([...Object.keys(areaLines), ...list.map((l) => l.id)])];
       const renames = renamesIn(cfg, root);
       const tiers = servedTiersIn(tierRulesOf(cfg), ids, renames);
-      say(JSON.stringify({ ledgers: withFixedEver(list), totals: defectTotalsOf(list), queue: queue.ids, planned: queue.planned, delveCut: queue.cut, subareas: subareasAt(cfg, root, cfg.git.main), areaLines, tiers, areaTargets: areaTargetsAt(cfg, root, cfg.git.main), fixQueue, history: scourHistoryIn(cfg, list, runs, ledgerOf, handFixes, rulings, root), landings, waiting: waitingBranchesIn(cfg, root, list, runs, landings), guided: guidedListIn(cfg, root, runs, list, rulings), bumps: bumpsOf(cfg), handFixes, ejected: ejectedListedIn(cfg, list, runs, rulings), fixDrain: liveDrainOf(cfg, 'fix'), delveDrain: liveDelveDrainOf(cfg), splitQueue: splitQueueIn(cfg, root, runs), splitDrain: liveSplitDrainOf(cfg), triageQueue, triageDrain: liveTriageDrainOf(cfg), computedIds: computedIdsFor(renames, ids), account: accountLabelFor(configDir()), commitUrl: commitUrlIn(root), asOf: new Date().toISOString() }));
+      say(JSON.stringify({ ledgers: withFixedEver(list), totals: defectTotalsOf(list), queue: queue.ids, planned: queue.planned, delveCut: queue.cut, subareas: subareasAt(cfg, root, cfg.git.main), areaLines, tiers, areaTargets: areaTargetsAt(cfg, root, cfg.git.main), fixQueue, history: scourHistoryIn(cfg, list, runs, ledgerOf, handFixes, rulings, root), landings, waiting: waitingBranchesIn(cfg, root, list, runs, landings), guided: guidedListIn(cfg, root, runs, list, rulings), bumps: bumpsOf(cfg), handFixes, ejected: ejectedListedIn(cfg, list, runs, rulings), fixDrain: liveDrainOf(cfg, 'fix'), delveDrain: liveDelveDrainOf(cfg), splitQueue: splitQueueIn(cfg, root, runs), splitDrain: liveSplitDrainOf(cfg), triageQueue, triageAsk: askListIn(cfg), triageDrain: liveTriageDrainOf(cfg), computedIds: computedIdsFor(renames, ids), account: accountLabelFor(configDir()), commitUrl: commitUrlIn(root), asOf: new Date().toISOString() }));
     } else {
       for (const line of ledgerListLines(list)) say(line);
     }

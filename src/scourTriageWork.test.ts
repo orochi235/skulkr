@@ -4,7 +4,8 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { writeLedger } from './ledger.mjs';
 import { ruleGroups, rulingsFileOf } from './scourRulings.mjs';
 import { markSymptomsRead } from './scourSymptoms.mjs';
-import { settleTriage, settledIdsOf, triageWorkOf } from './scourTriageWork.mjs';
+import { askListIn, settleTriage, settledIdsOf, triageWorkOf } from './scourTriageWork.mjs';
+import { existsSync, writeFileSync } from 'node:fs';
 import { project } from './scourTestKit.ts';
 
 beforeAll(() => {
@@ -52,7 +53,25 @@ describe('triageWorkOf', () => {
   });
 });
 
+describe('askListIn', () => {
+  it("lists each ledger's asks, with the reason, and none from a ledger since replaced", () => {
+    const { cfg, ledger } = setUp();
+    settleTriage(cfg, ledger, { ask: [{ ids: ['D1'], why: 'changes public API' }] });
+    expect(askListIn(cfg)).toMatchObject([{ area: 'src', ids: ['D1'], why: 'changes public API' }]);
+    writeLedger(cfg, { ...ledger, commit: 'f'.repeat(40) });
+    expect(askListIn(cfg)).toEqual([]);
+  });
+});
+
 describe('ruleGroups', () => {
+  it('takes its lines back out when the commit fails', () => {
+    const { cfg, git, root, ledger } = setUp();
+    writeFileSync(join(root, '.git', 'index.lock'), '');
+    expect(() => ruleGroups(cfg, root, ledger, [{ ids: ['D1'], ruling: 'dismiss', why: 'x' }], () => {}, undefined, { lockRetryMs: [5] })).toThrow();
+    expect(existsSync(join(root, rulingsFileOf(cfg)))).toBe(false);
+    expect(git('status', '--porcelain')).toBe('');
+  });
+
   it('records every group in one commit, and refuses a bad group before writing any', () => {
     const { cfg, git, root, ledger } = setUp();
     const before = git('rev-list', '--count', 'HEAD').trim();

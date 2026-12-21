@@ -42,6 +42,16 @@ export const settleTriage = (cfg, ledger, { ask = [], attempted = [] }) => {
   });
 };
 
+/** What triage put on the ask list for a person, each `{ area, ids, why, date }`, for current ledgers only, newest last. */
+export const askListIn = (cfg) => Object.entries(triageStateOf(cfg)).flatMap(([key, s]) => {
+  const at = key.lastIndexOf('@');
+  const [area, commit] = [key.slice(0, at), key.slice(at + 1)];
+  return ledgerOf(cfg, area)?.commit === commit ? (s?.ask ?? []).map((a) => ({ area, ...a })) : [];
+}).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+
+/** `askListIn`'s entries as terminal lines. */
+export const askLines = (asks) => (asks.length === 0 ? [] : ['triage asks a person:', ...asks.map((a) => `  ${a.area} ${a.ids.join(' ')}: ${a.why}`)]);
+
 /** The ids of `ledger` settled for the triage queue: on its ask list, or attempted. */
 export const settledIdsOf = (cfg, ledger) => {
   const s = triageStateOf(cfg)[keyOf(ledger)];
@@ -60,7 +70,7 @@ export const triageWorksIn = (cfg, root, areas, { runs = fixRunsIn(cfg), rulings
   const out = new Map();
   const ledgers = areas.map((area) => ledgerOf(cfg, area)).filter((l, i) => l && l.area === areas[i] && l.defects?.length);
   if (ledgers.length === 0) return out;
-  const unreadOf = new Map(unreadSymptomsIn(cfg, root, ledgers.map((l) => l.area)).map((u) => [u.ledger.area, u.defects]));
+  const unreadOf = new Map(unreadSymptomsIn(cfg, root, ledgers.map((l) => l.area), { runs, rulings }).map((u) => [u.ledger.area, u.defects]));
   const state = triageStateOf(cfg);
   for (const ledger of ledgers) {
     const s = state[keyOf(ledger)];

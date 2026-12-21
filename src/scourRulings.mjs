@@ -6,7 +6,7 @@
  * scour rule` writes them and commits the file; the Scour page and the fix plan read them. A fix run that starts after
  * a ruling outranks it.
  */
-import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { gitIn } from './batch.mjs';
 import { currentIdFor, formerIdsIn } from './scourIds.mjs';
@@ -111,9 +111,11 @@ export const ruleDefects = (cfg, root, ledger, ids, ruling, { why, where }, say)
 
 /**
  * Appends a ruling per id of each of `groups` (`{ ids, ruling, why, in }`) to `root`'s rulings file and commits that file
- * alone, once, with `message`; every group is checked before anything is written. Answers the rulings.
+ * alone, once, with `message`; every group is checked before anything is written. A commit that meets another git's
+ * lock is tried again after each of `lockRetryMs` (`gitIn`'s); one that still fails takes the lines back out of the
+ * file before it throws, so no ruling stands uncommitted. Answers the rulings.
  */
-export const ruleGroups = (cfg, root, ledger, groups, say, message = `rule on scour ${ledger.area} ${groups.flatMap((g) => g.ids).join(' ')}`) => {
+export const ruleGroups = (cfg, root, ledger, groups, say, message = `rule on scour ${ledger.area} ${groups.flatMap((g) => g.ids).join(' ')}`, { lockRetryMs = undefined } = {}) => {
   const known = new Set(ledger.defects.map((d) => d.id));
   for (const { ids, ruling, why, in: where } of groups) {
     if (!RULINGS.includes(ruling)) throw new Error(`a ruling is one of ${RULINGS.join(', ')}, not ${ruling}`);
@@ -128,10 +130,18 @@ export const ruleGroups = (cfg, root, ledger, groups, say, message = `rule on sc
   const file = rulingsFileOf(cfg);
   const path = join(root, file);
   mkdirSync(dirname(path), { recursive: true });
+  const was = existsSync(path) ? readFileSync(path, 'utf8') : null;
   appendFileSync(path, rulings.map((r) => `${JSON.stringify(r)}\n`).join(''));
-  const git = gitIn(root);
-  git('add', '--', file);
-  git('commit', '--quiet', '--only', '-m', message, '--', file);
+  const git = gitIn(root, lockRetryMs ? { retryMs: lockRetryMs } : {});
+  try {
+    git('add', '--', file);
+    git('commit', '--quiet', '--only', '-m', message, '--', file);
+  } catch (e) {
+    if (was === null) rmSync(path, { force: true });
+    else writeFileSync(path, was);
+    try { git('reset', '--quiet', '--', file); } catch { /* the index is locked, or the file was never staged */ }
+    throw e;
+  }
   const sha = git('rev-parse', '--short=10', 'HEAD').trim();
   const said = groups.map((g) => `${g.ids.join(' ')} ruled ${g.ruling}`).join('; ');
   say(`${ledger.area}: ${said}; committed ${file} at ${sha} on ${git('branch', '--show-current').trim() || 'a detached HEAD'}`);

@@ -14,7 +14,7 @@ beforeAll(() => {
   Object.assign(process.env, { GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' });
 });
 
-const handed = { awaiting: ['D1'], unread: ['D2', 'D3', 'D4'], hasCommit: (sha: string) => sha === 'abc123' };
+const handed = { awaiting: ['D1'], unread: ['D2', 'D3', 'D4'], resolveCommit: (sha: string) => (sha === 'abc123' ? 'abc123'.padEnd(40, '0') : null) };
 const reply = (o: unknown) => `Here is my reply.\n${JSON.stringify(o)}\nDone.`;
 
 describe('parseTriageReply', () => {
@@ -22,6 +22,12 @@ describe('parseTriageReply', () => {
     const got = parseTriageReply(reply({ rulings: [{ ids: ['D2', 'D3'], ruling: 'fix', why: 'one owner' }, { ids: ['D1'], ruling: 'fixed', why: 'done', in: 'abc123' }], ask: [], read: [] }), handed);
     expect(got.rulings).toHaveLength(2);
     expect(got.left).toEqual(['D4']);
+    expect(got.rulings[1].in).toBe('abc123'.padEnd(40, '0'));
+  });
+
+  it('finds the JSON past braces in the prose around it', () => {
+    const text = `I read \`f() { return {a}; }\` first.\n${JSON.stringify({ rulings: [], ask: [], read: ['D2'] })}\nThat is all {really}.`;
+    expect(parseTriageReply(text, handed).read).toEqual(['D2']);
   });
 
   it.each([
@@ -91,6 +97,22 @@ describe('triageArea', () => {
     expect(existsSync(join(root, rulingsFileOf(cfg)))).toBe(false);
     expect(git('worktree', 'list').split('\n')).toHaveLength(1);
     expect(holderOf(cfg, 'src')).toBeNull();
+  });
+
+  it('removes its tree and ends its model when a stop signal comes mid-job', async () => {
+    const { cfg, git, root } = setUp();
+    let stop = () => {};
+    let killed = false;
+    await expect(triageArea(cfg, root, 'src', () => {}, {
+      onStop: (cleanup: () => void) => { stop = cleanup; return () => {}; },
+      run: (_c: unknown, _s: string, _p: string, { onChild }: { onChild: (c: { kill: () => void }) => void }) => {
+        onChild({ kill: () => { killed = true; } });
+        stop();
+        expect(git('worktree', 'list').split('\n')).toHaveLength(1);
+        return { reply: 'no reply', record: {}, costUsd: 0 };
+      },
+    })).rejects.toThrow(/no JSON object/);
+    expect(killed).toBe(true);
   });
 
   it('runs nothing where nothing waits', async () => {

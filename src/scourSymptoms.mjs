@@ -25,11 +25,11 @@ const readsOf = (cfg) => {
 
 /** Each of `areas` (the fix queue's unless given) holding open defects with no ruling on them and no read mark, as
  *  `{ ledger, defects }`. */
-export const unreadSymptomsIn = (cfg, root, areas = fixQueueOf(cfg)) => {
+export const unreadSymptomsIn = (cfg, root, areas = fixQueueOf(cfg), { runs = undefined, rulings = undefined } = {}) => {
   const ledgers = areas.map((id) => ledgerOf(cfg, id)).filter(Boolean);
   if (ledgers.length === 0) return [];
-  const runs = fixRunsIn(cfg);
-  const rulings = rulingsUnder(cfg, root);
+  runs ??= fixRunsIn(cfg);
+  rulings ??= rulingsUnder(cfg, root);
   const registered = registeredIn(cfg, root);
   const reads = readsOf(cfg);
   return ledgers.map((ledger) => {

@@ -13,7 +13,7 @@ import { cutOf, drainCut, liveDrainOf, spawnScour, startDrainOf, withRunFirst, w
 import { fixQueueOf } from './scourFixQueue.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
 import { triageArea } from './scourTriageStage.mjs';
-import { triageWorksIn } from './scourTriageWork.mjs';
+import { askLines, askListIn, triageWorksIn } from './scourTriageWork.mjs';
 import { byLevel, tierFor } from './tiers.mjs';
 
 /** Every area with a ledger of its own, by id. */
@@ -27,10 +27,10 @@ const ledgeredAreasOf = (cfg) => {
  * The queue as `scour triage ls` and the Scour page show it: each area not off with something to triage, its
  * `awaiting` and `unread` counts and what `held` it now (null when nothing does), those above the cut first, marked `run`.
  */
-export const triageQueueIn = (cfg, root) => {
+export const triageQueueIn = (cfg, root, opts = {}) => {
   const tier = tierFor(cfg);
   const areas = ledgeredAreasOf(cfg).filter((a) => tier(a) !== 'off');
-  const works = triageWorksIn(cfg, root, areas);
+  const works = triageWorksIn(cfg, root, areas, opts);
   const fixAt = new Map(fixQueueOf(cfg).map((id, i) => [id, i]));
   const rows = [...works.values()].map(({ ledger, awaiting, unread }) => ({ area: ledger.area, awaiting: awaiting.length, unread: unread.length, held: holderOf(cfg, ledger.area) }));
   rows.sort((a, b) => {
@@ -115,7 +115,7 @@ export const scourTriageCommand = async (cfg, root, words, args, say) => {
   if (verb === 'run' || verb === 'ls') {
     if (verb === 'ls' && ids.length) throw new Error('scour triage ls takes no areas');
     const rows = triageQueueIn(cfg, root);
-    for (const line of triageQueueLines(rows)) say(line);
+    for (const line of [...triageQueueLines(rows), ...askLines(askListIn(cfg))]) say(line);
     return rows;
   }
   if (!verb || ids.length) throw new Error('usage: skulkr scour triage <area> | triage run [areas…] | triage ls | triage drain [--lanes N]');
