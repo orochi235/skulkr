@@ -151,4 +151,39 @@ describe('QuestionsPanel', () => {
     expect(screen.getByText('Nothing waits on you')).toBeTruthy();
     expect(screen.getByText(/triage holds 1 area/)).toBeTruthy();
   });
+
+  it('shows a ruled question again once it leaves the list and comes back', async () => {
+    const { rerender } = setUp();
+    fireEvent.click(screen.getByRole('radio', { name: 'Dismiss' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Reason' }), { target: { value: 'by design' } });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Rule' })); });
+    rerender({ questions: QUESTIONS.slice(1) });
+    expect(rows()).toHaveLength(2);
+    rerender({ questions: QUESTIONS });
+    expect(rows().map((r) => r.textContent?.slice(0, 3))).toContain('D14');
+  });
+
+  it('opens the next question with no ruling picked, and keeps the arrows on the list', () => {
+    const { selected } = setUp();
+    fireEvent.keyDown(list(), { key: 'd' });
+    expect((screen.getByRole('radio', { name: 'Dismiss' }) as HTMLInputElement).checked).toBe(true);
+    list().focus();
+    fireEvent.keyDown(list(), { key: 'ArrowDown' });
+    expect(selected.at(-1)).toEqual({ area: 'core.store', ids: ['D19'] });
+    expect((screen.getByRole('radio', { name: 'Dismiss' }) as HTMLInputElement).checked).toBe(false);
+    expect(document.activeElement).toBe(list());
+  });
+
+  it('gives the list the keys back after a ruling', async () => {
+    setUp();
+    fireEvent.click(screen.getByRole('radio', { name: 'Dismiss' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Reason' }), { target: { value: 'by design' } });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Rule' })); });
+    await waitFor(() => expect(document.activeElement).toBe(list()));
+  });
+
+  it('offers no Send to triage on a registry question, which triage never takes', () => {
+    setUp({ questions: [q('core.store', 'D14', { kind: 'registry', run: null })] });
+    expect(screen.queryByRole('button', { name: 'Send to triage' })).toBeNull();
+  });
 });

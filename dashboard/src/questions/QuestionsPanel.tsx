@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import { ResizeHandle } from '@weasel-js/ui/components/ResizeHandle';
 import { readSize, useViewerPref } from '@dash/audits/viewerPref';
 import { AreaName } from '@dash/saturation/areaNames';
@@ -39,14 +39,22 @@ export function QuestionsPanel({ questions, triageQueue, fixQueue, priorityOf, r
   // Ruled here and not yet gone from the served list, which a rebuild behind the answer brings.
   const [ruled, setRuled] = useState<ReadonlySet<string>>(new Set());
   const [anchor, setAnchor] = useState<string | null>(null);
-  const [pick, setPick] = useState<{ ruling: Ruling; at: number } | null>(null);
+  // A ruling a key chose, for the selection it was chosen on: the next question opens with none.
+  const [pick, setPick] = useState<{ ruling: Ruling; at: number; on: string } | null>(null);
+  const listRef = useRef<HTMLDivElement>(null);
   const [width, setWidth, keep] = useViewerPref('questions.list', LIST.initial, readSize);
   const root = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => { root.current?.style.setProperty('--questions-list-width', `${width}px`); }, [width]);
 
   const all = useMemo(() => groupQuestions(questions, fixQueue, priorityOf), [questions, fixQueue, priorityOf]);
+  // A ruled question the listing has dropped is forgotten, so one asked again later shows.
+  useEffect(() => {
+    const present = new Set(questions.map((q) => keyOf(q.area, q.id)));
+    setRuled((was) => ([...was].every((k) => present.has(k)) ? was : new Set([...was].filter((k) => present.has(k)))));
+  }, [questions]);
   const groups = useMemo(() => all.map((g) => ({ ...g, questions: g.questions.filter((q) => !ruled.has(keyOf(q.area, q.id))) })).filter((g) => g.questions.length), [all, ruled]);
   const flat = useMemo(() => groups.flatMap((g) => g.questions), [groups]);
+  const selectionKey = selection ? `${selection.area} ${selection.ids.join(',')}` : '';
   const picked = selection ? selection.ids.map((id) => flat.find((q) => q.area === selection.area && q.id === id)).filter((q): q is ScourQuestion => q !== undefined) : [];
 
   const select = (q: ScourQuestion, e: MouseEvent) => {
@@ -80,7 +88,7 @@ export function QuestionsPanel({ questions, triageQueue, fixQueue, priorityOf, r
     const ruling = RULING_KEYS[e.key];
     if (ruling && !e.metaKey && !e.ctrlKey && !e.altKey && picked.length) {
       e.preventDefault();
-      setPick({ ruling, at: Date.now() });
+      setPick({ ruling, at: Date.now(), on: selectionKey });
     }
   };
 
@@ -90,6 +98,7 @@ export function QuestionsPanel({ questions, triageQueue, fixQueue, priorityOf, r
     const next = nextAfter(all, new Set([...now].filter((k) => all.some((g) => g.questions.some((q) => keyOf(q.area, q.id) === k)))));
     setAnchor(next?.id ?? null);
     onSelect(next ? { area: next.area, ids: [next.id] } : null);
+    listRef.current?.focus();
   };
 
   const holding = triageQueue.filter((r) => r.held === 'triage').length;
@@ -107,7 +116,7 @@ export function QuestionsPanel({ questions, triageQueue, fixQueue, priorityOf, r
   const cut = triageQueue.filter((r) => r.run).map((r) => r.area);
   return (
     <div ref={root} className={s.panel}>
-      <div role="listbox" aria-label="Questions" aria-multiselectable="true" tabIndex={0} className={s.list} onKeyDown={onKey}>
+      <div ref={listRef} role="listbox" aria-label="Questions" aria-multiselectable="true" tabIndex={0} className={s.list} onKeyDown={onKey}>
         {groups.map((g) => (
           <div key={g.area} role="group" aria-label={g.area} className={s.group}>
             <div className={s.groupHead} aria-hidden="true"><span className={s.name}><AreaName id={g.area} /></span><span className={s.count}>{g.questions.length}</span></div>
@@ -125,8 +134,8 @@ export function QuestionsPanel({ questions, triageQueue, fixQueue, priorityOf, r
       </div>
       <ResizeHandle value={width} min={LIST.min} max={LIST.max} onInput={setWidth} onChange={keep} aria-label="Resize the question list" />
       {first && word
-        ? <QuestionDetail key={`${first.area} ${picked.map((q) => q.id).join(',')}`} questions={picked} word={word} since={triageQueue.find((r) => r.area === first.area && r.held === 'triage')?.since ?? null} ruleUrl={ruleUrl} pick={pick}
-            triageUrl={word === 'waiting' && onQueue && triageUrl ? triageUrl([...cut.filter((a) => a !== first.area), first.area]) : null}
+        ? <QuestionDetail key={`${first.area} ${picked.map((q) => q.id).join(',')}`} questions={picked} word={word} since={triageQueue.find((r) => r.area === first.area && r.held === 'triage')?.since ?? null} ruleUrl={ruleUrl} pick={pick?.on === selectionKey ? pick : null}
+            triageUrl={word === 'waiting' && onQueue && first.kind !== 'registry' && triageUrl ? triageUrl([...cut.filter((a) => a !== first.area), first.area]) : null}
             onRuled={onRuled} />
         : <div className={s.detailEmpty}>Pick a question to read and answer it.</div>}
     </div>

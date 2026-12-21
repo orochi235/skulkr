@@ -45,7 +45,7 @@ import { liveTriageDrainOf, scourTriageCommand, triageQueueIn } from './scourTri
 import { askListIn } from './scourTriageWork.mjs';
 import { questionLines, questionsIn } from './scourQuestions.mjs';
 import { triageSpendOf } from './scourTriageStage.mjs';
-import { heldLinesOf, ruleDefects, rulingsOn, rulingsUnder } from './scourRulings.mjs';
+import { ruleDefects, rulingsOn, rulingsUnder } from './scourRulings.mjs';
 import { fixShelfOf } from './scourFixStatus.mjs';
 import { existsSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
@@ -401,9 +401,7 @@ export const saturateCommand = async (cfgIn, runner, root, argv, say = (line) =>
     const ruling = words.at(-1);
     const ids = words.slice(0, -1);
     const ledger = id ? ledgerOf(cfg, id) : null;
-    const rulings = rulingsUnder(cfg, root);
     const runs = fixRunsIn(cfg);
-    const shelfOf = (l) => fixShelfOf(cfg, l, runs, undefined, undefined, null, rulingsOn(l, rulings));
     if (!id) {
       const questions = questionsIn(ledgerListOf(cfg, root, runs), askListIn(cfg));
       for (const line of questionLines(questions)) say(line);
@@ -414,7 +412,8 @@ export const saturateCommand = async (cfgIn, runner, root, argv, say = (line) =>
     }
     if (!ledger) throw new Error(`${id} has no scour ledger`);
     if (!words.length) {
-      for (const line of heldLinesOf(ledger, shelfOf(ledger))) say(line);
+      // The same list bare `scour rule`, the Questions page, and the header read, so the four agree.
+      for (const line of questionLines(questionsIn(ledgerListOf(cfg, root, runs), askListIn(cfg)), ledger.area)) say(line);
       return undefined;
     }
     if (!ids.length) throw new Error(SATURATE_USAGE);

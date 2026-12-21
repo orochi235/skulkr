@@ -31,13 +31,14 @@ export const questionsIn = (list, asks) => {
   }).sort((a, b) => numberOf(a.id) - numberOf(b.id)));
 };
 
-/** `questionsIn`'s list as terminal lines, by area. */
-export const questionLines = (questions) => {
-  if (!questions.length) return ['nothing awaits a ruling'];
+/** `questionsIn`'s list as terminal lines, by area; `area`'s alone where given. */
+export const questionLines = (all, area = null) => {
+  const questions = area === null ? all : all.filter((q) => q.area === area);
+  if (!questions.length) return [area === null ? 'nothing awaits a ruling' : `${area}: nothing awaits a ruling`];
   const out = [];
-  let area = null;
+  let heading = null;
   for (const q of questions) {
-    if (q.area !== area) out.push((area = q.area));
+    if (q.area !== heading) out.push((heading = q.area));
     out.push(`  ${q.id}  ${q.kind}${q.run !== null ? ` (fix run ${q.run})` : ''}: ${q.claim}`, `    where: ${q.where}`);
     if (q.fixer) out.push(`    fixer: ${q.fixer}`);
     if (q.ask) out.push(`    triage asked: ${q.ask.why}`);

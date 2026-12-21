@@ -76,4 +76,10 @@ describe('questionLines', () => {
   it('says so when nothing waits', () => {
     expect(questionLines([])).toEqual(['nothing awaits a ruling']);
   });
+
+  it("lists one area's alone, naming it when nothing there waits", () => {
+    const list = [ledger('a', ['D1'], { states: { D1: 'question' }, ask: ['D1'] }), ledger('b', ['D2'], { states: { D2: 'question' }, ask: ['D2'] })];
+    expect(questionLines(questionsIn(list, []), 'b')).toEqual(['b', '  D2  design-sized: claim D2', '    where: src/D2.ts:1']);
+    expect(questionLines(questionsIn(list, []), 'c')).toEqual(['c: nothing awaits a ruling']);
+  });
 });
