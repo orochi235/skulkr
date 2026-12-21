@@ -92,8 +92,9 @@ then, and takes the rebuilt list when it arrives.
 ### The page
 
 `#<tenant>/questions[/<area>/<id>]`. Header: the switch shows "Questions" after Scour; the Scour page's
-open-questions stat links to it. A `fixed` ruling's commit is checked on the server before `scour rule` runs (resolved
-to a full sha on `main`, as triage does), and refused with the reason when it does not resolve.
+open-questions stat links to it. A `fixed` ruling's `in` stays free text, as the CLI takes it (2026-12-21, building:
+217 of weasel's 467 `fixed` rulings name "weasel <sha>", and windease's name a spec's path, so a check for a commit on
+`main` would refuse how rulings are recorded).
 
     ┌ Questions (12) ─────────────┬──────────────────────────────────────────────┐
     │ ▾ core.store            3   │ core.store D14 · question (fix run 311)      │

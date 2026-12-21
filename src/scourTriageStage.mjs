@@ -16,7 +16,7 @@ import { onStopSignal } from './scourTeardown.mjs';
 import { withLedgerHeld } from './ledger.mjs';
 import { appendHistory } from './scourHistory.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
-import { ruleGroups } from './scourRulings.mjs';
+import { mainCommitOf, ruleGroups } from './scourRulings.mjs';
 import { dropSpentFromFixQueue, queueRuledToFix } from './scourSpent.mjs';
 import { settleRuledSpots } from './scourSpot.mjs';
 import { markSymptomsRead, symptomLines } from './scourSymptoms.mjs';
@@ -161,13 +161,7 @@ export const triageArea = async (cfg, root, area, say, { run = runStage, onStop 
     mkdirSync(scourStateDirOf(cfg), { recursive: true });
     appendFileSync(join(scourStateDirOf(cfg), 'usage.jsonl'), `${JSON.stringify({ stage: 'triage', area, at: new Date().toISOString(), ...answer.record })}\n`);
     // A fix on `main`, by its full sha: a branch name or a commit no landing took would hold a paused delve.
-    const resolveCommit = (rev) => {
-      try {
-        const sha = git('rev-parse', '--verify', '--quiet', `${rev}^{commit}`).trim();
-        git('merge-base', '--is-ancestor', sha, cfg.git.main);
-        return sha;
-      } catch { return null; }
-    };
+    const resolveCommit = (rev) => mainCommitOf(cfg, git, rev);
     let got;
     try {
       got = parseTriageReply(answer.reply, { awaiting: work.awaiting.map((a) => a.defect.id), unread: work.unread.map((d) => d.id), resolveCommit });

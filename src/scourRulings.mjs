@@ -109,6 +109,17 @@ export const heldIn = (ledger, shelf) => heldIdsIn(ledger, shelf).flatMap(({ def
 export const ruleDefects = (cfg, root, ledger, ids, ruling, { why, where }, say) =>
   ruleGroups(cfg, root, ledger, [{ ids, ruling, why, in: where }], say, `rule ${ruling} on scour ${ledger.area} ${ids.join(' ')}`);
 
+/** The full sha of `rev` (`git`, `gitIn`'s or any `(...args) => stdout`) where it is a commit `cfg.git.main` holds, else
+ *  null: what triage takes as a `fixed` ruling's commit. A person's `fixed --in` stays free text ("weasel <sha>", a spec's
+ *  path), as 227 of weasel's and windease's rulings name it. */
+export const mainCommitOf = (cfg, git, rev) => {
+  try {
+    const sha = git('rev-parse', '--verify', '--quiet', `${rev}^{commit}`).trim();
+    git('merge-base', '--is-ancestor', sha, cfg.git.main);
+    return sha;
+  } catch { return null; }
+};
+
 /**
  * Appends a ruling per id of each of `groups` (`{ ids, ruling, why, in }`) to `root`'s rulings file and commits that file
  * alone, once, with `message`; every group is checked before anything is written. A commit that meets another git's

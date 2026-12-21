@@ -4,7 +4,8 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { writeLedger } from './ledger.mjs';
 import { fixWorkOf } from './scourFixQueue.mjs';
 import { fixShelfOf } from './scourFixStatus.mjs';
-import { heldIn, heldLinesOf, ruleDefects, rulingsFileOf, rulingsOn, rulingsUnder } from './scourRulings.mjs';
+import { heldIn, heldLinesOf, mainCommitOf, ruleDefects, rulingsFileOf, rulingsOn, rulingsUnder } from './scourRulings.mjs';
+import { gitIn } from './batch.mjs';
 import { project } from './scourTestKit.ts';
 
 beforeAll(() => {
@@ -110,4 +111,19 @@ describe('scour rule', () => {
     expect(on.D2).toMatchObject({ ruling: 'filed', why: 'its own' });
     expect(on.D3).toBeUndefined();
   });
+});
+
+describe('a fixed ruling', () => {
+  it('names a commit on main, by its full sha', () => {
+    const { cfg, git, root } = setUp();
+    const full = git('rev-parse', 'main').trim();
+    expect(mainCommitOf(cfg, gitIn(root), full.slice(0, 7))).toBe(full);
+    expect(mainCommitOf(cfg, gitIn(root), 'nope')).toBeNull();
+    git('checkout', '-q', '-b', 'side');
+    git('commit', '-q', '--allow-empty', '-m', 'off main');
+    const side = git('rev-parse', 'HEAD').trim();
+    git('checkout', '-q', 'main');
+    expect(mainCommitOf(cfg, gitIn(root), side)).toBeNull();
+  });
+
 });
