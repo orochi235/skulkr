@@ -14,7 +14,7 @@ describe('settingOf', () => {
 
 describe('stageOf', () => {
   it('maps dispatch roles', () => {
-    expect(['review-A', 'review-codex', 'review-verify', 'repair', 'scanProve'].map(stageOf)).toEqual(['review', 'review', 'scanVerify', 'repair', 'scanProve']);
+    expect(['review-A', 'review-codex', 'review-verify', 'match-T', 'repair', 'scanProve'].map(stageOf)).toEqual(['review', 'review', 'scanVerify', 'match', 'repair', 'scanProve']);
     expect(() => stageOf('verify')).toThrow('verify');
   });
 

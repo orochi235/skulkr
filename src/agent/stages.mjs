@@ -39,10 +39,12 @@ const entryOf = (stage) => {
 /** @returns {Kind} */
 export const kindOf = (stage) => entryOf(stage).kind;
 
-/** A dispatch role's stage: `review-verify` a scan's verify, any other `review-…` a reviewer, a stage itself. */
+/** A dispatch role's stage: `review-verify` a scan's verify, any other `review-…` a reviewer, `match-T` a trial pair's
+ *  matcher, a stage itself. */
 export const stageOf = (role) => {
   if (role === 'review-verify') return 'scanVerify';
   if (role.startsWith('review-')) return 'review';
+  if (role.startsWith('match-')) return 'match';
   entryOf(role);
   return role;
 };
