@@ -105,7 +105,8 @@ describe('triageArea', () => {
     let killed = false;
     await expect(triageArea(cfg, root, 'src', () => {}, {
       onStop: (cleanup: () => void) => { stop = cleanup; return () => {}; },
-      run: (_c: unknown, _s: string, _p: string, { onChild }: { onChild: (c: { kill: () => void }) => void }) => {
+      run: (_c: unknown, _s: string, _p: string, { onChild }: { onChild?: (c: { kill: () => void }) => void }) => {
+        if (!onChild) throw new Error("no onChild");
         onChild({ kill: () => { killed = true; } });
         stop();
         expect(git('worktree', 'list').split('\n')).toHaveLength(1);
