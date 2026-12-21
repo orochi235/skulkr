@@ -29,7 +29,7 @@ const agentsWith = (cfg, over) => {
 };
 
 /** `cfg` with its reviews run by the agent named `source`, whatever `agents.review` says: a delve's source is its slot. */
-export const sourceConfigOf = (cfg, source) => ({ ...cfg, agent: agentsWith(cfg, { review: source }), agents: { ...cfg.agents, review: source, delve: source } });
+export const sourceConfigOf = (cfg, source) => ({ ...cfg, agent: agentsWith(cfg, { review: source }), agents: { ...cfg.agents, review: source } });
 
 /** `cfg` with the ledger matcher run on `matcher` for one command (`--matcher`), over `agents.fold` and `saturate.matcher`. */
 export const withMatcher = (cfg, matcher) => ({ ...cfg, agents: { ...cfg.agents, fold: matcher }, saturate: { ...cfg.saturate, matcher } });
