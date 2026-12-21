@@ -3,6 +3,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { lanesOf, setLanes } from './lanes.mjs';
+import { lanesCommand } from './lanesCommand.mjs';
+import { saturateArgsOf } from './saturate.mjs';
 
 describe("the drains' lanes", () => {
   const dirs: string[] = [];
@@ -27,6 +29,14 @@ describe("the drains' lanes", () => {
     expect(lanesOf({ ...cfg, saturate: { ...cfg.saturate, triageLanes: 2 } }).triage).toBe(2);
     setLanes(cfg, { triage: 3 });
     expect(lanesOf(cfg).triage).toBe(3);
+  });
+
+  it('sets every lane its flag names, as `skulkr scour lanes` reads the flags', () => {
+    const base = cfgIn();
+    const cfg = { ...base, saturate: { ...base.saturate, max: 40 } };
+    const args = saturateArgsOf(cfg, ['lanes', '--delves', '2', '--fix-runs', '4', '--triage', '3']);
+    lanesCommand(cfg, [], args, () => {});
+    expect(lanesOf(cfg)).toMatchObject({ delves: 2, fixRuns: 4, triage: 3 });
   });
 
   it('runs at least one, as a cap of 0 written before the drains read it asks', () => {
