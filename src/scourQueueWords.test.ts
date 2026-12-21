@@ -17,6 +17,9 @@ describe("the queues' grammar", () => {
     expect(of('split', 'run', 'p')).toEqual(['split', 'cut', 'p']);
     expect(of('split', 'run')).toEqual(['split', 'cut', '--clear']);
     expect(of('split', 'drain')).toEqual(['split', '--queue']);
+    expect(of('triage', 'run', 'a')).toEqual(['triage', 'run', 'a']);
+    expect(of('run', 'triage', 'a')).toEqual(['triage', 'run', 'a']);
+    expect(of('drain', 'triage', '--lanes', '2')).toEqual(['triage', 'drain', '--lanes', '2']);
   });
 
   it('reads past flags and their values to find the words', () => {
@@ -31,6 +34,7 @@ describe("the queues' grammar", () => {
     expect(() => of('delve', 'add', 'a')).toThrow(/every area is on the delve queue/);
     expect(() => of('split', 'drop', 'p')).toThrow(/split queue/);
     expect(() => of('fix', 'ls', 'a')).toThrow(/takes no areas/);
+    expect(() => of('triage', 'add', 'a')).toThrow(/triage queue holds every area/);
   });
 
   it('names the new spelling of a form that came before it', () => {

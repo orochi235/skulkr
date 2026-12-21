@@ -1,6 +1,6 @@
 /**
  * A queue's cut (docs/scour.md "Queues"): a drain runs the items above it, and nothing takes those below. Each queue is a
- * kind (`fix`, `delve`, `split`); its cut is kept in `<state>/scour/<kind>-run.json` and its live drain's pid in
+ * kind (`fix`, `delve`, `split`, `triage`); its cut is kept in `<state>/scour/<kind>-run.json` and its live drain's pid in
  * `<kind>-drain.json`. `drainCut` is every drain's loop; each queue says what it takes next and how it starts one.
  */
 import { spawn } from 'node:child_process';
@@ -14,7 +14,7 @@ import { nodeBin } from './nodeBin.mjs';
 export const BIN = fileURLToPath(new URL('../bin/skulkr.mjs', import.meta.url));
 
 /** The queues a cut splits. */
-export const QUEUE_KINDS = ['fix', 'delve', 'split'];
+export const QUEUE_KINDS = ['fix', 'delve', 'split', 'triage'];
 
 const cutFileOf = (cfg, kind) => join(scourStateDirOf(cfg), `${kind}-run.json`);
 const drainFileOf = (cfg, kind) => join(scourStateDirOf(cfg), `${kind}-drain.json`);

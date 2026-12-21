@@ -2,7 +2,7 @@
 import { lanesOf, setLanes } from './lanes.mjs';
 import { requireSources } from './saturateJobs.mjs';
 
-const FLAGS = { delves: 'delves', 'fix-runs': 'fixRuns', 'delve-refill': 'delveRefill', 'fix-refill': 'fixRefill', 'delve-sources': 'delveSources' };
+const FLAGS = { delves: 'delves', 'fix-runs': 'fixRuns', triage: 'triage', 'delve-refill': 'delveRefill', 'fix-refill': 'fixRefill', 'delve-sources': 'delveSources' };
 
 /** `--delve-sources claude,codex`'s list. */
 export const sourcesListOf = (text) => String(text).split(',').map((s) => s.trim()).filter(Boolean);
@@ -16,7 +16,7 @@ const valueOf = (key, text) => {
   return /^\d+$/.test(String(text)) ? Number(text) : NaN;
 };
 
-/** `skulkr scour lanes [--delves N] [--fix-runs N] [--delve-refill on|off] [--fix-refill on|off] [--delve-sources a,b] [--json]`. */
+/** `skulkr scour lanes [--delves N] [--fix-runs N] [--triage N] [--delve-refill on|off] [--fix-refill on|off] [--delve-sources a,b] [--json]`. */
 export const lanesCommand = (cfg, words, args, say) => {
   if (words.length) throw new Error(`scour lanes takes flags, not ${words.join(' ')}`);
   const patch = Object.fromEntries(Object.entries(FLAGS).filter(([flag]) => args[flag] !== undefined).map(([flag, key]) => [key, valueOf(key, args[flag])]));
@@ -27,6 +27,7 @@ export const lanesCommand = (cfg, words, args, say) => {
   else {
     say(`delves at once: ${lanes.delves}, ${lanes.delveRefill ? 'the next started as one ends' : 'none started as one ends'}, reviewing with ${lanes.delveSources.join(', ')}`);
     say(`fix runs at once: ${lanes.fixRuns}, ${lanes.fixRefill ? 'the next started as one ends' : 'none started as one ends'}`);
+    say(`triage jobs at once: ${lanes.triage}`);
   }
   return lanes;
 };

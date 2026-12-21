@@ -1,11 +1,11 @@
 /**
- * The queues' grammar (docs/scour.md "Queues"): `skulkr scour <delve|fix|split> <run|add|drop|ls|drain> [areas…]`
+ * The queues' grammar (docs/scour.md "Queues"): `skulkr scour <delve|fix|split|triage> <run|add|drop|ls|drain> [areas…]`
  * (and `scour delve new`), the
  * verb also taken first (`scour run delve a`). Each reads as the form its queue's handler takes; the forms that came
  * before it (`scour cut`, `scour queue …`, `scour split cut`, `run --cut`, `fix --queue`, `split --queue`) still work.
  */
 
-export const QUEUE_KINDS = ['delve', 'fix', 'split'];
+export const QUEUE_KINDS = ['delve', 'fix', 'split', 'triage'];
 export const QUEUE_VERBS = ['run', 'add', 'drop', 'ls', 'drain', 'new'];
 
 /** Where `argv`'s words sit, skipping each flag and the value of one in `valueFlags`. */
@@ -27,6 +27,10 @@ const handlerFor = (kind, verb, ids) => {
     return { words: ['new'], flags: [] };
   }
   if ((verb === 'ls' || verb === 'drain') && !none) throw new Error(`scour ${kind} ${verb} takes no areas`);
+  if (kind === 'triage') {
+    if (verb === 'add' || verb === 'drop') throw new Error('the triage queue holds every area with something to triage: `scour triage run <area>…` sets those above its cut');
+    return { words: ['triage', verb], flags: [] };
+  }
   if (kind === 'fix') return verb === 'drain' ? { words: ['fix'], flags: ['--queue'] } : { words: ['queue', verb], flags: [] };
   if (verb === 'add' || verb === 'drop') {
     throw new Error(kind === 'delve'

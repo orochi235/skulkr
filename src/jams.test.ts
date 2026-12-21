@@ -49,6 +49,15 @@ describe('stalledIn', () => {
     } finally { rmSync(state, { recursive: true, force: true }); }
   });
 
+  it('names a stalled triage queue', () => {
+    const state = mkdtempSync(join(tmpdir(), 'skulkr-jams-'));
+    try {
+      const cfg = { state, record: { dir: '.skulkr' }, saturate: {} };
+      writeCut(cfg, 'triage', ['a']);
+      expect(stalledIn(cfg)).toEqual([{ kind: 'stalled', queue: 'triage', waiting: 1 }]);
+    } finally { rmSync(state, { recursive: true, force: true }); }
+  });
+
   it('counts only the fix cut\'s areas the queue still holds, as its drain does (aboveCutOf)', () => {
     const state = mkdtempSync(join(tmpdir(), 'skulkr-jams-'));
     try {

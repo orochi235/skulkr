@@ -72,7 +72,9 @@ export const symptomsCommand = (cfg, root, words, args, say) => {
   const [area, ...ids] = words;
   if (!area) {
     if (args.read) throw new Error('scour symptoms --read takes an area');
-    for (const line of symptomLines(unreadSymptomsIn(cfg, root))) say(line);
+    const unread = unreadSymptomsIn(cfg, root);
+    for (const line of symptomLines(unread)) say(line);
+    if (unread.length) say(TRIAGE_POINTER);
     return undefined;
   }
   const ledger = ledgerOf(cfg, area);
@@ -82,6 +84,9 @@ export const symptomsCommand = (cfg, root, words, args, say) => {
   for (const line of symptomLines(unreadSymptomsIn(cfg, root, [area]))) say(line);
   return undefined;
 };
+
+/** What a listing of work for triage ends with. */
+export const TRIAGE_POINTER = 'the triage stage rules and reads these unattended: `skulkr scour triage ls`, `skulkr scour triage run <area>…`';
 
 /** The line `scour rule` ends with while queued defects are unread, else null. */
 export const unreadSymptomsLine = (unread) => {

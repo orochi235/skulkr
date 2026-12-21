@@ -16,11 +16,11 @@ const limitsOf = (cfg) => {
 };
 
 /** The lanes' keys in `limits.json`, each with its kind. `fixRuns`, since `fix` already counts a round's fixers. */
-const LANE_KEYS = { delves: 'count', fixRuns: 'count', delveRefill: 'flag', fixRefill: 'flag', delveSources: 'sources' };
+const LANE_KEYS = { delves: 'count', fixRuns: 'count', triage: 'count', delveRefill: 'flag', fixRefill: 'flag', delveSources: 'sources' };
 
 const isSources = (v) => Array.isArray(v) && v.length > 0 && v.every((s) => typeof s === 'string' && /^[a-z][\w-]*$/.test(s));
 
-/** `{ delves, fixRuns, delveRefill, fixRefill, delveSources }`: each from `limits.json` where it holds a good one, else its default.
+/** `{ delves, fixRuns, triage, delveRefill, fixRefill, delveSources }`: each from `limits.json` where it holds a good one, else its default.
  *  A count is at least one: every area a drain takes was asked for. */
 export const lanesOf = (cfg) => {
   const l = limitsOf(cfg);
@@ -28,6 +28,7 @@ export const lanesOf = (cfg) => {
   return {
     delves: count(l.delves, cfg.saturate.delves),
     fixRuns: count(l.fixRuns, cfg.saturate.fixLanes ?? 1),
+    triage: count(l.triage, cfg.saturate.triageLanes ?? 1),
     delveRefill: typeof l.delveRefill === 'boolean' ? l.delveRefill : true,
     fixRefill: typeof l.fixRefill === 'boolean' ? l.fixRefill : true,
     delveSources: isSources(l.delveSources) ? l.delveSources : cfg.saturate.sources ?? ['codex'],

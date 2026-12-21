@@ -53,14 +53,24 @@ export const settledIdsOf = (cfg, ledger) => {
  * `unread` each open defect with no ruling and no read mark that is not awaiting, both without settled ids; null where
  * the area has no ledger of its own or both are empty.
  */
-export const triageWorkOf = (cfg, root, area, { runs = fixRunsIn(cfg), rulings = rulingsUnder(cfg, root) } = {}) => {
-  const ledger = ledgerOf(cfg, area);
-  if (!ledger || ledger.area !== area || !ledger.defects?.length) return null;
-  const settled = settledIdsOf(cfg, ledger);
-  const shelf = fixShelfOf(cfg, ledger, runs, undefined, undefined, null, rulingsOn(ledger, rulings));
-  const held = heldIdsIn(ledger, shelf).filter((h) => !settled.has(h.defect.id));
-  const heldIds = new Set(heldIdsIn(ledger, shelf).map((h) => h.defect.id));
-  const unread = (unreadSymptomsIn(cfg, root, [area])[0]?.defects ?? []).filter((d) => !heldIds.has(d.id) && !settled.has(d.id));
-  if (held.length === 0 && unread.length === 0) return null;
-  return { ledger, awaiting: held, unread };
+export const triageWorkOf = (cfg, root, area, opts = {}) => triageWorksIn(cfg, root, [area], opts).get(area) ?? null;
+
+/** `triageWorkOf` for each of `areas` that has work, by area, reading the fix runs, rulings and unread lists once. */
+export const triageWorksIn = (cfg, root, areas, { runs = fixRunsIn(cfg), rulings = rulingsUnder(cfg, root) } = {}) => {
+  const out = new Map();
+  const ledgers = areas.map((area) => ledgerOf(cfg, area)).filter((l, i) => l && l.area === areas[i] && l.defects?.length);
+  if (ledgers.length === 0) return out;
+  const unreadOf = new Map(unreadSymptomsIn(cfg, root, ledgers.map((l) => l.area)).map((u) => [u.ledger.area, u.defects]));
+  const state = triageStateOf(cfg);
+  for (const ledger of ledgers) {
+    const s = state[keyOf(ledger)];
+    const settled = new Set([...(s?.ask ?? []).flatMap((a) => a.ids), ...(s?.attempted ?? [])]);
+    const shelf = fixShelfOf(cfg, ledger, runs, undefined, undefined, null, rulingsOn(ledger, rulings));
+    const held = heldIdsIn(ledger, shelf);
+    const heldIds = new Set(held.map((h) => h.defect.id));
+    const awaiting = held.filter((h) => !settled.has(h.defect.id));
+    const unread = (unreadOf.get(ledger.area) ?? []).filter((d) => !heldIds.has(d.id) && !settled.has(d.id));
+    if (awaiting.length || unread.length) out.set(ledger.area, { ledger, awaiting, unread });
+  }
+  return out;
 };
