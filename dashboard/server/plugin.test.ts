@@ -179,6 +179,37 @@ describe('createRoutes', () => {
     expect(await get('/api/t/weasel/bump?queue=fix', 'POST')).toMatchObject({ status: 400 });
   });
 
+  it('rules on defects by POST, answering once the CLI returns', async () => {
+    const { cli, get } = routesOver(async (args) => (args[0] === 'tenants' ? tenants : '{}'));
+    expect(await get('/api/t/weasel/rule?area=core.store&id=D14&id=D19&ruling=fix&why=the%20CSS%20way', 'POST')).toMatchObject({ status: 200, body: '{"ok":true}' });
+    expect(cli).toHaveBeenCalledWith(['saturate', '--tenant', 'weasel', 'rule', 'core.store', 'D14', 'D19', 'fix', '--why', 'the CSS way']);
+    expect(await get('/api/t/weasel/rule?area=core.store&id=D1&ruling=filed&why=later&in=docs%2FTODO.md', 'POST')).toMatchObject({ status: 200 });
+    expect(cli).toHaveBeenCalledWith(['saturate', '--tenant', 'weasel', 'rule', 'core.store', 'D1', 'filed', '--why', 'later', '--in', 'docs/TODO.md']);
+  });
+
+  it('passes a why that starts with - or holds a newline as one argument', async () => {
+    const { cli, get } = routesOver(async (args) => (args[0] === 'tenants' ? tenants : '{}'));
+    const why = '--no-verify\nsecond line';
+    expect(await get(`/api/t/weasel/rule?area=a&id=D1&ruling=dismiss&why=${encodeURIComponent(why)}`, 'POST')).toMatchObject({ status: 200 });
+    expect(cli).toHaveBeenCalledWith(['saturate', '--tenant', 'weasel', 'rule', 'a', 'D1', 'dismiss', '--why', why]);
+  });
+
+  it('refuses a rule that is not a POST, or is badly shaped', async () => {
+    const { get } = routesOver(async (args) => (args[0] === 'tenants' ? tenants : '{}'));
+    const ok = 'area=a&id=D1&ruling=dismiss&why=x';
+    expect(await get(`/api/t/weasel/rule?${ok}`)).toMatchObject({ status: 405 });
+    for (const bad of ['id=D1&ruling=dismiss&why=x', 'area=-a&id=D1&ruling=dismiss&why=x', 'area=a&id=X1&ruling=dismiss&why=x', 'area=a&ruling=dismiss&why=x', 'area=a&id=D1&ruling=maybe&why=x', 'area=a&id=D1&ruling=dismiss&why=%20', 'area=a&id=D1&ruling=filed&why=x', 'area=a&id=D1&ruling=fixed&why=x']) {
+      expect(await get(`/api/t/weasel/rule?${bad}`, 'POST'), bad).toMatchObject({ status: 400 });
+    }
+  });
+
+  it("answers with the CLI's error when the ruling fails", async () => {
+    const { get } = routesOver(async (args) => { if (args[0] === 'tenants') return tenants; throw new Error('core.store has no defect D99'); });
+    const got = await get('/api/t/weasel/rule?area=core.store&id=D99&ruling=dismiss&why=x', 'POST');
+    expect(got.status).toBeGreaterThanOrEqual(400);
+    expect(got.body).toContain('core.store has no defect D99');
+  });
+
   it('sets an area\'s priority, 1 to 5, or off by POST', async () => {
     const { cli, get } = routesOver(async (args) => (args[0] === 'tenants' ? tenants : args[0] === 'map' ? map : '{}'));
     expect(await get('/api/t/weasel/tier?id=labkit.clock&tier=off', 'POST')).toMatchObject({ status: 200, body: '{"ok":true}' });

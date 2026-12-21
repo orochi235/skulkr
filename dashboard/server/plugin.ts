@@ -221,7 +221,7 @@ export async function listTenants(run: SkulkrRunner): Promise<DashTenant[]> {
 /** What a tenant route asks the CLI: its map (from the fleet listings `skulkr fetch` keeps), one area's defects, to pin
  *  or unpin one, its saturation ledgers, or to bump areas (`area`, one or several in order) in the delve or fix queue, or to set those above the fix, delve or split queue's cut,
  *  or to set its tier to `level`, or to read or set its drains' lanes (`area` the flags); null for a tenant there is none of. */
-export function tenantArgs(tenants: readonly DashTenant[], name: string, what: 'map' | 'area' | 'files' | 'pin' | 'unpin' | 'saturation' | 'bump-delve' | 'bump-fix' | 'run' | 'cut' | 'split-cut' | 'triage-cut' | 'tier' | 'lanes' | 'gates' | 'why' | 'categories', area: string | readonly string[] | null, level?: string): string[] | null {
+export function tenantArgs(tenants: readonly DashTenant[], name: string, what: 'map' | 'area' | 'files' | 'pin' | 'unpin' | 'saturation' | 'bump-delve' | 'bump-fix' | 'run' | 'cut' | 'split-cut' | 'triage-cut' | 'tier' | 'rule' | 'lanes' | 'gates' | 'why' | 'categories', area: string | readonly string[] | null, level?: string): string[] | null {
   const t = tenants.find((x) => x.name === name);
   if (!t) return null;
   // Options first, so an area id the CLI would read as a flag is never placed before them.
@@ -236,6 +236,8 @@ export function tenantArgs(tenants: readonly DashTenant[], name: string, what: '
   if (what === 'run') return ['saturate', ...pick, 'fix', 'run', ...[area ?? []].flat()];
   // `area` here is the donor, its ledger's commit, the line's time, and the files moved.
   if (what === 'why') return ['saturate', ...pick, 'why', ...[area ?? []].flat()];
+  // `area` here is the area, its ids, the ruling, and its `--why` and `--in` flags.
+  if (what === 'rule') return ['saturate', ...pick, 'rule', ...[area ?? []].flat()];
   if (what === 'cut') return ['saturate', ...pick, 'delve', 'run', ...[area ?? []].flat()];
   if (what === 'split-cut') return ['saturate', ...pick, 'split', 'run', ...[area ?? []].flat()];
   if (what === 'triage-cut') return ['saturate', ...pick, 'triage', 'run', ...[area ?? []].flat()];
@@ -244,6 +246,24 @@ export function tenantArgs(tenants: readonly DashTenant[], name: string, what: '
   if (what === 'tier') return ['tier', ...pick, one, level ?? ''];
   return [what === 'area' ? 'defects' : what, ...pick, one];
 }
+
+const RULINGS = ['fix', 'dismiss', 'filed', 'fixed'];
+
+/** `skulkr scour rule`'s words for a POST's query: the area, its ids, the ruling, `--why`, and `--in` where given;
+ *  refuses a query of the wrong shape, leaving whether the defects exist to the CLI. */
+export const ruleArgsOf = (params: URLSearchParams): string[] => {
+  const area = params.get('area') ?? '';
+  const ids = params.getAll('id');
+  const ruling = params.get('ruling') ?? '';
+  const why = (params.get('why') ?? '').trim();
+  const where = (params.get('in') ?? '').trim();
+  if (!area || area.startsWith('-')) throw new Refusal(400, `no area ${JSON.stringify(area)}`);
+  if (!ids.length || ids.some((x) => !/^D\d+$/.test(x))) throw new Refusal(400, 'name each defect as D<n>');
+  if (!RULINGS.includes(ruling)) throw new Refusal(400, `a ruling is one of ${RULINGS.join(', ')}`);
+  if (!why) throw new Refusal(400, 'a ruling needs a reason');
+  if ((ruling === 'filed' || ruling === 'fixed') && !where) throw new Refusal(400, `a ${ruling} ruling says where`);
+  return [area, ...ids, ruling, '--why', why, ...(where ? ['--in', where] : [])];
+};
 
 /** The stop gates' query keys, each its `skulkr scour gates` flag; the gates take on, off or a number, the rest a number. */
 const GATE_KEYS = ['unseen', 'new', 'price', 'yield', 'found', 'seen', 'need', 'min', 'per-delve', 'max'];
@@ -384,7 +404,7 @@ export function createRoutes(options: SkulkrRunnerOptions, cli: SkulkrRunner = c
     const route = parseTenantPath(path);
     const listing = path.endsWith(`/${TENANTS_PATH}`);
     if (!route && !listing) return next();
-    const method = route?.what === 'pin' || route?.what === 'open' || route?.what === 'bump' || route?.what === 'run' || route?.what === 'tier' ? 'POST' : 'GET';
+    const method = route?.what === 'pin' || route?.what === 'open' || route?.what === 'bump' || route?.what === 'run' || route?.what === 'rule' || route?.what === 'tier' ? 'POST' : 'GET';
     if (req.method !== method && !((route?.what === 'lanes' || route?.what === 'gates') && req.method === 'POST')) {
       res.statusCode = 405;
       res.end(`${method} only`);
@@ -513,6 +533,13 @@ export function createRoutes(options: SkulkrRunnerOptions, cli: SkulkrRunner = c
         const out = (await run(tenantArgs(list, tenant, 'gates', gatesFlagsOf(params))!)).trim();
         await saturationOf(tenant, tenantArgs(list, tenant, 'saturation', null)!).rebuild();
         return out;
+      }
+      // A ruling on one area's defects, answered once `scour rule` has committed it; the CLI checks the defects exist.
+      if (what === 'rule') {
+        await run(tenantArgs(list, tenant, 'rule', ruleArgsOf(params))!);
+        // The listing's rebuild waits on any build running and can take half a minute: the page drops the ruled rows itself.
+        void saturationOf(tenant, tenantArgs(list, tenant, 'saturation', null)!).rebuild().catch(() => {});
+        return JSON.stringify({ ok: true });
       }
       // A tier names any area or prefix the partition has; the CLI checks the level.
       if (what === 'tier') {
