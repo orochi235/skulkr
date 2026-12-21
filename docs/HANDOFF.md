@@ -16,17 +16,14 @@ though each is decided and in the code: leave them.
 q78 (weasel, apps.theme-editor.src.editor D9) and q79 (diagram.effect.runner D14) were added 2026-12-19 and wait on Mike;
 the other 17 weasel defects waiting that day are ruled `fix`. Once he answers, record each with `skulkr scour rule`.
 
-## Symptom reading in the regular flow (2026-12-20): to design
+## Triage stage and agent slots (2026-12-20): designed, awaiting Mike's approval of the docs
 
-Mike, 2026-12-20: "weasel-c7 has been adding a new step to the fix pipeline where we double-check findings and
-determine which are symptoms. i want to find a way to work this into the regular flow so it doesn't have to be
-explicitly run every time". Today the step is `skulkr scour symptoms` (`src/scourSymptoms.mjs`; commits `ab36cdf`,
-`4bb4730`), driven by hand from the `skulkr-rule` skill's "Read the queue for symptoms" (skills/skulkr-rule/SKILL.md):
-list queued defects nobody read, judge which are symptoms of one cause, record a `fix` ruling per cause, mark the rest
-`--read`. Start by asking the weasel-c7 session (`ListAgents`, then `SendMessage`) what it has in flight, so the two
-don't collide. Then propose where it runs unattended: likely a model job the fix drain or a landing starts (as
-`causesDue.mjs` starts `skulkr causes`, through `askModel.mjs`), before an area's fix run takes its batches, so a fixer
-gets causes rather than their symptoms. Bring the options to Mike before building: it adds model spend to every run.
+Mike's request to run the symptom read unattended grew into two designs, built in his order: first
+docs/superpowers/specs/2026-12-20-agent-slots-design.md (an `agents.<stage>` slot for every stage, falling back to
+today's keys; Gemini as a third harness), then docs/superpowers/specs/2026-12-20-triage-stage-design.md (one stage of its
+own, with its own queue, merging the symptom read with ruling on questions; the old batching step renamed **plan**). The
+weasel-c7 session was not reachable on 2026-12-20, so nobody has checked that this doesn't collide with its work. Once
+Mike approves, write the plans (superpowers:writing-plans), slots first.
 
 ## Weasel's transport ledger collision (2026-12-19): rename the four clashes, then move and carry
 
