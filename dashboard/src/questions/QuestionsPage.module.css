@@ -1,0 +1,10 @@
+/* The page around the Questions panel, filling the shell's body. */
+.page {
+  display: flex;
+  height: 100%;
+  min-height: 0;
+  padding: var(--wzl-space-4);
+}
+
+.count { color: var(--sk-guided); font-size: var(--wzl-font-size-sm); }
+.note { color: var(--wzl-fg-muted); }

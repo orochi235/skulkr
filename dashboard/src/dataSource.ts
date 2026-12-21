@@ -1,5 +1,5 @@
 import type { TierLevel } from './saturation/priority';
-import { TENANTS_PATH, tenantAreaPath, tenantFilesPath, tenantOpenPath, tenantLedgerPath, tenantCategoriesPath, tenantWhyPath, tenantSaturationPath, tenantEventsPath, tenantScourEventsPath, tenantMapPath, tenantPinPath, tenantBumpPath, tenantRunPath, tenantTierPath, tenantLanesPath, tenantGatesPath, tenantTailPath, tenantLogPath } from '@shared/routes';
+import { TENANTS_PATH, tenantAreaPath, tenantFilesPath, tenantOpenPath, tenantLedgerPath, tenantCategoriesPath, tenantWhyPath, tenantSaturationPath, tenantEventsPath, tenantScourEventsPath, tenantMapPath, tenantPinPath, tenantBumpPath, tenantRunPath, tenantRulePath, tenantTierPath, tenantLanesPath, tenantGatesPath, tenantTailPath, tenantLogPath } from '@shared/routes';
 import type { QueueKind } from './saturation/saturation.types';
 
 /**
@@ -48,6 +48,10 @@ export const bumpUrlFor = (base: string, name: string): ((ids: readonly string[]
 /** Where a POST sets the areas above one of tenant `name`'s queues' cuts; null for a snapshot. */
 export const runUrlFor = (base: string, name: string): ((ids: readonly string[], queue: QueueKind) => string) | null =>
   SNAPSHOT ? null : (ids, queue) => `${base}${tenantRunPath(name)}?${[...ids.map((id) => `id=${enc(id)}`), `queue=${queue}`].join('&')}`;
+
+/** Where a POST rules on `ids` of `area` in tenant `name` (`skulkr scour rule`); null for a snapshot. */
+export const ruleUrlFor = (base: string, name: string): ((area: string, ids: readonly string[], ruling: string, why: string, where: string | null) => string) | null =>
+  SNAPSHOT ? null : (area, ids, ruling, why, where) => `${base}${tenantRulePath(name)}?area=${enc(area)}&${ids.map((id) => `id=${enc(id)}`).join('&')}&ruling=${enc(ruling)}&why=${enc(why)}${where ? `&in=${enc(where)}` : ''}`;
 
 /** Where a POST sets one area's priority, or `off`, in tenant `name`; null for a snapshot. */
 export const tierUrlFor = (base: string, name: string): ((id: string, tier: TierLevel) => string) | null =>

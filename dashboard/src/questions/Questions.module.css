@@ -1,0 +1,129 @@
+/* The Questions panel: the list, its seam, and the picked questions with their answer. */
+.panel {
+  flex: 1 1 0;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: var(--questions-list-width, 320px) auto minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: var(--wzl-space-2);
+}
+
+.list {
+  overflow: auto;
+  outline: none;
+  font-size: var(--wzl-font-size-sm);
+}
+
+.list:focus-visible { box-shadow: var(--wzl-focus-ring); }
+
+.group + .group { margin-top: var(--wzl-space-3); }
+
+.groupHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--wzl-space-2);
+  padding: var(--wzl-space-1) var(--wzl-space-2);
+  color: var(--wzl-fg-muted);
+  font-weight: var(--wzl-font-weight-bold);
+}
+
+.name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.count { font-variant-numeric: tabular-nums; }
+
+.row {
+  display: grid;
+  grid-template-columns: 3.2em 6.5em minmax(0, 1fr);
+  align-items: baseline;
+  gap: var(--wzl-space-2);
+  padding: var(--wzl-space-1) var(--wzl-space-2);
+  border-radius: var(--wzl-radius-sm);
+  cursor: pointer;
+}
+
+.row:hover { background: color-mix(in srgb, var(--wzl-fg) 6%, transparent); }
+.row.on { background: color-mix(in srgb, var(--wzl-accent) 18%, transparent); }
+
+.id { font-family: var(--wzl-font-mono); font-variant-numeric: tabular-nums; }
+.word { font-size: var(--wzl-font-size-xs); white-space: nowrap; }
+.claim { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Waiting on a person in the header's question color; triage's states in the accent. */
+.waiting { color: var(--sk-guided); }
+.triage { color: var(--wzl-accent); }
+
+.detail {
+  min-width: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--wzl-space-3);
+  padding-right: var(--wzl-space-2);
+}
+
+.detailHead { display: flex; gap: var(--wzl-space-2); align-items: baseline; font-weight: var(--wzl-font-weight-bold); }
+.ids { font-family: var(--wzl-font-mono); }
+.detailHead .waiting, .detailHead .triage { font-weight: normal; font-size: var(--wzl-font-size-sm); }
+
+.question { display: flex; flex-direction: column; gap: var(--wzl-space-1); }
+.qid { font-family: var(--wzl-font-mono); color: var(--wzl-fg-muted); }
+.claimWhole { margin: 0; }
+
+.facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--wzl-space-1) var(--wzl-space-3);
+  margin: 0;
+  font-size: var(--wzl-font-size-sm);
+}
+
+.facts dt { color: var(--wzl-fg-muted); }
+.facts dd { margin: 0; min-width: 0; }
+
+.form { display: flex; flex-direction: column; gap: var(--wzl-space-2); }
+.rulings { display: flex; gap: var(--wzl-space-1); flex-wrap: wrap; }
+
+.ruling {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--wzl-space-1);
+  padding: var(--wzl-space-1) var(--wzl-space-3);
+  border: 1px solid var(--wzl-border);
+  border-radius: var(--wzl-radius-sm);
+  cursor: pointer;
+}
+
+.ruling input { position: absolute; opacity: 0; pointer-events: none; }
+.ruling:has(input:focus-visible) { box-shadow: var(--wzl-focus-ring); }
+.ruling.on { border-color: var(--wzl-accent); background: color-mix(in srgb, var(--wzl-accent) 18%, transparent); }
+
+.reason, .where {
+  font: inherit;
+  color: var(--wzl-fg);
+  background: var(--wzl-surface);
+  border: 1px solid var(--wzl-border);
+  border-radius: var(--wzl-radius-sm);
+  padding: var(--wzl-space-1) var(--wzl-space-2);
+}
+
+.reason { resize: vertical; min-height: 4em; }
+.actions, .triageRow { display: flex; align-items: center; gap: var(--wzl-space-3); }
+
+.primary, .secondary {
+  font: inherit;
+  padding: var(--wzl-space-1) var(--wzl-space-4);
+  border-radius: var(--wzl-radius-sm);
+  border: 1px solid var(--wzl-border-strong);
+  background: var(--wzl-surface);
+  color: var(--wzl-fg);
+  cursor: pointer;
+}
+
+.primary { border-color: var(--wzl-accent); background: var(--wzl-accent); color: var(--wzl-surface); }
+.primary:disabled, .secondary:disabled { opacity: 0.5; cursor: default; }
+
+.failed { margin: 0; color: var(--wzl-danger); white-space: pre-wrap; }
+.muted { margin: 0; color: var(--wzl-fg-muted); font-size: var(--wzl-font-size-sm); }
+
+.detailEmpty, .empty { padding: var(--wzl-space-6); color: var(--wzl-fg-muted); }
+.emptyTitle { margin: 0 0 var(--wzl-space-2); font-size: var(--wzl-font-size-md); color: var(--wzl-fg); }
