@@ -16,6 +16,22 @@ though each is decided and in the code: leave them.
 q78 (weasel, apps.theme-editor.src.editor D9) and q79 (diagram.effect.runner D14) were added 2026-12-19 and wait on Mike;
 the other 17 weasel defects waiting that day are ruled `fix`. Once he answers, record each with `skulkr scour rule`.
 
+## Onboarding: a file beside a folder of its name (2026-12-21)
+
+Mike, word for word (2026-12-21, afternoon): "in blits, it looks like core.fling has a fling dir and also a fling.ts that
+should probably be inside the fling dir. we should look for/avoid/fix this pattern everywhere during onboarding".
+
+Not started. The pattern is `x.ts` beside `x/` in the same directory. blits has four (`src/fling.ts`, `src/gpu.ts`,
+`src/testing.ts`, and `src/types.ts`, each beside its folder); find them by comparing `git ls-files` stems against its
+directories. What to build: `skills/skulkr-onboard/SKILL.md` looks for the pattern before it cuts areas; it keeps such a pair
+in one area rather than splitting them; and it offers to move the file into its folder (as its `index.ts`, or a name
+of its own, with importers updated), as a commit in the onboarded repo. Ask Mike before moving files in blits itself, since
+that is a code change in another repository. Whether skulkr's partition should also join such a pair when it cuts areas
+is open: check `src/partition*.mjs` for how it groups.
+
+Just finished (2026-12-21, on `main`, the whole suite passing on the fleet): pooled fix runs (`8675a16`, docs/scour.md
+"Pooled fix runs"), and one verify for a fix run of several batches (`b9ee5a8`, "One verify a run").
+
 ## Agent slots (2026-12-20): slots and the triage stage built; Gemini waits on Mike
 
 Mike, 2026-12-20: "weasel-c7 has been adding a new step to the fix pipeline where we double-check findings and determine
