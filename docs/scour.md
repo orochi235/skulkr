@@ -730,16 +730,23 @@ order; a drop while it does sets the order as drawn, from the head through the d
 ### Rulings
 
 A ruling answers a fix run's `question` verdict or a design-sized defect the plan set aside to ask (`src/scourRulings.mjs`,
-2026-11-28). `skulkr scour rule <area>` lists what on the area awaits one, and `skulkr scour rule` alone what awaits one in
-every area; `skulkr scour rule <area> <ids…>
-fix|dismiss|filed|fixed --why "…" [--in <where>]` records it.
+2026-11-28). The usual place to give one is the dashboard's Questions page (`#<tenant>/questions`, 2026-12-21; Mike: "i
+want to remove the cli from the normal flow in most cases"): it lists every defect waiting on a person, shows each with
+its code, and records a ruling or sends the area to triage. The CLI stays: `skulkr scour rule <area>` lists what on the
+area awaits one, and `skulkr scour rule` alone what awaits one in every area; `skulkr scour rule <area> <ids…>
+fix|dismiss|filed|fixed --why "…" [--in <where>]` records it, as the page's `rule` route does.
+
+What waits on a person is one list (`src/scourQuestions.mjs`), served as `scour ls --json`'s `questions` and printed by bare
+`scour rule`: every defect whose served state is `question` (a fix run's question, a design-sized defect, or a registry
+line whose status is `question`), and every defect on triage's ask list with no ruling, held or not. The Scour page's
+header counts that list, so the header, the page, and the CLI agree.
 
 | Ruling | Shelf shows | Fix plan |
 |---|---|---|
 | `fix` | `flagged`, with the verdict it overrides | taken again; a design-sized one is batched, not asked, its `why` handed to the fixer as the direction (2026-11-30) |
 | `dismiss` | `not a defect`, verified, so closed | left out |
 | `filed` (needs `--in`, where it is tracked) | `filed`, closed | left out |
-| `fixed` (needs `--in`, the commit that fixed it, as for a hand fix) | `fixed`, verified, so closed | left out |
+| `fixed` (needs `--in`, the commit that fixed it, as for a hand fix; free text, "weasel <sha>" or a spec's path as well) | `fixed`, verified, so closed | left out |
 
 Each ruling is a line in the project's `.skulkr/scour/rulings.jsonl` (area, the ledger's frozen commit, defect id,
 ruling, `why`, `in`, date), committed alone on the branch the project's checkout has out. The last line on a defect

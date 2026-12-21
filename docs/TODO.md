@@ -2,15 +2,12 @@
 
 Open work on skulkr. Each entry says when it closes.
 
-- [ ] (P1) A "resolve questions" UI on the dashboard (Mike, 2026-12-18): a modal "listing active questions in various
-  states" that "lets you answer them inline or outsource them to an agent". The questions are the defects whose served
-  state is `question` (`src/defectState.mjs`), counted in the Scour page's header today with nothing to open; an inline
-  answer records what `skulkr scour rule` does (`src/scourRulings.mjs`). To settle with him: which states it lists
-  (waiting, out with an agent, answered), and whether an agent's answer is recorded as the ruling or proposed for him to
-  accept. Closes when a question can be answered, or handed to an agent, from the page.
-- [ ] (P2) The triage stage's open ends (docs/scour.md "Triage", 2026-12-20): its ask list (`<state>/scour/triage-ask.json`)
-  is drawn read-only under the Triage tab ("Asks a person") but cannot be answered there, where the Stages table planned a "needs you" list (the resolve-questions modal above may be that
-  place); triage may not rule `filed`, since filing writes the project's to-do list; and nothing starts its drain on its
+- [ ] (P2) Triage never handed a registry question (2026-12-21): the Questions page lists a defect whose registry line says
+  `question` (`src/scourQuestions.mjs`), but triage's work is `heldIdsIn` (`src/scourTriageWork.mjs`), which reads only fix
+  runs and the plan's ask list, so such a defect waits on a person even where triage could rule it (weasel's
+  devtools.toolkit D14, 2026-12-21). Closes when triage's work takes the same list, or Mike says registry questions are a
+  person's.
+- [ ] (P2) The triage stage's open ends (docs/scour.md "Triage", 2026-12-20): its asks are answered on the dashboard's Questions page (2026-12-21); triage may not rule `filed`, since filing writes the project's to-do list; and nothing starts its drain on its
   own, so the pipeline still waits on a person between delve and fix (Mike: "let's not worry about that just yet").
   Closes when each is built or Mike drops it.
 - [ ] (P1) Compile the patterns that show up in the defects found, and use them to tailor what reviewers look for, at the

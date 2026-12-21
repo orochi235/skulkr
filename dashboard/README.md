@@ -24,6 +24,14 @@ order, open findings, lines changed since a pass, rounds since a pass, rounds re
 the prefs (the defects-left ramp also colors the charts). Under the map, the jobs feed, the queue's head and the pinned
 areas (tabs), and the running round's `night.log`, raw, beside the issues (what the gate fails, failed steps, left-out
 branches, open findings; tabs) sit side by side, their seams dragged to resize them. A reload starts from the tenant list and map this browser read last.
+The Questions page (`#weasel/questions/<area>/<id>`, `src/questions/`) lists every scour defect waiting on a person, served as
+`scour ls --json`'s `questions`, beside the picked one whole and its area's files. Its Rule POSTs to
+`api/t/<name>/rule?area=<a>&id=D1[&id=…]&ruling=fix|dismiss|filed|fixed&why=<text>[&in=<where>]`, which runs `scour rule` and
+answers once it has committed, the page hiding the ruled rows until the rebuilt listing drops them; Send to triage POSTs the
+triage queue's cut plus the area to `api/t/<name>/run?queue=triage`. Arrows move, `f`, `d`, `l` and `x` pick a ruling,
+⌘↩ rules, and ⌘- or ⇧-click picks several of one area. `QuestionsPanel` takes its data and selection as props, so a modal
+can host it. The Scour page's open-questions stat links there.
+
 The title's menu switches tenants; the URL hash names the one shown. The Scour page opens by default
 (`#weasel/scour`, or a hash naming no page), and the switch beside the title moves between it and the audit map
 (`#weasel/audits`). The Scour page shows every saturation ledger, sortable, beside the audit map and the picked one's distinct
