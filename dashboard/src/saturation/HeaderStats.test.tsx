@@ -33,9 +33,14 @@ describe('headerStatsOf', () => {
     expect(stats.find((s) => s.key === 'closed')).toMatchObject({ glyph: 'ui:check', value: '4', more: { n: 3, tone: 'unlanded' }, label: 'closed, and 3 fixed, not landed' });
   });
 
+  it('counts defects left to triage, only when there are some', () => {
+    expect(headerStatsOf(base).map((s) => s.key)).not.toContain('untriaged');
+    expect(headerStatsOf({ ...base, untriaged: 7 }).find((s) => s.key === 'untriaged')).toMatchObject({ glyph: 'ui:loupe', value: '7', label: 'defects untriaged' });
+  });
+
   it('puts the areas scoured after every colored stat', () => {
-    expect(headerStatsOf({ ...base, questions: 1, spots: 1, ejected: 1, going: '$0.60' }).map((s) => s.key))
-      .toEqual(['open', 'questions', 'closed', 'spots', 'ejected', 'scoured', 'going']);
+    expect(headerStatsOf({ ...base, questions: 1, untriaged: 1, spots: 1, ejected: 1, going: '$0.60' }).map((s) => s.key))
+      .toEqual(['open', 'questions', 'untriaged', 'closed', 'spots', 'ejected', 'scoured', 'going']);
   });
 
 });

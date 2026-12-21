@@ -28,7 +28,7 @@ export interface HeaderStat {
 }
 
 /** The icon each counted thing wears, in the header and over a queue's column of it. */
-export const STAT_GLYPH = { scoured: 'ui:cube', open: 'ui:warning', unlanded: 'ui:workBranch', fixing: 'ui:busy', closed: 'ui:check', questions: 'ui:unknown' } as const satisfies Record<string, Parameters<typeof icon>[0]>;
+export const STAT_GLYPH = { scoured: 'ui:cube', open: 'ui:warning', unlanded: 'ui:workBranch', fixing: 'ui:busy', closed: 'ui:check', questions: 'ui:unknown', untriaged: 'ui:loupe' } as const satisfies Record<string, Parameters<typeof icon>[0]>;
 
 const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
 
@@ -49,13 +49,15 @@ export const headerTotalsOf = (ledgers: readonly Pick<ListedLedger, 'id' | 'area
 };
 
 /** The header's stats, each shown only where it has something to say. */
-export function headerStatsOf({ scoured, open, unlanded, closed, questions, spots, ejected = 0, going }: {
-  scoured: number; open: number; unlanded: number; closed: number; questions: number; spots: number; ejected?: number; going: string | null;
+export function headerStatsOf({ scoured, open, unlanded, closed, questions, untriaged = 0, spots, ejected = 0, going }: {
+  scoured: number; open: number; unlanded: number; closed: number; questions: number; untriaged?: number; spots: number; ejected?: number; going: string | null;
 }): HeaderStat[] {
   const stats: (HeaderStat | false)[] = [
     { key: 'open', glyph: STAT_GLYPH.open, value: open.toLocaleString(), label: plural(open, 'defect open', 'defects open'), tone: 'found' },
     questions > 0 && { key: 'questions', glyph: STAT_GLYPH.questions, value: questions.toLocaleString(), label: plural(questions, 'open question', 'open questions'), tone: 'asked',
       why: "Open defects waiting on a person's answer: a fix run's question, or a design-sized defect set aside to ask, with no ruling yet (skulkr scour rule)" },
+    untriaged > 0 && { key: 'untriaged', glyph: STAT_GLYPH.untriaged, value: untriaged.toLocaleString(), label: plural(untriaged, 'defect untriaged', 'defects untriaged'),
+      why: 'Defects the triage stage has still to rule on or read for a shared cause, over every area on the triage queue (skulkr scour triage ls)' },
     { key: 'closed', glyph: STAT_GLYPH.closed, value: closed.toLocaleString(), ...(unlanded > 0 ? { more: { n: unlanded, tone: 'unlanded' as const } } : {}),
       label: unlanded > 0 ? `closed, and ${unlanded.toLocaleString()} fixed, not landed` : 'closed', tone: 'fixed',
       why: `Closed by a landed fix, a ruling, or the registry${unlanded > 0 ? '; +N more are fixed on a fix branch that main does not hold yet' : ''}` },

@@ -216,13 +216,14 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
   const heading = tenant !== null ? <TenantTitle names={names} current={tenant} error={tenants.status === 'ready' ? tenants.error : undefined} onChoose={choose} /> : <AppTitle />;
   const going = goingTextOf(ledgers);
   const spots = state.status === 'ready' ? state.fixQueue.filter((r) => r.spot).length : 0;
+  const untriaged = triageQueue.reduce((n, r) => n + r.awaiting + r.unread, 0);
   const handFixes = state.status === 'ready' && state.handFixes?.batches.length ? state.handFixes : null;
   const spotFixing = handFixes?.batches.at(-1)?.phase === 'fixing';
   const spotLanding = spotLandingOf(handFixes);
   const landing = state.status === 'ready' && (state.landings.length > 0 || state.waiting.length > 0 || spotLanding !== null);
   const header = state.status === 'ready' ? (
     <span className={s.stamp}>
-      <HeaderStats stats={headerStatsOf({ ...totals, spots, ejected: state.status === 'ready' ? state.ejected.length : 0, going: going || null })} tail={<SpendTally ledgers={ledgers} />} />
+      <HeaderStats stats={headerStatsOf({ ...totals, untriaged, spots, ejected: state.status === 'ready' ? state.ejected.length : 0, going: going || null })} tail={<SpendTally ledgers={ledgers} />} />
       {tierArea && <PrioritySlider label="Run up to" value={cutoffOf(listedTiers)} textOf={cutoffText} onChange={(p) => { tierArea(CUTOFF_KEY, String(p) as TierLevel).catch(() => {}); }} />}
       <AccountBadge account={state.account} />
     </span>
