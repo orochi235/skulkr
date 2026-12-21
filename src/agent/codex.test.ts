@@ -54,6 +54,16 @@ describe('the codex agent', () => {
     expect(codex.problemFor(cfg, 'scan')).toBe('codex runs no scan jobs');
   });
 
+  it('runs a triage job read-only, on fix\'s model until given its own', () => {
+    const cfg = resolveConfig({ agents: { fix: 'codex' }, codex: { models: { fix: 'gpt-x' }, prices: { 'gpt-x': { input: 2, cachedInput: 0.5, output: 10 } } } });
+    expect(codex.problemFor(cfg, 'triage')).toBe('');
+    const triage = codex.line(cfg, 'triage', { promptFile: 'p.md' });
+    expect(triage).toContain('--sandbox read-only');
+    expect(triage).not.toContain('workspace-write');
+    expect(triage).not.toContain('--add-dir');
+    expect(triage).toContain("--model 'gpt-x'");
+  });
+
   it("gives a codex reviewer the shipped codex brief, and every other role the config's", () => {
     const cfg = resolveConfig(priced);
     expect(briefPathFor(cfg, 'reviewer')).toMatch(/briefs\/codex\/reviewer\.md$/);

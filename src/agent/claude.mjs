@@ -27,6 +27,8 @@ const stageFlags = (c, stage) => {
   const tuned = [...model(settingOf(c.models, stage)), ...effort(settingOf(c.effort, stage))];
   const kind = kindOf(stage);
   if (kind === 'review') return ['--allowedTools', q(c.reviewTools.join(',')), ...deny(c.reviewDenied), ...tuned];
+  // A read job opens the code a reviewer may, and writes nothing, not even under `.skulkr/out`.
+  if (kind === 'read') return ['--allowedTools', q(c.reviewTools.filter((t) => !/^(Write|Edit)\(/.test(t)).join(',')), ...deny(c.reviewDenied), ...tuned];
   if (kind === 'answer') return [...deny(['Bash', 'Edit', 'Write', 'Task', 'Agent']), ...tuned];
   if (kind === 'edit') return ['--dangerously-skip-permissions', ...deny(c.fixDenied ?? []), ...tuned];
   throw new Error(`claude runs no ${stage} jobs`);
@@ -45,7 +47,7 @@ const line = (cfg, role, { promptFile, budgetUsd, progress, stdin = false }) => 
     ...(c.configDir ? [`CLAUDE_CONFIG_DIR=${c.configDir}`] : []),
     ...(ttl ? [`CLAUDE_CODE_PROMPT_CACHE_TTL=${ttl}`] : []),
     // A reviewer's write rule is relative to the working directory, which a `cd` would otherwise move.
-    ...(kindOf(stage) === 'review' ? ['CLAUDE_BASH_MAINTAIN_PROJECT_WORKING_DIR=1'] : []),
+    ...(['review', 'read'].includes(kindOf(stage)) ? ['CLAUDE_BASH_MAINTAIN_PROJECT_WORKING_DIR=1'] : []),
     `perl -e 'alarm shift; exec @ARGV' ${c.timeoutMin * 60}`,
     // A prompt too large for one argument (a trial's preloaded files) goes in on stdin.
     ...(stdin ? ['claude -p', `< ${q(promptFile)}`] : ['claude -p "$(cat', `${q(promptFile)})"`]),

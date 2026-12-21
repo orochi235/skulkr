@@ -61,7 +61,7 @@ const requireStageAgents = (cfg) => STAGES.filter((s) => s !== 'delve').flatMap(
   return [agent];
 });
 
-const BRIEF_ROLE = { reviewer: 'review', matcher: 'match', fixer: 'fix', repair: 'repair', conflict: 'conflict' };
+const BRIEF_ROLE = { reviewer: 'review', matcher: 'match', fixer: 'fix', repair: 'repair', conflict: 'conflict', triage: 'triage' };
 
 /** The brief template's path for `brief` (`reviewer`, `matcher`, `fixer`, `repair`, `conflict`): its agent's own, else the config's. */
 export const briefPathFor = (cfg, brief) => briefAgentOf(cfg, brief).briefPath?.(cfg, brief) ?? cfg.briefPath(brief);

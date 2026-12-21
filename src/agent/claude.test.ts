@@ -30,6 +30,16 @@ describe('claude.line', () => {
     expect(lineFor(cfg, 'causes')).toContain("--disallowedTools 'Bash,Edit,Write,Task,Agent'");
   });
 
+  it('lets a triage job read and nothing more', () => {
+    const line = lineFor(resolveConfig({}), 'triage');
+    expect(line).toContain('--allowedTools');
+    expect(line).toContain('Read');
+    expect(line).toContain('Bash(git log:*)');
+    expect(line).not.toContain('Write(');
+    expect(line).not.toContain('--dangerously-skip-permissions');
+    expect(line).toContain('CLAUDE_BASH_MAINTAIN_PROJECT_WORKING_DIR=1');
+  });
+
   it('refuses a fixer nothing when nothing is denied', () => {
     expect(lineFor(resolveConfig({}), 'fix')).not.toContain('--disallowedTools');
   });

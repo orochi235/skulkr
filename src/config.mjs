@@ -151,7 +151,7 @@ export const DEFAULTS = {
    */
   review: { preload: true },
   /** Brief templates, paths relative to the config file; unset uses the shipped default. */
-  briefs: { reviewer: undefined, matcher: undefined, fixer: undefined, repair: undefined, conflict: undefined, ledgerMatch: undefined, scourTriage: undefined, scourSubagent: undefined, scan: undefined, scanVerify: undefined, scanProve: undefined },
+  briefs: { reviewer: undefined, matcher: undefined, fixer: undefined, repair: undefined, conflict: undefined, ledgerMatch: undefined, scourTriage: undefined, scourSubagent: undefined, scan: undefined, scanVerify: undefined, scanProve: undefined, triage: undefined },
 
   /**
    * `skulkr scour` (README "Scour"): `max` occasions at most, one review per source in `sources` (agent names)
@@ -331,7 +331,7 @@ export const DEFAULTS = {
    * in its place, the guess at an area's cost, and `nightUsd`, what continuous mode may spend from one `stopAt` to the
    * next (unset: no continuous mode).
    */
-  budget: { review: 8, match: 1, ledgerMatch: 3, fix: 15, scanVerify: 3, scanProve: 5, capUsd: 160, areaCapUsd: undefined, areaGuessUsd: 10, nightUsd: undefined },
+  budget: { review: 8, match: 1, ledgerMatch: 3, fix: 15, scanVerify: 3, scanProve: 5, triage: 3, capUsd: 160, areaCapUsd: undefined, areaGuessUsd: 10, nightUsd: undefined },
   /**
    * Local clock times: the service starts a run at `startAt`; a run the schedule or continuous mode started
    * (`--scheduled`) stops dispatching at the first `stopAt`; one started by hand has no deadline.

@@ -34,7 +34,7 @@ const line = (cfg, role, { promptFile, progress = '' }) => {
   return [
     ...(c.home ? [`CODEX_HOME=${c.home}`] : []),
     `perl -e 'alarm shift; exec @ARGV' ${c.timeoutMin * 60}`,
-    'codex exec --json --ephemeral --sandbox workspace-write --skip-git-repo-check',
+    `codex exec --json --ephemeral --sandbox ${kindOf(stage) === 'read' ? 'read-only' : 'workspace-write'} --skip-git-repo-check`,
     // The sandbox keeps `.git` read-only even in its workspace, and a fixer commits; a worktree's lives in the common dir.
     ...(kindOf(stage) === 'edit' ? ['--add-dir "$(git rev-parse --path-format=absolute --git-common-dir)"'] : []),
     ...(c.ignoreUserConfig ? ['--ignore-user-config'] : []),

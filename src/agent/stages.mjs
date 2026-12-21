@@ -22,6 +22,7 @@ const TABLE = /** @type {Record<string, { kind: Kind, chain: string[], as?: stri
   scanProve: { kind: 'edit', chain: ['scanProve', 'fix'], legacy: () => 'claude' },
   causes: { kind: 'answer', chain: ['causes', 'fold', 'ledgerMatch', 'match'], as: 'fold' },
   categorize: { kind: 'answer', chain: ['categorize', 'match'], as: 'match' },
+  triage: { kind: 'read', chain: ['triage', 'fix'], as: 'fix' },
   scan: { kind: 'scan', chain: ['scan'], legacy: () => 'lmstudio' },
 });
 

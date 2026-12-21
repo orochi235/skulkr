@@ -24,6 +24,15 @@ describe('stageOf', () => {
   });
 });
 
+describe('triage', () => {
+  it('reads on fix\'s harness and settings until given its own', () => {
+    expect(kindOf('triage')).toBe('read');
+    expect(harnessNameOf(resolveConfig({ agent: 'codex' }), 'triage')).toBe('codex');
+    expect(harnessNameOf(resolveConfig({ agents: { fix: 'codex', triage: 'claude' } }), 'triage')).toBe('claude');
+    expect(settingOf({ fix: 'f' }, 'triage')).toBe('f');
+  });
+});
+
 describe('harnessNameOf', () => {
   it("reproduces today's harness for every stage", () => {
     const codex = resolveConfig({ agent: 'codex' });
