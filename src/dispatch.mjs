@@ -119,7 +119,7 @@ export const dispatch = async (ctx, area, role, spec) => {
   const model = role !== 'verify';
   const earlier = cameHome(spec, role, ctx.cfg) ?? earlierReview(ctx, area, role, spec);
   if (earlier) {
-    const { reply, record } = agentFor(ctx.cfg, role).resultOf(earlier.raw, { cfg: ctx.cfg, role });
+    const { reply, record } = model ? agentFor(ctx.cfg, role).resultOf(earlier.raw, { cfg: ctx.cfg, role }) : { reply: '', record: {} };
     const usage = model ? { area: area.id, role, node: 'earlier', ...record, exit: earlier.exit, reused: true } : undefined;
     if (usage) ctx.usage(usage);
     return { status: 0, launched: true, node: 'earlier', minutes: earlierMinutes(spec.to), reply, usage };

@@ -23,29 +23,35 @@
  */
 import { claude } from './claude.mjs';
 import { codex } from './codex.mjs';
-import { ROLES, agentRoleOf } from './roles.mjs';
+import { STAGES, harnessNameOf, kindOf, settingOf, stageOf } from './stages.mjs';
 
 const AGENTS = { claude, codex };
-export { ROLES, agentRoleOf };
+export { STAGES, kindOf, settingOf, stageOf };
 
-/** The agent the config names for `role`; throws on a name no agent answers to. */
-export const agentFor = (cfg, role) => {
-  const r = agentRoleOf(role);
-  const name = typeof cfg?.agent === 'string' ? cfg.agent : cfg?.agent?.[r] ?? 'claude';
-  const agent = AGENTS[name];
-  if (!agent) throw new Error(`no agent named ${name} for ${r} jobs (config \`agent\`); known: ${Object.keys(AGENTS).join(', ')}`);
+/** The agent the config names for `stageOrRole` (a stage, or a dispatch role such as `review-A`); throws on a name no
+ *  agent answers to. */
+export const agentFor = (cfg, stageOrRole) => {
+  const stage = stageOf(stageOrRole);
+  const name = harnessNameOf(cfg, stage);
+  const agent = Object.hasOwn(AGENTS, name) ? AGENTS[name] : undefined;
+  if (!agent) throw new Error(`no agent named ${name} for ${stage} jobs (config \`agents.${stage}\`); known: ${Object.keys(AGENTS).join(', ')}`);
   return agent;
 };
 
-/** Every role's agent, so a config naming an unknown one, or one it cannot run, fails before a run spends anything. */
-export const requireAgents = (cfg) => ROLES.map((role) => {
-  const agent = agentFor(cfg, role);
-  const problem = agent.problemFor?.(cfg, role);
-  if (problem) throw new Error(`${problem} (config \`agent\`)`);
-  return agent;
+/** Every stage's agent, so a config naming an unknown one, or one it cannot run, fails before a run spends anything.
+ *  A scan runs only on LM Studio; delves are checked by their sources (`requireSources`). */
+export const requireAgents = (cfg) => STAGES.filter((s) => s !== 'delve').flatMap((stage) => {
+  if (kindOf(stage) === 'scan') {
+    if (harnessNameOf(cfg, stage) !== 'lmstudio') throw new Error(`scan runs only on lmstudio (config \`agents.${stage}\`)`);
+    return [];
+  }
+  const agent = agentFor(cfg, stage);
+  const problem = agent.problemFor?.(cfg, stage);
+  if (problem) throw new Error(`${problem} (config \`agents.${stage}\`)`);
+  return [agent];
 });
 
-const BRIEF_ROLE = { reviewer: 'review', matcher: 'match', fixer: 'fix', repair: 'fix', conflict: 'fix' };
+const BRIEF_ROLE = { reviewer: 'review', matcher: 'match', fixer: 'fix', repair: 'repair', conflict: 'conflict' };
 
 /** The brief template's path for `brief` (`reviewer`, `matcher`, `fixer`, `repair`, `conflict`): its agent's own, else the config's. */
 export const briefPathFor = (cfg, brief) => briefAgentOf(cfg, brief).briefPath?.(cfg, brief) ?? cfg.briefPath(brief);

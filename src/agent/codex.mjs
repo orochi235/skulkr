@@ -11,17 +11,17 @@ import { JOB_IN, JOB_OUT } from '../config.mjs';
 import { q } from '../text.mjs';
 import { weightedTokens } from '../usage.mjs';
 import { clock24Of, unreadResetFor, wallClockAfter } from './limits.mjs';
-import { agentRoleOf } from './roles.mjs';
+import { kindOf, settingOf, stageOf } from './stages.mjs';
 
 const RESULT = 'codex.jsonl';
 const PROGRESS_IN = `${JOB_IN}/codexProgress.mjs`;
-const ROLES = new Set(['review', 'match', 'fix']);
 
 /** Why the config cannot run `role` on Codex, or '' when it can. */
 const problemFor = (cfg, role) => {
-  if (!ROLES.has(role)) return `codex runs no ${role} jobs`;
-  const model = cfg.codex.models?.[role];
-  if (!model) return `codex needs \`codex.models.${role}\`, the model its jobs are priced as`;
+  const stage = stageOf(role);
+  if (kindOf(stage) === 'scan') return `codex runs no ${stage} jobs`;
+  const model = settingOf(cfg.codex.models, stage);
+  if (!model) return `codex needs \`codex.models.${stage}\`, the model its jobs are priced as`;
   if (!cfg.codex.prices?.[model]) return `codex needs \`codex.prices['${model}']\`, { input, cachedInput, output } in dollars per million tokens`;
   return '';
 };
@@ -65,7 +65,7 @@ const resultOf = (raw, { cfg, role = 'review' } = {}) => {
     cacheWrite1h: 0,
     cacheRead: cached,
   };
-  const model = cfg?.codex.models?.[agentRoleOf(role)];
+  const model = cfg ? settingOf(cfg.codex.models, stageOf(role)) : undefined;
   const price = model && cfg.codex.prices?.[model];
   const costUsd = price ? ((tokens.input + tokens.cacheWrite5m) * price.input + tokens.cacheRead * price.cachedInput + tokens.output * price.output) / 1e6 : 0;
   return {

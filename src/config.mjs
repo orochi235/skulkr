@@ -241,9 +241,12 @@ export const DEFAULTS = {
 
   /**
    * The agent each model job runs (`src/agent/`): one name for every role, or `{ review, match, fix }` (a repair runs
-   * as `fix`). Each agent's settings are the block named for it.
+   * as `fix`). Each agent's settings are the block named for it. `agents` outranks it, one slot per stage
+   * (`src/agent/stages.mjs`, README "Agents"), as `{ fix: 'codex', conflict: 'claude' }`; a stage left out runs where it
+   * ran before slots.
    */
   agent: 'claude',
+  agents: {},
 
   claude: {
     /** `CLAUDE_CONFIG_DIR` for every job, or unset for the node's default. */
@@ -404,7 +407,9 @@ const WEB_TOOLS = ['WebFetch', 'WebSearch'];
 /** `user` as local mode runs it: its `local.override` over it, and every job on this machine as the starting account. */
 const localOf = (user, env) => {
   const u = { ...user, ...user.local?.override };
-  const agents = typeof u.agent === 'object' && u.agent ? Object.values(u.agent) : [u.agent ?? 'claude'];
+  // A scan's slot names LM Studio, which runs on this machine already.
+  const slots = Object.entries(u.agents ?? {}).filter(([stage]) => stage !== 'scan').map(([, a]) => a);
+  const agents = [...(typeof u.agent === 'object' && u.agent ? Object.values(u.agent) : [u.agent ?? 'claude']), ...slots];
   const other = agents.find((a) => a !== 'claude');
   if (other) throw new Error(`local mode runs every job on claude; the config's agent names ${other}`);
   return {
