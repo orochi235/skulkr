@@ -41,7 +41,7 @@ export const recordedLinesOf = (cfg) => {
 };
 
 /** Each recorded delve, oldest first. */
-export const recordedDelvesOf = (cfg) => recordedLinesOf(cfg).filter((r) => r.kind !== 'split');
+export const recordedDelvesOf = (cfg) => recordedLinesOf(cfg).filter((r) => !r.kind || r.kind === 'delve');
 
 /** Appends delve `entry` (`ledger`, `area`, `commit`, `started`, `ended`, `from`, `to`, `found`, `usd`, `sources`, `why`). */
 export const recordDelve = (cfg, entry) => appendHistory(cfg, { kind: 'delve', ...entry });

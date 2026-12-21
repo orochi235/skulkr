@@ -38,7 +38,7 @@ export const accountLabelFor = (dir, overrides = overridesAt(accountsPath())) =>
 
 /** What a lease's holder `does`, for each holder that runs model jobs, to the role those jobs take. A carry, split,
  *  ingest or other bookkeeping holder runs none, so it has no agent and no badge. */
-export const JOB_ROLES = /** @type {Record<string, string>} */ ({ delve: 'review', fold: 'match', fix: 'fix' });
+export const JOB_ROLES = /** @type {Record<string, string>} */ ({ delve: 'review', fold: 'match', fix: 'fix', triage: 'triage' });
 
 /** A lease's badge: `GPT` where its jobs run on Codex, else its Claude account's label (`accountLabelFor`); null for a
  *  holder that runs no model jobs. */

@@ -26,6 +26,7 @@
  *   skulkr scour scan <area> [--at <sha>] [--passes N] [--score [--key D1,…]] [--verify [--prove]] [--account <dir>] [--metered]
  *   skulkr scour rm <area>
  *   skulkr scour symptoms [<area> [[<ids…>] --read]]
+ *   skulkr scour triage <area> | triage run [areas…] | triage ls | triage drain [--lanes N]
  *   skulkr scour name [<area> <name> | <area> --clear | --file <path>]
  *   skulkr scour experiment <area> [<name> [--from-pass N] | --clear]
  */
@@ -40,6 +41,7 @@ import { bumpCommand } from './scourBumpCommand.mjs';
 import { areaIdsFor, dropGuide, openGuidedRunOf, scourGuide } from './scourGuide.mjs';
 import { flagDefects } from './scourFlags.mjs';
 import { symptomsCommand, unreadSymptomsIn, unreadSymptomsLine } from './scourSymptoms.mjs';
+import { triageArea } from './scourTriageStage.mjs';
 import { heldIn, heldLinesOf, ruleDefects, rulingsOn, rulingsUnder } from './scourRulings.mjs';
 import { fixShelfOf } from './scourFixStatus.mjs';
 import { existsSync, readdirSync, rmSync } from 'node:fs';
@@ -107,7 +109,7 @@ const setFixLanesFrom = (cfg, args) => {
   setLanes(cfg, { fixRuns: n });
 };
 
-export const SATURATE_USAGE = 'usage: skulkr scour next <area> [--agent <id>] [--metered] [--release] [--max N] [--per-defect $] [--price-by defect|kloc] [--at <sha>] | [delve] <area> [--fleet] [--account <config dir>] [--metered] [--sources claude,codex] [--max N] [--per-defect $] [--price-by defect|kloc] [--usd $] [--passes N --force] [--at-least N] [--at <sha>] [--fresh] [--matcher <agent>] [--experiment <name>] | run [areas…] [--fleet] [--account <config dir>] [--metered] [--by finish|cheapest|spread] [--usd $] [--passes N] [--per-defect $] [--price-by defect|kloc] [--fresh] [--matcher <agent>] [--experiment <name>] | split [parents…] | delve|fix|split run [areas…] [--sources claude,codex] [--lanes N] | fix add|drop <area>… | delve new [--lanes N] [--sources claude,codex] [--dry] | delve|fix|split ls | delve|fix|split drain [--lanes N] [--ready] [--local-fix] | carry [areas…] | carry --closed | prune [--dry] | unsight [areas…] [--dry] | why <area> <commit> <when> [files…] [--at <ref>] | areas [areas…] [--at <sha>] [--json] | fold <area> [--matcher <agent>] | ingest <area> <report.md> --source <name> [--at <sha>] [--matcher <agent>] [--force] | import <area> <dir> --at <sha> [--fresh] | fix <area> [--dry] [--batch k,…] [--defects D1,…] [--size N] [--on <ref>] [--ready] [--spot] [--local-fix] [--experiment <name>] | batches [--json] | arms [--json] | fix <area>… --land | drive ls [--json] | drive commit <area> --defects D1,… --message "…" <file>… | drive [<area>] [--solo | --defects D1,… | --batch k,…] [--experiment <name>] | drive <area> <area>… | drive <area> --take | drive <area> say "…" | drive <area> --next | drive <area> --land | lanes [--delves N] [--fix-runs N] [--delve-refill on|off] [--fix-refill on|off] [--delve-sources claude,codex] [--json] | gates [--unseen N|on|off] [--new N|on|off] [--price $|Nx|on|off] [--yield N|on|off] [--found N|on|off] [--seen N|on|off] [--need N] [--min N] [--per-delve N] [--max N] [--json] | bump <area>… [--fix] [--clear] [--keep <area>,…] | halt <area>… [--clear] | pause [delve|fix]… [--clear] | flag <area> <ids…> [--clear] | rule [<area> [<ids…> fix|dismiss|filed|fixed --why "…" [--in <where filed, or the fixing commit>]]] | symptoms [<area> [[<ids…>] --read]] | land <area>… | land --all | ls [--json] | ls --source <name> --ids | report <area> | scan <area> [--at <sha>] [--passes N] [--score [--key D1,…]] [--verify [--prove]] [--account <config dir>] [--metered] | rm <area> | name [<area> <name> | <area> --clear | --file <path>] | rename [--apply] | experiment <area> [<name> [--from-pass N] | --clear]';
+export const SATURATE_USAGE = 'usage: skulkr scour next <area> [--agent <id>] [--metered] [--release] [--max N] [--per-defect $] [--price-by defect|kloc] [--at <sha>] | [delve] <area> [--fleet] [--account <config dir>] [--metered] [--sources claude,codex] [--max N] [--per-defect $] [--price-by defect|kloc] [--usd $] [--passes N --force] [--at-least N] [--at <sha>] [--fresh] [--matcher <agent>] [--experiment <name>] | run [areas…] [--fleet] [--account <config dir>] [--metered] [--by finish|cheapest|spread] [--usd $] [--passes N] [--per-defect $] [--price-by defect|kloc] [--fresh] [--matcher <agent>] [--experiment <name>] | split [parents…] | delve|fix|split run [areas…] [--sources claude,codex] [--lanes N] | fix add|drop <area>… | delve new [--lanes N] [--sources claude,codex] [--dry] | delve|fix|split ls | delve|fix|split drain [--lanes N] [--ready] [--local-fix] | carry [areas…] | carry --closed | prune [--dry] | unsight [areas…] [--dry] | why <area> <commit> <when> [files…] [--at <ref>] | areas [areas…] [--at <sha>] [--json] | fold <area> [--matcher <agent>] | ingest <area> <report.md> --source <name> [--at <sha>] [--matcher <agent>] [--force] | import <area> <dir> --at <sha> [--fresh] | fix <area> [--dry] [--batch k,…] [--defects D1,…] [--size N] [--on <ref>] [--ready] [--spot] [--local-fix] [--experiment <name>] | batches [--json] | arms [--json] | fix <area>… --land | drive ls [--json] | drive commit <area> --defects D1,… --message "…" <file>… | drive [<area>] [--solo | --defects D1,… | --batch k,…] [--experiment <name>] | drive <area> <area>… | drive <area> --take | drive <area> say "…" | drive <area> --next | drive <area> --land | lanes [--delves N] [--fix-runs N] [--delve-refill on|off] [--fix-refill on|off] [--delve-sources claude,codex] [--json] | gates [--unseen N|on|off] [--new N|on|off] [--price $|Nx|on|off] [--yield N|on|off] [--found N|on|off] [--seen N|on|off] [--need N] [--min N] [--per-delve N] [--max N] [--json] | bump <area>… [--fix] [--clear] [--keep <area>,…] | halt <area>… [--clear] | pause [delve|fix]… [--clear] | flag <area> <ids…> [--clear] | rule [<area> [<ids…> fix|dismiss|filed|fixed --why "…" [--in <where filed, or the fixing commit>]]] | symptoms [<area> [[<ids…>] --read]] | triage <area> | land <area>… | land --all | ls [--json] | ls --source <name> --ids | report <area> | scan <area> [--at <sha>] [--passes N] [--score [--key D1,…]] [--verify [--prove]] [--account <config dir>] [--metered] | rm <area> | name [<area> <name> | <area> --clear | --file <path>] | rename [--apply] | experiment <area> [<name> [--from-pass N] | --clear]';
 
 /** `skulkr scour`'s flags: `flags` stand alone, `values` take the word after them. `--fleet` is read by the CLI. */
 export const SATURATE_FLAGS = {
@@ -390,6 +392,10 @@ export const saturateCommand = async (cfgIn, runner, root, argv, say = (line) =>
     return flagDefects(cfg, ledger, ids, args.clear, say);
   }
   if (first === 'symptoms') return symptomsCommand(cfg, root, rest, args, say);
+  if (first === 'triage') {
+    if (rest.length !== 1) throw new Error(SATURATE_USAGE);
+    return triageArea(cfg, root, rest[0], say);
+  }
   if (first === 'rule') {
     const [id, ...words] = rest;
     const ruling = words.at(-1);

@@ -1,0 +1,100 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { holderOf } from './delveLive.mjs';
+import { writeLedger } from './ledger.mjs';
+import { historyPathOf } from './scourHistory.mjs';
+import { scourStateDirOf } from './scourPaths.mjs';
+import { rulingsFileOf } from './scourRulings.mjs';
+import { parseTriageReply, triageArea } from './scourTriageStage.mjs';
+import { triageAskFileOf } from './scourTriageWork.mjs';
+import { project } from './scourTestKit.ts';
+
+beforeAll(() => {
+  Object.assign(process.env, { GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' });
+});
+
+const handed = { awaiting: ['D1'], unread: ['D2', 'D3', 'D4'], hasCommit: (sha: string) => sha === 'abc123' };
+const reply = (o: unknown) => `Here is my reply.\n${JSON.stringify(o)}\nDone.`;
+
+describe('parseTriageReply', () => {
+  it('reads a good reply, and lists what it left out', () => {
+    const got = parseTriageReply(reply({ rulings: [{ ids: ['D2', 'D3'], ruling: 'fix', why: 'one owner' }, { ids: ['D1'], ruling: 'fixed', why: 'done', in: 'abc123' }], ask: [], read: [] }), handed);
+    expect(got.rulings).toHaveLength(2);
+    expect(got.left).toEqual(['D4']);
+  });
+
+  it.each([
+    ['no JSON at all', 'I could not decide.', /no JSON object/],
+    ['an id not handed in', reply({ rulings: [{ ids: ['D9'], ruling: 'fix', why: 'x' }] }), /D9 was not handed in/],
+    ['an id twice', reply({ rulings: [{ ids: ['D2'], ruling: 'fix', why: 'x' }], read: ['D2'] }), /D2 appears twice/],
+    ['a ruling it may not give', reply({ rulings: [{ ids: ['D2'], ruling: 'filed', why: 'x', in: 'todo' }] }), /filing is a person's/],
+    ['an unknown ruling', reply({ rulings: [{ ids: ['D2'], ruling: 'maybe', why: 'x' }] }), /not maybe/],
+    ['a fixed with no commit', reply({ rulings: [{ ids: ['D1'], ruling: 'fixed', why: 'x' }] }), /names no commit/],
+    ['a fixed naming a commit the repository lacks', reply({ rulings: [{ ids: ['D1'], ruling: 'fixed', why: 'x', in: 'fff' }] }), /no commit fff/],
+    ['an awaiting id marked read', reply({ read: ['D1'] }), /D1 awaits a ruling/],
+    ['an empty why', reply({ rulings: [{ ids: ['D2'], ruling: 'dismiss', why: ' ' }] }), /no why/],
+    ['an ask with no why', reply({ ask: [{ ids: ['D2'] }] }), /no why/],
+  ])('refuses %s', (_, text, message) => {
+    expect(() => parseTriageReply(text, handed)).toThrow(message);
+    expect(() => parseTriageReply(text, handed)).toThrow(/^triage reply: /);
+  });
+});
+
+const setUp = () => {
+  const { cfg, git, root } = project();
+  const cfgWithFile = cfg;
+  const defect = (k: number) => ({ id: `D${k}`, claim: `claim ${k}`, where: `src/x.ts:${k}`, cause: `cause ${k}`, sightings: [1] });
+  const ledger = { area: 'src', commit: git('rev-parse', 'main'), files: ['src/x.ts'], occasions: [{}], defects: [1, 2, 3].map(defect) };
+  writeLedger(cfg, ledger);
+  const prompts: string[] = [];
+  const run = (answer: unknown) => (_cfg: unknown, stage: string, prompt: string, { cwd }: { cwd: string }) => {
+    prompts.push(prompt);
+    expect(stage).toBe('triage');
+    expect(existsSync(join(cwd, 'src', 'x.ts'))).toBe(true);
+    return { reply: typeof answer === 'string' ? answer : reply(answer), record: { costUsd: 0.42 }, costUsd: 0.42 };
+  };
+  return { cfg: cfgWithFile, git, root, ledger, prompts, run };
+};
+
+describe('triageArea', () => {
+  it('records a reply: rulings in one commit, read marks, the ask list, history, usage, and no tree left', async () => {
+    const { cfg, git, root, ledger, run, prompts } = setUp();
+    const before = Number(git('rev-list', '--count', 'HEAD'));
+    const got = await triageArea(cfg, root, 'src', () => {}, { run: run({ rulings: [{ ids: ['D1', 'D2'], ruling: 'fix', why: 'one owner for both' }], ask: [], read: [] }) });
+    expect(got).toMatchObject({ rulings: 2, read: 0, ask: 0, left: 1, usd: 0.42 });
+    expect(Number(git('rev-list', '--count', 'HEAD'))).toBe(before + 1);
+    expect(git('log', '-1', '--format=%s')).toMatch(/^triage src: /);
+    expect(readFileSync(join(root, rulingsFileOf(cfg)), 'utf8').trim().split('\n')).toHaveLength(2);
+    expect(JSON.parse(readFileSync(triageAskFileOf(cfg), 'utf8'))[`src@${ledger.commit}`].attempted).toEqual(['D3']);
+    const last = readFileSync(historyPathOf(cfg), 'utf8').trim().split('\n').map((l) => JSON.parse(l)).at(-1);
+    expect(last).toMatchObject({ kind: 'triage', area: 'src', rulings: 2, read: 0, ask: 0, usd: 0.42 });
+    expect(readFileSync(join(scourStateDirOf(cfg), 'usage.jsonl'), 'utf8')).toContain('"stage":"triage"');
+    expect(git('worktree', 'list').split('\n')).toHaveLength(1);
+    expect(holderOf(cfg, 'src')).toBeNull();
+    expect(prompts[0]).toContain('claim 1');
+    expect(prompts[0]).toContain('cause 2');
+  });
+
+  it('marks read, and puts asks on the list', async () => {
+    const { cfg, root, run } = setUp();
+    const got = await triageArea(cfg, root, 'src', () => {}, { run: run({ rulings: [], ask: [{ ids: ['D3'], why: 'changes the API' }], read: ['D1', 'D2'] }) });
+    expect(got).toMatchObject({ rulings: 0, read: 2, ask: 1, left: 0 });
+    expect(await triageArea(cfg, root, 'src', () => {}, { run: () => { throw new Error('ran'); } })).toBeNull();
+  });
+
+  it('records nothing from a bad reply, and leaves no tree or lease', async () => {
+    const { cfg, git, root, run } = setUp();
+    const before = git('rev-parse', 'HEAD');
+    await expect(triageArea(cfg, root, 'src', () => {}, { run: run({ rulings: [{ ids: ['D2'], ruling: 'fix', why: 'x' }], read: ['D2'] }) })).rejects.toThrow(/appears twice/);
+    expect(git('rev-parse', 'HEAD')).toBe(before);
+    expect(existsSync(join(root, rulingsFileOf(cfg)))).toBe(false);
+    expect(git('worktree', 'list').split('\n')).toHaveLength(1);
+    expect(holderOf(cfg, 'src')).toBeNull();
+  });
+
+  it('runs nothing where nothing waits', async () => {
+    const { cfg, root } = setUp();
+    expect(await triageArea(cfg, root, 'nowhere', () => {}, { run: () => { throw new Error('ran'); } })).toBeNull();
+  });
+});

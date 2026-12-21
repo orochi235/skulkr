@@ -1,0 +1,159 @@
+/**
+ * The triage stage's job, `skulkr scour triage <area>` (docs/scour.md "Triage"): one model job that rules on what the
+ * area holds awaiting a ruling and reads its unread queued defects for a shared cause, unattended, in place of a
+ * session running the `skulkr-rule` skill. It opens `main`'s tip read-only, and what it answers is what a session's
+ * rulings are: lines in `rulings.jsonl` (one commit), read marks, and an ask list for a person.
+ */
+import { execFileSync } from 'node:child_process';
+import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { agentFor, briefPathFor } from './agent/index.mjs';
+import { runStage } from './askModel.mjs';
+import { fill } from './brief.mjs';
+import { withLedgerHeld } from './ledger.mjs';
+import { appendHistory } from './scourHistory.mjs';
+import { scourStateDirOf } from './scourPaths.mjs';
+import { ruleGroups } from './scourRulings.mjs';
+import { dropSpentFromFixQueue, queueRuledToFix } from './scourSpent.mjs';
+import { settleRuledSpots } from './scourSpot.mjs';
+import { markSymptomsRead, symptomLines } from './scourSymptoms.mjs';
+import { settleTriage, triageWorkOf } from './scourTriageWork.mjs';
+
+/** The rulings a triage job may give; `filed` writes the project's to-do list, which is a person's to do. */
+const GIVES = ['fix', 'dismiss', 'fixed'];
+
+const refuse = (why) => new Error(`triage reply: ${why}`);
+
+/**
+ * The reply's one JSON object, checked against what the job was handed (`awaiting` and `unread` ids) and the repository
+ * (`hasCommit`): `{ rulings, ask, read, left }`, `left` each handed id the reply names nowhere. Throws `triage reply: …`
+ * on anything it cannot record whole, so a bad reply records nothing.
+ * @param {string} reply @param {{ awaiting: string[], unread: string[], hasCommit: (sha: string) => boolean }} handed
+ */
+export const parseTriageReply = (reply, { awaiting, unread, hasCommit }) => {
+  const m = /\{[\s\S]*\}/.exec(String(reply ?? ''));
+  if (!m) throw refuse('no JSON object');
+  let body;
+  try {
+    body = JSON.parse(m[0]);
+  } catch (e) {
+    throw refuse(`its JSON does not parse: ${e.message}`);
+  }
+  const list = (v, what) => {
+    if (v === undefined) return [];
+    if (!Array.isArray(v)) throw refuse(`${what} is not a list`);
+    return v;
+  };
+  const rulings = list(body.rulings, 'rulings');
+  const ask = list(body.ask, 'ask');
+  const read = list(body.read, 'read');
+  const handedIds = new Set([...awaiting, ...unread]);
+  const seen = new Set();
+  const take = (id) => {
+    if (typeof id !== 'string' || !handedIds.has(id)) throw refuse(`${id} was not handed in`);
+    if (seen.has(id)) throw refuse(`${id} appears twice`);
+    seen.add(id);
+  };
+  const ids = (g, what) => {
+    const got = list(g?.ids, `${what}'s ids`);
+    if (got.length === 0) throw refuse(`${what} names no ids`);
+    for (const id of got) take(id);
+    return got;
+  };
+  const why = (g, what) => {
+    if (typeof g?.why !== 'string' || !g.why.trim()) throw refuse(`${what} gives no why`);
+    return g.why.trim();
+  };
+  const groups = rulings.map((g, i) => {
+    const what = `ruling ${i + 1}`;
+    if (g?.ruling === 'filed') throw refuse(`${what} is filed: filing is a person's; put it in ask with what to file`);
+    if (!GIVES.includes(g?.ruling)) throw refuse(`${what}'s ruling is one of ${GIVES.join(', ')}, not ${g?.ruling}`);
+    const group = { ids: ids(g, what), ruling: g.ruling, why: why(g, what) };
+    if (g.ruling !== 'fixed') return group;
+    if (typeof g.in !== 'string' || !g.in.trim()) throw refuse(`${what} is fixed and names no commit in \`in\``);
+    if (!hasCommit(g.in.trim())) throw refuse(`${what} is fixed in ${g.in}, and there is no commit ${g.in}`);
+    return { ...group, in: g.in.trim() };
+  });
+  const asks = ask.map((g, i) => ({ ids: ids(g, `ask ${i + 1}`), why: why(g, `ask ${i + 1}`) }));
+  for (const id of read) {
+    if (awaiting.includes(id)) throw refuse(`${id} awaits a ruling, so it cannot only be read`);
+    take(id);
+  }
+  return { rulings: groups, ask: asks, read, left: [...handedIds].filter((id) => !seen.has(id)) };
+};
+
+/** `awaiting` (`triageWorkOf`'s) as the prompt's lines: id, why it waits, claim, where, the fixer's reason. */
+const awaitingLines = (awaiting) => (awaiting.length === 0 ? ['(none)'] : awaiting.flatMap(({ defect: d, why, fixer }) => [
+  `- ${d.id} (${why}): ${d.claim}`,
+  `    where: ${d.where}`,
+  ...(d.cause ? [`    cause: ${d.cause}`] : []),
+  ...(fixer ? [`    fixer: ${fixer}`] : []),
+]));
+
+/** The job's prompt: the brief filled with the area, its files and both lists. */
+export const triagePromptOf = (cfg, { ledger, awaiting, unread }) => fill(readFileSync(briefPathFor(cfg, 'triage'), 'utf8'), {
+  project: cfg.name,
+  area: ledger.area,
+  files: (ledger.files ?? []).map((f) => `- ${f}`).join('\n'),
+  awaiting: awaitingLines(awaiting).join('\n'),
+  unread: unread.length ? symptomLines([{ ledger, defects: unread }]).slice(1).join('\n') : '(none)',
+  instructions: agentFor(cfg, 'triage').instructions,
+});
+
+const tally = (rulings) => {
+  const n = (r) => rulings.filter((g) => g.ruling === r).reduce((s, g) => s + g.ids.length, 0);
+  return { fix: n('fix'), dismiss: n('dismiss'), fixed: n('fixed') };
+};
+
+/**
+ * `skulkr scour triage <area>`: holds the ledger, checks `main`'s tip out in a scratch worktree, runs `agents.triage` on
+ * the brief there within `budget.triage`, and records its reply: rulings in one commit of `rulings.jsonl` on `root`'s
+ * branch, read marks, the ask list, and the ids it left out as attempted; then the spot and fix queue updates a ruling
+ * makes, a `triage` line on History and one on `<state>/scour/usage.jsonl`. Answers its counts, or null when the area
+ * holds nothing to triage. A reply it cannot record whole records nothing and throws. `run` is `runStage` but in tests.
+ */
+export const triageArea = async (cfg, root, area, say, { run = runStage } = {}) => {
+  const work = triageWorkOf(cfg, root, area);
+  if (!work) {
+    say(`${area}: nothing to triage`);
+    return null;
+  }
+  return withLedgerHeld(cfg, area, { about: { does: 'triage' } }, async (ledger) => {
+    const started = new Date().toISOString();
+    const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+    const scratch = mkdtempSync(join(tmpdir(), `skulkr-triage-${area.replace(/[^\w.-]+/g, '-')}-`));
+    const tree = join(scratch, 'tree');
+    const handedN = work.awaiting.length + work.unread.length;
+    say(`skulkr: triage ${area}: ${work.awaiting.length} awaiting a ruling, ${work.unread.length} unread`);
+    let answer;
+    try {
+      git('worktree', 'add', '--quiet', '--detach', tree, cfg.git.main);
+      answer = await run(cfg, 'triage', triagePromptOf(cfg, work), { cwd: tree, budgetUsd: cfg.budget.triage });
+    } finally {
+      try { git('worktree', 'remove', '--force', tree); } catch { /* never made */ }
+      rmSync(scratch, { recursive: true, force: true });
+    }
+    const usd = answer.costUsd ?? answer.record?.costUsd ?? 0;
+    mkdirSync(scourStateDirOf(cfg), { recursive: true });
+    appendFileSync(join(scourStateDirOf(cfg), 'usage.jsonl'), `${JSON.stringify({ stage: 'triage', area, at: new Date().toISOString(), ...answer.record })}\n`);
+    const hasCommit = (sha) => {
+      try { git('cat-file', '-e', `${sha}^{commit}`); return true; } catch { return false; }
+    };
+    const got = parseTriageReply(answer.reply, { awaiting: work.awaiting.map((a) => a.defect.id), unread: work.unread.map((d) => d.id), hasCommit });
+    const t = tally(got.rulings);
+    const ruled = t.fix + t.dismiss + t.fixed;
+    if (got.rulings.length) ruleGroups(cfg, root, ledger, got.rulings, say, `triage ${area}: ${got.rulings.map((g) => `${g.ruling} ${g.ids.join(' ')}`).join('; ')}`);
+    if (got.read.length) markSymptomsRead(cfg, root, ledger, got.read, say);
+    if (got.ask.length || got.left.length) settleTriage(cfg, ledger, { ask: got.ask, attempted: got.left });
+    if (got.rulings.length) {
+      settleRuledSpots(cfg, root, say);
+      dropSpentFromFixQueue(cfg, root, say);
+      queueRuledToFix(cfg, root, say);
+    }
+    const asked = got.ask.reduce((s, a) => s + a.ids.length, 0);
+    appendHistory(cfg, { kind: 'triage', area, commit: ledger.commit, started, ended: new Date().toISOString(), rulings: ruled, ...t, read: got.read.length, ask: asked, left: got.left.length, usd });
+    say(`triage ${area}: ${ruled} rulings (${t.fix} fix, ${t.dismiss} dismiss, ${t.fixed} fixed) over ${handedN} defects, ${got.read.length} read, ${asked} to ask${got.left.length ? `, ${got.left.length} left` : ''}`);
+    return { rulings: ruled, read: got.read.length, ask: asked, left: got.left.length, usd };
+  });
+};
