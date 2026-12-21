@@ -41,6 +41,7 @@ import { BATCH_MAX, SIZE_LIMIT, fixPlanFor, fixPlanLines, filesOf } from './scou
 import { requireAreaFilesAt } from './scourAreas.mjs';
 import { pruneFixRunsQuietly } from './scourPrune.mjs';
 import { readCausesWhenDue } from './causesDue.mjs';
+import { verifiesOnce, verifyRunOnce } from './scourFixVerify.mjs';
 import { isPooled, ownOf, poolFindingsMarkdown, poolHooksOf, poolSource, poolSharesOf, poolVerdictsOf } from './scourFixPool.mjs';
 
 
@@ -348,6 +349,8 @@ const fixBatches = async (cfg, runner, root, id, ledger, batches, n, runDir, arg
       progress: (kind, msg, total) => say(`${kind} ${msg}${total ? ` (of ${total})` : ''}`),
       layRepair: createRepairLayer(cfg, frozen),
       setStage,
+      // Several batches stack unverified and are verified together once the last is fixed (`scourFixVerify.mjs`).
+      verifyLater: verifiesOnce(cfg, batches),
     };
     const why = stacked ? ', the area\'s newest fix branch' : '';
     say(`scour fix ${n} on ${pool ? pool.map((m) => m.id).join(', ') : id} at ${commit.slice(0, 10)}, ${tipOf(on)}${why} (ledger at ${ledger.commit.slice(0, 10)}): ${seed ? 'landing only' : `${batches.length} batches`}`);
@@ -412,7 +415,13 @@ const fixBatches = async (cfg, runner, root, id, ledger, batches, n, runDir, arg
       }
       keep();
       const tally = VERDICTS.map((v) => [v, verdicts.filter((x) => x.verdict === v).length]).filter(([, k]) => k > 0).map(([v, k]) => `${k} ${v}`).join(', ');
-      say(`batch ${b.n}: ${tally || 'no verdicts read'}; ${result.commits} commits${applied ? ` on ${branch}` : ''}; verify ${result.verify?.ok === false ? 'failed' : result.verify ? 'passed' : 'not run'}; $${costUsd.toFixed(2)}`);
+      say(`batch ${b.n}: ${tally || 'no verdicts read'}; ${result.commits} commits${applied ? ` on ${branch}` : ''}; verify ${result.verify?.ok === false ? 'failed' : result.verify ? 'passed' : ctx.verifyLater ? 'with the run\'s other batches' : 'not run'}; $${costUsd.toFixed(2)}`);
+    }
+    if (ctx.verifyLater) {
+      ctx.verifyLater = false;
+      const verify = await verifyRunOnce(ctx, { record, id, runDir, files: ledger.files, rebuild: (branch, base, mbox) => branchWith(root, branch, base, mbox) });
+      keep();
+      if (verify) say(`verify: the run's batches ${verify.ok ? 'passed' : 'failed'} together`);
     }
     // The area's newest branch holds every unlanded fix, this run's and any it stacked on.
     const newest = stackBranchFor(cfg, root, id, fixRunsIn(cfg), reverify);

@@ -357,6 +357,14 @@ their verify and checks on the fleet (`runner: 'local'`, so `checksOnFleet` hold
   A run starts from `--on <ref>` if given, else from the newest such branch the area's fix records name, unless `main`
   already holds it or it is gone, else from `main`'s tip; its opening line says which. Branches from one base had
   collided: weasel's batch of 21 pre-stacking branches failed almost wholly on conflicts between them.
+- **One verify a run** (`src/scourFixVerify.mjs`, Mike, 2026-12-21): a run of several batches verifies none of them
+  after its fixer. Each stacks on the last that applied, and once the last is fixed every commit the run made is
+  verified together, from the run's first base (one commit of its tree on the `main` it merged, where a batch merged
+  `main`), and repaired as one fixer's commits are. A repair's commits go on `<last branch>-v`, which becomes the last
+  batch's branch. Every batch takes the verdict as its `verify`, marked `once`; the last batch takes the repairs and
+  their cost. A failure no repair clears leaves the whole run unlanded, where a batch used to fail alone. A run of one
+  batch, a pooled run, or a spot fix is verified after its fixer as before. Why: per-batch verifies put about 16 verify
+  jobs on the fleet for every 100 defects an unguided run fixed, against a guided run's 5 (weasel's records, 2026-12-21).
 
 - **Each defect's own stage** (2026-11-27): a scour fixer ends each commit with a `Defect: D12` trailer, which its log's
   commit line carries (`skulkr: commit 2/8 for D12: …`), so the shelf marks written, then checking, only the defects

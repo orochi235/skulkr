@@ -93,7 +93,7 @@ export const fix = async (ctx, area, findings, source = reviewedSource(ctx, area
   const vars = { ...projectVars(ctx.cfg, 'fixer'), round: ctx.round, area: area.id, commit: ctx.commit, source };
   writeFileSync(join(ctx.frozen, JOB_IN, area.id, 'fix.md'), fill(brief(ctx.cfg, 'fixer'), vars));
   const run = await dispatch(ctx, area, 'fix', {
-    kind: 'fix', expect: 'none', shell: fixShell(ctx.cfg, area.id, ctx.budget.fix, findings, ctx.localFix, { verify: !ctx.verifyPool }), to, timeoutMin: timeoutOf(ctx.cfg),
+    kind: 'fix', expect: 'none', shell: fixShell(ctx.cfg, area.id, ctx.budget.fix, findings, ctx.localFix, { verify: !ctx.verifyPool && !ctx.verifyLater }), to, timeoutMin: timeoutOf(ctx.cfg),
     env: { FROZEN_TREE: ctx.frozenTree, ...ctx.identity },
     task: ctx.cfg.names.task(ctx.round, area.id, 'fix'), logPath: join(to, '..', 'fix.log'),
     about: `Fixer for ${ctx.cfg.names.roundWords(ctx.round)}, area ${area.id}: verifies, tests and fixes its findings.`,
@@ -105,7 +105,8 @@ export const fix = async (ctx, area, findings, source = reviewedSource(ctx, area
   ctx.progress('fix', `${area.id} on ${run.node}: ${patches} commits, ${run.minutes.toFixed(1)} min, ${(run.usage.weightedTokens / 1e6).toFixed(2)}M weighted tokens${run.usage.budgetHit ? ', hit its ceiling' : ''}`, ctx.total.fix);
   const fixed = { mbox: patches > 0 ? mbox : undefined, patches, report: run.reply, ...run };
   if (fixed.report) onReport?.(fixed.report);
-  if (!fixed.mbox || !verifyOf(ctx.cfg)) return fixed;
+  // A scour fix run of several batches verifies them once, at its end (`ctx.verifyLater`, `scourFixVerify.mjs`).
+  if (!fixed.mbox || !verifyOf(ctx.cfg) || ctx.verifyLater) return fixed;
   const checked = await verifyAndRepair(ctx, area, fixed, to);
   return {
     ...fixed, mbox: checked.mbox, patches: patchesIn(checked.mbox), verify: { ...checked.verify, repairs: checked.repairs.length },
