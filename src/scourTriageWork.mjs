@@ -27,7 +27,9 @@ export const triageStateOf = (cfg) => {
   } catch { return {}; }
 };
 
-/** Adds `ask` entries (`{ ids, why }`, dated now) and `attempted` ids to `ledger`'s. */
+/** Adds `ask` entries (`{ ids, why }`, dated now) and `attempted` ids to `ledger`'s.
+ *  @param {any} cfg @param {{ area: string, commit: string }} ledger
+ *  @param {{ ask?: { ids: string[], why: string }[], attempted?: string[] }} settled */
 export const settleTriage = (cfg, ledger, { ask = [], attempted = [] }) => {
   const state = triageStateOf(cfg);
   const key = keyOf(ledger);
