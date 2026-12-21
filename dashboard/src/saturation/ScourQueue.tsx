@@ -1,12 +1,13 @@
 import { SegmentedBar } from '@weasel-js/ui/components/Segmented';
 import { markedBumpsOf } from './bumpOverlay';
-import type { FixQueueRow, ListedLedger, QueueBumps, QueueKind, ScourHistoryRow, SplitQueueRow } from './saturation.types';
+import type { FixQueueRow, ListedLedger, QueueBumps, QueueKind, ScourHistoryRow, SplitQueueRow, TriageQueueRow } from './saturation.types';
 import { cycleCountsOf } from './cycleCounts';
 import s from './ScourQueue.module.css';
 import type { OrderQueue } from './QueueRows';
 import { FixList } from './FixList';
 import { DelveList } from './DelveList';
 import { SplitList } from './SplitList';
+import { TriageList } from './TriageList';
 import type { RunAreas } from './useQueueCut';
 export { fixingCellsOf } from './queueMarks';
 import { readQueueSort, type QueueSort } from './queueOrder';
@@ -17,18 +18,19 @@ import { delvingOf } from './queueCut';
 
 export type QueueMode = QueueKind;
 
-const MODES = [{ value: 'delve', label: 'Delve' }, { value: 'fix', label: 'Fix' }, { value: 'split', label: 'Split' }] as const satisfies readonly { value: QueueMode; label: string }[];
+const MODES = [{ value: 'delve', label: 'Delve' }, { value: 'triage', label: 'Triage' }, { value: 'fix', label: 'Fix' }, { value: 'split', label: 'Split' }] as const satisfies readonly { value: QueueMode; label: string }[];
 
 /** A stored queue mode, when it is one. */
-export const readQueueMode = (stored: string): QueueMode | undefined => (stored === 'delve' || stored === 'fix' || stored === 'split' ? stored : undefined);
+export const readQueueMode = (stored: string): QueueMode | undefined => (stored === 'delve' || stored === 'fix' || stored === 'split' || stored === 'triage' ? stored : undefined);
 
-/** The modes the switch offers: Split only while a parent waits to split or its drain runs. */
-export const modesFor = (splitting: boolean) => MODES.filter((m) => m.value !== 'split' || splitting);
+/** The modes the switch offers: Split only while a parent waits to split or its drain runs, Triage only while an area
+ *  waits for triage or its drain runs. */
+export const modesFor = (splitting: boolean, triaging = false) => MODES.filter((m) => (m.value !== 'split' || splitting) && (m.value !== 'triage' || triaging));
 
 /** The areas a mode's queue numbers, in its order, for the map's numbers. Fix leaves out its live runs, which its list
  *  marks `▸` and numbers none, so the map and the list agree. History numbers none. */
-export const queueIdsFor = (mode: QueueMode, queue: readonly string[], fixQueue: readonly FixQueueRow[], splitQueue: readonly SplitQueueRow[] = []): readonly string[] =>
-  mode === 'fix' ? fixQueue.filter((r) => !r.running).map((r) => r.area) : mode === 'split' ? splitQueue.map((r) => r.area) : queue;
+export const queueIdsFor = (mode: QueueMode, queue: readonly string[], fixQueue: readonly FixQueueRow[], splitQueue: readonly SplitQueueRow[] = [], triageQueue: readonly TriageQueueRow[] = []): readonly string[] =>
+  mode === 'fix' ? fixQueue.filter((r) => !r.running).map((r) => r.area) : mode === 'split' ? splitQueue.map((r) => r.area) : mode === 'triage' ? triageQueue.map((r) => r.area) : queue;
 
 /**
  * Three queues, one shown at a time by the switch in its head: Delve, the areas `scour run` would delve, in
@@ -38,7 +40,7 @@ export const queueIdsFor = (mode: QueueMode, queue: readonly string[], fixQueue:
  * heads scroll with its rows, pinned at the top, so the two share one width, and sort the view by their column; with
  * `onOrder` and no sort, dragging a queued row reorders its queue.
  */
-export function ScourQueue({ mode: chosen, onMode, queue, planned = 0, cut = [], fixQueue, splitQueue = [], ledgers, bumps = NO_BUMPS, picked, onPick, onOrder, onRun, drains = NO_DRAINS, reveal = 0, tiers = null, history }: {
+export function ScourQueue({ mode: chosen, onMode, queue, planned = 0, cut = [], fixQueue, splitQueue = [], triageQueue = [], ledgers, bumps = NO_BUMPS, picked, onPick, onOrder, onRun, drains = NO_DRAINS, reveal = 0, tiers = null, history }: {
   /** The history, from which the delve queue counts each area's cycles; none, its column shows dashes. */
   history?: readonly ScourHistoryRow[];
   mode: QueueMode; onMode: (mode: QueueMode) => void;
@@ -48,6 +50,8 @@ export function ScourQueue({ mode: chosen, onMode, queue, planned = 0, cut = [],
   fixQueue: readonly FixQueueRow[];
   /** The delved parents waiting to split. */
   splitQueue?: readonly SplitQueueRow[];
+  /** The areas waiting for the triage stage. */
+  triageQueue?: readonly TriageQueueRow[];
   ledgers: readonly ListedLedger[];
   /** The areas `skulkr scour bump` put at each queue's head, each row marked with a bolt. */
   bumps?: QueueBumps;
@@ -70,10 +74,13 @@ export function ScourQueue({ mode: chosen, onMode, queue, planned = 0, cut = [],
     delve: useViewerChoice<QueueSort>('saturation.sort.delve', null, readQueueSort, JSON.stringify),
     fix: useViewerChoice<QueueSort>('saturation.sort.fix', null, readQueueSort, JSON.stringify),
     split: useViewerChoice<QueueSort>('saturation.sort.split', null, readQueueSort, JSON.stringify),
+    triage: useViewerChoice<QueueSort>('saturation.sort.triage', null, readQueueSort, JSON.stringify),
   };
   const splitting = splitQueue.length > 0 || drains.split != null;
-  // Split hides while nothing waits to split; a stored choice of it shows Delve until something does.
-  const mode = chosen === 'split' && !splitting ? 'delve' : chosen;
+  const triaging = triageQueue.length > 0 || drains.triage != null;
+  // Split hides while nothing waits to split, and Triage while nothing waits for triage; a stored choice of either
+  // shows Delve until something does.
+  const mode = (chosen === 'split' && !splitting) || (chosen === 'triage' && !triaging) ? 'delve' : chosen;
   const sortFor = (which: QueueKind) => ({ sort: sorts[which][0], onSort: sorts[which][1] });
   const orderFor = (which: 'delve' | 'fix'): OrderQueue | undefined => onOrder && ((head, keep) => onOrder(head, which, keep));
   const runFor = (which: QueueKind): RunAreas | undefined => onRun && ((ids) => onRun(ids, which));
@@ -88,17 +95,19 @@ export function ScourQueue({ mode: chosen, onMode, queue, planned = 0, cut = [],
     else pane.current?.querySelector<HTMLElement>('[role="option"]')?.scrollIntoView({ block: 'nearest' });
   }, [reveal, mode, queue, fixQueue]);
   const cycles = useMemo(() => (history ? cycleCountsOf(history, ledgers) : undefined), [history, ledgers]);
-  const count = mode === 'fix' ? fixQueue.length : mode === 'split' ? splitQueue.length : delving.length + queue.length;
+  const count = mode === 'fix' ? fixQueue.length : mode === 'split' ? splitQueue.length : mode === 'triage' ? triageQueue.length : delving.length + queue.length;
   return (
     <QueueTiersProvider value={tiers}>
     <section ref={pane} className={s.pane} aria-label="Scour queue">
       <header className={s.head}>
         <h2 className={s.title}>Queue</h2>
-        <SegmentedBar aria-label="Queue mode" size="sm" items={modesFor(splitting)} value={mode} onChange={(v) => v && onMode(v)} />
+        <SegmentedBar aria-label="Queue mode" size="sm" items={modesFor(splitting, triaging)} value={mode} onChange={(v) => v && onMode(v)} />
         <span className={s.count}>{count.toLocaleString('en-US')} {mode === 'split' ? 'parents' : 'areas'}</span>
         <DrainState drain={drains[mode] ?? null} />
       </header>
-      {mode === 'split'
+      {mode === 'triage'
+        ? <TriageList rows={triageQueue} picked={picked} onPick={onPick} onRun={runFor('triage')} {...sortFor('triage')} />
+        : mode === 'split'
         ? <SplitList rows={splitQueue} picked={picked} onPick={onPick} onRun={runFor('split')} {...sortFor('split')} />
         : mode === 'fix'
         ? <FixList rows={fixQueue} ledgers={ledgers} runs={fixRunsOf(ledgers)} bumped={markedBumpsOf(bumps, 'fix')} picked={picked} onPick={onPick} onOrder={orderFor('fix')} onRun={runFor('fix')} metric={fixMetric} onMetric={setFixMetric} {...sortFor('fix')} />
@@ -119,7 +128,7 @@ const REVEAL_MS = 5_000;
 const NO_BUMPS: QueueBumps = { delve: [], fix: [] };
 
 /** Each queue's live drain's pid, null when none runs. */
-export interface Drains { fix: number | null; delve: number | null; split?: number | null }
+export interface Drains { fix: number | null; delve: number | null; split?: number | null; triage?: number | null }
 
 const NO_DRAINS: Drains = { fix: null, delve: null };
 

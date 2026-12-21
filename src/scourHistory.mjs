@@ -230,6 +230,13 @@ export const scourHistoryOf = (delves, fixes) => [...delves, ...fixes]
   .filter((r) => r.started || r.ended)
   .sort((a, b) => (keyOf(a) < keyOf(b) ? 1 : keyOf(a) > keyOf(b) ? -1 : 0));
 
+/** Each recorded triage job (`scourTriageStage.mjs`) as a History row: its area, its rulings by kind, the defects it
+ *  marked read and put on the ask list, what it spent. */
+export const triageHistoryOf = (lines) => lines.filter((r) => r.kind === 'triage').map((r) => ({
+  kind: 'triage', ledger: r.area, area: r.area, commit: r.commit, started: r.started ?? null, ended: r.ended ?? null, usd: r.usd ?? 0,
+  rulings: r.rulings ?? 0, fix: r.fix ?? 0, dismiss: r.dismiss ?? 0, fixed: r.fixed ?? 0, read: r.read ?? 0, ask: r.ask ?? 0, left: r.left ?? 0,
+}));
+
 /** The history `scour ls --json` carries, over `list` (`ledgerListOf`'s), `runs` (`fixRunsIn`'s), `handFixes`
  *  (`handFixesIn`'s, or null) and `rulings` (`rulingsUnder`'s), its ledgers read with `ledgerOf`; with `root`, the
  *  repository, each split's and carry's files given their lines where its line has none (`withFileLinesIn`). */
@@ -251,6 +258,7 @@ export const scourHistoryIn = (cfg, list, runs, ledgerOf, handFixes = null, ruli
   const bornAt = (id) => {
     try { return statSync(ledgerDirOf(cfg, id)).birthtime.toISOString(); } catch { return null; }
   };
-  const splits = splitHistoryOf(ledgers, recordedLinesOf(cfg), bornAt);
-  return scourHistoryOf([...delveHistoryOf(cfg, ledgers, live('delve')), ...(root ? withFileLinesIn(splits, (specs) => linesByBlobIn(root, specs)) : splits)], fixes);
+  const recordedLines = recordedLinesOf(cfg);
+  const splits = splitHistoryOf(ledgers, recordedLines, bornAt);
+  return scourHistoryOf([...delveHistoryOf(cfg, ledgers, live('delve')), ...(root ? withFileLinesIn(splits, (specs) => linesByBlobIn(root, specs)) : splits), ...triageHistoryOf(recordedLines)], fixes);
 };

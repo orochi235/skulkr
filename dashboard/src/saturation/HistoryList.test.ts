@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { resultText, whenText } from './HistoryList';
+import { historyTitleOf, resultText, whenText } from './HistoryList';
 import { areaSetOf } from './groupPick';
 import { fixResultOf, fixShortOf, rowPickOf } from './historyRows';
 import { tallyMarksOf } from './TallyMarks';
@@ -18,6 +18,8 @@ describe('whenText and resultText', () => {
     expect(resultText({ kind: 'fix', defects: 13, tally: { closed: 5, closedBy: { landed: 3, dismissed: 2 }, landing: 0, fixed: 6, fixing: 0, question: 1, open: 1 }, result: '5 closed, 6 fixed, 1 question, 1 open of 13' } as unknown as ScourHistoryRow)).toBe('9/13 fixed');
     expect(resultText({ kind: 'spot', fixed: 4, defects: 4 } as ScourHistoryRow)).toBe('4/4 fixed');
     expect(resultText({ kind: 'split', parts: ['a_1', 'a_2', 'a_3'] } as unknown as ScourHistoryRow)).toBe('1 → 3');
+    expect(resultText({ kind: 'triage', rulings: 3, read: 5, ask: 1 } as unknown as ScourHistoryRow)).toBe('3 ruled · 5 read · 1 ask');
+    expect(historyTitleOf({ kind: 'triage', area: 'a', rulings: 3, fix: 2, dismiss: 1, fixed: 0, read: 5, ask: 1, started: null, ended: null, usd: 0.42 } as unknown as ScourHistoryRow)).toMatch(/^triage of a: 3 rulings \(2 fix, 1 dismiss, 0 fixed\), 5 read, 1 to ask\n.*\$0\.42/);
   });
 });
 

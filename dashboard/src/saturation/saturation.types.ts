@@ -283,7 +283,7 @@ export interface ScourLive {
  *  defects it found first and why it stopped; or fix run `run`, with its defects and how many it fixed. `ended` is null
  *  for one still `running` or one that never finished; `derived` marks a delve read back from its ledger's pass times. */
 /** The queues a cut splits (docs/scour.md "Queues"). */
-export type QueueKind = 'delve' | 'fix' | 'split';
+export type QueueKind = 'delve' | 'fix' | 'split' | 'triage';
 
 /** A delved parent waiting to split (`scour split ls`): its parts, the open defects they would carry, what holds it now
  *  (null when nothing does), and whether it is above the split queue's cut. */
@@ -291,6 +291,16 @@ export interface SplitQueueRow {
   readonly area: string;
   readonly parts: readonly string[];
   readonly open: number;
+  readonly held: string | null;
+  readonly run?: boolean;
+}
+
+/** An area waiting for the triage stage (`scour triage ls`): its defects awaiting a ruling, its queued defects unread
+ *  for a shared cause, what holds it now (null when nothing does), and whether it is above the triage queue's cut. */
+export interface TriageQueueRow {
+  readonly area: string;
+  readonly awaiting: number;
+  readonly unread: number;
   readonly held: string | null;
   readonly run?: boolean;
 }
@@ -333,7 +343,7 @@ export interface MoveWhy {
 
 export interface ScourHistoryRow {
   /** `spot`: a spot fix round (docs/scour.md "Spot fix rounds"), fixed by hand across `areas`. */
-  readonly kind: 'delve' | 'fix' | 'split' | 'spot';
+  readonly kind: 'delve' | 'fix' | 'split' | 'spot' | 'triage';
   /** A split's parts, or the areas a carry (`moved`) moved files into. */
   readonly parts?: readonly string[];
   /** A carry: files of `area` that another area holds now, moved there with their defects; else a split of a parent. */
@@ -375,6 +385,12 @@ export interface ScourHistoryRow {
   readonly run?: number;
   readonly batches?: number;
   readonly defects?: number;
+  /** A triage job's (`kind` `triage`): its rulings, those by kind, the defects it marked read and put on the ask list. */
+  readonly rulings?: number;
+  readonly fix?: number;
+  readonly dismiss?: number;
+  readonly read?: number;
+  readonly ask?: number;
   /** A spot fix round's fixed defects; a fix run's row has its `tally` instead. */
   readonly fixed?: number;
   /** Where a fix run's defects stand now, from the server's defect states, and that as text (`5 closed, 8 fixed of 13`). */
@@ -416,6 +432,8 @@ export interface ScourSubarea {
 export interface FixQueueRow {
   readonly area: string;
   readonly running: boolean;
+  /** Its defects the triage stage has still to rule on or read (`scour triage ls`); none from an older service. */
+  readonly untriaged?: number;
   /** A spot fix (docs/scour.md "Spot fixes"): live, its `fixing` captioned `spot-fixing`, or queued, the one the drain
    *  will spot-fix; none from an older service. */
   readonly spot?: boolean;

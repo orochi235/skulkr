@@ -16,11 +16,19 @@ describe('fixingCellsOf', () => {
   });
 });
 
+describe('modesFor', () => {
+  it('offers Triage only while an area waits for triage or its drain runs, as Split', () => {
+    expect(modesFor(false, true).map((m) => m.value)).toEqual(['delve', 'triage', 'fix']);
+    expect(modesFor(true, false).map((m) => m.value)).toEqual(['delve', 'fix', 'split']);
+  });
+});
+
 describe('queueIdsFor', () => {
   it("numbers the fix queue's waiting areas only, as its list does", () => {
     const row = (area: string, running: boolean) => ({ area, running, done: 0, batches: 1, open: 3 });
     expect(queueIdsFor('fix', ['d'], [row('a', true), row('b', false), row('c', true), row('e', false)])).toEqual(['b', 'e']);
     expect(queueIdsFor('delve', ['d'], [row('a', true)])).toEqual(['d']);
+    expect(queueIdsFor('triage', ['d'], [], [], [{ area: 't', awaiting: 1, unread: 0, held: null }])).toEqual(['t']);
   });
 });
 

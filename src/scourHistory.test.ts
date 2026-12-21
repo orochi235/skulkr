@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { delveEntryFor, delveOwnerIn, derivedDelvesOf, fixEntryOf, loggedDelveOf, scourHistoryIn, scourHistoryOf, spotRoundEntryOf, withSpotDefect } from './scourHistory.mjs';
+import { delveEntryFor, delveOwnerIn, derivedDelvesOf, fixEntryOf, loggedDelveOf, scourHistoryIn, scourHistoryOf, spotRoundEntryOf, triageHistoryOf, withSpotDefect } from './scourHistory.mjs';
 import { seenOutWhy } from './saturation.mjs';
 
 const at = (min: number) => new Date(Date.UTC(2026, 10, 28, 12, 0) + min * 60_000).toISOString();
@@ -119,5 +119,15 @@ describe('withSpotDefect', () => {
     expect(withSpotDefect({ kind: 'delve', why: seenOutWhy('a defect', 5) }).spotDefect).toBe('a defect');
     expect(withSpotDefect({ kind: 'delve', why: 'reached the limit of 12 occasions' })).not.toHaveProperty('spotDefect');
     expect(withSpotDefect({ kind: 'delve', why: null })).not.toHaveProperty('spotDefect');
+  });
+});
+
+describe('triageHistoryOf', () => {
+  it('reads each triage line as a History row, and leaves delves and splits to their own', () => {
+    const rows = triageHistoryOf([
+      { kind: 'delve', ledger: 'a', from: 1, to: 2 },
+      { kind: 'triage', area: 'a', commit: 'c', started: 's', ended: 'e', rulings: 3, fix: 2, dismiss: 1, fixed: 0, read: 5, ask: 1, usd: 0.42 },
+    ]);
+    expect(rows).toEqual([{ kind: 'triage', ledger: 'a', area: 'a', commit: 'c', started: 's', ended: 'e', usd: 0.42, rulings: 3, fix: 2, dismiss: 1, fixed: 0, read: 5, ask: 1, left: 0 }]);
   });
 });

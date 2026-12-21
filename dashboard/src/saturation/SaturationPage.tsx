@@ -31,7 +31,7 @@ import { AccountBadge } from './AccountBadge';
 import { cardedIn, liveInOrder, RunRow } from './RunRow';
 import { SpendTally } from './SpendTally';
 import { HeaderStats, headerStatsOf, headerTotalsOf } from './HeaderStats';
-import type { FixQueueRow, QueueKind, SaturationLedger, SplitQueueRow } from './saturation.types';
+import type { FixQueueRow, QueueKind, SaturationLedger, SplitQueueRow, TriageQueueRow } from './saturation.types';
 import { queueIdsFor, readQueueMode, ScourQueue, type QueueMode } from './ScourQueue';
 import { HistoryPanel } from './HistoryList';
 import { SATURATION_LIVE_POLL_MS, SATURATION_POLL_MS, useSaturation } from './useSaturation';
@@ -63,6 +63,7 @@ const NOW = { min: 80, max: 1600, initial: 340 } as const;
 const NO_QUEUE: readonly string[] = [];
 const NO_FIX_QUEUE: readonly FixQueueRow[] = [];
 const NO_SPLITS: readonly SplitQueueRow[] = [];
+const NO_TRIAGE: readonly TriageQueueRow[] = [];
 const NO_SUBAREAS: readonly ScourSubarea[] = [];
 const NO_TIERS: Readonly<Record<string, string>> = {};
 const NO_WHOLE: readonly SaturationLedger[] = [];
@@ -170,7 +171,8 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
     queue, planned: state.status === 'ready' ? state.planned : 0, cut: state.status === 'ready' ? state.delveCut : [], delving,
   }, fixQueue)} onShow={showInQueue} />;
   const splitQueue = state.status === 'ready' ? state.splitQueue : NO_SPLITS;
-  const mapQueue = useMemo(() => queueIdsFor(queueMode, queue, fixQueue, splitQueue), [queueMode, queue, fixQueue, splitQueue]);
+  const triageQueue = state.status === 'ready' ? state.triageQueue : NO_TRIAGE;
+  const mapQueue = useMemo(() => queueIdsFor(queueMode, queue, fixQueue, splitQueue, triageQueue), [queueMode, queue, fixQueue, splitQueue, triageQueue]);
   const fixMarks = useMemo(() => new Map(fixQueue.map((r) => [r.area, fixMarkOf(r)])), [fixQueue]);
   const queueFlags = useMemo(() => (bumps ? queueFlagsOf(ledgers, bumps) : undefined), [ledgers, bumps]);
   const hand = state.status === 'ready' ? state.handFixes : null;
@@ -246,8 +248,8 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
             <div className={[s.left, landing && s.withLanding].filter(Boolean).join(' ')}>
               <ScourQueue
                 mode={queueMode} onMode={(m) => { setQueueMode(m); keepQueueMode(m); }}
-                queue={queue} planned={state.status === 'ready' ? state.planned : 0} cut={state.status === 'ready' ? state.delveCut : []} fixQueue={fixQueue} splitQueue={splitQueue} ledgers={ledgers} {...(bumps ? { bumps } : {})} picked={picked} onPick={pick}
-                {...(bumpArea ? { onOrder: bumpArea } : {})} {...(runAreas ? { onRun: runAreas } : {})} reveal={reveal} tiers={listedTiers ?? null} {...(state.status === 'ready' ? { history: state.history } : {})} drains={{ fix: state.status === 'ready' ? state.fixDrain ?? null : null, delve: state.status === 'ready' ? state.delveDrain ?? null : null, split: state.status === 'ready' ? state.splitDrain : null }}
+                queue={queue} planned={state.status === 'ready' ? state.planned : 0} cut={state.status === 'ready' ? state.delveCut : []} fixQueue={fixQueue} splitQueue={splitQueue} triageQueue={triageQueue} ledgers={ledgers} {...(bumps ? { bumps } : {})} picked={picked} onPick={pick}
+                {...(bumpArea ? { onOrder: bumpArea } : {})} {...(runAreas ? { onRun: runAreas } : {})} reveal={reveal} tiers={listedTiers ?? null} {...(state.status === 'ready' ? { history: state.history } : {})} drains={{ fix: state.status === 'ready' ? state.fixDrain ?? null : null, delve: state.status === 'ready' ? state.delveDrain ?? null : null, split: state.status === 'ready' ? state.splitDrain : null, triage: state.status === 'ready' ? state.triageDrain : null }}
               />
               <ResizeHandle
                 orientation="horizontal" value={queueHeight} min={QUEUE.min} max={QUEUE.max}

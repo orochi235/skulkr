@@ -75,6 +75,7 @@ describe('tenants', () => {
     expect(tenantArgs(list, 'weasel', 'cut', [])).toEqual(['saturate', '--tenant', 'weasel', 'delve', 'run']);
     expect(tenantArgs(list, 'weasel', 'split-cut', ['p'])).toEqual(['saturate', '--tenant', 'weasel', 'split', 'run', 'p']);
     expect(tenantArgs(list, 'weasel', 'split-cut', [])).toEqual(['saturate', '--tenant', 'weasel', 'split', 'run']);
+    expect(tenantArgs(list, 'weasel', 'triage-cut', ['a'])).toEqual(['saturate', '--tenant', 'weasel', 'triage', 'run', 'a']);
     expect(tenantArgs(list, 'nope', 'map', null)).toBeNull();
   });
 
