@@ -7,6 +7,7 @@ import { Shell } from '@dash/Shell';
 import { AppTitle } from '@dash/AppTitle';
 import { AreaFilesUrl } from '@dash/areaFiles/areaFilesContext';
 import { SNAPSHOT, areaFilesUrlsFor, bumpUrlFor, gatesUrlFor, lanesUrlFor, runUrlFor, ledgerUrlFor, whyUrlFor, tierUrlFor, mapUrl, saturationUrl, scourEventsUrlFor, tenantsUrl } from '@dash/dataSource';
+import { hashFor } from '@dash/hash';
 import { useScourPush } from './useScourPush';
 import { useSkulkrMap } from '@dash/audits/useSkulkrMap';
 import { PageSwitch } from '@dash/pageView';
@@ -210,7 +211,8 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
   // A picked area no delve has read yet: what scour and rounds know of it, in place of a ledger's detail.
   const unscoured = useMemo(() => (state.status !== 'ready' || !picked || ledger || !areaIds.includes(picked) ? null
     : unscouredInfoOf(picked, subareas, state.areaLines, state.areaTargets, queue, state.planned, map.status === 'ready' ? map.map.areas : [])), [state, picked, ledger, areaIds, subareas, queue, map]);
-  const totals = useMemo(() => headerTotalsOf(ledgers, listed?.totals ?? null), [ledgers, listed?.totals]);
+  const servedQuestions = state.status === 'ready' && state.questionsServed ? state.questions.length : null;
+  const totals = useMemo(() => headerTotalsOf(ledgers, listed?.totals ?? null, servedQuestions), [ledgers, listed?.totals, servedQuestions]);
   const split = state.status === 'ready' ? splitRowOf(picked, state.history) : null;
 
   const heading = tenant !== null ? <TenantTitle names={names} current={tenant} error={tenants.status === 'ready' ? tenants.error : undefined} onChoose={choose} /> : <AppTitle />;
@@ -223,7 +225,7 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
   const landing = state.status === 'ready' && (state.landings.length > 0 || state.waiting.length > 0 || spotLanding !== null);
   const header = state.status === 'ready' ? (
     <span className={s.stamp}>
-      <HeaderStats stats={headerStatsOf({ ...totals, untriaged, spots, ejected: state.status === 'ready' ? state.ejected.length : 0, going: going || null })} tail={<SpendTally ledgers={ledgers} />} />
+      <HeaderStats stats={headerStatsOf({ ...totals, questionsHref: tenant !== null ? hashFor({ tenant, round: null, view: 'questions' }) : undefined, untriaged, spots, ejected: state.status === 'ready' ? state.ejected.length : 0, going: going || null })} tail={<SpendTally ledgers={ledgers} />} />
       {tierArea && <PrioritySlider label="Run up to" value={cutoffOf(listedTiers)} textOf={cutoffText} onChange={(p) => { tierArea(CUTOFF_KEY, String(p) as TierLevel).catch(() => {}); }} />}
       <AccountBadge account={state.account} />
     </span>

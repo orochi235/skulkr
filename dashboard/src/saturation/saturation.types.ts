@@ -316,6 +316,20 @@ export interface TriageAsk {
   readonly date: string;
 }
 
+/** A defect waiting on a person (`scour ls --json`'s `questions`, `src/scourQuestions.mjs`): why it waits (`question`, a
+ *  fix run asked, `run` its number; `design-sized`, the plan set it aside; `registry`, its registry line says question;
+ *  `asked`, only triage asked about it), the fixer's words where it gave any, and triage's ask where it made one. */
+export interface ScourQuestion {
+  readonly area: string;
+  readonly id: string;
+  readonly claim: string;
+  readonly where: string;
+  readonly kind: 'question' | 'design-sized' | 'registry' | 'asked';
+  readonly run: number | null;
+  readonly fixer: string | null;
+  readonly ask: { readonly why: string; readonly date: string } | null;
+}
+
 /** What a split or a carry moved into one part: the files (all of a split's part's own; absent where not recorded),
  *  each one's lines (`fileLines`, at the cut, or at the donor's commit where read back), and each defect's id in the
  *  donor (`from`) and the part (`to`). */

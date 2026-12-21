@@ -25,6 +25,8 @@ export interface HeaderStat {
   tone?: StatTone;
   /** A count appended to the figure as `+n`, in its own tone. */
   more?: { n: number; tone: StatTone };
+  /** Where a click on the stat goes, a hash. */
+  href?: string;
 }
 
 /** The icon each counted thing wears, in the header and over a queue's column of it. */
@@ -36,26 +38,27 @@ const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
  *  its successor already, so counting it too would count them twice. `totals`, the service's, says how many are closed,
  *  each once; with none (an older service) "closed" is the ledgers' sum, which counts a carried defect in each area
  *  holding it. */
-export const headerTotalsOf = (ledgers: readonly Pick<ListedLedger, 'id' | 'area' | 'counts'>[], totals: DefectTotals | null = null) => {
+export const headerTotalsOf = (ledgers: readonly Pick<ListedLedger, 'id' | 'area' | 'counts'>[], totals: DefectTotals | null = null, questions: number | null = null) => {
   const own = ledgers.filter((l) => l.id === l.area);
   return {
     scoured: own.length,
     open: own.reduce((n, l) => n + l.counts.open, 0),
     unlanded: own.reduce((n, l) => n + l.counts.unlanded, 0),
     closed: totals?.closed ?? own.reduce((n, l) => n + l.counts.closed, 0),
-    // A listing from before the count's field reads none.
-    questions: own.reduce((n, l) => n + (l.counts.questions ?? 0), 0),
+    // The served questions list where there is one (`scour ls --json`'s `questions`), so the count agrees with the
+    // Questions page; a listing from before it counts the tallies', and one from before those reads none.
+    questions: questions ?? own.reduce((n, l) => n + (l.counts.questions ?? 0), 0),
   };
 };
 
 /** The header's stats, each shown only where it has something to say. */
-export function headerStatsOf({ scoured, open, unlanded, closed, questions, untriaged = 0, spots, ejected = 0, going }: {
-  scoured: number; open: number; unlanded: number; closed: number; questions: number; untriaged?: number; spots: number; ejected?: number; going: string | null;
+export function headerStatsOf({ scoured, open, unlanded, closed, questions, questionsHref, untriaged = 0, spots, ejected = 0, going }: {
+  scoured: number; open: number; unlanded: number; closed: number; questions: number; questionsHref?: string; untriaged?: number; spots: number; ejected?: number; going: string | null;
 }): HeaderStat[] {
   const stats: (HeaderStat | false)[] = [
     { key: 'open', glyph: STAT_GLYPH.open, value: open.toLocaleString(), label: plural(open, 'defect open', 'defects open'), tone: 'found' },
     questions > 0 && { key: 'questions', glyph: STAT_GLYPH.questions, value: questions.toLocaleString(), label: plural(questions, 'open question', 'open questions'), tone: 'asked',
-      why: "Open defects waiting on a person's answer: a fix run's question, or a design-sized defect set aside to ask, with no ruling yet (skulkr scour rule)" },
+      why: "Defects waiting on a person's answer: a fix run's question, a design-sized defect set aside to ask, or one triage asked about, with no ruling yet. Click to answer them", ...(questionsHref ? { href: questionsHref } : {}) },
     untriaged > 0 && { key: 'untriaged', glyph: STAT_GLYPH.untriaged, value: untriaged.toLocaleString(), label: plural(untriaged, 'defect untriaged', 'defects untriaged'),
       why: 'Defects the triage stage has still to rule on or read for a shared cause, over every area on the triage queue (skulkr scour triage ls)' },
     { key: 'closed', glyph: STAT_GLYPH.closed, value: closed.toLocaleString(), ...(unlanded > 0 ? { more: { n: unlanded, tone: 'unlanded' as const } } : {}),
@@ -71,17 +74,22 @@ export function headerStatsOf({ scoured, open, unlanded, closed, questions, untr
   return stats.filter((x): x is HeaderStat => x !== false);
 }
 
+/** A stat's frame: a link where it has somewhere to go. */
+function StatFrame({ href, className, title, children }: { href?: string; className: string; title: string; children: ReactNode }) {
+  return href ? <a href={href} className={`${className} ${s.link}`} title={title}>{children}</a> : <span className={className} title={title}>{children}</span>;
+}
+
 /** The stats as a row of glyphs and figures, ending with `tail` (the spend). */
 export function HeaderStats({ stats, tail }: { stats: readonly HeaderStat[]; tail?: ReactNode }) {
   return (
     <span className={s.stats}>
       {stats.map((st) => (
-        <span key={st.key} className={st.tone ? `${s.stat} ${toneClassOf(st.tone)}` : s.stat} title={st.why ? `${st.label}\n${st.why}` : st.label}>
+        <StatFrame key={st.key} href={st.href} className={st.tone ? `${s.stat} ${toneClassOf(st.tone)}` : s.stat} title={st.why ? `${st.label}\n${st.why}` : st.label}>
           {st.glyph === 'spot' || st.glyph === 'eject'
             ? <span role="img" aria-label={st.label} className={s.glyph}>{st.glyph === 'spot' ? <SpotGlyph size={13} /> : <EjectGlyph size={13} />}</span>
             : <Icon name={icon(st.glyph)} size={13} aria-label={st.label} className={s.glyph} />}{st.value}
           {st.more && <span className={toneClassOf(st.more.tone)}>+{st.more.n.toLocaleString()}</span>}
-        </span>
+        </StatFrame>
       ))}
       {tail}
     </span>

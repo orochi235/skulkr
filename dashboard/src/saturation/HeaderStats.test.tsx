@@ -11,6 +11,12 @@ describe('headerTotalsOf', () => {
     expect(totals).toEqual({ scoured: 1, open: 2, unlanded: 1, closed: 5, questions: 0 });
   });
 
+  it('counts the served questions list over the ledgers\' tallies, where there is one', () => {
+    const counts = { open: 1, unlanded: 0, closed: 0, questions: 1 } as never;
+    expect(headerTotalsOf([{ id: 'a', area: 'a', counts }], null).questions).toBe(1);
+    expect(headerTotalsOf([{ id: 'a', area: 'a', counts }], null, 3).questions).toBe(3);
+  });
+
   it('takes the service\'s word for the defects closed, which counts a carried one once', () => {
     const counts = { open: 1, unlanded: 0, closed: 5, questions: 0 } as never;
     expect(headerTotalsOf([{ id: 'a', area: 'a', counts }, { id: 'b', area: 'b', counts }], { closed: 7 })).toMatchObject({ open: 2, closed: 7 });
@@ -31,6 +37,11 @@ describe('headerStatsOf', () => {
     const stats = headerStatsOf({ ...base, unlanded: 3 });
     expect(stats.map((s) => s.key)).not.toContain('unlanded');
     expect(stats.find((s) => s.key === 'closed')).toMatchObject({ glyph: 'ui:check', value: '4', more: { n: 3, tone: 'unlanded' }, label: 'closed, and 3 fixed, not landed' });
+  });
+
+  it('links the open questions to the Questions page, given where it is', () => {
+    expect(headerStatsOf({ ...base, questions: 2 }).find((s) => s.key === 'questions')?.href).toBeUndefined();
+    expect(headerStatsOf({ ...base, questions: 2, questionsHref: '#weasel/questions' }).find((s) => s.key === 'questions')).toMatchObject({ value: '2', href: '#weasel/questions' });
   });
 
   it('counts defects left to triage, only when there are some', () => {
