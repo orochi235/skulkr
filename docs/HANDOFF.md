@@ -16,14 +16,16 @@ though each is decided and in the code: leave them.
 q78 (weasel, apps.theme-editor.src.editor D9) and q79 (diagram.effect.runner D14) were added 2026-12-19 and wait on Mike;
 the other 17 weasel defects waiting that day are ruled `fix`. Once he answers, record each with `skulkr scour rule`.
 
-## Triage stage and agent slots (2026-12-20): designed, awaiting Mike's approval of the docs
+## Triage stage and agent slots (2026-12-20): slots built, Gemini waits on Mike, triage next
 
-Mike's request to run the symptom read unattended grew into two designs, built in his order: first
-docs/superpowers/specs/2026-12-20-agent-slots-design.md (an `agents.<stage>` slot for every stage, falling back to
-today's keys; Gemini as a third harness), then docs/superpowers/specs/2026-12-20-triage-stage-design.md (one stage of its
-own, with its own queue, merging the symptom read with ruling on questions; the old batching step renamed **plan**). The
-weasel-c7 session was not reachable on 2026-12-20, so nobody has checked that this doesn't collide with its work. Once
-Mike approves, write the plans (superpowers:writing-plans), slots first.
+Mike's request to run the symptom read unattended grew into two designs, built in his order, both approved: first
+docs/superpowers/specs/2026-12-20-agent-slots-design.md, then docs/superpowers/specs/2026-12-20-triage-stage-design.md
+(one stage with its own queue, merging the symptom read with ruling on questions; the old batching step renamed **plan**).
+The slots plan (docs/superpowers/plans/2026-12-20-agent-slots.md) is built through Tasks 1-3 and 5: `agents.<stage>`
+(`src/agent/stages.mjs`), README "Agents"; its ledger is `.superpowers/sdd/2026-12-20-agent-slots/progress.md`. Task 4,
+Gemini, waits on Mike's OK to fetch `@google/gemini-cli` and sign it in to record its real output. Then the triage plan
+(superpowers:writing-plans). The weasel-c7 session was not reachable on 2026-12-20, so nobody has checked these
+against its work.
 
 ## Weasel's transport ledger collision (2026-12-19): rename the four clashes, then move and carry
 

@@ -1,11 +1,13 @@
 /**
- * The agents a model job can run, one per role, named by the config's `agent` (`'claude'`, or `{ review, match, fix }`
- * by role). An agent answers:
+ * The agents (harnesses) a model job can run, one per stage (`stages.mjs`): the config's `agents.<stage>`, else what the
+ * stage ran on before slots (`agent`, `'claude'` or `{ review, match, fix }` by role; `saturate.matcher`). A job's
+ * `role` is its stage or a dispatch role that names one (`review-A`, `match-T`, `review-verify`); an agent sets its
+ * flags by the stage's kind and its model, effort and cache lifetime by the stage's chain. An agent answers:
  *
  * - `name`, and `resultFile`, what its job leaves under `.skulkr/out` for skulkr to read its reply and usage from;
  * - `line(cfg, role, { promptFile, budgetUsd, progress, stdin })`: the shell that runs it on `promptFile` as `role`,
- *   `stdin` asking for the prompt on stdin rather than as an argument where the agent can
- *   (`review`, `match` or `fix`) within `budgetUsd`, writes `resultFile`, and writes its exit status to `exit`;
+ *   `stdin` asking for the prompt on stdin rather than as an argument where the agent can,
+ *   within `budgetUsd`, writes `resultFile`, and writes its exit status to `exit`;
  *   `progress`, when given, is the progress filter's arguments, and the line streams through `progress.at`;
  * - `progress`: `{ copies(), at }`, the files a job's tree needs for its filter (`{ from, at }`, local path and where the
  *   tree holds it) and where the filter itself is;
@@ -18,7 +20,7 @@
  *   its commits carry: a brief's `{{instructions}}` and `{{coAuthor}}`;
  * - `limitResetOf(reply, now)`: when the usage limit an error reply reports resets (a Date), or null for none, so the
  *   job runs again then; and `meteredOf(record)`, whether a usage record shows the job ran metered rather than on plan usage;
- * - optionally `problemFor(cfg, role)`, why the config cannot run `role` on it ('' when it can), and
+ * - optionally `problemFor(cfg, stage)`, why the config cannot run `stage` on it ('' when it can), and
  *   `briefPath(cfg, brief)`, its own brief for `reviewer`, `matcher`, `fixer` or `repair` in place of the config's.
  */
 import { claude } from './claude.mjs';

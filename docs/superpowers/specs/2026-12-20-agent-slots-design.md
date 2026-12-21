@@ -14,8 +14,9 @@ several stages borrow another's:
 | delve review | `saturate.sources`, a list a delve pools |
 | fold (ledger matcher) | `saturate.matcher` |
 | scan | LM Studio, fixed (`lmstudio.mjs`) |
-| scan judge, verify, prove | `review`'s agent (`scanJudge.mjs`) |
-| causes, categorize | `match`'s agent, through `askModel.mjs` |
+| scan verify, prove | Claude, forced (`scanJudge.mjs`'s `judgeConfigOf`) |
+| causes | the ledger matcher's agent and model (`ledgerMatchConfigOf`), through `askModel.mjs` |
+| categorize | `match`'s agent, through `askModel.mjs` |
 | triage | none yet ([triage design](2026-12-20-triage-stage-design.md)) |
 
 This is the first of two pieces, in Mike's order: slots first, then triage plugs in as one more stage.
@@ -49,17 +50,17 @@ This is the first of two pieces, in Mike's order: slots first, then triage plugs
 `src/agent/stages.mjs` replaces `roles.mjs`:
 
 ```js
-export const STAGES = ['review', 'match', 'fix', 'repair', 'conflict', 'fold', 'delve', 'scan', 'scanJudge',
-  'scanVerify', 'scanProve', 'causes', 'categorize', 'triage'];
+export const STAGES = ['review', 'delve', 'match', 'fold', 'fix', 'repair', 'conflict', 'scanVerify', 'scanProve',
+  'causes', 'categorize', 'scan']; // triage joins with its own plan
 ```
 
 Each stage has a **kind**, which decides what a harness must offer it:
 
 | Kind | Stages | Needs |
 |---|---|---|
-| `review` | review, delve, scanJudge, scanVerify, scanProve | reads the tree; Bash; no edits |
+| `review` | review, delve, scanVerify | reads the tree; Bash; no edits |
 | `answer` | match, fold, causes, categorize | no tools |
-| `edit` | fix, repair, conflict | edits and commits |
+| `edit` | fix, repair, conflict, scanProve | edits and commits |
 | `read` | triage | reads the tree, `git log`/`show`/`blame`; no edits |
 | `scan` | scan | an HTTP model (LM Studio) |
 
@@ -72,8 +73,9 @@ budget by stage.
 
 1. `cfg.agents?.[stage]`, if set.
 2. Today's key: `saturate.matcher` for `fold`; `'lmstudio'` for `scan`; `agent` (string, or its object's `review` /
-   `match` / `fix`) for the others, by the role each borrows today: repair and conflict take `fix`'s; scanJudge,
-   scanVerify, scanProve take `review`'s; causes and categorize take `match`'s; triage takes `match`'s harness
+   `match` / `fix`) for the others, by the role each borrows today: repair and conflict take `fix`'s; scanVerify and
+   scanProve take `claude` (corrected 2026-12-20: they were forced onto Claude, not `review`'s); causes takes
+   `fold`'s (corrected: it ran as the ledger matcher); categorize takes `match`'s; triage takes `match`'s harness
    (*my call*: it reads like a matcher and rules; with a `read` kind it gets tools whatever the harness).
 3. `'claude'`.
 

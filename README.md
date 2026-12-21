@@ -637,6 +637,33 @@ An agent runs a model job. A config's `agent` names one for every role, or one p
 role an agent cannot run, fails the run's plan before anything is spent. The interface every agent answers is
 documented in `src/agent/index.mjs`.
 
+Every stage has a slot of its own, `agents.<stage>`, which outranks `agent` (Mike, 2026-12-20: "each stage should have
+a slot where you specify an agent/harness"; `src/agent/stages.mjs`). A stage left out runs where it ran before slots,
+so a config that names none runs as it did. Each stage's kind decides what its harness lets it do, and its models,
+effort, cache lifetime (`<harness>.models`, `.effort`, `.cacheTtl`) and `budget` are read by stage too, falling back
+along its chain: `claude.models.conflict`, unset, is `claude.models.repair`, then `claude.models.fix`.
+
+| Stage | Kind | Settings chain | Harness when `agents` names none |
+|---|---|---|---|
+| `review` | review | review | `agent` (or its `.review`) |
+| `delve` | review | delve, review | the delve's source (`saturate.sources`, `--sources`), which outranks `agents.review` |
+| `match` | answer | match | `agent` (or its `.match`) |
+| `fold` | answer | fold, ledgerMatch, match | `saturate.matcher`, else `claude`; `--matcher` outranks both |
+| `fix` | edit | fix | `agent` (or its `.fix`) |
+| `repair` | edit | repair, fix | as `fix` |
+| `conflict` | edit | conflict, repair, fix | as `repair` |
+| `scanVerify` | review | scanVerify, review | `claude` |
+| `scanProve` | edit | scanProve, fix | `claude` |
+| `causes` | answer | causes, fold, ledgerMatch, match | as `fold` |
+| `categorize` | answer | categorize, match | as `match` |
+| `scan` | scan | — | `lmstudio`, the only harness it takes |
+
+"As X" is X's harness unless the stage names its own: `agents: { fix: 'codex', conflict: 'claude' }` runs fixers and
+repairs on Codex and conflict repairs on Claude. A review stage reads the tree and may run `git log`, `show`, `diff` and
+`blame`; an answer stage has no tools; an edit stage edits and commits in its job's tree. A slot naming an unknown
+harness, or one that cannot run the stage's kind, fails before anything is spent, as does any `agents.scan` but
+`lmstudio`. Local mode refuses a slot naming anything but `claude`, the scan's aside.
+
 | `agent` | Runs |
 |---|---|
 | `'claude'` (default) | `claude -p` with the `claude` block's models, effort, tools and cache lifetime, each job stopped at its role's `budget` in dollars; reply and usage come from the job's `claude.json`. |
