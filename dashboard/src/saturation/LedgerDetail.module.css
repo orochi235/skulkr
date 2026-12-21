@@ -141,4 +141,6 @@
 .ejected { display: inline-flex; margin-inline-start: 0.3em; vertical-align: -1px; color: light-dark(#dc2626, #f87171); }
 
 /* A resolved date: its digits line up down the column, and it never wraps. */
-.date { composes: numeric from '@weasel-js/theme/numeric.module.css'; white-space: nowrap; text-align: end; }
+/* A size down from the table's: a run of digits stands at cap height, so at the table's size it reads larger than the
+   lowercase words beside it (Mike, 2026-12-21). */
+.date { composes: numeric from '@weasel-js/theme/numeric.module.css'; white-space: nowrap; text-align: end; font-size: var(--wzl-font-size-sm); }
