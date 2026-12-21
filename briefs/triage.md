@@ -43,6 +43,11 @@ Find those shared causes before a fixer starts.
    - `fixed`: already fixed. `in` names the commit that fixed it; `why` says how you know.
 5. Put in `ask`, with no ruling, anything that is a person's call: a change to public API, to what users see, or to the
    product's behavior; and a cause too big for one fix run, or one that spans areas, with what to file for it.
+   `{{instructions}}` may already make the call: a rule for choosing between two behaviors (such as "build the more
+   correct one"), or one the code must keep (such as "paint writes nothing"). Where one of its rules picks the answer,
+   rule by it: name the rule in `why`, say which behavior it picks and why that one, and tell the fixer to record the
+   choice wherever the instructions keep such calls. Ask only what no rule there settles, and never stretch a rule to
+   reach a call it does not make.
 6. In `read`, list the unread defects you read and found to be no symptom, nothing more to say. Only ids from the
    unread list go there.
 

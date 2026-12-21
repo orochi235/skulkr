@@ -771,7 +771,9 @@ question-answering step and call it triage"; spec `docs/superpowers/specs/2026-1
 - **The job**, `skulkr scour triage <area>` (`src/scourTriageStage.mjs`): holds the ledger (`does: 'triage'`), checks
   `main`'s tip out in a scratch worktree, and runs `agents.triage` (kind `read`: Claude's reviewer tools without writes,
   Codex's `read-only` sandbox; on `fix`'s harness and models until given its own) on `briefs/triage.md` within
-  `budget.triage` ($3). Its reply is one JSON object of `rulings`, `ask` and `read`; one id twice, an id it was not
+  `budget.triage` ($3). It asks a person only what the project's instructions file (`CLAUDE.md` or `AGENTS.md`) leaves
+  open: where a rule there picks between behaviors, it rules by that rule and names it (2026-12-21, Mike: blits' 22
+  asks, of which a correctness rule settled eight). Its reply is one JSON object of `rulings`, `ask` and `read`; one id twice, an id it was not
   handed, `filed` (filing is a person's), a `fixed` naming no commit the repository holds, or an awaiting id in `read`
   records nothing. Otherwise its rulings go in one commit of `rulings.jsonl`, its reads are marked, its asks and the ids
   it left out are settled, and the spot and fix queue updates a ruling makes follow. Its cost goes on
