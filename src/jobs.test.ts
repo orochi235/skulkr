@@ -11,6 +11,17 @@ import { weaselConfig } from '../test/weaselConfig.ts';
 const claudeOf = (shell: string) => shell.split(/ && |\n/).find((part) => part.includes('claude -p'))!;
 
 describe('job command lines', () => {
+  it("run a delve's and a fold's own settings, and time a job by its own stage's harness", () => {
+    const cfg = resolveConfig({ claude: { models: { delve: 'sonnet', fold: 'haiku' } } });
+    expect(reviewShell(cfg, 'core', 8, 'r.md', false, 'delve')).toContain('--model sonnet');
+    expect(reviewShell(cfg, 'core', 8)).not.toContain('--model sonnet');
+    expect(matchShell(cfg, 'core', 3, 'm.md', 'fold')).toContain('--model haiku');
+    expect(matchShell(resolveConfig({}), 'core', 3, 'm.md', 'fold')).toContain('--model opus');
+    const mixed = resolveConfig({ agent: 'codex', codex: { timeoutMin: 30 }, claude: { timeoutMin: 60 } });
+    expect(timeoutOf(mixed, { verify: false, stage: 'scanProve' })).toBe(70);
+    expect(timeoutOf(mixed, { verify: false })).toBe(40);
+  });
+
   it("start every job without the account's settings, naming weasel's model and effort", () => {
     const cfg = weaselConfig();
     const review = claudeOf(reviewShell(cfg, 'core', 8));

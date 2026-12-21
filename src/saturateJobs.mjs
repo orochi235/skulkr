@@ -11,7 +11,7 @@ import { dispatch } from './dispatch.mjs';
 import { isFinished, parseFindings, reviewText } from './findings.mjs';
 import { matchShell, reviewShell, stageIn } from './jobs.mjs';
 import { agentFor, requireAgents } from './agent/index.mjs';
-import { harnessNameOf } from './agent/stages.mjs';
+import { harnessNameOf, settingOf } from './agent/stages.mjs';
 import { ledgerDirOf, ledgerMatchPrompt, matchOf } from './ledger.mjs';
 import { recentlyChanged, reviewFileList } from './reviewFiles.mjs';
 import { LOCAL_NODE, createSlots } from './slots.mjs';
@@ -45,7 +45,7 @@ export const ledgerMatchConfigOf = (cfg) => {
     ...cfg,
     agent: agentsWith(cfg, { match: name }),
     agents: { ...cfg.agents, match: name },
-    [name]: { ...c, models: { ...c.models, match: c.models?.ledgerMatch ?? c.models?.match } },
+    [name]: { ...c, models: { ...c.models, match: settingOf(c.models, 'fold') } },
   };
 };
 
@@ -53,7 +53,7 @@ export const ledgerMatchConfigOf = (cfg) => {
 export const requireLedgerMatcher = (cfg) => {
   const m = ledgerMatchConfigOf(cfg);
   const problem = agentFor(m, 'match').problemFor?.(m, 'match');
-  if (problem) throw new Error(`the ledger matcher: ${problem} (\`saturate.matcher\` or --matcher)`);
+  if (problem) throw new Error(`the ledger matcher: ${problem} (\`agents.fold\`, \`saturate.matcher\` or --matcher)`);
 };
 
 /** Throws, before anything is spent, when a source names no agent or one the config cannot run reviews on. */
@@ -111,14 +111,14 @@ export const runReview = async (ctx, area, key, source, notes = '') => {
   const cfg = sourceConfigOf(ctx.cfg, source);
   const inDir = stageIn({ ...ctx, cfg }, area);
   const vars = { ...projectVars(cfg, 'reviewer'), round: 'saturation', area: area.id, commit: ctx.commit, out: `${JOB_OUT}/findings.md`, files: reviewFileList(ctx.frozen, area.files, recentlyChanged(ctx.frozen, area.files)) };
-  const agent = agentFor(cfg, 'review');
+  const agent = agentFor(cfg, 'delve');
   const preloading = Boolean(cfg.review?.preload && agent.stdin);
   const prompt = `saturate-review-${source}.md`;
   writeFileSync(join(inDir, prompt), `${fill(brief(cfg, 'reviewer'), vars)}\n\n${readFileSync(cfg.briefPath('scourTriage'), 'utf8')}${notes}${preloading ? `\n\n${preloadedFiles(ctx.frozen, area.files)}` : ''}`);
   writeFileSync(join(inDir, 'files.txt'), `${area.files.join('\n')}\n`);
   const to = join(occasionJobsOf(cfg, area.id, key), 'review');
   const run = await dispatch({ ...ctx, cfg }, area, `review-${source}`, {
-    kind: 'review', expect: agent.reviewExpect(cfg), shell: reviewShell(cfg, area.id, ctx.budget.review, prompt, preloading), to,
+    kind: 'review', expect: agent.reviewExpect(cfg), shell: reviewShell(cfg, area.id, settingOf(ctx.budget, 'delve'), prompt, preloading, 'delve'), to,
     task: taskOf(cfg, area.id, key, source), logPath: join(to, '..', 'review.log'),
     about: `Blind ${source} review ${key} of area ${area.id} for saturation: lists defects without fixing.`,
   });
@@ -134,9 +134,9 @@ const runLedgerMatch = async (ctx, area, key, attempt, prompt) => {
   // A match answers the ledger as it stood, so an earlier attempt's reply is never reused.
   rmSync(to, { recursive: true, force: true });
   // The ledger matcher's own ceiling stands in for the match role's, so dispatch's ceiling line names it too.
-  const budget = { ...ctx.budget, match: ctx.budget.ledgerMatch };
+  const budget = { ...ctx.budget, match: settingOf(ctx.budget, 'fold') };
   const run = await dispatch({ ...ctx, cfg, budget }, area, 'match', {
-    kind: 'review', expect: 'none', shell: matchShell(cfg, area.id, budget.match, 'ledger-match.md'), to,
+    kind: 'review', expect: 'none', shell: matchShell(cfg, area.id, budget.match, 'ledger-match.md', 'fold'), to,
     task: taskOf(cfg, area.id, key, `match${attempt}`), logPath: join(to, '..', `match${attempt}.log`),
     about: `Matches saturation occasion ${key} of area ${area.id} against its ledger of defects.`,
   });

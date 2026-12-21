@@ -42,7 +42,15 @@ export const agentFor = (cfg, stageOrRole) => {
 
 /** Every stage's agent, so a config naming an unknown one, or one it cannot run, fails before a run spends anything.
  *  A scan runs only on LM Studio; delves are checked by their sources (`requireSources`). */
-export const requireAgents = (cfg) => STAGES.filter((s) => s !== 'delve').flatMap((stage) => {
+export const requireAgents = (cfg) => {
+  for (const key of Object.keys(cfg?.agents ?? {})) {
+    if (key === 'delve') throw new Error('a delve reviews on its sources: name them in `saturate.sources` or `--sources`, not `agents.delve`');
+    if (!STAGES.includes(key)) throw new Error(`no stage ${key} (config \`agents.${key}\`); stages: ${STAGES.join(', ')}`);
+  }
+  return requireStageAgents(cfg);
+};
+
+const requireStageAgents = (cfg) => STAGES.filter((s) => s !== 'delve').flatMap((stage) => {
   if (kindOf(stage) === 'scan') {
     if (harnessNameOf(cfg, stage) !== 'lmstudio') throw new Error(`scan runs only on lmstudio (config \`agents.${stage}\`)`);
     return [];

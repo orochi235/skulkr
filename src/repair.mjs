@@ -209,7 +209,7 @@ export const repairJob = async (ctx, area, { mbox, log, label, attempt, extra = 
   const to = jobDir(ctx.nightDir, area.id, `repair-${label}`);
   const run = await dispatch(ctx, area, role, {
     kind: 'fix', expect: 'none', shell: repairShell(ctx.cfg, area.id, settingOf(ctx.budget, role), ctx.localFix, { verify: !ctx.verifyPool, stage: role }), to, env: nodeEnv(ctx, extra),
-    task: ctx.cfg.names.task(ctx.round, area.id, 'repair'), logPath: join(to, '..', `repair-${label}.log`), timeoutMin: timeoutOf(ctx.cfg),
+    task: ctx.cfg.names.task(ctx.round, area.id, 'repair'), logPath: join(to, '..', `repair-${label}.log`), timeoutMin: timeoutOf(ctx.cfg, { stage: role }),
     about: about ?? `Repairs ${ctx.cfg.names.roundWords(ctx.round)}'s fixes to area ${area.id}, whose tests fail, without weakening the tests.`,
   });
   const stopped = stoppedBeforeModel(to);

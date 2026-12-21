@@ -20,4 +20,9 @@ describe('agentFor', () => {
     expect(() => requireAgents(resolveConfig({ agents: { scan: 'claude' } }))).toThrow('scan runs only on lmstudio');
     expect(() => requireAgents(resolveConfig({}))).not.toThrow();
   });
+
+  it('refuses a slot no stage has, and a delve slot, whose harness its sources name', () => {
+    expect(() => requireAgents(resolveConfig({ agents: { reviewer: 'codex' } }))).toThrow('no stage reviewer');
+    expect(() => requireAgents(resolveConfig({ agents: { delve: 'codex' } }))).toThrow('saturate.sources');
+  });
 });

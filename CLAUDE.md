@@ -425,6 +425,9 @@ weasel cutover.
     the fix's commits do not touch it; frozen-tree answers kept on disk by tree, so no later context asks again; the
     check running `checks.verify.baseline.command` where given (weasel's from 2026-12-19); and a scour fix run's
     stacked batch merging a moved `main` into its tip first (README "Verify and repair", Mike, 2026-12-19).
+  - a conflict repair's and a scan prove's jobs named by their own stage, `conflict` and `scanProve`, where they read
+    `repair` and `fix`: their dispatch lines, `usage.jsonl` role, and the record's dollar-ceiling list (README "Agents",
+    Mike, 2026-12-20); a trial matcher on Codex priced as `match`, where it read $0.
   Everything else stays at parity.
 - Never run a real round from here against a project without being asked: a run spends money and fast-forwards
   that project's `main`.

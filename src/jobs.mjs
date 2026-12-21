@@ -197,8 +197,8 @@ export const baselineShell = (cfg, { gui = false } = {}) => {
 };
 
 /** A job's runner timeout in minutes: its model's, plus the verify step's where the job runs one. */
-export const timeoutOf = (cfg, { model = true, verify = Boolean(verifyOf(cfg)) } = {}) =>
-  (model ? agentFor(cfg, 'fix').timeoutMin(cfg) : 0)
+export const timeoutOf = (cfg, { model = true, verify = Boolean(verifyOf(cfg)), stage = 'fix' } = {}) =>
+  (model ? agentFor(cfg, stage).timeoutMin(cfg) : 0)
   // On the fleet the check's own alarm allows for its queue, and it must fire first: a job killed before it leaves no
   // verdict and reads as never launched, so it is launched again (398, 2026-12-08).
   + (verify ? (verifyOf(cfg).timeoutMin ?? 20) + 5 + (verifiesOnFleet(cfg) ? FLEET_QUEUE_MIN : 0) : 0) + 10;
