@@ -90,35 +90,50 @@ export const heldLinesOf = (ledger, shelf) => {
   return held.length ? held : [`${ledger.area}: nothing awaits a ruling`];
 };
 
-/** `heldLinesOf`'s lines, none when nothing awaits a ruling. */
-export const heldIn = (ledger, shelf) => ledger.defects.flatMap((d) => {
+/** Each defect of `ledger` awaiting a ruling, from its `shelf`, as `{ defect, why, fixer }`: `why` a fix run's
+ *  `question` or `design-sized`, `fixer` the fixer's reason where it gave one. */
+export const heldIdsIn = (ledger, shelf) => ledger.defects.flatMap((d) => {
   const at = shelf?.statuses[d.id];
   const why = at?.status === 'question' ? `question (fix run ${at.run})` : shelf?.ask.includes(d.id) && !at?.ruled ? 'design-sized' : null;
-  return why ? [`${d.id}  ${why}: ${d.claim}`, `    where: ${d.where}`, ...(at?.why ? [`    fixer: ${at.why}`] : [])] : [];
+  return why ? [{ defect: d, why, fixer: at?.why ?? null }] : [];
 });
+
+/** `heldLinesOf`'s lines, none when nothing awaits a ruling. */
+export const heldIn = (ledger, shelf) => heldIdsIn(ledger, shelf).flatMap(({ defect: d, why, fixer }) =>
+  [`${d.id}  ${why}: ${d.claim}`, `    where: ${d.where}`, ...(fixer ? [`    fixer: ${fixer}`] : [])]);
 
 /**
  * `skulkr scour rule <area> <ids…> fix|dismiss|filed|fixed --why "…" [--in <where>]`: appends a ruling per id to `root`'s
  * rulings file and commits that file alone on the branch `root` has out. Answers the rulings.
  */
-export const ruleDefects = (cfg, root, ledger, ids, ruling, { why, where }, say) => {
-  if (!RULINGS.includes(ruling)) throw new Error(`a ruling is one of ${RULINGS.join(', ')}, not ${ruling}`);
-  if (!why || !String(why).trim()) throw new Error('a ruling needs --why "<the reason>"');
-  if (ruling === 'filed' && !where) throw new Error('a filed ruling needs --in "<where it is tracked>"');
-  if (ruling === 'fixed' && !where) throw new Error('a fixed ruling needs --in "<the commit that fixed it>"');
+export const ruleDefects = (cfg, root, ledger, ids, ruling, { why, where }, say) =>
+  ruleGroups(cfg, root, ledger, [{ ids, ruling, why, in: where }], say, `rule ${ruling} on scour ${ledger.area} ${ids.join(' ')}`);
+
+/**
+ * Appends a ruling per id of each of `groups` (`{ ids, ruling, why, in }`) to `root`'s rulings file and commits that file
+ * alone, once, with `message`; every group is checked before anything is written. Answers the rulings.
+ */
+export const ruleGroups = (cfg, root, ledger, groups, say, message = `rule on scour ${ledger.area} ${groups.flatMap((g) => g.ids).join(' ')}`) => {
   const known = new Set(ledger.defects.map((d) => d.id));
-  const unknown = ids.filter((id) => !known.has(id));
-  if (unknown.length) throw new Error(`${ledger.area} has no defect ${unknown.join(', ')}`);
+  for (const { ids, ruling, why, in: where } of groups) {
+    if (!RULINGS.includes(ruling)) throw new Error(`a ruling is one of ${RULINGS.join(', ')}, not ${ruling}`);
+    if (!why || !String(why).trim()) throw new Error('a ruling needs --why "<the reason>"');
+    if (ruling === 'filed' && !where) throw new Error('a filed ruling needs --in "<where it is tracked>"');
+    if (ruling === 'fixed' && !where) throw new Error('a fixed ruling needs --in "<the commit that fixed it>"');
+    const unknown = ids.filter((id) => !known.has(id));
+    if (unknown.length) throw new Error(`${ledger.area} has no defect ${unknown.join(', ')}`);
+  }
   const date = new Date().toISOString();
-  const rulings = ids.map((id) => ({ area: ledger.area, commit: ledger.commit, id, ruling, why: String(why).trim(), ...(where ? { in: where } : {}), date }));
+  const rulings = groups.flatMap(({ ids, ruling, why, in: where }) => ids.map((id) => ({ area: ledger.area, commit: ledger.commit, id, ruling, why: String(why).trim(), ...(where ? { in: where } : {}), date })));
   const file = rulingsFileOf(cfg);
   const path = join(root, file);
   mkdirSync(dirname(path), { recursive: true });
   appendFileSync(path, rulings.map((r) => `${JSON.stringify(r)}\n`).join(''));
   const git = gitIn(root);
   git('add', '--', file);
-  git('commit', '--quiet', '--only', '-m', `rule ${ruling} on scour ${ledger.area} ${ids.join(' ')}`, '--', file);
+  git('commit', '--quiet', '--only', '-m', message, '--', file);
   const sha = git('rev-parse', '--short=10', 'HEAD').trim();
-  say(`${ledger.area}: ${ids.join(' ')} ruled ${ruling}; committed ${file} at ${sha} on ${git('branch', '--show-current').trim() || 'a detached HEAD'}`);
+  const said = groups.map((g) => `${g.ids.join(' ')} ruled ${g.ruling}`).join('; ');
+  say(`${ledger.area}: ${said}; committed ${file} at ${sha} on ${git('branch', '--show-current').trim() || 'a detached HEAD'}`);
   return rulings;
 };

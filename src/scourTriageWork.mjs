@@ -1,0 +1,64 @@
+/**
+ * What an area holds for the triage stage (docs/scour.md "Triage"): its defects awaiting a ruling (a fix run's
+ * `question`, a design-sized defect the plan set aside to ask) and its open defects nobody has read for a shared cause
+ * (`scourSymptoms.mjs`), less those settled for the queue: put on the ask list for a person, or left out of a triage
+ * reply (`attempted`). Settled ids stay unruled and unread for a person, but no triage job is started for them alone.
+ * Kept in `<state>/scour/triage-ask.json` as `{ "<area>@<ledger commit>": { ask: [{ ids, why, date }], attempted } }`,
+ * keyed as read marks are, so a move to `main` keeps them and a fresh ledger is triaged again.
+ */
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { ledgerOf } from './ledger.mjs';
+import { writeJson } from './scourCut.mjs';
+import { fixRunsIn, fixShelfOf } from './scourFixStatus.mjs';
+import { scourStateDirOf } from './scourPaths.mjs';
+import { heldIdsIn, rulingsOn, rulingsUnder } from './scourRulings.mjs';
+import { unreadSymptomsIn } from './scourSymptoms.mjs';
+
+export const triageAskFileOf = (cfg) => join(scourStateDirOf(cfg), 'triage-ask.json');
+
+const keyOf = (ledger) => `${ledger.area}@${ledger.commit}`;
+
+/** Every ledger's ask list and attempted ids, by `<area>@<commit>`. */
+export const triageStateOf = (cfg) => {
+  const path = triageAskFileOf(cfg);
+  try {
+    return existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) ?? {} : {};
+  } catch { return {}; }
+};
+
+/** Adds `ask` entries (`{ ids, why }`, dated now) and `attempted` ids to `ledger`'s. */
+export const settleTriage = (cfg, ledger, { ask = [], attempted = [] }) => {
+  const state = triageStateOf(cfg);
+  const key = keyOf(ledger);
+  const was = state[key] ?? { ask: [], attempted: [] };
+  const date = new Date().toISOString();
+  mkdirSync(scourStateDirOf(cfg), { recursive: true });
+  writeJson(triageAskFileOf(cfg), {
+    ...state,
+    [key]: { ask: [...was.ask, ...ask.map((a) => ({ ids: a.ids, why: a.why, date }))], attempted: [...new Set([...was.attempted, ...attempted])] },
+  });
+};
+
+/** The ids of `ledger` settled for the triage queue: on its ask list, or attempted. */
+export const settledIdsOf = (cfg, ledger) => {
+  const s = triageStateOf(cfg)[keyOf(ledger)];
+  return new Set([...(s?.ask ?? []).flatMap((a) => a.ids), ...(s?.attempted ?? [])]);
+};
+
+/**
+ * `area`'s work for triage, `{ ledger, awaiting, unread }`: `awaiting` each `{ defect, why, fixer }` awaiting a ruling,
+ * `unread` each open defect with no ruling and no read mark that is not awaiting, both without settled ids; null where
+ * the area has no ledger of its own or both are empty.
+ */
+export const triageWorkOf = (cfg, root, area, { runs = fixRunsIn(cfg), rulings = rulingsUnder(cfg, root) } = {}) => {
+  const ledger = ledgerOf(cfg, area);
+  if (!ledger || ledger.area !== area || !ledger.defects?.length) return null;
+  const settled = settledIdsOf(cfg, ledger);
+  const shelf = fixShelfOf(cfg, ledger, runs, undefined, undefined, null, rulingsOn(ledger, rulings));
+  const held = heldIdsIn(ledger, shelf).filter((h) => !settled.has(h.defect.id));
+  const heldIds = new Set(heldIdsIn(ledger, shelf).map((h) => h.defect.id));
+  const unread = (unreadSymptomsIn(cfg, root, [area])[0]?.defects ?? []).filter((d) => !heldIds.has(d.id) && !settled.has(d.id));
+  if (held.length === 0 && unread.length === 0) return null;
+  return { ledger, awaiting: held, unread };
+};
