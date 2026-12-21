@@ -33,10 +33,10 @@ about that just yet" — so the fix drain does not wait on triage (spec, "Fix do
 - Slots: plan docs/superpowers/plans/2026-12-20-agent-slots.md, built on `main` (Tasks 1-3, 5, and the final review's
   fixes); ledger with every ruling and the two deferred minors in `.superpowers/sdd/2026-12-20-agent-slots/progress.md`
   (git-ignored). Whole suite green on the fleet but for `scourTrain.test.ts`'s timing test, which passes alone.
-- **Waiting on Mike:** Task 4, Gemini. Its first step fetches `@google/gemini-cli` with npx and needs his Google sign-in
-  to record one stream per kind on a throwaway prompt; asked 2026-12-20, unanswered. If he says no, write the adapter's
-  tests from the CLI's docs and leave it unmerged.
-- **Next:** write the triage plan (superpowers:writing-plans) from its spec; triage is a stage of kind `read`, which
+- **Next: Task 4, Gemini.** Asked whether to fetch `@google/gemini-cli` with npx and sign it in to record one stream per
+  kind on a throwaway prompt (never project code), Mike answered "ok" (2026-12-20). Fetch it, have Mike sign in
+  (`! npx -y @google/gemini-cli` in the prompt), record the fixtures, and build Task 4 from the plan; then the triage plan.
+- **Then:** write the triage plan (superpowers:writing-plans) from its spec; triage is a stage of kind `read`, which
   `stages.mjs` and both harnesses must learn (Claude throws on it today).
 - Deferred minors (the ledger's `Final: minor` lines): `scour scan` rejects a bad `agents.scan` only after scanning;
   `agentFor`'s error names `agents.<stage>` even when the bad name came from `agent` or `saturate.matcher`.
