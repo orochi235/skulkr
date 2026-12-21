@@ -32,7 +32,7 @@ export const questionsIn = (list, asks) => {
 };
 
 /** `questionsIn`'s list as terminal lines, by area; `area`'s alone where given. */
-export const questionLines = (all, area = null) => {
+export const questionLines = (all, area = /** @type {string | null} */ (null)) => {
   const questions = area === null ? all : all.filter((q) => q.area === area);
   if (!questions.length) return [area === null ? 'nothing awaits a ruling' : `${area}: nothing awaits a ruling`];
   const out = [];
