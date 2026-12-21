@@ -122,6 +122,11 @@ confirm both sites before fixing. Each closes when one definition serves every s
   `src/scourGuideGroup.mjs`): after a failed group landing a new `scour fix <area>` stacks on the group branch, carrying
   the other areas' fixes into its own. (`scour fix <area> --land` refuses since 2026-12-10, pointing at
   `scour drive <N> --land`.) Closes when `scour fix` on a group's area refuses or acts on the whole group.
+- [ ] (P2) A guided open stopped partway leaves a run nothing can drop (2026-12-20, weasel run 769): the group's
+  `record.json` (guided, empty batches), worktree, branch and its lead area's lock were written, but no `guided.json` in
+  the job dir, so `openGuidedRunOf` returns null; `scour halt` then falls to `haltCommand` ("fix run has one batch"),
+  `drive ls` shows it `fixing … none of 0`, and the area stays held. Dropped by hand (record marked dropped, worktree
+  removed, lock moved). Closes when an open writes its record last, or halt drops a guided record with no guide file.
 
 - [ ] (P3) An eject from a guided group's landing is credited to its lead area only (2026-12-07,
   `src/scourGuideGroup.mjs`). Closes when the eject names the member whose defect the ejected commit carries.
