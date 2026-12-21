@@ -2,6 +2,10 @@
 
 Open work on skulkr. Each entry says when it closes.
 
+- [ ] (P3) The Questions page's two lags (final review, 2026-12-21): after rulings made out of list order before the
+  listing rebuilds, `nextAfter` (`dashboard/src/questions/questionsModel.ts`) resumes after the last ruled row in list
+  order rather than the rows just ruled; and the header's "N waiting on you" counts rows ruled but not yet dropped.
+  Closes when the next question follows the rows just ruled and the count leaves the hidden ones out.
 - [ ] (P2) Triage never handed a registry question (2026-12-21): the Questions page lists a defect whose registry line says
   `question` (`src/scourQuestions.mjs`), but triage's work is `heldIdsIn` (`src/scourTriageWork.mjs`), which reads only fix
   runs and the plan's ask list, so such a defect waits on a person even where triage could rule it (weasel's

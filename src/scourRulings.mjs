@@ -111,7 +111,7 @@ export const ruleDefects = (cfg, root, ledger, ids, ruling, { why, where }, say)
 
 /** The full sha of `rev` (`git`, `gitIn`'s or any `(...args) => stdout`) where it is a commit `cfg.git.main` holds, else
  *  null: what triage takes as a `fixed` ruling's commit. A person's `fixed --in` stays free text ("weasel <sha>", a spec's
- *  path), as 227 of weasel's and windease's rulings name it. */
+ *  path), as 217 of weasel's 467 and 10 of windease's 283 `fixed` rulings name it (2026-12-21). */
 export const mainCommitOf = (cfg, git, rev) => {
   try {
     const sha = git('rev-parse', '--verify', '--quiet', `${rev}^{commit}`).trim();

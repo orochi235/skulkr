@@ -24,11 +24,11 @@ export const tenantBumpPath = (name: string): string => `api/t/${encodeURICompon
  *  fix run`) or the delve queue's (`queue=delve`, `skulkr scour delve run`) in tenant `name`, starting its drain if none runs. */
 export const tenantRunPath = (name: string): string => `api/t/${encodeURIComponent(name)}/run`;
 
-/** Where a POST sets an area's tier (`?id=<area>&tier=pin|normal|low|off`, `skulkr tier`) in tenant `name`. */
 /** Where a POST rules on scour defects (`?area=<a>&id=D1[&id=…]&ruling=fix|dismiss|filed|fixed&why=<text>[&in=<where>]`,
  *  `skulkr scour rule`) in tenant `name`. */
 export const tenantRulePath = (name: string): string => `api/t/${encodeURIComponent(name)}/rule`;
 
+/** Where a POST sets an area's tier (`?id=<area>&tier=pin|normal|low|off`, `skulkr tier`) in tenant `name`. */
 export const tenantTierPath = (name: string): string => `api/t/${encodeURIComponent(name)}/tier`;
 
 /** Where tenant `name`'s drains' lanes are read (GET) and set (POST `?delves=3&fixRuns=2&delveRefill=on&fixRefill=off&delveSources=codex`,
