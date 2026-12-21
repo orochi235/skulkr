@@ -5,7 +5,7 @@
  * rulings are: lines in `rulings.jsonl` (one commit), read marks, and an ask list for a person.
  */
 import { execFileSync } from 'node:child_process';
-import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { agentFor, briefPathFor } from './agent/index.mjs';
@@ -189,4 +189,17 @@ export const triageArea = async (cfg, root, area, say, { run = runStage, onStop 
     say(`triage ${area}: ${ruled} rulings (${t.fix} fix, ${t.dismiss} dismiss, ${t.fixed} fixed) over ${handedN} defects, ${got.read.length} read, ${asked} to ask${got.left.length ? `, ${got.left.length} left` : ''}`);
     return { rulings: ruled, read: got.read.length, ask: asked, left: got.left.length, usd };
   });
+};
+
+/** What every triage job has cost, from `<state>/scour/usage.jsonl` (never trimmed, unlike History): the header's spend. */
+export const triageSpendOf = (cfg) => {
+  const path = join(scourStateDirOf(cfg), 'usage.jsonl');
+  if (!existsSync(path)) return 0;
+  return readFileSync(path, 'utf8').split('\n').reduce((sum, line) => {
+    if (!line.includes('"stage":"triage"')) return sum;
+    try {
+      const r = JSON.parse(line);
+      return r.stage === 'triage' ? sum + (Number(r.costUsd) || 0) : sum;
+    } catch { return sum; }
+  }, 0);
 };

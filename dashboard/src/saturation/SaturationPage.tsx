@@ -225,7 +225,7 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
   const landing = state.status === 'ready' && (state.landings.length > 0 || state.waiting.length > 0 || spotLanding !== null);
   const header = state.status === 'ready' ? (
     <span className={s.stamp}>
-      <HeaderStats stats={headerStatsOf({ ...totals, questionsHref: tenant !== null ? hashFor({ tenant, round: null, view: 'questions' }) : undefined, untriaged, spots, ejected: state.status === 'ready' ? state.ejected.length : 0, going: going || null })} tail={<SpendTally ledgers={ledgers} />} />
+      <HeaderStats stats={headerStatsOf({ ...totals, questionsHref: tenant !== null ? hashFor({ tenant, round: null, view: 'questions' }) : undefined, untriaged, spots, ejected: state.status === 'ready' ? state.ejected.length : 0, going: going || null })} tail={<SpendTally ledgers={ledgers} triage={state.status === 'ready' ? state.triageUsd : 0} />} />
       {tierArea && <PrioritySlider label="Run up to" value={cutoffOf(listedTiers)} textOf={cutoffText} onChange={(p) => { tierArea(CUTOFF_KEY, String(p) as TierLevel).catch(() => {}); }} />}
       <AccountBadge account={state.account} />
     </span>

@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { holderOf } from './delveLive.mjs';
@@ -6,7 +6,7 @@ import { writeLedger } from './ledger.mjs';
 import { historyPathOf } from './scourHistory.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
 import { rulingsFileOf } from './scourRulings.mjs';
-import { parseTriageReply, triageArea } from './scourTriageStage.mjs';
+import { parseTriageReply, triageArea, triageSpendOf } from './scourTriageStage.mjs';
 import { triageAskFileOf } from './scourTriageWork.mjs';
 import { project } from './scourTestKit.ts';
 
@@ -122,5 +122,16 @@ describe('triageArea', () => {
   it('runs nothing where nothing waits', async () => {
     const { cfg, root } = setUp();
     expect(await triageArea(cfg, root, 'nowhere', () => {}, { run: () => { throw new Error('ran'); } })).toBeNull();
+  });
+});
+
+describe('triageSpendOf', () => {
+  it("sums the triage jobs' cost from usage.jsonl, leaving other stages out, and none without the file", () => {
+    const { cfg } = project();
+    expect(triageSpendOf(cfg)).toBe(0);
+    mkdirSync(scourStateDirOf(cfg), { recursive: true });
+    const lines = [{ stage: 'triage', area: 'a', costUsd: 0.5 }, { stage: 'fix', area: 'a', costUsd: 9 }, { stage: 'triage', area: 'b', costUsd: 0.25 }, { stage: 'triage', area: 'c' }];
+    writeFileSync(join(scourStateDirOf(cfg), 'usage.jsonl'), `${lines.map((l) => JSON.stringify(l)).join('\n')}\nnot json\n`);
+    expect(triageSpendOf(cfg)).toBe(0.75);
   });
 });
