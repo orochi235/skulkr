@@ -241,8 +241,9 @@ const waitForLockAndCombining = async (cfg, { pollMs, say, combining, waited }) 
     const why = heldAlive(lock) ? `the merge lock, held by ${lock.label ?? `pid ${lock.pid}`}`
       : others.length ? `${others.join(', ')}'s landing to finish combining` : '';
     if (!why) break;
-    // A gate the train took while boarding is never held against the merge lock's holder, which may wait for it.
-    if (heldAlive(lock)) freeHandedFleet();
+    // A gate the train took while boarding is never held against the merge lock's holder, or a landing still combining,
+    // which takes that lock next and then waits for the gate (weasel's 945 behind 953's train, 2026-12-22).
+    freeHandedFleet();
     if (why !== said) say(`train: waiting for ${why}`);
     said = why;
     const t = Date.now();

@@ -2,6 +2,7 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSyn
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
+import { handFleetToGate } from './fleet.mjs';
 import { awaitResult, boardTrain, closeTrain, dropTrain, etasOf, gatherRiders, isLanding, joinTrain, landsSoon, lanesOfRiders, openTrain, postResults, soonToLandIn, trainOf, verifySecondsIn } from './scourTrain.mjs';
 
 describe('the landing train', () => {
@@ -160,6 +161,22 @@ describe('the landing train', () => {
     const riders = await gatherRiders(cfg, 'a', { waitMs: 0, pollMs: 5, say: () => {}, fleet });
     expect(riders.map((r: { area: string }) => r.area)).toEqual(['b']);
     expect(trainOf(cfg).open).toBe(false);
+  });
+
+  it('as leader, frees a gate it took while boarding once another landing combines, since that one takes the gate next', async () => {
+    const cfg = cfgIn();
+    await openTrain(cfg, { area: 'a', branch: 'scour1-a-b1' });
+    const freed: string[] = [];
+    let combines = false;
+    let polls = 0;
+    const fleet = async () => {
+      handFleetToGate(() => freed.push('gate'));
+      combines = true;
+    };
+    const combining = () => (combines && ++polls < 3 ? ['b'] : []);
+    await gatherRiders(cfg, 'a', { waitMs: 0, pollMs: 5, say: () => {}, fleet, combining });
+    expect(polls).toBe(3);
+    expect(freed).toEqual(['gate']);
   });
 
   /** Area `b`'s fix run 74, its one batch verifying on the fleet as `weasel-verify-abc`. */
