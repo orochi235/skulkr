@@ -107,13 +107,14 @@ export const agentsCommand = (cfg, args, out = (l) => console.log(l)) => {
 };
 
 /** `agents set delve`: sets the model and effort of the source `--harness` names (the only one, when there is one and
- *  it names none), adding that harness to the sources when it is not one. */
+ *  it names none); a harness that is not a source is added by `agents sources`. */
 const setSource = (cfg, fields) => {
   const current = agentTable().delve.sources;
   if (fields.harness === undefined && current.length > 1) throw new Error(`delve has ${current.length} sources: name the one to set with --harness`);
   const harness = fields.harness ?? current[0].harness;
   const at = current.findIndex((s) => s.harness === harness);
-  const next = nextRow(cfg, 'delve', at >= 0 ? current[at] : rowWith(cfg, 'delve', harness), { ...fields, harness });
+  if (at < 0) throw new Error(`${harness} is not one of delve's sources (${current.map((s) => s.harness).join(', ')}); add it with \`skulkr agents sources\``);
+  const next = nextRow(cfg, 'delve', current[at], fields);
   requireRunnable(cfg, 'delve', next);
-  writeDelveSources(at >= 0 ? current.map((s, i) => (i === at ? next : s)) : [...current, next]);
+  writeDelveSources(current.map((s, i) => (i === at ? next : s)));
 };

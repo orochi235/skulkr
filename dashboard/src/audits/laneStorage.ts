@@ -1,9 +1,11 @@
-/** The prefs store's storage: this browser's, but for the tenant's own settings, which go to and come from the dev
- *  server: the Runs tab's lanes (`limits.json`, `skulkr scour lanes`) and the Stop gates tab (`stops.json`, `skulkr
- *  scour gates`). A reset sends the tab's default there too. */
+/** The prefs store's storage: this browser's, but for the settings the server holds, which go to and come from the dev
+ *  server: the tenant's Runs tab lanes (`limits.json`, `skulkr scour lanes`) and Stop gates tab (`stops.json`, `skulkr
+ *  scour gates`), and the machine's Agents tab (the agents table, `skulkr agents`). A reset sends the tab's default
+ *  there too. */
 import { prefLeafAt, prefStoredReset, type PrefGroup } from '@weasel-js/prefs';
 import { localStorageAdapter } from '@weasel-js/storage';
 import type { SettingsUrl } from '@dash/dataSource';
+import { AGENT_STAGES, HARNESSES } from './agentRows';
 
 /** The prefix the prefs store keeps its records under. */
 export const PREFS_PREFIX = 'skulkr.dashboard.prefs.';
@@ -20,15 +22,43 @@ interface TenantPref {
 
 const isValue = (v: unknown): v is Value => typeof v === 'number' || typeof v === 'boolean' || typeof v === 'string';
 
-/** A pref read and set under the same name; the CLI's list of sources read as the enum's `claude,codex`. */
+/** A pref read and set under the same name. */
 const same = (path: string, name: string): TenantPref => ({
   key: `${PREFS_PREFIX}${path}`,
-  read: (json) => { const v = json[name]; return Array.isArray(v) ? v.join(',') : isValue(v) ? v : undefined; },
+  read: (json) => { const v = json[name]; return isValue(v) ? v : undefined; },
   write: (v) => ({ [name]: v }),
 });
 
 /** Each lane pref, by the name `skulkr scour lanes --json` gives it. */
-export const LANE_PREFS: readonly TenantPref[] = ['delves', 'fixRuns', 'delveRefill', 'fixRefill', 'delveSources'].map((n) => same(`runs.${n}`, n));
+export const LANE_PREFS: readonly TenantPref[] = ['delves', 'fixRuns', 'delveRefill', 'fixRefill'].map((n) => same(`runs.${n}`, n));
+
+interface ListedRow { stage: string; harness?: string; model?: string | null; effort?: string | null; sources?: readonly { harness: string; model: string | null; effort: string | null }[] }
+const rowIn = (json: Json, stage: string): ListedRow | undefined => (Array.isArray(json.rows) ? (json.rows as ListedRow[]).find((r) => r.stage === stage) : undefined);
+
+/** A stage's harness, model, or effort, as `skulkr agents --json` lists it: a model or effort the harness picks reads ''. */
+const agentField = (stage: string, field: 'harness' | 'model' | 'effort'): TenantPref => ({
+  key: `${PREFS_PREFIX}agents.${stage}.${field}`,
+  read: (json) => { const r = rowIn(json, stage); return r && field in r ? (r[field] ?? '') : undefined; },
+  write: (v) => ({ stage, [field]: v }),
+});
+
+/** A delve source's model or effort: unread, and so left as it is, while that harness is not a source. */
+const sourceField = (harness: string, field: 'model' | 'effort'): TenantPref => ({
+  key: `${PREFS_PREFIX}agents.delve.${harness}${field === 'model' ? 'Model' : 'Effort'}`,
+  read: (json) => { const s = rowIn(json, 'delve')?.sources?.find((x) => x.harness === harness); return s ? (s[field] ?? '') : undefined; },
+  write: (v) => ({ stage: 'delve', harness, [field]: v }),
+});
+
+/** Each Agents pref: delve's sources and each source's model and effort, then every other stage's harness, model, and effort. */
+export const AGENT_PREFS: readonly TenantPref[] = [
+  {
+    key: `${PREFS_PREFIX}agents.delve.sources`,
+    read: (json) => rowIn(json, 'delve')?.sources?.map((s) => s.harness).join(','),
+    write: (v) => ({ stage: 'delve', sources: v }),
+  },
+  ...HARNESSES.flatMap((h) => [sourceField(h, 'model'), sourceField(h, 'effort')]),
+  ...AGENT_STAGES.flatMap(([stage]) => (['harness', 'model', 'effort'] as const).map((f) => agentField(stage, f))),
+];
 
 /** A gate's switch: on unless `scour gates --json` lists it in `off`. */
 const switchOf = (gate: string): TenantPref => ({
@@ -67,7 +97,7 @@ const valueOf = (record: unknown): unknown =>
   record && typeof record === 'object' && 'value' in record ? (record as { value: unknown }).value : record;
 
 const groupOf = (key: string): [readonly TenantPref[], TenantPref] | undefined => {
-  for (const prefs of [LANE_PREFS, GATE_PREFS]) {
+  for (const prefs of [LANE_PREFS, GATE_PREFS, AGENT_PREFS]) {
     const pref = prefs.find((p) => p.key === key);
     if (pref) return [prefs, pref];
   }
@@ -101,7 +131,18 @@ export const bindLanes = (url: SettingsUrl | null): Promise<void> => bindTo(LANE
 /** Points the Stop gates tab at a tenant's, or at none. */
 export const bindGates = (url: SettingsUrl | null): Promise<void> => bindTo(GATE_PREFS, url);
 
-/** Sends `v`, `key`'s new value, to the tenant holding it, if one does; refused, reads the tenant's back and throws. */
+/** Points the Agents tab at the server's agents table, or at none. */
+export const bindAgents = (url: SettingsUrl | null): Promise<void> => bindTo(AGENT_PREFS, url);
+
+/** How long a typed model waits for the next keystroke before it is sent. */
+export const TYPED_MS = 800;
+const typing = new Map<string, ReturnType<typeof setTimeout>>();
+
+/** Whether `key` is a model typed into a field, sent once typing stops rather than per keystroke. */
+const isTyped = (key: string): boolean => key.startsWith(`${PREFS_PREFIX}agents.`) && /[mM]odel$/.test(key);
+
+/** Sends `v`, `key`'s new value, to the tenant holding it, if one does; refused, reads the tenant's back and throws.
+ *  An agents setting reads the table back either way, since a changed harness brings its own model and effort. */
 const sendToTenant = async (key: string, v: unknown): Promise<void> => {
   const hit = groupOf(key);
   const url = hit && bound.get(hit[0]);
@@ -112,6 +153,14 @@ const sendToTenant = async (key: string, v: unknown): Promise<void> => {
     void bindTo(hit[0], url);
     throw new Error(`${key.slice(PREFS_PREFIX.length)} did not change: ${await res.text()}`);
   }
+  if (hit[0] === AGENT_PREFS) void bindTo(AGENT_PREFS, url);
+};
+
+/** `sendToTenant`, but a typed model waits for typing to stop, its error, if refused, unthrown: the read-back shows it. */
+const send = async (key: string, v: unknown): Promise<void> => {
+  if (!isTyped(key)) return sendToTenant(key, v);
+  clearTimeout(typing.get(key));
+  typing.set(key, setTimeout(() => { typing.delete(key); sendToTenant(key, v).catch((e: Error) => console.error(e.message)); }, TYPED_MS));
 };
 
 /** The prefs store's storage for `schema`: a tenant pref's change goes to the tenant, and a reset, which deletes its
@@ -120,12 +169,12 @@ export const createTenantStorage = (schema: PrefGroup): typeof localStorageAdapt
   ...localStorageAdapter,
   set: async (key, value) => {
     await localStorageAdapter.set(key, value);
-    await sendToTenant(key, valueOf(value));
+    await send(key, valueOf(value));
   },
   delete: async (key) => {
     await localStorageAdapter.delete(key);
     const leaf = prefLeafAt(schema, key.slice(PREFS_PREFIX.length));
-    if (leaf) await sendToTenant(key, prefStoredReset(leaf));
+    if (leaf) await send(key, prefStoredReset(leaf));
   },
   subscribe: (prefix, on) => {
     const mine = (changes: Change[]) => { const hit = changes.filter(([k]) => k.startsWith(prefix)); if (hit.length) on(hit); };

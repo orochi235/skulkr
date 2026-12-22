@@ -1,6 +1,11 @@
 /** Where the dashboard's dev server serves the tenants it reads, under the app's base path: `[{ name }]`. */
 export const TENANTS_PATH = 'api/tenants';
 
+/** Where it serves the agents table, this machine's for every tenant (`skulkr agents --json`), read by GET and set by a
+ *  POST: `?stage=<stage>&harness=…&model=…&effort=…`, any of the three (`none` a model's or effort's own default), or
+ *  `?stage=delve&sources=claude,codex` for delve's sources. */
+export const AGENTS_PATH = 'api/agents';
+
 /** Where it serves tenant `name`'s audit map. */
 export const tenantMapPath = (name: string): string => `api/t/${encodeURIComponent(name)}/map`;
 
@@ -31,7 +36,7 @@ export const tenantRulePath = (name: string): string => `api/t/${encodeURICompon
 /** Where a POST sets an area's tier (`?id=<area>&tier=pin|normal|low|off`, `skulkr tier`) in tenant `name`. */
 export const tenantTierPath = (name: string): string => `api/t/${encodeURIComponent(name)}/tier`;
 
-/** Where tenant `name`'s drains' lanes are read (GET) and set (POST `?delves=3&fixRuns=2&delveRefill=on&fixRefill=off&delveSources=codex`,
+/** Where tenant `name`'s drains' lanes are read (GET) and set (POST `?delves=3&fixRuns=2&delveRefill=on&fixRefill=off`,
  *  any of them; `skulkr scour lanes`). */
 export const tenantLanesPath = (name: string): string => `api/t/${encodeURIComponent(name)}/lanes`;
 

@@ -4,6 +4,7 @@ import { usePref, usePrefsStore } from '@weasel-js/prefs/react';
 import { PREFS_PREFIX, createTenantStorage } from './laneStorage';
 import { ALL_METRICS, HEAT_METRIC_SPECS, HEAT_METRICS, SATURATION_METRICS, SCOUR_COLOR_METRICS, type HeatMetric } from './heatMetrics';
 import { SCHEME_RAMPS } from './heatSchemes';
+import { AGENT_DEFAULTS, AGENT_STAGES, EFFORTS, HARNESSES, SOURCE_CHOICES } from './agentRows';
 
 /** What the Scour page's map raises its areas by: one of its metrics, or nothing. */
 export type HeightMetric = 'flat' | (typeof SATURATION_METRICS)[number];
@@ -54,6 +55,37 @@ function gatePrefs() {
   });
 }
 
+const HARNESS_LABELS: Readonly<Record<string, string>> = { claude: 'Claude', codex: 'Codex' };
+const harnessOptions = HARNESSES.map((h) => ({ value: h, label: HARNESS_LABELS[h]! }));
+const effortOptions = EFFORTS.map((e) => ({ value: e, label: e === '' ? 'Default' : e }));
+const MACHINE = "this machine's, for every tenant, not this browser's (`skulkr agents`)";
+
+/** One stage's harness, model, and effort. */
+const stagePrefs = (label: string, what: string, row: { harness: string; model: string | null; effort: string | null }) => pref.group(label, {
+  harness: pref.enum('Harness', row.harness, harnessOptions, { description: `${what} Which harness runs it; ${MACHINE}.` }),
+  model: pref.string('Model', row.model ?? '', { description: `The model it runs, as its harness names it; empty for the harness's own default. ${MACHINE}.`, placeholder: 'default' }),
+  effort: pref.enum('Effort', row.effort ?? '', effortOptions, { description: `How hard the model thinks; Default for the model's own. ${MACHINE}.` }),
+});
+
+/** The Agents tab: the agents table (`src/agentTable.mjs`), which harness runs each stage of the pipeline on which model
+ *  and effort, in pipeline order, delve's as its sources. The machine's, for every tenant. */
+function agentPrefs() {
+  const delve = AGENT_DEFAULTS.delve.sources[0]!;
+  const sourcesHold = (h: string) => ({ path: 'agents.delve.sources', in: SOURCE_CHOICES.filter((c) => c.split(',').includes(h)) });
+  return pref.group('Agents', {
+    delve: pref.group('Delve', {
+      sources: pref.enum('Sources', delve.harness, SOURCE_CHOICES.map((c) => ({ value: c, label: c.split(',').map((h) => HARNESS_LABELS[h]).join(', then ') })), {
+        description: `Who reviews each pass of a delve, one review a source; an area cut with \`--sources\` keeps its own. ${MACHINE}.`,
+      }),
+      claudeModel: pref.string('Claude model', AGENT_DEFAULTS.review.model ?? '', { description: `The model Claude reviews a delve with. ${MACHINE}.`, placeholder: 'default', showIf: sourcesHold('claude') }),
+      claudeEffort: pref.enum('Claude effort', AGENT_DEFAULTS.review.effort ?? '', effortOptions, { description: `How hard Claude thinks reviewing a delve. ${MACHINE}.`, showIf: sourcesHold('claude') }),
+      codexModel: pref.string('Codex model', delve.model ?? '', { description: `The model Codex reviews a delve with, which the config's \`codex.prices\` must price. ${MACHINE}.`, placeholder: 'default', showIf: sourcesHold('codex') }),
+      codexEffort: pref.enum('Codex effort', delve.effort ?? '', effortOptions, { description: `How hard Codex thinks reviewing a delve. ${MACHINE}.`, showIf: sourcesHold('codex') }),
+    }),
+    ...Object.fromEntries(AGENT_STAGES.map(([stage, label, what]) => [stage, stagePrefs(label, what, AGENT_DEFAULTS[stage])])) as Record<(typeof AGENT_STAGES)[number][0], ReturnType<typeof stagePrefs>>,
+  });
+}
+
 /** Metrics as an enum's options, each labeled with its name, its first letter raised. */
 const metricOptions = <M extends HeatMetric>(metrics: readonly M[]) =>
   metrics.map((m) => ({ value: m, label: HEAT_METRIC_SPECS[m].name[0]!.toUpperCase() + HEAT_METRIC_SPECS[m].name.slice(1) }));
@@ -67,11 +99,6 @@ export const DASH_PREFS = pref.group('Dashboard', {
     delveRefill: pref.boolean('Start the next delve as one ends', true, {
       description: 'Off: the delve drain lets the delves it started finish and stops, leaving the rest above the cut.',
     }),
-    delveSources: pref.enum('Delves review with', 'claude', [
-      { value: 'claude', label: 'Claude' }, { value: 'codex', label: 'Codex' }, { value: 'claude,codex', label: 'Both' },
-    ], {
-      description: "Who reviews each pass of a delve the drain starts, for the tenant shown; an area cut with `--sources` keeps its own (`skulkr scour lanes --delve-sources`).",
-    }),
     fixRuns: pref.number('Fix runs at once', 1, {
       description: "How many fix runs the fix drain keeps fixing, for the tenant shown; a run waiting to land gives up its place.",
       min: 1, max: 8, step: 1, control: 'slider',
@@ -81,6 +108,7 @@ export const DASH_PREFS = pref.group('Dashboard', {
     }),
   }),
   gates: gatePrefs(),
+  agents: agentPrefs(),
   map: pref.group('Map colors', {
     invert: pref.boolean('Invert the ramp', false, {
       description: "Run the maps' heat ramp the other way, its legend with it, on both pages; the checkbox under a map switches it too.",
@@ -166,6 +194,8 @@ const MOVES: readonly Readonly<Record<string, string | null>>[] = [
     'map.colorBy': 'audits.colorBy', 'map.upcoming': 'audits.upcoming', 'map.grayOut': 'audits.grayOut', 'map.recut': 'audits.recut',
     'lanes.mode': 'audits.lanes.mode', 'lanes.hideComplete': 'audits.lanes.hideComplete', 'saturation.delves': null,
   },
+  // 2026-12-21: delve's sources left the Runs tab for the Agents tab, the machine's agents table.
+  { 'runs.delveSources': null },
 ];
 
 /** The store's migrations: each renames the paths its moves name, or drops those moved to null. */

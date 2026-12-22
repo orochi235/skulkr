@@ -228,13 +228,33 @@ describe('createRoutes', () => {
     expect(cli).toHaveBeenCalledWith(['saturate', '--tenant', 'weasel', 'lanes', '--json']);
     expect(await get('/api/t/weasel/lanes?fixRuns=3&delveRefill=off', 'POST')).toMatchObject({ status: 200 });
     expect(cli).toHaveBeenCalledWith(['saturate', '--tenant', 'weasel', 'lanes', '--fix-runs', '3', '--delve-refill', 'off', '--json']);
-    expect(await get('/api/t/weasel/lanes?delveSources=claude%2Ccodex', 'POST')).toMatchObject({ status: 200 });
-    expect(cli).toHaveBeenCalledWith(['saturate', '--tenant', 'weasel', 'lanes', '--delve-sources', 'claude,codex', '--json']);
-    expect(await get('/api/t/weasel/lanes?delveSources=-x', 'POST')).toMatchObject({ status: 400 });
+    expect(await get('/api/t/weasel/lanes?delveSources=codex', 'POST')).toMatchObject({ status: 400 });
     expect(await get('/api/t/weasel/lanes?fixRuns=-1', 'POST')).toMatchObject({ status: 400 });
     expect(await get('/api/t/weasel/lanes?fix=2', 'POST')).toMatchObject({ status: 400 });
     expect(await get('/api/t/weasel/lanes', 'POST')).toMatchObject({ status: 400 });
     expect(await get('/api/t/weasel/lanes', 'PUT')).toMatchObject({ status: 405 });
+  });
+
+  it("reads the machine's agents table, and sets a stage's row or delve's sources by POST", async () => {
+    const table = '{"rows":[]}';
+    const { cli, get } = routesOver(async (args) => (args[0] === 'tenants' ? tenants : args[0] === 'agents' ? `${table}\n` : '{}'));
+    expect(await get('/api/agents')).toMatchObject({ status: 200, body: table });
+    expect(cli).toHaveBeenCalledWith(['agents', '--json']);
+    expect(await get('/api/agents?stage=fix&harness=codex&model=&effort=high', 'POST')).toMatchObject({ status: 200 });
+    expect(cli).toHaveBeenCalledWith(['agents', 'set', 'fix', '--harness', 'codex', '--model', 'none', '--effort', 'high', '--json']);
+    expect(await get('/api/agents?stage=delve&sources=claude%2Ccodex', 'POST')).toMatchObject({ status: 200 });
+    expect(cli).toHaveBeenCalledWith(['agents', 'sources', 'claude', 'codex', '--json']);
+    for (const bad of ['stage=fix', 'stage=-x&model=a', 'stage=fix&model=-x', 'stage=fix&model=two%20words', 'stage=fix&size=3', 'stage=fix&sources=codex', 'stage=delve&sources=codex&model=x', 'stage=delve&sources=-x']) {
+      expect(await get(`/api/agents?${bad}`, 'POST'), bad).toMatchObject({ status: 400 });
+    }
+    expect(await get('/api/agents', 'PUT')).toMatchObject({ status: 405 });
+  });
+
+  it("answers with the CLI's error when the agents table refuses a row", async () => {
+    const { get } = routesOver(async (args) => { if (args[0] === 'tenants') return tenants; throw new Error("codex needs `codex.prices['gpt-zz']`"); });
+    const got = await get('/api/agents?stage=fix&harness=codex&model=gpt-zz', 'POST');
+    expect(got.status).toBeGreaterThanOrEqual(400);
+    expect(got.body).toContain("codex.prices['gpt-zz']");
   });
 
   it("reads a tenant's stop gates, and sets them by POST, rebuilding its ledgers", async () => {

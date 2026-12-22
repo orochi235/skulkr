@@ -73,6 +73,8 @@ describe('skulkr agents', () => {
     expect(() => run('set', 'fix', '--size', '3')).toThrow('unknown flag --size');
     expect(() => run('sources', 'claude', 'codex')).not.toThrow();
     expect(() => run('set', 'delve', '--effort', 'high')).toThrow('name the one to set with --harness');
+    run('sources', 'codex');
+    expect(() => run('set', 'delve', '--harness', 'claude', '--model', 'opus')).toThrow("claude is not one of delve's sources (codex)");
     expect(existsSync(file())).toBe(true);
   });
 

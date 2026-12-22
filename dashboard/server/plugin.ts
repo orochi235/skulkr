@@ -20,7 +20,7 @@ import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Plugin } from 'vite';
-import { STALE_HEADER, TENANTS_PATH, parseTenantPath } from '../shared/routes.ts';
+import { AGENTS_PATH, STALE_HEADER, TENANTS_PATH, parseTenantPath } from '../shared/routes.ts';
 import { createFeed } from './feed.ts';
 import { createScourFeed } from './scourFeed.ts';
 import { createAreaFiles } from './areaFiles.ts';
@@ -282,17 +282,46 @@ export const gatesFlagsOf = (params: URLSearchParams): string[] => {
 };
 
 /** Each lane setting's query key and the CLI flag that sets it. */
-const LANE_FLAGS: Readonly<Record<string, string>> = { delves: '--delves', fixRuns: '--fix-runs', delveRefill: '--delve-refill', fixRefill: '--fix-refill', delveSources: '--delve-sources' };
+const LANE_FLAGS: Readonly<Record<string, string>> = { delves: '--delves', fixRuns: '--fix-runs', delveRefill: '--delve-refill', fixRefill: '--fix-refill' };
 
 /** The `skulkr scour lanes` flags a POST's query asks for; refuses a key there is no lane setting for, or none. */
 export const lanesFlagsOf = (params: URLSearchParams): string[] => {
   const flags = [...params].flatMap(([k, v]) => {
     if (!LANE_FLAGS[k]) throw new Refusal(400, `no lane setting ${JSON.stringify(k)}`);
-    if (k === 'delveSources' ? !/^[a-z][\w-]*(,[a-z][\w-]*)*$/.test(v) : !/^(\d+|on|off)$/.test(v)) throw new Refusal(400, k === 'delveSources' ? `${k} is a list of agent names` : `${k} is a whole number, on or off`);
+    if (!/^(\d+|on|off)$/.test(v)) throw new Refusal(400, `${k} is a whole number, on or off`);
     return [LANE_FLAGS[k]!, v];
   });
   if (flags.length === 0) throw new Refusal(400, `a POST names a lane setting: ${Object.keys(LANE_FLAGS).join(', ')}`);
   return flags;
+};
+
+const WORD = /^[\w.:/@[\]-]+$/;
+
+/** `skulkr agents`'s words for a request to the agents table's route: none to read it; for a POST, `set <stage>` and
+ *  the fields its query names, or `sources <harness…>` for delve's `sources`. Refuses a query of the wrong shape,
+ *  leaving which stages and harnesses there are to the CLI. */
+export const agentsArgsOf = (params: URLSearchParams | null): string[] => {
+  if (!params) return ['agents', '--json'];
+  const stage = params.get('stage') ?? '';
+  if (!/^[a-zA-Z]+$/.test(stage)) throw new Refusal(400, `no stage ${JSON.stringify(stage)}`);
+  const extra = [...params.keys()].find((k) => !['stage', 'harness', 'model', 'effort', 'sources'].includes(k));
+  if (extra) throw new Refusal(400, `no agents setting ${JSON.stringify(extra)}`);
+  const sources = params.get('sources');
+  if (sources !== null) {
+    if (stage !== 'delve' || params.size !== 2) throw new Refusal(400, 'sources are delve\'s, set alone');
+    const list = sources.split(',');
+    if (!list.every((s) => /^[a-z][\w-]*$/.test(s))) throw new Refusal(400, 'sources is a list of harness names');
+    return ['agents', 'sources', ...list, '--json'];
+  }
+  const flags = (['harness', 'model', 'effort'] as const).flatMap((k) => {
+    const v = params.get(k);
+    if (v === null) return [];
+    const value = v === '' && k !== 'harness' ? 'none' : v;
+    if (!WORD.test(value) || value.startsWith('-')) throw new Refusal(400, `${k} is a word, not ${JSON.stringify(v)}`);
+    return [`--${k}`, value];
+  });
+  if (flags.length === 0) throw new Refusal(400, 'a POST names a harness, model, effort, or sources');
+  return ['agents', 'set', stage, ...flags, '--json'];
 };
 
 /** A request the routes refuse, told to the client as it is. */
@@ -401,6 +430,15 @@ export function createRoutes(options: SkulkrRunnerOptions, cli: SkulkrRunner = c
   });
   return (req: IncomingMessage, res: ServerResponse, next: () => void) => {
     const [path, query = ''] = (req.url ?? '').split('?') as [string, string?];
+    // The agents table is the machine's, not a tenant's: read, or set by a POST naming a stage.
+    if (path.endsWith(`/${AGENTS_PATH}`)) {
+      if (req.method !== 'GET' && req.method !== 'POST') {
+        res.statusCode = 405;
+        res.end('GET or POST only');
+        return;
+      }
+      return void json(res, (async () => (await run(agentsArgsOf(req.method === 'POST' ? new URLSearchParams(query) : null))).trim())());
+    }
     const route = parseTenantPath(path);
     const listing = path.endsWith(`/${TENANTS_PATH}`);
     if (!route && !listing) return next();
