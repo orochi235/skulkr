@@ -23,7 +23,7 @@ describe('QueueFrame', () => {
     expect(within(list).getAllByRole('option')).toHaveLength(3);
   });
 
-  it('draws a priority as its shape, 1 a nine-pointed star to 5 a small circle, and a dash for none', () => {
+  it('draws a priority as its shape, 1 a nine-pointed star to 5 a small circle, 4 a ring, and a dash for none', () => {
     const shapeOf = (priority: number | null) => {
       const { container, unmount } = renderWithIcons(<PriorityCell priority={priority} />);
       const svg = container.querySelector('svg');

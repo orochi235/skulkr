@@ -34,13 +34,13 @@ const starPoints = (n: number, inner: number, r = 5.8, cy = 6.2): string =>
     return `${(6 + d * Math.cos(a)).toFixed(2)},${(cy + d * Math.sin(a)).toFixed(2)}`;
   }).join(' ');
 
-/** Each priority's shape, filled in its ramp color: 1 a nine-pointed star, 2 a five-pointed one, 3, 4, and 5
- *  circles, each a little smaller. */
+/** Each priority's shape, filled in its ramp color: 1 a nine-pointed star, 2 a five-pointed one, 3 a circle, 4 a
+ *  ring as wide, 5 a smaller circle. */
 const PRIORITY_SHAPES: Readonly<Record<number, ReactNode>> = {
   1: <polygon points={starPoints(9, 0.4, 6, 6.18)} />,
   2: <polygon points={starPoints(5, 0.42)} />,
   3: <circle cx={6} cy={6} r={4.6} />,
-  4: <circle cx={6} cy={6} r={3.9} />,
+  4: <circle className={s.ring} cx={6} cy={6} r={3.9} />,
   5: <circle cx={6} cy={6} r={3.2} />,
 };
 

@@ -175,6 +175,9 @@
 .priorityIcon.p1 { transform: scale(1.35); }
 .priorityIcon.p2 { transform: scale(1.2); }
 
+/* Priority 4's open circle: its stroke's outer edge at priority 3's radius (3.9 + 1.4 / 2 = 4.6). */
+.priorityIcon .ring { fill: none; stroke: var(--p-color); stroke-width: 1.4; }
+
 .p1 { --p-color: var(--wzl-swatch-amber); } /* legendary */
 .p2 { --p-color: var(--wzl-swatch-violet); } /* epic */
 .p3 { --p-color: var(--wzl-swatch-blue); } /* rare */
