@@ -586,6 +586,8 @@ verify CPU, since fixes seldom finish together; a 10-minute hold saves 32% for a
   their own log and the frozen-tree check, and the rest pass. A failure no test file accounts for, a timeout, or a
   file no member reaches sends every member to verify alone. A pool of one is verifying alone.
 - **GUI part.** Members whose plain part passed and whose probe asks for it queue in the `gui` pool the same way.
+- **Repairs** of a failing verify never use it where the config has `checks.verify.repair` (2026-12-22): what failed and
+  what the repair changed run in a job of their own (README "A repair's verify").
 - **Landings** never use the pool: a landing's conflict and capstone repairs verify alone, ahead of fixes on the fleet.
 - **Bounds.** A request goes with its run's answer; a pool run's directory is deleted after a day, and a pool worktree
   whose process died is removed by the next leader.
