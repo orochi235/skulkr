@@ -8,8 +8,9 @@ import type { QueueSort } from './queueOrder';
 import { useQueueSelection } from './useQueueSelection';
 
 /** The id of the row closing a queue, under its last area, that the cut names when every area is above it: ItemList
- *  names a cut by the row below it, so with no such row a cut could not sit at the bottom, nor be drawn there. */
-export const END_OF_QUEUE = '\u0000end';
+ *  names a cut by the row below it, so with no such row a cut could not sit at the bottom, nor be drawn there. Not `'\0end'`, which is
+ *  weasel's `LIST_END`, a cut below every row, this one too. */
+export const END_OF_QUEUE = '\u0000end-of-queue';
 
 /** The cut's slot among the rows a drag measures. */
 const CUT_SLOT = '\u0000cut';

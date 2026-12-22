@@ -42,8 +42,10 @@ describe('FixList under a column sort', () => {
       </WeaselProvider>,
     );
     const c = queueRowsOf(queueListOf('Fix queue')).find((li) => li.textContent?.includes('c'))!;
-    c.focus();
-    fireEvent.keyDown(c, { key: 'ArrowUp', altKey: true });
+    // A grid's keys are its cells'.
+    const target = c.querySelector<HTMLElement>("[role='gridcell']") ?? c;
+    target.focus();
+    fireEvent.keyDown(target, { key: 'ArrowUp', altKey: true });
     expect(orders).toEqual([[['e', 'c'], ['e']]]);
     expect(sorts).toEqual([null]);
   });
