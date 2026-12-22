@@ -128,7 +128,7 @@ export const scourTriageCommand = async (cfg, root, words, args, say) => {
   if (verb === 'run' || verb === 'ls') {
     if (verb === 'ls' && ids.length) throw new Error('scour triage ls takes no areas');
     const rows = triageQueueIn(cfg, root);
-    for (const line of [...triageQueueLines(rows), ...askLines(askListIn(cfg))]) say(line);
+    for (const line of [...triageQueueLines(rows), ...askLines(askListIn(cfg, root))]) say(line);
     return rows;
   }
   if (!verb || ids.length) throw new Error('usage: skulkr scour triage <area> | triage run [areas…] | triage ls | triage drain [--lanes N]');

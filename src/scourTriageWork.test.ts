@@ -61,6 +61,20 @@ describe('askListIn', () => {
     writeLedger(cfg, { ...ledger, commit: 'f'.repeat(40) });
     expect(askListIn(cfg)).toEqual([]);
   });
+
+  it('drops an id a ruling has settled since the ask, and an entry with none left', () => {
+    const { cfg, root, ledger } = setUp();
+    settleTriage(cfg, ledger, { ask: [{ ids: ['D1', 'D2'], why: 'a person picks' }, { ids: ['D3'], why: 'UX feel' }] });
+    ruleGroups(cfg, root, ledger, [{ ids: ['D1', 'D3'], ruling: 'dismiss', why: 'ruled by hand' }], () => {});
+    expect(askListIn(cfg, root)).toMatchObject([{ area: 'src', ids: ['D2'], why: 'a person picks' }]);
+  });
+
+  it('keeps an id whose only ruling came before the ask', () => {
+    const { cfg, root, ledger } = setUp();
+    ruleGroups(cfg, root, ledger, [{ ids: ['D1'], ruling: 'fix', why: 'earlier' }], () => {});
+    settleTriage(cfg, ledger, { ask: [{ ids: ['D1'], why: 'asked again' }] });
+    expect(askListIn(cfg, root)).toMatchObject([{ ids: ['D1'] }]);
+  });
 });
 
 describe('ruleGroups', () => {
