@@ -2,14 +2,18 @@
 
 Open work on skulkr. Each entry says when it closes.
 
-- [ ] (P2) `QueueFrame.test.tsx`'s "draws rows out of the queue after its end" fails (seen 2026-12-21, before that day's
-  priority icons): a cut named `END_OF_QUEUE` renders last in the list with `aria-valuenow` 3, below the held row, where it
-  should sit above "end of queue". The rendered DOM (a bare `separator`, no row around it) matches neither weasel's
-  current `listCuts.tsx` (fce703626e wraps each cut in a row) nor the old order, so first find which weasel the
-  dashboard's vitest resolves; then whether the live queues misplace the cut too. Closes when the test passes on a real
-  fix, or the queues are shown right and the test is corrected.
-- [ ] (P2) Restart the dashboard dev server on 5214 (2026-12-21): it predates the Questions page's `rule` route
-  (`dashboard/server/plugin.ts` loads at start), so Rule fails there until it restarts.
+- [ ] (P1) Did weasel's landing backlog shrink? (2026-12-22) Three changes went in that evening: a repair checks only what
+  failed and what it changed (README "A repair's verify"), the postbuild builds its four apps at once, and fix lanes went
+  from 2 to 3 (`skulkr scour lanes --fix-runs`, from about 22:50 UTC). The 18 hours before took 197 core-hours of fix
+  verifies (repairs at least 37 of them, 54 jobs), 95 of gates; gate median 7.6 min, postbuild 5.4, its app builds 105 s
+  (73 s on the one run timed after); landing start to `main` a median 14 min. At 18:12 that evening this machine had no idle
+  CPU, a load of 379 and 91 MB free, so the third lane may cost more here than it lands: put it back to 2 if landings are no
+  faster. Mike's second trunk, `next`, that unlanded fixes build on, is worth it if more than about 1 branch in 10 needs a
+  conflict repair (4 in the three days before). Closes when a day's numbers are compared and the lanes and `next` decided.
+- [ ] (P2) `src/scourWaker.test.ts`'s "ends a long sleep once a watched file changes" fails in whole-suite runs on teitou (twice,
+  2026-12-22: the watched write is not seen within 2 s), and passes on msb-uai, in the suite and alone, and on this machine. Nobody
+  knows yet whether it fails alone on teitou. If `fs.watch` is late there, a drain still wakes at its `pollMs`. Closes when the cause is
+  known and the test passes on teitou.
 - [ ] (P3) The Questions page's two lags (final review, 2026-12-21): after rulings made out of list order before the
   listing rebuilds, `nextAfter` (`dashboard/src/questions/questionsModel.ts`) resumes after the last ruled row in list
   order rather than the rows just ruled; and the header's "N waiting on you" counts rows ruled but not yet dropped.

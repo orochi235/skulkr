@@ -16,20 +16,6 @@ though each is decided and in the code: leave them.
 q78 (weasel, apps.theme-editor.src.editor D9) and q79 (diagram.effect.runner D14) were added 2026-12-19 and wait on Mike;
 the other 17 weasel defects waiting that day are ruled `fix`. Once he answers, record each with `skulkr scour rule`.
 
-## Weasel's landing backlog (2026-12-22): three changes, in order
-
-Mike, on a plan of cheaper repair verifies, a split postbuild app build, then a third fix lane: "i thought 1 was already
-happening and absolutely needs to. yes, do 1-3". weasel stays off keiei.
-
-1. `checks.verify.repair` is in skulkr (`git log --grep='verify a repair on what failed'`, README "A repair's verify").
-   Weasel's command for it is on its branch `build-apps-at-once` (worktree `.worktrees/build-apps`), not on its `main` yet.
-2. The same branch builds the four apps at once (`npm run build:apps`), in ci.yml and so in the postbuild.
-3. Then `skulkr scour lanes --fix-runs 3` from `~/src/weasel` (2 on 2026-12-22), once both are on weasel's `main`.
-
-Before: 18 hours to 2026-12-22 17:20 took 197 core-hours of fix verifies (37 of them repairs', 54 jobs), 95 of gates, a
-gate at a median 7.6 min, and its postbuild 5.4. Compare after a day. A second trunk, `next`, that unlanded fixes build
-on, waits on that: worth it if more than about 1 branch in 10 needs a conflict repair (4 in three days so far).
-
 ## Per-repo agents (2026-12-22): approved, nothing built yet
 
 Mike, 2026-12-22: "let's add that per-repo model settings option we talked about before. inherited settings should be
