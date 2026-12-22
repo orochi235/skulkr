@@ -92,9 +92,9 @@ export function ScourQueue({ mode: chosen, onMode, queue, planned = 0, cut = [],
   useEffect(() => { if (reveal) revealedAt.current = Date.now(); }, [reveal]);
   useEffect(() => {
     if (!reveal || Date.now() - revealedAt.current > REVEAL_MS) return;
-    const row = pane.current?.querySelector<HTMLElement>('[role="option"][aria-selected="true"]');
+    const row = pane.current?.querySelector<HTMLElement>(':is([role="option"], [role="row"])[aria-selected="true"]');
     if (row) row.scrollIntoView({ block: 'nearest' });
-    else pane.current?.querySelector<HTMLElement>('[role="option"]')?.scrollIntoView({ block: 'nearest' });
+    else pane.current?.querySelector<HTMLElement>(':is([role="option"], [role="row"])[aria-selected]')?.scrollIntoView({ block: 'nearest' });
   }, [reveal, mode, queue, fixQueue]);
   const cycles = useMemo(() => (history ? cycleCountsOf(history, ledgers) : undefined), [history, ledgers]);
   const count = mode === 'fix' ? fixQueue.length : mode === 'split' ? splitQueue.length : mode === 'triage' ? triageQueue.length : delving.length + queue.length;

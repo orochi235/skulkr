@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, getNodeText, screen, within } from '@testing-library/react';
 import { WeaselProvider } from '@weasel-js/core';
+import { queueListOf, queueRowsOf } from '@dash/test/queueList';
 import { renderWithIcons } from '@dash/test/icons';
 import { SaturationPage } from './SaturationPage';
 import type { FixQueueRow, SaturationLedger } from './saturation.types';
@@ -166,8 +167,8 @@ describe('SaturationPage', () => {
     window.location.hash = '#weasel/scour';
     renderWithIcons(<WeaselProvider><SaturationPage base="/test/" /></WeaselProvider>);
     const pane = await screen.findByRole('region', { name: 'Scour queue' });
-    const list = within(pane).getByRole('listbox', { name: 'Delve queue' });
-    expect(within(list).getAllByRole('option').map((li) => li.textContent)).toEqual(['1geom.booleans(2.4k)000100%100 percent15%15 percent', '2ui.menu–––––', 'end of queue']);
+    const list = queueListOf('Delve queue', pane);
+    expect(queueRowsOf(list).map((li) => li.textContent)).toEqual(['1geom.booleans(2.4k)000100%100 percent15%15 percent', '2ui.menu–––––', 'end of queue']);
     // The cut sits above the first row, nothing above it to delve.
     expect(within(list).getByRole('separator', { name: 'drag to set active items' })).toBeInTheDocument();
     expect(within(pane).getAllByRole('button').map((b) => b.textContent)).not.toContain('Lines');
@@ -186,9 +187,9 @@ describe('SaturationPage', () => {
     window.location.hash = '#weasel/scour/geom.booleans';
     renderWithIcons(<WeaselProvider><SaturationPage base="/test/" /></WeaselProvider>);
     const pane = await screen.findByRole('region', { name: 'Scour queue' });
-    expect(within(pane).getByRole('listbox', { name: 'Delve queue' })).toBeInTheDocument();
+    expect(queueListOf('Delve queue', pane)).toBeInTheDocument();
     fireEvent.click(await screen.findByRole('button', { name: 'Fix' }));
-    expect(within(pane).getByRole('listbox', { name: 'Fix queue' })).toBeInTheDocument();
+    expect(queueListOf('Fix queue', pane)).toBeInTheDocument();
     await vi.waitFor(() => expect(shown).toHaveBeenCalled());
     expect(shown.mock.contexts.at(-1)).toHaveAttribute('aria-selected', 'true');
     delete (Element.prototype as Partial<Element>).scrollIntoView;
@@ -203,9 +204,9 @@ describe('SaturationPage', () => {
     renderWithIcons(<WeaselProvider><SaturationPage base="/test/" /></WeaselProvider>);
     const pane = await screen.findByRole('region', { name: 'Scour queue' });
     fireEvent.click(within(pane).getByRole('radio', { name: 'Fix' }));
-    const list = within(pane).getByRole('listbox', { name: 'Fix queue' });
+    const list = queueListOf('Fix queue', pane);
     // Open, questions, fixed but unlanded, closed: core.animation's D2 is open and D1 closed in the registry.
-    expect(within(list).getAllByRole('option').map((li) => li.textContent)).toEqual(['▸core.animationverifying 208/1,812101100%100 percent15%15 percent', '1geom.booleans000100%100 percent15%15 percent', 'end of queue']);
+    expect(queueRowsOf(list).map((li) => li.textContent)).toEqual(['▸core.animationverifying 208/1,812101100%100 percent15%15 percent', '1geom.booleans000100%100 percent15%15 percent', 'end of queue']);
     // The cut sits under the live run, nothing above it to run.
     expect(within(list).getByRole('separator', { name: 'drag to set active items' })).toBeInTheDocument();
     expect(within(pane).getByText('2 areas')).toBeInTheDocument();

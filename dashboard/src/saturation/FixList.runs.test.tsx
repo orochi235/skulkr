@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { cleanup, screen, within } from '@testing-library/react';
+import { cleanup, within } from '@testing-library/react';
 import { WeaselProvider } from '@weasel-js/core';
+import { queueListOf, queueRowsOf } from '@dash/test/queueList';
 import { renderWithIcons } from '@dash/test/icons';
 import { FixList } from './FixList';
 import type { FixQueueRow } from './saturation.types';
@@ -19,7 +20,7 @@ describe('FixList', () => {
           sort={null} onSort={() => {}} onOrder={undefined} onRun={async () => {}} />
       </WeaselProvider>,
     );
-    const rows = within(screen.getByRole('listbox', { name: 'Fix queue' })).getAllByRole('option');
+    const rows = queueRowsOf(queueListOf('Fix queue'));
     // The run's row, ui.four's, and the end of the queue.
     expect(rows).toHaveLength(3);
     for (const area of ['one', 'two', 'three']) expect(rows[0]!.textContent).toContain(area);

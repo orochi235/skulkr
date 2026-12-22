@@ -8,8 +8,9 @@
   --wzl-cut-weight: var(--wzl-font-weight-bold);
 }
 
-/* ItemList fixes a row's height; a queue row grows when its area's marks wrap. */
-.list [role='option'] {
+/* ItemList fixes a row's height; a queue row grows when its area's marks wrap. A list with a
+   cut is a grid, whose rows are `row`s, the cut's own among them with no `aria-selected`; a listbox before weasel's ui 2.2. */
+.list :is([role='option'], [role='row'][aria-selected]) {
   height: auto;
   min-height: var(--wzl-control-h);
 }

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { cleanup, screen, within } from '@testing-library/react';
+import { cleanup } from '@testing-library/react';
 import { WeaselProvider } from '@weasel-js/core';
+import { queueListOf, queueRowsOf } from '@dash/test/queueList';
 import { renderWithIcons } from '@dash/test/icons';
 import { PriorityCell, QueueFrame } from './QueueFrame';
 import { END_OF_QUEUE } from './useQueueCut';
@@ -17,10 +18,10 @@ describe('QueueFrame', () => {
           select={{ press: () => {}, range: () => {} }} />
       </WeaselProvider>,
     );
-    const list = screen.getByRole('listbox', { name: 'Delve queue' });
-    const order = [...list.querySelectorAll("[role='option'], [role='separator']")].map((el) => (el.getAttribute('role') === 'separator' ? 'cut' : el.textContent));
+    const list = queueListOf('Delve queue');
+    const order = [...list.querySelectorAll(":is([role='option'], [role='row'])[aria-selected], [role='separator']")].map((el) => (el.getAttribute('role') === 'separator' ? 'cut' : el.textContent));
     expect(order).toEqual(['a', 'cut', 'end of queue', 'held']);
-    expect(within(list).getAllByRole('option')).toHaveLength(3);
+    expect(queueRowsOf(list)).toHaveLength(3);
   });
 
   it('draws a priority as its shape, 1 a nine-pointed star to 5 a small circle, 4 a ring, and a dash for none', () => {

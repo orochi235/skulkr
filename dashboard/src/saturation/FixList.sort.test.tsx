@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { cleanup, fireEvent, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, within } from '@testing-library/react';
 import { WeaselProvider } from '@weasel-js/core';
+import { queueListOf, queueRowsOf } from '@dash/test/queueList';
 import { renderWithIcons } from '@dash/test/icons';
 import { FixList, fixFigureOf } from './FixList';
 import type { ListedLedger } from './saturation.types';
@@ -20,10 +21,10 @@ describe('FixList under a column sort', () => {
           sort={{ column: 'open', dir: 'desc' }} onSort={() => {}} onOrder={undefined} onRun={async () => {}} />
       </WeaselProvider>,
     );
-    const list = screen.getByRole('listbox', { name: 'Fix queue' });
-    expect(within(list).getAllByRole('option').map((li) => li.textContent)).toEqual(['2–b900––', '1–a100––', '3–c500––', '4–d200––', 'end of queue']);
+    const list = queueListOf('Fix queue');
+    expect(queueRowsOf(list).map((li) => li.textContent)).toEqual(['2–b900––', '1–a100––', '3–c500––', '4–d200––', 'end of queue']);
     const cut = within(list).getByRole('separator', { name: 'drag to set active items' });
-    const [, a, c] = within(list).getAllByRole('option');
+    const [, a, c] = queueRowsOf(list);
     expect(a!.compareDocumentPosition(cut) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(cut.compareDocumentPosition(c!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
@@ -40,7 +41,7 @@ describe('FixList under a column sort', () => {
           onOrder={async (head, keep) => { orders.push([head, keep]); }} onRun={async () => {}} />
       </WeaselProvider>,
     );
-    const c = within(screen.getByRole('listbox', { name: 'Fix queue' })).getAllByRole('option').find((li) => li.textContent?.includes('c'))!;
+    const c = queueRowsOf(queueListOf('Fix queue')).find((li) => li.textContent?.includes('c'))!;
     c.focus();
     fireEvent.keyDown(c, { key: 'ArrowUp', altKey: true });
     expect(orders).toEqual([[['e', 'c'], ['e']]]);
@@ -54,8 +55,8 @@ describe('FixList under a column sort', () => {
           sort={null} onSort={() => {}} onOrder={undefined} onRun={async () => {}} />
       </WeaselProvider>,
     );
-    const list = screen.getByRole('listbox', { name: 'Fix queue' });
-    const options = within(list).getAllByRole('option');
+    const list = queueListOf('Fix queue');
+    const options = queueRowsOf(list);
     const cut = within(list).getByRole('separator', { name: 'drag to set active items' });
     expect(options.at(-1)!.textContent).toBe('end of queue');
     expect(options.at(-2)!.compareDocumentPosition(cut) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
