@@ -126,10 +126,10 @@ describe('triageHistoryOf', () => {
   it('reads each triage line as a History row, and leaves delves and splits to their own', () => {
     const rows = triageHistoryOf([
       { kind: 'delve', ledger: 'a', from: 1, to: 2 },
-      { kind: 'triage', run: 4, area: 'a', commit: 'c', started: 's', ended: 'e', rulings: 3, fix: 2, dismiss: 1, fixed: 0, read: 5, ask: 1, usd: 0.42 },
+      { kind: 'triage', run: 4, area: 'a', commit: 'c', started: 's', ended: 'e', rulings: 4, fix: 2, dismiss: 1, fixed: 0, filed: 1, read: 5, ask: 1, usd: 0.42 },
       { kind: 'triage', area: 'b', commit: 'c', started: 's', ended: 'e' },
     ]);
     expect(rows[1]).not.toHaveProperty('run');
-    expect(rows.slice(0, 1)).toEqual([{ kind: 'triage', run: 4, ledger: 'a', area: 'a', commit: 'c', started: 's', ended: 'e', usd: 0.42, rulings: 3, fix: 2, dismiss: 1, fixed: 0, read: 5, ask: 1, left: 0 }]);
+    expect(rows.slice(0, 1)).toEqual([{ kind: 'triage', run: 4, ledger: 'a', area: 'a', commit: 'c', started: 's', ended: 'e', usd: 0.42, rulings: 4, fix: 2, dismiss: 1, fixed: 0, filed: 1, read: 5, ask: 1, left: 0 }]);
   });
 });

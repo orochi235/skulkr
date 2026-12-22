@@ -821,9 +821,13 @@ question-answering step and call it triage"; spec `docs/superpowers/specs/2026-1
   writes, Codex's `read-only` sandbox; Claude on opus at medium effort, built in) on `briefs/triage.md` within
   `budget.triage` ($3). It asks a person only what the project's instructions file (`CLAUDE.md` or `AGENTS.md`) leaves
   open: where a rule there picks between behaviors, it rules by that rule and names it (2026-12-21, Mike: blits' 22
-  asks, of which a correctness rule settled eight). Its reply is one JSON object of `rulings`, `ask` and `read`; one id twice, an id it was not
-  handed, `filed` (filing is a person's), a `fixed` naming no commit the repository holds, or an awaiting id in `read`
-  records nothing. Otherwise its rulings go in one commit of `rulings.jsonl`, its reads are marked, its asks and the ids
+  asks, of which a correctness rule settled eight). Its reply is one JSON object of `rulings`, `ask` and `read`. It may rule `filed` only against an
+  entry the project's to-do file (`causes.todo`, `docs/TODO.md`) already holds: `in` quotes that entry's first words, at
+  least four, and the file at the commit it triaged must hold them (bold marks and line breaks aside); the ruling records
+  `in` as `docs/TODO.md: <those words>`, as a person's does. Writing a new entry stays a person's, so one goes in `ask`
+  (2026-12-22, Mike: of blits' 15 asks that day, 4 were defects an entry already covered, the reply itself naming it).
+  One id twice, an id it was not handed, a `filed` whose words the to-do file lacks, a `fixed` naming no commit the
+  repository holds, or an awaiting id in `read` records nothing. Otherwise its rulings go in one commit of `rulings.jsonl`, its reads are marked, its asks and the ids
   it left out are settled, and the spot and fix queue updates a ruling makes follow. Its cost goes on
   `<state>/scour/usage.jsonl` and a `kind: 'triage'` line on History; a job whose reply records nothing still writes
   that line, with `failed` saying why. Each job takes a number (`run` on both lines, `#N` in its log) from the sequence

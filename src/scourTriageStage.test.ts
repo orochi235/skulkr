@@ -14,7 +14,8 @@ beforeAll(() => {
   Object.assign(process.env, { GIT_AUTHOR_NAME: 't', GIT_AUTHOR_EMAIL: 't@t', GIT_COMMITTER_NAME: 't', GIT_COMMITTER_EMAIL: 't@t' });
 });
 
-const handed = { awaiting: ['D1'], unread: ['D2', 'D3', 'D4'], resolveCommit: (sha: string) => (sha === 'abc123' ? 'abc123'.padEnd(40, '0') : null) };
+const todoText = '# TODO\n\n- **[agent] A seek back to before a voice first called\n  `setting.keep` still treats it as keeping state** (2026-12-01).\n';
+const handed = { awaiting: ['D1'], unread: ['D2', 'D3', 'D4'], resolveCommit: (sha: string) => (sha === 'abc123' ? 'abc123'.padEnd(40, '0') : null), todoText };
 const reply = (o: unknown) => `Here is my reply.\n${JSON.stringify(o)}\nDone.`;
 
 describe('parseTriageReply', () => {
@@ -23,6 +24,17 @@ describe('parseTriageReply', () => {
     expect(got.rulings).toHaveLength(2);
     expect(got.left).toEqual(['D4']);
     expect((got.rulings[1] as { in?: string }).in).toBe('abc123'.padEnd(40, '0'));
+  });
+
+  it('takes a filed ruling naming words an entry of the to-do file holds, across its line break and bold marks', () => {
+    for (const where of ['A seek back to before a voice first called `setting.keep`', 'docs/TODO.md:4: "A seek back to before a voice"', '[agent] A seek back to before']) {
+      const got = parseTriageReply(reply({ rulings: [{ ids: ['D1'], ruling: 'filed', why: 'already filed' }].map((g) => ({ ...g, in: where })) }), handed);
+      expect(got.rulings[0]).toMatchObject({ ids: ['D1'], ruling: 'filed', in: expect.stringMatching(/^docs\/TODO\.md: .*A seek back to before/) });
+    }
+  });
+
+  it('refuses a filed ruling where the project keeps no to-do file', () => {
+    expect(() => parseTriageReply(reply({ rulings: [{ ids: ['D1'], ruling: 'filed', why: 'x', in: 'A seek back to before a voice' }] }), { ...handed, todoText: null })).toThrow(/holds no entry/);
   });
 
   it('finds the JSON past braces in the prose around it', () => {
@@ -34,7 +46,9 @@ describe('parseTriageReply', () => {
     ['no JSON at all', 'I could not decide.', /no JSON object/],
     ['an id not handed in', reply({ rulings: [{ ids: ['D9'], ruling: 'fix', why: 'x' }] }), /D9 was not handed in/],
     ['an id twice', reply({ rulings: [{ ids: ['D2'], ruling: 'fix', why: 'x' }], read: ['D2'] }), /D2 appears twice/],
-    ['a ruling it may not give', reply({ rulings: [{ ids: ['D2'], ruling: 'filed', why: 'x', in: 'todo' }] }), /filing is a person's/],
+    ['a filed naming no entry', reply({ rulings: [{ ids: ['D2'], ruling: 'filed', why: 'x' }] }), /names no docs\/TODO.md entry/],
+    ['a filed whose words the to-do file lacks', reply({ rulings: [{ ids: ['D2'], ruling: 'filed', why: 'x', in: 'A brand new entry to write' }] }), /holds no entry with those words/],
+    ['a filed naming too few words to pick one entry', reply({ rulings: [{ ids: ['D2'], ruling: 'filed', why: 'x', in: 'seek back' }] }), /holds no entry/],
     ['an unknown ruling', reply({ rulings: [{ ids: ['D2'], ruling: 'maybe', why: 'x' }] }), /not maybe/],
     ['a fixed with no commit', reply({ rulings: [{ ids: ['D1'], ruling: 'fixed', why: 'x' }] }), /names no commit/],
     ['a fixed naming a commit the repository lacks', reply({ rulings: [{ ids: ['D1'], ruling: 'fixed', why: 'x', in: 'fff' }] }), /no commit fff/],
@@ -80,6 +94,21 @@ describe('triageArea', () => {
     expect(holderOf(cfg, 'src')).toBeNull();
     expect(prompts[0]).toContain('claim 1');
     expect(prompts[0]).toContain('cause 2');
+  });
+
+  it('files against an entry the to-do file holds at the triaged commit, and refuses one it does not', async () => {
+    const { cfg, git, root, run } = setUp();
+    mkdirSync(join(root, 'docs'), { recursive: true });
+    writeFileSync(join(root, 'docs', 'TODO.md'), todoText);
+    git('add', 'docs/TODO.md');
+    git('commit', '--quiet', '-m', 'todo');
+    await expect(triageArea(cfg, root, 'src', () => {}, { run: run({ rulings: [{ ids: ['D1'], ruling: 'filed', why: 'x', in: 'An entry nobody has written yet' }] }) })).rejects.toThrow(/holds no entry/);
+    const got = await triageArea(cfg, root, 'src', () => {}, { run: run({ rulings: [{ ids: ['D1'], ruling: 'filed', why: 'the entry covers it', in: 'docs/TODO.md: A seek back to before a voice first called' }] }) });
+    expect(got).toMatchObject({ rulings: 1 });
+    const line = JSON.parse(readFileSync(join(root, rulingsFileOf(cfg)), 'utf8').trim());
+    expect(line).toMatchObject({ id: 'D1', ruling: 'filed', in: 'docs/TODO.md: A seek back to before a voice first called' });
+    const last = readFileSync(historyPathOf(cfg), 'utf8').trim().split('\n').map((l) => JSON.parse(l)).at(-1);
+    expect(last).toMatchObject({ kind: 'triage', filed: 1, rulings: 1 });
   });
 
   it('marks read, and puts asks on the list', async () => {

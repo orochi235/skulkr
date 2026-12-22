@@ -235,7 +235,7 @@ export const scourHistoryOf = (delves, fixes) => [...delves, ...fixes]
  *  marked read and put on the ask list, what it spent, and for one whose reply recorded nothing, `failed`, why. */
 export const triageHistoryOf = (lines) => lines.filter((r) => r.kind === 'triage').map((r) => ({
   kind: 'triage', ...(r.run != null ? { run: r.run } : {}), ledger: r.area, area: r.area, commit: r.commit, started: r.started ?? null, ended: r.ended ?? null, usd: r.usd ?? 0,
-  rulings: r.rulings ?? 0, fix: r.fix ?? 0, dismiss: r.dismiss ?? 0, fixed: r.fixed ?? 0, read: r.read ?? 0, ask: r.ask ?? 0, left: r.left ?? 0,
+  rulings: r.rulings ?? 0, fix: r.fix ?? 0, dismiss: r.dismiss ?? 0, fixed: r.fixed ?? 0, filed: r.filed ?? 0, read: r.read ?? 0, ask: r.ask ?? 0, left: r.left ?? 0,
   ...(r.failed ? { failed: r.failed } : {}),
 }));
 

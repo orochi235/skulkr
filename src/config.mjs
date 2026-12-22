@@ -346,7 +346,7 @@ export const DEFAULTS = {
   /**
    * `skulkr causes` (README "Recurring causes"): a cause recurs once it has made `min` defects in `areas` areas; `every`,
    * how many unread defects a landed scour fix run starts a read at (0: never by itself), which costs model money; `todo`,
-   * the project's to-do file that `--file` writes to.
+   * the project's to-do file that `--file` writes to, and the one a triage job's `filed` ruling must name an entry of.
    */
   causes: { every: 0, min: 10, areas: 2, todo: 'docs/TODO.md' },
 

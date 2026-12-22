@@ -23,19 +23,46 @@ import { settleRuledSpots } from './scourSpot.mjs';
 import { markSymptomsRead, symptomLines } from './scourSymptoms.mjs';
 import { settleTriage, triageWorkOf } from './scourTriageWork.mjs';
 
-/** The rulings a triage job may give; `filed` writes the project's to-do list, which is a person's to do. */
-const GIVES = ['fix', 'dismiss', 'fixed'];
+/** The rulings a triage job may give. `filed` only points at an entry the project's to-do file already holds: writing
+ *  a new entry is a person's to do. */
+const GIVES = ['fix', 'dismiss', 'fixed', 'filed'];
+
+/** The fewest words a `filed` ruling's `in` may name, so it picks out one entry and not any line that says "the". */
+const FILED_MIN_WORDS = 4;
+
+/** `text` as `filed`'s check compares it: emphasis marks dropped, whitespace run together. */
+const flat = (text) => String(text).replace(/\*\*|__/g, '').replace(/\s+/g, ' ').trim();
+
+/** A `filed` ruling's `in` without a lead naming the to-do file (`docs/TODO.md:80:`, as a person's `--in` reads) or
+ *  quotes around it: the entry's words alone. */
+const entryWordsOf = (where, todo) => {
+  const text = where.trim();
+  const lead = text.startsWith(todo) ? text.slice(todo.length).replace(/^(:\d+)?:?\s*/, '') : text;
+  return lead.replace(/^["'“]|["'”]$/g, '').trim();
+};
+
+/**
+ * Whether `todoText`, the project's to-do file at the triaged commit, holds the words `words` (whitespace and bold
+ * marks aside), at least {@link FILED_MIN_WORDS} of them: what a triage `filed` ruling's `in` must name.
+ * @param {string | null} todoText @param {string} words
+ */
+export const todoHolds = (todoText, words) => {
+  const want = flat(words);
+  return Boolean(todoText) && want.split(' ').length >= FILED_MIN_WORDS && flat(todoText).includes(want);
+};
 
 const refuse = (why) => new Error(`triage reply: ${why}`);
 
 /**
  * The reply's one JSON object, checked against what the job was handed (`awaiting` and `unread` ids) and the repository
- * (`resolveCommit`, a commit's full sha on `main`, or null): `{ rulings, ask, read, left }`, `left` each handed id the
- * reply names nowhere, a `fixed` ruling's `in` the full sha. Throws `triage reply: …` on anything it cannot record
- * whole, so a bad reply records nothing.
- * @param {string} reply @param {{ awaiting: string[], unread: string[], resolveCommit: (sha: string) => string | null }} handed
+ * (`resolveCommit`, a commit's full sha on `main`, or null; `todo`, the to-do file's path, and `todoText`, its text at
+ * the triaged commit, or null where it has none): `{ rulings, ask, read, left }`, `left` each handed id the reply names
+ * nowhere, a `fixed` ruling's `in` the full sha, a `filed` one's `<todo>: <the entry's first words>`. Throws
+ * `triage reply: …` on anything it cannot record whole, so a bad reply records nothing.
+ * @param {string} reply @param {{ awaiting: string[], unread: string[], resolveCommit: (sha: string) => string | null,
+ *   todo?: string, todoText?: string | null }} handed
  */
-export const parseTriageReply = (reply, { awaiting, unread, resolveCommit }) => {
+export const parseTriageReply = (reply, { awaiting, unread, resolveCommit, todo = 'docs/TODO.md', todoText = null }) => {
   let body;
   try {
     body = firstJson(String(reply ?? ''));
@@ -69,9 +96,15 @@ export const parseTriageReply = (reply, { awaiting, unread, resolveCommit }) => 
   };
   const groups = rulings.map((g, i) => {
     const what = `ruling ${i + 1}`;
-    if (g?.ruling === 'filed') throw refuse(`${what} is filed: filing is a person's; put it in ask with what to file`);
     if (!GIVES.includes(g?.ruling)) throw refuse(`${what}'s ruling is one of ${GIVES.join(', ')}, not ${g?.ruling}`);
     const group = { ids: ids(g, what), ruling: g.ruling, why: why(g, what) };
+    if (g.ruling === 'filed') {
+      if (typeof g.in !== 'string' || !g.in.trim()) throw refuse(`${what} is filed and names no ${todo} entry in \`in\``);
+      // A model may lead with the file's name, as a person's `--in` does, and a line number after it.
+      const words = entryWordsOf(g.in, todo);
+      if (!todoHolds(todoText, words)) throw refuse(`${what} is filed in "${g.in}", and ${todo} holds no entry with those words (at least ${FILED_MIN_WORDS}); a new entry is a person's to file: put it in ask`);
+      return { ...group, in: `${todo}: ${flat(words)}` };
+    }
     if (g.ruling !== 'fixed') return group;
     if (typeof g.in !== 'string' || !g.in.trim()) throw refuse(`${what} is fixed and names no commit in \`in\``);
     const sha = resolveCommit(g.in.trim());
@@ -102,11 +135,15 @@ export const triagePromptOf = (cfg, { ledger, awaiting, unread }) => fill(readFi
   awaiting: awaitingLines(awaiting).join('\n'),
   unread: unread.length ? symptomLines([{ ledger, defects: unread }]).slice(1).join('\n') : '(none)',
   instructions: agentFor(cfg, 'triage').instructions,
+  todo: todoFileOf(cfg),
 });
+
+/** The project's to-do file, relative to its root: `causes.todo`, the file `skulkr causes --file` writes. */
+export const todoFileOf = (cfg) => cfg.causes?.todo ?? 'docs/TODO.md';
 
 const tally = (rulings) => {
   const n = (r) => rulings.filter((g) => g.ruling === r).reduce((s, g) => s + g.ids.length, 0);
-  return { fix: n('fix'), dismiss: n('dismiss'), fixed: n('fixed') };
+  return { fix: n('fix'), dismiss: n('dismiss'), fixed: n('fixed'), filed: n('filed') };
 };
 
 /**
@@ -139,11 +176,13 @@ export const triageArea = async (cfg, root, area, say, { run = runStage, onStop 
     say(`skulkr: triage #${number} ${area}: ${work.awaiting.length} awaiting a ruling, ${work.unread.length} unread`);
     // A job that fails still leaves its History line, saying why, so its spend is not only on `usage.jsonl`.
     const failed = (e, usd = 0) => {
-      appendHistory(cfg, { kind: 'triage', run: number, area, commit: ledger.commit, started, ended: new Date().toISOString(), rulings: 0, fix: 0, dismiss: 0, fixed: 0, read: 0, ask: 0, left: 0, usd, failed: String(e?.message ?? e) });
+      appendHistory(cfg, { kind: 'triage', run: number, area, commit: ledger.commit, started, ended: new Date().toISOString(), rulings: 0, fix: 0, dismiss: 0, fixed: 0, filed: 0, read: 0, ask: 0, left: 0, usd, failed: String(e?.message ?? e) });
       return e;
     };
     let answer;
     let model = null;
+    // The commit it triages, fixed now: the tree it reads and the to-do file a `filed` ruling is checked against.
+    let at;
     const clear = () => {
       model?.kill();
       try { git('worktree', 'remove', '--force', tree); } catch { /* never made, or gone */ }
@@ -152,7 +191,8 @@ export const triageArea = async (cfg, root, area, say, { run = runStage, onStop 
     // A stop signal ends the model with the job and takes the tree away, which a `finally` would not live to do.
     const off = onStop(clear);
     try {
-      git('worktree', 'add', '--quiet', '--detach', tree, cfg.git.main);
+      at = git('rev-parse', '--verify', `${cfg.git.main}^{commit}`).trim();
+      git('worktree', 'add', '--quiet', '--detach', tree, at);
       answer = await run(cfg, 'triage', triagePromptOf(cfg, work), { cwd: tree, budgetUsd: cfg.budget.triage, onChild: (c) => { model = c; } });
     } catch (e) {
       throw failed(e);
@@ -168,12 +208,15 @@ export const triageArea = async (cfg, root, area, say, { run = runStage, onStop 
     const resolveCommit = (rev) => mainCommitOf(cfg, git, rev);
     let got;
     try {
-      got = parseTriageReply(answer.reply, { awaiting: work.awaiting.map((a) => a.defect.id), unread: work.unread.map((d) => d.id), resolveCommit });
+      const todo = todoFileOf(cfg);
+      let todoText = null;
+      try { todoText = git('show', `${at}:${todo}`); } catch { /* the project keeps no to-do file */ }
+      got = parseTriageReply(answer.reply, { awaiting: work.awaiting.map((a) => a.defect.id), unread: work.unread.map((d) => d.id), resolveCommit, todo, todoText });
     } catch (e) {
       throw failed(e, usd);
     }
     const t = tally(got.rulings);
-    const ruled = t.fix + t.dismiss + t.fixed;
+    const ruled = t.fix + t.dismiss + t.fixed + t.filed;
     if (got.rulings.length) {
       try {
         ruleGroups(cfg, root, ledger, got.rulings, say, `triage ${area}: ${got.rulings.map((g) => `${g.ruling} ${g.ids.join(' ')}`).join('; ')}`);
@@ -190,7 +233,7 @@ export const triageArea = async (cfg, root, area, say, { run = runStage, onStop 
     }
     const asked = got.ask.reduce((s, a) => s + a.ids.length, 0);
     appendHistory(cfg, { kind: 'triage', run: number, area, commit: ledger.commit, started, ended: new Date().toISOString(), rulings: ruled, ...t, read: got.read.length, ask: asked, left: got.left.length, usd });
-    say(`triage #${number} ${area}: ${ruled} rulings (${t.fix} fix, ${t.dismiss} dismiss, ${t.fixed} fixed) over ${handedN} defects, ${got.read.length} read, ${asked} to ask${got.left.length ? `, ${got.left.length} left` : ''}`);
+    say(`triage #${number} ${area}: ${ruled} rulings (${t.fix} fix, ${t.dismiss} dismiss, ${t.fixed} fixed, ${t.filed} filed) over ${handedN} defects, ${got.read.length} read, ${asked} to ask${got.left.length ? `, ${got.left.length} left` : ''}`);
     return { run: number, rulings: ruled, read: got.read.length, ask: asked, left: got.left.length, usd };
   });
 };

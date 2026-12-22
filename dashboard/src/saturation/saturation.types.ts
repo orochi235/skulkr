@@ -426,6 +426,8 @@ export interface ScourHistoryRow {
   readonly rulings?: number;
   readonly fix?: number;
   readonly dismiss?: number;
+  /** Pointed at an entry the project's to-do file already holds. */
+  readonly filed?: number;
   readonly read?: number;
   readonly ask?: number;
   /** A spot fix round's fixed defects; a fix run's row has its `tally` instead. */

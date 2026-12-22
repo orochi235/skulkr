@@ -41,6 +41,10 @@ Find those shared causes before a fixer starts.
      ruling names all their ids, and its `why` says what to change at the cause instead of patching each.
    - `dismiss`: not a defect. `why` says why, from the code.
    - `fixed`: already fixed. `in` names the commit that fixed it; `why` says how you know.
+   - `filed`: the project's to-do file, `{{todo}}`, already holds an entry that covers it (search it for the defect's
+     file, function and subject before deciding anything else). `in` quotes that entry's first words exactly as the
+     file has them, at least four; `why` says how the entry covers this defect. Never file against an entry you would
+     have to write or widen: a new entry is a person's to add, so that goes in `ask` with what to file.
 5. Put in `ask`, with no ruling, anything that is a person's call: a change to public API, to what users see, or to the
    product's behavior; and a cause too big for one fix run, or one that spans areas, with what to file for it.
    `{{instructions}}` may already make the call: a rule for choosing between two behaviors (such as "build the more
@@ -60,7 +64,8 @@ Reply with one JSON object and nothing else:
 ```json
 { "rulings": [ { "ids": ["D3", "D7"], "ruling": "fix", "why": "…" },
                { "ids": ["D5"], "ruling": "dismiss", "why": "…" },
-               { "ids": ["D8"], "ruling": "fixed", "why": "…", "in": "<sha>" } ],
+               { "ids": ["D8"], "ruling": "fixed", "why": "…", "in": "<sha>" },
+               { "ids": ["D9"], "ruling": "filed", "why": "…", "in": "<the entry's first words>" } ],
   "ask":     [ { "ids": ["D12"], "why": "changes public API: …" } ],
   "read":    ["D1", "D2", "D4"] }
 ```

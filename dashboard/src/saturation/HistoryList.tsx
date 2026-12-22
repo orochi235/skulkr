@@ -39,7 +39,7 @@ export const historyTitleOf = (r: ScourHistoryRow): string => {
   const what = r.kind === 'fix'
     ? `fix run ${r.run} on ${(r.areas ?? []).join(', ')}: ${r.batches} ${r.batches === 1 ? 'batch' : 'batches'}, ${fixResultOf(r)}`
     : r.kind === 'spot' ? `spot fix round ${r.round} on ${(r.areas ?? []).join(', ')}: ${r.fixed}/${r.defects} fixed`
-    : r.kind === 'triage' ? `triage${r.run !== undefined ? ` ${r.run}` : ''} of ${r.area}: ${r.rulings ?? 0} ${r.rulings === 1 ? 'ruling' : 'rulings'} (${r.fix ?? 0} fix, ${r.dismiss ?? 0} dismiss, ${r.fixed ?? 0} fixed), ${r.read ?? 0} read, ${r.ask ?? 0} to ask`
+    : r.kind === 'triage' ? `triage${r.run !== undefined ? ` ${r.run}` : ''} of ${r.area}: ${r.rulings ?? 0} ${r.rulings === 1 ? 'ruling' : 'rulings'} (${r.fix ?? 0} fix, ${r.dismiss ?? 0} dismiss, ${r.fixed ?? 0} fixed${r.filed ? `, ${r.filed} filed` : ''}), ${r.read ?? 0} read, ${r.ask ?? 0} to ask`
     : r.kind === 'split' ? `${r.moved ? `carried files of ${r.area} into` : `split ${r.area} into`} ${(r.parts ?? []).join(', ')}, with ${r.defects ?? 0} ${r.defects === 1 ? 'defect' : 'defects'}`
     : `delve on ${r.ledger}: passes ${r.from}–${r.to} (${(r.sources ?? []).join(', ')}), ${r.found} new`;
   const span = `${r.started ? new Date(r.started).toLocaleString() : '?'} → ${r.running ? 'running' : r.ended ? new Date(r.ended).toLocaleString() : 'never finished'}`;
