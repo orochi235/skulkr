@@ -703,7 +703,7 @@ Each drain keeps a number of runs going and, as one ends, starts the next (Mike,
 prints and sets both drains' (`src/lanes.mjs`): `delves` and `fixRuns`, how many delves and fix runs at once, at least
 one (`saturate.delves`, 2, and `saturate.fixLanes`, 1, until set), and `delveRefill` and `fixRefill`, on until set
 off. The sources a queued delve reviews with, unless it was cut with its own, are the agents table's (`skulkr agents
-sources`, the dashboard's Agents tab; README "Agents"), every tenant's alike; `delveSources`, a lane until 2026-12-21,
+sources`, the dashboard's Agents tab; README "Agents"), the tenant's own row where it has one; `delveSources`, a lane until 2026-12-21,
 is ignored and dropped at the next write, and `--delve-sources` is refused with a pointer to the table.
 With a refill off, a drain starts none past its first lanes' worth, so a run that ends is not replaced, and the drain
 ends with its last, leaving the rest above the cut. They live in `<state>/limits.json` beside a round's

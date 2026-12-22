@@ -23,6 +23,7 @@ weasel cutover.
   appears only where `gate.mjs` reads `onto: progress` lines out of the gate command's own log.
 - `src/agentTable.mjs` — the agents table (README "Agents"): each stage's harness, model, and effort, one table for every
   project, `~/.config/skulkr/agents.json` (`SKULKR_AGENTS` in tests, which `test/agentsSetup.ts` points at no file);
+  a repository's own rows over it in its state directory's `agents.json` (`SKULKR_TENANT_AGENTS` in tests);
   `skulkr agents` in `agentsCommand.mjs`, the dashboard's Agents prefs tab over it.
 - `src/agent/` — the agent interface (documented in `index.mjs`): what a model job runs, chosen per stage by the agents
   table. `claude.mjs`, the default, owns every `claude -p` flag and how its `claude.json` reads; `codex.mjs` runs
@@ -456,6 +457,8 @@ weasel cutover.
     so no set-aside test file passes it (README "A repair's verify", Mike, 2026-12-22).
   - a bump going first among the areas above its queue's cut, where there are any, not only among those below it
     (docs/scour.md "Bumps", Mike, 2026-12-22).
+  - a repository's own rows over the agents table, `agents.json` in its state directory, set by `skulkr agents --tenant`
+    and the Agents tab (README "Agents", Mike, 2026-12-22). With none, nothing changes.
   Everything else stays at parity.
 - Never run a real round from here against a project without being asked: a run spends money and fast-forwards
   that project's `main`.

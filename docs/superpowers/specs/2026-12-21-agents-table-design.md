@@ -44,7 +44,8 @@ the table seeded from them changes no tenant's behavior.
   `harnessNameOf`, `claude.mjs`, `codex.mjs`, `scourSession.mjs`, `lanes.mjs`, `scourPrice.mjs`, and `saturateJobs.mjs`
   read through it. The stage chains stay for `budget` and `cacheTtl`, which are not in the table.
 - **Per-repo override, later and rare**: the resolver takes the row from a repo layer first where one exists, the global
-  table otherwise. Not built now; shape the resolver so a repo layer is one lookup in front of the global one.
+  table otherwise. Built 2026-12-22
+  ([its spec](2026-12-22-agents-per-repo-design.md)).
 - **Config keys go**: `agent`, `agents`, `saturate.matcher`, `saturate.sources`, `claude.models`, `claude.effort`,
   `codex.models`, `codex.effort`. `loadConfig` refuses each with a message naming the table and `skulkr agents`. Take
   them out of the five tenants' configs and `examples/weasel.config.mjs` (all set only `claude.models` and

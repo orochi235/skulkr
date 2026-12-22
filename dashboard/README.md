@@ -49,6 +49,10 @@ the hash carries the round after an `@` (`#weasel@41/audits`), so the view survi
 `lastByRound`, the demo's among them, show no slider. Reaching a round whose record recut the partition (the map's
 `recuts`) flashes a lime outline, fading, on the areas it made or split; the prefs' "Flash recut areas" turns it off.
 
+The prefs' Agents tab (`audits/AgentsTab.tsx`, over `useAgentsTable.ts`) keeps nothing in this browser: it reads and sets
+the agents table at `api/agents`, and a repository's own rows over it at `api/t/<name>/agents`, `?unset=<stage,…>` clearing
+rows at either (README "Agents" in the repository root).
+
 ```sh
 npm install
 npm run dev   # http://localhost:5214, and the LAN address: every tenant in ~/.config/skulkr/tenants.json

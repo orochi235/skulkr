@@ -701,8 +701,18 @@ before anything is spent; local mode refuses a table naming any harness but Clau
 `ingest`) override the table for that one command, each harness on its first row in the table; nothing stores them.
 The config's `agent`, `agents`, `saturate.matcher`, `saturate.sources`, `claude.models`, `claude.effort`,
 `codex.models`, and `codex.effort`, which held these choices before, are refused with a message naming the table, as is
-the same key under `local.override`. A repository's own layer over the table, rare and later, is one more lookup in
-`agentRowOf` ahead of the machine's.
+the same key under `local.override`.
+
+**A repository's own rows** (2026-12-22) go ahead of the machine's table and behind a command's own: `agents.json` in
+its state directory, in the table's shape, holding only the stages it overrides. An override is a whole row, delve's its
+whole list of sources, and stays one until cleared, even where it equals the machine's; a bad one is passed over; every
+other stage follows the machine's table, its later changes too. `--tenant <name>` on `skulkr agents`, `set`, and
+`sources` lists and sets that repository's rows, each marked and shown beside the machine's, and refuses what that
+repository's config cannot run; without it they are the machine's, even run from inside a repository. `skulkr agents
+unset <stage…>` clears rows, a repository's back to the machine's, the machine's back to built in. The Agents prefs tab
+opens on **All repos**, naming the repositories that differ on a stage; its switch shows one repository, inherited rows
+dashed, its own with an accent edge, the machine's row, and an undo. Editing an inherited row overrides it, and **Reset
+all** clears the machine's table alone.
 
 | Harness | Runs |
 |---|---|
