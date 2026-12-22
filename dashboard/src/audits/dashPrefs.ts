@@ -80,10 +80,10 @@ function agentPrefs() {
       sources: pref.enum('Sources', SOURCE_CHOICES.find((c) => c === delve.harness) ?? 'codex', SOURCE_CHOICES.map((c) => ({ value: c, label: c.split(',').map((h) => HARNESS_LABELS[h]).join(', then ') })), {
         description: `Who reviews each pass of a delve, one review a source; an area cut with \`--sources\` keeps its own. ${MACHINE}.`,
       }),
-      claudeModel: pref.string('Claude model', AGENT_DEFAULTS.review.model ?? '', { description: `The model Claude reviews a delve with. ${MACHINE}.`, placeholder: 'default', showIf: sourcesHold('claude') }),
-      claudeEffort: pref.enum('Claude effort', AGENT_DEFAULTS.review.effort ?? '', effortOptions, { description: `How hard Claude thinks reviewing a delve. ${MACHINE}.`, showIf: sourcesHold('claude') }),
-      codexModel: pref.string('Codex model', delve.model ?? '', { description: `The model Codex reviews a delve with, which the config's \`codex.prices\` must price. ${MACHINE}.`, placeholder: 'default', showIf: sourcesHold('codex') }),
-      codexEffort: pref.enum('Codex effort', delve.effort ?? '', effortOptions, { description: `How hard Codex thinks reviewing a delve. ${MACHINE}.`, showIf: sourcesHold('codex') }),
+      claudeModel: pref.string('Model', AGENT_DEFAULTS.review.model ?? '', { description: `The model Claude reviews a delve with. ${MACHINE}.`, placeholder: 'Claude default', showIf: sourcesHold('claude') }),
+      claudeEffort: pref.enum('Effort', AGENT_DEFAULTS.review.effort ?? '', effortOptions, { description: `How hard Claude thinks reviewing a delve. ${MACHINE}.`, showIf: sourcesHold('claude') }),
+      codexModel: pref.string('Model', delve.model ?? '', { description: `The model Codex reviews a delve with, which the config's \`codex.prices\` must price. ${MACHINE}.`, placeholder: 'Codex default', showIf: sourcesHold('codex') }),
+      codexEffort: pref.enum('Effort', delve.effort ?? '', effortOptions, { description: `How hard Codex thinks reviewing a delve. ${MACHINE}.`, showIf: sourcesHold('codex') }),
     }, ROW),
     ...Object.fromEntries(AGENT_STAGES.map(([stage, label, what]) => [stage, stagePrefs(label, what, AGENT_DEFAULTS[stage])])) as Record<(typeof AGENT_STAGES)[number][0], ReturnType<typeof stagePrefs>>,
   });
