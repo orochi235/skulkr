@@ -3,8 +3,9 @@
  * `question`, a design-sized defect the plan set aside to ask) and its open defects nobody has read for a shared cause
  * (`scourSymptoms.mjs`), less those settled for the queue: put on the ask list for a person, or left out of a triage
  * reply (`attempted`). Settled ids stay unruled and unread for a person, but no triage job is started for them alone.
- * Kept in `<state>/scour/triage-ask.json` as `{ "<area>@<ledger commit>": { ask: [{ ids, why, date }], attempted } }`,
- * keyed as read marks are, so a move to `main` keeps them and a fresh ledger is triaged again.
+ * Kept in `<state>/scour/triage-ask.json` as `{ "<area>@<ledger commit>": { ask: [{ ids, why, date }], attempted,
+ * failed } }`, keyed as read marks are, so a move to `main` keeps them and a fresh ledger is triaged again; `failed`
+ * counts, by id, the triage jobs handed it that recorded nothing, so the drain stops starting them by itself.
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -38,7 +39,7 @@ export const settleTriage = (cfg, ledger, { ask = [], attempted = [] }) => {
     const was = state[key] ?? { ask: [], attempted: [] };
     return {
       ...state,
-      [key]: { ask: [...(was.ask ?? []), ...ask.map((a) => ({ ids: a.ids, why: a.why, ...(a.unsettled ? { unsettled: a.unsettled } : {}), date }))], attempted: [...new Set([...(was.attempted ?? []), ...attempted])] },
+      [key]: { ...was, ask: [...(was.ask ?? []), ...ask.map((a) => ({ ids: a.ids, why: a.why, ...(a.unsettled ? { unsettled: a.unsettled } : {}), date }))], attempted: [...new Set([...(was.attempted ?? []), ...attempted])] },
     };
   });
 };
@@ -63,6 +64,29 @@ export const askLines = (asks) => (asks.length === 0 ? [] : ['triage asks a pers
   `  ${a.area} ${a.ids.join(' ')}: ${a.why}`,
   ...(a.unsettled ? [`    no rule settles it: ${a.unsettled}`] : []),
 ])]);
+
+/** How many triage jobs that recorded nothing an awaiting id may be handed before the drain stops starting its area
+ *  by itself (`triage run` still takes it). */
+export const TRIAGE_TRIES = 2;
+
+/** Counts one more failed triage job for each of `ids` of `ledger`'s, under the state file's lock. */
+export const noteTriageFailed = (cfg, ledger, ids) => {
+  if (!ids.length) return;
+  const key = keyOf(ledger);
+  updateJson(triageAskFileOf(cfg), (state) => {
+    const was = state[key] ?? { ask: [], attempted: [] };
+    const failed = { ...(was.failed ?? {}) };
+    for (const id of ids) failed[id] = (failed[id] ?? 0) + 1;
+    return { ...state, [key]: { ...was, failed } };
+  });
+};
+
+/** Whether `work` (`triageWorksIn`'s) holds an id awaiting a ruling that the drain takes without being asked: one fewer
+ *  than {@link TRIAGE_TRIES} triage jobs failed on. `state` is `triageStateOf`'s. */
+export const awaitsTriage = (work, state) => {
+  const failed = state[keyOf(work.ledger)]?.failed ?? {};
+  return work.awaiting.some((a) => (failed[a.defect.id] ?? 0) < TRIAGE_TRIES);
+};
 
 /** The ids of `ledger` settled for the triage queue: on its ask list, or attempted. */
 export const settledIdsOf = (cfg, ledger) => {

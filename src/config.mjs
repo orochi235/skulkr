@@ -174,9 +174,11 @@ export const DEFAULTS = {
    * `stopNextYield` stops a delve whose next pass is expected to find fewer new defects than that, `stopFoundShare` one
    * that has found that share of the defects estimated or more; `stopsOff` names the gates switched off (`unseen`,
    * `new`, `price`, `yield`, `found`, `seen`). A tenant's `stops.json` overrides every stop key
-   * (README "Stop gates").
+   * (README "Stop gates"). `triageAuto` puts every area with a defect awaiting a ruling above the triage queue's cut, and
+   * has a fix run or a delve that ends start the triage drain for it (docs/scour.md "Triage"); false leaves triage to
+   * `scour triage run`.
    */
-  saturate: { max: 40, minPasses: 3, delveMin: 3, stopGates: 1, stopSeen: 5, spotFix: 'run', spotWhole: 3, recurrent: { share: 0.25, min: 5 }, stopNextNew: 0.2, stopUnseenPerKloc: 1, stopNextYield: 1, stopFoundShare: 0.9, stopsOff: ['new', 'yield', 'found'], stopUsdPerDefect: { times: 4 }, openingUsdPerDefect: 0.4, priceBy: 'defect', subareas: { arms: [], tolerance: 1.25 }, fixFirstMin: 3, fixLanes: 1, triageLanes: 1, trains: true, landWait: 0, landCleanWait: 1800, landPreflight: false, landRepair: 'eject', ejectSteady: /\b(typecheck|tsc|lint)\b/, ejectDrop: /^\.changeset\/[^/]+\.md$/, boardWhileCombining: true, boardForFleet: true, jamHoldMin: 120, relands: 2, pruneDays: 3, delves: 2, verifyPool: false, handFixes: null },
+  saturate: { max: 40, minPasses: 3, delveMin: 3, stopGates: 1, stopSeen: 5, spotFix: 'run', spotWhole: 3, recurrent: { share: 0.25, min: 5 }, stopNextNew: 0.2, stopUnseenPerKloc: 1, stopNextYield: 1, stopFoundShare: 0.9, stopsOff: ['new', 'yield', 'found'], stopUsdPerDefect: { times: 4 }, openingUsdPerDefect: 0.4, priceBy: 'defect', subareas: { arms: [], tolerance: 1.25 }, fixFirstMin: 3, fixLanes: 1, triageLanes: 1, triageAuto: true, trains: true, landWait: 0, landCleanWait: 1800, landPreflight: false, landRepair: 'eject', ejectSteady: /\b(typecheck|tsc|lint)\b/, ejectDrop: /^\.changeset\/[^/]+\.md$/, boardWhileCombining: true, boardForFleet: true, jamHoldMin: 120, relands: 2, pruneDays: 3, delves: 2, verifyPool: false, handFixes: null },
 
   /**
    * How a batch is tested. `{ref}` in the command is the batch branch; `cwd` is `root` or `batch` (its worktree).

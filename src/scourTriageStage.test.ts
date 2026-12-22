@@ -7,7 +7,7 @@ import { historyPathOf } from './scourHistory.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
 import { rulingsFileOf } from './scourRulings.mjs';
 import { parseTriageReply, triageArea, triageSpendOf } from './scourTriageStage.mjs';
-import { askLines, askListIn, triageAskFileOf } from './scourTriageWork.mjs';
+import { askLines, askListIn, triageAskFileOf, triageStateOf } from './scourTriageWork.mjs';
 import { project } from './scourTestKit.ts';
 
 beforeAll(() => {
@@ -136,6 +136,13 @@ describe('triageArea', () => {
     const last = readFileSync(historyPathOf(cfg), 'utf8').trim().split('\n').map((l) => JSON.parse(l)).at(-1);
     expect(last).toMatchObject({ kind: 'triage', area: 'src', rulings: 0, usd: 0.42 });
     expect(last.failed).toMatch(/appears twice/);
+  });
+
+  it('counts a job that recorded nothing against what awaited a ruling', async () => {
+    const { cfg, root, ledger, run } = setUp();
+    writeLedger(cfg, { ...ledger, defects: ledger.defects.map((d) => (d.id === 'D1' ? { ...d, size: 'design' } : d)) });
+    await expect(triageArea(cfg, root, 'src', () => {}, { run: run('no reply') })).rejects.toThrow(/no JSON object/);
+    expect(triageStateOf(cfg)[`src@${ledger.commit}`].failed).toEqual({ D1: 1 });
   });
 
   it('removes its tree and ends its model when a stop signal comes mid-job', async () => {

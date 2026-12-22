@@ -41,7 +41,7 @@ import { bumpCommand } from './scourBumpCommand.mjs';
 import { areaIdsFor, dropGuide, openGuidedRunOf, scourGuide } from './scourGuide.mjs';
 import { flagDefects } from './scourFlags.mjs';
 import { TRIAGE_POINTER, symptomsCommand, unreadSymptomsIn, unreadSymptomsLine } from './scourSymptoms.mjs';
-import { liveTriageDrainOf, scourTriageCommand, triageQueueIn, triageQueueWorksIn } from './scourTriageQueue.mjs';
+import { liveTriageDrainOf, scourTriageCommand, startTriageWhenDue, triageQueueIn, triageQueueWorksIn } from './scourTriageQueue.mjs';
 import { askListIn } from './scourTriageWork.mjs';
 import { questionLines, questionsIn } from './scourQuestions.mjs';
 import { triageSpendOf } from './scourTriageStage.mjs';
@@ -385,8 +385,14 @@ export const saturateCommand = async (cfgIn, runner, root, argv, say = (line) =>
     // A local fix run is the local runner's: its verify and its fixers' checks go to the fleet (`checksOnFleet`).
     const fixCfg = fleet ? cfg : { ...cfg, runner: 'local' };
     // Several areas pool into one fix run (`scourFixPool.mjs`).
-    if (rest.length > 1) return scourFixPooled(fixCfg, runner, root, rest, args, say);
-    return scourFix(fixCfg, runner, root, rest[0], args, say);
+    const fix = () => (rest.length > 1 ? scourFixPooled(fixCfg, runner, root, rest, args, say) : scourFix(fixCfg, runner, root, rest[0], args, say));
+    if (args.dry) return fix();
+    // A run that ends, landed or failed, may leave questions or design-sized defects: they go to triage unasked.
+    try {
+      return await fix();
+    } finally {
+      startTriageWhenDue(cfg, root, say);
+    }
   }
   if (first === 'batches') return fixBatchesCommand(cfg, args, say);
   if (first === 'arms') return scourArmsCommand(cfg, root, args, say);
@@ -517,5 +523,10 @@ export const saturateCommand = async (cfgIn, runner, root, argv, say = (line) =>
   }
   if (first === 'delve' && !rest[0]) throw new Error(SATURATE_USAGE);
   if (args.force && args.passes === undefined) throw new Error('scour delve --force runs the passes asked whatever the stop gates say, so it needs --passes N');
-  return saturateArea(cfg, runner, root, first === 'delve' ? rest[0] : first, args, say);
+  // A delve may find design-sized defects, which await a ruling: they go to triage unasked.
+  try {
+    return await saturateArea(cfg, runner, root, first === 'delve' ? rest[0] : first, args, say);
+  } finally {
+    if (!args.dry) startTriageWhenDue(cfg, root, say);
+  }
 };

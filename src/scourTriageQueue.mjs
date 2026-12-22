@@ -2,7 +2,10 @@
  * The triage queue (docs/scour.md "Triage"): every area with something to triage (`scourTriageWork.mjs`), those on the
  * fix queue first in its order, then the rest by priority, then id. Like the split queue it has no `add` or `drop`:
  * `skulkr scour triage run <areas…>` sets those above its cut and starts the drain, `scour triage drain`, which starts
- * `skulkr scour triage <area>` detached for each, as many at once as its lanes say (`lanes.mjs`'s `triage`).
+ * `skulkr scour triage <area>` detached for each, as many at once as its lanes say (`lanes.mjs`'s `triage`). Every area
+ * with a defect awaiting a ruling is above the cut without being put there (`saturate.triageAuto`, on by default), and
+ * a fix run or a delve that ends starts the drain for it (`startTriageWhenDue`): every question goes through triage
+ * (Mike, 2026-12-22).
  */
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -14,7 +17,7 @@ import { cutOf, drainCut, liveDrainOf, spawnScour, startDrainOf, withRunFirst, w
 import { fixQueueOf } from './scourFixQueue.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
 import { triageArea } from './scourTriageStage.mjs';
-import { askLines, askListIn, triageWorksIn } from './scourTriageWork.mjs';
+import { askLines, askListIn, awaitsTriage, triageStateOf, triageWorksIn } from './scourTriageWork.mjs';
 import { byLevel, tierFor } from './tiers.mjs';
 
 /** Every area with a ledger of its own, by id. */
@@ -31,27 +34,46 @@ export const triageQueueWorksIn = (cfg, root, opts = {}) => {
   return triageWorksIn(cfg, root, ledgeredAreasOf(cfg).filter((a) => tier(a) !== 'off'), opts);
 };
 
+/** Whether the drain takes every area with a defect awaiting a ruling without being asked (`saturate.triageAuto`). */
+export const triageAutoOf = (cfg) => cfg.saturate?.triageAuto !== false;
+
+/** The areas of `works` (`triageQueueWorksIn`'s) the drain takes without being asked, in the queue's order: each with
+ *  a defect awaiting a ruling that fewer than `TRIAGE_TRIES` failed jobs were handed; none with `triageAuto` off. */
+const dueAreasOf = (cfg, works) => {
+  if (!triageAutoOf(cfg)) return [];
+  const state = triageStateOf(cfg);
+  const due = new Set([...works.values()].filter((w) => awaitsTriage(w, state)).map((w) => w.ledger.area));
+  return queueOrderOf(cfg, [...due]);
+};
+
+/** `areas` in the queue's order: the fix queue's first, in its order, then by priority, then id. */
+const queueOrderOf = (cfg, areas) => {
+  const tier = tierFor(cfg);
+  const fixAt = new Map(fixQueueOf(cfg).map((id, i) => [id, i]));
+  return [...areas].sort((a, b) => {
+    const [fa, fb] = [fixAt.get(a), fixAt.get(b)];
+    if (fa !== undefined || fb !== undefined) return (fa ?? Infinity) - (fb ?? Infinity);
+    return byLevel(tier(a), tier(b)) || (a < b ? -1 : 1);
+  });
+};
+
 /**
  * The queue as `scour triage ls` and the Scour page show it: each area not off with something to triage, its
  * `awaiting` and `unread` counts and what `held` it now (null when nothing does), with `since` when a triage job does,
- * those above the cut first, marked `run`.
+ * those above the cut first, marked `run`: the cut's, then those due by themselves (`triageAuto`).
  */
 export const triageQueueIn = (cfg, root, { works = undefined, ...opts } = {}) => {
-  const tier = tierFor(cfg);
   works ??= triageQueueWorksIn(cfg, root, opts);
-  const fixAt = new Map(fixQueueOf(cfg).map((id, i) => [id, i]));
   const rows = [...works.values()].map(({ ledger, awaiting, unread }) => {
     const held = holderOf(cfg, ledger.area);
     // A triage job's start, for the page's live row.
     const since = held === 'triage' ? leaseAt(join(ledgerDirOf(cfg, ledger.area), 'lock'))?.at ?? null : null;
     return { area: ledger.area, awaiting: awaiting.length, unread: unread.length, held, ...(since ? { since } : {}) };
   });
-  rows.sort((a, b) => {
-    const [fa, fb] = [fixAt.get(a.area), fixAt.get(b.area)];
-    if (fa !== undefined || fb !== undefined) return (fa ?? Infinity) - (fb ?? Infinity);
-    return byLevel(tier(a.area), tier(b.area)) || (a.area < b.area ? -1 : 1);
-  });
-  return withRunFirst(rows, cutOf(cfg, 'triage'));
+  const at = new Map(queueOrderOf(cfg, rows.map((r) => r.area)).map((id, i) => [id, i]));
+  rows.sort((a, b) => at.get(a.area) - at.get(b.area));
+  const cut = cutOf(cfg, 'triage');
+  return withRunFirst(rows, [...cut, ...dueAreasOf(cfg, works).filter((id) => !cut.includes(id))]);
 };
 
 /** The queue as terminal lines, the numbers right-aligned, the cut drawn under the rows above it. */
@@ -67,14 +89,36 @@ export const triageQueueLines = (rows) => {
   ];
 };
 
-/** The areas above the triage cut that still have something to triage, in its order; the cut written without the rest. */
+/** The areas above the triage cut that still have something to triage, in its order, then those due by themselves
+ *  (`triageAuto`: a defect awaiting a ruling) in the queue's; the cut written without the rest. */
 export const triageAboveOf = (cfg, root) => {
   const cut = cutOf(cfg, 'triage');
-  if (cut.length === 0) return [];
-  const works = triageWorksIn(cfg, root, cut);
-  const above = cut.filter((id) => works.has(id));
+  const works = triageAutoOf(cfg) ? triageQueueWorksIn(cfg, root) : null;
+  const cutWorks = cut.length ? triageWorksIn(cfg, root, cut) : new Map();
+  const above = cut.filter((id) => cutWorks.has(id));
   if (above.length < cut.length) writeCut(cfg, 'triage', above);
-  return above;
+  return [...above, ...(works ? dueAreasOf(cfg, works).filter((id) => !above.includes(id)) : [])];
+};
+
+/**
+ * Starts the triage drain (`startDrainOf`) where none is live and an area is above the cut, its own or due by itself:
+ * what a fix run or a delve does as it ends, so a question it leaves goes to triage with no one asking. Off with
+ * `saturate.triageAuto: false`, and for a config with no file to start it with. Never throws: a failure to start is
+ * said, and the run that called it stands. Answers the drain's pid where it started one, else null.
+ */
+export const startTriageWhenDue = (cfg, root, say, { start = startDrainOf } = {}) => {
+  try {
+    if (!triageAutoOf(cfg) || !cfg.file || liveTriageDrainOf(cfg)) return null;
+    const above = triageAboveOf(cfg, root);
+    if (above.length === 0) return null;
+    const drain = start(cfg, root, 'triage', ['triage', 'drain']);
+    if (!drain.started) return null;
+    say(`triage drain started (pid ${drain.pid}) for ${above.join(', ')}: ${above.length === 1 ? 'it holds' : 'they hold'} defects awaiting a ruling`);
+    return drain.pid;
+  } catch (e) {
+    say(`triage drain: not started: ${e?.message ?? e}`);
+    return null;
+  }
 };
 
 /** The live triage drain's pid, or null. */

@@ -2,8 +2,8 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { writeLedger } from './ledger.mjs';
 import { cutOf, writeCut } from './scourCut.mjs';
 import { writeFixQueue } from './scourFixQueue.mjs';
-import { scourTriageCommand, triageAboveOf, triageQueueIn, triageQueueLines } from './scourTriageQueue.mjs';
-import { settleTriage } from './scourTriageWork.mjs';
+import { scourTriageCommand, startTriageWhenDue, triageAboveOf, triageQueueIn, triageQueueLines } from './scourTriageQueue.mjs';
+import { noteTriageFailed, settleTriage, TRIAGE_TRIES } from './scourTriageWork.mjs';
 import { project } from './scourTestKit.ts';
 import { setTier } from './tiers.mjs';
 
@@ -59,5 +59,72 @@ describe('the triage queue', () => {
   it('refuses to cut an area with nothing to triage', async () => {
     const { cfg, root } = setUp();
     await expect(scourTriageCommand(cfg, root, ['run', 'nowhere'], {}, () => {})).rejects.toThrow(/nowhere has nothing to triage/);
+  });
+});
+
+describe('triage by default', () => {
+  // `c` holds a design-sized defect, which awaits a ruling; the rest only unread ones.
+  const withAwaiting = () => {
+    const set = setUp();
+    const c = { ...set.ledgers.c, defects: [{ ...set.ledgers.c.defects[0], size: 'design' }] };
+    writeLedger(set.cfg, c);
+    return { ...set, c };
+  };
+
+  it('puts every area with a defect awaiting a ruling above the cut, after the cut\'s own', () => {
+    const { cfg, root } = withAwaiting();
+    expect(triageAboveOf(cfg, root)).toEqual(['c']);
+    writeCut(cfg, 'triage', ['d']);
+    expect(triageAboveOf(cfg, root)).toEqual(['d', 'c']);
+    expect(triageQueueIn(cfg, root).filter((r) => r.run).map((r) => r.area)).toEqual(['d', 'c']);
+    // Only unread defects wait for a cut: reading for shared causes costs a job an area.
+    expect(triageAboveOf(cfg, root)).not.toContain('a');
+  });
+
+  it('takes none by itself with saturate.triageAuto off', () => {
+    const { cfg, root } = withAwaiting();
+    const off = { ...cfg, saturate: { ...cfg.saturate, triageAuto: false } };
+    expect(triageAboveOf(off, root)).toEqual([]);
+    expect(triageQueueIn(off, root).some((r) => r.run)).toBe(false);
+  });
+
+  it('stops taking an area by itself once its awaiting defects failed TRIAGE_TRIES jobs, and keeps that through a settle', () => {
+    const { cfg, root, c } = withAwaiting();
+    noteTriageFailed(cfg, c, ['D1']);
+    expect(triageAboveOf(cfg, root)).toEqual(['c']);
+    for (let i = 1; i < TRIAGE_TRIES; i++) noteTriageFailed(cfg, c, ['D1']);
+    settleTriage(cfg, c, { attempted: [] });
+    expect(triageAboveOf(cfg, root)).toEqual([]);
+    // A person can still cut it.
+    writeCut(cfg, 'triage', ['c']);
+    expect(triageAboveOf(cfg, root)).toEqual(['c']);
+  });
+
+  it('starts the drain when an area is due, and not without one, a config file, or with a drain live', () => {
+    const { cfg, root } = withAwaiting();
+    const started: string[][] = [];
+    const start = (_c: unknown, _r: string, kind: string, argv: string[]) => { started.push([kind, ...argv]); return { pid: 42, started: true }; };
+    const lines: string[] = [];
+    expect(startTriageWhenDue(cfg, root, (l: string) => lines.push(l), { start })).toBeNull();
+    const filed = { ...cfg, file: '/nowhere/skulkr.config.mjs' };
+    expect(startTriageWhenDue(filed, root, (l: string) => lines.push(l), { start })).toBe(42);
+    expect(started).toEqual([['triage', 'triage', 'drain']]);
+    expect(lines.at(-1)).toMatch(/^triage drain started \(pid 42\) for c: /);
+    const live = () => ({ pid: 42, started: false });
+    expect(startTriageWhenDue(filed, root, () => {}, { start: live })).toBeNull();
+  });
+
+  it('starts nothing where nothing awaits a ruling', () => {
+    const { cfg, root } = setUp();
+    const start = () => { throw new Error('started'); };
+    expect(startTriageWhenDue({ ...cfg, file: '/x' }, root, () => {}, { start })).toBeNull();
+  });
+
+  it('says, and does not throw, when the drain cannot start', () => {
+    const { cfg, root } = withAwaiting();
+    const lines: string[] = [];
+    const start = () => { throw new Error('no node'); };
+    expect(startTriageWhenDue({ ...cfg, file: '/x' }, root, (l: string) => lines.push(l), { start })).toBeNull();
+    expect(lines).toEqual(['triage drain: not started: no node']);
   });
 });

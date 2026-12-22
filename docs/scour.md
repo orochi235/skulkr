@@ -842,12 +842,21 @@ question-answering step and call it triage"; spec `docs/superpowers/specs/2026-1
 - **The queue** (`src/scourTriageQueue.mjs`): every area not off with something to triage, those on the fix queue first
   in its order, then by priority. `scour triage run <areas…>` sets the cut and starts the drain, `ls` lists it, `drain
   [--lanes N]` is the drain, as many jobs at once as `lanes`' `triage` (`saturate.triageLanes`, 1; `scour lanes --triage
-  N`). The Triage tab shows while an area waits, an ask stands or the drain runs: an area a triage job holds heads it,
+  N`).
+- **By default** every question goes through triage (Mike, 2026-12-22: "all questions should go through triage and only
+  the ones that don't have obvious answers should be kept"). An area with a defect awaiting a ruling (a fix run's
+  `question`, a design-sized defect the plan sets aside) is above the cut without being put there, after the cut's own
+  areas, and `triage ls` marks it so; and every `scour fix` and `scour delve` that ends, landed or failed, from a drain
+  or by hand, starts the triage drain where none is live and an area is due (`startTriageWhenDue`). Areas with only
+  unread defects still wait for a cut, since reading them costs a job an area. A job that records nothing counts
+  against what awaited a ruling (`failed` in `triage-ask.json`), and after two such jobs (`TRIAGE_TRIES`) the drain stops
+  taking the area by itself; `triage run` still takes it. `saturate.triageAuto: false` leaves triage to `triage run`
+  (before 2026-12-22 that was the only way, and nine of blits' areas held untriaged questions). The Triage tab shows while an area waits, an ask stands or the drain runs: an area a triage job holds heads it,
   marked `▸ triaging` with how long it has run (its row's `since`), and the ask list follows the queue as "Asks a
   person", by area. The fix queue's rows carry their `untriaged` count, the unread ones (those awaiting a ruling are their questions), as a stethoscope pill. The header counts the unread ones over the whole triage queue, ahead of open questions, while any wait
   (Mike, 2026-12-20; those awaiting a ruling count as questions there since 2026-12-21).
 - **Fix does not wait** for triage: an area triage reached first goes to its fixer with the rulings' directions, one it
-  has not is fixed as before. Nothing starts the drain on its own yet.
+  has not is fixed as before.
 
 ## Per-pass capacity
 
