@@ -34,6 +34,22 @@
 /* A count the shelf colors too wears its tile's color (`tileClassOf`'s `--tile`) as a bar over it. */
 .tiled { border-block-start-color: var(--tile); }
 
+/* One whose tile the shelf draws hollow (`stale`'s) wears the bar as an open rectangle, drawn where the border was. */
+.tiled.hollow {
+  position: relative;
+  border-block-start-color: transparent;
+}
+
+.tiled.hollow::before {
+  content: '';
+  position: absolute;
+  inset-block-start: -4px;
+  inset-inline: 0;
+  block-size: 4px;
+  box-sizing: border-box;
+  border: 1px solid var(--tile);
+}
+
 /* Defects waiting on a ruling, in the delve chart's color for one that needs a decision. */
 .held { --tile: var(--sk-held); }
 

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { QuantityText } from '@weasel-js/ui/components/QuantityText';
 import { Focusable, Tooltip, TooltipTrigger } from '@weasel-js/ui/components/Tooltip';
-import { tileClassOf } from './FixShelf';
+import { hollowTile, tileClassOf } from './FixShelf';
 import { heroCountsOf } from './fixStatus';
 import { estimate, percent, usd, usdDigits, WHOLE_PERCENT } from './format';
 import type { SaturationLedger } from './saturation.types';
@@ -13,8 +13,9 @@ export type Stat = readonly [label: string, value: ReactNode, tone?: string, tip
 /** The tones a figure can take beyond plain: an estimate (sky blue), or a light one. */
 export const STAT_TONE = { estimate: s.estimate!, light: s.light! } as const;
 
-/** The tone of a count the fix shelf colors too: its tile's color as a bar over it. */
-export const shelfToneOf = (status: Parameters<typeof tileClassOf>[0]): string => `${s.tiled} ${tileClassOf(status)}`;
+/** The tone of a count the fix shelf colors too: its tile's color as a bar over it, an open one where the shelf draws
+ *  the tile hollow (`hollowTile`). */
+export const shelfToneOf = (status: Parameters<typeof tileClassOf>[0]): string => `${s.tiled} ${tileClassOf(status)}${hollowTile(status) ? ` ${s.hollow}` : ''}`;
 
 const PER_KLOC_TIP = 'Dollars per defect per thousand lines: the price of a defect times the area\'s lines over 1,000.';
 

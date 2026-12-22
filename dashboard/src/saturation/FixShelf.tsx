@@ -31,6 +31,9 @@ const CLASS: Readonly<Record<ShelfStatus, string>> = {
 /** The class that sets a status's tile color as `--tile`, for anything else that wears it. */
 export const tileClassOf = (status: ShelfStatus): string => CLASS[status];
 
+/** Whether the shelf draws a status's tiles hollow, a faint fill inside an outline (`stale`'s). */
+export const hollowTile = (status: ShelfStatus): boolean => status === 'stale';
+
 const KEY: readonly ShelfStatus[] = ['waiting', 'analyzing', 'writing', 'written', 'checking', 'repairing', 'merging', 'fixed', 'not a defect', 'stale', 'filed', 'flagged', 'question', 'not fixed', 'declined', 'duplicate', 'moved', 'unread'];
 
 /** How many of the shelf's tiles (`planIdsOf`'s) stand at each status, in the key's order, leaving out a status no tile has. */
