@@ -10,9 +10,9 @@ Open work on skulkr. Each entry says when it closes.
   CPU, a load of 379 and 91 MB free, so the third lane may cost more here than it lands: put it back to 2 if landings are no
   faster. Mike's second trunk, `next`, that unlanded fixes build on, is worth it if more than about 1 branch in 10 needs a
   conflict repair (4 in the three days before). Closes when a day's numbers are compared and the lanes and `next` decided.
-- [ ] (P2) `src/scourWaker.test.ts`'s "ends a long sleep once a watched file changes" fails in whole-suite runs on teitou (twice,
-  2026-12-22: the watched write is not seen within 2 s), and passes on msb-uai, in the suite and alone, and on this machine. Nobody
-  knows yet whether it fails alone on teitou. If `fs.watch` is late there, a drain still wakes at its `pollMs`. Closes when the cause is
+- [ ] (P2) `src/scourWaker.test.ts`'s "ends a long sleep once a watched file changes" fails on teitou every time (twice in the whole
+  suite and 3 of 3 alone, 2026-12-22: the watched write is not seen within 2 s), and passes on msb-uai, in the suite and alone, and on this machine, so it is
+  that node, not load. If `fs.watch` reports nothing or late there, a drain still wakes at its `pollMs`. Closes when the cause is
   known and the test passes on teitou.
 - [ ] (P3) The Questions page's two lags (final review, 2026-12-21): after rulings made out of list order before the
   listing rebuilds, `nextAfter` (`dashboard/src/questions/questionsModel.ts`) resumes after the last ruled row in list
