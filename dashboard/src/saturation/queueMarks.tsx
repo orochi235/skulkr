@@ -68,7 +68,7 @@ export function StatusMarks({ spot, ledger, questions, untriaged }: { spot?: str
         </span>
       )}
       {unread > 0 && (
-        <span className={s.triagePill} title={`${plural(unread, 'defect')} the triage stage has still to rule on or read for a shared cause (skulkr scour triage ls)`} role="img" aria-label={`${plural(unread, 'defect')} untriaged`}>
+        <span className={s.triagePill} title={`${plural(unread, 'defect')} the triage stage has still to read for a shared cause (skulkr scour triage ls)`} role="img" aria-label={`${plural(unread, 'defect')} untriaged`}>
           <Icon name={icon(STAT_GLYPH.untriaged)} size={10} />{unread}
         </span>
       )}

@@ -438,7 +438,8 @@ weasel cutover.
     and repaired once, over all its commits, after its last batch (docs/scour.md "One verify a run"), each batch's
     `verify` that verdict, marked `once`.
   - `scour ls --json`'s `totals.buckets`, each defect not closed in one of untriaged, questions, open, ejected, fixing,
-    and unlanded, which the Scour page's header shows in that order (docs/scour.md "Ejecting", Mike, 2026-12-21).
+    and unlanded, which the Scour page's header shows in that order, and a fix queue row's `untriaged` its unread
+    defects alone, no longer those awaiting a ruling (docs/scour.md "Ejecting", Mike, 2026-12-21).
   Everything else stays at parity.
 - Never run a real round from here against a project without being asked: a run spends money and fast-forwards
   that project's `main`.

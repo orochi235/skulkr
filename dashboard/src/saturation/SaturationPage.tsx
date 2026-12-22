@@ -218,7 +218,7 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
   const heading = tenant !== null ? <TenantTitle names={names} current={tenant} error={tenants.status === 'ready' ? tenants.error : undefined} onChoose={choose} /> : <AppTitle />;
   const going = goingTextOf(ledgers);
   const spots = state.status === 'ready' ? state.fixQueue.filter((r) => r.spot).length : 0;
-  const untriaged = triageQueue.reduce((n, r) => n + r.awaiting + r.unread, 0);
+  const untriaged = triageQueue.reduce((n, r) => n + r.unread, 0);
   const ejectedCount = state.status === 'ready' ? state.ejected.length : 0;
   const totals = useMemo(() => headerTotalsOf(ledgers, listed?.totals ?? null, servedQuestions, { untriaged, ejected: ejectedCount }), [ledgers, listed?.totals, servedQuestions, untriaged, ejectedCount]);
   const handFixes = state.status === 'ready' && state.handFixes?.batches.length ? state.handFixes : null;

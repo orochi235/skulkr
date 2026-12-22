@@ -458,7 +458,7 @@ export const saturateCommand = async (cfgIn, runner, root, argv, say = (line) =>
       const unread = new Set([...triageWorks.values()].flatMap((w) => w.unread.map((d) => `${w.ledger.area} ${d.id}`)));
       const questions = questionsIn(list, askListIn(cfg));
       const buckets = defectBucketsOf(list, { unread, ejected: new Set(ejected.map((e) => `${e.area} ${e.id}`)), asked: new Set(questions.map((q) => `${q.area} ${q.id}`)) });
-      const untriaged = new Map(triageQueue.map((r) => [r.area, r.awaiting + r.unread]));
+      const untriaged = new Map(triageQueue.map((r) => [r.area, r.unread]));
       const fixQueue = fixQueueIn(cfg, list, runs, rulings).map((r) => ({ ...r, untriaged: r.running ? 0 : untriaged.get(r.area) ?? 0 }));
       const handFixes = withBatchSizes(handFixesIn(cfg, root), fixQueue);
       const ids = [...new Set([...Object.keys(areaLines), ...list.map((l) => l.id)])];

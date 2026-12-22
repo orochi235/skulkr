@@ -469,7 +469,8 @@ export interface ScourSubarea {
 export interface FixQueueRow {
   readonly area: string;
   readonly running: boolean;
-  /** Its defects the triage stage has still to rule on or read (`scour triage ls`); none from an older service. */
+  /** Its open defects the triage stage has still to read for a shared cause (`scour triage ls`'s unread; those awaiting a
+   *  ruling count as its questions); none from an older service. */
   readonly untriaged?: number;
   /** A spot fix (docs/scour.md "Spot fixes"): live, its `fixing` captioned `spot-fixing`, or queued, the one the drain
    *  will spot-fix; none from an older service. */
