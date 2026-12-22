@@ -1,0 +1,168 @@
+/** The agents table as the Agents tab edits it: the machine's or one repository's own rows, read from and set at the dev
+ *  server (`skulkr agents --json`), with the edits not yet answered laid over what it last said. */
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { SNAPSHOT, agentsUrlFor, tenantAgentsUrlFor, type SettingsUrl } from '@dash/dataSource';
+import { AGENT_DEFAULTS, AGENT_STAGES } from './agentRows';
+
+/** What runs a stage: a harness, and a model and effort, null for the harness's own default. */
+export interface AgentChoice { readonly harness: string; readonly model: string | null; readonly effort: string | null }
+/** A stage's row, delve's as its sources. */
+export type AgentCells = AgentChoice | { readonly sources: readonly AgentChoice[] };
+/** A row as listed: `stored` where the scope's own file sets it, and in a repository's scope the machine's row beside it. */
+export type ListedRow = AgentCells & { readonly stage: string; readonly stored: boolean; readonly machine?: AgentCells };
+
+interface Listing { readonly rows: readonly ListedRow[]; readonly tenants?: readonly { readonly name: string; readonly stages: readonly string[] }[] }
+
+/** Whose table: a repository's by name, or null for the machine's, which every repository runs. */
+export type Scope = string | null;
+
+/** What an edit sets: a stage's harness, model, or effort (a delve source's by its harness), or delve's sources. */
+export type AgentEdit = { readonly stage: string } & Readonly<Partial<Record<'harness' | 'model' | 'effort' | 'sources', string>>>;
+
+interface Pending { readonly id: number; readonly scope: Scope; readonly edit: AgentEdit | { readonly unset: string }; readonly timer?: ReturnType<typeof setTimeout> }
+
+/** How long a typed model waits for the next keystroke before it is sent. */
+export const TYPED_MS = 800;
+
+export const sourcesOf = (row: AgentCells): readonly AgentChoice[] => ('sources' in row ? row.sources : [row]);
+
+const urlFor = (scope: Scope): SettingsUrl | null => (scope === null ? agentsUrlFor(import.meta.env.BASE_URL) : tenantAgentsUrlFor(import.meta.env.BASE_URL, scope));
+const keyOf = (scope: Scope) => scope ?? '';
+
+/** The built-in table, for a page with no server to ask. */
+const BUILT_IN: Listing = {
+  rows: [{ stage: 'delve', stored: false, ...AGENT_DEFAULTS.delve }, ...AGENT_STAGES.map(([stage]) => ({ stage, stored: false, ...AGENT_DEFAULTS[stage] }))],
+};
+
+let last: Promise<unknown> = Promise.resolve();
+/** One request at a time, in the order asked: each change reads its file, sets a row, and writes it whole, and a read
+ *  asked for before a change must not answer after it. */
+const inTurn = <T,>(ask: () => Promise<T>): Promise<T> => {
+  const turn = last.then(ask, ask);
+  last = turn.catch(() => {});
+  return turn;
+};
+
+const ask = (url: string, method: 'GET' | 'POST'): Promise<Listing> => inTurn(async () => {
+  const res = await fetch(url, { method, cache: 'no-store' });
+  if (!res.ok) throw new Error((await res.text()) || `${res.status}`);
+  if (res.headers.get('content-type')?.includes('text/html')) throw new Error('this server does not serve the agents table');
+  return (await res.json()) as Listing;
+});
+
+/** Clears every row of the machine's table, back to built in: what the prefs dialog's Reset all does to it. */
+export const resetMachineAgents = async (): Promise<void> => {
+  const url = urlFor(null);
+  if (url) await ask(url({ unset: ['delve', ...AGENT_STAGES.map(([stage]) => stage)].join(',') }), 'POST');
+};
+
+/** `row` as `edit` leaves it, as far as the page can tell before the server answers: a source it has no row for, or a
+ *  changed harness's model, stays as it was until then. */
+const edited = (row: ListedRow, { edit }: Pending): ListedRow => {
+  if ('unset' in edit) return edit.unset === row.stage && row.machine ? { ...row.machine, stage: row.stage, stored: false, machine: row.machine } : row;
+  if (edit.stage !== row.stage) return row;
+  const set = <T extends AgentChoice>(r: T): T => ({ ...r, ...(edit.model !== undefined ? { model: edit.model || null } : {}), ...(edit.effort !== undefined ? { effort: edit.effort || null } : {}) });
+  if (!('sources' in row)) return { ...set(row), ...(edit.harness ? { harness: edit.harness } : {}), stored: true };
+  if (edit.sources) {
+    const next = edit.sources.split(',').flatMap((h) => row.sources.find((s) => s.harness === h) ?? []);
+    return { ...row, stored: true, sources: next.length === edit.sources.split(',').length ? next : row.sources };
+  }
+  return { ...row, stored: true, sources: row.sources.map((s) => (s.harness === edit.harness ? set(s) : s)) };
+};
+
+/** Whether two typed edits are of one field. */
+const sameField = (a: Pending, scope: Scope, edit: AgentEdit) => !!a.timer && a.scope === scope && 'stage' in a.edit && a.edit.stage === edit.stage && a.edit.harness === edit.harness;
+
+/**
+ * `scope`'s rows (null until first read), and how to change them. A change of `resets` drops the machine's unsent edits
+ * and reads the table again. An edit goes to the scope it was made in, whatever `scope` is by the time it is sent.
+ */
+export function useAgentsTable(scope: Scope, resets = 0) {
+  const [listings, setListings] = useState<Readonly<Record<string, Listing>>>({});
+  const [pending, setPending] = useState<readonly Pending[]>([]);
+  // The same list, for a handler to read as it is now rather than as last drawn.
+  const now = useRef<readonly Pending[]>([]);
+  const ids = useRef(0);
+  const [error, setError] = useState<string | null>(null);
+  const change = useCallback((next: (was: readonly Pending[]) => readonly Pending[]) => {
+    now.current = next(now.current);
+    setPending(now.current);
+  }, []);
+  /** Forgets the edits still waiting on typing that `which` picks. */
+  const drop = useCallback((which: (p: Pending) => boolean) => change((was) => was.filter((p) => {
+    if (!p.timer || !which(p)) return true;
+    clearTimeout(p.timer);
+    return false;
+  })), [change]);
+
+  const read = useCallback(async (of: Scope) => {
+    const url = urlFor(of);
+    if (!url) return;
+    try {
+      const listing = await ask(url(), 'GET');
+      setListings((was) => ({ ...was, [keyOf(of)]: listing }));
+    } catch (e) {
+      setError(`${of ?? 'all repos'}: ${(e as Error).message}`);
+    }
+  }, []);
+
+  useEffect(() => { void read(scope); }, [read, scope]);
+  const seen = useRef(resets);
+  useEffect(() => {
+    if (seen.current === resets) return;
+    seen.current = resets;
+    drop((p) => p.scope === null);
+    void read(null);
+    if (scope !== null) void read(scope);
+  }, [resets, read, drop, scope]);
+
+  const send = useCallback(async (p: Pending) => {
+    try {
+      const listing = await ask(urlFor(p.scope)!(p.edit as Record<string, string>), 'POST');
+      setListings((was) => ({ ...was, [keyOf(p.scope)]: listing }));
+      setError(null);
+    } catch (e) {
+      setError(`${p.scope ?? 'all repos'}: ${(e as Error).message}`);
+      void read(p.scope);
+    }
+    change((was) => was.filter((x) => x.id !== p.id));
+  }, [change, read]);
+
+  /** Sets a stage's fields. A `typed` one waits for typing to stop. */
+  const edit = useCallback((what: AgentEdit, typed = false) => {
+    if (!urlFor(scope)) return;
+    const id = ++ids.current;
+    if (typed) {
+      drop((p) => sameField(p, scope, what));
+      const timer = setTimeout(() => {
+        const sent = { id, scope, edit: what };
+        change((was) => was.map((p) => (p.id === id ? sent : p)));
+        void send(sent);
+      }, TYPED_MS);
+      return change((was) => [...was, { id, scope, edit: what, timer }]);
+    }
+    // A new harness brings its own model, so one half typed for the old harness goes.
+    if (what.stage !== 'delve' ? what.harness : what.sources) drop((p) => p.scope === scope && 'stage' in p.edit && p.edit.stage === what.stage);
+    const sent = { id, scope, edit: what };
+    change((was) => [...was, sent]);
+    void send(sent);
+  }, [scope, change, drop, send]);
+
+  /** Clears a stage's row, back to what lies behind it. */
+  const unset = useCallback((stage: string) => {
+    if (!urlFor(scope)) return;
+    drop((p) => p.scope === scope && 'stage' in p.edit && p.edit.stage === stage);
+    const sent = { id: ++ids.current, scope, edit: { unset: stage } };
+    change((was) => [...was, sent]);
+    void send(sent);
+  }, [scope, change, drop, send]);
+
+  const listing = SNAPSHOT ? BUILT_IN : listings[keyOf(scope)];
+  const mine = pending.filter((p) => p.scope === scope);
+  return {
+    rows: listing ? listing.rows.map((r) => mine.reduce(edited, r)) : null,
+    tenants: listings['']?.tenants ?? [],
+    readOnly: SNAPSHOT,
+    error, edit, unset,
+  };
+}

@@ -6,14 +6,14 @@ import { usePickHistory } from '@dash/pickHistory';
 import { Shell } from '@dash/Shell';
 import { AppTitle } from '@dash/AppTitle';
 import { AreaFilesUrl } from '@dash/areaFiles/areaFilesContext';
-import { SNAPSHOT, agentsUrlFor, areaFilesUrlsFor, bumpUrlFor, gatesUrlFor, lanesUrlFor, runUrlFor, ledgerUrlFor, whyUrlFor, tierUrlFor, mapUrl, saturationUrl, scourEventsUrlFor, tenantsUrl } from '@dash/dataSource';
+import { SNAPSHOT, areaFilesUrlsFor, bumpUrlFor, gatesUrlFor, lanesUrlFor, runUrlFor, ledgerUrlFor, whyUrlFor, tierUrlFor, mapUrl, saturationUrl, scourEventsUrlFor, tenantsUrl } from '@dash/dataSource';
 import { hashFor } from '@dash/hash';
 import { useScourPush } from './useScourPush';
 import { useSkulkrMap } from '@dash/audits/useSkulkrMap';
 import { PageSwitch } from '@dash/pageView';
 import { TenantTitle } from '@dash/tenants/TenantTitle';
 import { useTenantChoice, useTenants } from '@dash/tenants/useTenants';
-import { bindAgents, bindGates, bindLanes } from '@dash/audits/laneStorage';
+import { bindGates, bindLanes } from '@dash/audits/laneStorage';
 import { titleFor } from '@dash/title';
 import { readSize, useViewerPref } from '@dash/audits/viewerPref';
 import { BumpButtons, type BumpArea, type TierArea } from './BumpButtons';
@@ -81,8 +81,7 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
   // A job started or ended, or a queue changed: the server built the listing again, so ask for it now.
   const askAgain = useCallback(() => setAsked((n) => n + 1), []);
   useScourPush(tenant === null ? null : scourEventsUrlFor(base, tenant), askAgain);
-  // The Prefs dialog's agents table is the machine's; its lanes and stop gates are the tenant shown's.
-  useEffect(() => { void bindAgents(agentsUrlFor(base)); }, [base]);
+  // The Prefs dialog's lanes and stop gates are the tenant shown's.
   useEffect(() => {
     void bindLanes(tenant === null ? null : lanesUrlFor(base, tenant));
     void bindGates(tenant === null ? null : gatesUrlFor(base, tenant));

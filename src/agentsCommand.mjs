@@ -93,6 +93,8 @@ const say = (out, list) => {
  * `skulkr agents …` with `args` after the command, and `cfg` the config its harness settings are read from (codex's
  * prices). With `tenant`, `cfg` is that repository's and its own rows are what is listed and set; without, the
  * machine's table is, whatever repository `cfg` is of. `tenants` are the registered ones, for the machine's listing.
+ * @param {any} cfgIn @param {string[]} args @param {(line: string) => void} [out]
+ * @param {{ tenant?: string | null, tenants?: { name: string, cfg: any }[] }} [where]
  */
 export const agentsCommand = (cfgIn, args, out = (l) => console.log(l), { tenant = null, tenants = [] } = {}) => {
   const scope = scopeOf(cfgIn, tenant);

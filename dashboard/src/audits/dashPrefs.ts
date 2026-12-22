@@ -4,7 +4,6 @@ import { usePref, usePrefsStore } from '@weasel-js/prefs/react';
 import { PREFS_PREFIX, createTenantStorage } from './laneStorage';
 import { ALL_METRICS, HEAT_METRIC_SPECS, HEAT_METRICS, SATURATION_METRICS, SCOUR_COLOR_METRICS, type HeatMetric } from './heatMetrics';
 import { SCHEME_RAMPS } from './heatSchemes';
-import { AGENT_DEFAULTS, AGENT_STAGES, EFFORTS, HARNESSES, SOURCE_CHOICES, type AgentRow } from './agentRows';
 
 /** What the Scour page's map raises its areas by: one of its metrics, or nothing. */
 export type HeightMetric = 'flat' | (typeof SATURATION_METRICS)[number];
@@ -55,40 +54,6 @@ function gatePrefs() {
   });
 }
 
-const HARNESS_LABELS: Readonly<Record<string, string>> = { claude: 'Claude', codex: 'Codex' };
-const harnessOptions = HARNESSES.map((h) => ({ value: h, label: HARNESS_LABELS[h]! }));
-const effortOptions = EFFORTS.map((e) => ({ value: e, label: e === '' ? 'Default' : e }));
-const MACHINE = "this machine's, for every tenant, not this browser's (`skulkr agents`)";
-
-/** A stage's row of the Agents tab: its fields on one line, its name leading. */
-const ROW = { as: 'bar', lead: 'label' } as const;
-
-/** One stage's harness, model, and effort, on one line. */
-const stagePrefs = (label: string, what: string, row: AgentRow) => pref.group(label, {
-  harness: pref.enum('Harness', row.harness, harnessOptions, { description: `${what} Which harness runs it; ${MACHINE}.` }),
-  model: pref.string('Model', row.model ?? '', { description: `The model it runs, as its harness names it; empty for the harness's own default. ${MACHINE}.`, placeholder: 'default' }),
-  effort: pref.enum('Effort', row.effort ?? '', effortOptions, { description: `How hard the model thinks; Default for the model's own. ${MACHINE}.` }),
-}, { ...ROW, description: what });
-
-/** The Agents tab: the agents table (`src/agentTable.mjs`), which harness runs each stage of the pipeline on which model
- *  and effort, in pipeline order, delve's as its sources. The machine's, for every tenant. */
-function agentPrefs() {
-  const delve = AGENT_DEFAULTS.delve.sources[0]!;
-  const sourcesHold = (h: string) => ({ path: 'agents.delve.sources', in: SOURCE_CHOICES.filter((c) => c.split(',').includes(h)) });
-  return pref.group('Agents', {
-    delve: pref.group('Delve', {
-      sources: pref.enum('Sources', SOURCE_CHOICES.find((c) => c === delve.harness) ?? 'codex', SOURCE_CHOICES.map((c) => ({ value: c, label: c.split(',').map((h) => HARNESS_LABELS[h]).join(', then ') })), {
-        description: `Who reviews each pass of a delve, one review a source; an area cut with \`--sources\` keeps its own. ${MACHINE}.`,
-      }),
-      claudeModel: pref.string('Model', AGENT_DEFAULTS.review.model ?? '', { description: `The model Claude reviews a delve with. ${MACHINE}.`, placeholder: 'Claude default', showIf: sourcesHold('claude') }),
-      claudeEffort: pref.enum('Effort', AGENT_DEFAULTS.review.effort ?? '', effortOptions, { description: `How hard Claude thinks reviewing a delve. ${MACHINE}.`, showIf: sourcesHold('claude') }),
-      codexModel: pref.string('Model', delve.model ?? '', { description: `The model Codex reviews a delve with, which the config's \`codex.prices\` must price. ${MACHINE}.`, placeholder: 'Codex default', showIf: sourcesHold('codex') }),
-      codexEffort: pref.enum('Effort', delve.effort ?? '', effortOptions, { description: `How hard Codex thinks reviewing a delve. ${MACHINE}.`, showIf: sourcesHold('codex') }),
-    }, ROW),
-    ...Object.fromEntries(AGENT_STAGES.map(([stage, label, what]) => [stage, stagePrefs(label, what, AGENT_DEFAULTS[stage])])) as Record<(typeof AGENT_STAGES)[number][0], ReturnType<typeof stagePrefs>>,
-  });
-}
-
 /** Metrics as an enum's options, each labeled with its name, its first letter raised. */
 const metricOptions = <M extends HeatMetric>(metrics: readonly M[]) =>
   metrics.map((m) => ({ value: m, label: HEAT_METRIC_SPECS[m].name[0]!.toUpperCase() + HEAT_METRIC_SPECS[m].name.slice(1) }));
@@ -111,7 +76,10 @@ export const DASH_PREFS = pref.group('Dashboard', {
     }),
   }),
   gates: gatePrefs(),
-  agents: agentPrefs(),
+  // Drawn by `AgentsTab`, which reads and sets the agents table at the server itself: nothing of it is kept here.
+  agents: pref.group('Agents', {
+    table: { kind: 'agents', name: 'Agents', description: 'Which harness runs each stage, on which model and effort.', default: null, block: true },
+  }),
   map: pref.group('Map colors', {
     invert: pref.boolean('Invert the ramp', false, {
       description: "Run the maps' heat ramp the other way, its legend with it, on both pages; the checkbox under a map switches it too.",
@@ -202,7 +170,7 @@ const MOVES: readonly Readonly<Record<string, string | null>>[] = [
 ];
 
 /** The store's migrations: each renames the paths its moves name, or drops those moved to null. */
-export const DASH_MIGRATIONS: readonly PrefsMigration[] = MOVES.map((moves) => (records, auto) => {
+export const DASH_MIGRATIONS: readonly PrefsMigration[] = [...MOVES.map((moves): PrefsMigration => (records, auto) => {
   for (const [from, to] of Object.entries(moves)) {
     if (records.has(from)) {
       if (to) records.set(to, records.get(from));
@@ -210,7 +178,11 @@ export const DASH_MIGRATIONS: readonly PrefsMigration[] = MOVES.map((moves) => (
     }
     if (auto?.delete(from) && to) auto.add(to);
   }
-});
+}),
+// 2026-12-22: the Agents tab's fields left this browser's records, the tab reading the table from the server itself.
+(records) => {
+  for (const path of [...records.keys()]) if (path.startsWith('agents.')) records.delete(path);
+}];
 
 export type DashPrefs = typeof DASH_PREFS;
 

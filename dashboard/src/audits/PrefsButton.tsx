@@ -1,9 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { usePrefsState } from '@weasel-js/prefs/react';
 import { Button } from '@weasel-js/ui/components/Button';
 import { Icon } from '@weasel-js/ui/components/Icon';
 import { icon } from '@dash/icons.gen';
 import { PrefsDialog } from '@weasel-js/ui/components/Prefs';
+import { AgentsTab } from './AgentsTab';
+import { resetMachineAgents } from './useAgentsTable';
 import { useDashPref, useDashPrefs } from './dashPrefs';
 
 /** Whether `e` is the prefs shortcut: Cmd+comma, or Ctrl+comma off a Mac. */
@@ -14,6 +16,13 @@ export const isPrefsShortcut = (e: Pick<KeyboardEvent, 'key' | 'metaKey' | 'ctrl
 export function PrefsButton() {
   const [open, setOpen] = useState(false);
   const { form, reset } = usePrefsState(useDashPrefs());
+  const [resets, setResets] = useState(0);
+  const renderers = useMemo(() => ({ agents: () => <AgentsTab resets={resets} /> }), [resets]);
+  const resetAll = () => {
+    reset();
+    resetMachineAgents().catch((e: Error) => console.error(`the agents table did not reset: ${e.message}`));
+    setResets((n) => n + 1);
+  };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!isPrefsShortcut(e)) return;
@@ -29,8 +38,8 @@ export function PrefsButton() {
         <Icon name={icon('ui:settings')} size={16} />
       </Button>
       <PrefsDialog
-        {...form} open={open} onOpenChange={setOpen} title="Dashboard prefs" layout="rail"
-        footer={<Button size="sm" onClick={() => reset()}>Reset all</Button>}
+        {...form} renderers={renderers} open={open} onOpenChange={setOpen} title="Dashboard prefs" layout="rail"
+        footer={<Button size="sm" onClick={resetAll}>Reset all</Button>}
       />
     </>
   );
