@@ -161,11 +161,14 @@ const tally = (rulings) => {
  * holds nothing to triage. A reply it cannot record whole records nothing and throws. `run` is `runStage` but in tests.
  */
 export const triageArea = async (cfg, root, area, say, { run = runStage, onStop = onStopSignal } = {}) => {
-  if (!triageWorkOf(cfg, root, area)) {
+  const handed = triageWorkOf(cfg, root, area);
+  if (!handed) {
     say(`${area}: nothing to triage`);
     return null;
   }
-  return withLedgerHeld(cfg, area, { about: { does: 'triage' } }, async (ledger) => {
+  // What it was handed, for the page's readout while it runs.
+  const triage = { awaiting: handed.awaiting.length, unread: handed.unread.length };
+  return withLedgerHeld(cfg, area, { about: { does: 'triage', triage } }, async (ledger) => {
     // Read again under the lease, so the prompt and the rulings go by the same ledger.
     const work = triageWorkOf(cfg, root, area);
     if (!work) {

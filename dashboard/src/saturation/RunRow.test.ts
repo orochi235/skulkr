@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cardedIn, clockPrefFor, clockWordsOf, fixPhaseOf, liveInOrder, pillOf, ridersOf, fixStatsOf, withSpotShelf, jobLinesOf, stepSinceOf, stepWordsOf, tallyText, timedLines } from './RunRow';
+import { cardedIn, clockPrefFor, clockWordsOf, fixPhaseOf, liveInOrder, liveStatsOf, pillOf, ridersOf, fixStatsOf, withSpotShelf, jobLinesOf, stepSinceOf, stepWordsOf, tallyText, timedLines } from './RunRow';
 import type { ListedLedger, SaturationLedger, ScourJob, ScourLive } from './saturation.types';
 import { passKeyParts } from './PassPill';
 
@@ -178,5 +178,13 @@ describe('ridersOf', () => {
     const landing = { area: 'editing.actions', run: 78, pid: 1, stage: 'gate' as const, line: '', since: '', batch: null,
       lanes: [{ area: 'editing.actions', branch: 'scour78-editing.actions-b3', commits: 1 }, { area: 'core.canvas.part1_1', branch: 'scour75-core.canvas.part1_1-b3', commits: null }] };
     expect(ridersOf([landing]).get('editing.actions')).toEqual([{ area: 'core.canvas.part1_1', run: 75, commits: null }]);
+  });
+});
+
+describe('liveStatsOf', () => {
+  it("gives a triage job its own figures, none of a delve's", () => {
+    const l = (triage?: object) => ({ running: { does: 'triage', jobs: [], log: [], triage } }) as unknown as SaturationLedger;
+    expect(liveStatsOf(l({ awaiting: 4, unread: 9 })).map(([word, value]) => [word, value])).toEqual([['to rule', '4'], ['to read', '9']]);
+    expect(liveStatsOf(l()).map(([, value]) => value)).toEqual(['–', '–']);
   });
 });

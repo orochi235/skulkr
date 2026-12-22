@@ -254,6 +254,8 @@ export const liveScourOf = (cfg, id, n = 8) => {
     // Holding now, its current pass or batch done: `waitWhilePaused` said so last in its log.
     held: paused && logged && / paused; waiting for /.test(lastLines(log, 1)[0] ?? ''),
     batches: lease.batches ?? null,
+    // A triage job's work: how many defects await a ruling, and how many it reads for a shared cause.
+    ...(lease.triage ? { triage: lease.triage } : {}),
     // A fix run's lease names its run directory, `fix-<N>`; its branches are `<prefix><N>-…` (`scour59`).
     run: runOfLease(cfg, lease, record),
     // Where the area's record and jobs live: an old group's member keeps its own run directory.

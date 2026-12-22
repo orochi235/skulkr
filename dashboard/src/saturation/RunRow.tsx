@@ -88,7 +88,7 @@ function LiveClock({ run: r, pill, stamp, span, onSpan }: { run: ScourLive; pill
 
 /** A live delve's figures in one row: the pass under way (its cap in a tooltip), found, the estimate of those left,
  *  what a next pass looks like, and the median pass time, every figure but found set light. A fix run's are its own (`fixStatsOf`), its commit
- *  count ahead of its batch. Its clock is in its header (`LiveClock`). */
+ *  count ahead of its batch, and a triage job's its own (`triageStatsOf`). Its clock is in its header (`LiveClock`). */
 export const liveStatsOf = (l: SaturationLedger, from = 1): Stat[] => {
   const r = l.running!;
   if (r.does === 'fix') {
@@ -96,6 +96,7 @@ export const liveStatsOf = (l: SaturationLedger, from = 1): Stat[] => {
     const commit = rest[0]?.[0] === 'commit' ? rest.splice(0, 1) : [];
     return [...commit, batch!, ...rest];
   }
+  if (r.does === 'triage') return triageStatsOf(l);
   // Every figure light but found, which the readout leans on.
   const lit = ([label, value, tone, tip]: Stat): Stat => [label, value, [tone, STAT_TONE.light].filter(Boolean).join(' '), tip];
   return [
@@ -107,6 +108,15 @@ export const liveStatsOf = (l: SaturationLedger, from = 1): Stat[] => {
     lit(nextDefectStatOf(l, STAT_TONE.estimate)),
     lit(passTimeStatOf(l, r.since)),
     lit(mostCommonStatOf(l, from)),
+  ];
+};
+
+/** A live triage job's figures: the defects it was handed to rule on, and those it only reads for a shared cause. */
+const triageStatsOf = (l: SaturationLedger): Stat[] => {
+  const work = l.running?.triage;
+  return [
+    ['to rule', work ? String(work.awaiting) : '–', undefined, 'Defects awaiting a ruling when this job started: a fixer\'s question, or one set aside as design-sized. It rules on each, or asks a person.'],
+    ['to read', work ? String(work.unread) : '–', STAT_TONE.light, 'Queued defects this job reads for a cause they share.'],
   ];
 };
 

@@ -1,5 +1,6 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { liveScourOf } from './delveLive.mjs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { holderOf } from './delveLive.mjs';
 import { writeLedger } from './ledger.mjs';
@@ -99,6 +100,14 @@ describe('triageArea', () => {
     expect(prompts[0]).toContain('Rule first; asking is the exception. Read `CLAUDE.md` whole');
     expect(prompts[0]).toContain('`docs/TODO.md`, already holds an entry');
     expect(prompts[0]).not.toMatch(/\{\{\w+\}\}/);
+  });
+
+  it("says what it was handed on its live record, for the page's own triage figures", async () => {
+    const { cfg, root, run } = setUp();
+    let live: ReturnType<typeof liveScourOf> = null;
+    const answer = run({ rulings: [], ask: [], read: ['D1', 'D2', 'D3'] });
+    await triageArea(cfg, root, 'src', () => {}, { run: (...args: Parameters<typeof answer>) => { live = liveScourOf(cfg, 'src'); return answer(...args); } });
+    expect(live).toMatchObject({ does: 'triage', triage: { awaiting: 0, unread: 3 } });
   });
 
   it('files against an entry the to-do file holds at the triaged commit, and refuses one it does not', async () => {
