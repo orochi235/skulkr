@@ -736,7 +736,8 @@ registry"). `docs/scour.md` holds the fix stage's design and detail.
     skulkr scour symptoms                      # queued defects not yet read for a cause above the one recorded
     skulkr scour symptoms <area> D7 --read     # read, and not a symptom
     skulkr scour triage ls                     # areas the triage stage would rule and read (docs/scour.md "Triage")
-    skulkr scour triage run <area>…            # triage them unattended, one model job per area
+    skulkr scour triage run <area>…            # triage them unattended, one model job per area (an area awaiting
+                                               # a ruling triages without this, as a fix run or delve ends)
     skulkr scour land --all                    # commit every ledger to main
 
 `skulkr scour --help` prints the whole command line. A queue's commands also read verb first (`scour run delve a`), and
