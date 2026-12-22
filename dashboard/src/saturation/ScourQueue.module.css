@@ -353,7 +353,7 @@
   padding: 0 4px;
   border-radius: 3px;
   background: none;
-  color: var(--wzl-fg-muted);
+  color: var(--sk-triage-text);
   border: 1px solid currentColor;
   font-size: 10px;
   font-weight: 700;

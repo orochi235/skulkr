@@ -19,6 +19,9 @@ body { background: var(--wzl-surface); }
 /* A fix being verified, cyan beside fixed's green (the theme has no cyan token). */
 .app-theme { --sk-verifying: #19b8cc; }
 
+/* The triage stage, its pill, glow and untriaged counts: violet, deeper as text on light for contrast (Mike, 2026-12-21). */
+.app-theme { --sk-triage: #a78bfa; --sk-triage-text: light-dark(#7c3aed, #a78bfa); }
+
 /* A guided fix run, its fixer a Claude Code session: teal, also the topbar's open questions. */
 .app-theme { --sk-guided: #5eead4; }
 

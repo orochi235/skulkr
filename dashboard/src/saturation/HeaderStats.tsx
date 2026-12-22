@@ -8,7 +8,7 @@ import { SpotGlyph } from './SpotGlyph';
 
 /** A stat's tone: yellow for defects found, lime for fixed, a softer lime for fixed but not landed, teal (the guided
  *  pill's) for open questions, the accent (a fix shelf's fixing tile's) for being fixed now. */
-export type StatTone = 'found' | 'fixed' | 'unlanded' | 'asked' | 'fixing' | 'spot' | 'ejected';
+export type StatTone = 'found' | 'fixed' | 'unlanded' | 'asked' | 'fixing' | 'spot' | 'ejected' | 'untriaged';
 
 /** The class that colors a glyph or figure in `tone`, wherever the dashboard shows that count. */
 export const toneClassOf = (tone: StatTone): string => s[tone]!;
@@ -70,7 +70,7 @@ export function headerStatsOf({ scoured, untriaged = 0, questions, questionsHref
   scoured: number; untriaged?: number; questions: number; questionsHref?: string; open: number; ejected?: number; fixing?: number; unlanded: number; closed: number; spots: number; going: string | null;
 }): HeaderStat[] {
   const stats: (HeaderStat | false)[] = [
-    untriaged > 0 && { key: 'untriaged', glyph: STAT_GLYPH.untriaged, value: untriaged.toLocaleString(), label: plural(untriaged, 'defect untriaged', 'defects untriaged'),
+    untriaged > 0 && { key: 'untriaged', glyph: STAT_GLYPH.untriaged, value: untriaged.toLocaleString(), label: plural(untriaged, 'defect untriaged', 'defects untriaged'), tone: 'untriaged',
       why: 'Open defects the triage stage has still to read for a shared cause, over every area on the triage queue (skulkr scour triage ls)' },
     questions > 0 && { key: 'questions', glyph: STAT_GLYPH.questions, value: questions.toLocaleString(), label: plural(questions, 'open question', 'open questions'), tone: 'asked',
       why: "Defects waiting on a person's answer: a fix run's question, a design-sized defect set aside to ask, or one triage asked about, with no ruling yet. Click to answer them", ...(questionsHref ? { href: questionsHref } : {}) },

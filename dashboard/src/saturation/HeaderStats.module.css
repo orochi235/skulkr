@@ -22,6 +22,7 @@
 /* Being fixed now: a fix shelf's fixing tile's accent. */
 .fixing { color: var(--wzl-accent); }
 .spot { color: light-dark(#c026d3, #e879f9); }
+.untriaged { color: var(--sk-triage-text); }
 .ejected { color: light-dark(#dc2626, #f87171); }
 
 /* A stat that opens a page: its own colors kept, underlined on hover. */

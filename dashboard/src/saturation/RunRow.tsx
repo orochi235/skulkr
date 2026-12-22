@@ -326,7 +326,7 @@ function FixedEver({ ledgers }: { ledgers: readonly SaturationLedger[] }) {
   const n = counts.reduce((a, b) => a + b, 0);
   return (
     <>
-      <span className={s.fixedEver} title={`${n.toLocaleString('en-US')} ${n === 1 ? 'defect' : 'defects'} fixed here over its lifetime`}><Icon name={icon('ui:check')} size={11} aria-label="fixed in its lifetime" />{n.toLocaleString('en-US')}</span>
+      <span className={s.fixedEver} title={`${n.toLocaleString('en-US')} ${n === 1 ? 'defect' : 'defects'} fixed here over its lifetime`}><Icon name={icon('ui:check')} size={9} aria-label="fixed in its lifetime" />{n.toLocaleString('en-US')}</span>
       {' · '}
     </>
   );
