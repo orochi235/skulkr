@@ -24,15 +24,21 @@ const ledgeredAreasOf = (cfg) => {
   return readdirSync(dir).sort().filter((a) => ledgerOf(cfg, a)?.area === a);
 };
 
+/** What every area the queue can list holds for triage (`triageWorksIn`'s), each one not off: `triageQueueIn` takes
+ *  it as `works`, so a caller that wants the ids too reads them once. */
+export const triageQueueWorksIn = (cfg, root, opts = {}) => {
+  const tier = tierFor(cfg);
+  return triageWorksIn(cfg, root, ledgeredAreasOf(cfg).filter((a) => tier(a) !== 'off'), opts);
+};
+
 /**
  * The queue as `scour triage ls` and the Scour page show it: each area not off with something to triage, its
  * `awaiting` and `unread` counts and what `held` it now (null when nothing does), with `since` when a triage job does,
  * those above the cut first, marked `run`.
  */
-export const triageQueueIn = (cfg, root, opts = {}) => {
+export const triageQueueIn = (cfg, root, { works = undefined, ...opts } = {}) => {
   const tier = tierFor(cfg);
-  const areas = ledgeredAreasOf(cfg).filter((a) => tier(a) !== 'off');
-  const works = triageWorksIn(cfg, root, areas, opts);
+  works ??= triageQueueWorksIn(cfg, root, opts);
   const fixAt = new Map(fixQueueOf(cfg).map((id, i) => [id, i]));
   const rows = [...works.values()].map(({ ledger, awaiting, unread }) => {
     const held = holderOf(cfg, ledger.area);

@@ -50,7 +50,7 @@ export function useSaturation(url: string | null, everyMs: number = SATURATION_P
         // A service older than `asOf` is read as of now, on this page's clock.
         const stamp = (last = stampOf(typeof body.asOf === 'string' ? body.asOf : new Date().toISOString(), last));
         const t = body.totals as Partial<DefectTotals> | undefined;
-        const totals = typeof t?.closed === 'number' ? { closed: t.closed } : null;
+        const totals = typeof t?.closed === 'number' ? { closed: t.closed, ...(t.buckets && typeof t.buckets === 'object' ? { buckets: t.buckets } : {}) } : null;
         const planned = Array.isArray(body.planned) ? body.planned.length : 0;
         const fixQueue = Array.isArray(body.fixQueue) ? body.fixQueue as FixQueueRow[] : [];
         const bumps = bumpsIn(body.bumps);

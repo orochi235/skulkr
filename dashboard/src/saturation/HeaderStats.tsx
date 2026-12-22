@@ -35,38 +35,54 @@ export const STAT_GLYPH = { scoured: 'ui:cube', open: 'ui:warning', unlanded: 'u
 const plural = (n: number, one: string, many: string) => (n === 1 ? one : many);
 
 /** The header's counts over each area's own ledger: one set aside by a split, carry or fresh delve has its defects in
- *  its successor already, so counting it too would count them twice. `totals`, the service's, says how many are closed,
+ *  its successor already, so counting it too would count them twice. Each defect not closed sits in one bucket, the
+ *  service's (`totals.buckets`, `defectBucketsOf`); an older service's are read from the ledgers' tallies, with
+ *  `older`'s untriaged and ejected counts, which overlap the open ones there. `totals.closed` says how many are closed,
  *  each once; with none (an older service) "closed" is the ledgers' sum, which counts a carried defect in each area
  *  holding it. */
-export const headerTotalsOf = (ledgers: readonly Pick<ListedLedger, 'id' | 'area' | 'counts'>[], totals: DefectTotals | null = null, questions: number | null = null) => {
+export const headerTotalsOf = (ledgers: readonly Pick<ListedLedger, 'id' | 'area' | 'counts'>[], totals: DefectTotals | null = null, questions: number | null = null,
+  older: { untriaged: number; ejected: number } = { untriaged: 0, ejected: 0 }) => {
   const own = ledgers.filter((l) => l.id === l.area);
+  const sum = (f: (c: ListedLedger['counts']) => number) => own.reduce((n, l) => n + (f(l.counts) || 0), 0);
+  const closed = totals?.closed ?? sum((c) => c.closed);
+  if (totals?.buckets) return { scoured: own.length, ...totals.buckets, closed };
+  // A tally's `open` holds its questions too.
+  const asked = sum((c) => c.questions ?? 0);
   return {
     scoured: own.length,
-    open: own.reduce((n, l) => n + l.counts.open, 0),
-    unlanded: own.reduce((n, l) => n + l.counts.unlanded, 0),
-    closed: totals?.closed ?? own.reduce((n, l) => n + l.counts.closed, 0),
+    untriaged: older.untriaged,
     // The served questions list where there is one (`scour ls --json`'s `questions`), so the count agrees with the
     // Questions page; a listing from before it counts the tallies', and one from before those reads none.
-    questions: questions ?? own.reduce((n, l) => n + (l.counts.questions ?? 0), 0),
+    questions: questions ?? asked,
+    open: sum((c) => c.open) - asked,
+    ejected: older.ejected,
+    fixing: sum((c) => c.fixing ?? 0),
+    unlanded: sum((c) => c.unlanded),
+    closed,
   };
 };
 
-/** The header's stats, each shown only where it has something to say. */
-export function headerStatsOf({ scoured, open, unlanded, closed, questions, questionsHref, untriaged = 0, spots, ejected = 0, going }: {
-  scoured: number; open: number; unlanded: number; closed: number; questions: number; questionsHref?: string; untriaged?: number; spots: number; ejected?: number; going: string | null;
+/** The header's stats, each shown only where it has something to say: the defects in the order they move, untriaged,
+ *  waiting on a person, open, ejected, being fixed, fixed but not landed, and closed, each defect in one of them; then
+ *  the spot fixes open, the areas scoured, and the going rate. */
+export function headerStatsOf({ scoured, untriaged = 0, questions, questionsHref, open, ejected = 0, fixing = 0, unlanded, closed, spots, going }: {
+  scoured: number; untriaged?: number; questions: number; questionsHref?: string; open: number; ejected?: number; fixing?: number; unlanded: number; closed: number; spots: number; going: string | null;
 }): HeaderStat[] {
   const stats: (HeaderStat | false)[] = [
-    { key: 'open', glyph: STAT_GLYPH.open, value: open.toLocaleString(), label: plural(open, 'defect open', 'defects open'), tone: 'found' },
+    untriaged > 0 && { key: 'untriaged', glyph: STAT_GLYPH.untriaged, value: untriaged.toLocaleString(), label: plural(untriaged, 'defect untriaged', 'defects untriaged'),
+      why: 'Open defects the triage stage has still to read for a shared cause, over every area on the triage queue (skulkr scour triage ls)' },
     questions > 0 && { key: 'questions', glyph: STAT_GLYPH.questions, value: questions.toLocaleString(), label: plural(questions, 'open question', 'open questions'), tone: 'asked',
       why: "Defects waiting on a person's answer: a fix run's question, a design-sized defect set aside to ask, or one triage asked about, with no ruling yet. Click to answer them", ...(questionsHref ? { href: questionsHref } : {}) },
-    untriaged > 0 && { key: 'untriaged', glyph: STAT_GLYPH.untriaged, value: untriaged.toLocaleString(), label: plural(untriaged, 'defect untriaged', 'defects untriaged'),
-      why: 'Defects the triage stage has still to rule on or read for a shared cause, over every area on the triage queue (skulkr scour triage ls)' },
-    { key: 'closed', glyph: STAT_GLYPH.closed, value: closed.toLocaleString(), ...(unlanded > 0 ? { more: { n: unlanded, tone: 'unlanded' as const } } : {}),
-      label: unlanded > 0 ? `closed, and ${unlanded.toLocaleString()} fixed, not landed` : 'closed', tone: 'fixed',
-      why: `Closed by a landed fix, a ruling, or the registry${unlanded > 0 ? '; +N more are fixed on a fix branch that main does not hold yet' : ''}` },
-    spots > 0 && { key: 'spots', glyph: 'spot', value: spots.toLocaleString(), label: plural(spots, 'spot fix open', 'spot fixes open'), tone: 'spot' },
+    { key: 'open', glyph: STAT_GLYPH.open, value: open.toLocaleString(), label: plural(open, 'defect open', 'defects open'), tone: 'found',
+      why: 'Open defects waiting for a fix run, not counting those untriaged, waiting on a person, or ejected' },
     ejected > 0 && { key: 'ejected', glyph: 'eject', value: ejected.toLocaleString(), label: plural(ejected, 'fix ejected', 'fixes ejected'), tone: 'ejected',
       why: "Open defects whose fix a landing reverted because its gate's failures were laid at it; each goes back to be fixed alone" },
+    fixing > 0 && { key: 'fixing', glyph: STAT_GLYPH.fixing, value: fixing.toLocaleString(), label: plural(fixing, 'defect being fixed', 'defects being fixed'), tone: 'fixing',
+      why: 'Defects a fix run has out now' },
+    unlanded > 0 && { key: 'unlanded', glyph: STAT_GLYPH.unlanded, value: unlanded.toLocaleString(), label: 'fixed, not landed', tone: 'unlanded',
+      why: 'Fixed on a fix branch that main does not hold yet' },
+    { key: 'closed', glyph: STAT_GLYPH.closed, value: closed.toLocaleString(), label: 'closed', tone: 'fixed', why: 'Closed by a landed fix, a ruling, or the registry' },
+    spots > 0 && { key: 'spots', glyph: 'spot', value: spots.toLocaleString(), label: plural(spots, 'spot fix open', 'spot fixes open'), tone: 'spot' },
     { key: 'scoured', glyph: STAT_GLYPH.scoured, value: scoured.toLocaleString(), label: plural(scoured, 'area scoured', 'areas scoured'),
       why: 'Areas with a ledger of their own, not counting the earlier ledgers set aside when an area was delved again or split' },
     going !== null && { key: 'going', glyph: 'ui:curveGaussian', value: going, label: 'avg', why: 'The average a delve now pays to find a defect; the limit is a multiple of it.' },

@@ -50,3 +50,26 @@ export const withFixedEver = (ledgers) => {
   const of = fixedEverIn(ledgers);
   return ledgers.map((l) => (l.id === l.area ? { ...l, fixedEver: of.get(l.area) } : l));
 };
+
+/**
+ * The page header's buckets over the listing's own ledgers (a set-aside one's defects are its successor's already),
+ * each defect in exactly one: `untriaged`, open and on `unread` (`<area> <id>` keys, triage has still to read it for a
+ * shared cause); `questions`, waiting on a person; `open`, the rest open, waiting for a fix run; `ejected`, open after a
+ * landing ejected its fix (`ejected` keys), ahead of unread; `fixing`, a fix run's now; `unlanded`, fixed on a branch
+ * `main` does not hold yet. Closed ones are `defectTotalsOf`'s.
+ */
+export const defectBucketsOf = (ledgers, { unread = new Set(), ejected = new Set() } = {}) => {
+  const out = { untriaged: 0, questions: 0, open: 0, ejected: 0, fixing: 0, unlanded: 0 };
+  for (const l of ledgers) {
+    if (l.id !== l.area) continue;
+    for (const d of l.defects ?? []) {
+      const state = l.states?.[d.id]?.state;
+      const key = `${l.area} ${d.id}`;
+      if (state === 'question') out.questions += 1;
+      else if (state === 'fixing') out.fixing += 1;
+      else if (state === 'fixed' || state === 'landing') out.unlanded += 1;
+      else if (state === 'open') out[ejected.has(key) ? 'ejected' : unread.has(key) ? 'untriaged' : 'open'] += 1;
+    }
+  }
+  return out;
+};

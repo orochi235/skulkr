@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { defectTotalsOf, withFixedEver } from './scourTotals.mjs';
+import { defectBucketsOf, defectTotalsOf, withFixedEver } from './scourTotals.mjs';
 
 const ledger = (id: string, area: string, defects: [claim: string, state: string, reason?: string][]) => ({
   id, area,
@@ -40,5 +40,15 @@ describe('withFixedEver', () => {
     ]);
     // Its own ledger holds `leaks` open, whatever the one set aside says.
     expect(listed.map((l: { fixedEver?: number }) => l.fixedEver)).toEqual([2, undefined, 0]);
+  });
+});
+
+describe('defectBucketsOf', () => {
+  it('puts each defect not closed in one bucket, over areas\' own ledgers', () => {
+    const own = ledger('a', 'a', [['q', 'question'], ['o', 'open'], ['u', 'open'], ['e', 'open'], ['eu', 'open'], ['f', 'fixing'], ['m', 'fixed'], ['l', 'landing'], ['c', 'closed']]);
+    const aside = ledger('a.1', 'a', [['x', 'open'], ['y', 'question']]);
+    const unread = new Set(['a D3', 'a D5']);
+    const ejected = new Set(['a D4', 'a D5']);
+    expect(defectBucketsOf([own, aside], { unread, ejected })).toEqual({ untriaged: 1, questions: 1, open: 1, ejected: 2, fixing: 1, unlanded: 2 });
   });
 });

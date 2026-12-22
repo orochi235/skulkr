@@ -544,6 +544,14 @@ defects its ledgers have had fixed, the set-aside ones too and no other closing,
 copies a defect into its receiver while the donor keeps it. The page's header takes its closed count from the first, and
 a live run's card shows the second in its title bar.
 
+`totals.buckets` puts each defect of an area's own ledger that is not closed in exactly one bucket (`defectBucketsOf`):
+`untriaged` (open, and triage has still to read it for a shared cause), `questions` (waiting on a person), `open` (the
+rest open, waiting for a fix run), `ejected` (open after a landing ejected its fix, ahead of untriaged), `fixing`, and
+`unlanded` (fixed on a branch `main` does not hold yet). The header shows them in that order, the order a defect moves
+in, then closed, the spot fixes open, the areas scoured, and the going rate, so no defect counts in two of its figures
+(Mike, 2026-12-21: "each item should appear no more than once in those buckets"). Before, open held the questions,
+untriaged the questions triage awaited, and ejected a share of open.
+
 ### Pruning
 
 A fix run's directory (`<state>/scour/fix-<N>/`) is nearly all logs and patch files: weasel's 889 runs held 3.7 GB of
@@ -599,7 +607,7 @@ waiting on a delve that will not queue it.
 
 The Scour page draws each row's figures from its area's served tally of defect states (2026-12-10): Open (less those
 waiting on a question), Questions, and Closed, followed by a `+N` in a softer lime (Mike's pick) for those fixed on a
-verified branch whose run has not landed, as the header's closed count shows them (Mike, 2026-12-11). A live fix run over several areas is one row, as it is one card and one History
+verified branch whose run has not landed, as the header showed them beside its closed count (Mike, 2026-12-11; the header counts them apart since 2026-12-21). A live fix run over several areas is one row, as it is one card and one History
 row.
 
 Every area with defects open to fix lists too, queued or not, after the queued ones in the same order (Mike,
@@ -823,8 +831,8 @@ question-answering step and call it triage"; spec `docs/superpowers/specs/2026-1
   [--lanes N]` is the drain, as many jobs at once as `lanes`' `triage` (`saturate.triageLanes`, 1; `scour lanes --triage
   N`). The Triage tab shows while an area waits, an ask stands or the drain runs: an area a triage job holds heads it,
   marked `▸ triaging` with how long it has run (its row's `since`), and the ask list follows the queue as "Asks a
-  person", by area. The fix queue's rows carry their `untriaged` count as a loupe pill. The header counts them over the whole triage queue, beside open questions, while any wait (Mike,
-  2026-12-20).
+  person", by area. The fix queue's rows carry their `untriaged` count as a loupe pill. The header counts the unread ones over the whole triage queue, ahead of open questions, while any wait
+  (Mike, 2026-12-20; those awaiting a ruling count as questions there since 2026-12-21).
 - **Fix does not wait** for triage: an area triage reached first goes to its fixer with the rulings' directions, one it
   has not is fixed as before. Nothing starts the drain on its own yet.
 

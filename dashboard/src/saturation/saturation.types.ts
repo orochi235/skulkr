@@ -169,6 +169,18 @@ export interface HeroCounts {
  *  `src/scourTotals.mjs`): those that stand `closed`. */
 export interface DefectTotals {
   readonly closed: number;
+  /** The open and unlanded ones, each in one bucket (`defectBucketsOf`); none from an older service. */
+  readonly buckets?: DefectBuckets;
+}
+
+/** The header's buckets (`defectBucketsOf`, `src/scourTotals.mjs`): each defect not closed in exactly one. */
+export interface DefectBuckets {
+  readonly untriaged: number;
+  readonly questions: number;
+  readonly open: number;
+  readonly ejected: number;
+  readonly fixing: number;
+  readonly unlanded: number;
 }
 
 /** A ledger as the page's poll lists it (`listedLedgerOf`): its `counts` and its last fix run, and its defects, passes,

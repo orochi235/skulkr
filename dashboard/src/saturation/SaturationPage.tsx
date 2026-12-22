@@ -212,20 +212,22 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
   const unscoured = useMemo(() => (state.status !== 'ready' || !picked || ledger || !areaIds.includes(picked) ? null
     : unscouredInfoOf(picked, subareas, state.areaLines, state.areaTargets, queue, state.planned, map.status === 'ready' ? map.map.areas : [])), [state, picked, ledger, areaIds, subareas, queue, map]);
   const servedQuestions = state.status === 'ready' && state.questionsServed ? state.questions.length : null;
-  const totals = useMemo(() => headerTotalsOf(ledgers, listed?.totals ?? null, servedQuestions), [ledgers, listed?.totals, servedQuestions]);
+  
   const split = state.status === 'ready' ? splitRowOf(picked, state.history) : null;
 
   const heading = tenant !== null ? <TenantTitle names={names} current={tenant} error={tenants.status === 'ready' ? tenants.error : undefined} onChoose={choose} /> : <AppTitle />;
   const going = goingTextOf(ledgers);
   const spots = state.status === 'ready' ? state.fixQueue.filter((r) => r.spot).length : 0;
   const untriaged = triageQueue.reduce((n, r) => n + r.awaiting + r.unread, 0);
+  const ejectedCount = state.status === 'ready' ? state.ejected.length : 0;
+  const totals = useMemo(() => headerTotalsOf(ledgers, listed?.totals ?? null, servedQuestions, { untriaged, ejected: ejectedCount }), [ledgers, listed?.totals, servedQuestions, untriaged, ejectedCount]);
   const handFixes = state.status === 'ready' && state.handFixes?.batches.length ? state.handFixes : null;
   const spotFixing = handFixes?.batches.at(-1)?.phase === 'fixing';
   const spotLanding = spotLandingOf(handFixes);
   const landing = state.status === 'ready' && (state.landings.length > 0 || state.waiting.length > 0 || spotLanding !== null);
   const header = state.status === 'ready' ? (
     <span className={s.stamp}>
-      <HeaderStats stats={headerStatsOf({ ...totals, questionsHref: tenant !== null ? hashFor({ tenant, round: null, view: 'questions' }) : undefined, untriaged, spots, ejected: state.status === 'ready' ? state.ejected.length : 0, going: going || null })} tail={<SpendTally ledgers={ledgers} triage={state.status === 'ready' ? state.triageUsd : 0} />} />
+      <HeaderStats stats={headerStatsOf({ ...totals, questionsHref: tenant !== null ? hashFor({ tenant, round: null, view: 'questions' }) : undefined, spots, going: going || null })} tail={<SpendTally ledgers={ledgers} triage={state.status === 'ready' ? state.triageUsd : 0} />} />
       {tierArea && <PrioritySlider label="Run up to" value={cutoffOf(listedTiers)} textOf={cutoffText} onChange={(p) => { tierArea(CUTOFF_KEY, String(p) as TierLevel).catch(() => {}); }} />}
       <AccountBadge account={state.account} />
     </span>
