@@ -38,7 +38,8 @@ clickable mockups ("let's do a"), then approved the design and the build with "g
   live triage job now shows `to rule` and `to read` from its lease; one started before the change shows dashes. Nobody has
   seen it on a live job yet, and its card still draws the area's delve chart: ask whether that should go too.
 - keiei refuses to sync weasel (403, `repo:orochi235/weasel` not allowed there), so `onto do` fails when it picks keiei
-  while still exiting 0 through a pipe. Name another node, and read the log. Allowing it on keiei is Mike's call.
+  while still exiting 0 through a pipe. Name another node, and read the log. It stays refused: Mike,
+  2026-12-22, "no to weasel on keiei. it's a cheap old macbook with no cooling fan".
 - From 2026-12-21, still to look at once on the Scour page: the triage teal, the violet questions, the three run blues, and
   the lifetime-fixed pill. Playwright's shared Chrome hangs on the dashboard; a headless Chromium launched from
   weasel's `playwright` loads it. The colors' reference page is https://claude.ai/artifact/JTAsepPp7wSpjKBGuuN6Ny.
