@@ -16,27 +16,32 @@ though each is decided and in the code: leave them.
 q78 (weasel, apps.theme-editor.src.editor D9) and q79 (diagram.effect.runner D14) were added 2026-12-19 and wait on Mike;
 the other 17 weasel defects waiting that day are ruled `fix`. Once he answers, record each with `skulkr scour rule`.
 
-## Agents table (2026-12-21): spec written, being built
+## Per-repo agents (2026-12-22): approved, nothing built yet
 
-Mike, 2026-12-21: "also can we make a new prefs pane where you can choose which agent runs each stage of the pipeline?
-and then everything should draw from that one prefs table"; then "we'll want per-repo config eventually, but rarely,
-and overriding global in those cases". His answers (harness, model, and effort per stage; one table for all projects;
-config seeds it, then gone) and the design are in docs/superpowers/specs/2026-12-21-agents-table-design.md. A
-background agent was building it from that spec on `main`; check `git log` for its commits and the five tenant
-configs (weasel, blits, windease, perch, astv) for the removed `claude.models` and `claude.effort` lines before
-assuming it finished. Not pushed.
+Mike, 2026-12-22: "let's add that per-repo model settings option we talked about before. inherited settings should be
+distinguishable from per-repo settings in that modal somehow. should we workshop layouts?" He picked layout A from
+clickable mockups ("let's do a"), then approved the design and the build with "gogogo".
 
-- **Next:** review what the agent committed against the spec: every reader of the removed keys goes through the table,
-  `loadConfig` refuses the old keys, the Agents prefs tab saves machine-wide, the Runs tab lost its sources control, docs
-  and the CLAUDE.md parity line are in. Then the whole suite on the fleet (`onto test`) and the fleet typecheck
-  (`onto do --kind typecheck … -- sh -c 'npx tsc --noEmit && cd dashboard && node scripts/typecheck.mjs'`). If it left
-  work undone or stopped midway, finish it from the spec.
-- Same day, dashboard colors (all committed, not pushed): triage bright teal (`--sk-triage`), open questions violet
-  (`--sk-guided`), fix, spot, and guided runs cornflower, sky, and periwinkle (`--sk-fix`, `--sk-spot`, `--sk-guided-run`).
-  The reference page of every color's meaning is the artifact https://claude.ai/artifact/JTAsepPp7wSpjKBGuuN6Ny (its
-  source was a scratch file; update it with edit_version when a color changes). Nobody has seen the dashboard since:
-  Playwright hung loading it, so look at the Scour page once (the lifetime-fixed pill in a live run's title bar, the
-  triage colors, the three blues).
+- Spec: docs/superpowers/specs/2026-12-22-agents-per-repo-design.md. Plan:
+  docs/superpowers/plans/2026-12-22-agents-per-repo.md, five tasks. The mockup is beside the spec, under `assets/`.
+- **Next:** Task 1, then straight through. He has already said go: no plan review, no asking which way to execute.
+- The machine's table it builds on (2026-12-21) is in, and the five tenant configs no longer set `claude.models` or
+  `claude.effort`. Its review against its spec and a whole-suite run (`onto test`) were not done; the suite run at the end
+  of this work covers both.
+
+## Scour page fixes (2026-12-22): committed, not pushed
+
+- Mike: "i see "not fixed" in shelf views a lot when that turns out not to be the right answer. that's too alarming of a
+  state to use as a proxy for "not loaded yet"". A fix waiting for its run's one verify now reads `checking`
+  (`git log --grep='reads checking'`), seen right on weasel's live runs.
+- Mike: "triage hero readout shows irrelevant stats. it should have its own set and not borrow them from another stage". A
+  live triage job now shows `to rule` and `to read` from its lease; one started before the change shows dashes. Nobody has
+  seen it on a live job yet, and its card still draws the area's delve chart: ask whether that should go too.
+- keiei refuses to sync weasel (403, `repo:orochi235/weasel` not allowed there), so `onto do` fails when it picks keiei
+  while still exiting 0 through a pipe. Name another node, and read the log. Allowing it on keiei is Mike's call.
+- From 2026-12-21, still to look at once on the Scour page: the triage teal, the violet questions, the three run blues, and
+  the lifetime-fixed pill. Playwright's shared Chrome hangs on the dashboard; a headless Chromium launched from
+  weasel's `playwright` loads it. The colors' reference page is https://claude.ai/artifact/JTAsepPp7wSpjKBGuuN6Ny.
 
 ## Onboarding: a file beside a folder of its name (2026-12-21)
 

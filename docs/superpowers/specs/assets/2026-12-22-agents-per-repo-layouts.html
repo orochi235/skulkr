@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Agents prefs: per-repo layouts</title>
+<style>
+@font-face{font-family:Oswald;src:url(data:font/woff2;base64,__FONT__) format("woff2");font-weight:200 700}
+*{box-sizing:border-box}
+body{margin:0;background:#8f9094;color:#0e0f12;font:300 16px Oswald,"Arial Narrow",sans-serif;min-height:100vh}
+.bar{display:flex;gap:8px;align-items:center;padding:8px 16px;background:#0e0f12;color:#f5f5f6}
+.bar button{font:400 15px Oswald;color:inherit;background:none;border:1px solid #666;border-radius:3px;padding:3px 12px;cursor:pointer}
+.bar button[aria-pressed=true]{background:#4338ca;border-color:#4338ca}
+.bar .say{margin-left:12px;color:#d0d1d6}
+.dialog{width:800px;margin:14px auto;background:#f5f5f6;border-radius:5px;box-shadow:0 12px 40px #0006;overflow:hidden}
+header{display:flex;justify-content:space-between;padding:13px 16px;border-bottom:1px solid #c9cbcf;font-weight:400;font-size:15px}
+.body{display:flex;height:616px}
+nav{width:197px;background:#c9cbcf;padding:6px 16px 6px 4px;flex:none}
+nav div{padding:3px 6px;font-size:15px;border-radius:3px;height:30px}
+nav .on{background:#4338ca;color:#f5f5f6}
+main{flex:1;padding:10px 20px 14px 12px;overflow:auto;min-width:0}
+footer{border-top:1px solid #c9cbcf;padding:12px 16px;text-align:right;height:49px}
+h3{font-weight:350;font-size:23px;margin:0}
+h4{font-weight:400;font-size:15px;margin:0}
+.head{display:flex;align-items:center;gap:10px;margin-bottom:10px;min-height:34px}
+.grow{flex:1}
+select,input{font:400 13px Oswald;height:24px;border:1px solid #a4a6ab;border-radius:3px;background:#c9cbcf;color:#0e0f12;padding:0 6px;min-width:0}
+select:focus-visible,input:focus-visible,button:focus-visible{outline:2px solid #4338ca;outline-offset:1px}
+.row{display:grid;grid-template-columns:86px 74px 104px 84px 1fr;gap:8px;align-items:center;height:34px;border:1px solid #c9cbcf;border-radius:3px;padding:0 6px 0 10px;margin-bottom:9px}
+.name{font-weight:400;font-size:13px;letter-spacing:.05em;text-transform:uppercase;white-space:nowrap}
+.note{display:flex;align-items:center;justify-content:flex-end;gap:6px;font-size:13px;color:#4b4d54;white-space:nowrap;overflow:hidden}
+.inherit{border-style:dashed}
+.inherit .name{color:#6a6c73;font-weight:300}
+.inherit select,.inherit input{background:transparent;border-color:#d3d4d8;color:#6a6c73;font-weight:300}
+.own{border-color:#4338ca;box-shadow:inset 4px 0 0 #4338ca}
+.own .name{color:#4338ca;font-weight:500}
+.btn{font:400 13px Oswald;height:24px;border:1px solid #a4a6ab;border-radius:3px;background:none;color:#0e0f12;cursor:pointer;padding:0 7px;flex:none}
+.link{font:400 13px Oswald;color:#4338ca;background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.seg{display:flex;border:1px solid #a4a6ab;border-radius:12px;overflow:hidden;background:#c9cbcf}
+.seg button,.seg select{border:0;border-radius:0;background:none;font:400 13px Oswald;height:24px;padding:0 11px;cursor:pointer;color:#0e0f12}
+.seg .on{background:#4338ca;color:#f5f5f6}
+.sub{font-size:14px;color:#4b4d54;margin:-4px 0 10px}
+.tight .row{margin-bottom:5px;height:31px}
+.excs{margin-top:14px;border-top:1px solid #c9cbcf;padding-top:10px}
+.c{display:grid;grid-template-columns:76px 1fr 1fr;gap:5px 10px;align-items:center}
+.cell{display:grid;grid-template-columns:62px 1fr 64px;gap:3px;border:1px solid #c9cbcf;border-radius:3px;padding:4px;height:34px;align-items:center;position:relative}
+.cell select,.cell input{padding:0 3px;font-size:12px}
+.cell.own{grid-template-columns:62px 1fr 64px 20px;padding-left:8px}
+.cell.own .btn{padding:0;width:20px}
+.same{border:1px dashed #c9cbcf;border-radius:3px;height:34px;display:flex;align-items:center;justify-content:space-between;padding:0 10px;font-size:13px;color:#6a6c73}
+</style></head><body>
+<div class="bar"><span id="tabs" style="display:flex;gap:8px"></span><span class="say" id="say"></span></div>
+<div class="dialog"><header><span>Dashboard prefs</span><span>✕</span></header>
+<div class="body"><nav><div>Runs</div><div>Stop gates</div><div class="on">Agents</div><div>Map colors</div><div>Audits page</div><div>Scour page</div></nav><main id="main"></main></div>
+<footer><button class="btn">Reset all</button></footer></div>
+<script>
+const STAGES=['Delve','Review','Match','Fold','Triage','Fix','Repair','Conflict','Causes','Categorize','Scan verify','Scan prove'];
+const REPOS=['weasel','blits','windease','perch','astv'];
+const cx=['Codex','gpt-6.2-sol','Default'],om=['Claude','opus','medium'],o=['Claude','opus','Default'],h=['Claude','haiku','Default'];
+const G={Delve:cx,Review:om,Match:h,Fold:o,Triage:om,Fix:cx,Repair:om,Conflict:om,Causes:o,Categorize:h,'Scan verify':om,'Scan prove':om};
+const O={weasel:{Fix:['Claude','opus','high'],Match:['Claude','opus','Default']},blits:{},windease:{},perch:{Fix:['Claude','opus','medium']},astv:{}};
+let layout='A',scope='weasel',repo='weasel';
+const SAY={A:'One table. Switch between all repos and one repo; edit a dashed row to override it.',B:'The global table, with one repo’s exceptions listed under it.',C:'Both side by side; “same” follows the global row.'};
+const opt=(l,v)=>l.map(x=>`<option${x===v?' selected':''}>${x}</option>`).join('');
+const txt=r=>r[0]+' '+r[1]+(r[2]==='Default'?'':' '+r[2]);
+const ctl=(who,s,r)=>['Claude','Codex'].includes(r[0])&&`<select data-w="${who}" data-s="${s}" data-f="0" aria-label="${s} harness">${opt(['Claude','Codex'],r[0])}</select><input data-w="${who}" data-s="${s}" data-f="1" aria-label="${s} model" value="${r[1]}"><select data-w="${who}" data-s="${s}" data-f="2" aria-label="${s} effort">${opt(['Default','minimal','low','medium','high','xhigh','max'],r[2])}</select>`;
+const undo=(s,t='↺')=>`<button class="btn" data-undo="${s}" title="Follow all repos again" aria-label="${s}: follow all repos again">${t}</button>`;
+const pick=`<select data-repo aria-label="Repo">`;
+const differs=s=>REPOS.filter(r=>O[r][s]);
+const diffNote=s=>differs(s).map(r=>`<button class="link" data-go="${r}">${r}</button>`).join(', ')+(differs(s).length?(differs(s).length>1?' differ':' differs'):'');
+const row=(cls,s,who,r,note)=>`<div class="row ${cls}"><span class="name">${s}</span>${ctl(who,s,r)}<span class="note">${note}</span></div>`;
+function draw(){
+ tabs.innerHTML=['A','B','C'].map(l=>`<button data-l="${l}" aria-pressed="${l===layout}">${l}</button>`).join('');
+ say.textContent=SAY[layout];
+ const own=O[repo];
+ if(layout==='A'){
+  const all=scope==='all',n=Object.keys(own).length;
+  main.innerHTML=`<div class="head"><h3>Agents</h3><span class="grow"></span><div class="seg"><button data-all class="${all?'on':''}">All repos</button><select data-repo class="${all?'':'on'}" aria-label="One repo">${opt(REPOS,repo)}</select></div></div>
+  <p class="sub">${all?'What every repo runs, unless it overrides a stage.':n?`${repo} overrides ${n} stage${n>1?'s':''}; dashed rows follow all repos.`:`${repo} follows all repos on every stage.`}</p><div class="tight">`+
+  STAGES.map(s=>all?row('',s,'all',G[s],diffNote(s)):own[s]?row('own',s,repo,own[s],`all: ${txt(G[s])} ${undo(s)}`):row('inherit',s,repo,G[s],'')).join('')+'</div>';
+ }else if(layout==='B'){
+  const left=STAGES.filter(s=>!own[s]);
+  main.innerHTML=`<div class="head"><h3>Agents</h3></div><div class="tight">`+STAGES.map(s=>row('',s,'all',G[s],diffNote(s))).join('')+
+  `</div><div class="excs tight"><div class="head"><h4>Only in</h4><select data-repo aria-label="Repo">${opt(REPOS,repo)}</select><span class="grow"></span><select data-add aria-label="Override a stage"><option>+ Override a stage</option>${left.map(s=>`<option>${s}</option>`).join('')}</select></div>`+
+  (STAGES.filter(s=>own[s]).map(s=>row('own',s,repo,own[s],undo(s,'✕'))).join('')||`<p class="sub" style="margin:0">Nothing: ${repo} follows the table above.</p>`)+'</div>';
+ }else{
+  main.innerHTML=`<div class="head"><h3>Agents</h3></div><div class="c"><span></span><h4>All repos</h4><select data-repo aria-label="Repo">${opt(REPOS,repo)}</select>`+
+  STAGES.map(s=>`<span class="name">${s}</span><div class="cell">${ctl('all',s,G[s])}</div>`+(own[s]?`<div class="cell own">${ctl(repo,s,own[s])}${undo(s,'✕')}</div>`:`<div class="same"><span>same</span><button class="link" data-over="${s}">override</button></div>`)).join('')+'</div>';
+ }
+}
+document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
+ if(d.l)layout=d.l;else if('all' in d)scope='all';else if(d.go){repo=d.go;scope='repo'}else if(d.undo)delete O[repo][d.undo];else if(d.over)O[repo][d.over]=[...G[d.over]];else return;draw()});
+document.addEventListener('mousedown',e=>{if(e.target.matches('.seg select')&&scope==='all'){e.preventDefault();scope='repo';draw()}});
+document.addEventListener('change',e=>{const t=e.target,d=t.dataset;
+ if('repo' in d){repo=t.value;scope='repo'}else if('add' in d){O[repo][t.value]=[...G[t.value]]}
+ else if(d.s){const from=d.w==='all'?G[d.s]:(O[d.w][d.s]||G[d.s]);let r=[...from];r[d.f]=t.value;if(d.f==='0')r=t.value==='Codex'?[...cx]:[...om];if(d.w==='all')G[d.s]=r;else O[d.w][d.s]=r}
+ draw()});
+draw();
+</script></body></html>
