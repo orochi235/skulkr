@@ -111,13 +111,12 @@ export const liveStatsOf = (l: SaturationLedger, from = 1): Stat[] => {
   ];
 };
 
-/** A live triage job's figures: the defects it was handed to rule on, and those it only reads for a shared cause. */
+/** A live triage job's one figure, the defects it was handed: it answers for them all at once, as it ends, so how each
+ *  was resolved is its History row's to say. */
 const triageStatsOf = (l: SaturationLedger): Stat[] => {
   const work = l.running?.triage;
-  return [
-    ['to rule', work ? String(work.awaiting) : '–', undefined, 'Defects awaiting a ruling when this job started: a fixer\'s question, or one set aside as design-sized. It rules on each, or asks a person.'],
-    ['to read', work ? String(work.unread) : '–', STAT_TONE.light, 'Queued defects this job reads for a cause they share.'],
-  ];
+  return [['defects', work ? String(work.awaiting + work.unread) : '–', undefined,
+    `${work ? `${work.awaiting} waiting for a decision, and ${work.unread} already queued to fix, checked for a shared cause. ` : ''}The job answers for all of them at once when it ends; History then shows how each was resolved.`]];
 };
 
 /** How often this delve's passes have reported its most common defect, as `×5`, the defect in the tooltip. */

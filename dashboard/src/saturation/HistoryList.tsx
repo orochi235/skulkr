@@ -19,6 +19,14 @@ export const whenText = (iso: string | null, now: Date = new Date()): string => 
   return d.toDateString() === now.toDateString() ? time : `${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${time}`;
 };
 
+/** How a triage job resolved its defects, each outcome it gave with its count; `no change` were read for a shared cause
+ *  and stay queued to fix as they were. */
+const triageResultOf = (r: ScourHistoryRow): string => {
+  if (r.failed) return 'failed';
+  const outcomes: [number | undefined, string][] = [[r.fix, 'to fix'], [r.dismiss, 'dismissed'], [r.fixed, 'already fixed'], [r.filed, 'filed'], [r.ask, 'for you'], [r.read, 'no change'], [r.left, 'undecided']];
+  return outcomes.filter(([n]) => n).map(([n, word]) => `${n} ${word}`).join(' · ') || 'nothing resolved';
+};
+
 /** A run's outcome in a few words: a delve's passes and the defects it found first, a fix run's fixed of its defects, a
  *  split's one ledger into its parts. */
 export const resultText = (r: ScourHistoryRow): string => {
@@ -29,7 +37,7 @@ export const resultText = (r: ScourHistoryRow): string => {
     return `${fixed}/${r.defects ?? 0} fixed`;
   }
   if (r.kind === 'split') return `1 → ${r.parts?.length ?? 0}`;
-  if (r.kind === 'triage') return `${r.rulings ?? 0} ruled · ${r.read ?? 0} read · ${r.ask ?? 0} ask`;
+  if (r.kind === 'triage') return triageResultOf(r);
   const passes = (r.to ?? 0) - (r.from ?? 0) + 1;
   return `${passes} ${passes === 1 ? 'pass' : 'passes'} · ${r.found ?? 0} new`;
 };
@@ -39,7 +47,7 @@ export const historyTitleOf = (r: ScourHistoryRow): string => {
   const what = r.kind === 'fix'
     ? `fix run ${r.run} on ${(r.areas ?? []).join(', ')}: ${r.batches} ${r.batches === 1 ? 'batch' : 'batches'}, ${fixResultOf(r)}`
     : r.kind === 'spot' ? `spot fix round ${r.round} on ${(r.areas ?? []).join(', ')}: ${r.fixed}/${r.defects} fixed`
-    : r.kind === 'triage' ? `triage${r.run !== undefined ? ` ${r.run}` : ''} of ${r.area}: ${r.rulings ?? 0} ${r.rulings === 1 ? 'ruling' : 'rulings'} (${r.fix ?? 0} fix, ${r.dismiss ?? 0} dismiss, ${r.fixed ?? 0} fixed${r.filed ? `, ${r.filed} filed` : ''}), ${r.read ?? 0} read, ${r.ask ?? 0} to ask`
+    : r.kind === 'triage' ? `triage${r.run !== undefined ? ` ${r.run}` : ''} of ${r.area}: ${triageResultOf(r)}${r.failed ? `, ${r.failed}` : ''}`
     : r.kind === 'split' ? `${r.moved ? `carried files of ${r.area} into` : `split ${r.area} into`} ${(r.parts ?? []).join(', ')}, with ${r.defects ?? 0} ${r.defects === 1 ? 'defect' : 'defects'}`
     : `delve on ${r.ledger}: passes ${r.from}–${r.to} (${(r.sources ?? []).join(', ')}), ${r.found} new`;
   const span = `${r.started ? new Date(r.started).toLocaleString() : '?'} → ${r.running ? 'running' : r.ended ? new Date(r.ended).toLocaleString() : 'never finished'}`;

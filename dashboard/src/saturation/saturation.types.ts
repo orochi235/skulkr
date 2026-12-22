@@ -438,6 +438,9 @@ export interface ScourHistoryRow {
   readonly filed?: number;
   readonly read?: number;
   readonly ask?: number;
+  /** Handed to it but given no answer, and why it recorded nothing, where it did. */
+  readonly left?: number;
+  readonly failed?: string;
   /** A spot fix round's fixed defects; a fix run's row has its `tally` instead. */
   readonly fixed?: number;
   /** Where a fix run's defects stand now, from the server's defect states, and that as text (`5 closed, 8 fixed of 13`). */
