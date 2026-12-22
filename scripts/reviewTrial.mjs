@@ -6,7 +6,7 @@
 import { appendFileSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { loadConfig } from '../src/config.mjs';
-import { withAgentRows } from '../src/agentTable.mjs';
+import { withAgentRows, withState } from '../src/agentTable.mjs';
 import { requireTenant } from '../src/tenants.mjs';
 import { addWorktree, removeWorktree } from '../src/batch.mjs';
 import { createLocalRunner } from '../src/runner/local.mjs';
@@ -140,8 +140,8 @@ const fleetNodes = flags.fleet ? flags.fleet.split(',').map((s) => s.trim()).fil
 writeFileSync(join(scratch, 'limits.json'), `${JSON.stringify({ review: fleetNodes.length ? num('per-node', 2) : atOnce, agents: atOnce })}\n`);
 // Local jobs run as a local delve's do: as this account, never the config's fleet account, on Claude Code's own cache
 // lifetime so the metered guard can read it. Fleet jobs run as a fleet delve's do, as the config's account.
-const localCfg = { ...localScourConfigOf(cfg, { account: flags.account, metered: flags.metered }), state: scratch };
-const fleetCfg = { ...cfg, state: scratch };
+const localCfg = withState(localScourConfigOf(cfg, { account: flags.account, metered: flags.metered }), scratch);
+const fleetCfg = withState(cfg, scratch);
 const localRunner = createLocalRunner(cfg);
 const fleetRunner = fleetNodes.length ? await loadRunner(cfg) : null;
 console.log(`raw passes to ${out}; scratch state ${scratch}${fleetNodes.length ? `; Claude jobs on ${fleetNodes.join(', ')}` : ''}`);

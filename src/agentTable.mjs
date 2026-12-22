@@ -8,7 +8,8 @@
  *
  * A scan runs on LM Studio, configured by the config's `lmstudio` block, and is not in the table. A command's own
  * choice (`--sources`, `--matcher`, a trial's configuration) lies in front of the table for that command alone
- * (`withAgentRows`); a repository's own layer, should one come, is one more lookup in the same place.
+ * (`withAgentRows`). Behind that and ahead of the table lie a repository's own rows (`tenantRowsOf`), whole rows for
+ * the stages it overrides, in its state directory's `agents.json`.
  */
 import { mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -16,6 +17,23 @@ import { dirname, join } from 'node:path';
 
 /** The table's path: `SKULKR_AGENTS`, else `~/.config/skulkr/agents.json`. */
 export const agentsPath = (env = process.env) => env.SKULKR_AGENTS || join(homedir(), '.config', 'skulkr', 'agents.json');
+
+/** Where `withState` keeps the path of a config's own rows once its `state` is moved. */
+const ROWS_AT = Symbol('agents.json');
+
+/**
+ * The path of `cfg`'s own rows: `agents.json` in its state directory, `<SKULKR_TENANT_AGENTS>/<name>.json` where that is
+ * set (tests), or null for a config with no state directory, or none.
+ * @returns {string | null}
+ */
+export const tenantAgentsPath = (cfg, env = process.env) => {
+  if (cfg?.[ROWS_AT] !== undefined) return cfg[ROWS_AT];
+  if (!cfg?.state || !cfg.name) return null;
+  return env.SKULKR_TENANT_AGENTS ? join(env.SKULKR_TENANT_AGENTS, `${cfg.name}.json`) : join(cfg.state, 'agents.json');
+};
+
+/** `cfg` keeping its runs' state in `state`, its own agent rows still read from where they were. */
+export const withState = (cfg, state) => ({ ...cfg, state, [ROWS_AT]: tenantAgentsPath(cfg) });
 
 /** The stages the table holds, in pipeline order, as `skulkr agents` and the Agents tab list them. */
 export const TABLE_STAGES = ['delve', 'review', 'match', 'fold', 'triage', 'fix', 'repair', 'conflict', 'causes', 'categorize', 'scanVerify', 'scanProve'];
@@ -86,24 +104,57 @@ const readRaw = (path) => {
   }
 };
 
+/** The good rows `raw` (a file's parsed contents) sets, delve's as `{ sources }`: a bad one is left out. */
+const goodRowsIn = (raw) => Object.freeze(Object.fromEntries(TABLE_STAGES.flatMap((stage) => {
+  if (stage !== 'delve') {
+    const good = rowOf(stage, raw?.[stage]);
+    return good ? [[stage, good]] : [];
+  }
+  const sources = sourcesOf(raw?.delve);
+  return sources ? [[stage, Object.freeze({ sources })]] : [];
+})));
+
 /** The table in `raw` (a file's parsed contents): every stage's row, the built-in one where `raw` holds none, or a bad one. */
-export const tableFrom = (raw) => Object.fromEntries(TABLE_STAGES.map((stage) => [
-  stage,
-  stage === 'delve' ? Object.freeze({ sources: sourcesOf(raw?.delve) ?? DEFAULT_ROWS.delve.sources }) : rowOf(stage, raw?.[stage]) ?? DEFAULT_ROWS[stage],
-]));
+export const tableFrom = (raw) => ({ ...DEFAULT_ROWS, ...goodRowsIn(raw) });
 
-let cache = { path: '', stamp: '', table: tableFrom({}) };
+const NO_ROWS = Object.freeze({});
+/** Each file's good rows as last read, by path, with the stat they were read at. */
+const cache = new Map();
 
-/** The table as the file at `path` holds it now: read again whenever its stat changes, so every use sees the latest. */
-export const agentTable = (path = agentsPath()) => {
-  let stamp = 'none';
+/** The good rows the file at `path` sets now: read again whenever its stat changes, so every use sees the latest. */
+export const storedRowsOf = (path = agentsPath()) => {
+  let stamp;
   try {
     const st = statSync(path);
     stamp = `${st.mtimeMs}:${st.size}:${st.ino}`;
-  } catch { /* none written */ }
-  if (cache.path !== path || cache.stamp !== stamp) cache = { path, stamp, table: tableFrom(stamp === 'none' ? {} : readRaw(path)) };
-  return cache.table;
+  } catch {
+    cache.delete(path);
+    return NO_ROWS;
+  }
+  const hit = cache.get(path);
+  if (hit?.stamp === stamp) return hit.rows;
+  const rows = goodRowsIn(readRaw(path));
+  cache.set(path, { stamp, rows });
+  return rows;
 };
+
+/** The table as the file at `path` holds it now: every stage's row, the built-in one where the file sets none. */
+export const agentTable = (path = agentsPath()) => ({ ...DEFAULT_ROWS, ...storedRowsOf(path) });
+
+/** Marks a config `machineScope` made. */
+const MACHINE = Symbol('machine scope');
+
+/** `cfg` read past its repository's own rows: the machine's table alone, for `skulkr agents` with no `--tenant`. */
+export const machineScope = (cfg) => ({ ...cfg, [MACHINE]: true });
+
+/** The good rows `cfg`'s repository sets over the machine's table: none for most. */
+export const tenantRowsOf = (cfg) => {
+  const path = cfg?.[MACHINE] ? null : tenantAgentsPath(cfg);
+  return path ? storedRowsOf(path) : NO_ROWS;
+};
+
+/** The table `cfg`'s repository runs: its own rows over the machine's. */
+export const tableFor = (cfg) => ({ ...agentTable(), ...tenantRowsOf(cfg) });
 
 /** Where `withAgentRows` keeps a command's own rows on a config. */
 const OWN = Symbol('agent rows');
@@ -113,8 +164,8 @@ const OWN = Symbol('agent rows');
 export const withAgentRows = (cfg, rows) => ({ ...cfg, [OWN]: { ...cfg?.[OWN], ...rows } });
 
 /**
- * `{ harness, model, effort }` for `stage`: the command's own row (`withAgentRows`), else the table's. A delve's is its
- * first source's, a scan's LM Studio's.
+ * `{ harness, model, effort }` for `stage`: the command's own row (`withAgentRows`), else its repository's, else the
+ * machine's. A delve's is its first source's, a scan's LM Studio's.
  * @returns {{ harness: string, model: string | null, effort: string | null }}
  */
 export const agentRowOf = (cfg, stage) => {
@@ -122,14 +173,15 @@ export const agentRowOf = (cfg, stage) => {
   if (own) return own;
   if (stage === 'scan') return SCAN;
   if (stage === 'delve') return delveSourcesOf(cfg)[0];
-  const table = agentTable();
+  const table = tableFor(cfg);
   const found = table[stage];
   if (!found) throw new Error(`no stage ${stage} in the agents table; stages: ${TABLE_STAGES.join(', ')}`);
   return found;
 };
 
-/** Delve's sources, each `{ harness, model, effort }`, one review a pass each: the command's own, else the table's. */
-export const delveSourcesOf = (cfg) => cfg?.[OWN]?.delveSources ?? agentTable().delve.sources;
+/** Delve's sources, each `{ harness, model, effort }`, one review a pass each: the command's own, else its
+ *  repository's, else the machine's. */
+export const delveSourcesOf = (cfg) => cfg?.[OWN]?.delveSources ?? tableFor(cfg).delve.sources;
 
 /** Delve's sources by name, the name a ledger records each pass's source under. */
 export const delveSourceNamesOf = (cfg) => delveSourcesOf(cfg).map((s) => s.harness);
@@ -142,7 +194,7 @@ export const delveSourceNamesOf = (cfg) => delveSourcesOf(cfg).map((s) => s.harn
 export const rowWith = (cfg, stage, harness) => {
   const own = agentRowOf(cfg, stage);
   if (own.harness === harness) return own;
-  const table = agentTable();
+  const table = tableFor(cfg);
   for (const s of TABLE_STAGES) {
     const hit = s === 'delve' ? delveSourcesOf(cfg).find((r) => r.harness === harness) : table[s].harness === harness ? table[s] : null;
     if (hit) return hit;
@@ -158,9 +210,6 @@ const writeTable = (raw, path) => {
   renameSync(tmp, path);
 };
 
-/** The file's stored rows, as written: the stages it sets. */
-export const storedRowsOf = (path = agentsPath()) => readRaw(path);
-
 /** Sets `stage`'s row in the file to `next` (`{ harness, model, effort }`, checked by the caller), keeping its others. */
 export const writeAgentRow = (stage, next, path = agentsPath()) => {
   const good = rowOf(stage, next);
@@ -173,4 +222,12 @@ export const writeDelveSources = (sources, path = agentsPath()) => {
   const good = sourcesOf({ sources });
   if (!good) throw new Error(`not a list of delve sources: ${JSON.stringify(sources)}`);
   writeTable({ ...readRaw(path), delve: { sources: good.map((s) => ({ ...s })) } }, path);
+};
+
+/** Clears `stages`' rows from the file, keeping its others, so each runs what lies behind it. Writes nothing where it
+ *  holds none of them. */
+export const removeAgentRows = (stages, path = agentsPath()) => {
+  const raw = readRaw(path);
+  if (!stages.some((s) => Object.hasOwn(raw, s))) return;
+  writeTable(Object.fromEntries(Object.entries(raw).filter(([s]) => !stages.includes(s))), path);
 };

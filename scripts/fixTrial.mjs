@@ -12,6 +12,7 @@ import { requireTenant } from '../src/tenants.mjs';
 import { addWorktree, removeWorktree } from '../src/batch.mjs';
 import { createLocalRunner } from '../src/runner/local.mjs';
 import { createSaturateContext } from '../src/saturateJobs.mjs';
+import { withState } from '../src/agentTable.mjs';
 import { onStopSignal } from '../src/scourTeardown.mjs';
 import { localScourConfigOf } from '../src/saturate.mjs';
 import { requireAgents } from '../src/agent/index.mjs';
@@ -126,7 +127,7 @@ mkdirSync(scratch, { recursive: true });
 mkdirSync(join(out, '..'), { recursive: true });
 writeFileSync(join(scratch, 'limits.json'), `${JSON.stringify({ review: atOnce, fix: atOnce, agents: atOnce })}\n`);
 // Jobs run as a local scour fix's do: on this machine as this account, their verify and checks on the fleet.
-const localCfg = { ...localScourConfigOf(cfg, { account: flags.account, metered: flags.metered }), runner: 'local', state: scratch };
+const localCfg = withState({ ...localScourConfigOf(cfg, { account: flags.account, metered: flags.metered }), runner: 'local' }, scratch);
 const runner = createLocalRunner(cfg);
 const git = (...args) => execFileSync('git', ['-C', root, ...args], { encoding: 'utf8' }).trim();
 const identity = Object.fromEntries(['NAME', 'EMAIL'].flatMap((k) => {

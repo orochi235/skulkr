@@ -6,6 +6,7 @@
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { preloadedFiles } from './area.mjs';
+import { withState } from './agentTable.mjs';
 import { scoreOf } from './answerKey.mjs';
 import { addWorktree, gitIn, removeWorktree } from './batch.mjs';
 import { agentFor } from './agent/index.mjs';
@@ -144,7 +145,7 @@ export const judgeLeads = async (cfg, runner, root, { area, commit, leads, candi
     writeFileSync(join(dir, 'limits.json'), `${JSON.stringify({ review: 1, agents: 1 })}\n`);
     for (const tree of deadTreesIn(cfg, root)) removeWorktree(root, tree);
     frozen = addWorktree(root, treeName(cfg, area.id, dir), commit);
-    const ctx = createSaturateContext({ cfg: { ...cfg, state: dir }, runner, frozen, base: commit, commit, area: area.id, say });
+    const ctx = createSaturateContext({ cfg: withState(cfg, dir), runner, frozen, base: commit, commit, area: area.id, say });
     const note = ctx.usage;
     ctx.usage = (record) => {
       note(record);

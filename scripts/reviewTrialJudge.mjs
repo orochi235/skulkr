@@ -7,7 +7,7 @@
 import { appendFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { loadConfig } from '../src/config.mjs';
-import { withAgentRows } from '../src/agentTable.mjs';
+import { withAgentRows, withState } from '../src/agentTable.mjs';
 import { requireTenant } from '../src/tenants.mjs';
 import { addWorktree, removeWorktree } from '../src/batch.mjs';
 import { createLocalRunner } from '../src/runner/local.mjs';
@@ -109,7 +109,7 @@ const stamp = new Date().toISOString().replace(/[:.]/g, '-');
 const scratch = join(cfg.state, 'trials', `judge-${stamp}`);
 mkdirSync(scratch, { recursive: true });
 writeFileSync(join(scratch, 'limits.json'), `${JSON.stringify({ review: num('at-once', 2), agents: num('at-once', 2) })}\n`);
-const localCfg = { ...localScourConfigOf(cfg, { account: flags.account, metered: flags.metered }), state: scratch };
+const localCfg = withState(localScourConfigOf(cfg, { account: flags.account, metered: flags.metered }), scratch);
 const runner = createLocalRunner(cfg);
 const brief = readFileSync(new URL('./reviewTrialJudge.md', import.meta.url), 'utf8');
 console.log(`judge records to ${out}; judge ${agent}/${model}/${effort ?? ''}; scratch state ${scratch}`);

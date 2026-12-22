@@ -1,8 +1,8 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { DEFAULT_ROWS, TABLE_STAGES, agentRowOf, agentTable, agentsPath, delveSourceNamesOf, rowWith, tableFrom, withAgentRows, writeAgentRow, writeDelveSources } from './agentTable.mjs';
+import { DEFAULT_ROWS, TABLE_STAGES, agentRowOf, agentTable, agentsPath, delveSourceNamesOf, machineScope, removeAgentRows, rowWith, tableFor, tableFrom, tenantAgentsPath, tenantRowsOf, withAgentRows, withState, writeAgentRow, writeDelveSources } from './agentTable.mjs';
 import { agentFor, requireAgents } from './agent/index.mjs';
 import { resolveConfig } from './config.mjs';
 
@@ -94,6 +94,99 @@ describe('the agents table', () => {
     write({ fix: { harness: 'codex', model: 'gpt-6.2-sol' } });
     expect(() => requireAgents(resolveConfig({}))).not.toThrow();
     expect(() => requireAgents(resolveConfig({}, { local: true, env: {} }))).toThrow('local mode runs every job on claude; the agents table names codex for fix');
+  });
+});
+
+describe("a repository's own rows", () => {
+  let tenantsBefore: string | undefined;
+  const ownRows = (name: string, raw: unknown) => {
+    mkdirSync(join(dir, 'tenants'), { recursive: true });
+    writeFileSync(join(dir, 'tenants', `${name}.json`), JSON.stringify(raw));
+  };
+  const a = resolveConfig({ name: 'a' });
+  const b = resolveConfig({ name: 'b' });
+
+  beforeEach(() => {
+    tenantsBefore = process.env.SKULKR_TENANT_AGENTS;
+    process.env.SKULKR_TENANT_AGENTS = join(dir, 'tenants');
+  });
+  afterEach(() => {
+    process.env.SKULKR_TENANT_AGENTS = tenantsBefore;
+  });
+
+  it("live in its state directory, or SKULKR_TENANT_AGENTS's file of its name, and nowhere with no config", () => {
+    expect(tenantAgentsPath({ name: 'a', state: '/s/a' }, {})).toBe('/s/a/agents.json');
+    expect(tenantAgentsPath({ name: 'a', state: '/s/a' }, { SKULKR_TENANT_AGENTS: '/t' })).toBe('/t/a.json');
+    expect(tenantAgentsPath(undefined, {})).toBeNull();
+    expect(tenantAgentsPath({ codex: {} }, { SKULKR_TENANT_AGENTS: '/t' })).toBeNull();
+  });
+
+  it("are never this machine's in a test that names no directory of its own", () => {
+    expect(tenantsBefore).toContain('skulkr-no-agents-');
+  });
+
+  it("go behind a command's rows and ahead of the machine's, which go ahead of the built-in", () => {
+    write({ fix: { harness: 'claude', model: 'sonnet', effort: null }, review: { harness: 'claude', model: 'sonnet', effort: null } });
+    ownRows('a', { fix: { harness: 'codex', model: 'gpt-own' }, delve: { sources: [{ harness: 'claude', model: 'haiku', effort: null }] } });
+    expect(agentRowOf(a, 'fix')).toEqual({ harness: 'codex', model: 'gpt-own', effort: null });
+    expect(agentRowOf(a, 'review').model).toBe('sonnet');
+    expect(agentRowOf(a, 'repair')).toEqual(DEFAULT_ROWS.repair);
+    expect(delveSourceNamesOf(a)).toEqual(['claude']);
+    expect(agentRowOf(a, 'delve').model).toBe('haiku');
+    expect(agentRowOf(withAgentRows(a, { fix: { harness: 'claude', model: 'opus', effort: null } }), 'fix').model).toBe('opus');
+    expect(rowWith(a, 'fold', 'codex').model).toBe('gpt-own');
+  });
+
+  it('are left out where bad, so the machine row runs', () => {
+    write({ fix: { harness: 'claude', model: 'sonnet', effort: null }, delve: { sources: [{ harness: 'claude' }] } });
+    ownRows('a', { fix: { model: 'two words' }, delve: { sources: [] }, review: { harness: 'claude', model: 'haiku', effort: null }, nonsense: { harness: 'claude' } });
+    expect(Object.keys(tenantRowsOf(a))).toEqual(['review']);
+    expect(agentRowOf(a, 'fix').model).toBe('sonnet');
+    expect(delveSourceNamesOf(a)).toEqual(['claude']);
+  });
+
+  it("keep their stage from a change to the machine's table, which reaches every other stage", () => {
+    ownRows('a', { fix: { ...DEFAULT_ROWS.fix } });
+    writeAgentRow('fix', { harness: 'claude', model: 'haiku', effort: null });
+    writeAgentRow('review', { harness: 'claude', model: 'haiku', effort: null });
+    expect(agentRowOf(a, 'fix')).toEqual(DEFAULT_ROWS.fix);
+    expect(agentRowOf(a, 'review').model).toBe('haiku');
+  });
+
+  it('stay apart between two repositories in one process, and from one with none and from no config', () => {
+    ownRows('a', { fix: { harness: 'claude', model: 'haiku', effort: null } });
+    ownRows('b', { fix: { harness: 'claude', model: 'sonnet', effort: null } });
+    for (let i = 0; i < 2; i++) expect([a, b, resolveConfig({ name: 'c' }), undefined].map((c) => agentRowOf(c, 'fix').model)).toEqual(['haiku', 'sonnet', 'opus', 'opus']);
+    writeAgentRow('fix', { harness: 'claude', model: 'opus', effort: 'high' }, tenantAgentsPath(a) as string);
+    expect(tableFor(a).fix.effort).toBe('high');
+    expect(tableFor(b).fix.model).toBe('sonnet');
+  });
+
+  it("are passed over in the machine's scope", () => {
+    ownRows('a', { fix: { harness: 'codex', model: 'gpt-own' }, delve: { sources: [{ harness: 'claude' }] } });
+    const m = machineScope(a);
+    expect(agentRowOf(m, 'fix')).toEqual(DEFAULT_ROWS.fix);
+    expect(delveSourceNamesOf(m)).toEqual(['codex']);
+    expect(rowWith(m, 'fold', 'codex').model).toBe('gpt-6.2-sol');
+  });
+
+  it("still go with a config whose runs keep their state elsewhere", () => {
+    process.env.SKULKR_TENANT_AGENTS = '';
+    const own = { ...a, state: join(dir, 'state') };
+    writeAgentRow('scanProve', { harness: 'claude', model: 'haiku', effort: null }, join(dir, 'state', 'agents.json'));
+    const moved = withState(own, join(dir, 'elsewhere'));
+    expect((moved as { state: string }).state).toBe(join(dir, 'elsewhere'));
+    expect(agentRowOf(moved, 'scanProve').model).toBe('haiku');
+  });
+
+  it('are cleared a stage at a time, the others kept, and clearing where there is no file writes none', () => {
+    ownRows('a', { fix: { harness: 'claude', model: 'haiku' }, review: { harness: 'claude', model: 'haiku' } });
+    const path = tenantAgentsPath(a) as string;
+    removeAgentRows(['fix', 'match'], path);
+    expect(JSON.parse(readFileSync(path, 'utf8'))).toEqual({ review: { harness: 'claude', model: 'haiku' } });
+    expect(agentRowOf(a, 'fix')).toEqual(DEFAULT_ROWS.fix);
+    removeAgentRows(['fix'], tenantAgentsPath(b) as string);
+    expect(existsSync(tenantAgentsPath(b) as string)).toBe(false);
   });
 });
 
