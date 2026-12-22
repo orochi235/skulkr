@@ -26,12 +26,33 @@ const StarGlyph = () => (
 /** The priority column's head, before the area's: a star centered over its badges, sorted 1 first. */
 export const PRIORITY_COLUMN: QueueColumn = { id: 'priority', label: 'Priority', mark: <StarGlyph />, center: true };
 
-/** An area's priority (1 first) in its column, a round badge in an item quality's color, 1 legendary to 5 poor; `–` until the tiers
- *  load or for a row of no one area. */
+/** A star of `n` points about the 12-unit box's center, its inner corners at `inner` of its tips' radius. */
+const starPoints = (n: number, inner: number, r = 5.8): string =>
+  Array.from({ length: 2 * n }, (_, i) => {
+    const a = (Math.PI * i) / n - Math.PI / 2;
+    const d = i % 2 ? r * inner : r;
+    return `${(6 + d * Math.cos(a)).toFixed(2)},${(6.2 + d * Math.sin(a)).toFixed(2)}`;
+  }).join(' ');
+
+/** Each priority's shape, filled in its ramp color: 1 a twelve-pointed star, 2 a five-pointed one, 3 a circle, 4 a
+ *  square, 5 a triangle pointing down. */
+const PRIORITY_SHAPES: Readonly<Record<number, ReactNode>> = {
+  1: <polygon points={starPoints(12, 0.62)} />,
+  2: <polygon points={starPoints(5, 0.42)} />,
+  3: <circle cx={6} cy={6} r={4.6} />,
+  4: <rect x={1.75} y={1.75} width={8.5} height={8.5} rx={0.6} />,
+  5: <polygon points="1,1.6 11,1.6 6,10.8" />,
+};
+
+/** An area's priority (1 first) in its column, a small filled shape in an item quality's color, 1 legendary to 5 poor;
+ *  `–` until the tiers load or for a row of no one area. */
 export function PriorityCell({ priority }: { priority: number | null }) {
+  const shape = priority === null ? undefined : PRIORITY_SHAPES[priority];
   return (
     <span className={`${s.num} ${s.figure} ${s.priority}`} title={priority === null ? undefined : priorityText(priority)}>
-      {priority === null ? '–' : <span className={`${s.priorityBadge} ${s[`p${priority}`] ?? ''}`}>{priority}</span>}
+      {shape === undefined ? '–' : (
+        <svg className={`${s.priorityIcon} ${s[`p${priority}`] ?? ''}`} viewBox="0 0 12 12" role="img" aria-label={`priority ${priority}`}>{shape}</svg>
+      )}
     </span>
   );
 }
