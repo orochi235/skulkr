@@ -6,8 +6,9 @@ import s from './HeaderStats.module.css';
 import { EjectGlyph } from './EjectGlyph';
 import { SpotGlyph } from './SpotGlyph';
 
-/** A stat's tone: yellow for defects found, lime for fixed, a softer lime for fixed but not landed, teal (the guided
- *  pill's) for open questions, the accent (a fix shelf's fixing tile's) for being fixed now. */
+/** A stat's tone: yellow for defects found, lime for fixed, a softer lime for fixed but not landed, violet (the guided
+ *  pill's) for open questions, the accent (a fix shelf's fixing tile's) for being fixed now, bright teal (the triage
+ *  pill's) for untriaged. */
 export type StatTone = 'found' | 'fixed' | 'unlanded' | 'asked' | 'fixing' | 'spot' | 'ejected' | 'untriaged';
 
 /** The class that colors a glyph or figure in `tone`, wherever the dashboard shows that count. */

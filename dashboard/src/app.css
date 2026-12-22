@@ -19,11 +19,12 @@ body { background: var(--wzl-surface); }
 /* A fix being verified, cyan beside fixed's green (the theme has no cyan token). */
 .app-theme { --sk-verifying: #19b8cc; }
 
-/* The triage stage, its pill, glow and untriaged counts: violet, deeper as text on light for contrast (Mike, 2026-12-21). */
-.app-theme { --sk-triage: #a78bfa; --sk-triage-text: light-dark(#7c3aed, #a78bfa); }
+/* The triage stage, its pill, glow and untriaged counts: bright teal, deeper as text on light for contrast (Mike, 2026-12-21). */
+.app-theme { --sk-triage: #2dd4bf; --sk-triage-text: light-dark(#0f766e, #2dd4bf); }
 
-/* A guided fix run, its fixer a Claude Code session: teal, also the topbar's open questions. */
-.app-theme { --sk-guided: #5eead4; }
+/* A guided fix run, its fixer a Claude Code session: violet, also the topbar's open questions (teal until 2026-12-21, when
+   triage took it). */
+.app-theme { --sk-guided: #a78bfa; }
 
 /* The part a guided group's areas share, in its card's title: yellow, deeper on light for contrast (the theme's warning is amber). */
 .app-theme { --sk-shared: light-dark(#a16207, #facc15); }

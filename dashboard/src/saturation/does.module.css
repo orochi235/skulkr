@@ -21,7 +21,7 @@
 /* A spot fix, one defect its delve kept finding. */
 .spot { --does: var(--wzl-success); }
 
-/* A guided fix run, its fixer a Claude Code session (docs/scour.md "Guided fix runs"): teal. */
+/* A guided fix run, its fixer a Claude Code session (docs/scour.md "Guided fix runs"): violet. */
 .guided { --does: var(--sk-guided); }
 
 /* A fix run landing: red. */
@@ -30,7 +30,7 @@
 /* A delved parent's ledger splitting among its parts (`scour split`): tennis-ball yellow. */
 .split { --does: #dfff4f; }
 
-/* A triage job reading an area's defects (docs/scour.md "Triage"): violet. */
+/* A triage job reading an area's defects (docs/scour.md "Triage"): bright teal. */
 .triage { --does: var(--sk-triage); }
 
 .held { --does: color-mix(in srgb, var(--wzl-fg) 30%, var(--wzl-surface)); }
