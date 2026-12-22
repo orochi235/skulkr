@@ -60,6 +60,7 @@ const readOr = (path) => {
  *  where `rulings` (`rulingsOn`'s) holds one no later fix run outranks, a flag included; registry fixes are
  *  `withRegistryFixes`'s to apply. A batch out is read by `live`, the running
  *  run's own batches (`liveScourOf`'s), where given: a run with `--size` or `--defects` numbers its batches its own way.
+ *  A defect out in one is out, whatever an earlier run said of it, and a live run's fix awaiting its verify is `checking`.
  *  @param {readonly { n: number, ids: string[] }[] | null} [live] */
 export const fixShelfOf = (cfg, ledger, runs = fixRunsIn(cfg), flags = scourFlagsOf(cfg), registry = new Map(), live = null, rulings = {}) => {
   if (ledger.defects.length === 0) return null;
@@ -72,6 +73,12 @@ export const fixShelfOf = (cfg, ledger, runs = fixRunsIn(cfg), flags = scourFlag
   const outRun = Object.entries(statuses).find(([k, v]) => /^b\d+$/.test(k) && v.status === 'fixing')?.[1].run;
   const outStart = outRun == null ? null : startedOf(outRun);
   const planned = outStart === null ? plan : planWith(Object.fromEntries(Object.entries(rulings).filter(([, r]) => r.date <= outStart)));
+  if (live) {
+    const run = lastFixRunOf(ledger, runs)?.n;
+    for (const [id, was] of Object.entries(statuses)) {
+      if (was.pending && was.run === run) statuses[id] = { status: 'fixing', run, branch: was.branch, stage: 'checking' };
+    }
+  }
   const outBatches = live ?? planned.batches.map((b) => ({ n: b.n, ids: b.defects.map((d) => d.id) }));
   for (const b of outBatches) {
     const out = statuses[`b${b.n}`];
@@ -83,7 +90,9 @@ export const fixShelfOf = (cfg, ledger, runs = fixRunsIn(cfg), flags = scourFlag
       .filter((v) => v.verdict && v.verdict !== 'fixed').map((v) => [v.id, v]));
     for (const id of b.ids) {
       const v = said.get(id);
-      statuses[id] ??= v ? { status: v.verdict, run: out.run, branch: out.branch ?? null, ...(whyOf(v) ? { why: whyOf(v) } : {}) } : { ...out, stage: stages[id] };
+      const was = statuses[id];
+      if (was && (was.run === out.run || was.status === 'moved')) continue;
+      statuses[id] = v ? { status: v.verdict, run: out.run, branch: out.branch ?? null, ...(whyOf(v) ? { why: whyOf(v) } : {}) } : { ...out, stage: stages[id] };
     }
     delete statuses[`b${b.n}`];
   }

@@ -448,6 +448,9 @@ weasel cutover.
     unchanged; the config's `agent`, `agents`, `saturate.matcher`, `saturate.sources`, `claude.models`, `claude.effort`,
     `codex.models`, and `codex.effort` refused, limits.json's `delveSources` and the Runs tab's sources gone, and a
     stage that borrowed another's harness or model (triage fix's, causes fold's) now on its own row.
+  - a fix awaiting its run's one verify shown `checking` and counted fixing while the run is live, and waiting once it
+    died, where it read `not fixed` and open; and a defect a live run has out shown as out, whatever an earlier run said
+    of it (Mike: "too alarming of a state to use as a proxy for not loaded yet", 2026-12-22).
   Everything else stays at parity.
 - Never run a real round from here against a project without being asked: a run spends money and fast-forwards
   that project's `main`.

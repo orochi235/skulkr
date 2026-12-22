@@ -209,6 +209,8 @@ export interface FixStatusEntry {
   readonly branch: string | null;
   /** Whether its batch's verify passed; absent while the batch is out. */
   readonly verified?: boolean;
+  /** Fixed in a batch no verify has reached yet, its run not finished. */
+  readonly pending?: boolean;
   readonly stage?: FixStage;
   /** The fixer's reason, for any verdict but `fixed`, where it gave one. */
   readonly why?: string;

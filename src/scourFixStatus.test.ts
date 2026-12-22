@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { defectStatesOf } from './defectState.mjs';
 import { writeLedger } from './ledger.mjs';
 import { fixWorkOf } from './scourFixQueue.mjs';
 import { fixShelfOf, fixStatusesFor, openTestFor, registryFixedIn, registryLinesIn, withRegistryFixes } from './scourFixStatus.mjs';
@@ -42,6 +43,39 @@ describe("a running run's batches", () => {
     const shelf = fixShelfOf(cfg, ledger, [{ n: 1, dir, jobs: ['src~b1'], record: null }], {}, new Map(), [{ n: 1, ids: ['D1', 'D2'] }]);
     expect(shelf?.statuses.D1).toMatchObject({ status: 'not a defect', run: 1, why: 'The guard already reverts it.' });
     expect(shelf?.statuses.D2).toMatchObject({ status: 'fixing', stage: 'analyzing' });
+  });
+
+  it("shows a finished batch's fixes as checking until the run's one verify, and never as not fixed for want of it", () => {
+    const { cfg, git } = project();
+    const commit = git('rev-parse', 'main');
+    const ledger = { area: 'src', commit, files: ['src/f.ts'], occasions: [{}], defects: [1, 2, 3].map((k) => ({ id: `D${k}`, claim: `claim ${k}`, where: `src/f.ts:${k}`, sightings: [1] })) };
+    writeLedger(cfg, ledger);
+    const runWith = (verify: object | null, finished: string | null = null) => {
+      const batches = [{ n: 1, branch: 'b1', commits: 1, verify, defects: [], verdicts: [{ id: 'D1', verdict: 'fixed', line: null }, { id: 'D2', verdict: 'not fixed', line: null }] }];
+      const areas = [{ area: 'src', ledgerCommit: commit, size: null, batches, landing: null, run: 1, dir: '/nowhere' }];
+      return [{ n: 1, dir: '/nowhere', jobs: ['src~b2'], started: '2026-12-22T00:00:00Z', stage: finished ? 'ended' : 'fixing', record: { started: '2026-12-22T00:00:00Z', finished, areas }, areas }];
+    };
+    const live = [{ n: 1, ids: ['D1', 'D2'] }, { n: 2, ids: ['D3'] }];
+    const tiles = (runs: object[], out: typeof live | null) => {
+      const fix = fixShelfOf(cfg, ledger, runs, {}, new Map(), out);
+      const states = defectStatesOf({ ...ledger, fix }, runs);
+      return ['D1', 'D2'].map((id) => [states.get(id)!.state, states.get(id)!.tile]);
+    };
+    expect(tiles(runWith(null), live)).toEqual([['fixing', 'checking'], ['open', 'not fixed']]);
+    // The process died before the verify: open to a fixer again, with nothing found wrong.
+    expect(tiles(runWith(null), null)[0]).toEqual(['open', 'waiting']);
+    expect(tiles(runWith({ ok: false }), live)[0]).toEqual(['open', 'not fixed']);
+    expect(tiles(runWith(null, '2026-12-22T01:00:00Z'), null)[0]).toEqual(['open', 'not fixed']);
+  });
+
+  it('shows a defect an earlier run left not fixed as being fixed while a later run has it out', () => {
+    const { cfg, git } = project();
+    const commit = git('rev-parse', 'main');
+    const ledger = { area: 'src', commit, files: ['src/f.ts'], occasions: [{}], defects: [{ id: 'D1', claim: 'c', where: 'src/f.ts:1', sightings: [1] }] };
+    writeLedger(cfg, ledger);
+    const areas = [{ area: 'src', ledgerCommit: commit, size: null, batches: [{ n: 1, branch: 'b1', commits: 1, verify: { ok: true }, defects: [], verdicts: [{ id: 'D1', verdict: 'not fixed', line: null }] }], landing: null, run: 1, dir: '/nowhere' }];
+    const runs = [{ n: 1, dir: '/nowhere', jobs: [], record: { started: '2026-12-21T00:00:00Z', finished: '2026-12-21T01:00:00Z', areas }, areas }, { n: 2, dir: '/nowhere', jobs: ['src~b1'], record: null }];
+    expect(fixShelfOf(cfg, ledger, runs, {}, new Map(), [{ n: 1, ids: ['D1'] }])?.statuses.D1).toMatchObject({ status: 'fixing', run: 2 });
   });
 
   it('group the shelf as the live run sent them, then the plan\'s batches of the rest', () => {

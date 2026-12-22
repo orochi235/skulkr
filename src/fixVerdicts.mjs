@@ -45,11 +45,16 @@ export const whyOf = ({ verdict, line }) => {
  *  whose batch its record gains only at `--land`, the landing's gate standing as its verify. */
 export const batchVerifiedOf = (b) => b.verify?.ok === true || b.guided === true || (b.commits === 0 && !b.branch);
 
+/** Whether batch `b` of a fix run still going awaits its verify: it made commits and no verify has said anything of them,
+ *  as each batch of a run of several does until the run's one verify (`scourFixVerify.mjs`). */
+const awaitsVerify = (b, run) => !run.record?.finished && !batchVerifiedOf(b) && b.verify == null;
+
 /**
  * Each defect's fix status for `ledger` (its `area` and `commit`) from the `runs` (`fixRunsIn`): the latest run's verdict (`fixed`, `not a
  * defect`, `question`, `not fixed`, `duplicate`, or `unread` when its line could not be read), with the run, branch, and
  * whether the batch's verify passed (a batch that made no commits has nothing to verify, so it counts as passed), and
- * `why`, the fixer's reason for any verdict but `fixed` where it gave one.
+ * `why`, the fixer's reason for any verdict but `fixed` where it gave one; a `fixed` one no verify has reached yet is
+ * `pending`, which says nothing against the fix.
  * A batch with a job out in an unfinished run that has not recorded it is entered as `b<k>`, `fixing`. A defect no run
  * has touched has no entry. A run on an earlier ledger of the area counts for nothing: a fresh ledger numbers its
  * defects from D1 again. A defect carried in from another ledger (`carried`) that no run here touched takes the status
@@ -66,7 +71,8 @@ export const fixStatusesFor = (ledger, runs) => {
         const verified = batchVerifiedOf(b);
         for (const v of b.verdicts ?? []) {
           const why = whyOf(v);
-          out[v.id] = { status: v.verdict ?? 'unread', run: run.n, branch: b.branch ?? null, verified, ...(why ? { why } : {}) };
+          const pending = v.verdict === 'fixed' && awaitsVerify(b, run);
+          out[v.id] = { status: v.verdict ?? 'unread', run: run.n, branch: b.branch ?? null, verified, ...(pending ? { pending } : {}), ...(why ? { why } : {}) };
         }
       }
     }

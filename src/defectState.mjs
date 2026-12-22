@@ -43,6 +43,8 @@ const NOT_LANDING = new Set(['fixing', 'ended']);
 const entryTileOf = (entry) =>
   entry.status === 'fixing' ? entry.stage ?? 'fixing'
     : entry.status === 'not a defect' && !entry.ruled && entry.why?.startsWith('(no longer applies)') ? 'stale'
+    // No verify ran before its run died: it waits on a fixer, and nothing found the fix wrong.
+    : entry.pending ? 'waiting'
     : entry.status === 'fixed' && entry.verified === false ? 'not fixed'
     : entry.status;
 
