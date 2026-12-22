@@ -2,20 +2,22 @@
  *  efforts each can take, and each stage's built-in row, `src/agentTable.mjs`'s `DEFAULT_ROWS`, which
  *  agentRows.test.ts holds these to. */
 
-export interface AgentRow {
-  readonly harness: string;
-  readonly model: string | null;
-  readonly effort: string | null;
-}
-
 /** The harnesses a stage can run on, as `skulkr agents --json` lists them. */
 export const HARNESSES = ['claude', 'codex'] as const;
+export type Harness = (typeof HARNESSES)[number];
 
 /** Every effort a harness takes; '' is the model's own default. Claude takes low to max, Codex minimal to xhigh. */
 export const EFFORTS = ['', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'] as const;
+export type Effort = (typeof EFFORTS)[number];
 
 /** Delve's sources as one choice: a harness alone, or both, the first named reviewing first. */
 export const SOURCE_CHOICES = ['codex', 'claude', 'codex,claude', 'claude,codex'] as const;
+
+export interface AgentRow {
+  readonly harness: Harness;
+  readonly model: string | null;
+  readonly effort: Exclude<Effort, ''> | null;
+}
 
 /** Every stage the table holds but delve, whose row is its sources, in pipeline order, each with what it does. */
 export const AGENT_STAGES = [
@@ -38,7 +40,7 @@ const OPUS_MEDIUM: AgentRow = { harness: 'claude', model: 'opus', effort: 'mediu
 
 /** Each stage's built-in row, delve's its sources. */
 export const AGENT_DEFAULTS: Readonly<Record<AgentStage, AgentRow>> & { readonly delve: { readonly sources: readonly AgentRow[] } } = {
-  delve: { sources: [{ harness: 'codex', model: 'gpt-6.2-sol', effort: null }] },
+  delve: { sources: [{ harness: 'codex', model: 'gpt-6.2-sol', effort: null }] satisfies AgentRow[] },
   review: OPUS_MEDIUM,
   match: { harness: 'claude', model: 'haiku', effort: null },
   fold: { harness: 'claude', model: 'opus', effort: null },

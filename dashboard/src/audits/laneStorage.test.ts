@@ -22,7 +22,7 @@ describe('createTenantStorage', () => {
   it("sends an agents setting to the machine's table and reads the table back, a typed model once typing stops", async () => {
     vi.useFakeTimers();
     const posts: string[] = [];
-    let table = { rows: [{ stage: 'delve', sources: [{ harness: 'codex', model: 'gpt-6.2-sol', effort: null }] }, { stage: 'fix', harness: 'claude', model: 'opus', effort: 'medium' }] };
+    let table: { rows: object[] } = { rows: [{ stage: 'delve', sources: [{ harness: 'codex', model: 'gpt-6.2-sol', effort: null }] }, { stage: 'fix', harness: 'claude', model: 'opus', effort: 'medium' }] };
     vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
       if (init?.method === 'POST') {
         posts.push(url);

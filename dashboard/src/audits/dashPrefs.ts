@@ -4,7 +4,7 @@ import { usePref, usePrefsStore } from '@weasel-js/prefs/react';
 import { PREFS_PREFIX, createTenantStorage } from './laneStorage';
 import { ALL_METRICS, HEAT_METRIC_SPECS, HEAT_METRICS, SATURATION_METRICS, SCOUR_COLOR_METRICS, type HeatMetric } from './heatMetrics';
 import { SCHEME_RAMPS } from './heatSchemes';
-import { AGENT_DEFAULTS, AGENT_STAGES, EFFORTS, HARNESSES, SOURCE_CHOICES } from './agentRows';
+import { AGENT_DEFAULTS, AGENT_STAGES, EFFORTS, HARNESSES, SOURCE_CHOICES, type AgentRow } from './agentRows';
 
 /** What the Scour page's map raises its areas by: one of its metrics, or nothing. */
 export type HeightMetric = 'flat' | (typeof SATURATION_METRICS)[number];
@@ -61,7 +61,7 @@ const effortOptions = EFFORTS.map((e) => ({ value: e, label: e === '' ? 'Default
 const MACHINE = "this machine's, for every tenant, not this browser's (`skulkr agents`)";
 
 /** One stage's harness, model, and effort. */
-const stagePrefs = (label: string, what: string, row: { harness: string; model: string | null; effort: string | null }) => pref.group(label, {
+const stagePrefs = (label: string, what: string, row: AgentRow) => pref.group(label, {
   harness: pref.enum('Harness', row.harness, harnessOptions, { description: `${what} Which harness runs it; ${MACHINE}.` }),
   model: pref.string('Model', row.model ?? '', { description: `The model it runs, as its harness names it; empty for the harness's own default. ${MACHINE}.`, placeholder: 'default' }),
   effort: pref.enum('Effort', row.effort ?? '', effortOptions, { description: `How hard the model thinks; Default for the model's own. ${MACHINE}.` }),
@@ -74,7 +74,7 @@ function agentPrefs() {
   const sourcesHold = (h: string) => ({ path: 'agents.delve.sources', in: SOURCE_CHOICES.filter((c) => c.split(',').includes(h)) });
   return pref.group('Agents', {
     delve: pref.group('Delve', {
-      sources: pref.enum('Sources', delve.harness, SOURCE_CHOICES.map((c) => ({ value: c, label: c.split(',').map((h) => HARNESS_LABELS[h]).join(', then ') })), {
+      sources: pref.enum('Sources', SOURCE_CHOICES.find((c) => c === delve.harness) ?? 'codex', SOURCE_CHOICES.map((c) => ({ value: c, label: c.split(',').map((h) => HARNESS_LABELS[h]).join(', then ') })), {
         description: `Who reviews each pass of a delve, one review a source; an area cut with \`--sources\` keeps its own. ${MACHINE}.`,
       }),
       claudeModel: pref.string('Claude model', AGENT_DEFAULTS.review.model ?? '', { description: `The model Claude reviews a delve with. ${MACHINE}.`, placeholder: 'default', showIf: sourcesHold('claude') }),
