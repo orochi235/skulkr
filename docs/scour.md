@@ -819,9 +819,14 @@ question-answering step and call it triage"; spec `docs/superpowers/specs/2026-1
 - **The job**, `skulkr scour triage <area>` (`src/scourTriageStage.mjs`): holds the ledger (`does: 'triage'`), checks
   `main`'s tip out in a scratch worktree, and runs the agents table's `triage` row (kind `read`: Claude's reviewer tools without
   writes, Codex's `read-only` sandbox; Claude on opus at medium effort, built in) on `briefs/triage.md` within
-  `budget.triage` ($3). It asks a person only what the project's instructions file (`CLAUDE.md` or `AGENTS.md`) leaves
-  open: where a rule there picks between behaviors, it rules by that rule and names it (2026-12-21, Mike: blits' 22
-  asks, of which a correctness rule settled eight). Its reply is one JSON object of `rulings`, `ask` and `read`. It may rule `filed` only against an
+  `budget.triage` ($3). It rules first and asks a person only what the project's instructions file (`CLAUDE.md` or
+  `AGENTS.md`, which the job loads and the brief names) leaves open: where a rule there picks between behaviors, it
+  rules by that rule and names it, even where the choice changes public API, what users see, or product behavior
+  (2026-12-21, Mike: blits' 22 asks, of which a correctness rule settled eight; 2026-12-22: of 15 asks, 5 more were
+  settled by blits' "Correctness comes first" and demo rules, asked as "product behavior" or "a person should pick").
+  What stays a person's: a number nobody stated (a tolerance, a threshold), feel or look where nothing is wrong either
+  way, reversing a decision recorded as deliberate, and a cause to file that no to-do entry covers. Each ask carries
+  `unsettled`, the rules it weighed and why none settles it; a reply with an ask that lacks one records nothing. Its reply is one JSON object of `rulings`, `ask` and `read`. It may rule `filed` only against an
   entry the project's to-do file (`causes.todo`, `docs/TODO.md`) already holds: `in` quotes that entry's first words, at
   least four, and the file at the commit it triaged must hold them (bold marks and line breaks aside); the ruling records
   `in` as `docs/TODO.md: <those words>`, as a person's does. Writing a new entry stays a person's, so one goes in `ask`

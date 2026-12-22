@@ -325,6 +325,8 @@ export interface TriageAsk {
   readonly area: string;
   readonly ids: readonly string[];
   readonly why: string;
+  /** Why no rule of the project's instructions file settles it (none from an ask made before triage said so). */
+  readonly unsettled?: string;
   readonly date: string;
 }
 

@@ -7,7 +7,7 @@ import { historyPathOf } from './scourHistory.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
 import { rulingsFileOf } from './scourRulings.mjs';
 import { parseTriageReply, triageArea, triageSpendOf } from './scourTriageStage.mjs';
-import { triageAskFileOf } from './scourTriageWork.mjs';
+import { askLines, askListIn, triageAskFileOf } from './scourTriageWork.mjs';
 import { project } from './scourTestKit.ts';
 
 beforeAll(() => {
@@ -54,7 +54,8 @@ describe('parseTriageReply', () => {
     ['a fixed naming a commit the repository lacks', reply({ rulings: [{ ids: ['D1'], ruling: 'fixed', why: 'x', in: 'fff' }] }), /no commit fff/],
     ['an awaiting id marked read', reply({ read: ['D1'] }), /D1 awaits a ruling/],
     ['an empty why', reply({ rulings: [{ ids: ['D2'], ruling: 'dismiss', why: ' ' }] }), /no why/],
-    ['an ask with no why', reply({ ask: [{ ids: ['D2'] }] }), /no why/],
+    ['an ask with no why', reply({ ask: [{ ids: ['D2'], unsettled: 'x' }] }), /no why/],
+    ['an ask that does not say why no rule settles it', reply({ ask: [{ ids: ['D2'], why: 'product behavior' }] }), /unsettled/],
   ])('refuses %s', (_, text, message) => {
     expect(() => parseTriageReply(text, handed)).toThrow(message);
     expect(() => parseTriageReply(text, handed)).toThrow(/^triage reply: /);
@@ -94,6 +95,10 @@ describe('triageArea', () => {
     expect(holderOf(cfg, 'src')).toBeNull();
     expect(prompts[0]).toContain('claim 1');
     expect(prompts[0]).toContain('cause 2');
+    // The built-in brief: rule by the instructions file's rules first, file against the to-do file, say why an ask stands.
+    expect(prompts[0]).toContain('Rule first; asking is the exception. Read `CLAUDE.md` whole');
+    expect(prompts[0]).toContain('`docs/TODO.md`, already holds an entry');
+    expect(prompts[0]).not.toMatch(/\{\{\w+\}\}/);
   });
 
   it('files against an entry the to-do file holds at the triaged commit, and refuses one it does not', async () => {
@@ -113,8 +118,10 @@ describe('triageArea', () => {
 
   it('marks read, and puts asks on the list', async () => {
     const { cfg, root, run } = setUp();
-    const got = await triageArea(cfg, root, 'src', () => {}, { run: run({ rulings: [], ask: [{ ids: ['D3'], why: 'changes the API' }], read: ['D1', 'D2'] }) });
+    const got = await triageArea(cfg, root, 'src', () => {}, { run: run({ rulings: [], ask: [{ ids: ['D3'], why: 'pick a tolerance', unsettled: 'a tolerance nobody stated' }], read: ['D1', 'D2'] }) });
     expect(got).toMatchObject({ run: 1, rulings: 0, read: 2, ask: 1, left: 0 });
+    expect(askListIn(cfg, root)).toMatchObject([{ ids: ['D3'], why: 'pick a tolerance', unsettled: 'a tolerance nobody stated' }]);
+    expect(askLines(askListIn(cfg, root))).toEqual(['triage asks a person:', '  src D3: pick a tolerance', '    no rule settles it: a tolerance nobody stated']);
     expect(await triageArea(cfg, root, 'src', () => {}, { run: () => { throw new Error('ran'); } })).toBeNull();
   });
 

@@ -27,9 +27,9 @@ export const triageStateOf = (cfg) => {
   } catch { return {}; }
 };
 
-/** Adds `ask` entries (`{ ids, why }`, dated now) and `attempted` ids to `ledger`'s.
+/** Adds `ask` entries (`{ ids, why, unsettled? }`, dated now) and `attempted` ids to `ledger`'s.
  *  @param {any} cfg @param {{ area: string, commit: string }} ledger
- *  @param {{ ask?: { ids: string[], why: string }[], attempted?: string[] }} settled */
+ *  @param {{ ask?: { ids: string[], why: string, unsettled?: string }[], attempted?: string[] }} settled */
 export const settleTriage = (cfg, ledger, { ask = [], attempted = [] }) => {
   const key = keyOf(ledger);
   const date = new Date().toISOString();
@@ -38,12 +38,12 @@ export const settleTriage = (cfg, ledger, { ask = [], attempted = [] }) => {
     const was = state[key] ?? { ask: [], attempted: [] };
     return {
       ...state,
-      [key]: { ask: [...(was.ask ?? []), ...ask.map((a) => ({ ids: a.ids, why: a.why, date }))], attempted: [...new Set([...(was.attempted ?? []), ...attempted])] },
+      [key]: { ask: [...(was.ask ?? []), ...ask.map((a) => ({ ids: a.ids, why: a.why, ...(a.unsettled ? { unsettled: a.unsettled } : {}), date }))], attempted: [...new Set([...(was.attempted ?? []), ...attempted])] },
     };
   });
 };
 
-/** What triage put on the ask list for a person, each `{ area, ids, why, date }`, for current ledgers only, newest last,
+/** What triage put on the ask list for a person, each `{ area, ids, why, unsettled?, date }`, for current ledgers only, newest last,
  *  less each id a ruling under `root` (`rulings`, `rulingsUnder`'s) has settled since it was asked: a person who rules on
  *  an asked id with `scour rule` answers the ask. An entry with no id left goes. */
 export const askListIn = (cfg, root, rulings = rulingsUnder(cfg, root)) => Object.entries(triageStateOf(cfg)).flatMap(([key, s]) => {
@@ -59,7 +59,10 @@ export const askListIn = (cfg, root, rulings = rulingsUnder(cfg, root)) => Objec
 }).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
 
 /** `askListIn`'s entries as terminal lines. */
-export const askLines = (asks) => (asks.length === 0 ? [] : ['triage asks a person:', ...asks.map((a) => `  ${a.area} ${a.ids.join(' ')}: ${a.why}`)]);
+export const askLines = (asks) => (asks.length === 0 ? [] : ['triage asks a person:', ...asks.flatMap((a) => [
+  `  ${a.area} ${a.ids.join(' ')}: ${a.why}`,
+  ...(a.unsettled ? [`    no rule settles it: ${a.unsettled}`] : []),
+])]);
 
 /** The ids of `ledger` settled for the triage queue: on its ask list, or attempted. */
 export const settledIdsOf = (cfg, ledger) => {

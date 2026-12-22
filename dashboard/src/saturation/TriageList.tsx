@@ -21,7 +21,7 @@ export const asksByAreaOf = (asks: readonly TriageAsk[]): { area: string; ids: s
   for (const a of asks) {
     const at = out.get(a.area) ?? { area: a.area, ids: [], whys: [] };
     at.ids.push(...a.ids);
-    at.whys.push(`${a.ids.join(' ')}: ${a.why}`);
+    at.whys.push(`${a.ids.join(' ')}: ${a.why}${a.unsettled ? ` (no rule settles it: ${a.unsettled})` : ''}`);
     out.set(a.area, at);
   }
   return [...out.values()];

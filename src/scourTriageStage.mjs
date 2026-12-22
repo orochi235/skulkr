@@ -111,7 +111,13 @@ export const parseTriageReply = (reply, { awaiting, unread, resolveCommit, todo 
     if (!sha) throw refuse(`${what} is fixed in ${g.in}, and there is no commit ${g.in} on main`);
     return { ...group, in: sha };
   });
-  const asks = ask.map((g, i) => ({ ids: ids(g, `ask ${i + 1}`), why: why(g, `ask ${i + 1}`) }));
+  // An ask names why no rule of the instructions file settles it: a reply that cannot say so should have ruled.
+  const asks = ask.map((g, i) => {
+    const what = `ask ${i + 1}`;
+    const group = { ids: ids(g, what), why: why(g, what) };
+    if (typeof g?.unsettled !== 'string' || !g.unsettled.trim()) throw refuse(`${what} does not say in \`unsettled\` why no rule of the instructions file settles it`);
+    return { ...group, unsettled: g.unsettled.trim() };
+  });
   for (const id of read) {
     if (awaiting.includes(id)) throw refuse(`${id} awaits a ruling, so it cannot only be read`);
     take(id);
