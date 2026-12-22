@@ -454,6 +454,8 @@ weasel cutover.
   - a repair of a failing verify checked by `checks.verify.repair` alone, what failed and the repair's own changes, in a
     job of its own, not the whole verify again; weasel's `check:unnameable` failure in a verify named as a failed step,
     so no set-aside test file passes it (README "A repair's verify", Mike, 2026-12-22).
+  - a bump going first among the areas above its queue's cut, where there are any, not only among those below it
+    (docs/scour.md "Bumps", Mike, 2026-12-22).
   Everything else stays at parity.
 - Never run a real round from here against a project without being asked: a run spends money and fast-forwards
   that project's `main`.

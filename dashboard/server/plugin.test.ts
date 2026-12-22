@@ -175,6 +175,8 @@ describe('createRoutes', () => {
     expect(await get('/api/t/weasel/bump?id=--all&queue=fix', 'POST')).toMatchObject({ status: 400 });
     expect(await get('/api/t/weasel/bump?id=b&id=a&queue=fix', 'POST')).toMatchObject({ status: 200 });
     expect(cli).toHaveBeenCalledWith(['saturate', '--tenant', 'weasel', 'bump', 'b', 'a', '--fix']);
+    await get('/api/t/weasel/bump?id=b&queue=fix&below=on', 'POST');
+    expect(cli).toHaveBeenCalledWith(['saturate', '--tenant', 'weasel', 'bump', 'b', '--fix', '--below']);
     expect(await get('/api/t/weasel/bump?id=b&id=--all&queue=fix', 'POST')).toMatchObject({ status: 400 });
     expect(await get('/api/t/weasel/bump?queue=fix', 'POST')).toMatchObject({ status: 400 });
   });

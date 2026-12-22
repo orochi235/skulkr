@@ -752,7 +752,9 @@ now, its log's last line its wait; the Scour page's run card reads them as a `pa
 ### Bumps
 
 `skulkr scour bump <area>…` puts areas at the head of the delve queue, and `--fix` at the head of the fix queue,
-queuing them there if they weren't; `--clear` takes a bump back (2026-11-28). The Scour page's queue marks a bumped row with a bolt before its area
+queuing them there if they weren't; `--clear` takes a bump back (2026-11-28). Where the queue's cut has areas above it, a bump puts
+its areas first among those, so the drain takes them next; with none above it, nothing is set to run, and a bump starts nothing.
+`--below` orders only the rows below the cut, as a drag there does (Mike, 2026-12-22). The Scour page's queue marks a bumped row with a bolt before its area
 (2026-11-30), except one bumped only to hold its place: `--keep <area>,…` names those, kept in `bumps.json`'s `kept`, as a
 drag sends the rows above the one it moved (Mike, 2026-12-07). A fix run takes its area off the fix queue and its bump when it starts, as `fix drop` does, so a run
 started by hand leaves no queued place behind. Bumps live in `<state>/scour/bumps.json`

@@ -91,13 +91,15 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
   const [askedBump, setAskedBump] = useAskedBump(state.status === 'ready' ? state.bumps : null);
   const bumpArea = useMemo((): BumpArea | null => {
     const urlOf = tenant === null ? null : bumpUrlFor(base, tenant);
-    return urlOf && (async (ids, queue, keep = []) => {
-      const res = await fetch(urlOf(ids, queue, keep), { method: 'POST' });
+    return urlOf && (async (ids, queue, keep = [], below = false) => {
+      const res = await fetch(urlOf(ids, queue, keep, below), { method: 'POST' });
       if (!res.ok) throw new Error((await res.text()).slice(0, 200) || `${res.status}`);
-      setAskedBump({ queue, ids, keep, at: Date.now() });
+      setAskedBump({ queue, ids, keep, below, at: Date.now() });
       setAsked((n) => n + 1);
     });
   }, [base, tenant]);
+  // Only a drag among the rows below a queue's cut orders it this way; the cut's own rows are set by `runAreas`.
+  const orderBelow = useCallback((ids: readonly string[], queue: 'delve' | 'fix', keep?: readonly string[]) => bumpArea!(ids, queue, keep, true), [bumpArea]);
   const [reveal, setReveal] = useState(0);
   // A queue shown and scrolled to the picked area's row: after a bump, or a click on its place beside the detail's title.
   const showInQueue = useCallback((queue: 'delve' | 'fix') => {
@@ -166,11 +168,11 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
 
   const ledgers = state.status === 'ready' ? state.ledgers : [];
   const listed = state.status === 'ready' ? state : null;
-  const { queue, fixQueue, bumps } = useMemo(() => (listed ? withAskedBump(askedBump, listed.queue, listed.planned, listed.fixQueue, listed.bumps)
-    : { queue: NO_QUEUE, fixQueue: NO_FIX_QUEUE, bumps: undefined }), [listed, askedBump]);
+  const { queue, fixQueue, bumps, cut: delveCut } = useMemo(() => (listed ? withAskedBump(askedBump, listed.queue, listed.planned, listed.fixQueue, listed.bumps, listed.delveCut)
+    : { queue: NO_QUEUE, fixQueue: NO_FIX_QUEUE, bumps: undefined, cut: NO_QUEUE }), [listed, askedBump]);
   // The picked area's places in the queues, beside its name in the detail panel.
   const placesOf = (id: string, delving: boolean) => <QueuePlaces places={queuePlacesOf(id, {
-    queue, planned: state.status === 'ready' ? state.planned : 0, cut: state.status === 'ready' ? state.delveCut : [], delving,
+    queue, planned: state.status === 'ready' ? state.planned : 0, cut: delveCut, delving,
   }, fixQueue)} onShow={showInQueue} />;
   const splitQueue = state.status === 'ready' ? state.splitQueue : NO_SPLITS;
   const triageQueue = state.status === 'ready' ? state.triageQueue : NO_TRIAGE;
@@ -254,8 +256,8 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
             <div className={[s.left, landing && s.withLanding].filter(Boolean).join(' ')}>
               <ScourQueue
                 mode={queueMode} onMode={(m) => { setQueueMode(m); keepQueueMode(m); }}
-                queue={queue} planned={state.status === 'ready' ? state.planned : 0} cut={state.status === 'ready' ? state.delveCut : []} fixQueue={fixQueue} splitQueue={splitQueue} triageQueue={triageQueue} {...(state.status === 'ready' ? { triageAsk: state.triageAsk } : {})} ledgers={ledgers} {...(bumps ? { bumps } : {})} picked={picked} onPick={pick}
-                {...(bumpArea ? { onOrder: bumpArea } : {})} {...(runAreas ? { onRun: runAreas } : {})} reveal={reveal} tiers={listedTiers ?? null} {...(state.status === 'ready' ? { history: state.history } : {})} drains={{ fix: state.status === 'ready' ? state.fixDrain ?? null : null, delve: state.status === 'ready' ? state.delveDrain ?? null : null, split: state.status === 'ready' ? state.splitDrain : null, triage: state.status === 'ready' ? state.triageDrain : null }}
+                queue={queue} planned={state.status === 'ready' ? state.planned : 0} cut={delveCut} fixQueue={fixQueue} splitQueue={splitQueue} triageQueue={triageQueue} {...(state.status === 'ready' ? { triageAsk: state.triageAsk } : {})} ledgers={ledgers} {...(bumps ? { bumps } : {})} picked={picked} onPick={pick}
+                {...(bumpArea ? { onOrder: orderBelow } : {})} {...(runAreas ? { onRun: runAreas } : {})} reveal={reveal} tiers={listedTiers ?? null} {...(state.status === 'ready' ? { history: state.history } : {})} drains={{ fix: state.status === 'ready' ? state.fixDrain ?? null : null, delve: state.status === 'ready' ? state.delveDrain ?? null : null, split: state.status === 'ready' ? state.splitDrain : null, triage: state.status === 'ready' ? state.triageDrain : null }}
               />
               <ResizeHandle
                 orientation="horizontal" value={queueHeight} min={QUEUE.min} max={QUEUE.max}

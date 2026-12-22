@@ -17,6 +17,14 @@ describe('an asked bump', () => {
     expect(shown.fixQueue.map((r) => r.area)).toEqual(['r', 'c', 'a']);
   });
 
+  it('goes above the cut\'s first row where it has any, unless a drag asked for the rows below it', () => {
+    const rows = [{ ...row('r', true), run: true }, { ...row('a'), run: true }, row('b'), row('c')];
+    const fix = (below: boolean) => withAskedBump({ queue: 'fix', ids: ['c'], below, at: 0 }, [], 0, rows, bumps).fixQueue.filter((r) => r.run).map((r) => r.area);
+    expect([fix(false), fix(true)]).toEqual([['r', 'c', 'a'], ['r', 'a']]);
+    const delve = (below: boolean, cut: string[]) => withAskedBump({ queue: 'delve', ids: ['c'], below, at: 0 }, ['a', 'b', 'c'], 0, [], bumps, cut).cut;
+    expect([delve(false, ['a']), delve(true, ['a']), delve(false, [])]).toEqual([['c', 'a'], ['a'], []]);
+  });
+
   it('leaves the listing alone with none asked', () => {
     const fixQueue = [row('a')];
     expect(withAskedBump(null, ['a'], 0, fixQueue, bumps).fixQueue).toBe(fixQueue);

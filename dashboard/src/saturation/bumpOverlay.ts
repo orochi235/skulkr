@@ -8,6 +8,8 @@ export interface AskedBump {
   readonly ids: readonly string[];
   /** Those of `ids` a drag carried along, ranked but unmarked. */
   readonly keep?: readonly string[];
+  /** Asked by a drag below the cut, which orders only the rows there; else it goes above the cut's first row. */
+  readonly below?: boolean;
   /** When it was asked, ms: one the listing still does not show after `ASKED_BUMP_MS` is let go. */
   readonly at: number;
 }
@@ -33,9 +35,10 @@ const toHead = (list: readonly string[], ids: readonly string[], keep: number): 
 };
 
 /** The listing's queues as they stand once `asked` lands: the delve queue with it after the live run's planned areas,
- *  the fix queue's waiting rows led by it, after those running, and the bumps led by it. */
-export const withAskedBump = (asked: AskedBump | null, queue: readonly string[], planned: number, fixQueue: readonly FixQueueRow[], bumps: QueueBumps) => {
-  if (!asked) return { queue, fixQueue, bumps };
+ *  the fix queue's waiting rows led by it, after those running, and the bumps led by it. One not asked `below` the cut
+ *  joins the head of the rows above it (`cut`, the delve queue's, or the fix rows' `run`), where there are any. */
+export const withAskedBump = (asked: AskedBump | null, queue: readonly string[], planned: number, fixQueue: readonly FixQueueRow[], bumps: QueueBumps, cut: readonly string[] = []) => {
+  if (!asked) return { queue, fixQueue, bumps, cut };
   const lead = [...asked.ids, ...bumps[asked.queue].filter((id) => !asked.ids.includes(id))];
   // As `skulkr scour bump --keep` marks them: a carried row stays marked if it was bumped by hand.
   const kept = bumps.kept?.[asked.queue] ?? [];
@@ -43,12 +46,17 @@ export const withAskedBump = (asked: AskedBump | null, queue: readonly string[],
   const keep = asked.keep ?? [];
   const shownKept = [...kept.filter((id) => !asked.ids.includes(id) || keep.includes(id)), ...keep.filter((id) => !byHand.includes(id) && !kept.includes(id))];
   const shownBumps = { ...bumps, [asked.queue]: lead, kept: { delve: bumps.kept?.delve ?? [], fix: bumps.kept?.fix ?? [], [asked.queue]: shownKept } };
-  if (asked.queue === 'delve') return { queue: toHead(queue, asked.ids, planned), fixQueue, bumps: shownBumps };
+  if (asked.queue === 'delve') {
+    const shownCut = asked.below || !cut.length ? cut : [...new Set([...asked.ids, ...cut])];
+    return { queue: toHead(queue, asked.ids, planned), fixQueue, bumps: shownBumps, cut: shownCut };
+  }
   const running = fixQueue.filter((r) => r.running);
   const waiting = fixQueue.filter((r) => !r.running);
   const order = toHead(waiting.map((r) => r.area), asked.ids, 0);
   const byArea = new Map(waiting.map((r) => [r.area, r]));
-  return { queue, fixQueue: [...running, ...order.map((id) => byArea.get(id)!)], bumps: shownBumps };
+  const above = !asked.below && waiting.some((r) => r.run);
+  const shown = order.map((id) => (above && asked.ids.includes(id) ? { ...byArea.get(id)!, run: true } : byArea.get(id)!));
+  return { queue, fixQueue: [...running, ...shown], bumps: shownBumps, cut };
 };
 
 /** The bump the page asked for, kept until `bumps` (the listing's, null while none is read) shows it or it grows too old. */

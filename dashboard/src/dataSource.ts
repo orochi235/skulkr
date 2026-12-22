@@ -42,8 +42,8 @@ export const pinUrlFor = (base: string, name: string): ((id: string, on: boolean
 
 /** Where a POST bumps areas, in order, to the head of tenant `name`'s delve or fix queue, those in `keep` only holding
  *  their place, unmarked; null for a snapshot. */
-export const bumpUrlFor = (base: string, name: string): ((ids: readonly string[], queue: 'delve' | 'fix', keep?: readonly string[]) => string) | null =>
-  SNAPSHOT ? null : (ids, queue, keep = []) => `${base}${tenantBumpPath(name)}?${[...ids.map((id) => `id=${enc(id)}`), ...keep.map((id) => `keep=${enc(id)}`)].join('&')}&queue=${queue}`;
+export const bumpUrlFor = (base: string, name: string): ((ids: readonly string[], queue: 'delve' | 'fix', keep?: readonly string[], below?: boolean) => string) | null =>
+  SNAPSHOT ? null : (ids, queue, keep = [], below = false) => `${base}${tenantBumpPath(name)}?${[...ids.map((id) => `id=${enc(id)}`), ...keep.map((id) => `keep=${enc(id)}`)].join('&')}&queue=${queue}${below ? '&below=on' : ''}`;
 
 /** Where a POST sets the areas above one of tenant `name`'s queues' cuts; null for a snapshot. */
 export const runUrlFor = (base: string, name: string): ((ids: readonly string[], queue: QueueKind) => string) | null =>

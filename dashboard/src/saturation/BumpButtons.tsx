@@ -9,8 +9,8 @@ import { delvingOf } from './queueCut';
 
 export type BumpQueue = 'delve' | 'fix';
 
-/** Puts areas at the head of a queue, in the order given; rejects with the server's reason. */
-export type BumpArea = (ids: readonly string[], queue: BumpQueue, keep?: readonly string[]) => Promise<void>;
+/** Puts areas at the head of a queue, in the order given, above its cut's first row, or at the head of the rows `below` it; rejects with the server's reason. */
+export type BumpArea = (ids: readonly string[], queue: BumpQueue, keep?: readonly string[], below?: boolean) => Promise<void>;
 
 /** Sets an area's priority, or `off` to ignore it (README "Tiers"); rejects with the server's reason. */
 export type TierArea = (id: string, tier: TierLevel) => Promise<void>;

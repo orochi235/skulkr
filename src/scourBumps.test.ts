@@ -3,6 +3,9 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { bump, bumpsOf, withBumped, withBumpsFirst } from './scourBumps.mjs';
+import { bumpCommand } from './scourBumpCommand.mjs';
+import { writeLedger } from './ledger.mjs';
+import { cutOf, writeCut } from './scourCut.mjs';
 import { fixQueueIn, writeFixQueue } from './scourFixQueue.mjs';
 
 describe('bumps', () => {
@@ -46,6 +49,20 @@ describe('bumps', () => {
     expect(bumpsOf(cfg).kept.delve).toEqual(['b']);
     bump(cfg, 'delve', ['b'], true);
     expect(bumpsOf(cfg)).toEqual({ delve: ['a', 'c'], fix: [], kept: { delve: [], fix: [] } });
+  });
+
+  it('heads the rows above the cut where there are any, but not for a drag below it or a cleared bump', () => {
+    const cfg = cfgIn();
+    const say = () => {};
+    for (const area of ['b', 'c']) writeLedger(cfg, { area, commit: 'x', files: [], occasions: [], defects: [] });
+    bumpCommand(cfg, '/nowhere', ['c'], { fix: true }, say);
+    expect(cutOf(cfg, 'fix')).toEqual([]);
+    writeCut(cfg, 'fix', ['a', 'b']);
+    bumpCommand(cfg, '/nowhere', ['c'], { fix: true, below: true }, say);
+    bumpCommand(cfg, '/nowhere', ['c'], { fix: true, clear: true }, say);
+    expect(cutOf(cfg, 'fix')).toEqual(['a', 'b']);
+    bumpCommand(cfg, '/nowhere', ['c', 'b'], { fix: true }, say);
+    expect(cutOf(cfg, 'fix')).toEqual(['c', 'b', 'a']);
   });
 
   it('heads the fix queue with a bumped area', () => {
