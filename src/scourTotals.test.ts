@@ -52,3 +52,10 @@ describe('defectBucketsOf', () => {
     expect(defectBucketsOf([own, aside], { unread, ejected })).toEqual({ untriaged: 1, questions: 1, open: 1, ejected: 2, fixing: 1, unlanded: 2 });
   });
 });
+
+describe('defectBucketsOf asked', () => {
+  it('counts an open defect triage asked about as a question, as the Questions page does', () => {
+    const own = ledger('a', 'a', [['o', 'open'], ['t', 'open']]);
+    expect(defectBucketsOf([own], { asked: new Set(['a D2']) })).toMatchObject({ questions: 1, open: 1 });
+  });
+});

@@ -456,14 +456,15 @@ export const saturateCommand = async (cfgIn, runner, root, argv, say = (line) =>
       const triageQueue = triageQueueIn(cfg, root, { works: triageWorks });
       const ejected = ejectedListedIn(cfg, list, runs, rulings);
       const unread = new Set([...triageWorks.values()].flatMap((w) => w.unread.map((d) => `${w.ledger.area} ${d.id}`)));
-      const buckets = defectBucketsOf(list, { unread, ejected: new Set(ejected.map((e) => `${e.area} ${e.id}`)) });
+      const questions = questionsIn(list, askListIn(cfg));
+      const buckets = defectBucketsOf(list, { unread, ejected: new Set(ejected.map((e) => `${e.area} ${e.id}`)), asked: new Set(questions.map((q) => `${q.area} ${q.id}`)) });
       const untriaged = new Map(triageQueue.map((r) => [r.area, r.awaiting + r.unread]));
       const fixQueue = fixQueueIn(cfg, list, runs, rulings).map((r) => ({ ...r, untriaged: r.running ? 0 : untriaged.get(r.area) ?? 0 }));
       const handFixes = withBatchSizes(handFixesIn(cfg, root), fixQueue);
       const ids = [...new Set([...Object.keys(areaLines), ...list.map((l) => l.id)])];
       const renames = renamesIn(cfg, root);
       const tiers = servedTiersIn(tierRulesOf(cfg), ids, renames);
-      say(JSON.stringify({ ledgers: withFixedEver(list), totals: { ...defectTotalsOf(list), buckets }, queue: queue.ids, planned: queue.planned, delveCut: queue.cut, subareas: subareasAt(cfg, root, cfg.git.main), areaLines, tiers, areaTargets: areaTargetsAt(cfg, root, cfg.git.main), fixQueue, history: scourHistoryIn(cfg, list, runs, ledgerOf, handFixes, rulings, root), landings, waiting: waitingBranchesIn(cfg, root, list, runs, landings), guided: guidedListIn(cfg, root, runs, list, rulings), bumps: bumpsOf(cfg), handFixes, ejected, fixDrain: liveDrainOf(cfg, 'fix'), delveDrain: liveDelveDrainOf(cfg), splitQueue: splitQueueIn(cfg, root, runs), splitDrain: liveSplitDrainOf(cfg), triageQueue, triageAsk: askListIn(cfg), questions: questionsIn(list, askListIn(cfg)), triageUsd: triageSpendOf(cfg), triageDrain: liveTriageDrainOf(cfg), computedIds: computedIdsFor(renames, ids), account: accountLabelFor(configDir()), commitUrl: commitUrlIn(root), asOf: new Date().toISOString() }));
+      say(JSON.stringify({ ledgers: withFixedEver(list), totals: { ...defectTotalsOf(list), buckets }, queue: queue.ids, planned: queue.planned, delveCut: queue.cut, subareas: subareasAt(cfg, root, cfg.git.main), areaLines, tiers, areaTargets: areaTargetsAt(cfg, root, cfg.git.main), fixQueue, history: scourHistoryIn(cfg, list, runs, ledgerOf, handFixes, rulings, root), landings, waiting: waitingBranchesIn(cfg, root, list, runs, landings), guided: guidedListIn(cfg, root, runs, list, rulings), bumps: bumpsOf(cfg), handFixes, ejected, fixDrain: liveDrainOf(cfg, 'fix'), delveDrain: liveDelveDrainOf(cfg), splitQueue: splitQueueIn(cfg, root, runs), splitDrain: liveSplitDrainOf(cfg), triageQueue, triageAsk: askListIn(cfg), questions, triageUsd: triageSpendOf(cfg), triageDrain: liveTriageDrainOf(cfg), computedIds: computedIdsFor(renames, ids), account: accountLabelFor(configDir()), commitUrl: commitUrlIn(root), asOf: new Date().toISOString() }));
     } else {
       for (const line of ledgerListLines(list)) say(line);
     }

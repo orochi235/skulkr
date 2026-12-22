@@ -545,7 +545,7 @@ copies a defect into its receiver while the donor keeps it. The page's header ta
 a live run's card shows the second in its title bar.
 
 `totals.buckets` puts each defect of an area's own ledger that is not closed in exactly one bucket (`defectBucketsOf`):
-`untriaged` (open, and triage has still to read it for a shared cause), `questions` (waiting on a person), `open` (the
+`untriaged` (open, and triage has still to read it for a shared cause), `questions` (waiting on a person, as the Questions page lists them, triage's asks among them), `open` (the
 rest open, waiting for a fix run), `ejected` (open after a landing ejected its fix, ahead of untriaged), `fixing`, and
 `unlanded` (fixed on a branch `main` does not hold yet). The header shows them in that order, the order a defect moves
 in, then closed, the spot fixes open, the areas scoured, and the going rate, so no defect counts in two of its figures
