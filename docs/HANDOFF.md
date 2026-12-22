@@ -16,6 +16,16 @@ though each is decided and in the code: leave them.
 q78 (weasel, apps.theme-editor.src.editor D9) and q79 (diagram.effect.runner D14) were added 2026-12-19 and wait on Mike;
 the other 17 weasel defects waiting that day are ruled `fix`. Once he answers, record each with `skulkr scour rule`.
 
+## Agents table (2026-12-21): spec written, being built
+
+Mike, 2026-12-21: "also can we make a new prefs pane where you can choose which agent runs each stage of the pipeline?
+and then everything should draw from that one prefs table"; then "we'll want per-repo config eventually, but rarely,
+and overriding global in those cases". His answers (harness, model, and effort per stage; one table for all projects;
+config seeds it, then gone) and the design are in docs/superpowers/specs/2026-12-21-agents-table-design.md. A
+background agent was building it from that spec on `main`; check `git log` for its commits and the five tenant
+configs (weasel, blits, windease, perch, astv) for the removed `claude.models` and `claude.effort` lines before
+assuming it finished. Not pushed.
+
 ## Onboarding: a file beside a folder of its name (2026-12-21)
 
 Mike, word for word (2026-12-21, afternoon): "in blits, it looks like core.fling has a fling dir and also a fling.ts that
