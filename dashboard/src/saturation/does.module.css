@@ -16,13 +16,13 @@
 
 .delve { --does: var(--wzl-warning); }
 
-.fix { --does: color-mix(in srgb, var(--wzl-accent) 45%, white); }
+.fix { --does: var(--sk-fix); }
 
-/* A spot fix, one defect its delve kept finding. */
-.spot { --does: var(--wzl-success); }
+/* A spot fix, one defect its delve kept finding: sky. */
+.spot { --does: var(--sk-spot); }
 
-/* A guided fix run, its fixer a Claude Code session (docs/scour.md "Guided fix runs"): violet. */
-.guided { --does: var(--sk-guided); }
+/* A guided fix run, its fixer a Claude Code session (docs/scour.md "Guided fix runs"): periwinkle. */
+.guided { --does: var(--sk-guided-run); }
 
 /* A fix run landing: red. */
 .land { --does: color-mix(in srgb, var(--wzl-danger) 80%, white); }

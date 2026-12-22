@@ -22,8 +22,12 @@ body { background: var(--wzl-surface); }
 /* The triage stage, its pill, glow and untriaged counts: bright teal, deeper as text on light for contrast (Mike, 2026-12-21). */
 .app-theme { --sk-triage: #2dd4bf; --sk-triage-text: light-dark(#0f766e, #2dd4bf); }
 
-/* A guided fix run, its fixer a Claude Code session: violet, also the topbar's open questions (teal until 2026-12-21, when
-   triage took it). */
+/* The three kinds of fix run, three blues apart in hue (Mike, 2026-12-21): a fix run cornflower, a spot fix sky, a
+   guided run periwinkle. Their pills, map glows and run tags. */
+.app-theme { --sk-fix: #6e9cff; --sk-spot: #7dd3fc; --sk-guided-run: #a5b4fc; }
+
+/* Open questions, in the topbar, the queue's question pill and the Questions page: violet (teal until 2026-12-21, when
+   triage took it; a guided run's pill wore it until it took its own blue). */
 .app-theme { --sk-guided: #a78bfa; }
 
 /* The part a guided group's areas share, in its card's title: yellow, deeper on light for contrast (the theme's warning is amber). */
