@@ -26,6 +26,18 @@ background agent was building it from that spec on `main`; check `git log` for i
 configs (weasel, blits, windease, perch, astv) for the removed `claude.models` and `claude.effort` lines before
 assuming it finished. Not pushed.
 
+- **Next:** review what the agent committed against the spec: every reader of the removed keys goes through the table,
+  `loadConfig` refuses the old keys, the Agents prefs tab saves machine-wide, the Runs tab lost its sources control, docs
+  and the CLAUDE.md parity line are in. Then the whole suite on the fleet (`onto test`) and the fleet typecheck
+  (`onto do --kind typecheck … -- sh -c 'npx tsc --noEmit && cd dashboard && node scripts/typecheck.mjs'`). If it left
+  work undone or stopped midway, finish it from the spec.
+- Same day, dashboard colors (all committed, not pushed): triage bright teal (`--sk-triage`), open questions violet
+  (`--sk-guided`), fix, spot, and guided runs cornflower, sky, and periwinkle (`--sk-fix`, `--sk-spot`, `--sk-guided-run`).
+  The reference page of every color's meaning is the artifact https://claude.ai/artifact/JTAsepPp7wSpjKBGuuN6Ny (its
+  source was a scratch file; update it with edit_version when a color changes). Nobody has seen the dashboard since:
+  Playwright hung loading it, so look at the Scour page once (the lifetime-fixed pill in a live run's title bar, the
+  triage colors, the three blues).
+
 ## Onboarding: a file beside a folder of its name (2026-12-21)
 
 Mike, word for word (2026-12-21, afternoon): "in blits, it looks like core.fling has a fling dir and also a fling.ts that
