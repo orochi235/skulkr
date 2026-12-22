@@ -153,6 +153,19 @@ const tally = (rulings) => {
 };
 
 /**
+ * What a triage reply (`parseTriageReply`'s) made of the questions it was handed (`awaiting` ids) and of the rest:
+ * `symptoms`, defects sent to one fix of a cause they share, and `causes`, how many such; `answered`, questions it
+ * ruled on; `forwarded`, questions it left to a person; and `raised`, defects nobody had questioned that it asks a person about.
+ */
+export const triageOutcomesOf = ({ rulings, ask }, awaiting) => {
+  const shared = rulings.filter((g) => g.ruling === 'fix' && g.ids.length > 1);
+  const ids = (groups) => groups.flatMap((g) => g.ids);
+  const questions = (list) => list.filter((id) => awaiting.includes(id)).length;
+  const asked = ids(ask);
+  return { symptoms: ids(shared).length, causes: shared.length, answered: questions(ids(rulings)), forwarded: questions(asked), raised: asked.length - questions(asked) };
+};
+
+/**
  * `skulkr scour triage <area>`: holds the ledger, checks `main`'s tip out in a scratch worktree, runs `agents.triage` on
  * the brief there within `budget.triage`, and records its reply: rulings in one commit of `rulings.jsonl` on `root`'s
  * branch, read marks, the ask list, and the ids it left out as attempted; then the spot and fix queue updates a ruling
@@ -243,8 +256,9 @@ export const triageArea = async (cfg, root, area, say, { run = runStage, onStop 
       queueRuledToFix(cfg, root, say);
     }
     const asked = got.ask.reduce((s, a) => s + a.ids.length, 0);
-    appendHistory(cfg, { kind: 'triage', run: number, area, commit: ledger.commit, started, ended: new Date().toISOString(), rulings: ruled, ...t, read: got.read.length, ask: asked, left: got.left.length, usd });
-    say(`triage #${number} ${area}: ${ruled} rulings (${t.fix} fix, ${t.dismiss} dismiss, ${t.fixed} fixed, ${t.filed} filed) over ${handedN} defects, ${got.read.length} read, ${asked} to ask${got.left.length ? `, ${got.left.length} left` : ''}`);
+    const o = triageOutcomesOf(got, work.awaiting.map((a) => a.defect.id));
+    appendHistory(cfg, { kind: 'triage', run: number, area, commit: ledger.commit, started, ended: new Date().toISOString(), rulings: ruled, ...t, ...o, read: got.read.length, ask: asked, left: got.left.length, usd });
+    say(`triage #${number} ${area}: ${ruled} rulings (${t.fix} fix, ${t.dismiss} dismiss, ${t.fixed} fixed, ${t.filed} filed) over ${handedN} defects, ${got.read.length} read, ${asked} to ask (${o.symptoms} symptoms of ${o.causes} shared causes; questions: ${o.answered} answered, ${o.forwarded} forwarded, ${o.raised} raised)${got.left.length ? `, ${got.left.length} left` : ''}`);
     return { run: number, rulings: ruled, read: got.read.length, ask: asked, left: got.left.length, usd };
   });
 };

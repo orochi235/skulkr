@@ -184,7 +184,7 @@ describe('ridersOf', () => {
 describe('liveStatsOf', () => {
   it("gives a triage job its own figures, none of a delve's", () => {
     const l = (triage?: object) => ({ running: { does: 'triage', jobs: [], log: [], triage } }) as unknown as SaturationLedger;
-    expect(liveStatsOf(l({ awaiting: 4, unread: 9 })).map(([word, value]) => [word, value])).toEqual([['defects', '13']]);
-    expect(liveStatsOf(l()).map(([, value]) => value)).toEqual(['–']);
+    expect(liveStatsOf(l({ awaiting: 4, unread: 9 })).map(([word, value]) => [word, value])).toEqual([['questions', '4'], ['queued', '9']]);
+    expect(liveStatsOf(l()).map(([, value]) => value)).toEqual(['–', '–']);
   });
 });

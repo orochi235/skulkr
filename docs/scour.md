@@ -839,7 +839,9 @@ question-answering step and call it triage"; spec `docs/superpowers/specs/2026-1
   repository holds, or an awaiting id in `read` records nothing. Otherwise its rulings go in one commit of `rulings.jsonl`, its reads are marked, its asks and the ids
   it left out are settled, and the spot and fix queue updates a ruling makes follow. Its cost goes on
   `<state>/scour/usage.jsonl` and a `kind: 'triage'` line on History; a job whose reply records nothing still writes
-  that line, with `failed` saying why. Each job takes a number (`run` on both lines, `#N` in its log) from the sequence
+  that line, with `failed` saying why. The line counts what came of it (`triageOutcomesOf`): `symptoms` sent to one fix, of
+  `causes` shared causes; questions `answered` and `forwarded` to a person; and questions `raised` on defects nobody had
+  questioned, which History names beside those sent to fix, dismissed, already fixed, filed, and undecided (Mike, 2026-12-22). Each job takes a number (`run` on both lines, `#N` in its log) from the sequence
   fix runs share (`claimRunIn`, which counts `fix-<N>` and `triage-<N>` in the scour state directory), so one number
   names one job of either kind; History shows it as a teal tag. The ask list and read marks are rewritten under a lock (`updateJson`), so two
   lanes ending together keep each other's.

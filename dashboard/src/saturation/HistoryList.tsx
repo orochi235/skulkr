@@ -19,11 +19,19 @@ export const whenText = (iso: string | null, now: Date = new Date()): string => 
   return d.toDateString() === now.toDateString() ? time : `${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${time}`;
 };
 
-/** How a triage job resolved its defects, each outcome it gave with its count; `no change` were read for a shared cause
- *  and stay queued to fix as they were. */
+/** How a triage job resolved its defects, each outcome it gave with its count: those sent to fix (ruled so, or read and
+ *  left queued), the symptoms of a shared cause among them; questions answered, forwarded, and newly raised; and the
+ *  rest. An answered question is also counted by how it was answered. A row from before the split says only `asked`. */
 const triageResultOf = (r: ScourHistoryRow): string => {
   if (r.failed) return 'failed';
-  const outcomes: [number | undefined, string][] = [[r.fix, 'to fix'], [r.dismiss, 'dismissed'], [r.fixed, 'already fixed'], [r.filed, 'filed'], [r.ask, 'for you'], [r.read, 'no change'], [r.left, 'undecided']];
+  const toFix = (r.fix ?? 0) + (r.read ?? 0);
+  const symptoms = r.symptoms ? ` (${r.symptoms} ${r.symptoms === 1 ? 'symptom' : 'symptoms'} of ${r.causes} ${r.causes === 1 ? 'cause' : 'causes'})` : '';
+  const outcomes: [number | undefined, string][] = [
+    [toFix, `to fix${symptoms}`],
+    [r.answered, 'answered'],
+    ...(r.answered === undefined ? [[r.ask, 'asked'] as [number | undefined, string]] : [[r.forwarded, 'forwarded'], [r.raised, 'raised']] as [number | undefined, string][]),
+    [r.dismiss, 'dismissed'], [r.fixed, 'already fixed'], [r.filed, 'filed'], [r.left, 'undecided'],
+  ];
   return outcomes.filter(([n]) => n).map(([n, word]) => `${n} ${word}`).join(' · ') || 'nothing resolved';
 };
 

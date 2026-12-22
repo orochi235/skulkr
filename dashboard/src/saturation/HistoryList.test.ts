@@ -18,9 +18,10 @@ describe('whenText and resultText', () => {
     expect(resultText({ kind: 'fix', defects: 13, tally: { closed: 5, closedBy: { landed: 3, dismissed: 2 }, landing: 0, fixed: 6, fixing: 0, question: 1, open: 1 }, result: '5 closed, 6 fixed, 1 question, 1 open of 13' } as unknown as ScourHistoryRow)).toBe('9/13 fixed');
     expect(resultText({ kind: 'spot', fixed: 4, defects: 4 } as ScourHistoryRow)).toBe('4/4 fixed');
     expect(resultText({ kind: 'split', parts: ['a_1', 'a_2', 'a_3'] } as unknown as ScourHistoryRow)).toBe('1 → 3');
-    expect(resultText({ kind: 'triage', rulings: 5, fix: 2, dismiss: 1, fixed: 1, filed: 1, read: 5, ask: 1, left: 0 } as unknown as ScourHistoryRow)).toBe('2 to fix · 1 dismissed · 1 already fixed · 1 filed · 1 for you · 5 no change');
+    expect(resultText({ kind: 'triage', rulings: 5, fix: 2, dismiss: 1, fixed: 1, filed: 1, read: 5, ask: 3, left: 0, symptoms: 2, causes: 1, answered: 4, forwarded: 1, raised: 2 } as unknown as ScourHistoryRow))
+      .toBe('7 to fix (2 symptoms of 1 cause) · 4 answered · 1 forwarded · 2 raised · 1 dismissed · 1 already fixed · 1 filed');
     expect(resultText({ kind: 'triage', rulings: 0, failed: 'no JSON' } as unknown as ScourHistoryRow)).toBe('failed');
-    expect(historyTitleOf({ kind: 'triage', area: 'a', rulings: 3, fix: 2, dismiss: 1, fixed: 0, read: 5, ask: 1, started: null, ended: null, usd: 0.42 } as unknown as ScourHistoryRow)).toMatch(/^triage of a: 2 to fix · 1 dismissed · 1 for you · 5 no change\n.*\$0\.42/);
+    expect(historyTitleOf({ kind: 'triage', area: 'a', rulings: 3, fix: 2, dismiss: 1, fixed: 0, read: 5, ask: 1, started: null, ended: null, usd: 0.42 } as unknown as ScourHistoryRow)).toMatch(/^triage of a: 7 to fix · 1 asked · 1 dismissed\n.*\$0\.42/);
   });
 });
 

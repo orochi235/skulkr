@@ -438,6 +438,13 @@ export interface ScourHistoryRow {
   readonly filed?: number;
   readonly read?: number;
   readonly ask?: number;
+  /** What came of its questions and the rest (`triageOutcomesOf`): `symptoms` sent to one fix of a shared cause, of
+   *  `causes`; questions `answered` and `forwarded` to a person; new ones `raised`. None on a row from before 2026-12-22. */
+  readonly symptoms?: number;
+  readonly causes?: number;
+  readonly answered?: number;
+  readonly forwarded?: number;
+  readonly raised?: number;
   /** Handed to it but given no answer, and why it recorded nothing, where it did. */
   readonly left?: number;
   readonly failed?: string;

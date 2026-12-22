@@ -236,6 +236,8 @@ export const scourHistoryOf = (delves, fixes) => [...delves, ...fixes]
 export const triageHistoryOf = (lines) => lines.filter((r) => r.kind === 'triage').map((r) => ({
   kind: 'triage', ...(r.run != null ? { run: r.run } : {}), ledger: r.area, area: r.area, commit: r.commit, started: r.started ?? null, ended: r.ended ?? null, usd: r.usd ?? 0,
   rulings: r.rulings ?? 0, fix: r.fix ?? 0, dismiss: r.dismiss ?? 0, fixed: r.fixed ?? 0, filed: r.filed ?? 0, read: r.read ?? 0, ask: r.ask ?? 0, left: r.left ?? 0,
+  // None on a line from before they were recorded (2026-12-22).
+  ...(r.answered !== undefined ? { symptoms: r.symptoms, causes: r.causes, answered: r.answered, forwarded: r.forwarded, raised: r.raised } : {}),
   ...(r.failed ? { failed: r.failed } : {}),
 }));
 

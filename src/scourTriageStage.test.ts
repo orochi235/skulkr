@@ -7,7 +7,7 @@ import { writeLedger } from './ledger.mjs';
 import { historyPathOf } from './scourHistory.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
 import { rulingsFileOf } from './scourRulings.mjs';
-import { parseTriageReply, triageArea, triageSpendOf } from './scourTriageStage.mjs';
+import { parseTriageReply, triageArea, triageOutcomesOf, triageSpendOf } from './scourTriageStage.mjs';
 import { askLines, askListIn, triageAskFileOf, triageStateOf } from './scourTriageWork.mjs';
 import { project } from './scourTestKit.ts';
 
@@ -18,6 +18,16 @@ beforeAll(() => {
 const todoText = '# TODO\n\n- **[agent] A seek back to before a voice first called\n  `setting.keep` still treats it as keeping state** (2026-12-01).\n';
 const handed = { awaiting: ['D1'], unread: ['D2', 'D3', 'D4'], resolveCommit: (sha: string) => (sha === 'abc123' ? 'abc123'.padEnd(40, '0') : null), todoText };
 const reply = (o: unknown) => `Here is my reply.\n${JSON.stringify(o)}\nDone.`;
+
+describe('triageOutcomesOf', () => {
+  it('tells symptoms of a shared cause, questions answered and forwarded, and questions raised apart', () => {
+    const got = {
+      rulings: [{ ids: ['D1', 'D5', 'D6'], ruling: 'fix' }, { ids: ['D2'], ruling: 'dismiss' }, { ids: ['D7'], ruling: 'fix' }, { ids: ['D8', 'D9'], ruling: 'dismiss' }],
+      ask: [{ ids: ['D3', 'D10'] }],
+    };
+    expect(triageOutcomesOf(got, ['D1', 'D2', 'D3', 'D4'])).toEqual({ symptoms: 3, causes: 1, answered: 2, forwarded: 1, raised: 1 });
+  });
+});
 
 describe('parseTriageReply', () => {
   it('reads a good reply, and lists what it left out', () => {
@@ -90,7 +100,7 @@ describe('triageArea', () => {
     expect(readFileSync(join(root, rulingsFileOf(cfg)), 'utf8').trim().split('\n')).toHaveLength(2);
     expect(JSON.parse(readFileSync(triageAskFileOf(cfg), 'utf8'))[`src@${ledger.commit}`].attempted).toEqual(['D3']);
     const last = readFileSync(historyPathOf(cfg), 'utf8').trim().split('\n').map((l) => JSON.parse(l)).at(-1);
-    expect(last).toMatchObject({ kind: 'triage', run: 1, area: 'src', rulings: 2, read: 0, ask: 0, usd: 0.42 });
+    expect(last).toMatchObject({ kind: 'triage', run: 1, area: 'src', rulings: 2, read: 0, ask: 0, forwarded: 0, raised: 0, usd: 0.42 });
     expect(readFileSync(join(scourStateDirOf(cfg), 'usage.jsonl'), 'utf8')).toContain('"stage":"triage"');
     expect(git('worktree', 'list').split('\n')).toHaveLength(1);
     expect(holderOf(cfg, 'src')).toBeNull();
