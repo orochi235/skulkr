@@ -59,6 +59,15 @@ describe('the agents table', () => {
     expect(agentTable(file()).fix).toEqual(DEFAULT_ROWS.fix);
   });
 
+  it('is not written over where its file does not parse, which would lose its other rows', () => {
+    const broken = '{ "review": { "model": "haiku" }, }';
+    writeFileSync(file(), broken);
+    expect(() => writeAgentRow('fix', DEFAULT_ROWS.fix)).toThrow(/agents\.json does not parse/);
+    expect(() => writeDelveSources([{ harness: 'claude', model: null, effort: null }])).toThrow(/does not parse/);
+    expect(() => removeAgentRows(['review'])).toThrow(/does not parse/);
+    expect(readFileSync(file(), 'utf8')).toBe(broken);
+  });
+
   it('is read again at each use, so a change reaches a process already going', () => {
     const cfg = resolveConfig({});
     expect(agentFor(cfg, 'fix').name).toBe('claude');

@@ -176,6 +176,19 @@ describe('skulkr agents --tenant', () => {
     expect(runIn(null).find((l) => l.startsWith('fix'))).toMatch(/\* \(proj differs\)$/);
   });
 
+  it('refuses a --tenant naming nobody, which would otherwise set the machine table', () => {
+    const bin = join(__dirname, '..', 'bin', 'skulkr.mjs');
+    const run = () => execFileSync('node', [bin, 'agents', 'set', 'fix', '--model', 'haiku', '--tenant'], { cwd: dir, encoding: 'utf8', stdio: 'pipe', timeout: 20_000, env: { ...process.env, SKULKR_AGENTS: file(), SKULKR_TENANTS: join(dir, 'none.json'), SKULKR_CONFIG: '' } });
+    expect(run).toThrow('--tenant takes a value');
+    expect(existsSync(file())).toBe(false);
+  }, 30_000);
+
+  it("sets the machine's table though the tenant registry is malformed", () => {
+    writeFileSync(join(dir, 'tenants.json'), '{ not json');
+    execFileSync('node', [join(__dirname, '..', 'bin', 'skulkr.mjs'), 'agents', 'set', 'fix', '--model', 'haiku'], { cwd: dir, encoding: 'utf8', stdio: 'pipe', timeout: 20_000, env: { ...process.env, SKULKR_AGENTS: file(), SKULKR_TENANTS: join(dir, 'tenants.json'), SKULKR_CONFIG: '' } });
+    expect(stored().fix.model).toBe('haiku');
+  }, 30_000);
+
   it('is entered from the command line by --tenant alone, never by running inside the repository', () => {
     const repo = join(dir, 'repo');
     mkdirSync(join(repo, '.skulkr'), { recursive: true });

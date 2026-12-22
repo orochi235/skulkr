@@ -122,6 +122,30 @@ describe('the Agents tab', () => {
     expect(model('Fix').value).toBe('opus');
   });
 
+  it('shows a model typed for all repos in the repository switched to before it was sent', async () => {
+    serve();
+    render(<AgentsTab />);
+    await ready();
+    vi.useFakeTimers();
+    fireEvent.change(model('Fix'), { target: { value: 'sonnet' } });
+    fireEvent.click(screen.getByRole('radio', { name: 'weasel' }));
+    await act(() => vi.advanceTimersByTimeAsync(TYPED_MS * 2));
+    expect(row('Fix')).toHaveAttribute('data-scope', 'weasel');
+    expect(model('Fix').value).toBe('sonnet');
+  });
+
+  it("keeps a failed read's error to the scope it was of", async () => {
+    serve();
+    const answer = globalThis.fetch;
+    vi.stubGlobal('fetch', vi.fn(async (at: string, init?: RequestInit) => (at.includes('/t/weasel/') ? new Response('its config will not load', { status: 500 }) : answer(at, init))));
+    render(<AgentsTab />);
+    await ready();
+    fireEvent.click(screen.getByRole('radio', { name: 'weasel' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('weasel: its config will not load');
+    fireEvent.click(screen.getByRole('radio', { name: 'All repos' }));
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
   it('drops a typed model its row was undone after', async () => {
     const { posts } = serve({}, { weasel: { fix: { harness: 'claude', model: 'haiku', effort: null } } });
     render(<AgentsTab />);

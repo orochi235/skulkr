@@ -61,7 +61,11 @@ const takeOptions = (argv) => {
   const rest = [];
   const opts = {};
   for (let i = 0; i < argv.length; i++) {
-    if (argv[i] === '--config' || argv[i] === '--root' || argv[i] === '--tenant') opts[argv[i].slice(2)] = argv[++i];
+    if (argv[i] === '--config' || argv[i] === '--root' || argv[i] === '--tenant') {
+      // Left out, it would read as not asked for, and the command would run on another project or the machine's table.
+      if (!argv[i + 1]) throw new Error(`${argv[i]} takes a value`);
+      opts[argv[i].slice(2)] = argv[++i];
+    }
     else if (argv[i] === '--local') opts.local = true;
     else rest.push(argv[i]);
   }
@@ -76,7 +80,16 @@ const takeOptions = (argv) => {
 const grantFor = (cfg) => console.log(grantLine(grantCodex(codexGrantsFor({ name: cfg.name, root: mainCheckout(cfg), state: cfg.state })), cfg.name));
 
 /** Each registered tenant's name and loaded config, null for one that will not load. */
-const tenantConfigs = () => Promise.all(readTenants().map(async ({ name, config }) => ({ name, cfg: await loadConfig({ config }).catch(() => null) })));
+const tenantConfigs = () => {
+  let list = [];
+  try {
+    list = readTenants();
+  } catch (e) {
+    // The agents table does not need the registry: only who overrides it goes unsaid.
+    console.error(`skulkr: the tenant registry does not read (${tenantsPath()}): ${e.message}`);
+  }
+  return Promise.all(list.map(async ({ name, config }) => ({ name, cfg: await loadConfig({ config }).catch(() => null) })));
+};
 
 /** `skulkr tenants ls|add|rm`. */
 const tenantsCommand = async ([verb, ...args]) => {

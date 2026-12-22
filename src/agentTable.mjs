@@ -11,7 +11,7 @@
  * (`withAgentRows`). Behind that and ahead of the table lie a repository's own rows (`tenantRowsOf`), whole rows for
  * the stages it overrides, in its state directory's `agents.json`.
  */
-import { mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 
@@ -202,6 +202,16 @@ export const rowWith = (cfg, stage, harness) => {
   return row(harness);
 };
 
+/** The file's contents to write a change over: `{}` where there is none. Throws on one that does not parse, whose other
+ *  rows the change would lose. */
+const readToWrite = (path) => {
+  if (!existsSync(path)) return {};
+  let raw = null;
+  try { raw = JSON.parse(readFileSync(path, 'utf8')); } catch { /* refused below */ }
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw new Error(`${path} does not parse as a table of agents; fix or remove it first`);
+  return raw;
+};
+
 /** Writes `raw` as the table's file, whole, by rename so no reader sees half of it. */
 const writeTable = (raw, path) => {
   mkdirSync(dirname(path), { recursive: true });
@@ -214,20 +224,20 @@ const writeTable = (raw, path) => {
 export const writeAgentRow = (stage, next, path = agentsPath()) => {
   const good = rowOf(stage, next);
   if (!good || stage === 'delve') throw new Error(`not a row of ${stage}: ${JSON.stringify(next)}`);
-  writeTable({ ...readRaw(path), [stage]: { ...good } }, path);
+  writeTable({ ...readToWrite(path), [stage]: { ...good } }, path);
 };
 
 /** Sets delve's sources in the file to `sources` (checked by the caller), keeping its other stages. */
 export const writeDelveSources = (sources, path = agentsPath()) => {
   const good = sourcesOf({ sources });
   if (!good) throw new Error(`not a list of delve sources: ${JSON.stringify(sources)}`);
-  writeTable({ ...readRaw(path), delve: { sources: good.map((s) => ({ ...s })) } }, path);
+  writeTable({ ...readToWrite(path), delve: { sources: good.map((s) => ({ ...s })) } }, path);
 };
 
 /** Clears `stages`' rows from the file, keeping its others, so each runs what lies behind it. Writes nothing where it
  *  holds none of them. */
 export const removeAgentRows = (stages, path = agentsPath()) => {
-  const raw = readRaw(path);
+  const raw = readToWrite(path);
   if (!stages.some((s) => Object.hasOwn(raw, s))) return;
   writeTable(Object.fromEntries(Object.entries(raw).filter(([s]) => !stages.includes(s))), path);
 };

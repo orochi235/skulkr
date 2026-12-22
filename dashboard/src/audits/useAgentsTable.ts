@@ -83,7 +83,11 @@ export function useAgentsTable(scope: Scope, resets = 0) {
   // The same list, for a handler to read as it is now rather than as last drawn.
   const now = useRef<readonly Pending[]>([]);
   const ids = useRef(0);
-  const [error, setError] = useState<string | null>(null);
+  // Why a scope could not be read, shown while it is the one shown; and the last change refused, shown until one of its
+  // scope is taken.
+  const [unread, setUnread] = useState<Readonly<Record<string, string | null>>>({});
+  const [refused, setRefused] = useState<{ readonly scope: Scope; readonly why: string } | null>(null);
+  const shown = useRef(scope);
   const change = useCallback((next: (was: readonly Pending[]) => readonly Pending[]) => {
     now.current = next(now.current);
     setPending(now.current);
@@ -101,12 +105,16 @@ export function useAgentsTable(scope: Scope, resets = 0) {
     try {
       const listing = await ask(url(), 'GET');
       setListings((was) => ({ ...was, [keyOf(of)]: listing }));
+      setUnread((was) => ({ ...was, [keyOf(of)]: null }));
     } catch (e) {
-      setError(`${of ?? 'all repos'}: ${(e as Error).message}`);
+      setUnread((was) => ({ ...was, [keyOf(of)]: `${of ?? 'all repos'}: ${(e as Error).message}` }));
     }
   }, []);
 
-  useEffect(() => { void read(scope); }, [read, scope]);
+  useEffect(() => {
+    shown.current = scope;
+    void read(scope);
+  }, [read, scope]);
   const seen = useRef(resets);
   useEffect(() => {
     if (seen.current === resets) return;
@@ -120,12 +128,14 @@ export function useAgentsTable(scope: Scope, resets = 0) {
     try {
       const listing = await ask(urlFor(p.scope)!(p.edit as Record<string, string>), 'POST');
       setListings((was) => ({ ...was, [keyOf(p.scope)]: listing }));
-      setError(null);
+      setRefused((was) => (was?.scope === p.scope ? null : was));
     } catch (e) {
-      setError(`${p.scope ?? 'all repos'}: ${(e as Error).message}`);
+      setRefused({ scope: p.scope, why: `${p.scope ?? 'all repos'}: ${(e as Error).message}` });
       void read(p.scope);
     }
     change((was) => was.filter((x) => x.id !== p.id));
+    // The scope switched to was read before this was sent, and shows the other's rows: inherited, or who differs.
+    if (shown.current !== p.scope) void read(shown.current);
   }, [change, read]);
 
   /** Sets a stage's fields. A `typed` one waits for typing to stop. */
@@ -163,6 +173,7 @@ export function useAgentsTable(scope: Scope, resets = 0) {
     rows: listing ? listing.rows.map((r) => mine.reduce(edited, r)) : null,
     tenants: listings['']?.tenants ?? [],
     readOnly: SNAPSHOT,
-    error, edit, unset,
+    error: refused?.why ?? unread[keyOf(scope)] ?? null,
+    edit, unset,
   };
 }
