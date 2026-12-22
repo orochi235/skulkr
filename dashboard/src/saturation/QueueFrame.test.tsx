@@ -23,7 +23,7 @@ describe('QueueFrame', () => {
     expect(within(list).getAllByRole('option')).toHaveLength(3);
   });
 
-  it('draws a priority as its shape, 1 a twelve-pointed star to 5 a downward triangle, and a dash for none', () => {
+  it('draws a priority as its shape, 1 an eight-pointed star to 5 a downward triangle, and a dash for none', () => {
     const shapeOf = (priority: number | null) => {
       const { container, unmount } = renderWithIcons(<PriorityCell priority={priority} />);
       const svg = container.querySelector('svg');
@@ -31,6 +31,6 @@ describe('QueueFrame', () => {
       unmount();
       return out;
     };
-    expect([1, 2, 3, 4, 5, null].map(shapeOf)).toEqual(['priority 1: polygon 24', 'priority 2: polygon 10', 'priority 3: circle', 'priority 4: rect', 'priority 5: polygon 3', '–']);
+    expect([1, 2, 3, 4, 5, null].map(shapeOf)).toEqual(['priority 1: polygon 16', 'priority 2: polygon 10', 'priority 3: circle', 'priority 4: rect', 'priority 5: polygon 3', '–']);
   });
 });
