@@ -548,7 +548,7 @@ a live run's card shows the second in its title bar.
 `untriaged` (open, and triage has still to read it for a shared cause), `questions` (waiting on a person, as the Questions page lists them, triage's asks among them), `open` (the
 rest open, waiting for a fix run), `ejected` (open after a landing ejected its fix, ahead of untriaged), `fixing`, and
 `unlanded` (fixed on a branch `main` does not hold yet). The header shows them in that order, the order a defect moves
-in, then closed, the spot fixes open, the areas scoured, and the going rate, so no defect counts in two of its figures
+in, then closed with `unlanded` as its `+N`, the spot fixes open, the areas scoured, and the going rate, so no defect counts in two of its figures
 (Mike, 2026-12-21: "each item should appear no more than once in those buckets"). Before, open held the questions,
 untriaged the questions triage awaited, and ejected a share of open.
 
@@ -607,7 +607,7 @@ waiting on a delve that will not queue it.
 
 The Scour page draws each row's figures from its area's served tally of defect states (2026-12-10): Open (less those
 waiting on a question), Questions, and Closed, followed by a `+N` in a softer lime (Mike's pick) for those fixed on a
-verified branch whose run has not landed, as the header showed them beside its closed count (Mike, 2026-12-11; the header counts them apart since 2026-12-21). A live fix run over several areas is one row, as it is one card and one History
+verified branch whose run has not landed, as the header's closed count shows them (Mike, 2026-12-11). A live fix run over several areas is one row, as it is one card and one History
 row.
 
 Every area with defects open to fix lists too, queued or not, after the queued ones in the same order (Mike,

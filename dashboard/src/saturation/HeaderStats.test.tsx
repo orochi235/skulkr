@@ -43,12 +43,11 @@ describe('headerStatsOf', () => {
     expect(stat).toMatchObject({ glyph: 'eject', value: '2', label: 'fixes ejected', tone: 'ejected' });
   });
 
-  it('counts fixes not yet landed apart from the closed, only when there are some', () => {
-    expect(headerStatsOf(base).map((s) => s.key)).not.toContain('unlanded');
+  it('appends fixes not yet landed to the closed readout as +n, only when there are some', () => {
+    expect(headerStatsOf(base).find((s) => s.key === 'closed')).toMatchObject({ value: '4', label: 'closed' });
     const stats = headerStatsOf({ ...base, unlanded: 3 });
-    expect(stats.find((s) => s.key === 'unlanded')).toMatchObject({ glyph: 'ui:workBranch', value: '3', tone: 'unlanded' });
-    expect(stats.find((s) => s.key === 'closed')).toEqual(expect.objectContaining({ value: '4', label: 'closed' }));
-    expect(stats.find((s) => s.key === 'closed')?.more).toBeUndefined();
+    expect(stats.map((s) => s.key)).not.toContain('unlanded');
+    expect(stats.find((s) => s.key === 'closed')).toMatchObject({ glyph: 'ui:check', value: '4', more: { n: 3, tone: 'unlanded' }, label: 'closed, and 3 fixed, not landed' });
   });
 
   it('links the open questions to the Questions page, given where it is', () => {
@@ -63,7 +62,7 @@ describe('headerStatsOf', () => {
 
   it('lists the defects in the order they move, then the areas, then the going rate', () => {
     expect(headerStatsOf({ ...base, questions: 1, untriaged: 1, spots: 1, ejected: 1, fixing: 1, unlanded: 1, going: '$0.60' }).map((s) => s.key))
-      .toEqual(['untriaged', 'questions', 'open', 'ejected', 'fixing', 'unlanded', 'closed', 'spots', 'scoured', 'going']);
+      .toEqual(['untriaged', 'questions', 'open', 'ejected', 'fixing', 'closed', 'spots', 'scoured', 'going']);
   });
 
 });

@@ -63,7 +63,8 @@ export const headerTotalsOf = (ledgers: readonly Pick<ListedLedger, 'id' | 'area
 };
 
 /** The header's stats, each shown only where it has something to say: the defects in the order they move, untriaged,
- *  waiting on a person, open, ejected, being fixed, fixed but not landed, and closed, each defect in one of them; then
+ *  waiting on a person, open, ejected, being fixed, and closed, with those fixed but not landed as its `+N`, each defect
+ *  in one of them; then
  *  the spot fixes open, the areas scoured, and the going rate. */
 export function headerStatsOf({ scoured, untriaged = 0, questions, questionsHref, open, ejected = 0, fixing = 0, unlanded, closed, spots, going }: {
   scoured: number; untriaged?: number; questions: number; questionsHref?: string; open: number; ejected?: number; fixing?: number; unlanded: number; closed: number; spots: number; going: string | null;
@@ -79,9 +80,9 @@ export function headerStatsOf({ scoured, untriaged = 0, questions, questionsHref
       why: "Open defects whose fix a landing reverted because its gate's failures were laid at it; each goes back to be fixed alone" },
     fixing > 0 && { key: 'fixing', glyph: STAT_GLYPH.fixing, value: fixing.toLocaleString(), label: plural(fixing, 'defect being fixed', 'defects being fixed'), tone: 'fixing',
       why: 'Defects a fix run has out now' },
-    unlanded > 0 && { key: 'unlanded', glyph: STAT_GLYPH.unlanded, value: unlanded.toLocaleString(), label: 'fixed, not landed', tone: 'unlanded',
-      why: 'Fixed on a fix branch that main does not hold yet' },
-    { key: 'closed', glyph: STAT_GLYPH.closed, value: closed.toLocaleString(), label: 'closed', tone: 'fixed', why: 'Closed by a landed fix, a ruling, or the registry' },
+    { key: 'closed', glyph: STAT_GLYPH.closed, value: closed.toLocaleString(), ...(unlanded > 0 ? { more: { n: unlanded, tone: 'unlanded' as const } } : {}),
+      label: unlanded > 0 ? `closed, and ${unlanded.toLocaleString()} fixed, not landed` : 'closed', tone: 'fixed',
+      why: `Closed by a landed fix, a ruling, or the registry${unlanded > 0 ? '; +N more are fixed on a fix branch that main does not hold yet' : ''}` },
     spots > 0 && { key: 'spots', glyph: 'spot', value: spots.toLocaleString(), label: plural(spots, 'spot fix open', 'spot fixes open'), tone: 'spot' },
     { key: 'scoured', glyph: STAT_GLYPH.scoured, value: scoured.toLocaleString(), label: plural(scoured, 'area scoured', 'areas scoured'),
       why: 'Areas with a ledger of their own, not counting the earlier ledgers set aside when an area was delved again or split' },
