@@ -486,7 +486,7 @@ mistakes behind the ones found by hand are in `docs/defect-patterns.md`.
 (`docs/TODO.md`); and `every` is how many unread defects make a landed scour fix run start a read by itself, logged to
 `causes.log` in the state directory. It is 0, never, by default, since a read costs model money.
 
-It reads on the ledger matcher's agent and model (`saturate.matcher`), with no tools, so it judges from each defect's
+It reads on the agents table's `causes` row (Claude on opus, built in), with no tools, so it judges from each defect's
 claim, cause, and scenario and never opens the code: check a cause before acting on it. Dismissed and duplicate defects
 are left out. What it finds stays in the state directory (`causes.json`), and no reviewer is told of it, so the estimates
 of what is left are not skewed.
@@ -632,45 +632,68 @@ the flag again from its own command line.
 
 ## Agents
 
-An agent runs a model job. A config's `agent` names one for every role, or one per role as `{ review, match, fix }`
-(a repair runs as `fix`); each agent's settings are the config block named for it. A name no agent answers to, or a
-role an agent cannot run, fails the run's plan before anything is spent. The interface every agent answers is
-documented in `src/agent/index.mjs`.
+An agent (a harness) runs a model job. Which harness runs each stage of the pipeline, on which model and effort, is
+one table for every project on this machine, the agents table (Mike, 2026-12-21: "everything should draw from that one
+prefs table"; `src/agentTable.mjs`): `~/.config/skulkr/agents.json`, or the file `SKULKR_AGENTS` names. Each harness's
+other settings are the config block named for it (`claude`, `codex`). The interface every agent answers is documented
+in `src/agent/index.mjs`.
 
-Every stage has a slot of its own, `agents.<stage>`, which outranks `agent` (Mike, 2026-12-20: "each stage should have
-a slot where you specify an agent/harness"; `src/agent/stages.mjs`). A stage left out runs where it ran before slots,
-so a config that names none runs as it did. Each stage's kind decides what its harness lets it do, and its models,
-effort, cache lifetime (`<harness>.models`, `.effort`, `.cacheTtl`) and `budget` are read by stage too, falling back
-along its chain: `claude.models.conflict`, unset, is `claude.models.repair`, then `claude.models.fix`.
+    {
+      "fix": { "harness": "codex", "model": "gpt-6.2-sol", "effort": "high" },
+      "delve": { "sources": [{ "harness": "codex", "model": "gpt-6.2-sol", "effort": null }, { "harness": "claude", "model": "opus", "effort": "medium" }] }
+    }
 
-| Stage | Kind | Settings chain | Harness when `agents` names none |
+A stage the file leaves out, or holds a bad row for, runs on its built-in row, what every tenant ran on 2026-12-21, so
+a machine with no file runs as they did. A row that names a harness alone takes the built-in row's model and effort
+where the harness is the built-in one's, else the harness's own defaults; a null model or effort is the harness's own
+default. Delve's row is its list of sources, each one blind review a pass, no harness twice: a ledger records each
+pass's source by its harness. The table is read again at every use once the file changes, so a drain or the service
+already going takes a change at its next job. A scan runs on LM Studio (the `lmstudio` block) and is not in the table.
+
+| Stage | Kind | Built-in harness, model, effort | Budget and cache chain |
 |---|---|---|---|
-| `review` | review | review | `agent` (or its `.review`) |
-| `delve` | review | delve, review | the delve's source (`saturate.sources`, `--sources`), which outranks `agents.review` |
-| `match` | answer | match | `agent` (or its `.match`) |
-| `fold` | answer | fold, ledgerMatch, match | `saturate.matcher`, else `claude`; `--matcher` outranks both |
-| `fix` | edit | fix | `agent` (or its `.fix`) |
-| `repair` | edit | repair, fix | as `fix` |
-| `conflict` | edit | conflict, repair, fix | as `repair` |
-| `scanVerify` | review | scanVerify, review | `claude` |
-| `scanProve` | edit | scanProve, fix | `claude` |
-| `causes` | answer | causes, fold, ledgerMatch, match | as `fold` |
-| `categorize` | answer | categorize, match | as `match` |
-| `triage` | read | triage, fix | as `fix` |
-| `scan` | scan | — | `lmstudio`, the only harness it takes |
+| `delve` | review | sources `[codex]`, `gpt-6.2-sol` | delve, review |
+| `review` | review | claude, opus, medium | review |
+| `match` | answer | claude, haiku | match |
+| `fold` | answer | claude, opus | fold, ledgerMatch, match |
+| `triage` | read | claude, opus, medium | triage, fix |
+| `fix` | edit | claude, opus, medium | fix |
+| `repair` | edit | claude, opus, medium | repair, fix |
+| `conflict` | edit | claude, opus, medium | conflict, repair, fix |
+| `causes` | answer | claude, opus | causes, fold, ledgerMatch, match |
+| `categorize` | answer | claude, haiku | categorize, match |
+| `scanVerify` | review | claude, opus, medium | scanVerify, review |
+| `scanProve` | edit | claude, opus, medium | scanProve, fix |
+| `scan` | scan | lmstudio, the only harness it takes | — |
 
-"As X" is X's harness unless the stage names its own: `agents: { fix: 'codex', conflict: 'claude' }` runs fixers and
-repairs on Codex and conflict repairs on Claude. A review stage reads the tree and may run `git log`, `show`, `diff` and
-`blame`; an answer stage has no tools; an edit stage edits and commits in its job's tree. A slot naming an unknown
-harness, or one that cannot run the stage's kind, fails before anything is spent, as does any `agents.scan` but
-`lmstudio`. Local mode refuses a slot naming anything but `claude`, the scan's aside.
+A review stage reads the tree and may run `git log`, `show`, `diff` and `blame`; a read stage reads and writes nothing;
+an answer stage has no tools; an edit stage edits and commits in its job's tree. A stage's `budget` and Claude's
+`cacheTtl` are still the config's, read along the stage's chain. Jobs start without the account's own settings, so
+opus at medium effort is named; the ledger matcher stays on opus: replaying 15 past matches, haiku and sonnet each got
+one wrong where opus agreed on all (`scripts/matcherTrial.mjs`, 2026-11-26).
 
-| `agent` | Runs |
+`skulkr agents` lists the table, a `*` on each stage the file leaves built in; `skulkr agents set <stage> [--harness H]
+[--model M|none] [--effort E|none]` sets a stage's row (a changed harness takes the first row in pipeline order with
+that harness, delve's sources first, unless its model is named), `set delve --harness H …` one source's model and
+effort, and `skulkr agents sources <harness…>` delve's sources, in order, each keeping its own settings. Each refuses an
+unknown stage or harness, scan, and a harness the stage cannot run (Codex needs a model `codex.prices` prices); `--json`
+prints the table for the dashboard, whose **Agents** prefs tab shows a row per stage in pipeline order and sets it
+through the same command. A harness no agent answers to, or one that cannot run its stage, also fails a run's plan
+before anything is spent; local mode refuses a table naming any harness but Claude for a stage it runs.
+
+`--sources a,b` (on `scour delve`, `run` and the cuts) and `--matcher <harness>` (on `delve`, `run`, `fold` and
+`ingest`) override the table for that one command, each harness on its first row in the table; nothing stores them.
+The config's `agent`, `agents`, `saturate.matcher`, `saturate.sources`, `claude.models`, `claude.effort`,
+`codex.models`, and `codex.effort`, which held these choices before, are refused with a message naming the table, as is
+the same key under `local.override`. A repository's own layer over the table, rare and later, is one more lookup in
+`agentRowOf` ahead of the machine's.
+
+| Harness | Runs |
 |---|---|
-| `'claude'` (default) | `claude -p` with the `claude` block's models, effort, tools and cache lifetime, each job stopped at its role's `budget` in dollars; reply and usage come from the job's `claude.json`. |
-| `'codex'` | Reviewers, matchers and fixers (2026-12-04): `codex exec --json` in the `workspace-write` sandbox (a job's tree is thrown away, and only `.skulkr/out` comes home), without the node's `config.toml` unless `codex.ignoreUserConfig` is false, on `codex.models.<role>` (each `gpt-6.2-sol` unless the config names another). The sandbox keeps `.git` read-only, so a fixer's job adds the tree's git common directory (`--add-dir`) to commit. A fixer's progress counts its commits by their `Defect:` trailers as Claude's does (`src/codexProgress.mjs`, which imports `src/progress.mjs`), but reads no check tallies and writes no checks proof, so its hand-back's verify runs every check. Codex reports tokens but no cost and takes no budget, so a job is priced from `codex.prices[model]` (`{ input, cachedInput, output }`, dollars per million tokens; skulkr prices `gpt-6.2-sol`, and a config naming another model must price it) and bounded only by `codex.timeoutMin`. Its reviewers get `briefs/codex/reviewer.md`, which reads files with shell commands and takes `AGENTS.md` as already loaded, unless `codex.briefs.reviewer` names another; its other roles take the config's briefs, whose `{{instructions}}` and `{{coAuthor}}` it fills as `AGENTS.md` and `Codex <noreply@openai.com>` (Claude's: `CLAUDE.md`, `Claude Opus 5.5 <noreply@anthropic.com>`). Claude's `fixDenied` has no Codex counterpart, so a Codex fixer is not refused `local.fleetOnly`'s commands. Every node it runs on needs the Codex CLI logged in. |
+| `claude` | `claude -p` with the table's model and effort and the `claude` block's tools and cache lifetime, each job stopped at its role's `budget` in dollars; reply and usage come from the job's `claude.json`. |
+| `codex` | Reviewers, matchers and fixers (2026-12-04): `codex exec --json` in the `workspace-write` sandbox (a job's tree is thrown away, and only `.skulkr/out` comes home), without the node's `config.toml` unless `codex.ignoreUserConfig` is false, on the table's model for the stage, which it must name. The sandbox keeps `.git` read-only, so a fixer's job adds the tree's git common directory (`--add-dir`) to commit. A fixer's progress counts its commits by their `Defect:` trailers as Claude's does (`src/codexProgress.mjs`, which imports `src/progress.mjs`), but reads no check tallies and writes no checks proof, so its hand-back's verify runs every check. Codex reports tokens but no cost and takes no budget, so a job is priced from `codex.prices[model]` (`{ input, cachedInput, output }`, dollars per million tokens; skulkr prices `gpt-6.2-sol`, and a table naming another model needs the config to price it) and bounded only by `codex.timeoutMin`. Its reviewers get `briefs/codex/reviewer.md`, which reads files with shell commands and takes `AGENTS.md` as already loaded, unless `codex.briefs.reviewer` names another; its other roles take the config's briefs, whose `{{instructions}}` and `{{coAuthor}}` it fills as `AGENTS.md` and `Codex <noreply@openai.com>` (Claude's: `CLAUDE.md`, `Claude Opus 5.5 <noreply@anthropic.com>`). Claude's `fixDenied` has no Codex counterpart, so a Codex fixer is not refused `local.fleetOnly`'s commands. Every node it runs on needs the Codex CLI logged in. |
 
-Running one reviewer of each pair on each agent, `agent: { review: … }` aside, is not built yet.
+Running one reviewer of each pair on each harness is not built yet.
 
 ## Scour
 
@@ -689,7 +712,7 @@ registry"). `docs/scour.md` holds the fix stage's design and detail.
 
 | Stage | What happens | Kept in |
 |---|---|---|
-| delve | One blind review of the area per source in `--sources` (`saturate.sources`, `codex`), at `main`'s tip, where the delve moves the ledger first | `<state>/scour/<area>/reviews/` |
+| delve | One blind review of the area per source in `--sources` (else the agents table's delve sources, `codex` built in), at `main`'s tip, where the delve moves the ledger first | `<state>/scour/<area>/reviews/` |
 | fold | The **ledger matcher** says which of a review's findings are defects the ledger holds and which are new | the ledger's `occasions` and `defects` |
 | stop rule | After each pass: the estimates and the next defect's price against their limits, `--max`, `--usd` | the stop reason on `ls`, the report |
 | spot fix | A delve that has found one defect `saturate.stopSeen` times (5) pauses, even before `minPasses`, and that defect alone is fixed, by a fix run or by hand; the area can then delve again | the ledger's `spotFixes` |
@@ -733,13 +756,13 @@ the spellings before 2026-12-14 (`scour cut`, `scour queue …`, `scour split cu
 | `split` | Cuts delved parents into the subareas `saturate.subareas.arms` gives them (docs/scour.md "Subareas") |
 | `carry [areas…]` | Moves the defects, open and closed, of each ledger whose files another area holds now to that area, retiring a ledger whose area is gone or empty; `carry --closed` brings over what earlier splits and carries left behind (docs/scour.md "Carry") |
 | `areas` | Lists scour's areas, subareas included, or the files of those named ("Ledgers") |
-| `fold` | Folds reports left unfolded, as after a matcher failure; `--matcher` here and on `delve`, `run` and `ingest` overrides `saturate.matcher` |
+| `fold` | Folds reports left unfolded, as after a matcher failure; `--matcher` here and on `delve`, `run` and `ingest` overrides the agents table's `fold` |
 | `ingest`, `import` | Bring in a report, or a whole experiment, made elsewhere ("Ledgers") |
 | `fix` | A fix run over the area's open defects; `--dry` prints the plan, `--batch` runs only those batches, `--defects` sends exactly those defects as one batch, at most 32 (with `--size`, plans them at that size), `--size` caps a batch (1 to 32), `--on` sets the base, `--ready` leaves the branch for the repository's own batching, `--spot` fixes one defect as a spot fix, `--local-fix` runs its fixers here ("Local fixers") |
 | `fix … --land` | Lands an area's newest fix branch with no fixing, for a run whose landing crashed, stopped or went red; several areas start at once and ride one landing train |
 | `guide` | A guided fix run: a fix run whose fixer is the Claude Code or Codex session running it, landed through the gate with `--land`; `--take` turns the area's live fix run into one (docs/scour.md "Guided fix runs", "Taking over a fix run") |
 | `bump` | Puts areas at the head of the delve queue, or the fix queue with `--fix` (queuing them); `--clear` takes the bump back |
-| `lanes` | Prints the drains' lanes, or sets those its flags name: `--delves` and `--fix-runs`, how many delves and fix runs the drains keep going (at least one; `saturate.delves`, 2, and `saturate.fixLanes`, 1), `--delve-refill`/`--fix-refill off`, a drain that starts no more as its runs end, and `--delve-sources`, the sources a queued delve reviews with. Kept in `<state>/limits.json` and read again at every check, so a live drain follows; the dashboard's Runs prefs set them too (docs/scour.md "Lanes") |
+| `lanes` | Prints the drains' lanes, or sets those its flags name: `--delves` and `--fix-runs`, how many delves and fix runs the drains keep going (at least one; `saturate.delves`, 2, and `saturate.fixLanes`, 1), and `--delve-refill`/`--fix-refill off`, a drain that starts no more as its runs end (the sources a queued delve reviews with are the agents table's, "Agents"). Kept in `<state>/limits.json` and read again at every check, so a live drain follows; the dashboard's Runs prefs set them too (docs/scour.md "Lanes") |
 | `halt` | Cancels an area's live delve after its current pass, or its fix run after its current batch, and drops a guided fix run (docs/scour.md "Canceling"); `--clear` takes it back |
 | `flag` | Sends defects whose fix run verdict is in doubt back to a fixer, kept in `<state>/scour/flags.json` |
 | `rule` | Lists what on the area awaits a ruling, or records one ("Rulings") |
@@ -890,7 +913,7 @@ itself once every area has been delved and the cheap defects are gone. It is pri
 progress line, `ls --json`'s `limit`, the stop reason and the Scour page say what it is and how it was set.
 
 **Pricing by source** (2026-12-06). Every price is for the reviewers the command runs (`--sources`, else
-`saturate.sources`): a ledger's next defect costs the average of its last five passes by those sources, the opening
+the agents table's delve sources): a ledger's next defect costs the average of its last five passes by those sources, the opening
 price pools each ledger's first five passes by them, and the going rate is the median over the areas they have delved.
 The new defects a pass should find stay the area's, whoever found them. A ledger they never ran on is priced by every
 pass, and a source with no ledger of its own goes by every source's. On weasel (2026-12-06) a Codex pass cost $0.23
@@ -938,8 +961,8 @@ ledgers (2026-11-25).
 Its `account` names the Claude account the process's jobs run under, shown as a badge on its card: the lease records
 the process's `CLAUDE_CONFIG_DIR` (else `~/.claude`), and `.claude-<name>` reads as `<NAME>`, plain `.claude` as none.
 `~/.config/skulkr/accounts.json` (`SKULKR_ACCOUNTS`) overrides a label by the directory's path or name, an empty one
-hiding it (2026-11-30). A process whose jobs run on Codex (a fix run's fixers, or a delve's reviewers, by the config's
-`agent`, or a delve whose every `--sources` source runs on Codex) is badged `GPT` instead (2026-12-04; sources
+hiding it (2026-11-30). A process whose jobs run on Codex (a fix run's fixers by the agents table, or a delve whose
+every source runs on Codex) is badged `GPT` instead (2026-12-04; sources
 2026-12-05).
 
 **Which commit.** A new ledger freezes at `--at <sha>`, else at `main`'s tip. Give `--at` when reports already made
@@ -1042,9 +1065,8 @@ keeps them from its first report, and each later sighting merges in: the highest
 the largest size, the strongest confidence, and the first scenario and cause given. The registry carries them as a
 defect's `triage` (2026-11-25), and a fix run's triage batches by them. Round reviewers are not asked for them.
 
-**The ledger matcher** runs on the agent `saturate.matcher` names (`claude` by default; `--matcher <agent>` on `delve`,
-`run`, `fold` or `ingest` for one command, 2026-12-04), on that agent's `models.ledgerMatch` (Claude's is Opus; Codex's
-falls back to its `match` model), stopped at `budget.ledgerMatch` dollars (3), with
+**The ledger matcher** runs on the agents table's `fold` row (Claude on opus, built in; `--matcher <harness>` on
+`delve`, `run`, `fold` or `ingest` for one command, 2026-12-04, on that harness's first row in the table), stopped at `budget.ledgerMatch` dollars (3), with
 its own brief, `briefs/ledgerMatch.md` (the config's `briefs.ledgerMatch` replaces it). Its rule: the same defect is
 the same wrong behavior at the same code, however worded; a finding that covers two ledger defects sights both; a
 different trigger needing a different fix is a new defect. A reply that does not account for every finding exactly

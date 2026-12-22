@@ -8,7 +8,7 @@ weasel cutover.
 ## Layout
 
 - `bin/skulkr.mjs` — the one command (`init`, `night`, `partition`, `map`, `defects`, `tier`, `pin`, `unpin`, `jams`, `saturate` or
-  `sat`, `service`, `config`, `causes`, `tenants`).
+  `sat`, `service`, `config`, `causes`, `tenants`, `agents`).
 - `src/defectGraph.mjs` — which findings are one defect, over rounds and landed saturation ledgers; `registry.mjs`
   writes it as `.skulkr/defects/`, `recordIndex.mjs` builds the SQLite index `skulkr q` reads.
 - `src/defectCauses.mjs` — `skulkr causes`, what keeps making a project's defects (README "Recurring causes"): its command in
@@ -21,8 +21,11 @@ weasel cutover.
 - `src/runner/` — the runner interface (documented in `onto.mjs`): `local.mjs`, the default, runs every job on this
   machine; `onto.mjs` runs them on an onto fleet. Jobs launch only through the runner; outside `src/runner/`, onto
   appears only where `gate.mjs` reads `onto: progress` lines out of the gate command's own log.
-- `src/agent/` — the agent interface (documented in `index.mjs`): what a model job runs, chosen per role by the config's
-  `agent`. `claude.mjs`, the default, owns every `claude -p` flag and how its `claude.json` reads; `codex.mjs` runs
+- `src/agentTable.mjs` — the agents table (README "Agents"): each stage's harness, model, and effort, one table for every
+  project, `~/.config/skulkr/agents.json` (`SKULKR_AGENTS` in tests, which `test/agentsSetup.ts` points at no file);
+  `skulkr agents` in `agentsCommand.mjs`, the dashboard's Agents prefs tab over it.
+- `src/agent/` — the agent interface (documented in `index.mjs`): what a model job runs, chosen per stage by the agents
+  table. `claude.mjs`, the default, owns every `claude -p` flag and how its `claude.json` reads; `codex.mjs` runs
   reviewers, matchers and fixers on the Codex CLI, through `src/codexProgress.mjs`.
 - `skills/` — agent skills that drive skulkr, linked into an agent's skills directory: `skulkr-onboard`, which puts a repository on skulkr, cuts its areas, and offers a first ranking of their priorities, `skulkr-scour`, which runs a
   scour's passes as the Claude Code session's own subagents, `skulkr-rule`, which records a session's ruling on a
@@ -440,6 +443,11 @@ weasel cutover.
   - `scour ls --json`'s `totals.buckets`, each defect not closed in one of untriaged, questions, open, ejected, fixing,
     and unlanded, which the Scour page's header shows in that order, and a fix queue row's `untriaged` its unread
     defects alone, no longer those awaiting a ruling (docs/scour.md "Ejecting", Mike, 2026-12-21).
+  - the agents table (README "Agents", Mike, 2026-12-21): each stage's harness, model, and effort read from
+    `~/.config/skulkr/agents.json` at every use, its built-in rows what weasel's config gave, so weasel's job lines are
+    unchanged; the config's `agent`, `agents`, `saturate.matcher`, `saturate.sources`, `claude.models`, `claude.effort`,
+    `codex.models`, and `codex.effort` refused, limits.json's `delveSources` and the Runs tab's sources gone, and a
+    stage that borrowed another's harness or model (triage fix's, causes fold's) now on its own row.
   Everything else stays at parity.
 - Never run a real round from here against a project without being asked: a run spends money and fast-forwards
   that project's `main`.

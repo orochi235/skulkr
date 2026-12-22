@@ -648,7 +648,8 @@ holds (a delve, or a guided fix waiting to land: that one stays in the cut until
 `<state>/scour/delve-<area>.log`. An area queued by hand delves at least once, whatever its stop gates and pass
 limits say (Mike, 2026-12-14): its first round skips them, and every round after follows them. An area reviews with the sources it was cut with, `scour delve run <area>… --sources
 codex` (kept in `<state>/scour/delve-sources.json` until its delve starts, and through a later cut that names none
-while it stays above the cut), else the lanes' `delveSources` ("Lanes") as the delve starts (Mike, 2026-12-05). A delve that dies before its lease puts its area back at the head of the cut,
+while it stays above the cut), else the agents table's delve sources (README "Agents") as the delve starts (Mike, 2026-12-05; the
+table's since 2026-12-21). A delve that dies before its lease puts its area back at the head of the cut,
 to be tried again after a poll, the drain's log quoting the end of its log; a second such death in a row stops the drain
 (2026-12-14: one transient death stopped windease's drain with 18 areas above the cut). The drain ends once the cut is empty and its delves have ended.
 
@@ -698,9 +699,10 @@ are read back from the ledgers, its files' lines from git at the donor's commit,
 
 Each drain keeps a number of runs going and, as one ends, starts the next (Mike, 2026-12-01). `skulkr scour lanes`
 prints and sets both drains' (`src/lanes.mjs`): `delves` and `fixRuns`, how many delves and fix runs at once, at least
-one (`saturate.delves`, 2, and `saturate.fixLanes`, 1, until set), `delveRefill` and `fixRefill`, on until set off,
-and `delveSources`, the sources a queued delve reviews with (`--delve-sources claude,codex`; `saturate.sources` until
-set), unless it was cut with its own.
+one (`saturate.delves`, 2, and `saturate.fixLanes`, 1, until set), and `delveRefill` and `fixRefill`, on until set
+off. The sources a queued delve reviews with, unless it was cut with its own, are the agents table's (`skulkr agents
+sources`, the dashboard's Agents tab; README "Agents"), every tenant's alike; `delveSources`, a lane until 2026-12-21,
+is ignored and dropped at the next write, and `--delve-sources` is refused with a pointer to the table.
 With a refill off, a drain starts none past its first lanes' worth, so a run that ends is not replaced, and the drain
 ends with its last, leaving the rest above the cut. They live in `<state>/limits.json` beside a round's
 `review`/`fix` limits (hence `fixRuns`), read again at every check, so a live drain follows a change; the fix drain's
@@ -815,8 +817,8 @@ question-answering step and call it triage"; spec `docs/superpowers/specs/2026-1
   a person, kept in `<state>/scour/triage-ask.json` by area and ledger commit as read marks are; new defects a delve adds
   queue the area again.
 - **The job**, `skulkr scour triage <area>` (`src/scourTriageStage.mjs`): holds the ledger (`does: 'triage'`), checks
-  `main`'s tip out in a scratch worktree, and runs `agents.triage` (kind `read`: Claude's reviewer tools without writes,
-  Codex's `read-only` sandbox; on `fix`'s harness and models until given its own) on `briefs/triage.md` within
+  `main`'s tip out in a scratch worktree, and runs the agents table's `triage` row (kind `read`: Claude's reviewer tools without
+  writes, Codex's `read-only` sandbox; Claude on opus at medium effort, built in) on `briefs/triage.md` within
   `budget.triage` ($3). It asks a person only what the project's instructions file (`CLAUDE.md` or `AGENTS.md`) leaves
   open: where a rule there picks between behaviors, it rules by that rule and names it (2026-12-21, Mike: blits' 22
   asks, of which a correctness rule settled eight). Its reply is one JSON object of `rulings`, `ask` and `read`; one id twice, an id it was not
@@ -824,7 +826,9 @@ question-answering step and call it triage"; spec `docs/superpowers/specs/2026-1
   records nothing. Otherwise its rulings go in one commit of `rulings.jsonl`, its reads are marked, its asks and the ids
   it left out are settled, and the spot and fix queue updates a ruling makes follow. Its cost goes on
   `<state>/scour/usage.jsonl` and a `kind: 'triage'` line on History; a job whose reply records nothing still writes
-  that line, with `failed` saying why. The ask list and read marks are rewritten under a lock (`updateJson`), so two
+  that line, with `failed` saying why. Each job takes a number (`run` on both lines, `#N` in its log) from the sequence
+  fix runs share (`claimRunIn`, which counts `fix-<N>` and `triage-<N>` in the scour state directory), so one number
+  names one job of either kind; History shows it as a teal tag. The ask list and read marks are rewritten under a lock (`updateJson`), so two
   lanes ending together keep each other's.
 - **The queue** (`src/scourTriageQueue.mjs`): every area not off with something to triage, those on the fix queue first
   in its order, then by priority. `scour triage run <areas…>` sets the cut and starts the drain, `ls` lists it, `drain

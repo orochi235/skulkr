@@ -156,7 +156,7 @@ const sendToTenant = async (key: string, v: unknown): Promise<void> => {
   if (hit[0] === AGENT_PREFS) void bindTo(AGENT_PREFS, url);
 };
 
-/** `sendToTenant`, but a typed model waits for typing to stop, its error, if refused, unthrown: the read-back shows it. */
+/** `sendToTenant`, but a typed model waits for typing to stop; refused, it is logged, and the read-back shows the table's. */
 const send = async (key: string, v: unknown): Promise<void> => {
   if (!isTyped(key)) return sendToTenant(key, v);
   clearTimeout(typing.get(key));
