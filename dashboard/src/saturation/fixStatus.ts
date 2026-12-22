@@ -3,7 +3,7 @@
  * its served tally: plain functions, no React or CSS, so the dev server sums each ledger up as the page reads it
  * (`listedLedgerOf`).
  */
-import type { DefectState, DefectTally, FixStatusEntry, HeroCounts, ListedLedger, SaturationLedger } from './saturation.types';
+import type { ShelfStatus, DefectState, DefectTally, FixStatusEntry, HeroCounts, ListedLedger, SaturationLedger } from './saturation.types';
 
 export type { DefectState, ShelfStatus } from './saturation.types';
 
@@ -25,6 +25,19 @@ const WAITING: DefectState = { state: 'open', reason: null, run: null, tile: 'wa
 
 /** Defect `id`'s state in `states`: one no run, ruling or registry line has touched waits. */
 export const stateAt = (states: DefectStates, id: string): DefectState => states.get(id) ?? WAITING;
+
+/** What the original of duplicate `id` is colored by, following a duplicate of a duplicate; null where `id` is drawn as
+ *  no duplicate, or its original is not known. */
+export const originalTileOf = (statuses: Readonly<Record<string, FixStatusEntry>> | undefined, states: DefectStates, id: string): ShelfStatus | null => {
+  if (stateAt(states, id).tile !== 'duplicate') return null;
+  const seen = new Set<string>();
+  for (let at: string | undefined = id; at && !seen.has(at); at = statuses?.[at]?.of) {
+    const { tile } = stateAt(states, at);
+    if (tile !== 'duplicate') return tile;
+    seen.add(at);
+  }
+  return null;
+};
 
 /** Whether a state is fixed on a verified branch not yet on `main`: `fixed`, or `landing` while its run lands. */
 export const isUnlanded = (st: DefectState): boolean => st.state === 'fixed' || st.state === 'landing';

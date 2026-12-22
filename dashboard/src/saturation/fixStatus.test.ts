@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { shelfCountsOf } from './FixShelf';
-import { planIdsOf, statesOf } from './fixStatus';
+import { originalTileOf, planIdsOf, statesOf } from './fixStatus';
 import type { DefectState, FixStatusEntry } from './saturation.types';
 
 const fixed = (run: number): FixStatusEntry => ({ status: 'fixed', run, branch: `scour${run}-a-b1`, verified: true });
@@ -19,5 +19,13 @@ describe('the served states', () => {
     const plan = planIdsOf(shelf);
     expect(plan).toEqual({ batched: ['D1', 'D2', 'D3'], ran: ['D8'], extra: ['D9'], all: ['D1', 'D2', 'D3', 'D8', 'D9'] });
     expect(Object.fromEntries(shelfCountsOf(shelf, states))).toEqual({ merging: 3, fixed: 1, declined: 1 });
+  });
+
+  it("colors a duplicate by its original's tile, through a duplicate of a duplicate, and by none where that is unknown", () => {
+    const dup = (of?: string): FixStatusEntry => ({ status: 'duplicate', run: 1, branch: null, ...(of ? { of } : {}) });
+    const closed = (tile: DefectState['tile']): DefectState => ({ state: 'closed', reason: null, run: 1, tile });
+    const states = statesOf({ states: { D1: closed('stale'), D2: closed('duplicate'), D3: closed('duplicate'), D4: closed('duplicate'), D5: closed('duplicate'), D6: closed('duplicate') } });
+    const statuses = { D2: dup('D1'), D3: dup('D2'), D4: dup(), D5: dup('D6'), D6: dup('D5') };
+    expect(['D1', 'D2', 'D3', 'D4', 'D5'].map((id) => originalTileOf(statuses, states, id))).toEqual([null, 'stale', 'stale', null, null]);
   });
 });

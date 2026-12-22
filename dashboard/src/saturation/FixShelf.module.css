@@ -51,7 +51,9 @@
 
 .notFixed { --tile: var(--wzl-danger); }
 
-.duplicate { --tile: color-mix(in srgb, var(--wzl-fg) 55%, var(--wzl-surface)); }
+/* A duplicate is a pastel of its original (`.pastel`, over the original's class); where that is not known, of the fixed
+   green, since most duplicates close with a fix. */
+.duplicate { --tile: color-mix(in srgb, var(--wzl-success) 45%, white); }
 
 .unread { --tile: color-mix(in srgb, var(--wzl-danger) 35%, var(--wzl-surface)); }
 
@@ -68,6 +70,8 @@
   stroke: color-mix(in srgb, var(--tile) 60%, transparent);
   stroke-width: 1;
 }
+
+.pastel :is(.front, .top, .side) { fill: color-mix(in srgb, var(--tile) 45%, white); }
 
 /* The dot over a recurrent defect's tile. */
 .dot { fill: var(--wzl-fg-muted); }
@@ -102,6 +106,8 @@
   background: var(--tile);
 }
 
+.swatch.pastel { background: color-mix(in srgb, var(--tile) 45%, white); }
+
 .swatch.stale {
   background: color-mix(in srgb, var(--tile) 25%, transparent);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tile) 60%, transparent);
@@ -120,6 +126,8 @@
    solid as the statuses are. */
 .tracing g:not(.tracedGroup) > .tile:not(.traced) { --tile: color-mix(in srgb, var(--wzl-fg) 14%, var(--wzl-surface)); }
 
+.tracing g:not(.tracedGroup) > .pastel:not(.traced) :is(.front, .top, .side) { fill: var(--tile); }
+
 .outline {
   fill: none;
   stroke: var(--wzl-fg);
@@ -130,8 +138,8 @@
 
 .tracing g:not(.tracedGroup) > .tile:not(.traced) .dot { fill: color-mix(in srgb, var(--wzl-fg) 25%, var(--wzl-surface)); }
 
-/* A fixer's `not fixed` the registry closed as declined: the danger red sunk toward the duplicate's gray, closed. */
+/* A fixer's `not fixed` the registry closed as declined: the danger red sunk toward gray, closed. */
 .declined { --tile: color-mix(in srgb, var(--wzl-danger) 45%, color-mix(in srgb, var(--wzl-fg) 55%, var(--wzl-surface))); }
 
-/* Carried to another area: the duplicate's gray, fainter. */
+/* Carried to another area: a faint gray. */
 .moved { --tile: color-mix(in srgb, var(--wzl-fg) 30%, var(--wzl-surface)); }

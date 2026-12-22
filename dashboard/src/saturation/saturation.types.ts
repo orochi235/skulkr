@@ -212,6 +212,8 @@ export interface FixStatusEntry {
   /** Fixed in a batch no verify has reached yet, its run not finished. */
   readonly pending?: boolean;
   readonly stage?: FixStage;
+  /** The defect a `duplicate` repeats, where its fixer named it. */
+  readonly of?: string;
   /** The fixer's reason, for any verdict but `fixed`, where it gave one. */
   readonly why?: string;
   /** Fixed in the registry, outside skulkr's fix runs (`run` null), at `sha`. */

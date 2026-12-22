@@ -1,6 +1,6 @@
 import { Focusable, Tooltip, TooltipTrigger } from '@weasel-js/ui/components/Tooltip';
 import type { FixShelf as FixShelfData, FixStage } from './saturation.types';
-import { planIdsOf, stateAt, type DefectStates, type ShelfStatus } from './fixStatus';
+import { originalTileOf, planIdsOf, stateAt, type DefectStates, type ShelfStatus } from './fixStatus';
 import { useRef } from 'react';
 import { useSharedBreath } from '@dash/audits/breath';
 import { rootFontOf, textWidth } from '@dash/textWidth';
@@ -30,6 +30,9 @@ const CLASS: Readonly<Record<ShelfStatus, string>> = {
 
 /** The class that sets a status's tile color as `--tile`, for anything else that wears it. */
 export const tileClassOf = (status: ShelfStatus): string => CLASS[status];
+
+/** The classes of a tile or swatch at `status`: a duplicate's a pastel of `original`, its original's status, where known. */
+const colorOf = (status: ShelfStatus, original: ShelfStatus | null = null): string => (original ? `${CLASS[original]} ${s.pastel}` : CLASS[status]);
 
 /** Whether the shelf draws a status's tiles hollow, a faint fill inside an outline (`stale`'s). */
 export const hollowTile = (status: ShelfStatus): boolean => status === 'stale';
@@ -115,7 +118,7 @@ export function FixShelf({ shelf, states, batchName, onPickDefect, traced = null
             const title = `${b.id} · ${b.batch === null ? 'outside the plan' : `batch ${b.batch}`} · ${b.status}${run?.verdict ? ` (fix run said ${run.verdict})` : ''}${run?.run ? ` (${run.spot ? 'spot fix round' : 'fix run'} ${run.run}${run.branch ? `, ${run.branch}` : ''})` : ''}${b.recurrent ? ' · recurrent' : ''}`;
             return (
               <g
-                key={b.id} data-tile={b.id} className={[s.tile, CLASS[b.status], b.status in STAGE ? s.out : '', b.id === traced ? s.traced : '', onPickDefect ? s.pickable : ''].filter(Boolean).join(' ')}
+                key={b.id} data-tile={b.id} className={[s.tile, colorOf(b.status, originalTileOf(shelf.statuses, states, b.id)), b.status in STAGE ? s.out : '', b.id === traced ? s.traced : '', onPickDefect ? s.pickable : ''].filter(Boolean).join(' ')}
                 onClick={onPickDefect ? () => onPickDefect(b.id) : undefined}
                 onPointerEnter={onTrace ? () => onTrace(b.id) : undefined} onPointerLeave={onTrace ? () => onTrace(null) : undefined}
               >
@@ -152,15 +155,15 @@ export function FixShelfKey() {
   );
 }
 
-/** A swatch in a fix status's shelf color, a tile in miniature. */
-export function FixSwatch({ status }: { status: ShelfStatus }) {
-  return <i className={`${s.swatch} ${CLASS[status]}`} aria-hidden="true" />;
+/** A swatch in a fix status's shelf color, a tile in miniature; `original` is a duplicate's original's status. */
+export function FixSwatch({ status, original = null }: { status: ShelfStatus; original?: ShelfStatus | null }) {
+  return <i className={`${s.swatch} ${colorOf(status, original)}`} aria-hidden="true" />;
 }
 
 /** A defect's fix status as a swatch in its shelf color and its word; where its fix is on a branch, the word names it
  *  in a tooltip. */
-export function FixStatusChip({ status, branch = null }: { status: ShelfStatus; branch?: string | null }) {
-  const chip = <span className={s.chip}><FixSwatch status={status} />{status}</span>;
+export function FixStatusChip({ status, branch = null, original = null }: { status: ShelfStatus; branch?: string | null; original?: ShelfStatus | null }) {
+  const chip = <span className={s.chip}><FixSwatch status={status} original={original} />{status}</span>;
   if (!branch) return chip;
   return (
     <TooltipTrigger>

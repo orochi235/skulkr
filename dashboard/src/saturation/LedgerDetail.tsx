@@ -7,7 +7,7 @@ import { InlineMarkdown } from '@weasel-js/ui/components/InlineMarkdown';
 import { DelveAbout, DelveChart, DelveKey, hasCodexPass, hasHeldDefect } from './DelveChart';
 import { GateChart } from './GateChart';
 import { FixShelfKey, FixStatusChip, FixSwatch } from './FixShelf';
-import { stateAt, statesOf, type DefectStates } from './fixStatus';
+import { originalTileOf, stateAt, statesOf, type DefectStates } from './fixStatus';
 import { LedgerHero } from './LedgerHero';
 import { PassTableButton } from './PassTable';
 import { AreaName } from './areaNames';
@@ -56,7 +56,7 @@ export const columnsFor = (shelf: FixShelfData | null | undefined, states: Defec
       const out = ejected.get(d.id);
       return (
         <span data-defect={d.id}>
-          {shelf && <FixSwatch status={stateAt(states, d.id).tile} />}{d.id}
+          {shelf && <FixSwatch status={stateAt(states, d.id).tile} original={originalTileOf(shelf.statuses, states, d.id)} />}{d.id}
           {out && <EjectMark at={out} />}
         </span>
       );
@@ -68,7 +68,7 @@ export const columnsFor = (shelf: FixShelfData | null | undefined, states: Defec
     render: (d) => {
       const { tile } = stateAt(states, d.id);
       const at = shelf.statuses[d.id];
-      return tile === 'waiting' ? '–' : <FixStatusChip status={tile} branch={at?.status === 'fixed' ? at.branch : null} />;
+      return tile === 'waiting' ? '–' : <FixStatusChip status={tile} branch={at?.status === 'fixed' ? at.branch : null} original={originalTileOf(shelf.statuses, states, d.id)} />;
     },
   };
   return [id, ...COLUMNS.slice(1, -1), fix, COLUMNS.at(-1)!];

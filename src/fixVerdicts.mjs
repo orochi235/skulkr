@@ -49,11 +49,14 @@ export const batchVerifiedOf = (b) => b.verify?.ok === true || b.guided === true
  *  as each batch of a run of several does until the run's one verify (`scourFixVerify.mjs`). */
 const awaitsVerify = (b, run) => !run.record?.finished && !batchVerifiedOf(b) && b.verify == null;
 
+/** The defect a verdict's line says its own is a duplicate of (`duplicate of [D3]`), or null where it names none. */
+const originalIn = (line) => /\bduplicate of \[?(D\d+)\b/i.exec(line ?? '')?.[1] ?? null;
+
 /**
  * Each defect's fix status for `ledger` (its `area` and `commit`) from the `runs` (`fixRunsIn`): the latest run's verdict (`fixed`, `not a
  * defect`, `question`, `not fixed`, `duplicate`, or `unread` when its line could not be read), with the run, branch, and
  * whether the batch's verify passed (a batch that made no commits has nothing to verify, so it counts as passed), and
- * `why`, the fixer's reason for any verdict but `fixed` where it gave one; a `fixed` one no verify has reached yet is
+ * `why`, the fixer's reason for any verdict but `fixed` where it gave one, and `of`, a duplicate's original; a `fixed` one no verify has reached yet is
  * `pending`, which says nothing against the fix.
  * A batch with a job out in an unfinished run that has not recorded it is entered as `b<k>`, `fixing`. A defect no run
  * has touched has no entry. A run on an earlier ledger of the area counts for nothing: a fresh ledger numbers its
@@ -71,8 +74,9 @@ export const fixStatusesFor = (ledger, runs) => {
         const verified = batchVerifiedOf(b);
         for (const v of b.verdicts ?? []) {
           const why = whyOf(v);
+          const of = v.verdict === 'duplicate' ? originalIn(v.line) : null;
           const pending = v.verdict === 'fixed' && awaitsVerify(b, run);
-          out[v.id] = { status: v.verdict ?? 'unread', run: run.n, branch: b.branch ?? null, verified, ...(pending ? { pending } : {}), ...(why ? { why } : {}) };
+          out[v.id] = { status: v.verdict ?? 'unread', run: run.n, branch: b.branch ?? null, verified, ...(pending ? { pending } : {}), ...(why ? { why } : {}), ...(of ? { of } : {}) };
         }
       }
     }
@@ -95,7 +99,9 @@ export const fixStatusesFor = (ledger, runs) => {
       if (!donors.has(key)) donors.set(key, fixStatusesFor({ area: c.area, commit: c.commit, defects: [] }, runs));
       const was = donors.get(key)[c.id];
       if (!was) continue;
-      out[d.id] = { ...was, carried: { area: c.area, id: c.id } };
+      // A duplicate's original is named by its id there, which is another defect's here.
+      const { of: _of, ...here } = was;
+      out[d.id] = { ...here, carried: { area: c.area, id: c.id } };
       break;
     }
   }
