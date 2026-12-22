@@ -56,7 +56,7 @@ describe("a running run's batches", () => {
       return [{ n: 1, dir: '/nowhere', jobs: ['src~b2'], started: '2026-12-22T00:00:00Z', stage: finished ? 'ended' : 'fixing', record: { started: '2026-12-22T00:00:00Z', finished, areas }, areas }];
     };
     const live = [{ n: 1, ids: ['D1', 'D2'] }, { n: 2, ids: ['D3'] }];
-    const tiles = (runs: object[], out: typeof live | null) => {
+    const tiles = (runs: ReturnType<typeof runWith>, out: typeof live | null) => {
       const fix = fixShelfOf(cfg, ledger, runs, {}, new Map(), out);
       const states = defectStatesOf({ ...ledger, fix }, runs);
       return ['D1', 'D2'].map((id) => [states.get(id)!.state, states.get(id)!.tile]);
