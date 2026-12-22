@@ -318,14 +318,15 @@ export function RunRow({ ledgers, history = [], landings = [], stamp, onPick, on
   );
 }
 
-/** How many defects a live run's areas have ever had fixed (`fixedEver`), in its header with a circled check; nothing from an older service. */
+/** How many defects a live run's areas have ever had fixed (`fixedEver`), in its header as a check and the count in an
+ *  outlined pill; nothing from an older service. */
 function FixedEver({ ledgers }: { ledgers: readonly SaturationLedger[] }) {
   const counts = ledgers.flatMap((l) => l.fixedEver ?? []);
   if (!counts.length) return null;
   const n = counts.reduce((a, b) => a + b, 0);
   return (
     <>
-      <span title={`${n.toLocaleString('en-US')} ${n === 1 ? 'defect' : 'defects'} fixed here over its lifetime`}>{n.toLocaleString('en-US')}<Icon name={icon('checkCircle')} size={15} aria-label="fixed in its lifetime" className={s.fixedEver} /></span>
+      <span className={s.fixedEver} title={`${n.toLocaleString('en-US')} ${n === 1 ? 'defect' : 'defects'} fixed here over its lifetime`}><Icon name={icon('ui:check')} size={11} aria-label="fixed in its lifetime" />{n.toLocaleString('en-US')}</span>
       {' · '}
     </>
   );

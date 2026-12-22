@@ -37,8 +37,19 @@
 .kloc { margin-inline-end: 0.5em; }
 .files { white-space: nowrap; }
 .page { vertical-align: -1px; margin-inline-start: 2px; }
-/* Centered where the page icon is, its extra height kept out of the row's. */
-.fixedEver { vertical-align: -1px; margin-block: -2px; margin-inline-start: 3px; }
+/* The lifetime fixed count: a check and the figure in a pill's outline, its border kept out of the row's height. */
+.fixedEver {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 0 6px;
+  margin-block: -1px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+  vertical-align: 0;
+}
 
 .jobs {
   list-style: none;
