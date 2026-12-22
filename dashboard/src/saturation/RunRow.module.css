@@ -41,10 +41,10 @@
 .fixedEver {
   display: inline-flex;
   align-items: center;
-  gap: 2px;
-  padding: 0 4px;
+  gap: 1px;
+  padding: 0 4px 0 2px;
   margin-block: -1px;
-  border: 1px solid currentColor;
+  border: 1px solid color-mix(in srgb, currentColor 40%, transparent);
   border-radius: 999px;
   /* The run tags' size beside it (`RunTag.module.css`). */
   font-size: 0.75em;
@@ -52,6 +52,9 @@
   font-variant-numeric: tabular-nums;
   vertical-align: 0;
 }
+
+/* The check, the blank its 20-unit frame leaves around the stroke taken in. */
+.fixedEverCheck { margin: -1px -1px -1px -1px; }
 
 .jobs {
   list-style: none;
