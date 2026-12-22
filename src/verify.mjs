@@ -24,6 +24,34 @@ export const verifyOf = (cfg) => (cfg.checks?.verify?.command ? cfg.checks.verif
  *  commit they changed since. */
 const filled = (template) => template.replaceAll('{files}', '$VERIFY_FILES').replaceAll('{related}', '$VERIFY_RELATED').replaceAll('{base}', '$VERIFY_BASE');
 
+/** Shell lines that set `VERIFY_FILES`, the files changed since `$BASE` and `$VERIFY_EXTRA`'s that exist, and what is read from them. */
+const filesLines = [
+  `VERIFY_FILES=$( { git diff --name-only --diff-filter=d "$BASE..HEAD"; for f in \${VERIFY_EXTRA:-}; do [ -e "$f" ] && echo "$f"; done; } | sort -u | tr '\\n' ' ' | sed 's/ *$//')`,
+  'VERIFY_RELATED=$(for f in $VERIFY_FILES; do printf -- "--related=%s " "$f"; done)',
+  'VERIFY_BASE="$BASE"',
+];
+
+/** `$BASE` as the commit before the last `added` commits, or left as it is where `added` is null. */
+const baseLines = (added) => (added === null ? [] : [`BASE=$(git rev-parse "HEAD~${added}")`]);
+
+/**
+ * A repair's verify (`verify.repair.command`) over the files its own `added` commits changed and `$VERIFY_EXTRA`, the
+ * files that failed before it, then the GUI probe over the commits the GUI part has not run on: the last `guiAdded`,
+ * or all of them where it is null. With `gui`, the GUI part over those commits instead. They expect what
+ * {@link verifyLines}' do.
+ */
+export const repairVerifyLines = (verify, { added, guiAdded, gui = false, fleet = /** @type {string | false} */ (false) }) => (gui
+  ? [...baseLines(guiAdded), ...verifyLines(verify, { command: verify.gui.command, probe: null, fleet, gui })]
+  : [
+    'AREA_BASE="$BASE"',
+    ...baseLines(added),
+    ...verifyLines(verify, { command: verify.repair.command, probe: null, fleet }),
+    ...(verify.gui?.probe ? [
+      'BASE="$AREA_BASE"', ...baseLines(guiAdded), ...filesLines, 'export VERIFY_FILES VERIFY_RELATED VERIFY_BASE',
+      ...(fleet ? onFleetLines(fleet) : []), ...probeLines(verify.gui.probe, fleet),
+    ] : []),
+  ]);
+
 /**
  * Shell lines that run `command` over the files changed since `$BASE` (and `$VERIFY_EXTRA`, files the caller adds),
  * writing `verify.log`, `verify.exit`, and `verify.files` under the job's output, then, when `probe` is given, the
@@ -33,12 +61,10 @@ const filled = (template) => template.replaceAll('{files}', '$VERIFY_FILES').rep
  */
 export const verifyLines = (verify, { command = verify.command, probe = verify.gui?.probe, fleet = /** @type {string | false} */ (false), gui = false, alongside = false, proven = false } = {}) => [
   'git reset -q --hard HEAD && git clean -qfd -e .skulkr/',
-  `VERIFY_FILES=$( { git diff --name-only --diff-filter=d "$BASE..HEAD"; for f in \${VERIFY_EXTRA:-}; do [ -e "$f" ] && echo "$f"; done; } | sort -u | tr '\\n' ' ' | sed 's/ *$//')`,
-  'VERIFY_RELATED=$(for f in $VERIFY_FILES; do printf -- "--related=%s " "$f"; done)',
+  ...filesLines,
   // The fixer's own final check passed at this very commit, with nothing left uncommitted (`progress.mjs --proof`):
   // a verify command may skip running it again.
   proven ? 'VERIFY_PROVEN=1' : `VERIFY_PROVEN=$( [ -s ${JOB_OUT}/${CHECKS_PROOF} ] && [ ! -s ${JOB_OUT}/uncommitted.txt ] && [ "$(cat ${JOB_OUT}/${CHECKS_PROOF})" = "$(git rev-parse HEAD)" ] && echo 1 )`,
-  'VERIFY_BASE="$BASE"',
   'export VERIFY_FILES VERIFY_RELATED VERIFY_PROVEN VERIFY_BASE',
   `echo "$VERIFY_FILES" > ${JOB_OUT}/verify.files`,
   'if [ -z "$VERIFY_FILES" ]; then',
@@ -126,7 +152,7 @@ if [ -n "$url" ] && command -v onto >/dev/null; then
   for try in 1 2 3; do
     onto do --kind "$kind" --task "$task" --expect "\${minutes}m" --timeout "\${minutes}m" \\
       --about "skulkr: ${project} $name, off the machine running the round" --repo "$url" $gui \\
-      --env VERIFY_FILES="$VERIFY_FILES" --env VERIFY_RELATED="$VERIFY_RELATED" --env VERIFY_PROVEN="$VERIFY_PROVEN" --env VERIFY_BASE="$VERIFY_BASE" \\
+      --env VERIFY_FILES="$VERIFY_FILES" --env VERIFY_RELATED="$VERIFY_RELATED" --env VERIFY_PROVEN="$VERIFY_PROVEN" --env VERIFY_BASE="$VERIFY_BASE" --env VERIFY_TESTS="$VERIFY_TESTS" \\
       --env PREFLIGHT_TESTS="$PREFLIGHT_TESTS" -- "$@" 2>&1 | tee "$out"
     s=\${PIPESTATUS[0]}
     if [ "$s" = 0 ] || grep -qE ${q(ONTO_RAN)} "$out"; then rm -f "$out"; exit "$s"; fi
@@ -224,6 +250,9 @@ export const failedFilesIn = (text) => [...failedTestsIn(text).keys()];
 /** Whether `text` holds vitest's report of errors outside any test file (`Unhandled Errors`, ` Errors  2 errors`). */
 export const unhandledIn = (text) => /Unhandled Errors?\b|^\s*Errors\s+\d+ errors?\b/m.test(stripAnsi(text));
 
+/** The steps a verify command says failed beside its tests, each on a line `skulkr: failed step: <name>`. */
+export const failedStepsIn = (text) => [...stripAnsi(text).matchAll(/^skulkr: failed step: (.+)$/gm)].map((m) => m[1].trim());
+
 /**
  * The verdict of one verify run from its exit status and log: `{ ok, exit, counts, failedFiles, why, timedOut? }`. It
  * passes only on exit 0 with no failed file counted; a run that left no exit status, or the fleet would not take, is `{ ok: false, unrun: true }`.
@@ -242,7 +271,7 @@ export const verdictOf = (exitText, log) => {
   const why = ok ? '' : exit === TIMED_OUT ? 'timed out'
     : counts?.failed ? (tests?.failed ? `${tests.failed} of ${tests.total} tests failed, in ${counts.failed} of ${counts.total} test files` : `${counts.failed} of ${counts.total} test files failed`)
       : `exited ${exit}`;
-  return { ok, exit, counts, tests, affected, failedFiles, why, ...(exit === TIMED_OUT ? { timedOut: true } : {}), ...(unhandledIn(log) ? { unhandled: true } : {}) };
+  return { ok, exit, counts, tests, affected, failedFiles, why, ...(exit === TIMED_OUT ? { timedOut: true } : {}), ...(unhandledIn(log) || failedStepsIn(log).length ? { unhandled: true } : {}) };
 };
 
 /**

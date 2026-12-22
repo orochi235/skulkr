@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { resolveConfig } from './config.mjs';
-import { atLandingPriority, baselineKey, verifyAndRepair } from './repair.mjs';
+import { atLandingPriority, baselineKey, repairScope, scopable, verifyAndRepair } from './repair.mjs';
 
 const dirs: string[] = [];
 afterEach(() => {
@@ -220,6 +220,59 @@ describe('verifyAndRepair', () => {
     const got = await verifyAndRepair(h.ctx, h.area, { mbox: join(h.fixDir, 'fix.mbox') }, h.fixDir);
     expect(got.repairs).toHaveLength(1);
     expect(got.verify.baseline).toBeUndefined();
+  });
+});
+
+describe("a repair's verify, with `checks.verify.repair`", () => {
+  const verify = { command: 'run-all {files}', repair: { command: 'run-some {files}' }, gui: { probe: 'list {base}', command: 'run-gui {files}' } };
+  const shellOf = (j: Job) => (j as unknown as { shell: string }).shell;
+  const BROWSER = { 'gui.exit': '0', 'gui.txt': '[browser] a/Bar.browser.test.tsx' };
+
+  it("runs what failed and the repair's own changes in a job of its own, not the whole verify again", async () => {
+    const h = harness({ ...verify, gui: undefined }, { verify: [CLEAN, PASSING], repair: [{ 'fix.mbox': mbox(3) }] });
+    write(h.fixDir, { ...FAILING, 'fix.mbox': mbox(2) });
+    const got = await verifyAndRepair(h.ctx, h.area, { mbox: join(h.fixDir, 'fix.mbox') }, h.fixDir);
+    expect(got).toMatchObject({ ok: true, repairs: [{ added: 1, ok: true }] });
+    const [, repair, check] = h.jobs;
+    expect(shellOf(repair)).not.toContain('run-all');
+    expect(shellOf(check)).toContain('run-some $VERIFY_FILES');
+    expect(shellOf(check)).not.toContain('run-all');
+    expect(shellOf(check)).toContain('BASE=$(git rev-parse "HEAD~1")');
+    expect(check.env).toMatchObject({ VERIFY_EXTRA: 'a/store.pbt.test.ts', VERIFY_TESTS: 'keeps order' });
+  });
+
+  it('runs the GUI part over every commit of the area where a failing plain part kept it from running', async () => {
+    const h = harness(verify, { verify: [CLEAN, { ...PASSING, ...BROWSER }, PASSING], repair: [{ 'fix.mbox': mbox(3) }] });
+    write(h.fixDir, { ...FAILING, 'fix.mbox': mbox(2) });
+    const got = await verifyAndRepair(h.ctx, h.area, { mbox: join(h.fixDir, 'fix.mbox') }, h.fixDir);
+    expect(got).toMatchObject({ ok: true, verify: { gui: true } });
+    expect(shellOf(h.jobs.at(-1)!)).toContain('run-gui');
+    expect(shellOf(h.jobs.at(-1)!)).not.toContain('HEAD~');
+  });
+
+  it('reruns a failed GUI file though the probe lists none, over the commits the GUI part has not seen', async () => {
+    const h = harness(verify, { verify: [FAILING, CLEAN, { ...PASSING, 'gui.exit': '0', 'gui.txt': '' }, PASSING], repair: [{ 'fix.mbox': mbox(3) }] });
+    write(h.fixDir, { ...PASSING, ...BROWSER, 'fix.mbox': mbox(2) });
+    const got = await verifyAndRepair(h.ctx, h.area, { mbox: join(h.fixDir, 'fix.mbox') }, h.fixDir);
+    expect(got.ok).toBe(true);
+    const last = h.jobs.at(-1)!;
+    expect(last).toMatchObject({ gui: true, env: { VERIFY_EXTRA: 'a/store.pbt.test.ts' } });
+    expect(shellOf(last)).toContain('BASE=$(git rev-parse "HEAD~1")');
+  });
+
+  it('runs the whole verify again where the failing files do not account for the failure, or the repair rewrote a commit', () => {
+    const cfg = resolveConfig({ checks: { verify } });
+    const verdict = { ok: false, failedFiles: ['a.test.ts'], counts: { failed: 1 } };
+    expect(scopable(cfg, verdict)).toBe(true);
+    expect(scopable(cfg, { ...verdict, unhandled: true })).toBe(false);
+    expect(scopable(cfg, { ...verdict, counts: { failed: 2 } })).toBe(false);
+    expect(scopable(resolveConfig({ checks: { verify: { command: 'run {files}' } } }), verdict)).toBe(false);
+    const dir = scratch();
+    const patch = (sha: string, n: string, line: string) => `From ${sha.repeat(40)} Mon Sep 17 00:00:00 2001\nSubject: [PATCH ${n}] fix\n---\ndiff --git a/x b/x\n+${line}\n-- \n2.50.0\n\n`;
+    write(dir, { had: patch('a', '1/1', 'one'), more: patch('b', '1/2', 'one') + patch('c', '2/2', 'two'), rewritten: patch('b', '1/2', 'ONE') + patch('c', '2/2', 'two') });
+    const scope = (name: string) => repairScope({ had: join(dir, 'had'), mbox: join(dir, name), verdict: { ...verdict, log: '' }, seen: { gui: null, guiFailed: [] } });
+    expect(scope('more')).toMatchObject({ added: 1, guiAdded: null, failed: ['a.test.ts'] });
+    expect(scope('rewritten')).toBeNull();
   });
 });
 

@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { CHECKS_PROOF, JOB_IN, JOB_OUT } from './config.mjs';
 import { sleep } from './after.mjs';
 import { q, readIf } from './text.mjs';
-import { FLEET_QUEUE_MIN, checksOnFleet as verifiesOnFleet, onFleetLines, verifyLines, verifyOf } from './verify.mjs';
+import { FLEET_QUEUE_MIN, checksOnFleet as verifiesOnFleet, onFleetLines, repairVerifyLines, verifyLines, verifyOf } from './verify.mjs';
 import { agentFor, requireAgents } from './agent/index.mjs';
 
 export const BUSY_WAIT_MS = 30_000;
@@ -170,13 +170,18 @@ export const repairShell = (cfg, area, budgetUsd, local = null, { verify = true,
     ...handBackLines(cfg, local, verify),
   ].join('\n');
 
-/** The verify step alone on the area's commits: its GUI part with `gui`, else the part a model job runs itself. */
-export const verifyShell = (cfg, area, { gui = false } = {}) => {
+/**
+ * The verify step alone on the area's commits: its GUI part with `gui`, else the part a model job runs itself. `scope`
+ * (`repair.mjs:repairScope`) narrows it to the commits each part has yet to see, the last `added` and `guiAdded`.
+ * @param {{ gui?: boolean, scope?: { added: number, guiAdded: number | null } | null }} [opts]
+ */
+export const verifyShell = (cfg, area, { gui = false, scope = null } = {}) => {
   const verify = verifyOf(cfg);
   return [
     'set -e', ...prelude(cfg), fresh, ...treeLines(cfg), ...applyLines(area), 'set +e',
     // The GUI part beside the plain one, as a fixer's job runs it, so a landing's verify takes the longer of the two.
-    ...verifyLines(verify, gui ? { command: verify.gui.command, probe: null, fleet: verifiesOnFleet(cfg), gui } : { fleet: verifiesOnFleet(cfg), alongside: true }),
+    ...(scope ? repairVerifyLines(verify, { ...scope, gui, fleet: verifiesOnFleet(cfg) })
+      : verifyLines(verify, gui ? { command: verify.gui.command, probe: null, fleet: verifiesOnFleet(cfg), gui } : { fleet: verifiesOnFleet(cfg), alongside: true })),
     'exit 0',
   ].join('\n');
 };

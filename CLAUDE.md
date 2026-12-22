@@ -451,6 +451,9 @@ weasel cutover.
   - a fix awaiting its run's one verify shown `checking` and counted fixing while the run is live, and waiting once it
     died, where it read `not fixed` and open; and a defect a live run has out shown as out, whatever an earlier run said
     of it (Mike: "too alarming of a state to use as a proxy for not loaded yet", 2026-12-22).
+  - a repair of a failing verify checked by `checks.verify.repair` alone, what failed and the repair's own changes, in a
+    job of its own, not the whole verify again; weasel's `check:unnameable` failure in a verify named as a failed step,
+    so no set-aside test file passes it (README "A repair's verify", Mike, 2026-12-22).
   Everything else stays at parity.
 - Never run a real round from here against a project without being asked: a run spends money and fast-forwards
   that project's `main`.

@@ -79,6 +79,7 @@ export default {
     },
     verify: {                         // what skulkr runs itself on each fix; see "Verify and repair"
       command: 'npx vitest related --run --maxWorkers=4 {files}',
+      repair: null,                   // or { command }: checks a repair of a failing verify; see "A repair's verify"
       gui: null,                      // or { probe, command } for tests that need a GUI node
       timeoutMin: 20,
     },
@@ -367,6 +368,21 @@ test's name, which names the step; where `gate.blame` lays it at no branch, it g
 branch that changed a repository path its failure's message names (weasel's `check:part-caches` naming a new file,
 2026-12-03). Repaired branches are patched again, the rest are left out, the batch is rebuilt, and the gate runs once more; not when every repair passed without a commit, none was left out, and `main` has not moved since the gate, as that would test the same tree again. A branch whose repair still failed is deleted once `main` fast-forwards, as an area its verify step left out has no branch, so a later round can pick its area again. A branch an earlier round left out that this batch retried gets no repair, its commits being that round's: it is left out again, as not repairable this round, and deleted once `main` fast-forwards, so no later batch retries it. Such a branch, and one whose repair the dollar cap or a stop request kept from starting, is deleted when a failure laid at it went away without it; only when every failure laid at it is one `main` already has, so the blame is unproven, is it kept in `left-out.json` for a later batch to retry. One cycle per round, and another after it only while its gate names fewer failures than the gate before the last cycle did; a later cycle's repair jobs are `repair-capstone-<N>`, and the report says how many cycles ran. |
 | old failures | With a preflight, a red result's failures are first run on `main`'s tip (see "Preflight"), and the ones `main` fails too are no branch's to repair. Without one, a gate still red after the capstone lands anyway when every failure left is a test file that fails on the frozen commit too, checked as the verify step's baseline is, and a failed step is never discounted. Either way `main` has those failures already, so landing leaves it no worse, and the report says it landed over them. |
+
+### A repair's verify
+
+With `checks.verify.repair.command` set, a repair of a failing verify is not checked by running the whole verify again
+(2026-12-22: weasel's repairs had cost 37 core-hours in 18, and 2 of 54 such runs failed). Its command runs in a job of
+its own, outside the verify pool, with `{files}` as the files that failed plus those the repair's own commits changed,
+and `$VERIFY_TESTS` as a pattern naming the tests that failed. What passed before the repair and is not reached by it
+is the landing gate's to run again.
+
+- **GUI part.** Its probe and command cover the commits the GUI part has not run on: the repair's alone where it ran
+  before, and all the area's where a failing plain part had kept it from running. Files that failed there always rerun.
+- **The whole verify runs instead** where the failing files do not account for the failure (an unhandled error, or a
+  step the command reports with a line `skulkr: failed step: <name>`), and where the repair changed a commit it was given.
+- **Conflict, capstone and reland repairs** always take the whole verify: they put a branch on code its own verify never
+  ran on.
 
 The night log prints a `verify` line per area and a `repair` line per repair; each area's `area.json` and the run's
 `summary.json` keep `verify` (`ok`, `why`, `repairs`, `testFiles`, `failedFiles`), and the closing `night:` line counts

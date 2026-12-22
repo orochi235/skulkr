@@ -38,11 +38,12 @@ export const atLandingPriority = (ctx) => {
 };
 
 /** The verify step alone on `mbox`, its GUI part with `gui`, in a job of its own. Answers its verdict. */
-export const soloVerify = async (ctx, area, mbox, { gui, label, extra }) => {
+export const soloVerify = async (ctx, area, mbox, { gui, label, extra, scope = null }) => {
   stage(ctx, area.id, mbox);
   const to = jobDir(ctx.nightDir, area.id, `verify-${label}${gui ? '-gui' : ''}`);
   await dispatch(ctx, area, 'verify', {
-    kind: 'test', expect: 'none', gui, shell: verifyShell(ctx.cfg, area.id, { gui }), to, env: nodeEnv(ctx, extra),
+    kind: 'test', expect: 'none', gui, shell: verifyShell(ctx.cfg, area.id, { gui, scope }), to,
+    env: { ...nodeEnv(ctx, extra), ...(scope?.tests && !gui ? { VERIFY_TESTS: scope.tests } : {}) },
     task: ctx.cfg.names.task(ctx.round, area.id, 'verify'), logPath: join(to, '..', `verify-${label}${gui ? '-gui' : ''}.log`),
     timeoutMin: timeoutOf(ctx.cfg, { model: false }),
     about: `Runs ${gui ? 'the browser part of ' : ''}the verify step on ${ctx.cfg.names.roundWords(ctx.round)}'s fixes to area ${area.id}.`,
@@ -161,15 +162,16 @@ export const judged = async (ctx, area, verdict) => {
   if (own.length) return { ...verdict, failedFiles: own, baseline };
   const accounted = verdict.counts?.failed === verdict.failedFiles.length && !verdict.unhandled;
   if (accounted) return { ...verdict, ok: true, failedFiles: [], baseline };
-  return { ...verdict, failedFiles: [], baseline, why: verdict.unhandled ? 'unhandled errors outside the test files' : `exited ${verdict.exit} beyond the failing test files` };
+  return { ...verdict, failedFiles: [], baseline, why: verdict.unhandled ? 'unhandled errors or a failed step outside the test files' : `exited ${verdict.exit} beyond the failing test files` };
 };
 
 /**
  * The verdict on the commits a model job left in `dir` (its mbox `mbox`): the one that job ran, or one run now where
  * it left none, then the GUI part where the changes need it and the rest passed; `extra` are files checked beside
- * the changed ones.
+ * the changed ones. With `scope` ({@link repairScope}), a repair is checked on that alone, in jobs of its own.
  */
-export const checkedIn = async (ctx, area, dir, mbox, label, extra = []) => {
+export const checkedIn = async (ctx, area, dir, mbox, label, extra = [], scope = null) => {
+  if (scope) return checkedInScope(ctx, area, mbox, label, scope);
   const verify = verifyOf(ctx.cfg);
   // A scour fix run's verify waits in the verify pool (`scourVerifyPool.mjs`), which may run it with others'.
   const verifyJob = (opts) => (ctx.verifyPool ? ctx.verifyPool.verify(ctx, area, mbox, opts) : soloVerify(ctx, area, mbox, opts));
@@ -182,20 +184,77 @@ export const checkedIn = async (ctx, area, dir, mbox, label, extra = []) => {
   let ran = { ...verdictIn(beside), dir: beside, gui: true };
   if (ran.unrun) ran = await verifyJob({ gui: true, label, extra });
   if (!ran.files?.length) ran = { ...ran, files: plain.files };
-  const gui = await judged(ctx, area, ran);
+  return withGui(plain, await judged(ctx, area, ran));
+};
+
+/** One verdict of a passing plain part's and the GUI part's. */
+const withGui = (plain, gui) => {
   const sum = (k) => (plain.counts?.[k] ?? 0) + (gui.counts?.[k] ?? 0);
   const counts = plain.counts || gui.counts ? { failed: sum('failed'), passed: sum('passed'), total: sum('total') } : undefined;
   const baseline = [...(plain.baseline ?? []), ...(gui.baseline ?? [])];
   return { ...gui, ok: gui.ok, counts, failedFiles: gui.failedFiles, files: plain.files, guiRan: true, ...(baseline.length ? { baseline } : {}) };
 };
 
+/** Each patch's diff in the mbox at `path`, without the headers and trailer that change as it is applied again. */
+const diffsIn = (path) => readFileSync(path, 'utf8').split(/^(?=From [0-9a-f]{40} )/m).filter((p) => p.startsWith('From ')).map((p) => {
+  const end = p.lastIndexOf('\n-- \n');
+  return p.slice(Math.max(0, p.search(/^diff --git /m)), end < 0 ? undefined : end).trim();
+});
+
+/** The tests `log` says failed in `files`, by their own names, as one pattern for a runner's test filter; '' for none. */
+const testsPattern = (log, files) => {
+  const failed = failedTestsIn(log ?? '');
+  const names = files.flatMap((f) => [...(failed.get(f) ?? [])].map((t) => t.split(' > ').at(-1).trim()));
+  return [...new Set(names)].map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+};
+
+/**
+ * Whether a repair of `verdict` may be verified on its own changes (README "A repair's verify"): the config has a
+ * `checks.verify.repair`, and the files that failed account for the whole failure. What else failed (an unhandled
+ * error, a failed step) no list of files reruns, so the whole verify runs again.
+ */
+export const scopable = (cfg, verdict) => Boolean(verifyOf(cfg)?.repair?.command) && !verdict.ok && !verdict.timedOut && !verdict.unrun && !verdict.unhandled
+  && verdict.failedFiles.length > 0 && verdict.counts?.failed === verdict.failedFiles.length + (verdict.baseline?.length ?? 0);
+
+/**
+ * What a repair's verify has left to check: `added`, the commits it put on those of the mbox `had`; `failed`, the
+ * files that failed before it, and `tests`, their failing tests; the GUI part's own `guiAdded`, null where it has not
+ * run on the area at all, and `guiFailed`; and `files`, all that earlier verdicts checked. `seen` is how many commits
+ * the GUI part has run on and what failed there. Null where the repair changed a commit it was given, whose files its
+ * own commits would not name.
+ */
+export const repairScope = ({ had, mbox, verdict, seen }) => {
+  const before = diffsIn(had);
+  const after = diffsIn(mbox);
+  if (after.length < before.length || before.some((d, i) => d !== after[i])) return null;
+  const failed = verdict.gui ? [] : verdict.failedFiles;
+  return {
+    added: after.length - before.length, guiAdded: seen.gui === null ? null : after.length - seen.gui,
+    failed, tests: testsPattern(verdict.log, failed), guiFailed: seen.guiFailed, files: verdict.files ?? [],
+  };
+};
+
+/** {@link checkedIn} over `scope`: the plain part, then, where its probe lists a test there or some of its own failed,
+ *  the GUI part. */
+const checkedInScope = async (ctx, area, mbox, label, scope) => {
+  // A file `main` changed is set aside only where the area never touched it, so a verdict names all the area's files.
+  const run = async (gui, extra) => {
+    const v = await soloVerify(ctx, area, mbox, { gui, label, extra, scope });
+    return judged(ctx, area, { ...v, files: [...new Set([...scope.files, ...(v.files ?? [])])] });
+  };
+  const plain = await run(false, scope.failed);
+  if (!plain.ok || !(scope.guiFailed.length || needsGui(verifyOf(ctx.cfg), plain.dir))) return plain;
+  return withGui(plain, await run(true, scope.guiFailed));
+};
+
 /**
  * One repair job on `area`'s commits `mbox`, given `log`, the failing output, and asked to make it pass; `extra` are
  * files its verify step checks beside the ones the commits change. Answers the job's result, the mbox now holding
  * every commit of the area, how many commits the repair added, and the directory its verdict is in. `prompt` replaces
- * the repair brief, and `about` the job's description (a conflict repair's, `conflict.mjs`).
+ * the repair brief, and `about` the job's description (a conflict repair's, `conflict.mjs`). `verify: false` leaves the
+ * verify step out of the job, for one of its own.
  */
-export const repairJob = async (ctx, area, { mbox, log, label, attempt, extra = [], baseline = [], prompt, about, role = 'repair' }) => {
+export const repairJob = async (ctx, area, { mbox, log, label, attempt, extra = [], baseline = [], prompt, about, role = 'repair', verify = true }) => {
   const inDir = stage(ctx, area.id, mbox);
   writeFileSync(join(inDir, 'verify.log'), log);
   const vars = {
@@ -208,7 +267,7 @@ export const repairJob = async (ctx, area, { mbox, log, label, attempt, extra = 
   writeFileSync(join(inDir, 'repair.md'), prompt ?? fill(brief(ctx.cfg, 'repair'), vars));
   const to = jobDir(ctx.nightDir, area.id, `repair-${label}`);
   const run = await dispatch(ctx, area, role, {
-    kind: 'fix', expect: 'none', shell: repairShell(ctx.cfg, area.id, settingOf(ctx.budget, role), ctx.localFix, { verify: !ctx.verifyPool, stage: role }), to, env: nodeEnv(ctx, extra),
+    kind: 'fix', expect: 'none', shell: repairShell(ctx.cfg, area.id, settingOf(ctx.budget, role), ctx.localFix, { verify: verify && !ctx.verifyPool, stage: role }), to, env: nodeEnv(ctx, extra),
     task: ctx.cfg.names.task(ctx.round, area.id, 'repair'), logPath: join(to, '..', `repair-${label}.log`), timeoutMin: timeoutOf(ctx.cfg, { stage: role }),
     about: about ?? `Repairs ${ctx.cfg.names.roundWords(ctx.round)}'s fixes to area ${area.id}, whose tests fail, without weakening the tests.`,
   });
@@ -231,6 +290,10 @@ export const verifyAndRepair = async (ctx, area, fixed, dir) => {
   ctx.say(`verify ${area.id}: ${verdictText(verdict)}`);
   const repairs = [];
   const usage = [];
+  // How many commits the GUI part has run on, null for none, and the files that failed there.
+  let seen = { gui: /** @type {number | null} */ (null), guiFailed: /** @type {string[]} */ ([]) };
+  const note = () => { if (verdict.gui) seen = { gui: patchesIn(mbox), guiFailed: verdict.failedFiles }; };
+  note();
   // A run that timed out says nothing a repair could act on; the area lands, and the capstone is its check. One that
   // never ran (a failed install, a tree mismatch) fails the same way for a repair job, so none is paid for.
   while (!verdict.ok && !verdict.timedOut && !verdict.unrun && repairs.length < MAX_REPAIRS) {
@@ -241,10 +304,13 @@ export const verifyAndRepair = async (ctx, area, fixed, dir) => {
     } catch (error) {
       ctx.say(`repair ${area.id}: could not lay the failure at defects (${error.message ?? error})`);
     }
-    const run = await repairJob(ctx, area, { mbox, log: verdict.log, label: String(attempt), attempt, baseline: verdict.baseline });
+    const narrow = scopable(ctx.cfg, verdict);
+    const run = await repairJob(ctx, area, { mbox, log: verdict.log, label: String(attempt), attempt, baseline: verdict.baseline, verify: !narrow });
     if (run.usage) usage.push(run.usage);
+    const scope = narrow ? repairScope({ had: mbox, mbox: run.mbox, verdict, seen }) : null;
     mbox = run.mbox;
-    verdict = await checkedIn(ctx, area, run.to, mbox, `repair-${attempt}`);
+    verdict = await checkedIn(ctx, area, run.to, mbox, `repair-${attempt}`, [], scope);
+    note();
     repairs.push({ node: run.node, added: run.added, minutes: Number(run.minutes.toFixed(1)), ok: verdict.ok });
     ctx.say(`repair ${area.id} ${attempt}/${MAX_REPAIRS} on ${run.node}: ${run.added} commits, ${run.minutes.toFixed(1)} min; verify ${verdict.ok ? 'passed' : verdictText(verdict)}`);
   }

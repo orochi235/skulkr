@@ -46,6 +46,10 @@ describe('verdictOf', () => {
     expect(verdictOf('0', 'No affected test files found')).toMatchObject({ ok: true, counts: undefined });
   });
 
+  it('reads a step the command says failed as a failure beyond the test files', () => {
+    expect(verdictOf('1', 'skulkr: failed step: check:unnameable\n Test Files  3 passed (3)')).toMatchObject({ ok: false, unhandled: true });
+  });
+
   it('marks a run its alarm stopped as timed out, and one that left no exit as unrun', () => {
     expect(verdictOf(String(TIMED_OUT), '')).toMatchObject({ ok: false, timedOut: true, why: 'timed out' });
     expect(verdictOf('', '')).toMatchObject({ ok: false, unrun: true });
