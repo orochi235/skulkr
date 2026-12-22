@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ontoArgs } from './runner/onto.mjs';
 import { resolveConfig } from './config.mjs';
+import { withAgentRows } from './agentTable.mjs';
 import { STARTED, fixShell, fixupLines, installLines, matchShell, repairShell, reviewShell, stoppedBeforeModel, timeoutOf, verifyShell } from './jobs.mjs';
 import { weaselConfig } from '../test/weaselConfig.ts';
 
@@ -12,12 +13,12 @@ const claudeOf = (shell: string) => shell.split(/ && |\n/).find((part) => part.i
 
 describe('job command lines', () => {
   it("run a delve's and a fold's own settings, and time a job by its own stage's harness", () => {
-    const cfg = resolveConfig({ claude: { models: { delve: 'sonnet', fold: 'haiku' } } });
+    const cfg = withAgentRows(resolveConfig({}), { delve: { harness: 'claude', model: 'sonnet', effort: null }, fold: { harness: 'claude', model: 'haiku', effort: null } });
     expect(reviewShell(cfg, 'core', 8, 'r.md', false, 'delve')).toContain('--model sonnet');
     expect(reviewShell(cfg, 'core', 8)).not.toContain('--model sonnet');
     expect(matchShell(cfg, 'core', 3, 'm.md', 'fold')).toContain('--model haiku');
     expect(matchShell(resolveConfig({}), 'core', 3, 'm.md', 'fold')).toContain('--model opus');
-    const mixed = resolveConfig({ agent: 'codex', codex: { timeoutMin: 30 }, claude: { timeoutMin: 60 } });
+    const mixed = withAgentRows(resolveConfig({ codex: { timeoutMin: 30 }, claude: { timeoutMin: 60 } }), { fix: { harness: 'codex', model: 'gpt-6.2-sol', effort: null } });
     expect(timeoutOf(mixed, { verify: false, stage: 'scanProve' })).toBe(70);
     expect(timeoutOf(mixed, { verify: false })).toBe(40);
   });
@@ -81,8 +82,8 @@ describe('job command lines', () => {
     expect(claudeOf(fixShell(cfg, 'core', 15, 3))).not.toContain('MAINTAIN_PROJECT_WORKING_DIR');
   });
 
-  it('leave the model, effort, and setting sources to the node where the config leaves them unset', () => {
-    const cfg = resolveConfig({ claude: { settingSources: null } });
+  it('leave the model, effort, and setting sources to the node where the config and agents table leave them unset', () => {
+    const cfg = withAgentRows(resolveConfig({ claude: { settingSources: null } }), { review: { harness: 'claude', model: null, effort: null } });
     const review = claudeOf(reviewShell(cfg, 'core', 8));
     expect(review).not.toMatch(/--model|--effort|--setting-sources/);
   });

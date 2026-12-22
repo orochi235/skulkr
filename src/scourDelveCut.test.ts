@@ -5,8 +5,9 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { saturateArgsOf } from './saturate.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
 import { cutOf, writeCut } from './scourCut.mjs';
-import { setLanes } from './lanes.mjs';
 import { cutSourcesOf, delveSourcesFor, drainDelveCut, liveDelveDrainOf, scourCutCommand } from './scourDelveCut.mjs';
+
+const agentsWere = process.env.SKULKR_AGENTS;
 
 const delveCutOf = (cfg: object) => cutOf(cfg, 'delve');
 const writeDelveCut = (cfg: object, ids: string[]) => writeCut(cfg, 'delve', ids);
@@ -17,11 +18,11 @@ describe("the delve queue's cut", () => {
   const cfgIn = (delves = 2) => {
     const state = mkdtempSync(join(tmpdir(), 'skulkr-delve-cut-'));
     dirs.push(state);
-    return { state, file: join(state, 'config.mjs'), saturate: { delves, sources: ['claude'] } };
+    return { state, file: join(state, 'config.mjs'), saturate: { delves } };
   };
 
   it("hands `run --cut` and the lanes' flags to the command, which the parser keeps only by name", () => {
-    const args = saturateArgsOf({ saturate: { max: 40, sources: ['claude'] } }, ['run', '--cut', '--fix-runs', '3', '--delve-refill', 'off']);
+    const args = saturateArgsOf({ saturate: { max: 40 } }, ['run', '--cut', '--fix-runs', '3', '--delve-refill', 'off']);
     expect(args).toMatchObject({ cut: true, 'fix-runs': '3', 'delve-refill': 'off' });
   });
 
@@ -38,7 +39,7 @@ describe("the delve queue's cut", () => {
     await expect(drainDelveCut(cfg, { root: cfg.state, say: (l: string) => said.push(l), liveDelves: () => [], holds: () => true, pollMs: 1 }))
       .rejects.toThrow(/died before it started/);
     expect(delveCutOf(cfg)).toEqual(['a', 'b']);
-    expect(said.find((l) => l.startsWith('delve cut: started'))).toMatch(/^delve cut: started a on claude /);
+    expect(said.find((l) => l.startsWith('delve cut: started'))).toMatch(/^delve cut: started a on codex /);
     expect(said.filter((l) => l.includes('died before it started')).map((l) => l.replace(/^.*; /, ''))).toEqual(['put it back, trying again in 0s', `see ${join(scourStateDirOf(cfg), 'delve-a.log')}`]);
     expect(liveDelveDrainOf(cfg)).toBeNull();
   });
@@ -89,18 +90,25 @@ describe("the delve queue's cut", () => {
     expect(checks).toBeGreaterThanOrEqual(3);
   });
 
-  it("starts an area on the sources it was cut with, else the lanes' delveSources, and forgets its own once started", async () => {
+  it("starts an area on the sources it was cut with, else the agents table's, and forgets its own once started", async () => {
     const cfg = { ...cfgIn(), file: '/nonexistent/config.mjs' };
     writeDelveCut(cfg, ['a', 'b']);
     // A cut naming areas by hand checks them against the partition; the store under it is what the drain reads.
     writeFileSync(join(cfg.state, 'scour', 'delve-sources.json'), JSON.stringify({ a: ['codex'] }));
     expect(delveSourcesFor(cfg, 'a')).toEqual(['codex']);
-    expect(delveSourcesFor(cfg, 'b')).toEqual(['claude']);
-    setLanes(cfg, { delveSources: ['claude', 'codex'] });
-    expect(delveSourcesFor(cfg, 'b')).toEqual(['claude', 'codex']);
+    writeFileSync(join(cfg.state, 'scour', 'delve-sources.json'), JSON.stringify({ a: ['claude'] }));
+    expect(delveSourcesFor(cfg, 'a')).toEqual(['claude']);
+    expect(delveSourcesFor(cfg, 'b')).toEqual(['codex']);
+    writeFileSync(join(cfg.state, 'agents.json'), JSON.stringify({ delve: { sources: [{ harness: 'claude' }, { harness: 'codex' }] } }));
+    process.env.SKULKR_AGENTS = join(cfg.state, 'agents.json');
+    try {
+      expect(delveSourcesFor(cfg, 'b')).toEqual(['claude', 'codex']);
+    } finally {
+      process.env.SKULKR_AGENTS = agentsWere;
+    }
     const said: string[] = [];
     await expect(drainDelveCut(cfg, { root: cfg.state, say: (l: string) => said.push(l), liveDelves: () => [], holds: () => true, pollMs: 1 })).rejects.toThrow();
-    expect(said.find((l) => l.startsWith('delve cut: started'))).toMatch(/^delve cut: started a on codex /);
+    expect(said.find((l) => l.startsWith('delve cut: started'))).toMatch(/^delve cut: started a on claude /);
     expect(cutSourcesOf(cfg)).toEqual({});
   });
 

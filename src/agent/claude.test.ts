@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { resolveConfig } from '../config.mjs';
+import { withAgentRows } from '../agentTable.mjs';
 import { claude } from './claude.mjs';
 
 const lineFor = (cfg: ReturnType<typeof resolveConfig>, role: string) => claude.line(cfg, role, { promptFile: 'p.md', budgetUsd: 1, progress: undefined });
@@ -20,11 +21,13 @@ describe('claude.line', () => {
     expect(lineFor(resolveConfig({ local: { fleetOnly: ['npm run checks:gate'] } }), 'fix')).not.toContain('--disallowedTools');
   });
 
-  it("sets flags by a stage's kind and its model by the stage's own slot", () => {
-    const cfg = resolveConfig({ agents: { conflict: 'claude' }, claude: { models: { conflict: 'opus' } } });
-    expect(lineFor(cfg, 'conflict')).toContain("--model opus");
+  it("sets flags by a stage's kind and its model and effort by the stage's row in the agents table", () => {
+    const cfg = withAgentRows(resolveConfig({}), { conflict: { harness: 'claude', model: 'sonnet', effort: 'high' } });
+    expect(lineFor(cfg, 'conflict')).toContain('--model sonnet --effort high');
     expect(lineFor(cfg, 'conflict')).toContain('--dangerously-skip-permissions');
-    expect(lineFor(cfg, 'fix')).not.toContain('--model opus');
+    expect(lineFor(cfg, 'fix')).toContain('--model opus --effort medium');
+    expect(lineFor(cfg, 'match')).toContain('--model haiku');
+    expect(lineFor(withAgentRows(cfg, { fix: { harness: 'claude', model: null, effort: null } }), 'fix')).not.toMatch(/--model|--effort/);
     expect(lineFor(cfg, 'scanVerify')).toContain('--allowedTools');
     expect(lineFor(cfg, 'scanVerify')).toContain('CLAUDE_BASH_MAINTAIN_PROJECT_WORKING_DIR=1');
     expect(lineFor(cfg, 'causes')).toContain("--disallowedTools 'Bash,Edit,Write,Task,Agent'");

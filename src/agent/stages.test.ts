@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { resolveConfig } from '../config.mjs';
 import { STAGES, harnessNameOf, kindOf, settingOf, stageOf } from './stages.mjs';
+import { withAgentRows } from '../agentTable.mjs';
 
 describe('settingOf', () => {
   it('walks the chain', () => {
@@ -25,30 +26,19 @@ describe('stageOf', () => {
 });
 
 describe('triage', () => {
-  it('reads on fix\'s harness and settings until given its own', () => {
+  it('reads, and borrows fix\'s budget and cache lifetime until given its own', () => {
     expect(kindOf('triage')).toBe('read');
-    expect(harnessNameOf(resolveConfig({ agent: 'codex' }), 'triage')).toBe('codex');
-    expect(harnessNameOf(resolveConfig({ agents: { fix: 'codex', triage: 'claude' } }), 'triage')).toBe('claude');
     expect(settingOf({ fix: 'f' }, 'triage')).toBe('f');
   });
 });
 
 describe('harnessNameOf', () => {
-  it("reproduces today's harness for every stage", () => {
-    const codex = resolveConfig({ agent: 'codex' });
-    for (const s of ['review', 'match', 'fix', 'repair', 'conflict', 'categorize']) expect(harnessNameOf(codex, s)).toBe('codex');
-    for (const s of ['fold', 'causes', 'scanVerify', 'scanProve']) expect(harnessNameOf(codex, s)).toBe('claude');
-    expect(harnessNameOf(codex, 'scan')).toBe('lmstudio');
-    const matcher = resolveConfig({ agent: 'codex', saturate: { matcher: 'codex' } });
-    expect([harnessNameOf(matcher, 'fold'), harnessNameOf(matcher, 'causes')]).toEqual(['codex', 'codex']);
-    const byRole = resolveConfig({ agent: { fix: 'codex' } });
-    expect([harnessNameOf(byRole, 'review'), harnessNameOf(byRole, 'repair'), harnessNameOf(byRole, 'conflict')]).toEqual(['claude', 'codex', 'codex']);
-  });
-
-  it('takes agents along the chain', () => {
-    expect([harnessNameOf(resolveConfig({ agents: { fix: 'codex' } }), 'repair'), harnessNameOf(resolveConfig({ agents: { fix: 'codex' } }), 'conflict')]).toEqual(['codex', 'codex']);
-    const both = resolveConfig({ agents: { fix: 'codex', conflict: 'claude' } });
-    expect([harnessNameOf(both, 'repair'), harnessNameOf(both, 'conflict')]).toEqual(['codex', 'claude']);
-    expect(harnessNameOf(resolveConfig({ agents: { fold: 'codex' } }), 'causes')).toBe('codex');
+  it("names each stage's harness from the agents table, a delve's its first source's and a scan's LM Studio", () => {
+    const cfg = resolveConfig({});
+    for (const s of STAGES.filter((s) => !['delve', 'scan'].includes(s))) expect(harnessNameOf(cfg, s)).toBe('claude');
+    expect(harnessNameOf(cfg, 'delve')).toBe('codex');
+    expect(harnessNameOf(cfg, 'scan')).toBe('lmstudio');
+    expect(harnessNameOf(withAgentRows(cfg, { conflict: { harness: 'codex', model: 'g', effort: null } }), 'conflict')).toBe('codex');
+    expect(() => harnessNameOf(cfg, 'reviewer')).toThrow('no stage reviewer');
   });
 });

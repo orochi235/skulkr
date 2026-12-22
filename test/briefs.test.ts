@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { resolveConfig } from '../src/config.mjs';
+import { withAgentRows } from '../src/agentTable.mjs';
 import { brief, fill, guidedChecksOf, projectVars } from '../src/brief.mjs';
 
 /** The variables `area.mjs` fills in each brief, beside the project's (`projectVars`). */
@@ -74,7 +75,7 @@ describe('briefs', () => {
     const claude = as(resolveConfig(weasel));
     expect(claude).toContain('Root `CLAUDE.md` is already in your context');
     expect(claude).toContain('`Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`');
-    const codex = as(resolveConfig({ ...weasel, agent: { fix: 'codex' }, codex: { models: { fix: 'g' }, prices: { g: { input: 1, cachedInput: 1, output: 1 } } } }));
+    const codex = as(withAgentRows(resolveConfig({ ...weasel, codex: { prices: { g: { input: 1, cachedInput: 1, output: 1 } } } }), { fix: { harness: 'codex', model: 'g', effort: null } }));
     expect(codex).toContain('Root `AGENTS.md` is already in your context');
     expect(codex).toContain('`Co-Authored-By: Codex <noreply@openai.com>`');
   });

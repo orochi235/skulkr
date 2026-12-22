@@ -9,6 +9,7 @@ import { scourAreasAt } from './scourAreas.mjs';
 import { estimateOf, stopRuleOf, withInherited, withoutNoted, yieldRows } from './saturation.mjs';
 import { ledgerLinesOf, perKloc } from './scourLines.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
+import { delveSourceNamesOf } from './agentTable.mjs';
 
 /** The passes a ledger's opening price is taken from. */
 const WINDOW = 5;
@@ -88,7 +89,7 @@ export const stateLedgersOf = (cfg) => {
  * The pricing every price in a command goes by: the forecast's `prior` (`priorOf`), `priceBy`, the unit, `sources`, the reviewers
  * whose passes price a pass (`nextPriceOf`), and `openingUsd`, a fresh area's price in it.
  */
-export const pricingOf = (cfg, ledgers = stateLedgersOf(cfg), priceBy = cfg.saturate.priceBy ?? 'defect', sources = cfg.saturate.sources) => ({
+export const pricingOf = (cfg, ledgers = stateLedgersOf(cfg), priceBy = cfg.saturate.priceBy ?? 'defect', sources = delveSourceNamesOf(cfg)) => ({
   prior: priorOf(ledgers, sources),
   priceBy,
   sources,
@@ -151,7 +152,7 @@ export const goingRateOf = (cfg, root, { prior, openingUsd, priceBy = 'defect', 
  * @param {any} cfg @param {string | undefined} root
  * @param {{ max?: number, perDefect?: string | number | { times: number }, usd?: number, priceBy?: string, sources?: string[] }} [flags] @param {any[]} [ledgers]
  */
-export const scourRuleOf = (cfg, root, { max = cfg.saturate.max, perDefect, usd, priceBy, sources = cfg.saturate.sources } = {}, ledgers = undefined) => {
+export const scourRuleOf = (cfg, root, { max = cfg.saturate.max, perDefect, usd, priceBy, sources = delveSourceNamesOf(cfg) } = {}, ledgers = undefined) => {
   const pricing = pricingOf(cfg, ledgers, priceByOf(priceBy ?? cfg.saturate.priceBy ?? 'defect'), sources);
   const spec = limitSpecOf(perDefect ?? cfg.saturate.stopUsdPerDefect);
   const limit = spec.times === undefined ? spec : (() => {

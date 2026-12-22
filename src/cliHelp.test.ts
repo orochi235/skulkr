@@ -25,8 +25,8 @@ describe('skulkr --help', () => {
     expect(() => requireKnownFlags('defects', ['src', '--json'])).toThrow('unknown flag --json');
     try { requireKnownFlags('map', ['--outt', 'x']); } catch (e: any) { expect(e.exitCode).toBe(2); }
     expect(unknownFlagIn(['--out', '--weird'], { values: ['--out'] })).toBeNull();
-    expect(() => saturateArgsOf({ saturate: { max: 40, sources: ['claude'] } }, ['fix', 'src', '--szie', '1'])).toThrow(/^unknown flag --szie\nusage: skulkr scour /);
-    expect(saturateArgsOf({ saturate: { max: 40, sources: ['claude'] } }, ['fix', 'src', '--size', '1', '--fleet']).size).toBe('1');
+    expect(() => saturateArgsOf({ saturate: { max: 40 } }, ['fix', 'src', '--szie', '1'])).toThrow(/^unknown flag --szie\nusage: skulkr scour /);
+    expect(saturateArgsOf({ saturate: { max: 40 } }, ['fix', 'src', '--size', '1', '--fleet']).size).toBe('1');
   });
 
   it('says a refusal in one line, without a stack, exiting 2 for an unknown flag', () => {

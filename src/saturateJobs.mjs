@@ -10,8 +10,9 @@ import { fill, brief, projectVars } from './brief.mjs';
 import { dispatch } from './dispatch.mjs';
 import { isFinished, parseFindings, reviewText } from './findings.mjs';
 import { matchShell, reviewShell, stageIn } from './jobs.mjs';
-import { agentFor, requireAgents } from './agent/index.mjs';
-import { harnessNameOf, settingOf } from './agent/stages.mjs';
+import { agentFor } from './agent/index.mjs';
+import { settingOf } from './agent/stages.mjs';
+import { agentRowOf, rowWith, withAgentRows } from './agentTable.mjs';
 import { ledgerDirOf, ledgerMatchPrompt, matchOf } from './ledger.mjs';
 import { recentlyChanged, reviewFileList } from './reviewFiles.mjs';
 import { LOCAL_NODE, createSlots } from './slots.mjs';
@@ -21,44 +22,34 @@ import { readIf } from './text.mjs';
 const POLL_MS = 15_000;
 const UNAVAILABLE_TTL_MS = 5 * 60_000;
 
-/** `cfg.agent` as one agent per role, with `over` laid on it. */
-const agentsWith = (cfg, over) => {
-  const a = cfg.agent ?? 'claude';
-  const base = typeof a === 'string' ? { review: a, match: a, fix: a } : { review: 'claude', match: 'claude', fix: 'claude', ...a };
-  return { ...base, ...over };
+/** `cfg` with its reviews run on `source`, a harness's name, on the row the agents table gives it (`rowWith`): a
+ *  delve's source is its review stage's row for its jobs, so a reviewer dispatched as `review-<source>` reads it too. */
+export const sourceConfigOf = (cfg, source) => {
+  const row = rowWith(cfg, 'delve', source);
+  return withAgentRows(cfg, { delve: row, review: row });
 };
 
-/** `cfg` with its reviews run by the agent named `source`, whatever `agents.review` says: a delve's source is its slot. */
-export const sourceConfigOf = (cfg, source) => ({ ...cfg, agent: agentsWith(cfg, { review: source }), agents: { ...cfg.agents, review: source } });
+/** `cfg` with the ledger matcher run on `matcher` for one command (`--matcher`), over the agents table's fold. */
+export const withMatcher = (cfg, matcher) => withAgentRows(cfg, { fold: rowWith(cfg, 'fold', matcher) });
 
-/** `cfg` with the ledger matcher run on `matcher` for one command (`--matcher`), over `agents.fold` and `saturate.matcher`. */
-export const withMatcher = (cfg, matcher) => ({ ...cfg, agents: { ...cfg.agents, fold: matcher }, saturate: { ...cfg.saturate, matcher } });
-
-/**
- * `cfg` with its match jobs run as the ledger matcher: on the agent `saturate.matcher` names (`claude` by default,
- * `--matcher` for one command), on that agent's `models.ledgerMatch`, else Codex's `match` model.
- */
-export const ledgerMatchConfigOf = (cfg) => {
-  const name = harnessNameOf(cfg, 'fold');
-  const c = cfg[name] ?? {};
-  return {
-    ...cfg,
-    agent: agentsWith(cfg, { match: name }),
-    agents: { ...cfg.agents, match: name },
-    [name]: { ...c, models: { ...c.models, match: settingOf(c.models, 'fold') } },
-  };
-};
+/** `cfg` with its match jobs run as the ledger matcher: on the agents table's fold row (`--matcher` for one command),
+ *  so a job dispatched as `match` runs and is priced as one. */
+export const ledgerMatchConfigOf = (cfg) => withAgentRows(cfg, { match: agentRowOf(cfg, 'fold') });
 
 /** Throws, before anything is spent, when the ledger matcher's agent is unknown or the config cannot run it. */
 export const requireLedgerMatcher = (cfg) => {
   const m = ledgerMatchConfigOf(cfg);
-  const problem = agentFor(m, 'match').problemFor?.(m, 'match');
-  if (problem) throw new Error(`the ledger matcher: ${problem} (\`agents.fold\`, \`saturate.matcher\` or --matcher)`);
+  const problem = agentFor(m, 'match').problemFor?.(m, 'fold');
+  if (problem) throw new Error(`the ledger matcher: ${problem} (the agents table's fold, or --matcher)`);
 };
 
 /** Throws, before anything is spent, when a source names no agent or one the config cannot run reviews on. */
 export const requireSources = (cfg, sources) => {
-  for (const s of sources) requireAgents(sourceConfigOf(cfg, s));
+  for (const s of sources) {
+    const c = sourceConfigOf(cfg, s);
+    const problem = agentFor(c, 'delve').problemFor?.(c, 'delve');
+    if (problem) throw new Error(`delve source ${s}: ${problem}`);
+  }
 };
 
 /** The agent a delve over `sources` reviews on, for its lease's badge: theirs when they share one, else `claude`, whose

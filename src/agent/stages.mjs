@@ -1,33 +1,28 @@
 /**
- * The stages a model job runs as, each with its slot in the config's `agents` (README "Agents"). A stage's kind says
- * what its harness lets it do; its chain is where an unset setting is read from instead (`models`, `effort`,
- * `cacheTtl`, `budget`), so a stage that borrowed another's settings before keeps them until given its own. Its
- * harness, unset in `agents`, is what the stage ran on before slots: `agent` by the role it ran as, `saturate.matcher`
- * for the ledger matcher, Claude for a scan's verify and prove, LM Studio for the scan itself.
+ * The stages a model job runs as, each with its row in the agents table (`agentTable.mjs`, README "Agents"), which
+ * names its harness, model, and effort. A stage's kind says what its harness lets it do; its chain is where an unset
+ * `budget` or `cacheTtl` is read from instead, so a stage that borrowed another's before keeps them until given its own.
  */
+import { agentRowOf } from '../agentTable.mjs';
 
 /** @typedef {'review' | 'answer' | 'edit' | 'read' | 'scan'} Kind */
 
-/** Each stage: its kind; its settings chain (itself first); the stage whose harness it takes when `agents` names none
- *  (`as`), else `legacy`, the harness it ran on before slots. */
-const TABLE = /** @type {Record<string, { kind: Kind, chain: string[], as?: string, legacy?: (cfg: any) => string }>} */ ({
-  review: { kind: 'review', chain: ['review'], legacy: (cfg) => byRole(cfg, 'review') },
-  delve: { kind: 'review', chain: ['delve', 'review'], as: 'review' },
-  match: { kind: 'answer', chain: ['match'], legacy: (cfg) => byRole(cfg, 'match') },
-  fold: { kind: 'answer', chain: ['fold', 'ledgerMatch', 'match'], legacy: (cfg) => cfg?.saturate?.matcher ?? 'claude' },
-  fix: { kind: 'edit', chain: ['fix'], legacy: (cfg) => byRole(cfg, 'fix') },
-  repair: { kind: 'edit', chain: ['repair', 'fix'], as: 'fix' },
-  conflict: { kind: 'edit', chain: ['conflict', 'repair', 'fix'], as: 'repair' },
-  scanVerify: { kind: 'review', chain: ['scanVerify', 'review'], legacy: () => 'claude' },
-  scanProve: { kind: 'edit', chain: ['scanProve', 'fix'], legacy: () => 'claude' },
-  causes: { kind: 'answer', chain: ['causes', 'fold', 'ledgerMatch', 'match'], as: 'fold' },
-  categorize: { kind: 'answer', chain: ['categorize', 'match'], as: 'match' },
-  triage: { kind: 'read', chain: ['triage', 'fix'], as: 'fix' },
-  scan: { kind: 'scan', chain: ['scan'], legacy: () => 'lmstudio' },
+/** Each stage: its kind, and its settings chain (itself first). */
+const TABLE = /** @type {Record<string, { kind: Kind, chain: string[] }>} */ ({
+  review: { kind: 'review', chain: ['review'] },
+  delve: { kind: 'review', chain: ['delve', 'review'] },
+  match: { kind: 'answer', chain: ['match'] },
+  fold: { kind: 'answer', chain: ['fold', 'ledgerMatch', 'match'] },
+  fix: { kind: 'edit', chain: ['fix'] },
+  repair: { kind: 'edit', chain: ['repair', 'fix'] },
+  conflict: { kind: 'edit', chain: ['conflict', 'repair', 'fix'] },
+  scanVerify: { kind: 'review', chain: ['scanVerify', 'review'] },
+  scanProve: { kind: 'edit', chain: ['scanProve', 'fix'] },
+  causes: { kind: 'answer', chain: ['causes', 'fold', 'ledgerMatch', 'match'] },
+  categorize: { kind: 'answer', chain: ['categorize', 'match'] },
+  triage: { kind: 'read', chain: ['triage', 'fix'] },
+  scan: { kind: 'scan', chain: ['scan'] },
 });
-
-/** `agent`, a name for every role or `{ review, match, fix }`, for `role`. */
-const byRole = (cfg, role) => (typeof cfg?.agent === 'string' ? cfg.agent : cfg?.agent?.[role] ?? 'claude');
 
 export const STAGES = Object.keys(TABLE);
 
@@ -56,8 +51,14 @@ export const settingOf = (map, stage) => {
   return undefined;
 };
 
-/** The harness `stage` runs on: `agents[stage]`, else the stage it takes after's, else what it ran on before slots. */
+/** The harness `stage` runs on, as the agents table names it. */
 export const harnessNameOf = (cfg, stage) => {
-  const e = entryOf(stage);
-  return cfg?.agents?.[stage] ?? (e.as ? harnessNameOf(cfg, e.as) : e.legacy(cfg));
+  entryOf(stage);
+  return agentRowOf(cfg, stage).harness;
 };
+
+/** The model `stage` runs, or undefined for the harness's own default. */
+export const modelOf = (cfg, stage) => agentRowOf(cfg, stage).model ?? undefined;
+
+/** The effort `stage` runs at, or undefined for the model's own default. */
+export const effortOf = (cfg, stage) => agentRowOf(cfg, stage).effort ?? undefined;

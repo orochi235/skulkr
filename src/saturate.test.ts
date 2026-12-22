@@ -1,5 +1,6 @@
 import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { setTier } from './tiers.mjs';
+import { withAgentRows } from './agentTable.mjs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ledgerOf, writeLedger } from './ledger.mjs';
@@ -57,7 +58,7 @@ describe('skulkr saturate', () => {
 
   it('runs one review per source each iteration and resumes a ledger at the same commit', async () => {
     const { root, cfg } = project();
-    const sourcesCfg = { ...cfg, codex: { ...cfg.codex, models: { review: 'gpt' }, prices: { gpt: { input: 1, cachedInput: 0.1, output: 4 } } } };
+    const sourcesCfg = withAgentRows({ ...cfg, codex: { ...cfg.codex, prices: { gpt: { input: 1, cachedInput: 0.1, output: 4 } } } }, { delveSources: [{ harness: 'claude', model: 'opus', effort: 'medium' }, { harness: 'codex', model: 'gpt', effort: null }] });
     const first = fakeRunner([['A', 'B'], ['B', 'C']]);
     await saturateCommand(sourcesCfg, first, root, ['src', '--sources', 'claude,codex', '--max', '2'], () => {});
     expect(first.tasks.filter((t) => !/match/.test(t)).sort()).toEqual(['proj-saturate-src-01-claude-claude', 'proj-saturate-src-02-codex-codex']);

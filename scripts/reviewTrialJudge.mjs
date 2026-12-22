@@ -7,6 +7,7 @@
 import { appendFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { loadConfig } from '../src/config.mjs';
+import { withAgentRows } from '../src/agentTable.mjs';
 import { requireTenant } from '../src/tenants.mjs';
 import { addWorktree, removeWorktree } from '../src/batch.mjs';
 import { createLocalRunner } from '../src/runner/local.mjs';
@@ -68,7 +69,7 @@ if (!flags.tenant || !flags.trial) throw new Error('--tenant and --trial are req
 const cfg = await loadConfig({ config: requireTenant(flags.tenant).config });
 const rows = readRows(flags.trial);
 const [agent, model, effort] = (flags.judge ?? 'claude/opus/high').split('/');
-const judgeCfgOf = (base) => ({ ...base, agent: { ...(typeof base.agent === 'object' ? base.agent : {}), review: agent }, [agent]: { ...base[agent], models: { ...base[agent]?.models, review: model }, effort: { ...base[agent]?.effort, review: effort } } });
+const judgeCfgOf = (base) => withAgentRows(base, { review: { harness: agent, model, effort: effort ?? null }, delve: { harness: agent, model, effort: effort ?? null } });
 requireSources(judgeCfgOf(cfg), [agent]);
 const calibrate = num('calibrate', 4);
 const chunk = Math.max(1, num('chunk', 12));

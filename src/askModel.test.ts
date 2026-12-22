@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { resolveConfig } from './config.mjs';
+import { withAgentRows } from './agentTable.mjs';
 
 const lines: string[] = [];
 vi.mock('node:child_process', async (real) => ({
@@ -12,7 +13,7 @@ afterEach(() => { lines.length = 0; });
 
 describe('askModel', () => {
   it("runs its stage's harness: categorize and causes have slots of their own", () => {
-    const cfg = resolveConfig({ agents: { categorize: 'codex' }, codex: { models: { match: 'gpt-m' }, prices: { 'gpt-m': { input: 1, cachedInput: 0.1, output: 5 } } } });
+    const cfg = withAgentRows(resolveConfig({ codex: { prices: { 'gpt-m': { input: 1, cachedInput: 0.1, output: 5 } } } }), { categorize: { harness: 'codex', model: 'gpt-m', effort: null } });
     askModel(cfg, 'q', { stage: 'categorize' });
     askModel(cfg, 'q', { stage: 'causes' });
     askModel(cfg, 'q');

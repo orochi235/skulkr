@@ -28,11 +28,14 @@
  *   skulkr tenants ls [--json]  the registered tenants
  *   skulkr tenants add <config> [--name n] [--read-only]
  *   skulkr tenants rm <name>
+ *   skulkr agents [set <stage> … | sources <harness…>] [--json]  the agents table: which harness runs each stage, on
+ *                              which model and effort, for every project on this machine
  */
+import { existsSync } from 'node:fs';
 import { gitIn, mainCheckout } from '../src/batch.mjs';
 import { USAGE, asksHelp, helpFor, requireKnownFlags } from '../src/cliHelp.mjs';
 import { exitAfterFlush, tolerateClosedOutput } from '../src/exit.mjs';
-import { loadConfig } from '../src/config.mjs';
+import { configPath, loadConfig, resolveConfig } from '../src/config.mjs';
 import { defectsFor } from '../src/defects.mjs';
 import { fetchCommand } from '../src/fetch.mjs';
 import { initCommand } from '../src/init.mjs';
@@ -155,7 +158,7 @@ const pinCommand = (cfg, root, verb, id) => {
   setLevel(cfg, root, partitionAt(cfg, root, cfg.git.main).map((a) => a.id), tierRulesOf(cfg), ruleKeyFor(cfg, root, id), verb === 'pin' ? PINNED : DEFAULT_LEVEL);
 };
 
-const COMMAND_NAMES = Object.fromEntries(['init', 'grant', 'night', 'partition', 'map', 'fetch', 'defects', 'registry', 'q', 'tier', 'pin', 'unpin', 'scour', 'saturate', 'sat', 'trial', 'service', 'config', 'tenants', 'menu', 'jams', 'loc', 'categorize', 'causes'].map((c) => [c, true]));
+const COMMAND_NAMES = Object.fromEntries(['init', 'grant', 'night', 'partition', 'map', 'fetch', 'defects', 'registry', 'q', 'tier', 'pin', 'unpin', 'scour', 'saturate', 'sat', 'trial', 'service', 'config', 'tenants', 'agents', 'menu', 'jams', 'loc', 'categorize', 'causes'].map((c) => [c, true]));
 
 /** Whether `skulkr service` hosts the registry: no config named and at least one tenant registered. */
 const hostsRegistry = (opts) => opts.config === undefined && opts.root === undefined && !process.env.SKULKR_CONFIG && readTenants().length > 0;
@@ -174,6 +177,13 @@ const main = async () => {
   const { opts, rest } = takeOptions(args);
   if (command in COMMAND_NAMES) requireKnownFlags(command, rest);
   if (command === 'tenants') return tenantsCommand(rest);
+  if (command === 'agents') {
+    // The table is the machine's, not a project's: a config, where one is named or here, gives only its harness settings.
+    const { agentsCommand } = await import('../src/agentsCommand.mjs');
+    const named = opts.config !== undefined || opts.root !== undefined || process.env.SKULKR_CONFIG;
+    agentsCommand(named || existsSync(configPath(opts)) ? await loadConfig(opts) : resolveConfig({}), rest);
+    return 0;
+  }
   if (command === 'menu') {
     const { menuCommand } = await import('../src/menu.mjs');
     console.log(JSON.stringify(menuCommand()));

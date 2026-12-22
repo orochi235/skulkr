@@ -133,10 +133,10 @@ describe('local mode', () => {
     expect([off.local.on, off.runner, off.git.push, off.claude.denied]).toEqual([false, 'onto', true, []]);
   });
 
-  it('replaces whole the settings its override names, and refuses an agent other than claude', () => {
+  it('replaces whole the settings its override names, and refuses the agents table\'s keys there too', () => {
     const cfg = resolveConfig({ gate: { name: 'fleet', jobs: { build: 'x' } }, local: { override: { gate: { name: 'here' } } } }, { local: true, env });
     expect(cfg.gate).toMatchObject({ name: 'here', jobs: {} });
-    expect(() => resolveConfig({ agent: { review: 'codex' } }, { local: true, env })).toThrow('local mode runs every job on claude; the config\'s agent names codex');
+    expect(() => resolveConfig({ local: { override: { agents: { fix: 'claude' } } } }, { local: true, env })).toThrow('`local.override.agents` is no longer config');
   });
 
   it('keeps weasel\'s fleet gate in local mode', () => {

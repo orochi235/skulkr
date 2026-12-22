@@ -8,6 +8,7 @@ import { fill, brief, projectVars } from '../src/brief.mjs';
 import { dispatch } from '../src/dispatch.mjs';
 import { fixShell, reviewShell, stageIn, stoppedBeforeModel, timeoutOf } from '../src/jobs.mjs';
 import { agentFor } from '../src/agent/index.mjs';
+import { withAgentRows } from '../src/agentTable.mjs';
 import { firstJson } from '../src/findings.mjs';
 import { checkedIn, patchesIn, soloVerify, summaryOf } from '../src/repair.mjs';
 import { scourFindingsMarkdown, scourSource } from '../src/scourFix.mjs';
@@ -15,11 +16,7 @@ import { scourVerdictsOf } from '../src/scourFixStatus.mjs';
 import { trailerFixesOf, withTrailersRead } from '../src/scourReverts.mjs';
 
 /** `base` with role `role` run as configuration `c` (`{ agent, model, effort }`). */
-export const configFor = (base, c, role) => ({
-  ...base,
-  agent: { ...(typeof base.agent === 'object' ? base.agent : { review: base.agent ?? 'claude', match: base.agent ?? 'claude', fix: base.agent ?? 'claude' }), [role]: c.agent },
-  [c.agent]: { ...base[c.agent], models: { ...base[c.agent]?.models, [role]: c.model }, effort: { ...base[c.agent]?.effort, [role]: c.effort } },
-});
+export const configFor = (base, c, role) => withAgentRows(base, { [role]: { harness: c.agent, model: c.model, effort: c.effort ?? null } });
 
 /**
  * One fixer on case `c`'s defect, in `area` (its own id, so passes at once stage apart), run as configuration

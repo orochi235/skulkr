@@ -1,14 +1,15 @@
 /**
  * The Claude Code agent: each model job runs `claude -p` on its prompt file, and its result envelope
  * (`--output-format json`, or the progress filter's copy of the stream's result event) is the job's reply and usage.
- * Its settings are the config's `claude` block. The interface every agent answers is documented in `index.mjs`.
+ * Its settings are the config's `claude` block, each stage's model and effort the agents table's. The interface every
+ * agent answers is documented in `index.mjs`.
  */
 import { fileURLToPath } from 'node:url';
 import { JOB_IN, JOB_OUT } from '../config.mjs';
 import { q } from '../text.mjs';
 import { weightedTokens } from '../usage.mjs';
 import { clock24Of, unreadResetFor, wallClockAfter } from './limits.mjs';
-import { kindOf, settingOf, stageOf } from './stages.mjs';
+import { effortOf, kindOf, modelOf, settingOf, stageOf } from './stages.mjs';
 
 const RESULT = 'claude.json';
 /** The progress filter, copied into each frozen tree's `.skulkr/in` so a node runs the one this run ships. */
@@ -17,14 +18,15 @@ const PROGRESS_IN = `${JOB_IN}/progress.mjs`;
 const model = (name) => (name ? ['--model', name] : []);
 const effort = (level) => (level ? ['--effort', level] : []);
 
-/** The flags that set what `stage` may do, by its kind, and its model and effort, by its chain; `denied`, refused to
- *  every stage, joins each kind's own refusals. */
-const stageFlags = (c, stage) => {
+/** The flags that set what `stage` may do, by its kind, and its model and effort, by its row in the agents table;
+ *  `denied`, refused to every stage, joins each kind's own refusals. */
+const stageFlags = (cfg, stage) => {
+  const c = cfg.claude;
   const deny = (own) => {
     const all = [...own, ...(c.denied ?? [])];
     return all.length ? ['--disallowedTools', q(all.join(','))] : [];
   };
-  const tuned = [...model(settingOf(c.models, stage)), ...effort(settingOf(c.effort, stage))];
+  const tuned = [...model(modelOf(cfg, stage)), ...effort(effortOf(cfg, stage))];
   const kind = kindOf(stage);
   if (kind === 'review') return ['--allowedTools', q(c.reviewTools.join(',')), ...deny(c.reviewDenied), ...tuned];
   // A read job opens the code a reviewer may, and writes nothing, not even under `.skulkr/out`.
@@ -53,7 +55,7 @@ const line = (cfg, role, { promptFile, budgetUsd, progress, stdin = false }) => 
     ...(stdin ? ['claude -p', `< ${q(promptFile)}`] : ['claude -p "$(cat', `${q(promptFile)})"`]),
     `--output-format ${progress ? 'stream-json --verbose' : 'json'} --strict-mcp-config`,
     ...(c.settingSources ? [`--setting-sources ${c.settingSources}`] : []),
-    `--max-budget-usd ${budgetUsd}`, ...stageFlags(c, stage),
+    `--max-budget-usd ${budgetUsd}`, ...stageFlags(cfg, stage),
     progress
       ? `2> ${JOB_OUT}/claude.err | node ${PROGRESS_IN} ${progress} ${JOB_OUT}/${RESULT}; echo "\${PIPESTATUS[0]}" > ${JOB_OUT}/exit`
       : `> ${JOB_OUT}/${RESULT} 2> ${JOB_OUT}/claude.err; echo $? > ${JOB_OUT}/exit`,

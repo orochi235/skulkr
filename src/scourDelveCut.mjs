@@ -3,7 +3,7 @@
  * stop rule, kept in `<state>/scour/delve-run.json`, and the drain `skulkr scour delve run` starts when none is live, its pid
  * in `delve-drain.json`. As many delves run at once as its lanes say (`lanes.mjs`), read again at every check. Below the
  * cut, areas wait and nothing takes them. An area cut with `--sources` keeps them in `delve-sources.json` until its
- * delve starts; the rest review with the lanes' `delveSources`.
+ * delve starts; the rest review with the agents table's delve sources.
  */
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -21,6 +21,7 @@ import { splitPendingIn } from './scourSplit.mjs';
 import { carryPendingIn } from './scourCarry.mjs';
 import { isPaused } from './scourPause.mjs';
 import { holderOf } from './delveLive.mjs';
+import { delveSourceNamesOf } from './agentTable.mjs';
 
 const sourcesFileOf = (cfg) => join(scourStateDirOf(cfg), 'delve-sources.json');
 
@@ -34,8 +35,8 @@ export const cutSourcesOf = (cfg) => {
 
 const writeCutSources = (cfg, map) => writeJson(sourcesFileOf(cfg), map);
 
-/** The sources `area`'s delve reviews with: its own from the cut, else the lanes' `delveSources`, read now. */
-export const delveSourcesFor = (cfg, area) => sourcesIn(cutSourcesOf(cfg), lanesOf(cfg).delveSources, area);
+/** The sources `area`'s delve reviews with: its own from the cut, else the agents table's, read now. */
+export const delveSourcesFor = (cfg, area) => sourcesIn(cutSourcesOf(cfg), delveSourceNamesOf(cfg), area);
 
 const sourcesIn = (cut, lane, area) => (Array.isArray(cut[area]) && cut[area].length ? cut[area] : lane);
 
@@ -44,7 +45,7 @@ const sourcesIn = (cut, lane, area) => (Array.isArray(cut[area]) && cut[area].le
 export const delveRulesFor = (cfg, root, ledgers = undefined) => {
   const rules = new Map();
   const cut = cutSourcesOf(cfg);
-  const lane = lanesOf(cfg).delveSources;
+  const lane = delveSourceNamesOf(cfg);
   return (area) => {
     const sources = sourcesIn(cut, lane, area);
     const key = sources.join(',');
@@ -124,7 +125,7 @@ export const scourCutCommand = (cfg, root, ids, args, say) => {
   const own = cutSourcesOf(cfg);
   say(cut.length ? `above the cut: ${cut.map((id) => (own[id] ? `${id} (${own[id].join(', ')})` : id)).join(' ')}` : 'nothing above the cut');
   const lanes = lanesOf(cfg);
-  say(`delves at once: ${lanes.delves}${lanes.delveRefill ? '' : ', none started as one ends'}; reviewing with ${lanes.delveSources.join(', ')} unless named`);
+  say(`delves at once: ${lanes.delves}${lanes.delveRefill ? '' : ', none started as one ends'}; reviewing with ${delveSourceNamesOf(cfg).join(', ')} unless named`);
   return cut;
 };
 

@@ -33,6 +33,7 @@ import { readIf } from './text.mjs';
 import { requireAreaFilesAt } from './scourAreas.mjs';
 import { fixedHereOf } from './scourFixedHere.mjs';
 import { notedSectionOf } from './scourNoted.mjs';
+import { rowWith } from './agentTable.mjs';
 
 const MATCH_ATTEMPTS = 2;
 const SOURCE = 'claude';
@@ -161,7 +162,7 @@ const reviewTask = (cfg, root, ledger, say) => {
     preloadLine(dir, tree, ledger.files),
   ].join('\n');
   const prompt = subagentPrompt(cfg, tree, 'the whole findings document, ending with its `<!-- done: … -->` line', instructions, body);
-  return handOut(cfg, id, { kind: 'review', step: 'review', key, prompt: join(dir, 'prompt.md') }, prompt, cfg.claude.models.review, say);
+  return handOut(cfg, id, { kind: 'review', step: 'review', key, prompt: join(dir, 'prompt.md') }, prompt, rowWith(cfg, 'delve', SOURCE).model, say);
 };
 
 const matchTask = (cfg, root, ledger, attempt, spent, say) => {
@@ -173,7 +174,7 @@ const matchTask = (cfg, root, ledger, attempt, spent, say) => {
   const instructions = '- **Read no files.**';
   const prompt = subagentPrompt(cfg, treeOf(cfg, root, id), 'the JSON the brief asks for', instructions, body);
   const task = { kind: 'match', step: `match${attempt}`, key: entry.key, attempt, spent, prompt: join(dir, `match${attempt}.md`) };
-  return handOut(cfg, id, task, prompt, cfg.claude.models.ledgerMatch, say);
+  return handOut(cfg, id, task, prompt, rowWith(cfg, 'fold', SOURCE).model, say);
 };
 
 /** Tells the session the task it was handed and has not answered, again. */

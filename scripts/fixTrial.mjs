@@ -11,7 +11,7 @@ import { loadConfig } from '../src/config.mjs';
 import { requireTenant } from '../src/tenants.mjs';
 import { addWorktree, removeWorktree } from '../src/batch.mjs';
 import { createLocalRunner } from '../src/runner/local.mjs';
-import { createSaturateContext, requireSources } from '../src/saturateJobs.mjs';
+import { createSaturateContext } from '../src/saturateJobs.mjs';
 import { onStopSignal } from '../src/scourTeardown.mjs';
 import { localScourConfigOf } from '../src/saturate.mjs';
 import { requireAgents } from '../src/agent/index.mjs';
@@ -91,7 +91,7 @@ const atOnce = num('at-once', 2);
 const configs = (flags.configs ?? CONFIGS).split(',').map((s) => s.trim()).filter(Boolean).map(specOf);
 const judge = specOf(flags.judge ?? 'claude/opus/high');
 for (const c of configs) requireAgents(configFor(cfg, c, 'fix'));
-requireSources(configFor(cfg, judge, 'review'), [judge.agent]);
+requireAgents(configFor(cfg, judge, 'review'));
 const chosen = flags.case
   ? flags.case.split(',').map((k) => all.find((c) => c.key === k.trim()) ?? (() => { throw new Error(`no case ${k}; --list lists them`); })())
   : spread(all, num('cases', 3));

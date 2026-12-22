@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { resolveConfig } from './config.mjs';
+import { withAgentRows } from './agentTable.mjs';
 import { cameHome, dispatch, earlierMinutes, earlierReview, isPaidFor } from './dispatch.mjs';
 
 const dirs: string[] = [];
@@ -30,7 +31,7 @@ describe('cameHome', () => {
   });
   it('reads a conflict repair and a scan prove with the harness of their own stage', () => {
     const events = readFileSync(fileURLToPath(new URL('./agent/fixtures/codex-events.jsonl', import.meta.url)), 'utf8');
-    const cfg = resolveConfig({ agents: { conflict: 'codex', scanProve: 'codex' } });
+    const cfg = withAgentRows(resolveConfig({}), { conflict: { harness: 'codex', model: 'gpt-x', effort: null }, scanProve: { harness: 'codex', model: 'gpt-x', effort: null } });
     for (const role of ['conflict', 'scanProve']) {
       expect(cameHome(job({ exit: '0', 'codex.jsonl': events, 'fix.mbox': '' }), role, cfg)).toBeDefined();
       expect(cameHome(job({ exit: '0', 'codex.jsonl': events }), role, cfg)).toBeUndefined();
@@ -141,7 +142,7 @@ describe('dispatch of a model job the usage limit stopped', () => {
     const waits: number[] = [];
     const usages: object[] = [];
     const ctx = {
-      cfg: { agent: 'codex', codex: {} }, frozen: '/nowhere', base: 'b', say: () => {}, usage: (u: object) => usages.push(u), refuse: () => {}, budget: { match: 1 },
+      cfg: withAgentRows({ codex: {} }, { match: { harness: 'codex', model: null, effort: null } }), frozen: '/nowhere', base: 'b', say: () => {}, usage: (u: object) => usages.push(u), refuse: () => {}, budget: { match: 1 },
       sleep: async (ms: number) => { waits.push(ms); },
       acquire: async () => ({ node: 'placed', placed: true, release: () => {} }),
       runner: { run: async () => {

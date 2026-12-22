@@ -7,6 +7,7 @@ import { existsSync, statSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { agentsPath } from './agentTable.mjs';
 import { defaultFailPrefix } from './gate.mjs';
 import { liveStops } from './stops.mjs';
 
@@ -154,8 +155,8 @@ export const DEFAULTS = {
   briefs: { reviewer: undefined, matcher: undefined, fixer: undefined, repair: undefined, conflict: undefined, ledgerMatch: undefined, scourTriage: undefined, scourSubagent: undefined, scan: undefined, scanVerify: undefined, scanProve: undefined, triage: undefined },
 
   /**
-   * `skulkr scour` (README "Scour"): `max` occasions at most, one review per source in `sources` (agent names)
-   * each iteration, stopping at its gates: `stopNextNew`, the chance of a new finding, switched off by default
+   * `skulkr scour` (README "Scour"): `max` occasions at most, one review per source each iteration (the agents
+   * table's delve sources, README "Agents"), stopping at its gates: `stopNextNew`, the chance of a new finding, switched off by default
    * (Mike, 2026-12-19: passes under it found no fewer new defects than those over it). A defect seen in
    * `recurrent.share` of a ledger's passes or more, and at least `recurrent.min` times, is flagged recurrent. `priceBy`
    * prices the next defect per `defect` or per defect per thousand lines (`kloc`). `subareas.arms` cuts each area past
@@ -175,7 +176,7 @@ export const DEFAULTS = {
    * `new`, `price`, `yield`, `found`, `seen`). A tenant's `stops.json` overrides every stop key
    * (README "Stop gates").
    */
-  saturate: { max: 40, minPasses: 3, delveMin: 3, stopGates: 1, stopSeen: 5, spotFix: 'run', spotWhole: 3, recurrent: { share: 0.25, min: 5 }, sources: ['codex'], stopNextNew: 0.2, stopUnseenPerKloc: 1, stopNextYield: 1, stopFoundShare: 0.9, stopsOff: ['new', 'yield', 'found'], stopUsdPerDefect: { times: 4 }, openingUsdPerDefect: 0.4, priceBy: 'defect', subareas: { arms: [], tolerance: 1.25 }, fixFirstMin: 3, fixLanes: 1, triageLanes: 1, trains: true, landWait: 0, landCleanWait: 1800, landPreflight: false, landRepair: 'eject', ejectSteady: /\b(typecheck|tsc|lint)\b/, ejectDrop: /^\.changeset\/[^/]+\.md$/, boardWhileCombining: true, boardForFleet: true, jamHoldMin: 120, relands: 2, pruneDays: 3, delves: 2, verifyPool: false, handFixes: null, matcher: 'claude' },
+  saturate: { max: 40, minPasses: 3, delveMin: 3, stopGates: 1, stopSeen: 5, spotFix: 'run', spotWhole: 3, recurrent: { share: 0.25, min: 5 }, stopNextNew: 0.2, stopUnseenPerKloc: 1, stopNextYield: 1, stopFoundShare: 0.9, stopsOff: ['new', 'yield', 'found'], stopUsdPerDefect: { times: 4 }, openingUsdPerDefect: 0.4, priceBy: 'defect', subareas: { arms: [], tolerance: 1.25 }, fixFirstMin: 3, fixLanes: 1, triageLanes: 1, trains: true, landWait: 0, landCleanWait: 1800, landPreflight: false, landRepair: 'eject', ejectSteady: /\b(typecheck|tsc|lint)\b/, ejectDrop: /^\.changeset\/[^/]+\.md$/, boardWhileCombining: true, boardForFleet: true, jamHoldMin: 120, relands: 2, pruneDays: 3, delves: 2, verifyPool: false, handFixes: null },
 
   /**
    * How a batch is tested. `{ref}` in the command is the batch branch; `cwd` is `root` or `batch` (its worktree).
@@ -240,23 +241,15 @@ export const DEFAULTS = {
   },
 
   /**
-   * The agent each model job runs (`src/agent/`): one name for every role, or `{ review, match, fix }` (a repair runs
-   * as `fix`). Each agent's settings are the block named for it. `agents` outranks it, one slot per stage
-   * (`src/agent/stages.mjs`, README "Agents"), as `{ fix: 'codex', conflict: 'claude' }`; a stage left out runs where it
-   * ran before slots.
+   * Each harness's settings, the block named for it (`src/agent/`). Which harness runs each stage, on which model and
+   * effort, is not the config's: the agents table holds it for every project (`src/agentTable.mjs`, `skulkr agents`,
+   * README "Agents").
    */
-  agent: 'claude',
-  agents: {},
-
   claude: {
     /** `CLAUDE_CONFIG_DIR` for every job, or unset for the node's default. */
     configDir: undefined,
     /** Tools every job is refused, beside each role's own; local mode adds the web tools. */
     denied: [],
-    /** Unset: the model and effort the job's settings give, or the account's default. */
-    /** `ledgerMatch`: the saturation ledger's matcher, which has to tell one defect from another across many reports. */
-    models: { review: undefined, fix: undefined, match: 'haiku', ledgerMatch: 'opus' },
-    effort: { review: undefined, fix: undefined, match: undefined },
     /**
      * `--setting-sources` for every job: without `user`, the job reads none of the node account's own settings
      * (its hooks, plugins, and instructions), only the project's. Null leaves the flag off.
@@ -298,14 +291,10 @@ export const DEFAULTS = {
     home: undefined,
     /** Without the node account's `config.toml` (its MCP servers, profiles and instructions); auth still comes from it. */
     ignoreUserConfig: true,
-    /** The model each role runs; a role run on Codex must name one, and price it in `prices`. `ledgerMatch`: the
-     *  ledger matcher's, where `saturate.matcher` is `codex`; unset, the `match` model. */
-    models: { review: 'gpt-6.2-sol', match: 'gpt-6.2-sol', fix: 'gpt-6.2-sol', ledgerMatch: undefined },
-    /** `model_reasoning_effort` by role; unset takes the model's default. */
-    effort: { review: undefined, match: undefined, fix: undefined },
     /**
      * Dollars per million tokens by model, `{ input, cachedInput, output }`: Codex reports tokens but no cost, so
-     * a job's `costUsd`, and the night's cap, come from these. A cache write is priced as input.
+     * a job's `costUsd`, and the night's cap, come from these, by the model the agents table names for the job's stage,
+     * which must have a price here. A cache write is priced as input.
      *  gpt-6.2-sol at the $2/$0.10/$10 most trackers list; one snippet of OpenAI's page read $1/$0.05/$5 (2026-12-05).
      */
     prices: { 'gpt-6.2-sol': { input: 2, cachedInput: 0.1, output: 10 } },
@@ -404,14 +393,10 @@ export const startingAccountOf = (user, env = process.env) => env.CLAUDE_CONFIG_
 export const LOCAL_ENV = { CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1', npm_config_offline: 'true' };
 const WEB_TOOLS = ['WebFetch', 'WebSearch'];
 
-/** `user` as local mode runs it: its `local.override` over it, and every job on this machine as the starting account. */
+/** `user` as local mode runs it: its `local.override` over it, and every job on this machine as the starting account.
+ *  That every job runs on Claude is the agents table's to hold, checked as a run starts (`requireAgents`). */
 const localOf = (user, env) => {
   const u = { ...user, ...user.local?.override };
-  // A scan's slot names LM Studio, which runs on this machine already.
-  const slots = Object.entries(u.agents ?? {}).filter(([stage]) => stage !== 'scan').map(([, a]) => a);
-  const agents = [...(typeof u.agent === 'object' && u.agent ? Object.values(u.agent) : [u.agent ?? 'claude']), ...slots];
-  const other = agents.find((a) => a !== 'claude');
-  if (other) throw new Error(`local mode runs every job on claude; the config's agent names ${other}`);
   return {
     ...u,
     runner: 'local',
@@ -524,6 +509,17 @@ const topDirs = (roots) => {
 
 const expandHome = (p) => (p?.startsWith('~/') ? join(homedir(), p.slice(2)) : p);
 
+/** The keys the agents table took from the config (2026-12-21), each by the path it was set at. */
+const TABLE_KEYS = [['agent'], ['agents'], ['saturate', 'matcher'], ['saturate', 'sources'], ['claude', 'models'], ['claude', 'effort'], ['codex', 'models'], ['codex', 'effort']];
+
+/** Throws on a key the agents table holds now, naming the table and `skulkr agents`. */
+const refuseTableKeys = (user, file, prefix = '') => {
+  const set = TABLE_KEYS.filter((path) => path.reduce((at, k) => (at && typeof at === 'object' ? at[k] : undefined), user) !== undefined);
+  if (!set.length) return;
+  const names = set.map((p) => `\`${prefix}${p.join('.')}\``).join(', ');
+  throw new Error(`${file ? `${file}: ` : ''}${names} ${set.length === 1 ? 'is' : 'are'} no longer config: one agents table, ${agentsPath()}, holds each stage's harness, model, and effort for every project. See it with \`skulkr agents\`, set it with \`skulkr agents set <stage> …\` and \`skulkr agents sources <harness…>\`, and take ${set.length === 1 ? 'the key' : 'these keys'} out of the config (README "Agents").`);
+};
+
 /**
  * The settings a run reads: `user` (a project's config object) over the defaults, with derived values. `file` is the
  * config's path, which relative paths in it are read against; `root` overrides the config's root.
@@ -531,6 +527,8 @@ const expandHome = (p) => (p?.startsWith('~/') ? join(homedir(), p.slice(2)) : p
  * @param {{ file?: string, root?: string, local?: boolean, env?: Record<string, string | undefined> }} [opts]
  */
 export const resolveConfig = (user = {}, { file, root, local = false, env = process.env } = {}) => {
+  refuseTableKeys(user, file);
+  refuseTableKeys(user.local?.override ?? {}, file, 'local.override.');
   const on = Boolean(local || user.local?.enabled);
   const c = merge(DEFAULTS, on ? localOf(user, env) : user);
   const base = configBaseOf(file);

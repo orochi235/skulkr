@@ -12,16 +12,17 @@ describe("the drains' lanes", () => {
   const cfgIn = () => {
     const state = mkdtempSync(join(tmpdir(), 'skulkr-lanes-'));
     dirs.push(state);
-    return { state, saturate: { delves: 2, fixLanes: 3, sources: ['claude'] } };
+    return { state, saturate: { delves: 2, fixLanes: 3 } };
   };
 
-  it("reads the config's until limits.json names them, then those, keeping limits.json's other keys", () => {
+  it("reads the config's until limits.json names them, then those, keeping limits.json's other keys but the sources it once held", () => {
     const cfg = cfgIn();
-    expect(lanesOf(cfg)).toEqual({ delves: 2, fixRuns: 3, triage: 1, delveRefill: true, fixRefill: true, delveSources: ['claude'] });
-    writeFileSync(join(cfg.state, 'limits.json'), '{"fix":18}');
-    setLanes(cfg, { delves: 4, fixRefill: false, delveSources: ['codex'] });
-    expect(lanesOf(cfg)).toEqual({ delves: 4, fixRuns: 3, triage: 1, delveRefill: true, fixRefill: false, delveSources: ['codex'] });
-    expect(JSON.parse(readFileSync(join(cfg.state, 'limits.json'), 'utf8'))).toEqual({ fix: 18, delves: 4, fixRefill: false, delveSources: ['codex'] });
+    expect(lanesOf(cfg)).toEqual({ delves: 2, fixRuns: 3, triage: 1, delveRefill: true, fixRefill: true });
+    writeFileSync(join(cfg.state, 'limits.json'), '{"fix":18,"delveSources":["claude"]}');
+    expect(lanesOf(cfg)).toEqual({ delves: 2, fixRuns: 3, triage: 1, delveRefill: true, fixRefill: true });
+    setLanes(cfg, { delves: 4, fixRefill: false });
+    expect(lanesOf(cfg)).toEqual({ delves: 4, fixRuns: 3, triage: 1, delveRefill: true, fixRefill: false });
+    expect(JSON.parse(readFileSync(join(cfg.state, 'limits.json'), 'utf8'))).toEqual({ fix: 18, delves: 4, fixRefill: false });
   });
 
   it("runs the triage queue's lanes from the config until limits.json names them", () => {
@@ -50,7 +51,15 @@ describe("the drains' lanes", () => {
     expect(() => setLanes(cfg, { fix: 2 })).toThrow(/no lane setting/);
     expect(() => setLanes(cfg, { delves: 0 })).toThrow(/whole number from 1/);
     expect(() => setLanes(cfg, { delveRefill: 'yes' })).toThrow(/on or off/);
-    expect(() => setLanes(cfg, { delveSources: [] })).toThrow(/list of agent names/);
-    expect(() => setLanes(cfg, { delveSources: 'codex' })).toThrow(/list of agent names/);
+    expect(() => setLanes(cfg, { delveSources: ['codex'] })).toThrow(/no lane setting "delveSources"/);
+  });
+
+  it("sends --delve-sources to the agents table, whose delve sources the lanes no longer hold", () => {
+    const base = cfgIn();
+    const cfg = { ...base, saturate: { ...base.saturate, max: 40 } };
+    expect(() => lanesCommand(cfg, [], saturateArgsOf(cfg, ['lanes', '--delve-sources', 'claude']), () => {})).toThrow('`skulkr agents sources');
+    const said: string[] = [];
+    lanesCommand(cfg, [], saturateArgsOf(cfg, ['lanes']), (l: string) => said.push(l));
+    expect(said[0]).toBe("delves at once: 2, the next started as one ends, reviewing with codex (the agents table's)");
   });
 });

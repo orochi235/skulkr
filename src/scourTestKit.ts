@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach } from 'vitest';
 import { resolveConfig } from './config.mjs';
+import { withAgentRows } from './agentTable.mjs';
 
 const dirs: string[] = [];
 afterEach(() => {
@@ -32,8 +33,8 @@ export const project = (areas: string[] = ['src']) => {
   git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'init');
   const partition = areas.length > 1 ? { partition: { roots: areas, minFiles: 1 } } : {};
   // Each area is one line, so the fix trigger (known defects per thousand lines) would stop every ledger at its fifth pass.
-  // `fakeRunner` answers as Claude does, so the delves review on Claude rather than the default, Codex.
-  const cfg = resolveConfig({ name: 'proj', state: scratch(), root, saturate: { sources: ['claude'] }, ...partition }, { root });
+  // `fakeRunner` answers as Claude does, so the delves review on Claude rather than the agents table's, Codex.
+  const cfg = withAgentRows(resolveConfig({ name: 'proj', state: scratch(), root, ...partition }, { root }), { delveSources: [{ harness: 'claude', model: 'opus', effort: 'medium' }] });
   return { root, cfg, git };
 };
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { resolveConfig } from '../config.mjs';
+import { withAgentRows } from '../agentTable.mjs';
 import { meteredRecord } from '../saturateJobs.mjs';
 import { claude } from './claude.mjs';
 import { codex } from './codex.mjs';
@@ -28,7 +29,7 @@ describe("each agent's usage-limit reset", () => {
   });
 
   it("watches for metered usage by the job's agent: Claude's five-minute cache, never Codex's", () => {
-    const cfg = resolveConfig({ agent: { review: 'claude', match: 'claude', fix: 'codex' }, codex: { models: { fix: 'gpt-x' }, prices: { 'gpt-x': { input: 1, cachedInput: 0.1, output: 5 } } } });
+    const cfg = withAgentRows(resolveConfig({ codex: { prices: { 'gpt-x': { input: 1, cachedInput: 0.1, output: 5 } } } }), { fix: { harness: 'codex', model: 'gpt-x', effort: null } });
     const tokens = { input: 1, output: 1, cacheWrite5m: 100, cacheWrite1h: 0, cacheRead: 0 };
     expect(meteredRecord(cfg, { role: 'review-a', tokens })).toBe(true);
     expect(meteredRecord(cfg, { role: 'review-a', tokens: { ...tokens, cacheWrite1h: 5 } })).toBe(false);

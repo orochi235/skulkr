@@ -6,6 +6,7 @@
 import { appendFileSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { loadConfig } from '../src/config.mjs';
+import { withAgentRows } from '../src/agentTable.mjs';
 import { requireTenant } from '../src/tenants.mjs';
 import { addWorktree, removeWorktree } from '../src/batch.mjs';
 import { createLocalRunner } from '../src/runner/local.mjs';
@@ -85,7 +86,7 @@ const configs = (flags.configs ?? 'claude/opus/medium,claude/opus/high,claude/so
     return { spec, agent, model, effort, slug: spec.replace(/[^\w.-]+/g, '-') };
   });
 /** `base` with its reviews run as configuration `c`. */
-const configFor = (base, c) => ({ ...base, [c.agent]: { ...base[c.agent], models: { ...base[c.agent]?.models, review: c.model }, effort: { ...base[c.agent]?.effort, review: c.effort } } });
+const configFor = (base, c) => withAgentRows(base, { delve: { harness: c.agent, model: c.model, effort: c.effort ?? null } });
 for (const c of configs) requireSources(configFor(cfg, c), [c.agent]);
 
 const all = candidatesUnder(cfg, root);

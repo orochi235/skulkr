@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { withAgentRows } from '../agentTable.mjs';
 import { resolveConfig } from '../config.mjs';
 import { agentFor, requireAgents, stageOf } from './index.mjs';
+
+const row = (harness: string, model: string | null = null) => ({ harness, model, effort: null });
 
 describe('agentFor', () => {
   it('runs every stage on claude by default, and a repair and both reviewers as their stages', () => {
@@ -9,20 +12,14 @@ describe('agentFor', () => {
     expect(['review-A', 'repair', 'match'].map(stageOf)).toEqual(['review', 'repair', 'match']);
   });
 
-  it('takes a name per role, and refuses one no agent answers to before anything runs', () => {
-    expect(agentFor(resolveConfig({ agent: { review: 'claude' } }), 'fix').name).toBe('claude');
-    expect(() => requireAgents(resolveConfig({ agent: { review: 'nobody' } }))).toThrow('no agent named nobody for review jobs');
-    expect(() => agentFor(resolveConfig({ agent: 'nobody' }), 'repair')).toThrow('no agent named nobody for repair jobs');
+  it('refuses a harness no agent answers to before anything runs', () => {
+    expect(() => requireAgents(withAgentRows(resolveConfig({}), { review: row('nobody') }))).toThrow('no agent named nobody for review jobs');
+    expect(() => agentFor(withAgentRows(resolveConfig({}), { repair: row('nobody') }), 'repair')).toThrow('no agent named nobody for repair jobs');
   });
 
-  it('refuses lmstudio for a model stage, and any other harness for scan', () => {
-    expect(() => requireAgents(resolveConfig({ agents: { fix: 'lmstudio' } }))).toThrow('no agent named lmstudio for fix jobs');
-    expect(() => requireAgents(resolveConfig({ agents: { scan: 'claude' } }))).toThrow('scan runs only on lmstudio');
+  it('refuses lmstudio for a model stage, and checks neither scan nor delve, whose sources are checked apart', () => {
+    expect(() => requireAgents(withAgentRows(resolveConfig({}), { fix: row('lmstudio') }))).toThrow('no agent named lmstudio for fix jobs');
+    expect(() => requireAgents(withAgentRows(resolveConfig({}), { delve: row('nobody') }))).not.toThrow();
     expect(() => requireAgents(resolveConfig({}))).not.toThrow();
-  });
-
-  it('refuses a slot no stage has, and a delve slot, whose harness its sources name', () => {
-    expect(() => requireAgents(resolveConfig({ agents: { reviewer: 'codex' } }))).toThrow('no stage reviewer');
-    expect(() => requireAgents(resolveConfig({ agents: { delve: 'codex' } }))).toThrow('saturate.sources');
   });
 });

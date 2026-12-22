@@ -2,7 +2,8 @@
  * The Codex CLI agent, for reviewers, matchers and fixers: each job runs `codex exec --json` on its prompt file in the
  * `workspace-write` sandbox (a job's tree is thrown away, and only `.skulkr/out` comes home), its events filtered to
  * `codex.jsonl`. Codex reports tokens but no dollars and takes no budget, so a job is priced from the `codex` block's
- * `prices` and bounded only by its timeout. The interface every agent answers is documented in `index.mjs`.
+ * `prices`, by the model the agents table names for its stage, and bounded only by its timeout. The interface every
+ * agent answers is documented in `index.mjs`.
  */
 import { existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -11,7 +12,7 @@ import { JOB_IN, JOB_OUT } from '../config.mjs';
 import { q } from '../text.mjs';
 import { weightedTokens } from '../usage.mjs';
 import { clock24Of, unreadResetFor, wallClockAfter } from './limits.mjs';
-import { kindOf, settingOf, stageOf } from './stages.mjs';
+import { effortOf, kindOf, modelOf, stageOf } from './stages.mjs';
 
 const RESULT = 'codex.jsonl';
 const PROGRESS_IN = `${JOB_IN}/codexProgress.mjs`;
@@ -20,8 +21,8 @@ const PROGRESS_IN = `${JOB_IN}/codexProgress.mjs`;
 const problemFor = (cfg, role) => {
   const stage = stageOf(role);
   if (kindOf(stage) === 'scan') return `codex runs no ${stage} jobs`;
-  const model = settingOf(cfg.codex.models, stage);
-  if (!model) return `codex needs \`codex.models.${stage}\`, the model its jobs are priced as`;
+  const model = modelOf(cfg, stage);
+  if (!model) return `codex needs a model for ${stage} in the agents table, the model its jobs are priced as (\`skulkr agents set ${stage} --harness codex --model …\`)`;
   if (!cfg.codex.prices?.[model]) return `codex needs \`codex.prices['${model}']\`, { input, cachedInput, output } in dollars per million tokens`;
   return '';
 };
@@ -30,7 +31,7 @@ const problemFor = (cfg, role) => {
 const line = (cfg, role, { promptFile, progress = '' }) => {
   const c = cfg.codex;
   const stage = stageOf(role);
-  const effort = settingOf(c.effort, stage);
+  const effort = effortOf(cfg, stage);
   return [
     ...(c.home ? [`CODEX_HOME=${c.home}`] : []),
     `perl -e 'alarm shift; exec @ARGV' ${c.timeoutMin * 60}`,
@@ -38,7 +39,7 @@ const line = (cfg, role, { promptFile, progress = '' }) => {
     // The sandbox keeps `.git` read-only even in its workspace, and a fixer commits; a worktree's lives in the common dir.
     ...(kindOf(stage) === 'edit' ? ['--add-dir "$(git rev-parse --path-format=absolute --git-common-dir)"'] : []),
     ...(c.ignoreUserConfig ? ['--ignore-user-config'] : []),
-    '--model', q(settingOf(c.models, stage)), ...(effort ? ['-c', q(`model_reasoning_effort="${effort}"`)] : []),
+    '--model', q(modelOf(cfg, stage)), ...(effort ? ['-c', q(`model_reasoning_effort="${effort}"`)] : []),
     '"$(cat', `${q(promptFile)})"`, '< /dev/null',
     `2> ${JOB_OUT}/codex.err | node ${PROGRESS_IN} ${progress ? `${progress} ` : ''}${JOB_OUT}/${RESULT}; echo "\${PIPESTATUS[0]}" > ${JOB_OUT}/exit`,
   ].join(' ');
@@ -66,7 +67,7 @@ const resultOf = (raw, { cfg, role = 'review' } = {}) => {
     cacheWrite1h: 0,
     cacheRead: cached,
   };
-  const model = cfg ? settingOf(cfg.codex.models, stageOf(role)) : undefined;
+  const model = cfg ? modelOf(cfg, stageOf(role)) : undefined;
   const price = model && cfg.codex.prices?.[model];
   const costUsd = price ? ((tokens.input + tokens.cacheWrite5m) * price.input + tokens.cacheRead * price.cachedInput + tokens.output * price.output) / 1e6 : 0;
   return {
