@@ -298,10 +298,18 @@ export const lanesFlagsOf = (params: URLSearchParams): string[] => {
 const WORD = /^[\w.:/@[\]-]+$/;
 
 /** `skulkr agents`'s words for a request to the agents table's route: none to read it; for a POST, `set <stage>` and
- *  the fields its query names, or `sources <harness…>` for delve's `sources`. Refuses a query of the wrong shape,
- *  leaving which stages and harnesses there are to the CLI. */
-export const agentsArgsOf = (params: URLSearchParams | null): string[] => {
-  if (!params) return ['agents', '--json'];
+ *  the fields its query names, `sources <harness…>` for delve's `sources`, or `unset <stage…>` for `unset`; `tenant`
+ *  puts it in that repository's own rows. Refuses a query of the wrong shape, leaving which stages and harnesses there
+ *  are to the CLI. */
+export const agentsArgsOf = (params: URLSearchParams | null, tenant: string | null = null): string[] => {
+  const agents = tenant === null ? ['agents'] : ['agents', '--tenant', tenant];
+  if (!params) return [...agents, '--json'];
+  const unset = params.get('unset');
+  if (unset !== null) {
+    const stages = unset.split(',');
+    if (params.size !== 1 || !stages.every((s) => /^[a-zA-Z]+$/.test(s))) throw new Refusal(400, 'unset is a list of stages, set alone');
+    return [...agents, 'unset', ...stages, '--json'];
+  }
   const stage = params.get('stage') ?? '';
   if (!/^[a-zA-Z]+$/.test(stage)) throw new Refusal(400, `no stage ${JSON.stringify(stage)}`);
   const extra = [...params.keys()].find((k) => !['stage', 'harness', 'model', 'effort', 'sources'].includes(k));
@@ -311,7 +319,7 @@ export const agentsArgsOf = (params: URLSearchParams | null): string[] => {
     if (stage !== 'delve' || params.size !== 2) throw new Refusal(400, 'sources are delve\'s, set alone');
     const list = sources.split(',');
     if (!list.every((s) => /^[a-z][\w-]*$/.test(s))) throw new Refusal(400, 'sources is a list of harness names');
-    return ['agents', 'sources', ...list, '--json'];
+    return [...agents, 'sources', ...list, '--json'];
   }
   const flags = (['harness', 'model', 'effort'] as const).flatMap((k) => {
     const v = params.get(k);
@@ -320,8 +328,8 @@ export const agentsArgsOf = (params: URLSearchParams | null): string[] => {
     if (!WORD.test(value) || value.startsWith('-')) throw new Refusal(400, `${k} is a word, not ${JSON.stringify(v)}`);
     return [`--${k}`, value];
   });
-  if (flags.length === 0) throw new Refusal(400, 'a POST names a harness, model, effort, or sources');
-  return ['agents', 'set', stage, ...flags, '--json'];
+  if (flags.length === 0) throw new Refusal(400, 'a POST names a harness, model, effort, sources, or stages to unset');
+  return [...agents, 'set', stage, ...flags, '--json'];
 };
 
 /** A request the routes refuse, told to the client as it is. */
@@ -443,7 +451,7 @@ export function createRoutes(options: SkulkrRunnerOptions, cli: SkulkrRunner = c
     const listing = path.endsWith(`/${TENANTS_PATH}`);
     if (!route && !listing) return next();
     const method = route?.what === 'pin' || route?.what === 'open' || route?.what === 'bump' || route?.what === 'run' || route?.what === 'rule' || route?.what === 'tier' ? 'POST' : 'GET';
-    if (req.method !== method && !((route?.what === 'lanes' || route?.what === 'gates') && req.method === 'POST')) {
+    if (req.method !== method && !((route?.what === 'lanes' || route?.what === 'gates' || route?.what === 'agents') && req.method === 'POST')) {
       res.statusCode = 405;
       res.end(`${method} only`);
       return;
@@ -478,6 +486,16 @@ export function createRoutes(options: SkulkrRunnerOptions, cli: SkulkrRunner = c
     void json(res, tenants.then(async (list) => {
       const mapArgs = tenantArgs(list, tenant, 'map', null);
       if (!mapArgs) throw new Refusal(400, `no tenant ${tenant}; this dashboard reads ${list.map((t) => t.name).join(', ')}`);
+      // The repository's own rows over the machine's agents table. One not registered has no `--tenant` to name it, and
+      // without that the CLI would answer with, and set, the machine's.
+      if (what === 'agents') {
+        if (!list.find((t) => t.name === tenant)?.registered) throw new Refusal(404, `${tenant} is not a registered tenant, so it has no agent rows of its own`);
+        if (req.method !== 'POST') return (await run(agentsArgsOf(null, tenant))).trim();
+        const out = (await run(agentsArgsOf(new URLSearchParams(query), tenant))).trim();
+        // Prices follow delve's sources; the rebuild can wait behind another for half a minute.
+        void saturationOf(tenant, tenantArgs(list, tenant, 'saturation', null)!).rebuild().catch(() => {});
+        return out;
+      }
       if (what === 'open') {
         const asked = new URLSearchParams(query);
         await openFile(tenant, asked.get('path') ?? '', asked.get('line')).catch((e: Error) => {

@@ -252,6 +252,40 @@ describe('createRoutes', () => {
     expect(await get('/api/agents', 'PUT')).toMatchObject({ status: 405 });
   });
 
+  it('clears rows by POST, on the machine route and a repository one', async () => {
+    const { cli, get } = routesOver(async (args) => (args[0] === 'tenants' ? tenants : '{}'));
+    expect(await get('/api/agents?unset=fix%2Creview', 'POST')).toMatchObject({ status: 200 });
+    expect(cli).toHaveBeenCalledWith(['agents', 'unset', 'fix', 'review', '--json']);
+    expect(await get('/api/t/weasel/agents?unset=delve', 'POST')).toMatchObject({ status: 200 });
+    expect(cli).toHaveBeenCalledWith(['agents', '--tenant', 'weasel', 'unset', 'delve', '--json']);
+    for (const bad of ['unset=', 'unset=-x', 'unset=fix&stage=fix', 'unset=fix&model=x']) {
+      expect(await get(`/api/agents?${bad}`, 'POST'), bad).toMatchObject({ status: 400 });
+    }
+  });
+
+  it("reads a repository's own agent rows, and sets them by POST, rebuilding its ledgers behind the answer", async () => {
+    const table = '{"tenant":"weasel","rows":[]}';
+    const { cli, get } = routesOver(async (args) => (args[0] === 'tenants' ? tenants : args[0] === 'agents' ? `${table}\n` : '{}'));
+    const rebuilds = () => cli.mock.calls.filter(([args]) => args[0] === 'saturate').length;
+    expect(await get('/api/t/weasel/agents')).toMatchObject({ status: 200, body: table });
+    expect(cli).toHaveBeenCalledWith(['agents', '--tenant', 'weasel', '--json']);
+    await settled();
+    expect(rebuilds()).toBe(0);
+    expect(await get('/api/t/weasel/agents?stage=delve&sources=claude', 'POST')).toMatchObject({ status: 200, body: table });
+    expect(cli).toHaveBeenCalledWith(['agents', '--tenant', 'weasel', 'sources', 'claude', '--json']);
+    await settled();
+    expect(rebuilds()).toBe(1);
+    expect(await get('/api/t/weasel/agents?stage=fix', 'POST')).toMatchObject({ status: 400 });
+    expect(await get('/api/t/weasel/agents', 'PUT')).toMatchObject({ status: 405 });
+  });
+
+  it('refuses the agent rows of a tenant not registered, which would reach the machine table', async () => {
+    const { cli, get } = routesOver(async (args) => (args[0] === 'tenants' ? '[]' : args[0] === 'config' ? '{"name":"alone"}' : '{}'));
+    expect(await get('/api/t/alone/agents')).toMatchObject({ status: 404 });
+    expect(await get('/api/t/alone/agents?stage=fix&model=opus', 'POST')).toMatchObject({ status: 404 });
+    expect(cli.mock.calls.filter(([args]) => args[0] === 'agents')).toEqual([]);
+  });
+
   it("answers with the CLI's error when the agents table refuses a row", async () => {
     const { get } = routesOver(async (args) => { if (args[0] === 'tenants') return tenants; throw new Error("codex needs `codex.prices['gpt-zz']`"); });
     const got = await get('/api/agents?stage=fix&harness=codex&model=gpt-zz', 'POST');

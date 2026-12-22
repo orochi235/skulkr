@@ -3,8 +3,11 @@ export const TENANTS_PATH = 'api/tenants';
 
 /** Where it serves the agents table, this machine's for every tenant (`skulkr agents --json`), read by GET and set by a
  *  POST: `?stage=<stage>&harness=…&model=…&effort=…`, any of the three (`none` a model's or effort's own default), or
- *  `?stage=delve&sources=claude,codex` for delve's sources. */
+ *  `?stage=delve&sources=claude,codex` for delve's sources, or `?unset=fix,review` to clear rows. */
 export const AGENTS_PATH = 'api/agents';
+
+/** Where it serves tenant `name`'s own rows over that table (`skulkr agents --tenant`), read and set the same way. */
+export const tenantAgentsPath = (name: string): string => `api/t/${encodeURIComponent(name)}/agents`;
 
 /** Where it serves tenant `name`'s audit map. */
 export const tenantMapPath = (name: string): string => `api/t/${encodeURIComponent(name)}/map`;
@@ -76,10 +79,10 @@ export const tenantWhyPath = (name: string): string => `api/t/${encodeURICompone
 export const STALE_HEADER = 'X-Skulkr-Build-Error';
 
 /** What a tenant route serves. */
-export type TenantRoute = 'map' | 'area' | 'files' | 'open' | 'pin' | 'bump' | 'run' | 'rule' | 'tier' | 'lanes' | 'gates' | 'tail' | 'log' | 'events' | 'scour-events' | 'saturation' | 'ledger' | 'why' | 'categories';
+export type TenantRoute = 'map' | 'area' | 'files' | 'open' | 'pin' | 'bump' | 'run' | 'rule' | 'tier' | 'lanes' | 'gates' | 'agents' | 'tail' | 'log' | 'events' | 'scour-events' | 'saturation' | 'ledger' | 'why' | 'categories';
 
-/** A tenant route's parts: `{ tenant, what }` for `…/api/t/<name>/<map|area|files|open|pin|bump|run|rule|tier|lanes|gates|tail|log|events|scour-events|saturation|ledger|why|categories>`, else null. */
+/** A tenant route's parts: `{ tenant, what }` for `…/api/t/<name>/<map|area|files|open|pin|bump|run|rule|tier|lanes|gates|agents|tail|log|events|scour-events|saturation|ledger|why|categories>`, else null. */
 export function parseTenantPath(path: string): { readonly tenant: string; readonly what: TenantRoute } | null {
-  const m = /\/api\/t\/([^/]+)\/(map|area|files|open|pin|bump|run|rule|tier|lanes|gates|tail|log|events|scour-events|saturation|ledger|why|categories)$/.exec(path);
+  const m = /\/api\/t\/([^/]+)\/(map|area|files|open|pin|bump|run|rule|tier|lanes|gates|agents|tail|log|events|scour-events|saturation|ledger|why|categories)$/.exec(path);
   return m ? { tenant: decodeURIComponent(m[1]!), what: m[2] as TenantRoute } : null;
 }
