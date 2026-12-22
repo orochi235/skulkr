@@ -97,7 +97,7 @@ describe('SaturationPage', () => {
     const scoured = await screen.findByTitle(/^areas scoured Areas/);
     expect(scoured).toHaveTextContent('2');
     expect(within(scoured).getByLabelText('areas scoured')).toBeInTheDocument();
-    expect(screen.getByTitle('defect open')).toHaveTextContent('1');
+    expect(screen.getByTitle(/^defect open Open/)).toHaveTextContent('1');
     expect(screen.getByTitle(/^closed Closed/)).toHaveTextContent('1');
     expect(screen.queryByTitle(/^limit The/)).toBeNull();
     expect(screen.getByText('$46.56')).toBeInTheDocument();
@@ -167,7 +167,7 @@ describe('SaturationPage', () => {
     renderWithIcons(<WeaselProvider><SaturationPage base="/test/" /></WeaselProvider>);
     const pane = await screen.findByRole('region', { name: 'Scour queue' });
     const list = within(pane).getByRole('listbox', { name: 'Delve queue' });
-    expect(within(list).getAllByRole('option').map((li) => li.textContent)).toEqual(['13geom.booleans(2.4k)000100%100 percent15%15 percent', '23ui.menu–––––', 'end of queue']);
+    expect(within(list).getAllByRole('option').map((li) => li.textContent)).toEqual(['1geom.booleans(2.4k)000100%100 percent15%15 percent', '2ui.menu–––––', 'end of queue']);
     // The cut sits above the first row, nothing above it to delve.
     expect(within(list).getByRole('separator', { name: 'drag to set active items' })).toBeInTheDocument();
     expect(within(pane).getAllByRole('button').map((b) => b.textContent)).not.toContain('Lines');
@@ -205,7 +205,7 @@ describe('SaturationPage', () => {
     fireEvent.click(within(pane).getByRole('radio', { name: 'Fix' }));
     const list = within(pane).getByRole('listbox', { name: 'Fix queue' });
     // Open, questions, fixed but unlanded, closed: core.animation's D2 is open and D1 closed in the registry.
-    expect(within(list).getAllByRole('option').map((li) => li.textContent)).toEqual(['▸3core.animationverifying 208/1,812101100%100 percent15%15 percent', '13geom.booleans000100%100 percent15%15 percent', 'end of queue']);
+    expect(within(list).getAllByRole('option').map((li) => li.textContent)).toEqual(['▸core.animationverifying 208/1,812101100%100 percent15%15 percent', '1geom.booleans000100%100 percent15%15 percent', 'end of queue']);
     // The cut sits under the live run, nothing above it to run.
     expect(within(list).getByRole('separator', { name: 'drag to set active items' })).toBeInTheDocument();
     expect(within(pane).getByText('2 areas')).toBeInTheDocument();

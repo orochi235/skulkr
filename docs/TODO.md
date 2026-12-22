@@ -2,6 +2,12 @@
 
 Open work on skulkr. Each entry says when it closes.
 
+- [ ] (P2) `QueueFrame.test.tsx`'s "draws rows out of the queue after its end" fails (seen 2026-12-21, before that day's
+  priority icons): a cut named `END_OF_QUEUE` renders last in the list with `aria-valuenow` 3, below the held row, where it
+  should sit above "end of queue". The rendered DOM (a bare `separator`, no row around it) matches neither weasel's
+  current `listCuts.tsx` (fce703626e wraps each cut in a row) nor the old order, so first find which weasel the
+  dashboard's vitest resolves; then whether the live queues misplace the cut too. Closes when the test passes on a real
+  fix, or the queues are shown right and the test is corrected.
 - [ ] (P2) Restart the dashboard dev server on 5214 (2026-12-21): it predates the Questions page's `rule` route
   (`dashboard/server/plugin.ts` loads at start), so Rule fails there until it restarts.
 - [ ] (P3) The Questions page's two lags (final review, 2026-12-21): after rulings made out of list order before the
