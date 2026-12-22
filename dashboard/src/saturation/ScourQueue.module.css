@@ -170,6 +170,10 @@
   fill: var(--p-color);
 }
 
+/* The stars drawn larger than their box, which a transform leaves the row's layout out of: a star fills less of its
+ * box than a circle does. */
+.priorityIcon.p1, .priorityIcon.p2 { transform: scale(1.35); }
+
 .p1 { --p-color: var(--wzl-swatch-amber); } /* legendary */
 .p2 { --p-color: var(--wzl-swatch-violet); } /* epic */
 .p3 { --p-color: var(--wzl-swatch-blue); } /* rare */
