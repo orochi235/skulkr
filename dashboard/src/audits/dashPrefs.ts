@@ -60,12 +60,15 @@ const harnessOptions = HARNESSES.map((h) => ({ value: h, label: HARNESS_LABELS[h
 const effortOptions = EFFORTS.map((e) => ({ value: e, label: e === '' ? 'Default' : e }));
 const MACHINE = "this machine's, for every tenant, not this browser's (`skulkr agents`)";
 
-/** One stage's harness, model, and effort. */
+/** A stage's row of the Agents tab: its fields on one line, its name leading. */
+const ROW = { as: 'bar', lead: 'label' } as const;
+
+/** One stage's harness, model, and effort, on one line. */
 const stagePrefs = (label: string, what: string, row: AgentRow) => pref.group(label, {
   harness: pref.enum('Harness', row.harness, harnessOptions, { description: `${what} Which harness runs it; ${MACHINE}.` }),
   model: pref.string('Model', row.model ?? '', { description: `The model it runs, as its harness names it; empty for the harness's own default. ${MACHINE}.`, placeholder: 'default' }),
   effort: pref.enum('Effort', row.effort ?? '', effortOptions, { description: `How hard the model thinks; Default for the model's own. ${MACHINE}.` }),
-});
+}, { ...ROW, description: what });
 
 /** The Agents tab: the agents table (`src/agentTable.mjs`), which harness runs each stage of the pipeline on which model
  *  and effort, in pipeline order, delve's as its sources. The machine's, for every tenant. */
@@ -81,7 +84,7 @@ function agentPrefs() {
       claudeEffort: pref.enum('Claude effort', AGENT_DEFAULTS.review.effort ?? '', effortOptions, { description: `How hard Claude thinks reviewing a delve. ${MACHINE}.`, showIf: sourcesHold('claude') }),
       codexModel: pref.string('Codex model', delve.model ?? '', { description: `The model Codex reviews a delve with, which the config's \`codex.prices\` must price. ${MACHINE}.`, placeholder: 'default', showIf: sourcesHold('codex') }),
       codexEffort: pref.enum('Codex effort', delve.effort ?? '', effortOptions, { description: `How hard Codex thinks reviewing a delve. ${MACHINE}.`, showIf: sourcesHold('codex') }),
-    }),
+    }, ROW),
     ...Object.fromEntries(AGENT_STAGES.map(([stage, label, what]) => [stage, stagePrefs(label, what, AGENT_DEFAULTS[stage])])) as Record<(typeof AGENT_STAGES)[number][0], ReturnType<typeof stagePrefs>>,
   });
 }
