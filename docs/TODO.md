@@ -223,7 +223,7 @@ confirm both sites before fixing. Each closes when one definition serves every s
   configure it to run with codex instead"). Codex runs review, match and fix jobs (`src/agent/codex.mjs`); usage-limit
   waits, the metered watch and the card's badge (`GPT`) go through each job's agent; `scour next` and `scour drive`
   refuse outside a Claude Code session, and local mode refuses Codex (2026-12-04). The ledger matcher runs on
-  `saturate.matcher` or `--matcher` (2026-12-04), though no Codex matcher has folded a real pass yet. Open: a Codex fixer has no checks proof, so its hand-back verifies every
+  the agents table's `fold` row or `--matcher` (2026-12-04; the table's since 2026-12-21), though no Codex matcher has folded a real pass yet. Open: a Codex fixer has no checks proof, so its hand-back verifies every
   check; no fleet node has Codex installed, so a Codex fixer runs only under `--local-fix`; and the first real Codex
   fix run (weasel fix 205, `apps.chart.src.part1_2`, 2026-12-04) has not been read back. Closes when a night and a scour
   fix run work with `agent: 'codex'`, each gap moved behind the agent interface or refused for Codex up front.
