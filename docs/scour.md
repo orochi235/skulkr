@@ -831,7 +831,7 @@ question-answering step and call it triage"; spec `docs/superpowers/specs/2026-1
   [--lanes N]` is the drain, as many jobs at once as `lanes`' `triage` (`saturate.triageLanes`, 1; `scour lanes --triage
   N`). The Triage tab shows while an area waits, an ask stands or the drain runs: an area a triage job holds heads it,
   marked `▸ triaging` with how long it has run (its row's `since`), and the ask list follows the queue as "Asks a
-  person", by area. The fix queue's rows carry their `untriaged` count, the unread ones (those awaiting a ruling are their questions), as a loupe pill. The header counts the unread ones over the whole triage queue, ahead of open questions, while any wait
+  person", by area. The fix queue's rows carry their `untriaged` count, the unread ones (those awaiting a ruling are their questions), as a stethoscope pill. The header counts the unread ones over the whole triage queue, ahead of open questions, while any wait
   (Mike, 2026-12-20; those awaiting a ruling count as questions there since 2026-12-21).
 - **Fix does not wait** for triage: an area triage reached first goes to its fixer with the rulings' directions, one it
   has not is fixed as before. Nothing starts the drain on its own yet.

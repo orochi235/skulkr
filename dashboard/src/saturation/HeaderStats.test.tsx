@@ -57,7 +57,7 @@ describe('headerStatsOf', () => {
 
   it('counts defects left to triage, only when there are some', () => {
     expect(headerStatsOf(base).map((s) => s.key)).not.toContain('untriaged');
-    expect(headerStatsOf({ ...base, untriaged: 7 }).find((s) => s.key === 'untriaged')).toMatchObject({ glyph: 'ui:loupe', value: '7', label: 'defects untriaged' });
+    expect(headerStatsOf({ ...base, untriaged: 7 }).find((s) => s.key === 'untriaged')).toMatchObject({ glyph: 'stethoscope', value: '7', label: 'defects untriaged' });
   });
 
   it('lists the defects in the order they move, then the areas, then the going rate', () => {
