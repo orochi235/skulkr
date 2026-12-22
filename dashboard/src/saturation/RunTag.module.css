@@ -29,5 +29,6 @@
 
 .delve { --tag: var(--wzl-warning); }
 .spot { --tag: var(--sk-spot); }
+.triage { --tag: var(--sk-triage); }
 
 .lead { margin-inline-end: 0.4em; }

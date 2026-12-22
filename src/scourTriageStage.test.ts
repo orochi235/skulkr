@@ -68,13 +68,13 @@ describe('triageArea', () => {
     const { cfg, git, root, ledger, run, prompts } = setUp();
     const before = Number(git('rev-list', '--count', 'HEAD'));
     const got = await triageArea(cfg, root, 'src', () => {}, { run: run({ rulings: [{ ids: ['D1', 'D2'], ruling: 'fix', why: 'one owner for both' }], ask: [], read: [] }) });
-    expect(got).toMatchObject({ rulings: 2, read: 0, ask: 0, left: 1, usd: 0.42 });
+    expect(got).toMatchObject({ run: 1, rulings: 2, read: 0, ask: 0, left: 1, usd: 0.42 });
     expect(Number(git('rev-list', '--count', 'HEAD'))).toBe(before + 1);
     expect(git('log', '-1', '--format=%s')).toMatch(/^triage src: /);
     expect(readFileSync(join(root, rulingsFileOf(cfg)), 'utf8').trim().split('\n')).toHaveLength(2);
     expect(JSON.parse(readFileSync(triageAskFileOf(cfg), 'utf8'))[`src@${ledger.commit}`].attempted).toEqual(['D3']);
     const last = readFileSync(historyPathOf(cfg), 'utf8').trim().split('\n').map((l) => JSON.parse(l)).at(-1);
-    expect(last).toMatchObject({ kind: 'triage', area: 'src', rulings: 2, read: 0, ask: 0, usd: 0.42 });
+    expect(last).toMatchObject({ kind: 'triage', run: 1, area: 'src', rulings: 2, read: 0, ask: 0, usd: 0.42 });
     expect(readFileSync(join(scourStateDirOf(cfg), 'usage.jsonl'), 'utf8')).toContain('"stage":"triage"');
     expect(git('worktree', 'list').split('\n')).toHaveLength(1);
     expect(holderOf(cfg, 'src')).toBeNull();
@@ -85,7 +85,7 @@ describe('triageArea', () => {
   it('marks read, and puts asks on the list', async () => {
     const { cfg, root, run } = setUp();
     const got = await triageArea(cfg, root, 'src', () => {}, { run: run({ rulings: [], ask: [{ ids: ['D3'], why: 'changes the API' }], read: ['D1', 'D2'] }) });
-    expect(got).toMatchObject({ rulings: 0, read: 2, ask: 1, left: 0 });
+    expect(got).toMatchObject({ run: 1, rulings: 0, read: 2, ask: 1, left: 0 });
     expect(await triageArea(cfg, root, 'src', () => {}, { run: () => { throw new Error('ran'); } })).toBeNull();
   });
 

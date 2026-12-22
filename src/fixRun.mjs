@@ -3,7 +3,7 @@
  * batches, landing }` each); one written before that holds a single `area` with its `batches`, and a guided group
  * wrote one such record per member, each with `group: [{ run, area }]`, which `foldGroups` reads as the lowest member's run.
  */
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { readJson, writeJson } from './json.mjs';
 import { landed } from './scourCycles.mjs';
@@ -174,3 +174,21 @@ export const runStartIn = (runs, n) => { const r = runNumbered(runs, n); return 
 
 /** The run in `runs` that `n` names: run `n`, or the run an old group's member `n` folded into. */
 export const runNumbered = (runs, n) => runs.find((r) => r.n === n || areasOfRun(r).some((a) => a.run === n));
+
+/** Claims the next run number of one sequence fix runs and triage jobs share: one past the highest `fix-<N>` or
+ *  `triage-<N>` in the scour state directory, its `<kind>-<N>` directory made here, so `#312` names one job of either
+ *  kind. Answers its number and directory. Two claims at once each take their own (fix runs may share a queue's lanes). */
+export const claimRunIn = (cfg, kind) => {
+  const dir = scourStateDirOf(cfg);
+  mkdirSync(dir, { recursive: true });
+  for (;;) {
+    const taken = readdirSync(dir).map((n) => Number(/^(?:fix|triage)-(\d+)$/.exec(n)?.[1] ?? 0));
+    const n = Math.max(0, ...taken) + 1;
+    try {
+      mkdirSync(join(dir, `${kind}-${n}`));
+      return { n, runDir: join(dir, `${kind}-${n}`) };
+    } catch (e) {
+      if (/** @type {any} */ (e).code !== 'EEXIST') throw e;
+    }
+  }
+};

@@ -14,6 +14,7 @@ import { fill } from './brief.mjs';
 import { firstJson } from './findings.mjs';
 import { onStopSignal } from './scourTeardown.mjs';
 import { withLedgerHeld } from './ledger.mjs';
+import { claimRunIn } from './fixRun.mjs';
 import { appendHistory } from './scourHistory.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
 import { mainCommitOf, ruleGroups } from './scourRulings.mjs';
@@ -112,7 +113,8 @@ const tally = (rulings) => {
  * `skulkr scour triage <area>`: holds the ledger, checks `main`'s tip out in a scratch worktree, runs `agents.triage` on
  * the brief there within `budget.triage`, and records its reply: rulings in one commit of `rulings.jsonl` on `root`'s
  * branch, read marks, the ask list, and the ids it left out as attempted; then the spot and fix queue updates a ruling
- * makes, a `triage` line on History and one on `<state>/scour/usage.jsonl`. Answers its counts, or null when the area
+ * makes, a `triage` line on History and one on `<state>/scour/usage.jsonl`, each with the job's number (`run`, from the
+ * sequence fix runs share). Answers its number and counts, or null when the area
  * holds nothing to triage. A reply it cannot record whole records nothing and throws. `run` is `runStage` but in tests.
  */
 export const triageArea = async (cfg, root, area, say, { run = runStage, onStop = onStopSignal } = {}) => {
@@ -128,14 +130,16 @@ export const triageArea = async (cfg, root, area, say, { run = runStage, onStop 
       return null;
     }
     const started = new Date().toISOString();
+    // Its number from the sequence fix runs share (`claimRunIn`), so `#312` names this one job.
+    const { n: number } = claimRunIn(cfg, 'triage');
     const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
     const scratch = mkdtempSync(join(tmpdir(), `skulkr-triage-${area.replace(/[^\w.-]+/g, '-')}-`));
     const tree = join(scratch, 'tree');
     const handedN = work.awaiting.length + work.unread.length;
-    say(`skulkr: triage ${area}: ${work.awaiting.length} awaiting a ruling, ${work.unread.length} unread`);
+    say(`skulkr: triage #${number} ${area}: ${work.awaiting.length} awaiting a ruling, ${work.unread.length} unread`);
     // A job that fails still leaves its History line, saying why, so its spend is not only on `usage.jsonl`.
     const failed = (e, usd = 0) => {
-      appendHistory(cfg, { kind: 'triage', area, commit: ledger.commit, started, ended: new Date().toISOString(), rulings: 0, fix: 0, dismiss: 0, fixed: 0, read: 0, ask: 0, left: 0, usd, failed: String(e?.message ?? e) });
+      appendHistory(cfg, { kind: 'triage', run: number, area, commit: ledger.commit, started, ended: new Date().toISOString(), rulings: 0, fix: 0, dismiss: 0, fixed: 0, read: 0, ask: 0, left: 0, usd, failed: String(e?.message ?? e) });
       return e;
     };
     let answer;
@@ -159,7 +163,7 @@ export const triageArea = async (cfg, root, area, say, { run = runStage, onStop 
     }
     const usd = answer.costUsd ?? answer.record?.costUsd ?? 0;
     mkdirSync(scourStateDirOf(cfg), { recursive: true });
-    appendFileSync(join(scourStateDirOf(cfg), 'usage.jsonl'), `${JSON.stringify({ stage: 'triage', area, at: new Date().toISOString(), ...answer.record })}\n`);
+    appendFileSync(join(scourStateDirOf(cfg), 'usage.jsonl'), `${JSON.stringify({ stage: 'triage', run: number, area, at: new Date().toISOString(), ...answer.record })}\n`);
     // A fix on `main`, by its full sha: a branch name or a commit no landing took would hold a paused delve.
     const resolveCommit = (rev) => mainCommitOf(cfg, git, rev);
     let got;
@@ -185,9 +189,9 @@ export const triageArea = async (cfg, root, area, say, { run = runStage, onStop 
       queueRuledToFix(cfg, root, say);
     }
     const asked = got.ask.reduce((s, a) => s + a.ids.length, 0);
-    appendHistory(cfg, { kind: 'triage', area, commit: ledger.commit, started, ended: new Date().toISOString(), rulings: ruled, ...t, read: got.read.length, ask: asked, left: got.left.length, usd });
-    say(`triage ${area}: ${ruled} rulings (${t.fix} fix, ${t.dismiss} dismiss, ${t.fixed} fixed) over ${handedN} defects, ${got.read.length} read, ${asked} to ask${got.left.length ? `, ${got.left.length} left` : ''}`);
-    return { rulings: ruled, read: got.read.length, ask: asked, left: got.left.length, usd };
+    appendHistory(cfg, { kind: 'triage', run: number, area, commit: ledger.commit, started, ended: new Date().toISOString(), rulings: ruled, ...t, read: got.read.length, ask: asked, left: got.left.length, usd });
+    say(`triage #${number} ${area}: ${ruled} rulings (${t.fix} fix, ${t.dismiss} dismiss, ${t.fixed} fixed) over ${handedN} defects, ${got.read.length} read, ${asked} to ask${got.left.length ? `, ${got.left.length} left` : ''}`);
+    return { run: number, rulings: ruled, read: got.read.length, ask: asked, left: got.left.length, usd };
   });
 };
 

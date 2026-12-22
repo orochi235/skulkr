@@ -21,4 +21,10 @@ describe('HistoryList', () => {
     expect(screen.getByRole('button').textContent).toContain('svg.paint');
     expect(screen.getByRole('button').textContent).not.toContain('split:');
   });
+
+  it("tags a triage job with its number, and an older triage line with none", () => {
+    const triage = (run?: number) => ({ kind: 'triage', ledger: 'a', area: 'a', commit: 'c', started: '2026-12-03T10:00:00Z', ended: '2026-12-03T11:00:00Z', usd: 0.4, rulings: 1, fix: 1, dismiss: 0, fixed: 0, read: 0, ask: 0, left: 0, ...(run === undefined ? {} : { run }) }) as ScourHistoryRow;
+    renderWithIcons(<HistoryList rows={[triage(312), triage()]} picked={null} onPick={() => {}} />);
+    expect(screen.getAllByLabelText(/^triage \d+$/).map((t) => t.textContent)).toEqual(['312']);
+  });
 });

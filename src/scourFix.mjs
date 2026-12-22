@@ -7,7 +7,7 @@
  * The registry closes the defects a fix run fixed from its landed fix records (`registryFixes.mjs`).
  */
 import { requireUnsandboxed } from './agentSandbox.mjs';
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fixInto } from './area.mjs';
 import { stageIn } from './jobs.mjs';
@@ -15,7 +15,7 @@ import { addWorktree, gitIn, removeWorktree } from './batch.mjs';
 import { onStopSignal } from './scourTeardown.mjs';
 import { JOB_IN } from './config.mjs';
 import { readJson } from './json.mjs';
-import { areaOf, areasOfRun, setRunStage, writeRunRecord } from './fixRun.mjs';
+import { areaOf, areasOfRun, claimRunIn, setRunStage, writeRunRecord } from './fixRun.mjs';
 import { freezeCommitOf, ledgerDirOf, ledgerOf, withLedgerHeld } from './ledger.mjs';
 import { loggingSay } from './delveLive.mjs';
 import { localFixOf } from './args.mjs';
@@ -45,22 +45,8 @@ import { verifiesOnce, verifyRunOnce } from './scourFixVerify.mjs';
 import { isPooled, ownOf, poolFindingsMarkdown, poolHooksOf, poolSource, poolSharesOf, poolVerdictsOf } from './scourFixPool.mjs';
 
 
-/** Claims the next fix run: one past the highest `fix-<N>` in the scour state directory, its directory made here.
- *  Answers its number and directory. Two runs started at once each take their own (fix runs may share a queue's lanes). */
-export const claimFixRunIn = (cfg) => {
-  const dir = scourStateDirOf(cfg);
-  mkdirSync(dir, { recursive: true });
-  for (;;) {
-    const taken = readdirSync(dir).map((n) => Number(/^fix-(\d+)$/.exec(n)?.[1] ?? 0));
-    const n = Math.max(0, ...taken) + 1;
-    try {
-      mkdirSync(join(dir, `fix-${n}`));
-      return { n, runDir: join(dir, `fix-${n}`) };
-    } catch (e) {
-      if (/** @type {any} */ (e).code !== 'EEXIST') throw e;
-    }
-  }
-};
+/** Claims the next fix run (`claimRunIn`'s): its number and directory. */
+export const claimFixRunIn = (cfg) => claimRunIn(cfg, 'fix');
 
 /** The defects a batch's fixer is handed, as a findings file, each headed by its ledger id. */
 export const scourFindingsMarkdown = (defects) => defects.map((d) => [
