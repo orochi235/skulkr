@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -83,4 +83,112 @@ describe('skulkr agents', () => {
     expect(JSON.parse(out).rows.find((r: { stage: string }) => r.stage === 'categorize').model).toBe('sonnet');
     expect(stored().categorize).toEqual({ harness: 'claude', model: 'sonnet', effort: null });
   });
+
+  it('clears rows with unset, back to built in', () => {
+    run('set', 'fix', '--model', 'sonnet');
+    run('set', 'review', '--model', 'sonnet');
+    const json = JSON.parse(run('unset', 'fix', 'match', '--json')[0]);
+    expect(stored()).toEqual({ review: { harness: 'claude', model: 'sonnet', effort: 'medium' } });
+    expect(json.rows.find((r: { stage: string }) => r.stage === 'fix')).toMatchObject({ stored: false, model: 'opus' });
+    expect(() => run('unset')).toThrow('usage: skulkr agents');
+    expect(() => run('unset', 'fix', '--model', 'opus')).toThrow('usage: skulkr agents');
+    expect(() => run('unset', 'reviewer')).toThrow('no stage reviewer in the agents table');
+  });
+});
+
+describe('skulkr agents --tenant', () => {
+  type Row = { stage: string; stored: boolean; model: string | null; machine: unknown; sources?: unknown };
+  let tenantsBefore: string | undefined;
+  const own = () => JSON.parse(readFileSync(join(dir, 'tenants', 'proj.json'), 'utf8'));
+  const cfg = resolveConfig({ name: 'proj', codex: { prices: { 'gpt-own': { input: 1, cachedInput: 0.1, output: 4 } } } });
+  const runIn = (tenant: string | null, ...args: string[]) => {
+    const lines: string[] = [];
+    agentsCommand(cfg, args, (l: string) => lines.push(l), { tenant, tenants: [{ name: 'proj', cfg }, { name: 'broken', cfg: null }] });
+    return lines;
+  };
+  const rowIn = (json: { rows: Row[] }, stage: string) => json.rows.find((r) => r.stage === stage) as Row;
+
+  beforeEach(() => {
+    tenantsBefore = process.env.SKULKR_TENANT_AGENTS;
+    process.env.SKULKR_TENANT_AGENTS = join(dir, 'tenants');
+  });
+  afterEach(() => {
+    process.env.SKULKR_TENANT_AGENTS = tenantsBefore;
+  });
+
+  it("writes the repository's file from the row it runs now, and leaves the machine's alone", () => {
+    run('set', 'fix', '--model', 'sonnet');
+    runIn('proj', 'set', 'fix', '--effort', 'high');
+    expect(own()).toEqual({ fix: { harness: 'claude', model: 'sonnet', effort: 'high' } });
+    runIn('proj', 'set', 'fix', '--effort', 'low');
+    expect(own().fix).toEqual({ harness: 'claude', model: 'sonnet', effort: 'low' });
+    runIn('proj', 'sources', 'claude', 'codex');
+    runIn('proj', 'set', 'delve', '--harness', 'codex', '--effort', 'high');
+    expect(own().delve.sources.map((s: { harness: string; effort: string }) => [s.harness, s.effort])).toEqual([['claude', 'medium'], ['codex', 'high']]);
+    expect(stored()).toEqual({ fix: { harness: 'claude', model: 'sonnet', effort: 'medium' } });
+  });
+
+  it("without a tenant reads and writes the machine's table, whatever the config's repository sets", () => {
+    runIn('proj', 'set', 'fix', '--model', 'haiku');
+    const json = JSON.parse(runIn(null, 'set', 'fix', '--effort', 'high', '--json')[0]);
+    expect(stored().fix).toEqual({ harness: 'claude', model: 'opus', effort: 'high' });
+    expect(own().fix.model).toBe('haiku');
+    expect(rowIn(json, 'fix').model).toBe('opus');
+  });
+
+  it("refuses what the repository's own config cannot run", () => {
+    expect(() => runIn('proj', 'set', 'fix', '--harness', 'codex', '--model', 'gpt-6.9')).toThrow("codex.prices['gpt-6.9']");
+    runIn('proj', 'set', 'fix', '--harness', 'codex', '--model', 'gpt-own');
+    expect(own().fix).toEqual({ harness: 'codex', model: 'gpt-own', effort: null });
+  });
+
+  it('clears an override with unset, back to the machine row', () => {
+    run('set', 'fix', '--model', 'sonnet');
+    runIn('proj', 'set', 'fix', '--model', 'haiku');
+    const json = JSON.parse(runIn('proj', 'unset', 'fix', '--json')[0]);
+    expect(own()).toEqual({});
+    expect(rowIn(json, 'fix')).toMatchObject({ stored: false, model: 'sonnet' });
+    expect(stored().fix.model).toBe('sonnet');
+  });
+
+  it("gives each row with the machine's in a repository's JSON, and who overrides what in the machine's", () => {
+    runIn('proj', 'set', 'fix', '--model', 'haiku');
+    runIn('proj', 'sources', 'claude');
+    const json = JSON.parse(runIn('proj', '--json')[0]);
+    expect(json.tenant).toBe('proj');
+    expect(json.path).toBe(join(dir, 'tenants', 'proj.json'));
+    expect(json.tenants).toBeUndefined();
+    expect(rowIn(json, 'fix')).toMatchObject({ stored: true, model: 'haiku', machine: { harness: 'claude', model: 'opus', effort: 'medium' } });
+    expect(rowIn(json, 'review')).toMatchObject({ stored: false, model: 'opus', machine: { model: 'opus' } });
+    expect(rowIn(json, 'delve')).toMatchObject({ stored: true, sources: [{ harness: 'claude' }], machine: { sources: [{ harness: 'codex' }] } });
+    const machine = JSON.parse(runIn(null, '--json')[0]);
+    expect(machine.tenant).toBeUndefined();
+    expect(machine.tenants).toEqual([{ name: 'proj', stages: ['delve', 'fix'] }, { name: 'broken', stages: [] }]);
+    expect(rowIn(machine, 'fix').machine).toBeUndefined();
+  });
+
+  it("marks the repository's own rows with the machine's beside them, and in the machine's who differs", () => {
+    runIn('proj', 'set', 'fix', '--model', 'haiku');
+    const lines = runIn('proj');
+    expect(lines[0]).toContain(join(dir, 'tenants', 'proj.json'));
+    expect(lines.find((l) => l.startsWith('fix'))).toMatch(/^fix\s+claude\s+haiku\s+medium\s+proj's own \(all repos: claude opus medium\)$/);
+    expect(lines.find((l) => l.startsWith('review'))).toMatch(/medium$/);
+    expect(runIn(null).find((l) => l.startsWith('fix'))).toMatch(/\* \(proj differs\)$/);
+  });
+
+  it('is entered from the command line by --tenant alone, never by running inside the repository', () => {
+    const repo = join(dir, 'repo');
+    mkdirSync(join(repo, '.skulkr'), { recursive: true });
+    const config = join(repo, '.skulkr', 'config.mjs');
+    writeFileSync(config, `export default { name: 'proj', state: ${JSON.stringify(join(dir, 'state'))} };\n`);
+    writeFileSync(join(dir, 'tenants.json'), JSON.stringify([{ name: 'proj', config }, { name: 'gone', config: join(dir, 'gone.mjs') }]));
+    const bin = (...args: string[]) => JSON.parse(execFileSync('node', [join(__dirname, '..', 'bin', 'skulkr.mjs'), 'agents', ...args, '--json'], { cwd: repo, encoding: 'utf8', timeout: 20_000, env: { ...process.env, SKULKR_AGENTS: file(), SKULKR_TENANTS: join(dir, 'tenants.json'), SKULKR_CONFIG: '' } }));
+    bin('set', 'fix', '--model', 'sonnet', '--tenant', 'proj');
+    expect(own().fix.model).toBe('sonnet');
+    expect(existsSync(file())).toBe(false);
+    const machine = bin('set', 'fix', '--model', 'haiku');
+    expect(stored().fix.model).toBe('haiku');
+    expect(own().fix.model).toBe('sonnet');
+    expect(machine.tenants).toEqual([{ name: 'proj', stages: ['fix'] }, { name: 'gone', stages: [] }]);
+  }, 30_000);
 });

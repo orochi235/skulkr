@@ -28,7 +28,7 @@
  *   skulkr tenants ls [--json]  the registered tenants
  *   skulkr tenants add <config> [--name n] [--read-only]
  *   skulkr tenants rm <name>
- *   skulkr agents [set <stage> … | sources <harness…>] [--json]  the agents table: which harness runs each stage, on
+ *   skulkr agents [set <stage> … | sources <harness…> | unset <stage…>] [--json]  the agents table: which harness runs each stage, on
  *                              which model and effort, for every project on this machine
  */
 import { existsSync } from 'node:fs';
@@ -74,6 +74,9 @@ const takeOptions = (argv) => {
 
 /** Grants `cfg`'s project the Codex permissions a session driving skulkr on it needs, and says so. */
 const grantFor = (cfg) => console.log(grantLine(grantCodex(codexGrantsFor({ name: cfg.name, root: mainCheckout(cfg), state: cfg.state })), cfg.name));
+
+/** Each registered tenant's name and loaded config, null for one that will not load. */
+const tenantConfigs = () => Promise.all(readTenants().map(async ({ name, config }) => ({ name, cfg: await loadConfig({ config }).catch(() => null) })));
 
 /** `skulkr tenants ls|add|rm`. */
 const tenantsCommand = async ([verb, ...args]) => {
@@ -178,10 +181,10 @@ const main = async () => {
   if (command in COMMAND_NAMES) requireKnownFlags(command, rest);
   if (command === 'tenants') return tenantsCommand(rest);
   if (command === 'agents') {
-    // The table is the machine's, not a project's: a config, where one is named or here, gives only its harness settings.
+    // Only `--tenant` picks a repository's own rows. Any other config, named or here, gives only its harness settings.
     const { agentsCommand } = await import('../src/agentsCommand.mjs');
     const named = opts.config !== undefined || opts.root !== undefined || process.env.SKULKR_CONFIG;
-    agentsCommand(named || existsSync(configPath(opts)) ? await loadConfig(opts) : resolveConfig({}), rest);
+    agentsCommand(named || existsSync(configPath(opts)) ? await loadConfig(opts) : resolveConfig({}), rest, undefined, { tenant: opts.tenant ?? null, tenants: opts.tenant ? [] : await tenantConfigs() });
     return 0;
   }
   if (command === 'menu') {
