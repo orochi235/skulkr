@@ -329,8 +329,9 @@ confirm both sites before fixing. Each closes when one definition serves every s
 - [ ] (P2) A train leader closes when the merge lock looks free, not when it holds it (2026-12-16): `gatherRiders` polls
   `waitForLockAndCombining`, closes, and `batchAndTest` then waits for the lock again, closed, behind anyone who took it
   between (a lone lander, a round). windease's `core.split-snapshot` sat closed 22 min that way at 04:06. `a0feccb` made
-  lone landers rarer; closes when the leader takes the merge lock while still boarding and hands it to `batchAndTest`, as
-  `handFleetToGate` does the fleet gate (minding the lock/fleet deadlock `freeHandedFleet` guards).
+  lone landers rarer; closes when the leader takes the merge lock while still boarding and hands it to `batchAndTest`.
+  Not as the fleet gate used to be handed (dropped 2026-12-23): the lock is held through the build by design, but no
+  waiter for the gate may wait behind a holder that has not yet built.
 - [ ] (P3) The ledger hero and live readout draw their own `StatRow` (`dashboard/src/saturation/LedgerHero.tsx`), a copy
   of the one weasel's `ui` extracted from it (2026-11-27); a fix to one, like dropping the 4ch floor (2026-11-29), has
   to be made twice. Closes when the Scour page renders weasel's `StatRow`, its hung `$`/`%` and tones moved there.

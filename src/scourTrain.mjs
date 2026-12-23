@@ -10,7 +10,6 @@ import { sleep } from './after.mjs';
 import { liveScourOf } from './delveLive.mjs';
 import { announceWait, heldAlive, leaseAt, waitForLease } from './lease.mjs';
 import { mergeLock } from './runs.mjs';
-import { freeHandedFleet } from './fleet.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
 import { LANDING_STAGES, areaOf, stageOfRun } from './fixRun.mjs';
 
@@ -200,8 +199,8 @@ export const awaitResult = async (cfg, area, leader, { pollMs = 15_000 } = {}) =
  * (`etasOf` over `jobs()`, a runner's job listing; one with no estimate counts as due), then until the merge
  * lock is free and no other landing is combining (`combining`, answering those areas), and closes the train. Answers
  * the riders that joined. `skip` names areas landing in the leader's own batch (a guided group's), never waited for.
- * `fleet`, when given, then takes the fleet gate while the train still boards (`handFleetToGate`), so the riders
- * reaching their landing while another tenant's gate runs share this batch rather than each waiting out a gate alone.
+ * `fleet`, when given, then waits for the train's turn at the fleet gate while it still boards, so the riders reaching
+ * their landing while another gate runs share this batch rather than each waiting out a gate alone.
  */
 export const gatherRiders = async (cfg, area, { waitMs, pollMs = 15_000, say, jobs = () => /** @type {any[]} */ ([]), combining = () => /** @type {string[]} */ ([]), waited = { soon: 0, lock: 0, combining: 0 }, skip = /** @type {string[]} */ ([]), fleet = /** @type {null | (() => Promise<unknown>)} */ (null) }) => {
   const until = Date.now() + waitMs;
@@ -247,9 +246,6 @@ const waitForLockAndCombining = async (cfg, { pollMs, say, combining, waited }) 
     const why = heldAlive(lock) ? `the merge lock, held by ${lock.label ?? `pid ${lock.pid}`}`
       : others.length ? `${others.join(', ')}'s landing to finish combining` : '';
     if (!why) break;
-    // A gate the train took while boarding is never held against the merge lock's holder, or a landing still combining,
-    // which takes that lock next and then waits for the gate (weasel's 945 behind 953's train, 2026-12-22).
-    freeHandedFleet();
     if (why !== said) say(`train: waiting for ${why}`);
     said = why;
     const t = Date.now();

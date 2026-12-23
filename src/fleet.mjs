@@ -45,35 +45,6 @@ export const readFleet = (dir) => {
   return { holder: heldAlive(held) ? about(held) : null, waiting: tickets(dir).map(about) };
 };
 
-/** A gate this process took ahead of its batch (`handFleetToGate`), for its next `waitForFleet` to take as its own. */
-let handed = null;
-
-/**
- * Hands `release`, the gate this process holds, to its next `waitForFleet`, which answers it at once: a landing train
- * takes the gate while it still boards, so riders join for as long as another tenant's gate runs. Answers a release
- * that frees the gate if no `waitForFleet` took it.
- */
-export const handFleetToGate = (release) => {
-  handed = release;
-  return () => {
-    if (handed !== release) return;
-    handed = null;
-    release();
-  };
-};
-
-/**
- * Frees a gate `handFleetToGate` holds for this process's next wait, which then waits for it in turn again. A landing
- * calls it before it waits for the merge lock: a gate held while waiting for that lock deadlocks against a landing
- * holding the lock and waiting for the gate (weasel's 398 and 412, 2026-12-08).
- */
-export const freeHandedFleet = () => {
-  if (!handed) return;
-  const release = handed;
-  handed = null;
-  release();
-};
-
 /**
  * Waits for the gate, in turn, and answers its `release`. `who` (`{ tenant, round }`) is recorded in the ticket and
  * the lease. `onWait({ holder, ahead })` hears that it waits, with what is ahead of it, and again whenever the holder
@@ -81,11 +52,6 @@ export const freeHandedFleet = () => {
  */
 /** @param {string} dir @param {object} who @param {{ pollMs?: number, onWait?: (q: { holder: any, ahead: any[] }) => void }} [opts] */
 export const waitForFleet = async (dir, who, { pollMs = 15_000, onWait } = {}) => {
-  if (handed) {
-    const release = handed;
-    handed = null;
-    return release;
-  }
   const at = new Date();
   const mine = join(waitingDir(dir), `${String(at.getTime()).padStart(15, '0')}-${process.pid}-${Math.random().toString(36).slice(2, 8)}.json`);
   const ticket = JSON.stringify({ pid: process.pid, at: at.toISOString(), ...who });
@@ -112,6 +78,13 @@ export const waitForFleet = async (dir, who, { pollMs = 15_000, onWait } = {}) =
     rmSync(mine, { force: true });
   }
 };
+
+/**
+ * Waits for `who`'s turn at the gate, as `waitForFleet` does, and lets it go at once: a landing train boards until then,
+ * and its batch's gate queues again once built, since only a gate that is running may hold the fleet (2026-12-23).
+ */
+/** @param {string} dir @param {object} who @param {{ pollMs?: number, onWait?: (q: { holder: any, ahead: any[] }) => void }} [opts] */
+export const waitForTurn = async (dir, who, opts) => (await waitForFleet(dir, who, opts))();
 
 /**
  * The gate a new job of `role` waits behind, or null: while any gate runs, no new review starts, since a gate is a
