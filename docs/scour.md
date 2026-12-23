@@ -429,6 +429,14 @@ lands nothing and records the branch as `ready`, for the repository's own batchi
   never landed by hand, read "not landed" after their fixes were on `main` (2026-11-29). `leftOut: null`, so a landing neither
   retries rounds' left-out branches nor records its own. A branch that does not land stays the area's newest, and the
   next fix run stacks on it.
+- **Hand landings** (2026-12-23): a run stopped at ready leaves its branch for the repository's own batching, and a
+  merge made that way writes no record, so the run reads as open and its defects as unfixed after `main` holds them.
+  `skulkr scour land --hand [--dry]` (`src/scourHandLanded.mjs`) finds each run whose branch `main` holds but whose
+  landing does not read as landed, sets its landing to `main merged <sha> by hand` (the first commit on `main`'s
+  first-parent line holding the branch), and commits the runs' records, their areas' ledgers, and the registry as a
+  landing's `record` does, on `<prefix>-scour-hand`, fast-forwarding `main` under the merge lock. It never pushes,
+  whatever `git.push` says: whoever landed the fixes pushes them. `--dry` lists the runs. Weasel's 45 hand-landed runs
+  of 2026-12-23 read as open before it.
 - **Left-out lanes** (2026-12-06): `record(tree, merged)` hears which branches the batch merged and commits only
   their lanes' records (`recordMerged`), so a lane the batch or the capstone left out lands no record and its defects
   stay open. A dropped scour branch is kept, never deleted as a round's is, and a run whose branch `main` does not hold

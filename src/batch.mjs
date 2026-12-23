@@ -47,7 +47,8 @@ export const mainCheckout = (cfg) => {
   return gitIn(here)('worktree', 'list', '--porcelain').split('\n')[0].replace(/^worktree /, '');
 };
 
-const tryGit = (git, ...args) => {
+/** Runs `git(...args)`: `{ ok, out }`, `out` git's output or, on failure, its error. */
+export const tryGit = (git, ...args) => {
   try {
     return { ok: true, out: git(...args) };
   } catch (error) {

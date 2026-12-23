@@ -1126,7 +1126,7 @@ set-aside `<area>.<commit>`) commits it to the project's `main` as `<record.dir>
 on a branch `<prefix>-scour-<area>` from `main` that `main` fast-forwards to under the merge lock, then pushed as
 `git.push` says. Several areas, or `--all` for every ledger with occasions, land in one commit on `<prefix>-scour`
 (2026-11-25); `--all` leaves out, and names, any ledger a running scour holds, such as a fix run's (2026-11-27). A
-fix run's landing lands its area's ledger too, since the registry closes only defects it holds (2026-11-29). A ledger landed under `<record.dir>/saturation/`, as every one was before 2026-11-25, is still read there, and moves to
+fix run's landing lands its area's ledger too, since the registry closes only defects it holds (2026-11-29). A fix run landed by hand, stopped at ready and merged by the repository's own batching, is recorded by `skulkr scour land --hand` (docs/scour.md "Landing", 2026-12-23). A ledger landed under `<record.dir>/saturation/`, as every one was before 2026-11-25, is still read there, and moves to
 `scour/` in the commit that next lands it. Landing the same ledger again replaces that directory, so it can land part way and land again when it
 stops; a ledger already landed unchanged commits nothing. When `main` cannot fast-forward (the main checkout off
 `main`, uncommitted changes to files the landing changes, or any uncommitted change where `main` moved and the
