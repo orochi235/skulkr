@@ -16,18 +16,12 @@ though each is decided and in the code: leave them.
 q78 (weasel, apps.theme-editor.src.editor D9) and q79 (diagram.effect.runner D14) were added 2026-12-19 and wait on Mike;
 the other 17 weasel defects waiting that day are ruled `fix`. Once he answers, record each with `skulkr scour rule`.
 
-## Per-repo agents (2026-12-22): approved, nothing built yet
+## Per-repo agents (2026-12-22): built, one suite run to read
 
-Mike, 2026-12-22: "let's add that per-repo model settings option we talked about before. inherited settings should be
-distinguishable from per-repo settings in that modal somehow. should we workshop layouts?" He picked layout A from
-clickable mockups ("let's do a"), then approved the design and the build with "gogogo".
-
-- Spec: docs/superpowers/specs/2026-12-22-agents-per-repo-design.md. Plan:
-  docs/superpowers/plans/2026-12-22-agents-per-repo.md, five tasks. The mockup is beside the spec, under `assets/`.
-- **Next:** Task 1, then straight through. He has already said go: no plan review, no asking which way to execute.
-- The machine's table it builds on (2026-12-21) is in, and the five tenant configs no longer set `claude.models` or
-  `claude.effort`. Its review against its spec and a whole-suite run (`onto test`) were not done; the suite run at the end
-  of this work covers both.
+Built on `main`, not pushed (README "Agents"; `git log --grep=agents:`), and reviewed. The dashboard's suite and both
+typechecks pass on the final code. Left: skulkr's own suite on `1db9b7e`, in
+`.superpowers/sdd/2026-12-22-agents-per-repo/suite2.log` (git-ignored); if it is not there or did not finish,
+`onto test --node studio`. Green: cut this section and delete that directory.
 
 ## Scour page fixes (2026-12-22): committed, not pushed
 

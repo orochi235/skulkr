@@ -14,6 +14,10 @@ Open work on skulkr. Each entry says when it closes.
   suite and 3 of 3 alone, 2026-12-22: the watched write is not seen within 2 s), and passes on msb-uai, in the suite and alone, and on this machine, so it is
   that node, not load. If `fs.watch` reports nothing or late there, a drain still wakes at its `pollMs`. Closes when the cause is
   known and the test passes on teitou.
+- [ ] (P3) Reset all can miss a model just typed (review, 2026-12-22): type a model in the prefs' Agents tab, open another
+  prefs section, then press Reset all, all within 800 ms, and the model is sent after the reset: the timer outlives the tab,
+  whose effect would have dropped it (`dashboard/src/audits/useAgentsTable.ts`). Closes when the waiting edits live where
+  `resetMachineAgents` can drop them.
 - [ ] (P3) The Questions page's two lags (final review, 2026-12-21): after rulings made out of list order before the
   listing rebuilds, `nextAfter` (`dashboard/src/questions/questionsModel.ts`) resumes after the last ruled row in list
   order rather than the rows just ruled; and the header's "N waiting on you" counts rows ruled but not yet dropped.
