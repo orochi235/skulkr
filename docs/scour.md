@@ -788,7 +788,7 @@ header counts that list, so the header, the page, and the CLI agree.
 
 | Ruling | Shelf shows | Fix plan |
 |---|---|---|
-| `fix` | `flagged`, with the verdict it overrides | taken again; a design-sized one is batched, not asked, its `why` handed to the fixer as the direction (2026-11-30) |
+| `fix` | `to fix`, with the verdict it overrides; `symptom` where the ruling named several defects as one cause's, the row naming the others and the cause on hover (Mike, 2026-12-22) | taken again; a design-sized one is batched, not asked, its `why` handed to the fixer as the direction (2026-11-30) |
 | `dismiss` | `not a defect`, verified, so closed | left out |
 | `filed` (needs `--in`, where it is tracked) | `filed`, closed | left out |
 | `fixed` (needs `--in`, the commit that fixed it, as for a hand fix; free text, "weasel <sha>" or a spec's path as well) | `fixed`, verified, so closed | left out |

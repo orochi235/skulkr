@@ -36,10 +36,23 @@ describe('scour rule', () => {
     const shelf = fixShelfOf(cfg, ledger, runs, {}, new Map(), null, rulingsOn(ledger, rulingsUnder(cfg, root)));
     expect(shelf?.statuses.D1).toMatchObject({ status: 'not a defect', verified: true, verdict: 'question', why: 'by design', run: 1 });
     expect(shelf?.statuses.D2).toMatchObject({ status: 'filed', why: 'needs a design (filed in docs/TODO.md)', ruled: { ruling: 'filed', in: 'docs/TODO.md' } });
-    expect(shelf?.statuses.D3).toMatchObject({ status: 'flagged', verdict: 'question' });
+    expect(shelf?.statuses.D3).toMatchObject({ status: 'to fix', verdict: 'question' });
     expect(shelf?.statuses.D4).toMatchObject({ status: 'question' });
     // D3 back to fix and D4 still a question are open; dismissed D1 and filed D2 are not.
     expect(fixWorkOf(cfg, 'src', runs, new Map(), rulingsUnder(cfg, root))?.open).toBe(2);
+  });
+
+  it('shows defects one fix ruling named together as symptoms of one cause, and one named alone as to fix', () => {
+    const { cfg, root, ledger } = setUp();
+    ruleDefects(cfg, root, ledger, ['D1', 'D3'], 'fix', { why: 'reject at the parser', where: undefined }, () => {});
+    ruleDefects(cfg, root, ledger, ['D2'], 'fix', { why: 'on its own', where: undefined }, () => {});
+    const shelf = () => fixShelfOf(cfg, ledger, [], {}, new Map(), null, rulingsOn(ledger, rulingsUnder(cfg, root)));
+    expect(shelf()?.statuses.D1).toMatchObject({ status: 'symptom', symptoms: ['D1', 'D3'], why: 'reject at the parser' });
+    expect(shelf()?.statuses.D3).toMatchObject({ status: 'symptom', symptoms: ['D1', 'D3'] });
+    expect(shelf()?.statuses.D2).toMatchObject({ status: 'to fix' });
+    // Ruled again on its own, D3 leaves the cause, and D1 is no longer one of several.
+    ruleDefects(cfg, root, ledger, ['D3'], 'dismiss', { why: 'by design', where: undefined }, () => {});
+    expect(shelf()?.statuses.D1).toMatchObject({ status: 'to fix' });
   });
 
   it('closes a defect ruled fixed outside a fix run, naming the commit', () => {

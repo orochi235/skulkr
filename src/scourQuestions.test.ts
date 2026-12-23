@@ -35,7 +35,7 @@ describe('questionsIn', () => {
   });
 
   it('leaves out an asked defect a ruling stands on, or one closed', () => {
-    const ruled = [ledger('a', ['D7'], { statuses: { D7: { status: 'flagged', run: null, ruled: { ruling: 'fix', date: 'x' } } } })];
+    const ruled = [ledger('a', ['D7'], { statuses: { D7: { status: 'to fix', run: null, ruled: { ruling: 'fix', date: 'x' } } } })];
     expect(questionsIn(ruled, [asked('a', ['D7'])])).toEqual([]);
     const closed = [ledger('a', ['D7'], { states: { D7: 'closed' } })];
     expect(questionsIn(closed, [asked('a', ['D7'])])).toEqual([]);

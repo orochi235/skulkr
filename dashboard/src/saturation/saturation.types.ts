@@ -191,7 +191,7 @@ export type ListedLedger = Omit<SaturationLedger, 'defects' | 'passes' | 'fix' |
 };
 
 /** What a fix run said of a defect, or that its batch is out now. */
-export type FixStatus = 'fixing' | 'fixed' | 'not a defect' | 'question' | 'not fixed' | 'duplicate' | 'unread' | 'flagged' | 'filed' | 'moved';
+export type FixStatus = 'fixing' | 'fixed' | 'not a defect' | 'question' | 'not fixed' | 'duplicate' | 'unread' | 'to fix' | 'symptom' | 'filed' | 'moved';
 
 /** Where a defect being fixed stands in its batch's job (`src/scourFixStage.mjs`). */
 export type FixStage = 'analyzing' | 'writing' | 'written' | 'checking' | 'repairing';
@@ -204,7 +204,7 @@ export interface FixStatusEntry {
   readonly run: number | null;
   /** Given by a spot fix round, `run` its number, rather than by a fix run (docs/scour.md "Spot fix rounds"). */
   readonly spot?: boolean;
-  /** For a defect flagged, the fix run's verdict the flag overrides. */
+  /** For a defect sent back to a fixer by a ruling or a flag, the fix run's verdict that overrides. */
   readonly verdict?: FixStatus | null;
   readonly branch: string | null;
   /** Whether its batch's verify passed; absent while the batch is out. */
@@ -214,6 +214,8 @@ export interface FixStatusEntry {
   readonly stage?: FixStage;
   /** The defect a `duplicate` repeats, where its fixer named it. */
   readonly of?: string;
+  /** For a `symptom`, every defect the ruling sent to one fix of the cause they share, itself among them; `why` says the cause. */
+  readonly symptoms?: readonly string[];
   /** The fixer's reason, for any verdict but `fixed`, where it gave one. */
   readonly why?: string;
   /** Fixed in the registry, outside skulkr's fix runs (`run` null), at `sha`. */

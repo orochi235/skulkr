@@ -6,7 +6,7 @@ import { DataGrid, type DataGridColumn } from '@weasel-js/ui/components/DataGrid
 import { InlineMarkdown } from '@weasel-js/ui/components/InlineMarkdown';
 import { DelveAbout, DelveChart } from './DelveChart';
 import { GateChart } from './GateChart';
-import { FixStatusChip, FixSwatch } from './FixShelf';
+import { FixStatusChip, FixSwatch, SymptomChip } from './FixShelf';
 import { originalTileOf, stateAt, statesOf, type DefectStates } from './fixStatus';
 import { LedgerHero } from './LedgerHero';
 import { PassTableButton } from './PassTable';
@@ -63,10 +63,12 @@ export const columnsFor = (shelf: FixShelfData | null | undefined, states: Defec
   };
   if (!shelf) return [id, ...COLUMNS.slice(1)];
   const fix: DataGridColumn<SaturationDefect> = {
-    id: 'fix', header: 'Fix', accessor: (d) => stateAt(states, d.id).tile,
+    id: 'fix', header: 'Fix', // One cause's symptoms sort together.
+    accessor: (d) => { const { tile } = stateAt(states, d.id); return tile === 'symptom' ? `${tile} ${shelf.statuses[d.id]?.symptoms?.[0] ?? ''}` : tile; },
     render: (d) => {
       const { tile } = stateAt(states, d.id);
       const at = shelf.statuses[d.id];
+      if (tile === 'symptom' && at?.symptoms) return <SymptomChip id={d.id} entry={at} />;
       return tile === 'waiting' ? '–' : <FixStatusChip status={tile} branch={at?.status === 'fixed' ? at.branch : null} original={originalTileOf(shelf.statuses, states, d.id)} />;
     },
   };

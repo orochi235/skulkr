@@ -461,6 +461,8 @@ weasel cutover.
     and the Agents tab (README "Agents", Mike, 2026-12-22). With none, nothing changes.
   - every Claude job refused a kill by name, pattern, or process lookup, by a hook its line passes in `--settings`
     (`src/agent/noPatternKill.mjs`), and told so in its system prompt (README "Agents", Mike, 2026-12-22).
+  - a defect ruled `fix` together with others, as one cause's, shown `symptom`, naming the others, and one ruled `fix`
+    alone or flagged by hand `to fix`, was `flagged` (docs/scour.md "Rulings", Mike, 2026-12-22).
   Everything else stays at parity.
 - Never run a real round from here against a project without being asked: a run spends money and fast-forwards
   that project's `main`.

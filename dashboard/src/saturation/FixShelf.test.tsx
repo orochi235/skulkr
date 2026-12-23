@@ -1,6 +1,6 @@
 import { fireEvent, render } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { FixShelf, shelfLayoutOf } from './FixShelf';
+import { causeOf, FixShelf, shelfLayoutOf } from './FixShelf';
 import { statesOf } from './fixStatus';
 import type { DefectState, FixShelf as FixShelfData } from './saturation.types';
 
@@ -15,6 +15,13 @@ const shelf: FixShelfData = {
 const closed = (reason: DefectState['reason'], tile: DefectState['tile']): DefectState => ({ state: 'closed', reason, run: 1, tile });
 const fixing = (tile: DefectState['tile']): DefectState => ({ state: 'fixing', reason: null, run: 2, tile });
 const states = statesOf({ states: { D1: closed('landed', 'fixed'), D3: fixing('fixing') } });
+
+describe('causeOf', () => {
+  it("reads the cause off a ruling's first sentence, past a file name's dots", () => {
+    expect(causeOf('One cause: rawWatch (watch/watch.go:57) loses the tag. Do not add a check per case.')).toBe('One cause: rawWatch (watch/watch.go:57) loses the tag.');
+    expect(causeOf('no full stop')).toBe('no full stop');
+  });
+});
 
 describe('FixShelf', () => {
   it("stands one tile per defect, all one size, batches apart, each in its status's color", () => {

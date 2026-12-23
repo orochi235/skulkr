@@ -9,7 +9,7 @@ import { heldAlive, leaseAt } from './lease.mjs';
 import { ledgerDirOf } from './ledger.mjs';
 import { openTestFor, openTestOn } from './defectState.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
-import { FLAGGED, scourFlagsOf } from './scourFlags.mjs';
+import { TO_FIX, scourFlagsOf } from './scourFlags.mjs';
 import { fixStagesIn } from './scourFixStage.mjs';
 import { fixPlanFor } from './scourFixPlan.mjs';
 import { clearedIn, withRulings } from './scourRulings.mjs';
@@ -55,7 +55,7 @@ const readOr = (path) => {
 };
 
 /** A ledger's shelf: its plan's batches of its open defects (`openTestFor`'s) as a fix run plans them (ids in order, with each one's size and whether it recurs), what goes to ask,
- *  and each defect's fix status, with its `stage` (`fixStagesIn`) while its batch is out, and `flagged` (with
+ *  and each defect's fix status, with its `stage` (`fixStagesIn`) while its batch is out, and `to fix` (with
  *  the `verdict` it overrides) where a person flagged it (`scourFlags.mjs`), the plan reading `registry` (its defects' registry lines by id), and a ruling's status (`rulingStatusOf`)
  *  where `rulings` (`rulingsOn`'s) holds one no later fix run outranks, a flag included; registry fixes are
  *  `withRegistryFixes`'s to apply. A batch out is read by `live`, the running
@@ -101,7 +101,7 @@ export const fixShelfOf = (cfg, ledger, runs = fixRunsIn(cfg), flags = scourFlag
   for (const id of flags[ledger.area] ?? []) {
     const was = statuses[id];
     if (was?.status === 'moved') continue;
-    statuses[id] = { status: FLAGGED, run: was?.run ?? null, branch: was?.branch ?? null, verdict: was?.status ?? null, ...(was?.why ? { why: was.why } : {}) };
+    statuses[id] = { status: TO_FIX, run: was?.run ?? null, branch: was?.branch ?? null, verdict: was?.status ?? null, ...(was?.why ? { why: was.why } : {}) };
   }
   return {
     lastRun: lastFixRunOf(ledger, runs),

@@ -1,13 +1,14 @@
 /**
  * Defects a person has flagged: a fix run's verdict on them is in doubt (a "not a defect" its own
  * evidence contradicts, say), so they go back to a fixer. Kept in `<state>/scour/flags.json` as `{ area: [ids] }`;
- * `skulkr scour flag <area> <ids…> [--clear]` writes it, and the Scour page shows each as `flagged`.
+ * `skulkr scour flag <area> <ids…> [--clear]` writes it, and the Scour page shows each as `to fix`.
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { scourStateDirOf } from './scourPaths.mjs';
 
-export const FLAGGED = 'flagged';
+/** A flagged defect's status on the shelf, a `fix` ruling's too: it waits for a fixer, whatever a run said of it. */
+export const TO_FIX = 'to fix';
 
 const flagsPathOf = (cfg) => join(scourStateDirOf(cfg), 'flags.json');
 
@@ -37,6 +38,6 @@ export const flagDefects = (cfg, ledger, ids, clear, say) => {
   mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, `${JSON.stringify(next, null, 1)}\n`);
   const now = next[ledger.area] ?? [];
-  say(`${ledger.area}: ${now.length ? `${now.join(' ')} ${FLAGGED}` : `nothing ${FLAGGED}`}`);
+  say(`${ledger.area}: ${now.length ? `${now.join(' ')} flagged` : 'nothing flagged'}`);
   return now;
 };

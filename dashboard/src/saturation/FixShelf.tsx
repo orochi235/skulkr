@@ -1,5 +1,6 @@
+import { InlineMarkdown } from '@weasel-js/ui/components/InlineMarkdown';
 import { Focusable, Tooltip, TooltipTrigger } from '@weasel-js/ui/components/Tooltip';
-import type { FixShelf as FixShelfData, FixStage } from './saturation.types';
+import type { FixShelf as FixShelfData, FixStage, FixStatusEntry } from './saturation.types';
 import { originalTileOf, planIdsOf, stateAt, type DefectStates, type ShelfStatus } from './fixStatus';
 import { useRef } from 'react';
 import { useSharedBreath } from '@dash/audits/breath';
@@ -25,7 +26,7 @@ const STAGE: Readonly<Record<FixStage | 'fixing', string>> = {
 
 const CLASS: Readonly<Record<ShelfStatus, string>> = {
   ...STAGE, waiting: s.waiting!, merging: s.merging!, fixed: s.fixed!, 'not a defect': s.notDefect!, stale: s.stale!, question: s.question!,
-  'not fixed': s.notFixed!, duplicate: s.duplicate!, unread: s.unread!, 'flagged': s.flagged!, filed: s.filed!, declined: s.declined!, moved: s.moved!,
+  'not fixed': s.notFixed!, duplicate: s.duplicate!, unread: s.unread!, 'to fix': s.toFix!, symptom: s.symptom!, filed: s.filed!, declined: s.declined!, moved: s.moved!,
 };
 
 /** The class that sets a status's tile color as `--tile`, for anything else that wears it. */
@@ -37,7 +38,7 @@ const colorOf = (status: ShelfStatus, original: ShelfStatus | null = null): stri
 /** Whether the shelf draws a status's tiles hollow, a faint fill inside an outline (`stale`'s). */
 export const hollowTile = (status: ShelfStatus): boolean => status === 'stale';
 
-const KEY: readonly ShelfStatus[] = ['waiting', 'analyzing', 'writing', 'written', 'checking', 'repairing', 'merging', 'fixed', 'not a defect', 'stale', 'filed', 'flagged', 'question', 'not fixed', 'declined', 'duplicate', 'moved', 'unread'];
+const KEY: readonly ShelfStatus[] = ['waiting', 'analyzing', 'writing', 'written', 'checking', 'repairing', 'merging', 'fixed', 'not a defect', 'stale', 'filed', 'to fix', 'symptom', 'question', 'not fixed', 'declined', 'duplicate', 'moved', 'unread'];
 
 /** How many of the shelf's tiles (`planIdsOf`'s) stand at each status, in the key's order, leaving out a status no tile has. */
 export const shelfCountsOf = (shelf: FixShelfData, states: DefectStates): [ShelfStatus, number][] => {
@@ -158,6 +159,23 @@ export function FixShelfKey() {
 /** A swatch in a fix status's shelf color, a tile in miniature; `original` is a duplicate's original's status. */
 export function FixSwatch({ status, original = null }: { status: ShelfStatus; original?: ShelfStatus | null }) {
   return <i className={`${s.swatch} ${colorOf(status, original)}`} aria-hidden="true" />;
+}
+
+/** The cause a symptom's ruling names: its first sentence, the rest being directions to the fixer. */
+export const causeOf = (why: string): string => /^.*?[.!?](?=\s+[A-Z`])/s.exec(why)?.[0] ?? why;
+
+/** A symptom's status: the other defects of its cause (`FixStatusEntry.symptoms`), and the cause itself in a tooltip. */
+export function SymptomChip({ id, entry }: { id: string; entry: FixStatusEntry }) {
+  return (
+    <TooltipTrigger>
+      <Focusable>
+        <span className={s.tipped} role="button" tabIndex={0}>
+          <span className={s.chip}><FixSwatch status="symptom" />symptom, with {entry.symptoms!.filter((x) => x !== id).join(', ')}</span>
+        </span>
+      </Focusable>
+      <Tooltip placement="top"><InlineMarkdown text={causeOf(entry.why ?? '')} /></Tooltip>
+    </TooltipTrigger>
+  );
 }
 
 /** A defect's fix status as a swatch in its shelf color and its word; where its fix is on a branch, the word names it

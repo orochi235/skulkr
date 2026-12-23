@@ -41,8 +41,11 @@
 /* Gone by the time its fixer looked: translucent faces and a fainter edge, in a muted orange no other status takes. */
 .stale { --tile: hsl(29 30% 56%); }
 
-/* A verdict a person put in doubt: magenta, a hue no other status takes. */
-.flagged { --tile: #d63aaf; }
+/* Read and ruled a real defect, waiting for a fixer: the unread `waiting` gray, stronger. */
+.toFix { --tile: color-mix(in srgb, var(--wzl-fg) 65%, var(--wzl-surface)); }
+
+/* To fix, as one of several a shared cause makes: a pale magenta no other status takes. */
+.symptom { --tile: color-mix(in srgb, #d63aaf 45%, white); }
 
 .question { --tile: var(--wzl-warning); }
 
