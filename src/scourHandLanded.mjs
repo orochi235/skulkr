@@ -36,6 +36,7 @@ const lineOf = ({ run, sha }) => `fix-${run.n} ${run.branch} landed at ${sha}`;
 /**
  * Records every hand-landed run (`handLandedRunsOf`) on `main`, holding the merge lock; with `dry`, only lists them.
  * Answers what happened, a sentence.
+ * @param {(line: string) => void} [say]
  */
 export const recordHandLandings = async (cfg, root, { dry = false } = {}, say = () => {}) => {
   const found = handLandedRunsOf(cfg, root);
