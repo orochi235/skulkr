@@ -100,3 +100,14 @@ export const unsettledFoundOf = (ledger: SaturationLedger): number => {
   const settledAt = settledAtFor(ledger);
   return ledger.defects.filter((d) => d.seenAt.some((pass) => !settledAt(d, pass))).length;
 };
+
+/** Defect `id` of area `area` as a card over several areas names it, since ids repeat across areas: `<area> <id>`. */
+export const tileIdOf = (area: string, id: string): string => `${area} ${id}`;
+
+/** The ledger and defect a tile named `<area> <id>` (`tileIdOf`) stands for; null for a tile still to do, or an area whose
+ *  whole ledger has not arrived. */
+export const tileDefectOf = (ledgers: readonly SaturationLedger[], tile: string | null): { ledger: SaturationLedger; id: string } | null => {
+  const [area, id] = tile?.split(' ') ?? [];
+  const ledger = ledgers.find((l) => l.id === area);
+  return ledger && id ? { ledger, id } : null;
+};

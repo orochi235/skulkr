@@ -287,7 +287,8 @@ repeat across areas (`trailerDefectsOf` reads such a line as `<area> D3`). The r
 the shared branch `scour<N>-group-b1`, with its own defects, verdicts, and share of the cost and minutes, split as a
 guided group's is (`groupSharesOf`), and is marked `pooled`. The run lands through its first area, the others' lanes
 landing in the same batch, each released and its ledger moved after the landing; `scour fix <any of them> --land`
-lands a red one again whole. An area with an unlanded fix branch is refused, as a guided group refuses it. A run over
+lands a red one again whole. While its batch is out, each area's lease names the lead and every `<area> D3` in it
+(`batches[].pool`), so the Scour page reads each area's stages from the one job. An area with an unlanded fix branch is refused, as a guided group refuses it. A run over
 one area is unchanged.
 
 Why (2026-12-21, weasel's fix run records): unguided runs put about 16 verifies and 9 landings per 100 defects on the

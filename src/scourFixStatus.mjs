@@ -13,6 +13,7 @@ import { TO_FIX, scourFlagsOf } from './scourFlags.mjs';
 import { fixStagesIn } from './scourFixStage.mjs';
 import { fixPlanFor } from './scourFixPlan.mjs';
 import { clearedIn, withRulings } from './scourRulings.mjs';
+import { areaReportOf, ownOf } from './scourFixPool.mjs';
 import { VERDICTS, batchVerifiedOf, fixStatusesFor, ownAreasOf, scourVerdictsOf, verdictIn, whyOf } from './fixVerdicts.mjs';
 
 export { VERDICTS, batchVerifiedOf, fixStatusesFor, openTestFor, scourVerdictsOf, verdictIn, whyOf };
@@ -81,12 +82,15 @@ export const fixShelfOf = (cfg, ledger, runs = fixRunsIn(cfg), flags = scourFlag
   }
   const outBatches = live ?? planned.batches.map((b) => ({ n: b.n, ids: b.defects.map((d) => d.id) }));
   for (const b of outBatches) {
-    const out = statuses[`b${b.n}`];
+    const out = b.pool ? pooledOutOf(b, ledger.area, runs) : statuses[`b${b.n}`];
     if (out?.status !== 'fixing') continue;
     const dir = runs.find((r) => r.n === out.run)?.dir;
-    const stages = fixStagesIn(dir ? join(dir, 'jobs', `${ledger.area}~b${b.n}`) : null, b.ids);
+    const jobDir = dir ? join(dir, 'jobs', `${b.pool?.lead ?? ledger.area}~b${b.n}`) : null;
+    // Every pooled defect is read at once, since the batch verifies only when all its areas' are written.
+    const stages = b.pool ? Object.fromEntries(ownOf(new Map(Object.entries(fixStagesIn(jobDir, b.pool.ids))), ledger.area)) : fixStagesIn(jobDir, b.ids);
     // Once the fixer's report is in, a defect it found nothing to fix in shows that verdict, not a stage that never moves.
-    const said = new Map(scourVerdictsOf(readOr(dir && join(dir, 'batches', `b${b.n}`, 'fix.md')), b.ids)
+    const report = readOr(dir && join(dir, 'batches', `b${b.n}`, 'fix.md'));
+    const said = new Map(scourVerdictsOf(b.pool ? areaReportOf(report, ledger.area) : report, b.ids)
       .filter((v) => v.verdict && v.verdict !== 'fixed').map((v) => [v.id, v]));
     for (const id of b.ids) {
       const v = said.get(id);
@@ -109,6 +113,14 @@ export const fixShelfOf = (cfg, ledger, runs = fixRunsIn(cfg), flags = scourFlag
     ask: plan.ask.map((d) => d.id),
     statuses: withRulings(statuses, rulings, startedOf),
   };
+};
+
+/** A live pooled batch `b` (its lease's `pool`: the run, the area whose job it is) as `fixStatusesFor` enters a batch out,
+ *  for any of the run's areas: null before its fixer's job starts, or once the run's record holds it. */
+const pooledOutOf = (b, area, runs) => {
+  const run = runs.find((r) => r.n === b.pool.run);
+  const recorded = run && areasOfRun(run).some((a) => a.area === area && a.batches.some((x) => x.n === b.n));
+  return run?.jobs.includes(`${b.pool.lead}~b${b.n}`) && !recorded ? { status: 'fixing', run: run.n, branch: null } : null;
 };
 
 /** The shelf's batches: a live run's own, as it sent them (it may batch at another size than the plan does now), then

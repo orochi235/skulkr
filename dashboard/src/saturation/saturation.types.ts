@@ -285,7 +285,7 @@ export interface ScourLive {
   /** The repairs that landing waits on, none otherwise. */
   readonly landingRepairs?: ScourLanding['repairs'];
   /** A fix run's batches, each its plan number and the defects it sends (null for a delve, or a run from before them). */
-  readonly batches?: readonly { readonly n: number; readonly ids: readonly string[] }[] | null;
+  readonly batches?: readonly { readonly n: number; readonly ids: readonly string[]; /** A pooled batch's: the area whose log and job it runs through. */ readonly pool?: { readonly lead: string } }[] | null;
   /** A triage job's work: the defects awaiting a ruling, and those it reads for a shared cause (none from an older service). */
   readonly triage?: { readonly awaiting: number; readonly unread: number };
   /** A fix run's spend on its batches back so far; null for a delve, none from an older service. */

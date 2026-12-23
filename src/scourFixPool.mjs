@@ -44,7 +44,7 @@ export const poolSource = (id, commit, at, areas, n) => [
 ].join('\n');
 
 /** Area `area`'s lines of a pooled fixer's `report`, each `[<area> D3]` made `[D3]`, so the one-area reader takes them. */
-const areaReportOf = (report, area) => {
+export const areaReportOf = (report, area) => {
   const head = `[${area} `;
   return String(report ?? '').split('\n').filter((l) => l.includes(head)).map((l) => l.split(head).join('[')).join('\n');
 };

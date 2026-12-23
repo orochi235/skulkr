@@ -14,6 +14,12 @@ describe('runGroupsIn', () => {
     expect([...groupedAwayIn(groups)]).toEqual(['stamps', 'owner']);
   });
 
+  it("leads a pooled run's card with the area its log and job run through", () => {
+    const pooled = (id: string) => ({ id, area: id, running: { run: 25, batches: [{ n: 1, ids: ['D1'], pool: { lead: 'swift.render' } }] } }) as unknown as SaturationLedger;
+    const groups = runGroupsIn([pooled('swift'), pooled('swift.code'), pooled('swift.render')]);
+    expect([...groups].map(([k, g]) => [k, g.map((l) => l.id)])).toEqual([['swift.render', ['swift.render', 'swift', 'swift.code']]]);
+  });
+
   it('sums the status counts and keeps the lead batch', () => {
     expect(groupStatsOf([[['batch', '1/1', 'a'], ['fixed', '5', 't']], [['batch', '1/1', 'a'], ['fixed', '4', 't'], ['question', '1', 'q']]]))
       .toEqual([['batch', '1/1', 'a'], ['fixed', '9', 't', undefined], ['question', '1', 'q']]);

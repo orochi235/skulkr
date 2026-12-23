@@ -45,6 +45,24 @@ describe("a running run's batches", () => {
     expect(shelf?.statuses.D2).toMatchObject({ status: 'fixing', stage: 'analyzing' });
   });
 
+  it("show each pooled area's defects where the shared job has them, the same id apart", () => {
+    const { cfg, git, root } = project(['a', 'b']);
+    const ledgerFor = (area: string) => ({ area, commit: git('rev-parse', 'main'), files: [`${area}/x.ts`], occasions: [{}], defects: [1, 2].map((k) => ({ id: `D${k}`, claim: `claim ${k}`, where: `${area}/x.ts:${k}`, sightings: [1] })) });
+    const dir = join(root, 'fix-1');
+    mkdirSync(join(dir, 'jobs', 'a~b1'), { recursive: true });
+    writeFileSync(join(dir, 'jobs', 'a~b1', 'fix.log'), 'skulkr: commit 1/4 for b D1: fix it\n');
+    const live = [{ n: 1, ids: ['D1', 'D2'], pool: { run: 1, lead: 'a', ids: ['a D1', 'a D2', 'b D1', 'b D2'] } }];
+    const stagesOf = (area: string, jobs: string[]) => {
+      const ledger = ledgerFor(area);
+      writeLedger(cfg, ledger);
+      const statuses = fixShelfOf(cfg, ledger, [{ n: 1, dir, jobs, record: null }], {}, new Map(), live)?.statuses ?? {};
+      return ['D1', 'D2'].map((id) => statuses[id]?.stage);
+    };
+    expect(stagesOf('a', ['a~b1'])).toEqual(['analyzing', 'analyzing']);
+    expect(stagesOf('b', ['a~b1'])).toEqual(['written', 'analyzing']);
+    expect(stagesOf('b', [])).toEqual([undefined, undefined]);
+  });
+
   it("shows a finished batch's fixes as checking until the run's one verify, and never as not fixed for want of it", () => {
     const { cfg, git } = project();
     const commit = git('rev-parse', 'main');

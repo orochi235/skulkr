@@ -463,6 +463,8 @@ weasel cutover.
     (`src/agent/noPatternKill.mjs`), and told so in its system prompt (README "Agents", Mike, 2026-12-22).
   - a defect ruled `fix` together with others, as one cause's, shown `symptom`, naming the others, and one ruled `fix`
     alone or flagged by hand `to fix`, was `flagged` (docs/scour.md "Rulings", Mike, 2026-12-22).
+  - a pooled fix run's batch, while out, showing every one of its areas' defects at the stage the shared job has them, where
+    they stood as before the run; its lease's batch carries `pool` (docs/scour.md "Pooled fix runs", Mike, 2026-12-22).
   Everything else stays at parity.
 - Never run a real round from here against a project without being asked: a run spends money and fast-forwards
   that project's `main`.

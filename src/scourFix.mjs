@@ -42,7 +42,7 @@ import { requireAreaFilesAt } from './scourAreas.mjs';
 import { pruneFixRunsQuietly } from './scourPrune.mjs';
 import { readCausesWhenDue } from './causesDue.mjs';
 import { verifiesOnce, verifyRunOnce } from './scourFixVerify.mjs';
-import { isPooled, ownOf, poolFindingsMarkdown, poolHooksOf, poolSource, poolSharesOf, poolVerdictsOf } from './scourFixPool.mjs';
+import { isPooled, ownOf, poolFindingsMarkdown, poolHooksOf, poolSource, poolSharesOf, poolVerdictsOf, pooledIdOf } from './scourFixPool.mjs';
 
 
 /** Claims the next fix run (`claimRunIn`'s): its number and directory. */
@@ -177,7 +177,9 @@ export const scourFixPooled = async (cfg, runner, root, ids, args, say) => {
   const [lead, ...others] = parts;
   for (const p of others) loggingSay(cfg, p.id, () => {})(`scour fix ${n}: pooled with ${ids.filter((x) => x !== p.id).join(', ')}, through ${lead.id}'s log: ${p.defects.map((d) => d.id).join(' ')}`);
   // Held as a delve holds it, each area, so the Scour page shows the run live and no delve starts on a ledger meanwhile.
-  const about = (p) => ({ does: 'fix', max: 1, jobs: `fix-${n}`, batches: [{ n: 1, ids: p.defects.map((d) => d.id) }] });
+  // `pool` says whose job the shared batch is and all it holds, since the run's record says neither until the batch ends.
+  const poolIds = parts.flatMap((p) => p.defects.map((d) => pooledIdOf(p.id, d.id)));
+  const about = (p) => ({ does: 'fix', max: 1, jobs: `fix-${n}`, batches: [{ n: 1, ids: p.defects.map((d) => d.id), pool: { run: n, lead: lead.id, ids: poolIds } }] });
   const work = () => withLedgerHeld(cfg, lead.id, { about: about(lead) }, () => fixBatches(cfg, runner, root, lead.id, lead.ledger, [batch], n, runDir, args, loggingSay(cfg, lead.id, say), null, true, null, pool));
   return others.reduceRight((next, p) => () => withLedgerHeld(cfg, p.id, { about: about(p) }, next), work)();
 };

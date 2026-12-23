@@ -12,7 +12,7 @@ import { liveDelveNumbersFor } from './delveNumbers';
 import { AreaName } from './areaNames';
 import { RunTag } from './RunTag';
 import { FixShelf, shelfCountsOf } from './FixShelf';
-import { isWhole, statesOf, unsettledFoundOf } from './fixStatus';
+import { isWhole, statesOf, tileDefectOf, unsettledFoundOf } from './fixStatus';
 import { PassPill } from './PassPill';
 import { mostCommonOf } from './mostCommon';
 import { STAT_TONE, leftStatOf, nextDefectStatOf, nextNewStatOf, nextYieldStatOf, passStatOf, shelfToneOf, type Stat } from './LedgerHero';
@@ -240,6 +240,7 @@ export function LiveRun({ ledger: l, delve, start = null, riders: landingRiders 
   const { hostEvents, traced, setTraced, at } = useDefectCallout<HTMLElement>();
   const pickDefect = (id: string) => onPickDefect(l.id, id);
   const states = statesOf(l);
+  const hovered = group ? tileDefectOf(group, traced) : traced ? { ledger: l, id: traced } : null;
   const riders = [...landingRiders, ...(group ?? []).slice(1).map((m): Rider => ({ area: m.id, run: m.running?.run ?? null, commits: null }))];
   // A group's members after the first drop the prefix they all share; a landing's riders keep their whole names.
   const shared = group ? sharedPrefixOf(group.map((m) => m.id)) : '';
@@ -278,7 +279,7 @@ export function LiveRun({ ledger: l, delve, start = null, riders: landingRiders 
       pulse={<Pulse at={lastMovedOf(r)} stamp={stamp} />}
       log={[...jobLinesOf(r.jobs), ...timedLines(r.log)]}
     >
-      <DefectCallout ledger={l} states={states} id={traced} at={at} />
+      {hovered && <DefectCallout ledger={hovered.ledger} states={statesOf(hovered.ledger)} id={hovered.id} at={at} />}
     </RunCard>
   );
 }

@@ -38,6 +38,12 @@ describe("a fix batch's stages", () => {
     expect(stagesFromFixLog(log(text, 'skulkr: commit 3/3 for D3: c'), ids)).toEqual({ D1: 'checking', D2: 'checking', D3: 'checking' });
   });
 
+  it("tells a pooled batch's areas apart, each defect named with its area", () => {
+    const ids = ['a D1', 'a D2', 'b.c D1', 'b.c D2'];
+    const log = ['skulkr: says: starting on b.c D1', 'skulkr: commit 1/4 for b.c D1: fix it', 'skulkr: commit 2/4 for a D2 b.c D2: both', 'skulkr: says: now [a D1]'].join('\n');
+    expect(stagesFromFixLog(log, ids)).toEqual({ 'a D1': 'writing', 'a D2': 'written', 'b.c D1': 'written', 'b.c D2': 'written' });
+  });
+
   describe('from a job directory', () => {
     let dir = '';
     afterEach(() => rmSync(dir, { recursive: true, force: true }));

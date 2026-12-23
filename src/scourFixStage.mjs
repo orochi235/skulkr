@@ -11,7 +11,13 @@ import { fixLogTextIn, isGuidedIn } from './scourGuideLog.mjs';
 
 const VERIFYING = 'skulkr: verifying the fixer';
 /** A fixer's commit line, with the defects its `Defect:` trailer names where it has one (`progress.mjs`). */
-const COMMIT = /^skulkr: (?:commit \d+\/\d+|fixup commit)(?: for ((?:D\d+ ?)+))?/;
+const COMMIT = /^skulkr: (?:commit \d+\/\d+|fixup commit)(?: for ((?:[\w.-]+ )*D\d+))?/;
+
+/** Those of `ids` that `text` names, in its order: `D3`, or in a pooled batch, whose ids repeat across areas, `<area> D3`. */
+const namedIn = (text, ids) => [...text.matchAll(/\bD\d+\b/g)].flatMap((m) => {
+  const area = /([\w.-]+) $/.exec(text.slice(0, m.index))?.[1];
+  return [`${area} ${m[0]}`, m[0]].filter((d) => ids.includes(d));
+});
 
 /**
  * Each of `ids`' stage from a fixer's log `text`. A commit line naming defects closes those; one naming none closes the
@@ -30,7 +36,7 @@ export const stagesFromFixLog = (text, ids, { verifying = false, guided = false 
     const commit = COMMIT.exec(line);
     if (line.startsWith(VERIFYING)) verify = true;
     else if (commit) {
-      const of = commit[1]?.trim().split(' ').filter((d) => ids.includes(d)) ?? [];
+      const of = namedIn(commit[1] ?? '', ids);
       if (of.length) {
         for (const d of of) written.add(d);
         if (of.includes(current)) current = null;
@@ -39,7 +45,7 @@ export const stagesFromFixLog = (text, ids, { verifying = false, guided = false 
         current = null;
       }
     } else if (line.startsWith('skulkr: says:')) {
-      const id = (line.match(/\bD\d+\b/g) ?? []).find((d) => ids.includes(d) && !written.has(d));
+      const id = namedIn(line, ids).find((d) => !written.has(d));
       if (id && id !== current) {
         if (current && !named) written.add(current);
         current = id;

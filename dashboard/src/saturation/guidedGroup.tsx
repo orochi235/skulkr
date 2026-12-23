@@ -1,15 +1,19 @@
 import { usePointAt } from './pointAt';
 import { FixShelf } from './FixShelf';
-import { statesOf } from './fixStatus';
+import { statesOf, tileDefectOf, tileIdOf } from './fixStatus';
 import type { Stat } from './LedgerHero';
 import { runGroupsOf, sharedPrefixOf } from './runGroups';
 import type { SaturationLedger } from './saturation.types';
 import s from './RunRow.module.css';
 
 /** The live ledgers of each fix run over several areas, by the id of the one whose card stands for it: those whose live
- *  process holds the same run (`running.run`), in the order given. A run of one area has none. */
+ *  process holds the same run (`running.run`), in the order given, but a pooled run's lead first, whose log and job are the
+ *  run's. A run of one area has none. */
 export const runGroupsIn = (live: readonly SaturationLedger[]): ReadonlyMap<string, readonly SaturationLedger[]> =>
-  new Map(runGroupsOf(live, (l) => l.running?.run).filter((g) => g.length > 1).map((g) => [g[0]!.id, g]));
+  new Map(runGroupsOf(live, (l) => l.running?.run).filter((g) => g.length > 1).map((g) => {
+    const lead = g.find((l) => l.running?.batches?.[0]?.pool?.lead === l.id);
+    return lead ? [lead, ...g.filter((l) => l !== lead)] : g;
+  }).map((g) => [g[0]!.id, g]));
 
 /** The ids of every group member but the one whose card stands for its group. */
 export const groupedAwayIn = (groups: ReadonlyMap<string, readonly SaturationLedger[]>): ReadonlySet<string> =>
@@ -30,7 +34,7 @@ export const groupStatsOf = (each: readonly (readonly Stat[])[]): Stat[] => {
 };
 
 /** Each of a group's areas' fix shelves, side by side, each batch captioned with its area's name less the prefix they all
- *  share. */
+ *  share. `traced`, and what `onTrace` hears, name a tile with its area (`tileIdOf`). */
 export function GroupShelves({ members, onPickDefect, traced, onTrace }: {
   members: readonly SaturationLedger[]; onPickDefect: (area: string, id: string) => void; traced: string | null; onTrace: (id: string | null) => void;
 }) {
@@ -47,9 +51,10 @@ export function GroupShelves({ members, onPickDefect, traced, onTrace }: {
 function MemberShelf({ ledger: l, name, onPickDefect, traced, onTrace }: {
   ledger: SaturationLedger; name: string; onPickDefect: (area: string, id: string) => void; traced: string | null; onTrace: (id: string | null) => void;
 }) {
+  const own = tileDefectOf([l], traced)?.id ?? null;
   return (
     <div {...usePointAt(l.id)}>
-      <FixShelf shelf={l.fix!} states={statesOf(l)} batchName={name} onPickDefect={(id) => onPickDefect(l.id, id)} traced={traced} onTrace={onTrace} />
+      <FixShelf shelf={l.fix!} states={statesOf(l)} batchName={name} onPickDefect={(id) => onPickDefect(l.id, id)} traced={own} onTrace={(id) => onTrace(id && tileIdOf(l.id, id))} />
     </div>
   );
 }

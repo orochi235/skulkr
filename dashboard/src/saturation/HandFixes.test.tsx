@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { HandFixes, handStatesOf, spotAreasOf, tileDefectOf, headTextOf, shelfOf, spanText } from './HandFixes';
+import { HandFixes, handStatesOf, spotAreasOf, headTextOf, shelfOf, spanText } from './HandFixes';
+import { tileDefectOf } from './fixStatus';
 import { FixShelf, shelfCountsOf } from './FixShelf';
 import type { HandFixBatch } from './saturation.types';
 

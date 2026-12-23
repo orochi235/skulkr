@@ -7,7 +7,7 @@ import { RunCard, RunClock } from './RunCard';
 import { timedLines } from './RunRow';
 import { Pulse, lastLineAtOf } from './Pulse';
 import type { FixShelf as FixShelfData, HandFixBatch, HandFixes as HandFixesData, SaturationLedger } from './saturation.types';
-import { statesOf, type DefectState, type DefectStates } from './fixStatus';
+import { statesOf, tileDefectOf, type DefectState, type DefectStates } from './fixStatus';
 
 /** Seconds in their two most significant units, the second left out at zero: `9m05s`, `1h09m`, `2d03h`, `1d`; a
  *  dash for none. */
@@ -77,14 +77,6 @@ export const handStatsOf = (b: HandFixBatch, per: number | null, shelf: FixShelf
 /** A batch's commits as a live run's log lines, `<at> <sha> <area> <id> <subject>`. */
 export const handLogOf = (b: HandFixBatch): string[] =>
   (b.defects ?? []).map((d) => `${d.at} ${d.sha} ${d.area} ${d.id}${d.subject ? ` ${d.subject}` : ''}`);
-
-/** A spot shelf tile's ledger and defect, its id read `<area> <id>`; null for a tile still to do, or an area whose whole
- *  ledger has not arrived. */
-export const tileDefectOf = (ledgers: readonly SaturationLedger[], tile: string | null): { ledger: SaturationLedger; id: string } | null => {
-  const [area, id] = tile?.split(' ') ?? [];
-  const ledger = ledgers.find((l) => l.id === area);
-  return ledger && id ? { ledger, id } : null;
-};
 
 /** The areas the newest unlanded batch has fixed in, whose whole ledgers its callouts read. */
 export const spotAreasOf = (data: HandFixesData | null | undefined): string[] => {
