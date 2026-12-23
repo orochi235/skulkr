@@ -19,6 +19,11 @@ describe('an area no delve has read', () => {
     expect(unscouredScourOf(info)).toEqual([['delve queue', '2 of 3']]);
   });
 
+  it('gives its lines of code where the service counts them', () => {
+    const info = unscouredInfoOf('svg.part3', subareas, lines, targets, [], 0, [svg3], { 'svg.part3': 3100 });
+    expect(unscouredScopeOf(info)).toContainEqual(['code lines', '3.1k']);
+  });
+
   it('names a subarea\'s part and parent, its parent\'s rounds, and its tier', () => {
     const info = unscouredInfoOf('svg.part2_2', subareas, lines, targets, [], 0, [svg3, svg2]);
     expect(unscouredScopeOf(info)).toEqual([['files', 8], ['lines', '1.2k'], ['target', '1.0k'], ['cut', 'part 2 of 2'], ['parent', 'svg.part2']]);

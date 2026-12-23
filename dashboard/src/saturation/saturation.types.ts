@@ -58,8 +58,12 @@ export interface SaturationLedger {
   /** When a commit on `main` last touched the ledger's files; null where none did, absent from an older snapshot. */
   readonly lastCommit?: string | null;
   readonly files: number;
-  /** Its lines at the frozen commit; null where they could not be counted. */
+  /** Its lines at the frozen commit, blanks and comments too, which the stop rule, the prices, and every per-kloc rate
+   *  go by; null where they could not be counted. The page shows an area's size as `code` instead (`sizeOf`). */
   readonly lines: number | null;
+  /** Its lines of code on `main`, blanks and comments left out; null for a ledger set aside or whose area is gone, absent
+   *  from an older service. */
+  readonly code?: number | null;
   readonly occasions: number;
   /** Its passes since a spot fix last changed its code, which the stop rule counts; none from an older service. */
   readonly own?: number;

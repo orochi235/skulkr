@@ -67,6 +67,9 @@ const NO_SPLITS: readonly SplitQueueRow[] = [];
 const NO_TRIAGE: readonly TriageQueueRow[] = [];
 const NO_SUBAREAS: readonly ScourSubarea[] = [];
 const NO_TIERS: Readonly<Record<string, string>> = {};
+/** What the map sizes areas by when sized by lines: their lines of code, or every line from an older service. */
+const mapLinesOf = ({ areaCode, areaLines }: { areaCode?: Readonly<Record<string, number>>; areaLines: Readonly<Record<string, number>> }) =>
+  (areaCode && Object.keys(areaCode).length > 0 ? areaCode : areaLines);
 const NO_WHOLE: readonly SaturationLedger[] = [];
 
 /** Each saturation ledger of a tenant beside the picked one's distinct defects. */
@@ -188,7 +191,10 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
   const whyUrlOf = useMemo(() => (tenant === null ? null : whyUrlFor(base, tenant)), [base, tenant]);
   const whole = useWholeLedgers(ledgerUrlOf, wholeIds, ledgers);
   const filesUrlOf = useMemo(() => (tenant === null ? null : areaFilesUrlsFor(base, tenant)), [base, tenant]);
-  const wholeLedger = (ledger && whole?.find((l) => l.id === ledger.id)) ?? null;
+  const wholeRead = (ledger && whole?.find((l) => l.id === ledger.id)) ?? null;
+  // The listing alone counts its lines of code.
+  const code = ledger?.code ?? null;
+  const wholeLedger = useMemo(() => wholeRead && { ...wholeRead, code }, [wholeRead, code]);
   // The spot round card's callouts read its areas' defects, which the listing leaves out.
   const spotIds = useMemo(() => spotAreasOf(hand), [hand]);
   const spotLedgers = useWholeLedgers(ledgerUrlOf, spotIds, ledgers) ?? NO_WHOLE;
@@ -212,7 +218,7 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
   const groupMembers = useMemo(() => (areaSet ? areaSet.members : !shown ? [] : everyArea ? allMembersOf(shown.areas, shown.shownAs) : frame !== null ? groupMembersOf(frame, shown.areas, shown.shownAs) : []), [areaSet, everyArea, frame, shown]);
   // A picked area no delve has read yet: what scour and rounds know of it, in place of a ledger's detail.
   const unscoured = useMemo(() => (state.status !== 'ready' || !picked || ledger || !areaIds.includes(picked) ? null
-    : unscouredInfoOf(picked, subareas, state.areaLines, state.areaTargets, queue, state.planned, map.status === 'ready' ? map.map.areas : [])), [state, picked, ledger, areaIds, subareas, queue, map]);
+    : unscouredInfoOf(picked, subareas, state.areaLines, state.areaTargets, queue, state.planned, map.status === 'ready' ? map.map.areas : [], state.areaCode)), [state, picked, ledger, areaIds, subareas, queue, map]);
   const servedQuestions = state.status === 'ready' && state.questionsServed ? state.questions.length : null;
   
   const split = state.status === 'ready' ? splitRowOf(picked, state.history) : null;
@@ -281,7 +287,7 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
             </div>
             <ResizeHandle value={listWidth} min={LIST.min} max={LIST.max} onInput={setListWidth} onChange={keepListWidth} aria-label="Resize the ledger list" />
             <div ref={right} className={s.right}>
-              {map.status === 'ready' && shown && <SaturationMap areas={shown.areas} shownAs={shown.shownAs} lines={state.status === 'ready' ? state.areaLines : undefined} icons={map.map.icons} ledgers={ledgers} queue={mapQueue} fixMarks={fixMarks} {...(queueFlags ? { flags: queueFlags } : {})} spotRound={spotRound} picked={picked} onPick={pick} />}
+              {map.status === 'ready' && shown && <SaturationMap areas={shown.areas} shownAs={shown.shownAs} lines={state.status === 'ready' ? mapLinesOf(state) : undefined} icons={map.map.icons} ledgers={ledgers} queue={mapQueue} fixMarks={fixMarks} {...(queueFlags ? { flags: queueFlags } : {})} spotRound={spotRound} picked={picked} onPick={pick} />}
               {map.status === 'ready' && (
                 <ResizeHandle
                   orientation="horizontal" value={Math.min(mapHeight, mapRoom)} min={MAP.min} max={mapRoom}

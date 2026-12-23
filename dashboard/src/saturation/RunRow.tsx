@@ -28,7 +28,7 @@ import s from './RunRow.module.css';
 import { LANDING_STAGES } from './landingStages';
 import { liveDelveStartOf } from './delveStart';
 import { medianPassMinutesOf, passMinutesOf } from './passTime';
-import { klocText, usd } from './format';
+import { klocText, sizeOf, usd } from './format';
 import { delvingOf } from './queueCut';
 
 /** What each live job's log said last (`recent`), newest first, each led by the job's key: a run's log says nothing
@@ -351,7 +351,7 @@ function FixedEver({ ledgers }: { ledgers: readonly SaturationLedger[] }) {
 function AreaSize({ ledger: l }: { ledger: SaturationLedger }) {
   return (
     <>
-      <KlocTint lines={l.lines} className={s.kloc}>{klocText(l.lines)} kloc</KlocTint>
+      <KlocTint lines={sizeOf(l)} className={s.kloc}>{klocText(sizeOf(l))} kloc</KlocTint>
       <AreaFilesHover id={l.area} className={s.files} label={`${l.files} files`}>{l.files}<Icon name={icon('ui:page')} size={11} className={s.page} /></AreaFilesHover>
       {' · '}
     </>

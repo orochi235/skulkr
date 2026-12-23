@@ -1,6 +1,6 @@
 import type { ItemListRow } from '@weasel-js/ui/components/ItemList';
 import { AreaName } from './areaNames';
-import { klocText, usd } from './format';
+import { klocText, sizeOf, usd } from './format';
 import { KlocTint } from './KlocTint';
 import { delveSidesOf, delvingOf } from './queueCut';
 import { Figure, PRIORITY_COLUMN, PriorityCell, QueueFrame, queueCells } from './QueueFrame';
@@ -75,7 +75,7 @@ export function DelveList({ queue, planned, cut, delving, ledgers, cycles, bumpe
     return (
       <span className={`${s.area} ${s.sized}`}>
         {bumped.includes(id) && <BumpMark />}<span className={s.name}><AreaName id={id} /></span><ExperimentMark ledger={ledger} /><StatusMarks ledger={ledger} questions={ledger?.counts.questions} />
-        {ledger?.lines != null && <KlocTint lines={ledger.lines} className={`${s.size} ${s.lines}`}>({klocText(ledger.lines)}k)</KlocTint>}
+        {ledger && sizeOf(ledger) != null && <KlocTint lines={sizeOf(ledger)} className={`${s.size} ${s.lines}`}>({klocText(sizeOf(ledger))}k)</KlocTint>}
         {lockedText(ledger) && <span className={`${s.size} ${s.fixing}`} title={`${id}: ${lockedText(ledger)}; it waits at the bottom, out of the cut and the drag, until then`}>{lockedText(ledger)}</span>}
       </span>
     );

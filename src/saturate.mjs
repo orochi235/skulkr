@@ -57,7 +57,7 @@ import { scourCarryCommand } from './scourCarry.mjs';
 import { scourPruneCommand } from './scourPrune.mjs';
 import { scourWhyCommand } from './scourMoveWhy.mjs';
 import { scourCarryClosedCommand } from './scourCarryClosed.mjs';
-import { areaLinesAt, areaTargetsAt, projectCodeLinesAt, requireAreaFilesAt, scourAreasAt, scourAreasCommand, subareasAt } from './scourAreas.mjs';
+import { areaCodeAt, areaLinesAt, areaTargetsAt, projectCodeLinesAt, requireAreaFilesAt, scourAreasAt, scourAreasCommand, subareasAt } from './scourAreas.mjs';
 import { foldReports, ingestReport } from './scourIngest.mjs';
 import { pad, withFrozen } from './scourFrozen.mjs';
 import { loggingSay, withJobProgress } from './delveLive.mjs';
@@ -455,6 +455,7 @@ export const saturateCommand = async (cfgIn, runner, root, argv, say = (line) =>
     if (args.json) {
       const queue = scourQueueIn(cfg, root, list, runs);
       const areaLines = areaLinesAt(cfg, root, cfg.git.main);
+      const areaCode = areaCodeAt(cfg, root, cfg.git.main);
       const landings = landingsIn(cfg, list, runs);
       markLandings(list, landings, runs);
       clearStaleLocks(cfg);
@@ -472,7 +473,7 @@ export const saturateCommand = async (cfgIn, runner, root, argv, say = (line) =>
       const ids = [...new Set([...Object.keys(areaLines), ...list.map((l) => l.id)])];
       const renames = renamesIn(cfg, root);
       const tiers = servedTiersIn(tierRulesOf(cfg), ids, renames);
-      say(JSON.stringify({ ledgers: withFixedEver(list), totals: { ...defectTotalsOf(list), buckets }, queue: queue.ids, planned: queue.planned, delveCut: queue.cut, subareas: subareasAt(cfg, root, cfg.git.main), areaLines, codeLines: projectCodeLinesAt(cfg, root, cfg.git.main), tiers, areaTargets: areaTargetsAt(cfg, root, cfg.git.main), fixQueue, history: scourHistoryIn(cfg, list, runs, ledgerOf, handFixes, rulings, root), landings, waiting: waitingBranchesIn(cfg, root, list, runs, landings), guided: guidedListIn(cfg, root, runs, list, rulings), bumps: bumpsOf(cfg), handFixes, ejected, fixDrain: liveDrainOf(cfg, 'fix'), delveDrain: liveDelveDrainOf(cfg), splitQueue: splitQueueIn(cfg, root, runs), splitDrain: liveSplitDrainOf(cfg), triageQueue, triageAsk, questions, triageUsd: triageSpendOf(cfg), triageDrain: liveTriageDrainOf(cfg), computedIds: computedIdsFor(renames, ids), account: accountLabelFor(configDir()), commitUrl: commitUrlIn(root), asOf: new Date().toISOString() }));
+      say(JSON.stringify({ ledgers: withFixedEver(list).map((l) => ({ ...l, code: areaCode[l.id] ?? null })), totals: { ...defectTotalsOf(list), buckets }, queue: queue.ids, planned: queue.planned, delveCut: queue.cut, subareas: subareasAt(cfg, root, cfg.git.main), areaLines, areaCode, codeLines: projectCodeLinesAt(cfg, root, cfg.git.main), tiers, areaTargets: areaTargetsAt(cfg, root, cfg.git.main), fixQueue, history: scourHistoryIn(cfg, list, runs, ledgerOf, handFixes, rulings, root), landings, waiting: waitingBranchesIn(cfg, root, list, runs, landings), guided: guidedListIn(cfg, root, runs, list, rulings), bumps: bumpsOf(cfg), handFixes, ejected, fixDrain: liveDrainOf(cfg, 'fix'), delveDrain: liveDelveDrainOf(cfg), splitQueue: splitQueueIn(cfg, root, runs), splitDrain: liveSplitDrainOf(cfg), triageQueue, triageAsk, questions, triageUsd: triageSpendOf(cfg), triageDrain: liveTriageDrainOf(cfg), computedIds: computedIdsFor(renames, ids), account: accountLabelFor(configDir()), commitUrl: commitUrlIn(root), asOf: new Date().toISOString() }));
     } else {
       for (const line of ledgerListLines(list)) say(line);
     }

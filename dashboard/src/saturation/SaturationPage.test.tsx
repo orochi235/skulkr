@@ -163,7 +163,7 @@ describe('SaturationPage', () => {
     expect(within(screen.getByRole('combobox', { name: 'Color the map by' })).getAllByRole('option').map((o) => o.textContent)).toEqual([
       'saturation', 'chance next review finds a new defect', 'defects not found yet (est.)', 'defects not found yet per 1,000 lines (est.)', 'defects open', 'defects fixed',
       'defects fixed per 1,000 lines', 'hours since a fix run', 'defects found',
-      'defects found per 1,000 lines', 'defects it holds (est.)', 'reviews', 'spend', 'spend per 1,000 lines', 'thousands of lines', 'priority',
+      'defects found per 1,000 lines', 'defects it holds (est.)', 'reviews', 'spend', 'spend per 1,000 lines', 'thousands of lines of code', 'priority',
     ]);
   });
 
@@ -183,7 +183,7 @@ describe('SaturationPage', () => {
     expect(queueRowsOf(list).map((li) => li.textContent)).toEqual(['1geom.booleans(2.4k)000100%100 percent15%15 percent', '2ui.menu–––––', 'end of queue']);
     // The cut sits above the first row, nothing above it to delve.
     expect(within(list).getByRole('separator', { name: 'drag to set active items' })).toBeInTheDocument();
-    expect(within(pane).getAllByRole('button').map((b) => b.textContent)).not.toContain('Lines');
+    expect(within(pane).getAllByRole('button').map((b) => b.textContent)).not.toContain('Lines of code');
     expect(within(list).getByText('geom.booleans').closest('[title]')).toHaveAttribute('title', 'geom.booleans: next defect ≈ $1.20');
     fireEvent.click(within(pane).getByText('geom.booleans'));
     expect(window.location.hash).toBe('#weasel/scour/geom.booleans');

@@ -139,8 +139,8 @@ export const DASH_PREFS = pref.group('Dashboard', {
     riseScales: pref.boolean('Scale height with the map', false, {
       description: `Off: the most height, and the most per defect, are the same however big the map is. On: they are for a map ${RISE_REFERENCE_PX} px tall, and grow and shrink with the map's height.`,
     }),
-    sizeBy: pref.enum<'files' | 'lines'>('Size by', 'files', [{ value: 'files', label: 'Source files' }, { value: 'lines', label: 'Lines' }], {
-      description: 'Whether each area of the map takes room by its source files or its lines; the legend under the map switches it too.',
+    sizeBy: pref.enum<'files' | 'lines'>('Size by', 'files', [{ value: 'files', label: 'Source files' }, { value: 'lines', label: 'Lines of code' }], {
+      description: 'Whether each area of the map takes room by its source files or its lines of code; the legend under the map switches it too.',
     }),
     upcoming: pref.number('Number the queue', 24, {
       description: "How many areas of the shown queue to number on the map.",

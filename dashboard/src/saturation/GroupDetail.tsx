@@ -4,7 +4,7 @@ import { Button } from '@weasel-js/ui/components/Button';
 import { Checkbox } from '@weasel-js/ui/components/Checkbox';
 import { AreaName } from './areaNames';
 import type { BumpArea, BumpQueue, TierArea } from './BumpButtons';
-import { estimate, klocText } from './format';
+import { estimate, klocText, sizeOf } from './format';
 import { STAT_GLYPH } from './HeaderStats';
 import { Figure, queueCells } from './QueueFrame';
 import { QueueHead, type QueueColumn } from './QueueRows';
@@ -36,7 +36,7 @@ const TITLE: Record<BumpQueue, (n: number) => string> = {
 /** A member's figure in `column`, to sort by. */
 const figureOf = (l: ListedLedger | undefined, tier: string | undefined, column: string): number | null | undefined => {
   if (column === 'files') return l?.files;
-  if (column === 'kloc') return l?.lines;
+  if (column === 'kloc') return l && sizeOf(l);
   if (column === 'open') return l?.counts.open;
   if (column === 'closed') return l?.counts.closed;
   if (column === 'unseen') return l?.unseen;
@@ -82,7 +82,8 @@ export function GroupDetail({ name, members, ledgers, queue, fixQueue, tiers, co
   const priority = levels.size === 1 ? [...levels][0]! : null;
   const sum = (key: 'open' | 'closed') => members.reduce((n, id) => n + (byId.get(id)?.counts[key] ?? 0), 0);
   const files = members.reduce((n, id) => n + (byId.get(id)?.files ?? 0), 0);
-  const lines = members.reduce((n, id) => n + (byId.get(id)?.lines ?? 0), 0);
+  const sizes = members.flatMap((id) => byId.get(id) ?? []).map(sizeOf);
+  const lines = sizes.reduce<number>((n, size) => n + (size ?? 0), 0);
   return (
     <section className={s.detail} aria-label={`group ${name}`}>
       <header className={s.head}>
@@ -129,7 +130,7 @@ export function GroupDetail({ name, members, ledgers, queue, fixQueue, tiers, co
                 <span className={`${q.scope} ${q.queue} ${q.digits1} ${g.figures}`}>
                   {queueCells('', <span className={q.area}><AreaName id={id} /></span>, <>
                     <Figure>{l ? l.files : '–'}</Figure>
-                    <Figure>{klocText(l?.lines)}</Figure>
+                    <Figure>{klocText(l && sizeOf(l))}</Figure>
                     <Figure tone="found">{l ? l.counts.open : '–'}</Figure>
                     <Figure tone="fixed">{l ? l.counts.closed : '–'}</Figure>
                     <Figure className={q.left}>{l ? estimate(l.unseen) : '–'}</Figure>

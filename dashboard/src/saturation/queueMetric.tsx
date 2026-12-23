@@ -4,7 +4,7 @@ import { useDashPref } from '@dash/audits/dashPrefs';
 import { rampAt } from '@dash/audits/heat';
 import { metricScaleOf, saturationOf, type HeatMetric } from '@dash/audits/heatMetrics';
 import { metricStopsFor, SCHEME_RAMPS, type HeatScheme, type HeatStops } from '@dash/audits/heatSchemes';
-import { estimate, usd, WHOLE_PERCENT } from './format';
+import { estimate, sizeOf, usd, WHOLE_PERCENT } from './format';
 import { nextNewFigureClassOf } from './LedgerHero';
 import type { QueueColumn } from './QueueRows';
 import { RampTint } from './RampTint';
@@ -41,7 +41,7 @@ export const QUEUE_METRICS: readonly Metric[] = [
   { id: 'next', label: 'Next $', of: (l) => l.nextUsd, show: (n) => usd(n) },
   { id: 'spent', label: 'Spent', of: (l) => l.costUsd, show: (n) => usd(n, 0) },
   { id: 'passes', label: 'Passes', of: (l) => l.occasions, show: whole },
-  { id: 'lines', label: 'Lines', of: (l) => l.lines, show: whole },
+  { id: 'lines', label: 'Lines of code', of: sizeOf, show: whole },
   { id: 'found', label: 'Found', of: (l) => l.distinct, show: whole },
   // Read off the tenant's tiers by area (`QueueTiers`), not the ledger, so an area no delve has read has one too.
   { id: 'priority', label: 'Priority', of: () => null, show: whole },

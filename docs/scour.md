@@ -478,10 +478,12 @@ lands nothing and records the branch as `ready`, for the repository's own batchi
   A leader then takes the fleet gate before it closes (2026-12-07, Mike: "look into coalescing batches when this
   happens"): the gate is one at a time across tenants, so a landing used to close its train, take the merge lock, and
   wait out another tenant's gate alone while the next landings queued behind the lock, each to gate alone in turn. Now
-  it says `train: boarding while waiting for the fleet, behind <tenant> round <n>` and boards meanwhile; its batch's
-  gate takes the gate it holds (`handFleetToGate`). `saturate.boardForFleet: false` turns it off. It lets the gate go
-  whenever it has to wait for the merge lock, and its gate queues again: held, it deadlocked weasel's landings, 398
-  holding the gate behind the lock and 412 holding the lock behind the gate (`freeHandedFleet`, 2026-12-08).
+  it says `train: boarding while waiting for the fleet, behind <tenant> round <n>` and boards meanwhile, closing when
+  its turn at the gate comes. It lets the gate go as it closes, and its batch's gate queues again once the batch is
+  built: only a gate that is running holds the fleet. Held from boarding to gating, the gate deadlocked weasel's 398
+  and 412 against the merge lock (2026-12-08), and sat idle for 80 minutes while weasel's 1146 train repaired its
+  batch's conflicts and 1133, built and holding the lock, waited to gate (2026-12-23).
+  `saturate.boardForFleet: false` turns the boarding off.
 - **Landing again.** `skulkr scour fix <area> --land` lands the area's newest fix branch with no fixing, for a run
   whose landing crashed, was stopped or went red: it reopens the run that made the branch (its number, directory and
   record, marked `relanded`) and lands as that run would have. Naming several areas (`scour fix a b --land`) starts
@@ -549,7 +551,7 @@ a live run's card shows the second in its title bar.
 `untriaged` (open, and triage has still to read it for a shared cause), `questions` (waiting on a person, as the Questions page lists them, triage's asks among them), `open` (the
 rest open, waiting for a fix run), `ejected` (open after a landing ejected its fix, ahead of untriaged), `fixing`, and
 `unlanded` (fixed on a branch `main` does not hold yet). The header shows them in that order, the order a defect moves
-in, then closed with `unlanded` as its `+N`, the spot fixes open, the areas scoured beside the whole project's lines of code (`772.3k`, blanks and comments left out, `codeLines` in the listing), and the going rate, so no defect counts in two of its figures
+in, then closed with `unlanded` as its `+N`, the spot fixes open, the areas scoured beside the whole project's lines of code (`772.3k`, blanks and comments left out, `codeLines` in the listing; each area's own size on the page is its lines of code too, `areaCode` and a ledger's `code`, while its `lines`, and so the stop rule, the prices, the target it is cut to, and every per-kloc rate, count every line), and the going rate, so no defect counts in two of its figures
 (Mike, 2026-12-21: "each item should appear no more than once in those buckets"). Before, open held the questions,
 untriaged the questions triage awaited, and ejected a share of open.
 

@@ -140,7 +140,7 @@ export const HEAT_METRIC_SPECS: Readonly<Record<HeatMetric, HeatMetricSpec>> = {
     valuesIn: (areas) => each(areas, (a) => a.saturation?.total ?? null),
   },
   saturationKloc: {
-    name: 'thousands of lines', legend: 'thousands of lines at its ledger\'s commit', none: 'no scour ledger', scheme: 'ice', floor: 5,
+    name: 'thousands of lines of code', legend: 'thousands of lines of code, blanks and comments left out', none: 'no scour ledger', scheme: 'ice', floor: 5,
     valuesIn: (areas) => each(areas, (a) => a.saturation?.kloc ?? null),
   },
   saturationSpend: {

@@ -152,6 +152,12 @@ const fileCountsAt = (cfg, root, ref) => {
 /** The lines each of scour's areas' files holds at `ref`, by path. */
 export const fileLinesAt = (cfg, root, ref = 'HEAD') => new Map([...fileCountsAt(cfg, root, ref)].map(([f, n]) => [f, n.lines]));
 
+/** Each of scour's areas at `ref` (subareas included) by id, with its lines of code there, blanks and comments left out. */
+export const areaCodeAt = (cfg, root, ref = 'HEAD') => {
+  const counts = fileCountsAt(cfg, root, ref);
+  return Object.fromEntries(scourAreasAt(cfg, root, ref).map((a) => [a.id, a.files.reduce((n, f) => n + (counts.get(f)?.code ?? 0), 0)]));
+};
+
 /** The project's lines of code at `ref`, blanks and comments left out, over every scour area's files. */
 export const projectCodeLinesAt = (cfg, root, ref = 'HEAD') => [...fileCountsAt(cfg, root, ref).values()].reduce((sum, n) => sum + n.code, 0);
 
@@ -168,7 +174,7 @@ export const areaTargetsAt = (cfg, root, ref = 'HEAD') => Object.fromEntries(sco
  * `skulkr scour areas [areas…] [--at <sha>] [--json]`: scour's areas at `main` (or `--at`), subareas included, for a
  * reviewer outside skulkr (the Codex skill) to pick an area and read its files. Bare, one line per area: its id, its
  * lines, its file count and the partition area it is part of; naming areas, their files one per line; `--json`, both,
- * with each file's lines as `fileLines`.
+ * with each file's lines as `fileLines`, and its lines of code as `fileCode`.
  * Reads no ledger, so it does not break a reviewer's blindness.
  * @param {any} cfg @param {string} root @param {string[]} ids @param {{ at?: string, json?: boolean }} args
  * @param {(line: string) => void} say
@@ -180,8 +186,9 @@ export const scourAreasCommand = (cfg, root, ids, { at, json }, say) => {
   const picked = ids.length === 0 ? all : ids.map((id) => requireScourAreaAt(cfg, root, id, commit));
   const out = picked.map((a) => ({ id: a.id, ...(a.parent ? { parent: a.parent } : {}), lines: lines[a.id] ?? 0, files: a.files }));
   if (json) {
-    const byFile = fileLinesAt(cfg, root, commit);
-    say(JSON.stringify({ commit, areas: out.map((a) => ({ ...a, fileLines: Object.fromEntries(a.files.map((f) => [f, byFile.get(f) ?? 0])) })) }, null, 1));
+    const byFile = fileCountsAt(cfg, root, commit);
+    const each = (a, of) => Object.fromEntries(a.files.map((f) => [f, byFile.get(f)?.[of] ?? 0]));
+    say(JSON.stringify({ commit, areas: out.map((a) => ({ ...a, fileLines: each(a, 'lines'), fileCode: each(a, 'code') })) }, null, 1));
   }
   else if (ids.length > 0) for (const a of out) for (const f of a.files) say(f);
   else {

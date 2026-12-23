@@ -31,6 +31,9 @@ export const sourcesText = (sources: Readonly<Record<string, number>>): string =
 export const linesText = (n: number | null | undefined): string =>
   (n == null ? '–' : n >= 1000 ? `${klocText(n)}k` : String(n));
 
+/** The size the page shows for a ledger's area: its lines of code, or every line where no code count is served. */
+export const sizeOf = (l: { readonly lines: number | null; readonly code?: number | null }): number | null => l.code ?? l.lines;
+
 /** A line count in thousands to one place at any size (`0.4`, `2.1`), a dash for none: an area's size beside its name. */
 export const klocText = (n: number | null | undefined): string => (n == null ? '–' : (n / 1000).toFixed(1));
 

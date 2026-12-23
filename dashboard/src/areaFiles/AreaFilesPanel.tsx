@@ -18,7 +18,7 @@ const treeNodeOf = (n: FileTreeNode, opens: boolean): TreeNode => ({
     : opens ? { tooltip: `${n.id} — open in the editor`, className: s.opens } : { tooltip: n.id }),
 });
 
-/** Area `id`'s files at `main`, as a tree of their directories with the lines each holds, scrolling on its own; a file
+/** Area `id`'s files at `main`, as a tree of their directories with the lines of code each holds, scrolling on its own; a file
  *  activated opens in the editor. Nothing where the page cannot read files, as a snapshot. */
 export function AreaFilesPanel({ id }: { id: string }) {
   const urlOf = useAreaFilesUrl();
@@ -34,7 +34,7 @@ export function AreaFilesPanel({ id }: { id: string }) {
     <section className={s.panel} aria-label={`${id}, its files`}>
       <header className={s.head}>
         <h3 className={s.title}>Files</h3>
-        {files && <span className={s.count}>{files.length.toLocaleString('en-US')} · {total.toLocaleString('en-US')} lines</span>}
+        {files && <span className={s.count}>{files.length.toLocaleString('en-US')} · {total.toLocaleString('en-US')} lines of code</span>}
       </header>
       {dir && <p className={s.dir} title={dir}>{dir}</p>}
       {failed && <p className={s.note} role="alert">{failed}</p>}

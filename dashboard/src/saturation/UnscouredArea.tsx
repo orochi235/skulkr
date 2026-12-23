@@ -14,7 +14,9 @@ import u from './UnscouredArea.module.css';
 export interface UnscouredInfo {
   readonly id: string;
   readonly files: number | null;
+  /** Its lines of code, or every line from an older service. */
   readonly lines: number | null;
+  readonly code: boolean;
   /** Its arm's target lines, null for a control; undefined when the service sent none. */
   readonly target: number | null | undefined;
   /** Its parent and its parent's parts, in order, for a subarea. */
@@ -27,14 +29,15 @@ export interface UnscouredInfo {
 }
 
 /** `info` gathered from the Scour page's payload and the audit map. */
-export const unscouredInfoOf = (id: string, subareas: readonly ScourSubarea[], areaLines: Readonly<Record<string, number>>, areaTargets: Readonly<Record<string, number | null>>, queue: readonly string[], planned: number, mapAreas: readonly AuditArea[]): UnscouredInfo => {
+export const unscouredInfoOf = (id: string, subareas: readonly ScourSubarea[], areaLines: Readonly<Record<string, number>>, areaTargets: Readonly<Record<string, number | null>>, queue: readonly string[], planned: number, mapAreas: readonly AuditArea[], areaCode: Readonly<Record<string, number>> = {}): UnscouredInfo => {
   const sub = subareas.find((p) => p.id === id) ?? null;
   const parent = sub?.parent ?? null;
   const rounds = mapAreas.find((a) => a.id === (parent ?? id)) ?? null;
   return {
     id,
     files: sub?.files ?? rounds?.files ?? null,
-    lines: areaLines[id] ?? null,
+    lines: areaCode[id] ?? areaLines[id] ?? null,
+    code: id in areaCode,
     target: id in areaTargets ? areaTargets[id] : undefined,
     parent,
     parts: parent ? subareas.filter((p) => p.parent === parent).map((p) => p.id) : [],
@@ -56,7 +59,7 @@ export const delveQueueText = (id: string, queue: readonly string[], planned: nu
 /** Its scope: files, lines, the arm's target, and how scour cut it. */
 export const unscouredScopeOf = (info: UnscouredInfo): readonly Fact[] => [
   ['files', info.files ?? '–'],
-  ['lines', linesText(info.lines)],
+  [info.code ? 'code lines' : 'lines', linesText(info.lines)],
   ...(info.target !== undefined ? [['target', targetText(info.target)] as Fact] : []),
   ['cut', info.parent ? `part ${info.parts.indexOf(info.id) + 1} of ${info.parts.length}` : info.target === undefined ? '–' : 'whole'],
   ...(info.parent ? [['parent', info.parent] as Fact] : []),

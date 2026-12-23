@@ -1,3 +1,4 @@
+import { sizeOf } from './format';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { asNodeId } from '@weasel-js/core';
 import { useSelection } from '@weasel-js/editing';
@@ -52,7 +53,7 @@ export const saturationByArea = (ledgers: readonly ListedLedger[], now: number =
   open: counts.open,
   fixed: counts.closed,
   fixedPerKloc: l.lines ? (1000 * counts.closed) / l.lines : null,
-  kloc: l.lines ? l.lines / 1000 : null,
+  kloc: sizeOf(l) ? sizeOf(l)! / 1000 : null,
   fixHours: fixHoursOf(l.fixLastRun, now),
   unseen: l.unseen,
   distinct: l.distinct,
@@ -177,7 +178,7 @@ export function SaturationMap({ areas, shownAs = NO_ALIASES, lines = NO_LINES, i
         legendExtra={(<>
           <select className={s.legendSelect} aria-label="Size the map by" value={sizeBy} onChange={(e) => setSizeBy(e.currentTarget.value as 'files' | 'lines')}>
             <option value="files">size: files</option>
-            <option value="lines">size: lines</option>
+            <option value="lines">size: lines of code</option>
           </select>
           <select className={s.legendSelect} aria-label="Raise the map by" value={heightBy} onChange={(e) => setHeightBy(e.currentTarget.value as HeightMetric)}>
             <option value="flat">flat</option>

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { agoText, estimate, linesText, sourcesText, usd, usdOrDash } from './format';
+import { agoText, estimate, linesText, sizeOf, sourcesText, usd, usdOrDash } from './format';
 import { startedText } from '@dash/audits/runData';
 import { heroCountsOf } from './fixStatus';
 import type { SaturationLedger } from './saturation.types';
@@ -13,7 +13,7 @@ export type Fact = readonly [label: string, value: ReactNode, estimated?: boolea
  *  looks like is the hero's. */
 export const scopeFactsOf = (ledger: SaturationLedger): readonly Fact[] => [
   ['files', ledger.files],
-  ['lines', linesText(ledger.lines)],
+  [ledger.code != null ? 'code lines' : 'lines', linesText(sizeOf(ledger))],
   ['last commit', agoText(ledger.lastCommit, Date.now())],
   ['passes', ledger.occasions],
   ['last pass', agoText(ledger.updated, Date.now())],
@@ -26,7 +26,7 @@ export const lastFlushText = (run: { finished: string | null } | null, now: numb
   !run ? 'never' : run.finished ? startedText(run.finished, now) : 'running';
 
 /** The yield grid: found, closed (the hero's count), left, and what finding and fixing spent, each for the whole area, per
- *  thousand lines (where lines are known), and per pass; the spending also per defect found, or closed by fix runs
+ *  thousand lines (where lines are known; the stop rule's count, blanks and comments too), and per pass; the spending also per defect found, or closed by fix runs
  *  (the server's `cost`). */
 export const yieldGridOf = (ledger: SaturationLedger) => {
   const passes = ledger.occasions;
@@ -61,13 +61,15 @@ export function FactList({ title, facts }: { title: string; facts: readonly Fact
   );
 }
 
+const KLOC_TIP = 'Per thousand lines, blanks and comments too, as the stop rule counts them';
+
 function YieldGrid({ ledger }: { ledger: SaturationLedger }) {
   const { cols, rows } = yieldGridOf(ledger);
   return (
     <NotchBox title="Yield" className={s.box}>
       <table className={s.grid}>
         <thead>
-          <tr><th scope="col" aria-label="Of the defects" />{cols.map((c) => <th key={c} scope="col">{c}</th>)}</tr>
+          <tr><th scope="col" aria-label="Of the defects" />{cols.map((c) => <th key={c} scope="col" title={c === '/ kloc' ? KLOC_TIP : undefined}>{c}</th>)}</tr>
         </thead>
         <tbody>
           {rows.map((r) => (

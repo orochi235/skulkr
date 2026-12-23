@@ -13,6 +13,7 @@ describe('areaFilesIn', () => {
   it("answers an area's own files, a cut parent's parts' together in path order, and null for none", () => {
     expect(areaFilesIn(listing, 'audio')).toEqual({ files: ['a/x.ts', 'a/y.ts'], lines: { 'a/x.ts': 10, 'a/y.ts': 200 } });
     expect(areaFilesIn(listing, 'graph_1')?.files).toEqual(['g/b.ts']);
+    expect(areaFilesIn({ areas: [{ id: 'a', files: ['x'], fileLines: { x: 9 }, fileCode: { x: 6 } }] }, 'a')).toEqual({ files: ['x'], lines: { x: 6 } });
     expect(areaFilesIn(listing, 'graph')).toEqual({ files: ['g/a.ts', 'g/b.ts'], lines: { 'g/b.ts': 3 } });
     expect(areaFilesIn(listing, 'nope')).toBeNull();
   });

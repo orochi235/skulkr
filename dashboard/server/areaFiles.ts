@@ -1,7 +1,8 @@
 /** One scour area as `skulkr scour areas --json` prints it. */
-interface ListedArea { readonly id: string; readonly parent?: string; readonly files: readonly string[]; readonly fileLines?: Readonly<Record<string, number>> }
+interface ListedArea { readonly id: string; readonly parent?: string; readonly files: readonly string[]; readonly fileLines?: Readonly<Record<string, number>>; readonly fileCode?: Readonly<Record<string, number>> }
 
-/** An area's files in path order, with the lines each holds where the listing counted them. */
+/** An area's files in path order, with the lines of code each holds where the listing counted them (every line, from a
+ *  skulkr older than that count). */
 export interface AreaFiles { readonly files: string[]; readonly lines: Record<string, number> }
 
 /** Area `id`'s files in a `scour areas --json` listing: its own, or, for a partition area cut into subareas, its parts'
@@ -12,7 +13,7 @@ export function areaFilesIn(listing: { readonly areas: readonly ListedArea[] }, 
   if (!parts.length) return null;
   const files = parts.flatMap((a) => a.files);
   if (!own) files.sort();
-  return { files, lines: Object.assign({}, ...parts.map((a) => a.fileLines ?? {})) };
+  return { files, lines: Object.assign({}, ...parts.map((a) => a.fileCode ?? a.fileLines ?? {})) };
 }
 
 /**
