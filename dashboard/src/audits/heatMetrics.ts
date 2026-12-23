@@ -25,6 +25,8 @@ export interface HeatMetricSpec {
   readonly reverse?: boolean;
   /** A percentage or any value whose steps all count alike: a straight scale, not the log one counts get. */
   readonly linear?: boolean;
+  /** Its values are numbers of defects, so a map raised by it caps the height one defect may stand for. */
+  readonly countsDefects?: boolean;
   readonly valuesIn: (areas: readonly AuditArea[]) => ReadonlyMap<string, number | null>;
 }
 
@@ -86,11 +88,11 @@ export const HEAT_METRIC_SPECS: Readonly<Record<HeatMetric, HeatMetricSpec>> = {
   rounds: { name: 'rounds read', legend: 'rounds that read it', none: 'never audited', scheme: 'viridis', floor: 5, valuesIn: (areas) => each(areas, (a) => (a.passes.length ? roundCountOf(a) : null)) },
   files: { name: 'files', legend: 'source files', none: 'no files', scheme: 'ice', floor: 20, valuesIn: (areas) => each(areas, (a) => a.files) },
   saturationOpen: {
-    name: 'defects open', legend: 'scour defects no fixer has resolved', none: 'no scour ledger', scheme: 'ember', floor: 5,
+    name: 'defects open', legend: 'scour defects no fixer has resolved', none: 'no scour ledger', scheme: 'ember', floor: 5, countsDefects: true,
     valuesIn: (areas) => each(areas, (a) => a.saturation?.open ?? null),
   },
   saturationFixed: {
-    name: 'defects fixed', legend: 'scour defects a fix run fixed and verified', none: 'no scour ledger', scheme: 'moss', floor: 5,
+    name: 'defects fixed', legend: 'scour defects a fix run fixed and verified', none: 'no scour ledger', scheme: 'moss', floor: 5, countsDefects: true,
     valuesIn: (areas) => each(areas, (a) => a.saturation?.fixed ?? null),
   },
   saturationFixedPerKloc: {
@@ -102,7 +104,7 @@ export const HEAT_METRIC_SPECS: Readonly<Record<HeatMetric, HeatMetricSpec>> = {
     valuesIn: (areas) => each(areas, (a) => a.saturation?.fixHours ?? null),
   },
   saturationUnseen: {
-    name: 'defects not found yet (est.)', legend: 'defects the scour estimates no review has found yet', none: 'no estimate yet', scheme: 'magma', floor: 5,
+    name: 'defects not found yet (est.)', legend: 'defects the scour estimates no review has found yet', none: 'no estimate yet', scheme: 'magma', floor: 5, countsDefects: true,
     valuesIn: (areas) => each(areas, (a) => a.saturation?.unseen ?? null),
   },
   saturationUnseenPerKloc: {
@@ -118,7 +120,7 @@ export const HEAT_METRIC_SPECS: Readonly<Record<HeatMetric, HeatMetricSpec>> = {
     valuesIn: (areas) => each(areas, (a) => a.saturation?.usdPerKloc ?? null),
   },
   saturationDefects: {
-    name: 'defects found', legend: 'distinct defects its scour reviews found', none: 'no scour ledger', scheme: 'ember', floor: 8,
+    name: 'defects found', legend: 'distinct defects its scour reviews found', none: 'no scour ledger', scheme: 'ember', floor: 8, countsDefects: true,
     valuesIn: (areas) => each(areas, (a) => a.saturation?.distinct ?? null),
   },
   saturationReviews: {
@@ -134,7 +136,7 @@ export const HEAT_METRIC_SPECS: Readonly<Record<HeatMetric, HeatMetricSpec>> = {
     valuesIn: (areas) => each(areas, (a) => (a.saturation?.nextNew == null ? null : a.saturation.nextNew * 100)),
   },
   saturationTotal: {
-    name: 'defects it holds (est.)', legend: 'defects the scour estimates the area holds, found or not', none: 'no estimate yet', scheme: 'ember', floor: 10,
+    name: 'defects it holds (est.)', legend: 'defects the scour estimates the area holds, found or not', none: 'no estimate yet', scheme: 'ember', floor: 10, countsDefects: true,
     valuesIn: (areas) => each(areas, (a) => a.saturation?.total ?? null),
   },
   saturationKloc: {

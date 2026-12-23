@@ -105,12 +105,15 @@ export const byCellOf = <T,>(byArea: ReadonlyMap<string, T>, ids: readonly strin
 export const sizedBy = (areas: readonly AuditArea[], lines: Readonly<Record<string, number>>, by: 'files' | 'lines'): readonly AuditArea[] =>
   by === 'files' || Object.keys(lines).length === 0 ? areas : areas.map((a) => ({ ...a, size: Math.max(1, lines[a.id] ?? 0) }));
 
-/** How high each area stands on `metric`, in proportion to its value, the highest `most` pixels; null for flat. */
-export const risesFor = (areas: readonly AuditArea[], metric: HeightMetric, most = 28): ReadonlyMap<string, number> | null => {
+/** How high each area stands on `metric`, in proportion to its value, the highest `most` pixels; null for flat. Where
+ *  the metric counts defects, no defect stands for more than `perDefect` pixels, so a map of few defects stays low. */
+export const risesFor = (areas: readonly AuditArea[], metric: HeightMetric, most = 28, perDefect = Infinity): ReadonlyMap<string, number> | null => {
   if (metric === 'flat') return null;
   const values = [...HEAT_METRIC_SPECS[metric].valuesIn(areas)].filter((e): e is [string, number] => e[1] !== null && e[1] > 0);
   const top = Math.max(0, ...values.map(([, v]) => v));
-  return top > 0 ? new Map(values.map(([id, v]) => [id, (v / top) * most])) : null;
+  if (top === 0) return null;
+  const perUnit = Math.min(most / top, HEAT_METRIC_SPECS[metric].countsDefects ? perDefect : Infinity);
+  return new Map(values.map(([id, v]) => [id, v * perUnit]));
 };
 
 /** The audit map's treemap, shaded by what each area's saturation ledger says and numbered by `queue`, the order
@@ -138,8 +141,9 @@ export function SaturationMap({ areas, shownAs = NO_ALIASES, lines = NO_LINES, i
   const [sizeBy, setSizeBy] = useDashPref('saturation.sizeBy');
   const sized = useMemo(() => sizedBy(shaded, lines, sizeBy), [shaded, lines, sizeBy]);
   const [maxRise] = useDashPref('saturation.maxRise');
+  const [maxRisePerDefect] = useDashPref('saturation.maxRisePerDefect');
   const [riseScales] = useDashPref('saturation.riseScales');
-  const rises = useMemo(() => risesFor(shaded, heightBy, maxRise), [heightBy, shaded, maxRise]);
+  const rises = useMemo(() => risesFor(shaded, heightBy, maxRise, maxRisePerDefect), [heightBy, shaded, maxRise, maxRisePerDefect]);
   // A name hovered elsewhere on the page: its cell (a part of a split area stands for it), else a frame by that name.
   const pointedAt = usePointedAt();
   const pointAt = useMemo(() => (pointedAt ? { ...pointedAt, id: cellOf(pointedAt.id, shaded.map((a) => a.id), shownAs) ?? pointedAt.id } : null), [pointedAt, shaded, shownAs]);

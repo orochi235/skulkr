@@ -129,11 +129,15 @@ export const DASH_PREFS = pref.group('Dashboard', {
       description: 'What each area of the map stands as high as, or flat; the legend under the map switches it too.',
     }),
     maxRise: pref.number('Most height', 28, {
-      description: 'How many pixels the highest area stands off the map; the rest stand in proportion to it.',
+      description: 'How many pixels the highest area may stand off the map; the rest stand in proportion to it.',
       min: 4, max: 80, step: 2, control: 'slider', unit: { scale: 1, suffix: ' px' },
     }),
+    maxRisePerDefect: pref.number('Most height per defect', 4, {
+      description: "The most pixels one defect may add to an area's height, so a map with few defects stays low. Applies where the height is a number of defects.",
+      min: 1, max: 80, step: 1, control: 'slider', unit: { scale: 1, suffix: ' px' },
+    }),
     riseScales: pref.boolean('Scale height with the map', false, {
-      description: `Off: the most height is the same however big the map is. On: it is for a map ${RISE_REFERENCE_PX} px tall, and grows and shrinks with the map's height.`,
+      description: `Off: the most height, and the most per defect, are the same however big the map is. On: they are for a map ${RISE_REFERENCE_PX} px tall, and grow and shrink with the map's height.`,
     }),
     sizeBy: pref.enum<'files' | 'lines'>('Size by', 'files', [{ value: 'files', label: 'Source files' }, { value: 'lines', label: 'Lines' }], {
       description: 'Whether each area of the map takes room by its source files or its lines; the legend under the map switches it too.',
