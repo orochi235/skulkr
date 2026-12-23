@@ -16,13 +16,6 @@ though each is decided and in the code: leave them.
 q78 (weasel, apps.theme-editor.src.editor D9) and q79 (diagram.effect.runner D14) were added 2026-12-19 and wait on Mike;
 the other 17 weasel defects waiting that day are ruled `fix`. Once he answers, record each with `skulkr scour rule`.
 
-## Per-repo agents (2026-12-22): built, one suite run to read
-
-Built on `main`, not pushed (README "Agents"; `git log --grep=agents:`), and reviewed. The dashboard's suite and both
-typechecks pass on the final code. Left: skulkr's own suite on `1db9b7e`, in
-`.superpowers/sdd/2026-12-22-agents-per-repo/suite2.log` (git-ignored); if it is not there or did not finish,
-`onto test --node studio`. Green: cut this section and delete that directory.
-
 ## Scour page fixes (2026-12-22): committed, not pushed
 
 - Mike: "i see "not fixed" in shelf views a lot when that turns out not to be the right answer. that's too alarming of a
