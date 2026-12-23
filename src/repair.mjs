@@ -248,6 +248,23 @@ const checkedInScope = async (ctx, area, mbox, label, scope) => {
 };
 
 /**
+ * The verdict of the files `verdict` failed, rerun alone on `area`'s commits `mbox` (README "A failure under load"),
+ * where they pass there: the full run's load failed them, not the commits, so no repair is paid for and the landing's
+ * gate runs them again. Null where the failure is not one such a rerun covers, or they fail again.
+ */
+const recheck = async (ctx, area, mbox, verdict, seen, attempt) => {
+  if (!scopable(ctx.cfg, verdict)) return null;
+  const files = verdict.failedFiles;
+  const failed = verdict.gui ? [] : files;
+  const guiAdded = seen.gui === null ? null : patchesIn(mbox) - seen.gui;
+  const scope = { added: 0, guiAdded, failed, tests: testsPattern(verdict.log, failed), guiFailed: verdict.gui ? files : seen.guiFailed, files: verdict.files ?? [] };
+  const again = await checkedInScope(ctx, area, mbox, `recheck-${attempt}`, scope);
+  if (!again.ok) return null;
+  ctx.say(`verify ${area.id}: ${files.join(', ')} passed rerun alone on its commits; failed under load, not repaired`);
+  return { ...again, flaky: files };
+};
+
+/**
  * One repair job on `area`'s commits `mbox`, given `log`, the failing output, and asked to make it pass; `extra` are
  * files its verify step checks beside the ones the commits change. Answers the job's result, the mbox now holding
  * every commit of the area, how many commits the repair added, and the directory its verdict is in. `prompt` replaces
@@ -304,6 +321,12 @@ export const verifyAndRepair = async (ctx, area, fixed, dir) => {
     } catch (error) {
       ctx.say(`repair ${area.id}: could not lay the failure at defects (${error.message ?? error})`);
     }
+    const again = await recheck(ctx, area, mbox, verdict, seen, attempt);
+    if (again) {
+      verdict = again;
+      note();
+      break;
+    }
     const narrow = scopable(ctx.cfg, verdict);
     const run = await repairJob(ctx, area, { mbox, log: verdict.log, label: String(attempt), attempt, baseline: verdict.baseline, verify: !narrow });
     if (run.usage) usage.push(run.usage);
@@ -324,7 +347,7 @@ export const verifyAndRepair = async (ctx, area, fixed, dir) => {
 export const summaryOf = (v) => ({
   ok: v.ok, ...(v.ok ? {} : { why: v.why }), ...(v.timedOut ? { timedOut: true } : {}), ...(v.unrun ? { unrun: true } : {}), files: v.files?.length ?? 0, ...(v.counts ? { testFiles: v.counts } : {}),
   ...(v.failedFiles?.length ? { failedFiles: v.failedFiles.slice(0, 20) } : {}), ...(v.guiRan ? { gui: true } : {}),
-  ...(v.baseline?.length ? { baseline: v.baseline.slice(0, 20) } : {}),
+  ...(v.baseline?.length ? { baseline: v.baseline.slice(0, 20) } : {}), ...(v.flaky?.length ? { flaky: v.flaky.slice(0, 20) } : {}),
 });
 
 /**

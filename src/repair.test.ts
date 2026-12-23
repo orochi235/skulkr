@@ -229,11 +229,11 @@ describe("a repair's verify, with `checks.verify.repair`", () => {
   const BROWSER = { 'gui.exit': '0', 'gui.txt': '[browser] a/Bar.browser.test.tsx' };
 
   it("runs what failed and the repair's own changes in a job of its own, not the whole verify again", async () => {
-    const h = harness({ ...verify, gui: undefined }, { verify: [CLEAN, PASSING], repair: [{ 'fix.mbox': mbox(3) }] });
+    const h = harness({ ...verify, gui: undefined }, { verify: [CLEAN, FAILING, PASSING], repair: [{ 'fix.mbox': mbox(3) }] });
     write(h.fixDir, { ...FAILING, 'fix.mbox': mbox(2) });
     const got = await verifyAndRepair(h.ctx, h.area, { mbox: join(h.fixDir, 'fix.mbox') }, h.fixDir);
     expect(got).toMatchObject({ ok: true, repairs: [{ added: 1, ok: true }] });
-    const [, repair, check] = h.jobs;
+    const [, , repair, check] = h.jobs;
     expect(shellOf(repair)).not.toContain('run-all');
     expect(shellOf(check)).toContain('run-some $VERIFY_FILES');
     expect(shellOf(check)).not.toContain('run-all');
@@ -241,8 +241,21 @@ describe("a repair's verify, with `checks.verify.repair`", () => {
     expect(check.env).toMatchObject({ VERIFY_EXTRA: 'a/store.pbt.test.ts', VERIFY_TESTS: 'keeps order' });
   });
 
+  it('pays for no repair where the failing files pass rerun alone on the area\'s commits', async () => {
+    const h = harness({ ...verify, gui: undefined }, { verify: [CLEAN, { ...PASSING, 'verify.log': ' Test Files  1 passed (1)' }], repair: [] });
+    write(h.fixDir, { ...FAILING, 'fix.mbox': mbox(2) });
+    const got = await verifyAndRepair(h.ctx, h.area, { mbox: join(h.fixDir, 'fix.mbox') }, h.fixDir);
+    expect(got).toMatchObject({ ok: true, repairs: [] });
+    expect(h.jobs.map((j) => j.task.split('-').at(-1))).toEqual(['verify', 'verify']);
+    const check = h.jobs[1]!;
+    expect(shellOf(check)).toContain('run-some $VERIFY_FILES');
+    expect(shellOf(check)).toContain('BASE=$(git rev-parse "HEAD~0")');
+    expect(check.env).toMatchObject({ VERIFY_EXTRA: 'a/store.pbt.test.ts', VERIFY_TESTS: 'keeps order' });
+    expect(h.said.at(-1)).toBe('verify a: a/store.pbt.test.ts passed rerun alone on its commits; failed under load, not repaired');
+  });
+
   it('runs the GUI part over every commit of the area where a failing plain part kept it from running', async () => {
-    const h = harness(verify, { verify: [CLEAN, { ...PASSING, ...BROWSER }, PASSING], repair: [{ 'fix.mbox': mbox(3) }] });
+    const h = harness(verify, { verify: [CLEAN, FAILING, { ...PASSING, ...BROWSER }, PASSING], repair: [{ 'fix.mbox': mbox(3) }] });
     write(h.fixDir, { ...FAILING, 'fix.mbox': mbox(2) });
     const got = await verifyAndRepair(h.ctx, h.area, { mbox: join(h.fixDir, 'fix.mbox') }, h.fixDir);
     expect(got).toMatchObject({ ok: true, verify: { gui: true } });
@@ -251,7 +264,7 @@ describe("a repair's verify, with `checks.verify.repair`", () => {
   });
 
   it('reruns a failed GUI file though the probe lists none, over the commits the GUI part has not seen', async () => {
-    const h = harness(verify, { verify: [FAILING, CLEAN, { ...PASSING, 'gui.exit': '0', 'gui.txt': '' }, PASSING], repair: [{ 'fix.mbox': mbox(3) }] });
+    const h = harness(verify, { verify: [FAILING, CLEAN, { ...PASSING, 'gui.exit': '0', 'gui.txt': '' }, FAILING, { ...PASSING, 'gui.exit': '0', 'gui.txt': '' }, PASSING], repair: [{ 'fix.mbox': mbox(3) }] });
     write(h.fixDir, { ...PASSING, ...BROWSER, 'fix.mbox': mbox(2) });
     const got = await verifyAndRepair(h.ctx, h.area, { mbox: join(h.fixDir, 'fix.mbox') }, h.fixDir);
     expect(got.ok).toBe(true);

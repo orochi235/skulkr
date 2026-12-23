@@ -381,6 +381,10 @@ is the landing gate's to run again.
   before, and all the area's where a failing plain part had kept it from running. Files that failed there always rerun.
 - **The whole verify runs instead** where the failing files do not account for the failure (an unhandled error, or a
   step the command reports with a line `skulkr: failed step: <name>`), and where the repair changed a commit it was given.
+- **A failure under load.** Before each repair, the files that failed rerun alone on the area's commits, scoped as a
+  repair's verify is but over no commits of its own. Where they pass, the full run's load failed them and not the
+  commits: no repair is paid for, the area goes on, `verify.flaky` names the files, and the landing's gate runs them
+  again (2026-12-22: renderer.patterns spent 75 minutes and two repairs on two timing flakes that each passed alone).
 - **Conflict, capstone and reland repairs** always take the whole verify: they put a branch on code its own verify never
   ran on.
 
