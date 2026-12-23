@@ -6,7 +6,8 @@ import { withAgentRows } from '../agentTable.mjs';
 
 // The job lines each harness ran before stages had slots of their own (2026-12-20), and before the agents table held each
 // stage's harness, model, and effort (2026-12-21): weasel's config and an all-Codex table must keep producing them exactly;
-// the defaults and local mode now name the table's model and effort. Each key is a job; its value, the stage its shell now passes (before slots, a
+// the defaults and local mode now name the table's model and effort. Since 2026-12-22 every Claude line also carries the
+// kill guard's settings and rule. Each key is a job; its value, the stage its shell now passes (before slots, a
 // repair's shell passed `fix`, so the `repair` lines are those of `fix`).
 const JOBS = { review: 'review', match: 'match', fix: 'fix', repair: 'repair' };
 const linesOf = (cfg: ReturnType<typeof resolveConfig>) => Object.fromEntries(Object.entries(JOBS).flatMap(([job, stage]) =>

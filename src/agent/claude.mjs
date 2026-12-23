@@ -14,6 +14,18 @@ import { effortOf, kindOf, modelOf, settingOf, stageOf } from './stages.mjs';
 const RESULT = 'claude.json';
 /** The progress filter, copied into each frozen tree's `.skulkr/in` so a node runs the one this run ships. */
 const PROGRESS_IN = `${JOB_IN}/progress.mjs`;
+const GUARD_IN = `${JOB_IN}/noPatternKill.mjs`;
+
+/** A job's own settings, which load whatever `--setting-sources` leaves out: the kill guard, on every Bash call. Any
+ *  failure to run it refuses the call, since only exit 2 does. */
+const SETTINGS = JSON.stringify({
+  hooks: { PreToolUse: [{ matcher: 'Bash', hooks: [{ type: 'command', command: `node "$CLAUDE_PROJECT_DIR/${GUARD_IN}" --hook || exit 2` }] }] },
+});
+
+/** The guard's rule, in every job's prompt: a job reads none of its user's own instructions. */
+const KILL_RULE = 'Never kill a process by name, pattern, or lookup: no pkill, no killall, no kill fed by pgrep, ps, or lsof. '
+  + 'This machine runs the user’s own work and other jobs, and such a kill takes them down too. '
+  + 'Kill only a process you started, by the PID you saved when you started it.';
 
 const model = (name) => (name ? ['--model', name] : []);
 const effort = (level) => (level ? ['--effort', level] : []);
@@ -55,6 +67,7 @@ const line = (cfg, role, { promptFile, budgetUsd, progress, stdin = false }) => 
     ...(stdin ? ['claude -p', `< ${q(promptFile)}`] : ['claude -p "$(cat', `${q(promptFile)})"`]),
     `--output-format ${progress ? 'stream-json --verbose' : 'json'} --strict-mcp-config`,
     ...(c.settingSources ? [`--setting-sources ${c.settingSources}`] : []),
+    `--settings ${q(SETTINGS)} --append-system-prompt ${q(KILL_RULE)}`,
     `--max-budget-usd ${budgetUsd}`, ...stageFlags(cfg, stage),
     progress
       ? `2> ${JOB_OUT}/claude.err | node ${PROGRESS_IN} ${progress} ${JOB_OUT}/${RESULT}; echo "\${PIPESTATUS[0]}" > ${JOB_OUT}/exit`
@@ -127,7 +140,13 @@ export const claude = {
   instructions: 'CLAUDE.md',
   coAuthor: 'Claude Opus 5.5 <noreply@anthropic.com>',
   resultFile: RESULT,
-  progress: { copies: () => [{ from: fileURLToPath(new URL('../progress.mjs', import.meta.url)), at: PROGRESS_IN }], at: PROGRESS_IN },
+  progress: {
+    copies: () => [
+      { from: fileURLToPath(new URL('../progress.mjs', import.meta.url)), at: PROGRESS_IN },
+      { from: fileURLToPath(new URL('./noPatternKill.mjs', import.meta.url)), at: GUARD_IN },
+    ],
+    at: PROGRESS_IN,
+  },
   line,
   resultOf,
   limitResetOf,

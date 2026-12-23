@@ -9,8 +9,8 @@
  *   `stdin` asking for the prompt on stdin rather than as an argument where the agent can,
  *   within `budgetUsd`, writes `resultFile`, and writes its exit status to `exit`;
  *   `progress`, when given, is the progress filter's arguments, and the line streams through `progress.at`;
- * - `progress`: `{ copies(), at }`, the files a job's tree needs for its filter (`{ from, at }`, local path and where the
- *   tree holds it) and where the filter itself is;
+ * - `progress`: `{ copies(), at }`, the files a job's tree needs for its filter and its guard (`{ from, at }`, local path and
+ *   where the tree holds it) and where the filter itself is;
  * - `resultOf(raw, { cfg, role })`: `{ reply, record, error }` from `resultFile`'s text, `record` the job's usage
  *   record (tokens, `weightedTokens`, `costUsd`, `turns`, `terminalReason`, `budgetHit`, …) and `error` a reply that
  *   did no work;

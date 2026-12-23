@@ -122,7 +122,7 @@ export default {
     denied: [],                       // tools refused to every job; local mode adds WebFetch and WebSearch
     models: { match: 'haiku', ledgerMatch: 'opus' }, // per role (review, match, fix); unset takes what the job's settings give; ledgerMatch: see "Scour"
     effort: {},                       // per role, `--effort`; unset likewise
-    settingSources: 'project,local',  // `--setting-sources`: the node account's own settings stay out; null omits it
+    settingSources: 'project,local',  // `--setting-sources`: the node account's own settings stay out; null omits it (the kill guard loads either way, see "Agents")
     cacheTtl: { review: '5m', match: '5m', fix: '5m' }, // per role, the prompt cache's lifetime; unset takes Claude Code's default
     timeoutMin: 45,
   },
@@ -722,6 +722,13 @@ all** clears the machine's table alone.
 |---|---|
 | `claude` | `claude -p` with the table's model and effort and the `claude` block's tools and cache lifetime, each job stopped at its role's `budget` in dollars; reply and usage come from the job's `claude.json`. |
 | `codex` | Reviewers, matchers and fixers (2026-12-04): `codex exec --json` in the `workspace-write` sandbox (a job's tree is thrown away, and only `.skulkr/out` comes home), without the node's `config.toml` unless `codex.ignoreUserConfig` is false, on the table's model for the stage, which it must name. The sandbox keeps `.git` read-only, so a fixer's job adds the tree's git common directory (`--add-dir`) to commit. A fixer's progress counts its commits by their `Defect:` trailers as Claude's does (`src/codexProgress.mjs`, which imports `src/progress.mjs`), but reads no check tallies and writes no checks proof, so its hand-back's verify runs every check. Codex reports tokens but no cost and takes no budget, so a job is priced from `codex.prices[model]` (`{ input, cachedInput, output }`, dollars per million tokens; skulkr prices `gpt-6.2-sol`, and a table naming another model needs the config to price it) and bounded only by `codex.timeoutMin`. Its reviewers get `briefs/codex/reviewer.md`, which reads files with shell commands and takes `AGENTS.md` as already loaded, unless `codex.briefs.reviewer` names another; its other roles take the config's briefs, whose `{{instructions}}` and `{{coAuthor}}` it fills as `AGENTS.md` and `Codex <noreply@openai.com>` (Claude's: `CLAUDE.md`, `Claude Opus 5.5 <noreply@anthropic.com>`). Claude's `fixDenied` has no Codex counterpart, so a Codex fixer is not refused `local.fleetOnly`'s commands. Every node it runs on needs the Codex CLI logged in. |
+
+Every Claude job runs under a kill guard: a hook on its Bash calls (`src/agent/noPatternKill.mjs`, passed in `--settings`)
+refuses `pkill`, `killall`, and a `kill` fed by `pgrep`, `ps`, or `lsof`, and a line in its system prompt says why.
+`claude.settingSources` keeps the user's own hooks and instructions out of a job, so a guard kept there never reaches one:
+on 2026-12-22 a fixer's `pkill -f "vitest run" -u $(id -u) -n` killed processes all over the machine, since macOS's `pkill`
+takes `-u`, the user id, and `-n` after a pattern as more patterns. The hook refuses the call if it cannot run. A Codex job
+needs none: its sandbox refuses signals to processes outside it.
 
 Running one reviewer of each pair on each harness is not built yet.
 

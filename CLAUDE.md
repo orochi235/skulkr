@@ -459,6 +459,8 @@ weasel cutover.
     (docs/scour.md "Bumps", Mike, 2026-12-22).
   - a repository's own rows over the agents table, `agents.json` in its state directory, set by `skulkr agents --tenant`
     and the Agents tab (README "Agents", Mike, 2026-12-22). With none, nothing changes.
+  - every Claude job refused a kill by name, pattern, or process lookup, by a hook its line passes in `--settings`
+    (`src/agent/noPatternKill.mjs`), and told so in its system prompt (README "Agents", Mike, 2026-12-22).
   Everything else stays at parity.
 - Never run a real round from here against a project without being asked: a run spends money and fast-forwards
   that project's `main`.
