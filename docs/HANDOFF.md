@@ -13,17 +13,14 @@ edits in a file you change, commit only your own hunks through the index (`git h
 The rulings form is https://claude.ai/artifact/LPoD5q9KPHGmNDNksDoVAd. q01, q10, q35, and q37 still hold answers there
 though each is decided and in the code: leave them.
 
-q78 (weasel, apps.theme-editor.src.editor D9) and q79 (diagram.effect.runner D14) were added 2026-12-19 and wait on Mike;
-the other 17 weasel defects waiting that day are ruled `fix`. Once he answers, record each with `skulkr scour rule`.
-
-## Scour page fixes (2026-12-22): committed, not pushed
+## Scour page fixes (2026-12-22): pushed, to be looked at
 
 - Mike: "i see "not fixed" in shelf views a lot when that turns out not to be the right answer. that's too alarming of a
   state to use as a proxy for "not loaded yet"". A fix waiting for its run's one verify now reads `checking`
   (`git log --grep='reads checking'`), seen right on weasel's live runs.
 - Mike: "triage hero readout shows irrelevant stats. it should have its own set and not borrow them from another stage". A
-  live triage job now shows `to rule` and `to read` from its lease; one started before the change shows dashes. Nobody has
-  seen it on a live job yet, and its card still draws the area's delve chart: ask whether that should go too.
+  live triage job shows `questions` and `queued` from its lease, and no delve chart (`d39e8ba`). Nobody has seen it on a
+  live job yet.
 - keiei refuses to sync weasel (403, `repo:orochi235/weasel` not allowed there), so `onto do` fails when it picks keiei
   while still exiting 0 through a pipe. Name another node, and read the log. It stays refused: Mike,
   2026-12-22, "no to weasel on keiei. it's a cheap old macbook with no cooling fan".
@@ -70,8 +67,8 @@ about that just yet" — so the fix drain does not wait on triage (spec, "Fix do
   (`! npx -y @google/gemini-cli` in the prompt), record the fixtures, and build Task 4 from the plan. Gemini's harness
   must also take the `read` kind, which the triage stage uses (Claude: reviewer tools without writes; Codex:
   `--sandbox read-only`).
-- Triage: built on `main` 2026-12-20 from docs/superpowers/plans/2026-12-20-triage-stage.md (docs/scour.md "Triage");
-  never run against a project yet. Its open ends are in docs/TODO.md.
+- Triage: built and running (docs/scour.md "Triage"): 163 jobs on weasel, 37 on blits and 24 on windease by 2026-12-22, 5
+  failed. Its open ends are in docs/TODO.md.
 - Deferred minors (the ledger's `Final: minor` lines): `scour scan` rejects a bad `agents.scan` only after scanning;
   `agentFor`'s error names `agents.<stage>` even when the bad name came from `agent` or `saturate.matcher`.
 - The weasel-c7 session was not reachable on 2026-12-20, so nobody has checked this against its work.
@@ -85,9 +82,9 @@ an area too; on this case-insensitive disk both ids share one ledger directory, 
 used part10_2's ledger. Done: skulkr `2ff83c3` (ids differing only in case clash); the state ledger rolled back to pass
 9 and its 23 files (tonight's passes 10–13, D44–D50 and their sightings of D39/D40 dropped; backup and reviews in
 `/private/tmp/claude-501/s/804776346704/scratchpad/transport-backup`); both ids off the fix queue; weasel `5748f3436b`
-names `ui.components.part10_2` → `ui.components.tooltip-zoom` (Mike chose it). The ledger has NOT moved yet: it is still
-`~/.local/state/weasel-skulkr/scour/ui.components.transport/` (area field `ui.components.transport`), so Transport
-still reads it as its own until it does. Nothing above the delve cut; keep it that way until done.
+names `ui.components.part10_2` → `ui.components.tooltip-zoom` (Mike chose it). Since then the state directory and
+`.skulkr/scour/` each hold both `ui.components.tooltip-zoom` and `ui.components.transport` (seen 2026-12-22), and drains run again,
+so steps 2 and 3 below look done: check that before doing either. The four names were not in `names.json` on 2026-12-22.
 
 `scour rename --apply` refuses on four older clashes (a recut made the name another area's computed id). Mike, 2026-12-19,
 "rename", then "yes" to these names:
