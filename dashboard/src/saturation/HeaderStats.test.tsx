@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { headerStatsOf, headerTotalsOf } from './HeaderStats';
+import { headerStatsOf, headerTotalsOf, projectLinesOf } from './HeaderStats';
 
 describe('headerTotalsOf', () => {
   it('counts only areas\' own ledgers, so a set-aside one does not count its carried defects again', () => {
@@ -65,4 +65,10 @@ describe('headerStatsOf', () => {
       .toEqual(['untriaged', 'questions', 'open', 'ejected', 'fixing', 'closed', 'spots', 'scoured', 'going']);
   });
 
+  it('puts the project\'s size beside its areas, where the service serves their lines', () => {
+    expect(headerStatsOf(base).find((s) => s.key === 'scoured')).not.toHaveProperty('aside');
+    expect(headerStatsOf({ ...base, lines: projectLinesOf({ a: 700_000, b: 72_331 }) }).find((s) => s.key === 'scoured'))
+      .toMatchObject({ value: '3', aside: '772.3k', label: 'areas scoured, in a project of 772,331 lines' });
+    expect(projectLinesOf({})).toBeNull();
+  });
 });

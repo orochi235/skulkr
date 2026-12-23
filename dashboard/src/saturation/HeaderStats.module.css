@@ -13,6 +13,8 @@
 
 .glyph { flex: none; display: inline-flex; }
 
+.aside { opacity: 0.6; }
+
 /* Defects found, fixed and asked about, and spot fixes open, a darker shade of each on a light page. */
 .found { color: light-dark(#ca8a04, #facc15); }
 .fixed { color: light-dark(#65a30d, #a3e635); }
