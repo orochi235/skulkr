@@ -23,11 +23,12 @@ const sleep = (ms) => {
 
 /** A git command in `cwd`, run again after each of `LOCK_RETRY_MS` while another git (a `status` refreshing the index)
  *  holds a lock, which git refuses before doing anything. Its output trimmed, but with `trim: false`, which a patch
- *  needs: trimming drops a last context line that is a lone space, and `git apply` calls the patch corrupt. */
+ *  needs: trimming drops a last context line that is a lone space, and `git apply` calls the patch corrupt.
+ *  `SKULKR_GIT` is set for the project's hooks, so one can tell skulkr's landings and rulings from other commits. */
 export const gitIn = (cwd, { retryMs = LOCK_RETRY_MS, wait = sleep, trim = true } = {}) => (...args) => {
   for (let attempt = 0; ; attempt++) {
     try {
-      const out = execFileSync('git', args, { cwd, encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'pipe'] });
+      const out = execFileSync('git', args, { cwd, env: { ...process.env, SKULKR_GIT: '1' }, encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'pipe'] });
       return trim ? out.trim() : out;
     } catch (e) {
       if (!LOCKED.test(String(e.stderr ?? '')) || attempt >= retryMs.length) throw e;

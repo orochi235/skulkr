@@ -52,6 +52,15 @@ describe('fastForwardMain', () => {
     expect(said).toBe(`main fast-forwarded to ${tip.slice(0, 10)}`);
   });
 
+  it("marks its git with SKULKR_GIT, so a project's hooks can tell its landings from a person's", () => {
+    const { dir, git } = repo('main.txt', 'batch.txt');
+    const tip = git('commit-tree', 'main^{tree}', '-p', 'main', '-m', 'tip');
+    git('checkout', '-q', 'main');
+    writeFileSync(join(dir, '.git/hooks/post-merge'), '#!/bin/sh\necho "$SKULKR_GIT" > .git/saw\n', { mode: 0o755 });
+    fastForwardMain(dir, tip, 'main');
+    expect(readFileSync(join(dir, '.git/saw'), 'utf8')).toBe('1\n');
+  });
+
   it('fast-forwards over uncommitted changes to files the batch leaves alone, and keeps them', () => {
     const { dir, git } = repo('main.txt', 'batch.txt');
     git('checkout', '-q', 'batch');
