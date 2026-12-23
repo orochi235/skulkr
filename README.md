@@ -385,6 +385,8 @@ is the landing gate's to run again.
   repair's verify is but over no commits of its own. Where they pass, the full run's load failed them and not the
   commits: no repair is paid for, the area goes on, `verify.flaky` names the files, and the landing's gate runs them
   again (2026-12-22: renderer.patterns spent 75 minutes and two repairs on two timing flakes that each passed alone).
+  Where they fail again, or pass and the GUI part the rerun then runs fails, the repair is given that verdict, so
+  neither its brief nor its verify goes back to the full run's.
 - **Conflict, capstone and reland repairs** always take the whole verify: they put a branch on code its own verify never
   ran on.
 

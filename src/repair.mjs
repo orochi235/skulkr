@@ -248,9 +248,9 @@ const checkedInScope = async (ctx, area, mbox, label, scope) => {
 };
 
 /**
- * The verdict of the files `verdict` failed, rerun alone on `area`'s commits `mbox` (README "A failure under load"),
- * where they pass there: the full run's load failed them, not the commits, so no repair is paid for and the landing's
- * gate runs them again. Null where the failure is not one such a rerun covers, or they fail again.
+ * The verdict of the files `verdict` failed, rerun alone on `area`'s commits `mbox` (README "A failure under load").
+ * Passing, it names them `flaky`: the full run's load failed them, not the commits, so no repair is paid for and the
+ * landing's gate runs them again. Null where the failure is not one such a rerun covers.
  */
 const recheck = async (ctx, area, mbox, verdict, seen, attempt) => {
   if (!scopable(ctx.cfg, verdict)) return null;
@@ -259,7 +259,7 @@ const recheck = async (ctx, area, mbox, verdict, seen, attempt) => {
   const guiAdded = seen.gui === null ? null : patchesIn(mbox) - seen.gui;
   const scope = { added: 0, guiAdded, failed, tests: testsPattern(verdict.log, failed), guiFailed: verdict.gui ? files : seen.guiFailed, files: verdict.files ?? [] };
   const again = await checkedInScope(ctx, area, mbox, `recheck-${attempt}`, scope);
-  if (!again.ok) return null;
+  if (!again.ok) return again;
   ctx.say(`verify ${area.id}: ${files.join(', ')} passed rerun alone on its commits; failed under load, not repaired`);
   return { ...again, flaky: files };
 };
@@ -321,11 +321,12 @@ export const verifyAndRepair = async (ctx, area, fixed, dir) => {
     } catch (error) {
       ctx.say(`repair ${area.id}: could not lay the failure at defects (${error.message ?? error})`);
     }
+    // What the rerun found stands in for what the full run did: a failure it reproduced, or one its GUI part found.
     const again = await recheck(ctx, area, mbox, verdict, seen, attempt);
-    if (again) {
+    if (again && !again.unrun && !again.timedOut) {
       verdict = again;
       note();
-      break;
+      if (verdict.ok) break;
     }
     const narrow = scopable(ctx.cfg, verdict);
     const run = await repairJob(ctx, area, { mbox, log: verdict.log, label: String(attempt), attempt, baseline: verdict.baseline, verify: !narrow });
