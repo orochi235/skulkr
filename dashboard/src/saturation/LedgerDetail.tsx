@@ -4,9 +4,9 @@ import { Checkbox } from '@weasel-js/ui/components/Checkbox';
 import { useDashPref } from '@dash/audits/dashPrefs';
 import { DataGrid, type DataGridColumn } from '@weasel-js/ui/components/DataGrid';
 import { InlineMarkdown } from '@weasel-js/ui/components/InlineMarkdown';
-import { DelveAbout, DelveChart, DelveKey, hasCodexPass, hasHeldDefect } from './DelveChart';
+import { DelveAbout, DelveChart } from './DelveChart';
 import { GateChart } from './GateChart';
-import { FixShelfKey, FixStatusChip, FixSwatch } from './FixShelf';
+import { FixStatusChip, FixSwatch } from './FixShelf';
 import { originalTileOf, stateAt, statesOf, type DefectStates } from './fixStatus';
 import { LedgerHero } from './LedgerHero';
 import { PassTableButton } from './PassTable';
@@ -22,7 +22,6 @@ import { FilesSplit } from '@dash/areaFiles/FilesSplit';
 import { WhereRefs } from '@dash/areaFiles/WhereRefs';
 import { CommitLink } from './CommitLink';
 import s from './LedgerDetail.module.css';
-import { NotchBox } from './NotchBox';
 import { delvingOf } from './queueCut';
 
 const groupOfRow = (r: TableRow) => r.group;
@@ -241,8 +240,6 @@ export function LedgerDetail({ ledger, picked: pick, onPickDefect, places = null
           <LedgerFacts ledger={ledger} />
           <GateChart ledger={ledger} />
           <Cycles rows={history} area={ledger.id} from={carriedFrom} share={{ defects: ledger.defects, states: ledger.states }} reviewed={reviewed} picked={cycle} onPick={setCycle} />
-          <NotchBox title="Passes" className={s.legend}><DelveKey codex={hasCodexPass(ledger)} held={hasHeldDefect(ledger)} /></NotchBox>
-          {ledger.fix && ledger.fix.batches.length > 0 && <NotchBox title="Fixes" className={`${s.legend} ${s.legendFixes}`}><FixShelfKey /></NotchBox>}
           <div className={s.chart}><DelveChart ledger={ledger} max={delving ? ledger.running!.max : null} live={delving} onPickDefect={pickDefect} traced={traced} onTrace={setTraced} fold={fold} /><div className={s.chartFoot}><PassTableButton ledger={ledger} /><Checkbox isSelected={fold} onChange={setFold}>Fold resolved passes</Checkbox></div></div>
         </div>
         <DefectCallout ledger={ledger} states={states} id={traced} at={pointer} />

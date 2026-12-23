@@ -82,6 +82,7 @@
 .pickable { cursor: pointer; }
 
 .aboutPara { margin: 0 0 var(--wzl-space-2); }
+.aboutHead { margin: var(--wzl-space-3) 0 var(--wzl-space-1); font-size: inherit; }
 
 /* The pass under way's spot on the ground, where its tiles will stack: an empty pass's patch, pulsing gray until the
    pass comes back. */

@@ -124,16 +124,6 @@
   vertical-align: -1px;
 }
 
-/* The color legend, last box in the top row. */
-.legend {
-  white-space: nowrap;
-}
-
-/* Each key a column of swatches; the fixes' key in two, so the legend stays no taller than the boxes beside it. */
-.legend span:has(> span) { display: grid; gap: 1px var(--wzl-space-5); }
-
-.legendFixes span:has(> span) { grid-template-rows: repeat(6, auto); grid-auto-flow: column; }
-
 /* Pushed to the far end of its row: the cycle picker and the area's actions. */
 .end { display: inline-flex; align-items: center; gap: var(--wzl-space-2); margin-inline-start: auto; }
 

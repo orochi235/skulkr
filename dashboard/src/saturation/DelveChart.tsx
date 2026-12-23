@@ -4,6 +4,7 @@ import { isUnlanded, settledAtFor, stateAt, statesOf } from './fixStatus';
 import type { SaturationDefect, SaturationLedger } from './saturation.types';
 import s from './DelveChart.module.css';
 import { useSharedBreath } from '@dash/audits/breath';
+import { FixShelfKey } from './FixShelf';
 import { DEPTH, PITCH, TILE_H, TILE_W } from './delveGeometry';
 import { StackFold, StackRefold, buttonPropsOf, stackPiecesOf } from './StackFold';
 import { Tile } from './DelveTile';
@@ -222,7 +223,8 @@ export function DelveKey({ codex = false, held = false }: { codex?: boolean; hel
   );
 }
 
-/** What a delve chart shows, behind an ⓘ in its section's title row: how to read it, and its key. */
+/** What a delve chart shows, behind an ⓘ in its section's title row: how to read it, and its key; in an area's detail
+ *  (`picks`), the key to its table's fix colors too, once a fix run has worked on it. */
 export function DelveAbout({ ledger, picks = false }: { ledger: SaturationLedger; picks?: boolean }) {
   return (
     <AboutButton label="What the delve chart shows">
@@ -233,6 +235,7 @@ export function DelveAbout({ ledger, picks = false }: { ledger: SaturationLedger
         design question, or a fixer's question) takes its own color.
       </p>
       <DelveKey codex={hasCodexPass(ledger)} held={hasHeldDefect(ledger)} />
+      {picks && ledger.fix && ledger.fix.batches.length > 0 && <><h3 className={s.aboutHead}>Fixes</h3><FixShelfKey /></>}
     </AboutButton>
   );
 }

@@ -226,14 +226,20 @@ describe('SaturationPage', () => {
     expect(window.location.hash).toBe('#weasel/scour/core.animation');
   });
 
-  it('shows an area with a fix plan the key to its fix colors, and no fix plan panel', async () => {
+  it("keeps the keys to an area's passes and fix colors in its about callout, with no panel for either or for the fix plan", async () => {
     const fix = { batches: [{ n: 1, defects: [{ id: 'D1', size: 'line', recurrent: false }, { id: 'D2', size: 'line', recurrent: false }] }], ask: [], statuses: {} };
     serve([{ ...LEDGERS[0]!, fix }, LEDGERS[1]!]);
     window.location.hash = '#weasel/scour/core.animation';
     renderWithIcons(<WeaselProvider><SaturationPage base="/test/" /></WeaselProvider>);
     const detail = await screen.findByRole('region', { name: "core.animation's defects" });
-    expect(await within(detail).findByRole('group', { name: 'Fixes' })).toBeInTheDocument();
     expect(within(detail).queryByRole('img', { name: /fix groups/ })).toBeNull();
+    expect(within(detail).queryByRole('group', { name: 'Passes' })).toBeNull();
+    expect(within(detail).queryByRole('group', { name: 'Fixes' })).toBeNull();
+    fireEvent.click(within(detail).getByRole('button', { name: 'What the delve chart shows' }));
+    const about = await screen.findByRole('dialog', { name: 'What the delve chart shows' });
+    expect(within(about).getByText('new, not seen again')).toBeInTheDocument();
+    expect(await within(about).findByRole('heading', { name: 'Fixes' })).toBeInTheDocument();
+    expect(within(about).getByText('not fixed')).toBeInTheDocument();
   });
 
   it("scrolls to a chart tile's defect when it is clicked, and marks its row", async () => {
