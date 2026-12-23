@@ -176,10 +176,16 @@ export const dropTrain = (cfg) => {
 };
 
 /** Waits for the result `leader` (the train record it joined: `pid`, `at`) posts for `area`; null once the leader has
- *  died without posting one. A train opened after the leader's closed does not end the wait. */
+ *  died without posting one. A train opened after the leader's closed does not end the wait, and results the same
+ *  process posted for a train before this one are not this train's: a leader relanding after a red gate opens its
+ *  next train under the same pid, and its riders read the last one's red as their own (2026-12-23). */
 export const awaitResult = async (cfg, area, leader, { pollMs = 15_000 } = {}) => {
   const read = () => {
-    try { return JSON.parse(readFileSync(resultsFileOf(cfg, leader.pid), 'utf8')).results?.[area] ?? null; } catch { return null; }
+    try {
+      const posted = JSON.parse(readFileSync(resultsFileOf(cfg, leader.pid), 'utf8'));
+      if (posted.done && leader.at && posted.done < leader.at) return null;
+      return posted.results?.[area] ?? null;
+    } catch { return null; }
   };
   for (;;) {
     const result = read();

@@ -76,6 +76,18 @@ describe('the landing train', () => {
     expect(await awaitResult(cfg, 'c', { pid: 999_999_999, at: alive.at }, { pollMs: 5 })).toBeNull();
   });
 
+  it("waits past the results its leader posted for an earlier train of its own", async () => {
+    const cfg = cfgIn();
+    mkdirSync(join(cfg.state, 'scour'), { recursive: true });
+    const file = join(cfg.state, 'scour', `landing-results-${process.ppid}.json`);
+    const leader = { pid: process.ppid, at: new Date().toISOString() };
+    writeFileSync(file, JSON.stringify({ results: { b: { landed: false, report: 'red' } }, done: new Date(Date.now() - 3_600_000).toISOString() }));
+    const got = awaitResult(cfg, 'b', leader, { pollMs: 5 });
+    await new Promise((r) => setTimeout(r, 30));
+    writeFileSync(file, JSON.stringify({ results: { b: { landed: true, report: 'green' } }, done: new Date(Date.now() + 1000).toISOString() }));
+    expect(await got).toEqual({ landed: true, report: 'green' });
+  });
+
   it('as leader, closes at once with no run landing soon and the merge lock free', async () => {
     const cfg = cfgIn();
     await openTrain(cfg, { area: 'a', branch: 'scour1-a-b1' });
