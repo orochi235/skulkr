@@ -50,6 +50,7 @@ describe('recording hand landings', () => {
     expect(await recordHandLandings(p.cfg, p.root)).toMatch(/^recorded 1 hand-landed fix run\(s\) on 1 area\(s\); main fast-forwarded/);
     expect(landingOf(p.cfg.state)).toBe(`main merged ${merge} by hand`);
     expect(landed(landingOf(p.cfg.state))).toBe(true);
+    expect(JSON.parse(readFileSync(join(p.cfg.state, 'scour', 'fix-1', 'record.json'), 'utf8')).landedAt).toBe(new Date(p.git('show', '-s', '--format=%cI', merge)).toISOString());
     expect(JSON.parse(p.git('show', 'main:.skulkr/scour/fix-1/record.json')).landing).toBe(`main merged ${merge} by hand`);
     expect(p.git('ls-tree', '-r', '--name-only', 'main', '.skulkr/scour/src')).toContain('ledger.json');
     expect(p.git('branch', '--list', '*-scour-hand')).toBe('');

@@ -3,7 +3,7 @@
  * (`--ready`) leaves its branch for the repository's own batching, and a merge made that way writes no record: its
  * run reads as open, and its defects as unfixed, after `main` holds every fix. This finds each run whose branch
  * `main` holds but whose landing does not read as landed, sets its landing to `main merged <sha> by hand` (`sha` the
- * first commit on `main`'s first-parent line that holds the branch), and commits the runs' records, their areas'
+ * first commit on `main`'s first-parent line that holds the branch) and its `landedAt` to that commit's time, and commits the runs' records, their areas'
  * ledgers and the registry as a landing would (`commitFixRecord`), fast-forwarding `main`. It never pushes: the
  * person who landed the fixes pushes them. docs/scour.md "Landing" is its documentation.
  */
@@ -48,9 +48,12 @@ export const recordHandLandings = async (cfg, root, { dry = false } = {}, say = 
   const tree = addWorktree(root, branch, cfg.git.main, branch);
   let keep = false;
   try {
+    const git = gitIn(root);
     for (const { run, sha } of found) {
       const path = join(run.dir, 'record.json');
-      writeJson(path, { ...JSON.parse(readFileSync(path, 'utf8')), landing: `main merged ${sha} by hand` }, 1);
+      // When `main` took it, as a landing's own `landedAt` is when its landing ended.
+      const landedAt = new Date(git('show', '-s', '--format=%cI', sha)).toISOString();
+      writeJson(path, { ...JSON.parse(readFileSync(path, 'utf8')), landing: `main merged ${sha} by hand`, landedAt, stage: 'landed' }, 1);
     }
     // Read again, so each record committed carries the landing just written.
     const ns = new Set(found.map((f) => f.run.n));
