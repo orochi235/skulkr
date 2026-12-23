@@ -1,5 +1,7 @@
 import { Icon } from '@weasel-js/ui/components/Icon';
 import { icon } from '@dash/icons.gen';
+import { klocText, sizeOf } from './format';
+import { KlocTint } from './KlocTint';
 import type { FixQueueRow, ListedLedger } from './saturation.types';
 import { SpotGlyph } from './SpotGlyph';
 import { STAT_GLYPH } from './HeaderStats';
@@ -40,6 +42,17 @@ export function ExperimentMark({ ledger }: { ledger?: Pick<ListedLedger, 'experi
     <span className={s.experiment} title={`Experiment: ${name}`} role="img" aria-label={`experiment ${name}`}>
       <Icon name={icon('beaker')} size={11} />
     </span>
+  );
+}
+
+/** What rides after a queued area's name in the delve and triage queues: its experiment, status marks, and size. */
+export function AreaBadges({ ledger }: { ledger: ListedLedger | undefined }) {
+  const size = ledger ? sizeOf(ledger) : null;
+  return (
+    <>
+      <ExperimentMark ledger={ledger} /><StatusMarks ledger={ledger} questions={ledger?.counts.questions} />
+      {size != null && <KlocTint lines={size} className={`${s.size} ${s.lines}`}>({klocText(size)}k)</KlocTint>}
+    </>
   );
 }
 

@@ -108,7 +108,7 @@ export function ScourQueue({ mode: chosen, onMode, queue, planned = 0, cut = [],
         <DrainState drain={drains[mode] ?? null} />
       </header>
       {mode === 'triage'
-        ? <TriageList rows={triageQueue} asks={triageAsk} picked={picked} onPick={onPick} onRun={runFor('triage')} {...sortFor('triage')} />
+        ? <TriageList rows={triageQueue} ledgers={ledgers} asks={triageAsk} picked={picked} onPick={onPick} onRun={runFor('triage')} {...sortFor('triage')} />
         : mode === 'split'
         ? <SplitList rows={splitQueue} picked={picked} onPick={onPick} onRun={runFor('split')} {...sortFor('split')} />
         : mode === 'fix'

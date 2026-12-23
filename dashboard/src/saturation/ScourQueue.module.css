@@ -202,6 +202,9 @@
  *  the area's name. */
 .delveFigures { --lead-columns: calc(1.6 * var(--figure-size)); --figure-columns: calc(2.2 * var(--figure-size)) calc(2.2 * var(--figure-size)) calc(2.2 * var(--figure-size)) calc(2.6 * var(--figure-size)) calc(5.6 * var(--figure-size)); }
 
+/* Triage's lead column, its priority; its two figures take the default widths. */
+.triageFigures { --lead-columns: calc(1.6 * var(--figure-size)); }
+
 /* Fix's figure columns: open, questions, closed with its +N fixed but unlanded, saturation, and the chosen metric, wide
  *  enough for its menu. */
 .fixFigures { --lead-columns: calc(1.6 * var(--figure-size)); --figure-columns: calc(2.2 * var(--figure-size)) calc(2.2 * var(--figure-size)) calc(3.6 * var(--figure-size)) calc(2.6 * var(--figure-size)) calc(5.6 * var(--figure-size)); }
