@@ -4,15 +4,23 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ledgerDirOf } from './ledger.mjs';
 
-/** Each of `files`' lines at `commit` in the repository at `root`, read in one `git cat-file --batch`; a missing file is left out. */
-export const linesByFileAt = (root, commit, files) => {
-  const got = linesByBlobIn(root, files.map((f) => `${commit}:${f}`));
+/** Every line of a file's bytes, blanks and comments too. */
+export const rawLinesOf = (path, body) => {
+  let lines = 0;
+  for (let i = 0; i < body.length; i++) if (body[i] === 10) lines += 1;
+  return body.length > 0 && body[body.length - 1] !== 10 ? lines + 1 : lines;
+};
+
+/** Each of `files`' lines at `commit` in the repository at `root`, by `count` of its path and bytes (every line, unless
+ *  given), read in one `git cat-file --batch`; a missing file is left out. */
+export const linesByFileAt = (root, commit, files, count = rawLinesOf) => {
+  const got = linesByBlobIn(root, files.map((f) => `${commit}:${f}`), count);
   return new Map(files.flatMap((f) => (got.has(`${commit}:${f}`) ? [[f, got.get(`${commit}:${f}`)]] : [])));
 };
 
-/** Each `<commit>:<path>` of `specs`' lines in the repository at `root`, read in one `git cat-file --batch`; a missing
+/** Each `<commit>:<path>` of `specs`' lines in the repository at `root`, by `count` as `linesByFileAt` takes it, read in one `git cat-file --batch`; a missing
  *  one is left out. */
-export const linesByBlobIn = (root, specs) => {
+export const linesByBlobIn = (root, specs, count = rawLinesOf) => {
   const counts = new Map();
   if (!specs.length) return counts;
   const out = execFileSync('git', ['cat-file', '--batch'], {
@@ -29,10 +37,7 @@ export const linesByBlobIn = (root, specs) => {
     const body = out.subarray(at, at + size);
     at += size + 1;
     if (type !== 'blob') continue;
-    let lines = 0;
-    for (let i = 0; i < body.length; i++) if (body[i] === 10) lines += 1;
-    if (size > 0 && body[size - 1] !== 10) lines += 1;
-    counts.set(spec, lines);
+    counts.set(spec, count(spec.slice(spec.indexOf(':') + 1), body));
   }
   return counts;
 };

@@ -549,7 +549,7 @@ a live run's card shows the second in its title bar.
 `untriaged` (open, and triage has still to read it for a shared cause), `questions` (waiting on a person, as the Questions page lists them, triage's asks among them), `open` (the
 rest open, waiting for a fix run), `ejected` (open after a landing ejected its fix, ahead of untriaged), `fixing`, and
 `unlanded` (fixed on a branch `main` does not hold yet). The header shows them in that order, the order a defect moves
-in, then closed with `unlanded` as its `+N`, the spot fixes open, the areas scoured beside the whole project's lines (`772.3k`), and the going rate, so no defect counts in two of its figures
+in, then closed with `unlanded` as its `+N`, the spot fixes open, the areas scoured beside the whole project's lines of code (`772.3k`, blanks and comments left out, `codeLines` in the listing), and the going rate, so no defect counts in two of its figures
 (Mike, 2026-12-21: "each item should appear no more than once in those buckets"). Before, open held the questions,
 untriaged the questions triage awaited, and ejected a share of open.
 

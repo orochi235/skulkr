@@ -1,7 +1,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { areaLinesAt, areaTargetsAt, armOf, cutOf, emptyScourLedgerAt, holdsFilesAt, renameClashesIn, requireAreaFilesAt, scourAreasAt, scourAreasCommand } from './scourAreas.mjs';
+import { areaLinesAt, areaTargetsAt, armOf, cutOf, emptyScourLedgerAt, holdsFilesAt, projectCodeLinesAt, renameClashesIn, requireAreaFilesAt, scourAreasAt, scourAreasCommand } from './scourAreas.mjs';
 import { pinCut } from './scourCuts.mjs';
 import { namesFileOf } from './scourIds.mjs';
 import { project } from './scourTestKit.ts';
@@ -41,6 +41,14 @@ describe('scourAreasAt', () => {
   it("is the partition's areas when no arms are set", () => {
     const { root, cfg } = project();
     expect(scourAreasAt(cfg, root)).toEqual([{ id: 'src', files: ['src/x.ts'] }]);
+  });
+  it("counts the project's lines of code, blanks and comments left out", () => {
+    const { root, cfg, git } = project();
+    const before = projectCodeLinesAt(cfg, root);
+    writeFileSync(join(root, 'src/e.ts'), '// a comment\n\nexport const e = 1; // kept\n');
+    git('add', '.');
+    git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'one line of code');
+    expect(projectCodeLinesAt(cfg, root)).toBe(before + 1);
   });
   it("cuts an area past its arm's target into parts named <area>_<n>, each with its target and parent", () => {
     const { root, cfg, git } = project();

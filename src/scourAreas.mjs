@@ -9,7 +9,8 @@ import { emptyLedger, freezeCommitOf } from './ledger.mjs';
 import { partitionAt } from './partition.mjs';
 import { pinnedCutsOf, pinnedRunsOf } from './scourCuts.mjs';
 import { currentIdFor, renamesIn, subareaIdOf } from './scourIds.mjs';
-import { linesByFileAt } from './scourLines.mjs';
+import { codeLinesOf } from './codeLines.mjs';
+import { linesByFileAt, rawLinesOf } from './scourLines.mjs';
 
 /** The arm `id` falls in, from a hash of its id: a target line count, or null for an area left whole. */
 export const armOf = (id, arms) => arms[createHash('sha1').update(id).digest().readUInt32BE(0) % arms.length];
@@ -135,16 +136,24 @@ export const areaLinesAt = (cfg, root, ref = 'HEAD') => {
   return out;
 };
 
-/** The lines each of scour's areas' files holds at `ref`, by path. Counted once per commit. */
-export const fileLinesAt = (cfg, root, ref = 'HEAD') => {
+/** Each of scour's areas' files at `ref`, by path: its `lines`, and its `code`, those neither blank nor all comment, both
+ *  from one read. Counted once per commit. */
+const fileCountsAt = (cfg, root, ref) => {
   const commit = gitIn(root)('rev-parse', '--verify', `${ref}^{commit}`);
   const key = `fileLines\0${root}\0${commit}\0${JSON.stringify(cfg.saturate?.subareas ?? null)}`;
   if (cache.has(key)) return cache.get(key);
-  const out = linesByFileAt(root, commit, scourAreasAt(cfg, root, commit).flatMap((a) => a.files));
+  const out = linesByFileAt(root, commit, scourAreasAt(cfg, root, commit).flatMap((a) => a.files),
+    (path, body) => ({ lines: rawLinesOf(path, body), code: codeLinesOf(path, body.toString()) }));
   if (cache.size >= 8) cache.delete(cache.keys().next().value);
   cache.set(key, out);
   return out;
 };
+
+/** The lines each of scour's areas' files holds at `ref`, by path. */
+export const fileLinesAt = (cfg, root, ref = 'HEAD') => new Map([...fileCountsAt(cfg, root, ref)].map(([f, n]) => [f, n.lines]));
+
+/** The project's lines of code at `ref`, blanks and comments left out, over every scour area's files. */
+export const projectCodeLinesAt = (cfg, root, ref = 'HEAD') => [...fileCountsAt(cfg, root, ref).values()].reduce((sum, n) => sum + n.code, 0);
 
 /** The subareas among scour's areas at `ref`, each `{ id, parent, files }` with its file count, for the dashboard's map. */
 export const subareasAt = (cfg, root, ref = 'HEAD') => scourAreasAt(cfg, root, ref)

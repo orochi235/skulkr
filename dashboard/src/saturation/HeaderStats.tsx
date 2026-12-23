@@ -69,7 +69,7 @@ export const headerTotalsOf = (ledgers: readonly Pick<ListedLedger, 'id' | 'area
 /** The header's stats, each shown only where it has something to say: the defects in the order they move, untriaged,
  *  waiting on a person, open, ejected, being fixed, and closed, with those fixed but not landed as its `+N`, each defect
  *  in one of them; then
- *  the spot fixes open, the areas scoured beside the whole project's lines (`lines`, null where not known), and the going
+ *  the spot fixes open, the areas scoured beside the whole project's lines of code (`lines`, null where not known), and the going
  *  rate. */
 export function headerStatsOf({ scoured, untriaged = 0, questions, questionsHref, open, ejected = 0, fixing = 0, unlanded, closed, spots, lines = null, going }: {
   scoured: number; untriaged?: number; questions: number; questionsHref?: string; open: number; ejected?: number; fixing?: number; unlanded: number; closed: number; spots: number; lines?: number | null; going: string | null;
@@ -90,8 +90,8 @@ export function headerStatsOf({ scoured, untriaged = 0, questions, questionsHref
       why: `Closed by a landed fix, a ruling, or the registry${unlanded > 0 ? '; +N more are fixed on a fix branch that main does not hold yet' : ''}` },
     spots > 0 && { key: 'spots', glyph: 'spot', value: spots.toLocaleString(), label: plural(spots, 'spot fix open', 'spot fixes open'), tone: 'spot' },
     { key: 'scoured', glyph: STAT_GLYPH.scoured, value: scoured.toLocaleString(), ...(lines ? { aside: linesText(lines) } : {}),
-      label: `${plural(scoured, 'area scoured', 'areas scoured')}${lines ? `, in a project of ${lines.toLocaleString()} lines` : ''}`,
-      why: `Areas with a ledger of their own, not counting the earlier ledgers set aside when an area was delved again or split${lines ? "; the lines are every area's, scoured or not, on main" : ''}` },
+      label: `${plural(scoured, 'area scoured', 'areas scoured')}${lines ? `, in a project of ${lines.toLocaleString()} lines of code` : ''}`,
+      why: `Areas with a ledger of their own, not counting the earlier ledgers set aside when an area was delved again or split${lines ? "; the lines are every area's on main, scoured or not, less blanks and comments" : ''}` },
     going !== null && { key: 'going', glyph: 'ui:curveGaussian', value: going, label: 'avg', why: 'The average a delve now pays to find a defect; the limit is a multiple of it.' },
   ];
   return stats.filter((x): x is HeaderStat => x !== false);
@@ -101,10 +101,6 @@ export function headerStatsOf({ scoured, untriaged = 0, questions, questionsHref
 function StatFrame({ href, className, title, children }: { href?: string; className: string; title: string; children: ReactNode }) {
   return href ? <a href={href} className={`${className} ${s.link}`} title={title}>{children}</a> : <span className={className} title={title}>{children}</span>;
 }
-
-/** The project's size: every area's lines (`areaLines`, which holds a cut area as its parts), or null with none served. */
-export const projectLinesOf = (areaLines: Readonly<Record<string, number>>): number | null =>
-  Object.values(areaLines).reduce((n, l) => n + l, 0) || null;
 
 /** The stats as a row of glyphs and figures, ending with `tail` (the spend). */
 export function HeaderStats({ stats, tail }: { stats: readonly HeaderStat[]; tail?: ReactNode }) {
