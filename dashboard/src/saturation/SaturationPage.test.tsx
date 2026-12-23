@@ -91,6 +91,18 @@ describe('SaturationPage', () => {
     expect(window.location.hash).toBe('#weasel/scour/core.animation');
   });
 
+  it("draws a live triage job's own figures, and no delve chart nor its key", async () => {
+    const live = { pid: 2804, since: new Date().toISOString(), account: 'ABC', max: null, jobs: [], log: [] };
+    serve([{ ...LEDGERS[0]!, running: { ...live, does: 'triage', triage: { awaiting: 4, unread: 9 } } }, { ...LEDGERS[1]!, running: { ...live, pid: 2805, does: 'delve', max: 40 } }]);
+    window.location.hash = '#weasel/scour';
+    renderWithIcons(<WeaselProvider><SaturationPage base="/test/" /></WeaselProvider>);
+    const now = await screen.findByRole('region', { name: 'Scouring now' });
+    expect(within(now).getByText(/pid 2804$/)).toBeInTheDocument();
+    expect(within(now).getByText('questions')).toBeInTheDocument();
+    // The one key is the delve's beside it.
+    expect(within(now).getAllByLabelText('What the delve chart shows')).toHaveLength(1);
+  });
+
   it('lists every area on the map and every ledger as a tree, and shows the picked one’s defects with the area in the hash', async () => {
     serve();
     window.location.hash = '#weasel/saturation';
