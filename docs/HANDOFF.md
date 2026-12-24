@@ -13,7 +13,7 @@ edits in a file you change, commit only your own hunks through the index (`git h
 The rulings form is https://claude.ai/artifact/LPoD5q9KPHGmNDNksDoVAd. q01, q10, q35, and q37 still hold answers there
 though each is decided and in the code: leave them.
 
-## Dashboard asks (2026-12-23): 1691 to land, two not started
+## Dashboard asks (2026-12-23): two not started
 
 Find what shipped with `git log --grep='^scour page' --since=2026-12-23`. Mike has not said yet whether the look is right:
 small priority icons before area names (full size on the top cards), a triage card's shelf and log (`TriageShelf`), outlined run tags that take the row's text color
@@ -22,12 +22,6 @@ the files list beside the whole bottom panel. From 2026-12-24, on his asks, also
 fix-status colors (its red "found over five times" and Codex tint went with that; the live cards keep both), the severity colors, and
 the hover card on table rows. Its open defects' tiles take real colors since that day, `waiting` a muted triage teal and `to fix`
 magenta, and a kloc badge follows the saturation badge (his asks). **Select unscoured** (beside the area filter, `unscouredOf`), his ask that day, is on `main`. Each scour pass records its `model` from that day. Older passes name only `claude` or `codex`.
-
-**0. Weasel's guided fix 1691 on `text.layout`** (kouhai t-1458 #land-guided-1691), Mike's "yes" to reusing run 1690's
-commits. Worktree `~/src/weasel/.worktrees/audit-scour-guide1691`, branch `scour1691-text.layout-b1`. Ten reused commits hold D26, D21,
-D27, D20, D22, D29, D30, D17, and D23; a fixer subagent was working through D15, D19, D16, D28, and D25 from 2026-12-24, 15:57
-(`git log 85a6abf493..HEAD` there says how far it got; the brief is `scour.md` in `<state>/scour/fix-1691/jobs/text.layout~b1/`).
-Next: check its commits against the rulings, then `scour drive text.layout --land` from `~/src/weasel`, which fast-forwards weasel's `main`.
 
 To be looked at, from 2026-12-24: the Agents tab's **Project default** on every cell (**Built in** under All repos), with what follows
 shown in gray; a parked job's words on its card (`parked until the usage limit resets, …`); the kloc badge filled with its tier's
