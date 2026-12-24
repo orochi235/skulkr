@@ -75,9 +75,6 @@ is far ahead of its origin (`git -C ~/src/onto log --oneline @{u}..HEAD | wc -l`
 
 ## Scour page fixes (2026-12-22): pushed, to be looked at
 
-- Mike: "i see "not fixed" in shelf views a lot when that turns out not to be the right answer. that's too alarming of a
-  state to use as a proxy for "not loaded yet"". A fix waiting for its run's one verify now reads `checking`
-  (`git log --grep='reads checking'`), seen right on weasel's live runs.
 - Mike: "triage hero readout shows irrelevant stats. it should have its own set and not borrow them from another stage". A
   live triage job shows `questions` and `queued` from its lease, and no delve chart (`d39e8ba`). Nobody has seen it on a
   live job yet.
@@ -102,36 +99,17 @@ that is a code change in another repository. Whether skulkr's partition should a
 is open: check `src/partition*.mjs` for how it groups. The rule itself is now in Mike's `~/.claude/CLAUDE.md` "Coding
 rules" (2026-12-21): a module and a folder of the same name never sit side by side.
 
-Just finished (2026-12-21, on `main`, the whole suite passing on the fleet): pooled fix runs (`8675a16`, docs/scour.md
-"Pooled fix runs"), and one verify for a fix run of several batches (`b9ee5a8`, "One verify a run").
+## Agent slots (2026-12-20): Gemini waits on the maintainer
 
-## Agent slots (2026-12-20): slots and the triage stage built; Gemini waits on Mike
-
-Mike, 2026-12-20: "weasel-c7 has been adding a new step to the fix pipeline where we double-check findings and determine
-which are symptoms. i want to find a way to work this into the regular flow so it doesn't have to be explicitly run every
-time"; then "just make it a separate new stage in the pipeline … tie it to specific models/prompts just like the other
-steps"; picked a queue of its own over a step inside fix runs ("we can always consolidate them later"); "let's merge this
-step with the question-answering step and call it triage" (the old batching step becomes **plan**: "ok"); "each stage
-should have a slot where you specify an agent/harness … let's formally generalize that"; "gemini should be an option
-too"; build slots first, then triage; executed natively ("native"). On fewer hand-offs between stages: "ideally we won't
-have the situation we have now where there's so much manual interaction needed between stages. but let's not worry
-about that just yet" — so the fix drain does not wait on triage (spec, "Fix does not wait").
-
-- Specs: docs/superpowers/specs/2026-12-20-agent-slots-design.md and docs/superpowers/specs/2026-12-20-triage-stage-design.md,
-  both approved ("go").
-- Slots: plan docs/superpowers/plans/2026-12-20-agent-slots.md, built on `main` (Tasks 1-3, 5, and the final review's
-  fixes); ledger with every ruling and the two deferred minors in `.superpowers/sdd/2026-12-20-agent-slots/progress.md`
-  (git-ignored). Whole suite green on the fleet but for `scourTrain.test.ts`'s timing test, which passes alone.
+- Spec: docs/superpowers/specs/2026-12-20-agent-slots-design.md, approved ("go").
+- Plan: docs/superpowers/plans/2026-12-20-agent-slots.md, on `main` but for Task 4, executed natively ("native"); ledger with
+  every ruling in `.superpowers/sdd/2026-12-20-agent-slots/progress.md` (git-ignored).
 - **Next: Task 4, Gemini.** Asked whether to fetch `@google/gemini-cli` with npx and sign it in to record one stream per
   kind on a throwaway prompt (never project code), Mike answered "ok" (2026-12-20). Fetch it, have Mike sign in
   (`! npx -y @google/gemini-cli` in the prompt), record the fixtures, and build Task 4 from the plan. Gemini's harness
   must also take the `read` kind, which the triage stage uses (Claude: reviewer tools without writes; Codex:
   `--sandbox read-only`).
-- Triage: built and running (docs/scour.md "Triage"): 163 jobs on weasel, 37 on blits and 24 on windease by 2026-12-22, 5
-  failed. Its open ends are in docs/TODO.md.
-- Deferred minors (the ledger's `Final: minor` lines): `scour scan` rejects a bad `agents.scan` only after scanning;
-  `agentFor`'s error names `agents.<stage>` even when the bad name came from `agent` or `saturate.matcher`.
-- The weasel-c7 session was not reachable on 2026-12-20, so nobody has checked this against its work.
+- The weasel-c7 session was not reachable on 2026-12-20, so nobody has checked the triage stage against its work.
 
 ## Weasel's transport ledger collision (2026-12-19): rename the four clashes, then move and carry
 
@@ -165,16 +143,7 @@ Next, from `~/src/weasel` with `--config .skulkr/config.mjs`:
 4. skulkr fix: `scour name` on an area whose old name a clash set aside records no former id, so step 2's hand edit was
    needed; make `nameCommand` record it (src/scourNames.mjs), with a test.
 
-## Fleet waste guards (2026-12-19): shipped
-
-Mike: "i want a systemic fix to this. so whatever the fuck happened, e.g. another commit to main, doesn't cost 20
-minutes of fleet time" and "we can't be dispatching fucking repeat fleet jobs over a single failed test, especially
-without testing it on its own first". Shipped in skulkr `6ec90a8` and weasel `92e605967b` (README "Verify and repair"
-verdict row). Open: weasel's `origin/main` lagging local `main` inflates the verify's `{base}` (GUI probe's `--changed`);
-check with `git -C ~/src/weasel rev-list --count origin/main..main`. Not changed because a node may lack unpushed
-commits to diff against.
-
-## Recurring causes (2026-12-19): windease read whole, nothing filed
+## Recurring causes (2026-12-19): windease read whole
 
 Mike, word for word (2026-12-19, about 00:10 EST), on "the skulkr step that groups new defects by cause and files one
 structural fix for each recurring cause": "do the second"; then, on reading the rest, "ok, do windease" (about 00:30).
@@ -186,40 +155,16 @@ structural fix, which `skulkr causes --tenant windease` prints as CAME BACK.
 - **The catch:** all but 24 of the defects were found on code from before 2026-12-16, and the structural fixes landed
   2026-12-15 to 12-18. So "not filed" does not mean still there, and nothing can have come back yet. `--file` would write
   55 to-dos, most about code that has since changed: do not run it as is.
-- **Confirmed in today's code** (rows in `docs/defect-patterns.md`): who is shown, strip resize formulas, strategy lookup,
-  the drag's kept hover. `page.ts` also still builds one inner layout input by hand. Raising a pane is half done: flow and
-  desktop rows rank it (ba676553), other rows still reorder `childOrder`. The rest are unchecked.
+- **Confirmed in the code and still open** (row in `docs/defect-patterns.md`): the drag's kept hover, filed in windease's
+  `docs/TODO.md` ("Scour causes"). `page.ts` also still builds one inner layout input by hand. Raising a pane is half done:
+  flow and desktop rows rank it (ba676553), other rows still reorder `childOrder`. The rest are unchecked.
 - **Still producing:** `packer-contract-clauses-check-chosen-aspects`, 8 of the 24 late defects, 46 in all, every one about
   `src/test-utils/pack-contract.ts`, a test helper.
-- **Filed:** the four confirmed causes are in windease's `TODO.md` ("Scour optimizations"), on his "ok" (2026-12-19).
-- **Held, on the same "ok":** reading blits (about $10) and weasel (about $24), until their areas have delved the changed code.
+- **Held (2026-12-19):** reading blits (about $10) and weasel (about $24), until their areas have delved the changed code.
 - **Ruled:** `causes.every` stays 0, so no landing starts a read by itself (Mike, 2026-12-19: "off for now").
 - **Offered, not answered:** "design for the states you already have" as a fifth shared rule in `~/.claude/CLAUDE.md`
   (weasel, blits, and windease have their own lists), and reading a sample of the `contract` defects, about 20% in each
   repository, to see what is behind them.
-
-## Windease's scour questions (2026-12-18): three batches ruled
-
-The number it moves: defects awaiting a ruling, from `cd ~/src/windease && node ~/src/skulkr/bin/skulkr.mjs scour rule
---config .skulkr/config.mjs`. The day's batches (69, 22, then 11) are recorded on windease's `main`, unpushed; a `fix`
-ruling queues its area, and he has asked for no fix run.
-
-- **Told him, no objection yet:** `meta` and `activity` become read-only types in 3.0.0 (store_3 D143, store_4 D112),
-  following store_4 D95. dnd_1 D284 is ruled `fix` to finish dnd_1 D173: delete `copyPolicyData`.
-- **Next:** the delve drain files more as it runs; rule those in a batch when he asks or the delves end.
-- **Method:** windease's `docs/HANDOFF.md`, "Ruling scour defects".
-
-## Dismissed defects found again (2026-12-18): shipped, to be checked
-
-Mike, word for word: "there seems to be a bug in which nuts.grid-invariants keeps finding the same bug in each pass but
-not registering it as a repeat", then "yes" to both parts of the fix. It was registered (D10, 14 sightings); it had been
-dismissed, and reviewers are never told. Now a dismissed defect sighted again leaves every estimate, and reviewers are
-told its ruling (docs/scour.md "Dismissed and found again"). On windease that put nine stopped areas back under their
-gates and moved the going rate from $0.0903 to $0.0913.
-
-- **Next:** once delves started after 13:45 EST have run, count their repeats: the TODO entry "Check that reviewers told
-  of dismissed defects repeat them less" says how it closes. Their prompts hold "Ruled not a defect": seen in
-  windease's live `react.container` delve, started 14:41 EST.
 
 ## Local-model scan (2026-12-17): merged; the benchmark is held at Mike's word
 

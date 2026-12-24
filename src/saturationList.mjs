@@ -60,7 +60,7 @@ export const ledgerSummaryOf = (cfg, id, ledger, registered = () => new Map(), r
     total: stats.total ?? null,
     unseen: stats.f0 ?? null,
     nextNew: stats.nextNew ?? null,
-    // The new defects the next pass should find: `nextNew` times a pass's findings, calibrated (`nextPriceOf`).
+    // The new defects the next pass should find, from what its last three found (`nextPriceOf`).
     nextYield: price.expectedNew === undefined || !Number.isFinite(price.expectedNew) ? null : price.expectedNew,
     nextUsd: price.usd === undefined || !Number.isFinite(price.usd) ? null : price.usd,
     openingUsd: rule.openingUsd ?? null,
