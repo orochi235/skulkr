@@ -205,11 +205,11 @@ describe('triageArea', () => {
     expect(got).toMatchObject({ rulings: 1, read: 2 });
   });
 
-  it('counts a job that recorded nothing against what awaited a ruling', async () => {
+  it('counts a job that recorded nothing against all it was handed, so neither the drain nor a fixer waits on it for good', async () => {
     const { cfg, root, ledger, run } = setUp();
     writeLedger(cfg, { ...ledger, defects: ledger.defects.map((d) => (d.id === 'D1' ? { ...d, size: 'design' } : d)) });
     await expect(triageArea(cfg, root, 'src', () => {}, { run: run('no reply') })).rejects.toThrow(/no JSON object/);
-    expect(triageStateOf(cfg)[`src@${ledger.commit}`].failed).toEqual({ D1: 1 });
+    expect(triageStateOf(cfg)[`src@${ledger.commit}`].failed).toEqual({ D1: 1, D2: 1, D3: 1 });
   });
 
   it('removes its tree and ends its model when a stop signal comes mid-job', async () => {

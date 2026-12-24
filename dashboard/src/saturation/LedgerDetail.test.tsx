@@ -73,9 +73,9 @@ describe("the defects table's groups", () => {
     expect(rows.map((r) => r.d.id)).toEqual(['F1', 'D1', 'D3', 'D2', 'D4']);
     const opened: [string, boolean][] = [];
     const columns = liftColumns(new Map([[area, columnsFor(area.fix, statesOf(area))]]), (key, open) => opened.push([key, open]));
-    const cell = (id: string, r: (typeof rows)[number]) => columns.find((c) => c.id === id)!;
-    expect(rows.map((r) => cell('sightings', r).accessor!(r))).toEqual([4, 4, 4, 5, 1]);
-    const drawn = (id: string, r: (typeof rows)[number]) => render(<>{cell(id, r).render!(r)}</>).container;
+    const cell = (id: string) => columns.find((c) => c.id === id)!;
+    expect(rows.map((r) => cell('sightings').accessor!(r))).toEqual([4, 4, 4, 5, 1]);
+    const drawn = (id: string, r: (typeof rows)[number]) => render(<>{cell(id).render!(r)}</>).container;
     expect(drawn('fix', rows[0]!).textContent).toBe('to fix');
     expect(drawn('fix', rows[1]!).textContent).toBe('symptom of F1');
     expect(drawn('claim', rows[0]!).textContent).toBe('Nothing owns the pin. 2 symptoms');
