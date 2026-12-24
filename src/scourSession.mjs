@@ -195,7 +195,7 @@ const takeAnswer = (cfg, root, ledger, task, args, env, rule, say) => {
       say(`saturate ${ledger.area}: the review ${task.key} never finished ($${costUsd.toFixed(2)}); not counted`);
       return { ledger };
     }
-    return { ledger: stageReport(cfg, ledger, { key: task.key, source: SOURCE, kind: 'review', text: out, findings: parseFindings(out), costUsd, minutes }) };
+    return { ledger: stageReport(cfg, ledger, { key: task.key, source: SOURCE, model: models.join(','), kind: 'review', text: out, findings: parseFindings(out), costUsd, minutes }) };
   }
   const spent = { costUsd: task.spent.costUsd + costUsd, minutes: task.spent.minutes + minutes };
   try {

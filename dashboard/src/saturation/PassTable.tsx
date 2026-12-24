@@ -10,7 +10,7 @@ type Row = SaturationPass & { readonly id: string };
 
 const COLUMNS: readonly DataGridColumn<Row>[] = [
   { id: 'n', header: 'Pass', accessor: (p) => p.n, numeric: true },
-  { id: 'source', header: 'Source' },
+  { id: 'source', header: 'Source', accessor: (p) => p.model ?? p.source },
   { id: 'findings', header: 'Found', accessor: (p) => p.findings, numeric: true },
   { id: 'new', header: 'New', accessor: (p) => p.new, numeric: true },
   { id: 'distinct', header: 'Distinct', accessor: (p) => p.distinct, numeric: true },

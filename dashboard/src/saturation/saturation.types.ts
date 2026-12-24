@@ -15,6 +15,9 @@ export interface SaturationDefect {
   readonly firstOccasion: number | null;
   /** The sources whose occasions reported it. */
   readonly sources: readonly string[];
+  /** The models those occasions ran on, by source; a source is absent where none of its occasions recorded one, as none
+   *  did before 2026-12-24. */
+  readonly models?: Readonly<Record<string, readonly string[]>>;
   /** The source that found it outside any occasion, for a defect no occasion reported; else null. */
   readonly onlyBy: string | null;
   /** The area and id it was carried from, by a split or a carry (absent from older servers), and the pass of that
@@ -30,6 +33,8 @@ export interface SaturationDefect {
 export interface SaturationPass {
   readonly n: number;
   readonly source: string;
+  /** The model it ran on; absent where it was not recorded. */
+  readonly model?: string;
   readonly findings: number;
   readonly new: number;
   readonly distinct: number;

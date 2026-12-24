@@ -13,7 +13,7 @@ import { readRegistry } from './registry.mjs';
 import { landedLedgersUnder } from './scourPaths.mjs';
 
 /** Bumped when the tables change, so an index built by an older skulkr is built again. */
-const SCHEMA = 3;
+const SCHEMA = 4;
 
 const TABLES = `
 create table meta (key text primary key, value text);
@@ -31,7 +31,7 @@ create table passes (round integer, area text, files integer, a integer, b integ
 create table jobs (round integer, area text, role text, node text, model text, cost_usd real, weighted_tokens integer,
   duration_ms integer, turns integer);
 create table ledgers (key text primary key, area text, "commit" text, files integer, occasions integer, "distinct" integer);
-create table occasions (ledger text, n integer, source text, kind text, findings integer, cost_usd real, minutes real, at text);
+create table occasions (ledger text, n integer, source text, kind text, findings integer, cost_usd real, minutes real, at text, model text);
 create index sightings_defect on sightings (defect);
 create index sightings_ledger on sightings (ledger, ledger_defect);
 create index defects_area on defects (area, status);
@@ -93,7 +93,7 @@ const fill = (cfg, root, db) => {
     const key = `${l.area}@${short}`;
     insert('ledgers', { key, area: l.area, commit: l.commit, files: l.files.length, occasions: l.occasions.length, distinct: l.defects.length });
     for (const o of l.occasions) {
-      insert('occasions', { ledger: key, n: o.n, source: o.source, kind: o.kind, findings: o.findings, cost_usd: o.costUsd, minutes: o.minutes, at: o.at });
+      insert('occasions', { ledger: key, n: o.n, source: o.source, kind: o.kind, findings: o.findings, cost_usd: o.costUsd, minutes: o.minutes, at: o.at, model: o.model });
     }
   }
   for (const d of readRegistry(cfg, root)) {

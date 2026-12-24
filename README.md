@@ -1117,7 +1117,7 @@ folds it first (2026-11-25). A landing leaves unfolded reports out. The first re
 ledger needs no matcher: all its findings are new.
 
 **The ledger** lives in `<state>/scour/<area>/` (`saturation/` before 2026-11-25, moved there by the first `skulkr scour` command run after): `ledger.json` (the commit, the area's files and lines, each occasion's
-source, kind, findings, cost and minutes, each distinct defect with the occasions and sources that saw it, and its
+source, model (from 2026-12-24), kind, findings, cost and minutes, each distinct defect with the occasions and sources that saw it, and its
 spot fixes) and `reviews/<NN>-<source>.md`, each raw report as it came. Every estimate is recomputed from these, never
 stored. A subarea's first ledger takes its parent's defects, open and closed (docs/scour.md "Subareas").
 

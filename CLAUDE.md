@@ -469,6 +469,8 @@ weasel cutover.
     2026-12-23).
   - a triage job's log kept in its ledger's `scour.log` and `jobs/triage/` while it runs, its model streamed through the
     reviewers' progress filter, and the ids it was handed on its lease, for its card (docs/scour.md "Triage", Mike, 2026-12-23).
+  - each scour pass's `model` on its ledger's occasion, the models that reported a defect (`models`, by source) and each
+    pass's `model` in `scour ls --json`, and the index's `occasions.model` (Mike, 2026-12-24).
   Everything else stays at parity.
 - Never run a real round from here against a project without being asked: a run spends money and fast-forwards
   that project's `main`.

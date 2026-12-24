@@ -77,7 +77,7 @@ describe('skulkr scour next', () => {
     transcript('r1', 50_000, reportOf(['A', 'B']));
     const match = await next('--agent', 'r1');
     expect(match).toMatchObject({ task: 'review', key: '02-claude' });
-    expect(ledgerOf(cfg, 'src').occasions[0]).toMatchObject({ n: 1, source: 'claude', costUsd: 1, minutes: 2 });
+    expect(ledgerOf(cfg, 'src').occasions[0]).toMatchObject({ n: 1, source: 'claude', model: 'claude-opus-5-5', costUsd: 1, minutes: 2 });
 
     transcript('r2', 25_000, reportOf(['B', 'C']));
     const matching = await next('--agent', 'r2');
