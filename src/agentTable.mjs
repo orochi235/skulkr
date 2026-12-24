@@ -11,6 +11,9 @@
  * (`withAgentRows`). Behind that and ahead of the table lie a repository's own rows (`tenantRowsOf`) for the stages it
  * overrides, in its state directory's `agents.json`.
  *
+ * Either file may also hold `account`, the Claude config directory jobs on this machine run under, a repository's over the
+ * machine's (`accountSetFor`); with neither, each run keeps the account it was started under.
+ *
  * A row in either file holds its harness and the fields it sets; a model or effort it leaves out follows what lies behind
  * it (`behindFor`): the machine's table for a repository's, the built-in one for the machine's.
  */
@@ -144,27 +147,38 @@ const rowsOver = (behind, stored) => Object.fromEntries(Object.entries(stored).m
 /** The table in `raw` (a file's parsed contents): every stage's row, the built-in one where `raw` holds none, or a bad one. */
 export const tableFrom = (raw) => ({ ...DEFAULT_ROWS, ...rowsOver(DEFAULT_ROWS, goodFieldsIn(raw)) });
 
-const NO_ROWS = Object.freeze({});
-/** Each file's good rows as last read, by path, with the stat they were read at. */
+/** What an agents file calls its Claude account, beside its stages. */
+export const ACCOUNT = 'account';
+/** A config directory as a file may hold one: a path with nothing the shell would read, since a job's line names it bare. */
+const isAccount = (v) => typeof v === 'string' && /^(?:~\/|\/)[\w./@+-]+$/.test(v);
+
+const NOTHING = Object.freeze({ rows: Object.freeze({}), account: null });
+/** What each file sets as last read, by path, with the stat it was read at. */
 const cache = new Map();
 
-/** What the file at `path` sets now: each good row's fields, by stage, delve's as `{ sources }`. Read again whenever its
- *  stat changes, so every use sees the latest. */
-export const storedFieldsOf = (path = agentsPath()) => {
+/** What the file at `path` sets now, `{ rows, account }`. Read again whenever its stat changes, so every use sees the latest. */
+const storedIn = (path) => {
   let stamp;
   try {
     const st = statSync(path);
     stamp = `${st.mtimeMs}:${st.size}:${st.ino}`;
   } catch {
     cache.delete(path);
-    return NO_ROWS;
+    return NOTHING;
   }
   const hit = cache.get(path);
-  if (hit?.stamp === stamp) return hit.rows;
-  const rows = goodFieldsIn(readRaw(path));
-  cache.set(path, { stamp, rows });
-  return rows;
+  if (hit?.stamp === stamp) return hit.stored;
+  const raw = readRaw(path);
+  const stored = { rows: goodFieldsIn(raw), account: isAccount(raw[ACCOUNT]) ? raw[ACCOUNT] : null };
+  cache.set(path, { stamp, stored });
+  return stored;
 };
+
+/** Each good row's fields the file at `path` sets now, by stage, delve's as `{ sources }`. */
+export const storedFieldsOf = (path = agentsPath()) => storedIn(path).rows;
+
+/** The Claude config directory the file at `path` sets now, or null. */
+export const storedAccountOf = (path = agentsPath()) => storedIn(path).account;
 
 /** The table as the file at `path` holds it now: every stage's row, the built-in one where the file sets none. */
 export const agentTable = (path = agentsPath()) => ({ ...DEFAULT_ROWS, ...rowsOver(DEFAULT_ROWS, storedFieldsOf(path)) });
@@ -178,7 +192,14 @@ export const machineScope = (cfg) => ({ ...cfg, [MACHINE]: true });
 /** What `cfg`'s repository sets of its own ({@link storedFieldsOf}): nothing for most. */
 const tenantFieldsOf = (cfg) => {
   const path = cfg?.[MACHINE] ? null : tenantAgentsPath(cfg);
-  return path ? storedFieldsOf(path) : NO_ROWS;
+  return path ? storedFieldsOf(path) : NOTHING.rows;
+};
+
+/** The Claude config directory `cfg`'s jobs on this machine are set to run under: its repository's, else the machine's,
+ *  else null, for the account each run was started under. */
+export const accountSetFor = (cfg) => {
+  const path = cfg?.[MACHINE] ? null : tenantAgentsPath(cfg);
+  return (path ? storedAccountOf(path) : null) ?? storedAccountOf();
 };
 
 /** The rows `cfg`'s repository sets over the machine's table, whole, each field it leaves out the machine's. */
@@ -261,7 +282,13 @@ export const writeDelveSources = (sources, path = agentsPath()) => {
   writeTable({ ...readToWrite(path), delve: { sources: good } }, path);
 };
 
-/** Clears `stages`' rows from the file, keeping its others, so each runs what lies behind it. Writes nothing where it
+/** Sets the file's Claude account to config directory `dir`, keeping its rows. */
+export const writeAccount = (dir, path = agentsPath()) => {
+  if (!isAccount(dir)) throw new Error(`not a Claude config directory a job can name: ${JSON.stringify(dir)}`);
+  writeTable({ ...readToWrite(path), [ACCOUNT]: dir }, path);
+};
+
+/** Clears `stages`' rows (or its account, {@link ACCOUNT}) from the file, keeping its others, so each runs what lies behind it. Writes nothing where it
  *  holds none of them. */
 export const removeAgentRows = (stages, path = agentsPath()) => {
   const raw = readToWrite(path);

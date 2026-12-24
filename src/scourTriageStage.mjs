@@ -15,7 +15,7 @@ import { fill } from './brief.mjs';
 import { firstJson } from './findings.mjs';
 import { onStopSignal } from './scourTeardown.mjs';
 import { loggingSay } from './delveLive.mjs';
-import { ledgerDirOf, withLedgerHeld } from './ledger.mjs';
+import { ledgerDirOf, showAccount, withLedgerHeld } from './ledger.mjs';
 import { claimRunIn } from './fixRun.mjs';
 import { appendHistory } from './scourHistory.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
@@ -236,7 +236,7 @@ export const triageArea = async (cfg, root, area, sayOut, { run = /** @type {(cf
       git('worktree', 'add', '--quiet', '--detach', tree, at);
       rmSync(jobs, { recursive: true, force: true });
       mkdirSync(jobs, { recursive: true });
-      answer = await run(cfg, 'triage', triagePromptOf(cfg, work), { cwd: tree, budgetUsd: cfg.budget.triage, files: ledger.files ?? [], logFile: join(jobs, 'reading.log'), onChild: (c) => { model = c; }, say });
+      answer = await run(cfg, 'triage', triagePromptOf(cfg, work), { cwd: tree, budgetUsd: cfg.budget.triage, files: ledger.files ?? [], logFile: join(jobs, 'reading.log'), onChild: (c) => { model = c; }, onAccount: (dir) => showAccount(cfg, [area], dir), say });
     } catch (e) {
       throw failed(e);
     } finally {

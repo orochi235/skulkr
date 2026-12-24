@@ -246,13 +246,10 @@ confirm both sites before fixing. Each closes when one definition serves every s
   Closes when the failure is reproduced and fixed, or `addGuideTree` puts the setup's stderr in the throw so the next
   one says why.
 
-- [ ] (P1) A drain runs on the dashboard's Claude account, always (Mike, 2026-12-02: "we should always put the drain
-  and the dashboard on the same account"). Today a drain keeps whatever `CLAUDE_CONFIG_DIR` the process that started it
-  had (`startDrainOf` in `src/scourCut.mjs`), so restarting the dashboard on another account left the fix drain on
-  `~/.claude-pw`, and replacing it took a hand kill. Plan: the drain file records the drain's `configDir`; when the
-  service starts or reads a drain on another account, it asks that drain to exit once idle (no fix run or delve live)
-  and starts its own, and the Scour page's drain dot says which account a drain runs under until then. Closes when a
-  dashboard restarted on another account brings its drains over without a hand kill.
+- [ ] (P3) With no account set in the Agents tab, a drain keeps the account it was started under, whatever the dashboard
+  is restarted on (Mike, 2026-12-02: "we should always put the drain and the dashboard on the same account"). Setting one
+  there moves every drain at its next job (2026-12-24), so this is only about the unset case. Closes when Mike rules that
+  enough, or a dashboard restarted on another account brings its drains over by itself.
 - [ ] (P1) A hero stat with a color band draws it across only part of the stat (Mike, 2026-11-30): the figure sits
   in two columns (its hung `$`/`%` apart from the digits, `StatRow` in `dashboard/src/saturation/LedgerHero.tsx`), and
   the band's tone covers only the area before the figure. Closes when the band spans the whole stat, label and figure,

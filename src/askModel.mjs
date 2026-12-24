@@ -9,6 +9,7 @@ import { JOB_IN, JOB_OUT } from './config.mjs';
 import { agentFor } from './agent/index.mjs';
 import { readJson } from './json.mjs';
 import { OVERAGE } from './progress.mjs';
+import { pinAccount } from './account.mjs';
 import { quotaHoldOf, quotaLines, waitForQuota } from './quotaGate.mjs';
 import { LOCAL, accountOf, holdPathOf, recordReading } from './quotaStore.mjs';
 
@@ -40,7 +41,8 @@ const stageShellIn = (cfg, stage, prompt, { cwd, budgetUsd, files = null }) => {
 };
 
 /** `runStage` blocking, for a question asked with no tools (`askModel`). It cannot wait, so near its account's limit it throws why. */
-const runStageSync = (cfg, stage, prompt, { cwd, budgetUsd = 1 }) => {
+const runStageSync = (cfgIn, stage, prompt, { cwd, budgetUsd = 1 }) => {
+  const cfg = pinAccount(cfgIn);
   const held = quotaHoldOf(cfg, agentFor(cfg, stage), { node: LOCAL });
   if (held) throw new Error(`${stage}: ${held}`);
   const { shell, resultOf } = stageShellIn(cfg, stage, prompt, { cwd, budgetUsd });
@@ -54,12 +56,16 @@ const runStageSync = (cfg, stage, prompt, { cwd, budgetUsd = 1 }) => {
  *  ends the whole group), so a stop signal can end the model with the job; resolves once it exits. Near its account's
  *  limit it waits first, saying so to `say`, and one stopped in overage waits and runs again. `logFile` keeps what it
  *  prints as it works, streamed over `files` (`stageShellIn`), less its quota lines, each recorded as it comes.
- *  @param {any} cfg @param {string} stage @param {string} prompt
- *  @param {{ cwd: string, budgetUsd?: number, files?: string[], logFile?: string, onChild?: (child: { kill: () => void }) => void, say?: (line: string) => void }} opts
+ *  `onAccount` hears the config directory each try runs under.
+ *  @param {any} cfgIn @param {string} stage @param {string} prompt
+ *  @param {{ cwd: string, budgetUsd?: number, files?: string[], logFile?: string, onChild?: (child: { kill: () => void }) => void, onAccount?: (dir: string) => void, say?: (line: string) => void }} opts
  *  @returns {Promise<{ reply: string, record: any, costUsd: number }>} */
-export const runStage = async (cfg, stage, prompt, { cwd, budgetUsd = 1, files, logFile, onChild = () => {}, say = () => {} }) => {
+export const runStage = async (cfgIn, stage, prompt, { cwd, budgetUsd = 1, files, logFile, onChild = () => {}, onAccount = () => {}, say = () => {} }) => {
   for (let unheld = 0; ;) {
-    const quota = await waitForQuota(cfg, agentFor(cfg, stage), { node: LOCAL, say, label: stage });
+    const quota = await waitForQuota(cfgIn, agentFor(cfgIn, stage), { node: LOCAL, say, label: stage });
+    // Its account from here until it ends, whatever the agents table names meanwhile.
+    const cfg = pinAccount(cfgIn);
+    if (agentFor(cfg, stage).quota) onAccount(accountOf(cfg).configDir);
     let ran = false;
     try {
       const { shell, resultOf } = stageShellIn(cfg, stage, prompt, { cwd, budgetUsd, files: logFile ? files ?? [] : null });

@@ -308,7 +308,8 @@ export const lanesFlagsOf = (params: URLSearchParams): string[] => {
 const WORD = /^[\w.:/@[\]-]+$/;
 
 /** `skulkr agents`'s words for a request to the agents table's route: none to read it; for a POST, `set <stage>` and
- *  the fields its query names, `sources <harness…>` for delve's `sources`, or `unset <stage…>` for `unset`; `tenant`
+ *  the fields its query names, `sources <harness…>` for delve's `sources`, `account <account>` for the Claude account jobs
+ *  on this machine run under, or `unset <stage…>` (the account too, as `account`) for `unset`; `tenant`
  *  puts it in that repository's own rows. Refuses a query of the wrong shape, leaving which stages and harnesses there
  *  are to the CLI. */
 export const agentsArgsOf = (params: URLSearchParams | null, tenant: string | null = null): string[] => {
@@ -319,6 +320,11 @@ export const agentsArgsOf = (params: URLSearchParams | null, tenant: string | nu
     const stages = unset.split(',');
     if (params.size !== 1 || !stages.every((s) => /^[a-zA-Z]+$/.test(s))) throw new Refusal(400, 'unset is a list of stages, set alone');
     return [...agents, 'unset', ...stages, '--json'];
+  }
+  const account = params.get('account');
+  if (account !== null) {
+    if (params.size !== 1 || !WORD.test(account) || account.startsWith('-')) throw new Refusal(400, 'account is a Claude account, set alone');
+    return [...agents, 'account', account, '--json'];
   }
   const stage = params.get('stage') ?? '';
   if (!/^[a-zA-Z]+$/.test(stage)) throw new Refusal(400, `no stage ${JSON.stringify(stage)}`);
@@ -338,7 +344,7 @@ export const agentsArgsOf = (params: URLSearchParams | null, tenant: string | nu
     if (!WORD.test(value) || value.startsWith('-')) throw new Refusal(400, `${k} is a word, not ${JSON.stringify(v)}`);
     return [`--${k}`, value];
   });
-  if (flags.length === 0) throw new Refusal(400, 'a POST names a harness, model, effort, sources, or stages to unset');
+  if (flags.length === 0) throw new Refusal(400, 'a POST names a harness, model, effort, sources, account, or stages to unset');
   return [...agents, 'set', stage, ...flags, '--json'];
 };
 

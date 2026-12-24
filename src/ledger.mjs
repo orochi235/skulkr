@@ -6,12 +6,13 @@
 import { existsSync, mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { JOB_ROLES, configDir } from './account.mjs';
+import { LOCAL, accountOf, quotaNodeOf } from './quotaStore.mjs';
 import { agentFor } from './agent/index.mjs';
 import { gitIn } from './batch.mjs';
 import { firstJson, severityOf } from './findings.mjs';
 import { partitionAt } from './partition.mjs';
 import { readJson, writeJson } from './json.mjs';
-import { takeLease } from './lease.mjs';
+import { amendLease, takeLease } from './lease.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
 import { withNoted } from './scourNoted.mjs';
 import { mergedTriage, triageFrom, triageOf } from './triageFields.mjs';
@@ -81,6 +82,12 @@ const leaseAgentOf = (cfg, does) => {
   }
 };
 
+/** Puts the account a job of `areas`' starts under on each one's lease this process holds, for its card's badge: the agents
+ *  table may name another than when the lease was taken. */
+export const showAccount = (cfg, areas, dir) => {
+  for (const area of areas) amendLease(join(ledgerDirOf(cfg, area), 'lock'), { configDir: dir });
+};
+
 /**
  * Runs `work(ledger)` with `area`'s ledger (undefined when it has none) held by this process alone, letting it go
  * however `work` ends. With `fresh`, an existing ledger is first moved aside to `<area>.<its commit>`, so `work` starts
@@ -88,7 +95,7 @@ const leaseAgentOf = (cfg, does) => {
  */
 export const withLedgerHeld = async (cfg, area, { fresh = false, about = {} } = {}, work) => {
   const lock = () => {
-    const unlock = takeLease(join(ledgerDirOf(cfg, area), 'lock'), { saturate: area, configDir: configDir(), agent: leaseAgentOf(cfg, about.does), ...about });
+    const unlock = takeLease(join(ledgerDirOf(cfg, area), 'lock'), { saturate: area, configDir: quotaNodeOf(cfg) === LOCAL ? accountOf(cfg).configDir : configDir(), agent: leaseAgentOf(cfg, about.does), ...about });
     if (!unlock) throw new Error(`another skulkr scour is working on ${area}`);
     return unlock;
   };

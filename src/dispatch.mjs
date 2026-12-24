@@ -6,10 +6,11 @@ import { cpSync, existsSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { sleep } from './after.mjs';
 import { isFinished, reviewText } from './findings.mjs';
-import { STARTED, localCfg, runJob } from './jobs.mjs';
+import { localCfg, pinAccount } from './account.mjs';
+import { STARTED, runJob } from './jobs.mjs';
 import { OVERAGE } from './progress.mjs';
-import { quotaHoldOf, quotaNodeOf, waitForQuota } from './quotaGate.mjs';
-import { LOCAL, accountOf, recordReading } from './quotaStore.mjs';
+import { quotaHoldOf, waitForQuota } from './quotaGate.mjs';
+import { LOCAL, accountOf, quotaNodeOf, recordReading } from './quotaStore.mjs';
 import { readIf } from './text.mjs';
 import { readJson } from './json.mjs';
 import { createWaker } from './scourCut.mjs';
@@ -115,12 +116,14 @@ const LIMIT_SLACK_MS = 2 * 60_000;
  *  on at once. */
 const PARK_POLL_MS = 30_000;
 
-/** Waits until `at` (ms), or until `over()` says the run ended, whichever is first; answers whether `at` came. */
-const parkUntil = async (at, over, { sleep: nap, haltWatches = [] }) => {
+/** Waits until `at` (ms), until `isMoved()` says the job's account is another now, or until `over()` says the run ended,
+ *  whichever is first; answers false for the last. */
+const parkUntil = async (at, over, isMoved, { sleep: nap, haltWatches = [] }) => {
   const waker = nap ? null : createWaker(haltWatches);
   try {
     while (Date.now() < at) {
       if (over()) return false;
+      if (isMoved()) return true;
       const ms = Math.min(at - Date.now(), PARK_POLL_MS);
       await (nap ? nap(ms) : waker?.sleepFor(ms));
     }
@@ -138,7 +141,9 @@ const parkUntil = async (at, over, { sleep: nap, haltWatches = [] }) => {
  * A model job waits for its account's limits first (`quotaGate.mjs`), taking no slot; a run stopped, halted, or past its
  * deadline ends the wait, and the job answers `held`, having never launched; so does one of a `ctx.refuseHeld`, whose wait
  * for a hold would keep a lock others need. One the account's usage limit stopped is parked until the limit resets, its
- * slots given back and its run keeping its lease and lane, and ends the same ways. With nothing to wait for, a job of a run told to stop still launches.
+ * slots given back and its run keeping its lease and lane, and ends the same ways. Its account is the one the agents table
+ * names as it launches (`claudeDirOf`), so `spec.shell` may be a function of the config fixed on it, and a job held or parked
+ * goes on once the table names another. With nothing to wait for, a job of a run told to stop still launches.
  */
 export const dispatch = async (ctx, area, role, spec) => {
   const model = role !== 'verify';
@@ -178,6 +183,9 @@ export const dispatch = async (ctx, area, role, spec) => {
       launches -= 1;
       continue;
     }
+    // Its account from here until it ends, whatever the agents table names meanwhile.
+    const mine = pinAccount(spends, quotaNode === LOCAL);
+    if (model && agentOf().quota && quotaNode === LOCAL) ctx.onAccount?.(accountOf(mine).configDir);
     const t0 = Date.now();
     // What an earlier launch left would otherwise read as this one's answer if this one never runs.
     const clear = () => { for (const f of [STARTED, 'exit', agentOf().resultFile, 'fix.mbox', 'quota.json']) rmSync(join(spec.to, f), { force: true }); };
@@ -185,8 +193,8 @@ export const dispatch = async (ctx, area, role, spec) => {
     let result;
     try {
       result = await runJob({
-        ...spec, cfg: ctx.cfg, runner: ctx.runner, frozen: ctx.frozen, base: ctx.base, slot,
-        ...(model && agentOf().quota ? { onReading: (reading, node) => recordReading(accountOf(spends, node), reading, Date.now()) } : {}),
+        ...spec, shell: typeof spec.shell === 'function' ? spec.shell(mine) : spec.shell, cfg: ctx.cfg, runner: ctx.runner, frozen: ctx.frozen, base: ctx.base, slot,
+        ...(model && agentOf().quota ? { onReading: (reading, node) => recordReading(accountOf(mine, node), reading, Date.now()) } : {}),
       });
     } finally {
       agentSlot?.release();
@@ -232,7 +240,7 @@ export const dispatch = async (ctx, area, role, spec) => {
     if (!model) return { status: result.status, launched: Boolean(exit), node, minutes: minutesSince(t0), reply: '' };
     const agent = agentFor(ctx.cfg, role);
     const { reply, record, error } = agent.resultOf(readIf(join(spec.to, agent.resultFile)), { cfg: ctx.cfg, role });
-    const account = accountOf(spends, quotaNode ?? node);
+    const account = accountOf(mine, quotaNode ?? node);
     // Stopped in overage, its own stream's or another job's: what it left is no answer. Its account is held now, so it waits
     // and runs again, whole, once a person clears that.
     if (record.subtype === OVERAGE) {
@@ -257,7 +265,13 @@ export const dispatch = async (ctx, area, role, spec) => {
       ctx.say(`${role} ${area.id}: stopped by the usage limit; parked until ${reset.toISOString()}`);
       if (reply && (limitedUntil !== reset.getTime() || record.costUsd > 0)) ctx.usage({ area: area.id, role, node, ...record, exit, limited: true });
       limitedUntil = reset.getTime();
-      if (!await parkUntil(Math.max(reset.getTime(), Date.now()) + LIMIT_SLACK_MS, () => over(true), ctx)) return heldAnswer();
+      // Or until the agents table puts its jobs on another account, whose limits are its own.
+      const isMoved = () => accountOf(spends, quotaNode ?? node).key !== account.key;
+      if (!await parkUntil(Math.max(reset.getTime(), Date.now()) + LIMIT_SLACK_MS, () => over(true), isMoved, ctx)) return heldAnswer();
+      if (isMoved()) {
+        limitedUntil = undefined;
+        ctx.say(`${role} ${area.id}: resumed, on ${accountOf(spends, quotaNode ?? node).label} now`);
+      }
       launches -= 1;
       continue;
     }

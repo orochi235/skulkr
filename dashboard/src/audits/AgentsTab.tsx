@@ -7,7 +7,7 @@ import { Select } from '@weasel-js/ui/components/Select';
 import { icon } from '@dash/icons.gen';
 import { AGENT_DEFAULTS, AGENT_STAGES, EFFORTS, HARNESSES, SOURCE_CHOICES } from './agentRows';
 import { ScopeSwitch, type Scope } from './ScopeSwitch';
-import { INHERIT, followedOf, isFollowing, sourcesOf, useAgentsTable, type AgentCells, type AgentChoice, type AgentEdit, type ListedRow } from './useAgentsTable';
+import { ACCOUNT, INHERIT, followedOf, isFollowing, sourcesOf, useAgentsTable, type Account, type AgentCells, type AgentChoice, type AgentEdit, type ListedRow } from './useAgentsTable';
 import s from './AgentsTab.module.css';
 
 const STAGES: ReadonlyMap<string, readonly [label: string, what: string]> = new Map<string, readonly [string, string]>([
@@ -101,6 +101,41 @@ function AgentRow({ row, scope, differ, readOnly, edit, unset, go }: RowProps) {
   );
 }
 
+interface AccountProps {
+  readonly accounts: { readonly choices: readonly Account[]; readonly set: string | null; readonly machine: string | null };
+  readonly scope: Scope;
+  /** The repositories with an account of their own, and its directory. */
+  readonly differ: readonly { readonly name: string; readonly account: string }[];
+  readonly readOnly: boolean;
+  readonly pick: (dir: string) => void;
+  readonly unset: (what: string) => void;
+  readonly go: (tenant: string) => void;
+}
+
+/** What stands where no table sets an account: a job runs under the one its drain or run was started on. */
+const STARTED_ON = "Each run's starting account";
+
+/** Which Claude account jobs on this machine run under, over every stage's row. */
+function AccountRow({ accounts: { choices, set, machine }, scope, differ, readOnly, pick, unset, go }: AccountProps) {
+  const labelOf = (dir: string) => choices.find((a) => a.dir === dir)?.label ?? dir;
+  const behind = scope !== null && machine ? labelOf(machine) : STARTED_ON;
+  const options = [
+    scope === null ? { value: INHERIT, textValue: STARTED_ON, label: STARTED_ON } : followOption(scope, behind),
+    ...choices.map((a) => ({ value: a.dir, label: a.label })),
+  ];
+  return (
+    <div role="group" aria-label="Claude account" className={s.account} data-own={scope !== null && set !== null}>
+      <span className={s.name} title="Which Claude account jobs on this machine run under, from each one's next start. A fleet node uses its own sign-in, and a command's --account goes ahead of this.">Claude account</span>
+      <Select className={s.harness} size="sm" aria-label="Claude account" options={options} disabled={readOnly} selectedKey={set ?? INHERIT}
+        onSelectionChange={(to: string) => { if (to !== INHERIT) pick(to); else if (set !== null) unset(ACCOUNT); }} />
+      <span className={s.note}>
+        {scope !== null && set !== null && <span className={s.machine}>all: {behind}</span>}
+        {differ.map(({ name, account }) => <span key={name}><button type="button" className={s.link} onClick={() => go(name)}>{name}</button>: {labelOf(account)}</span>)}
+      </span>
+    </div>
+  );
+}
+
 const sayOf = (scope: Scope, rows: readonly ListedRow[]) => {
   if (scope === null) return 'What every repo runs, unless it overrides a stage.';
   const n = rows.filter((r) => r.stored).length;
@@ -108,14 +143,14 @@ const sayOf = (scope: Scope, rows: readonly ListedRow[]) => {
 };
 
 /**
- * The Agents prefs tab (README "Agents"): which harness runs each stage of the pipeline, on which model and effort, for
+ * The Agents prefs tab (README "Agents"): which Claude account this machine's jobs run under, and which harness runs each stage of the pipeline, on which model and effort, for
  * every repository, or for one, whose own rows are marked among those it inherits. Each cell can be handed back to the
  * table behind it: `Project default` in a repository's scope, `Built in` in every repository's. It opens on all repositories each
  * time, so changing one is always deliberate. A change of `resets` reads the table again (`resetMachineAgents`).
  */
 export function AgentsTab({ resets = 0 }: { resets?: number }) {
   const [scope, setScope] = useState<Scope>(null);
-  const { rows, tenants, readOnly, error, edit, unset } = useAgentsTable(scope, resets);
+  const { rows, tenants, accounts, readOnly, error, edit, unset, setAccount } = useAgentsTable(scope, resets);
   const names = tenants.map((t) => t.name);
   return (
     <div className={s.tab}>
@@ -124,6 +159,10 @@ export function AgentsTab({ resets = 0 }: { resets?: number }) {
         <ScopeSwitch label="Whose agents" names={names} scope={scope} onScope={setScope} />
       </div>
       {error && <p role="alert" className={s.error}>{error}</p>}
+      {accounts && (
+        <AccountRow accounts={accounts} scope={scope} readOnly={readOnly} pick={setAccount} unset={unset} go={setScope}
+          differ={scope === null ? tenants.flatMap(({ name, account }) => (account ? [{ name, account }] : [])) : []} />
+      )}
       {rows && (
         <div className={s.table}>
           {rows.map((row) => (

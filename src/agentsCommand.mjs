@@ -7,15 +7,22 @@
  *   skulkr agents [--json]
  *   skulkr agents set <stage> [--harness H] [--model M|none|inherit] [--effort E|none|inherit] [--json]
  *   skulkr agents sources <harness…> [--json]
- *   skulkr agents unset <stage…> [--json]
+ *   skulkr agents account <account> [--json]
+ *   skulkr agents unset <stage…|account> [--json]
+ *
+ * `account` sets which of this machine's Claude accounts (`accountsHere`) jobs here run under, by label or directory; with
+ * none set, each run keeps the one it was started under.
  *
  * A row keeps its harness and the model and effort set in it; one never set, or set to `inherit`, follows the table behind
  * it, a repository's the machine's and the machine's the built-in one.
  */
-import { DEFAULT_ROWS, TABLE_STAGES, agentTable, agentsPath, behindFor, machineScope, removeAgentRows, rowWith, storedFieldsOf, tableFor, tenantAgentsPath, tenantRowsOf, withAgentRows, writeAgentRow, writeDelveSources } from './agentTable.mjs';
+import { homedir } from 'node:os';
+import { basename } from 'node:path';
+import { accountNameOf, accountsHere } from './account.mjs';
+import { ACCOUNT, DEFAULT_ROWS, TABLE_STAGES, agentTable, agentsPath, behindFor, machineScope, removeAgentRows, rowWith, storedAccountOf, storedFieldsOf, tableFor, tenantAgentsPath, tenantRowsOf, withAgentRows, writeAccount, writeAgentRow, writeDelveSources } from './agentTable.mjs';
 import { HARNESSES, agentFor, kindOf } from './agent/index.mjs';
 
-export const AGENTS_USAGE = 'usage: skulkr agents [--json] | set <stage> [--harness <harness>] [--model <model>|none|inherit] [--effort <effort>|none|inherit] [--json] | sources <harness…> [--json] | unset <stage…> [--json]';
+export const AGENTS_USAGE = 'usage: skulkr agents [--json] | set <stage> [--harness <harness>] [--model <model>|none|inherit] [--effort <effort>|none|inherit] [--json] | sources <harness…> [--json] | account <account> [--json] | unset <stage…|account> [--json]';
 
 /** Each flag `agents set` takes, by the row field it sets. */
 const SET_FLAGS = { '--harness': 'harness', '--model': 'model', '--effort': 'effort' };
@@ -24,14 +31,28 @@ const SET_FLAGS = { '--harness': 'harness', '--model': 'model', '--effort': 'eff
  *  `behind` is the table a field its file leaves out follows. */
 const scopeOf = (cfg, tenant) => (tenant ? { cfg, path: tenantAgentsPath(cfg), behind: agentTable(), tenant } : { cfg: machineScope(cfg), path: agentsPath(), behind: DEFAULT_ROWS, tenant: null });
 
-/** Which of `tenants` (`[{ name, cfg }]`, `cfg` null for one that will not load) override which stages. */
-const overridesOf = (tenants) => tenants.map(({ name, cfg }) => ({ name, stages: cfg ? Object.keys(tenantRowsOf(cfg)) : [] }));
+/** The account `cfg`'s own file sets, or null. */
+const ownAccountOf = (cfg) => { const path = tenantAgentsPath(cfg); return path ? storedAccountOf(path) : null; };
+
+/** Which of `tenants` (`[{ name, cfg }]`, `cfg` null for one that will not load) override which stages, and the account
+ *  each sets of its own, or null. */
+const overridesOf = (tenants) => tenants.map(({ name, cfg }) => ({ name, stages: cfg ? Object.keys(tenantRowsOf(cfg)) : [], account: cfg ? ownAccountOf(cfg) : null }));
+
+/** The account `name` picks among those signed in here: its label, its directory, or that directory's name. */
+const accountNamed = (name) => {
+  const here = accountsHere();
+  const found = here.find((a) => a.label.toLowerCase() === name.toLowerCase() || a.dir === name.replace(/^~(?=\/)/, homedir()) || basename(a.dir) === name);
+  if (!found) throw new Error(`no Claude account ${name} signed in on this machine; there are ${here.map((a) => `${a.label} (${a.dir})`).join(', ') || 'none'}`);
+  return found.dir;
+};
 
 /**
  * The scope's table as `--json` prints it: each stage in pipeline order with its kind and whether the scope's own file
  * sets it, delve's with its sources, and `defaults`, each stage's built-in row. A stored row, and each source of one,
  * lists the fields its file sets as `set`, and what its model and effort would follow otherwise as `inherits`. A repository's names it as `tenant` and
- * gives each row the machine's as `machine`; the machine's lists `tenants`, each with the stages it overrides.
+ * gives each row the machine's as `machine`; the machine's lists `tenants`, each with the stages it overrides. `account` is
+ * the config directory the scope's own file sets, or null, a repository's with the machine's as `machineAccount`, and
+ * `accounts` those there are to pick, with any set that is no longer signed in.
  */
 const listOf = (scope, tenants) => {
   const table = tableFor(scope.cfg);
@@ -46,7 +67,11 @@ const listOf = (scope, tenants) => {
     const cells = !own ? row : stage === 'delve' ? { sources: row.sources.map((s, i) => told(stage, s, own.sources[i])) } : told(stage, row, own);
     return { stage, kind: kindOf(stage), stored: Boolean(own), ...cells, ...(scope.tenant ? { machine: scope.behind[stage] } : {}) };
   });
-  return { path: scope.path, harnesses: HARNESSES, rows, defaults: DEFAULT_ROWS, ...(scope.tenant ? { tenant: scope.tenant } : { tenants: overridesOf(tenants) }) };
+  const account = storedAccountOf(scope.path);
+  const machineAccount = storedAccountOf();
+  const here = accountsHere();
+  const accounts = [...here, ...[...new Set([account, machineAccount])].flatMap((dir) => (dir && !here.some((a) => a.dir === dir) ? [{ dir, label: accountNameOf(dir) }] : []))];
+  return { path: scope.path, harnesses: HARNESSES, rows, defaults: DEFAULT_ROWS, account, accounts, ...(scope.tenant ? { tenant: scope.tenant, machineAccount } : { tenants: overridesOf(tenants) }) };
 };
 
 /** Throws unless `stage` is one the table holds. */
@@ -116,12 +141,22 @@ const noteOn = (list, row) => {
   ].filter(Boolean).join(' ');
 };
 
+/** The listing's line on the account. */
+const accountLine = (list) => {
+  const named = (dir) => `${accountNameOf(dir)} (${dir})`;
+  const behind = list.machineAccount ? named(list.machineAccount) : 'the account each run was started under';
+  const differ = (list.tenants ?? []).filter((t) => t.account).map((t) => `${t.name}: ${accountNameOf(t.account)}`);
+  const own = list.account ? `${named(list.account)}${list.tenant ? `, ${list.tenant}'s own (all repos: ${behind})` : ''}` : behind;
+  return `Claude jobs on this machine run as ${own}${differ.length ? ` (${differ.join(', ')})` : ''}`;
+};
+
 const say = (out, list) => {
   out(list.tenant ? `${list.tenant}'s own rows: ${list.path}, over the agents table: ${agentsPath()}` : `agents table: ${list.path} (built in where it sets none: *)`);
   const lines = list.rows.flatMap((r) => (r.sources ?? [r]).map((s, i) => [i ? '' : r.stage, s.harness, cell(s.model), cell(s.effort), i ? '' : noteOn(list, r)]));
   const widths = [0, 1, 2, 3].map((i) => Math.max(...lines.map((l) => l[i].length)));
   for (const l of lines) out(l.map((c, i) => (i < 4 ? c.padEnd(widths[i]) : c)).join('  ').trimEnd());
   out('scan runs on LM Studio (the config\'s `lmstudio` block)');
+  out(accountLine(list));
 };
 
 /**
@@ -168,9 +203,12 @@ export const agentsCommand = (cfgIn, args, out = (l) => console.log(l), { tenant
     const next = rest.map((h) => own.find((s) => s.harness === h) ?? nextFields(scope, 'delve', own[0], null, { harness: h }));
     for (const s of next) requireRunnable(cfg, 'delve', wholeRow(scope, 'delve', s));
     writeDelveSources(next, path);
+  } else if (verb === 'account') {
+    if (rest.length !== 1 || Object.keys(fields).length) throw new Error(AGENTS_USAGE);
+    writeAccount(accountNamed(rest[0]), path);
   } else if (verb === 'unset') {
     if (!rest.length || Object.keys(fields).length) throw new Error(AGENTS_USAGE);
-    rest.forEach(requireTableStage);
+    rest.filter((s) => s !== ACCOUNT).forEach(requireTableStage);
     removeAgentRows(rest, path);
   } else throw new Error(AGENTS_USAGE);
   const list = listOf(scope, tenants);

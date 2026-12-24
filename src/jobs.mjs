@@ -10,8 +10,9 @@ import { q, readIf } from './text.mjs';
 import { FLEET_QUEUE_MIN, checksOnFleet as verifiesOnFleet, onFleetLines, repairVerifyLines, verifyLines, verifyOf } from './verify.mjs';
 import { agentFor, requireAgents } from './agent/index.mjs';
 import { OVERAGE } from './progress.mjs';
-import { quotaLines, quotaNodeOf } from './quotaGate.mjs';
-import { LOCAL, holdPathOf } from './quotaStore.mjs';
+import { localCfg, pinAccount } from './account.mjs';
+import { quotaLines } from './quotaGate.mjs';
+import { LOCAL, holdPathOf, quotaNodeOf } from './quotaStore.mjs';
 
 export const BUSY_WAIT_MS = 30_000;
 
@@ -32,9 +33,11 @@ export const stageIn = (ctx, area) => {
 export const STARTED = 'started';
 
 /** The agent the config names for `role`, run on `promptFile` after writing {@link STARTED}. On this machine (`here`) it
- *  also watches for a hold another job places on its account. */
-const agentLine = (cfg, role, promptFile, budgetUsd, progress, stdin = false, here = quotaNodeOf(cfg) === LOCAL) =>
-  `date -u +%FT%TZ > ${JOB_OUT}/${STARTED} && ${agentFor(cfg, role).line(cfg, role, { promptFile, budgetUsd, progress, stdin, holdFile: (here && holdPathOf(cfg)) || undefined })}`;
+ *  runs under the agents table's account (`claudeDirOf`), and also watches for a hold another job places on it. */
+const agentLine = (cfgIn, role, promptFile, budgetUsd, progress, stdin = false, here = quotaNodeOf(cfgIn) === LOCAL) => {
+  const cfg = pinAccount(cfgIn, here);
+  return `date -u +%FT%TZ > ${JOB_OUT}/${STARTED} && ${agentFor(cfg, role).line(cfg, role, { promptFile, budgetUsd, progress, stdin, holdFile: (here && holdPathOf(cfg)) || undefined })}`;
+};
 
 /** The progress filter's arguments for a job that commits: its `units` to count, its checks, and its proof. */
 const commitProgress = (units) => `--commits ${units} --checks ${CHECKS_IN} --proof ${JOB_OUT}/${CHECKS_PROOF}`;
@@ -115,13 +118,6 @@ export const fixupLines = (fixup) => {
   ];
 };
 
-/**
- * How a fixer or repair runs on this machine under `--local-fix` (`localFixOf`): `account`, the `CLAUDE_CONFIG_DIR`
- * its agent runs as, and no verify step in the job, which skulkr then runs on the fleet in a job of its own.
- */
-export const localCfg = (cfg, local) => (local ? { ...cfg, claude: { ...cfg.claude, configDir: local.account } } : cfg);
-
-
 /** A model job's hand-back: its commits since `BASE` as one mbox and what it left uncommitted, then the verify step
  *  unless the job runs locally or `verify` is false (a verify pool's member, `scourVerifyPool.mjs`). */
 const handBackLines = (cfg, local, verifyHere = true) => {
@@ -142,7 +138,8 @@ const handBackLines = (cfg, local, verifyHere = true) => {
 /**
  * The fixer readies the tree, lets the model fix and commit, hands back its commits as one mbox, and runs the
  * config's verify step over the files they changed.
- * @param {{ account?: string } | null} [local] a local fixer's run (`localFixOf`), or null for the runner's
+ * @param {{ account?: string } | null} [local] a local fixer's run (`localFixOf`), whose job leaves its verify to one of
+ *  its own on the fleet, or null for the runner's
  * @param {{ verify?: boolean }} [opts] `verify: false` leaves the verify step out of the job
  */
 export const fixShell = (cfg, area, budgetUsd, findings, local = null, { verify = true } = {}) =>

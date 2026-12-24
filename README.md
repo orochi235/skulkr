@@ -618,7 +618,8 @@ own last lines from `onto logs --tail`.
 ### Local fixers
 
 With `--local-fix` (or `localFix.enabled` in the config), fixers and repairs run on this machine and every other job
-stays with the runner. `scour fix` takes the flag and the setting too, `--queue` included. Their `claude -p` runs as the account that started the run: its `CLAUDE_CONFIG_DIR`, else
+stays with the runner. `scour fix` takes the flag and the setting too, `--queue` included. Their `claude -p` runs as the
+account the agents table sets ("The account", under "Agents"), else the one that started the run: its `CLAUDE_CONFIG_DIR`, else
 `claude.configDir`, else the CLI's default account. They keep `claude.settingSources`, so the account changes and
 the rules a fixer reads do not.
 
@@ -642,7 +643,7 @@ the account that started the run. Every job (reviews, matches, fixes, repairs) a
 |---|---|
 | Runner | `local`, whatever the config names; its nodes and concurrency go back to the local runner's defaults |
 | Agent | `claude` for every role; a config naming another agent is refused before anything runs |
-| Account | the `CLAUDE_CONFIG_DIR` the run was started under, else `claude.configDir`, else the CLI's default account |
+| Account | the agents table's ("Agents"), else the `CLAUDE_CONFIG_DIR` the run was started under, else `claude.configDir`, else the CLI's default account |
 | `main` | fast-forwarded locally, never pushed (`git.push` is off) |
 | Model jobs | refused `WebFetch` and `WebSearch`, beside each role's own refusals |
 | Agents | under the local runner, at most `local.agents` model jobs (default 6) at once, whatever their role, each also holding its role's slot; `"agents"` in `limits.json` changes it for runs already going. A verify job runs no model and holds none (2026-11-24) |
@@ -729,6 +730,15 @@ model, and effort offers **Project default** there, and **Built in** under **All
 that follows shows its value in gray, and picking it for the harness clears the row. **Reset
 all** clears the machine's table alone.
 
+**The account** (Mike, 2026-12-24). Either file may also hold `account`, the Claude config directory that jobs on this
+machine run under. `skulkr agents account <account>` sets it, by label (`PW`) or directory, from the accounts signed in here
+(each `~/.claude` or `~/.claude-<name>` whose Claude Code state names one), `--tenant` for one repository, and `skulkr agents
+unset account` clears it; the Agents prefs tab has it above the stages, one for every stage. First comes a command's
+`--account`, then the repository's, the machine's, and last the account the run was started under. It is read as each job
+starts, so a drain or run already going takes a change at its next job, a job running keeps its account to the end, and one
+held near a limit or parked by one goes on once it is moved to an account that may run. A live run's badge follows each
+job it starts. A fleet job uses its node's sign-in, and a session's guided fix or `scour next` its own account, whatever is set.
+
 | Harness | Runs |
 |---|---|
 | `claude` | `claude -p` with the table's model and effort and the `claude` block's tools and cache lifetime, each job stopped at its role's `budget` in dollars; reply and usage come from the job's `claude.json`. |
@@ -773,7 +783,8 @@ running: each job, delve, fix run, and drain asks for itself (`src/quotaGate.mjs
   running when a limit nears 80% finish.
 - A landing never keeps the merge lock while it waits on a held account: its capstone repairs lend the lock to any
   landing that comes to wait, and a conflict repair it needs under the lock is refused, that branch left out.
-- An account is a config directory on a node, so work on another account goes on. A fleet job spends its node's
+- An account is a config directory on a node, so work on another account goes on, and setting another in the Agents prefs tab
+  ("Agents", "The account") moves held work to it. A fleet job spends its node's
   sign-in (`PW @studio`); before the runner picks a node, a hold or a recent reading on any node under that directory counts.
 - `--metered` turns holds off for its run, with `--fleet` too. Codex is never held: skulkr does not read its limits.
 
@@ -874,11 +885,11 @@ Each **occasion** is one report. Claude's occasions come one of three ways:
 |---|---|---|---|
 | Who reviews | `claude -p` jobs, as a round's reviewers | Subagents of a Claude Code session | `claude -p` jobs, as a round's reviewers |
 | Driven by | `skulkr scour delve` or `scour run` | The `skulkr-scour` skill, calling `skulkr scour next` | `skulkr scour delve` or `scour run` |
-| Runs on | This machine, as the account that started the run, or `--account` | This machine, as the session's account | The configured runner, as each node's signed-in account |
+| Runs on | This machine, as `--account`, the agents table's account, or the one that started the run | This machine, as the session's account | The configured runner, as each node's signed-in account |
 | Measured cost of a review (Opus, 2026-11-26) | $1.21–1.57 | $1.72 with files preloaded, $2.48–4.37 before | as local |
 
 **Local mode.** `delve` and `run` without `--fleet` run every job on this machine, each `claude -p` as `--account <config
-dir>` where given, else as the account that started the run (its `CLAUDE_CONFIG_DIR`, else Claude Code's default),
+dir>` where given, else as the agents table's account ("Agents"), else as the one that started the run (its `CLAUDE_CONFIG_DIR`, else Claude Code's default),
 never the config's own `claude.configDir`: weasel's names the account its fleet nodes run as, which a local run must not spend
 (2026-11-26). Reviews and matches run on Claude Code's own cache
 lifetime rather than `claude.cacheTtl`'s, an hour on plan usage, so each job's cache writes show which it ran on: a
@@ -1070,7 +1081,8 @@ onto's progress counter), and the end of `scour.log`; null otherwise. The dashbo
 ledgers (2026-11-25).
 
 Its `account` names the Claude account the process's jobs run under, shown as a badge on its card: the lease records
-the process's `CLAUDE_CONFIG_DIR` (else `~/.claude`), and `.claude-<name>` reads as `<NAME>`, plain `.claude` as none.
+the config directory its last job here started under ("Agents", "The account"; for a session or a fleet run, the process's
+`CLAUDE_CONFIG_DIR`, else `~/.claude`), and `.claude-<name>` reads as `<NAME>`, plain `.claude` as none.
 `~/.config/skulkr/accounts.json` (`SKULKR_ACCOUNTS`) overrides a label by the directory's path or name, an empty one
 hiding it (2026-11-30). A process whose jobs run on Codex (a fix run's fixers by the agents table, or a delve whose
 every source runs on Codex) is badged `GPT` instead (2026-12-04; sources

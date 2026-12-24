@@ -5,9 +5,10 @@
  */
 import { Transform } from 'node:stream';
 import { StringDecoder } from 'node:string_decoder';
+import { withAccount } from './account.mjs';
 import { QUOTA_LINE } from './progress.mjs';
 import { createWaker } from './scourCut.mjs';
-import { ANY_NODE, LOCAL, accountDirOf, accountOf, hasReportedSince, nodesOf, noteNoReading, quotaDir, readAccount, takeProbe } from './quotaStore.mjs';
+import { ANY_NODE, accountDirOf, accountOf, hasReportedSince, nodesOf, noteNoReading, quotaDir, readAccount, takeProbe } from './quotaStore.mjs';
 
 /** `11:30pm`, in this machine's time. */
 export const clockOf = (ms) => new Date(ms).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).replace(/\s/g, '').toLowerCase();
@@ -37,11 +38,6 @@ const standingOf = (cfg, node, now) => {
  *  @returns {string | null} */
 export const quotaHoldOf = (cfg, agent, { node = undefined, now = Date.now() } = /** @type {{ node?: string, now?: number }} */ ({})) =>
   (isGated(cfg, agent) ? standingOf(cfg, node, now).hold?.text ?? null : null);
-
-/** The node `cfg`'s jobs spend the account of: this machine where they run here (scour's own, `localScourConfigOf`, whatever
- *  the project's runner), else undefined, not known until the runner chooses.
- *  @returns {string | undefined} */
-export const quotaNodeOf = (cfg, runner = undefined) => (runner?.onThisMachine || cfg?.runner === 'local' ? LOCAL : cfg?.quota?.node);
 
 /**
  * Waits until the account a job of `cfg` on `agent` would spend may run it, or until `until()` says to give up. `node` is
@@ -86,10 +82,12 @@ export const waitForQuota = async (cfg, agent, { node, say, label, until = () =>
       if (release) {
         if (waiting && waiting !== 'reading') say(`${label}: resumed, ${account.label.replace(` @${ANY_NODE}`, '')} is under its limits`);
         if (release === nothing) return { go: true, release: nothing };
+        // The job's account, though the agents table may name another by the time it ends.
+        const mine = withAccount(cfg, account.configDir);
         return {
           go: true,
           release: (ran = true) => {
-            if (ran && !standingOf(cfg, node, now()).recent && !hasReportedSince(account, taken, now())) noteNoReading(account, now());
+            if (ran && !standingOf(mine, node, now()).recent && !hasReportedSince(account, taken, now())) noteNoReading(account, now());
             release();
           },
         };

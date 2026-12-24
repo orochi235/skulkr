@@ -13,7 +13,7 @@ edits in a file you change, commit only your own hunks through the index (`git h
 The rulings form is https://claude.ai/artifact/LPoD5q9KPHGmNDNksDoVAd. q01, q10, q35, and q37 still hold answers there
 though each is decided and in the code: leave them.
 
-## Dashboard asks (2026-12-23): two not started
+## Dashboard asks (2026-12-23): one not started
 
 Find what shipped with `git log --grep='^scour page' --since=2026-12-23`. Mike has not said yet whether the look is right:
 small priority icons before area names (full size on the top cards), a triage card's shelf and log (`TriageShelf`), outlined run tags that take the row's text color
@@ -23,31 +23,14 @@ fix-status colors (its red "found over five times" and Codex tint went with that
 the hover card on table rows. Its open defects' tiles take real colors since that day, `waiting` a muted triage teal and `to fix`
 magenta, and a kloc badge follows the saturation badge (his asks). **Select unscoured** (beside the area filter, `unscouredOf`), his ask that day, is on `main`. Each scour pass records its `model` from that day. Older passes name only `claude` or `codex`.
 
-To be looked at, from 2026-12-24: the Agents tab's **Project default** on every cell (**Built in** under All repos), with what follows
+To be looked at, from 2026-12-24: the Agents tab's **Claude account** row, above the stages (README "Agents", "The account"); its **Project default** on every cell (**Built in** under All repos), with what follows
 shown in gray; a parked job's words on its card (`parked until the usage limit resets, …`); the kloc badge filled with its tier's
 color under the page's own text color; and a carry's pill reading `split`. Two readings I took, his to overrule: setting a model or effort
 keeps the row's harness with it, and a parked delve keeps its lease and lane. A limit that lifts early goes unnoticed until its
 named reset; `scour halt` and queuing the area again is the way round.
 
-**1. Claude account switching in the Agents prefs tab (kouhai t-1425 #agents-tab-accounts).** Mike, 2026-12-23: "also can we
-have the agents prefs tab support switching between different claude accounts". Approved 2026-12-24 ("ok to all"), to be built
-after the quota branch, which changes how a job gets its account:
-
-- One account per scope (all repos, or one repository's own over it) at the top of the tab, not one per stage. Its default
-  is the account the run was started under. Order: `--account`, the repository's, the machine's, the starting environment.
-- Read at each job, so a live drain takes a change at its next job. Local jobs only: a fleet node uses its own sign-in.
-- Leases and badges show the account a job used: they record `configDir()` of the process now (`src/account.mjs`, from
-  `ledger.mjs`, `scourSession.mjs`, and `scourGuideRun.mjs`).
-- The choices are the `~/.claude*` directories holding a real account (`~/.claude`, `-msb`, `-pw`, `-pwe`; `.claude-empty-*`
-  are not), labeled by `accountLabelFor`.
-- Where it is read: `localScourConfigOf` (`src/saturate.mjs`), `startingAccountOf` (`src/config.mjs`), `localCfg`
-  (`src/jobs.mjs`), and `line()` (`src/agent/claude.mjs`). Where it is set: `src/agentTable.mjs`, `src/agentsCommand.mjs`,
-  `agentsArgsOf` (`dashboard/server/plugin.ts`), and `dashboard/src/audits/AgentsTab.tsx`.
-- It overlaps README "Quota", and the P1 in `docs/TODO.md`, "A drain runs on the dashboard's Claude account, always": settle both together. It
-  needs README "Agents" text, tests, and a dated line in `CLAUDE.md`'s Rules list.
-
-**2. Zoom and pan on the map (kouhai t-1444 #zoom-pan-map-toggle).** Mike, 2026-12-24: "also i want to be able to toggle a mode where i
-can zoom and pan the map. finish the other stuff first". So it comes after item 1. No design yet. The Scour page's map is
+**Zoom and pan on the map (kouhai t-1444 #zoom-pan-map-toggle).** Mike, 2026-12-24: "also i want to be able to toggle a mode where i
+can zoom and pan the map. finish the other stuff first". The other stuff is done. No design yet. The Scour page's map is
 `dashboard/src/saturation/SaturationMap.tsx`, and the header's loupe toggle (`LoupeButton`, `map.loupe` pref) is the nearest thing to copy.
 
 Onto's landings do not push: `git: { push: false }` is in its `.skulkr/config.mjs`, confirmed by Mike 2026-12-24. No round has been

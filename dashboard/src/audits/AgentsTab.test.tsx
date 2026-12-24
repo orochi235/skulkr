@@ -13,7 +13,7 @@ type Kept = { harness: string; model?: string | null; effort?: string | null } |
 type Stored = Record<string, Kept>;
 
 /** A dev server over one machine table and each repository's own rows, answering as `skulkr agents --json` does. */
-function serve(machine: Stored = {}, own: Record<string, Stored> = { weasel: {}, blits: {} }) {
+function serve(machine: Stored = {}, own: Record<string, Stored> = { weasel: {}, blits: {} }, accounts: Record<string, string | null> = {}) {
   const posts: string[] = [];
   const builtIn = DEFAULT_ROWS as unknown as Table;
   const over = (behind: Table, stored: Stored): Table => ({ ...behind, ...Object.fromEntries(Object.entries(stored).map(([stage, r]) => {
@@ -26,8 +26,10 @@ function serve(machine: Stored = {}, own: Record<string, Stored> = { weasel: {},
     const stored = tenant ? own[tenant]! : machine;
     const table = tenant ? over(base(), stored) : base();
     return {
+      accounts: [{ dir: '/u/.claude-msb', label: 'MSB' }, { dir: '/u/.claude-pw', label: 'PW' }],
+      account: accounts[tenant ?? 'all'] ?? null,
       rows: TABLE_STAGES.map((stage) => ({ stage, stored: stage in stored, ...table[stage], ...(tenant ? { machine: base()[stage] } : {}) })),
-      ...(tenant ? { tenant } : { tenants: Object.entries(own).map(([name, rows]) => ({ name, stages: Object.keys(rows) })) }),
+      ...(tenant ? { tenant, machineAccount: accounts.all ?? null } : { tenants: Object.entries(own).map(([name, rows]) => ({ name, stages: Object.keys(rows), account: accounts[name] ?? null })) }),
     };
   };
   vi.stubGlobal('fetch', vi.fn(async (at: string, init?: RequestInit) => {
@@ -40,7 +42,8 @@ function serve(machine: Stored = {}, own: Record<string, Stored> = { weasel: {},
       const to = tenant ? own[tenant]! : machine;
       const stage = q.get('stage')!;
       if (q.get('model') === 'nope') return new Response("codex needs `codex.prices['nope']`", { status: 500 });
-      if (q.has('unset')) for (const s of q.get('unset')!.split(',')) delete to[s];
+      if (q.has('account')) accounts[tenant ?? 'all'] = q.get('account');
+      else if (q.has('unset')) for (const s of q.get('unset')!.split(',')) { if (s === 'account') accounts[tenant ?? 'all'] = null; else delete to[s]; }
       else if (q.has('sources')) to[stage] = { sources: q.get('sources')!.split(',').map((harness) => ({ harness, model: harness === 'codex' ? 'gpt-6.2-sol' : 'opus', effort: null })) };
       else if (q.get('harness') === 'codex') to[stage] = { harness: 'codex', model: 'gpt-6.2-sol', effort: null };
       else {
@@ -52,7 +55,7 @@ function serve(machine: Stored = {}, own: Record<string, Stored> = { weasel: {},
     }
     return new Response(JSON.stringify(listing(tenant)));
   }));
-  return { posts, machine, own };
+  return { posts, machine, own, accounts };
 }
 
 const row = (stage: string) => screen.getByRole('group', { name: stage });
@@ -220,6 +223,34 @@ describe('the Agents tab', () => {
     expect(row('Fix')).toHaveAttribute('data-own', 'false');
   });
 
+  it('sets the Claude account for every repository, and hands it back', async () => {
+    const { posts, accounts } = serve({}, { weasel: {}, blits: {} }, { blits: '/u/.claude-msb' });
+    render(<AgentsTab />);
+    await ready();
+    expect(row('Claude account')).toHaveTextContent('Each run\'s starting account');
+    expect(row('Claude account')).toHaveTextContent('blits: MSB');
+    await pickIn('Claude account', /Claude account/, 'PW');
+    await waitFor(() => expect(accounts.all).toBe('/u/.claude-pw'));
+    await pickIn('Claude account', /Claude account/, "Each run's starting account");
+    await waitFor(() => expect(accounts.all).toBeNull());
+    expect(posts).toEqual(['all?account=%2Fu%2F.claude-pw', 'all?unset=account']);
+  }, 20_000);
+
+  it("sets a repository's own account over the machine's, which it follows until then", async () => {
+    const { posts, accounts } = serve({}, { weasel: {} }, { all: '/u/.claude-msb' });
+    render(<AgentsTab />);
+    await openRepo();
+    expect(row('Claude account')).toHaveAttribute('data-own', 'false');
+    expect(row('Claude account')).toHaveTextContent('MSB');
+    await pickIn('Claude account', /Claude account/, 'PW');
+    await waitFor(() => expect(row('Claude account')).toHaveAttribute('data-own', 'true'));
+    expect(row('Claude account')).toHaveTextContent('all: MSB');
+    await pickIn('Claude account', /Claude account/, 'Project default: MSB');
+    await waitFor(() => expect(row('Claude account')).toHaveAttribute('data-own', 'false'));
+    expect(posts).toEqual(['weasel?account=%2Fu%2F.claude-pw', 'weasel?unset=account']);
+    expect(accounts).toEqual({ all: '/u/.claude-msb', weasel: null });
+  }, 20_000);
+
   it("resets the machine's table with Reset all, leaving a repository's rows", async () => {
     const { posts, own, machine } = serve({ fix: { harness: 'claude', model: 'sonnet', effort: null } }, { weasel: { fix: { harness: 'claude', model: 'haiku', effort: null } } });
     render(<PrefsButton />);
@@ -229,7 +260,7 @@ describe('the Agents tab', () => {
     expect(model('Fix').value).toBe('sonnet');
     fireEvent.click(screen.getByRole('button', { name: 'Reset all' }));
     await waitFor(() => expect(model('Fix').value).toBe('opus'));
-    expect(posts).toEqual([`all?unset=${TABLE_STAGES.join('%2C')}`]);
+    expect(posts).toEqual([`all?unset=${[...TABLE_STAGES, 'account'].join('%2C')}`]);
     expect(machine).toEqual({});
     expect(own.weasel!.fix).toMatchObject({ model: 'haiku' });
   });

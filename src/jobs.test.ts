@@ -79,6 +79,12 @@ describe('job command lines', () => {
     expect(claudeOf(fixShell(cfg, 'core', 15, 3, { account: undefined }))).not.toContain('CLAUDE_CONFIG_DIR');
   });
 
+  it("unset the variable for plain ~/.claude, which is another account than naming it", () => {
+    const cfg = resolveConfig({ claude: { configDir: '~/.claude' } });
+    expect(claudeOf(matchShell(cfg, 'core', 1))).not.toContain('CLAUDE_CONFIG_DIR=');
+    expect(claudeOf(matchShell(cfg, 'core', 1))).toMatch(/env -u CLAUDE_CONFIG_DIR perl -e/);
+  });
+
   it('mark every model job started just before claude runs, and no job that runs no model', () => {
     const cfg = weaselConfig();
     for (const shell of [reviewShell(cfg, 'core', 8), matchShell(cfg, 'core', 1), fixShell(cfg, 'core', 15, 3), repairShell(cfg, 'core', 15)]) {

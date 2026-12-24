@@ -30,7 +30,7 @@ describe('skulkr agents', () => {
   it('lists every stage in pipeline order, marking those the file leaves built in, and writes nothing', () => {
     const lines = run();
     expect(lines[0]).toContain(file());
-    expect(lines.slice(1, -1).map((l) => l.split(/\s+/)[0])).toEqual(['delve', 'review', 'match', 'fold', 'triage', 'fix', 'repair', 'conflict', 'causes', 'categorize', 'scanVerify', 'scanProve']);
+    expect(lines.slice(1, -2).map((l) => l.split(/\s+/)[0])).toEqual(['delve', 'review', 'match', 'fold', 'triage', 'fix', 'repair', 'conflict', 'causes', 'categorize', 'scanVerify', 'scanProve']);
     expect(lines[2]).toMatch(/^review\s+claude\s+opus\s+medium\s+\*$/);
     expect(existsSync(file())).toBe(false);
     const json = JSON.parse(run('--json')[0]);
@@ -192,7 +192,7 @@ describe('skulkr agents --tenant', () => {
     expect(rowIn(json, 'delve')).toMatchObject({ stored: true, sources: [{ harness: 'claude' }], machine: { sources: [{ harness: 'codex' }] } });
     const machine = JSON.parse(runIn(null, '--json')[0]);
     expect(machine.tenant).toBeUndefined();
-    expect(machine.tenants).toEqual([{ name: 'proj', stages: ['delve', 'fix'] }, { name: 'broken', stages: [] }]);
+    expect(machine.tenants).toEqual([{ name: 'proj', stages: ['delve', 'fix'], account: null }, { name: 'broken', stages: [], account: null }]);
     expect(rowIn(machine, 'fix').machine).toBeUndefined();
   });
 
@@ -231,6 +231,66 @@ describe('skulkr agents --tenant', () => {
     const machine = bin('set', 'fix', '--model', 'haiku');
     expect(stored().fix.model).toBe('haiku');
     expect(own().fix.model).toBe('sonnet');
-    expect(machine.tenants).toEqual([{ name: 'proj', stages: ['fix'] }, { name: 'gone', stages: [] }]);
+    expect(machine.tenants).toEqual([{ name: 'proj', stages: ['fix'], account: null }, { name: 'gone', stages: [], account: null }]);
   }, 30_000);
+});
+
+describe('skulkr agents account', () => {
+  let home: string | undefined;
+  const signIn = (name: string, state: object = { oauthAccount: { emailAddress: 'x' } }) => {
+    mkdirSync(join(dir, name), { recursive: true });
+    writeFileSync(name === '.claude' ? join(dir, '.claude.json') : join(dir, name, '.claude.json'), JSON.stringify(state));
+  };
+  beforeEach(() => {
+    home = process.env.HOME;
+    process.env.HOME = dir;
+    signIn('.claude');
+    signIn('.claude-pw');
+    signIn('.claude-new', {});
+    mkdirSync(join(dir, '.claude-empty-x'));
+  });
+  afterEach(() => { process.env.HOME = home; });
+
+  it('offers the accounts signed in here, and sets one by label or directory, keeping the rows', () => {
+    run('set', 'fix', '--effort', 'high');
+    const list = JSON.parse(run('--json')[0]);
+    expect(list.account).toBeNull();
+    expect(list.accounts).toEqual([{ dir: join(dir, '.claude'), label: 'CLAUDE' }, { dir: join(dir, '.claude-pw'), label: 'PW' }]);
+    expect(run().at(-1)).toBe('Claude jobs on this machine run as the account each run was started under');
+    for (const name of ['pw', '~/.claude-pw', '.claude-pw', join(dir, '.claude-pw')]) {
+      run('account', name);
+      expect(stored()).toEqual({ fix: { harness: 'claude', effort: 'high' }, account: join(dir, '.claude-pw') });
+      run('unset', 'account');
+      expect(stored()).toEqual({ fix: { harness: 'claude', effort: 'high' } });
+    }
+    expect(run('account', 'PW').at(-1)).toBe(`Claude jobs on this machine run as PW (${join(dir, '.claude-pw')})`);
+  });
+
+  it('refuses an account not signed in here, naming those that are', () => {
+    expect(() => run('account', 'new')).toThrow(/no Claude account new .*CLAUDE .*PW/);
+    expect(() => run('account')).toThrow(/usage/);
+    expect(existsSync(file())).toBe(false);
+  });
+
+  it("sets a repository's own over the machine's, and says whose differs", () => {
+    const before = process.env.SKULKR_TENANT_AGENTS;
+    process.env.SKULKR_TENANT_AGENTS = join(dir, 'tenants');
+    try {
+      const cfg = resolveConfig({ name: 'proj', state: join(dir, 'state') });
+      const inProj = (...args: string[]) => {
+        const lines: string[] = [];
+        agentsCommand(cfg, args, (l: string) => lines.push(l), { tenant: 'proj' });
+        return lines;
+      };
+      run('account', 'PW');
+      expect(JSON.parse(inProj('--json')[0]!)).toMatchObject({ account: null, machineAccount: join(dir, '.claude-pw') });
+      expect(JSON.parse(inProj('account', 'claude', '--json')[0]!)).toMatchObject({ account: join(dir, '.claude'), machineAccount: join(dir, '.claude-pw') });
+      expect(stored().account).toBe(join(dir, '.claude-pw'));
+      const lines: string[] = [];
+      agentsCommand(resolveConfig({}), [], (l: string) => lines.push(l), { tenants: [{ name: 'proj', cfg }] });
+      expect(lines.at(-1)).toMatch(/run as PW \(.*\) \(proj: CLAUDE\)$/);
+    } finally {
+      process.env.SKULKR_TENANT_AGENTS = before;
+    }
+  });
 });

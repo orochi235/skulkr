@@ -28,8 +28,9 @@
  *   skulkr tenants ls [--json]  the registered tenants
  *   skulkr tenants add <config> [--name n] [--read-only]
  *   skulkr tenants rm <name>
- *   skulkr agents [set <stage> … | sources <harness…> | unset <stage…>] [--json]  the agents table: which harness runs each stage, on
- *                              which model and effort, for every project on this machine
+ *   skulkr agents [set <stage> … | sources <harness…> | account <account> | unset <stage…|account>] [--json]  the agents table: which harness
+ *                              runs each stage, on which model and effort, and which Claude account jobs here run under, for
+ *                              every project on this machine
  *   skulkr gates [--seen on|off|N …] [--unset <row,…>] [--json]  the gates table: what stops a delve, the same way
  *   skulkr quota [resume <account> | limit <account> [--5h N] [--week N]] [--json]  each Claude account's limits and what is held
  */

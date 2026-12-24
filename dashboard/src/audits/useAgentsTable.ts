@@ -19,7 +19,18 @@ export type AgentCells = AgentChoice | { readonly sources: readonly AgentChoice[
 /** A row as listed: `stored` where the scope's own file sets it, and in a repository's scope the machine's row beside it. */
 export type ListedRow = AgentCells & { readonly stage: string; readonly stored: boolean; readonly machine?: AgentCells };
 
-interface Listing { readonly rows: readonly ListedRow[]; readonly tenants?: readonly { readonly name: string; readonly stages: readonly string[] }[] }
+/** A Claude account signed in on the machine: its config directory, and its label. */
+export interface Account { readonly dir: string; readonly label: string }
+
+interface Listing {
+  readonly rows: readonly ListedRow[];
+  readonly tenants?: readonly { readonly name: string; readonly stages: readonly string[]; readonly account?: string | null }[];
+  /** The accounts there are to pick, the one the scope's own file sets, and in a repository's scope the machine's; none
+   *  from a server older than them. */
+  readonly accounts?: readonly Account[];
+  readonly account?: string | null;
+  readonly machineAccount?: string | null;
+}
 
 /** What hands a model or effort back to the table behind it, as `skulkr agents set` takes it. */
 export const INHERIT = 'inherit';
@@ -34,7 +45,7 @@ export const followedOf = (r: AgentChoice, field: 'model' | 'effort'): string | 
  *  hands back), or delve's sources. */
 export type AgentEdit = { readonly stage: string } & Readonly<Partial<Record<'harness' | 'model' | 'effort' | 'sources', string>>>;
 
-interface Pending { readonly id: number; readonly scope: Scope; readonly edit: AgentEdit | { readonly unset: string }; readonly timer?: ReturnType<typeof setTimeout> }
+interface Pending { readonly id: number; readonly scope: Scope; readonly edit: AgentEdit | { readonly unset: string } | { readonly account: string }; readonly timer?: ReturnType<typeof setTimeout> }
 
 /** How long a typed model waits for the next keystroke before it is sent. */
 export const TYPED_MS = 800;
@@ -65,17 +76,20 @@ const ask = (url: string, method: 'GET' | 'POST'): Promise<Listing> => inTurn(as
   return (await res.json()) as Listing;
 });
 
-/** Clears every row of the machine's table, back to built in: what the prefs dialog's Reset all does to it. */
+/** What `unset` calls the account, beside the stages. */
+export const ACCOUNT = 'account';
+
+/** Clears every row of the machine's table, back to built in, and its account: what the prefs dialog's Reset all does to it. */
 export const resetMachineAgents = async (): Promise<void> => {
   const url = urlFor(null);
-  if (url) await ask(url({ unset: ['delve', ...AGENT_STAGES.map(([stage]) => stage)].join(',') }), 'POST');
+  if (url) await ask(url({ unset: ['delve', ...AGENT_STAGES.map(([stage]) => stage), ACCOUNT].join(',') }), 'POST');
 };
 
 /** `row` as `edit` leaves it, as far as the page can tell before the server answers: a source it has no row for, or a
  *  changed harness's model, stays as it was until then. */
 const edited = (row: ListedRow, { edit }: Pending): ListedRow => {
   if ('unset' in edit) return edit.unset === row.stage && row.machine ? { ...row.machine, stage: row.stage, stored: false, machine: row.machine } : row;
-  if (edit.stage !== row.stage) return row;
+  if (!('stage' in edit) || edit.stage !== row.stage) return row;
   const set = <T extends AgentChoice>(r: T): T => {
     let next: T = { ...r, set: r.set ?? ['harness'], inherits: r.inherits ?? { model: r.model, effort: r.effort } };
     for (const f of ['model', 'effort'] as const) {
@@ -182,7 +196,15 @@ export function useAgentsTable(scope: Scope, resets = 0) {
     void send(sent);
   }, [scope, change, drop, send]);
 
-  /** Clears a stage's row, back to what lies behind it. */
+  /** Sets the scope's account to the one at `dir`. */
+  const setAccount = useCallback((dir: string) => {
+    if (!urlFor(scope)) return;
+    const sent = { id: ++ids.current, scope, edit: { account: dir } };
+    change((was) => [...was, sent]);
+    void send(sent);
+  }, [scope, change, send]);
+
+  /** Clears a stage's row, or the account (`ACCOUNT`), back to what lies behind it. */
   const unset = useCallback((stage: string) => {
     if (!urlFor(scope)) return;
     drop((p) => p.scope === scope && 'stage' in p.edit && p.edit.stage === stage);
@@ -193,7 +215,11 @@ export function useAgentsTable(scope: Scope, resets = 0) {
 
   const listing = SNAPSHOT ? BUILT_IN : listings[keyOf(scope)];
   const mine = pending.filter((p) => p.scope === scope);
+  const account = mine.reduce<string | null>((was, { edit: e }) => ('account' in e ? e.account : 'unset' in e && e.unset === ACCOUNT ? null : was), listing?.account ?? null);
   return {
+    /** Null where the server lists none. */
+    accounts: listing?.accounts ? { choices: listing.accounts, set: account, machine: listing.machineAccount ?? null } : null,
+    setAccount,
     rows: listing ? listing.rows.map((r) => mine.reduce(edited, r)) : null,
     tenants: listings['']?.tenants ?? [],
     readOnly: SNAPSHOT,

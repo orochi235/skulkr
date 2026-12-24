@@ -31,7 +31,7 @@ const COMMANDS = {
   service: `usage: skulkr service ${CONFIG} — run the schedule, the dashboard's server, and every registered tenant's rounds`,
   config: `usage: skulkr config ${CONFIG} — print the resolved config as JSON`,
   tenants: 'usage: skulkr tenants ls [--json] | add <config> [--name n] [--read-only] | rm <name>',
-  agents: `${AGENTS_USAGE}, with [--tenant <name>] — the agents table, which harness runs each stage on which model and effort, for every project on this machine; --tenant reads and sets one repository's own rows over it, and unset clears them`,
+  agents: `${AGENTS_USAGE}, with [--tenant <name>] — the agents table, which harness runs each stage on which model and effort, and which Claude account jobs on this machine run under, for every project on this machine; --tenant reads and sets one repository's own rows over it, and unset clears them`,
   gates: `${GATES_USAGE}, with [--tenant <name>] — the gates table, what stops a delve, for every project on this machine; --tenant reads and sets one repository's own rows over it, and --unset clears them`,
   quota: `${QUOTA_USAGE} — each Claude account's 5-hour and weekly limits, and what is held near one; resume clears a weekly or overage hold, and limit sets the percentages work is held at, 80 where not set`,
   categorize: `usage: skulkr categorize [--dry] [--limit <n>] [--json] ${CONFIG} — names the kind of bug each registry defect is, by a cheap model, for the dashboard's Dredge page`,

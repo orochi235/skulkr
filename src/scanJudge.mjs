@@ -96,7 +96,7 @@ export const verifyLeads = (ctx, area, leads) => {
   const preloading = Boolean(cfg.review?.preload && agent.stdin);
   return judge(ctx, area, leads, {
     cfg, step: 'verify', role: 'review-verify', kind: 'review', expect: agent.reviewExpect(cfg), timeoutMin: agent.timeoutMin(cfg) + 10,
-    budget: { ...ctx.budget, review: ctx.budget.scanVerify }, shell: reviewShell(cfg, area.id, ctx.budget.scanVerify, 'verify.md', preloading, 'scanVerify'),
+    budget: { ...ctx.budget, review: ctx.budget.scanVerify }, shell: (c) => reviewShell(c, area.id, ctx.budget.scanVerify, 'verify.md', preloading, 'scanVerify'),
     brief: fill(readIf(cfg.briefPath('scanVerify')), projectVars(cfg, 'reviewer')),
     after: preloading ? `\n\n${preloadedFiles(ctx.frozen, area.files)}` : '', allowed: ['confirmed', 'rejected'],
   });
@@ -108,7 +108,7 @@ export const proveLeads = (ctx, area, leads) => {
   return judge(ctx, area, leads, {
     cfg, step: 'prove', role: 'scanProve', kind: 'fix', expect: 'none', timeoutMin: timeoutOf(cfg, { verify: false, stage: 'scanProve' }),
     env: { FROZEN_TREE: gitIn(ctx.frozen)('rev-parse', `${ctx.commit}^{tree}`) },
-    budget: { ...ctx.budget, fix: ctx.budget.scanProve }, shell: proveShell(cfg, area.id, ctx.budget.scanProve, leads.length),
+    budget: { ...ctx.budget, fix: ctx.budget.scanProve }, shell: (c) => proveShell(c, area.id, ctx.budget.scanProve, leads.length),
     brief: fill(readIf(cfg.briefPath('scanProve')), projectVars(cfg, 'fixer')), allowed: ['confirmed'],
   });
 };

@@ -249,6 +249,9 @@ describe('createRoutes', () => {
     for (const bad of ['stage=fix', 'stage=-x&model=a', 'stage=fix&model=-x', 'stage=fix&model=two%20words', 'stage=fix&size=3', 'stage=fix&sources=codex', 'stage=delve&sources=codex&model=x', 'stage=delve&sources=-x']) {
       expect(await get(`/api/agents?${bad}`, 'POST'), bad).toMatchObject({ status: 400 });
     }
+    expect(await get('/api/agents?account=%2FUsers%2Fx%2F.claude-pw', 'POST')).toMatchObject({ status: 200 });
+    expect(cli).toHaveBeenCalledWith(['agents', 'account', '/Users/x/.claude-pw', '--json']);
+    for (const bad of ['account=', 'account=-x', 'account=a%20b', 'account=pw&stage=fix']) expect(await get(`/api/agents?${bad}`, 'POST'), bad).toMatchObject({ status: 400 });
     expect(await get('/api/agents', 'PUT')).toMatchObject({ status: 405 });
   });
 

@@ -46,7 +46,7 @@ const cents = (n) => Number(n.toFixed(2));
 const review = async (ctx, area, side, { prompt = 'review.md', stdin = false } = {}) => {
   const to = jobDir(ctx.nightDir, area.id, side);
   const run = await dispatch(ctx, area, `review-${side}`, {
-    kind: 'review', expect: agentFor(ctx.cfg, 'review').reviewExpect(ctx.cfg), shell: reviewShell(ctx.cfg, area.id, ctx.budget.review, prompt, stdin), to,
+    kind: 'review', expect: agentFor(ctx.cfg, 'review').reviewExpect(ctx.cfg), shell: (cfg) => reviewShell(cfg, area.id, ctx.budget.review, prompt, stdin), to,
     task: ctx.cfg.names.task(ctx.round, area.id, side), logPath: join(to, '..', `${side}.log`),
     about: `Blind reviewer ${side} for ${ctx.cfg.names.roundWords(ctx.round)}, area ${area.id}: reads its files and lists defects without fixing.`,
   });
@@ -64,7 +64,7 @@ const match = async (ctx, area, a, b, tag = '') => {
   writeFileSync(join(ctx.frozen, JOB_IN, area.id, `${step}.md`), matchPrompt(fill(brief(ctx.cfg, 'matcher'), projectVars(ctx.cfg, 'matcher')), a.findings, b.findings));
   const to = jobDir(ctx.nightDir, area.id, step);
   const run = await dispatch(ctx, area, step, {
-    kind: 'review', expect: 'none', shell: matchShell(ctx.cfg, area.id, ctx.budget.match, `${step}.md`), to,
+    kind: 'review', expect: 'none', shell: (cfg) => matchShell(cfg, area.id, ctx.budget.match, `${step}.md`), to,
     task: ctx.cfg.names.task(ctx.round, area.id, step), logPath: join(to, '..', `${step}.log`),
     about: `Pairs the two blind reviewers' findings for ${ctx.cfg.names.roundWords(ctx.round)}, area ${area.id}.`,
   });
@@ -93,7 +93,7 @@ export const fix = async (ctx, area, findings, source = reviewedSource(ctx, area
   const vars = { ...projectVars(ctx.cfg, 'fixer'), round: ctx.round, area: area.id, commit: ctx.commit, source };
   writeFileSync(join(ctx.frozen, JOB_IN, area.id, 'fix.md'), fill(brief(ctx.cfg, 'fixer'), vars));
   const run = await dispatch(ctx, area, 'fix', {
-    kind: 'fix', expect: 'none', shell: fixShell(ctx.cfg, area.id, ctx.budget.fix, findings, ctx.localFix, { verify: !ctx.verifyPool && !ctx.verifyLater }), to, timeoutMin: timeoutOf(ctx.cfg),
+    kind: 'fix', expect: 'none', shell: (cfg) => fixShell(cfg, area.id, ctx.budget.fix, findings, ctx.localFix, { verify: !ctx.verifyPool && !ctx.verifyLater }), to, timeoutMin: timeoutOf(ctx.cfg),
     env: { FROZEN_TREE: ctx.frozenTree, ...ctx.identity },
     task: ctx.cfg.names.task(ctx.round, area.id, 'fix'), logPath: join(to, '..', 'fix.log'),
     about: `Fixer for ${ctx.cfg.names.roundWords(ctx.round)}, area ${area.id}: verifies, tests and fixes its findings.`,

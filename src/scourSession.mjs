@@ -6,7 +6,7 @@
  */
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { configDir } from './account.mjs';
+import { configDir, withAccount } from './account.mjs';
 import { addWorktree, removeWorktree } from './batch.mjs';
 import { brief, fill, projectVars } from './brief.mjs';
 import { loggingSay } from './delveLive.mjs';
@@ -241,7 +241,7 @@ export const scourNext = async (cfg, root, id, args, tell, env = process.env) =>
     if (first) say(`saturate ${id} at ${reviewCommitOf(ledger).slice(0, 10)}: ${ledger.files.length} files, ${ledger.occasions.length} occasions so far, by this session's subagents`);
     if (!existsSync(treeOf(cfg, root, id))) addWorktree(root, `${cfg.naming.prefix}-saturate-${id}`, reviewCommitOf(ledger));
     const ruleNow = () => scourRuleOf(cfg, root, args);
-    const paused = (args.metered ? null : meteredWhy(env) ?? quotaHoldOf({ claude: { configDir: env.CLAUDE_CONFIG_DIR } }, { quota: true }, { node: LOCAL })) ?? pauseWhyFor(cfg, 'delve');
+    const paused = (args.metered ? null : meteredWhy(env) ?? quotaHoldOf(withAccount({}, env.CLAUDE_CONFIG_DIR), { quota: true }, { node: LOCAL })) ?? pauseWhyFor(cfg, 'delve');
     // A task handed out while paused stays recorded, so the next call after the pause hands it out again.
     const give = (step) => {
       if (!paused) return step;

@@ -33,7 +33,7 @@
 import { commitUrlIn } from './commitUrl.mjs';
 import { requireUnsandboxed } from './agentSandbox.mjs';
 import { experimentCommand, requireExperimentJob, tagExperiment, tagFixRunFor } from './scourExperiment.mjs';
-import { accountLabelFor, configDir } from './account.mjs';
+import { accountLabelFor } from './account.mjs';
 import { unknownFlagError } from './cliFlags.mjs';
 import { ejectedListedIn } from './scourEject.mjs';
 import { defectBucketsOf, defectTotalsOf, withFixedEver } from './scourTotals.mjs';
@@ -71,8 +71,8 @@ import { estimateOf, isSeenOut, spotDefectOf, stopReason } from './saturation.mj
 import { pauseForSpot, queueStoppedToFix, settleRuledSpots } from './scourSpot.mjs';
 import { bumpsOf } from './scourBumps.mjs';
 import { releaseFinished } from './scourRelease.mjs';
-import { quotaNodeOf, waitForQuota } from './quotaGate.mjs';
-import { LOCAL, quotaDir } from './quotaStore.mjs';
+import { waitForQuota } from './quotaGate.mjs';
+import { LOCAL, accountOf, quotaDir, quotaNodeOf } from './quotaStore.mjs';
 import { HALTED, haltCommand, isHalted } from './scourHalt.mjs';
 import { pauseCommand, waitWhilePaused } from './scourPause.mjs';
 import { handFixesIn, withBatchSizes } from './handFixes.mjs';
@@ -288,15 +288,16 @@ export const saturateArea = async (cfg, runner, root, id, args, tell) => {
 };
 
 /**
- * `cfg` as scour runs its jobs on this machine: each `claude -p` as `account`, else as whichever account started the
- * run (its `CLAUDE_CONFIG_DIR`, else Claude Code's default), never the config's own `claude.configDir`; on Claude Code's
+ * `cfg` as scour runs its jobs on this machine: each `claude -p` as `account`, else the agents table's (`claudeDirOf`),
+ * else whichever started the run (its `CLAUDE_CONFIG_DIR`, else Claude Code's default), never the config's own
+ * `claude.configDir`; on Claude Code's
  * own cache lifetime, so a job's cache writes show whether it ran on plan usage; and watched for metered usage
  * unless `metered` allows it (README "Local mode", 2026-11-26), which also turns off holding near a limit ("Quota").
  * @param {any} cfg @param {{ account?: string, metered?: boolean }} [opts] @param {Record<string, string | undefined>} [env]
  */
 export const localScourConfigOf = (cfg, { account, metered = false } = {}, env = process.env) => ({
   ...cfg,
-  claude: { ...cfg.claude, configDir: account ?? env.CLAUDE_CONFIG_DIR, cacheTtl: { ...cfg.claude.cacheTtl, review: undefined, match: undefined } },
+  claude: { ...cfg.claude, configDir: account ?? env.CLAUDE_CONFIG_DIR, fixed: account !== undefined, cacheTtl: { ...cfg.claude.cacheTtl, review: undefined, match: undefined } },
   saturate: saturateWith(cfg.saturate, { guardMetered: !metered }),
   quota: { ...cfg.quota, guard: !metered, node: LOCAL },
 });
@@ -512,7 +513,7 @@ export const saturateCommand = async (cfgIn, runner, root, argv, say = (line) =>
       const ids = [...new Set([...Object.keys(areaLines), ...list.map((l) => l.id)])];
       const renames = renamesIn(cfg, root);
       const tiers = servedTiersIn(tierRulesOf(cfg), ids, renames);
-      say(JSON.stringify({ ledgers: withFixedEver(list).map((l) => ({ ...l, code: areaCode[l.id] ?? null })), totals: { ...defectTotalsOf(list), buckets }, queue: queue.ids, planned: queue.planned, delveCut: queue.cut, subareas: subareasAt(cfg, root, cfg.git.main), areaLines, areaCode, codeLines: projectCodeLinesAt(cfg, root, cfg.git.main), tiers, areaTargets: areaTargetsAt(cfg, root, cfg.git.main), fixQueue, history: scourHistoryIn(cfg, list, runs, ledgerOf, handFixes, rulings, root), landings, waiting: waitingBranchesIn(cfg, root, list, runs, landings), guided: guidedListIn(cfg, root, runs, list, rulings), bumps: bumpsOf(cfg), handFixes, ejected, fixDrain: liveDrainOf(cfg, 'fix'), delveDrain: liveDelveDrainOf(cfg), splitQueue: splitQueueIn(cfg, root, runs), splitDrain: liveSplitDrainOf(cfg), triageQueue, triageAsk, questions, triageUsd: triageSpendOf(cfg), triageDrain: liveTriageDrainOf(cfg), computedIds: computedIdsFor(renames, ids), formerIds: formerIdsIn(cfg, root), account: accountLabelFor(configDir()), commitUrl: commitUrlIn(root), asOf: new Date().toISOString() }));
+      say(JSON.stringify({ ledgers: withFixedEver(list).map((l) => ({ ...l, code: areaCode[l.id] ?? null })), totals: { ...defectTotalsOf(list), buckets }, queue: queue.ids, planned: queue.planned, delveCut: queue.cut, subareas: subareasAt(cfg, root, cfg.git.main), areaLines, areaCode, codeLines: projectCodeLinesAt(cfg, root, cfg.git.main), tiers, areaTargets: areaTargetsAt(cfg, root, cfg.git.main), fixQueue, history: scourHistoryIn(cfg, list, runs, ledgerOf, handFixes, rulings, root), landings, waiting: waitingBranchesIn(cfg, root, list, runs, landings), guided: guidedListIn(cfg, root, runs, list, rulings), bumps: bumpsOf(cfg), handFixes, ejected, fixDrain: liveDrainOf(cfg, 'fix'), delveDrain: liveDelveDrainOf(cfg), splitQueue: splitQueueIn(cfg, root, runs), splitDrain: liveSplitDrainOf(cfg), triageQueue, triageAsk, questions, triageUsd: triageSpendOf(cfg), triageDrain: liveTriageDrainOf(cfg), computedIds: computedIdsFor(renames, ids), formerIds: formerIdsIn(cfg, root), account: accountLabelFor(accountOf(cfg).configDir), commitUrl: commitUrlIn(root), asOf: new Date().toISOString() }));
     } else {
       for (const line of ledgerListLines(list)) say(line);
     }

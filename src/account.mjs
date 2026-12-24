@@ -3,9 +3,10 @@
  * records the process's Claude config directory (`configDir`) and its jobs' agent; `leaseBadgeOf` turns it into the badge's text.
  * Nothing here goes in a repository: leases live in the state directory, labels in `~/.config/skulkr/accounts.json`.
  */
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, join } from 'node:path';
+import { accountSetFor } from './agentTable.mjs';
 
 /** The Claude config directory this process's jobs run under: `CLAUDE_CONFIG_DIR`, else `~/.claude`. */
 export const configDir = (env = process.env) => env.CLAUDE_CONFIG_DIR || join(homedir(), '.claude');
@@ -35,6 +36,46 @@ export const accountLabelFor = (dir, overrides = overridesAt(accountsPath())) =>
   const m = /^\.claude-(.+)$/.exec(name);
   return m ? m[1].toUpperCase() : null;
 };
+
+/** What to call the account at `dir`: its badge, or `CLAUDE` for one with none. */
+export const accountNameOf = (dir) => accountLabelFor(dir) ?? 'CLAUDE';
+
+/** The accounts signed in on this machine, `[{ dir, label }]`: each `~/.claude` or `~/.claude-<name>` whose Claude Code
+ *  state names one. Plain `~/.claude`'s state is kept beside it, in `~/.claude.json`. */
+export const accountsHere = (home = homedir()) => {
+  const isSignedIn = (name) => {
+    try {
+      return Boolean(JSON.parse(readFileSync(name === '.claude' ? join(home, '.claude.json') : join(home, name, '.claude.json'), 'utf8')).oauthAccount);
+    } catch {
+      return false;
+    }
+  };
+  let names = [];
+  try { names = readdirSync(home); } catch { /* none */ }
+  return names.filter((n) => /^\.claude(-[\w.@+-]+)?$/.test(n) && isSignedIn(n)).sort()
+    .map((n) => ({ dir: join(home, n), label: accountNameOf(join(home, n)) }));
+};
+
+/**
+ * The Claude config directory `cfg`'s jobs run under. On this machine (`here`) that is the agents table's account
+ * (`accountSetFor`), read at each call, unless `cfg`'s is fixed ({@link withAccount}); else, and on a fleet node, which
+ * uses its own sign-in, `claude.configDir`. Undefined for whatever Claude Code finds by itself.
+ * @returns {string | undefined}
+ */
+export const claudeDirOf = (cfg, here = true) => (here && !cfg?.claude?.fixed ? accountSetFor(cfg) : null) ?? cfg?.claude?.configDir;
+
+/** `cfg` with its Claude jobs on the account at `dir` whatever the agents table says: a command's `--account`, a session's
+ *  own, or a job's from its launch until it ends. */
+export const withAccount = (cfg, dir) => ({ ...cfg, claude: { ...cfg?.claude, configDir: dir, fixed: true } });
+
+/** `cfg` fixed on the account its Claude jobs would run under now. */
+export const pinAccount = (cfg, here = true) => withAccount(cfg, claudeDirOf(cfg, here));
+
+/**
+ * How a fixer or repair runs on this machine under `--local-fix` (`localFixOf`): `account`, the `CLAUDE_CONFIG_DIR` the run
+ * was started under, which the agents table's goes ahead of, as does an account already fixed.
+ */
+export const localCfg = (cfg, local) => (local && !cfg.claude?.fixed ? { ...cfg, claude: { ...cfg.claude, configDir: local.account } } : cfg);
 
 /** What a lease's holder `does`, for each holder that runs model jobs, to the role those jobs take. A carry, split,
  *  ingest or other bookkeeping holder runs none, so it has no agent and no badge. */

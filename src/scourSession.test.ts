@@ -143,7 +143,8 @@ describe('local mode', () => {
     const own = { ...cfg, claude: { ...cfg.claude, configDir: '~/.claude-other', cacheTtl: { review: '5m', match: '5m', fix: '5m' } } };
     expect(localScourConfigOf(own, {}, { CLAUDE_CONFIG_DIR: '/a' }).claude).toMatchObject({ configDir: '/a', cacheTtl: { review: undefined, match: undefined, fix: '5m' } });
     expect(localScourConfigOf(own, {}, {}).claude.configDir).toBeUndefined();
-    expect(localScourConfigOf(own, { account: '/b' }, { CLAUDE_CONFIG_DIR: '/a' }).claude.configDir).toBe('/b');
+    expect(localScourConfigOf(own, { account: '/b' }, { CLAUDE_CONFIG_DIR: '/a' }).claude).toMatchObject({ configDir: '/b', fixed: true });
+    expect(localScourConfigOf(own, {}, { CLAUDE_CONFIG_DIR: '/a' }).claude.fixed).toBe(false);
   });
 
   it('with quota off, stops a delve once a job wrote only five-minute cache, unless --metered', async () => {

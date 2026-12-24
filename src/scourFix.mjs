@@ -11,13 +11,13 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fixInto } from './area.mjs';
 import { agentFor } from './agent/index.mjs';
-import { localCfg, stageIn } from './jobs.mjs';
+import { stageIn } from './jobs.mjs';
 import { addWorktree, gitIn, removeWorktree } from './batch.mjs';
 import { onStopSignal } from './scourTeardown.mjs';
 import { JOB_IN } from './config.mjs';
 import { readJson } from './json.mjs';
 import { areaOf, areasOfRun, claimRunIn, setRunStage, writeRunRecord } from './fixRun.mjs';
-import { freezeCommitOf, ledgerDirOf, ledgerOf, withLedgerHeld } from './ledger.mjs';
+import { freezeCommitOf, ledgerDirOf, ledgerOf, showAccount, withLedgerHeld } from './ledger.mjs';
 import { loggingSay } from './delveLive.mjs';
 import { localFixOf } from './args.mjs';
 import { createSaturateContext } from './saturateJobs.mjs';
@@ -38,8 +38,9 @@ import { holdsChanges, landed, landingOf } from './scourCycles.mjs';
 import { releaseFinished } from './scourRelease.mjs';
 import { HALTED, isHalted } from './scourHalt.mjs';
 import { waitWhilePaused } from './scourPause.mjs';
-import { quotaNodeOf, waitForQuota } from './quotaGate.mjs';
-import { LOCAL } from './quotaStore.mjs';
+import { localCfg } from './account.mjs';
+import { waitForQuota } from './quotaGate.mjs';
+import { LOCAL, quotaNodeOf } from './quotaStore.mjs';
 import { BATCH_MAX, SIZE_LIMIT, fixPlanFor, fixPlanLines, filesOf } from './scourFixPlan.mjs';
 import { requireAreaFilesAt } from './scourAreas.mjs';
 import { pruneFixRunsQuietly } from './scourPrune.mjs';
@@ -362,6 +363,7 @@ const fixBatches = async (cfg, runner, root, id, ledger, batches, n, runDir, arg
         const v = git('config', `user.${k.toLowerCase()}`);
         return [[`GIT_AUTHOR_${k}`, v], [`GIT_COMMITTER_${k}`, v]];
       })),
+      onAccount: (dir) => showAccount(cfg, pool ? pool.map((m) => m.id) : [id], dir),
       localFix: localFixOf(cfg, { localFix: Boolean(args.localFix) }),
       total: { fix: batches.length },
       halted: () => isHalted(cfg, id),

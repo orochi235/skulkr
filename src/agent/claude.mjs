@@ -4,6 +4,8 @@
  * Its settings are the config's `claude` block, each stage's model and effort the agents table's. The interface every
  * agent answers is documented in `index.mjs`.
  */
+import { homedir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { JOB_IN, JOB_OUT } from '../config.mjs';
 import { q } from '../text.mjs';
@@ -65,11 +67,14 @@ const line = (cfg, role, { promptFile, budgetUsd, progress, stdin = false, holdF
   const guard = cfg.quota?.guard === false || !quotaDir() || holdsOff(accountOf(cfg)) ? '' : ` --pid ${PID}${holdFile ? ` --hold ${q(holdFile)}` : ''}`;
   const stage = stageOf(role);
   const ttl = settingOf(c.cacheTtl, stage);
+  // Claude Code signs in to another account where the variable names `~/.claude` than where it is unset.
+  const isPlainHome = c.configDir === '~/.claude' || c.configDir === join(homedir(), '.claude');
   return [
-    ...(c.configDir ? [`CLAUDE_CONFIG_DIR=${c.configDir}`] : []),
+    ...(c.configDir && !isPlainHome ? [`CLAUDE_CONFIG_DIR=${c.configDir}`] : []),
     ...(ttl ? [`CLAUDE_CODE_PROMPT_CACHE_TTL=${ttl}`] : []),
     // A reviewer's write rule is relative to the working directory, which a `cd` would otherwise move.
     ...(['review', 'read'].includes(kindOf(stage)) ? ['CLAUDE_BASH_MAINTAIN_PROJECT_WORKING_DIR=1'] : []),
+    ...(isPlainHome ? ['env -u CLAUDE_CONFIG_DIR'] : []),
     `perl -e 'open F, ">", shift; print F $$; close F; alarm shift; exec @ARGV' ${PID} ${c.timeoutMin * 60}`,
     // A prompt too large for one argument (a trial's preloaded files) goes in on stdin.
     ...(stdin ? ['claude -p', `< ${q(promptFile)}`] : ['claude -p "$(cat', `${q(promptFile)})"`]),

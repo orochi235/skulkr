@@ -14,7 +14,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
-import { accountLabelFor, configDir } from './account.mjs';
+import { accountNameOf, claudeDirOf, configDir } from './account.mjs';
 import { readJson, writeJson } from './json.mjs';
 import { leaseAt, takeLease, updateJson } from './lease.mjs';
 import { DEFAULT_LIMITS, RECENT_MS, WINDOWS, holdsOf, isOver, isRecent, mergeReadings, readingFrom, readingOfStatusLine } from './quota.mjs';
@@ -47,11 +47,16 @@ export const holdPathOf = (cfg) => (quotaDir() ? fileOf(accountOf(cfg), 'hold.js
 /** The account signed in at `dir` on `node`. @returns {Account} */
 const accountAt = (dir, node = LOCAL) => {
   const at = resolve(dir.replace(/^~(?=\/|$)/, homedir()));
-  return { key: `${node}:${at}`, label: `${accountLabelFor(at) ?? 'CLAUDE'}${node === LOCAL ? '' : ` @${node}`}`, configDir: at, node };
+  return { key: `${node}:${at}`, label: `${accountNameOf(at)}${node === LOCAL ? '' : ` @${node}`}`, configDir: at, node };
 };
 
-/** The account `cfg`'s Claude jobs spend on `node`: its `claude.configDir`, else this process's. */
-export const accountOf = (cfg, node = LOCAL) => accountAt(cfg?.claude?.configDir ?? configDir(), node);
+/** The account `cfg`'s Claude jobs spend on `node` now (`claudeDirOf`), else this process's. */
+export const accountOf = (cfg, node = LOCAL) => accountAt(claudeDirOf(cfg, node === LOCAL) ?? configDir(), node);
+
+/** The node `cfg`'s jobs spend the account of: this machine where they run here (scour's own, `localScourConfigOf`, whatever
+ *  the project's runner), else undefined, not known until the runner chooses.
+ *  @returns {string | undefined} */
+export const quotaNodeOf = (cfg, runner = undefined) => (runner?.onThisMachine || cfg?.runner === 'local' ? LOCAL : cfg?.quota?.node);
 
 /** What the account's status line last wrote; only this machine's can be read. */
 const statusLineOf = (account) => {

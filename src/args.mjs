@@ -1,4 +1,5 @@
 /** `skulkr night`'s flags, read against the config's defaults. README.md, "A run", lists them. */
+import { claudeDirOf, localCfg } from './account.mjs';
 import { startingAccountOf } from './config.mjs';
 import { fixOnlyArg } from './fixOnly.mjs';
 
@@ -7,18 +8,19 @@ export const capFor = (budget, areas) => (budget.areaCapUsd == null ? budget.cap
 
 /**
  * Under `--local-fix`, how fixers and repairs run on this machine: as `account`, the `CLAUDE_CONFIG_DIR` the run was
- * started under, else the config's `claude.configDir` (unset: the CLI's default account). Null otherwise.
+ * started under, else the config's `claude.configDir` (unset: the CLI's default account), where the agents table sets
+ * none (`localCfg`). Null otherwise.
  */
 export const localFixOf = (cfg, args, env = process.env) =>
   (args.localFix ? { account: startingAccountOf(cfg, env) } : null);
 
 /** The log's and the dry plan's line for a run in local mode (README "Local mode"). */
 export const localLine = (cfg) =>
-  `local: every job on this machine, as ${cfg.claude.configDir ?? "the CLI's default account"}; nothing pushed, no web tools, npm offline`;
+  `local: every job on this machine, as ${claudeDirOf(cfg) ?? "the CLI's default account"}; nothing pushed, no web tools, npm offline`;
 
 /** The log's and the dry plan's line for a run's local fixers (`localFixOf`). */
 export const localFixLine = (cfg, local) =>
-  `fixers: on this machine, ${cfg.localFix.slots} at once, as ${local.account ?? "the CLI's default account"}; their verify on the runner`;
+  `fixers: on this machine, ${cfg.localFix.slots} at once, as ${claudeDirOf(localCfg(cfg, local)) ?? "the CLI's default account"}; their verify on the runner`;
 
 export const parseArgs = (cfg, argv) => {
   const value = (flag) => {

@@ -13,7 +13,7 @@ import { matchShell, reviewShell, stageIn } from './jobs.mjs';
 import { agentFor } from './agent/index.mjs';
 import { settingOf } from './agent/stages.mjs';
 import { agentRowOf, rowWith, withAgentRows } from './agentTable.mjs';
-import { ledgerDirOf, ledgerMatchPrompt, matchOf } from './ledger.mjs';
+import { ledgerDirOf, ledgerMatchPrompt, matchOf, showAccount } from './ledger.mjs';
 import { recentlyChanged, reviewFileList } from './reviewFiles.mjs';
 import { LOCAL_NODE, createSlots } from './slots.mjs';
 import { sleep } from './after.mjs';
@@ -74,6 +74,7 @@ export const createSaturateContext = ({ cfg, runner, frozen, base, commit, area,
       if (cfg.saturate.guardMetered && meteredRecord(cfg, record)) ctx.metered = true;
     },
     refuse: (node) => slots.refuse(node),
+    onAccount: (dir) => showAccount(cfg, [area], dir),
     acquire: async (role) => {
       for (;;) {
         if (Date.now() - unavailable.at > UNAVAILABLE_TTL_MS) unavailable = { at: Date.now(), nodes: runner.unavailableNodes() };
@@ -109,7 +110,7 @@ export const runReview = async (ctx, area, key, source, notes = '') => {
   writeFileSync(join(inDir, 'files.txt'), `${area.files.join('\n')}\n`);
   const to = join(occasionJobsOf(cfg, area.id, key), 'review');
   const run = await dispatch({ ...ctx, cfg }, area, `review-${source}`, {
-    kind: 'review', expect: agent.reviewExpect(cfg), shell: reviewShell(cfg, area.id, settingOf(ctx.budget, 'delve'), prompt, preloading, 'delve'), to,
+    kind: 'review', expect: agent.reviewExpect(cfg), shell: (c) => reviewShell(c, area.id, settingOf(ctx.budget, 'delve'), prompt, preloading, 'delve'), to,
     task: taskOf(cfg, area.id, key, source), logPath: join(to, '..', 'review.log'),
     about: `Blind ${source} review ${key} of area ${area.id} for saturation: lists defects without fixing.`,
   });
@@ -130,7 +131,7 @@ const runLedgerMatch = async (ctx, area, key, attempt, prompt) => {
   // The ledger matcher's own ceiling stands in for the match role's, so dispatch's ceiling line names it too.
   const budget = { ...ctx.budget, match: settingOf(ctx.budget, 'fold') };
   const run = await dispatch({ ...ctx, cfg, budget }, area, 'match', {
-    kind: 'review', expect: 'none', shell: matchShell(cfg, area.id, budget.match, 'ledger-match.md', 'fold'), to,
+    kind: 'review', expect: 'none', shell: (c) => matchShell(c, area.id, budget.match, 'ledger-match.md', 'fold'), to,
     task: taskOf(cfg, area.id, key, `match${attempt}`), logPath: join(to, '..', `match${attempt}.log`),
     about: `Matches saturation occasion ${key} of area ${area.id} against its ledger of defects.`,
   });

@@ -7,6 +7,7 @@ import { resolveConfig } from './config.mjs';
 import { withAgentRows } from './agentTable.mjs';
 import { accountOf, clearHold, readAccount, recordReading } from './quotaStore.mjs';
 import { localScourConfigOf } from './saturate.mjs';
+import { matchShell } from './jobs.mjs';
 import { cameHome, dispatch, earlierMinutes, earlierReview, isPaidFor } from './dispatch.mjs';
 
 const dirs: string[] = [];
@@ -324,6 +325,80 @@ describe("dispatch on an account near its limits", () => {
     // A local model job holds two slots, its role's and an agent's: both given back, then taken again.
     expect(released).toBe(4);
     expect(j.count().runs).toBe(1);
+  });
+});
+
+describe("dispatch under the agents table's account", () => {
+  const base = resolveConfig({});
+  const cfg = { ...base, claude: { ...base.claude, configDir: '/x/.claude-start' } } as any;
+  const was = { quota: process.env.SKULKR_QUOTA, agents: process.env.SKULKR_AGENTS };
+  let dir: string;
+  beforeEach(() => {
+    dir = mkdtempSync(join(tmpdir(), 'skulkr-account-'));
+    dirs.push(dir);
+    process.env.SKULKR_QUOTA = join(dir, 'quota');
+    process.env.SKULKR_AGENTS = join(dir, 'agents.json');
+  });
+  afterEach(() => { process.env.SKULKR_QUOTA = was.quota; process.env.SKULKR_AGENTS = was.agents; });
+  const set = (name: string) => writeFileSync(process.env.SKULKR_AGENTS!, JSON.stringify({ account: `/x/.claude-${name}`, pad: 'x'.repeat(name.length) }));
+  const accountIn = (shell: string) => /CLAUDE_CONFIG_DIR=(\S+)/.exec(shell)?.[1];
+
+  const go = async (run: (n: number, log: any, to: string) => void, over: any = {}) => {
+    const { to } = job({});
+    const shells: string[] = [];
+    const accounts: string[] = [];
+    const said: string[] = [];
+    const ctx = {
+      cfg, frozen: '/nowhere', base: 'b', say: (l: string) => said.push(l), usage: () => {}, refuse: () => {}, budget: { match: 1, fix: 1 },
+      sleep: async () => {}, onAccount: (d: string) => accounts.push(d),
+      acquire: async () => ({ node: 'local', release: () => {} }),
+      runner: { onThisMachine: true, run: async (j: any, { log }: any) => {
+        shells.push(j.shell);
+        run(shells.length, log, to);
+        for (const [f, text] of Object.entries({ started: 'x', exit: '0', 'claude.json': ok })) if (!existsSync(join(to, f))) writeFileSync(join(to, f), text);
+        return { status: 0 };
+      } },
+      ...over,
+    };
+    const got = await dispatch(ctx, { id: 'a' }, 'match', { to, kind: 'review', shell: (c: any) => matchShell(c, 'a', 1), task: 't', timeoutMin: 5, logPath: join(to, 'j.log') });
+    return { got, ran: shells.map(accountIn), accounts, said };
+  };
+
+  it('launches as the account set when it starts, not when the run did, and records its readings there', async () => {
+    const { ran, accounts } = await go((_n, log) => {
+      // Changed while it runs: what it reports is still its own account's.
+      set('later');
+      log.write(`skulkr: quota ${JSON.stringify({ at: Date.now(), weekly: { used: 12, resetsAt: Date.now() + 3_600_000 } })}\n`);
+    }, { acquire: async () => { set('pw'); return { node: 'local', release: () => {} }; } });
+    expect(ran).toEqual(['/x/.claude-pw']);
+    expect(accounts).toEqual(['/x/.claude-pw']);
+    expect(readAccount(accountOf({ claude: { configDir: '/x/.claude-pw', fixed: true } }), Date.now()).reading).toMatchObject({ weekly: { used: 12 } });
+    expect(readAccount(accountOf({ claude: { configDir: '/x/.claude-later', fixed: true } }), Date.now()).reading).toBeNull();
+  });
+
+  it('keeps the starting account with none set, a fixed one whatever is set, and a fleet job its config\'s', async () => {
+    expect((await go(() => {})).ran).toEqual(['/x/.claude-start']);
+    set('pw');
+    expect((await go(() => {}, { cfg: { ...cfg, claude: { ...cfg.claude, fixed: true } } })).ran).toEqual(['/x/.claude-start']);
+    const fleet = await go(() => {}, { cfg: { ...cfg, runner: 'onto' }, acquire: async () => ({ node: 'studio', release: () => {} }), runner: { run: async (j: any) => { fleetShells.push(j.shell); return { status: 1, refused: true }; } }, stopped: () => true });
+    expect(fleet.accounts).toEqual([]);
+    expect(fleetShells.map(accountIn)).toEqual(['/x/.claude-start']);
+  });
+  const fleetShells: string[] = [];
+
+  it('goes on once a held or parked job is moved to another account', async () => {
+    set('pw');
+    recordReading(accountOf(cfg), { at: Date.now(), fiveHour: { used: 85, resetsAt: Date.now() + 3_600_000 } }, Date.now());
+    const held = await go(() => {}, { sleep: async () => set('other') });
+    expect(held.ran).toEqual(['/x/.claude-other']);
+
+    set('pw');
+    process.env.SKULKR_QUOTA = 'off';
+    const reset = new Date(Date.now() + 2 * 3_600_000).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).replace(/\s/g, '').toLowerCase();
+    const limited = JSON.stringify({ type: 'result', is_error: true, result: `You've hit your session limit · resets ${reset}` });
+    const parked = await go((n, _log, to) => { if (n === 1) writeFileSync(join(to, 'claude.json'), limited); }, { sleep: async () => set('third') });
+    expect(parked.ran).toEqual(['/x/.claude-pw', '/x/.claude-third']);
+    expect(parked.said.at(-1)).toBe('match a: resumed, on THIRD now');
   });
 });
 

@@ -507,6 +507,10 @@ weasel cutover.
     count; `--defects` taking a symptom's open fellows along (docs/scour.md "One fix per cause", Mike, 2026-12-24).
   - the fix drain passing over an area until triage has read it, triage taking the areas above the fix cut by itself, and
     a failed triage job counted against its unread defects too (docs/scour.md "Triage", Mike, 2026-12-24).
+  - jobs on this machine run under the Claude account the agents table sets, a repository's over the machine's, read as each
+    job starts, a held or parked job going on once moved to another; a lease's badge following each job; and a job on plain
+    `~/.claude` run with `CLAUDE_CONFIG_DIR` unset (README "Agents", "The account", Mike, 2026-12-24). With none set, jobs
+    keep the account their run was started under.
   Everything else stays at parity.
 - Never run a real round from here against a project without being asked: a run spends money and fast-forwards
   that project's `main`.
