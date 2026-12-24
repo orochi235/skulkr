@@ -310,9 +310,11 @@ export const batchAndTest = async ({ cfg, root, git, round, rounds = [round], co
     setStage('merging');
     if (!merge) return `green; --no-merge, so ${cfg.git.main} is untouched and ${batch.name} and its branches are kept${tried}`;
     if (cleanWaitMs) await waitForMainCheckout(root, cfg.git.main, { ms: cleanWaitMs, say, tip: tested.tip });
+    // What main held before the landing: commits there that origin lacks and skulkr did not make hold the push.
+    const mainBefore = gitIn(root)('rev-parse', cfg.git.main);
     let result = fastForwardMain(root, tested.tip, cfg.git.main);
     if (result.startsWith(`${cfg.git.main} fast-forwarded`) || result.startsWith(`${cfg.git.main} merged`)) {
-      if (cfg.git.push) result += ` and ${pushMain(root, cfg.git.main, cfg.git.remote)}`;
+      if (cfg.git.push) result += ` and ${pushMain(root, cfg, mainBefore)}`;
       onLanded({ tip: tested.tip, areas: batch.merged.filter((b) => !earlier.has(b)).map(idOf) });
       // Another round may have landed and deleted a branch both took from the left-out record. A branch the capstone
       // dropped goes too, as a verify failure leaves no branch: kept, it would hold its area out of every later plan.

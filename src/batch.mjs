@@ -5,7 +5,7 @@
  */
 import { execFileSync, spawn } from 'node:child_process';
 import { cpSync, createWriteStream, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { join, relative, resolve } from 'node:path';
 import { configBaseOf } from './config.mjs';
 import { partitionAt, writePartition } from './partition.mjs';
 import { appendRecordRow, roundReadme } from './record.mjs';
@@ -314,8 +314,45 @@ export const fastForwardMain = (root, tip, main = 'main', { retryMs = LOCK_RETRY
   return run.ok ? `${main} fast-forwarded to ${tip.slice(0, 10)}` : `not fast-forwarded: ${run.error ?? run.conflict.join(', ')}`;
 };
 
-/** Pushes `main` to `remote`. Answers what happened, in a clause for the report; a failure leaves `main` as it is. */
-export const pushMain = (root, main = 'main', remote = 'origin') => {
+/** Whether `path` (from the checkout's root) is one skulkr writes itself: under the record directory but for the config
+ *  file, or the partition or ledger the config places elsewhere. A ruling is committed straight onto `main` this way. */
+const ownPathOf = (cfg, root) => {
+  const dir = `${cfg.record.dir.replace(/\/+$/, '')}/`;
+  const config = cfg.file ? relative(root, cfg.file) : null;
+  const exact = new Set([cfg.partition?.path, cfg.record.ledger?.path].filter(Boolean));
+  return (path) => path !== config && (path.startsWith(dir) || exact.has(path));
+};
+
+/**
+ * The commits `main` held at `before` that `remote`'s `main` lacks and skulkr did not make: each, merges aside, changing a
+ * path {@link ownPathOf} does not count as skulkr's. `remote`'s `main` is fetched first, so a push someone made since the
+ * last fetch is not mistaken for local work; with no remote `main` to compare with, none. Short shas, oldest first.
+ */
+export const foreignCommitsIn = (root, cfg, before) => {
+  const { main, remote } = cfg.git;
+  const git = gitIn(root);
+  tryGit(git, 'fetch', '-q', remote, main);
+  const log = tryGit(git, 'log', '--reverse', '--no-merges', '--format=%x00%h', '--name-only', `refs/remotes/${remote}/${main}..${before}`);
+  if (!log.ok) return [];
+  const own = ownPathOf(cfg, root);
+  return log.out.split('\0').filter(Boolean).map((chunk) => chunk.split('\n').map((l) => l.trim()).filter(Boolean))
+    .filter(([, ...paths]) => paths.length === 0 || paths.some((p) => !own(p))).map(([sha]) => sha);
+};
+
+/**
+ * Pushes `main` to `cfg.git.remote` after a landing moved it from `before`, unless `main` already held commits there the
+ * remote lacks that skulkr did not make ({@link foreignCommitsIn}): someone left those unpushed, and pushing `main`
+ * would publish them. Then `main` stays local and the clause says why (weasel, 2026-12-24: a landing pushed a session's
+ * unpushed commits). Answers what happened, in a clause for the report; a failure leaves `main` as it is.
+ */
+export const pushMain = (root, cfg, before) => {
+  const { main, remote } = cfg.git;
+  const foreign = foreignCommitsIn(root, cfg, before);
+  if (foreign.length) {
+    const n = foreign.length;
+    const shas = `${foreign.slice(0, 3).join(', ')}${n > 3 ? ', …' : ''}`;
+    return `held the push: ${main} was ${n} commit${n === 1 ? '' : 's'} ahead of ${remote}/${main} before this landing that skulkr did not make (${shas}), which pushing would publish; push ${main} once they should go`;
+  }
   const run = tryGit(gitIn(root), 'push', '-q', remote, `${main}:${main}`);
   return run.ok ? `pushed to ${remote}` : `not pushed: ${run.out.split('\n').find(Boolean) ?? 'git push failed'}`;
 };

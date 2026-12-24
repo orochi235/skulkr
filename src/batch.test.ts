@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { catchUpWithMain, commitRecord, fastForwardMain, gitIn, makeBatch, runGate, waitForMainCheckout } from './batch.mjs';
+import { catchUpWithMain, commitRecord, fastForwardMain, foreignCommitsIn, gitIn, makeBatch, pushMain, runGate, waitForMainCheckout } from './batch.mjs';
 import { leftOutIn, leftOutWhy, recordLeftOut } from './leftOut.mjs';
 import { resolveConfig } from './config.mjs';
 
@@ -90,6 +90,86 @@ describe('fastForwardMain', () => {
     const before = git('rev-parse', 'main');
     expect(fastForwardMain(dir, tip, 'main')).toMatch(/^not fast-forwarded: main moved during the landing and merging the batch into it conflicted/);
     expect([git('rev-parse', 'main'), git('status', '--porcelain')]).toEqual([before, '']);
+  });
+});
+
+describe('pushMain', () => {
+  /** A checkout on `main` with a bare `origin` holding its first commit, and a commit helper. */
+  const pushed = () => {
+    const dir = mkdtempSync(join(tmpdir(), 'skulkr-push-'));
+    dirs.push(dir);
+    const origin = join(dir, 'origin.git');
+    const root = join(dir, 'root');
+    mkdirSync(root);
+    gitIn(dir)('init', '-q', '--bare', '-b', 'main', origin);
+    const git = gitIn(root);
+    git('init', '-q', '-b', 'main');
+    git('config', 'user.email', 'skulkr@example.invalid');
+    git('config', 'user.name', 'skulkr');
+    const commit = (file: string, text = file) => {
+      mkdirSync(join(root, file, '..'), { recursive: true });
+      writeFileSync(join(root, file), text);
+      git('add', file);
+      git('commit', '-q', '-m', file);
+      return git('rev-parse', 'HEAD');
+    };
+    commit('base.txt');
+    git('remote', 'add', 'origin', origin);
+    git('push', '-q', 'origin', 'main');
+    const cfg = resolveConfig({ root, state: join(dir, 'state') });
+    cfg.file = join(root, '.skulkr', 'config.mjs');
+    const remoteMain = () => gitIn(origin)('rev-parse', 'main');
+    return { root, git, commit, cfg, remoteMain };
+  };
+
+  it('pushes a landing onto a main that was even with origin', () => {
+    const { root, git, commit, cfg, remoteMain } = pushed();
+    const before = git('rev-parse', 'main');
+    const tip = commit('src/fix.ts');
+    expect(pushMain(root, cfg, before)).toBe('pushed to origin');
+    expect(remoteMain()).toBe(tip);
+  });
+
+  it("holds the push where main was already ahead with commits skulkr did not make, naming how many", () => {
+    const { root, git, commit, cfg, remoteMain } = pushed();
+    const was = remoteMain();
+    const a = commit('src/a.ts');
+    const b = commit('.skulkr/config.mjs', 'export default {};');
+    const before = git('rev-parse', 'main');
+    commit('src/fix.ts');
+    const said = pushMain(root, cfg, before);
+    expect(said).toBe(`held the push: main was 2 commits ahead of origin/main before this landing that skulkr did not make (${a.slice(0, 7)}, ${b.slice(0, 7)}), which pushing would publish; push main once they should go`);
+    expect(remoteMain()).toBe(was);
+    expect(git('rev-parse', 'main')).not.toBe(was);
+  });
+
+  it("pushes over commits skulkr made on main itself, a ruling or a record, which touch only its record", () => {
+    const { root, git, commit, cfg, remoteMain } = pushed();
+    commit('.skulkr/scour/rulings.jsonl', '{}\n');
+    commit('.skulkr/defects/a.json', '{}\n');
+    const before = git('rev-parse', 'main');
+    const tip = commit('src/fix.ts');
+    expect(foreignCommitsIn(root, cfg, before)).toEqual([]);
+    expect(pushMain(root, cfg, before)).toBe('pushed to origin');
+    expect(remoteMain()).toBe(tip);
+  });
+
+  it("counts no commit someone pushed since the last fetch as main's own", () => {
+    const { root, git, commit, cfg } = pushed();
+    const other = join(root, '..', 'other');
+    gitIn(join(root, '..'))('clone', '-q', join(root, '..', 'origin.git'), other);
+    const o = gitIn(other);
+    o('config', 'user.email', 'x@example.invalid');
+    o('config', 'user.name', 'x');
+    writeFileSync(join(other, 'theirs.txt'), 'x');
+    o('add', 'theirs.txt');
+    o('commit', '-q', '-m', 'theirs');
+    o('push', '-q', 'origin', 'main');
+    git('pull', '-q', '--no-rebase', '--no-edit', join(root, '..', 'origin.git'), 'main');
+    const before = git('rev-parse', 'main');
+    commit('src/fix.ts');
+    expect(foreignCommitsIn(root, cfg, before)).toEqual([]);
+    expect(pushMain(root, cfg, before)).toBe('pushed to origin');
   });
 });
 

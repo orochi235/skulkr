@@ -499,6 +499,9 @@ weasel cutover.
     checkout) read as environmental and unrun, its failures not laid at the branch and no repair paid for, and
     `checks.verify.env` exported before every verify command and the probe (README "Verify and repair", fix 1693,
     2026-12-24). weasel's config sets neither, so only a log naming alpo's `serving` line reads differently.
+  - a landing whose `main` was already ahead of the remote's with commits skulkr did not make (changing a path outside
+    `record.dir`, or the config file) fast-forwarding `main` but holding its push, its report saying `held the push:`
+    and how many (README "merge" step, weasel 2026-12-24). Even with the remote's, it pushes as before.
   Everything else stays at parity.
 - Never run a real round from here against a project without being asked: a run spends money and fast-forwards
   that project's `main`.

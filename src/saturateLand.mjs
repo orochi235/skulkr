@@ -89,12 +89,13 @@ export const landLedgers = async (cfg, root, ids, say = () => {}) => {
       const body = changed.length > 1 ? `\n\n${changed.map((l) => `- ${landSubjectOf([l]).replace(/^record /, '')}`).join('\n')}` : '';
       git('commit', '-q', '-m', `${landSubjectOf(changed)}${body}${trailer}`);
       const tip = git('rev-parse', 'HEAD');
+      const before = gitIn(root)('rev-parse', cfg.git.main);
       let result = fastForwardMain(root, tip, cfg.git.main);
       if (result.startsWith('not')) {
         keep = true;
         return `landed ${where} on ${branch}, ${result}`;
       }
-      if (cfg.git.push) result += ` and ${pushMain(root, cfg.git.main, cfg.git.remote)}`;
+      if (cfg.git.push) result += ` and ${pushMain(root, cfg, before)}`;
       return `landed ${where}; ${result}`;
     } finally {
       removeWorktree(root, tree);

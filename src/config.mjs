@@ -57,7 +57,8 @@ export const DEFAULTS = {
     areaId: (dir) => dir.replace(/\//g, '.'),
   },
 
-  /** `push` sends `main` to `remote` once a green round has fast-forwarded it. */
+  /** `push` sends `main` to `remote` once a green round has fast-forwarded it, unless `main` already held commits the remote
+   *  lacks that skulkr did not make (`pushMain`). */
   git: { main: 'main', remote: 'origin', push: true },
 
   naming: {
