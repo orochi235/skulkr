@@ -16,20 +16,22 @@ the lighting transforms together. A directory of 100 sibling files cut in filena
 List source lines per directory, tests and fixtures left out, and read enough to say what each directory is about. The
 project is worth restructuring first if any of these holds:
 
-- A directory has more than about 1,250 lines of its own files, so skulkr will cut it.
-- A directory mixes unrelated topics, or is a catch-all (`utils`, `misc`, `lib`), whatever its size.
+- A directory does more than one job, or is a catch-all (`utils`, `misc`, `lib`), whatever its size.
 - One file over about 1,250 lines holds several topics.
 - One topic's files are scattered over directories that have nothing else in common.
 
+Size alone is no reason to split a directory: one that does a single job stays whole however long it is, and step 3's
+`chunkBy` cuts it into areas without moving anything.
+
 ## 2. If it is a mess, offer to restructure it first
 
-Make the offer in a few lines, without a question dialog: what is wrong, with figures ("`src/render` has 10,400 lines in
-100 sibling files"), the directories you would make, and what moves. It is an offer, not a gate: if they pass on it or
-don't take it up, go on to step 3 with the project as it stands, and say which directories get cut in filename order.
-Move nothing unless they accept or have already asked for it. Restructuring later is fine too; it is simplest before
-any area has a ledger.
+Make the offer in a few lines, without a question dialog: what is wrong, in terms of what the code does ("`src/render`
+holds the painter, hit testing, and export"), the directories you would make, and what moves. It is an
+offer, not a gate: if they pass on it or don't take it up, go on to step 3 with the project as it stands, and say which
+directories still mix topics. Move nothing unless they accept or have already asked for it. Restructuring later is fine
+too; it is simplest before any area has a ledger.
 
-If they accept, directories come first, then topic within a directory that is too big:
+If they accept, directories come first, then the topics within a directory that does more than one job:
 
 - Read what the files in it do and which call which, and group them by that. Never by name or by size alone.
 - Move each group into a subdirectory named for its topic. Split a file that holds several topics.
@@ -49,8 +51,8 @@ Swift) are worked examples. Check:
 
 - `partition`: `maxLines: 1000`, `tolerance: 1.25`, and a `maxFiles` the topic directories fit in. `minFiles` is the
   smallest directory that stays an area of its own; a smaller one is read with its parent.
-- `chunkBy: 'imports'` reads only relative JavaScript and TypeScript imports. In any other language it does nothing
-  useful.
+- `chunkBy: 'imports'` cuts a directory over the caps into parts that import each other, each named for its hub file. It
+  reads only relative JavaScript and TypeScript imports; in any other language such a directory is cut in filename order.
 - Leave `saturate.subareas.arms` unset. It cuts areas in path order.
 - `gate.command` is the full suite, `['onto', 'test']` where the repository has `.onto/tests`.
 - `checks.verify` is a fast check; without one, only the gate tests a fix.
@@ -63,8 +65,9 @@ Swift) are worked examples. Check:
     skulkr scour areas      # id, lines, and files of each area
 
 Done when no id ends in `.part<N>` or `_<N>`, no area is over 1,250 lines, and each id names a topic. Otherwise go back
-to step 2, unless the project is being onboarded as it stands. If the repository has ledgers already, follow the README on
-`scour carry` after a recut.
+to step 2, unless the project is being onboarded as it stands. A directory that does one job, in a language `chunkBy`
+can't read, keeps its numbered parts: say which those are rather than splitting it. If the repository has
+ledgers already, follow the README on `scour carry` after a recut.
 
 ## 5. Commit and register
 

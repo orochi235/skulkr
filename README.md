@@ -172,7 +172,8 @@ about 1,000 lines ("Subareas").
 3. **Cap both:** `maxFiles: 10`, `maxLines: 1000`, `minFiles: 3`.
 4. **Set `chunkBy: 'imports'`**, so a directory still over the caps splits into parts of files that import each
    other, each named for its hub file (`core.history.seek.restored`) rather than numbered. It reads only relative
-   JavaScript and TypeScript imports; in another language, split the directory instead.
+   JavaScript and TypeScript imports. In another language, split the directory if it does more than one job; one that
+   does a single job stays whole and is cut in filename order.
 5. **Keep ids short.** An `areaId` that drops grouping levels (blits: `src/engine/lanes` → `core.lanes`) reads
    better; skulkr refuses one that gives two directories the same id.
 6. **Raise `areasPerRound` to match.** blits went from 4 to 16 when its 25 areas became 133.
