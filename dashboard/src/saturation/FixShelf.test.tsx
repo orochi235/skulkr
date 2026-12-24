@@ -29,7 +29,7 @@ describe('TriageShelf', () => {
 
 describe('causeOf', () => {
   it("reads the cause off a ruling's first sentence, past a file name's dots", () => {
-    expect(causeOf('One cause: rawWatch (watch/watch.go:57) loses the tag. Do not add a check per case.')).toBe('One cause: rawWatch (watch/watch.go:57) loses the tag.');
+    expect(causeOf('One cause: rawWatch (watch/watch.go:57) loses the tag. Do not add a check per case.')).toBe('rawWatch (watch/watch.go:57) loses the tag.');
     expect(causeOf('no full stop')).toBe('no full stop');
   });
 });

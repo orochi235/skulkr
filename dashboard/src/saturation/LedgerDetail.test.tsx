@@ -35,9 +35,10 @@ describe("the defects table's groups", () => {
 
   it("dates a resolved defect by its registry line, else by the ruling over its fix verdict, on the viewer's clock", () => {
     const at = new Date(2026, 11, 6, 21, 4).toISOString();
-    const shelf = { batches: [], ask: [], statuses: { D2: { status: 'not a defect', run: null, branch: null, verified: true, ruled: { ruling: 'dismiss', date: at } } } } as const;
+    const shelf = { batches: [], ask: [], statuses: { D2: { status: 'not a defect', run: null, branch: null, verified: true, ruled: { ruling: 'dismiss', date: at } }, D4: { status: 'to fix', run: null, branch: null, ruled: { ruling: 'fix', date: at } } } } as const;
     expect(resolvedAtOf(defect('D1', { id: 'R1', status: 'fixed', sha: 'abc', date: at }), null)).toBe('2026-12-06 21:04');
     expect(resolvedAtOf(defect('D2'), shelf as never)).toBe('2026-12-06 21:04');
+    expect(resolvedAtOf(defect('D4'), shelf as never)).toBeNull();
     expect(resolvedAtOf(defect('D3', { id: 'R3', status: 'fixed', sha: null }), shelf as never)).toBeNull();
   });
 
@@ -56,7 +57,7 @@ describe("the defects table's groups", () => {
   });
 
   it("folds one cause's open symptoms into a row of its own, opening to theirs, each sorting where it does", () => {
-    const cause = { id: 'F1', ids: ['D1', 'D3', 'D4'], why: 'Nothing owns the pin. Record it once.' };
+    const cause = { id: 'F1', ids: ['D1', 'D3', 'D4'], why: 'One cause: nothing owns the pin. Record it once.' };
     const symptom = { status: 'symptom', run: null, branch: null, why: cause.why, cause: { id: 'F1', ids: cause.ids } };
     const area = {
       ...ledgerWith([{ ...defect('D1'), severity: 'low', sightings: 2 }, { ...defect('D2'), sightings: 5 }, { ...defect('D3'), severity: 'high', sightings: 4, where: 'y.ts:2' }, defect('D4')],
@@ -68,7 +69,7 @@ describe("the defects table's groups", () => {
     // D4 is closed, alone of its cause among the resolved, so it stands as itself.
     expect(shut.map((r) => [r.d.id, r.group])).toEqual([['F1', 'Unresolved'], ['D2', 'Unresolved'], ['D4', 'Resolved']]);
     expect(groupCountOf(shut.filter((r) => !r.closed))).toBe('2 (3 defects)');
-    expect(shut[0]!.d).toMatchObject({ claim: 'Nothing owns the pin.', severity: 'high', sightings: 4 });
+    expect(shut[0]!.d).toMatchObject({ claim: 'nothing owns the pin.', severity: 'high', sightings: 4 });
     const rows = tableRowsOf(groups, new Set([causeKeyOf('a', cause)]));
     expect(rows.map((r) => r.d.id)).toEqual(['F1', 'D1', 'D3', 'D2', 'D4']);
     const opened: [string, boolean][] = [];
@@ -78,7 +79,7 @@ describe("the defects table's groups", () => {
     const drawn = (id: string, r: (typeof rows)[number]) => render(<>{cell(id).render!(r)}</>).container;
     expect(drawn('fix', rows[0]!).textContent).toBe('to fix');
     expect(drawn('fix', rows[1]!).textContent).toBe('symptom of F1');
-    expect(drawn('claim', rows[0]!).textContent).toBe('Nothing owns the pin. 2 symptoms');
+    expect(drawn('claim', rows[0]!).textContent).toBe('nothing owns the pin. 2 symptoms');
     drawn('id', shut[0]!).querySelector('button')!.click();
     expect(opened).toEqual([['a/F1', true]]);
   });

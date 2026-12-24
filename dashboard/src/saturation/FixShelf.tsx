@@ -191,8 +191,12 @@ export function FixSwatch({ status, original = null }: { status: ShelfStatus; or
   return <i className={`${s.swatch} ${colorOf(status, original)}`} aria-hidden="true" />;
 }
 
-/** The cause a symptom's ruling names: its first sentence, the rest being directions to the fixer. */
-export const causeOf = (why: string): string => /^.*?[.!?](?=\s+[A-Z`])/s.exec(why)?.[0] ?? why;
+/** The cause a symptom's ruling names: its first sentence, less a leading "One cause:", the rest being directions to the
+ *  fixer. */
+export const causeOf = (why: string): string => {
+  const said = why.replace(/^(one|same|shared) cause:\s*/i, '');
+  return /^.*?[.!?](?=\s+[A-Z`])/s.exec(said)?.[0] ?? said;
+};
 
 /** A symptom's status: the cause it is of, that and its other symptoms in a tooltip. */
 export function SymptomChip({ id, entry }: { id: string; entry: FixStatusEntry }) {

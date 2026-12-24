@@ -127,9 +127,10 @@ function statusOf(d: SaturationDefect) {
 }
 
 /** When a resolved defect was resolved, `2026-12-06 21:40` on the viewer's clock: the date of its registry line, else
- *  of the ruling over its fix-run verdict; null where neither says. */
+ *  of the ruling that closed it, which one to fix does not; null where neither says. */
 export const resolvedAtOf = (d: SaturationDefect, shelf: FixShelfData | null | undefined): string | null => {
-  const at = d.registry?.date ?? shelf?.statuses[d.id]?.ruled?.date ?? null;
+  const ruled = shelf?.statuses[d.id]?.ruled;
+  const at = d.registry?.date ?? (ruled?.ruling === 'fix' ? null : ruled?.date) ?? null;
   const t = at ? new Date(at) : null;
   if (!t || Number.isNaN(t.getTime())) return null;
   const two = (n: number) => String(n).padStart(2, '0');

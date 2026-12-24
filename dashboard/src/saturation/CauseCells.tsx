@@ -21,7 +21,7 @@ export const causeDefectOf = (cause: FixCause, symptoms: readonly SaturationDefe
   return {
     ...worst, id: cause.id, claim: causeOf(cause.why), sources,
     models: Object.fromEntries(sources.map((x) => [x, [...new Set(symptoms.flatMap((d) => d.models?.[x] ?? [x]))]])),
-    onlyBy: sources.length === 1 ? sources[0]! : null,
+    onlyBy: symptoms.every((d) => d.onlyBy === first!.onlyBy) ? first!.onlyBy : null,
     sightings: Math.max(...symptoms.map((d) => d.sightings)),
     recurrent: symptoms.some((d) => d.recurrent),
     registry: agreed && first!.registry ? { ...first!.registry, sha } : null,
