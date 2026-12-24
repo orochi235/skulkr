@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { Button } from '@weasel-js/ui/components/Button';
 import { Icon } from '@weasel-js/ui/components/Icon';
 import { Input } from '@weasel-js/ui/components/Input';
 import { Tree, filterTree, treeBranchIds, type TreeNode } from '@weasel-js/ui/components/Tree';
-import { areaSetOf, groupPickOf } from './groupPick';
+import { areaSetOf, areaSetPickOf, groupPickOf } from './groupPick';
 import { useQueueSelection } from './useQueueSelection';
 import { PriorityMark } from './PriorityIcon';
 import { usePointAt } from './pointAt';
@@ -52,10 +53,12 @@ const shownIds = (nodes: readonly TreeNode[], open: ReadonlySet<string>): string
 
 /** Every area and ledger as a tree by area, filtered by name; picking one shows its defects, and Cmd or Shift picks
  *  several, in the page's one selection. */
-export function LedgerList({ ledgers, areas, picked, onPick }: {
+export function LedgerList({ ledgers, areas, unscoured, picked, onPick }: {
   ledgers: readonly ListedLedger[];
   /** The partition's areas, each listed whether it has a ledger or not. */
   areas: readonly string[];
+  /** Those no pass has read (`unscouredOf`), which the button beside the filter picks together. */
+  unscoured: readonly string[];
   picked: string | null;
   onPick: (pick: string | null) => void;
 }) {
@@ -65,6 +68,7 @@ export function LedgerList({ ledgers, areas, picked, onPick }: {
   const all = useMemo(() => tree.map(treeNodeOf), [tree]);
   const q = query.trim().toLowerCase();
   const nodes = useMemo(() => (q ? filterTree(all, (n) => n.id.toLowerCase().includes(q)) : all), [all, q]);
+  const toScour = useMemo(() => (q ? unscoured.filter((id) => id.toLowerCase().includes(q)) : unscoured), [unscoured, q]);
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set(pathsTo(tree, picked)));
   // A pick made elsewhere, on the map, opens the tree down to its row and brings it into view.
   useEffect(() => {
@@ -84,10 +88,19 @@ export function LedgerList({ ledgers, areas, picked, onPick }: {
   const { ids: selected, press } = useQueueSelection({ picked, order: useMemo(() => shownIds(nodes, open).filter((id) => ids.has(id)), [nodes, open, ids]), onPick });
   return (
     <section className={s.list} aria-label="Ledgers">
-      <Input
-        type="search" size="sm" aria-label="Filter ledgers by area" placeholder="filter areas"
-        value={query} onChange={setQuery} spellCheck={false} autoCapitalize="off"
-      />
+      <div className={s.bar}>
+        <Input
+          type="search" size="sm" aria-label="Filter ledgers by area" placeholder="filter areas"
+          value={query} onChange={setQuery} spellCheck={false} autoCapitalize="off"
+        />
+        <Button
+          size="sm" variant="ghost" disabled={toScour.length === 0}
+          title={toScour.length ? `Select the ${toScour.length}${q ? ' matching' : ''} areas no pass has read` : `No ${q ? 'matching ' : ''}area is unscoured`}
+          onClick={() => onPick(toScour.length === 1 ? toScour[0]! : areaSetPickOf(`${toScour.length} unscoured areas`, toScour))}
+        >
+          Select unscoured
+        </Button>
+      </div>
       <div ref={scroll} className={s.scroll}>
         <div className={s.head} aria-hidden="true">
           <span>Area</span>
