@@ -33,6 +33,10 @@ Open work on skulkr. Each entry says when it closes.
   runs and the plan's ask list, so such a defect waits on a person even where triage could rule it (weasel's
   devtools.toolkit D14, 2026-12-21). Closes when triage's work takes the same list, or Mike says registry questions are a
   person's.
+- [ ] (P2) One cause's symptoms can go to different fixers (2026-12-24): a `fix` ruling over several defects gives each the same
+  direction, but `fixPlanFor` (`src/scourFixPlan.mjs`) joins defects only by a shared file or an identical `cause`, and
+  splits a group over the batch size by file and line. So in a plan of over 16 defects two fixers may each be told to
+  make the one change. Closes when defects with one ruling's direction are joined and never split, with a test.
 - [ ] (P2) The triage stage's open end (docs/scour.md "Triage", 2026-12-20): triage may rule `filed` only against an entry the
   project's to-do list already holds, since filing writes that list. Closes when it is built or the maintainer drops
   it.
