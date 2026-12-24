@@ -83,7 +83,16 @@ plan's quota. So:
 - `skulkr quota [--json]` lists the accounts.
 - `skulkr quota resume <account>` clears its weekly or overage hold.
 - `skulkr quota limit <account> [--5h N] [--week N]` sets its thresholds. The default is 80 for both.
-- The dashboard shows the same rows, each held run says which account and limit it waits on, and a button clears a hold.
+- The dashboard's top bar shows the basic percentages in its center, small, on every page (Mike, 2026-12-23). It goes in
+  `Shell.tsx`, the header every page shares, between the page switch and the controls at the right:
+
+       weasel ▾   Scour | Audits        PW 31% · 4%    MSB – · 39%        ⚙  ◐
+
+  Each account is one item, 5-hour then weekly, the weekly one bold and colored by level as in the status line (green, yellow from 50, orange
+  from 75, red from 90) *(call)*. An account shows once it has a reading; a missing window is a dash, and a held account
+  carries a pause mark *(call)*. Clicking an item opens the full rows below *(call)*. On a narrow window the items give way
+  before the title or the controls do.
+- In that panel, the dashboard shows the same rows as `skulkr quota`, each held run says which account and limit it waits on, and a button clears a hold.
 - A run's log says when it is held, why, and when it resumes.
 
 Accounts are named by `accountLabelFor` (`src/account.mjs`).
