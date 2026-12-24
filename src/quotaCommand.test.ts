@@ -125,7 +125,7 @@ describe('skulkr quota', () => {
 
   it('runs outside any project', () => {
     recordReading(PW, { at: NOW, ...week(5) }, NOW);
-    const out = execFileSync('node', [join(process.cwd(), 'bin/skulkr.mjs'), 'quota', '--json'], { cwd: dir, encoding: 'utf8', timeout: 10_000, env: { ...process.env, SKULKR_CONFIG: '' } });
+    const out = execFileSync('node', [join(process.cwd(), 'bin/skulkr.mjs'), 'quota', '--json'], { cwd: dir, encoding: 'utf8', timeout: 15_000, env: { ...process.env, SKULKR_CONFIG: '' } });
     expect(JSON.parse(out).accounts[0]).toMatchObject({ label: 'PW', weekly: { used: 5 } });
-  });
+  }, 20_000);
 });

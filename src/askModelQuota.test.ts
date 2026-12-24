@@ -1,4 +1,4 @@
-import { chmodSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -43,6 +43,20 @@ describe('one question on a held account', () => {
     const got = await runStage(cfg, 'triage', 'q', { cwd: mkdtempSync(join(dir, 'run-')), say: (l: string) => { said.push(l); clearHold(PW, Date.now()); } });
     expect(got.reply).toBe('hello');
     expect(said[0]).toMatch(/^triage: held, PW is at 85%/);
+    expect(readAccount(PW, Date.now()).reading).toMatchObject({ weekly: { used: 12 } });
+  }, 20_000);
+
+  it("runStage keeps a job's log without its quota lines, and records them", async () => {
+    const logFile = join(dir, 'reading.log');
+    writeFileSync(logFile, 'before\n');
+    const event = { type: 'rate_limit_event', rate_limit_info: { isUsingOverage: false, unifiedWindows: { seven_day: { utilization: 0.12, resetsAt: Math.round(Date.now() / 1000) + 9000 } } } };
+    const says = { type: 'assistant', message: { id: 'm1', content: [{ type: 'text', text: 'Reading the ledger now.' }] } };
+    writeFileSync(join(dir, 'claude'), `#!/bin/bash\n${[event, says, { type: 'result', is_error: false, result: 'hello' }].map((e) => `echo '${JSON.stringify(e)}'`).join('\n')}\n`);
+    expect((await runStage(cfg, 'triage', 'q', { cwd: mkdtempSync(join(dir, 'run-')), files: ['a.ts'], logFile })).reply).toBe('hello');
+    const log = readFileSync(logFile, 'utf8');
+    expect(log).toMatch(/^before\n/);
+    expect(log).toContain('Reading the ledger now.');
+    expect(log).not.toContain('skulkr: quota');
     expect(readAccount(PW, Date.now()).reading).toMatchObject({ weekly: { used: 12 } });
   }, 20_000);
 });
