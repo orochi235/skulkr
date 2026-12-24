@@ -66,7 +66,7 @@ function AgentRow({ row, scope, differ, readOnly, edit, unset, go }: RowProps) {
         value={r.model ?? ''} onChange={(model) => edit({ ...at, model }, true)}
         trailingAdornment={(
           <MenuButton bare label="" aria-label={`${of} model choices`} disabled={readOnly} onAction={pick('model')} items={[
-            { value: INHERIT, label: followWord(scope), description: followed.model, checked: follows.model },
+            { value: INHERIT, label: `${followWord(scope)}: ${followed.model}`, checked: follows.model },
             { value: '', label: `${nameOf(r.harness)}'s own default`, checked: !follows.model && r.model === null },
           ]} />
         )} />,
