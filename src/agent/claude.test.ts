@@ -1,9 +1,12 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { resolveConfig } from '../config.mjs';
 import { withAgentRows } from '../agentTable.mjs';
 import { claude } from './claude.mjs';
 
 const lineFor = (cfg: ReturnType<typeof resolveConfig>, role: string) => claude.line(cfg, role, { promptFile: 'p.md', budgetUsd: 1, progress: undefined });
+
+const was = process.env.SKULKR_QUOTA;
+afterEach(() => { process.env.SKULKR_QUOTA = was; });
 
 describe('claude.line', () => {
   it('refuses `claude.denied` to every role, beside each role\'s own refusals', () => {
@@ -55,8 +58,11 @@ describe('claude.line', () => {
 
   it('lets the filter stop it in overage, unless metered usage was allowed', () => {
     const cfg = resolveConfig({});
+    process.env.SKULKR_QUOTA = '/nowhere/quota';
     const at = (c: any) => claude.line(c, 'fix', { promptFile: 'p.md', budgetUsd: 1, progress: '--commits 1', holdFile: '/a b/hold.json' });
     expect(at(cfg)).toContain("--commits 1 --pid .skulkr/out/claude.pid --hold '/a b/hold.json' .skulkr/out/claude.json");
     expect(at({ ...cfg, quota: { guard: false } })).toContain('--commits 1 .skulkr/out/claude.json');
+    process.env.SKULKR_QUOTA = 'off';
+    expect(at(cfg)).toContain('--commits 1 .skulkr/out/claude.json');
   });
 });

@@ -35,6 +35,20 @@ describe('job command lines', () => {
     expect(match).not.toContain('--effort');
   });
 
+  it("drop a fixer's work only where its agent was stopped in overage, not where its report names that", () => {
+    const line = fixShell(resolveConfig({}), 'core', 15, 3).split('\n').find((l) => l.includes('quota_overage'))!;
+    const kept = (envelope: object) => {
+      const dir = mkdtempSync(join(tmpdir(), 'skulkr-overage-'));
+      try {
+        execFileSync('mkdir', ['-p', join(dir, '.skulkr/out')]);
+        writeFileSync(join(dir, '.skulkr/out/claude.json'), `${JSON.stringify(envelope)}\n`);
+        return execFileSync('bash', ['-c', `${line}\necho kept`], { cwd: dir, encoding: 'utf8' }).trim() === 'kept';
+      } finally { rmSync(dir, { recursive: true, force: true }); }
+    };
+    expect(kept({ type: 'result', subtype: 'quota_overage', is_error: true })).toBe(false);
+    expect(kept({ type: 'result', subtype: 'success', result: 'reads "subtype":"quota_overage" now' })).toBe(true);
+  });
+
   it("give a trial's preloaded prompt on stdin, too large for one argument", () => {
     const cfg = weaselConfig();
     const line = claudeOf(reviewShell(cfg, 'core', 8, 'review-preload.md', true));

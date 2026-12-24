@@ -2,7 +2,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir, uptime } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { leaseAt, takeLease, waitForLease } from './lease.mjs';
 import {
   areasHeld, claimRound, lendMergeLock, mergeLock, claimedRounds, clearStatus, lastFinished, lastStartedAt, liveRuns, nightsAt, pruneRuns, requestStop, runDir,
@@ -154,6 +154,24 @@ describe('lending the merge lock', () => {
     expect(leaseAt(path)).toMatchObject({ pid: process.pid, round: 1 });
     expect(readdirSync(`${path}.next`)).toEqual([]);
     expect(said).toEqual(['capstone: gave up the merge lock to round 2 while repairing', 'capstone: took the merge lock back']);
+    lent.release();
+  });
+
+  it('gives the lock up to a landing that comes to wait while the work runs', async () => {
+    const dir = state();
+    const path = mergeLock(dir);
+    const release = takeLease(path, { round: 1 })!;
+    let finish = () => {};
+    const work = new Promise<string>((resolve) => { finish = () => resolve('repaired'); });
+    const lending = lendMergeLock(dir, { round: 1 }, release, work, { ...quiet, pollMs: 5 });
+    await new Promise((r) => setTimeout(r, 20));
+    expect(leaseAt(path)).toMatchObject({ round: 1 });
+    other(`${path}.waiting`, { round: 2 });
+    await vi.waitFor(() => expect(leaseAt(path)).toBeUndefined());
+    finish();
+    const lent = await lending;
+    expect(lent.result).toBe('repaired');
+    expect(leaseAt(path)).toMatchObject({ round: 1 });
     lent.release();
   });
 

@@ -88,6 +88,20 @@ describe('waitForQuota', () => {
     expect(takeProbe(PW, now)).toBeNull();
   });
 
+  it('a probe that reported and then ran past 15 minutes leaves the next one to try, not everyone', async () => {
+    const first = await gate();
+    recordReading(PW, reading(now, 78), now);
+    now += 20 * MIN;
+    first.release();
+    expect((await gate()).go).toBe(true);
+    expect(takeProbe(PW, now)).toBeNull();
+  });
+
+  it('a halt with nothing held lets a job start', async () => {
+    recordReading(PW, reading(now, 10), now);
+    expect(await gate({ until: () => true })).toMatchObject({ go: true, polls: 0 });
+  });
+
   it('a probe whose job never ran leaves the next one to try, not everyone', async () => {
     (await gate()).release(false);
     await gate();

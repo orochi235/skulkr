@@ -120,7 +120,8 @@ const LIMIT_RETRY_MS = 15 * 60_000;
  * and has no usage.
  *
  * A model job waits for its account's limits first (`quotaGate.mjs`), taking no slot; a run stopped, halted, or past its
- * deadline ends the wait, and the job answers `held`, having never launched.
+ * deadline ends the wait, and the job answers `held`, having never launched; so does one of a `ctx.refuseHeld`, whose wait
+ * for a hold would keep a lock others need. With nothing to wait for, a job of a run told to stop still launches.
  */
 export const dispatch = async (ctx, area, role, spec) => {
   const model = role !== 'verify';
@@ -135,12 +136,13 @@ export const dispatch = async (ctx, area, role, spec) => {
   let refusals = 0;
   let firstRefused;
   let limitedUntil;
+  let unheld = 0;
   const agentOf = () => agentFor(ctx.cfg, role);
   // The account the job spends: a local fixer's is this machine's, whatever the runner's nodes are signed in to.
   const fixesHere = Boolean(ctx.localFix) && COMMITTING.has(role);
   const spends = fixesHere ? localCfg(ctx.cfg, ctx.localFix) : ctx.cfg;
   const quotaNode = fixesHere ? LOCAL : quotaNodeOf(ctx.cfg, ctx.runner);
-  const over = () => Boolean(ctx.stopped?.() || ctx.halted?.() || (ctx.deadline && new Date() >= ctx.deadline));
+  const over = (held) => Boolean((held && ctx.refuseHeld) || ctx.stopped?.() || ctx.halted?.() || (ctx.deadline && new Date() >= ctx.deadline));
   for (let launches = 1; ; launches++) {
     const quota = model ? await waitForQuota(spends, agentOf(), { node: quotaNode, say: ctx.say, label: `${role} ${area.id}`, until: over, sleep: ctx.sleep, watches: ctx.haltWatches }) : null;
     if (quota && !quota.go) {
@@ -220,6 +222,11 @@ export const dispatch = async (ctx, area, role, spec) => {
       if (last?.overage) recordReading(account, last, Date.now());
       clear();
       ctx.say(`${role} ${area.id}: stopped, since its account went into usage overage, which is billed; this try is not counted`);
+      // With no hold to wait for (quota is off, or a person cleared it already), one more try is all it gets, or it would
+      // launch again and again, each billed.
+      if (!quotaHoldOf(spends, agent, { node: quotaNode ?? node }) && ++unheld > 1) {
+        return { status: 1, launched: ran, node, minutes: minutesSince(t0), reply: '', usage: { area: area.id, role, node, ...record, exit: '' } };
+      }
       launches -= 1;
       continue;
     }
@@ -237,8 +244,9 @@ export const dispatch = async (ctx, area, role, spec) => {
       continue;
     }
     const usage = { area: area.id, role, node, ...record, exit };
-    // Where the stream does not say it is in overage, its cache writes still can: this job counts, and the next waits.
-    if (ctx.cfg.saturate?.guardMetered && agent.meteredOf?.(record)) recordReading(account, { at: Date.now(), overage: true }, Date.now());
+    // Where the stream does not say it is in overage, its cache writes still can: this job counts, and the next waits. Not
+    // where the config sets the stage's cache lifetime: five-minute writes are then its own asking.
+    if (ctx.cfg.saturate?.guardMetered && settingOf(spends.claude?.cacheTtl, stageOf(role)) === undefined && agent.meteredOf?.(record)) recordReading(account, { at: Date.now(), overage: true }, Date.now());
     ctx.usage(usage);
     if (usage.budgetHit) ctx.say(`${role} ${area.id} stopped at its $${budgetOf(ctx.budget, role)} ceiling`);
     return { status: result.status, launched: ran, node, minutes: minutesSince(t0), reply, usage };

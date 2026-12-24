@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resolveConfig } from './config.mjs';
 import { withAgentRows } from './agentTable.mjs';
 import { accountOf, clearHold, readAccount, recordReading } from './quotaStore.mjs';
+import { localScourConfigOf } from './saturate.mjs';
 import { cameHome, dispatch, earlierMinutes, earlierReview, isPaidFor } from './dispatch.mjs';
 
 const dirs: string[] = [];
@@ -260,9 +261,29 @@ describe("dispatch on an account near its limits", () => {
 
   it('a job that looks metered counts, and holds the account', async () => {
     const metered = JSON.stringify({ type: 'result', is_error: false, result: 'done', total_cost_usd: 1, usage: { cache_creation_input_tokens: 9 } });
-    const guarded = { ...cfg, saturate: { ...cfg.saturate, guardMetered: true } };
+    // As scour runs its jobs here: the cache lifetime left to Claude Code for a match, and a fix kept on five minutes.
+    const guarded = { ...localScourConfigOf(cfg, { account: '/x/.claude-pw' }), runner: cfg.runner };
+    expect(await at((_n, _l, to) => finish(to, metered), { cfg: guarded, role: 'fix' }).go()).toMatchObject({ launched: true, reply: 'done' });
+    expect(readAccount(PW, Date.now()).holds).toEqual([]);
     expect(await at((_n, _l, to) => finish(to, metered), { cfg: guarded }).go()).toMatchObject({ launched: true, reply: 'done' });
     expect(readAccount(PW, Date.now()).holds.map((h: any) => h.kind)).toEqual(['overage']);
+  });
+
+  it.each([['stopped', { stopped: () => true }], ['halted', { halted: () => true }], ['past its deadline', { deadline: new Date(Date.now() - 1) }]])(
+    'a run %s still launches its jobs under way while nothing holds the account', async (_what, over) => {
+      recordReading(PW, { at: Date.now(), fiveHour: { used: 10, resetsAt: soon() } }, Date.now());
+      expect(await at((_n, _l, to) => finish(to), over).go()).toMatchObject({ launched: true, reply: 'done' });
+    });
+
+  it('a job stopped in overage with no hold to wait on ends, rather than launching again and again', async () => {
+    process.env.SKULKR_QUOTA = 'off';
+    const j = at((n, _l, to) => {
+      if (n > 5) throw new Error('launched again and again');
+      finish(to, JSON.stringify({ type: 'result', subtype: 'quota_overage', is_error: true }));
+    });
+    expect(await j.go()).toMatchObject({ status: 1, launched: true, reply: '' });
+    expect(j.count().runs).toBeLessThanOrEqual(2);
+    expect(existsSync(join(j.to, 'claude.json'))).toBe(false);
   });
 
   it('gives its slot back when a hold comes while it waits for one', async () => {

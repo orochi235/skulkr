@@ -163,6 +163,15 @@ describe('the probe', () => {
     expect(second).toBeTypeOf('function');
     first!();
     expect(takeProbe(PW, NOW + 10 * 60_000 + 2)).toBeNull();
+    expect(readAccount(PW, NOW + 10 * 60_000 + 2).recent).toBe(true);
+  });
+
+  it('taking over a probe that did report leaves the others waiting for the next one', () => {
+    takeProbe(PW, NOW);
+    recordReading(PW, { at: NOW + 1000, ...week(78) }, NOW + 1000);
+    const later = NOW + 20 * 60_000;
+    expect(takeProbe(PW, later)).toBeTypeOf('function');
+    expect(readAccount(PW, later).recent).toBe(false);
   });
 });
 

@@ -759,7 +759,10 @@ running: each job, delve, fix run, and drain asks for itself (`src/quotaGate.mjs
 - The dashboard's top bar shows each account's percentages on every page, `PW [31% | 4%]`, 5-hour then weekly, a held one
   marked; clicking one opens them all with their resets and a **Resume** button. A live run's card names the limit it waits on.
 - A held run waits in place, keeping its lease, worktree, and place, and its log says why and until when. A halt, a
-  stop, or a round's deadline ends the wait. Jobs already running when a limit nears 80% finish.
+  stop, or a round's deadline ends the wait, but holds back no job while nothing holds the account. Jobs already
+  running when a limit nears 80% finish.
+- A landing never keeps the merge lock while it waits on a held account: its capstone repairs lend the lock to any
+  landing that comes to wait, and a conflict repair it needs under the lock is refused, that branch left out.
 - An account is a config directory on a node, so work on another account goes on. A fleet job spends its node's
   sign-in (`PW @studio`); before the runner picks a node, a hold or a recent reading on any node under that directory counts.
 - `--metered` turns holds off for its run, with `--fleet` too. Codex is never held: skulkr does not read its limits.
@@ -767,11 +770,12 @@ running: each job, delve, fix run, and drain asks for itself (`src/quotaGate.mjs
 Readings come from each job's own stream (`rate_limit_event`), taken out of its kept log, and from the status line's
 `rate-limits.json` in the account's config directory, the newer counting for each window. A field either leaves out is
 unknown, never zero. Where a job brings no reading, others go on without one for 15 minutes, and a finished job that
-looks metered by its cache writes ("Local mode") still holds the account.
+looks metered by its cache writes ("Local mode") still holds the account, unless the config sets its stage's
+`claude.cacheTtl`, as it does a fix's.
 
 Readings and holds are kept in `~/.local/state/skulkr/quota/`, a directory per account, and thresholds in
 `~/.config/skulkr/quota.json`, by label. `SKULKR_QUOTA=<dir>` moves all of it there, thresholds to `<dir>/limits.json`,
-and `SKULKR_QUOTA=off` turns quota off.
+and `SKULKR_QUOTA=off` turns quota off, stopping no job in overage.
 
 ## Scour
 

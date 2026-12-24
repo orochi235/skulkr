@@ -59,4 +59,10 @@ describe('one question on a held account', () => {
     expect(log).not.toContain('skulkr: quota');
     expect(readAccount(PW, Date.now()).reading).toMatchObject({ weekly: { used: 12 } });
   }, 20_000);
+
+  it('runStage gives up on a job stopped in overage with no hold to wait on', async () => {
+    process.env.SKULKR_QUOTA = 'off';
+    writeFileSync(join(dir, 'claude'), `#!/bin/bash\necho x >> '${join(dir, 'runs')}'\n[ "$(wc -l < '${join(dir, 'runs')}')" -gt 4 ] && echo '${JSON.stringify({ type: 'result', result: 'looped' })}' && exit\necho '${JSON.stringify({ type: 'result', subtype: 'quota_overage', is_error: true })}'\n`);
+    await expect(runStage(cfg, 'triage', 'q', { cwd: mkdtempSync(join(dir, 'run-')) })).rejects.toThrow('usage overage');
+  }, 20_000);
 });

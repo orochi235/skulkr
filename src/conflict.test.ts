@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { gitIn, makeBatch, removeWorktree } from './batch.mjs';
+import { accountOf, recordReading } from './quotaStore.mjs';
 import { conflictRepairer, markConflicts, mergeResolved, resolutionIn, resolveConflicts, unionResolution, withUnionTrailer } from './conflict.mjs';
 import { resolveConfig } from './config.mjs';
 import { batchAndTest } from './land.mjs';
@@ -167,6 +168,25 @@ describe('conflictRepairer', () => {
     // The scratch worktree is gone.
     expect(gitIn(r.root)('worktree', 'list').split('\n').filter((l) => !l.includes('/.spare-'))).toHaveLength(2);
   });
+});
+
+it('a conflict repair asked for under the merge lock is refused while its account is held, saying why', async () => {
+  const was = process.env.SKULKR_QUOTA;
+  process.env.SKULKR_QUOTA = scratch();
+  try {
+    const r = round();
+    const base = resolveConfig({ name: 't', state: scratch(), checks: { verify: { command: 'run {files}' } } });
+    const cfg = { ...base, runner: 'local', claude: { ...base.claude, configDir: '/x/.claude-pw' } };
+    recordReading(accountOf(cfg), { at: Date.now(), weekly: { used: 90, resetsAt: Date.now() + 9_000_000 } }, Date.now());
+    const made = makeBatch(cfg, r.root, { round: 5, date: '2026-11-23', commit: r.commit, branches: r.branches });
+    const ctx = {
+      cfg, round: 5, commit: r.commit, frozen: scratch(), nightDir: scratch(), base: 'b', frozenTree: 'frozen', identity: {}, budget: { fix: 15 },
+      say: () => {}, usage: () => {}, refuse: () => {}, acquire: async () => ({ node: 'local', release: () => {} }),
+      sleep: async () => { throw new Error('waited'); }, runner: { onThisMachine: true, run: async () => { throw new Error('launched'); } },
+    };
+    expect(await conflictRepairer(ctx, { root: r.root })('audit5-part2', { batch: made, label: 'conflict-x', underLock: true }))
+      .toEqual({ ok: false, why: 'its account is held near a limit, and a wait would keep the merge lock from other landings' });
+  } finally { process.env.SKULKR_QUOTA = was; }
 });
 
 describe('the batch with conflict repair', () => {

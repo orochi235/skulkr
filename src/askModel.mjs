@@ -58,7 +58,7 @@ const runStageSync = (cfg, stage, prompt, { cwd, budgetUsd = 1 }) => {
  *  @param {{ cwd: string, budgetUsd?: number, files?: string[], logFile?: string, onChild?: (child: { kill: () => void }) => void, say?: (line: string) => void }} opts
  *  @returns {Promise<{ reply: string, record: any, costUsd: number }>} */
 export const runStage = async (cfg, stage, prompt, { cwd, budgetUsd = 1, files, logFile, onChild = () => {}, say = () => {} }) => {
-  for (;;) {
+  for (let unheld = 0; ;) {
     const quota = await waitForQuota(cfg, agentFor(cfg, stage), { node: LOCAL, say, label: stage });
     let ran = false;
     try {
@@ -72,6 +72,8 @@ export const runStage = async (cfg, stage, prompt, { cwd, budgetUsd = 1, files, 
         : [])]);
       const got = resultOf();
       if (got.record?.subtype !== OVERAGE) return got;
+      // As `dispatch` does: with no hold to wait for, one more try is all it gets.
+      if (!quotaHoldOf(cfg, agentFor(cfg, stage), { node: LOCAL }) && ++unheld > 1) throw new Error(`${stage}: stopped twice, since its account went into usage overage, which is billed`);
       say(`${stage}: stopped, since its account went into usage overage, which is billed; it runs again once that is cleared`);
     } finally {
       quota.release(ran);

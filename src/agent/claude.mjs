@@ -7,6 +7,7 @@
 import { fileURLToPath } from 'node:url';
 import { JOB_IN, JOB_OUT } from '../config.mjs';
 import { q } from '../text.mjs';
+import { quotaDir } from '../quotaStore.mjs';
 import { weightedTokens } from '../usage.mjs';
 import { clock24Of, unreadResetFor, wallClockAfter } from './limits.mjs';
 import { effortOf, kindOf, modelOf, settingOf, stageOf } from './stages.mjs';
@@ -54,14 +55,14 @@ const stageFlags = (cfg, stage) => {
  * Runs `claude -p` on `promptFile` as `role`, stopped by an alarm before the runner's timeout so what it wrote still
  * comes home. It streams through the progress filter, which prints onto progress lines (`progress`, its arguments before the result
  * path; without them it counts nothing), reports the account's limits, and writes the envelope `--output-format json` would.
- * Unless the run allows metered usage (`quota.guard` false), the filter also stops it in overage: its own stream's, or
+ * Unless the run allows metered usage (`quota.guard` false) or quota is off, the filter also stops it in overage: its own stream's, or
  * one another job here recorded in `holdFile`. `perl` leaves its pid, which `exec` keeps, for that.
  * @param {any} cfg @param {string} role
  * @param {{ promptFile: string, budgetUsd: number, progress?: string, stdin?: boolean, holdFile?: string }} job
  */
 const line = (cfg, role, { promptFile, budgetUsd, progress, stdin = false, holdFile }) => {
   const c = cfg.claude;
-  const guard = cfg.quota?.guard === false ? '' : ` --pid ${PID}${holdFile ? ` --hold ${q(holdFile)}` : ''}`;
+  const guard = cfg.quota?.guard === false || !quotaDir() ? '' : ` --pid ${PID}${holdFile ? ` --hold ${q(holdFile)}` : ''}`;
   const stage = stageOf(role);
   const ttl = settingOf(c.cacheTtl, stage);
   return [

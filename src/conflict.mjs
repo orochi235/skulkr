@@ -175,10 +175,11 @@ export const mergeResolved = (tree, { branch, message, patch }) => {
 /**
  * Conflict repairs through `ctx`'s jobs: `(branch, { batch, paths, label })` marks `branch`'s merge into `batch`, runs
  * a repair job on it from a scratch worktree at the batch's tip (that tip its frozen tree, and its baseline), and
- * verifies what it committed. Answers `{ ok, patch?, why?, verify? }`.
+ * verifies what it committed. `underLock`, asked for while the landing holds the merge lock, it is refused rather than
+ * waiting while its account is held near a limit. Answers `{ ok, patch?, why?, verify? }`.
  */
-export const conflictRepairer = (landing, { root }) => async (branch, { batch, label }) => {
-  const ctx = atLandingPriority(landing);
+export const conflictRepairer = (landing, { root }) => async (branch, { batch, label, underLock = false }) => {
+  const ctx = { ...atLandingPriority(landing), refuseHeld: underLock };
   const { cfg, nightDir } = ctx;
   const id = cfg.names.idOf(branch);
   const area = { id };
@@ -209,6 +210,7 @@ export const conflictRepairer = (landing, { root }) => async (branch, { batch, l
       mbox: marked.mbox, log: `merging ${branch} into ${batch.name} conflicts in ${marked.paths.join(', ')}\n`, label, attempt: label,
       extra: marked.paths, prompt, role: 'conflict', about: `Resolves the merge conflict between ${cfg.names.roundWords(ctx.round)}'s ${branch} and ${batch.name}.`,
     });
+    if (run.held) return { ok: false, why: underLock ? 'its account is held near a limit, and a wait would keep the merge lock from other landings' : 'the run ended while its account was held near a limit' };
     const verdict = await checkedIn(sub, area, run.to, run.mbox, `repair-${label}`, marked.paths);
     ctx.say(`repair ${id} conflict on ${run.node}: ${run.added} commits, ${run.minutes.toFixed(1)} min; verify ${verdict.ok ? 'passed' : verdictText(verdict)}`);
     const verify = { ...summaryOf(verdict), conflict: true };
@@ -227,7 +229,7 @@ export const conflictRepairer = (landing, { root }) => async (branch, { batch, l
  * `mayRepair()` answers ''. A branch merged this way moves to `made.merged` and is answered; the rest stay in
  * `made.conflicted`, each given `repair`, why its repair did not merge it.
  */
-export const resolveConflicts = async ({ made, kept, resolve, mayRepair = () => '', say }) => {
+export const resolveConflicts = async ({ made, kept, resolve, mayRepair = () => '', underLock = false, say }) => {
   const merged = [];
   for (const out of [...made.conflicted]) {
     const { branch } = out;
@@ -245,7 +247,7 @@ export const resolveConflicts = async ({ made, kept, resolve, mayRepair = () => 
       const tip = gitIn(made.tree)('rev-parse', 'HEAD');
       let got;
       try {
-        got = await resolve(branch, { batch: made, paths: out.paths, label: `conflict-${tip.slice(0, 10)}` });
+        got = await resolve(branch, { batch: made, paths: out.paths, label: `conflict-${tip.slice(0, 10)}`, underLock });
       } catch (error) {
         got = { ok: false, why: `crashed: ${error.message ?? error}` };
       }

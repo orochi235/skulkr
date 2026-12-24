@@ -21,6 +21,8 @@ import { DEFAULT_LIMITS, RECENT_MS, WINDOWS, holdsOf, isOver, isRecent, mergeRea
 
 /** This machine, as an account's node. */
 export const LOCAL = 'local';
+/** The node a job's account is kept under while its runner has yet to choose one. */
+export const ANY_NODE = 'fleet';
 /** How long a probe may take to bring a reading before another job takes its place. */
 const PROBE_MS = 10 * 60_000;
 
@@ -173,17 +175,28 @@ export const knownAccounts = (now) => {
   return [...stored, ...statusLineAccounts().filter((a) => !labels.has(a.label))].sort((a, b) => a.label.localeCompare(b.label));
 };
 
+/** `account`, and where its node is yet to be chosen ({@link ANY_NODE}), the same config directory's on every known node. */
+export const nodesOf = (account, now) =>
+  (account.node === ANY_NODE ? [account, ...knownAccounts(now).filter((a) => a.configDir === account.configDir && a.key !== account.key)] : [account]);
+
+/** Whether a job has reported on `account` since `since`, when a probe was taken. A probe is taken only with no recent
+ *  reading, so one a little older than `since` is a node's clock behind this machine's. */
+export const hasReportedSince = (account, since, now) =>
+  Boolean(quotaDir()) && nodesOf(account, now).some((a) => (readJson(fileOf(a, 'reading.json'))?.at ?? -Infinity) > since - RECENT_MS);
+
 /**
  * Takes the place of the one job that starts on `account` with no recent reading, or answers null while another live
- * process's (or this one's) has it. One held past {@link PROBE_MS} is taken over, and counts as having brought no reading.
+ * process's (or this one's) has it. One held past {@link PROBE_MS} is taken over, and counts as having brought no reading
+ * unless its job reported one.
  * @returns {(() => void) | null}
  */
 export const takeProbe = (account, now) => {
   if (!quotaDir()) return () => {};
   const path = fileOf(account, 'probe.lease');
-  if (now - (leaseAt(path)?.taken ?? now) > PROBE_MS) {
+  const { taken = now } = leaseAt(path) ?? {};
+  if (now - taken > PROBE_MS) {
     rmSync(path, { force: true });
-    noteNoReading(account, now);
+    if (!hasReportedSince(account, taken, now)) noteNoReading(account, now);
   }
   const token = randomUUID();
   const release = takeLease(path, { taken: now, token });

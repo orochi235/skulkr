@@ -129,11 +129,13 @@ export const batchAndTest = async ({ cfg, root, git, round, rounds = [round], co
   };
   /** Each conflict repair's resolution by branch, for a rebuilt batch to reuse. */
   const kept = new Map();
+  /** Whether this landing holds the merge lock, which no conflict repair may keep while it waits on a held account. */
+  let locked = false;
   /** The batch on main as it is now, with the round's record committed on it. */
   const build = async () => {
     const made = makeBatch(cfg, root, { round, date, commit, branches: landing, ...(early ? { suffix: EARLY } : {}) });
     const resolved = resolve && !early && made.conflicted.length
-      ? new Set(await resolveConflicts({ made, kept, resolve, mayRepair: () => mayRepair(0), say }))
+      ? new Set(await resolveConflicts({ made, kept, resolve, mayRepair: () => mayRepair(0), underLock: locked, say }))
       : new Set();
     retried = { merged: made.merged.filter((b) => earlier.has(b)).length, out: 0 };
     for (const branch of made.merged) {
@@ -180,6 +182,7 @@ export const batchAndTest = async ({ cfg, root, git, round, rounds = [round], co
   setStage('waiting');
   const lockAbout = { round, label: lockLabel };
   let release = await waitForMerge(cfg.state, lockAbout, { say, setStep });
+  locked = true;
   try {
     let tested;
     let cycle;

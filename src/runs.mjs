@@ -5,6 +5,7 @@
  */
 import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { readJson, writeJson as writeJsonAt } from './json.mjs';
 import { dropClaim, heldAlive, readyLease, waitForLease, waitersOf, yieldLease } from './lease.mjs';
 
@@ -33,13 +34,22 @@ export const waitForMerge = (state, about, { say, setStep = (_step, _extra) => {
   });
 
 /**
- * Runs `work`, a promise, without the merge lock that `release` holds when another landing waits for it, then takes it
+ * Runs `work`, a promise, without the merge lock that `release` holds once another landing waits for it, looking every
+ * `pollMs` since `work` may last hours (a repair held near its account's limit), then takes it
  * back ahead of any landing that has not given it up (README "merge" step). Answers `{ result, release }`, the
  * release now holding it.
  */
-export const lendMergeLock = async (state, about, release, work, { say, setStep, prefix }) => {
-  const [waiter] = waitersOf(mergeLock(state));
-  if (!waiter) return { result: await work, release };
+export const lendMergeLock = async (state, about, release, work, { say, setStep, prefix, pollMs = 15_000 }) => {
+  let over = false;
+  const ended = work.then(() => { over = true; }, () => { over = true; });
+  let [waiter] = waitersOf(mergeLock(state));
+  while (!waiter) {
+    const nap = new AbortController();
+    await Promise.race([ended, sleep(pollMs, undefined, { signal: nap.signal }).catch(() => {})]);
+    nap.abort();
+    if (over) return { result: await work, release };
+    [waiter] = waitersOf(mergeLock(state));
+  }
   yieldLease(mergeLock(state), release, about);
   say(`${prefix}: gave up the merge lock to ${lockHolderOf(waiter).who} while repairing`);
   try {
