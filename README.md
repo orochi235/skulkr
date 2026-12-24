@@ -756,6 +756,8 @@ running: each job, delve, fix run, and drain asks for itself (`src/quotaGate.mjs
 - `skulkr quota resume <account>` clears a weekly hold until that window resets, and an overage hold for one job, whose
   reading decides the rest: until that job reports, an older reading or the status line's does not count as recent.
 - `skulkr quota limit <account> [--5h N] [--week N]` sets the percentages it is held at. `--json` prints the listing.
+- The dashboard's top bar shows each account's percentages on every page, `PW [31% | 4%]`, 5-hour then weekly, a held one
+  marked; clicking one opens them all with their resets and a **Resume** button. A live run's card names the limit it waits on.
 - A held run waits in place, keeping its lease, worktree, and place, and its log says why and until when. A halt, a
   stop, or a round's deadline ends the wait. Jobs already running when a limit nears 80% finish.
 - An account is a config directory on a node, so work on another account goes on. A fleet job spends its node's

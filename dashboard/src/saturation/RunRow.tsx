@@ -22,6 +22,7 @@ import { sharedPrefixOf } from './runGroups';
 import type { ListedLedger, ScourHistoryRow, ScourJob, ScourLanding, ScourLive, SaturationLedger, Tally } from './saturation.types';
 import { StageBadge } from './StageBadge';
 import { PauseBadge } from './PauseBadge';
+import { HeldLine } from './HeldLine';
 import { Pulse, lastMovedOf } from './Pulse';
 import { RunCard, RunClock } from './RunCard';
 import { AreaFilesHover } from '@dash/areaFiles/AreaFilesHover';
@@ -278,7 +279,7 @@ export function LiveRun({ ledger: l, delve, start = null, riders: landingRiders 
         : r.does === 'triage' ? r.triage?.ids && <TriageShelf ids={r.triage.ids} shelf={run.fix ?? null} states={states} onPickDefect={pickDefect} traced={traced} onTrace={setTraced} />
         : <DelveChart ledger={l} max={r.max} live={delvingOf(r)} onPickDefect={pickDefect} traced={traced} onTrace={setTraced} fold={fold}
           from={start ?? 1} />}
-      jobs={r.jobs.length > 0 && <ul className={s.jobs}>{r.jobs.map((j) => <JobLine key={j.key} job={j} />)}</ul>}
+      jobs={<><HeldLine run={r} />{r.jobs.length > 0 && <ul className={s.jobs}>{r.jobs.map((j) => <JobLine key={j.key} job={j} />)}</ul>}</>}
       pulse={<Pulse at={lastMovedOf(r)} stamp={stamp} />}
       log={[...jobLinesOf(r.jobs), ...timedLines(r.log)]}
     >

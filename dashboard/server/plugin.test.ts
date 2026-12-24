@@ -286,6 +286,19 @@ describe('createRoutes', () => {
     expect(cli.mock.calls.filter(([args]) => args[0] === 'agents')).toEqual([]);
   });
 
+  it("reads each account's limits, and clears a hold by POST, answering the new listing", async () => {
+    const listing = '{"accounts":[]}';
+    const { cli, get } = routesOver(async (args) => (args[0] === 'quota' ? `${listing}\n` : '{}'));
+    expect(await get('/api/quota')).toMatchObject({ status: 200, body: listing });
+    expect(cli).toHaveBeenLastCalledWith(['quota', '--json']);
+    expect(await get('/api/quota?resume=PW%20%40studio', 'POST')).toMatchObject({ status: 200, body: listing });
+    expect(cli).toHaveBeenLastCalledWith(['quota', 'resume', 'PW @studio', '--json']);
+    const calls = cli.mock.calls.length;
+    for (const bad of ['', '?resume=', '?resume=--week', '?resume=PW&limit=9']) expect(await get(`/api/quota${bad}`, 'POST'), bad).toMatchObject({ status: 400 });
+    expect(await get('/api/quota', 'PUT')).toMatchObject({ status: 405 });
+    expect(cli.mock.calls).toHaveLength(calls);
+  });
+
   it("answers with the CLI's error when the agents table refuses a row", async () => {
     const { get } = routesOver(async (args) => { if (args[0] === 'tenants') return tenants; throw new Error("codex needs `codex.prices['gpt-zz']`"); });
     const got = await get('/api/agents?stage=fix&harness=codex&model=gpt-zz', 'POST');

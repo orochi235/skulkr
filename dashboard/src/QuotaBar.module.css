@@ -1,0 +1,57 @@
+/* Shrinks and clips before the title or the controls give way; the padding leaves its focus rings room inside the clip. */
+.bar {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  justify-content: safe center;
+  gap: var(--wzl-space-md);
+  padding-inline: 4px;
+  overflow-x: clip;
+  white-space: nowrap;
+  font-size: var(--wzl-font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.item {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  padding: 0 2px;
+  border: 0;
+  border-radius: 3px;
+  background: none;
+  color: var(--wzl-fg);
+  font: inherit;
+  font-variant-numeric: inherit;
+  cursor: pointer;
+}
+
+.item[data-hovered] { background: color-mix(in oklab, var(--wzl-fg) 8%, transparent); }
+
+.held { display: inline-flex; color: var(--sk-held); }
+
+.weekly { font-weight: var(--wzl-font-weight-heavy); }
+
+/* A level's color, darker on light surfaces than the swatches are. */
+.dim { color: var(--wzl-fg-muted); }
+.ok { color: light-dark(#15803d, #4ade80); }
+.high { color: light-dark(#a16207, #facc15); }
+.higher { color: light-dark(#c2410c, #fb923c); }
+.full { color: light-dark(#b91c1c, #f87171); }
+
+.panel { padding: var(--wzl-space-3); font-size: var(--wzl-font-size-sm); }
+
+.table { border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.table :is(th, td) { padding: 2px var(--wzl-space-3) 2px 0; text-align: start; vertical-align: baseline; }
+.table thead th { color: var(--wzl-fg-muted); font-weight: inherit; }
+.table :is(th, td):last-child { padding-inline-end: 0; }
+
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

@@ -6,6 +6,10 @@ export const TENANTS_PATH = 'api/tenants';
  *  `?stage=delve&sources=claude,codex` for delve's sources, or `?unset=fix,review` to clear rows. */
 export const AGENTS_PATH = 'api/agents';
 
+/** Where it serves each Claude account's limits and holds, this machine's for every tenant (`skulkr quota --json`), read by
+ *  GET; a POST `?resume=<account>` clears that account's weekly or overage hold and answers the new listing. */
+export const QUOTA_PATH = 'api/quota';
+
 /** Where it serves tenant `name`'s own rows over that table (`skulkr agents --tenant`), read and set the same way. */
 export const tenantAgentsPath = (name: string): string => `api/t/${encodeURIComponent(name)}/agents`;
 

@@ -1,0 +1,5 @@
+.held {
+  margin: var(--wzl-space-1) 0 0;
+  color: var(--sk-held);
+  font-size: var(--wzl-font-size-sm);
+}

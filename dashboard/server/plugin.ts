@@ -21,7 +21,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Plugin } from 'vite';
 import type { ProjectColors } from '../shared/projectColors.ts';
-import { AGENTS_PATH, STALE_HEADER, TENANTS_PATH, parseTenantPath } from '../shared/routes.ts';
+import { AGENTS_PATH, QUOTA_PATH, STALE_HEADER, TENANTS_PATH, parseTenantPath } from '../shared/routes.ts';
 import { createFeed } from './feed.ts';
 import { huedColorsOf } from './hued.ts';
 import { createScourFeed } from './scourFeed.ts';
@@ -337,6 +337,14 @@ export const agentsArgsOf = (params: URLSearchParams | null, tenant: string | nu
   return [...agents, 'set', stage, ...flags, '--json'];
 };
 
+/** `skulkr quota`'s words for a request to its route: none to read it; for a POST, the account to resume. */
+const quotaArgsOf = (params: URLSearchParams | null): string[] => {
+  if (!params) return ['quota', '--json'];
+  const label = params.get('resume');
+  if (!label || label.startsWith('-') || [...params].length !== 1) throw new Refusal(400, 'a POST names one account to resume');
+  return ['quota', 'resume', label, '--json'];
+};
+
 /** A request the routes refuse, told to the client as it is. */
 class Refusal extends Error {
   constructor(readonly status: number, message: string) {
@@ -443,14 +451,15 @@ export function createRoutes(options: SkulkrRunnerOptions, cli: SkulkrRunner = c
   });
   return (req: IncomingMessage, res: ServerResponse, next: () => void) => {
     const [path, query = ''] = (req.url ?? '').split('?') as [string, string?];
-    // The agents table is the machine's, not a tenant's: read, or set by a POST naming a stage.
-    if (path.endsWith(`/${AGENTS_PATH}`)) {
+    // The agents table and the accounts' limits are the machine's, not a tenant's: read, or set by a POST.
+    const machineArgsOf = path.endsWith(`/${AGENTS_PATH}`) ? agentsArgsOf : path.endsWith(`/${QUOTA_PATH}`) ? quotaArgsOf : null;
+    if (machineArgsOf) {
       if (req.method !== 'GET' && req.method !== 'POST') {
         res.statusCode = 405;
         res.end('GET or POST only');
         return;
       }
-      return void json(res, (async () => (await run(agentsArgsOf(req.method === 'POST' ? new URLSearchParams(query) : null))).trim())());
+      return void json(res, (async () => (await run(machineArgsOf(req.method === 'POST' ? new URLSearchParams(query) : null))).trim())());
     }
     const route = parseTenantPath(path);
     const listing = path.endsWith(`/${TENANTS_PATH}`);
