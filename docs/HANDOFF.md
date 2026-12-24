@@ -13,7 +13,7 @@ edits in a file you change, commit only your own hunks through the index (`git h
 The rulings form is https://claude.ai/artifact/LPoD5q9KPHGmNDNksDoVAd. q01, q10, q35, and q37 still hold answers there
 though each is decided and in the code: leave them.
 
-## Account quota (2026-12-23): approved, not started
+## Account quota (2026-12-23): Tasks 1 to 4 built on a branch
 
 Mike's requests, 2026-12-23, evening, in order:
 
@@ -25,10 +25,20 @@ Mike's requests, 2026-12-23, evening, in order:
 - "ok go", to the plan and to building it natively: one session does every task, then one fresh reviewer reads the branch.
 
 Spec: `docs/superpowers/specs/2026-12-23-account-quota-design.md`. Plan: `docs/superpowers/plans/2026-12-23-account-quota.md`, seven
-tasks, all open; start at Task 1 with superpowers:executing-plans.
+tasks. The number it moves: metered dollars on a Claude account, which must stay at zero; once merged, `skulkr quota` shows any overage.
 
-- Build it in a worktree on a branch `account-quota`. Live drains load `~/src/skulkr` at each start, so an edit there reaches
-  them at once. Ask Mike before merging to `main` (Task 7).
+- **Where:** branch `account-quota`, worktree `~/src/skulkr/.worktrees/account-quota`. Live drains load `~/src/skulkr` at each start,
+  so never build in that checkout. The ledger, with every ruling made so far, is
+  `.superpowers/sdd/2026-12-23-account-quota/progress.md` in the worktree (git-ignored: do not clean it before the final report).
+- **Done:** Tasks 1 to 4 (rules and store, the overage stop, the hold before each launch, the queues and loops). The whole suite,
+  dashboard included, and the typecheck passed on the fleet at the end of Task 4 (`onto test` from the worktree).
+- **Next:** Task 5 (`skulkr quota` and the docs), then 6 (the dashboard) and 7, with superpowers:executing-plans: run its `task-start`
+  for each brief. `main` has moved since the branch began, in the dashboard and `CLAUDE.md` too: merge it into the branch before Task 6.
+  The worktree's `dashboard/` has no `node_modules`, so install there before running its tests here.
+- **For the docs in Task 5,** what the code does beyond the plan: quota lines are taken out of the kept log; a hold or halt wakes a waiter at
+  once; `scour halt` takes a one-batch fix run while it is held; `--metered` with `--fleet` turns holds off too; with `SKULKR_QUOTA` set,
+  thresholds live in `<that dir>/limits.json`; and after an overage hold is cleared, only a job's own reading counts as recent.
+- **Ask Mike before merging to `main`** (Task 7). The final review is by one fresh reviewer, over the whole branch.
 - The dashboard's bar shows percentages alone. Mike asked for the time to the 5-hour reset (`34% 3h2m`) in Claude Code's status line,
   and was asked, without an answer yet, whether the dashboard should have it too.
 - A missing limit is left out along with its separator, in Mike's words "omitted entirely, as is the separator".
