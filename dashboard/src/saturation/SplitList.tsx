@@ -19,7 +19,7 @@ const splitTitleOf = (r: SplitQueueRow): string =>
  * splits those above, each as soon as nothing holds it. A held one says what holds it.
  */
 export function SplitList({ rows, picked, onPick, sort, onSort, onRun }: {
-  rows: readonly SplitQueueRow[]; picked: string | null; onPick: (id: string) => void;
+  rows: readonly SplitQueueRow[]; picked: string | null; onPick: (pick: string | null) => void;
   sort: QueueSort; onSort: (sort: QueueSort) => void; onRun: RunAreas | undefined;
 }) {
   const run = rows.filter((r) => r.run).map((r) => r.area);

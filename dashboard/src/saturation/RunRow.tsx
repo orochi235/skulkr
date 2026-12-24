@@ -17,6 +17,7 @@ import { PassPill } from './PassPill';
 import { mostCommonOf } from './mostCommon';
 import { STAT_TONE, leftStatOf, nextDefectStatOf, nextNewStatOf, nextYieldStatOf, passStatOf, shelfToneOf, type Stat } from './LedgerHero';
 import { GroupShelves, groupStatsOf, groupedAwayIn, runGroupsIn } from './guidedGroup';
+import { useAreaPress } from './areaSelection';
 import { sharedPrefixOf } from './runGroups';
 import type { ListedLedger, ScourHistoryRow, ScourJob, ScourLanding, ScourLive, SaturationLedger, Tally } from './saturation.types';
 import { StageBadge } from './StageBadge';
@@ -238,6 +239,7 @@ export function LiveRun({ ledger: l, delve, start = null, riders: landingRiders 
   const [span, setSpan] = useDashPref(clockPrefFor(pill));
   const [fold] = useDashPref('saturation.collapseResolved');
   const { hostEvents, traced, setTraced, at } = useDefectCallout<HTMLElement>();
+  const press = useAreaPress(onPick);
   const pickDefect = (id: string) => onPickDefect(l.id, id);
   const states = statesOf(l);
   const hovered = group ? tileDefectOf(group, traced) : traced ? { ledger: l, id: traced } : null;
@@ -247,7 +249,7 @@ export function LiveRun({ ledger: l, delve, start = null, riders: landingRiders 
   const members = new Set(group?.map((m) => m.id));
   return (
     <RunCard
-      host={hostEvents} pill={pill} title={<AreaName id={l.id} lit={shared} />} onTitle={() => onPick(l.id)}
+      host={hostEvents} pill={pill} title={<AreaName id={l.id} lit={shared} />} onTitle={(e) => press(l.id, e)}
       marks={pill !== 'land' ? <PauseBadge run={r} /> : r.landing && <StageBadge stage={r.landing} repairs={r.landingRepairs} />}
       facts={<><AreaSize ledger={l} /><FixedEver ledgers={group ?? [l]} />{r.run != null && <RunTag run={r.run} lead />}{delve != null && <RunTag run={delve} delve lead />}pid {r.pid}</>}
       step={<><AccountBadge account={r.account} />{pill !== 'land' && r.jobs.map((j) => <PassPill key={j.key} jobKey={j.key} />)}</>}
@@ -261,7 +263,7 @@ export function LiveRun({ ledger: l, delve, start = null, riders: landingRiders 
             const own = x.run != null && x.run !== r.run;
             return (
               <span key={x.area} className={s.rider}>
-                <span className={s.area} role="button" tabIndex={0} onClick={() => onPick(x.area)} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onPick(x.area)}><AreaName id={x.area} shown={members.has(x.area) ? x.area.slice(shared.length) : x.area} /></span>
+                <span className={s.area} role="button" tabIndex={0} onClick={(e) => press(x.area, e)} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && press(x.area, e)}><AreaName id={x.area} shown={members.has(x.area) ? x.area.slice(shared.length) : x.area} /></span>
                 {(own || x.commits != null) && <span className={s.facts}>{own && <RunTag run={x.run!} lead />}{x.commits != null && `${x.commits} ${x.commits === 1 ? 'commit' : 'commits'}`}</span>}
               </span>
             );

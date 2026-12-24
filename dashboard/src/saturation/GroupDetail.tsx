@@ -14,6 +14,7 @@ import q from './ScourQueue.module.css';
 import f from './QueueCut.module.css';
 import { type ComputedIds, groupBumpsOf, ignoredOf, tierTargetsOf } from './groupPick';
 import { UnmarkedNames } from './PriorityIcon';
+import { useAreaPress } from './areaSelection';
 import { PrioritySlider } from './PrioritySlider';
 import { ignoredBy, priorityOf, type TierLevel } from './priority';
 import type { FixQueueRow, ListedLedger } from './saturation.types';
@@ -78,6 +79,7 @@ export function GroupDetail({ name, members, ledgers, queue, fixQueue, tiers, co
     setAsked(off);
     setLevel(off ? 'off' : 'on');
   };
+  const press = useAreaPress(onPick);
   // The slider shows the members' one priority, ignored or not, or none when they differ.
   const levels = new Set(members.map((id) => priorityOf(tiers[id])));
   const priority = levels.size === 1 ? [...levels][0]! : null;
@@ -122,7 +124,7 @@ export function GroupDetail({ name, members, ledgers, queue, fixQueue, tiers, co
           className={f.list}
           selectionMode="single"
           containerProps={{ 'aria-label': `areas in ${name}` }}
-          onAction={(id) => onPick(id)}
+          onAction={(id, _i, mods) => press(id, mods)}
           rows={sortedRows(members, sort, (id, c) => (c === 'area' ? id : figureOf(byId.get(id), tiers[id], c))).map((id) => {
             const l = byId.get(id);
             return {

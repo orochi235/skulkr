@@ -42,7 +42,7 @@ export const fixFigureOf = (row: FixQueueRow | undefined, ledger: ListedLedger |
 export function FixList({ rows, ledgers, runs, bumped, picked, onPick, sort, onSort, onOrder, onRun, metric = DEFAULT_FIX_METRIC, onMetric }: {
   /** The metric the last column shows (`QUEUE_METRICS`), and a change of it. */
   metric?: string; onMetric?: (id: string) => void;
-  rows: readonly FixQueueRow[]; ledgers: readonly ListedLedger[]; runs: ReadonlyMap<string, number>; bumped: readonly string[]; picked: string | null; onPick: (id: string) => void;
+  rows: readonly FixQueueRow[]; ledgers: readonly ListedLedger[]; runs: ReadonlyMap<string, number>; bumped: readonly string[]; picked: string | null; onPick: (pick: string | null) => void;
   sort: QueueSort; onSort: (sort: QueueSort) => void; onOrder: OrderQueue | undefined; onRun: RunAreas | undefined;
 }) {
   const sides = useMemo(() => fixSidesOf(rows), [rows]);

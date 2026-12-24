@@ -52,7 +52,7 @@ export function DelveList({ queue, planned, cut, delving, ledgers, cycles, bumpe
   /** The metric the last column shows (`QUEUE_METRICS`), and a change of it. */
   metric?: string; onMetric?: (id: string) => void;
   queue: readonly string[]; planned: number; cut: readonly string[]; delving: readonly ListedLedger[]; ledgers: readonly ListedLedger[];
-  bumped: readonly string[]; picked: string | null; onPick: (id: string) => void;
+  bumped: readonly string[]; picked: string | null; onPick: (pick: string | null) => void;
   sort: QueueSort; onSort: (sort: QueueSort) => void; onOrder: OrderQueue | undefined; onRun: RunAreas | undefined;
 }) {
   // Locked rows (a fix run holds the area) sit below the rest, out of the cut, the drag and the selection; a click on
@@ -109,7 +109,7 @@ export function DelveList({ queue, planned, cut, delving, ledgers, cycles, bumpe
   // Under the queue's end, so a cut dragged to the bottom stays above them.
   const lockedRows: ItemListRow[] = [
     ...locked.map((id): ItemListRow => ({
-      id, muted: true, selected: picked === id,
+      id, muted: true, selected: selected(id),
       label: queueCells('', areaCell(id), figures(id), { title: `${id}: ${lockedText(byArea.get(id))}; it rejoins the queue when that ends`, priority: <PriorityCell priority={priority(id)} /> }),
       // A click shows its area's panel (Mike, 2026-12-15) but takes it into no selection or drag.
       rowProps: { onPointerDown: (e) => e.preventDefault(), onClick: (e) => { e.preventDefault(); onPick(id); }, onKeyDown: (e) => e.preventDefault() },

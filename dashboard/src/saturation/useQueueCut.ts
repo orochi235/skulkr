@@ -30,7 +30,7 @@ export type RunAreas = (ids: readonly string[]) => Promise<void>;
  */
 export function useQueueCut({ run: runNow, rest: restNow, lead, onRun, onOrder, picked, onPick, sort, onSort, view }: {
   run: readonly string[]; rest: readonly string[]; lead: readonly string[];
-  onRun: RunAreas | undefined; onOrder: OrderQueue | undefined; picked: string | null; onPick: (id: string) => void;
+  onRun: RunAreas | undefined; onOrder: OrderQueue | undefined; picked: string | null; onPick: (pick: string | null) => void;
   sort: QueueSort; onSort: (sort: QueueSort) => void;
   view: (ids: readonly string[]) => string[];
 }) {

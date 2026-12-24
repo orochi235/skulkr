@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type PointerEvent as ReactPointerEvent } from 'react';
 import { SceneCanvas, asNodeId, registerCanvasFont, type SceneCanvasApi, type SelectionApi } from '@weasel-js/core';
 import { useHud, useHudContribution, useLoupe } from '@weasel-js/hud/react';
 import type { Hud } from '@weasel-js/hud';
@@ -48,6 +48,8 @@ export interface TreemapProps {
   /** What a live run already estimates its areas hold. */
   readonly estimates?: ReadonlyMap<string, number>;
   readonly onHover: (id: string | null) => void;
+  /** A press with Cmd, Ctrl or Shift held on a cell or a pickable frame, kept from the canvas, which selects one alone. */
+  readonly onPressMore?: (id: string) => void;
   /** The area to glow: one something else on the page names and is hovered. */
   readonly lit?: string | null;
   /** How many areas a round takes, whose halves the queue numbers are counted in. */
@@ -100,7 +102,7 @@ const NO_GLYPHS: Readonly<Record<string, string>> = {};
 const RECUT_FADE_MS = 1800;
 const HALF_STOPS = Array.from({ length: MAX_HALVES + 1 }, (_, i) => i);
 
-export function Treemap({ scene, selection, areas, palette, phases, estimates, onHover, lit = null, areasPerRound = 16, glyphs = NO_GLYPHS, asOf = null, inColor = null, heat: heatGiven, recut = null, header, thermal, colorByPref = 'audits.colorBy', metrics = HEAT_METRICS, bare = false, numbered = !bare, byOnes = false, rises: risesGiven = null, risesScale = false, legendExtra = null, sizeUnit = 'files', liveColors = null, framesPickable = false, pointAt = null }: TreemapProps) {
+export function Treemap({ scene, selection, areas, palette, phases, estimates, onHover, onPressMore, lit = null, areasPerRound = 16, glyphs = NO_GLYPHS, asOf = null, inColor = null, heat: heatGiven, recut = null, header, thermal, colorByPref = 'audits.colorBy', metrics = HEAT_METRICS, bare = false, numbered = !bare, byOnes = false, rises: risesGiven = null, risesScale = false, legendExtra = null, sizeUnit = 'files', liveColors = null, framesPickable = false, pointAt = null }: TreemapProps) {
   // How much of the queue's head to number on the map, each in its area's corner: half rounds of it, or areas one by one.
   const [halves, setHalves] = useDashPref('audits.upcoming');
   const [counted, setCounted] = useDashPref('saturation.upcoming');
@@ -143,8 +145,20 @@ export function Treemap({ scene, selection, areas, palette, phases, estimates, o
 
   // A click that leaves the one picked area picked was a click on it, and unpicks it; the canvas only ever replaces.
   const pickedAtPress = useRef<string | null>(null);
-  const notePress = () => { pickedAtPress.current = selection.get().length === 1 ? selection.get()[0]! : null; };
+  const hovered = useRef<string | null>(null);
+  const noteHover = useCallback((id: string | null) => { hovered.current = id; onHover(id); }, [onHover]);
+  const pressedMore = useRef(false);
+  const notePress = (e: ReactPointerEvent) => {
+    pressedMore.current = onPressMore !== undefined && e.button === 0 && (e.metaKey || e.ctrlKey || e.shiftKey);
+    if (pressedMore.current) {
+      e.stopPropagation();
+      if (hovered.current !== null) onPressMore!(hovered.current);
+      return;
+    }
+    pickedAtPress.current = selection.get().length === 1 ? selection.get()[0]! : null;
+  };
   const unpickRepeat = () => {
+    if (pressedMore.current) return;
     const was = pickedAtPress.current;
     const now = selection.get();
     if (was !== null && now.length === 1 && now[0] === was) selection.clear();
@@ -225,7 +239,7 @@ export function Treemap({ scene, selection, areas, palette, phases, estimates, o
           layers={LAYERS}
           backgroundFill={{ color: palette.panel }}
           animator={animator}
-          onHover={onHover}
+          onHover={noteHover}
           layerVisibility={MAP_ONLY}
           ambient={ambient}
         />

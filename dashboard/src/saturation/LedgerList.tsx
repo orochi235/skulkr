@@ -2,9 +2,10 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '@weasel-js/ui/components/Icon';
 import { Input } from '@weasel-js/ui/components/Input';
 import { Tree, filterTree, treeBranchIds, type TreeNode } from '@weasel-js/ui/components/Tree';
+import { areaSetOf, groupPickOf } from './groupPick';
+import { useQueueSelection } from './useQueueSelection';
 import { PriorityMark } from './PriorityIcon';
 import { usePointAt } from './pointAt';
-import { groupPickOf } from './groupPick';
 import { estimate, usd } from './format';
 import { icon } from '../icons.gen';
 import { STAT_GLYPH, toneClassOf } from './HeaderStats';
@@ -41,13 +42,22 @@ const treeNodeOf = (n: LedgerTreeNode): TreeNode => ({
   ...(n.children.length ? { children: n.children.map(treeNodeOf) } : {}),
 });
 
-/** Every area and ledger as a tree by area, filtered by name; picking one shows its defects. */
+/** The branches to open to show what `picked` names: its row, or each area of a set picked together. */
+const pathsTo = (tree: readonly LedgerTreeNode[], picked: string | null): string[] =>
+  picked ? [...new Set((areaSetOf(picked)?.members ?? [picked]).flatMap((id) => ancestorIdsOf(tree, id)))] : [];
+
+/** The rows drawn with `open` branches open, in order. */
+const shownIds = (nodes: readonly TreeNode[], open: ReadonlySet<string>): string[] =>
+  nodes.flatMap((n) => [n.id, ...(n.children && open.has(n.id) ? shownIds(n.children, open) : [])]);
+
+/** Every area and ledger as a tree by area, filtered by name; picking one shows its defects, and Cmd or Shift picks
+ *  several, in the page's one selection. */
 export function LedgerList({ ledgers, areas, picked, onPick }: {
   ledgers: readonly ListedLedger[];
   /** The partition's areas, each listed whether it has a ledger or not. */
   areas: readonly string[];
   picked: string | null;
-  onPick: (id: string) => void;
+  onPick: (pick: string | null) => void;
 }) {
   const [query, setQuery] = useState('');
   const tree = useMemo(() => ledgerTreeOf(ledgers, areas), [ledgers, areas]);
@@ -55,19 +65,23 @@ export function LedgerList({ ledgers, areas, picked, onPick }: {
   const all = useMemo(() => tree.map(treeNodeOf), [tree]);
   const q = query.trim().toLowerCase();
   const nodes = useMemo(() => (q ? filterTree(all, (n) => n.id.toLowerCase().includes(q)) : all), [all, q]);
-  const [expanded, setExpanded] = useState<Set<string>>(() => new Set(picked ? ancestorIdsOf(tree, picked) : []));
+  const [expanded, setExpanded] = useState<Set<string>>(() => new Set(pathsTo(tree, picked)));
   // A pick made elsewhere, on the map, opens the tree down to its row and brings it into view.
   useEffect(() => {
     if (!picked) return;
     setExpanded((open) => {
-      const missing = ancestorIdsOf(tree, picked).filter((id) => !open.has(id));
+      const missing = pathsTo(tree, picked).filter((id) => !open.has(id));
       return missing.length ? new Set([...open, ...missing]) : open;
     });
   }, [picked, tree]);
   const scroll = useRef<HTMLDivElement>(null);
   useEffect(() => {
+    // Several at once stay where they are: the first of them need not be the one just added.
+    if (areaSetOf(picked)) return;
     scroll.current?.querySelector('[aria-selected="true"]')?.scrollIntoView?.({ block: 'nearest' });
   }, [picked, expanded]);
+  const open = q ? treeBranchIds(nodes) : expanded;
+  const { ids: selected, press } = useQueueSelection({ picked, order: useMemo(() => shownIds(nodes, open).filter((id) => ids.has(id)), [nodes, open, ids]), onPick });
   return (
     <section className={s.list} aria-label="Ledgers">
       <Input
@@ -85,9 +99,9 @@ export function LedgerList({ ledgers, areas, picked, onPick }: {
         </div>
         <Tree
           aria-label="Ledgers by area" className={s.tree} nodes={nodes} empty="No ledger matches." guides pressFolds={false}
-          expandedIds={q ? treeBranchIds(nodes) : expanded} onExpandedChange={q ? undefined : setExpanded}
-          selectionMode="single" selectedIds={picked ? [picked] : []}
-          onAction={(id) => { if (ids.has(id)) onPick(id); }}
+          expandedIds={open} onExpandedChange={q ? undefined : setExpanded}
+          selectionMode="multiple" selectedIds={selected}
+          onAction={(id, mods) => { if (ids.has(id)) press(id, mods); }}
         />
       </div>
     </section>

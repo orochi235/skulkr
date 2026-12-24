@@ -43,6 +43,8 @@ import { QueuePlaces } from './QueuePlaces';
 import { delvingOf, queuePlacesOf } from './queueCut';
 import s from './SaturationPage.module.css';
 import { AreaName } from './areaNames';
+import { useLatest } from '@weasel-js/react';
+import { AreaSelectionProvider, areasIn, pickOfSelection, toggled } from './areaSelection';
 import { AreaTiersProvider } from './areaTiers';
 import { PointAtProvider } from './pointAt';
 import { GroupDetail } from './GroupDetail';
@@ -219,6 +221,10 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
   const everyArea = picked === ALL_AREAS_PICK;
   const group = frame ?? areaSet?.label ?? (everyArea ? 'all areas' : null);
   const groupMembers = useMemo(() => (areaSet ? areaSet.members : !shown ? [] : everyArea ? allMembersOf(shown.areas, shown.shownAs) : frame !== null ? groupMembersOf(frame, shown.areas, shown.shownAs) : []), [areaSet, everyArea, frame, shown]);
+  // Every panel selects areas through this one selection, which is the pick itself.
+  const pickRef = useLatest(pick);
+  const selectedAreas = useMemo(() => (group !== null ? groupMembers : areasIn(picked)), [group, groupMembers, picked]);
+  const selection = useMemo(() => ({ ids: selectedAreas, toggle: (targets: readonly string[]) => pickRef.current(pickOfSelection(toggled(selectedAreas, targets))) }), [selectedAreas, pickRef]);
   // A picked area no delve has read yet: what scour and rounds know of it, in place of a ledger's detail.
   const unscoured = useMemo(() => (state.status !== 'ready' || !picked || ledger || !areaIds.includes(picked) ? null
     : unscouredInfoOf(picked, subareas, state.areaLines, state.areaTargets, queue, state.planned, mapAreas ?? [], state.areaCode)), [state, picked, ledger, areaIds, subareas, queue, mapAreas]);
@@ -247,6 +253,7 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
     <Shell title={titleFor(tenant)} heading={heading} nav={dev && !SNAPSHOT ? <PageSwitch tenant={tenant} current="saturation" /> : null} header={header}>
       <PointAtProvider>
       <AreaTiersProvider value={listedTiers ?? null}>
+      <AreaSelectionProvider value={selection}>
       <AreaFilesUrl.Provider value={filesUrlOf}>
       <CommitUrl.Provider value={state.status === 'ready' ? state.commitUrl ?? null : null}>
       <div ref={root} className={s.root}>
@@ -310,6 +317,7 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
       </div>
       </CommitUrl.Provider>
       </AreaFilesUrl.Provider>
+      </AreaSelectionProvider>
       </AreaTiersProvider>
       </PointAtProvider>
     </Shell>

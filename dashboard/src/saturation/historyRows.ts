@@ -43,11 +43,12 @@ export const rowPickOf = (r: ScourHistoryRow): string => {
   return r.ledger ?? r.area ?? r.areas?.[0] ?? '';
 };
 
-const SPLIT = 'split:';
+/** What a pick naming a split or carry row starts with. */
+export const SPLIT_PICK = 'split:';
 
 /** The pick naming split or carry row `r`, which the detail panel shows (`SplitDetail`): `split:<area>@<commit>@<when>`. */
-export const splitPickOf = (r: ScourHistoryRow): string => `${SPLIT}${r.area ?? r.ledger ?? ''}@${(r.commit ?? '').slice(0, 10)}@${r.ended ?? r.started ?? ''}`;
+export const splitPickOf = (r: ScourHistoryRow): string => `${SPLIT_PICK}${r.area ?? r.ledger ?? ''}@${(r.commit ?? '').slice(0, 10)}@${r.ended ?? r.started ?? ''}`;
 
 /** The split or carry row `pick` names among `rows`, or null for any other pick or one no row matches. */
 export const splitRowOf = (pick: string | null, rows: readonly ScourHistoryRow[]): ScourHistoryRow | null =>
-  (pick?.startsWith(SPLIT) ? rows.find((r) => r.kind === 'split' && splitPickOf(r) === pick) ?? null : null);
+  (pick?.startsWith(SPLIT_PICK) ? rows.find((r) => r.kind === 'split' && splitPickOf(r) === pick) ?? null : null);

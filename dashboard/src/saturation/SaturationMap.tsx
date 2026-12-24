@@ -13,7 +13,8 @@ import palette from '@dash/audits/palette.module.css';
 import { markedBumpsOf } from './bumpOverlay';
 import type { FixQueueRow, HandFixes, ListedLedger, QueueBumps } from './saturation.types';
 import { cellOf, queuePlacesOf, trackerOf } from './subareaMap';
-import { groupNameOf } from './groupPick';
+import { groupMembersOf, groupNameOf } from './groupPick';
+import { useAreaPress, useSelectedAreas } from './areaSelection';
 import { doesOf, useDoesColors } from './does';
 import { usePointedAt } from './pointAt';
 import { pillOf } from './RunRow';
@@ -148,31 +149,43 @@ export function SaturationMap({ areas, shownAs = NO_ALIASES, lines = NO_LINES, i
   // A name hovered elsewhere on the page: its cell (a part of a split area stands for it), else a frame by that name.
   const pointedAt = usePointedAt();
   const pointAt = useMemo(() => (pointedAt ? { ...pointedAt, id: cellOf(pointedAt.id, shaded.map((a) => a.id), shownAs) ?? pointedAt.id } : null), [pointedAt, shaded, shownAs]);
-  const selected = selection.current[0] ?? null;
+  const selectedAreas = useSelectedAreas(picked);
+  const press = useAreaPress(onPick);
+  const selected = selection.current;
   // The page's pick and the map's selection follow each other. A change the map's own clicks make picks (or unpicks)
-  // the ledger tracking the cell; one this component makes to follow the pick is noted first, so it never picks back.
-  const lastSelected = useRef<string | null>(selected);
+  // the ledger tracking the cell; one this component makes to follow the pick is noted first, so it never picks back. The
+  // map's own clicks select one cell or none: a Cmd-click goes to the page's selection (`pressMore`), not the canvas's.
+  const lastSelected = useRef(selected.join('\n'));
   useEffect(() => {
-    if (selected === lastSelected.current) return;
-    lastSelected.current = selected;
-    const tracker = selected && trackerOf(selected, shownAs);
+    const key = selected.join('\n');
+    if (key === lastSelected.current) return;
+    lastSelected.current = key;
+    if (selected.length > 1) return;
+    const tracker = selected[0] ? trackerOf(selected[0], shownAs) : null;
     if (tracker !== picked) onPick(tracker);
   }, [selected, picked, onPick, shownAs]);
   useEffect(() => {
-    const current = selection.get()[0] ?? null;
-    if (picked && current && trackerOf(current, shownAs) === picked) return;
-    const target = !picked ? null : groupNameOf(picked) !== null ? (scene.get(asNodeId(picked)) ? picked : null) : cellOf(picked, shaded.map((a) => a.id), shownAs);
-    if (target === (selection.get()[0] ?? null)) return;
-    lastSelected.current = target;
-    if (target) selection.set([asNodeId(target)]);
+    const current = selection.get();
+    if (picked && current.length === 1 && trackerOf(current[0]!, shownAs) === picked) return;
+    const cells = shaded.map((a) => a.id);
+    const targets = picked && groupNameOf(picked) !== null && scene.get(asNodeId(picked)) ? [picked]
+      : [...new Set(selectedAreas.flatMap((id) => cellOf(id, cells, shownAs) ?? []))];
+    if (targets.join('\n') === current.join('\n')) return;
+    lastSelected.current = targets.join('\n');
+    if (targets.length) selection.set(targets.map((id) => asNodeId(id)));
     else selection.clear();
-  }, [picked, selection, shaded, shownAs, scene]);
+  }, [picked, selectedAreas, selection, shaded, shownAs, scene]);
+  /** A Cmd-click on a cell, or on a group's title band for every area in it. */
+  const pressMore = (id: string) => {
+    const name = groupNameOf(id);
+    press(name === null ? trackerOf(id, shownAs) : groupMembersOf(name, shaded, shownAs), { metaKey: true, ctrlKey: false });
+  };
   return (
     <div className={`${palette.palette} ${s.map}`}>
       {probes}
       {doesProbes}
       <Treemap
-        scene={scene} selection={selection} areas={sized} palette={colors} phases={NO_PHASES} liveColors={liveColors} onHover={() => {}} pointAt={pointAt} lit={pointAt?.id ?? null}
+        scene={scene} selection={selection} areas={sized} palette={colors} phases={NO_PHASES} liveColors={liveColors} onHover={() => {}} onPressMore={pressMore} pointAt={pointAt} lit={pointAt?.id ?? null}
         colorByPref="saturation.colorBy" metrics={SCOUR_COLOR_METRICS} bare numbered byOnes framesPickable rises={rises} risesScale={riseScales} {...(icons ? { glyphs: icons } : {})}
         sizeUnit={sizeBy === 'lines' && Object.keys(lines).length > 0 ? 'lines' : 'files'}
         legendExtra={(<>

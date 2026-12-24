@@ -1,4 +1,5 @@
 import { Fragment } from 'react';
+import { useAreaPress, useSelectedAreas } from './areaSelection';
 import { AreaName } from './areaNames';
 import { ageText, usd } from './format';
 import type { ScourHistoryRow } from './saturation.types';
@@ -92,8 +93,11 @@ export function HistoryPanel({ rows, picked, onPick }: { rows: readonly ScourHis
 }
 
 /** The first `SHOWN` runs scour has done, running ones first (`scourHistoryOf`'s order): how long ago, delve or fix, the area led by its
- *  run's tag (a fix run's number, a delve's within its area), the outcome and the spend. A row picks its ledger. */
+ *  run's tag (a fix run's number, a delve's within its area), the outcome and the spend. A row picks its ledger, or
+ *  toggles its areas in the selection with Cmd. */
 export function HistoryList({ rows, picked, onPick }: { rows: readonly ScourHistoryRow[]; picked: string | null; onPick: (id: string) => void }) {
+  const selected = useSelectedAreas(picked);
+  const press = useAreaPress(onPick);
   if (rows.length === 0) return <p className={s.empty}>No delve or fix run yet.</p>;
   const now = new Date();
   const numbers = delveNumbersOf(rows);
@@ -106,10 +110,11 @@ export function HistoryList({ rows, picked, onPick }: { rows: readonly ScourHist
         {rows.slice(0, SHOWN).map((r) => {
           const id = rowPickOf(r);
           const several = rowAreasOf(r).length > 0;
-          const on = id === picked || (several && r.areas!.includes(picked ?? ''));
+          const areas = several ? r.areas! : r.kind === 'split' ? [] : [id];
+          const on = id === picked || areas.some((a) => selected.includes(a));
           return (
             <li key={`${r.kind}-${r.run ?? r.round ?? ''}-${id}-${r.from ?? ''}-${r.ended ?? r.started ?? ''}`} className={on ? `${s.row} ${s.picked}` : s.row}>
-              <button type="button" className={`${s.cells} ${s.pick}`} title={`${historyTitleOf(r)}${several ? '\nClick for its areas together.' : ''}`} onClick={() => { if (id) onPick(id); }}>
+              <button type="button" className={`${s.cells} ${s.pick}`} title={`${historyTitleOf(r)}${several ? '\nClick for its areas together.' : ''}`} onClick={(e) => { if (id) press(areas, e, id); }}>
                 <span className={`${s.num} ${s.when}`}>{ageText(r.running ? r.started : r.ended ?? r.started, now.getTime())}</span>
                 <DoesPill does={r.kind === 'fix' && r.spot ? 'spot' : r.kind === 'fix' && r.guided ? 'guided' : r.kind} className={s.kind} />
                 <span className={s.area}>{tagOf(r, numbers)}{r.spotDefect && <SeenOutMark defect={r.spotDefect} />}{r.kind === 'spot' || several ? (r.areas ?? []).map((a, i) => <Fragment key={a}>{i > 0 && ', '}<AreaName id={a} /></Fragment>) : <AreaName id={r.kind === 'split' ? r.area ?? r.ledger ?? '' : id} />}</span>

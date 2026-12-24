@@ -1,4 +1,4 @@
-import type { HTMLAttributes, ReactNode } from 'react';
+import type { HTMLAttributes, KeyboardEvent, MouseEvent, ReactNode } from 'react';
 import type { Reading } from '@weasel-js/clock';
 import { duration } from '@weasel-js/quantity';
 import { LiveQuantity } from '@weasel-js/ui/components/LiveQuantity';
@@ -28,7 +28,7 @@ export function RunClock({ word, tip, reading, onClick }: { word: string; tip?: 
  * with `chart` beside them, its job lines, its `pulse` (when it last moved), and the newest of its log.
  */
 export function RunCard({ label, pill, title, onTitle, marks, facts, step, clock, about, below, stats, chart, jobs, pulse, log, children, host }: {
-  label?: string; pill: string; title: ReactNode; onTitle?: () => void; marks?: ReactNode; facts?: ReactNode; step?: ReactNode; clock: ReactNode; about?: ReactNode;
+  label?: string; pill: string; title: ReactNode; onTitle?: (e: MouseEvent | KeyboardEvent) => void; marks?: ReactNode; facts?: ReactNode; step?: ReactNode; clock: ReactNode; about?: ReactNode;
   below?: ReactNode; stats?: { label: string; stats: readonly Stat[] } | null; chart?: ReactNode; jobs?: ReactNode; pulse?: ReactNode; log?: readonly string[];
   /** Drawn last, over the card: a callout. */
   children?: ReactNode;
@@ -39,7 +39,7 @@ export function RunCard({ label, pill, title, onTitle, marks, facts, step, clock
       <header className={s.head}>
         <DoesPill does={pill} className={s.does} />
         {onTitle
-          ? <span className={`${s.title} ${s.clickable}`} role="button" tabIndex={0} onClick={onTitle} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onTitle()}>{title}</span>
+          ? <span className={`${s.title} ${s.clickable}`} role="button" tabIndex={0} onClick={onTitle} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onTitle(e)}>{title}</span>
           : <span className={s.title}>{title}</span>}
         {marks}
         {facts && <span className={s.facts}>{facts}</span>}

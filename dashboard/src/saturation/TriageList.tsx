@@ -35,7 +35,7 @@ export const asksByAreaOf = (asks: readonly TriageAsk[]): { area: string; ids: s
  * cut, each as soon as nothing holds it. Each area wears the badges it has in the delve queue. Under them, what triage asked a person to decide, by area.
  */
 export function TriageList({ rows, ledgers = NO_LEDGERS, asks = NO_ASKS, picked, onPick, sort, onSort, onRun, now = Date.now() }: {
-  rows: readonly TriageQueueRow[]; ledgers?: readonly ListedLedger[]; asks?: readonly TriageAsk[]; picked: string | null; onPick: (id: string) => void;
+  rows: readonly TriageQueueRow[]; ledgers?: readonly ListedLedger[]; asks?: readonly TriageAsk[]; picked: string | null; onPick: (pick: string | null) => void;
   sort: QueueSort; onSort: (sort: QueueSort) => void; onRun: RunAreas | undefined; now?: number;
 }) {
   const lead = useMemo(() => rows.filter((r) => r.held === 'triage').map((r) => r.area), [rows]);

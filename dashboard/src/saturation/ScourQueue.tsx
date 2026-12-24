@@ -57,7 +57,7 @@ export function ScourQueue({ mode: chosen, onMode, queue, planned = 0, cut = [],
   ledgers: readonly ListedLedger[];
   /** The areas `skulkr scour bump` put at each queue's head, each row marked with a bolt. */
   bumps?: QueueBumps;
-  picked: string | null; onPick: (id: string) => void;
+  picked: string | null; onPick: (pick: string | null) => void;
   /** Sets a queue's order from its head (`skulkr scour bump`); without it, rows don't drag. */
   onOrder?: (head: readonly string[], queue: 'delve' | 'fix', keep?: readonly string[]) => Promise<void>;
   /** Sets the areas above a queue's cut; without it, no cut is drawn. */
