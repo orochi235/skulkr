@@ -314,10 +314,26 @@ describe('createRoutes', () => {
     expect(await get('/api/t/weasel/gates?yield=on&new=0.15&price=3.5x', 'POST')).toMatchObject({ status: 200 });
     expect(cli).toHaveBeenCalledWith(['saturate', '--tenant', 'weasel', 'gates', '--yield', 'on', '--new', '0.15', '--price', '3.5x', '--json']);
     expect(cli).toHaveBeenCalledWith(['saturate', '--tenant', 'weasel', 'ls', '--json']);
+    expect(await get('/api/t/weasel/gates?unset=seen%2Cper-delve', 'POST')).toMatchObject({ status: 200 });
+    expect(cli).toHaveBeenCalledWith(['saturate', '--tenant', 'weasel', 'gates', '--unset', 'seen,per-delve', '--json']);
+    expect(await get('/api/t/weasel/gates?unset=stop', 'POST')).toMatchObject({ status: 400 });
     expect(await get('/api/t/weasel/gates?need=off', 'POST')).toMatchObject({ status: 400 });
     expect(await get('/api/t/weasel/gates?price=3', 'POST')).toMatchObject({ status: 400 });
     expect(await get('/api/t/weasel/gates?stop=1', 'POST')).toMatchObject({ status: 400 });
     expect(await get('/api/t/weasel/gates', 'POST')).toMatchObject({ status: 400 });
+  });
+
+  it("reads the machine's gates table, and sets it by POST, rebuilding every tenant's ledgers", async () => {
+    const table = '{"rows":[]}';
+    const { cli, get } = routesOver(async (args) => (args[0] === 'tenants' ? tenants : args[0] === 'gates' ? `${table}\n` : '{}'));
+    expect(await get('/api/gates')).toMatchObject({ status: 200, body: table });
+    expect(cli).toHaveBeenCalledWith(['gates', '--json']);
+    expect(await get('/api/gates?seen=on', 'POST')).toMatchObject({ status: 200 });
+    expect(cli).toHaveBeenCalledWith(['gates', '--seen', 'on', '--json']);
+    await settled();
+    expect(cli).toHaveBeenCalledWith(['saturate', '--tenant', 'weasel', 'ls', '--json']);
+    expect(await get('/api/gates', 'POST')).toMatchObject({ status: 400 });
+    expect(await get('/api/gates', 'PUT')).toMatchObject({ status: 405 });
   });
 
   it("answers a tenant's saturation ledgers from the last build, and builds them again behind a bump's answer", async () => {

@@ -8,7 +8,7 @@ weasel cutover.
 ## Layout
 
 - `bin/skulkr.mjs` — the one command (`init`, `night`, `partition`, `map`, `defects`, `tier`, `pin`, `unpin`, `jams`, `saturate` or
-  `sat`, `service`, `config`, `causes`, `tenants`, `agents`, `quota`).
+  `sat`, `service`, `config`, `causes`, `tenants`, `agents`, `gates`, `quota`).
 - `src/defectGraph.mjs` — which findings are one defect, over rounds and landed saturation ledgers; `registry.mjs`
   writes it as `.skulkr/defects/`, `recordIndex.mjs` builds the SQLite index `skulkr q` reads.
 - `src/defectCauses.mjs` — `skulkr causes`, what keeps making a project's defects (README "Recurring causes"): its command in
@@ -25,6 +25,9 @@ weasel cutover.
   project, `~/.config/skulkr/agents.json` (`SKULKR_AGENTS` in tests, which `test/agentsSetup.ts` points at no file);
   a repository's own rows over it in its state directory's `agents.json` (`SKULKR_TENANT_AGENTS` in tests);
   `skulkr agents` in `agentsCommand.mjs`, the dashboard's Agents prefs tab over it.
+- `src/stops.mjs` — the gates table (README "Stop gates"): what stops a delve, kept as the agents table is, in
+  `~/.config/skulkr/gates.json` (`SKULKR_GATES`) with a repository's own rows in its state directory's `gates.json`
+  (`SKULKR_TENANT_GATES`); `skulkr gates` in `gatesCommand.mjs`, the dashboard's Stop gates prefs tab over it.
 - `src/quota.mjs` — holding work before a Claude account turns metered (README "Quota"): the rules there, the machine-wide
   files in `quotaStore.mjs`, the wait every launch and loop takes in `quotaGate.mjs`, `skulkr quota` in `quotaCommand.mjs`.
   `SKULKR_QUOTA` moves its files; tests run with it `off` (`test/agentsSetup.ts`) or at a directory of their own.
@@ -460,6 +463,8 @@ weasel cutover.
     so no set-aside test file passes it (README "A repair's verify", Mike, 2026-12-22).
   - a bump going first among the areas above its queue's cut, where there are any, not only among those below it
     (docs/scour.md "Bumps", Mike, 2026-12-22).
+  - the stop gates read from the gates table, a machine's rows under a repository's own, in place of `stops.json` and the
+    config's stop keys (README "Stop gates", Mike, 2026-12-24).
   - a repository's own rows over the agents table, `agents.json` in its state directory, set by `skulkr agents --tenant`
     and the Agents tab (README "Agents", Mike, 2026-12-22). With none, nothing changes.
   - every Claude job refused a kill by name, pattern, or process lookup, by a hook its line passes in `--settings`

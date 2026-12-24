@@ -29,35 +29,6 @@ function schemePrefs() {
   })])) as Record<Exclude<HeatMetric, 'left'>, ReturnType<typeof pref.ramp<typeof SCHEME_RAMPS>>>;
 }
 
-/** The Stop gates tab: the tenant's stop rule (`skulkr scour gates`), each gate switched on or off with its threshold,
- *  then how many gates must trip at once and the passes a delve runs. Defaults are the config's. */
-function gatePrefs() {
-  const gate = (name: string, on: boolean, what: string, at: ReturnType<typeof pref.number>) =>
-    pref.group(name, { on: pref.boolean('On', on, { description: what }), at });
-  const tenant = "the tenant shown's, not this browser's";
-  return pref.group('Stop gates', {
-    unseen: gate('Unseen', true, `Stop once fewer defects than this are estimated unseen per thousand lines (under one where an area's lines are not known); ${tenant}.`,
-      pref.number('Under, per thousand lines', 1, { min: 0.25, max: 5, step: 0.25, control: 'slider' })),
-    new: gate('Next new', true, `Stop once the next pass's chance of a new finding falls under this; ${tenant}.`,
-      pref.number('Under', 20, { min: 5, max: 60, step: 5, control: 'slider', unit: { scale: 1, suffix: '%' } })),
-    price: gate('Price', true, `Stop once the next defect would cost more than this multiple of the going rate; ${tenant}.`,
-      pref.number('Over, times the going rate', 4, { min: 1, max: 12, step: 0.5, control: 'slider', unit: { scale: 1, suffix: '×' } })),
-    yield: gate('Next yield', false, `Stop once the next pass is expected to find fewer new defects than this; ${tenant}.`,
-      pref.number('Under, new defects', 1, { min: 0.25, max: 5, step: 0.25, control: 'slider' })),
-    found: gate('Found share', false, `Stop once this share or more of the defects the area is estimated to hold has been found; ${tenant}.`,
-      pref.number('At least', 90, { min: 50, max: 99, step: 1, control: 'slider', unit: { scale: 1, suffix: '%' } })),
-    need: pref.number('Gates that must trip at once', 1, {
-      description: `A delve stops once this many of the gates switched on trip together; never more than are on. ${tenant}.`,
-      min: 1, max: 5, step: 1, control: 'slider',
-    }),
-    min: pref.number('Passes before any gate counts', 3, { description: `No gate stops a delve before this many passes; ${tenant}.`, min: 1, max: 12, step: 1, control: 'slider' }),
-    perDelve: pref.number('Passes every delve runs', 3, { description: `No gate stops a delve before it has run this many passes of its own; the most passes, a dollar cap and a spot fix pause still can. ${tenant}.`, min: 0, max: 12, step: 1, control: 'slider' }),
-    max: pref.number('Most passes', 40, { description: `A delve stops at this many passes whatever its gates say; ${tenant}.`, min: 5, max: 80, step: 5, control: 'slider' }),
-    seen: gate('Spot fix pause', true, `Pause a delve for a spot fix once one defect has been found this many times; ${tenant}.`,
-      pref.number('After, times found', 5, { min: 2, max: 20, step: 1, control: 'slider' })),
-  });
-}
-
 /** Metrics as an enum's options, each labeled with its name, its first letter raised. */
 const metricOptions = <M extends HeatMetric>(metrics: readonly M[]) =>
   metrics.map((m) => ({ value: m, label: HEAT_METRIC_SPECS[m].name[0]!.toUpperCase() + HEAT_METRIC_SPECS[m].name.slice(1) }));
@@ -79,8 +50,10 @@ export const DASH_PREFS = pref.group('Dashboard', {
       description: 'Off: the fix drain lets the runs it started finish and stops, leaving the rest above the cut.',
     }),
   }),
-  gates: gatePrefs(),
-  // Drawn by `AgentsTab`, which reads and sets the agents table at the server itself: nothing of it is kept here.
+  // Drawn by `GatesTab` and `AgentsTab`, which read and set their tables at the server themselves: nothing of them is kept here.
+  gates: pref.group('Stop gates', {
+    table: { kind: 'gates', name: 'Stop gates', description: 'What stops a delve, and after how many passes.', default: null, block: true },
+  }),
   agents: pref.group('Agents', {
     table: { kind: 'agents', name: 'Agents', description: 'Which harness runs each stage, on which model and effort.', default: null, block: true },
   }),
@@ -190,6 +163,10 @@ export const DASH_MIGRATIONS: readonly PrefsMigration[] = [...MOVES.map((moves):
 // 2026-12-22: the Agents tab's fields left this browser's records, the tab reading the table from the server itself.
 (records) => {
   for (const path of [...records.keys()]) if (path.startsWith('agents.')) records.delete(path);
+},
+// 2026-12-24: the Stop gates tab's too, one copy of which every repository shown had shared.
+(records) => {
+  for (const path of [...records.keys()]) if (path.startsWith('gates.')) records.delete(path);
 }];
 
 export type DashPrefs = typeof DASH_PREFS;

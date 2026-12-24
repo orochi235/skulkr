@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 
 process.env.SKULKR_AGENTS = join(tmpdir(), `skulkr-no-agents-${process.pid}`, 'agents.json');
+process.env.SKULKR_GATES = join(tmpdir(), `skulkr-no-gates-${process.pid}`, 'gates.json');
 process.env.SKULKR_TENANT_AGENTS = join(tmpdir(), `skulkr-no-agents-${process.pid}`, 'tenants');
 // No test reads this machine's account limits or is held by them: quota tests set this to a directory of their own.
 process.env.SKULKR_QUOTA = 'off';

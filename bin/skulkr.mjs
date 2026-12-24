@@ -30,6 +30,7 @@
  *   skulkr tenants rm <name>
  *   skulkr agents [set <stage> … | sources <harness…> | unset <stage…>] [--json]  the agents table: which harness runs each stage, on
  *                              which model and effort, for every project on this machine
+ *   skulkr gates [--seen on|off|N …] [--unset <row,…>] [--json]  the gates table: what stops a delve, the same way
  *   skulkr quota [resume <account> | limit <account> [--5h N] [--week N]] [--json]  each Claude account's limits and what is held
  */
 import { existsSync } from 'node:fs';
@@ -175,7 +176,7 @@ const pinCommand = (cfg, root, verb, id) => {
   setLevel(cfg, root, partitionAt(cfg, root, cfg.git.main).map((a) => a.id), tierRulesOf(cfg), ruleKeyFor(cfg, root, id), verb === 'pin' ? PINNED : DEFAULT_LEVEL);
 };
 
-const COMMAND_NAMES = Object.fromEntries(['init', 'grant', 'night', 'partition', 'map', 'fetch', 'defects', 'registry', 'q', 'tier', 'pin', 'unpin', 'scour', 'saturate', 'sat', 'trial', 'service', 'config', 'tenants', 'agents', 'quota', 'menu', 'jams', 'loc', 'categorize', 'causes'].map((c) => [c, true]));
+const COMMAND_NAMES = Object.fromEntries(['init', 'grant', 'night', 'partition', 'map', 'fetch', 'defects', 'registry', 'q', 'tier', 'pin', 'unpin', 'scour', 'saturate', 'sat', 'trial', 'service', 'config', 'tenants', 'agents', 'gates', 'quota', 'menu', 'jams', 'loc', 'categorize', 'causes'].map((c) => [c, true]));
 
 /** Whether `skulkr service` hosts the registry: no config named and at least one tenant registered. */
 const hostsRegistry = (opts) => opts.config === undefined && opts.root === undefined && !process.env.SKULKR_CONFIG && readTenants().length > 0;
@@ -204,6 +205,13 @@ const main = async () => {
   if (command === 'quota') {
     const { quotaCommand } = await import('../src/quotaCommand.mjs');
     quotaCommand(rest);
+    return 0;
+  }
+  if (command === 'gates') {
+    // As for agents, only `--tenant` picks a repository's own rows: running inside one never does.
+    const { gatesArgsOf, gatesCommand } = await import('../src/gatesCommand.mjs');
+    const { words, ...asked } = gatesArgsOf(rest);
+    gatesCommand(opts.tenant ? await loadConfig(opts) : null, words, asked, (l) => console.log(l), { tenants: opts.tenant ? [] : await tenantConfigs() });
     return 0;
   }
   if (command === 'menu') {

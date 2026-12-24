@@ -1,64 +1,121 @@
-/** `skulkr scour gates`: prints the stop rule's gates (`stops.mjs`), or sets those its flags name first. */
-import { COUNTED, GATES, setStops, stopGatesOf } from './stops.mjs';
+/**
+ * `skulkr gates`: lists the gates table (`stops.mjs`, README "Stop gates"), or sets the rows its flags name and clears
+ * those `--unset` does. It is the machine's, which every project follows, unless `--tenant <name>` names a repository,
+ * whose own rows lie over it. `skulkr scour gates` is the same over the repository it runs in.
+ */
+import { COUNTED, GATES, GATE_ROWS, gatesFor, gatesPath, machineGates, setGates, storedGatesOf, tenantGatesPath } from './stops.mjs';
 import { limitSpecOf } from './scourPrice.mjs';
 
-/** Each gate flag's `saturate` key; `--need`, `--min`, `--per-delve` and `--max` take a value only, the gates `on`, `off` or one. */
-const FLAGS = {
-  unseen: 'stopUnseenPerKloc', new: 'stopNextNew', price: 'stopUsdPerDefect', yield: 'stopNextYield', found: 'stopFoundShare', seen: 'stopSeen',
-  need: 'stopGates', min: 'minPasses', 'per-delve': 'delveMin', max: 'max',
-};
+/** Each row's flag: its name, but for `perDelve`. */
+const flagOf = (row) => (row === 'perDelve' ? 'per-delve' : row);
 
-/** The flags `scour gates` takes, as `SATURATE_FLAGS` lists them. */
-export const GATE_FLAGS = Object.keys(FLAGS).map((f) => `--${f}`);
+/** The flags that take a value, as `SATURATE_FLAGS` lists them. */
+export const GATE_FLAGS = [...GATE_ROWS.map((row) => `--${flagOf(row)}`), '--unset'];
 
-const valueOf = (flag, text) => {
+const SETS = '[--unseen N|on|off] [--new N|on|off] [--price $|Nx|on|off] [--yield N|on|off] [--found N|on|off] [--seen N|on|off] [--need N] [--min N] [--per-delve N] [--max N] [--unset <row,…>] [--json]';
+export const GATES_USAGE = `usage: skulkr gates ${SETS}`;
+
+const valueOf = (row, text) => {
   const s = String(text).trim();
-  if (flag === 'price') {
+  if (row === 'price') {
     const spec = limitSpecOf(s);
     return spec.times === undefined ? spec.usd : { times: spec.times };
   }
-  if ((flag === 'new' || flag === 'found') && s.endsWith('%')) return Number(s.slice(0, -1)) / 100;
+  if ((row === 'new' || row === 'found') && s.endsWith('%')) return Number(s.slice(0, -1)) / 100;
   return Number(s.replace(/^\$/, ''));
 };
 
-/** The patch `stops.json` takes for `given`, the gate flags named (`{ yield: 'on', new: '15%' }`), over `off`, the gates
- *  off now. */
-export const stopsPatchFor = (given, off) => {
-  const patch = {};
-  const offNow = new Set(off);
-  for (const [flag, text] of Object.entries(given)) {
-    if (text === undefined) continue;
-    if (text === 'on' || text === 'off') {
-      if (!GATES.includes(flag)) throw new Error(`--${flag} takes a number, not ${text}`);
-      if (text === 'on') offNow.delete(flag); else offNow.add(flag);
-      patch.stopsOff = GATES.filter((g) => offNow.has(g));
-    } else patch[FLAGS[flag]] = valueOf(flag, text);
+/** The patch `setGates` takes for `given`, the flags named (`{ yield: 'on', new: '15%' }`): a gate's `on` or `off`
+ *  switches it and a number moves its threshold, each leaving the other as it is. */
+export const gatesPatchFor = (given) => Object.fromEntries(GATE_ROWS.flatMap((row) => {
+  const text = given[flagOf(row)];
+  if (text === undefined) return [];
+  const switched = text === 'on' || text === 'off';
+  if (!GATES.includes(row)) {
+    if (switched) throw new Error(`--${flagOf(row)} takes a number, not ${text}`);
+    return [[row, valueOf(row, text)]];
   }
-  return patch;
+  return [[row, switched ? { on: text === 'on' } : { at: valueOf(row, text) }]];
+}));
+
+/** The rows `--unset seen,per-delve` names. */
+const unsetOf = (text) => (text === undefined ? [] : String(text).split(',').map((w) => (w === 'per-delve' ? 'perDelve' : w)));
+
+/**
+ * The table as `--json` prints it: each row with its value (`{ on, at }`, or a count's `at` alone) and whether the
+ * scope's own file sets it. A repository's names it as `tenant` and gives each row the machine's as `machine`; the
+ * machine's lists `tenants`, each with the rows it overrides.
+ */
+const listOf = (cfg, tenants) => {
+  const path = cfg ? tenantGatesPath(cfg) : gatesPath();
+  const [table, machine, stored] = [gatesFor(cfg), machineGates(), storedGatesOf(path)];
+  const cells = (t, row) => (GATES.includes(row) ? t[row] : { at: t[row] });
+  const rows = GATE_ROWS.map((row) => ({ row, stored: Object.hasOwn(stored, row), ...cells(table, row), ...(cfg ? { machine: cells(machine, row) } : {}) }));
+  const overrides = () => tenants.map((t) => ({ name: t.name, rows: t.cfg ? Object.keys(storedGatesOf(tenantGatesPath(t.cfg))) : [] }));
+  return { path, rows, ...(cfg ? { tenant: cfg.name } : { tenants: overrides() }) };
 };
 
-const word = (g, off) => (off.includes(g) ? 'off' : 'on');
+const times = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+const priceIn = (at) => (typeof at === 'object' ? `${at.times}× the going rate` : `$${at.toFixed(2)}`);
 
-/** The gates as lines for a person. */
-export const gateLinesOf = (g) => [
-  `unseen ${word('unseen', g.off)}: under ${g.unseen} per thousand lines (under 1 where an area's lines are not known)`,
-  `new ${word('new', g.off)}: the next pass's chance of a new finding under ${Math.round(g.new * 100)}%`,
-  `price ${word('price', g.off)}: the next defect over ${typeof g.price === 'object' ? `${g.price.times}× the going rate` : `$${g.price.toFixed(2)}`}`,
-  `yield ${word('yield', g.off)}: the next pass expected to find under ${g.yield} new ${g.yield === 1 ? 'defect' : 'defects'}`,
-  `found ${word('found', g.off)}: ${Math.round(g.found * 100)}% or more of the defects estimated found`,
-  `stops once ${g.need} of the ${COUNTED.filter((c) => !g.off.includes(c)).length} on trip, from pass ${g.min}, and at ${g.max} passes`,
-  `every delve runs at least ${g.perDelve} ${g.perDelve === 1 ? 'pass' : 'passes'} before a gate stops it, unless the pass limit, a dollar cap, or a spot fix pause does`,
-  `seen ${word('seen', g.off)}: a delve paused for a spot fix once one defect is found ${g.seen ?? '–'} times`,
-];
+/** What each row says at `at`, `on` the counted gates switched on. */
+const SAYS = {
+  unseen: (at) => `under ${at} per thousand lines (under 1 where an area's lines are not known)`,
+  new: (at) => `the next pass's chance of a new finding under ${Math.round(at * 100)}%`,
+  price: (at) => `the next defect over ${priceIn(at)}`,
+  yield: (at) => `the next pass expected to find under ${times(at, 'new defect', 'new defects')}`,
+  found: (at) => `${Math.round(at * 100)}% or more of the defects estimated found`,
+  seen: (at) => `a delve paused for a spot fix once one defect is found ${times(at, 'time', 'times')}`,
+  need: (at, on) => `stops once ${at} of the ${on} gates on trip`,
+  min: (at) => `no gate counts before pass ${at}`,
+  perDelve: (at) => `every delve runs at least ${times(at, 'pass', 'passes')} before a gate stops it, unless the pass limit, a dollar cap, or a spot fix pause does`,
+  max: (at) => `a delve stops at ${times(at, 'pass', 'passes')}`,
+};
 
-/** `skulkr scour gates [--unseen N|on|off] [--new N|on|off] [--price $|Nx|on|off] [--yield N|on|off] [--found N|on|off]
- *  [--seen N|on|off] [--need N] [--min N] [--per-delve N] [--max N] [--json]`. */
-export const gatesCommand = (cfg, words, args, say) => {
-  if (words.length) throw new Error(`scour gates takes flags, not ${words.join(' ')}`);
-  const patch = stopsPatchFor(args.gates ?? {}, stopGatesOf(cfg).off);
-  if (Object.keys(patch).length) setStops(cfg, patch);
-  const gates = stopGatesOf(cfg);
-  if (args.json) say(JSON.stringify(gates));
-  else for (const line of gateLinesOf(gates)) say(line);
-  return gates;
+const wordsOf = (row, cells) => (cells.on === undefined ? '' : cells.on ? 'on' : 'off') + (cells.on === undefined ? cells.at : ` at ${row === 'price' ? priceIn(cells.at) : cells.at}`);
+
+/** The table as lines for a person: `*` on a built-in row, a repository's own beside the machine's. */
+export const gateLinesOf = (list) => {
+  const on = list.rows.filter((r) => COUNTED.includes(r.row) && r.on).length;
+  const head = list.tenant ? `${list.tenant}'s own gates: ${list.path}, over the gates table: ${gatesPath()}` : `gates table: ${list.path} (built in where it sets none: *)`;
+  return [head, ...list.rows.map((r) => {
+    const differ = list.tenant ? [] : list.tenants.filter((t) => t.rows.includes(r.row)).map((t) => t.name);
+    const notes = [
+      list.tenant && r.stored ? `(${list.tenant}'s own; all repos: ${wordsOf(r.row, r.machine)})` : '',
+      !list.tenant && !r.stored ? '*' : '',
+      differ.length ? `(${differ.join(', ')} ${differ.length > 1 ? 'differ' : 'differs'})` : '',
+    ].filter(Boolean);
+    return [`${flagOf(r.row)}${r.on === undefined ? '' : r.on ? ' on' : ' off'}: ${SAYS[r.row](r.at, on)}`, ...notes].join('  ');
+  })];
+};
+
+/** Sets and clears what `given` (each flag's value by its name) asks in `cfg`'s repository's rows, or the machine's for
+ *  a null `cfg`, then prints the table. `tenants` are the registered ones, for the machine's. */
+export const gatesCommand = (cfg, words, { gates: given = {}, json = false }, say, { tenants = [] } = {}) => {
+  if (words.length) throw new Error(`gates takes flags, not ${words.join(' ')}\n${GATES_USAGE}`);
+  const patch = gatesPatchFor(given);
+  const unset = unsetOf(given.unset);
+  const both = unset.find((row) => Object.hasOwn(patch, row));
+  if (both) throw new Error(`--unset ${both} and --${flagOf(both)} cannot both be asked`);
+  if (Object.keys(patch).length || unset.length) setGates(cfg, patch, { unset, tenants });
+  const list = listOf(cfg, tenants);
+  if (json) say(JSON.stringify(list));
+  else for (const line of gateLinesOf(list)) say(line);
+  return list;
+};
+
+/** `skulkr gates …` with `args` after the command: the flags, read as `scour gates` reads them. */
+export const gatesArgsOf = (args) => {
+  const given = {};
+  const words = [];
+  let json = false;
+  for (let i = 0; i < args.length; i++) {
+    if (args[i] === '--json') json = true;
+    else if (GATE_FLAGS.includes(args[i])) {
+      if (args[i + 1] === undefined) throw new Error(`${args[i]} takes a value\n${GATES_USAGE}`);
+      given[args[i].slice(2)] = args[++i];
+    } else if (args[i].startsWith('--')) throw new Error(`unknown flag ${args[i]}\n${GATES_USAGE}`);
+    else words.push(args[i]);
+  }
+  return { words, gates: given, json };
 };

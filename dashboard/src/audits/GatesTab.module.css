@@ -1,0 +1,65 @@
+/* The Stop gates prefs tab, as the Agents tab: every row takes its columns (switch, name, value, where it comes from)
+   from one grid, so each is as wide as its widest cell. */
+.tab { display: flex; flex-direction: column; gap: var(--wzl-space-2); }
+
+.head { display: flex; align-items: center; justify-content: space-between; gap: var(--wzl-space-3); }
+.say { margin: 0; min-width: 0; color: var(--wzl-fg-muted); font-size: var(--wzl-font-size-sm); }
+.error { margin: 0; color: var(--wzl-danger); font-size: var(--wzl-font-size-sm); }
+
+.table {
+  display: grid;
+  grid-template-columns: max-content max-content max-content max-content max-content minmax(0, 1fr);
+  row-gap: var(--wzl-space-1);
+}
+
+.row {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  column-gap: var(--wzl-space-2);
+  row-gap: var(--wzl-space-1);
+  align-items: center;
+  padding: 3px var(--wzl-space-2) 3px var(--wzl-space-3);
+  border: 1px solid var(--wzl-border);
+  border-radius: var(--wzl-radius-sm);
+}
+
+.switch { grid-column: 1; display: flex; }
+.name { grid-column: 2; font-size: var(--wzl-font-size-sm); white-space: nowrap; }
+.before { grid-column: 3; text-align: right; }
+.value { grid-column: 4; --wzl-number-field-width: 6ch; }
+.after { grid-column: 5; }
+.before, .after { color: var(--wzl-fg-muted); font-size: var(--wzl-font-size-xs); white-space: nowrap; }
+
+.note {
+  grid-column: 6;
+  grid-row: 1;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--wzl-space-1);
+  min-width: 0;
+  color: var(--wzl-fg-muted);
+  font-size: var(--wzl-font-size-xs);
+  white-space: nowrap;
+}
+
+/* A row the repository inherits is dashed and gray; one of its own is solid, with an accent edge. */
+.row[data-inherited='true'] { border-style: dashed; }
+.row[data-inherited='true'] :is(.switch, .name, .before, .value, .after) { color: var(--wzl-fg-muted); opacity: 0.8; }
+.row[data-own='true'] { border-color: var(--wzl-accent); box-shadow: inset 4px 0 0 var(--wzl-accent); }
+.row[data-own='true'] .name { font-weight: var(--wzl-font-weight-bold); }
+
+/* A gate switched off keeps its threshold, faint. */
+.row[data-off='true'] :is(.before, .value, .after) { opacity: 0.5; }
+
+.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--wzl-accent);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}

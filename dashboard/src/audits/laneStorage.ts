@@ -1,6 +1,5 @@
 /** The prefs store's storage: this browser's, the maps' own kept by repository (`repoStorage`), but for the settings the server holds, which go to and come from the dev
- *  server: the tenant's Runs tab lanes (`limits.json`, `skulkr scour lanes`) and Stop gates tab (`stops.json`, `skulkr
- *  scour gates`). A reset sends the tab's default there too. */
+ *  server: the tenant's Runs tab lanes (`limits.json`, `skulkr scour lanes`). A reset sends the tab's default there too. */
 import { prefLeafAt, prefStoredReset, type PrefGroup } from '@weasel-js/prefs';
 import { localStorageAdapter } from '@weasel-js/storage';
 import type { SettingsUrl } from '@dash/dataSource';
@@ -28,33 +27,6 @@ const same = (path: string, name: string): TenantPref => ({
 /** Each lane pref, by the name `skulkr scour lanes --json` gives it. */
 export const LANE_PREFS: readonly TenantPref[] = ['delves', 'fixRuns', 'delveRefill', 'fixRefill'].map((n) => same(`runs.${n}`, n));
 
-/** A gate's switch: on unless `scour gates --json` lists it in `off`. */
-const switchOf = (gate: string): TenantPref => ({
-  key: `${PREFS_PREFIX}gates.${gate}.on`,
-  read: (json) => (Array.isArray(json.off) ? !json.off.includes(gate) : undefined),
-  write: (v) => ({ [gate]: v ? 'on' : 'off' }),
-});
-
-const positive = (v: unknown): number | undefined => (typeof v === 'number' && v > 0 ? v : undefined);
-
-/** Each Stop gates pref: a switch and threshold per gate, the next-new chance and found share in percent and the price as a multiple of
- *  the going rate (a limit set in dollars is left as the tab last showed it), then how many must trip and the passes. */
-export const GATE_PREFS: readonly TenantPref[] = [
-  ...['unseen', 'new', 'price', 'yield', 'found', 'seen'].map(switchOf),
-  same('gates.unseen.at', 'unseen'),
-  { key: `${PREFS_PREFIX}gates.new.at`, read: (j) => { const v = positive(j.new); return v === undefined ? undefined : Math.round(v * 100); }, write: (v) => ({ new: Number(v) / 100 }) },
-  {
-    key: `${PREFS_PREFIX}gates.price.at`,
-    read: (j) => (j.price && typeof j.price === 'object' ? positive((j.price as { times?: unknown }).times) : undefined),
-    write: (v) => ({ price: `${v}x` }),
-  },
-  same('gates.yield.at', 'yield'),
-  { key: `${PREFS_PREFIX}gates.found.at`, read: (j) => { const v = positive(j.found); return v === undefined ? undefined : Math.round(v * 100); }, write: (v) => ({ found: Number(v) / 100 }) },
-  { key: `${PREFS_PREFIX}gates.seen.at`, read: (j) => positive(j.seen), write: (v) => ({ seen: v }) },
-  same('gates.need', 'need'), same('gates.min', 'min'), same('gates.max', 'max'),
-  { key: `${PREFS_PREFIX}gates.perDelve`, read: (j) => (typeof j.perDelve === 'number' ? j.perDelve : undefined), write: (v) => ({ 'per-delve': v }) },
-];
-
 type Change = [key: string, value: unknown];
 const listeners = new Set<(changes: Change[]) => void>();
 
@@ -65,14 +37,14 @@ const valueOf = (record: unknown): unknown =>
   record && typeof record === 'object' && 'value' in record ? (record as { value: unknown }).value : record;
 
 const groupOf = (key: string): [readonly TenantPref[], TenantPref] | undefined => {
-  for (const prefs of [LANE_PREFS, GATE_PREFS]) {
+  for (const prefs of [LANE_PREFS]) {
     const pref = prefs.find((p) => p.key === key);
     if (pref) return [prefs, pref];
   }
   return undefined;
 };
 
-/** Points `prefs` at a tenant's (`lanesUrlFor`, `gatesUrlFor`), or at none, and reads them from there into the store. */
+/** Points `prefs` at a tenant's (`lanesUrlFor`), or at none, and reads them from there into the store. */
 const bindTo = async (prefs: readonly TenantPref[], url: SettingsUrl | null): Promise<void> => {
   bound.set(prefs, url);
   if (!url) return;
@@ -96,9 +68,6 @@ const bindTo = async (prefs: readonly TenantPref[], url: SettingsUrl | null): Pr
 /** Points the Runs tab's lanes at a tenant's, or at none. */
 export const bindLanes = (url: SettingsUrl | null): Promise<void> => bindTo(LANE_PREFS, url);
 
-/** Points the Stop gates tab at a tenant's, or at none. */
-export const bindGates = (url: SettingsUrl | null): Promise<void> => bindTo(GATE_PREFS, url);
-
 /** Sends `v`, `key`'s new value, to the tenant holding it, if one does; refused, reads the tenant's back and throws. */
 const send = async (key: string, v: unknown): Promise<void> => {
   const hit = groupOf(key);
@@ -106,7 +75,7 @@ const send = async (key: string, v: unknown): Promise<void> => {
   if (!hit || !url || !isValue(v)) return;
   const res = await fetch(url(hit[1].write(v)), { method: 'POST' });
   if (!res.ok) {
-    // Refused (every gate off, say): read back what the tenant holds, so the tab shows it.
+    // Refused: read back what the tenant holds, so the tab shows it.
     void bindTo(hit[0], url);
     throw new Error(`${key.slice(PREFS_PREFIX.length)} did not change: ${await res.text()}`);
   }
