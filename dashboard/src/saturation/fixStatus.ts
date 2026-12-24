@@ -48,7 +48,7 @@ const NO_TALLY: DefectTally = { open: 0, fixing: 0, fixed: 0, landing: 0, closed
  *  the map read. */
 export const countsOfTally = (tally: DefectTally | null | undefined): Omit<HeroCounts, 'found' | 'unseen'> => {
   const t = tally ?? NO_TALLY;
-  return { open: t.open + t.question, questions: t.question, fixing: t.fixing, unlanded: t.fixed + t.landing, closed: t.closed, closedBy: t.closedBy };
+  return { open: t.open + t.question - (t.folded ?? 0), ...(t.folded ? { folded: t.folded } : {}), questions: t.question, fixing: t.fixing, unlanded: t.fixed + t.landing, closed: t.closed, closedBy: t.closedBy };
 };
 
 /** The defects of a ledger's fix plan: its batches' in order; then those its last run gave a verdict that the plan no

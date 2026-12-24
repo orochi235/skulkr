@@ -28,7 +28,7 @@ import { carriedLandingsOf, fixLandingsOf } from './fixSpend.mjs';
 import { costOf, detectUsdOf, runCostOf } from './defectCost.mjs';
 import { fixRunsIn, fixShelfOf, registryLinesIn, withRegistryFixes } from './scourFixStatus.mjs';
 import { rulingsOn, rulingsUnder } from './scourRulings.mjs';
-import { defectStatesOf, tallyOf } from './defectState.mjs';
+import { defectStatesOf, ledgerTallyOf } from './defectState.mjs';
 import { carriedLinksOf, inheritedAtOf, ledgerKeyOf } from './scourCarried.mjs';
 
 /**
@@ -156,7 +156,7 @@ export const registeredIn = (cfg, root) => {
  * Every ledger in `cfg`'s state directory, summed up, by id; each landed one's defects with their registry lines from
  * `root`'s record, `running`, what a live scour process holding it is doing (`liveScourOf`), else null, `states`,
  * each defect's state by id (`defectStatesOf`; a set-aside ledger's from the runs and rulings on its commit), and `tally`,
- * theirs summed (`tallyOf`), null for a set-aside ledger;
+ * theirs summed (`ledgerTallyOf`), null for a set-aside ledger;
  * and `cost`, what finding and fixing its defects cost (`costOf`).
  */
 export const ledgerListOf = (cfg, root, runs = fixRunsIn(cfg)) => {
@@ -183,7 +183,7 @@ export const ledgerListOf = (cfg, root, runs = fixRunsIn(cfg)) => {
     // its tally stays null, its defects counted in no area's figures (Mike, 2026-12-17).
     const whole = id === ledger.area;
     const states = whole ? defectStatesOf(listed, runs) : defectStatesOf({ ...listed, fix: undefined }, runs, rulings);
-    const served = { ...listed, states: Object.fromEntries(states), tally: whole ? tallyOf(states.values()) : null };
+    const served = { ...listed, states: Object.fromEntries(states), tally: whole ? ledgerTallyOf(states, listed.fix?.causes) : null };
     return { ...served, cost: costOf({ ...ledger, id, states: served.states }, runs, runCosts) };
   });
 };

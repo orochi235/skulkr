@@ -53,6 +53,14 @@ describe('defectBucketsOf', () => {
   });
 });
 
+describe('defectBucketsOf over causes', () => {
+  it("counts one cause's open symptoms once, wherever its others stand", () => {
+    const own = { ...ledger('a', 'a', [['s', 'open'], ['s2', 'open'], ['s3', 'open'], ['f', 'fixing'], ['o', 'open']]), fix: { causes: [{ id: 'F1', ids: ['D1', 'D2', 'D3', 'D4'] }] } };
+    expect(defectBucketsOf([own])).toMatchObject({ open: 2, fixing: 1 });
+    expect(defectBucketsOf([own], { ejected: new Set(['a D3']) })).toMatchObject({ open: 2, ejected: 1 });
+  });
+});
+
 describe('defectBucketsOf asked', () => {
   it('counts an open defect triage asked about as a question, as the Questions page does', () => {
     const own = ledger('a', 'a', [['o', 'open'], ['t', 'open']]);

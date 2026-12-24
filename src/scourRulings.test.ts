@@ -4,7 +4,8 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { writeLedger } from './ledger.mjs';
 import { fixWorkOf } from './scourFixQueue.mjs';
 import { fixShelfOf } from './scourFixStatus.mjs';
-import { heldIn, heldLinesOf, mainCommitOf, ruleDefects, rulingsFileOf, rulingsOn, rulingsUnder } from './scourRulings.mjs';
+import { fixBatchesFor } from './scourFix.mjs';
+import { heldIn, heldLinesOf, mainCommitOf, ruleDefects, rulingsFileOf, rulingsOn, rulingsUnder, withSymptoms } from './scourRulings.mjs';
 import { gitIn } from './batch.mjs';
 import { project } from './scourTestKit.ts';
 
@@ -50,6 +51,13 @@ describe('scour rule', () => {
     expect(shelf()?.statuses.D1).toMatchObject({ status: 'symptom', cause: { id: 'F1', ids: ['D1', 'D3'] }, why: 'reject at the parser' });
     expect(shelf()?.statuses.D3).toMatchObject({ status: 'symptom', cause: { id: 'F1', ids: ['D1', 'D3'] } });
     expect(shelf()?.statuses.D2).toMatchObject({ status: 'to fix' });
+    // One fix, one piece of work: D1 and D3 count once beside D2 and D4, and its id rules on both.
+    const ruled = () => rulingsOn(ledger, rulingsUnder(cfg, root));
+    expect(shelf()?.causes).toEqual([{ id: 'F1', ids: ['D1', 'D3'], why: 'reject at the parser' }]);
+    expect(fixWorkOf(cfg, 'src', [], new Map(), rulingsUnder(cfg, root))?.open).toBe(3);
+    expect(withSymptoms(['F1', 'D3', 'D2'], ruled())).toEqual(['D1', 'D3', 'D2']);
+    expect(withSymptoms(['F2'], ruled())).toEqual(['F2']);
+    expect(fixBatchesFor(cfg, root, 'src', ledger, { defects: 'D3' }).batches[0].defects.map((d: { id: string }) => d.id).sort()).toEqual(['D1', 'D3']);
     // Ruled again on its own, D3 leaves the cause, and D1 is no longer one of several.
     ruleDefects(cfg, root, ledger, ['D3'], 'dismiss', { why: 'by design', where: undefined }, () => {});
     expect(shelf()?.statuses.D1).toMatchObject({ status: 'to fix' });

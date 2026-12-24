@@ -147,7 +147,7 @@ export function DredgePage({ base = import.meta.env.BASE_URL, dev = true }: { ba
                 <label className={s.areaRow}>
                   <input type="checkbox" checked={picked.includes(l.area)} onChange={() => setPicked(toggled(picked, l.area))} />
                   <span className={s.areaName}><AreaName id={l.area} /></span>
-                  <span className={s.figure} title={`${l.counts.open} open, ${l.counts.closed} closed`}>{(l.counts.open + l.counts.closed).toLocaleString('en-US')}</span>
+                  <span className={s.figure} title={`${l.counts.open + (l.counts.folded ?? 0)} open, ${l.counts.closed} closed`}>{(l.counts.open + (l.counts.folded ?? 0) + l.counts.closed).toLocaleString('en-US')}</span>
                 </label>
               </li>
             ))}

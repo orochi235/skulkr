@@ -94,6 +94,16 @@ export const statesFor = (ledger, statuses, ask, runs) => {
   return new Map([...ids].map((id) => [id, defectStateFor(statuses[id], registry.get(id) ?? null, ask.includes(id), stageOf)]));
 };
 
+/** How many of the open defects in `states` (by id) are folded into another's fix: each of `causes` (a shelf's) is one
+ *  piece of work however many of its symptoms are open. */
+export const foldedIn = (states, causes = []) => causes.reduce((n, c) => n + Math.max(0, c.ids.filter((id) => states.get(id)?.state === 'open').length - 1), 0);
+
+/** A ledger's `tallyOf` over `states` (by id), with `folded` (`foldedIn`'s) where its fix shelf's `causes` fold any. */
+export const ledgerTallyOf = (states, causes) => {
+  const folded = foldedIn(states, causes);
+  return { ...tallyOf(states.values()), ...(folded ? { folded } : {}) };
+};
+
 /** How many of `states` stand in each state, and of the closed, how many by each reason. */
 export const tallyOf = (states) => {
   const out = { open: 0, fixing: 0, fixed: 0, landing: 0, closed: 0, question: 0, closedBy: /** @type {Record<string, number>} */ ({}) };

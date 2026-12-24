@@ -12,7 +12,7 @@ import { scourStateDirOf } from './scourPaths.mjs';
 import { TO_FIX, scourFlagsOf } from './scourFlags.mjs';
 import { fixStagesIn } from './scourFixStage.mjs';
 import { fixPlanFor } from './scourFixPlan.mjs';
-import { clearedAndCausesIn, withRulings } from './scourRulings.mjs';
+import { causesIn, clearedAndCausesIn, withRulings } from './scourRulings.mjs';
 import { areaReportOf, ownOf } from './scourFixPool.mjs';
 import { VERDICTS, batchVerifiedOf, fixStatusesFor, ownAreasOf, scourVerdictsOf, verdictIn, whyOf } from './fixVerdicts.mjs';
 
@@ -59,7 +59,7 @@ const readOr = (path) => {
  *  and each defect's fix status, with its `stage` (`fixStagesIn`) while its batch is out, and `to fix` (with
  *  the `verdict` it overrides) where a person flagged it (`scourFlags.mjs`), the plan reading `registry` (its defects' registry lines by id), and a ruling's status (`rulingStatusOf`)
  *  where `rulings` (`rulingsOn`'s) holds one no later fix run outranks, a flag included; registry fixes are
- *  `withRegistryFixes`'s to apply. A batch out is read by `live`, the running
+ *  `withRegistryFixes`'s to apply; its `causes` are every cause the rulings name (`causesIn`), its symptoms fixed or not. A batch out is read by `live`, the running
  *  run's own batches (`liveScourOf`'s), where given: a run with `--size` or `--defects` numbers its batches its own way.
  *  A defect out in one is out, whatever an earlier run said of it, and a live run's fix awaiting its verify is `checking`.
  *  @param {readonly { n: number, ids: string[] }[] | null} [live] */
@@ -107,8 +107,10 @@ export const fixShelfOf = (cfg, ledger, runs = fixRunsIn(cfg), flags = scourFlag
     if (was?.status === 'moved') continue;
     statuses[id] = { status: TO_FIX, run: was?.run ?? null, branch: was?.branch ?? null, verdict: was?.status ?? null, ...(was?.why ? { why: was.why } : {}) };
   }
+  const causes = [...new Set(causesIn(rulings).values())];
   return {
     lastRun: lastFixRunOf(ledger, runs),
+    ...(causes.length ? { causes } : {}),
     batches: shelfBatchesOf(plan, live),
     ask: plan.ask.map((d) => d.id),
     statuses: withRulings(statuses, rulings, startedOf),

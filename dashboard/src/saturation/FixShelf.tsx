@@ -194,16 +194,16 @@ export function FixSwatch({ status, original = null }: { status: ShelfStatus; or
 /** The cause a symptom's ruling names: its first sentence, the rest being directions to the fixer. */
 export const causeOf = (why: string): string => /^.*?[.!?](?=\s+[A-Z`])/s.exec(why)?.[0] ?? why;
 
-/** A symptom's status: the other defects of its cause (`FixStatusEntry.symptoms`), and the cause itself in a tooltip. */
+/** A symptom's status: the cause it is of, that and its other symptoms in a tooltip. */
 export function SymptomChip({ id, entry }: { id: string; entry: FixStatusEntry }) {
   return (
     <TooltipTrigger>
       <Focusable>
         <span className={s.tipped} data-tip="" role="button" tabIndex={0}>
-          <span className={s.chip}><FixSwatch status="symptom" />symptom, with {entry.symptoms!.filter((x) => x !== id).join(', ')}</span>
+          <span className={s.chip}><FixSwatch status="symptom" />symptom of {entry.cause!.id}</span>
         </span>
       </Focusable>
-      <Tooltip placement="top"><InlineMarkdown text={causeOf(entry.why ?? '')} /></Tooltip>
+      <Tooltip placement="top"><InlineMarkdown text={causeOf(entry.why ?? '')} /> With {entry.cause!.ids.filter((x) => x !== id).join(', ')}.</Tooltip>
     </TooltipTrigger>
   );
 }

@@ -23,7 +23,7 @@ interface Metric {
 }
 
 const saturationShareOf = (l: ListedLedger): number | null => {
-  const percent = saturationOf({ ...l, open: l.counts.open, limitUsd: l.limit.usd, goingUsd: l.limit.goingUsd });
+  const percent = saturationOf({ ...l, open: l.counts.open + (l.counts.folded ?? 0), limitUsd: l.limit.usd, goingUsd: l.limit.goingUsd });
   return percent === null ? null : percent / 100;
 };
 

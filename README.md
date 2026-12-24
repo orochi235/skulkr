@@ -825,6 +825,7 @@ registry"). `docs/scour.md` holds the fix stage's design and detail.
     skulkr scour lanes --fix-runs 2            # how many delves and fix runs the drains keep going, and whether they refill
     skulkr scour rule <area>                   # what awaits a ruling; then rule it:
     skulkr scour rule <area> D7 dismiss --why "…"
+    skulkr scour rule <area> D7 D9 fix --why "…"  # one cause: one fix, F7, for both
     skulkr scour symptoms                      # queued defects not yet read for a cause above the one recorded
     skulkr scour symptoms <area> D7 --read     # read, and not a symptom
     skulkr scour triage ls                     # areas the triage stage would rule and read (docs/scour.md "Triage")

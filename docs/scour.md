@@ -377,7 +377,7 @@ their verify and checks on the fleet (`runner: 'local'`, so `checksOnFleet` hold
   fixer's reason, shown on the defect's hover card.
 - **Batches group for the fixer's sake, never by severity**: every open defect is to be fixed, so defects join one
   batch when they share a file a fix would touch or a stated cause, a group past the cap split in file and line order
-  (2026-11-26). Groups that share nothing then fill batches to the cap, largest first, each kept whole (2026-12-03,
+  (2026-11-26). The symptoms of one cause a ruling names are one fix, never split, even past the cap ("One fix per cause", 2026-12-24). Groups that share nothing then fill batches to the cap, largest first, each kept whole (2026-12-03,
   from "Batching saves" below); before, only groups of one or two were packed together. A reviewer's file mention is resolved against the ledger's files and the full paths other defects
   name; prose in it is dropped.
 - **Batch size** (2026-11-27): `--size N` (1 to 16; 16 unless given, 8 before 2026-11-28) caps how many defects a batch holds, and the run's record keeps it
@@ -805,7 +805,7 @@ header counts that list, so the header, the page, and the CLI agree.
 
 | Ruling | Shelf shows | Fix plan |
 |---|---|---|
-| `fix` | `to fix`, with the verdict it overrides; `symptom` where the ruling named several defects as one cause's, the row naming the others and the cause on hover (Mike, 2026-12-22) | taken again; a design-sized one is batched, not asked, its `why` handed to the fixer as the direction (2026-11-30) |
+| `fix` | `to fix`, with the verdict it overrides; `symptom` where the ruling named several defects as one cause's, naming the cause (`F252`), its other symptoms on hover (Mike, 2026-12-22, 2026-12-24) | taken again; a design-sized one is batched, not asked, its `why` handed to the fixer as the direction (2026-11-30) |
 | `dismiss` | `not a defect`, verified, so closed | left out |
 | `filed` (needs `--in`, where it is tracked) | `filed`, closed | left out |
 | `fixed` (needs `--in`, the commit that fixed it, as for a hand fix; free text, "weasel <sha>" or a spec's path as well) | `fixed`, verified, so closed | left out |
@@ -822,8 +822,31 @@ were of that kind. So whoever rules on questions also reads the fix queue for th
 how). `skulkr scour symptoms [<area>]` (`src/scourSymptoms.mjs`) lists each open defect in a queued area that has no
 ruling and no read mark, with its recorded cause and what it recurs from; bare `skulkr scour rule` ends with their count.
 A symptom takes a `fix` ruling whose `why` names the cause, which the fixer is handed as its direction; `--read` marks the
-rest, in `<state>/scour/symptoms-read.json`, by area and ledger commit, so a new ledger is read again. Nothing holds an unread
-defect back from a fix run. The triage stage ("Triage") does this unattended, and rules on questions in the same job.
+rest, in `<state>/scour/symptoms-read.json`, by area and ledger commit, so a new ledger is read again. The triage
+stage ("Triage") does this unattended, and rules on questions in the same job; the fix drain waits for it.
+
+### One fix per cause
+
+A `fix` ruling over several defects names one cause, and that is one fix with an id of its own (`causesIn` in
+`src/scourRulings.mjs`; Mike, 2026-12-24: "would it be cleaner to consolidate common symptoms with the same cause into a
+single fix? with a new id if necessary"). The id is its lowest symptom's number behind an `F`, D252 and D255 making F252.
+Nothing records it, so every ruling made before has one, and it changes only when that symptom is ruled on again apart.
+
+- **The defects stay beneath it.** Estimates, the stop rule and prices count each defect's sightings, the matcher needs
+  each one's own wording, and a grouping can be wrong. Verdicts, `Defect:` trailers, and the registry stay per defect.
+- **One fixer has all of it.** `fixPlanFor` never splits a cause between batches, and `--defects` naming one symptom
+  takes its open fellows along. The fixer is handed one entry, `[F252]`, with the direction once and the symptoms
+  beneath: one change, checked against each symptom, and a verdict line for each, so one the change does not reach is
+  reported apart.
+- **It counts once** while open: in the fix queue's order and Open column, `saturate.spotWhole`, an area's open count, and
+  the header's (`folded` on a served tally says how many symptoms that leaves out). Closed counts, and an estimate, are of
+  defects.
+- **In the defects table** it is one row that opens to its symptoms, with the worst severity, the most sightings, and
+  where each symptom's fix stands. Symptoms closed while others are open list among the resolved.
+- `scour rule <area> F252 <ruling>` rules on every symptom.
+
+Before this a direction reached each symptom apart, and a plan of over 16 defects could hand one cause to two fixers: up
+to 110 of weasel's 1,183 causes then on record, and 17 of blits' 127, by replaying the batching.
 
 ### Triage
 
@@ -877,15 +900,18 @@ question-answering step and call it triage"; spec `docs/superpowers/specs/2026-1
   `question`, a design-sized defect the plan sets aside) is above the cut without being put there, after the cut's own
   areas, and `triage ls` marks it so; and every `scour fix` and `scour delve` that ends, landed or failed, from a drain
   or by hand, starts the triage drain where none is live and an area is due (`startTriageWhenDue`). Areas with only
-  unread defects still wait for a cut, since reading them costs a job an area. A job that records nothing counts
-  against what awaited a ruling (`failed` in `triage-ask.json`), and after two such jobs (`TRIAGE_TRIES`) the drain stops
+  unread defects wait for a cut, since reading them costs a job an area, unless they are above the fix queue's cut (below).
+  A job that records nothing counts against what it was handed (`failed` in `triage-ask.json`), and after two such jobs (`TRIAGE_TRIES`) the drain stops
   taking the area by itself; `triage run` still takes it. `saturate.triageAuto: false` leaves triage to `triage run`
   (before 2026-12-22 that was the only way, and nine of blits' areas held untriaged questions). The Triage tab shows while an area waits, an ask stands or the drain runs: an area a triage job holds heads it,
   marked `▸ triaging` with how long it has run (its row's `since`), and the ask list follows the queue as "Asks a
   person", by area. The fix queue's rows carry their `untriaged` count, the unread ones (those awaiting a ruling are their questions), as a stethoscope pill. The header counts the unread ones over the whole triage queue, ahead of open questions, while any wait
   (Mike, 2026-12-20; those awaiting a ruling count as questions there since 2026-12-21).
-- **Fix does not wait** for triage: an area triage reached first goes to its fixer with the rulings' directions, one it
-  has not is fixed as before.
+- **Fix waits for triage** (Mike, 2026-12-24; before, an area triage had not reached was fixed without it): the fix drain
+  passes over an area above its cut while it holds a defect unread or awaiting a ruling (`holdsFix`), saying so where
+  nothing else can start, pools none, and starts the triage drain for it. An area two triage jobs failed on goes to its
+  fixer unread, so none is stuck. A `scour fix` or drive by hand does not wait, nor does anything with
+  `saturate.triageAuto: false`, where nothing would read it unasked. A job typically cost $1.11 on weasel and $0.60 on blits.
 
 ## Per-pass capacity
 

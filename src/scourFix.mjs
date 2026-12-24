@@ -216,19 +216,26 @@ export const fixBatchesFor = (cfg, root, id, ledger, args) => {
   const rulings = rulingsUnder(cfg, root);
   const isOpen = openTestFor(ledger, fixRunsIn(cfg), registry, rulings);
   const size = fixSizeOf(args.size);
+  const planned = clearedAndCausesIn(rulingsOn(ledger, rulings));
+  // Naming one symptom takes the open ones of its cause along: one fix is never split between fixers.
+  const withCauses = (ids) => {
+    const fellows = ids.flatMap((d) => planned.causes.get(d)?.ids ?? []);
+    const takes = new Set(ledger.defects.filter((d) => fellows.includes(d.id) && isOpen(d)).map((d) => d.id));
+    return [...new Set([...ids, ...takes])];
+  };
   // With `--size`, `--defects` names what to plan rather than one batch to send: half an area at one size.
-  const named = args.size !== undefined && args.defects !== undefined ? defectIdsOf(args.defects) : null;
+  const named = args.size !== undefined && args.defects !== undefined ? withCauses(defectIdsOf(args.defects)) : null;
   const open = (d) => isOpen(d) && (!named || named.includes(d.id));
-  const plan = fixPlanFor(ledger, { open, recurrent: cfg.saturate.recurrent, size, ...clearedAndCausesIn(rulingsOn(ledger, rulings)) });
+  const plan = fixPlanFor(ledger, { open, recurrent: cfg.saturate.recurrent, size, ...planned });
   if (named) {
-    const planned = new Set(plan.batches.flatMap((b) => b.defects.map((d) => d.id)));
-    const missing = named.filter((d) => !planned.has(d));
+    const batched = new Set(plan.batches.flatMap((b) => b.defects.map((d) => d.id)));
+    const missing = named.filter((d) => !batched.has(d));
     if (missing.length) throw new Error(`${id} has no open defect ${missing.join(', ')} to fix`);
   }
   if (args.dry) return { plan, batches: [] };
   if (args.batch !== undefined && args.defects !== undefined) throw new Error('give --batch or --defects, not both');
   const wanted = args.batch === undefined ? null : new Set(String(args.batch).split(',').map(Number));
-  const batches = args.defects !== undefined && !named ? [defectsBatchOf(plan, defectIdsOf(args.defects))]
+  const batches = args.defects !== undefined && !named ? [defectsBatchOf(plan, withCauses(defectIdsOf(args.defects)))]
     : wanted ? plan.batches.filter((b) => wanted.has(b.n)) : plan.batches;
   if (batches.length === 0 && wanted) throw new Error(`${id} has no batch ${args.batch}`);
   return { plan, batches };

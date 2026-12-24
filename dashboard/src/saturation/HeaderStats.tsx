@@ -80,7 +80,7 @@ export function headerStatsOf({ scoured, untriaged = 0, questions, questionsHref
     questions > 0 && { key: 'questions', glyph: STAT_GLYPH.questions, value: questions.toLocaleString(), label: plural(questions, 'open question', 'open questions'), tone: 'asked',
       why: "Defects waiting on a person's answer: a fix run's question, a design-sized defect set aside to ask, or one triage asked about, with no ruling yet. Click to answer them", ...(questionsHref ? { href: questionsHref } : {}) },
     { key: 'open', glyph: STAT_GLYPH.open, value: open.toLocaleString(), label: plural(open, 'defect open', 'defects open'), tone: 'found',
-      why: 'Open defects waiting for a fix run, not counting those untriaged, waiting on a person, or ejected' },
+      why: "Open defects waiting for a fix run, one cause's symptoms counted once, not counting those untriaged, waiting on a person, or ejected" },
     ejected > 0 && { key: 'ejected', glyph: 'eject', value: ejected.toLocaleString(), label: plural(ejected, 'fix ejected', 'fixes ejected'), tone: 'ejected',
       why: "Open defects whose fix a landing reverted because its gate's failures were laid at it; each goes back to be fixed alone" },
     fixing > 0 && { key: 'fixing', glyph: STAT_GLYPH.fixing, value: fixing.toLocaleString(), label: plural(fixing, 'defect being fixed', 'defects being fixed'), tone: 'fixing',

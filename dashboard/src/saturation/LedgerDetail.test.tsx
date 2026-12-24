@@ -1,6 +1,6 @@
 import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { asideLedgersOf, columnsFor, defectGroupsOf, finderText, liftColumns, resolvedAtOf, tableGroupsOf, tableRowsOf } from './LedgerDetail';
+import { asideLedgersOf, causeKeyOf, columnsFor, groupCountOf, defectGroupsOf, finderText, liftColumns, resolvedAtOf, tableGroupsOf, tableRowsOf } from './LedgerDetail';
 import { leftStatOf, limitStatOf, nextDefectStatOf, nextNewFigureClassOf, nextNewStatOf, passStatOf } from './LedgerHero';
 import { heroCountsOf, statesOf } from './fixStatus';
 import type { DefectState, SaturationLedger } from './saturation.types';
@@ -53,6 +53,34 @@ describe("the defects table's groups", () => {
     const tally = { open: 1, fixing: 1, fixed: 2, landing: 1, closed: 3, question: 2, closedBy: { landed: 2, dismissed: 1 } };
     expect(heroCountsOf({ distinct: 10, unseen: 2.5, tally })).toEqual({ found: 10, open: 3, questions: 2, fixing: 1, unlanded: 3, closed: 3, closedBy: { landed: 2, dismissed: 1 }, unseen: 2.5 });
     expect(heroCountsOf({ distinct: 2, unseen: null, tally: null })).toMatchObject({ open: 0, closed: 0 });
+  });
+
+  it("folds one cause's open symptoms into a row of its own, opening to theirs, each sorting where it does", () => {
+    const cause = { id: 'F1', ids: ['D1', 'D3', 'D4'], why: 'Nothing owns the pin. Record it once.' };
+    const symptom = { status: 'symptom', run: null, branch: null, why: cause.why, cause: { id: 'F1', ids: cause.ids } };
+    const area = {
+      ...ledgerWith([{ ...defect('D1'), severity: 'low', sightings: 2 }, { ...defect('D2'), sightings: 5 }, { ...defect('D3'), severity: 'high', sightings: 4, where: 'y.ts:2' }, defect('D4')],
+        { D1: { state: 'open', reason: null, run: null, tile: 'symptom' }, D3: { state: 'open', reason: null, run: null, tile: 'symptom' }, D4: closed('landed') }),
+      id: 'a', fix: { batches: [], ask: [], causes: [cause], statuses: { D1: symptom, D3: symptom } },
+    } as unknown as SaturationLedger;
+    const groups = tableGroupsOf(area, null, []);
+    const shut = tableRowsOf(groups);
+    // D4 is closed, alone of its cause among the resolved, so it stands as itself.
+    expect(shut.map((r) => [r.d.id, r.group])).toEqual([['F1', 'Unresolved'], ['D2', 'Unresolved'], ['D4', 'Resolved']]);
+    expect(groupCountOf(shut.filter((r) => !r.closed))).toBe('2 (3 defects)');
+    expect(shut[0]!.d).toMatchObject({ claim: 'Nothing owns the pin.', severity: 'high', sightings: 4 });
+    const rows = tableRowsOf(groups, new Set([causeKeyOf('a', cause)]));
+    expect(rows.map((r) => r.d.id)).toEqual(['F1', 'D1', 'D3', 'D2', 'D4']);
+    const opened: [string, boolean][] = [];
+    const columns = liftColumns(new Map([[area, columnsFor(area.fix, statesOf(area))]]), (key, open) => opened.push([key, open]));
+    const cell = (id: string, r: (typeof rows)[number]) => columns.find((c) => c.id === id)!;
+    expect(rows.map((r) => cell('sightings', r).accessor!(r))).toEqual([4, 4, 4, 5, 1]);
+    const drawn = (id: string, r: (typeof rows)[number]) => render(<>{cell(id, r).render!(r)}</>).container;
+    expect(drawn('fix', rows[0]!).textContent).toBe('to fix');
+    expect(drawn('fix', rows[1]!).textContent).toBe('symptom of F1');
+    expect(drawn('claim', rows[0]!).textContent).toBe('Nothing owns the pin. 2 symptoms');
+    drawn('id', shut[0]!).querySelector('button')!.click();
+    expect(opened).toEqual([['a/F1', true]]);
   });
 
   it("lays every group into one table, a set-aside ledger's rows keyed apart, tagged with their cycle and drawn by its own columns", () => {

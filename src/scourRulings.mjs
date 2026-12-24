@@ -53,6 +53,13 @@ export const rulingsOn = (ledger, rulings) => {
  *  fixed, not asked (`fixPlanFor`'s `cleared`). */
 export const clearedIn = (rulings) => new Map(Object.values(rulings).filter((r) => r.ruling === 'fix').map((r) => [r.id, r.why ?? '']));
 
+/** `ids` with each cause's (`F252`) replaced by its symptoms' under `ruled` (`rulingsOn`'s), each once; one no cause
+ *  there has stays, for the caller to refuse. */
+export const withSymptoms = (ids, ruled) => {
+  const causes = new Map([...causesIn(ruled).values()].map((c) => [c.id, c.ids]));
+  return [...new Set(ids.flatMap((id) => causes.get(id) ?? [id]))];
+};
+
 /** What a fix plan takes of `rulings` (`rulingsOn`'s): `clearedIn`'s ids and `causesIn`'s causes. */
 export const clearedAndCausesIn = (rulings) => ({ cleared: clearedIn(rulings), causes: causesIn(rulings) });
 

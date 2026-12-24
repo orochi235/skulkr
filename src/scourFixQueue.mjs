@@ -24,7 +24,7 @@ import { cutOf, drainCut, spawnScour, withRunFirst, writeCut } from './scourCut.
 import { clearedAndCausesIn, ruledOutIn, rulingsOn, rulingsUnder } from './scourRulings.mjs';
 import { holdsFilesAt } from './scourAreas.mjs';
 import { createStatesLookup } from './fixRunTally.mjs';
-import { tallyOf } from './defectState.mjs';
+import { ledgerTallyOf } from './defectState.mjs';
 import { isPaused } from './scourPause.mjs';
 import { holderOf } from './delveLive.mjs';
 import { drivePickIn } from './scourGuidePick.mjs';
@@ -117,13 +117,13 @@ export const withDropped = (queue, ids) => queue.filter((id) => !ids.includes(id
 
 /** What a fix run on ledger `id` would take on now: its defects no fix run has settled and the registry does not record
  *  fixed or closed (`registry`, its defects' registry lines by id), less those `rulings` (`rulingsUnder`'s) dismiss or file and plus those
- *  they send back to fix, and the batches triage makes of them; null with no ledger. */
+ *  they send back to fix, one cause's symptoms counting as one, and the batches made of them; null with no ledger. */
 export const fixWorkOf = (cfg, id, runs = fixRunsIn(cfg), registry = new Map(), rulings = []) => {
   const ledger = ledgerOf(cfg, id);
   if (!ledger) return null;
   const open = openTestFor(ledger, runs, registry, rulings);
   const plan = fixPlanFor(ledger, { open, recurrent: cfg.saturate.recurrent, ...clearedAndCausesIn(rulingsOn(ledger, rulings)) });
-  return { open: plan.batches.reduce((n, b) => n + b.defects.length, 0) + plan.ask.length, batches: plan.batches.length };
+  return { open: plan.batches.reduce((n, b) => n + new Set(b.defects.map((d) => d.oneFix?.id ?? d.id)).size, 0) + plan.ask.length, batches: plan.batches.length };
 };
 
 /** `fixWorkOf`'s `open` for `area` with the closings `root`'s registry and rulings record; null with no ledger.
@@ -188,11 +188,11 @@ export const fixQueueIn = (cfg, list, runs = fixRunsIn(cfg), rulings = []) => {
   const live = new Set(running.map((r) => r.area));
   const linesOf = (id) => registryLinesIn(list.find((l) => l.id === id)?.defects ?? []);
   const statesOf = createStatesLookup(cfg, (area) => list.filter((l) => l.area === area), runs, rulings);
-  // A row's counts are its area's tally: `open` what a fix run would take on (open and questions), `questions` those of
-  // them waiting on a person.
+  // A row's counts are its area's tally: `open` what a fix run would take on (open and questions, one cause's symptoms
+  // as one), `questions` those of them waiting on a person.
   const countsOf = (id) => {
-    const tally = tallyOf(statesOf({ area: id }).values());
-    return { open: tally.open + tally.question, questions: tally.question, tally };
+    const tally = ledgerTallyOf(statesOf({ area: id }), list.find((l) => l.id === id)?.fix?.causes);
+    return { open: tally.open + tally.question - (tally.folded ?? 0), questions: tally.question, tally };
   };
   // A live row's own `open` and `batches` are its run's; the area's whole ride beside: its tally's open, and the batches
   // a queued row would plan, its run's own verdicts left out so its defects stay batched while they merge.

@@ -502,6 +502,11 @@ weasel cutover.
   - a landing whose `main` was already ahead of the remote's with commits skulkr did not make (changing a path outside
     `record.dir`, or the config file) fast-forwarding `main` but holding its push, its report saying `held the push:`
     and how many (README "merge" step, weasel 2026-12-24). Even with the remote's, it pushes as before.
+  - a `fix` ruling over several defects read as one fix with an id (`F252`), its open symptoms never split between
+    batches, handed to the fixer as one entry, and counted once in the fix queue's order, `spotWhole`, and every open
+    count; `--defects` taking a symptom's open fellows along (docs/scour.md "One fix per cause", Mike, 2026-12-24).
+  - the fix drain passing over an area until triage has read it, triage taking the areas above the fix cut by itself, and
+    a failed triage job counted against its unread defects too (docs/scour.md "Triage", Mike, 2026-12-24).
   Everything else stays at parity.
 - Never run a real round from here against a project without being asked: a run spends money and fast-forwards
   that project's `main`.

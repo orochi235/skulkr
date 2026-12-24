@@ -152,7 +152,7 @@ export function LedgerHero({ ledger, delvePasses = 0 }: {
     ['passes', String(ledger.occasions), undefined, 'Passes over the area in all.'],
     ...(delvePasses > 0 ? [['this delve', String(delvePasses), undefined, 'Passes the live delve has landed, counting those before a spot fix it paused for.'] as Stat] : []),
     ['found', String(c.found)],
-    tipped('open', n(c.open), shelfToneOf('waiting'), ledger.tally ? null : 'Set aside: its defects count in the ledger that took its place.'),
+    tipped('open', n(c.open), shelfToneOf('waiting'), ledger.tally ? (c.folded ? `${c.open + c.folded} open defects, those of one cause counted once: one fix is to close them.` : null) : 'Set aside: its defects count in the ledger that took its place.'),
     ['questions', n(c.questions), `${s.tiled} ${s.held}`, 'Of the open defects, those waiting on a ruling: a fix run\'s question, or a design-sized one set aside to ask (`skulkr scour rule`).'],
     ...(c.fixing ? [['fixing', String(c.fixing), shelfToneOf('fixing'), 'Defects out in a live fix run.'] as Stat] : []),
     ...(c.unlanded ? [['fixing', String(c.unlanded), shelfToneOf('merging'), 'Defects fixed on a verified branch whose run has not landed yet.'] as Stat] : []),

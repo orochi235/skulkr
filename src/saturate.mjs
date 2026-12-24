@@ -45,7 +45,7 @@ import { heldForTriageIn, liveTriageDrainOf, scourTriageCommand, startTriageWhen
 import { askListIn } from './scourTriageWork.mjs';
 import { questionLines, questionsIn } from './scourQuestions.mjs';
 import { triageSpendOf } from './scourTriageStage.mjs';
-import { ruleDefects, rulingsOn, rulingsUnder } from './scourRulings.mjs';
+import { ruleDefects, rulingsOn, rulingsUnder, withSymptoms } from './scourRulings.mjs';
 import { fixShelfOf } from './scourFixStatus.mjs';
 import { existsSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
@@ -359,9 +359,15 @@ export const saturateCommand = async (cfgIn, runner, root, argv, say = (line) =>
     const next = () => fixQueueIn(cfg, ledgerListOf(cfg, root), undefined, rulingsUnder(cfg, root)).find((r) => !r.running)?.area;
     const stamped = withStamps(say);
     // An area triage has yet to read waits for it, and the triage drain is started for it where none is live.
+    // Its answer stands for a minute, since it reads every area's ledger, fix runs and rulings (5 s on weasel's 85).
+    const answers = new Map();
     const untriaged = (ids) => {
+      const key = ids.join(' ');
+      const was = answers.get(key);
+      if (was && Date.now() - was.at < 60_000) return was.held;
       const held = heldForTriageIn(cfg, root, ids);
       if (held.size) startTriageWhenDue(cfg, root, stamped);
+      answers.set(key, { at: Date.now(), held });
       return held;
     };
     return drainFixQueue(cfg, { lanes, refill, ready: args.ready, next, untriaged, settle: () => { settleRuledSpots(cfg, root, stamped); dropSpentFromFixQueue(cfg, root, stamped); queueRuledToFix(cfg, root, stamped); }, root, say: stamped });
@@ -453,7 +459,8 @@ export const saturateCommand = async (cfgIn, runner, root, argv, say = (line) =>
       return undefined;
     }
     if (!ids.length) throw new Error(SATURATE_USAGE);
-    const ruled = ruleDefects(cfg, root, ledger, ids, ruling, { why: args.why, where: args.in }, say);
+    // A cause's id rules on all its symptoms.
+    const ruled = ruleDefects(cfg, root, ledger, withSymptoms(ids, rulingsOn(ledger, rulingsUnder(cfg, root))), ruling, { why: args.why, where: args.in }, say);
     settleRuledSpots(cfg, root, say);
     dropSpentFromFixQueue(cfg, root, say);
     queueRuledToFix(cfg, root, say);

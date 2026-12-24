@@ -50,7 +50,8 @@ fixer starts.
    on the file that nobody tried and rejected it. A defect whose recorded cause is where the wrong value first arises
    is not a symptom: most are not.
 4. For the symptoms, record one `fix` ruling per cause and area, naming the area's ids together, with a `--why` that
-   says what to change instead of patching each: the fixer is handed it as its direction. Where the cause is too big for
+   says what to change instead of patching each: the fixer is handed it as its direction, and the ids as one fix
+   (`F7`, its lowest id's number), never split between fixers. Where the cause is too big for
    a fix run, or spans areas, rule them `filed` with one to-do for the cause. A change to public API or to what users
    see goes to Mike first, with the ids left unread.
 5. Mark the rest: `skulkr scour symptoms <area> <ids…> --read`, or with no ids, everything still unread in the area.

@@ -162,10 +162,11 @@ export interface DefectState {
 export type ShelfStatus = FixStatus | FixStage | 'waiting' | 'merging' | 'stale' | 'declined';
 
 /** A ledger's headline counts (`heroCountsOf`), its served tally's: `open` what a fix run would take on (open and
- *  questions), `unlanded` fixed on a branch not yet on `main`, and `closed` every closed one, by `closedBy` reason. */
+ *  questions), one cause's symptoms counting once and `folded` the others of them, `unlanded` fixed on a branch not yet on `main`, and `closed` every closed one, by `closedBy` reason. */
 export interface HeroCounts {
   readonly found: number;
   readonly open: number;
+  readonly folded?: number;
   readonly questions: number;
   readonly fixing: number;
   readonly unlanded: number;
@@ -182,7 +183,8 @@ export interface DefectTotals {
   readonly buckets?: DefectBuckets;
 }
 
-/** The header's buckets (`defectBucketsOf`, `src/scourTotals.mjs`): each defect not closed in exactly one. */
+/** The header's buckets (`defectBucketsOf`, `src/scourTotals.mjs`): each defect not closed in exactly one, `open`
+ *  counting one cause's symptoms once. */
 export interface DefectBuckets {
   readonly untriaged: number;
   readonly questions: number;
@@ -223,8 +225,8 @@ export interface FixStatusEntry {
   readonly stage?: FixStage;
   /** The defect a `duplicate` repeats, where its fixer named it. */
   readonly of?: string;
-  /** For a `symptom`, every defect the ruling sent to one fix of the cause they share, itself among them; `why` says the cause. */
-  readonly symptoms?: readonly string[];
+  /** For a `symptom`, the cause its ruling names, one fix for all its `ids`, itself among them; `why` says the cause. */
+  readonly cause?: { readonly id: string; readonly ids: readonly string[] };
   /** The fixer's reason, for any verdict but `fixed`, where it gave one. */
   readonly why?: string;
   /** Fixed in the registry, outside skulkr's fix runs (`run` null), at `sha`. */
@@ -234,8 +236,19 @@ export interface FixStatusEntry {
   readonly ruled?: { readonly ruling: 'fix' | 'dismiss' | 'filed' | 'fixed'; readonly date: string; readonly in?: string };
 }
 
+/** A cause a `fix` ruling names (`causesIn`, `src/scourRulings.mjs`): one fix, `id` (`F252`), for its symptoms `ids`, and
+ *  the ruling's directions `why`. */
+export interface FixCause {
+  readonly id: string;
+  readonly ids: readonly string[];
+  readonly why: string;
+}
+
 /** A ledger's fix plan, for the shelf: batches of defects in order, what goes to ask, and each touched defect's status. */
 export interface FixShelf {
+  /** Every cause the area's standing rulings name, its symptoms fixed or not; none where they name none, or from an
+   *  older service. */
+  readonly causes?: readonly FixCause[];
   /** The latest fix run (flush) on the area: its number, start, finish (null while it runs), and the defects its batches
    *  handed its fixers (none before its record); null before any. */
   readonly lastRun?: { readonly n: number; readonly started: string | null; readonly finished: string | null; readonly ids?: readonly string[] } | null;
@@ -485,6 +498,8 @@ export interface DefectTally {
   readonly closed: number;
   readonly question: number;
   readonly later?: number;
+  /** Of `open`, how many are symptoms counted under another of the same cause (`foldedIn`, `src/defectState.mjs`). */
+  readonly folded?: number;
   readonly closedBy: Readonly<Record<string, number>>;
 }
 

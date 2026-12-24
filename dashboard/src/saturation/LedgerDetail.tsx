@@ -16,7 +16,9 @@ import { severityRank } from './format';
 import { DefectCallout, useDefectCallout } from './DefectCallout';
 import { DefectRows } from './DefectRows';
 import { LedgerFacts, StopStatus } from './LedgerFacts';
-import type { EjectedDefect, FixShelf as FixShelfData, SaturationDefect, SaturationLedger, ScourHistoryRow } from './saturation.types';
+import { CauseClaim, CauseId, CauseStatus, CauseWhere, causeDefectOf, causeTilesOf } from './CauseCells';
+import causeStyles from './CauseCells.module.css';
+import type { EjectedDefect, FixCause, FixShelf as FixShelfData, SaturationDefect, SaturationLedger, ScourHistoryRow } from './saturation.types';
 import { EjectGlyph } from './EjectGlyph';
 import { SpotGlyph } from './SpotGlyph';
 import { liveDelvePassesOf } from './delveStart';
@@ -69,11 +71,11 @@ export const columnsFor = (shelf: FixShelfData | null | undefined, states: Defec
   if (!shelf) return [id, ...COLUMNS.slice(1)];
   const fix: DataGridColumn<SaturationDefect> = {
     id: 'fix', header: 'Fix', // One cause's symptoms sort together.
-    accessor: (d) => { const { tile } = stateAt(states, d.id); return tile === 'symptom' ? `${tile} ${shelf.statuses[d.id]?.symptoms?.[0] ?? ''}` : tile; },
+    accessor: (d) => { const { tile } = stateAt(states, d.id); return tile === 'symptom' ? `${tile} ${shelf.statuses[d.id]?.cause?.id ?? ''}` : tile; },
     render: (d) => {
       const { tile } = stateAt(states, d.id);
       const at = shelf.statuses[d.id];
-      if (tile === 'symptom' && at?.symptoms) return <SymptomChip id={d.id} entry={at} />;
+      if (tile === 'symptom' && at?.cause) return <SymptomChip id={d.id} entry={at} />;
       return tile === 'waiting' ? '–' : <FixStatusChip status={tile} branch={at?.status === 'fixed' ? at.branch : null} original={originalTileOf(shelf.statuses, states, d.id)} />;
     },
   };
@@ -141,22 +143,66 @@ export const resolvedColumnsFor = (columns: readonly DataGridColumn<SaturationDe
 ];
 
 /** One row of the defects table: a defect `d` of the ledger `of`, in the group labeled `group`; `tag`, the cycle a
- *  set-aside ledger's row wears before its id, null for the area's own. */
-export type TableRow = { id: string; d: SaturationDefect; of: SaturationLedger; group: string; closed: boolean; tag: string | null };
+ *  set-aside ledger's row wears before its id, null for the area's own. A cause's row has its `cause`, that group's
+ *  `symptoms` of it, and whether it is `open`; `d` stands in for it (`causeDefectOf`), and each symptom's row beneath an
+ *  open one names it as `under`. */
+export type TableRow = {
+  id: string; d: SaturationDefect; of: SaturationLedger; group: string; closed: boolean; tag: string | null;
+  cause?: FixCause; symptoms?: readonly SaturationDefect[]; open?: boolean; under?: TableRow;
+};
 
-/** The groups' rows as one table's, each keyed by its ledger and defect, since a set-aside ledger reuses ids. */
-export const tableRowsOf = (groups: ReturnType<typeof tableGroupsOf>): TableRow[] =>
-  groups.flatMap((g) => g.rows.map((d) => ({ id: `${g.of.id}/${d.id}`, d, of: g.of, group: g.label, closed: g.closed, tag: g.tag })));
+/** The groups' rows as one table's, each keyed by its ledger and defect, since a set-aside ledger reuses ids. Where a
+ *  group holds several symptoms of one cause they are one row, the cause's, theirs beneath it where `opened` holds its
+ *  key (`causeKeyOf`). */
+export const tableRowsOf = (groups: ReturnType<typeof tableGroupsOf>, opened: ReadonlySet<string> = NONE_OPEN): TableRow[] => groups.flatMap((g) => {
+  const rowOf = (d: SaturationDefect): TableRow => ({ id: `${g.of.id}/${d.id}`, d, of: g.of, group: g.label, closed: g.closed, tag: g.tag });
+  const causes = new Map((g.of.fix?.causes ?? []).flatMap((c) => c.ids.map((id) => [id, c] as const)));
+  const drawn = new Set<string>();
+  return g.rows.flatMap((d) => {
+    const cause = causes.get(d.id);
+    const symptoms = cause ? g.rows.filter((x) => cause.ids.includes(x.id)) : [];
+    if (!cause || symptoms.length < 2) return [rowOf(d)];
+    if (drawn.has(cause.id)) return [];
+    drawn.add(cause.id);
+    const open = opened.has(causeKeyOf(g.of.id, cause));
+    const row: TableRow = { ...rowOf(causeDefectOf(cause, symptoms)), id: `${g.of.id}/${cause.id} ${g.label}`, cause, symptoms, open };
+    return [row, ...(open ? symptoms.map((x) => ({ ...rowOf(x), under: row })) : [])];
+  });
+});
+
+/** The key ledger `of`'s `cause` is opened by, in whichever groups it has rows. */
+export const causeKeyOf = (of: string, cause: FixCause) => `${of}/${cause.id}`;
+
+const NONE_OPEN: ReadonlySet<string> = new Set();
+
+/** A group's heading: how many pieces of work its rows are, and how many defects where causes fold some together. */
+export const groupCountOf = (rows: readonly TableRow[]): string => {
+  const top = rows.filter((r) => !r.under);
+  const defects = top.reduce((n, r) => n + (r.symptoms?.length ?? 1), 0);
+  return defects === top.length ? String(top.length) : `${top.length} (${defects} defects)`;
+};
+
+/** The cells a cause's row draws its own way, by column. */
+const causeCells: Readonly<Record<string, (r: TableRow, onOpen: (key: string, open: boolean) => void) => ReactNode>> = {
+  id: (r, onOpen) => <CauseId cause={r.cause!} symptoms={r.symptoms!} states={statesOf(r.of)} open={r.open ?? false} onOpenChange={(open) => onOpen(causeKeyOf(r.of.id, r.cause!), open)} />,
+  claim: (r) => <CauseClaim cause={r.cause!} symptoms={r.symptoms!} />,
+  where: (r) => <CauseWhere symptoms={r.symptoms!} />,
+  fix: (r) => <CauseStatus symptoms={r.symptoms!} states={statesOf(r.of)} />,
+};
 
 /** One table's columns over rows of several ledgers: each ledger's resolved columns (`byLedger`), in the order of the
- *  widest, a cell drawn by its row's ledger's column and '–' where that ledger has none (a Fix column with no plan). */
-export const liftColumns = (byLedger: ReadonlyMap<SaturationLedger, readonly DataGridColumn<SaturationDefect>[]>): DataGridColumn<TableRow>[] => {
+ *  widest, a cell drawn by its row's ledger's column and '–' where that ledger has none (a Fix column with no plan). A
+ *  symptom's row sorts by its cause's values, so it stays beneath it, a sort keeping equal rows in order; `onOpenCause`
+ *  opens or shuts a cause. */
+export const liftColumns = (byLedger: ReadonlyMap<SaturationLedger, readonly DataGridColumn<SaturationDefect>[]>, onOpenCause: (key: string, open: boolean) => void = () => {}): DataGridColumn<TableRow>[] => {
   const widest = [...byLedger.values()].reduce<readonly DataGridColumn<SaturationDefect>[]>((a, b) => (b.length > a.length ? b : a), []);
   return widest.map((c) => {
     const colOf = (r: TableRow) => byLedger.get(r.of)?.find((x) => x.id === c.id);
-    const valueOf = (r: TableRow) => {
+    const valueOf = (row: TableRow) => {
+      const r = row.under ?? row;
       const col = colOf(r);
       if (!col) return null;
+      if (r.cause && c.id === 'fix') return causeTilesOf(r.symptoms!, statesOf(r.of))[0]![0];
       return col.accessor ? col.accessor(r.d) : (Reflect.get(r.d, col.id) as string | number | null | undefined);
     };
     return {
@@ -165,11 +211,12 @@ export const liftColumns = (byLedger: ReadonlyMap<SaturationLedger, readonly Dat
       render: (r) => {
         const col = colOf(r);
         if (!col) return '–';
+        if (r.cause && c.id in causeCells) return causeCells[c.id]!(r, onOpenCause);
         const cell = col.render ? col.render(r.d) : String(valueOf(r) ?? '');
         // A set-aside ledger's id wears its cycle, since its ids repeat the area's own; `data-aside` keeps a pick's
         // scroll on the area's row, and `data-row` says which row a pointer is over (`DefectRows`).
         if (c.id !== 'id') return cell;
-        return r.tag ? <span data-row={r.id} data-aside=""><span className={s.cycleTag}>{r.tag}</span> {cell}</span> : <span data-row={r.id}>{cell}</span>;
+        return r.tag ? <span data-row={r.id} data-aside=""><span className={s.cycleTag}>{r.tag}</span> {cell}</span> : <span data-row={r.id} className={r.under ? causeStyles.under : undefined}>{cell}</span>;
       },
     };
   });
@@ -219,15 +266,24 @@ export function LedgerDetail({ ledger, picked: pick, onPickDefect, places = null
   // A carry donor's cycles are left out: what it carried is the area's own, the rest its donor's.
   const aside = useMemo(() => (cycle !== null ? [] : asideLedgersOf(cycleOptions, ledger.id, ledgers)), [cycle, cycleOptions, ledger.id, ledgers]);
   const groups = useMemo(() => tableGroupsOf(tabled, passes, aside), [tabled, passes, aside]);
-  const rows = useMemo(() => tableRowsOf(groups), [groups]);
+  const [opened, setOpened] = useState<ReadonlySet<string>>(NONE_OPEN);
+  const openCause = useCallback((key: string, open: boolean) => setOpened((was) => {
+    const next = new Set(was);
+    if (open) next.add(key); else next.delete(key);
+    return next;
+  }), []);
+  // Picking a symptom opens its cause, in the same commit, so the scroll to it finds its row.
+  const [lastPick, setLastPick] = useState<DefectPick | null>(null);
+  if (picked !== lastPick) {
+    setLastPick(picked);
+    const cause = picked && tabled.fix?.causes?.find((c) => c.ids.includes(picked.id));
+    if (cause) openCause(causeKeyOf(tabled.id, cause), true);
+  }
+  const rows = useMemo(() => tableRowsOf(groups, opened), [groups, opened]);
   const columns = useMemo(() => liftColumns(new Map([...new Set(groups.map((g) => g.of))].map((l) => [
     l, resolvedColumnsFor(columnsFor(l.fix, statesOf(l), new Map(ejected.filter((e) => e.area === l.id).map((e) => [e.id, e]))), l.fix),
-  ] as const))), [groups, ejected]);
-  const counts = useMemo(() => {
-    const out = new Map<string, number>();
-    for (const g of groups) out.set(g.label, (out.get(g.label) ?? 0) + g.rows.length);
-    return out;
-  }, [groups]);
+  ] as const)), openCause), [groups, ejected, openCause]);
+  const counts = useMemo(() => new Map([...new Set(rows.map(groupOfRow))].map((label) => [label, groupCountOf(rows.filter((r) => r.group === label))])), [rows]);
   // Spread into the grid rather than written on it: published weasel (2.1.0) has no row groups yet and ignores these, and
   // a prop written out would fail the typecheck against it.
   const grouping = {
