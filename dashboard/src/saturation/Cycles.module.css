@@ -54,8 +54,8 @@
 
 .grid tbody th { font-weight: inherit; color: var(--wzl-fg-muted); }
 
-/* A cycle's fix runs, side by side. */
-.runs { display: inline-flex; gap: var(--wzl-space-1); }
+/* A cycle's fix runs, side by side, each its own height: a `+N` stands taller than the tags. */
+.runs { display: inline-flex; align-items: center; gap: var(--wzl-space-1); }
 
 /* Opens the callout of every run, where a row shows only the newest. */
 .more {
