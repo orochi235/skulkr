@@ -32,6 +32,12 @@ export const unscouredOf = (areas: readonly TreeArea[], shownAs: ReadonlyMap<str
 /** The pick naming areas `ids` together under `label` (a History row's run over several areas): `areas:<label>:<id>,…`. */
 export const areaSetPickOf = (label: string, ids: readonly string[]): string => `${SET}${label.replaceAll(':', ' ')}:${ids.join(',')}`;
 
+/** The pick naming areas `ids` together: one alone by its id, several as a set counting them. */
+export const pickOfAreas = (ids: readonly string[], label = `${ids.length} areas`): string => (ids.length === 1 ? ids[0]! : areaSetPickOf(label, ids));
+
+/** The pick naming the unscoured areas `ids` (`unscouredOf`). */
+export const unscouredPickOf = (ids: readonly string[]): string => pickOfAreas(ids, `${ids.length} unscoured areas`);
+
 /** The label and areas an `areaSetPickOf` pick names, or null for any other pick. */
 export const areaSetOf = (pick: string | null): { label: string; members: string[] } | null => {
   if (!pick?.startsWith(SET)) return null;

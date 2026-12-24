@@ -1,4 +1,5 @@
 import { Fragment } from 'react';
+import { areasMark } from './areaMenu';
 import { useAreaPress, useSelectedAreas } from './areaSelection';
 import { AreaName } from './areaNames';
 import { ageText, usd } from './format';
@@ -113,7 +114,7 @@ export function HistoryList({ rows, picked, onPick }: { rows: readonly ScourHist
           const areas = several ? r.areas! : r.kind === 'split' ? [] : [id];
           const on = id === picked || areas.some((a) => selected.includes(a));
           return (
-            <li key={`${r.kind}-${r.run ?? r.round ?? ''}-${id}-${r.from ?? ''}-${r.ended ?? r.started ?? ''}`} className={on ? `${s.row} ${s.picked}` : s.row}>
+            <li key={`${r.kind}-${r.run ?? r.round ?? ''}-${id}-${r.from ?? ''}-${r.ended ?? r.started ?? ''}`} className={on ? `${s.row} ${s.picked}` : s.row} {...areasMark(areas, id)}>
               <button type="button" className={`${s.cells} ${s.pick}`} title={`${historyTitleOf(r)}${several ? '\nClick for its areas together.' : ''}`} onClick={(e) => { if (id) press(areas, e, id); }}>
                 <span className={`${s.num} ${s.when}`}>{ageText(r.running ? r.started : r.ended ?? r.started, now.getTime())}</span>
                 <DoesPill does={r.kind === 'fix' && r.spot ? 'spot' : r.kind === 'fix' && r.guided ? 'guided' : r.kind} className={s.kind} />

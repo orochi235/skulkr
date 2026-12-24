@@ -17,6 +17,7 @@ import { useTenantChoice, useTenants } from '@dash/tenants/useTenants';
 import { bindLanes } from '@dash/audits/laneStorage';
 import { titleFor } from '@dash/title';
 import { readSize, useViewerPref } from '@dash/audits/viewerPref';
+import { useAreaMenu } from './useAreaMenu';
 import { BumpButtons, type BumpArea, type TierArea } from './BumpButtons';
 import { PrioritySlider } from './PrioritySlider';
 import { CUTOFF_KEY, cutoffOf, cutoffText, type TierLevel } from './priority';
@@ -233,6 +234,19 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
   const pickRef = useLatest(pick);
   const selectedAreas = useMemo(() => (group !== null ? groupMembers : areasIn(picked)), [group, groupMembers, picked]);
   const selection = useMemo(() => ({ ids: selectedAreas, toggle: (targets: readonly string[]) => pickRef.current(pickOfSelection(toggled(selectedAreas, targets))) }), [selectedAreas, pickRef]);
+  // The right-click menu, over the whole page.
+  const [menuError, setMenuError] = useState<string | null>(null);
+  const known = useMemo(() => new Set([...(shown ? allMembersOf(shown.areas, shown.shownAs) : []), ...ledgers.filter((l) => l.id === l.area).map((l) => l.area)]), [shown, ledgers]);
+  const membersOf = (name: string): readonly string[] => {
+    const inside = shown ? groupMembersOf(name, shown.areas, shown.shownAs) : [];
+    return inside.length ? inside : areaIds.includes(name) ? [name] : [];
+  };
+  const areaMenu = useAreaMenu({
+    state: { ledgers, queue, planned: listed?.planned ?? 0, cut: delveCut, fixQueue, tiers: listedTiers ?? NO_TIERS },
+    selected: selectedAreas, picked, onPick: pick, unscoured: unread, known, membersOf, computedIds,
+    onBump: bumpAndShow, onTier: tierArea, onError: setMenuError,
+    onRun: runAreas && ((ids) => { showInQueue('delve'); return runAreas(ids, 'delve'); }),
+  });
   // A picked area no delve has read yet: what scour and rounds know of it, in place of a ledger's detail.
   const unscoured = useMemo(() => (state.status !== 'ready' || !picked || ledger || !areaIds.includes(picked) ? null
     : unscouredInfoOf(picked, subareas, state.areaLines, state.areaTargets, queue, state.planned, mapAreas ?? [], state.areaCode)), [state, picked, ledger, areaIds, subareas, queue, mapAreas]);
@@ -266,7 +280,9 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
       <AreaSelectionProvider value={selection}>
       <AreaFilesUrl.Provider value={filesUrlOf}>
       <CommitUrl.Provider value={state.status === 'ready' ? state.commitUrl ?? null : null}>
-      <div ref={root} className={s.root}>
+      <div ref={root} className={s.root} onContextMenu={areaMenu.onContextMenu}>
+        {areaMenu.menu}
+        {menuError && <p className={`${s.note} ${s.stale}`} role="alert">{menuError}</p>}
         {state.status === 'loading' && <p className={s.note}>Reading the saturation ledgers…</p>}
         {state.status === 'failed' && <p className={s.note}>Couldn&apos;t read the saturation ledgers: {state.error}</p>}
         {state.status === 'ready' && state.error && <p className={`${s.note} ${s.stale}`}>The last refresh failed ({state.error}); showing the ledgers before it.</p>}
@@ -308,7 +324,7 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
             </div>
             <ResizeHandle value={listWidth} min={LIST.min} max={LIST.max} onInput={setListWidth} onChange={keepListWidth} aria-label="Resize the ledger list" />
             <div ref={right} className={s.right}>
-              {map.status === 'ready' && shown && <SaturationMap areas={shown.areas} shownAs={shown.shownAs} lines={state.status === 'ready' ? mapLinesOf(state) : undefined} icons={map.map.icons} ledgers={ledgers} queue={mapQueue} fixMarks={fixMarks} {...(queueFlags ? { flags: queueFlags } : {})} spotRound={spotRound} picked={picked} onPick={pick} />}
+              {map.status === 'ready' && shown && <SaturationMap areas={shown.areas} shownAs={shown.shownAs} lines={state.status === 'ready' ? mapLinesOf(state) : undefined} icons={map.map.icons} ledgers={ledgers} queue={mapQueue} fixMarks={fixMarks} {...(queueFlags ? { flags: queueFlags } : {})} spotRound={spotRound} picked={picked} onPick={pick} onMenu={areaMenu.onMap} />}
               {map.status === 'ready' && (
                 <ResizeHandle
                   orientation="horizontal" value={Math.min(mapHeight, mapRoom)} min={MAP.min} max={mapRoom}

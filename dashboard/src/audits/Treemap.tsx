@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type PointerEvent as ReactPointerEvent } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import { SceneCanvas, asNodeId, registerCanvasFont, type SceneCanvasApi, type SelectionApi } from '@weasel-js/core';
 import { useHud, useHudContribution, useLoupe } from '@weasel-js/hud/react';
 import type { Hud } from '@weasel-js/hud';
+import { isContextPress } from '@weasel-js/gestures';
 import { useAnimator } from '@weasel-js/animator/react';
 import { watchResize } from '@weasel-js/react';
 import * as presets from '@weasel-js/editing/presets';
@@ -51,6 +52,8 @@ export interface TreemapProps {
   readonly onHover: (id: string | null) => void;
   /** A press with Cmd, Ctrl or Shift held on a cell or a pickable frame, kept from the canvas, which selects one alone. */
   readonly onPressMore?: (id: string) => void;
+  /** A right-click on a cell or a pickable frame, or on neither (null); it reaches the canvas as no press. */
+  readonly onMenu?: (e: ReactMouseEvent, id: string | null) => void;
   /** The area to glow: one something else on the page names and is hovered. */
   readonly lit?: string | null;
   /** How many areas a round takes, whose halves the queue numbers are counted in. */
@@ -103,7 +106,7 @@ const NO_GLYPHS: Readonly<Record<string, string>> = {};
 const RECUT_FADE_MS = 1800;
 const HALF_STOPS = Array.from({ length: MAX_HALVES + 1 }, (_, i) => i);
 
-export function Treemap({ scene, selection, areas, palette, phases, estimates, onHover, onPressMore, lit = null, areasPerRound = 16, glyphs = NO_GLYPHS, asOf = null, inColor = null, heat: heatGiven, recut = null, header, thermal, colorByPref = 'audits.colorBy', metrics = HEAT_METRICS, bare = false, numbered = !bare, byOnes = false, rises: risesGiven = null, risesScale = false, legendExtra = null, sizeUnit = 'files', liveColors = null, framesPickable = false, pointAt = null }: TreemapProps) {
+export function Treemap({ scene, selection, areas, palette, phases, estimates, onHover, onPressMore, onMenu, lit = null, areasPerRound = 16, glyphs = NO_GLYPHS, asOf = null, inColor = null, heat: heatGiven, recut = null, header, thermal, colorByPref = 'audits.colorBy', metrics = HEAT_METRICS, bare = false, numbered = !bare, byOnes = false, rises: risesGiven = null, risesScale = false, legendExtra = null, sizeUnit = 'files', liveColors = null, framesPickable = false, pointAt = null }: TreemapProps) {
   // How much of the queue's head to number on the map, each in its area's corner: half rounds of it, or areas one by one.
   const [halves, setHalves] = useDashPref('audits.upcoming');
   const [counted, setCounted] = useDashPref('saturation.upcoming');
@@ -150,6 +153,11 @@ export function Treemap({ scene, selection, areas, palette, phases, estimates, o
   const noteHover = useCallback((id: string | null) => { hovered.current = id; onHover(id); }, [onHover]);
   const pressedMore = useRef(false);
   const notePress = (e: ReactPointerEvent) => {
+    if (onMenu && isContextPress(e)) {
+      pressedMore.current = true;
+      e.stopPropagation();
+      return;
+    }
     pressedMore.current = onPressMore !== undefined && e.button === 0 && (e.metaKey || e.ctrlKey || e.shiftKey);
     if (pressedMore.current) {
       e.stopPropagation();
@@ -231,6 +239,7 @@ export function Treemap({ scene, selection, areas, palette, phases, estimates, o
       <div
         ref={hostRef} className={s.host} role="img" aria-label="Treemap of every audit area, sized by source files"
         onPointerDownCapture={notePress} onClick={unpickRepeat}
+        {...(onMenu ? { onContextMenu: (e: ReactMouseEvent) => onMenu(e, hovered.current) } : {})}
       >
         <SceneCanvas
           ref={canvasRef}

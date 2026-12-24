@@ -3,7 +3,7 @@ import { Button } from '@weasel-js/ui/components/Button';
 import { Icon } from '@weasel-js/ui/components/Icon';
 import { Input } from '@weasel-js/ui/components/Input';
 import { Tree, filterTree, treeBranchIds, type TreeNode } from '@weasel-js/ui/components/Tree';
-import { areaSetOf, areaSetPickOf, groupPickOf } from './groupPick';
+import { areaSetOf, unscouredPickOf, groupPickOf } from './groupPick';
 import { useQueueSelection } from './useQueueSelection';
 import { PriorityMark } from './PriorityIcon';
 import { usePointAt } from './pointAt';
@@ -96,7 +96,7 @@ export function LedgerList({ ledgers, areas, unscoured, picked, onPick }: {
         <Button
           size="sm" variant="ghost" disabled={toScour.length === 0}
           title={toScour.length ? `Select the ${toScour.length}${q ? ' matching' : ''} areas no pass has read` : `No ${q ? 'matching ' : ''}area is unscoured`}
-          onClick={() => onPick(toScour.length === 1 ? toScour[0]! : areaSetPickOf(`${toScour.length} unscoured areas`, toScour))}
+          onClick={() => onPick(unscouredPickOf(toScour))}
         >
           Select unscoured
         </Button>

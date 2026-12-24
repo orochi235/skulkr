@@ -5,7 +5,7 @@
 **Goal:** A right-click menu on the Scour page's map and panels that acts on one area or the whole selection.
 
 **Architecture:** `areaMenu.ts` holds the rules (what was hit, which areas an action takes, each row's words) with no React.
-`AreaMenu.tsx` registers the actions, defines the menu as it opens, and opens it on weasel's menu host. Rows carry their areas as data attributes.
+`useAreaMenu.tsx` registers the actions, defines the menu as it opens, and opens it on weasel's menu host. Rows carry their areas as data attributes.
 
 **Tech Stack:** React, `@weasel-js/routing`, `@weasel-js/ui/components/Menu`, vitest.
 
@@ -39,11 +39,11 @@
 - [ ] Tests: each Review Focus lookup; targets inside, outside, and partly inside the selection; counts, reasons, mixed priority, and mixed ignoring; `run` leaving out ignored, delving, planned, and already cut areas.
 - [ ] Implement, run `npx vitest run --maxWorkers=1 src/saturation/areaMenu.test.ts` in `dashboard/`, and commit.
 
-### Task 2: The menu on the page (`AreaMenu.tsx`)
+### Task 2: The menu on the page (`useAreaMenu.tsx`)
 
-**Files:** Create `dashboard/src/saturation/AreaMenu.tsx`; Modify `SaturationPage.tsx`, `SaturationMap.tsx`, `../audits/Treemap.tsx`,
+**Files:** Create `dashboard/src/saturation/useAreaMenu.tsx`; Modify `SaturationPage.tsx`, `SaturationMap.tsx`, `../audits/Treemap.tsx`,
 `areaNames.tsx`, `HistoryList.tsx`, `RunRow.tsx`, `RunCard.tsx`, `LedgerDetail.tsx`, `GroupDetail.tsx`, `UnscouredArea.tsx`, `areaSelection.tsx`,
-`useQueueSelection.ts`; Test `AreaMenu.test.tsx`, `areaSelection.test.tsx`.
+`useQueueSelection.ts`; Test `useAreaMenu.test.tsx`, `areaSelection.test.tsx`.
 
 - [ ] Tests: the map's empty space gives only the first section; an area's row gives the second; right-click outside the selection picks; Run scours now POSTs the cut with the areas added; a refused POST shows its reason; Ctrl on a Mac toggles nothing.
 - [ ] Implement, run each test file alone, and commit.

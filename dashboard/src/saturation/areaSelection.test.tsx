@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { useState } from 'react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AreaSelectionProvider, areasIn, pickOfSelection, selectionOf, toggled } from './areaSelection';
 import { areaSetPickOf, groupPickOf } from './groupPick';
 import { Pick } from './PickRow';
@@ -59,4 +59,14 @@ it('is one for every panel: a Cmd-click in any adds to what another selected', (
   expect(screen.getByRole('listitem').className).toMatch(/picked/);
   fireEvent.click(screen.getByText('landing c'));
   expect(on()).toEqual(['delve c']);
+});
+
+it('takes no Ctrl-click on a Mac, which opens the context menu there', () => {
+  vi.spyOn(navigator, 'platform', 'get').mockReturnValue('MacIntel');
+  render(<Page />);
+  fireEvent.click(screen.getByText('fix a'));
+  fireEvent.click(screen.getByText('delve c'), { ctrlKey: true });
+  fireEvent.click(screen.getByText('landing c'), { ctrlKey: true });
+  expect(screen.getAllByRole('button', { pressed: true }).map((b) => b.textContent)).toEqual(['fix a']);
+  vi.restoreAllMocks();
 });

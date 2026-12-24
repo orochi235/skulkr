@@ -10,6 +10,7 @@ import { FixStatusChip, FixSwatch, SymptomChip } from './FixShelf';
 import { originalTileOf, stateAt, statesOf, type DefectStates } from './fixStatus';
 import { LedgerHero } from './LedgerHero';
 import { PassTableButton } from './PassTable';
+import { areasMark } from './areaMenu';
 import { AreaName } from './areaNames';
 import { severityRank } from './format';
 import { DefectCallout, useDefectCallout } from './DefectCallout';
@@ -235,7 +236,7 @@ export function LedgerDetail({ ledger, picked: pick, onPickDefect, places = null
   };
   const pickDefect = useCallback((id: string) => onPickDefect(ledger.id, id), [onPickDefect, ledger.id]);
   return (
-    <section className={s.detail} aria-label={`${ledger.area}'s defects`}>
+    <section className={s.detail} aria-label={`${ledger.area}'s defects`} {...areasMark([ledger.area])}>
       <FilesSplit id={ledger.area}>
       <div className={s.main}>
       <header className={s.head} {...hostEvents}>

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ItemList } from '@weasel-js/ui/components/ItemList';
 import { Button } from '@weasel-js/ui/components/Button';
 import { Checkbox } from '@weasel-js/ui/components/Checkbox';
+import { areasMark } from './areaMenu';
 import { AreaName } from './areaNames';
 import type { BumpArea, BumpQueue, TierArea } from './BumpButtons';
 import { estimate, klocText, sizeOf } from './format';
@@ -89,7 +90,7 @@ export function GroupDetail({ name, members, ledgers, queue, fixQueue, tiers, co
   const lines = sizes.reduce<number>((n, size) => n + (size ?? 0), 0);
   return (
     <section className={s.detail} aria-label={`group ${name}`}>
-      <header className={s.head}>
+      <header className={s.head} {...areasMark(members)}>
         <div className={s.titleRow}>
           <h2 className={s.title}>{name}</h2>
           <span className={s.end}>

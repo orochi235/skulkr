@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { AreaFilesPanel } from '@dash/areaFiles/AreaFilesPanel';
 import type { AuditArea } from '@dash/audits/skulkrMap.types';
+import { areasMark } from './areaMenu';
 import { AreaName } from './areaNames';
 import { estimate, linesText } from './format';
 import { FactList, type Fact } from './LedgerFacts';
@@ -90,7 +91,7 @@ export const unscouredRoundsOf = (area: AuditArea): readonly Fact[] => {
 /** The detail panel for an area with no scour ledger: what scour and rounds already know of it, and `actions`. */
 export function UnscouredArea({ info, places, actions, tag }: { info: UnscouredInfo; places?: ReactNode; actions?: ReactNode; tag?: ReactNode }) {
   return (
-    <section className={s.detail} aria-label={`${info.id}, not delved yet`}>
+    <section className={s.detail} aria-label={`${info.id}, not delved yet`} {...areasMark([info.id])}>
       <header className={`${s.head} ${u.body}`}>
         <div className={s.titleRow}><h2 className={s.title}><AreaName id={info.id} /></h2>{tag}{places}<span className={s.end}>{actions}</span></div>
         <p className={f.status}>Not delved yet: no scour ledger.</p>

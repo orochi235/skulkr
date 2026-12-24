@@ -1,6 +1,7 @@
 /** The Scour page's one selection of areas, which the map, the queues, the ledger list, History and the run cards all
  *  read and change. It is the page's pick itself: one area's id, several as an area set, or a group; no panel keeps its own. */
 import { createContext, useContext, useMemo } from 'react';
+import { isContextPress } from '@weasel-js/gestures';
 import type { Selection } from '@weasel-js/select';
 import { ALL_AREAS_PICK, areaSetOf, areaSetPickOf, groupNameOf } from './groupPick';
 import { SPLIT_PICK } from './historyRows';
@@ -47,10 +48,11 @@ export function useSelectedAreas(picked: string | null): readonly string[] {
 type Mods = Readonly<Record<'metaKey' | 'ctrlKey', boolean>>;
 
 /** A click or key on something naming areas `ids`: with Cmd (or Ctrl) held it toggles them in the page's selection, else
- *  it picks `pick`, by default the one area. */
+ *  it picks `pick`, by default the one area. A Ctrl-click on a Mac is a right-click, the context menu's. */
 export function useAreaPress(onPick: (pick: string) => void): (ids: string | readonly string[], mods: Mods, pick?: string) => void {
   const shared = useContext(Selected);
   return (ids, mods, pick) => {
+    if (isContextPress(mods)) return;
     const areas = typeof ids === 'string' ? [ids] : ids;
     if (shared && (mods.metaKey || mods.ctrlKey) && areas.length) shared.toggle(areas);
     else onPick(pick ?? areas[0] ?? '');

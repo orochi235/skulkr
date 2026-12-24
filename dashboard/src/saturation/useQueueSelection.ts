@@ -1,4 +1,4 @@
-import type { EventModifiers } from '@weasel-js/gestures';
+import { isContextPress, type EventModifiers } from '@weasel-js/gestures';
 import { intentOf, select, type SelectPolicy, type Selection } from '@weasel-js/select';
 import { pickOfSelection, selectionOf, useSelectedAreas } from './areaSelection';
 
@@ -20,7 +20,8 @@ export function useQueueSelection({ picked, order, onPick }: { picked: string | 
   return {
     ids,
     isSelected: (id: string) => all.includes(id),
-    press: (id: string, mods: EventModifiers) => onPick(pickOfSelection(pressedIn(selectionOf(all), id, mods, order))),
+    // A Ctrl-click on a Mac is a right-click, the context menu's.
+    press: (id: string, mods: EventModifiers) => isContextPress(mods) || onPick(pickOfSelection(pressedIn(selectionOf(all), id, mods, order))),
     range: (range: string[]) => onPick(pickOfSelection({ ids: range, anchor: all[0] ?? null })),
   };
 }

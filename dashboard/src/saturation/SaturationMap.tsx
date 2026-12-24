@@ -1,5 +1,5 @@
 import { sizeOf } from './format';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { asNodeId } from '@weasel-js/core';
 import { useSelection } from '@weasel-js/editing';
 import { createAuditScene } from '@dash/audits/auditScene';
@@ -14,6 +14,7 @@ import { markedBumpsOf } from './bumpOverlay';
 import type { FixQueueRow, HandFixes, ListedLedger, QueueBumps } from './saturation.types';
 import { cellOf, queuePlacesOf, trackerOf } from './subareaMap';
 import { groupMembersOf, groupNameOf } from './groupPick';
+import type { MapMenu } from './useAreaMenu';
 import { useAreaPress, useSelectedAreas } from './areaSelection';
 import { doesOf, useDoesColors } from './does';
 import { usePointedAt } from './pointAt';
@@ -121,7 +122,7 @@ export const risesFor = (areas: readonly AuditArea[], metric: HeightMetric, most
 /** The audit map's treemap, shaded by what each area's saturation ledger says and numbered by `queue`, the order
  *  `scour run` would delve them in (not the rounds' queue); picking an area picks its ledger, and a group's title band
  *  the group (`groupPickOf`). */
-export function SaturationMap({ areas, shownAs = NO_ALIASES, lines = NO_LINES, icons, ledgers, queue, fixMarks = NO_MARKS, flags = NO_FLAGS, spotRound = NO_PILLS, picked, onPick }: {
+export function SaturationMap({ areas, shownAs = NO_ALIASES, lines = NO_LINES, icons, ledgers, queue, fixMarks = NO_MARKS, flags = NO_FLAGS, spotRound = NO_PILLS, picked, onPick, onMenu }: {
   areas: readonly AuditArea[]; shownAs?: ReadonlyMap<string, string>; lines?: Readonly<Record<string, number>>; icons?: Readonly<Record<string, string>>; ledgers: readonly ListedLedger[]; queue: readonly string[];
   /** The ledgers in the fix queue, each cell tracking one marked with a wrench, filled while its fix run is live. */
   fixMarks?: ReadonlyMap<string, FixMark>;
@@ -130,6 +131,8 @@ export function SaturationMap({ areas, shownAs = NO_ALIASES, lines = NO_LINES, i
   /** The areas a live spot fix round works on (`spotRoundPillsOf`), breathing in spot's color where no scour holds them. */
   spotRound?: ReadonlyMap<string, string>;
   picked: string | null; onPick: (id: string | null) => void;
+  /** A right-click on a cell, a group's title band, or neither. */
+  onMenu?: MapMenu;
 }) {
   const [scene] = useState(createAuditScene);
   const selection = useSelection({ scene, mode: 'single' });
@@ -175,17 +178,19 @@ export function SaturationMap({ areas, shownAs = NO_ALIASES, lines = NO_LINES, i
     if (targets.length) selection.set(targets.map((id) => asNodeId(id)));
     else selection.clear();
   }, [picked, selectedAreas, selection, shaded, shownAs, scene]);
-  /** A Cmd-click on a cell, or on a group's title band for every area in it. */
-  const pressMore = (id: string) => {
+  /** The areas a cell or a group's title band stands for. */
+  const areasOf = (id: string): readonly string[] => {
     const name = groupNameOf(id);
-    press(name === null ? trackerOf(id, shownAs) : groupMembersOf(name, shaded, shownAs), { metaKey: true, ctrlKey: false });
+    return name === null ? [trackerOf(id, shownAs)] : groupMembersOf(name, shaded, shownAs);
   };
+  /** A Cmd-click on a cell, or on a group's title band for every area in it. */
+  const pressMore = (id: string) => press(areasOf(id), { metaKey: true, ctrlKey: false });
   return (
     <div className={`${palette.palette} ${s.map}`}>
       {probes}
       {doesProbes}
       <Treemap
-        scene={scene} selection={selection} areas={sized} palette={colors} phases={NO_PHASES} liveColors={liveColors} onHover={() => {}} onPressMore={pressMore} pointAt={pointAt} lit={pointAt?.id ?? null}
+        scene={scene} selection={selection} areas={sized} palette={colors} phases={NO_PHASES} liveColors={liveColors} onHover={() => {}} onPressMore={pressMore} {...(onMenu ? { onMenu: (e: MouseEvent, id: string | null) => onMenu(e, id === null ? null : { names: areasOf(id), pick: groupNameOf(id) === null ? trackerOf(id, shownAs) : id }) } : {})} pointAt={pointAt} lit={pointAt?.id ?? null}
         colorByPref="saturation.colorBy" metrics={SCOUR_COLOR_METRICS} bare numbered byOnes framesPickable rises={rises} risesScale={riseScales} {...(icons ? { glyphs: icons } : {})}
         sizeUnit={sizeBy === 'lines' && Object.keys(lines).length > 0 ? 'lines' : 'files'}
         legendExtra={(<>
