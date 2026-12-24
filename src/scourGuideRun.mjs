@@ -19,7 +19,14 @@ export const treeNameOf = (cfg, n) => `${cfg.naming.prefix}-scour-guide${n}`;
 /** Makes the guided run's worktree and readies it with the config's `setup.worktree`; answers its path. */
 export const addGuideTree = (cfg, root, n, ref, branch) => {
   const tree = addWorktree(root, treeNameOf(cfg, n), ref, branch);
-  if (cfg.setup.worktree) execSync(cfg.setup.worktree, { cwd: tree, stdio: ['ignore', 'ignore', 'inherit'] });
+  if (cfg.setup.worktree) {
+    try {
+      execSync(cfg.setup.worktree, { cwd: tree, encoding: 'utf8', stdio: ['ignore', 'ignore', 'pipe'], maxBuffer: 1 << 28 });
+    } catch (e) {
+      // Its words go in the error, which is kept where a caller's stderr is not.
+      throw new Error(`setup.worktree failed in ${tree} (${e.status === null ? e.signal ?? e.message : `exit ${e.status}`}): ${String(e.stderr ?? '').trim() || 'it printed nothing to stderr'}`, { cause: e });
+    }
+  }
   return tree;
 };
 

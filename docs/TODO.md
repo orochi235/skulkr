@@ -248,11 +248,6 @@ confirm both sites before fixing. Each closes when one definition serves every s
 - [ ] (P3) A spot fix round's size counts every blocking defect in the fix queue, so areas the round skips on purpose
   (stroke.outline, defects waiting on a ruling) hold it below its cap: round 16 read 11/12 with nothing left to fix
   (`withBatchSizes` in `src/handFixes.mjs`). Closes when the size leaves out what the round cannot take.
-- [ ] (P3) Taking a red guided run back up (`scour drive core.core.ops` after 163's red preflight, 2026-12-03) threw
-  once from `addGuideTree`'s `setup.worktree` (weasel's `node scripts/link-workspaces.mjs`) and worked on the next
-  call; the error went to stderr and was lost. The worktree had been removed by `--land` and was being re-added.
-  Closes when the failure is reproduced and fixed, or `addGuideTree` puts the setup's stderr in the throw so the next
-  one says why.
 
 - [ ] (P1) A drain runs on the dashboard's Claude account, always (Mike, 2026-12-02: "we should always put the drain
   and the dashboard on the same account"). Today a drain keeps whatever `CLAUDE_CONFIG_DIR` the process that started it
