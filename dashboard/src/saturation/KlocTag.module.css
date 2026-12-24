@@ -1,5 +1,7 @@
 .tag {
   composes: tag from './SaturationTag.module.css';
-  background: color-mix(in oklch, var(--wzl-fg) 12%, transparent);
   margin-inline-start: 0; /* the title row's gap alone parts it from the saturation tag */
 }
+
+/* The page's own text color over the fill, where the saturation tag's goes black or white by it (Mike, 2026-12-24). */
+.tag[data-tinted] { color: var(--wzl-fg); }
