@@ -255,6 +255,18 @@ confirm both sites before fixing. Each closes when one definition serves every s
   in two columns (its hung `$`/`%` apart from the digits, `StatRow` in `dashboard/src/saturation/LedgerHero.tsx`), and
   the band's tone covers only the area before the figure. Closes when the band spans the whole stat, label and figure,
   seen in the browser.
+- [ ] (P2) Store what a value means apart from the color it is drawn in (Mike, 2026-12-24: "do a ramp by kloc 'weight class' that
+  happens to be associated with color instead of directly to color"). Two places tie them together:
+  - Area size: `KLOC_TONES` (`dashboard/src/saturation/klocQuality.ts`) takes weasel's rarity tiers whole, so the size
+    cutoffs carry loot names and fixed colors, and `klocColorOf` picks its uncolored tier by the name `common`. Make it a
+    list of size classes by lines (`Band<SizeClass>[]`, 0 to 4k by thousands as now), with each class's color looked up
+    separately. This needs nothing new from weasel. Then a sort, a filter or a label can use the class, and its colors can
+    come from any heat scheme.
+  - Heat: a scheme is cut to five oklch strings (`heatStopsOf`), and `heat.ts` and `heatSchemes.ts` hold their own oklch
+    parsing, conversion, and mixing. Once weasel ships its shared ramp (weasel's
+    `docs/superpowers/plans/2026-12-24-ramps.md`), store each scheme as a `ColorRamp` with all its colors, sample it with
+    `colorSampler`, and pair it with `heatScaleFor`'s scale through `rampScale`.
+  Closes when no size cutoff names a color, and `rampAt`, `lchOf`, and the five-stop resample are gone.
 - [ ] (P2) A real job and progress manager in the dashboard (Mike, 2026-12-01): today a drain, a fix run or a delve is
   stopped by killing its pid by hand, its fleet verifies run on after it, and what holds a lane shows only in
   `fix-drain.log`. Wanted: every live job (drains, fix runs, delves, their model jobs and fleet tasks) listed with its
