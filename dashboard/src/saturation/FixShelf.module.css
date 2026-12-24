@@ -16,7 +16,9 @@
 
 /* A tile's faces share its color, the top lit and the side shaded over it, as a delve tile's. Colors mixed solid
    with the surface, never alpha, so one tile never shows through its neighbor. */
-.waiting { --tile: color-mix(in srgb, var(--wzl-fg) 30%, var(--wzl-surface)); }
+
+/* Open and not yet read by triage: the triage teal, as the header's untriaged count wears, muted. */
+.waiting { --tile: color-mix(in srgb, var(--sk-triage) 60%, var(--wzl-surface)); }
 
 /* A batch out: each tile by the step its defect is on, from the accent through to the success it heads for. */
 .fixing,
@@ -41,10 +43,10 @@
 /* Gone by the time its fixer looked: translucent faces and a fainter edge, in a muted orange no other status takes. */
 .stale { --tile: hsl(29 30% 56%); }
 
-/* Read and ruled a real defect, waiting for a fixer: the unread `waiting` gray, stronger. */
-.toFix { --tile: color-mix(in srgb, var(--wzl-fg) 65%, var(--wzl-surface)); }
+/* Read and ruled a real defect, waiting for a fixer: a magenta no other status takes. */
+.toFix { --tile: #d63aaf; }
 
-/* To fix, as one of several a shared cause makes: a pale magenta no other status takes. */
+/* To fix, as one of several a shared cause makes: `toFix`'s magenta, pale. */
 .symptom { --tile: color-mix(in srgb, #d63aaf 45%, white); }
 
 .question { --tile: var(--wzl-warning); }

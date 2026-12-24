@@ -1,0 +1,4 @@
+.tag {
+  composes: tag from './SaturationTag.module.css';
+  margin-inline-start: 0; /* the title row's gap alone parts it from the saturation tag */
+}

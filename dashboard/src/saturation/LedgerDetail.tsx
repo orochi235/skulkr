@@ -182,7 +182,7 @@ export type DefectPick = { area: string; id: string; n: number };
  *  the title row's end. */
 export function LedgerDetail({ ledger, picked: pick, onPickDefect, places = null, actions = null, tag = null, history = [], ledgers = [], ejected = NO_EJECTIONS }: {
   ledger: SaturationLedger; picked: DefectPick | null; onPickDefect: (area: string, id: string) => void; places?: ReactNode; actions?: ReactNode;
-  /** Shown beside the title: the area's saturation (`SaturationTag`). */
+  /** Shown beside the title: the area's saturation and size (`SaturationTag`, `KlocTag`). */
   tag?: ReactNode;
   history?: readonly ScourHistoryRow[];
   /** Every ledger, for a picked cycle whose delves read one a fresh delve has since set aside. */
