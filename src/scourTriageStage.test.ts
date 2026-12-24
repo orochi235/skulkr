@@ -124,11 +124,11 @@ describe('triageArea', () => {
     const { cfg, root, run } = setUp();
     let live: ReturnType<typeof liveScourOf> = null;
     const answer = run({ rulings: [], ask: [], read: ['D1', 'D2', 'D3'] });
-    await triageArea(cfg, root, 'src', () => {}, { run: (c: unknown, stage: string, prompt: string, opts: { logFile: string }) => {
+    await triageArea(cfg, root, 'src', () => {}, { run: ((c: unknown, stage: string, prompt: string, opts: { logFile: string }) => {
       writeFileSync(opts.logFile, 'onto: progress 0/2\nskulkr: says: Reading the rules first.\nskulkr: reads src/a.ts\nonto: progress 1/2\n');
       live = liveScourOf(cfg, 'src');
       return (answer as (...args: unknown[]) => unknown)(c, stage, prompt, opts);
-    } });
+    }) as never });
     expect(live!.jobs).toMatchObject([{ key: 'triage', step: 'reading', progress: { done: 1, of: 2 }, recent: ['says: Reading the rules first.', 'reads src/a.ts'] }]);
     expect(live!.log.join('\n')).toMatch(/triage #\d+ src: 0 awaiting a ruling, 3 unread/);
     expect(existsSync(join(ledgerDirOf(cfg, 'src'), 'jobs', 'triage'))).toBe(false);
