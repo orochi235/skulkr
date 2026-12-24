@@ -174,7 +174,7 @@ const endedOf = (child) => child.exitCode !== null || (child.signalCode ?? null)
  *   lanes: () => number, refill: () => boolean, say: (line: string) => void, label: string, logOf: (id: string) => string,
  *   pollMs?: number, waker?: { sleepFor: (ms: number) => Promise<void>, wake: () => void, close: () => void } }} opts
  */
-export const drainCut = async (cfg, kind, { above, live, start, putBack, pick = (ids, busyIds) => ids.find((id) => !busyIds.includes(id)), busy = (ids) => ids.length, paused = () => false, heldBy = () => () => null, reap = () => {}, tick = () => {}, prepare = async () => {}, lanes, refill, say, label, logOf, pollMs = 30_000, waker = createWaker(wakesOf(cfg, kind)) }) => {
+export const drainCut = async (cfg, kind, { above, live, start, putBack, pick = (ids, busyIds) => ids.find((id) => !busyIds.includes(id)), busy = (ids) => ids.length, paused = () => false, heldBy = /** @type {() => (id: string) => string | null} */ (() => () => null), reap = () => {}, tick = () => {}, prepare = async () => {}, lanes, refill, say, label, logOf, pollMs = 30_000, waker = createWaker(wakesOf(cfg, kind)) }) => {
   const mine = new Map();
   let started = 0;
   let held = false;

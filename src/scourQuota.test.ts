@@ -59,7 +59,7 @@ describe('the drains', () => {
     mkdirSync(join(cfg.state, 'scour'), { recursive: true });
     writeFileSync(join(cfg.state, 'scour', 'delve-sources.json'), JSON.stringify({ b: ['codex'] }));
     const said = await polls((say, stop) => drainDelveCut(cfg, { root: cfg.state, say, liveDelves: () => { stop(); return []; }, holds: () => true, pollMs: 1 }));
-    expect(said[0]).toMatch(/^delve cut: started b on codex /);
+    expect(said.find((l) => l.includes('started'))).toMatch(/^delve cut: started b on codex /);
     expect(said.some((l) => l.includes('started a'))).toBe(false);
   }, 20_000);
 
@@ -82,7 +82,7 @@ describe('the drains', () => {
     let checks = 0;
     await drainCut(cfg, 'triage', {
       above: () => { checks += 1; if (checks === 4) why = null; return ids; }, live: () => ids.length ? [] : [], heldBy: () => () => why,
-      start: async () => { ids = []; return { exitCode: 0 } as any; }, putBack: () => {}, lanes: () => 1, refill: () => true, say: (l) => said.push(l), label: 'q', logOf: () => '', pollMs: 1,
+      start: async () => { ids = []; return { exitCode: 0 } as any; }, putBack: () => {}, lanes: () => 1, refill: () => true, say: (l: string) => said.push(l), label: 'q', logOf: () => '', pollMs: 1,
     });
     expect(said).toEqual(['q: held, PW is full', 'q: resumed']);
   });

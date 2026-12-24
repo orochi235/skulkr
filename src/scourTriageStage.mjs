@@ -173,7 +173,7 @@ export const triageOutcomesOf = ({ rulings, ask }, awaiting) => {
  * sequence fix runs share). Answers its number and counts, or null when the area
  * holds nothing to triage. A reply it cannot record whole records nothing and throws. `run` is `runStage` but in tests.
  */
-export const triageArea = async (cfg, root, area, say, { run = runStage, onStop = onStopSignal } = {}) => {
+export const triageArea = async (cfg, root, area, say, { run = /** @type {(cfg: any, stage: string, prompt: string, opts: Parameters<typeof runStage>[3]) => any} */ (runStage), onStop = onStopSignal } = {}) => {
   const handed = triageWorkOf(cfg, root, area);
   if (!handed) {
     say(`${area}: nothing to triage`);

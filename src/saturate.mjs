@@ -205,7 +205,8 @@ export const saturateArea = async (cfg, runner, root, id, args, tell) => {
     if (args.experiment) tagExperiment(cfg, id, args.experiment, { kind: 'delve', fromPass: ledger.occasions.length + 1 });
     say(`saturate ${id} at ${commit.slice(0, 10)}: ${ledger.files.length} files, ${ledger.occasions.length} occasions so far, sources ${args.sources.join(', ')}`);
     const haltWatches = [{ dir: ledgerDirOf(cfg, id), names: ['halt.json'] }];
-    const ctx = { ...createSaturateContext({ cfg, runner, frozen, base, commit, area: id, say }), halted: () => isHalted(cfg, id), haltWatches };
+    // Added to, not copied: its `usage` marks this very object metered.
+    const ctx = Object.assign(createSaturateContext({ cfg, runner, frozen, base, commit, area: id, say }), { halted: () => isHalted(cfg, id), haltWatches });
     const area = { id, files: ledger.files };
     // A halt while a match is held leaves its report unfolded, for the next delve; the loop below then ends.
     const fold = async (from) => {
