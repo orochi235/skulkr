@@ -7,14 +7,15 @@ import type { QueueSort } from './queueOrder';
 import { placeClassFor } from './queueMarks';
 import { END_OF_QUEUE } from './useQueueCut';
 import { priorityText } from './priority';
+import { PriorityIcon, UnmarkedNames } from './PriorityIcon';
 import s from './ScourQueue.module.css';
 import f from './QueueCut.module.css';
 
 /** A queue row's cells: its place, its priority where the queue shows one (`PriorityCell`), its area and its figures,
- *  on the queue's grid. */
+ *  on the queue's grid. A name beside its own priority column wears no icon of its own. */
 export const queueCells = (place: ReactNode, area: ReactNode, figures: ReactNode, { title, priority }: { title?: string | undefined; priority?: ReactNode } = {}) => (
   <span className={`${s.cells} ${f.cells}`} title={title}>
-    <span className={`${s.num} ${s.place}`}>{place}</span>{priority}{area}{figures}
+    <span className={`${s.num} ${s.place}`}>{place}</span>{priority}{priority ? <UnmarkedNames>{area}</UnmarkedNames> : area}{figures}
   </span>
 );
 
@@ -26,33 +27,12 @@ const StarGlyph = () => (
 /** The priority column's head, before the area's: a star centered over its badges, sorted 1 first. */
 export const PRIORITY_COLUMN: QueueColumn = { id: 'priority', label: 'Priority', mark: <StarGlyph />, center: true };
 
-/** A star of `n` points about the 12-unit box's center, its inner corners at `inner` of its tips' radius. */
-const starPoints = (n: number, inner: number, r = 5.8, cy = 6.2): string =>
-  Array.from({ length: 2 * n }, (_, i) => {
-    const a = (Math.PI * i) / n - Math.PI / 2;
-    const d = i % 2 ? r * inner : r;
-    return `${(6 + d * Math.cos(a)).toFixed(2)},${(cy + d * Math.sin(a)).toFixed(2)}`;
-  }).join(' ');
-
-/** Each priority's shape, filled in its ramp color: 1 a nine-pointed star, 2 a five-pointed one, 3 a circle, 4 a
- *  ring as wide, 5 a smaller circle. */
-const PRIORITY_SHAPES: Readonly<Record<number, ReactNode>> = {
-  1: <polygon points={starPoints(9, 0.4, 6, 6.18)} />,
-  2: <polygon points={starPoints(5, 0.42)} />,
-  3: <circle cx={6} cy={6} r={4.6} />,
-  4: <circle className={s.ring} cx={6} cy={6} r={3.9} />,
-  5: <circle cx={6} cy={6} r={3.2} />,
-};
-
 /** An area's priority (1 first) in its column, a small filled shape in an item quality's color, 1 legendary to 5 poor;
  *  `–` until the tiers load or for a row of no one area. */
 export function PriorityCell({ priority }: { priority: number | null }) {
-  const shape = priority === null ? undefined : PRIORITY_SHAPES[priority];
   return (
     <span className={`${s.num} ${s.figure} ${s.priority}`} title={priority === null ? undefined : priorityText(priority)}>
-      {shape === undefined ? '–' : (
-        <svg className={`${s.priorityIcon} ${s[`p${priority}`] ?? ''}`} viewBox="0 0 12 12" role="img" aria-label={`priority ${priority}`}>{shape}</svg>
-      )}
+      {priority === null ? '–' : <PriorityIcon priority={priority} />}
     </span>
   );
 }

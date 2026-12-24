@@ -3,6 +3,7 @@ import { Fragment, useMemo } from 'react';
 import { fixSidesOf, unqueuedOf } from './queueCut';
 import type { OrderQueue, QueueColumn } from './QueueRows';
 import { STAT_GLYPH, toneClassOf } from './HeaderStats';
+import { useAreaPriority } from './areaTiers';
 import { Figure, PRIORITY_COLUMN, PriorityCell, QueueFrame, queueCells } from './QueueFrame';
 import { sortedRows, type QueueSort } from './queueOrder';
 import { AreaName } from './areaNames';
@@ -12,7 +13,7 @@ import { RunTag } from './RunTag';
 import type { FixQueueRow, ListedLedger } from './saturation.types';
 import { BumpMark, ExperimentMark, StatusMarks, fixingCellsOf } from './queueMarks';
 import { useQueueCut, type RunAreas } from './useQueueCut';
-import { DEFAULT_FIX_METRIC, queueMetricColumn, queueMetricOf, queueMetricText, SaturationCell, saturationColumn, useQueueMetricColor, useQueuePriority } from './queueMetric';
+import { DEFAULT_FIX_METRIC, queueMetricColumn, queueMetricOf, queueMetricText, SaturationCell, saturationColumn, useQueueMetricColor } from './queueMetric';
 import { RampTint } from './RampTint';
 import s from './ScourQueue.module.css';
 
@@ -50,7 +51,7 @@ export function FixList({ rows, ledgers, runs, bumped, picked, onPick, sort, onS
   const lead = useMemo(() => liveRuns.map((areas) => areas[0]!), [liveRuns]);
   const byArea = new Map(rows.map((r) => [r.area, r]));
   const ledgerOf = new Map(ledgers.map((l) => [l.id, l]));
-  const priority = useQueuePriority();
+  const priority = useAreaPriority();
   const { queued, shown, error, listProps, rowProps, dragging, selected, select } = useQueueCut({ run: sides.run, rest: sides.rest, lead, onRun, onOrder, picked, onPick, sort, onSort, view: (ids) => sortedRows(ids, sort, (id, c) => (c === 'area' ? id : c === 'priority' ? priority(id) : c === 'metric' ? queueMetricOf(metric, ledgerOf.get(id), id, priority) : c === 'saturation' ? queueMetricOf(c, ledgerOf.get(id)) : fixFigureOf(byArea.get(id), ledgerOf.get(id), c))) });
   const metricColor = useQueueMetricColor(metric, ledgers);
   const saturationColor = useQueueMetricColor('saturation', ledgers);

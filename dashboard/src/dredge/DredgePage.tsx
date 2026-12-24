@@ -12,6 +12,7 @@ import { titleFor } from '@dash/title';
 import { readSize, useViewerPref } from '@dash/audits/viewerPref';
 import { useSaturation } from '@dash/saturation/useSaturation';
 import { useWholeLedgers } from '@dash/saturation/useWholeLedgers';
+import { AreaTiersProvider } from '@dash/saturation/areaTiers';
 import { AreaName } from '@dash/saturation/areaNames';
 import { corpusRowsOf, filteredRows, NO_FILTER, severityRank, tallyBy, toggled, UNCATEGORIZED, type CategoryList, type CorpusFilter, type CorpusRow, type CorpusState, type TimelineMode } from './corpus';
 import { lineKeysOf } from './timeline';
@@ -129,6 +130,7 @@ export function DredgePage({ base = import.meta.env.BASE_URL, dev = true }: { ba
 
   return (
     <Shell title={titleFor(tenant)} heading={heading} nav={dev ? <PageSwitch tenant={tenant} current="dredge" /> : null} header={header}>
+      <AreaTiersProvider value={state.status === 'ready' ? state.tiers : null}>
       <div ref={root} className={s.root}>
         <aside className={s.areas} aria-label="Areas">
           <input className={s.search} type="search" placeholder="Filter areas" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Filter areas" />
@@ -240,6 +242,7 @@ export function DredgePage({ base = import.meta.env.BASE_URL, dev = true }: { ba
           ) : <p className={s.note}>Pick a defect for its whole story.</p>}
         </aside>
       </div>
+      </AreaTiersProvider>
     </Shell>
   );
 }

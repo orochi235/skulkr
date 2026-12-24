@@ -5,7 +5,7 @@ import { layoutMap } from '@dash/audits/mapLayout';
 import type { AuditArea } from '@dash/audits/skulkrMap.types';
 import { ledgerTreeOf } from './ledgerTree';
 import type { ListedLedger } from './saturation.types';
-import { cellOf, queuePlacesOf, trackerOf, withSubareas } from './subareaMap';
+import { cellOf, queuePlacesOf, trackerOf, withScourIds, withSubareas } from './subareaMap';
 import { withListedTiers as listedTiers } from './subareaMap';
 
 const area = (id: string, files: number) => ({ id, files, group: 'g', status: 'idle', queue: null, passes: [], stage: null }) as unknown as AuditArea;
@@ -16,6 +16,11 @@ const parts = [
 ];
 
 describe('the Scour map cut into subareas', () => {
+  it('names a renamed whole area as scour does, leaving parts and the rest by their ids', () => {
+    const computed = { 'svg.smil': { slot: 'svg.part3', partition: 'svg.part3' }, 'svg.groups': { slot: 'svg.part2_1', partition: 'svg.part2' } };
+    expect(withScourIds([area('svg.part2', 5), area('svg.part3', 47), area('ui', 1)], computed).map((a) => [a.id, a.files])).toEqual([['svg.part2', 5], ['svg.smil', 47], ['ui', 1]]);
+  });
+
   it('draws a split area as its parts, each with its own file count', () => {
     const { areas } = withSubareas([area('core.canvas', 7), area('core.text', 2)], parts, []);
     expect(areas.map((a) => [a.id, a.files])).toEqual([['core.canvas_1', 3], ['core.canvas_2', 4], ['core.text', 2]]);

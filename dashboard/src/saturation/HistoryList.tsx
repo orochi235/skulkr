@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import { AreaName } from './areaNames';
 import { ageText, usd } from './format';
 import type { ScourHistoryRow } from './saturation.types';
@@ -111,7 +112,7 @@ export function HistoryList({ rows, picked, onPick }: { rows: readonly ScourHist
               <button type="button" className={`${s.cells} ${s.pick}`} title={`${historyTitleOf(r)}${several ? '\nClick for its areas together.' : ''}`} onClick={() => { if (id) onPick(id); }}>
                 <span className={`${s.num} ${s.when}`}>{ageText(r.running ? r.started : r.ended ?? r.started, now.getTime())}</span>
                 <DoesPill does={r.kind === 'fix' && r.spot ? 'spot' : r.kind === 'fix' && r.guided ? 'guided' : r.kind} className={s.kind} />
-                <span className={s.area}>{tagOf(r, numbers)}{r.spotDefect && <SeenOutMark defect={r.spotDefect} />}{r.kind === 'spot' || several ? (r.areas ?? []).join(', ') : <AreaName id={r.kind === 'split' ? r.area ?? r.ledger ?? '' : id} />}</span>
+                <span className={s.area}>{tagOf(r, numbers)}{r.spotDefect && <SeenOutMark defect={r.spotDefect} />}{r.kind === 'spot' || several ? (r.areas ?? []).map((a, i) => <Fragment key={a}>{i > 0 && ', '}<AreaName id={a} /></Fragment>) : <AreaName id={r.kind === 'split' ? r.area ?? r.ledger ?? '' : id} />}</span>
                 {(r.kind === 'fix' || r.kind === 'spot') && r.tally
                   ? <TallyMarks tally={r.tally} className={`${s.num} ${s.tally}`} />
                   : <span className={`${s.num} ${r.running ? s.live : ''}`}>{resultText(r)}</span>}

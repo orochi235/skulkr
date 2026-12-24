@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '@weasel-js/ui/components/Icon';
 import { Input } from '@weasel-js/ui/components/Input';
 import { Tree, filterTree, treeBranchIds, type TreeNode } from '@weasel-js/ui/components/Tree';
+import { PriorityMark } from './PriorityIcon';
 import { usePointAt } from './pointAt';
 import { groupPickOf } from './groupPick';
 import { estimate, usd } from './format';
@@ -11,11 +12,11 @@ import { ancestorIdsOf, ledgerTreeOf, type LedgerTreeNode } from './ledgerTree';
 import type { ListedLedger } from './saturation.types';
 import s from './LedgerList.module.css';
 
-/** A row's label, pointing the map while hovered at its area, or a branch's at its whole frame; a branch's count of
- *  areas within it follows its name as a pill. */
-const RowLabel = ({ id, label, leaf, within }: { id: string; label: string; leaf: boolean; within: number }) => (
+/** A row's label, pointing the map while hovered at its area, or a branch's at its whole frame; an area's
+ *  priority icon follows its name, then a branch's count of areas within it, as a pill. */
+const RowLabel = ({ id, label, area, leaf, within }: { id: string; label: string; area: string | null; leaf: boolean; within: number }) => (
   <span {...usePointAt(id)} {...(leaf ? { className: s.leaf } : {})}>
-    {label}{within > 0 && <span className={s.within}>{within}</span>}
+    {label}{area !== null && <PriorityMark id={area} />}{within > 0 && <span className={s.within}>{within}</span>}
   </span>
 );
 
@@ -26,7 +27,7 @@ const HeadGlyph = ({ glyph, label, tone, className }: { glyph: Parameters<typeof
 
 const treeNodeOf = (n: LedgerTreeNode): TreeNode => ({
   id: n.id,
-  label: <RowLabel id={n.children.length ? groupPickOf(n.id) : n.id} label={n.label} leaf={!n.children.length} within={n.within} />,
+  label: <RowLabel id={n.children.length ? groupPickOf(n.id) : n.id} label={n.label} area={n.area ? n.id : null} leaf={!n.children.length} within={n.within} />,
   textValue: n.label,
   tooltip: n.ledgers === 0 ? `${n.id}: no ledger yet${n.within ? `, nor any of the ${n.within} areas within it` : ''}`
     : `${n.ledger ? n.id : `everything under ${n.id}`}: ${n.defects.toLocaleString()} defects (${n.open.toLocaleString()} open, ${n.fixed.toLocaleString()} closed), ${estimate(n.unseen, 0)} unseen, ${usd(n.costUsd)}`,

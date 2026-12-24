@@ -1,0 +1,26 @@
+/* An area's priority as a small filled shape in World of Warcraft's item quality colors as the theme's swatches give
+ * them, 1 legendary down to 5 poor (common's white skipped, unseen on a light page). */
+.priorityIcon {
+  display: inline-block;
+  inline-size: 0.85em;
+  block-size: 0.85em;
+  vertical-align: -0.05em;
+  fill: var(--p-color);
+}
+
+/* The stars drawn larger than their box, which a transform leaves the row's layout out of: a star fills less of its
+ * box than a circle does. */
+.priorityIcon.p1 { transform: scale(1.35); }
+.priorityIcon.p2 { transform: scale(1.2); }
+
+/* Priority 4's open circle: its stroke's outer edge at priority 3's radius (3.9 + 1.4 / 2 = 4.6). */
+.priorityIcon .ring { fill: none; stroke: var(--p-color); stroke-width: 1.4; }
+
+.p1 { --p-color: var(--wzl-swatch-amber); } /* legendary */
+.p2 { --p-color: var(--wzl-swatch-violet); } /* epic */
+.p3 { --p-color: var(--wzl-swatch-blue); } /* rare */
+.p4 { --p-color: var(--wzl-swatch-green); } /* uncommon */
+.p5 { --p-color: var(--wzl-gray-400); } /* poor */
+
+/* After an area's name, sized by the name's font. */
+.mark { margin-inline-start: 0.4em; white-space: nowrap; }

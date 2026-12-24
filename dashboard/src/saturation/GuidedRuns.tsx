@@ -1,3 +1,4 @@
+import { Fragment } from 'react';
 import type { GuidedList, GuidedRun, LockHolder } from './saturation.types';
 import { AreaName } from './areaNames';
 import { Pick } from './PickRow';
@@ -22,7 +23,7 @@ export function GuidedRuns({ guided, onPick }: { guided: GuidedList; onPick: (id
         {guided.runs.map((r) => (
           <Pick key={r.run} area={r.area} onPick={onPick} className={s.row}>
             <span className={s.area} title={r.branch ?? undefined}>
-              <RunTag run={r.run} lead /><AreaName id={r.area} />{r.with?.length ? <span className={s.quiet}> with {r.with.join(', ')}</span> : null}
+              <RunTag run={r.run} lead /><AreaName id={r.area} />{r.with?.length ? <span className={s.quiet}> with {r.with.map((a, i) => <Fragment key={a}>{i > 0 && ', '}<AreaName id={a} /></Fragment>)}</span> : null}
             </span>
             <span className={s[TONE[r.state]]} title={r.landing ?? undefined}>{r.state}</span>
             <span className={r.holder && !r.alive ? s.stuck : s.figure} title={r.holder?.configDir ?? undefined}>

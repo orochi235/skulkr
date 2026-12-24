@@ -25,7 +25,7 @@ import { HandFixes, SpotCard, spotAreasOf, spotLandingOf } from './HandFixes';
 import { LedgerList } from './LedgerList';
 import { SaturationMap, fixMarkOf, queueFlagsOf, spotRoundPillsOf } from './SaturationMap';
 import { useAskedTiers } from './askedTiers';
-import { withSubareas, withListedTiers } from './subareaMap';
+import { withScourIds, withSubareas, withListedTiers } from './subareaMap';
 import type { ScourSubarea } from './saturation.types';
 import { goingTextOf } from './LedgerHero';
 import { AccountBadge } from './AccountBadge';
@@ -43,6 +43,7 @@ import { QueuePlaces } from './QueuePlaces';
 import { delvingOf, queuePlacesOf } from './queueCut';
 import s from './SaturationPage.module.css';
 import { AreaName } from './areaNames';
+import { AreaTiersProvider } from './areaTiers';
 import { PointAtProvider } from './pointAt';
 import { GroupDetail } from './GroupDetail';
 import { SplitPick } from './SplitDetail';
@@ -200,12 +201,14 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
   const spotLedgers = useWholeLedgers(ledgerUrlOf, spotIds, ledgers) ?? NO_WHOLE;
   const subareas = state.status === 'ready' ? state.subareas : NO_SUBAREAS;
   // Every area of the partition and every subarea gets a list row; the map draws what tracks each (`withSubareas`).
-  const areaIds = useMemo(() => (map.status === 'ready' ? [...map.map.areas.map((a) => a.id), ...subareas.map((p) => p.id)] : []), [map, subareas]);
+  const computedIds = state.status === 'ready' ? state.computedIds : undefined;
+  const mapAreas = useMemo(() => (map.status === 'ready' ? withScourIds(map.map.areas, computedIds ?? {}) : null), [map, computedIds]);
+  const areaIds = useMemo(() => (mapAreas ? [...mapAreas.map((a) => a.id), ...subareas.map((p) => p.id)] : []), [mapAreas, subareas]);
   const shown = useMemo(() => {
-    if (map.status !== 'ready') return null;
-    const cut = withSubareas(map.map.areas, subareas, ledgers);
+    if (!mapAreas) return null;
+    const cut = withSubareas(mapAreas, subareas, ledgers);
     return listedTiers ? { ...cut, areas: withListedTiers(cut.areas, listedTiers) } : cut;
-  }, [map, subareas, ledgers, listedTiers]);
+  }, [mapAreas, subareas, ledgers, listedTiers]);
   // A pick of an area carried into parts since (an old link, a history row) goes to the group of its parts.
   const carried = picked && shown ? carriedPickOf(picked, ledgers, shown.areas, shown.shownAs) : null;
   useEffect(() => { if (carried) pick(carried); }, [carried, pick]);
@@ -218,7 +221,7 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
   const groupMembers = useMemo(() => (areaSet ? areaSet.members : !shown ? [] : everyArea ? allMembersOf(shown.areas, shown.shownAs) : frame !== null ? groupMembersOf(frame, shown.areas, shown.shownAs) : []), [areaSet, everyArea, frame, shown]);
   // A picked area no delve has read yet: what scour and rounds know of it, in place of a ledger's detail.
   const unscoured = useMemo(() => (state.status !== 'ready' || !picked || ledger || !areaIds.includes(picked) ? null
-    : unscouredInfoOf(picked, subareas, state.areaLines, state.areaTargets, queue, state.planned, map.status === 'ready' ? map.map.areas : [], state.areaCode)), [state, picked, ledger, areaIds, subareas, queue, map]);
+    : unscouredInfoOf(picked, subareas, state.areaLines, state.areaTargets, queue, state.planned, mapAreas ?? [], state.areaCode)), [state, picked, ledger, areaIds, subareas, queue, mapAreas]);
   const servedQuestions = state.status === 'ready' && state.questionsServed ? state.questions.length : null;
   
   const split = state.status === 'ready' ? splitRowOf(picked, state.history) : null;
@@ -243,6 +246,7 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
   return (
     <Shell title={titleFor(tenant)} heading={heading} nav={dev && !SNAPSHOT ? <PageSwitch tenant={tenant} current="saturation" /> : null} header={header}>
       <PointAtProvider>
+      <AreaTiersProvider value={listedTiers ?? null}>
       <AreaFilesUrl.Provider value={filesUrlOf}>
       <CommitUrl.Provider value={state.status === 'ready' ? state.commitUrl ?? null : null}>
       <div ref={root} className={s.root}>
@@ -262,7 +266,7 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
               <ScourQueue
                 mode={queueMode} onMode={(m) => { setQueueMode(m); keepQueueMode(m); }}
                 queue={queue} planned={state.status === 'ready' ? state.planned : 0} cut={delveCut} fixQueue={fixQueue} splitQueue={splitQueue} triageQueue={triageQueue} {...(state.status === 'ready' ? { triageAsk: state.triageAsk } : {})} ledgers={ledgers} {...(bumps ? { bumps } : {})} picked={picked} onPick={pick}
-                {...(bumpArea ? { onOrder: orderBelow } : {})} {...(runAreas ? { onRun: runAreas } : {})} reveal={reveal} tiers={listedTiers ?? null} {...(state.status === 'ready' ? { history: state.history } : {})} drains={{ fix: state.status === 'ready' ? state.fixDrain ?? null : null, delve: state.status === 'ready' ? state.delveDrain ?? null : null, split: state.status === 'ready' ? state.splitDrain : null, triage: state.status === 'ready' ? state.triageDrain : null }}
+                {...(bumpArea ? { onOrder: orderBelow } : {})} {...(runAreas ? { onRun: runAreas } : {})} reveal={reveal} {...(state.status === 'ready' ? { history: state.history } : {})} drains={{ fix: state.status === 'ready' ? state.fixDrain ?? null : null, delve: state.status === 'ready' ? state.delveDrain ?? null : null, split: state.status === 'ready' ? state.splitDrain : null, triage: state.status === 'ready' ? state.triageDrain : null }}
               />
               <ResizeHandle
                 orientation="horizontal" value={queueHeight} min={QUEUE.min} max={QUEUE.max}
@@ -306,6 +310,7 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
       </div>
       </CommitUrl.Provider>
       </AreaFilesUrl.Provider>
+      </AreaTiersProvider>
       </PointAtProvider>
     </Shell>
   );

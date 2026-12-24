@@ -13,7 +13,7 @@ export { fixingCellsOf } from './queueMarks';
 import { readQueueSort, type QueueSort } from './queueOrder';
 import { useEffect, useMemo, useRef } from 'react';
 import { useViewerChoice } from '@dash/audits/viewerPref';
-import { DEFAULT_DELVE_METRIC, DEFAULT_FIX_METRIC, QueueTiersProvider, readQueueMetric } from './queueMetric';
+import { DEFAULT_DELVE_METRIC, DEFAULT_FIX_METRIC, readQueueMetric } from './queueMetric';
 import { delvingOf } from './queueCut';
 
 export type QueueMode = QueueKind;
@@ -40,7 +40,7 @@ export const queueIdsFor = (mode: QueueMode, queue: readonly string[], fixQueue:
  * heads scroll with its rows, pinned at the top, so the two share one width, and sort the view by their column; with
  * `onOrder` and no sort, dragging a queued row reorders its queue.
  */
-export function ScourQueue({ mode: chosen, onMode, queue, planned = 0, cut = [], fixQueue, splitQueue = [], triageQueue = [], triageAsk = [], ledgers, bumps = NO_BUMPS, picked, onPick, onOrder, onRun, drains = NO_DRAINS, reveal = 0, tiers = null, history }: {
+export function ScourQueue({ mode: chosen, onMode, queue, planned = 0, cut = [], fixQueue, splitQueue = [], triageQueue = [], triageAsk = [], ledgers, bumps = NO_BUMPS, picked, onPick, onOrder, onRun, drains = NO_DRAINS, reveal = 0, history }: {
   /** The history, from which the delve queue counts each area's cycles; none, its column shows dashes. */
   history?: readonly ScourHistoryRow[];
   mode: QueueMode; onMode: (mode: QueueMode) => void;
@@ -67,8 +67,6 @@ export function ScourQueue({ mode: chosen, onMode, queue, planned = 0, cut = [],
   /** Raised when a bump outside the list moves the picked area: the list scrolls it into view, or to its head with
    *  none picked, as the bump lands and again as the listing catches up. */
   reveal?: number;
-  /** The tenant's tiers by area, which the priority metric reads; null until they load. */
-  tiers?: Readonly<Record<string, string>> | null;
 }) {
   const [fixMetric, setFixMetric] = useViewerChoice('saturation.fixMetric', DEFAULT_FIX_METRIC, readQueueMetric);
   const [delveMetric, setDelveMetric] = useViewerChoice('saturation.delveMetric', DEFAULT_DELVE_METRIC, readQueueMetric);
@@ -99,7 +97,6 @@ export function ScourQueue({ mode: chosen, onMode, queue, planned = 0, cut = [],
   const cycles = useMemo(() => (history ? cycleCountsOf(history, ledgers) : undefined), [history, ledgers]);
   const count = mode === 'fix' ? fixQueue.length : mode === 'split' ? splitQueue.length : mode === 'triage' ? triageQueue.length : delving.length + queue.length;
   return (
-    <QueueTiersProvider value={tiers}>
     <section ref={pane} className={s.pane} aria-label="Scour queue">
       <header className={s.head}>
         <h2 className={s.title}>Queue</h2>
@@ -115,7 +112,6 @@ export function ScourQueue({ mode: chosen, onMode, queue, planned = 0, cut = [],
         ? <FixList rows={fixQueue} ledgers={ledgers} runs={fixRunsOf(ledgers)} bumped={markedBumpsOf(bumps, 'fix')} picked={picked} onPick={onPick} onOrder={orderFor('fix')} onRun={runFor('fix')} metric={fixMetric} onMetric={setFixMetric} {...sortFor('fix')} />
         : <DelveList cycles={cycles} queue={queue} planned={planned} cut={cut} delving={delving} ledgers={ledgers} bumped={markedBumpsOf(bumps, 'delve')} picked={picked} onPick={onPick} onOrder={orderFor('delve')} onRun={runFor('delve')} metric={delveMetric} onMetric={setDelveMetric} {...sortFor('delve')} />}
     </section>
-    </QueueTiersProvider>
   );
 }
 

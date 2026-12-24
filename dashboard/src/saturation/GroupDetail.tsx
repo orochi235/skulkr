@@ -13,6 +13,7 @@ import { useViewerChoice } from '@dash/audits/viewerPref';
 import q from './ScourQueue.module.css';
 import f from './QueueCut.module.css';
 import { type ComputedIds, groupBumpsOf, ignoredOf, tierTargetsOf } from './groupPick';
+import { UnmarkedNames } from './PriorityIcon';
 import { PrioritySlider } from './PrioritySlider';
 import { ignoredBy, priorityOf, type TierLevel } from './priority';
 import type { FixQueueRow, ListedLedger } from './saturation.types';
@@ -128,7 +129,7 @@ export function GroupDetail({ name, members, ledgers, queue, fixQueue, tiers, co
               id, selected: false,
               label: (
                 <span className={`${q.scope} ${q.queue} ${q.digits1} ${g.figures}`}>
-                  {queueCells('', <span className={q.area}><AreaName id={id} /></span>, <>
+                  {queueCells('', <span className={q.area}><UnmarkedNames><AreaName id={id} /></UnmarkedNames></span>, <>
                     <Figure>{l ? l.files : '–'}</Figure>
                     <Figure>{klocText(l && sizeOf(l))}</Figure>
                     <Figure tone="found">{l ? l.counts.open : '–'}</Figure>

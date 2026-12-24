@@ -1,7 +1,15 @@
 /** The Scour page's map cut into subareas (docs/scour.md "Subareas"): each split area drawn as a frame of its parts. */
 import { DEFAULT_PRIORITY, ignoredBy, priorityOf } from './priority';
 import type { AuditArea } from '@dash/audits/skulkrMap.types';
+import type { ComputedIds } from './groupPick';
 import type { ListedLedger, ScourSubarea } from './saturation.types';
+
+/** The audit map's `areas` under the ids scour gives them: a whole partition area the rename table names (`svg.part3`,
+ *  `svg.smil`) by its name, as its ledger, queue rows and tiers have it. `computed` is the listing's `computedIds`. */
+export function withScourIds(areas: readonly AuditArea[], computed: ComputedIds): readonly AuditArea[] {
+  const nameOf = new Map(Object.entries(computed).flatMap(([id, c]) => (c.slot === c.partition ? [[c.partition, id] as const] : [])));
+  return areas.map((a) => (nameOf.has(a.id) ? { ...a, id: nameOf.get(a.id)! } : a));
+}
 
 /**
  * `areas` with each area `subareas` cut drawn as its parts, each a copy of it with the part's id and file count. An

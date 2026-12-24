@@ -8,6 +8,7 @@ import { PageSwitch } from '@dash/pageView';
 import { TenantTitle } from '@dash/tenants/TenantTitle';
 import { useTenantChoice, useTenants } from '@dash/tenants/useTenants';
 import { titleFor } from '@dash/title';
+import { AreaTiersProvider } from '@dash/saturation/areaTiers';
 import { priorityOf } from '@dash/saturation/priority';
 import { useSaturation } from '@dash/saturation/useSaturation';
 import { QuestionsPanel, type QuestionSelection } from './QuestionsPanel';
@@ -46,6 +47,7 @@ export function QuestionsPage({ base = import.meta.env.BASE_URL, dev = true }: {
   return (
     <Shell title={titleFor(tenant)} heading={heading} nav={dev ? <PageSwitch tenant={tenant} current="questions" /> : null} header={header}>
       <AreaFilesUrl.Provider value={filesUrlOf}>
+        <AreaTiersProvider value={tiers}>
         <div className={s.page}>
           {state.status === 'ready'
             ? <QuestionsPanel
@@ -54,6 +56,7 @@ export function QuestionsPage({ base = import.meta.env.BASE_URL, dev = true }: {
               />
             : <p className={s.note}>{state.status === 'failed' ? `Couldn't read the questions: ${state.error}` : 'Reading the questions…'}</p>}
         </div>
+        </AreaTiersProvider>
       </AreaFilesUrl.Provider>
     </Shell>
   );
