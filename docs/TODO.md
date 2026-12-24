@@ -95,8 +95,8 @@ confirm both sites before fixing. Each closes when one definition serves every s
   which `markLandings` sets only on a landing's leader, never a rider. Serve `stage` for every run.
 - [ ] (P3) Set aside: `l.id === l.area` inline at 12 dashboard sites, `ledger.tally === null` in `LedgerHero`, and
   `isSetAsideOf`'s copy of the server's name regex. Serve a `setAside` flag.
-- [ ] (P3) Scour's command words: the dispatch in `saturate.mjs`, `RESERVED` (`scourNames.mjs`, lacks `pause`, `why`,
-  `local`, `experiment`), `NOT_JOBS` (`scourExperiment.mjs`), and `QUEUE_KINDS` in both `scourCut.mjs` and
+- [ ] (P3) Scour's command words: the dispatch in `saturate.mjs`, `RESERVED` (`scourNames.mjs`, which a test holds to
+  the dispatch), `NOT_JOBS` (`scourExperiment.mjs`), and `QUEUE_KINDS` in both `scourCut.mjs` and
   `scourQueueWords.mjs`. One table of words.
 - [ ] (P3) `fix-<N>` lease names: the regex at seven sites, each folding a guided group its own way. One
   `fixRunNumberIn` and an exported `runOfLease`.

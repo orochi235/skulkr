@@ -27,6 +27,18 @@ describe('requireNameable', () => {
   });
 });
 
+describe('the words scour reads in an area\'s place', () => {
+  it('refuses each as a name', () => {
+    const source = readFileSync(new URL('./saturate.mjs', import.meta.url), 'utf8');
+    const words = [...new Set([...source.matchAll(/(?:\bfirst|words\[0\]) === '([\w-]+)'/g)].map((m) => m[1]))];
+    expect(words.length).toBeGreaterThan(20);
+    const nameable = words.filter((w) => {
+      try { requireNameable('src', w, new Set()); return true; } catch { return false; }
+    });
+    expect(nameable).toEqual([]);
+  });
+});
+
 describe('scour name', () => {
   it("renames an area's id, moving its ledger with it, and reads the old id as the new one", () => {
     const { root, cfg, git } = project(['src', 'lib']);
