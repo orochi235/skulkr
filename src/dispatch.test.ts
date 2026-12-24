@@ -324,7 +324,8 @@ describe('dispatch of a refused job', () => {
       let settled = false;
       const done = dispatch(ctx, { id: 'a' }, 'match', { ...spec, logPath: join(spec.to, 'j.log') }).finally(() => (settled = true));
       // Each relaunch wait is set after file work the fake clock does not drive, so step it until dispatch answers.
-      for (let i = 0; i < 20 && !settled; i++) {
+      // By real time rather than a count of steps, which a loaded machine's file work outran (2026-12-24).
+      for (const end = performance.now() + 4000; !settled && performance.now() < end;) {
         await new Promise((r) => setImmediate(r));
         await vi.advanceTimersByTimeAsync(60_000);
       }

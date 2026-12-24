@@ -2,7 +2,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { commitSubject, createCommitProgress, createFindingsEcho, createProgress, quotaOf } from './progress.mjs';
 import { claude } from './agent/claude.mjs';
 
@@ -308,6 +308,10 @@ describe('quotaOf', () => {
 });
 
 describe('a Claude job in a tree', () => {
+  // Its line stops it in overage only with quota on, which tests run without.
+  const was = process.env.SKULKR_QUOTA;
+  beforeEach(() => { process.env.SKULKR_QUOTA = '/nowhere/quota'; });
+  afterEach(() => { process.env.SKULKR_QUOTA = was; });
   /** Runs `claude.line` whole, with a shell script standing in for `claude`. */
   const run = (script: string, { cfg = resolveConfig({}), stage = 'match', holdFile = undefined as string | undefined } = {}) => {
     const dir = realpathSync(mkdtempSync(join(tmpdir(), 'skulkr-line-')));
