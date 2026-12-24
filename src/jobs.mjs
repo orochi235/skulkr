@@ -9,6 +9,7 @@ import { sleep } from './after.mjs';
 import { q, readIf } from './text.mjs';
 import { FLEET_QUEUE_MIN, checksOnFleet as verifiesOnFleet, onFleetLines, repairVerifyLines, verifyLines, verifyOf } from './verify.mjs';
 import { agentFor, requireAgents } from './agent/index.mjs';
+import { OVERAGE } from './progress.mjs';
 
 export const BUSY_WAIT_MS = 30_000;
 
@@ -124,6 +125,8 @@ const handBackLines = (cfg, local, verifyHere = true) => {
   const verify = local || !verifyHere ? null : verifyOf(cfg);
   const fleet = verifiesOnFleet(cfg);
   return [
+    // Stopped in overage: nothing it left is its answer, so none of it is worth a verify.
+    `if grep -qs ${OVERAGE} ${JOB_OUT}/claude.json; then exit 0; fi`,
     `git status --porcelain > ${JOB_OUT}/uncommitted.txt`,
     ...fixupLines(cfg.checks.fixup),
     `git format-patch --stdout "$BASE..HEAD" > ${JOB_OUT}/fix.mbox`,

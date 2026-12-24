@@ -179,6 +179,13 @@ describe('local progress', () => {
     expect(feed('skulkr: finding {"claim":"Drops an event","where":"a.ts:1"}\n')!.now!.text).toBe('found: Drops an event');
   });
 
+  it("a quota line is not a job's latest line", () => {
+    const { feed } = createProgressReader();
+    feed('skulkr: reads a.ts\n');
+    expect(feed('skulkr: quota {"at":1,"overage":false}\n')).toBeUndefined();
+    expect(feed('onto: progress 1/2\n')!.now!.text).toBe('reads a.ts');
+  });
+
   it("answers a running job's count by its task, and none once it ends", async () => {
     const s = setup();
     const job = run(s, 'echo "onto: progress 1/3"; sleep 1; mkdir -p .skulkr/out', { task: 'audit1-x-fix' });

@@ -46,4 +46,17 @@ describe('claude.line', () => {
   it('refuses a fixer nothing when nothing is denied', () => {
     expect(lineFor(resolveConfig({}), 'fix')).not.toContain('--disallowedTools');
   });
+
+  it('a match job streams, so its limits are read', () => {
+    const line = lineFor(resolveConfig({}), 'match');
+    expect(line).toContain('stream-json');
+    expect(line).toContain('--plain');
+  });
+
+  it('lets the filter stop it in overage, unless metered usage was allowed', () => {
+    const cfg = resolveConfig({});
+    const at = (c: any) => claude.line(c, 'fix', { promptFile: 'p.md', budgetUsd: 1, progress: '--commits 1', holdFile: '/a b/hold.json' });
+    expect(at(cfg)).toContain("--commits 1 --pid .skulkr/out/claude.pid --hold '/a b/hold.json' .skulkr/out/claude.json");
+    expect(at({ ...cfg, quota: { guard: false } })).toContain('--commits 1 .skulkr/out/claude.json');
+  });
 });

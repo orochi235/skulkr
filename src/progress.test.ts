@@ -1,9 +1,9 @@
-import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { spawn, spawnSync } from 'node:child_process';
+import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { commitSubject, createCommitProgress, createFindingsEcho, createProgress } from './progress.mjs';
+import { commitSubject, createCommitProgress, createFindingsEcho, createProgress, quotaOf } from './progress.mjs';
 import { claude } from './agent/claude.mjs';
 
 const parseEnvelope = claude.resultOf;
@@ -284,5 +284,88 @@ describe('createCommitProgress checks', () => {
     expect(commitSubject("git commit -qm 'a b' -- x")).toBe('a b');
     expect(commitSubject("git commit -m $'a b\\nbody'")).toBe('a b');
     expect(commitSubject('git commit -F msg.txt')).toBe('');
+  });
+});
+
+/** The event the PW account's stream held on 2026-12-23 (Claude Code 2.1.357). */
+const LIMITS = {
+  status: 'allowed', rateLimitType: 'five_hour', overageStatus: 'allowed', isUsingOverage: false,
+  unifiedWindows: { five_hour: { utilization: 0.04, resetsAt: 1798090200, status: 'allowed' }, seven_day: { utilization: 0.01, resetsAt: 1798455600, status: 'allowed' } },
+};
+const limitEvent = (over: Record<string, unknown> = {}) => ({ type: 'rate_limit_event', rate_limit_info: { ...LIMITS, ...over } });
+
+describe('quotaOf', () => {
+  it('reads both windows from the stream', () => {
+    expect(quotaOf(limitEvent(), 5)).toEqual({ at: 5, fiveHour: { used: 4, resetsAt: 1798090200000 }, weekly: { used: 1, resetsAt: 1798455600000 }, overage: false });
+    expect(quotaOf(limitEvent({ unifiedWindows: { five_hour: { utilization: 0.57, resetsAt: 1 } } }), 5)!.fiveHour!.used).toBe(57);
+  });
+
+  it('an event without unifiedWindows or isUsingOverage reports nothing and fails nothing', () => {
+    expect(quotaOf(limitEvent({ unifiedWindows: undefined, isUsingOverage: undefined }), 5)).toBeNull();
+    expect(quotaOf(limitEvent({ unifiedWindows: { five_hour: null, seven_day: { utilization: '1' } }, isUsingOverage: undefined }), 5)).toBeNull();
+    for (const e of [{ type: 'rate_limit_event' }, { type: 'result' }, null, 3]) expect(quotaOf(e, 5)).toBeNull();
+  });
+});
+
+describe('a Claude job in a tree', () => {
+  /** Runs `claude.line` whole, with a shell script standing in for `claude`. */
+  const run = (script: string, { cfg = resolveConfig({}), stage = 'match', holdFile = undefined as string | undefined } = {}) => {
+    const dir = realpathSync(mkdtempSync(join(tmpdir(), 'skulkr-line-')));
+    dirs.push(dir);
+    mkdirSync(join(dir, '.skulkr/out'), { recursive: true });
+    mkdirSync(join(dir, '.skulkr/in'), { recursive: true });
+    for (const c of claude.progress.copies()) copyFileSync(c.from, join(dir, c.at));
+    writeFileSync(join(dir, 'p.md'), 'hi');
+    writeFileSync(join(dir, 'claude'), `#!/bin/bash\necho $$ > ran.pid\n${script}\n`);
+    chmodSync(join(dir, 'claude'), 0o755);
+    const line = claude.line(cfg, stage, { promptFile: 'p.md', budgetUsd: 1, progress: undefined, holdFile });
+    let stdout = '';
+    const t0 = Date.now();
+    const child = spawn('bash', ['-c', line], { cwd: dir, env: { ...process.env, PATH: `${dir}:${process.env.PATH}` } });
+    child.stdout.on('data', (d) => { stdout += d; });
+    const done = new Promise<{ ms: number }>((r) => child.once('close', () => r({ ms: Date.now() - t0 })));
+    const out = (f: string) => readFileSync(join(dir, '.skulkr/out', f), 'utf8');
+    const alive = () => { try { process.kill(Number(readFileSync(join(dir, 'ran.pid'), 'utf8')), 0); return true; } catch { return false; } };
+    return { dir, done, out, alive, stdout: () => stdout };
+  };
+  const say = (event: unknown) => `echo '${JSON.stringify(event)}'`;
+
+  it('--plain writes the same envelope --output-format json did', async () => {
+    const job = run(`${say(limitEvent())}\n${say(JSON.parse(RESULT))}`);
+    await job.done;
+    expect(job.out('claude.json')).toBe(`${RESULT}\n`);
+    expect(parseEnvelope(job.out('claude.json'))).toEqual(parseEnvelope(RESULT));
+    expect(job.out('exit').trim()).toBe('0');
+    const line = job.stdout().trim();
+    expect(line).toMatch(/^skulkr: quota \{/);
+    const reading = JSON.parse(line.slice('skulkr: quota '.length));
+    expect(reading).toMatchObject({ fiveHour: { used: 4 }, overage: false });
+    expect(JSON.parse(job.out('quota.json'))).toEqual(reading);
+  });
+
+  it('stops the job when its stream turns to overage', async () => {
+    const job = run(`${say(limitEvent({ isUsingOverage: true }))}\nsleep 60`);
+    expect((await job.done).ms).toBeLessThan(5000);
+    expect(parseEnvelope(job.out('claude.json'))).toMatchObject({ error: true, record: { subtype: 'quota_overage' } });
+    expect(job.alive()).toBe(false);
+    expect(job.out('exit').trim()).not.toBe('0');
+  }, 20_000);
+
+  it('stops when the hold file appears holding an overage hold', async () => {
+    const holdFile = join(mkdtempSync(join(tmpdir(), 'skulkr hold-')), 'hold.json');
+    writeFileSync(holdFile, '{"weekly":5}');
+    const job = run(`${say(limitEvent())}\nexec sleep 60`, { holdFile });
+    setTimeout(() => writeFileSync(holdFile, '{"weekly":5,"overage":6}'), 500);
+    const { ms } = await job.done;
+    expect(ms).toBeGreaterThan(500);
+    expect(ms).toBeLessThan(15_000);
+    expect(parseEnvelope(job.out('claude.json')).record.subtype).toBe('quota_overage');
+  }, 30_000);
+
+  it('never stops without --pid', async () => {
+    const cfg = resolveConfig({});
+    const job = run(`${say(limitEvent({ isUsingOverage: true }))}\nsleep 1\n${say(JSON.parse(RESULT))}`, { cfg: { ...cfg, quota: { guard: false } } as any });
+    await job.done;
+    expect(parseEnvelope(job.out('claude.json')).reply).toBe('done');
   });
 });

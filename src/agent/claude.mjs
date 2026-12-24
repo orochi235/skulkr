@@ -1,6 +1,6 @@
 /**
  * The Claude Code agent: each model job runs `claude -p` on its prompt file, and its result envelope
- * (`--output-format json`, or the progress filter's copy of the stream's result event) is the job's reply and usage.
+ * (the progress filter's copy of the stream's result event) is the job's reply and usage.
  * Its settings are the config's `claude` block, each stage's model and effort the agents table's. The interface every
  * agent answers is documented in `index.mjs`.
  */
@@ -12,6 +12,8 @@ import { clock24Of, unreadResetFor, wallClockAfter } from './limits.mjs';
 import { effortOf, kindOf, modelOf, settingOf, stageOf } from './stages.mjs';
 
 const RESULT = 'claude.json';
+/** Where a job leaves its `claude` process's pid. */
+const PID = `${JOB_OUT}/claude.pid`;
 /** The progress filter, copied into each frozen tree's `.skulkr/in` so a node runs the one this run ships. */
 const PROGRESS_IN = `${JOB_IN}/progress.mjs`;
 const GUARD_IN = `${JOB_IN}/noPatternKill.mjs`;
@@ -50,11 +52,14 @@ const stageFlags = (cfg, stage) => {
 
 /**
  * Runs `claude -p` on `promptFile` as `role`, stopped by an alarm before the runner's timeout so what it wrote still
- * comes home. With `progress` (the progress filter's arguments before the result path), it streams through the
- * filter, which prints onto progress lines and writes the same result envelope.
+ * comes home. It streams through the progress filter, which prints onto progress lines (`progress`, its arguments before the result
+ * path; without them it counts nothing), reports the account's limits, and writes the envelope `--output-format json` would.
+ * Unless the run allows metered usage (`quota.guard` false), the filter also stops it in overage: its own stream's, or
+ * one another job here recorded in `holdFile`. `perl` leaves its pid, which `exec` keeps, for that.
  */
-const line = (cfg, role, { promptFile, budgetUsd, progress, stdin = false }) => {
+const line = (cfg, role, { promptFile, budgetUsd, progress, stdin = false, holdFile }) => {
   const c = cfg.claude;
+  const guard = cfg.quota?.guard === false ? '' : ` --pid ${PID}${holdFile ? ` --hold ${q(holdFile)}` : ''}`;
   const stage = stageOf(role);
   const ttl = settingOf(c.cacheTtl, stage);
   return [
@@ -62,16 +67,14 @@ const line = (cfg, role, { promptFile, budgetUsd, progress, stdin = false }) => 
     ...(ttl ? [`CLAUDE_CODE_PROMPT_CACHE_TTL=${ttl}`] : []),
     // A reviewer's write rule is relative to the working directory, which a `cd` would otherwise move.
     ...(['review', 'read'].includes(kindOf(stage)) ? ['CLAUDE_BASH_MAINTAIN_PROJECT_WORKING_DIR=1'] : []),
-    `perl -e 'alarm shift; exec @ARGV' ${c.timeoutMin * 60}`,
+    `perl -e 'open F, ">", shift; print F $$; close F; alarm shift; exec @ARGV' ${PID} ${c.timeoutMin * 60}`,
     // A prompt too large for one argument (a trial's preloaded files) goes in on stdin.
     ...(stdin ? ['claude -p', `< ${q(promptFile)}`] : ['claude -p "$(cat', `${q(promptFile)})"`]),
-    `--output-format ${progress ? 'stream-json --verbose' : 'json'} --strict-mcp-config`,
+    '--output-format stream-json --verbose --strict-mcp-config',
     ...(c.settingSources ? [`--setting-sources ${c.settingSources}`] : []),
     `--settings ${q(SETTINGS)} --append-system-prompt ${q(KILL_RULE)}`,
     `--max-budget-usd ${budgetUsd}`, ...stageFlags(cfg, stage),
-    progress
-      ? `2> ${JOB_OUT}/claude.err | node ${PROGRESS_IN} ${progress} ${JOB_OUT}/${RESULT}; echo "\${PIPESTATUS[0]}" > ${JOB_OUT}/exit`
-      : `> ${JOB_OUT}/${RESULT} 2> ${JOB_OUT}/claude.err; echo $? > ${JOB_OUT}/exit`,
+    `2> ${JOB_OUT}/claude.err | node ${PROGRESS_IN} ${progress || '--plain'}${guard} ${JOB_OUT}/${RESULT}; echo "\${PIPESTATUS[0]}" > ${JOB_OUT}/exit`,
   ].join(' ');
 };
 
@@ -151,6 +154,7 @@ export const claude = {
   resultOf,
   limitResetOf,
   meteredOf,
+  quota: true,
   timeoutMin: (cfg) => cfg.claude.timeoutMin,
   reviewExpect: (cfg) => cfg.claude.reviewExpect,
   stdin: true,

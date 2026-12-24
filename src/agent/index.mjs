@@ -5,10 +5,11 @@
  * the table, and its cache lifetime by the stage's chain. An agent answers:
  *
  * - `name`, and `resultFile`, what its job leaves under `.skulkr/out` for skulkr to read its reply and usage from;
- * - `line(cfg, role, { promptFile, budgetUsd, progress, stdin })`: the shell that runs it on `promptFile` as `role`,
+ * - `line(cfg, role, { promptFile, budgetUsd, progress, stdin, holdFile })`: the shell that runs it on `promptFile` as `role`,
  *   `stdin` asking for the prompt on stdin rather than as an argument where the agent can,
  *   within `budgetUsd`, writes `resultFile`, and writes its exit status to `exit`;
  *   `progress`, when given, is the progress filter's arguments, and the line streams through `progress.at`;
+ *   `holdFile`, when given, is where an overage hold on its account appears, which stops it;
  * - `progress`: `{ copies(), at }`, the files a job's tree needs for its filter and its guard (`{ from, at }`, local path and
  *   where the tree holds it) and where the filter itself is;
  * - `resultOf(raw, { cfg, role })`: `{ reply, record, error }` from `resultFile`'s text, `record` the job's usage
@@ -20,6 +21,7 @@
  *   its commits carry: a brief's `{{instructions}}` and `{{coAuthor}}`;
  * - `limitResetOf(reply, now)`: when the usage limit an error reply reports resets (a Date), or null for none, so the
  *   job runs again then; and `meteredOf(record)`, whether a usage record shows the job ran metered rather than on plan usage;
+ * - `quota`: true where its jobs report their account's limits, so they are held near one (`quotaGate.mjs`);
  * - optionally `problemFor(cfg, stage)`, why the config cannot run `stage` on it ('' when it can), and
  *   `briefPath(cfg, brief)`, its own brief for `reviewer`, `matcher`, `fixer` or `repair` in place of the config's.
  */

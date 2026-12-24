@@ -8,6 +8,12 @@
  *       a fixer: each commit it makes, of its n findings, then, given the config's `checks.tally` patterns, each
  *       check it runs (`checks`) and the tests they pass (`tests`); with `--proof`, the commit its final check last
  *       passed at, written to `<file>` and removed when one fails, so the hand-back's verify need not run them again
+ *   node progress.mjs --plain <result.json>          any other job, which counts nothing
+ *
+ * Each `rate_limit_event` prints a `skulkr: quota <json>` line, the account's limits as `quota.mjs` reads them, and
+ * is kept in `quota.json` beside the result. After any form's own arguments, `--pid <file>` names the file holding the pid of the
+ * `claude` it reads, which it then stops once the stream says the account is in overage, or, with `--hold <file>`, once
+ * that file holds an overage hold another job placed; the result it writes is then `quota_overage`, an error.
  *
  * A reviewer's stream gets a `skulkr: finding <json>` line, `{ claim, where }`, for each finding as its findings file
  * gains it, so the dashboard can list a running review's findings from its log on any runner.
@@ -18,9 +24,45 @@
  */
 import { execFileSync } from 'node:child_process';
 import { readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { relative, resolve } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
+
+/** The prefix of the line printed for each reading of the account's limits. */
+export const QUOTA_LINE = 'skulkr: quota ';
+
+/** The subtype of the result a job stopped in overage leaves. */
+export const OVERAGE = 'quota_overage';
+
+/**
+ * The account's limits as a `rate_limit_event` gives them, a `Reading` (`quota.mjs`), or null for any other event or one
+ * that says nothing. Neither `unifiedWindows` nor `isUsingOverage` is documented (seen in Claude Code 2.1.357, 2026-12-23), so
+ * what is missing or malformed is left out.
+ * @returns {import('./quota.mjs').Reading | null}
+ */
+export const quotaOf = (event, now) => {
+  if (event?.type !== 'rate_limit_event') return null;
+  const info = event.rate_limit_info;
+  const window = (w) => (Number.isFinite(w?.utilization) && Number.isFinite(w.resetsAt)
+    ? { used: Math.round(w.utilization * 10_000) / 100, resetsAt: w.resetsAt * 1000 } : null);
+  const fiveHour = window(info?.unifiedWindows?.five_hour);
+  const weekly = window(info?.unifiedWindows?.seven_day);
+  const overage = typeof info?.isUsingOverage === 'boolean' ? info.isUsingOverage : null;
+  if (!fiveHour && !weekly && overage === null) return null;
+  return { at: now, ...(fiveHour ? { fiveHour } : {}), ...(weekly ? { weekly } : {}), ...(overage === null ? {} : { overage }) };
+};
+
+/** A filter that counts nothing, for a job with no progress of its own: only the result event is kept, verbatim. */
+export const createPlain = () => ({
+  start: '',
+  feed: (line) => {
+    try {
+      return JSON.parse(line)?.type === 'result' ? { result: line } : {};
+    } catch {
+      return {};
+    }
+  },
+});
 
 /** Paths the event's assistant message asks the Read tool for. */
 const readPaths = (event) => {
@@ -396,26 +438,92 @@ export const commitsMadeSince = () => {
   };
 };
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const argv = process.argv.slice(2);
-  const commits = argv[0] === '--commits';
-  const tallyAt = argv.indexOf('--checks');
-  const tally = tallyAt >= 0 ? JSON.parse(readFileSync(argv[tallyAt + 1], 'utf8')) : null;
-  const proofAt = argv.indexOf('--proof');
-  const proof = proofAt >= 0 ? argv[proofAt + 1] : null;
+/** How often `--hold`'s file is read. */
+const HOLD_POLL_MS = 5_000;
+/** How long the agent has between SIGTERM and SIGKILL. */
+const KILL_GRACE_MS = 10_000;
+
+const wait = (ms) => new Promise((done) => { setTimeout(done, ms); });
+
+/** Sends `signal` to `pid`, answering whether it is there to take it. */
+const signalTo = (pid, signal) => {
+  try {
+    process.kill(pid, signal);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
+/** Ends process `pid`: SIGTERM, then SIGKILL if it is still running after {@link KILL_GRACE_MS}. */
+const endProcess = async (pid) => {
+  signalTo(pid, 'SIGTERM');
+  for (const t0 = Date.now(); Date.now() - t0 < KILL_GRACE_MS; await wait(100)) if (!signalTo(pid, 0)) return;
+  signalTo(pid, 'SIGKILL');
+};
+
+const main = async (argv) => {
+  const valueOf = (flag) => {
+    const at = argv.indexOf(flag);
+    return at >= 0 ? argv[at + 1] : null;
+  };
+  const tallyPath = valueOf('--checks');
+  const proof = valueOf('--proof');
+  const pidPath = valueOf('--pid');
+  const holdPath = valueOf('--hold');
   const resultPath = argv.at(-1);
-  const { start, feed } = commits
-    ? createCommitProgress(Number(argv[1]), tally, commitsMadeSince())
-    : createProgress(readFileSync(argv[0], 'utf8').split('\n').map((s) => s.trim()).filter(Boolean));
+  const { start, feed } = argv[0] === '--plain' ? createPlain()
+    : argv[0] === '--commits' ? createCommitProgress(Number(argv[1]), tallyPath ? JSON.parse(readFileSync(tallyPath, 'utf8')) : null, commitsMadeSince())
+      : createProgress(readFileSync(argv[0], 'utf8').split('\n').map((s) => s.trim()).filter(Boolean));
   // An empty file, like the redirect of a `--output-format json` run killed before it printed, until a result arrives.
   writeFileSync(resultPath, '');
-  process.stdout.write(`${start}\n`);
+  if (start) process.stdout.write(`${start}\n`);
+
+  let finished = false;
+  let stopping = false;
+  /** Stops the agent for overage, whose result this then writes, and exits: a command it left running can hold the stream open. */
+  const stop = async () => {
+    if (!pidPath || stopping || finished) return;
+    let pid = 0;
+    try { pid = Number(readFileSync(pidPath, 'utf8').trim()); } catch { /* no pid to stop */ }
+    if (!(Number.isInteger(pid) && pid > 1)) return;
+    stopping = true;
+    process.stdout.write('skulkr: stopped: the account is in usage overage, which is billed\n');
+    await endProcess(pid);
+    writeFileSync(resultPath, `${JSON.stringify({ type: 'result', subtype: OVERAGE, is_error: true })}\n`);
+    process.stdout.write('', () => process.exit(0));
+  };
+  if (pidPath && holdPath) {
+    setInterval(() => {
+      try {
+        if (JSON.parse(readFileSync(holdPath, 'utf8'))?.overage) void stop();
+      } catch { /* no hold, or half of one */ }
+    }, HOLD_POLL_MS).unref();
+  }
+
   for await (const line of createInterface({ input: process.stdin, crlfDelay: Infinity })) {
+    if (stopping) continue;
+    if (line.includes('rate_limit_event')) {
+      let quota = null;
+      try { quota = quotaOf(JSON.parse(line), Date.now()); } catch { /* not an event */ }
+      if (quota) {
+        process.stdout.write(`${QUOTA_LINE}${JSON.stringify(quota)}\n`);
+        writeFileSync(join(dirname(resultPath), 'quota.json'), `${JSON.stringify(quota)}\n`);
+        if (quota.overage) void stop();
+      }
+    }
     const { progress, result } = feed(line);
     if (progress) process.stdout.write(`${progress}\n`);
     if (proof && /^skulkr: final: passed$/m.test(progress ?? '')) {
       try { writeFileSync(proof, `${execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim()}\n`); } catch { rmSync(proof, { force: true }); }
     } else if (proof && /^skulkr: final: failed$/m.test(progress ?? '')) rmSync(proof, { force: true });
-    if (result !== undefined) writeFileSync(resultPath, `${result}\n`);
+    if (result !== undefined && !stopping) {
+      writeFileSync(resultPath, `${result}\n`);
+      finished = true;
+    }
   }
-}
+  // The stream has ended, by the stop or on its own: a stop under way still has the result to write.
+  if (stopping) await new Promise(() => { setInterval(() => {}, 1000); });
+};
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) await main(process.argv.slice(2));
