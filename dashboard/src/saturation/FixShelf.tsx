@@ -194,7 +194,7 @@ export function SymptomChip({ id, entry }: { id: string; entry: FixStatusEntry }
   return (
     <TooltipTrigger>
       <Focusable>
-        <span className={s.tipped} role="button" tabIndex={0}>
+        <span className={s.tipped} data-tip="" role="button" tabIndex={0}>
           <span className={s.chip}><FixSwatch status="symptom" />symptom, with {entry.symptoms!.filter((x) => x !== id).join(', ')}</span>
         </span>
       </Focusable>
@@ -210,7 +210,7 @@ export function FixStatusChip({ status, branch = null, original = null }: { stat
   if (!branch) return chip;
   return (
     <TooltipTrigger>
-      <Focusable><span className={s.tipped} role="button" tabIndex={0}>{chip}</span></Focusable>
+      <Focusable><span className={s.tipped} data-tip="" role="button" tabIndex={0}>{chip}</span></Focusable>
       <Tooltip placement="top"><code>{branch}</code></Tooltip>
     </TooltipTrigger>
   );

@@ -13,6 +13,7 @@ import { PassTableButton } from './PassTable';
 import { AreaName } from './areaNames';
 import { severityRank } from './format';
 import { DefectCallout, useDefectCallout } from './DefectCallout';
+import { DefectRows } from './DefectRows';
 import { LedgerFacts, StopStatus } from './LedgerFacts';
 import type { EjectedDefect, FixShelf as FixShelfData, SaturationDefect, SaturationLedger, ScourHistoryRow } from './saturation.types';
 import { EjectGlyph } from './EjectGlyph';
@@ -39,7 +40,7 @@ const COLUMNS: readonly DataGridColumn<SaturationDefect>[] = [
   { id: 'id', header: 'ID', accessor: (d) => Number(d.id.slice(1)), render: (d) => <span data-defect={d.id}>{d.id}</span>, className: s.id },
   { id: 'severity', header: 'Severity', accessor: (d) => severityRank(d.severity), render: (d) => d.severity || '–' },
   { id: 'claim', header: 'Defect', render: (d) => <InlineMarkdown text={d.claim} />, className: s.claim },
-  { id: 'where', header: 'Where', render: (d) => <WhereRefs text={d.where} />, className: s.where },
+  { id: 'where', header: 'Where', render: (d) => <WhereRefs text={d.where} titled={false} />, className: s.where },
   { id: 'sightings', header: 'Seen', numeric: true, render: (d) => (d.recurrent ? <><span className={s.recurrent} role="img" aria-label="recurrent" title="Recurrent: most passes keep finding it"><SpotGlyph /></span> {d.sightings}</> : d.sightings) },
   { id: 'sources', header: 'By', accessor: (d) => (d.onlyBy ? `${d.onlyBy} only` : d.sources.join(', ')), sortable: false },
   { id: 'status', header: 'Status', accessor: (d) => d.registry?.status ?? 'not landed', render: statusOf },
@@ -162,8 +163,9 @@ export const liftColumns = (byLedger: ReadonlyMap<SaturationLedger, readonly Dat
         if (!col) return '–';
         const cell = col.render ? col.render(r.d) : String(valueOf(r) ?? '');
         // A set-aside ledger's id wears its cycle, since its ids repeat the area's own; `data-aside` keeps a pick's
-        // scroll on the area's row.
-        return c.id === 'id' && r.tag ? <span data-aside=""><span className={s.cycleTag}>{r.tag}</span> {cell}</span> : cell;
+        // scroll on the area's row, and `data-row` says which row a pointer is over (`DefectRows`).
+        if (c.id !== 'id') return cell;
+        return r.tag ? <span data-row={r.id} data-aside=""><span className={s.cycleTag}>{r.tag}</span> {cell}</span> : <span data-row={r.id}>{cell}</span>;
       },
     };
   });
@@ -249,11 +251,13 @@ export function LedgerDetail({ ledger, picked: pick, onPickDefect, places = null
         <DefectCallout ledger={ledger} states={states} id={traced} at={pointer} />
       </header>
       <div ref={scroll} className={s.scroll}>
-        <DataGrid
-          rows={rows} columns={columns} defaultSort={{ columnId: 'sightings', direction: 'desc' }} empty="No defects."
-          {...grouping}
-          rowClassName={(r) => [r.of === ledger && r.d.id === picked?.id ? s.picked : '', r.closed ? s.closed : ''].filter(Boolean).join(' ') || undefined}
-        />
+        <DefectRows rows={rows}>
+          <DataGrid
+            rows={rows} columns={columns} defaultSort={{ columnId: 'sightings', direction: 'desc' }} empty="No defects."
+            {...grouping}
+            rowClassName={(r) => [r.of === ledger && r.d.id === picked?.id ? s.picked : '', r.closed ? s.closed : ''].filter(Boolean).join(' ') || undefined}
+          />
+        </DefectRows>
       </div>
       </div>
       </FilesSplit>
