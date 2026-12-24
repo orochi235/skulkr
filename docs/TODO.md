@@ -52,6 +52,16 @@ Open work on skulkr. Each entry says when it closes.
   the newest code each cause was found on, and have `--file` leave out one not found since a date given. Closes when
   `--file --dry` on windease lists only causes found in code that holds its 2026-12-18 fixes.
 
+- [ ] (P2) Should the partition join a file to the folder of its name (`gpu.ts` with `gpu/`)? The maintainer's call
+  (2026-12-24). `build` (`src/partition.mjs`) puts the file in its own directory's node and the folder in a child node,
+  and `split` makes a folder of `minFiles` or more an area of its own, so once their directory is over the caps the two
+  are read apart. Filing such a file under the folder's node joins them in a few lines, but moves files between areas in
+  projects already onboarded, whose ledgers would each need `scour carry`: a trial on their heads changed 13 area ids in
+  blits, 20 in weasel, and 4 in windease (0 in perch and onto; astv's config no longer loads on this skulkr, so it was not
+  tried). Instead `skulkr beside` lists the pairs, and the onboarding skill offers to move each file. Left as it is, a
+  pair whose owner declines the move stays split. The other way is a `partition` setting, off by default and written on by
+  `skulkr init`, so only new projects join them. Closes when one is picked.
+
 ### Landings and drags (2026-12-15)
 
 - [ ] weasel's `DragGhost` (or `ItemList`'s `GhostRows`) should draw rows in the dragged list's own row metrics

@@ -21,6 +21,14 @@ project is worth restructuring first if any of these holds:
 - One file over about 1,250 lines holds several topics.
 - One topic's files are scattered over directories that have nothing else in common.
 
+Then look for a file beside a folder of its own name, `gpu.ts` beside `gpu/`:
+
+    skulkr beside
+
+It needs no config. It takes each source file `git ls-files` lists, in every source extension, and compares its path
+less the extension with the directories that hold tracked source. The two are one module, but areas are cut by
+directory, so the file is read with its siblings and the folder on its own.
+
 ## 2. If it is a mess, offer to restructure it first
 
 Make the offer in a few lines, without a question dialog: what is wrong, with figures ("`src/render` has 10,400 lines in
@@ -41,6 +49,25 @@ If they accept, directories come first, then topic within a directory that is to
 - Update what names the old paths: embeds, package manifests, docs links, and tests that glob or walk a directory. A
   glob that now matches nothing can pass silently.
 - Commit the moves on their own, with the full suite green, before the config.
+
+### A file beside a folder of its name
+
+Offer this for every pair `skulkr beside` listed, in the same message as any restructure, and on its own where the
+project is otherwise in order: name each pair and what its file would become. Move nothing without their yes. On it, make
+one commit in the project's repository:
+
+- `git mv gpu.ts gpu/index.ts` where the file is what the rest of the project imports the module through
+  (`__init__.py` in Python, `mod.rs` in Rust). Where the folder has an index already, or the file is one part among the
+  folder's others, name it for what it does (`gpu/run.ts`); never overwrite an index.
+- In Go, a file moved into a folder changes package. Leave it unless its names belong to that package.
+- Move what goes with it: its test, and a stylesheet of its name.
+- Fix the moved file's own relative imports (`./a` becomes `../a`, `./gpu/b` becomes `./b`) and every importer that no
+  longer finds it. `./gpu` still resolves to `gpu/index.ts` in a bundler and in CommonJS; `./gpu.ts` and `./gpu.js` do not,
+  and Node's own ES modules need the full path. Then the other names of the old path, as above.
+- Typecheck, and run the full suite, before committing.
+
+If they pass, leave the files where they are, and don't join the two with a setting: say at the end which pairs step 4
+found split.
 
 ## 3. Write `.skulkr/config.mjs`
 
@@ -63,7 +90,12 @@ Swift) are worked examples. Check:
     skulkr scour areas      # id, lines, and files of each area
 
 Done when no id ends in `.part<N>` or `_<N>`, no area is over 1,250 lines, and each id names a topic. Otherwise go back
-to step 2, unless the project is being onboarded as it stands. If the repository has ledgers already, follow the README on
+to step 2, unless the project is being onboarded as it stands.
+
+Run `skulkr beside` again, which now says which areas read each pair left. `in one area` is right; `split` wants the move
+in step 2. A folder too big for one area stays cut after it, with the moved file read among the folder's own files.
+
+If the repository has ledgers already, follow the README on
 `scour carry` after a recut.
 
 ## 5. Commit and register

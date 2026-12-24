@@ -83,20 +83,6 @@ is far ahead of its origin (`git -C ~/src/onto log --oneline @{u}..HEAD | wc -l`
   the lifetime-fixed pill. Playwright's shared Chrome hangs on the dashboard; a headless Chromium launched from
   weasel's `playwright` loads it. The colors' reference page is https://claude.ai/artifact/JTAsepPp7wSpjKBGuuN6Ny.
 
-## Onboarding: a file beside a folder of its name (2026-12-21)
-
-Mike, word for word (2026-12-21, afternoon): "in blits, it looks like core.fling has a fling dir and also a fling.ts that
-should probably be inside the fling dir. we should look for/avoid/fix this pattern everywhere during onboarding".
-
-Not started. The pattern is `x.ts` beside `x/` in the same directory. blits has four (`src/fling.ts`, `src/gpu.ts`,
-`src/testing.ts`, and `src/types.ts`, each beside its folder); find them by comparing `git ls-files` stems against its
-directories. What to build: `skills/skulkr-onboard/SKILL.md` looks for the pattern before it cuts areas; it keeps such a pair
-in one area rather than splitting them; and it offers to move the file into its folder (as its `index.ts`, or a name
-of its own, with importers updated), as a commit in the onboarded repo. Ask Mike before moving files in blits itself, since
-that is a code change in another repository. Whether skulkr's partition should also join such a pair when it cuts areas
-is open: check `src/partition*.mjs` for how it groups. The rule itself is now in Mike's `~/.claude/CLAUDE.md` "Coding
-rules" (2026-12-21): a module and a folder of the same name never sit side by side.
-
 ## Agent slots (2026-12-20): Gemini waits on the maintainer
 
 - Spec: docs/superpowers/specs/2026-12-20-agent-slots-design.md, approved ("go").
