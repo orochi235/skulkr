@@ -762,7 +762,8 @@ now, its log's last line its wait; the Scour page's run card reads them as a `pa
 
 A Claude account near a limit holds its delves, fix runs, triage, and drains the same way, by itself (README "Quota",
 2026-12-24), and each goes on once the account may run. A halt ends a held run at once, and `scour halt` takes a
-one-batch fix run while it is held, which it refuses otherwise. `scour next` answers `pause`.
+one-batch fix run while it is held, which it refuses otherwise. A run whose job a usage limit stopped is parked until the
+reset and can be halted the same way (README "Limits"). `scour next` answers `pause`.
 
 ### Bumps
 

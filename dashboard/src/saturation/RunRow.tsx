@@ -187,11 +187,11 @@ export const fixStatsOf = (l: SaturationLedger, max: number | null): Stat[] => {
 const resetText = (iso: string): string =>
   new Date(iso).toLocaleString('en-US', { weekday: 'short', hour: 'numeric', minute: '2-digit' });
 
-/** A job's step in words: waiting, for one a usage limit holds; a fix batch's `fixing`, `verifying` (on the fleet where it went there) or `repairing N`; any
+/** A job's step in words: parked, for one a usage limit stopped; a fix batch's `fixing`, `verifying` (on the fleet where it went there) or `repairing N`; any
  *  other step by its own name. */
 export const stepWordsOf = (job: ScourJob): string => {
   const step = job.step;
-  if (job.limitedUntil) return `waiting on the usage limit, resets ${resetText(job.limitedUntil)}`;
+  if (job.limitedUntil) return `parked until the usage limit resets, ${resetText(job.limitedUntil)}`;
   if (!step) return 'starting';
   if (step === 'fix') return 'fixing';
   if (step.startsWith('verify')) return job.fleet ? 'verifying on fleet' : 'verifying';

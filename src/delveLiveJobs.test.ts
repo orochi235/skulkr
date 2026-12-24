@@ -21,9 +21,12 @@ describe('verifyingOf', () => {
 });
 
 describe('limitedUntilIn', () => {
-  const said = '2026-12-18T17:35:38.625Z review-codex layout.shelf-stack: stopped by the usage limit; running it again after 2026-12-21T21:01:00.000Z';
+  const said = '2026-12-18T17:35:38.625Z review-codex layout.shelf-stack: stopped by the usage limit; parked until 2026-12-21T21:01:00.000Z';
   const at = (step: string, time: string) => ({ key: '22-codex', step, at: time });
-  it('reads when a held job runs again, and none once the job writes its log again', () => {
+  it("reads the line dispatch wrote before it parked jobs", () => {
+    expect(limitedUntilIn([said.replace('parked until', 'running it again after')], at('review', '2026-12-18T17:35:27.631Z'))).toBe('2026-12-21T21:01:00.000Z');
+  });
+  it('reads when a parked job runs again, and none once the job writes its log again', () => {
     expect(limitedUntilIn([said, '2026-12-18T17:36:00.000Z something else'], at('review', '2026-12-18T17:35:27.631Z'))).toBe('2026-12-21T21:01:00.000Z');
     expect(limitedUntilIn([said], at('review', '2026-12-18T17:50:00.000Z'))).toBeNull();
     expect(limitedUntilIn([said], at('match', '2026-12-18T17:35:27.631Z'))).toBeNull();

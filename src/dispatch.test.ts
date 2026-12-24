@@ -112,6 +112,11 @@ describe('dispatch of a model job cut off mid-run', () => {
 });
 
 describe('dispatch of a model job the usage limit stopped', () => {
+  // A parked job compares clocks at each poll, so each wait moves the clock on.
+  beforeEach(() => { vi.useFakeTimers({ toFake: ['Date'] }); });
+  afterEach(() => { vi.useRealTimers(); });
+  const pass = (ms: number) => vi.setSystemTime(Date.now() + ms);
+
   it('waits for the reset and runs it again, whole, taking the second answer as its own', async () => {
     const limited = JSON.stringify({ type: 'result', is_error: true, result: 'You have hit your usage limit', total_cost_usd: 2 });
     const spec = { ...job({}), kind: 'review', shell: 'true', task: 't', timeoutMin: 5 };
@@ -120,7 +125,7 @@ describe('dispatch of a model job the usage limit stopped', () => {
     const said: string[] = [];
     const ctx = {
       cfg: {}, frozen: '/nowhere', base: 'b', say: (l: string) => said.push(l), usage: () => {}, refuse: () => {}, budget: { match: 1 },
-      sleep: async (ms: number) => { waits.push(ms); },
+      sleep: async (ms: number) => { waits.push(ms); pass(ms); },
       acquire: async () => ({ node: 'placed', placed: true, release: () => {} }),
       runner: { run: async () => {
         runs += 1;
@@ -133,31 +138,51 @@ describe('dispatch of a model job the usage limit stopped', () => {
     const got = await dispatch(ctx, { id: 'a' }, 'match', { ...spec, logPath: join(spec.to, 'j.log') });
     expect(runs).toBe(2);
     expect(got).toMatchObject({ status: 0, reply: 'done' });
-    expect(waits).toHaveLength(1);
-    expect(said[0]).toMatch(/^match a: stopped by the usage limit; running it again after /);
+    // The reset it cannot read is taken for 15 minutes on, and two more let the limit go.
+    expect(waits.reduce((a, b) => a + b, 0)).toBe(17 * 60_000);
+    expect(said).toEqual([expect.stringMatching(/^match a: stopped by the usage limit; parked until /)]);
   });
 
-  it('tries again within 15 minutes of a limit days off, which may lift early, recording its usage once', async () => {
+  /** A dispatch on Codex refused until Dec 21st, 2099, `ctx` over its context, and what it did. */
+  const refusedOnCodex = (ctx: object) => {
+    vi.setSystemTime(new Date(2099, 11, 19, 9, 0));
     const limited = JSON.stringify({ type: 'turn.failed', error: { message: "You've hit your usage limit. Try again at Dec 21st, 2099 4:01 PM." } });
     const spec = { ...job({}), kind: 'review', shell: 'true', task: 't', timeoutMin: 5 };
-    let runs = 0;
-    const waits: number[] = [];
-    const usages: object[] = [];
-    const ctx = {
-      cfg: withAgentRows({ codex: {} }, { match: { harness: 'codex', model: null, effort: null } }), frozen: '/nowhere', base: 'b', say: () => {}, usage: (u: object) => usages.push(u), refuse: () => {}, budget: { match: 1 },
-      sleep: async (ms: number) => { waits.push(ms); },
-      acquire: async () => ({ node: 'placed', placed: true, release: () => {} }),
+    const did = { ranAt: [] as number[], usages: [] as object[], slots: 0 };
+    const go = () => dispatch({
+      cfg: withAgentRows({ codex: {} }, { match: { harness: 'codex', model: null, effort: null } }), frozen: '/nowhere', base: 'b', say: () => {}, usage: (u: object) => did.usages.push(u), refuse: () => {}, budget: { match: 1 },
+      sleep: async (ms: number) => { expect(did.slots).toBe(0); pass(ms); },
+      acquire: async () => { did.slots += 1; return { node: 'placed', placed: true, release: () => { did.slots -= 1; } }; },
       runner: { run: async () => {
-        runs += 1;
-        writeFileSync(join(spec.to, 'exit'), runs < 3 ? '1' : '0');
-        writeFileSync(join(spec.to, 'codex.jsonl'), runs < 3 ? limited : JSON.stringify({ type: 'item.completed', item: { type: 'agent_message', text: 'done' } }));
+        did.ranAt.push(Date.now());
+        writeFileSync(join(spec.to, 'exit'), did.ranAt.length < 2 ? '1' : '0');
+        writeFileSync(join(spec.to, 'codex.jsonl'), did.ranAt.length < 2 ? limited : JSON.stringify({ type: 'item.completed', item: { type: 'agent_message', text: 'done' } }));
         return { status: 0 };
       } },
-    };
-    await dispatch(ctx, { id: 'a' }, 'match', { ...spec, logPath: join(spec.to, 'j.log') });
-    expect(runs).toBe(3);
-    expect(waits).toEqual([15 * 60_000, 15 * 60_000]);
-    expect(usages.filter((u) => 'limited' in u)).toHaveLength(1);
+      ...ctx,
+    }, { id: 'a' }, 'match', { ...spec, logPath: join(spec.to, 'j.log') });
+    return { did, go };
+  };
+
+  it('parks until a reset days off, launching nothing and holding no slot meanwhile', async () => {
+    const { did, go } = refusedOnCodex({});
+    expect(await go()).toMatchObject({ reply: 'done' });
+    expect(did.ranAt).toEqual([new Date(2099, 11, 19, 9, 0).getTime(), new Date(2099, 11, 21, 16, 3).getTime()]);
+    expect(did.usages.filter((u) => 'limited' in u)).toHaveLength(1);
+  });
+
+  it('ends a parked job once its run is halted, with no answer of its own', async () => {
+    let naps = 0;
+    const { did, go } = refusedOnCodex({ halted: () => naps > 3, sleep: async (ms: number) => { naps += 1; pass(ms); } });
+    expect(await go()).toMatchObject({ launched: false, held: true, reply: '' });
+    expect(did.ranAt).toHaveLength(1);
+    expect(naps).toBe(4);
+  });
+
+  it('parks no job whose wait would keep a lock', async () => {
+    const { did, go } = refusedOnCodex({ refuseHeld: true, sleep: async () => { throw new Error('waited'); } });
+    expect(await go()).toMatchObject({ launched: false, held: true });
+    expect(did.ranAt).toHaveLength(1);
   });
 
   it('takes the stopped answer as it is once the run is stopped', async () => {

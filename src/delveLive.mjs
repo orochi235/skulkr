@@ -159,7 +159,8 @@ const runningCostOf = (cfg, lease, id, jobs) => {
   return known.length ? known.reduce((s, c) => s + c, 0) : null;
 };
 
-const LIMITED = /^(\S+) (\S+) .*: stopped by the usage limit; running it again after (\d{4}-[\d:.T-]+Z)/;
+/** `dispatch`'s line for a parked job; `running it again after` is what it said before 2026-12-24. */
+const LIMITED = /^(\S+) (\S+) .*: stopped by the usage limit; (?:parked until|running it again after) (\d{4}-[\d:.T-]+Z)/;
 
 /**
  * When the usage limit holding `job` resets, as scour log `lines` last said (`dispatch`'s line naming the job's step),

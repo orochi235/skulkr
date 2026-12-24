@@ -40,6 +40,15 @@ describe('skulkr scour halt', () => {
     await expect(halt(cfg, root, 'src')).rejects.toThrow('only landing');
     lease(cfg, 'src', { does: 'fix', max: 1 }, new Date().toISOString());
     await expect(halt(cfg, root, 'src')).rejects.toThrow('one batch');
+    // Parked by a usage limit, its one batch has yet to run.
+    const run = join(cfg.state, 'scour', 'fix-1');
+    mkdirSync(join(run, 'jobs', 'src~b1'), { recursive: true });
+    writeFileSync(join(run, 'jobs', 'src~b1', 'fix.log'), '');
+    const at = new Date(Date.now() - 5000).toISOString();
+    lease(cfg, 'src', { does: 'fix', max: 1, jobs: 'fix-1' }, at);
+    writeFileSync(join(cfg.state, 'scour', 'src', 'scour.log'), `${new Date(Date.now() + 5000).toISOString()} fix src~b1: stopped by the usage limit; parked until 2099-01-02T00:00:00.000Z\n`);
+    await halt(cfg, root, 'src');
+    expect(isHalted(cfg, 'src')).toBe(true);
   });
 
   it('ends a delve after the pass under way', async () => {

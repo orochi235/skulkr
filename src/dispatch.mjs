@@ -12,6 +12,7 @@ import { quotaHoldOf, quotaNodeOf, waitForQuota } from './quotaGate.mjs';
 import { LOCAL, accountOf, recordReading } from './quotaStore.mjs';
 import { readIf } from './text.mjs';
 import { readJson } from './json.mjs';
+import { createWaker } from './scourCut.mjs';
 import { agentFor, settingOf, stageOf } from './agent/index.mjs';
 
 const minutesSince = (t0) => (Date.now() - t0) / 60_000;
@@ -110,9 +111,24 @@ export const earlierMinutes = (dir) => {
 
 /** How long past a usage limit's reset a job waits before it runs again, so it does not meet the limit still in force. */
 const LIMIT_SLACK_MS = 2 * 60_000;
-/** The longest a job waits on a usage limit before trying again: a limit can lift before the time its refusal named
- *  (a reset spent, credits bought), and a try the limit still refuses costs nothing. */
-const LIMIT_RETRY_MS = 15 * 60_000;
+/** How often a parked job looks at the clock and at whether its run was ended: a machine that slept past the reset goes
+ *  on at once. */
+const PARK_POLL_MS = 30_000;
+
+/** Waits until `at` (ms), or until `over()` says the run ended, whichever is first; answers whether `at` came. */
+const parkUntil = async (at, over, { sleep: nap, haltWatches = [] }) => {
+  const waker = nap ? null : createWaker(haltWatches);
+  try {
+    while (Date.now() < at) {
+      if (over()) return false;
+      const ms = Math.min(at - Date.now(), PARK_POLL_MS);
+      await (nap ? nap(ms) : waker?.sleepFor(ms));
+    }
+    return true;
+  } finally {
+    waker?.close();
+  }
+};
 
 /**
  * Runs one job of `area` as `role`. Answers where it ran, how long it took, the model's reply, and the job's usage
@@ -121,7 +137,8 @@ const LIMIT_RETRY_MS = 15 * 60_000;
  *
  * A model job waits for its account's limits first (`quotaGate.mjs`), taking no slot; a run stopped, halted, or past its
  * deadline ends the wait, and the job answers `held`, having never launched; so does one of a `ctx.refuseHeld`, whose wait
- * for a hold would keep a lock others need. With nothing to wait for, a job of a run told to stop still launches.
+ * for a hold would keep a lock others need. One the account's usage limit stopped is parked until the limit resets, its
+ * slots given back and its run keeping its lease and lane, and ends the same ways. With nothing to wait for, a job of a run told to stop still launches.
  */
 export const dispatch = async (ctx, area, role, spec) => {
   const model = role !== 'verify';
@@ -143,12 +160,13 @@ export const dispatch = async (ctx, area, role, spec) => {
   const spends = fixesHere ? localCfg(ctx.cfg, ctx.localFix) : ctx.cfg;
   const quotaNode = fixesHere ? LOCAL : quotaNodeOf(ctx.cfg, ctx.runner);
   const over = (held) => Boolean((held && ctx.refuseHeld) || ctx.stopped?.() || ctx.halted?.() || (ctx.deadline && new Date() >= ctx.deadline));
+  const heldAnswer = () => {
+    const { record } = agentOf().resultOf('', { cfg: ctx.cfg, role });
+    return { status: 1, launched: false, held: true, node: 'none', minutes: 0, reply: '', usage: { area: area.id, role, node: 'none', ...record, exit: '' } };
+  };
   for (let launches = 1; ; launches++) {
     const quota = model ? await waitForQuota(spends, agentOf(), { node: quotaNode, say: ctx.say, label: `${role} ${area.id}`, until: over, sleep: ctx.sleep, watches: ctx.haltWatches }) : null;
-    if (quota && !quota.go) {
-      const { record } = agentOf().resultOf('', { cfg: ctx.cfg, role });
-      return { status: 1, launched: false, held: true, node: 'none', minutes: 0, reply: '', usage: { area: area.id, role, node: 'none', ...record, exit: '' } };
-    }
+    if (quota && !quota.go) return heldAnswer();
     const slot = await ctx.acquire(poolFor(ctx, role));
     // Under the local runner a model job also holds one of the machine's agents, whatever its role.
     const agentSlot = model && ctx.cfg.runner === 'local' ? await ctx.acquire('agent') : null;
@@ -230,16 +248,16 @@ export const dispatch = async (ctx, area, role, spec) => {
       launches -= 1;
       continue;
     }
-    // The account's usage limit stopped it partway: what it left is not its answer. It runs again, whole, once the
-    // limit resets, unless the run is stopped or past its deadline first.
+    // The account's usage limit stopped it partway: what it left is not its answer. It is parked until the limit resets,
+    // then runs again, whole, unless the run is stopped or past its deadline first (Mike, 2026-12-24).
     const reset = error ? agent.limitResetOf?.(reply, new Date()) ?? null : null;
     if (reset && !ctx.stopped?.() && !(ctx.deadline && reset >= ctx.deadline)) {
-      // Each try logs its line, whose time says the job is waiting still (`limitedUntilIn`); a try the same limit refused
-      // again ran nothing, so it adds no usage record.
-      ctx.say(`${role} ${area.id}: stopped by the usage limit; running it again after ${reset.toISOString()}, or sooner if it lifts`);
+      // The Scour page reads this line (`limitedUntilIn`). A try the same limit refused again ran nothing, so it adds no
+      // usage record.
+      ctx.say(`${role} ${area.id}: stopped by the usage limit; parked until ${reset.toISOString()}`);
       if (reply && (limitedUntil !== reset.getTime() || record.costUsd > 0)) ctx.usage({ area: area.id, role, node, ...record, exit, limited: true });
       limitedUntil = reset.getTime();
-      await (ctx.sleep ?? sleep)(Math.min(Math.max(0, reset.getTime() - Date.now()) + LIMIT_SLACK_MS, LIMIT_RETRY_MS));
+      if (!await parkUntil(Math.max(reset.getTime(), Date.now()) + LIMIT_SLACK_MS, () => over(true), ctx)) return heldAnswer();
       launches -= 1;
       continue;
     }

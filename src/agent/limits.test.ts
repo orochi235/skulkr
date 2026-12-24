@@ -11,6 +11,10 @@ describe("each agent's usage-limit reset", () => {
     expect(claude.limitResetOf("You've hit your 5-hour limit · resets 6:30pm (America/New_York)", now)?.toISOString()).toBe('2026-11-24T23:30:00.000Z');
     // Past that time today, it is tomorrow's.
     expect(claude.limitResetOf("You've hit your 5-hour limit · resets 4pm (America/New_York)", now)?.toISOString()).toBe('2026-11-25T21:00:00.000Z');
+    // One just passed is this refusal's own, not tomorrow's, midnight between them or not.
+    expect(claude.limitResetOf("You've hit your 5-hour limit · resets 5pm (America/New_York)", now)?.toISOString()).toBe(now.toISOString());
+    const pastMidnight = new Date('2026-11-25T05:01:00Z');
+    expect(claude.limitResetOf("You've hit your 5-hour limit · resets 11:55pm (America/New_York)", pastMidnight)?.toISOString()).toBe(pastMidnight.toISOString());
     expect(claude.limitResetOf('You have hit your usage limit', now)?.toISOString()).toBe('2026-11-24T22:20:30.000Z');
     expect(claude.limitResetOf('fixed 1a2b3c4d', now)).toBeNull();
   });
