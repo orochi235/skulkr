@@ -10,6 +10,7 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { agentFor } from './agent/index.mjs';
+import { indexLockOf, lockText } from './batch.mjs';
 import { holderOf } from './delveLive.mjs';
 import { quotaHoldOf, quotaNodeOf } from './quotaGate.mjs';
 import { lanesOf, liveScoursIn, setLanes } from './lanes.mjs';
@@ -126,11 +127,22 @@ export const startTriageWhenDue = (cfg, root, say, { start = startDrainOf } = {}
 /** The live triage drain's pid, or null. */
 export const liveTriageDrainOf = (cfg) => liveDrainOf(cfg, 'triage');
 
+/** How old a lock on git's index is before it holds the triage drain: a git at work lets go well within it. */
+const LOCK_HOLDS_MS = 30_000;
+
+/** Why the triage drain starts no job now: its account is near a limit, or `root`'s index has stayed locked, so no job
+ *  could commit its rulings. Null where neither holds. */
+export const triageHoldOf = (cfg, root) => {
+  const lock = indexLockOf(root);
+  if (lock && lock.ageMs >= LOCK_HOLDS_MS) return `${lockText(lock)}, so no ruling could be committed; if no git is running there, delete the lock`;
+  return quotaHoldOf(cfg, agentFor(cfg, 'triage'), { node: quotaNodeOf(cfg) });
+};
+
 /**
  * `skulkr scour triage drain`: whenever fewer triage jobs than `lanes()` are live, takes the first area above the cut no
  * scour holds, off the cut, and starts `skulkr scour triage <area>` detached, its log `<state>/scour/triage-<area>.log`;
  * ends once the cut is empty and its jobs are done. A job that dies before its lease goes back to the cut's head; a
- * second such death in a row stops the drain.
+ * second such death in a row stops the drain. It starts none while `triageHoldOf` gives a reason.
  */
 export const drainTriageCut = async (cfg, { root, say, lanes = () => lanesOf(cfg).triage, pollMs = 30_000 }) => {
   if (!cfg.file) throw new Error('the triage drain starts its jobs with --config, and this config has no file');
@@ -139,7 +151,7 @@ export const drainTriageCut = async (cfg, { root, say, lanes = () => lanesOf(cfg
     label: 'triage cut', logOf, lanes, refill: () => true, say, pollMs,
     live: () => liveScoursIn(cfg, 'triage'),
     heldBy: () => {
-      const why = quotaHoldOf(cfg, agentFor(cfg, 'triage'), { node: quotaNodeOf(cfg) });
+      const why = triageHoldOf(cfg, root);
       return () => why;
     },
     above: () => triageAboveOf(cfg, root),

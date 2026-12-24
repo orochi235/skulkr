@@ -4,8 +4,8 @@
  * fast-forwarded when it is green. The names come from the config's `naming`.
  */
 import { execFileSync, spawn } from 'node:child_process';
-import { cpSync, createWriteStream, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { cpSync, createWriteStream, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { configBaseOf } from './config.mjs';
 import { partitionAt, writePartition } from './partition.mjs';
 import { appendRecordRow, roundReadme } from './record.mjs';
@@ -35,6 +35,26 @@ export const gitIn = (cwd, { retryMs = LOCK_RETRY_MS, wait = sleep, trim = true 
       wait(retryMs[attempt]);
     }
   }
+};
+
+/** The lock standing on `root`'s index, `{ path, ageMs }`, or null. It is never removed: only a person can tell a dead
+ *  git's lock from a slow one's. */
+export const indexLockOf = (root) => {
+  const path = resolve(root, gitIn(root)('rev-parse', '--git-path', 'index.lock'));
+  const at = statSync(path, { throwIfNoEntry: false })?.mtimeMs;
+  return at === undefined ? null : { path, ageMs: Math.max(0, Date.now() - at) };
+};
+
+/** `lock` (`indexLockOf`'s) in words: `git's index is locked (<path>, 95 min old)`. */
+export const lockText = ({ path, ageMs }) => `git's index is locked (${path}, ${Math.round(ageMs / 60_000)} min old)`;
+
+/** `indexLockOf(root)` once `waits` ms have passed, giving up the thread, or null as soon as there is none. */
+export const indexLockAfter = async (root, waits = LOCK_RETRY_MS) => {
+  for (const ms of waits) {
+    if (!indexLockOf(root)) return null;
+    await new Promise((done) => { setTimeout(done, ms); });
+  }
+  return indexLockOf(root);
 };
 
 /**

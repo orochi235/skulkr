@@ -1,8 +1,10 @@
+import { rmSync, utimesSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { writeLedger } from './ledger.mjs';
 import { cutOf, writeCut } from './scourCut.mjs';
 import { writeFixQueue } from './scourFixQueue.mjs';
-import { scourTriageCommand, startTriageWhenDue, triageAboveOf, triageQueueIn, triageQueueLines } from './scourTriageQueue.mjs';
+import { scourTriageCommand, startTriageWhenDue, triageAboveOf, triageHoldOf, triageQueueIn, triageQueueLines } from './scourTriageQueue.mjs';
 import { noteTriageFailed, settleTriage, TRIAGE_TRIES } from './scourTriageWork.mjs';
 import { project } from './scourTestKit.ts';
 import { setTier } from './tiers.mjs';
@@ -118,6 +120,19 @@ describe('triage by default', () => {
     const { cfg, root } = setUp();
     const start = () => { throw new Error('started'); };
     expect(startTriageWhenDue({ ...cfg, file: '/x' }, root, () => {}, { start })).toBeNull();
+  });
+
+  it("holds the drain while a lock stands on git's index, but not for one just taken", () => {
+    const { cfg, root } = setUp();
+    const lock = join(root, '.git', 'index.lock');
+    expect(triageHoldOf(cfg, root)).toBeNull();
+    writeFileSync(lock, '');
+    expect(triageHoldOf(cfg, root)).toBeNull();
+    const old = Date.now() / 1000 - 95 * 60;
+    utimesSync(lock, old, old);
+    expect(triageHoldOf(cfg, root)).toMatch(/index is locked \(.*index\.lock, 95 min old\)/);
+    rmSync(lock);
+    expect(triageHoldOf(cfg, root)).toBeNull();
   });
 
   it('says, and does not throw, when the drain cannot start', () => {

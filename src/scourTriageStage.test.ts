@@ -1,4 +1,5 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { spawn } from 'node:child_process';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { liveScourOf } from './delveLive.mjs';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -169,6 +170,39 @@ describe('triageArea', () => {
     const last = readFileSync(historyPathOf(cfg), 'utf8').trim().split('\n').map((l) => JSON.parse(l)).at(-1);
     expect(last).toMatchObject({ kind: 'triage', area: 'src', rulings: 0, usd: 0.42 });
     expect(last.failed).toMatch(/appears twice/);
+  });
+
+  it("runs no model while git's index stays locked, and names the lock", async () => {
+    const { cfg, root, ledger, run, prompts } = setUp();
+    writeLedger(cfg, { ...ledger, defects: ledger.defects.map((d) => (d.id === 'D1' ? { ...d, size: 'design' } : d)) });
+    const lock = join(root, '.git', 'index.lock');
+    writeFileSync(lock, '');
+    await expect(triageArea(cfg, root, 'src', () => {}, { run: run({ read: ['D1'] }), lockWaitsMs: [5] })).rejects.toThrow(/index\.lock.*before running the model/s);
+    expect(prompts).toEqual([]);
+    expect(triageStateOf(cfg)[`src@${ledger.commit}`]?.failed).toBeUndefined();
+    expect(existsSync(lock)).toBe(true);
+    const last = readFileSync(historyPathOf(cfg), 'utf8').trim().split('\n').map((l) => JSON.parse(l)).at(-1);
+    expect(last).toMatchObject({ kind: 'triage', area: 'src', rulings: 0, usd: 0, failed: expect.stringContaining('index.lock') });
+    expect(holderOf(cfg, 'src')).toBeNull();
+  });
+
+  it('waits out a lock that lets go before the model runs, and one taken as it answers', async () => {
+    const { cfg, root, run } = setUp();
+    const lock = join(root, '.git', 'index.lock');
+    writeFileSync(lock, '');
+    setTimeout(() => rmSync(lock), 30);
+    const answer = run({ rulings: [{ ids: ['D1'], ruling: 'fix', why: 'x' }], read: ['D2', 'D3'] });
+    // Another process's lock, since the rulings commit waits without giving up this one's thread.
+    const got = await triageArea(cfg, root, 'src', () => {}, {
+      lockWaitsMs: [100, 400, 2000, 4000],
+      run: (...args: Parameters<typeof answer>) => {
+        expect(existsSync(lock)).toBe(false);
+        writeFileSync(lock, '');
+        spawn('sh', ['-c', 'sleep 0.3; rm "$0"', lock], { stdio: 'ignore' });
+        return answer(...args);
+      },
+    });
+    expect(got).toMatchObject({ rulings: 1, read: 2 });
   });
 
   it('counts a job that recorded nothing against what awaited a ruling', async () => {

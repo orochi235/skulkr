@@ -33,10 +33,6 @@ Open work on skulkr. Each entry says when it closes.
   runs and the plan's ask list, so such a defect waits on a person even where triage could rule it (weasel's
   devtools.toolkit D14, 2026-12-21). Closes when triage's work takes the same list, or Mike says registry questions are a
   person's.
-- [ ] (P2) A triage job's answers are lost when git's index is locked (2026-12-22, weasel `forge.story`): its rulings' `git add`
-  met another process's `.git/index.lock`, so the job recorded nothing and its reply's cost was spent for nothing. Batch
-  merges already retry a lock. `font.outline.parser` failed at its `git commit` the same evening, cause unread. Closes
-  when the rulings commit (`src/scourTriageStage.mjs`) waits out a lock, with a test.
 - [ ] (P2) The triage stage's open end (docs/scour.md "Triage", 2026-12-20): triage may rule `filed` only against an entry the
   project's to-do list already holds, since filing writes that list. Closes when it is built or the maintainer drops
   it.

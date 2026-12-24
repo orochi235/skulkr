@@ -10,6 +10,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { agentFor, briefPathFor } from './agent/index.mjs';
 import { runStage } from './askModel.mjs';
+import { indexLockAfter, lockText } from './batch.mjs';
 import { fill } from './brief.mjs';
 import { firstJson } from './findings.mjs';
 import { onStopSignal } from './scourTeardown.mjs';
@@ -27,6 +28,10 @@ import { noteTriageFailed, settleTriage, triageWorkOf } from './scourTriageWork.
 /** The rulings a triage job may give. `filed` only points at an entry the project's to-do file already holds: writing
  *  a new entry is a person's to do. */
 const GIVES = ['fix', 'dismiss', 'fixed', 'filed'];
+
+/** How long triage waits between looks at a locked git index, half a minute in all: before its model runs, so a lock a
+ *  dead git left costs no reply, and again as its rulings are committed. */
+const LOCK_WAITS_MS = [500, 1000, 2000, 4000, 8000, 15_000];
 
 /** The fewest words a `filed` ruling's `in` may name, so it picks out one entry and not any line that says "the". */
 const FILED_MIN_WORDS = 4;
@@ -172,9 +177,10 @@ export const triageOutcomesOf = ({ rulings, ask }, awaiting) => {
  * branch, read marks, the ask list, and the ids it left out as attempted; then the spot and fix queue updates a ruling
  * makes, a `triage` line on History and one on `<state>/scour/usage.jsonl`, each with the job's number (`run`, from the
  * sequence fix runs share). Answers its number and counts, or null when the area
- * holds nothing to triage. A reply it cannot record whole records nothing and throws. `run` is `runStage` but in tests.
+ * holds nothing to triage. A reply it cannot record whole records nothing and throws, and so does a git index still
+ * locked after `lockWaitsMs`, before the model runs. `run` is `runStage` but in tests.
  */
-export const triageArea = async (cfg, root, area, sayOut, { run = /** @type {(cfg: any, stage: string, prompt: string, opts: Parameters<typeof runStage>[3]) => any} */ (runStage), onStop = onStopSignal } = {}) => {
+export const triageArea = async (cfg, root, area, sayOut, { run = /** @type {(cfg: any, stage: string, prompt: string, opts: Parameters<typeof runStage>[3]) => any} */ (runStage), onStop = onStopSignal, lockWaitsMs = LOCK_WAITS_MS } = {}) => {
   const handed = triageWorkOf(cfg, root, area);
   if (!handed) {
     sayOut(`${area}: nothing to triage`);
@@ -205,8 +211,9 @@ export const triageArea = async (cfg, root, area, sayOut, { run = /** @type {(cf
     say(`skulkr: triage #${number} ${area}: ${work.awaiting.length} awaiting a ruling, ${work.unread.length} unread`);
     // A job that fails still leaves its History line, saying why, so its spend is not only on `usage.jsonl`.
     const failed = (e, usd = 0) => {
-      // Counted against what awaited a ruling, so the drain does not start the area by itself again and again.
-      noteTriageFailed(cfg, ledger, work.awaiting.map((a) => a.defect.id));
+      // Counted against what awaited a ruling, so the drain does not start the area by itself again and again; but not
+      // for a locked index, which says nothing of the area and holds the drain itself.
+      if (!/\bindex\.lock\b/.test(String(e?.message ?? e))) noteTriageFailed(cfg, ledger, work.awaiting.map((a) => a.defect.id));
       appendHistory(cfg, { kind: 'triage', run: number, area, commit: ledger.commit, started, ended: new Date().toISOString(), rulings: 0, fix: 0, dismiss: 0, fixed: 0, filed: 0, read: 0, ask: 0, left: 0, usd, failed: String(e?.message ?? e) });
       return e;
     };
@@ -223,6 +230,8 @@ export const triageArea = async (cfg, root, area, sayOut, { run = /** @type {(cf
     // A stop signal ends the model with the job and takes the tree away, which a `finally` would not live to do.
     const off = onStop(clear);
     try {
+      const lock = await indexLockAfter(root, lockWaitsMs);
+      if (lock) throw new Error(`${lockText(lock)}, so no ruling could be committed: stopped before running the model. If no git is running there, delete the lock and triage again`);
       at = git('rev-parse', '--verify', `${cfg.git.main}^{commit}`).trim();
       git('worktree', 'add', '--quiet', '--detach', tree, at);
       rmSync(jobs, { recursive: true, force: true });
@@ -253,7 +262,7 @@ export const triageArea = async (cfg, root, area, sayOut, { run = /** @type {(cf
     const ruled = t.fix + t.dismiss + t.fixed + t.filed;
     if (got.rulings.length) {
       try {
-        ruleGroups(cfg, root, ledger, got.rulings, say, `triage ${area}: ${got.rulings.map((g) => `${g.ruling} ${g.ids.join(' ')}`).join('; ')}`);
+        ruleGroups(cfg, root, ledger, got.rulings, say, `triage ${area}: ${got.rulings.map((g) => `${g.ruling} ${g.ids.join(' ')}`).join('; ')}`, { lockRetryMs: lockWaitsMs });
       } catch (e) {
         throw failed(e, usd);
       }

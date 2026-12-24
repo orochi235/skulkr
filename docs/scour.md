@@ -855,7 +855,11 @@ question-answering step and call it triage"; spec `docs/superpowers/specs/2026-1
   repository holds, or an awaiting id in `read` records nothing. Otherwise its rulings go in one commit of `rulings.jsonl`, its reads are marked, its asks and the ids
   it left out are settled, and the spot and fix queue updates a ruling makes follow. Its cost goes on
   `<state>/scour/usage.jsonl` and a `kind: 'triage'` line on History; a job whose reply records nothing still writes
-  that line, with `failed` saying why. The line counts what came of it (`triageOutcomesOf`): `symptoms` sent to one fix, of
+  that line, with `failed` saying why. A git index locked by another process is waited out for half a
+  minute, before the model runs and again as the rulings are committed; one still locked before the model runs ends the
+  job there, at no cost, naming the lock. The drain starts no job while a lock over 30 seconds old
+  stands, saying so in its log, and a job a lock failed does not count against its area (2026-12-24: locks left standing
+  had failed 107 jobs, 103 of weasel's and 4 of blits' `core.marks.listed`, $117 of replies lost). The line counts what came of it (`triageOutcomesOf`): `symptoms` sent to one fix, of
   `causes` shared causes; questions `answered` and `forwarded` to a person; and questions `raised` on defects nobody had
   questioned, which History names beside those sent to fix, dismissed, already fixed, filed, and undecided (Mike, 2026-12-22). Each job takes a number (`run` on both lines, `#N` in its log) from the sequence
   fix runs share (`claimRunIn`, which counts `fix-<N>` and `triage-<N>` in the scour state directory), so one number
