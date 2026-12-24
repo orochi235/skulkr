@@ -2,11 +2,12 @@ import { useState } from 'react';
 import { Button } from '@weasel-js/ui/components/Button';
 import { Icon } from '@weasel-js/ui/components/Icon';
 import { Input } from '@weasel-js/ui/components/Input';
+import { MenuButton } from '@weasel-js/ui/components/MenuButton';
 import { Select } from '@weasel-js/ui/components/Select';
 import { icon } from '@dash/icons.gen';
-import { AGENT_STAGES, EFFORTS, HARNESSES, SOURCE_CHOICES } from './agentRows';
+import { AGENT_DEFAULTS, AGENT_STAGES, EFFORTS, HARNESSES, SOURCE_CHOICES } from './agentRows';
 import { ScopeSwitch, type Scope } from './ScopeSwitch';
-import { sourcesOf, useAgentsTable, type AgentCells, type AgentChoice, type AgentEdit, type ListedRow } from './useAgentsTable';
+import { INHERIT, followedOf, isFollowing, sourcesOf, useAgentsTable, type AgentCells, type AgentChoice, type AgentEdit, type ListedRow } from './useAgentsTable';
 import s from './AgentsTab.module.css';
 
 const STAGES: ReadonlyMap<string, readonly [label: string, what: string]> = new Map<string, readonly [string, string]>([
@@ -19,6 +20,17 @@ const nameOf = (harness: string) => HARNESS_LABELS[harness] ?? harness;
 const harnessOptions = HARNESSES.map((h) => ({ value: h as string, label: nameOf(h) }));
 const sourceOptions = SOURCE_CHOICES.map((c) => ({ value: c as string, label: c.split(',').map(nameOf).join(', then ') }));
 const effortOptions = EFFORTS.map((e) => ({ value: e as string, label: e === '' ? 'Default' : e }));
+
+/** What a cell that follows the table behind it is called: a repository's follow the row every repo runs, and that row's
+ *  the built-in one. */
+const followWord = (scope: Scope) => (scope === null ? 'Built in' : 'Project default');
+
+/** The option that hands a cell back to the table behind it, `value` what it runs as then. The list reads `Project default
+ *  medium`; a trigger holding it shows the value alone, muted (`.follow`). */
+const followOption = (scope: Scope, value: string) => ({
+  value: INHERIT, textValue: `${followWord(scope)}: ${value}`,
+  label: <span className={s.follow}><span className={s.word}>{followWord(scope)}</span> <span className={s.followed}>{value}</span></span>,
+});
 
 const inWords = (row: AgentCells) => sourcesOf(row).map((r) => [nameOf(r.harness), r.model, r.effort].filter(Boolean).join(' ')).join(', ');
 
@@ -39,22 +51,35 @@ function AgentRow({ row, scope, differ, readOnly, edit, unset, go }: RowProps) {
   const { stage } = row;
   const sources = sourcesOf(row);
   const delve = 'sources' in row;
+  const behind = row.machine ?? (AGENT_DEFAULTS as Readonly<Record<string, AgentCells>>)[stage];
+  const behindSources = behind ? sourcesOf(behind) : [];
+  const pickHarness = (field: 'harness' | 'sources') => (to: string) => (to === INHERIT ? row.stored && unset(stage) : edit({ stage, [field]: to }));
   const cells = (r: AgentChoice) => {
     const of = delve ? `${label} ${nameOf(r.harness)}` : label;
     const at = delve ? { stage, harness: r.harness } : { stage };
+    const follows = { model: isFollowing(r, 'model'), effort: isFollowing(r, 'effort') };
+    const followed = { model: followedOf(r, 'model') ?? 'default', effort: followedOf(r, 'effort') ?? 'default' };
+    /** Picking what the cell already is changes nothing: it would make an inherited row the repository's own. */
+    const pick = (field: 'model' | 'effort') => (to: string) => { if (to !== INHERIT || !follows[field]) edit({ ...at, [field]: to }); };
     return [
-      <Input key={`${r.harness} model`} className={s.model} size="sm" aria-label={`${of} model`} placeholder="default" spellCheck={false} disabled={readOnly}
-        value={r.model ?? ''} onChange={(model) => edit({ ...at, model }, true)} />,
-      <Select key={`${r.harness} effort`} className={s.effort} size="sm" aria-label={`${of} effort`} options={effortOptions} disabled={readOnly}
-        selectedKey={r.effort ?? ''} onSelectionChange={(effort) => edit({ ...at, effort })} />,
+      <Input key={`${r.harness} model`} className={`${s.model} ${follows.model ? s.follows : ''}`} size="sm" aria-label={`${of} model`} placeholder="default" spellCheck={false} disabled={readOnly}
+        value={r.model ?? ''} onChange={(model) => edit({ ...at, model }, true)}
+        trailingAdornment={(
+          <MenuButton bare label="" aria-label={`${of} model choices`} disabled={readOnly} onAction={pick('model')} items={[
+            { value: INHERIT, label: followWord(scope), description: followed.model, checked: follows.model },
+            { value: '', label: `${nameOf(r.harness)}'s own default`, checked: !follows.model && r.model === null },
+          ]} />
+        )} />,
+      <Select key={`${r.harness} effort`} className={s.effort} size="sm" aria-label={`${of} effort`} options={[followOption(scope, followed.effort), ...effortOptions]} disabled={readOnly}
+        selectedKey={follows.effort ? INHERIT : r.effort ?? ''} onSelectionChange={pick('effort')} />,
     ];
   };
   return (
     <div role="group" aria-label={label} className={s.row} data-stage={stage} data-scope={scope ?? 'all'} data-own={own} data-inherited={scope !== null && !own}>
       <span className={s.name} title={what}>{label}</span>
       {delve
-        ? <Select className={s.harness} size="sm" aria-label="Delve sources" options={sourceOptions} disabled={readOnly} selectedKey={sources.map((r) => r.harness).join(',')} onSelectionChange={(list) => edit({ stage, sources: list })} />
-        : <Select className={s.harness} size="sm" aria-label={`${label} harness`} options={harnessOptions} disabled={readOnly} selectedKey={sources[0]!.harness} onSelectionChange={(harness) => edit({ stage, harness })} />}
+        ? <Select className={s.harness} size="sm" aria-label="Delve sources" options={[followOption(scope, behindSources.map((r) => nameOf(r.harness)).join(', then ')), ...sourceOptions]} disabled={readOnly} selectedKey={row.stored ? sources.map((r) => r.harness).join(',') : INHERIT} onSelectionChange={pickHarness('sources')} />
+        : <Select className={s.harness} size="sm" aria-label={`${label} harness`} options={[followOption(scope, nameOf(behindSources[0]?.harness ?? '')), ...harnessOptions]} disabled={readOnly} selectedKey={row.stored ? sources[0]!.harness : INHERIT} onSelectionChange={pickHarness('harness')} />}
       {sources.flatMap(cells)}
       <span className={s.note}>
         {own && row.machine && (
@@ -79,12 +104,13 @@ function AgentRow({ row, scope, differ, readOnly, edit, unset, go }: RowProps) {
 const sayOf = (scope: Scope, rows: readonly ListedRow[]) => {
   if (scope === null) return 'What every repo runs, unless it overrides a stage.';
   const n = rows.filter((r) => r.stored).length;
-  return n ? `${scope} overrides ${n} ${n === 1 ? 'stage' : 'stages'}; dashed rows follow all repos.` : `${scope} follows all repos on every stage. Editing a row overrides it.`;
+  return n ? `${scope} overrides ${n} ${n === 1 ? 'stage' : 'stages'}; dashed rows and gray cells follow all repos.` : `${scope} follows all repos on every stage. Editing a cell overrides it.`;
 };
 
 /**
  * The Agents prefs tab (README "Agents"): which harness runs each stage of the pipeline, on which model and effort, for
- * every repository, or for one, whose own rows are marked among those it inherits. It opens on all repositories each
+ * every repository, or for one, whose own rows are marked among those it inherits. Each cell can be handed back to the
+ * table behind it: `Project default` in a repository's scope, `Built in` in every repository's. It opens on all repositories each
  * time, so changing one is always deliberate. A change of `resets` reads the table again (`resetMachineAgents`).
  */
 export function AgentsTab({ resets = 0 }: { resets?: number }) {

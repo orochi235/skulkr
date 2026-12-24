@@ -5,36 +5,47 @@
  * machine's. Only that flag picks a repository: running inside one never does.
  *
  *   skulkr agents [--json]
- *   skulkr agents set <stage> [--harness H] [--model M|none] [--effort E|none] [--json]
+ *   skulkr agents set <stage> [--harness H] [--model M|none|inherit] [--effort E|none|inherit] [--json]
  *   skulkr agents sources <harness…> [--json]
  *   skulkr agents unset <stage…> [--json]
+ *
+ * A row keeps its harness and the model and effort set in it; one never set, or set to `inherit`, follows the table behind
+ * it, a repository's the machine's and the machine's the built-in one.
  */
-import { DEFAULT_ROWS, TABLE_STAGES, agentTable, agentsPath, machineScope, removeAgentRows, rowWith, storedRowsOf, tableFor, tenantAgentsPath, tenantRowsOf, withAgentRows, writeAgentRow, writeDelveSources } from './agentTable.mjs';
+import { DEFAULT_ROWS, TABLE_STAGES, agentTable, agentsPath, behindFor, machineScope, removeAgentRows, rowWith, storedFieldsOf, tableFor, tenantAgentsPath, tenantRowsOf, withAgentRows, writeAgentRow, writeDelveSources } from './agentTable.mjs';
 import { HARNESSES, agentFor, kindOf } from './agent/index.mjs';
 
-export const AGENTS_USAGE = 'usage: skulkr agents [--json] | set <stage> [--harness <harness>] [--model <model>|none] [--effort <effort>|none] [--json] | sources <harness…> [--json] | unset <stage…> [--json]';
+export const AGENTS_USAGE = 'usage: skulkr agents [--json] | set <stage> [--harness <harness>] [--model <model>|none|inherit] [--effort <effort>|none|inherit] [--json] | sources <harness…> [--json] | unset <stage…> [--json]';
 
 /** Each flag `agents set` takes, by the row field it sets. */
 const SET_FLAGS = { '--harness': 'harness', '--model': 'model', '--effort': 'effort' };
 
-/** A scope: whose table a command reads and writes. `cfg` reads the table in force there, and `path` is its own file. */
-const scopeOf = (cfg, tenant) => (tenant ? { cfg, path: tenantAgentsPath(cfg), tenant } : { cfg: machineScope(cfg), path: agentsPath(), tenant: null });
+/** A scope: whose table a command reads and writes. `cfg` reads the table in force there, `path` is its own file, and
+ *  `behind` is the table a field its file leaves out follows. */
+const scopeOf = (cfg, tenant) => (tenant ? { cfg, path: tenantAgentsPath(cfg), behind: agentTable(), tenant } : { cfg: machineScope(cfg), path: agentsPath(), behind: DEFAULT_ROWS, tenant: null });
 
 /** Which of `tenants` (`[{ name, cfg }]`, `cfg` null for one that will not load) override which stages. */
 const overridesOf = (tenants) => tenants.map(({ name, cfg }) => ({ name, stages: cfg ? Object.keys(tenantRowsOf(cfg)) : [] }));
 
 /**
  * The scope's table as `--json` prints it: each stage in pipeline order with its kind and whether the scope's own file
- * sets it, delve's with its sources, and `defaults`, each stage's built-in row. A repository's names it as `tenant` and
+ * sets it, delve's with its sources, and `defaults`, each stage's built-in row. A stored row, and each source of one,
+ * lists the fields its file sets as `set`, and what its model and effort would follow otherwise as `inherits`. A repository's names it as `tenant` and
  * gives each row the machine's as `machine`; the machine's lists `tenants`, each with the stages it overrides.
  */
 const listOf = (scope, tenants) => {
   const table = tableFor(scope.cfg);
-  const machine = agentTable();
-  const stored = storedRowsOf(scope.path);
-  const rows = TABLE_STAGES.map((stage) => ({
-    stage, kind: kindOf(stage), stored: Object.hasOwn(stored, stage), ...table[stage], ...(scope.tenant ? { machine: machine[stage] } : {}),
-  }));
+  const stored = storedFieldsOf(scope.path);
+  const told = (stage, row, fields) => {
+    const { model, effort } = behindFor(scope.behind, stage, row.harness);
+    return { ...row, set: Object.keys(fields), inherits: { model, effort } };
+  };
+  const rows = TABLE_STAGES.map((stage) => {
+    const own = stored[stage];
+    const row = table[stage];
+    const cells = !own ? row : stage === 'delve' ? { sources: row.sources.map((s, i) => told(stage, s, own.sources[i])) } : told(stage, row, own);
+    return { stage, kind: kindOf(stage), stored: Boolean(own), ...cells, ...(scope.tenant ? { machine: scope.behind[stage] } : {}) };
+  });
   return { path: scope.path, harnesses: HARNESSES, rows, defaults: DEFAULT_ROWS, ...(scope.tenant ? { tenant: scope.tenant } : { tenants: overridesOf(tenants) }) };
 };
 
@@ -55,24 +66,48 @@ const requireRunnable = (cfg, stage, row) => {
 /** A `--model` or `--effort` value as the table holds it: `none` (or empty) for the harness's own default. */
 const settingFrom = (v) => (v === 'none' || v === '' ? null : v);
 
-/** `flags`' fields over `current`; a changed harness takes its other fields from the row `rowWith` gives it unless named. */
-const nextRow = (cfg, stage, current, fields) => {
-  const harness = fields.harness ?? current.harness;
-  const base = harness === current.harness ? current : rowWith(cfg, stage, harness);
-  return {
-    harness,
-    model: fields.model !== undefined ? settingFrom(fields.model) : base.model,
-    effort: fields.effort !== undefined ? settingFrom(fields.effort) : base.effort,
-  };
+/**
+ * The fields to store for a row of `stage` now running `current`, whose file sets `own` of it (null for none), with
+ * `asked`, the flags' values, over them. A changed harness follows the table behind where that runs the stage on it, else
+ * takes the row `rowWith` gives it.
+ */
+const nextFields = ({ cfg, behind }, stage, current, own, asked) => {
+  const harness = asked.harness ?? current.harness;
+  const isBehind = (stage === 'delve' ? behind.delve.sources : [behind[stage]]).some((r) => r.harness === harness);
+  const { model, effort } = harness === current.harness ? own ?? {} : isBehind ? {} : rowWith(cfg, stage, harness);
+  const next = { harness, model, effort };
+  for (const f of /** @type {const} */ (['model', 'effort'])) if (asked[f] !== undefined) next[f] = asked[f] === 'inherit' ? undefined : settingFrom(asked[f]);
+  return next;
+};
+
+/** `fields` as the whole row they run as over the scope's `behind`. */
+const wholeRow = ({ behind }, stage, fields) => {
+  const base = behindFor(behind, stage, fields.harness);
+  return { harness: fields.harness, model: fields.model === undefined ? base.model : fields.model, effort: fields.effort === undefined ? base.effort : fields.effort };
+};
+
+/** Whether `rows`, a stage's fields, say nothing the table behind does not, after `asked` handed a field back to it: a
+ *  harness kept only for that field's sake then goes with it. */
+const isHandedBack = ({ behind }, stage, rows, asked) => {
+  const there = stage === 'delve' ? behind.delve.sources : [behind[stage]];
+  return asked.harness === undefined && Object.values(asked).includes('inherit') && rows.length === there.length
+    && rows.every((r, i) => r.model === undefined && r.effort === undefined && r.harness === there[i].harness);
 };
 
 const cell = (v) => v ?? '–';
 
 const inWords = (row) => (row.sources ?? [row]).map((r) => [r.harness, r.model, r.effort].filter(Boolean).join(' ')).join(', ');
 
+/** Which of a stored row's fields are its own, where some follow the table behind: ` harness, effort`; none for delve's
+ *  several sources, whose lines hold too much already. */
+const ownIn = (row) => {
+  const { set } = row.sources ? (row.sources.length === 1 ? row.sources[0] : { set: [] }) : row;
+  return set.length && set.length < 3 ? ` ${set.join(', ')}` : '';
+};
+
 /** What a listing says after `row`: where it comes from, and who else has their own. */
 const noteOn = (list, row) => {
-  if (list.tenant) return row.stored ? `${list.tenant}'s own (all repos: ${inWords(row.machine)})` : '';
+  if (list.tenant) return row.stored ? `${list.tenant}'s own${ownIn(row)} (all repos: ${inWords(row.machine)})` : '';
   const differ = list.tenants.filter((t) => t.stages.includes(row.stage)).map((t) => t.name);
   return [
     row.stored ? '' : '*',
@@ -117,19 +152,21 @@ export const agentsCommand = (cfgIn, args, out = (l) => console.log(l), { tenant
   } else if (verb === 'set') {
     const [stage, ...extra] = rest;
     requireTableStage(stage);
+    if (fields.harness === 'inherit') throw new Error(`a harness is handed back with its whole row: skulkr agents unset ${stage}`);
     if (extra.length || !Object.keys(fields).length) throw new Error(AGENTS_USAGE);
     if (stage === 'delve') setSource(scope, fields);
     else {
-      const next = nextRow(cfg, stage, tableFor(cfg)[stage], fields);
-      requireRunnable(cfg, stage, next);
-      writeAgentRow(stage, next, path);
+      const next = nextFields(scope, stage, tableFor(cfg)[stage], storedFieldsOf(path)[stage], fields);
+      requireRunnable(cfg, stage, wholeRow(scope, stage, next));
+      if (isHandedBack(scope, stage, [next], fields)) removeAgentRows([stage], path);
+      else writeAgentRow(stage, next, path);
     }
   } else if (verb === 'sources') {
     if (!rest.length || Object.keys(fields).length) throw new Error(AGENTS_USAGE);
     if (new Set(rest).size !== rest.length) throw new Error(`a harness is a delve source once: ${rest.join(' ')}`);
-    const current = tableFor(cfg).delve.sources;
-    const next = rest.map((h) => current.find((s) => s.harness === h) ?? rowWith(cfg, 'delve', h));
-    for (const s of next) requireRunnable(cfg, 'delve', s);
+    const own = ownSourcesIn(scope);
+    const next = rest.map((h) => own.find((s) => s.harness === h) ?? nextFields(scope, 'delve', own[0], null, { harness: h }));
+    for (const s of next) requireRunnable(cfg, 'delve', wholeRow(scope, 'delve', s));
     writeDelveSources(next, path);
   } else if (verb === 'unset') {
     if (!rest.length || Object.keys(fields).length) throw new Error(AGENTS_USAGE);
@@ -142,15 +179,20 @@ export const agentsCommand = (cfgIn, args, out = (l) => console.log(l), { tenant
   return list;
 };
 
+/** The fields of each of delve's sources in force in a scope: its file's, else the harness alone of each behind it. */
+const ownSourcesIn = ({ cfg, path }) => storedFieldsOf(path).delve?.sources ?? tableFor(cfg).delve.sources.map(({ harness }) => ({ harness }));
+
 /** `agents set delve`: sets the model and effort of the source `--harness` names (the only one, when there is one and
  *  it names none); a harness that is not a source is added by `agents sources`. */
-const setSource = ({ cfg, path }, fields) => {
-  const current = tableFor(cfg).delve.sources;
-  if (fields.harness === undefined && current.length > 1) throw new Error(`delve has ${current.length} sources: name the one to set with --harness`);
-  const harness = fields.harness ?? current[0].harness;
-  const at = current.findIndex((s) => s.harness === harness);
-  if (at < 0) throw new Error(`${harness} is not one of delve's sources (${current.map((s) => s.harness).join(', ')}); add it with \`skulkr agents sources\``);
-  const next = nextRow(cfg, 'delve', current[at], fields);
-  requireRunnable(cfg, 'delve', next);
-  writeDelveSources(current.map((s, i) => (i === at ? next : s)), path);
+const setSource = (scope, { harness: named, ...asked }) => {
+  const own = ownSourcesIn(scope);
+  if (named === undefined && own.length > 1) throw new Error(`delve has ${own.length} sources: name the one to set with --harness`);
+  const harness = named ?? own[0].harness;
+  const at = own.findIndex((s) => s.harness === harness);
+  if (at < 0) throw new Error(`${harness} is not one of delve's sources (${own.map((s) => s.harness).join(', ')}); add it with \`skulkr agents sources\``);
+  const next = nextFields(scope, 'delve', own[at], own[at], asked);
+  requireRunnable(scope.cfg, 'delve', wholeRow(scope, 'delve', next));
+  const sources = own.map((s, i) => (i === at ? next : s));
+  if (isHandedBack(scope, 'delve', sources, asked)) removeAgentRows(['delve'], scope.path);
+  else writeDelveSources(sources, scope.path);
 };

@@ -6,7 +6,14 @@ import type { Scope } from './ScopeSwitch';
 import { AGENT_DEFAULTS, AGENT_STAGES } from './agentRows';
 
 /** What runs a stage: a harness, and a model and effort, null for the harness's own default. */
-export interface AgentChoice { readonly harness: string; readonly model: string | null; readonly effort: string | null }
+export interface AgentChoice {
+  readonly harness: string;
+  readonly model: string | null;
+  readonly effort: string | null;
+  /** In a stored row, the fields its file sets, and what its model and effort would follow otherwise. */
+  readonly set?: readonly string[];
+  readonly inherits?: { readonly model: string | null; readonly effort: string | null };
+}
 /** A stage's row, delve's as its sources. */
 export type AgentCells = AgentChoice | { readonly sources: readonly AgentChoice[] };
 /** A row as listed: `stored` where the scope's own file sets it, and in a repository's scope the machine's row beside it. */
@@ -14,7 +21,17 @@ export type ListedRow = AgentCells & { readonly stage: string; readonly stored: 
 
 interface Listing { readonly rows: readonly ListedRow[]; readonly tenants?: readonly { readonly name: string; readonly stages: readonly string[] }[] }
 
-/** What an edit sets: a stage's harness, model, or effort (a delve source's by its harness), or delve's sources. */
+/** What hands a model or effort back to the table behind it, as `skulkr agents set` takes it. */
+export const INHERIT = 'inherit';
+
+/** Whether `r`'s `field` follows the table behind it: any in a row not stored, else one its file leaves out. */
+export const isFollowing = (r: AgentChoice, field: 'model' | 'effort'): boolean => !r.set?.includes(field);
+
+/** What `r`'s `field` runs as when it follows the table behind it. */
+export const followedOf = (r: AgentChoice, field: 'model' | 'effort'): string | null => (r.inherits ? r.inherits[field] : r[field]);
+
+/** What an edit sets: a stage's harness, model, or effort (a delve source's by its harness; a model or effort `INHERIT`
+ *  hands back), or delve's sources. */
 export type AgentEdit = { readonly stage: string } & Readonly<Partial<Record<'harness' | 'model' | 'effort' | 'sources', string>>>;
 
 interface Pending { readonly id: number; readonly scope: Scope; readonly edit: AgentEdit | { readonly unset: string }; readonly timer?: ReturnType<typeof setTimeout> }
@@ -59,7 +76,16 @@ export const resetMachineAgents = async (): Promise<void> => {
 const edited = (row: ListedRow, { edit }: Pending): ListedRow => {
   if ('unset' in edit) return edit.unset === row.stage && row.machine ? { ...row.machine, stage: row.stage, stored: false, machine: row.machine } : row;
   if (edit.stage !== row.stage) return row;
-  const set = <T extends AgentChoice>(r: T): T => ({ ...r, ...(edit.model !== undefined ? { model: edit.model || null } : {}), ...(edit.effort !== undefined ? { effort: edit.effort || null } : {}) });
+  const set = <T extends AgentChoice>(r: T): T => {
+    let next: T = { ...r, set: r.set ?? ['harness'], inherits: r.inherits ?? { model: r.model, effort: r.effort } };
+    for (const f of ['model', 'effort'] as const) {
+      const to = edit[f];
+      if (to === undefined) continue;
+      const others = next.set!.filter((x) => x !== f);
+      next = to === INHERIT ? { ...next, [f]: next.inherits![f], set: others } : { ...next, [f]: to || null, set: [...others, f] };
+    }
+    return next;
+  };
   if (!('sources' in row)) return { ...set(row), ...(edit.harness ? { harness: edit.harness } : {}), stored: true };
   if (edit.sources) {
     const next = edit.sources.split(',').flatMap((h) => row.sources.find((s) => s.harness === h) ?? []);

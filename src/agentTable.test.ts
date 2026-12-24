@@ -39,12 +39,12 @@ describe('the agents table', () => {
     expect(agentRowOf(cfg, 'scan').harness).toBe('lmstudio');
   });
 
-  it("reads a file's rows, a partial row filled from the built-in one where its harness is the same", () => {
+  it("reads a file's rows, a partial row filled from the built-in one on its harness, its stage's before any other's", () => {
     write({ fix: { harness: 'codex', model: 'gpt-x' }, review: { model: 'sonnet' }, match: { harness: 'codex' }, delve: { sources: [{ harness: 'claude' }, { harness: 'codex', effort: 'high' }] } });
     const cfg = resolveConfig({});
     expect(agentRowOf(cfg, 'fix')).toEqual({ harness: 'codex', model: 'gpt-x', effort: null });
     expect(agentRowOf(cfg, 'review')).toEqual({ harness: 'claude', model: 'sonnet', effort: 'medium' });
-    expect(agentRowOf(cfg, 'match')).toEqual({ harness: 'codex', model: null, effort: null });
+    expect(agentRowOf(cfg, 'match')).toEqual({ harness: 'codex', model: 'gpt-6.2-sol', effort: null });
     expect(agentRowOf(cfg, 'repair')).toEqual(DEFAULT_ROWS.repair);
     expect(delveSourceNamesOf()).toEqual(['claude', 'codex']);
     expect(agentTable().delve.sources[1]).toEqual({ harness: 'codex', model: 'gpt-6.2-sol', effort: 'high' });
@@ -98,7 +98,7 @@ describe('the agents table', () => {
     expect(() => requireAgents(resolveConfig({}))).toThrow('no agent named gemini for fix jobs');
     write({ fix: { harness: 'codex', model: 'gpt-unpriced' } });
     expect(() => requireAgents(resolveConfig({}))).toThrow("codex.prices['gpt-unpriced']");
-    write({ fix: { harness: 'codex' } });
+    write({ fix: { harness: 'codex', model: null } });
     expect(() => requireAgents(resolveConfig({}))).toThrow('codex needs a model for fix in the agents table');
     write({ fix: { harness: 'codex', model: 'gpt-6.2-sol' } });
     expect(() => requireAgents(resolveConfig({}))).not.toThrow();
@@ -160,6 +160,18 @@ describe("a repository's own rows", () => {
     writeAgentRow('review', { harness: 'claude', model: 'haiku', effort: null });
     expect(agentRowOf(a, 'fix')).toEqual(DEFAULT_ROWS.fix);
     expect(agentRowOf(a, 'review').model).toBe('haiku');
+  });
+
+  it("follow the machine's table in each field they leave out, as it changes, but never a row of another harness", () => {
+    ownRows('a', { fix: { harness: 'claude', effort: 'high' }, delve: { sources: [{ harness: 'claude' }, { harness: 'codex', effort: 'low' }] } });
+    write({ fix: { harness: 'claude', model: 'sonnet', effort: 'low' } });
+    expect(agentRowOf(a, 'fix')).toEqual({ harness: 'claude', model: 'sonnet', effort: 'high' });
+    writeAgentRow('fix', { harness: 'claude', model: 'haiku' });
+    expect(agentRowOf(a, 'fix')).toEqual({ harness: 'claude', model: 'haiku', effort: 'high' });
+    // The machine's fix moves to codex: the repository's stays on claude, taking the first claude row there is.
+    writeAgentRow('fix', { harness: 'codex', model: 'gpt-x', effort: 'max' });
+    expect(agentRowOf(a, 'fix')).toEqual({ harness: 'claude', model: 'opus', effort: 'high' });
+    expect(tableFor(a).delve.sources).toEqual([{ harness: 'claude', model: 'opus', effort: 'medium' }, { harness: 'codex', model: 'gpt-6.2-sol', effort: 'low' }]);
   });
 
   it('stay apart between two repositories in one process, and from one with none and from no config', () => {

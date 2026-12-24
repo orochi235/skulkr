@@ -8,8 +8,11 @@
  *
  * A scan runs on LM Studio, configured by the config's `lmstudio` block, and is not in the table. A command's own
  * choice (`--sources`, `--matcher`, a trial's configuration) lies in front of the table for that command alone
- * (`withAgentRows`). Behind that and ahead of the table lie a repository's own rows (`tenantRowsOf`), whole rows for
- * the stages it overrides, in its state directory's `agents.json`.
+ * (`withAgentRows`). Behind that and ahead of the table lie a repository's own rows (`tenantRowsOf`) for the stages it
+ * overrides, in its state directory's `agents.json`.
+ *
+ * A row in either file holds its harness and the fields it sets; a model or effort it leaves out follows what lies behind
+ * it (`behindFor`): the machine's table for a repository's, the built-in one for the machine's.
  */
 import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -70,28 +73,47 @@ const NAME = /^[a-z][\w-]*$/;
 /** A model or effort as the table holds one: a word with no spaces, or null for the harness's own default. */
 const isSetting = (v) => v === null || (typeof v === 'string' && /^[\w.:/@[\]-]+$/.test(v));
 
+/** The fields of a row, in the order a file holds them. */
+const FIELDS = /** @type {const} */ (['harness', 'model', 'effort']);
+
+/** The first row of `table` in pipeline order that runs on `harness`, delve's sources first, or null. */
+const firstOn = (table, harness) => TABLE_STAGES.flatMap((s) => (s === 'delve' ? table.delve.sources : [table[s]])).find((r) => r.harness === harness) ?? null;
+
 /**
- * `raw` as a row of `stage`'s, or null for a bad one: a harness name, and a model and effort each a word or null. A
- * field left out takes the built-in row's where the harness is the built-in's, else the harness's own default (null).
+ * What a row of `stage` on `harness` follows in `table`, the table behind it, for a model or effort it leaves out: the
+ * stage's own row (delve's source) there where it is on that harness, else the first row that is, else the harness's own
+ * defaults. So a model never follows a row of another harness.
  */
-const rowOf = (stage, raw) => {
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
-  const base = DEFAULT_ROWS[stage]?.sources?.[0] ?? DEFAULT_ROWS[stage];
-  const harness = raw.harness ?? base?.harness;
-  if (typeof harness !== 'string' || !NAME.test(harness)) return null;
-  const same = harness === base?.harness;
-  const model = raw.model !== undefined ? raw.model : same ? base.model : null;
-  const effort = raw.effort !== undefined ? raw.effort : same ? base.effort : null;
-  return isSetting(model) && isSetting(effort) ? row(harness, model, effort) : null;
+export const behindFor = (table, stage, harness) => {
+  const own = stage === 'delve' ? table.delve.sources.find((r) => r.harness === harness) : table[stage].harness === harness ? table[stage] : null;
+  return own ?? firstOn(table, harness) ?? row(harness);
 };
 
-/** `raw` as delve's list of sources, or null for a bad one: at least one, each a good row, no harness twice (a
- *  ledger names its passes' source by its harness). */
-const sourcesOf = (raw) => {
+/**
+ * `raw` as the fields a file sets in a row, or null for a bad one: a harness name, and a model and effort each a word or
+ * null (the harness's own default).
+ */
+const fieldsOf = (raw) => {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const set = Object.fromEntries(FIELDS.flatMap((f) => (raw[f] === undefined ? [] : [[f, raw[f]]])));
+  if (set.harness !== undefined && (typeof set.harness !== 'string' || !NAME.test(set.harness))) return null;
+  return isSetting(set.model ?? null) && isSetting(set.effort ?? null) ? Object.freeze(set) : null;
+};
+
+/** `fields` (`fieldsOf`'s) as a whole row of `stage`'s over the table `behind` it. */
+const rowOver = (behind, stage, fields) => {
+  const harness = fields.harness ?? (stage === 'delve' ? behind.delve.sources[0] : behind[stage]).harness;
+  const base = behindFor(behind, stage, harness);
+  return row(harness, fields.model !== undefined ? fields.model : base.model, fields.effort !== undefined ? fields.effort : base.effort);
+};
+
+/** `raw` as the fields of each of delve's sources, or null for a bad list: at least one, each naming its harness, none
+ *  twice (a ledger names its passes' source by its harness). */
+const sourceFieldsOf = (raw) => {
   const list = raw?.sources;
   if (!Array.isArray(list) || !list.length) return null;
-  const rows = list.map((s) => rowOf('delve', s));
-  if (rows.some((r) => !r)) return null;
+  const rows = list.map(fieldsOf);
+  if (rows.some((r) => !r?.harness)) return null;
   return new Set(rows.map((r) => r.harness)).size === rows.length ? Object.freeze(rows) : null;
 };
 
@@ -104,25 +126,31 @@ const readRaw = (path) => {
   }
 };
 
-/** The good rows `raw` (a file's parsed contents) sets, delve's as `{ sources }`: a bad one is left out. */
-const goodRowsIn = (raw) => Object.freeze(Object.fromEntries(TABLE_STAGES.flatMap((stage) => {
+/** The fields of each good row `raw` (a file's parsed contents) holds, by stage, delve's as `{ sources }`: a bad one is
+ *  left out. */
+const goodFieldsIn = (raw) => Object.freeze(Object.fromEntries(TABLE_STAGES.flatMap((stage) => {
   if (stage !== 'delve') {
-    const good = rowOf(stage, raw?.[stage]);
-    return good ? [[stage, good]] : [];
+    const good = fieldsOf(raw?.[stage]);
+    return good && Object.keys(good).length ? [[stage, good]] : [];
   }
-  const sources = sourcesOf(raw?.delve);
+  const sources = sourceFieldsOf(raw?.delve);
   return sources ? [[stage, Object.freeze({ sources })]] : [];
 })));
 
+/** `stored` (`goodFieldsIn`'s) as whole rows over the table `behind` them. */
+const rowsOver = (behind, stored) => Object.fromEntries(Object.entries(stored).map(([stage, fields]) =>
+  [stage, stage === 'delve' ? Object.freeze({ sources: Object.freeze(fields.sources.map((f) => rowOver(behind, stage, f))) }) : rowOver(behind, stage, fields)]));
+
 /** The table in `raw` (a file's parsed contents): every stage's row, the built-in one where `raw` holds none, or a bad one. */
-export const tableFrom = (raw) => ({ ...DEFAULT_ROWS, ...goodRowsIn(raw) });
+export const tableFrom = (raw) => ({ ...DEFAULT_ROWS, ...rowsOver(DEFAULT_ROWS, goodFieldsIn(raw)) });
 
 const NO_ROWS = Object.freeze({});
 /** Each file's good rows as last read, by path, with the stat they were read at. */
 const cache = new Map();
 
-/** The good rows the file at `path` sets now: read again whenever its stat changes, so every use sees the latest. */
-export const storedRowsOf = (path = agentsPath()) => {
+/** What the file at `path` sets now: each good row's fields, by stage, delve's as `{ sources }`. Read again whenever its
+ *  stat changes, so every use sees the latest. */
+export const storedFieldsOf = (path = agentsPath()) => {
   let stamp;
   try {
     const st = statSync(path);
@@ -133,13 +161,13 @@ export const storedRowsOf = (path = agentsPath()) => {
   }
   const hit = cache.get(path);
   if (hit?.stamp === stamp) return hit.rows;
-  const rows = goodRowsIn(readRaw(path));
+  const rows = goodFieldsIn(readRaw(path));
   cache.set(path, { stamp, rows });
   return rows;
 };
 
 /** The table as the file at `path` holds it now: every stage's row, the built-in one where the file sets none. */
-export const agentTable = (path = agentsPath()) => ({ ...DEFAULT_ROWS, ...storedRowsOf(path) });
+export const agentTable = (path = agentsPath()) => ({ ...DEFAULT_ROWS, ...rowsOver(DEFAULT_ROWS, storedFieldsOf(path)) });
 
 /** Marks a config `machineScope` made. */
 const MACHINE = Symbol('machine scope');
@@ -147,11 +175,14 @@ const MACHINE = Symbol('machine scope');
 /** `cfg` read past its repository's own rows: the machine's table alone, for `skulkr agents` with no `--tenant`. */
 export const machineScope = (cfg) => ({ ...cfg, [MACHINE]: true });
 
-/** The good rows `cfg`'s repository sets over the machine's table: none for most. */
-export const tenantRowsOf = (cfg) => {
+/** What `cfg`'s repository sets of its own ({@link storedFieldsOf}): nothing for most. */
+const tenantFieldsOf = (cfg) => {
   const path = cfg?.[MACHINE] ? null : tenantAgentsPath(cfg);
-  return path ? storedRowsOf(path) : NO_ROWS;
+  return path ? storedFieldsOf(path) : NO_ROWS;
 };
+
+/** The rows `cfg`'s repository sets over the machine's table, whole, each field it leaves out the machine's. */
+export const tenantRowsOf = (cfg) => rowsOver(agentTable(), tenantFieldsOf(cfg));
 
 /** The table `cfg`'s repository runs: its own rows over the machine's. */
 export const tableFor = (cfg) => ({ ...agentTable(), ...tenantRowsOf(cfg) });
@@ -194,12 +225,7 @@ export const delveSourceNamesOf = (cfg) => delveSourcesOf(cfg).map((s) => s.harn
 export const rowWith = (cfg, stage, harness) => {
   const own = agentRowOf(cfg, stage);
   if (own.harness === harness) return own;
-  const table = tableFor(cfg);
-  for (const s of TABLE_STAGES) {
-    const hit = s === 'delve' ? delveSourcesOf(cfg).find((r) => r.harness === harness) : table[s].harness === harness ? table[s] : null;
-    if (hit) return hit;
-  }
-  return row(harness);
+  return firstOn({ ...tableFor(cfg), delve: { sources: delveSourcesOf(cfg) } }, harness) ?? row(harness);
 };
 
 /** The file's contents to write a change over: `{}` where there is none. Throws on one that does not parse, whose other
@@ -220,18 +246,19 @@ const writeTable = (raw, path) => {
   renameSync(tmp, path);
 };
 
-/** Sets `stage`'s row in the file to `next` (`{ harness, model, effort }`, checked by the caller), keeping its others. */
+/** Sets `stage`'s row in the file to `next`, its harness and the fields it sets (checked by the caller), keeping its others. */
 export const writeAgentRow = (stage, next, path = agentsPath()) => {
-  const good = rowOf(stage, next);
-  if (!good || stage === 'delve') throw new Error(`not a row of ${stage}: ${JSON.stringify(next)}`);
-  writeTable({ ...readToWrite(path), [stage]: { ...good } }, path);
+  const good = fieldsOf(next);
+  if (!good?.harness || stage === 'delve') throw new Error(`not a row of ${stage}: ${JSON.stringify(next)}`);
+  writeTable({ ...readToWrite(path), [stage]: good }, path);
 };
 
-/** Sets delve's sources in the file to `sources` (checked by the caller), keeping its other stages. */
+/** Sets delve's sources in the file to `sources`, each its harness and the fields it sets (checked by the caller),
+ *  keeping its other stages. */
 export const writeDelveSources = (sources, path = agentsPath()) => {
-  const good = sourcesOf({ sources });
+  const good = sourceFieldsOf({ sources });
   if (!good) throw new Error(`not a list of delve sources: ${JSON.stringify(sources)}`);
-  writeTable({ ...readToWrite(path), delve: { sources: good.map((s) => ({ ...s })) } }, path);
+  writeTable({ ...readToWrite(path), delve: { sources: good } }, path);
 };
 
 /** Clears `stages`' rows from the file, keeping its others, so each runs what lies behind it. Writes nothing where it

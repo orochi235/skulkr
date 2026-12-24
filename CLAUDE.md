@@ -422,8 +422,10 @@ weasel cutover.
   - a fixer handed the fixed defects a recurring one follows, and its brief, weasel's and the guided one too, having it
     state the rule a defect breaks and check the rule's other inputs and places (docs/scour.md "Fixed in the code
     reviewed", 2026-12-17).
-  - a model job a usage limit stopped trying again every 15 minutes until the limit's reset, which can come early, rather
-    than sleeping to the time its refusal named (README "Limits", 2026-12-18).
+  - a model job a usage limit stopped parked until the reset its refusal names, launching nothing meanwhile and its run
+    keeping its lease and lane, rather than trying again every 15 minutes, as from 2026-12-18; a halt, a stop, or a round's
+    deadline ends the park, a job under the merge lock is not parked, and a reset just passed is not taken for tomorrow's
+    (README "Limits", Mike, 2026-12-24).
   - a defect ruled not a defect and sighted again since left out of every estimate and price (Chao2, the stop rule, the
     queue's price and order, Left and Chance, the going rate), and its area's scour reviewers told its claim and the
     ruling's reason (docs/scour.md "Dismissed and found again", Mike, 2026-12-18).
@@ -467,6 +469,9 @@ weasel cutover.
     config's stop keys (README "Stop gates", Mike, 2026-12-24).
   - a repository's own rows over the agents table, `agents.json` in its state directory, set by `skulkr agents --tenant`
     and the Agents tab (README "Agents", Mike, 2026-12-22). With none, nothing changes.
+  - a row of either agents table holding only the fields set in it, a model or effort it leaves out following the table
+    behind it on the same harness, set by `--model inherit`, `--effort inherit`, and the Agents tab's **Project default**
+    (README "Agents", Mike, 2026-12-24). A whole row, as every file held before, runs as it did.
   - every Claude job refused a kill by name, pattern, or process lookup, by a hook its line passes in `--settings`
     (`src/agent/noPatternKill.mjs`), and told so in its system prompt (README "Agents", Mike, 2026-12-22).
   - a defect ruled `fix` together with others, as one cause's, shown `symptom`, naming the others, and one ruled `fix`

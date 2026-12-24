@@ -44,6 +44,11 @@
 
 .machine { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 
+/* A cell that follows the table behind it: its value alone in the field, gray, and its name with the value in the list. */
+.followed { color: var(--wzl-fg-muted); }
+:is(.harness, .effort) .word { display: none; }
+.follows input { color: var(--wzl-fg-muted); }
+
 /* A row the repository inherits is dashed and gray; one of its own is solid, with an accent edge. */
 .row[data-inherited='true'] { border-style: dashed; }
 .row[data-inherited='true'] :is(.name, .harness, .model, .effort) { color: var(--wzl-fg-muted); opacity: 0.8; }

@@ -53,10 +53,10 @@ describe('skulkr agents', () => {
 
   it("sets delve's sources, keeping each one's settings, and a source's own with set delve", () => {
     run('sources', 'claude', 'codex');
-    expect(stored().delve.sources).toEqual([{ harness: 'claude', model: 'opus', effort: 'medium' }, { harness: 'codex', model: 'gpt-6.2-sol', effort: null }]);
+    expect(stored().delve.sources).toEqual([{ harness: 'claude', model: 'opus', effort: 'medium' }, { harness: 'codex' }]);
     run('set', 'delve', '--harness', 'codex', '--effort', 'low');
     run('sources', 'codex');
-    expect(stored().delve.sources).toEqual([{ harness: 'codex', model: 'gpt-6.2-sol', effort: 'low' }]);
+    expect(stored().delve.sources).toEqual([{ harness: 'codex', effort: 'low' }]);
     run('set', 'delve', '--model', 'gpt-6.2-sol', '--effort', 'none');
     expect(stored().delve.sources).toEqual([{ harness: 'codex', model: 'gpt-6.2-sol', effort: null }]);
   });
@@ -81,14 +81,14 @@ describe('skulkr agents', () => {
   it('runs from the command line with no project config', () => {
     const out = execFileSync('node', [join(__dirname, '..', 'bin', 'skulkr.mjs'), 'agents', 'set', 'categorize', '--model', 'sonnet', '--json'], { cwd: dir, encoding: 'utf8', timeout: 10_000, env: { ...process.env, SKULKR_AGENTS: file(), SKULKR_CONFIG: '' } });
     expect(JSON.parse(out).rows.find((r: { stage: string }) => r.stage === 'categorize').model).toBe('sonnet');
-    expect(stored().categorize).toEqual({ harness: 'claude', model: 'sonnet', effort: null });
+    expect(stored().categorize).toEqual({ harness: 'claude', model: 'sonnet' });
   });
 
   it('clears rows with unset, back to built in', () => {
     run('set', 'fix', '--model', 'sonnet');
     run('set', 'review', '--model', 'sonnet');
     const json = JSON.parse(run('unset', 'fix', 'match', '--json')[0]);
-    expect(stored()).toEqual({ review: { harness: 'claude', model: 'sonnet', effort: 'medium' } });
+    expect(stored()).toEqual({ review: { harness: 'claude', model: 'sonnet' } });
     expect(json.rows.find((r: { stage: string }) => r.stage === 'fix')).toMatchObject({ stored: false, model: 'opus' });
     expect(() => run('unset')).toThrow('usage: skulkr agents');
     expect(() => run('unset', 'fix', '--model', 'opus')).toThrow('usage: skulkr agents');
@@ -116,22 +116,22 @@ describe('skulkr agents --tenant', () => {
     process.env.SKULKR_TENANT_AGENTS = tenantsBefore;
   });
 
-  it("writes the repository's file from the row it runs now, and leaves the machine's alone", () => {
+  it("writes the fields set to the repository's file, and leaves the machine's alone", () => {
     run('set', 'fix', '--model', 'sonnet');
     runIn('proj', 'set', 'fix', '--effort', 'high');
-    expect(own()).toEqual({ fix: { harness: 'claude', model: 'sonnet', effort: 'high' } });
+    expect(own()).toEqual({ fix: { harness: 'claude', effort: 'high' } });
     runIn('proj', 'set', 'fix', '--effort', 'low');
-    expect(own().fix).toEqual({ harness: 'claude', model: 'sonnet', effort: 'low' });
+    expect(own().fix).toEqual({ harness: 'claude', effort: 'low' });
     runIn('proj', 'sources', 'claude', 'codex');
     runIn('proj', 'set', 'delve', '--harness', 'codex', '--effort', 'high');
     expect(own().delve.sources.map((s: { harness: string; effort: string }) => [s.harness, s.effort])).toEqual([['claude', 'medium'], ['codex', 'high']]);
-    expect(stored()).toEqual({ fix: { harness: 'claude', model: 'sonnet', effort: 'medium' } });
+    expect(stored()).toEqual({ fix: { harness: 'claude', model: 'sonnet' } });
   });
 
   it("without a tenant reads and writes the machine's table, whatever the config's repository sets", () => {
     runIn('proj', 'set', 'fix', '--model', 'haiku');
     const json = JSON.parse(runIn(null, 'set', 'fix', '--effort', 'high', '--json')[0]);
-    expect(stored().fix).toEqual({ harness: 'claude', model: 'opus', effort: 'high' });
+    expect(stored().fix).toEqual({ harness: 'claude', effort: 'high' });
     expect(own().fix.model).toBe('haiku');
     expect(rowIn(json, 'fix').model).toBe('opus');
   });
@@ -149,6 +149,35 @@ describe('skulkr agents --tenant', () => {
     expect(own()).toEqual({});
     expect(rowIn(json, 'fix')).toMatchObject({ stored: false, model: 'sonnet' });
     expect(stored().fix.model).toBe('sonnet');
+  });
+
+  it("hands one field back with inherit, the others kept, and the row with its last", () => {
+    run('set', 'fix', '--model', 'sonnet');
+    runIn('proj', 'set', 'fix', '--model', 'haiku', '--effort', 'high');
+    const json = JSON.parse(runIn('proj', 'set', 'fix', '--model', 'inherit', '--json')[0]);
+    expect(own().fix).toEqual({ harness: 'claude', effort: 'high' });
+    expect(rowIn(json, 'fix')).toMatchObject({ model: 'sonnet', effort: 'high', set: ['harness', 'effort'], inherits: { model: 'sonnet', effort: 'medium' } });
+    run('set', 'fix', '--model', 'opus');
+    expect(rowIn(JSON.parse(runIn('proj', '--json')[0]), 'fix')).toMatchObject({ model: 'opus', effort: 'high' });
+    runIn('proj', 'set', 'fix', '--effort', 'inherit');
+    expect(own()).toEqual({});
+    // A harness picked by name stays, though it is the machine's too.
+    runIn('proj', 'set', 'fix', '--harness', 'claude');
+    expect(own()).toEqual({ fix: { harness: 'claude' } });
+    expect(() => runIn('proj', 'set', 'fix', '--harness', 'inherit')).toThrow('skulkr agents unset fix');
+  });
+
+  it("hands a delve source's field back, and the whole list with its last where the harnesses are the machine's", () => {
+    runIn('proj', 'set', 'delve', '--effort', 'high');
+    expect(own().delve).toEqual({ sources: [{ harness: 'codex', effort: 'high' }] });
+    const json = JSON.parse(runIn('proj', '--json')[0]);
+    expect(rowIn(json, 'delve').sources).toEqual([{ harness: 'codex', model: 'gpt-6.2-sol', effort: 'high', set: ['harness', 'effort'], inherits: { model: 'gpt-6.2-sol', effort: null } }]);
+    runIn('proj', 'set', 'delve', '--effort', 'inherit');
+    expect(own()).toEqual({});
+    runIn('proj', 'sources', 'claude', 'codex');
+    runIn('proj', 'set', 'delve', '--harness', 'codex', '--effort', 'high');
+    runIn('proj', 'set', 'delve', '--harness', 'codex', '--effort', 'inherit');
+    expect(own().delve.sources.map((s: { harness: string }) => s.harness)).toEqual(['claude', 'codex']);
   });
 
   it("gives each row with the machine's in a repository's JSON, and who overrides what in the machine's", () => {
@@ -171,7 +200,7 @@ describe('skulkr agents --tenant', () => {
     runIn('proj', 'set', 'fix', '--model', 'haiku');
     const lines = runIn('proj');
     expect(lines[0]).toContain(join(dir, 'tenants', 'proj.json'));
-    expect(lines.find((l) => l.startsWith('fix'))).toMatch(/^fix\s+claude\s+haiku\s+medium\s+proj's own \(all repos: claude opus medium\)$/);
+    expect(lines.find((l) => l.startsWith('fix'))).toMatch(/^fix\s+claude\s+haiku\s+medium\s+proj's own harness, model \(all repos: claude opus medium\)$/);
     expect(lines.find((l) => l.startsWith('review'))).toMatch(/medium$/);
     expect(runIn(null).find((l) => l.startsWith('fix'))).toMatch(/\* \(proj differs\)$/);
   });

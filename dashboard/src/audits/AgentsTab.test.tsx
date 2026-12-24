@@ -5,16 +5,26 @@ import { AgentsTab } from './AgentsTab';
 import { PrefsButton } from './PrefsButton';
 import { TYPED_MS } from './useAgentsTable';
 
-type Row = { harness: string; model: string | null; effort: string | null } | { sources: { harness: string; model: string | null; effort: string | null }[] };
+type Choice = { harness: string; model: string | null; effort: string | null };
+type Row = Choice | { sources: Choice[] };
 type Table = Record<string, Row>;
+/** A row as a file holds it: a model or effort it leaves out follows the table behind. */
+type Kept = { harness: string; model?: string | null; effort?: string | null } | { sources: Choice[] };
+type Stored = Record<string, Kept>;
 
 /** A dev server over one machine table and each repository's own rows, answering as `skulkr agents --json` does. */
-function serve(machine: Table = {}, own: Record<string, Table> = { weasel: {}, blits: {} }) {
+function serve(machine: Stored = {}, own: Record<string, Stored> = { weasel: {}, blits: {} }) {
   const posts: string[] = [];
-  const base = (): Table => ({ ...(DEFAULT_ROWS as unknown as Table), ...machine });
+  const builtIn = DEFAULT_ROWS as unknown as Table;
+  const over = (behind: Table, stored: Stored): Table => ({ ...behind, ...Object.fromEntries(Object.entries(stored).map(([stage, r]) => {
+    if ('sources' in r) return [stage, { sources: r.sources.map((x) => ({ ...x, set: ['harness', 'model', 'effort'], inherits: { model: x.model, effort: x.effort } })) }];
+    const { model, effort } = behind[stage] as Choice;
+    return [stage, { model, effort, ...r, set: Object.keys(r), inherits: { model, effort } }];
+  })) });
+  const base = () => over(builtIn, machine);
   const listing = (tenant: string | null) => {
     const stored = tenant ? own[tenant]! : machine;
-    const table = tenant ? { ...base(), ...stored } : base();
+    const table = tenant ? over(base(), stored) : base();
     return {
       rows: TABLE_STAGES.map((stage) => ({ stage, stored: stage in stored, ...table[stage], ...(tenant ? { machine: base()[stage] } : {}) })),
       ...(tenant ? { tenant } : { tenants: Object.entries(own).map(([name, rows]) => ({ name, stages: Object.keys(rows) })) }),
@@ -33,7 +43,12 @@ function serve(machine: Table = {}, own: Record<string, Table> = { weasel: {}, b
       if (q.has('unset')) for (const s of q.get('unset')!.split(',')) delete to[s];
       else if (q.has('sources')) to[stage] = { sources: q.get('sources')!.split(',').map((harness) => ({ harness, model: harness === 'codex' ? 'gpt-6.2-sol' : 'opus', effort: null })) };
       else if (q.get('harness') === 'codex') to[stage] = { harness: 'codex', model: 'gpt-6.2-sol', effort: null };
-      else to[stage] = { ...(({ ...base(), ...to })[stage] as object), ...Object.fromEntries(['model', 'effort'].filter((k) => q.has(k)).map((k) => [k, q.get(k) || null])) } as Row;
+      else {
+        const was = to[stage] ?? { harness: (base()[stage] as Choice).harness };
+        const next = Object.fromEntries(Object.entries({ ...was, ...Object.fromEntries(['model', 'effort'].filter((k) => q.has(k)).map((k) => [k, q.get(k) || null])) }).filter(([, v]) => v !== 'inherit'));
+        if (Object.keys(next).length > 1) to[stage] = next as Kept;
+        else delete to[stage];
+      }
     }
     return new Response(JSON.stringify(listing(tenant)));
   }));
@@ -93,6 +108,41 @@ describe('the Agents tab', () => {
     expect(posts).toEqual(['weasel?stage=review&harness=codex']);
     expect(machine).toEqual({});
   });
+
+  it("hands one cell back to the project default, the row's others kept, and shows what it then runs", async () => {
+    const { posts, own } = serve({}, { weasel: { fix: { harness: 'claude', model: 'haiku', effort: 'high' } } });
+    render(<AgentsTab />);
+    await openRepo();
+    fireEvent.click(within(row('Fix')).getByRole('button', { name: 'Fix model choices' }));
+    fireEvent.click(await screen.findByRole('menuitemcheckbox', { name: /Project default/ }));
+    await waitFor(() => expect(model('Fix').value).toBe('opus'));
+    expect(row('Fix')).toHaveAttribute('data-own', 'true');
+    await waitFor(() => expect(own.weasel!.fix).toEqual({ harness: 'claude', effort: 'high' }));
+    await pickIn('Fix', /effort/, 'Project default: medium');
+    await waitFor(() => expect(row('Fix')).toHaveAttribute('data-own', 'false'));
+    expect(posts).toEqual(['weasel?stage=fix&model=inherit', 'weasel?stage=fix&effort=inherit']);
+    expect(own.weasel).toEqual({});
+  }, 20_000);
+
+  it("hands a whole row back with its harness, and picking what an inherited cell already follows sends nothing", async () => {
+    const { posts, own } = serve({}, { weasel: { fix: { harness: 'claude', model: 'haiku', effort: 'high' } } });
+    render(<AgentsTab />);
+    await openRepo();
+    await pickIn('Review', /harness/, 'Project default: Claude');
+    await pickIn('Fix', /harness/, 'Project default: Claude');
+    await waitFor(() => expect(row('Fix')).toHaveAttribute('data-own', 'false'));
+    expect(posts).toEqual(['weasel?unset=fix']);
+    expect(own.weasel).toEqual({});
+  }, 20_000);
+
+  it('offers the built-in value for all repos', async () => {
+    const { posts, machine } = serve({ fix: { harness: 'claude', model: 'sonnet', effort: 'high' } });
+    render(<AgentsTab />);
+    await ready();
+    await pickIn('Fix', /effort/, 'Built in: medium');
+    await waitFor(() => expect(machine.fix).toEqual({ harness: 'claude', model: 'sonnet' }));
+    expect(posts).toEqual(['all?stage=fix&effort=inherit']);
+  }, 20_000);
 
   it("sets delve's sources, each with its own model", async () => {
     const { posts } = serve();

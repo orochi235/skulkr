@@ -339,8 +339,8 @@ what each running area has left of its expected cost, plus one more area would p
 expected to cost the mean of this run's finished areas (`budget.areaGuessUsd` before any has), nor once a stop is requested. A resumed round's area is expected to cost only what it had not spent before the resume, and one whose every model job came home, to be reused, costs nothing and starts past the cap and `schedule.stopAt` (2026-11-25); a fix-only round's fixers start under the same checks. While the sweep's fixer runs, what it may still spend (`budget.fix` less its spend so far) counts as spent. A capstone repair starts only while no stop is requested and what the run has spent, plus `budget.fix` for it and for each repair started before it, stays within the cap; a branch whose repair does not start is left out, as one whose repair failed is. An area whose reviewers ran always gets its matcher and fixer. Where skulkr picks
 nodes (a pinned run, or a runner that does not place jobs), a node the runner reports unavailable is skipped, and a
 dispatch a node refuses moves to another node and keeps that one out for `nodes.refusedCooldownMin`. Under a placing runner a refused job is launched again each minute, up to 120 times; a run with pinned nodes retries as each node's cooldown ends, for the same two hours. Then the job is given up, and a refusal after a stop request is not retried.
-A model job the account's usage limit stopped partway is run again, whole, once the limit resets (the time its
-refusal names, Claude's `resets 6:30pm` or Codex's `Try again at …`, else 15 minutes on), unless the run is stopped or past its `schedule.stopAt` first (2026-11-24). It tries again every 15 minutes until then, since a limit can lift early (2026-12-18).
+A model job the account's usage limit stopped partway is parked, then run again, whole, once the limit resets (the time its
+refusal names, Claude's `resets 6:30pm` or Codex's `Try again at …`, else 15 minutes on), unless the run is stopped or past its `schedule.stopAt` first (2026-11-24). Nothing launches while it is parked (Mike, 2026-12-24; from 2026-12-18 it tried every 15 minutes). The job gives back its slots, and its delve or fix run keeps its lease and lane, so a drain starts no other in its place. A stop, a deadline, or `scour halt` ends it at the next look, within 30 seconds; a job that would park under the merge lock is given up instead. A limit that lifts early is not noticed: halt the run and queue its area again.
 A job that failed before its model started is launched up to three times; one whose model started (it writes
 `started` first) and left no `exit` was cut off mid-run and is never launched again, since it was paid for.
 `<state>/limits.json` (`{ "review": n, "fix": n }`) changes the slots per node, or under a placing runner the jobs at
@@ -667,9 +667,9 @@ in `src/agent/index.mjs`.
     }
 
 A stage the file leaves out, or holds a bad row for, runs on its built-in row, what every tenant ran on 2026-12-21, so
-a machine with no file runs as they did. A row that names a harness alone takes the built-in row's model and effort
-where the harness is the built-in one's, else the harness's own defaults; a null model or effort is the harness's own
-default. Delve's row is its list of sources, each one blind review a pass, no harness twice: a ledger records each
+a machine with no file runs as they did. A row holds its harness and the fields set in it; a model or effort it leaves
+out follows the table behind it, here the built-in one: that stage's row where it is on the same harness, else the first
+row in pipeline order that is, delve's sources first, else the harness's own default, which a null always means. Delve's row is its list of sources, each one blind review a pass, no harness twice: a ledger records each
 pass's source by its harness. The table is read again at every use once the file changes, so a drain or the service
 already going takes a change at its next job. A scan runs on LM Studio (the `lmstudio` block) and is not in the table.
 
@@ -696,7 +696,7 @@ opus at medium effort is named; the ledger matcher stays on opus: replaying 15 p
 one wrong where opus agreed on all (`scripts/matcherTrial.mjs`, 2026-11-26).
 
 `skulkr agents` lists the table, a `*` on each stage the file leaves built in; `skulkr agents set <stage> [--harness H]
-[--model M|none] [--effort E|none]` sets a stage's row (a changed harness takes the first row in pipeline order with
+[--model M|none|inherit] [--effort E|none|inherit]` sets a stage's row, `inherit` handing a field back to the table behind (a changed harness takes the first row in pipeline order with
 that harness, delve's sources first, unless its model is named), `set delve --harness H …` one source's model and
 effort, and `skulkr agents sources <harness…>` delve's sources, in order, each keeping its own settings. Each refuses an
 unknown stage or harness, scan, and a harness the stage cannot run (Codex needs a model `codex.prices` prices); `--json`
@@ -711,14 +711,18 @@ The config's `agent`, `agents`, `saturate.matcher`, `saturate.sources`, `claude.
 the same key under `local.override`.
 
 **A repository's own rows** (2026-12-22) go ahead of the machine's table and behind a command's own: `agents.json` in
-its state directory, in the table's shape, holding only the stages it overrides. An override is a whole row, delve's its
-whole list of sources, and stays one until cleared, even where it equals the machine's; a bad one is passed over; every
-other stage follows the machine's table, its later changes too. `--tenant <name>` on `skulkr agents`, `set`, and
+its state directory, in the table's shape, holding only the stages it overrides. An override is a stage's harness, or
+delve's list of sources, with whichever models and efforts are set beside it; the rest of the row follows the machine's,
+its later changes too (Mike, 2026-12-24), as every other stage does. Setting a model or effort keeps the row's harness with
+it, since a model belongs to one; handing the last of them back clears the row, unless its harness is not the machine's. A
+bad row is passed over. `--tenant <name>` on `skulkr agents`, `set`, and
 `sources` lists and sets that repository's rows, each marked and shown beside the machine's, and refuses what that
 repository's config cannot run; without it they are the machine's, even run from inside a repository. `skulkr agents
 unset <stage…>` clears rows, a repository's back to the machine's, the machine's back to built in. The Agents prefs tab
 opens on **All repos**, naming the repositories that differ on a stage; its switch shows one repository, inherited rows
-dashed, its own with an accent edge, the machine's row, and an undo. Editing an inherited row overrides it, and **Reset
+dashed, its own with an accent edge, the machine's row, and an undo. Editing an inherited cell overrides it. Every harness,
+model, and effort offers **Project default** there, and **Built in** under **All repos**, naming what the cell would run; a cell
+that follows shows its value in gray, and picking it for the harness clears the row. **Reset
 all** clears the machine's table alone.
 
 | Harness | Runs |
