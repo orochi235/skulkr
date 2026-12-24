@@ -3,8 +3,8 @@
 Open work on skulkr. Each entry says when it closes.
 
 - [ ] (P1) Drains started before quota's merge hold nothing on PW (2026-12-24): those started before 2:51pm that day run the old code (`ps`, then
-  `CLAUDE_CONFIG_DIR` in `ps eww`): onto's drains and three Claude delves, which `scour pause` holds. Do not clear onto's pause while those
-  delves live, and ask Mike before stopping or restarting a drain. PW had billed that day (its credits at $17.72 for the month at 2:59pm).
+  `CLAUDE_CONFIG_DIR` in `ps eww`): onto's drains and three Claude delves. Onto's own guard (`watch-quota.sh` in its
+  `scour` state) pauses them at 95% and resumes them at the reset, so do not stop it while they live, and ask Mike before stopping or restarting a drain. PW had billed that day (its credits at $17.72 for the month at 2:59pm).
   Interactive sessions there are never held. Closes when no process from before the merge is left.
 - [ ] (P2) Weasel's fix run 1690 on `text.layout`, stopped 2026-12-24 since PW was billing: its ten verified-by-nobody commits and uncommitted
   edits are `rescue.bundle` and `rescue-uncommitted.patch` in weasel's `<state>/scour/fix-1690/`, and the area is queued again, which redoes
