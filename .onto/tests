@@ -2,4 +2,4 @@ enlist: 6
 plugin: node
 # Both packages' suites: the root's, then the dashboard's, which has its own vitest and deps
 # and cannot run as a project of the root's. Chained, so no runner: line.
-run: npm run test:all
+run: env ALPO=npm npm run test:all

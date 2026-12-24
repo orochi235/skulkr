@@ -5,7 +5,8 @@
         "@weasel-js/*"
       ],
       "repo": "~/src/weasel",
-      "via": "vite"
+      "via": "vite",
+      "subscribe": true
     }
   }
 }
