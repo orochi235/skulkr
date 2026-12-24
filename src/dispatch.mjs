@@ -6,7 +6,10 @@ import { cpSync, existsSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { sleep } from './after.mjs';
 import { isFinished, reviewText } from './findings.mjs';
-import { STARTED, runJob } from './jobs.mjs';
+import { STARTED, localCfg, runJob } from './jobs.mjs';
+import { OVERAGE } from './progress.mjs';
+import { quotaHoldOf, quotaNodeOf, waitForQuota } from './quotaGate.mjs';
+import { LOCAL, accountOf, recordReading } from './quotaStore.mjs';
 import { readIf } from './text.mjs';
 import { readJson } from './json.mjs';
 import { agentFor, settingOf, stageOf } from './agent/index.mjs';
@@ -115,6 +118,9 @@ const LIMIT_RETRY_MS = 15 * 60_000;
  * Runs one job of `area` as `role`. Answers where it ran, how long it took, the model's reply, and the job's usage
  * record (also passed to `ctx.usage`, which counts it against the night and logs it); a verify job runs no model
  * and has no usage.
+ *
+ * A model job waits for its account's limits first (`quotaGate.mjs`), taking no slot; a run stopped, halted, or past its
+ * deadline ends the wait, and the job answers `held`, having never launched.
  */
 export const dispatch = async (ctx, area, role, spec) => {
   const model = role !== 'verify';
@@ -129,19 +135,43 @@ export const dispatch = async (ctx, area, role, spec) => {
   let refusals = 0;
   let firstRefused;
   let limitedUntil;
+  const agentOf = () => agentFor(ctx.cfg, role);
+  // The account the job spends: a local fixer's is this machine's, whatever the runner's nodes are signed in to.
+  const fixesHere = Boolean(ctx.localFix) && COMMITTING.has(role);
+  const spends = fixesHere ? localCfg(ctx.cfg, ctx.localFix) : ctx.cfg;
+  const quotaNode = fixesHere ? LOCAL : quotaNodeOf(ctx.cfg, ctx.runner);
+  const over = () => Boolean(ctx.stopped?.() || ctx.halted?.() || (ctx.deadline && new Date() >= ctx.deadline));
   for (let launches = 1; ; launches++) {
+    const quota = model ? await waitForQuota(spends, agentOf(), { node: quotaNode, say: ctx.say, label: `${role} ${area.id}`, until: over, sleep: ctx.sleep }) : null;
+    if (quota && !quota.go) {
+      const { record } = agentOf().resultOf('', { cfg: ctx.cfg, role });
+      return { status: 1, launched: false, held: true, node: 'none', minutes: 0, reply: '', usage: { area: area.id, role, node: 'none', ...record, exit: '' } };
+    }
     const slot = await ctx.acquire(poolFor(ctx, role));
     // Under the local runner a model job also holds one of the machine's agents, whatever its role.
     const agentSlot = model && ctx.cfg.runner === 'local' ? await ctx.acquire('agent') : null;
+    // A hold can come while it waited for its place, which may be hours: it gives the place up and waits for that instead.
+    if (model && quotaHoldOf(spends, agentOf(), { node: quotaNode })) {
+      agentSlot?.release();
+      slot.release();
+      quota.release(false);
+      launches -= 1;
+      continue;
+    }
     const t0 = Date.now();
     // What an earlier launch left would otherwise read as this one's answer if this one never runs.
-    if (model) for (const f of [STARTED, 'exit', agentFor(ctx.cfg, role).resultFile, 'fix.mbox']) rmSync(join(spec.to, f), { force: true });
+    const clear = () => { for (const f of [STARTED, 'exit', agentOf().resultFile, 'fix.mbox', 'quota.json']) rmSync(join(spec.to, f), { force: true }); };
+    if (model) clear();
     let result;
     try {
-      result = await runJob({ ...spec, cfg: ctx.cfg, runner: ctx.runner, frozen: ctx.frozen, base: ctx.base, slot });
+      result = await runJob({
+        ...spec, cfg: ctx.cfg, runner: ctx.runner, frozen: ctx.frozen, base: ctx.base, slot,
+        ...(model && agentOf().quota ? { onReading: (reading, node) => recordReading(accountOf(spends, node), reading, Date.now()) } : {}),
+      });
     } finally {
       agentSlot?.release();
       slot.release();
+      quota?.release(existsSync(join(spec.to, STARTED)));
     }
     let gaveUp = false;
     if (result.refused) {
@@ -182,6 +212,17 @@ export const dispatch = async (ctx, area, role, spec) => {
     if (!model) return { status: result.status, launched: Boolean(exit), node, minutes: minutesSince(t0), reply: '' };
     const agent = agentFor(ctx.cfg, role);
     const { reply, record, error } = agent.resultOf(readIf(join(spec.to, agent.resultFile)), { cfg: ctx.cfg, role });
+    const account = accountOf(spends, quotaNode ?? node);
+    // Stopped in overage, its own stream's or another job's: what it left is no answer. Its account is held now, so it waits
+    // and runs again, whole, once a person clears that.
+    if (record.subtype === OVERAGE) {
+      const last = readJson(join(spec.to, 'quota.json'));
+      if (last?.overage) recordReading(account, last, Date.now());
+      clear();
+      ctx.say(`${role} ${area.id}: stopped, since its account went into usage overage, which is billed; this try is not counted`);
+      launches -= 1;
+      continue;
+    }
     // The account's usage limit stopped it partway: what it left is not its answer. It runs again, whole, once the
     // limit resets, unless the run is stopped or past its deadline first.
     const reset = error ? agent.limitResetOf?.(reply, new Date()) ?? null : null;
@@ -196,6 +237,8 @@ export const dispatch = async (ctx, area, role, spec) => {
       continue;
     }
     const usage = { area: area.id, role, node, ...record, exit };
+    // Where the stream does not say it is in overage, its cache writes still can: this job counts, and the next waits.
+    if (ctx.cfg.saturate?.guardMetered && agent.meteredOf?.(record)) recordReading(account, { at: Date.now(), overage: true }, Date.now());
     ctx.usage(usage);
     if (usage.budgetHit) ctx.say(`${role} ${area.id} stopped at its $${budgetOf(ctx.budget, role)} ceiling`);
     return { status: result.status, launched: ran, node, minutes: minutesSince(t0), reply, usage };

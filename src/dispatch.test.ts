@@ -1,10 +1,11 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { resolveConfig } from './config.mjs';
 import { withAgentRows } from './agentTable.mjs';
+import { accountOf, clearHold, readAccount, recordReading } from './quotaStore.mjs';
 import { cameHome, dispatch, earlierMinutes, earlierReview, isPaidFor } from './dispatch.mjs';
 
 const dirs: string[] = [];
@@ -170,6 +171,113 @@ describe('dispatch of a model job the usage limit stopped', () => {
     };
     await dispatch(ctx, { id: 'a' }, 'match', { ...spec, logPath: join(spec.to, 'j.log') });
     expect(runs).toBe(1);
+  });
+});
+
+describe("dispatch on an account near its limits", () => {
+  const cfg = { ...resolveConfig({}), claude: { ...resolveConfig({}).claude, configDir: '/x/.claude-pw' } } as any;
+  const PW = accountOf(cfg);
+  const was = process.env.SKULKR_QUOTA;
+  const soon = () => Date.now() + 3_600_000;
+  const line = (r: object) => `skulkr: quota ${JSON.stringify({ at: Date.now(), ...r })}\n`;
+  beforeEach(() => {
+    process.env.SKULKR_QUOTA = mkdtempSync(join(tmpdir(), 'skulkr-quota-'));
+    dirs.push(process.env.SKULKR_QUOTA);
+  });
+  afterEach(() => { process.env.SKULKR_QUOTA = was; });
+
+  /** A dispatch context whose every wait calls `onWait`, and whose jobs do what `run(n, log, to)` says of launch `n`. */
+  const at = (run: (n: number, log: any, to: string) => void, { onWait = () => {}, role = 'match', ...over }: any = {}) => {
+    const { to } = job({});
+    const said: string[] = [];
+    const usages: any[] = [];
+    let runs = 0;
+    let slots = 0;
+    const ctx = {
+      cfg, frozen: '/nowhere', base: 'b', say: (l: string) => said.push(l), usage: (u: object) => usages.push(u), refuse: () => {}, budget: { match: 1, fix: 1 },
+      sleep: async () => onWait(),
+      acquire: async () => { slots += 1; return { node: 'local', release: () => {} }; },
+      runner: { onThisMachine: true, run: async (_job: any, { log }: any) => { runs += 1; run(runs, log, to); return { status: 0 }; } },
+      ...over,
+    };
+    const spec = { to, kind: 'review', shell: 'true', task: 't', timeoutMin: 5, logPath: join(to, 'j.log') };
+    return { to, said, usages, count: () => ({ runs, slots }), go: () => dispatch(ctx, { id: 'a' }, role, spec) };
+  };
+  const finish = (to: string, raw = ok) => {
+    for (const [f, text] of Object.entries({ started: 'x', exit: '0', 'claude.json': raw, 'fix.mbox': 'patches' })) writeFileSync(join(to, f), text);
+  };
+
+  it('takes no slot while held, and none at all once the run is halted', async () => {
+    recordReading(PW, { at: Date.now(), fiveHour: { used: 85, resetsAt: soon() } }, Date.now());
+    let halted = false;
+    const j = at(() => {}, { onWait: () => { halted = true; }, halted: () => halted });
+    const got = await j.go();
+    expect(got).toMatchObject({ launched: false, held: true, reply: '', minutes: 0, usage: { weightedTokens: 0 } });
+    expect(j.count()).toEqual({ runs: 0, slots: 0 });
+    expect(j.usages).toEqual([]);
+  });
+
+  it("a round's deadline ends the wait", async () => {
+    recordReading(PW, { at: Date.now(), fiveHour: { used: 85, resetsAt: soon() } }, Date.now());
+    expect(await at(() => {}, { deadline: new Date(Date.now() - 1) }).go()).toMatchObject({ launched: false, held: true });
+  });
+
+  it("records a job's readings as it runs, and keeps them out of its log", async () => {
+    const j = at((_n, log, to) => { log.write(`hello\n${line({ weekly: { used: 12, resetsAt: soon() }, overage: false })}`); finish(to); });
+    expect(await j.go()).toMatchObject({ launched: true, reply: 'done' });
+    expect(readAccount(PW, Date.now()).reading).toMatchObject({ weekly: { used: 12 } });
+    expect(readFileSync(join(j.to, 'j.log'), 'utf8')).toBe('hello\n');
+  });
+
+  it('records a placed job\'s readings under the node the runner names', async () => {
+    const j = at(() => {}, { cfg: { ...cfg, runner: 'onto' }, acquire: async () => ({ node: 'placed', placed: true, release: () => {} }), runner: { run: async (_job: any, { log, onNode }: any) => {
+      log.write(line({ weekly: { used: 12, resetsAt: soon() } }));
+      onNode('studio');
+      finish(j.to);
+      return { status: 0, node: 'studio' };
+    } } });
+    await j.go();
+    expect(readAccount(accountOf(cfg, 'studio'), Date.now()).reading).toMatchObject({ weekly: { used: 12 } });
+    expect(readAccount(PW, Date.now()).reading).toBeNull();
+  });
+
+  it('a job stopped in overage is not counted, and leaves no fix.mbox, exit or result', async () => {
+    const left: boolean[] = [];
+    const j = at((n, log, to) => {
+      if (n > 1) return finish(to);
+      log.write(line({ weekly: { used: 12, resetsAt: soon() }, overage: true }));
+      finish(to, JSON.stringify({ type: 'result', subtype: 'quota_overage', is_error: true }));
+    }, { role: 'fix', onWait: () => {
+      left.push(...['fix.mbox', 'exit', 'claude.json'].map((f) => existsSync(join(j.to, f))));
+      clearHold(PW, Date.now());
+    } });
+    expect(await j.go()).toMatchObject({ launched: true, reply: 'done' });
+    expect(left).toEqual([false, false, false]);
+    expect(j.count().runs).toBe(2);
+    expect(j.usages).toHaveLength(1);
+    expect(j.said.join('\n')).toContain('fix a: stopped, since its account went into usage overage');
+  });
+
+  it('a job that looks metered counts, and holds the account', async () => {
+    const metered = JSON.stringify({ type: 'result', is_error: false, result: 'done', total_cost_usd: 1, usage: { cache_creation_input_tokens: 9 } });
+    const guarded = { ...cfg, saturate: { ...cfg.saturate, guardMetered: true } };
+    expect(await at((_n, _l, to) => finish(to, metered), { cfg: guarded }).go()).toMatchObject({ launched: true, reply: 'done' });
+    expect(readAccount(PW, Date.now()).holds.map((h: any) => h.kind)).toEqual(['overage']);
+  });
+
+  it('gives its slot back when a hold comes while it waits for one', async () => {
+    let released = 0;
+    const j = at((_n, _l, to) => finish(to), {
+      onWait: () => { clearHold(PW, Date.now()); },
+      acquire: async () => {
+        if (!released) recordReading(PW, { at: Date.now(), overage: true }, Date.now());
+        return { node: 'local', release: () => { released += 1; } };
+      },
+    });
+    expect(await j.go()).toMatchObject({ launched: true });
+    // A local model job holds two slots, its role's and an agent's: both given back, then taken again.
+    expect(released).toBe(4);
+    expect(j.count().runs).toBe(1);
   });
 });
 

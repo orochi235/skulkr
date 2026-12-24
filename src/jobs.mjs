@@ -10,6 +10,8 @@ import { q, readIf } from './text.mjs';
 import { FLEET_QUEUE_MIN, checksOnFleet as verifiesOnFleet, onFleetLines, repairVerifyLines, verifyLines, verifyOf } from './verify.mjs';
 import { agentFor, requireAgents } from './agent/index.mjs';
 import { OVERAGE } from './progress.mjs';
+import { quotaLines } from './quotaGate.mjs';
+import { LOCAL, holdPathOf } from './quotaStore.mjs';
 
 export const BUSY_WAIT_MS = 30_000;
 
@@ -29,9 +31,10 @@ export const stageIn = (ctx, area) => {
 /** The file a model job writes just before its agent starts: a job with it and no `exit` ran and was cut off. */
 export const STARTED = 'started';
 
-/** The agent the config names for `role`, run on `promptFile` after writing {@link STARTED}. */
-const agentLine = (cfg, role, promptFile, budgetUsd, progress, stdin = false) =>
-  `date -u +%FT%TZ > ${JOB_OUT}/${STARTED} && ${agentFor(cfg, role).line(cfg, role, { promptFile, budgetUsd, progress, stdin })}`;
+/** The agent the config names for `role`, run on `promptFile` after writing {@link STARTED}. On this machine (`here`) it
+ *  also watches for a hold another job places on its account. */
+const agentLine = (cfg, role, promptFile, budgetUsd, progress, stdin = false, here = cfg.runner === 'local') =>
+  `date -u +%FT%TZ > ${JOB_OUT}/${STARTED} && ${agentFor(cfg, role).line(cfg, role, { promptFile, budgetUsd, progress, stdin, holdFile: (here && holdPathOf(cfg)) || undefined })}`;
 
 /** The progress filter's arguments for a job that commits: its `units` to count, its checks, and its proof. */
 const commitProgress = (units) => `--commits ${units} --checks ${CHECKS_IN} --proof ${JOB_OUT}/${CHECKS_PROOF}`;
@@ -116,7 +119,7 @@ export const fixupLines = (fixup) => {
  * How a fixer or repair runs on this machine under `--local-fix` (`localFixOf`): `account`, the `CLAUDE_CONFIG_DIR`
  * its agent runs as, and no verify step in the job, which skulkr then runs on the fleet in a job of its own.
  */
-const localCfg = (cfg, local) => (local ? { ...cfg, claude: { ...cfg.claude, configDir: local.account } } : cfg);
+export const localCfg = (cfg, local) => (local ? { ...cfg, claude: { ...cfg.claude, configDir: local.account } } : cfg);
 
 
 /** A model job's hand-back: its commits since `BASE` as one mbox and what it left uncommitted, then the verify step
@@ -145,7 +148,7 @@ const handBackLines = (cfg, local, verifyHere = true) => {
 export const fixShell = (cfg, area, budgetUsd, findings, local = null, { verify = true } = {}) =>
   [
     'set -e', ...prelude(cfg), fresh, ...treeLines(cfg), ...(verifiesOnFleet(cfg) ? onFleetLines(verifiesOnFleet(cfg)) : []), 'set +e',
-    agentLine(localCfg(cfg, local), 'fix', `${JOB_IN}/${area}/fix.md`, budgetUsd, commitProgress(findings)),
+    agentLine(localCfg(cfg, local), 'fix', `${JOB_IN}/${area}/fix.md`, budgetUsd, commitProgress(findings), false, Boolean(local) || cfg.runner === 'local'),
     ...handBackLines(cfg, local, verify),
   ].join('\n');
 
@@ -169,7 +172,7 @@ export const proveShell = (cfg, area, budgetUsd, leads) =>
 export const repairShell = (cfg, area, budgetUsd, local = null, { verify = true, stage = 'repair' } = {}) =>
   [
     'set -e', ...prelude(cfg), fresh, ...treeLines(cfg), ...(verifiesOnFleet(cfg) ? onFleetLines(verifiesOnFleet(cfg)) : []), ...applyLines(area), 'set +e',
-    agentLine(localCfg(cfg, local), stage, `${JOB_IN}/${area}/repair.md`, budgetUsd, commitProgress(1)),
+    agentLine(localCfg(cfg, local), stage, `${JOB_IN}/${area}/repair.md`, budgetUsd, commitProgress(1), false, Boolean(local) || cfg.runner === 'local'),
     ...handBackLines(cfg, local, verify),
   ].join('\n');
 
@@ -211,16 +214,27 @@ export const timeoutOf = (cfg, { model = true, verify = Boolean(verifyOf(cfg)), 
   // verdict and reads as never launched, so it is launched again (398, 2026-12-08).
   + (verify ? (verifyOf(cfg).timeoutMin ?? 20) + 5 + (verifiesOnFleet(cfg) ? FLEET_QUEUE_MIN : 0) : 0) + 10;
 
-/** One runner job from `cwd`, tried again while its tree is busy; its output goes to `logPath`. Answers `{ status, refused, noRoom, node? }`. */
-export const runUntilFree = async (runner, job, { cwd, logPath, waitMs = BUSY_WAIT_MS }) => {
+/** One runner job from `cwd`, tried again while its tree is busy; its output goes to `logPath`. Answers `{ status, refused, noRoom, node? }`.
+ *  `onReading(reading, node)`, when given, hears each reading of its account's limits as it comes (`quotaLines`), once the
+ *  job's node is known; those lines stay out of the log. */
+export const runUntilFree = async (runner, job, { cwd, logPath, waitMs = BUSY_WAIT_MS, onReading = undefined }) => {
   mkdirSync(job.to, { recursive: true });
   const again = existsSync(logPath) && statSync(logPath).size > 0;
-  const log = createWriteStream(logPath, { flags: 'a' });
+  const file = createWriteStream(logPath, { flags: 'a' });
+  let node = runner.onThisMachine ? LOCAL : job.node;
+  let early = [];
+  const onNode = (name) => {
+    node ??= name;
+    for (const reading of early.splice(0)) onReading(reading, node);
+  };
+  const log = onReading ? quotaLines((reading) => { if (node) onReading(reading, node); else early.push(reading); }) : file;
+  if (log !== file) log.pipe(file);
   // A resume runs a job whose result never came home over again, its log appended to the earlier run's.
   if (again) log.write(`skulkr: relaunched at ${new Date().toISOString()}; the lines above are the earlier run's\n`);
   try {
     for (;;) {
-      const run = await runner.run(job, { cwd, log });
+      const run = await runner.run(job, { cwd, log, onNode });
+      if (run.node) onNode(run.node);
       if (run.busy) {
         await sleep(waitMs);
         continue;
@@ -230,8 +244,9 @@ export const runUntilFree = async (runner, job, { cwd, logPath, waitMs = BUSY_WA
   } finally {
     // Flushed before the caller reads the log back for why a launch failed.
     await new Promise((resolve) => {
-      log.once('error', resolve);
-      log.end(resolve);
+      file.once('error', resolve);
+      file.once('finish', resolve);
+      log.end();
     });
   }
 };
@@ -241,10 +256,10 @@ export const runUntilFree = async (runner, job, { cwd, logPath, waitMs = BUSY_WA
  * `{ status, refused }`: `refused` when the node turned the job away as quiet or unavailable before
  * anything ran, so the caller tries another node.
  */
-export const runJob = ({ cfg, runner, frozen, base, slot, kind, task, about, expect, env = {}, shell, to, logPath, gui, timeoutMin = agentFor(cfg, kind === 'review' ? 'review' : 'fix').timeoutMin(cfg) + 10 }) =>
+export const runJob = ({ cfg, runner, frozen, base, slot, kind, task, about, expect, env = {}, shell, to, logPath, gui, onReading, timeoutMin = agentFor(cfg, kind === 'review' ? 'review' : 'fix').timeoutMin(cfg) + 10 }) =>
   runUntilFree(runner, {
     kind, node: slot.placed ? undefined : slot.node, ref: base, timeout: `${timeoutMin}m`, expect, task, about,
     out: JOB_OUT, to, env, shell, ...(gui ? { gui: true } : {}),
-  }, { cwd: frozen, logPath });
+  }, { cwd: frozen, logPath, onReading });
 
 export const jobDir = (nightDir, area, role) => join(nightDir, 'jobs', area, role);

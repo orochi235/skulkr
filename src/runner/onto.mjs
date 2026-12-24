@@ -92,20 +92,31 @@ export const createOntoOutput = () => {
       }
     },
     result: () => ({ stderr, tail, launch }),
+    /** The node the job started on, once onto's line for it has come. */
+    node: () => (launched ? nodeOfLaunch(launch) : undefined),
   };
 };
 
 /** Runs onto once with `args` from `cwd`, its output appended to `log`. Answers `{ status, ...createOntoOutput's }`. */
-export const ontoOnce = (args, cwd, log) =>
+export const ontoOnce = (args, cwd, log, onNode = undefined) =>
   new Promise((done) => {
     const child = spawn('onto', args, { cwd, stdio: ['ignore', 'pipe', 'pipe'] });
     const out = createOntoOutput();
+    let told = false;
+    const tell = () => {
+      const node = told ? undefined : out.node();
+      if (!node) return;
+      told = true;
+      onNode?.(node);
+    };
     child.stdout.on('data', (chunk) => {
       out.add(chunk);
+      tell();
       log.write(chunk);
     });
     child.stderr.on('data', (chunk) => {
       out.add(chunk, { err: true });
+      tell();
       log.write(chunk);
     });
     child.on('error', (error) => done({ status: 1, stderr: String(error), tail: String(error) }));
@@ -136,7 +147,7 @@ export const progressOfTop = (top) => {
  *
  * - `places` (optional), true when the runner picks each job's node itself as the job starts: skulkr then names no
  *   node, bounds only how many jobs run at once (`concurrency`), and reads where each ran from `run`'s `node`.
- * - `run(job, { cwd, log })` launches one job and answers `{ status, busy, refused, noRoom, node? }`: `busy` when the node's
+ * - `run(job, { cwd, log, onNode })` launches one job, tells `onNode` its node once it is known, and answers `{ status, busy, refused, noRoom, node? }`: `busy` when the node's
  *   tree is in use and nothing ran (the caller waits and tries again); `refused` when the node turned it away as quiet
  *   or unavailable before anything ran (the caller tries another node); `noRoom` when no node had room for a tree and
  *   nothing ran (the caller waits a minute, without counting it as a failed launch); `node`, where it ran, when the
@@ -251,7 +262,7 @@ export const createOntoRunner = (_cfg, { ttlMs = JOBS_TTL_MS } = {}) => {
   // Unpinned, a job waits in onto's queue and starts on whichever node has room first, so no one busy machine
   // holds it; each node's own policy (`onto set --refuse`, `--quiet`, `--weight`) says what it takes.
   places: true,
-  run: async (job, { cwd, log }) => launchOf(await ontoOnce(ontoArgs(job), cwd, log)),
+  run: async (job, { cwd, log, onNode }) => launchOf(await ontoOnce(ontoArgs(job), cwd, log, onNode)),
   // onto places each job where there is room, so no node needs ruling out here.
   unavailableNodes: () => new Set(),
   spare: () => {

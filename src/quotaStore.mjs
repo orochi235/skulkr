@@ -32,6 +32,9 @@ const limitsPath = (env = process.env) => (env.SKULKR_QUOTA ? join(env.SKULKR_QU
 
 const fileOf = (account, name) => join(/** @type {string} */ (quotaDir()), encodeURIComponent(account.key), name);
 
+/** Where a hold on `cfg`'s account on this machine appears, or null with quota off. */
+export const holdPathOf = (cfg) => (quotaDir() ? fileOf(accountOf(cfg), 'hold.json') : null);
+
 /** The account signed in at `dir` on `node`. @returns {Account} */
 const accountAt = (dir, node = LOCAL) => {
   const at = resolve(dir.replace(/^~(?=\/|$)/, homedir()));
@@ -165,13 +168,16 @@ export const knownAccounts = (now) => {
 
 /**
  * Takes the place of the one job that starts on `account` with no recent reading, or answers null while another live
- * process's (or this one's) has it. One held past {@link PROBE_MS} is taken over.
+ * process's (or this one's) has it. One held past {@link PROBE_MS} is taken over, and counts as having brought no reading.
  * @returns {(() => void) | null}
  */
 export const takeProbe = (account, now) => {
   if (!quotaDir()) return () => {};
   const path = fileOf(account, 'probe.lease');
-  if (now - (leaseAt(path)?.taken ?? now) > PROBE_MS) rmSync(path, { force: true });
+  if (now - (leaseAt(path)?.taken ?? now) > PROBE_MS) {
+    rmSync(path, { force: true });
+    noteNoReading(account, now);
+  }
   const token = randomUUID();
   const release = takeLease(path, { taken: now, token });
   // Its own check, since a probe taken over by another job of this process carries the same pid.
