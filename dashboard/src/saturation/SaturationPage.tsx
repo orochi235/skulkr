@@ -53,7 +53,7 @@ import { SplitPick } from './SplitDetail';
 import { SaturationTag } from './SaturationTag';
 import { splitRowOf } from './historyRows';
 import { useAskedBump, withAskedBump } from './bumpOverlay';
-import { ALL_AREAS_PICK, allMembersOf, areaSetOf, carriedPickOf, renamedPickOf, groupMembersOf, groupNameOf } from './groupPick';
+import { ALL_AREAS_PICK, allMembersOf, areaSetOf, carriedPickOf, renamedPickOf, groupMembersOf, groupNameOf, unscouredOf } from './groupPick';
 import { useSelectAllKey } from '@dash/audits/useSelectAllKey';
 
 const LIST = { min: 280, max: 900, initial: 460 } as const;
@@ -212,6 +212,7 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
     const cut = withSubareas(mapAreas, subareas, ledgers);
     return listedTiers ? { ...cut, areas: withListedTiers(cut.areas, listedTiers) } : cut;
   }, [mapAreas, subareas, ledgers, listedTiers]);
+  const unread = useMemo(() => (shown ? unscouredOf(shown.areas, shown.shownAs, ledgers) : NO_QUEUE), [shown, ledgers]);
   // A pick of an area carried into parts since (an old link, a history row) goes to the group of its parts.
   // One by an id the area has given up goes to it by its id now; an area scour still has is never sent elsewhere.
   const areaLines = state.status === 'ready' ? state.areaLines : null;
@@ -299,7 +300,7 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
                   onInput={setLandingHeight} onChange={keepLandingHeight} aria-label="Resize the landing panel"
                 />
               </>}
-              <LedgerList ledgers={ledgers} areas={areaIds} picked={picked} onPick={(id) => pick(id === picked ? null : id)} />
+              <LedgerList ledgers={ledgers} areas={areaIds} unscoured={unread} picked={picked} onPick={(id) => pick(id === picked ? null : id)} />
             </div>
             <ResizeHandle value={listWidth} min={LIST.min} max={LIST.max} onInput={setListWidth} onChange={keepListWidth} aria-label="Resize the ledger list" />
             <div ref={right} className={s.right}>

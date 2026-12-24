@@ -276,6 +276,20 @@ describe('SaturationPage', () => {
     expect(mapAreasFor(areas.map((a) => ({ ...a, pinned: true })), [], [], new Map()).some((a) => a.pinned)).toBe(false);
   });
 
+  it('selects every area no pass has read, or those the filter shows', async () => {
+    serve([ledger('core.ops', 1, [])]);
+    renderWithIcons(<WeaselProvider><SaturationPage base="/test/" /></WeaselProvider>);
+    const button = await screen.findByRole('button', { name: 'Select unscoured' });
+    await vi.waitFor(() => expect(button).toHaveProperty('disabled', false));
+    fireEvent.click(button);
+    expect(await screen.findByRole('region', { name: 'group 5 unscoured areas' })).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Filter ledgers by area'), { target: { value: 'ui.' } });
+    fireEvent.click(button);
+    expect(await screen.findByRole('region', { name: 'group 2 unscoured areas' })).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Filter ledgers by area'), { target: { value: 'core.ops' } });
+    expect(button).toHaveProperty('disabled', true);
+  });
+
   it('marks an area waiting in the fix queue `queued`, and one whose fix run is live `fixing`', () => {
     const areas = (fixture as unknown as { areas: AuditArea[] }).areas;
     const shown = mapAreasFor(areas, [], [], new Map(), undefined, new Map([['core.debug', 'queued' as const], ['core.ops', 'fixing' as const]]));

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { areaSetOf, areaSetPickOf, carriedPickOf, groupBumpsOf, groupMembersOf, groupNameOf, groupPickOf, ignoredOf, renamedPickOf, tierTargetsOf } from './groupPick';
+import { areaSetOf, areaSetPickOf, carriedPickOf, groupBumpsOf, groupMembersOf, groupNameOf, groupPickOf, ignoredOf, renamedPickOf, tierTargetsOf, unscouredOf } from './groupPick';
 import type { FixQueueRow, ListedLedger } from './saturation.types';
 
 const ledger = (area: string, open: number, running: 'fix' | 'delve' | null = null) =>
@@ -72,6 +72,15 @@ describe('group picks', () => {
     expect(ignoredOf(['a', 'b'], { a: 'off' })).toBe('some');
     expect(ignoredOf(['a', 'b'], { a: 'off', b: 'off 2' })).toBe('all');
     expect(ignoredOf(['a'], { a: 'low' })).toBe('none');
+  });
+
+  it('counts as unscoured an area with no pass of its own or carried, a split one by its parts', () => {
+    const passes = (id: string, occasions: number, more = {}) => ({ ...ledger(id, 0), occasions, ...more }) as unknown as ListedLedger;
+    const areas = ['a', 'b', 'c', 'd_1', 'd_2', 'e'].map((id) => ({ id, files: 1 }));
+    const shownAs = new Map([['d_1', 'd'], ['d_2', 'd']]);
+    const ledgers = [passes('a', 3), passes('b', 0), passes('c', 0, { carriedFrom: 'x' })];
+    expect(unscouredOf(areas, shownAs, ledgers)).toEqual(['b', 'd', 'e']);
+    expect(unscouredOf(areas, shownAs, [...ledgers, passes('d', 1), { ...passes('e@old', 4), area: 'e' }])).toEqual(['b', 'e']);
   });
 
   it('bumps the members queued to delve, in queue order, and those with open defects, in fix queue order', () => {

@@ -22,6 +22,13 @@ export const ALL_AREAS_PICK = '*';
 export const allMembersOf = (areas: readonly TreeArea[], shownAs: ReadonlyMap<string, string>): string[] =>
   [...new Set(areas.map((a) => trackerOf(a.id, shownAs)))];
 
+/** The areas on that map no pass has read, as {@link allMembersOf} lists them: with no ledger of their own, or one with no
+ *  pass yet, its own or carried from the area it was cut from. */
+export const unscouredOf = (areas: readonly TreeArea[], shownAs: ReadonlyMap<string, string>, ledgers: readonly ListedLedger[]): string[] => {
+  const read = new Set(ledgers.filter((l) => l.id === l.area && (l.occasions > 0 || l.carriedFrom !== undefined)).map((l) => l.area));
+  return allMembersOf(areas, shownAs).filter((id) => !read.has(id));
+};
+
 /** The pick naming areas `ids` together under `label` (a History row's run over several areas): `areas:<label>:<id>,…`. */
 export const areaSetPickOf = (label: string, ids: readonly string[]): string => `${SET}${label.replaceAll(':', ' ')}:${ids.join(',')}`;
 
