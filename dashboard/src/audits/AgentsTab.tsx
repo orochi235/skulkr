@@ -26,10 +26,10 @@ const effortOptions = EFFORTS.map((e) => ({ value: e as string, label: e === '' 
 const followWord = (scope: Scope) => (scope === null ? 'Built in' : 'Project default');
 
 /** The option that hands a cell back to the table behind it, `value` what it runs as then. The list reads `Project default
- *  medium`; a trigger holding it shows the value alone, muted (`.follow`). */
+ *  medium`; a trigger holding it shows the value alone, muted (`.followed`). */
 const followOption = (scope: Scope, value: string) => ({
   value: INHERIT, textValue: `${followWord(scope)}: ${value}`,
-  label: <span className={s.follow}><span className={s.word}>{followWord(scope)}</span> <span className={s.followed}>{value}</span></span>,
+  label: <span><span className={s.word}>{followWord(scope)}</span> <span className={s.followed}>{value}</span></span>,
 });
 
 const inWords = (row: AgentCells) => sourcesOf(row).map((r) => [nameOf(r.harness), r.model, r.effort].filter(Boolean).join(' ')).join(', ');
