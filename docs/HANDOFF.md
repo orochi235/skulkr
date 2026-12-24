@@ -34,28 +34,14 @@ tasks, all open; start at Task 1 with superpowers:executing-plans.
 - A missing limit is left out along with its separator, in Mike's words "omitted entirely, as is the separator".
 - PW has overage allowed (`overageStatus: allowed`), so passing a limit there bills. Never try to produce overage.
 
-## Dashboard asks (2026-12-23): two not started, and a question on onto
+## Dashboard asks (2026-12-23): one not started, and a question on onto
 
 Find what shipped with `git log --grep='^scour page' --since=2026-12-23`. Mike has not said yet whether the look is right:
 small priority icons before area names (full size on the top cards), a triage card's shelf and log (`TriageShelf`), outlined run tags that take the row's text color
 on a selected or hovered row, one selection of areas over every panel (`dashboard/src/saturation/areaSelection.tsx`), and
 the files list beside the whole bottom panel.
 
-**1. A ramp from the project's colors (kouhai t-1427 #repo-color-ramp).** Mike, 2026-12-23, evening: "also can we add a
-color ramp that's built on project colors a changes per repo? and make that the default for the map? (each repo should have
-sticky settings)". Read, not built:
-
-- The colors are each repository's `.hued`: `background` in all seven looked at, `accent` in weasel's and skulkr's only,
-  `foreground` and `accent2` in fewer. Some backgrounds are light or vivid (onto `#7fff00`, blits `#fa8072`), so a ramp has
-  to set its own lightness from dark to light and take only hue and chroma from them. The page is not served these yet.
-- Ramps are `HEAT_RAMPS` in `dashboard/src/audits/heatSchemes.ts`; `thermal` is the one the page's theme fills in, as a
-  repository's would be. A map's ramp is the pref `map.scheme`, or `map.schemes.<metric>`, with a default per metric in
-  `heatMetrics.ts`; `queueMetric.tsx` reads it too, so the queue's figures follow the map.
-- Dashboard prefs are one store per browser, not per repository (`useDashPrefs`, `dashPrefs.ts`), though its storage is
-  `createTenantStorage` (`laneStorage.ts`): read that first. Not settled: which settings stick per repository. The map's
-  own (ramp, invert, color by, size by, height by) is the least the request covers.
-
-**2. Claude account switching in the Agents prefs tab (kouhai t-1425 #agents-tab-accounts).** Mike, 2026-12-23: "also can we
+**1. Claude account switching in the Agents prefs tab (kouhai t-1425 #agents-tab-accounts).** Mike, 2026-12-23: "also can we
 have the agents prefs tab support switching between different claude accounts". A leaning, not approved by Mike:
 
 - One account per scope (all repos, or one repository's own over it) at the top of the tab, not one per stage. Its default
@@ -71,7 +57,7 @@ have the agents prefs tab support switching between different claude accounts". 
 - It overlaps "Account quota" above, and the P1 in `docs/TODO.md`, "A drain runs on the dashboard's Claude account, always": settle both together. It
   needs README "Agents" text, tests, and a dated line in `CLAUDE.md`'s Rules list.
 
-**3. Asked of Mike, unanswered:** should skulkr push onto's `main` after each landing? The default is yes, and onto's `main`
+**2. Asked of Mike, unanswered:** should skulkr push onto's `main` after each landing? The default is yes, and onto's `main`
 is far ahead of its origin (`git -C ~/src/onto log --oneline @{u}..HEAD | wc -l`). `git: { push: false }` in onto's
 `.skulkr/config.mjs` would hold it. No round has been started on onto; its areas are ranked, on Mike's "approved".
 

@@ -21,7 +21,7 @@ apart, and every 15 seconds besides. The page asks for the map only while the st
 again when its area is touched.
 The menu under the map colors it by defects left (the default), defects left per 10 files, fixed, found, the queue's
 order, open findings, lines changed since a pass, rounds since a pass, rounds read, or files; each has its own ramp in
-the prefs (the defects-left ramp also colors the charts). Under the map, the jobs feed, the queue's head and the pinned
+the prefs (the defects-left ramp also colors the charts). The default is `project`, the ramp of the repository shown, built from the `background` and `accent` in its `.hued` (thermal with none): it takes their hues and sets its own lightness, dark to light (`projectStopsOf`). The ramps, the inversion, and the color, size, and height choices are kept in this browser for each repository apart (`repoStorage.ts`); the other prefs are shared. Under the map, the jobs feed, the queue's head and the pinned
 areas (tabs), and the running round's `night.log`, raw, beside the issues (what the gate fails, failed steps, left-out
 branches, open findings; tabs) sit side by side, their seams dragged to resize them. A reload starts from the tenant list and map this browser read last.
 The Questions page (`#weasel/questions/<area>/<id>`, `src/questions/`) lists every scour defect waiting on a person, served as

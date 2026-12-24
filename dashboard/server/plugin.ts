@@ -216,11 +216,11 @@ export interface DashTenant {
 
 /** The tenants now: the registry's, or the one project the CLI finds by itself when none is registered. */
 export async function listTenants(run: SkulkrRunner): Promise<DashTenant[]> {
-  const registered = JSON.parse(await run(['tenants', 'ls', '--json'])) as { name: string; config: string }[];
-  const colorsIn = (dir: string) => { const colors = huedColorsOf(dir); return colors ? { colors } : {}; };
-  if (registered.length) return registered.map((t) => ({ name: t.name, registered: true, ...colorsIn(dirname(t.config)) }));
+  const registered = JSON.parse(await run(['tenants', 'ls', '--json'])) as { name: string; config?: string }[];
+  const colorsIn = (dir?: string) => { const colors = dir ? huedColorsOf(dir) : null; return colors ? { colors } : {}; };
+  if (registered.length) return registered.map((t) => ({ name: t.name, registered: true, ...colorsIn(t.config && dirname(t.config)) }));
   const cfg = JSON.parse(await run(['config'])) as { name: string; root?: string };
-  return [{ name: cfg.name, registered: false, ...(cfg.root ? colorsIn(cfg.root) : {}) }];
+  return [{ name: cfg.name, registered: false, ...colorsIn(cfg.root) }];
 }
 
 /** What a tenant route asks the CLI: its map (from the fleet listings `skulkr fetch` keeps), one area's defects, to pin
