@@ -13,9 +13,9 @@ afterEach(() => {
 
 describe('useTenants', () => {
   it('lists the tenants the dev server reads, and reads an HTML fallback as no server', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => new Response('[{"name":"weasel"},{"name":"demo"}]', { status: 200, headers: { 'content-type': 'application/json' } })));
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('[{"name":"weasel","colors":{"background":"#470013"}},{"name":"demo"}]', { status: 200, headers: { 'content-type': 'application/json' } })));
     const { result } = renderHook(() => useTenants({ url: '/api/tenants', dev: true, everyMs: 60_000 }));
-    await waitFor(() => expect(result.current).toEqual({ status: 'ready', names: ['weasel', 'demo'] }));
+    await waitFor(() => expect(result.current).toEqual({ status: 'ready', names: ['weasel', 'demo'], colors: { weasel: { background: '#470013' } } }));
 
     vi.stubGlobal('fetch', vi.fn(async () => new Response('[{"name":"weasel"}]', { status: 200, headers: { 'content-type': 'application/json', [STALE_HEADER]: encodeURIComponent('node is gone') } })));
     const old = renderHook(() => useTenants({ url: '/api/old', dev: true, everyMs: 60_000 }));
@@ -23,7 +23,7 @@ describe('useTenants', () => {
 
     // A reload starts from the list it read last, before any answer.
     vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => {})));
-    expect(renderHook(() => useTenants({ url: '/api/tenants', dev: true, everyMs: 60_000 })).result.current).toEqual({ status: 'ready', names: ['weasel', 'demo'] });
+    expect(renderHook(() => useTenants({ url: '/api/tenants', dev: true, everyMs: 60_000 })).result.current).toEqual({ status: 'ready', names: ['weasel', 'demo'], colors: { weasel: { background: '#470013' } } });
 
     localStorage.clear();
     vi.stubGlobal('fetch', vi.fn(async () => new Response('<html></html>', { status: 200, headers: { 'content-type': 'text/html' } })));

@@ -6,6 +6,7 @@ import { areaFilesUrlsFor, ruleUrlFor, runUrlFor, saturationUrl, tenantsUrl } fr
 import { hashFor, readHash } from '@dash/hash';
 import { PageSwitch } from '@dash/pageView';
 import { TenantTitle } from '@dash/tenants/TenantTitle';
+import { useRepoSettings } from '@dash/tenants/useRepoSettings';
 import { useTenantChoice, useTenants } from '@dash/tenants/useTenants';
 import { titleFor } from '@dash/title';
 import { AreaTiersProvider } from '@dash/saturation/areaTiers';
@@ -29,6 +30,7 @@ export function QuestionsPage({ base = import.meta.env.BASE_URL, dev = true }: {
   const tenants = useTenants({ url: tenantsUrl(base), dev });
   const names = tenants.status === 'ready' ? tenants.names : [];
   const [tenant, choose] = useTenantChoice(names);
+  useRepoSettings(tenants, tenant);
   const state = useSaturation(tenant === null ? null : saturationUrl(base, tenant));
   const [selection, setSelection] = useState<QuestionSelection | null>(hashSelection);
   const onSelect = useCallback((next: QuestionSelection | null) => {

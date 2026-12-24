@@ -12,6 +12,7 @@ import { useScourPush } from './useScourPush';
 import { useSkulkrMap } from '@dash/audits/useSkulkrMap';
 import { PageSwitch } from '@dash/pageView';
 import { TenantTitle } from '@dash/tenants/TenantTitle';
+import { useRepoSettings } from '@dash/tenants/useRepoSettings';
 import { useTenantChoice, useTenants } from '@dash/tenants/useTenants';
 import { bindGates, bindLanes } from '@dash/audits/laneStorage';
 import { titleFor } from '@dash/title';
@@ -80,6 +81,7 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
   const tenants = useTenants({ url: tenantsUrl(base), dev });
   const names = tenants.status === 'ready' ? tenants.names : [];
   const [tenant, choose] = useTenantChoice(names);
+  useRepoSettings(tenants, tenant);
   const [everyMs, setEveryMs] = useState(SATURATION_POLL_MS);
   // A bump asks for the queues again at once, so its button reads the new order.
   const [asked, setAsked] = useState(0);

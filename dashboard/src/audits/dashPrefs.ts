@@ -1,9 +1,10 @@
 /** The viewer's dashboard settings: one prefs store, kept in this browser, that the prefs dialog edits and the page reads. */
 import { pref, type PrefPath, type PrefsMigration } from '@weasel-js/prefs';
 import { usePref, usePrefsStore } from '@weasel-js/prefs/react';
-import { PREFS_PREFIX, createTenantStorage } from './laneStorage';
+import { createTenantStorage } from './laneStorage';
 import { ALL_METRICS, HEAT_METRIC_SPECS, HEAT_METRICS, SATURATION_METRICS, SCOUR_COLOR_METRICS, type HeatMetric } from './heatMetrics';
 import { SCHEME_RAMPS } from './heatSchemes';
+import { PREFS_PREFIX } from './repoStorage';
 
 /** What the Scour page's map raises its areas by: one of its metrics, or nothing. */
 export type HeightMetric = 'flat' | (typeof SATURATION_METRICS)[number];
@@ -17,11 +18,14 @@ export const RISE_REFERENCE_PX = 400;
 /** The most areas the Scour page's map numbers, counted one by one. */
 export const MAX_COUNTED = 64;
 
+/** How a pref each repository keeps its own of (`isRepoPref`) ends its description. */
+const OWN = '; each repository keeps its own.';
+
 /** A ramp to choose for each metric the map can shade by but defects left, whose ramp the charts share (`map.scheme`). */
 function schemePrefs() {
   const others = ALL_METRICS.filter((m): m is Exclude<HeatMetric, 'left'> => m !== 'left');
-  return Object.fromEntries(others.map((m) => [m, pref.ramp(HEAT_METRIC_SPECS[m].name, HEAT_METRIC_SPECS[m].scheme, SCHEME_RAMPS, {
-    description: `The ramp the map shades ${HEAT_METRIC_SPECS[m].legend} along.`,
+  return Object.fromEntries(others.map((m) => [m, pref.ramp(HEAT_METRIC_SPECS[m].name, 'project', SCHEME_RAMPS, {
+    description: `The ramp the map shades ${HEAT_METRIC_SPECS[m].legend} along${OWN}`,
   })])) as Record<Exclude<HeatMetric, 'left'>, ReturnType<typeof pref.ramp<typeof SCHEME_RAMPS>>>;
 }
 
@@ -82,7 +86,7 @@ export const DASH_PREFS = pref.group('Dashboard', {
   }),
   map: pref.group('Map colors', {
     invert: pref.boolean('Invert the ramp', false, {
-      description: "Run the maps' heat ramp the other way, its legend with it, on both pages; the checkbox under a map switches it too.",
+      description: `Run the maps' heat ramp the other way, its legend with it, on both pages; the checkbox under a map switches it too${OWN}`,
     }),
     gray: pref.number('How gray', 100, {
       description: 'How much color an area a map leaves out loses, by a search or the round shown: 100% is fully gray.',
@@ -94,8 +98,8 @@ export const DASH_PREFS = pref.group('Dashboard', {
     loupe: pref.boolean('Loupe', false, {
       description: 'A magnifier over the map, following the pointer; F2 toggles it.',
     }),
-    scheme: pref.ramp('Heat colors: defects left', 'thermal', SCHEME_RAMPS, {
-      description: 'The ramp the maps shade estimated defects left along, and the rounds and calibration charts with it.',
+    scheme: pref.ramp('Heat colors: defects left', 'project', SCHEME_RAMPS, {
+      description: `The ramp the maps shade estimated defects left along, and the rounds and calibration charts with it${OWN}`,
     }),
     schemes: pref.group('Heat colors by metric', schemePrefs()),
   }),
@@ -104,7 +108,7 @@ export const DASH_PREFS = pref.group('Dashboard', {
       description: "Put the Audits page in the header's page switch; off, it is reached only by a link to it.",
     }),
     colorBy: pref.enum<HeatMetric>('Color by', 'left', metricOptions(HEAT_METRICS), {
-      description: 'What the map shades its areas by; the legend under the map switches it too.',
+      description: `What the map shades its areas by; the legend under the map switches it too${OWN}`,
     }),
     upcoming: pref.number('Number the queue', 6, {
       description: 'How many half rounds of the queue to number on the map.',
@@ -123,10 +127,10 @@ export const DASH_PREFS = pref.group('Dashboard', {
   }),
   saturation: pref.group('Scour page', {
     colorBy: pref.enum<HeatMetric>('Color by', 'saturation', metricOptions(SCOUR_COLOR_METRICS), {
-      description: "What the map shades its areas by; the legend under the map switches it too.",
+      description: `What the map shades its areas by; the legend under the map switches it too${OWN}`,
     }),
     heightBy: pref.enum<HeightMetric>('Height by', 'saturationOpen', [{ value: 'flat', label: 'Flat' }, ...metricOptions(SATURATION_METRICS)], {
-      description: 'What each area of the map stands as high as, or flat; the legend under the map switches it too.',
+      description: `What each area of the map stands as high as, or flat; the legend under the map switches it too${OWN}`,
     }),
     maxRise: pref.number('Most height', 28, {
       description: 'How many pixels the highest area may stand off the map; the rest stand in proportion to it.',
@@ -140,7 +144,7 @@ export const DASH_PREFS = pref.group('Dashboard', {
       description: `Off: the most height, and the most per defect, are the same however big the map is. On: they are for a map ${RISE_REFERENCE_PX} px tall, and grow and shrink with the map's height.`,
     }),
     sizeBy: pref.enum<'files' | 'lines'>('Size by', 'files', [{ value: 'files', label: 'Source files' }, { value: 'lines', label: 'Lines of code' }], {
-      description: 'Whether each area of the map takes room by its source files or its lines of code; the legend under the map switches it too.',
+      description: `Whether each area of the map takes room by its source files or its lines of code; the legend under the map switches it too${OWN}`,
     }),
     upcoming: pref.number('Number the queue', 24, {
       description: "How many areas of the shown queue to number on the map.",

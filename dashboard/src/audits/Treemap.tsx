@@ -16,6 +16,7 @@ import { MapScale } from './MapScale';
 import { LockMark } from './Marks';
 import { HEAT_METRICS, HEAT_METRIC_SPECS, metricScaleOf, type HeatMetric } from './heatMetrics';
 import { metricStopsFor, type HeatScheme } from './heatSchemes';
+import { useSchemeStops } from './projectRamp';
 import { OFF_PIPELINE, PHASE_LABEL, SWEEP, phaseClass, type AuditPhase } from './phases';
 import { Checkbox } from '@weasel-js/ui/components/Checkbox';
 import { Slider } from '@weasel-js/ui/components/Slider';
@@ -170,12 +171,13 @@ export function Treemap({ scene, selection, areas, palette, phases, estimates, o
   // A choice saved before this page's menu narrowed shows as its first metric.
   const colorBy = metrics.includes(chosen) ? chosen : metrics[0]!;
   const [scheme] = useDashPref(colorBy === 'left' ? 'map.scheme' : `map.schemes.${colorBy}`) as [HeatScheme, unknown];
+  const schemeStops = useSchemeStops(scheme);
   const values = useMemo(() => (colorBy === 'left' ? null : HEAT_METRIC_SPECS[colorBy].valuesIn(areas)), [colorBy, areas]);
   const heat = useMemo(() => (values ? metricScaleOf(colorBy, values) : leftHeat), [values, colorBy, leftHeat]);
   const [invert, setInvert] = useDashPref('map.invert');
   const shades = useMemo(() => ({
-    ...palette, depth: metricStopsFor(colorBy === 'left' ? null : scheme, colorBy === 'left' ? palette.depth : thermal ?? palette.depth, invert),
-  }), [colorBy, palette, scheme, thermal, invert]);
+    ...palette, depth: metricStopsFor(colorBy === 'left' ? null : schemeStops, colorBy === 'left' ? palette.depth : thermal ?? palette.depth, invert),
+  }), [colorBy, palette, schemeStops, thermal, invert]);
   const metric = HEAT_METRIC_SPECS[colorBy];
   const rises = useMemo(() => (risesGiven && risesScale
     ? new Map([...risesGiven].map(([id, r]) => [id, (r * size.height) / RISE_REFERENCE_PX])) : risesGiven), [risesGiven, risesScale, size.height]);

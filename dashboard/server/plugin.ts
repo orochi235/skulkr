@@ -20,8 +20,10 @@ import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Plugin } from 'vite';
+import type { ProjectColors } from '../shared/projectColors.ts';
 import { AGENTS_PATH, STALE_HEADER, TENANTS_PATH, parseTenantPath } from '../shared/routes.ts';
 import { createFeed } from './feed.ts';
+import { huedColorsOf } from './hued.ts';
 import { createScourFeed } from './scourFeed.ts';
 import { createAreaFiles } from './areaFiles.ts';
 import { OpenRefusal, createEditorLauncher, createOpenFile } from './openFile.ts';
@@ -208,14 +210,17 @@ export const isWholeJson = (text: string): boolean => {
 export interface DashTenant {
   readonly name: string;
   readonly registered: boolean;
+  /** The repository's own, from its `.hued`, where it has one. */
+  readonly colors?: ProjectColors;
 }
 
 /** The tenants now: the registry's, or the one project the CLI finds by itself when none is registered. */
 export async function listTenants(run: SkulkrRunner): Promise<DashTenant[]> {
-  const registered = JSON.parse(await run(['tenants', 'ls', '--json'])) as { name: string }[];
-  if (registered.length) return registered.map((t) => ({ name: t.name, registered: true }));
-  const cfg = JSON.parse(await run(['config'])) as { name: string };
-  return [{ name: cfg.name, registered: false }];
+  const registered = JSON.parse(await run(['tenants', 'ls', '--json'])) as { name: string; config: string }[];
+  const colorsIn = (dir: string) => { const colors = huedColorsOf(dir); return colors ? { colors } : {}; };
+  if (registered.length) return registered.map((t) => ({ name: t.name, registered: true, ...colorsIn(dirname(t.config)) }));
+  const cfg = JSON.parse(await run(['config'])) as { name: string; root?: string };
+  return [{ name: cfg.name, registered: false, ...(cfg.root ? colorsIn(cfg.root) : {}) }];
 }
 
 /** What a tenant route asks the CLI: its map (from the fleet listings `skulkr fetch` keeps), one area's defects, to pin
@@ -458,7 +463,7 @@ export function createRoutes(options: SkulkrRunnerOptions, cli: SkulkrRunner = c
     }
     // The registry is kept like a map, so a tenant added while the server runs shows up within FRESH_MS.
     const listed = keptTenants();
-    const namesOf = (text: string) => JSON.stringify((JSON.parse(text) as DashTenant[]).map(({ name }) => ({ name })));
+    const namesOf = (text: string) => JSON.stringify((JSON.parse(text) as DashTenant[]).map(({ name, colors }) => ({ name, colors })));
     if (listing) return void json(res, listed.then(({ text, error }) => ({ text: namesOf(text), error })));
     const tenants = listed.then(({ text }) => JSON.parse(text) as DashTenant[]);
     const { tenant, what } = route!;

@@ -1,12 +1,10 @@
-/** The prefs store's storage: this browser's, but for the settings the server holds, which go to and come from the dev
+/** The prefs store's storage: this browser's, the maps' own kept by repository (`repoStorage`), but for the settings the server holds, which go to and come from the dev
  *  server: the tenant's Runs tab lanes (`limits.json`, `skulkr scour lanes`) and Stop gates tab (`stops.json`, `skulkr
  *  scour gates`). A reset sends the tab's default there too. */
 import { prefLeafAt, prefStoredReset, type PrefGroup } from '@weasel-js/prefs';
 import { localStorageAdapter } from '@weasel-js/storage';
 import type { SettingsUrl } from '@dash/dataSource';
-
-/** The prefix the prefs store keeps its records under. */
-export const PREFS_PREFIX = 'skulkr.dashboard.prefs.';
+import { PREFS_PREFIX, repoStorage } from './repoStorage';
 
 type Value = number | boolean | string;
 type Json = Record<string, unknown>;
@@ -117,20 +115,20 @@ const send = async (key: string, v: unknown): Promise<void> => {
 /** The prefs store's storage for `schema`: a tenant pref's change goes to the tenant, and a reset, which deletes its
  *  record, sends the schema's default, so the tenant does not keep the value the tab no longer shows. */
 export const createTenantStorage = (schema: PrefGroup): typeof localStorageAdapter => ({
-  ...localStorageAdapter,
+  ...repoStorage,
   set: async (key, value) => {
-    await localStorageAdapter.set(key, value);
+    await repoStorage.set(key, value);
     await send(key, valueOf(value));
   },
   delete: async (key) => {
-    await localStorageAdapter.delete(key);
+    await repoStorage.delete(key);
     const leaf = prefLeafAt(schema, key.slice(PREFS_PREFIX.length));
     if (leaf) await send(key, prefStoredReset(leaf));
   },
   subscribe: (prefix, on) => {
     const mine = (changes: Change[]) => { const hit = changes.filter(([k]) => k.startsWith(prefix)); if (hit.length) on(hit); };
     listeners.add(mine);
-    const stop = localStorageAdapter.subscribe?.(prefix, on);
+    const stop = repoStorage.subscribe?.(prefix, on);
     return () => { listeners.delete(mine); stop?.(); };
   },
 });

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { render, renderHook, screen } from '@testing-library/react';
-import { heatStopsOf } from '@dash/audits/heatSchemes';
-import { HEAT_METRIC_SPECS } from '@dash/audits/heatMetrics';
+import { projectStopsOf } from '@dash/audits/heatSchemes';
+import { setProjectColors } from '@dash/audits/projectRamp';
 import { createElement, type ReactNode } from 'react';
 import { QUEUE_METRICS, queueMetricOf, saturationColumn, useQueueMetricColor } from './queueMetric';
 import { AreaTiersProvider, useAreaPriority } from './areaTiers';
@@ -19,10 +19,13 @@ describe('useQueueMetricColor', () => {
   });
 
   it("colors saturation from the map's saturation ramp, full at its cool end and none at its hot end", () => {
-    const stops = heatStopsOf(HEAT_METRIC_SPECS.saturation.scheme)!;
+    const colors = { background: '#470013', accent: '#89fe05' };
+    const stops = projectStopsOf(colors);
+    setProjectColors(colors);
     const { result } = renderHook(() => useQueueMetricColor('saturation', [done, fresh]));
     expect(result.current(done)).toBe(stops[0]);
     expect(result.current(fresh)).toBe(stops[4]);
+    setProjectColors(null);
   });
 
   it('leaves a metric with no ramp uncolored', () => {

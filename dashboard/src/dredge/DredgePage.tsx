@@ -7,6 +7,7 @@ import { categoriesUrlFor, ledgerUrlFor, saturationUrl, tenantsUrl } from '@dash
 import { hashFor, readHash } from '@dash/hash';
 import { PageSwitch } from '@dash/pageView';
 import { TenantTitle } from '@dash/tenants/TenantTitle';
+import { useRepoSettings } from '@dash/tenants/useRepoSettings';
 import { useTenantChoice, useTenants } from '@dash/tenants/useTenants';
 import { titleFor } from '@dash/title';
 import { readSize, useViewerPref } from '@dash/audits/viewerPref';
@@ -68,6 +69,7 @@ export function DredgePage({ base = import.meta.env.BASE_URL, dev = true }: { ba
   const tenants = useTenants({ url: tenantsUrl(base), dev });
   const names = tenants.status === 'ready' ? tenants.names : [];
   const [tenant, choose] = useTenantChoice(names);
+  useRepoSettings(tenants, tenant);
   const state = useSaturation(tenant === null ? null : saturationUrl(base, tenant));
   const categories = useCategories(tenant === null ? null : categoriesUrlFor(base, tenant));
   const [picked, setPicked] = useState<string[]>(hashAreas);

@@ -3,6 +3,7 @@ import { QuantityText } from '@weasel-js/ui/components/QuantityText';
 import { useDashPref } from '@dash/audits/dashPrefs';
 import { rampAt } from '@dash/audits/heat';
 import { metricScaleOf, saturationOf, type HeatMetric } from '@dash/audits/heatMetrics';
+import { useSchemeStops } from '@dash/audits/projectRamp';
 import { metricStopsFor, SCHEME_RAMPS, type HeatScheme, type HeatStops } from '@dash/audits/heatSchemes';
 import { estimate, sizeOf, usd, WHOLE_PERCENT } from './format';
 import { nextNewFigureClassOf } from './LedgerHero';
@@ -84,14 +85,15 @@ function useMetricRamp(id: string, ledgers: readonly ListedLedger[]): (percent: 
   const metric = metricAt(id);
   const heat = metric.heat ?? 'saturation';
   const [scheme] = useDashPref(`map.schemes.${heat}`) as [HeatScheme, unknown];
+  const schemeStops = useSchemeStops(scheme);
   const [invert] = useDashPref('map.invert');
   return useMemo(() => {
     if (!metric.heat) return () => null;
     const values = new Map(ledgers.map((l) => [l.id, percentOf(metric.of(l))]));
     const scale = metricScaleOf(heat, values);
-    const stops = metricStopsFor(scheme, SCHEME_RAMPS.thermal as HeatStops, invert);
+    const stops = metricStopsFor(schemeStops, SCHEME_RAMPS.thermal as HeatStops, invert);
     return (v: number | null) => (v === null ? null : rampAt(stops, scale.at(v)));
-  }, [metric, heat, scheme, invert, ledgers]);
+  }, [metric, heat, schemeStops, invert, ledgers]);
 }
 
 const percentOf = (share: number | null): number | null => (share === null ? null : share * 100);
