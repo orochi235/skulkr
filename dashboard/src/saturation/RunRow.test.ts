@@ -131,6 +131,7 @@ describe('fixStatsOf', () => {
     expect(fixPhaseOf(ledger([{ key: 'gate' }], 'preflight: passed on 428b5301f9'))).toBe('landing');
     const fixing = (l: SaturationLedger) => ({ ...l, running: { ...l.running!, does: 'fix' } }) as SaturationLedger;
     expect(pillOf(fixing(ledger([{ key: 'gate' }], 'preflight: passed on 428b5301f9')))).toBe('land');
+    expect(pillOf({ running: { does: 'carry' } } as never)).toBe('split');
     expect(pillOf(fixing(ledger([{ key: 'b4' }], 'batch 4: 1 defects (D2) over 1 files')))).toBe('fix');
     const spot = (l: SaturationLedger) => ({ ...l, running: { ...l.running!, does: 'fix', spot: true } }) as SaturationLedger;
     expect(pillOf(spot(ledger([{ key: 'b4' }], 'batch 4: 1 defects (D2) over 1 files')))).toBe('spot');

@@ -214,10 +214,11 @@ function JobLine({ job }: { job: ScourJob }) {
   );
 }
 
-/** A live run's pill: what it does, `spot` for a spot fix, `guided` for a guided fix run, and `land` for a fix run once it reaches its landing (`fixPhaseOf`). */
+/** A live run's pill: what it does, `split` for a carry too, as History files both, `spot` for a spot fix, `guided` for a guided fix run, and `land` for a fix run once it reaches its landing (`fixPhaseOf`). */
 export const pillOf = (l: Pick<SaturationLedger, 'running'>): string => {
   const does = l.running?.does ?? 'held';
   if (does === 'fix' && fixPhaseOf(l) !== 'fixing') return 'land';
+  if (does === 'carry') return 'split';
   if (does !== 'fix') return does;
   return l.running?.spot ? 'spot' : l.running?.guided ? 'guided' : does;
 };
