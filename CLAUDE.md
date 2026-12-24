@@ -467,6 +467,8 @@ weasel cutover.
     they stood as before the run; its lease's batch carries `pool` (docs/scour.md "Pooled fix runs", Mike, 2026-12-22).
   - `scour ls --json`'s `formerIds`, every id scour's areas gave up, by the id each has now (docs/scour.md "Names", Mike,
     2026-12-23).
+  - a triage job's log kept in its ledger's `scour.log` and `jobs/triage/` while it runs, its model streamed through the
+    reviewers' progress filter, and the ids it was handed on its lease, for its card (docs/scour.md "Triage", Mike, 2026-12-23).
   Everything else stays at parity.
 - Never run a real round from here against a project without being asked: a run spends money and fast-forwards
   that project's `main`.

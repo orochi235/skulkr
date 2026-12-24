@@ -17,7 +17,7 @@ import s from './LedgerList.module.css';
  *  priority icon follows its name, then a branch's count of areas within it, as a pill. */
 const RowLabel = ({ id, label, area, leaf, within }: { id: string; label: string; area: string | null; leaf: boolean; within: number }) => (
   <span {...usePointAt(id)} {...(leaf ? { className: s.leaf } : {})}>
-    {label}{area !== null && <PriorityMark id={area} />}{within > 0 && <span className={s.within}>{within}</span>}
+    {area !== null && <PriorityMark id={area} />}{label}{within > 0 && <span className={s.within}>{within}</span>}
   </span>
 );
 

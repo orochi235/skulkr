@@ -1,6 +1,6 @@
 /** One question to the `match` role's agent, which has no tools, outside any round: what `categorize` and `causes` ask. */
 import { spawn, spawnSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { closeSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { JOB_IN, JOB_OUT } from './config.mjs';
@@ -9,9 +9,10 @@ import { agentFor } from './agent/index.mjs';
 /**
  * Runs `stage`'s agent on `prompt` in `cwd`, spending `budgetUsd` at most, its prompt and output under `cwd`'s
  * `.skulkr/in` and `.skulkr/out` (its progress filter copied in first, which Codex's line always runs through);
- * `{ reply, record, costUsd }`.
+ * `{ reply, record, costUsd }`. With `files`, the line streams through the filter as a reviewer's does, printing what the
+ * model says and reads and how many of `files` it has opened.
  */
-const stageShellIn = (cfg, stage, prompt, { cwd, budgetUsd }) => {
+const stageShellIn = (cfg, stage, prompt, { cwd, budgetUsd, files = null }) => {
   const agent = agentFor(cfg, stage);
   mkdirSync(join(cwd, JOB_OUT), { recursive: true });
   for (const { from, at } of agent.progress?.copies?.() ?? []) {
@@ -21,12 +22,14 @@ const stageShellIn = (cfg, stage, prompt, { cwd, budgetUsd }) => {
   const promptFile = `${JOB_IN}/prompt.md`;
   mkdirSync(join(cwd, JOB_IN), { recursive: true });
   writeFileSync(join(cwd, promptFile), prompt);
+  const listed = `${JOB_IN}/files.txt`;
+  if (files) writeFileSync(join(cwd, listed), `${files.join('\n')}\n`);
   const resultOf = () => {
     const raw = existsSync(join(cwd, JOB_OUT, agent.resultFile)) ? readFileSync(join(cwd, JOB_OUT, agent.resultFile), 'utf8') : '';
     const { reply, record } = agent.resultOf(raw, { cfg, role: stage });
     return { reply, record, costUsd: record?.costUsd ?? 0 };
   };
-  return { shell: agent.line(cfg, stage, { promptFile, budgetUsd, stdin: true }), resultOf };
+  return { shell: agent.line(cfg, stage, { promptFile, budgetUsd, stdin: true, ...(files ? { progress: listed } : {}) }), resultOf };
 };
 
 /** `runStage` blocking, for a question asked with no tools (`askModel`). */
@@ -37,14 +40,17 @@ const runStageSync = (cfg, stage, prompt, { cwd, budgetUsd = 1 }) => {
 };
 
 /** Runs `stage`'s agent as `runStageSync` does, in a process group of its own handed to `onChild` (a `{ kill() }` that
- *  ends the whole group), so a stop signal can end the model with the job; resolves once it exits.
+ *  ends the whole group), so a stop signal can end the model with the job; resolves once it exits. `logFile` keeps what
+ *  it prints as it works, streamed over `files` (`stageShellIn`).
  *  @param {any} cfg @param {string} stage @param {string} prompt
- *  @param {{ cwd: string, budgetUsd?: number, onChild?: (child: { kill: () => void }) => void }} opts
+ *  @param {{ cwd: string, budgetUsd?: number, files?: string[], logFile?: string, onChild?: (child: { kill: () => void }) => void }} opts
  *  @returns {Promise<{ reply: string, record: any, costUsd: number }> | { reply: string, record: any, costUsd: number }} */
-export const runStage = (cfg, stage, prompt, { cwd, budgetUsd = 1, onChild = () => {} }) => {
-  const { shell, resultOf } = stageShellIn(cfg, stage, prompt, { cwd, budgetUsd });
+export const runStage = (cfg, stage, prompt, { cwd, budgetUsd = 1, files, logFile, onChild = () => {} }) => {
+  const { shell, resultOf } = stageShellIn(cfg, stage, prompt, { cwd, budgetUsd, files: logFile ? files ?? [] : null });
   return new Promise((resolve, reject) => {
-    const child = spawn('bash', ['-c', shell], { cwd, stdio: 'ignore', detached: true });
+    const log = logFile ? openSync(logFile, 'a') : null;
+    const child = spawn('bash', ['-c', shell], { cwd, stdio: log === null ? 'ignore' : ['ignore', log, log], detached: true });
+    if (log !== null) closeSync(log);
     onChild({ kill: () => { try { process.kill(-child.pid, 'SIGTERM'); } catch { /* already gone */ } } });
     child.once('error', reject);
     child.once('exit', () => resolve(resultOf()));
