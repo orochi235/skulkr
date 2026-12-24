@@ -13,7 +13,7 @@ edits in a file you change, commit only your own hunks through the index (`git h
 The rulings form is https://claude.ai/artifact/LPoD5q9KPHGmNDNksDoVAd. q01, q10, q35, and q37 still hold answers there
 though each is decided and in the code: leave them.
 
-## Account quota (2026-12-23): built, reviewed and fixed; the merge waits on Mike
+## Account quota (2026-12-23): merged to `main`; what follows the merge is left
 
 Mike's requests, 2026-12-23, evening, in order:
 
@@ -35,15 +35,20 @@ tasks. The number it moves: metered dollars on a Claude account, which must stay
   refusing unheld jobs, an endless relaunch with quota off); each has a test that failed first.
 - **Checked for real on MSB:** a Haiku job recorded 79% weekly beside the status line's 78%, and a delve under `--week 1` held,
   started nothing, and ended on `scour halt`. MSB reports no 5-hour window, so that figure waits for a job on PW.
-- **Next:** ask Mike to merge. PW was at 96 to 100% of its 5-hour limit on 2026-12-24 until 3:30pm, with overage allowed: run no job
-  there before it resets. After it, one Haiku `match` job on PW, in a scratch `SKULKR_QUOTA`, proves the 5-hour figure.
-- **Once merged:** stop onto's `watch-delves.sh` if it runs, after `skulkr quota` shows PW; update the memory note
-  `no-metered-usage`; remove the worktree and this section.
+- **Merged** to local `main` 2026-12-24, 2:51pm, on Mike's "yes"; not pushed. `skulkr quota` from `main` shows PW held at its 5-hour limit.
+- **Trap: processes started before 2:51pm run the old code, with no hold, on PW** (`ps`, then `CLAUDE_CONFIG_DIR` in `ps eww`): onto's
+  drains and three Claude delves, which `scour pause` holds (delve and fix, since 1:36pm), and weasel's fix and triage drains, with
+  `scour fix text.layout` (run 1690) out since 2:47pm while PW stood at 96%. Jobs the drains start from now on load the new code. Do not
+  clear onto's pause while its old delves live, and ask Mike before stopping or restarting any drain.
+- **Next:** after PW's reset at 3:30pm, one Haiku `match` job on PW in a scratch `SKULKR_QUOTA` proves the 5-hour figure.
+- **Threshold to ask about:** onto's memory note `no-metered-usage` (PW account) has Mike at 11:02pm on 2026-12-23 saying "change the cap to
+  95%" for onto's fix runs; skulkr's default is 80 for both windows (`skulkr quota limit PW --5h 95 --week 95` would set it).
+- **Then:** onto's `watch-delves.sh` was not running on 2026-12-24, so there is nothing to stop; update that memory note to say quota landed;
+  give Mike the ledger's `Ruling:` lines; and remove the worktree, its branch, and this section.
 - `skulkr init` in a scratch repository grants it in the real `~/.codex/config.toml` and its chezmoi source: write the config by
   hand there instead.
 - Playwright's browser tool hung on this machine under load. A script on weasel's `playwright` with its headless shell took every
   view in under two minutes, against `npx vite --port <free>` in the worktree's `dashboard/` with `SKULKR_QUOTA` at a seeded directory.
-- **Ask Mike before merging to `main`** (Task 7). His "ok to all" on 2026-12-24 covered finishing the branch, not the merge.
 - The dashboard's bar shows percentages alone. Mike asked for the time to the 5-hour reset (`34% 3h2m`) in Claude Code's status line,
   and was asked, without an answer yet, whether the dashboard should have it too.
 - A missing limit is left out along with its separator, in Mike's words "omitted entirely, as is the separator".
@@ -57,8 +62,13 @@ on a selected or hovered row, one selection of areas over every panel (`dashboar
 the files list beside the whole bottom panel. From 2026-12-24, on his asks, also to be looked at: the bottom panel's stacks in
 fix-status colors (its red "found over five times" and Codex tint went with that; the live cards keep both), the severity colors, and
 the hover card on table rows. On 2026-12-24 he asked why every `text.layout` tile there is gray: its open defects are all `waiting`
-(gray) or `to fix` (darker gray), and its landed ones fold into gray slabs. He was offered a color for the two open statuses, without
-an answer yet. **Select unscoured** (beside the area filter, `unscouredOf`), his ask that day, is on `main`. Each scour pass records its `model` from that day. Older passes name only `claude` or `codex`.
+(gray) or `to fix` (darker gray), and its landed ones fold into gray slabs. He was offered real colors for the two open
+statuses, and his "yes" (2:50pm) was read as covering that as well as the merge. Not started: proposed `to fix` a full `#d63aaf`, whose pale is already
+`symptom`, and `waiting` a muted `--sk-triage` teal, as the header's untriaged count (`FixShelf.module.css`; fix its comments, and look in both themes). **Select unscoured** (beside the area filter, `unscouredOf`), his ask that day, is on `main`. Each scour pass records its `model` from that day. Older passes name only `claude` or `codex`.
+
+**0. Kloc badge, not started.** Mike, 2026-12-24: "also i want to add kloc count per area as a badge next to the saturation badge in the bottom
+panel's title". The saturation badge is `SaturationTag`, passed as `tag` to `LedgerDetail` and `UnscouredArea` in `SaturationPage.tsx`; `klocText` and
+`sizeOf` (`format.ts`) give a ledger's kloc, and `state.areaCode` an unscoured area's lines.
 
 **1. Claude account switching in the Agents prefs tab (kouhai t-1425 #agents-tab-accounts).** Mike, 2026-12-23: "also can we
 have the agents prefs tab support switching between different claude accounts". Approved 2026-12-24 ("ok to all"), to be built
