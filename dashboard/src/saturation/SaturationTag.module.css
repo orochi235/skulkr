@@ -9,7 +9,7 @@
   font-size: var(--wzl-font-size-sm);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-  background: var(--wzl-bg-muted);
+  background: color-mix(in oklch, var(--wzl-fg) 12%, transparent);
 }
 
 /* Filled with the ramp's color, its text black or white by that color's lightness. */
