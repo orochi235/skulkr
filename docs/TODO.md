@@ -6,9 +6,6 @@ Open work on skulkr. Each entry says when it closes.
   `CLAUDE_CONFIG_DIR` in `ps eww`): onto's drains and three Claude delves. Onto's own guard (`watch-quota.sh` in its
   `scour` state) pauses them at 95% and resumes them at the reset, so do not stop it while they live, and ask Mike before stopping or restarting a drain. PW had billed that day (its credits at $17.72 for the month at 2:59pm).
   Interactive sessions there are never held. Closes when no process from before the merge is left.
-- [ ] (P2) Weasel's fix run 1690 on `text.layout`, stopped 2026-12-24 since PW was billing: its ten verified-by-nobody commits and uncommitted
-  edits are `rescue.bundle` and `rescue-uncommitted.patch` in weasel's `<state>/scour/fix-1690/`, and the area is queued again, which redoes
-  them. Closes when they are used, or a later run has fixed the area's 14 defects.
 - [ ] (P3) An idle session's status line rewrites `rate-limits.json` with old percentages and a new time (`skulkr quota` read PW at 100%, then
   96%, on 2026-12-24), and quota takes it as recent. Closes when a window's lower reading with the same reset does not replace a higher one.
 - [ ] (P1) Did weasel's landing backlog shrink? (2026-12-22) Three changes went in that evening: a repair checks only what

@@ -23,6 +23,22 @@ fix-status colors (its red "found over five times" and Codex tint went with that
 the hover card on table rows. Its open defects' tiles take real colors since that day, `waiting` a muted triage teal and `to fix`
 magenta, and a kloc badge follows the saturation badge (his asks). **Select unscoured** (beside the area filter, `unscouredOf`), his ask that day, is on `main`. Each scour pass records its `model` from that day. Older passes name only `claude` or `codex`.
 
+**0. In order, from Mike on 2026-12-24, about 3:40pm, none started:**
+
+- "also can we make "project default" an option for each item in the agents tab?" (kouhai t-1457 #agents-tab-project-default). Not yet
+  settled: "project default" could mean, in a repository's scope, dropping that one cell back to the machine's row, or a default row the
+  whole project falls back to. Today a repository's own row is all or nothing (`unset` in `dashboard/src/audits/AgentsTab.tsx`). Per-cell inheritance is the likely reading.
+- "also instead of just resurrecting/resuming delve sessions until reset, we should park them until then". A delve stopped by a usage limit
+  (weasel's codex delves now) relaunches its job every 15 minutes (`src/dispatch.mjs`, README "Limits"); park it until the reset its
+  refusal names. This reverses his 2026-12-18 choice, made since a reset can come early: update that line in `CLAUDE.md` too. Its lease
+  and lane while parked are not decided.
+- Weasel's guided fix 1691 on `text.layout` (kouhai t-1458 #land-guided-1691), his "yes" to reusing run 1690's commits. Worktree
+  `~/src/weasel/.worktrees/audit-scour-guide1691`, branch `scour1691-text.layout-b1`: the ten commits are cherry-picked there, clean and
+  unverified; D26, D21, D27, D20, D22, D29, D30, D17, and D23 are named in them. Left: D15 (its half-done work is `rescue-uncommitted.patch` in weasel's
+  `<state>/scour/fix-1690/`, which applies), D19, D16, D28, D25. Then `scour drive text.layout --land` from `~/src/weasel`; the fixer commit
+  `fixup!` names no defect. `scour drive text.layout` takes the run back up. A landing fast-forwards weasel's `main`.
+- To be looked at: the kloc badge filled with its tier's color under the page's own text color (his ask), and a carry's pill reading `split`.
+
 **1. Claude account switching in the Agents prefs tab (kouhai t-1425 #agents-tab-accounts).** Mike, 2026-12-23: "also can we
 have the agents prefs tab support switching between different claude accounts". Approved 2026-12-24 ("ok to all"), to be built
 after the quota branch, which changes how a job gets its account:
