@@ -50,11 +50,22 @@ export const groupMembersOf = (name: string, areas: readonly TreeArea[], shownAs
   return frame ? [...new Set(leavesOf([frame]).map((id) => trackerOf(id, shownAs)))] : [];
 };
 
+/** Where a pick naming an area by an id it no longer has goes: the same pick by its id now, under `former` (the listing's
+ *  `formerIds`, every id scour's rename table has retired); null for a pick with no such id. An id in `live` is an
+ *  area's own, whatever the table says. */
+export const renamedPickOf = (pick: string | null, former: Readonly<Record<string, string>>, live: ReadonlySet<string>): string | null => {
+  const now = (id: string) => (!live.has(id) && Object.hasOwn(former, id) ? former[id]! : id);
+  const set = areaSetOf(pick);
+  if (set) return set.members.some((id) => now(id) !== id) ? areaSetPickOf(set.label, [...new Set(set.members.map(now))]) : null;
+  return pick !== null && now(pick) !== pick ? now(pick) : null;
+};
+
 /** Where a pick of `id` goes once `id` is no cell of the map (`areas`, with `shownAs`) and a carry moved its ledger
  *  into other areas: its one part, else the deepest cell or group frame its parts' ids share; null for an id still on
- *  the map, a group's pick, or one nothing was carried from. */
-export const carriedPickOf = (id: string, ledgers: readonly ListedLedger[], areas: readonly TreeArea[], shownAs: ReadonlyMap<string, string>): string | null => {
-  if (groupNameOf(id) !== null || areas.some((a) => a.id === id) || shownAs.has(id)) return null;
+ *  the map, a group's pick, or one nothing was carried from. An area scour still has (`live`) stays picked though the map
+ *  shows no cell by its id: that is the map's names out of step, not the area gone. */
+export const carriedPickOf = (id: string, ledgers: readonly ListedLedger[], areas: readonly TreeArea[], shownAs: ReadonlyMap<string, string>, live: ReadonlySet<string> = new Set()): string | null => {
+  if (groupNameOf(id) !== null || live.has(id) || areas.some((a) => a.id === id) || shownAs.has(id)) return null;
   const parts = ledgers.filter((l) => l.carriedFrom === id && l.id === l.area).map((l) => l.id);
   if (parts.length <= 1) return parts[0] ?? null;
   const segs = parts.map(segmentsOf);

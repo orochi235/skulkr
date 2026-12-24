@@ -19,6 +19,8 @@ describe('the Scour map cut into subareas', () => {
   it('names a renamed whole area as scour does, leaving parts and the rest by their ids', () => {
     const computed = { 'svg.smil': { slot: 'svg.part3', partition: 'svg.part3' }, 'svg.groups': { slot: 'svg.part2_1', partition: 'svg.part2' } };
     expect(withScourIds([area('svg.part2', 5), area('svg.part3', 47), area('ui', 1)], computed).map((a) => [a.id, a.files])).toEqual([['svg.part2', 5], ['svg.smil', 47], ['ui', 1]]);
+    // Another area has the name as its own id: scour leaves the renamed one its computed id, and so does the map.
+    expect(withScourIds([area('svg.part3', 47), area('svg.smil', 2)], computed).map((a) => a.id)).toEqual(['svg.part3', 'svg.smil']);
   });
 
   it('draws a split area as its parts, each with its own file count', () => {

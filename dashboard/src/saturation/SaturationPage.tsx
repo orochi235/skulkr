@@ -52,7 +52,7 @@ import { SplitPick } from './SplitDetail';
 import { SaturationTag } from './SaturationTag';
 import { splitRowOf } from './historyRows';
 import { useAskedBump, withAskedBump } from './bumpOverlay';
-import { ALL_AREAS_PICK, allMembersOf, areaSetOf, carriedPickOf, groupMembersOf, groupNameOf } from './groupPick';
+import { ALL_AREAS_PICK, allMembersOf, areaSetOf, carriedPickOf, renamedPickOf, groupMembersOf, groupNameOf } from './groupPick';
 import { useSelectAllKey } from '@dash/audits/useSelectAllKey';
 
 const LIST = { min: 280, max: 900, initial: 460 } as const;
@@ -212,8 +212,12 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
     return listedTiers ? { ...cut, areas: withListedTiers(cut.areas, listedTiers) } : cut;
   }, [mapAreas, subareas, ledgers, listedTiers]);
   // A pick of an area carried into parts since (an old link, a history row) goes to the group of its parts.
-  const carried = picked && shown ? carriedPickOf(picked, ledgers, shown.areas, shown.shownAs) : null;
-  useEffect(() => { if (carried) pick(carried); }, [carried, pick]);
+  // One by an id the area has given up goes to it by its id now; an area scour still has is never sent elsewhere.
+  const areaLines = state.status === 'ready' ? state.areaLines : null;
+  const formerIds = state.status === 'ready' ? state.formerIds : undefined;
+  const liveIds = useMemo(() => new Set(Object.keys(areaLines ?? {})), [areaLines]);
+  const moved = renamedPickOf(picked, formerIds ?? {}, liveIds) ?? (picked && shown ? carriedPickOf(picked, ledgers, shown.areas, shown.shownAs, liveIds) : null);
+  useEffect(() => { if (moved) pick(moved); }, [moved, pick]);
   // A group picked by its title band on the map, the areas under it nested by name as the map nests them; or a History
   // row's areas picked together, under the row's name; or every area, by Mod+A.
   const frame = groupNameOf(picked);

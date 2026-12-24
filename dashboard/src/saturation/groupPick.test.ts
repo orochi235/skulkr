@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { areaSetOf, areaSetPickOf, carriedPickOf, groupBumpsOf, groupMembersOf, groupNameOf, groupPickOf, ignoredOf, tierTargetsOf } from './groupPick';
+import { areaSetOf, areaSetPickOf, carriedPickOf, groupBumpsOf, groupMembersOf, groupNameOf, groupPickOf, ignoredOf, renamedPickOf, tierTargetsOf } from './groupPick';
 import type { FixQueueRow, ListedLedger } from './saturation.types';
 
 const ledger = (area: string, open: number, running: 'fix' | 'delve' | null = null) =>
@@ -44,6 +44,21 @@ describe('group picks', () => {
     expect(carriedPickOf('svg.old', parts, [...areas, { id: 'svg.old', files: 3 }], new Map())).toBeNull();
     expect(carriedPickOf('svg.part4', parts, areas, new Map())).toBeNull();
     expect(carriedPickOf('svg.gone', parts, areas, new Map())).toBeNull();
+  });
+
+  it('keeps an area scour still has picked, though no cell of the map has its id', () => {
+    const parts = [{ ...ledger('svg.part4', 2), carriedFrom: 'svg.smil' } as ListedLedger];
+    const areas = [{ id: 'svg.part3', files: 47 }, { id: 'svg.part4', files: 9 }];
+    expect(carriedPickOf('svg.smil', parts, areas, new Map())).toBe('svg.part4');
+    expect(carriedPickOf('svg.smil', parts, areas, new Map(), new Set(['svg.smil', 'svg.part4']))).toBeNull();
+  });
+
+  it('follows a pick by an id an area gave up to its id now, in a set too, but not an id some area has', () => {
+    const former = { 'svg.part3': 'svg.smil', 'ui.old': 'ui.new' };
+    expect(renamedPickOf('svg.part3', former, new Set(['svg.smil']))).toBe('svg.smil');
+    expect(renamedPickOf('svg.part3', former, new Set(['svg.part3']))).toBeNull();
+    expect(renamedPickOf(areaSetPickOf('2 areas', ['ui.old', 'ui.b']), former, new Set())).toBe(areaSetPickOf('2 areas', ['ui.new', 'ui.b']));
+    expect([null, '*', groupPickOf('ui'), 'svg.smil'].map((p) => renamedPickOf(p, former, new Set()))).toEqual([null, null, null, null]);
   });
 
   it('ignores by the group prefix where it covers every member, else member by member', () => {

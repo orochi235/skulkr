@@ -465,6 +465,8 @@ weasel cutover.
     alone or flagged by hand `to fix`, was `flagged` (docs/scour.md "Rulings", Mike, 2026-12-22).
   - a pooled fix run's batch, while out, showing every one of its areas' defects at the stage the shared job has them, where
     they stood as before the run; its lease's batch carries `pool` (docs/scour.md "Pooled fix runs", Mike, 2026-12-22).
+  - `scour ls --json`'s `formerIds`, every id scour's areas gave up, by the id each has now (docs/scour.md "Names", Mike,
+    2026-12-23).
   Everything else stays at parity.
 - Never run a real round from here against a project without being asked: a run spends money and fast-forwards
   that project's `main`.

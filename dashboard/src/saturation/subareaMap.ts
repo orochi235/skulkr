@@ -5,10 +5,12 @@ import type { ComputedIds } from './groupPick';
 import type { ListedLedger, ScourSubarea } from './saturation.types';
 
 /** The audit map's `areas` under the ids scour gives them: a whole partition area the rename table names (`svg.part3`,
- *  `svg.smil`) by its name, as its ledger, queue rows and tiers have it. `computed` is the listing's `computedIds`. */
+ *  `svg.smil`) by its name, as its ledger, queue rows and tiers have it. `computed` is the listing's `computedIds`. A name
+ *  another area has come to have as its own id does not apply (docs/scour.md "Names", Clash). */
 export function withScourIds(areas: readonly AuditArea[], computed: ComputedIds): readonly AuditArea[] {
   const nameOf = new Map(Object.entries(computed).flatMap(([id, c]) => (c.slot === c.partition ? [[c.partition, id] as const] : [])));
-  return areas.map((a) => (nameOf.has(a.id) ? { ...a, id: nameOf.get(a.id)! } : a));
+  const own = new Set(areas.map((a) => a.id).filter((id) => !nameOf.has(id)));
+  return areas.map((a) => (nameOf.has(a.id) && !own.has(nameOf.get(a.id)!) ? { ...a, id: nameOf.get(a.id)! } : a));
 }
 
 /**
