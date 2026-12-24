@@ -89,6 +89,7 @@
   list-style: none;
   font-size: var(--wzl-font-size-sm);
   text-align: end;
+  align-items: baseline;
 }
 
 .runList > li { display: contents; }

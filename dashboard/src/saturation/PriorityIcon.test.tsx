@@ -14,6 +14,13 @@ describe("an area name's priority icon", () => {
     expect(screen.getAllByRole('img').map((i) => i.getAttribute('aria-label'))).toEqual(['priority 1', 'priority 4', 'priority 3', 'priority 1']);
   });
 
+  it('comes before the name as a run card titles it', () => {
+    render(<AreaTiersProvider value={tiers}><AreaName id="a" leadMark /></AreaTiersProvider>);
+    expect(screen.getAllByRole('img')).toHaveLength(1);
+    expect(screen.getByRole('img').compareDocumentPosition(screen.getByText('a')) & Node.DOCUMENT_POSITION_CONTAINED_BY).toBe(0);
+    expect(screen.getByText('a').firstElementChild).toContainElement(screen.getByRole('img'));
+  });
+
   it('waits for the tiers', () => {
     render(<AreaName id="a" />);
     expect(screen.queryByRole('img')).toBeNull();

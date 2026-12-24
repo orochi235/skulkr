@@ -80,7 +80,7 @@ export function LedgerList({ ledgers, areas, picked, onPick }: {
     if (areaSetOf(picked)) return;
     scroll.current?.querySelector('[aria-selected="true"]')?.scrollIntoView?.({ block: 'nearest' });
   }, [picked, expanded]);
-  const open = q ? treeBranchIds(nodes) : expanded;
+  const open = useMemo(() => (q ? new Set(treeBranchIds(nodes)) : expanded), [q, nodes, expanded]);
   const { ids: selected, press } = useQueueSelection({ picked, order: useMemo(() => shownIds(nodes, open).filter((id) => ids.has(id)), [nodes, open, ids]), onPick });
   return (
     <section className={s.list} aria-label="Ledgers">

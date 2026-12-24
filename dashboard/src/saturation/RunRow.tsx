@@ -249,7 +249,7 @@ export function LiveRun({ ledger: l, delve, start = null, riders: landingRiders 
   const members = new Set(group?.map((m) => m.id));
   return (
     <RunCard
-      host={hostEvents} pill={pill} title={<AreaName id={l.id} lit={shared} />} onTitle={(e) => press(l.id, e)}
+      host={hostEvents} pill={pill} title={<AreaName id={l.id} lit={shared} leadMark />} onTitle={(e) => press(l.id, e)}
       marks={pill !== 'land' ? <PauseBadge run={r} /> : r.landing && <StageBadge stage={r.landing} repairs={r.landingRepairs} />}
       facts={<><AreaSize ledger={l} /><FixedEver ledgers={group ?? [l]} />{r.run != null && <RunTag run={r.run} lead />}{delve != null && <RunTag run={delve} delve lead />}pid {r.pid}</>}
       step={<><AccountBadge account={r.account} />{pill !== 'land' && r.jobs.map((j) => <PassPill key={j.key} jobKey={j.key} />)}</>}

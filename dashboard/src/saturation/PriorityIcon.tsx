@@ -31,9 +31,9 @@ const Unmarked = createContext(false);
 /** Area names within wear no priority icon: a table that gives the priority a column of its own. */
 export const UnmarkedNames = ({ children }: { children: ReactNode }) => <Unmarked.Provider value>{children}</Unmarked.Provider>;
 
-/** Area `id`'s priority icon, set after its name; nothing until the tiers load, or within `UnmarkedNames`. */
-export function PriorityMark({ id }: { id: string }) {
+/** Area `id`'s priority icon, set small after its name, or full size before it with `lead`; nothing until the tiers load, or within `UnmarkedNames`. */
+export function PriorityMark({ id, lead = false }: { id: string; lead?: boolean }) {
   const priority = useAreaPriority()(id);
   if (useContext(Unmarked) || priority === null) return null;
-  return <span className={s.mark} title={priorityText(priority)}><PriorityIcon priority={priority} /></span>;
+  return <span className={lead ? s.lead : s.mark} title={priorityText(priority)}><PriorityIcon priority={priority} /></span>;
 }

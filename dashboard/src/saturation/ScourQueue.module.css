@@ -35,7 +35,7 @@
 
 .head {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   gap: var(--wzl-space-2);
   padding-inline: var(--wzl-space-2);
 }

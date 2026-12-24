@@ -22,5 +22,8 @@
 .p4 { --p-color: var(--wzl-swatch-green); } /* uncommon */
 .p5 { --p-color: var(--wzl-gray-400); } /* poor */
 
-/* After an area's name, sized by the name's font. */
-.mark { margin-inline-start: 0.4em; white-space: nowrap; }
+/* After an area's name, at two thirds the size the name's font would give it, raised to stand level with its letters. */
+.mark { margin-inline-start: 0.5em; font-size: 0.66em; vertical-align: 0.15em; white-space: nowrap; }
+
+/* Before a run card's title, at the font's own size. */
+.lead { margin-inline-end: 0.4em; white-space: nowrap; }
