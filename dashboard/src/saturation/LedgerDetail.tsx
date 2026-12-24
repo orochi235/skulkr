@@ -36,13 +36,16 @@ function EjectMark({ at }: { at: EjectedDefect }) {
   return <span role="img" aria-label="ejected" title={why} className={s.ejected}><EjectGlyph /></span>;
 }
 
+/** Who reported a defect: each source's models, or its name where no model was recorded. */
+export const finderText = (d: Pick<SaturationDefect, 'sources' | 'models'>): string => d.sources.flatMap((x) => d.models?.[x] ?? [x]).join(', ');
+
 const COLUMNS: readonly DataGridColumn<SaturationDefect>[] = [
   { id: 'id', header: 'ID', accessor: (d) => Number(d.id.slice(1)), render: (d) => <span data-defect={d.id}>{d.id}</span>, className: s.id },
-  { id: 'severity', header: 'Severity', accessor: (d) => severityRank(d.severity), render: (d) => d.severity || '–' },
+  { id: 'severity', header: 'Severity', accessor: (d) => severityRank(d.severity), render: (d) => (d.severity ? <span className={s.severity} data-severity={d.severity.toLowerCase()}>{d.severity}</span> : '–') },
   { id: 'claim', header: 'Defect', render: (d) => <InlineMarkdown text={d.claim} />, className: s.claim },
   { id: 'where', header: 'Where', render: (d) => <WhereRefs text={d.where} titled={false} />, className: s.where },
   { id: 'sightings', header: 'Seen', numeric: true, render: (d) => (d.recurrent ? <><span className={s.recurrent} role="img" aria-label="recurrent" title="Recurrent: most passes keep finding it"><SpotGlyph /></span> {d.sightings}</> : d.sightings) },
-  { id: 'sources', header: 'By', accessor: (d) => (d.onlyBy ? `${d.onlyBy} only` : d.sources.join(', ')), sortable: false },
+  { id: 'sources', header: 'By', accessor: (d) => (d.onlyBy ? `${d.onlyBy} only` : finderText(d)), sortable: false },
   { id: 'status', header: 'Status', accessor: (d) => d.registry?.status ?? 'not landed', render: statusOf },
 ];
 
@@ -246,7 +249,7 @@ export function LedgerDetail({ ledger, picked: pick, onPickDefect, places = null
           <LedgerFacts ledger={ledger} />
           <GateChart ledger={ledger} />
           <Cycles rows={history} area={ledger.id} from={carriedFrom} share={{ defects: ledger.defects, states: ledger.states }} reviewed={reviewed} picked={cycle} onPick={setCycle} />
-          <div className={s.chart}><DelveChart ledger={ledger} max={delving ? ledger.running!.max : null} live={delving} onPickDefect={pickDefect} traced={traced} onTrace={setTraced} fold={fold} /><div className={s.chartFoot}><PassTableButton ledger={ledger} /><Checkbox isSelected={fold} onChange={setFold}>Fold resolved passes</Checkbox></div></div>
+          <div className={s.chart}><DelveChart ledger={ledger} byStatus max={delving ? ledger.running!.max : null} live={delving} onPickDefect={pickDefect} traced={traced} onTrace={setTraced} fold={fold} /><div className={s.chartFoot}><PassTableButton ledger={ledger} /><Checkbox isSelected={fold} onChange={setFold}>Fold resolved passes</Checkbox></div></div>
         </div>
         <DefectCallout ledger={ledger} states={states} id={traced} at={pointer} />
       </header>

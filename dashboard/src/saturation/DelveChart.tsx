@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { AboutButton } from '@dash/AboutButton';
-import { isUnlanded, settledAtFor, stateAt, statesOf } from './fixStatus';
+import { isUnlanded, originalTileOf, settledAtFor, stateAt, statesOf } from './fixStatus';
 import type { SaturationDefect, SaturationLedger } from './saturation.types';
 import s from './DelveChart.module.css';
 import { useSharedBreath } from '@dash/audits/breath';
-import { FixShelfKey } from './FixShelf';
+import { FixShelfKey, hollowTile, tileColorOf } from './FixShelf';
 import { DEPTH, PITCH, TILE_H, TILE_W } from './delveGeometry';
 import { StackFold, StackRefold, buttonPropsOf, stackPiecesOf } from './StackFold';
 import { Tile } from './DelveTile';
@@ -81,7 +81,7 @@ const rangeOf = (from: number, to: number) => (from === to ? `${from}` : `${from
 
 /** A ledger's passes along the axis, each a stack of tiles, one per defect it reported, by whether it was new, and the
  *  count of defects the ledger is estimated to hold that no pass has found. */
-export function DelveChart({ ledger, max = null, live = false, onPickDefect, traced: tracedGiven, onTrace, fold = false, from = 1 }: {
+export function DelveChart({ ledger, max = null, live = false, onPickDefect, traced: tracedGiven, onTrace, fold = false, from = 1, byStatus = false }: {
   ledger: SaturationLedger; max?: number | null; live?: boolean;
   /** Called with a tile's defect when it is clicked; without it, tiles only trace on hover. */
   onPickDefect?: (id: string) => void;
@@ -92,6 +92,9 @@ export function DelveChart({ ledger, max = null, live = false, onPickDefect, tra
   /** Fold each run of passes whose findings are all resolved into one column a click unfolds, and each tall run of
    *  resolved findings in a pass's stack into one tile. */
   fold?: boolean;
+  /** Color each tile by its defect's fix status, as the table's swatches and the callout are, not by whether its sighting
+   *  was new: a first sighting in the full color, a repeat dimmed. A ledger with no fix plan has no statuses to show. */
+  byStatus?: boolean;
   /** The first pass drawn, numbered 1 on the axis: a live delve's card draws only its own passes. */
   from?: number;
 }) {
@@ -111,6 +114,15 @@ export function DelveChart({ ledger, max = null, live = false, onPickDefect, tra
   const settledAt = settledAtFor(ledger);
   const held = (d: SaturationDefect) => stateAt(states, d.id).state === 'question';
   const merging = (d: SaturationDefect) => isUnlanded(stateAt(states, d.id));
+  const statusClassOf = (d: SaturationDefect, novelty: Novelty) => {
+    const { tile } = stateAt(states, d.id);
+    const { className, pastel } = tileColorOf(tile, originalTileOf(ledger.fix?.statuses, states, d.id));
+    return [className, pastel ? s.pastelled : '', hollowTile(tile) ? s.hollow : '', novelty === 'again' ? s.repeat : ''];
+  };
+  const noveltyClassOf = (d: SaturationDefect, novelty: Novelty, pass: number) => [
+    s[novelty], ledger.passes[pass - 1]?.source === 'codex' ? s.codex : '', merging(d) ? s.merging : '',
+    held(d) ? (novelty === 'again' ? s.heldAgain : s.held) : '', d.sightings > HOT ? s.hot : '',
+  ];
   const reset = resetAfterOf(ledger);
   // A pass folds only once every finding in it is crossed out: a landed fix folds nothing it left open.
   const folds = (pass: number) => fold && pass <= done && (stacks[pass - 1]!.length > 0 || pass <= reset)
@@ -195,8 +207,8 @@ export function DelveChart({ ledger, max = null, live = false, onPickDefect, tra
         const { defect, novelty } = stack[piece.tile]!;
         return (
           <Tile key={`${c.pass}-${defect.id}`} tile={`${c.pass}:${defect.id}`} x={colX(k)} y={y}
-            className={[s[novelty], defect.id === traced ? s.traced : '', ledger.passes[c.pass - 1]?.source === 'codex' ? s.codex : '',
-              settledAt(defect, c.pass) ? s.settled : '', merging(defect) ? s.merging : '', held(defect) ? (novelty === 'again' ? s.heldAgain : s.held) : '', defect.sightings > HOT ? s.hot : ''].filter(Boolean).join(' ')}
+            className={[...(byStatus && ledger.fix ? statusClassOf(defect, novelty) : noveltyClassOf(defect, novelty, c.pass)),
+              defect.id === traced ? s.traced : '', settledAt(defect, c.pass) ? s.settled : ''].filter(Boolean).join(' ')}
             title={onTrace ? null : tileTitleOf(defect, c.pass, novelty, from)}
             onEnter={() => setTraced(defect.id)} onLeave={() => setTraced(null)}
             onPick={onPickDefect ? () => onPickDefect(defect.id) : undefined} />
@@ -224,18 +236,19 @@ export function DelveKey({ codex = false, held = false }: { codex?: boolean; hel
 }
 
 /** What a delve chart shows, behind an ⓘ in its section's title row: how to read it, and its key; in an area's detail
- *  (`picks`), the key to its table's fix colors too, once a fix run has worked on it. */
+ *  (`picks`), where the ledger has a fix plan, its tiles take its table's fix colors, and the key is to those. */
 export function DelveAbout({ ledger, picks = false }: { ledger: SaturationLedger; picks?: boolean }) {
+  const byStatus = picks && Boolean(ledger.fix);
   return (
     <AboutButton label="What the delve chart shows">
       <p className={s.aboutPara}>
         Each pass is a stack, one tile per defect it reported: those an earlier pass found at the bottom, then the new ones.
-        Hover a tile to trace its defect across every pass{picks ? '; click it to jump to its row' : ''}. A defect
-        fixed on a verified branch, or in the registry, shows faint; one waiting on a decision rather than a fixer (a
-        design question, or a fixer's question) takes its own color.
+        Hover a tile to trace its defect across every pass{picks ? '; click it to jump to its row' : ''}.{' '}
+        {byStatus
+          ? "A tile takes the color of its defect's fix status, as its row does: full where the pass found it first, dimmed where an earlier pass had. A resolved defect shows faint."
+          : "A defect fixed on a verified branch, or in the registry, shows faint; one waiting on a decision rather than a fixer (a design question, or a fixer's question) takes its own color."}
       </p>
-      <DelveKey codex={hasCodexPass(ledger)} held={hasHeldDefect(ledger)} />
-      {picks && ledger.fix && ledger.fix.batches.length > 0 && <><h3 className={s.aboutHead}>Fixes</h3><FixShelfKey /></>}
+      {byStatus ? <FixShelfKey /> : <DelveKey codex={hasCodexPass(ledger)} held={hasHeldDefect(ledger)} />}
     </AboutButton>
   );
 }

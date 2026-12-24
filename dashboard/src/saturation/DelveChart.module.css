@@ -53,7 +53,14 @@
 
 .front,
 .top,
-.side { fill: var(--tile); stroke: var(--wzl-surface); stroke-width: 0.4; }
+.side { fill: var(--face, var(--tile)); stroke: var(--wzl-surface); stroke-width: 0.4; }
+
+/* Colored by fix status (`statusClassOf`), as the table's swatches and the callout are: a duplicate the pastel of its
+   original's color, a stale one hollow, and a repeat sighting dimmed toward the ground until it is traced. */
+.pastelled > * { --face: color-mix(in srgb, var(--tile) 45%, white); }
+.hollow > * { --face: color-mix(in srgb, var(--tile) 25%, var(--wzl-surface)); }
+.repeat:not(.traced, .settled) > * { fill: color-mix(in srgb, var(--face, var(--tile)) 50%, var(--wzl-surface)); }
+.tracing g:not(.traced) > * { --face: var(--tile); }
 
 .top { filter: brightness(1.35); }
 
@@ -82,7 +89,6 @@
 .pickable { cursor: pointer; }
 
 .aboutPara { margin: 0 0 var(--wzl-space-2); }
-.aboutHead { margin: var(--wzl-space-3) 0 var(--wzl-space-1); font-size: inherit; }
 
 /* The pass under way's spot on the ground, where its tiles will stack: an empty pass's patch, pulsing gray until the
    pass comes back. */

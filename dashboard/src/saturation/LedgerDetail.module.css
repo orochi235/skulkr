@@ -71,6 +71,12 @@
 
 .claim { min-width: 24ch; }
 
+/* A severity's color, mixed into the row's own so it stays quiet, and quieter still in a closed row's muted text. */
+.severity[data-severity='critical'] { color: var(--wzl-danger); font-weight: var(--wzl-font-weight-bold); }
+.severity[data-severity='high'] { color: color-mix(in oklab, var(--wzl-danger) 75%, currentColor); }
+.severity[data-severity='medium'] { color: color-mix(in oklab, var(--wzl-warning) 55%, currentColor); }
+.severity[data-severity='low'] { color: var(--wzl-fg-muted); }
+
 .where {
   font-family: var(--wzl-font-mono);
   font-size: var(--wzl-font-size-xs);

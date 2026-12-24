@@ -32,6 +32,11 @@ const CLASS: Readonly<Record<ShelfStatus, string>> = {
 /** The class that sets a status's tile color as `--tile`, for anything else that wears it. */
 export const tileClassOf = (status: ShelfStatus): string => CLASS[status];
 
+/** The class that sets a tile's color as `--tile`, and whether it is drawn a pastel of it: `status`'s, or for a duplicate
+ *  whose original is known, `original`'s. */
+export const tileColorOf = (status: ShelfStatus, original: ShelfStatus | null): { className: string; pastel: boolean } =>
+  ({ className: CLASS[original ?? status], pastel: original !== null });
+
 /** The classes of a tile or swatch at `status`: a duplicate's a pastel of `original`, its original's status, where known. */
 const colorOf = (status: ShelfStatus, original: ShelfStatus | null = null): string => (original ? `${CLASS[original]} ${s.pastel}` : CLASS[status]);
 
