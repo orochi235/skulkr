@@ -21,7 +21,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { Plugin } from 'vite';
 import type { ProjectColors } from '../shared/projectColors.ts';
-import { AGENTS_PATH, STALE_HEADER, TENANTS_PATH, parseTenantPath } from '../shared/routes.ts';
+import { AGENTS_PATH, GATES_PATH, STALE_HEADER, TENANTS_PATH, parseTenantPath } from '../shared/routes.ts';
 import { createFeed } from './feed.ts';
 import { huedColorsOf } from './hued.ts';
 import { createScourFeed } from './scourFeed.ts';
@@ -274,9 +274,14 @@ export const ruleArgsOf = (params: URLSearchParams): string[] => {
 const GATE_KEYS = ['unseen', 'new', 'price', 'yield', 'found', 'seen', 'need', 'min', 'per-delve', 'max'];
 const SWITCHED = new Set(['unseen', 'new', 'price', 'yield', 'found', 'seen']);
 
-/** The `skulkr scour gates` flags a POST's query asks for; refuses a key there is no gate setting for, or none. */
+/** The `skulkr gates` flags a POST's query asks for, `unset` the rows to clear; refuses a key there is no gate setting
+ *  for, or none. */
 export const gatesFlagsOf = (params: URLSearchParams): string[] => {
   const flags = [...params].flatMap(([k, v]) => {
+    if (k === 'unset') {
+      if (!v.split(',').every((row) => GATE_KEYS.includes(row))) throw new Refusal(400, `unset is a list of ${GATE_KEYS.join(', ')}`);
+      return ['--unset', v];
+    }
     if (!GATE_KEYS.includes(k)) throw new Refusal(400, `no gate setting ${JSON.stringify(k)}`);
     const ok = (SWITCHED.has(k) && (v === 'on' || v === 'off')) || (k === 'price' ? /^\d+(\.\d+)?x$/.test(v) : /^\d+(\.\d+)?$/.test(v));
     if (!ok) throw new Refusal(400, `${k} is ${SWITCHED.has(k) ? 'on, off or ' : ''}a number${k === 'price' ? ' of times the going rate (4x)' : ''}`);
@@ -451,6 +456,22 @@ export function createRoutes(options: SkulkrRunnerOptions, cli: SkulkrRunner = c
         return;
       }
       return void json(res, (async () => (await run(agentsArgsOf(req.method === 'POST' ? new URLSearchParams(query) : null))).trim())());
+    }
+    // The gates table is the machine's too; a change reaches every tenant's listing, whose ledgers carry their stop rule.
+    if (path.endsWith(`/${GATES_PATH}`)) {
+      if (req.method !== 'GET' && req.method !== 'POST') {
+        res.statusCode = 405;
+        res.end('GET or POST only');
+        return;
+      }
+      return void json(res, (async () => {
+        if (req.method === 'GET') return (await run(['gates', '--json'])).trim();
+        const out = (await run(['gates', ...gatesFlagsOf(new URLSearchParams(query)), '--json'])).trim();
+        const { text } = await keptTenants();
+        const list = JSON.parse(text) as DashTenant[];
+        for (const t of list) void saturationOf(t.name, tenantArgs(list, t.name, 'saturation', null)!).rebuild().catch(() => {});
+        return out;
+      })());
     }
     const route = parseTenantPath(path);
     const listing = path.endsWith(`/${TENANTS_PATH}`);

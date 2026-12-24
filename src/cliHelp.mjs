@@ -5,10 +5,11 @@
 import { unknownFlagError, unknownFlagIn } from './cliFlags.mjs';
 import { SATURATE_FLAGS, SATURATE_USAGE } from './saturate.mjs';
 import { AGENTS_USAGE } from './agentsCommand.mjs';
+import { GATES_USAGE, GATE_FLAGS } from './gatesCommand.mjs';
 
 const CONFIG = '[--config <file> | --tenant <name>] [--root <dir>]';
 
-export const USAGE = `usage: skulkr <init|grant|night|partition|map|fetch|defects|registry|q|tier|pin|unpin|scour|trial|service|config|tenants|agents|menu|jams|loc|categorize|causes> ${CONFIG} [--local] …
+export const USAGE = `usage: skulkr <init|grant|night|partition|map|fetch|defects|registry|q|tier|pin|unpin|scour|trial|service|config|tenants|agents|gates|menu|jams|loc|categorize|causes> ${CONFIG} [--local] …
        skulkr <command> --help`;
 
 const COMMANDS = {
@@ -30,6 +31,7 @@ const COMMANDS = {
   config: `usage: skulkr config ${CONFIG} — print the resolved config as JSON`,
   tenants: 'usage: skulkr tenants ls [--json] | add <config> [--name n] [--read-only] | rm <name>',
   agents: `${AGENTS_USAGE}, with [--tenant <name>] — the agents table, which harness runs each stage on which model and effort, for every project on this machine; --tenant reads and sets one repository's own rows over it, and unset clears them`,
+  gates: `${GATES_USAGE}, with [--tenant <name>] — the gates table, what stops a delve, for every project on this machine; --tenant reads and sets one repository's own rows over it, and --unset clears them`,
   categorize: `usage: skulkr categorize [--dry] [--limit <n>] [--json] ${CONFIG} — names the kind of bug each registry defect is, by a cheap model, for the dashboard's Dredge page`,
   causes: `usage: skulkr causes [<cause>] [--json] | --read [--limit <n>] [--again] [--dry] | --file [--dry] | --done <cause> --in <sha>, with ${CONFIG} — what keeps making the project's defects, over every area: lists the causes that recur, or one's defects; --read puts new defects under a cause by a model, at a cost; --file writes each recurring cause to the project's to-do file; --done records its structural fix, so defects that come back are counted`,
   jams: `usage: skulkr jams [--json] ${CONFIG} — landings deadlocked on each other's locks, and locks held past saturate.jamHoldMin minutes; exits 1 on any`,
@@ -57,6 +59,7 @@ const FLAGS = {
   scour: SATURATE_FLAGS,
   tenants: { flags: ['--json', '--read-only'], values: ['--name'] },
   agents: { flags: ['--json'], values: ['--harness', '--model', '--effort'] },
+  gates: { flags: ['--json'], values: GATE_FLAGS },
 };
 FLAGS.saturate = FLAGS.scour;
 FLAGS.sat = FLAGS.scour;

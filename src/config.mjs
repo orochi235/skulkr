@@ -9,7 +9,7 @@ import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { agentsPath } from './agentTable.mjs';
 import { defaultFailPrefix } from './gate.mjs';
-import { liveStops } from './stops.mjs';
+import { DEFAULT_GATES, STOP_KEYS, gatesPath, liveStops, saturateKeysOf } from './stops.mjs';
 
 export const CONFIG_FILE = 'skulkr.config.mjs';
 /** Where a project keeps its config inside its `.skulkr/`, looked for before {@link CONFIG_FILE} at its root. */
@@ -173,12 +173,12 @@ export const DEFAULTS = {
    * and lands again (docs/scour.md "Landing"); 0 never does.
    * `stopNextYield` stops a delve whose next pass is expected to find fewer new defects than that, `stopFoundShare` one
    * that has found that share of the defects estimated or more; `stopsOff` names the gates switched off (`unseen`,
-   * `new`, `price`, `yield`, `found`, `seen`). A tenant's `stops.json` overrides every stop key
-   * (README "Stop gates"). `triageAuto` puts every area with a defect awaiting a ruling above the triage queue's cut, and
+   * `new`, `price`, `yield`, `found`, `seen`). The stop keys are the gates table's (`src/stops.mjs`,
+   * README "Stop gates"), which `loadConfig` reads them from; a config file that sets one is refused. `triageAuto` puts every area with a defect awaiting a ruling above the triage queue's cut, and
    * has a fix run or a delve that ends start the triage drain for it (docs/scour.md "Triage"); false leaves triage to
    * `scour triage run`.
    */
-  saturate: { max: 40, minPasses: 3, delveMin: 3, stopGates: 1, stopSeen: 5, spotFix: 'run', spotWhole: 3, recurrent: { share: 0.25, min: 5 }, stopNextNew: 0.2, stopUnseenPerKloc: 1, stopNextYield: 1, stopFoundShare: 0.9, stopsOff: ['new', 'yield', 'found'], stopUsdPerDefect: { times: 4 }, openingUsdPerDefect: 0.4, priceBy: 'defect', subareas: { arms: [], tolerance: 1.25 }, fixFirstMin: 3, fixLanes: 1, triageLanes: 1, triageAuto: true, trains: true, landWait: 0, landCleanWait: 1800, landPreflight: false, landRepair: 'eject', ejectSteady: /\b(typecheck|tsc|lint)\b/, ejectDrop: /^\.changeset\/[^/]+\.md$/, boardWhileCombining: true, boardForFleet: true, jamHoldMin: 120, relands: 2, pruneDays: 3, delves: 2, verifyPool: false, handFixes: null },
+  saturate: { ...saturateKeysOf(DEFAULT_GATES), spotFix: 'run', spotWhole: 3, recurrent: { share: 0.25, min: 5 }, openingUsdPerDefect: 0.4, priceBy: 'defect', subareas: { arms: [], tolerance: 1.25 }, fixFirstMin: 3, fixLanes: 1, triageLanes: 1, triageAuto: true, trains: true, landWait: 0, landCleanWait: 1800, landPreflight: false, landRepair: 'eject', ejectSteady: /\b(typecheck|tsc|lint)\b/, ejectDrop: /^\.changeset\/[^/]+\.md$/, boardWhileCombining: true, boardForFleet: true, jamHoldMin: 120, relands: 2, pruneDays: 3, delves: 2, verifyPool: false, handFixes: null },
 
   /**
    * How a batch is tested. `{ref}` in the command is the batch branch; `cwd` is `root` or `batch` (its worktree).
@@ -522,6 +522,14 @@ const refuseTableKeys = (user, file, prefix = '') => {
   throw new Error(`${file ? `${file}: ` : ''}${names} ${set.length === 1 ? 'is' : 'are'} no longer config: one agents table, ${agentsPath()}, holds each stage's harness, model, and effort for every project. See it with \`skulkr agents\`, set it with \`skulkr agents set <stage> …\` and \`skulkr agents sources <harness…>\`, and take ${set.length === 1 ? 'the key' : 'these keys'} out of the config (README "Agents").`);
 };
 
+/** Throws on a stop key in the config file, which the gates table holds now, naming the table and `skulkr gates`. */
+const refuseStopKeys = (user, file) => {
+  const set = [['saturate.', user?.saturate], ['local.override.saturate.', user?.local?.override?.saturate]]
+    .flatMap(([prefix, saturate]) => STOP_KEYS.filter((k) => saturate?.[k] !== undefined).map((k) => `\`${prefix}${k}\``));
+  if (!set.length) return;
+  throw new Error(`${file}: ${set.join(', ')} ${set.length === 1 ? 'is' : 'are'} no longer config: one gates table, ${gatesPath()}, holds the stop gates for every project. Set them there with \`skulkr gates\`, or for one repository with \`skulkr gates --tenant <name>\`, and take ${set.length === 1 ? 'the key' : 'these keys'} out of the config (README "Stop gates").`);
+};
+
 /**
  * The settings a run reads: `user` (a project's config object) over the defaults, with derived values. `file` is the
  * config's path, which relative paths in it are read against; `root` overrides the config's root.
@@ -620,6 +628,7 @@ export const loadConfig = async ({ config, root, fresh = false, local = false } 
   const mod = await import(`${pathToFileURL(file).href}${fresh ? `?mtime=${statSync(file).mtimeMs}` : ''}`);
   const user = typeof mod.default === 'function' ? await mod.default() : mod.default;
   const rootAt = root ?? env.SKULKR_ROOT;
+  refuseStopKeys(user, file);
   return liveStops(resolveConfig(user ?? {}, { file, root: rootAt ? resolve(expandHome(rootAt)) : undefined, local, env }));
 };
 

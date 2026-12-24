@@ -43,8 +43,11 @@ export const tenantTierPath = (name: string): string => `api/t/${encodeURICompon
  *  any of them; `skulkr scour lanes`). */
 export const tenantLanesPath = (name: string): string => `api/t/${encodeURIComponent(name)}/lanes`;
 
-/** Where tenant `name`'s stop gates are read (GET) and set (POST `?yield=on&new=0.15&need=2`, any of them; `skulkr scour
- *  gates`). */
+/** Where it serves the gates table, this machine's for every tenant (`skulkr gates --json`), read by GET and set by a POST
+ *  of `?yield=on&new=0.15&need=2`, any of them, or `?unset=yield,need`. */
+export const GATES_PATH = 'api/gates';
+
+/** Where it serves tenant `name`'s own rows over that table (`skulkr scour gates`), read and set the same way. */
 export const tenantGatesPath = (name: string): string => `api/t/${encodeURIComponent(name)}/gates`;
 
 /** Where it serves the end of an area's newest job log in its running round: `<path>?id=<area>`. */

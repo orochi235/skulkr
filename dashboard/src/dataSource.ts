@@ -1,5 +1,5 @@
 import type { TierLevel } from './saturation/priority';
-import { AGENTS_PATH, TENANTS_PATH, tenantAgentsPath, tenantAreaPath, tenantFilesPath, tenantOpenPath, tenantLedgerPath, tenantCategoriesPath, tenantWhyPath, tenantSaturationPath, tenantEventsPath, tenantScourEventsPath, tenantMapPath, tenantPinPath, tenantBumpPath, tenantRunPath, tenantRulePath, tenantTierPath, tenantLanesPath, tenantGatesPath, tenantTailPath, tenantLogPath } from '@shared/routes';
+import { AGENTS_PATH, GATES_PATH, TENANTS_PATH, tenantAgentsPath, tenantAreaPath, tenantFilesPath, tenantOpenPath, tenantLedgerPath, tenantCategoriesPath, tenantWhyPath, tenantSaturationPath, tenantEventsPath, tenantScourEventsPath, tenantMapPath, tenantPinPath, tenantBumpPath, tenantRunPath, tenantRulePath, tenantTierPath, tenantLanesPath, tenantGatesPath, tenantTailPath, tenantLogPath } from '@shared/routes';
 import type { QueueKind } from './saturation/saturation.types';
 
 /**
@@ -71,7 +71,10 @@ export const agentsUrlFor = (base: string): SettingsUrl | null => (SNAPSHOT ? nu
 /** Where tenant `name`'s own rows over the agents table are read and set; null for a snapshot. */
 export const tenantAgentsUrlFor = (base: string, name: string): SettingsUrl | null => (SNAPSHOT ? null : settingsUrlAt(`${base}${tenantAgentsPath(name)}`));
 
-/** Where tenant `name`'s stop gates are read and set; null for a snapshot. */
+/** Where the gates table, the machine's for every tenant, is read and set; null for a snapshot. */
+export const machineGatesUrlFor = (base: string): SettingsUrl | null => (SNAPSHOT ? null : settingsUrlAt(`${base}${GATES_PATH}`));
+
+/** Where tenant `name`'s own rows over the gates table are read and set; null for a snapshot. */
 export const gatesUrlFor = (base: string, name: string): SettingsUrl | null => (SNAPSHOT ? null : settingsUrlAt(`${base}${tenantGatesPath(name)}`));
 
 

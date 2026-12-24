@@ -50,7 +50,8 @@ the hash carries the round after an `@` (`#weasel@41/audits`), so the view survi
 
 The prefs' Agents tab (`audits/AgentsTab.tsx`, over `useAgentsTable.ts`) keeps nothing in this browser: it reads and sets
 the agents table at `api/agents`, and a repository's own rows over it at `api/t/<name>/agents`, `?unset=<stage,…>` clearing
-rows at either (README "Agents" in the repository root).
+rows at either (README "Agents" in the repository root). The Stop gates tab (`audits/GatesTab.tsx`, over
+`useGatesTable.ts`) does the same with the gates table, at `api/gates` and `api/t/<name>/gates`.
 
 ```sh
 npm install

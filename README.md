@@ -895,21 +895,31 @@ That chart's axis tops out at 16 times a gate's threshold, or past the highest f
 defects per kloc start out hundreds of times theirs.
 It is not the map's "saturation" color, which places the next defect's price between the going rate and the limit.
 
-**Stop gates.** Each gate (`unseen`, `new`, `price`, `yield`, `found`, and the spot fix pause `seen`) can be switched off, and
-each threshold, `stopGates`, `minPasses`, `delveMin` and `max` set, per tenant, without editing the config: `skulkr scour gates
-[--unseen N|on|off] [--new N|on|off] [--price $|Nx|on|off] [--yield N|on|off] [--found N|on|off] [--seen N|on|off] [--need N] [--min N]
-[--per-delve N] [--max N]` prints them, or sets those named first, in `<state>/stops.json`, over the config's `saturate` keys
-(`stopsOff` lists the gates off, `['new', 'yield', 'found']` by default; `new` from 2026-12-19). The dashboard's Stop gates prefs tab sets the same file for
-the tenant shown. The config reads the file again at each use (a second at most), so a drain or delve already going
-takes a change at its next check. The file's `stopsOff` speaks only for the gates it lists in `stopsKnown` (those
-before `found` where it names none), so a gate added later takes the config's default there. A gate switched off trips nothing and the stop rule asks no more gates to trip at once
-than are on; at least one of the counted gates stays on. The Stop gates chart still draws one switched off, dotted and faint, as
-`<gate> off` (2026-12-11). `saturate.delveMin` (3, `--per-delve`, the prefs' "Passes every delve runs") is how many
-passes every delve runs before any gate stops it; `max`, a dollar cap and the spot fix pause still stop it sooner, and
-a delve's own `--max` below it caps it (Mike, 2026-12-15).
+**Stop gates.** What stops a delve is the gates table (Mike, 2026-12-24; `src/stops.mjs`), kept as the agents table is
+("Agents"): one for every project on this machine, `~/.config/skulkr/gates.json` (`SKULKR_GATES` names another), and a
+repository's own rows over it, `gates.json` in its state directory. Its rows are the gates, `unseen`, `new`, `price`,
+`yield`, `found`, and the spot fix pause `seen`, each `{ "on", "at" }`, and four counts: `need`, how many gates must trip at
+once; `min`, the passes before any counts; `perDelve`, the passes every delve runs before one stops it; and `max`.
+
+    { "yield": { "on": true, "at": 1 }, "price": { "on": true, "at": { "times": 4 } }, "need": 1 }
+
+A file holds only the rows it sets. A repository's row is a whole one and stays its own until cleared, even where it equals
+the machine's; every other row follows the machine's table, its later changes too, then the built-in rows: `unseen`,
+`price` and `seen` on, `new`, `yield` and `found` off. A bad row is passed over.
+
+`skulkr gates [--unseen N|on|off] [--new N|on|off] [--price $|Nx|on|off] [--yield N|on|off] [--found N|on|off] [--seen
+N|on|off] [--need N] [--min N] [--per-delve N] [--max N] [--unset <row,…>]` lists the machine's table, or sets the rows
+named, or clears them; `--tenant <name>` does it to that repository's rows, and `skulkr scour gates` to those of the
+repository it runs in. The dashboard's **Stop gates** prefs tab is over both, as its Agents tab is, and keeps nothing in the
+browser: until 2026-12-24 every repository shown shared one browser's copy. A drain or delve already going takes a change
+at its next check (a second at most). At least one of the gates `need` counts stays on, in every repository a machine row
+reaches; `need` never asks more gates than are on. The stop keys of the config's `saturate` (`stopSeen`, `minPasses`, `max`
+and the rest) are what the stop rule reads the table through, and a config file that sets one is refused. The Stop gates
+chart still draws a gate switched off, dotted and faint, as `<gate> off` (2026-12-11). `max`, a dollar cap and the spot fix
+pause can stop a delve short of `perDelve`, and a delve's own `--max` below it caps it (Mike, 2026-12-15).
 
 One gate stands apart: once a delve has found a single defect `saturate.stopSeen` times (5), it stops, even before
-`minPasses`, so that defect is fixed before it fills later passes (2026-11-30); 0, or `seen` in `stopsOff`, turns it
+`minPasses`, so that defect is fixed before it fills later passes (2026-11-30); switching `seen` off turns it
 off. See "Spot fixes".
 
 A stop reason of `ready to fix`, on a ledger stopped before 2026-11-28, comes from a density gate since removed.

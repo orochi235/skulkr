@@ -2,13 +2,11 @@ import { useState } from 'react';
 import { Button } from '@weasel-js/ui/components/Button';
 import { Icon } from '@weasel-js/ui/components/Icon';
 import { Input } from '@weasel-js/ui/components/Input';
-import { MenuButton } from '@weasel-js/ui/components/MenuButton';
-import { SegmentedBar } from '@weasel-js/ui/components/Segmented';
 import { Select } from '@weasel-js/ui/components/Select';
 import { icon } from '@dash/icons.gen';
-import { useTenantChoice } from '@dash/tenants/useTenants';
 import { AGENT_STAGES, EFFORTS, HARNESSES, SOURCE_CHOICES } from './agentRows';
-import { sourcesOf, useAgentsTable, type AgentCells, type AgentChoice, type AgentEdit, type ListedRow, type Scope } from './useAgentsTable';
+import { ScopeSwitch, type Scope } from './ScopeSwitch';
+import { sourcesOf, useAgentsTable, type AgentCells, type AgentChoice, type AgentEdit, type ListedRow } from './useAgentsTable';
 import s from './AgentsTab.module.css';
 
 const STAGES: ReadonlyMap<string, readonly [label: string, what: string]> = new Map<string, readonly [string, string]>([
@@ -93,33 +91,17 @@ export function AgentsTab({ resets = 0 }: { resets?: number }) {
   const [scope, setScope] = useState<Scope>(null);
   const { rows, tenants, readOnly, error, edit, unset } = useAgentsTable(scope, resets);
   const names = tenants.map((t) => t.name);
-  const [shown] = useTenantChoice(names);
-  const [picked, setPicked] = useState<string | null>(null);
-  const repo = picked ?? shown;
-  const go = (name: string) => {
-    setPicked(name);
-    setScope(name);
-  };
-  const others = names.filter((n) => n !== repo);
   return (
     <div className={s.tab}>
       <div className={s.head}>
         <p className={s.say}>{rows ? sayOf(scope, rows) : error ? '' : `Reading ${scope === null ? 'the table' : `${scope}'s rows`}…`}</p>
-        {repo !== null && (
-          <SegmentedBar
-            aria-label="Whose agents" size="sm" value={scope === null ? 'all' : 'repo'} onChange={(v) => v && (v === 'all' ? setScope(null) : go(repo))}
-            items={[{ value: 'all', label: 'All repos' }, {
-              value: 'repo', label: repo,
-              after: others.length > 0 && <MenuButton bare label="" aria-label="Another repo" items={others.map((n) => ({ value: n, label: n }))} onAction={go} />,
-            }]}
-          />
-        )}
+        <ScopeSwitch label="Whose agents" names={names} scope={scope} onScope={setScope} />
       </div>
       {error && <p role="alert" className={s.error}>{error}</p>}
       {rows && (
         <div className={s.table}>
           {rows.map((row) => (
-            <AgentRow key={row.stage} row={row} scope={scope} readOnly={readOnly} edit={edit} unset={unset} go={go}
+            <AgentRow key={row.stage} row={row} scope={scope} readOnly={readOnly} edit={edit} unset={unset} go={setScope}
               differ={scope === null ? tenants.filter((t) => t.stages.includes(row.stage)).map((t) => t.name) : []} />
           ))}
         </div>

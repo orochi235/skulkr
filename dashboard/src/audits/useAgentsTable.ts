@@ -2,6 +2,7 @@
  *  server (`skulkr agents --json`), with the edits not yet answered laid over what it last said. */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { SNAPSHOT, agentsUrlFor, tenantAgentsUrlFor, type SettingsUrl } from '@dash/dataSource';
+import type { Scope } from './ScopeSwitch';
 import { AGENT_DEFAULTS, AGENT_STAGES } from './agentRows';
 
 /** What runs a stage: a harness, and a model and effort, null for the harness's own default. */
@@ -12,9 +13,6 @@ export type AgentCells = AgentChoice | { readonly sources: readonly AgentChoice[
 export type ListedRow = AgentCells & { readonly stage: string; readonly stored: boolean; readonly machine?: AgentCells };
 
 interface Listing { readonly rows: readonly ListedRow[]; readonly tenants?: readonly { readonly name: string; readonly stages: readonly string[] }[] }
-
-/** Whose table: a repository's by name, or null for the machine's, which every repository runs. */
-export type Scope = string | null;
 
 /** What an edit sets: a stage's harness, model, or effort (a delve source's by its harness), or delve's sources. */
 export type AgentEdit = { readonly stage: string } & Readonly<Partial<Record<'harness' | 'model' | 'effort' | 'sources', string>>>;
