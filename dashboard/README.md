@@ -39,7 +39,7 @@ defects, the area in the hash after it (`#weasel/scour/core.animation`). **Selec
 
 **The menu.** A right-click on the map, or on a row, card or name standing for areas, opens a menu (`useAreaMenu.tsx`, its rules in
 `areaMenu.ts`). On the map it leads with Select all unscoured, Select all, and Clear selection. On areas it has Scour next and Fix next (bumps, as the panel's buttons
-make), Run scours now (adds them above the delve queue's cut and starts its drain, so it spends money), Priority, and Ignore. Inside the
+make), Run scours now (adds them above the delve queue's cut and starts its drain, so it spends money), Priority (each level with its icon, a ✓ after the one they have), and Ignore. Inside the
 selection it acts on all of it; outside, it picks what was clicked first. An action takes the areas it can, saying `12 of 14`, or is off and
 says why. A row or card standing for several areas carries them with `areasMark`; a single name needs nothing, as `AreaName` marks itself. Fields, links, and
 selected text keep the browser's own menu.

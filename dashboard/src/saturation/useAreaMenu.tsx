@@ -7,6 +7,7 @@ import { ContextMenuHost } from '@weasel-js/ui/components/Menu';
 import { useLatest } from '@weasel-js/react';
 import type { BumpArea, BumpQueue, TierArea } from './BumpButtons';
 import { ALL_AREAS_PICK, areaSetOf, groupNameOf, pickOfAreas, tierTargetsOf, unscouredPickOf, type ComputedIds } from './groupPick';
+import { icon } from '@dash/icons.gen';
 import { PRIORITIES, type TierLevel } from './priority';
 import { areaActionsOf, areasUnder, countText, menuTargetsOf, resolveAreas, type AreaAction, type AreaActions, type AreaMenuState } from './areaMenu';
 
@@ -83,7 +84,7 @@ export function useAreaMenu(props: AreaMenuProps): { onContextMenu: (e: MouseEve
       bump('delve', 'Scour next'),
       bump('fix', 'Fix next'),
       taking('run', 'Run scours now', () => now().run, (ids) => latest.current.onRun!([...latest.current.state.cut, ...ids])),
-      ...PRIORITIES.map((p) => immediate(`priority${p}`, PRIORITY_NAME[p] ?? String(p), () => setLevel(`Priority ${p}`, target.current.ids, String(p) as TierLevel), { active: () => now().priority === p })),
+      ...PRIORITIES.map((p) => immediate(`priority${p}`, PRIORITY_NAME[p] ?? String(p), () => setLevel(`Priority ${p}`, target.current.ids, String(p) as TierLevel))),
       immediate('ignore', 'Ignore', () => setLevel('Ignore', target.current.ids, now().ignored === 'all' ? 'on' : 'off'), { active: () => now().ignored === 'all' }),
     ];
   }, [latest]);
@@ -93,6 +94,8 @@ export function useAreaMenu(props: AreaMenuProps): { onContextMenu: (e: MouseEve
     target.current = on;
     const { state, onBump, onRun, onTier } = latest.current;
     const row = (id: string, shortcut?: string) => pref.action(`${MENU}.${id}`, shortcut === undefined ? {} : { shortcut });
+    // The row of the priority they have shows its ✓ at the end: weasel draws a checked row's ✓ in place of its icon.
+    const priorityRow = (p: (typeof PRIORITIES)[number], has: boolean) => pref.action(`${MENU}.priority${p}`, { icon: icon(`priority${p}`), ...(has ? { shortcut: '✓' } : {}) });
     const does = areaActionsOf(on.ids, state);
     const count = on.ids.length;
     const counted = count === 1 ? on.ids[0]! : `${count} areas`;
@@ -110,7 +113,7 @@ export function useAreaMenu(props: AreaMenuProps): { onContextMenu: (e: MouseEve
             ...(onBump ? { delve: row('delve', countText(does.delve, count)), fix: row('fix', countText(does.fix, count)) } : {}),
             ...(onRun ? { run: row('run', countText(does.run, count)) } : {}),
             ...(onTier ? {
-              priority: pref.group('Priority', Object.fromEntries(PRIORITIES.map((p) => [`p${p}`, row(`priority${p}`)])), { as: 'menu' }),
+              priority: pref.group('Priority', Object.fromEntries(PRIORITIES.map((p) => [`p${p}`, priorityRow(p, does.priority === p)])), { as: 'menu' }),
               ignore: row('ignore'),
             } : {}),
           }),

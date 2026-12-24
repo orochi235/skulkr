@@ -76,6 +76,17 @@ describe("the Scour page's context menu", () => {
     expect(idsIn(posts[0]!)).toHaveLength(6);
   });
 
+  it('gives each priority its icon, the one the area has a check after it', async () => {
+    serve({ queue: ['core.ops'], tiers: { 'core.ops': '1' } });
+    const { row } = await open();
+    fireEvent.contextMenu(row('core.ops'));
+    choose(/Priority/);
+    const levels = [...document.querySelectorAll('[role^="menuitem"]')].filter((r) => /^[1-5]/.test(r.textContent ?? ''));
+    expect(levels.map((r) => r.textContent)).toEqual(['1, highest✓', '2', '3, the default', '4', '5, lowest']);
+    expect(levels.map((r) => r.querySelector('svg')?.innerHTML.match(/--wzl-[\w-]+/)?.[0])).toEqual(
+      ['--wzl-swatch-amber', '--wzl-swatch-violet', '--wzl-swatch-blue', '--wzl-swatch-green', '--wzl-gray-400']);
+  });
+
   it('says why at the top of the page where the server refuses', async () => {
     serve({ queue: ['core.ops'], refuse: 'no lane free' });
     const { row } = await open();
