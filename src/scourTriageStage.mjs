@@ -13,7 +13,8 @@ import { runStage } from './askModel.mjs';
 import { fill } from './brief.mjs';
 import { firstJson } from './findings.mjs';
 import { onStopSignal } from './scourTeardown.mjs';
-import { withLedgerHeld } from './ledger.mjs';
+import { loggingSay } from './delveLive.mjs';
+import { ledgerDirOf, withLedgerHeld } from './ledger.mjs';
 import { claimRunIn } from './fixRun.mjs';
 import { appendHistory } from './scourHistory.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
@@ -173,15 +174,19 @@ export const triageOutcomesOf = ({ rulings, ask }, awaiting) => {
  * sequence fix runs share). Answers its number and counts, or null when the area
  * holds nothing to triage. A reply it cannot record whole records nothing and throws. `run` is `runStage` but in tests.
  */
-export const triageArea = async (cfg, root, area, say, { run = /** @type {(cfg: any, stage: string, prompt: string, opts: Parameters<typeof runStage>[3]) => any} */ (runStage), onStop = onStopSignal } = {}) => {
+export const triageArea = async (cfg, root, area, sayOut, { run = /** @type {(cfg: any, stage: string, prompt: string, opts: Parameters<typeof runStage>[3]) => any} */ (runStage), onStop = onStopSignal } = {}) => {
   const handed = triageWorkOf(cfg, root, area);
   if (!handed) {
-    say(`${area}: nothing to triage`);
+    sayOut(`${area}: nothing to triage`);
     return null;
   }
-  // What it was handed, for the page's readout while it runs.
-  const triage = { awaiting: handed.awaiting.length, unread: handed.unread.length };
+  // What it was handed, for the page's readout and shelf while it runs.
+  const triage = {
+    awaiting: handed.awaiting.length, unread: handed.unread.length,
+    ids: { awaiting: handed.awaiting.map((a) => a.defect.id), unread: handed.unread.map((d) => d.id) },
+  };
   return withLedgerHeld(cfg, area, { about: { does: 'triage', triage } }, async (ledger) => {
+    const say = loggingSay(cfg, area, sayOut);
     // Read again under the lease, so the prompt and the rulings go by the same ledger.
     const work = triageWorkOf(cfg, root, area);
     if (!work) {
@@ -194,6 +199,8 @@ export const triageArea = async (cfg, root, area, say, { run = /** @type {(cfg: 
     const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
     const scratch = mkdtempSync(join(tmpdir(), `skulkr-triage-${area.replace(/[^\w.-]+/g, '-')}-`));
     const tree = join(scratch, 'tree');
+    // Kept while it runs, where the page reads any live job's log (`liveScourOf`).
+    const jobs = join(ledgerDirOf(cfg, area), 'jobs', 'triage');
     const handedN = work.awaiting.length + work.unread.length;
     say(`skulkr: triage #${number} ${area}: ${work.awaiting.length} awaiting a ruling, ${work.unread.length} unread`);
     // A job that fails still leaves its History line, saying why, so its spend is not only on `usage.jsonl`.
@@ -211,13 +218,16 @@ export const triageArea = async (cfg, root, area, say, { run = /** @type {(cfg: 
       model?.kill();
       try { git('worktree', 'remove', '--force', tree); } catch { /* never made, or gone */ }
       rmSync(scratch, { recursive: true, force: true });
+      rmSync(jobs, { recursive: true, force: true });
     };
     // A stop signal ends the model with the job and takes the tree away, which a `finally` would not live to do.
     const off = onStop(clear);
     try {
       at = git('rev-parse', '--verify', `${cfg.git.main}^{commit}`).trim();
       git('worktree', 'add', '--quiet', '--detach', tree, at);
-      answer = await run(cfg, 'triage', triagePromptOf(cfg, work), { cwd: tree, budgetUsd: cfg.budget.triage, onChild: (c) => { model = c; }, say });
+      rmSync(jobs, { recursive: true, force: true });
+      mkdirSync(jobs, { recursive: true });
+      answer = await run(cfg, 'triage', triagePromptOf(cfg, work), { cwd: tree, budgetUsd: cfg.budget.triage, files: ledger.files ?? [], logFile: join(jobs, 'reading.log'), onChild: (c) => { model = c; }, say });
     } catch (e) {
       throw failed(e);
     } finally {

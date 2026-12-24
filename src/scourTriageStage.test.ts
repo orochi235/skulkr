@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { liveScourOf } from './delveLive.mjs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { holderOf } from './delveLive.mjs';
-import { writeLedger } from './ledger.mjs';
+import { ledgerDirOf, writeLedger } from './ledger.mjs';
 import { historyPathOf } from './scourHistory.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
 import { rulingsFileOf } from './scourRulings.mjs';
@@ -117,7 +117,21 @@ describe('triageArea', () => {
     let live: ReturnType<typeof liveScourOf> = null;
     const answer = run({ rulings: [], ask: [], read: ['D1', 'D2', 'D3'] });
     await triageArea(cfg, root, 'src', () => {}, { run: (...args: Parameters<typeof answer>) => { live = liveScourOf(cfg, 'src'); return answer(...args); } });
-    expect(live).toMatchObject({ does: 'triage', triage: { awaiting: 0, unread: 3 } });
+    expect(live).toMatchObject({ does: 'triage', triage: { awaiting: 0, unread: 3, ids: { awaiting: [], unread: ['D1', 'D2', 'D3'] } } });
+  });
+
+  it('shows its job at work, with what the model said and read, and leaves no job behind', async () => {
+    const { cfg, root, run } = setUp();
+    let live: ReturnType<typeof liveScourOf> = null;
+    const answer = run({ rulings: [], ask: [], read: ['D1', 'D2', 'D3'] });
+    await triageArea(cfg, root, 'src', () => {}, { run: ((c: unknown, stage: string, prompt: string, opts: { logFile: string }) => {
+      writeFileSync(opts.logFile, 'onto: progress 0/2\nskulkr: says: Reading the rules first.\nskulkr: reads src/a.ts\nonto: progress 1/2\n');
+      live = liveScourOf(cfg, 'src');
+      return (answer as (...args: unknown[]) => unknown)(c, stage, prompt, opts);
+    }) as never });
+    expect(live!.jobs).toMatchObject([{ key: 'triage', step: 'reading', progress: { done: 1, of: 2 }, recent: ['says: Reading the rules first.', 'reads src/a.ts'] }]);
+    expect(live!.log.join('\n')).toMatch(/triage #\d+ src: 0 awaiting a ruling, 3 unread/);
+    expect(existsSync(join(ledgerDirOf(cfg, 'src'), 'jobs', 'triage'))).toBe(false);
   });
 
   it('files against an entry the to-do file holds at the triaged commit, and refuses one it does not', async () => {

@@ -172,7 +172,8 @@ about 1,000 lines ("Subareas").
 3. **Cap both:** `maxFiles: 10`, `maxLines: 1000`, `minFiles: 3`.
 4. **Set `chunkBy: 'imports'`**, so a directory still over the caps splits into parts of files that import each
    other, each named for its hub file (`core.history.seek.restored`) rather than numbered. It reads only relative
-   JavaScript and TypeScript imports; in another language, split the directory instead.
+   JavaScript and TypeScript imports. In another language, split the directory if it does more than one job; one that
+   does a single job stays whole and is cut in filename order.
 5. **Keep ids short.** An `areaId` that drops grouping levels (blits: `src/engine/lanes` → `core.lanes`) reads
    better; skulkr refuses one that gives two directories the same id.
 6. **Raise `areasPerRound` to match.** blits went from 4 to 16 when its 25 areas became 133.
@@ -977,6 +978,12 @@ queue's price and order, the going rate, and the per-defect limit, which is a fl
 read this price, so the stop rule is that floor, the pass limits and a budget (Mike, 2026-12-19). It overturns a
 reading of 2026-11-25, on 212 of weasel's passes, that a trailing price over $3 was followed by passes finding defects
 at $1.37: the trailing rate then had no prior and five passes.
+Next yield can be over Left: 42 of onto's 85 areas on 2026-12-24, most of them three passes deep. Capping it at Left was
+replayed that day over the 7,290 recorded passes past an area's third (`scripts/nextYieldReplay.mjs`) and not adopted: picking areas by the
+capped price found fewer new defects at half the money on weasel (5,724 against 5,932), blits (1,200 against 1,234), windease
+(2,665 against 2,777), onto (111 against 119), and perch (163 against 201). Where it was over Left, weasel's next
+pass found 2.0 new, against a next yield of 2.6 and 1.5 left. onto's young ledgers are the exception on size, not order: 1.1 found against 3.9.
+
 On weasel, a fresh area's first five passes found defects at about 40¢ each, passes 16–20 at about $2.60
 (2026-11-25), and every ledger that ran to the old stop rule ended with its next defect priced at $1.30–3.60.
 
@@ -1153,7 +1160,7 @@ folds it first (2026-11-25). A landing leaves unfolded reports out. The first re
 ledger needs no matcher: all its findings are new.
 
 **The ledger** lives in `<state>/scour/<area>/` (`saturation/` before 2026-11-25, moved there by the first `skulkr scour` command run after): `ledger.json` (the commit, the area's files and lines, each occasion's
-source, kind, findings, cost and minutes, each distinct defect with the occasions and sources that saw it, and its
+source, model (from 2026-12-24), kind, findings, cost and minutes, each distinct defect with the occasions and sources that saw it, and its
 spot fixes) and `reviews/<NN>-<source>.md`, each raw report as it came. Every estimate is recomputed from these, never
 stored. A subarea's first ledger takes its parent's defects, open and closed (docs/scour.md "Subareas").
 

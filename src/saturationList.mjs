@@ -60,7 +60,7 @@ export const ledgerSummaryOf = (cfg, id, ledger, registered = () => new Map(), r
     total: stats.total ?? null,
     unseen: stats.f0 ?? null,
     nextNew: stats.nextNew ?? null,
-    // The new defects the next pass should find: `nextNew` times a pass's findings, calibrated (`nextPriceOf`).
+    // The new defects the next pass should find, from what its last three found (`nextPriceOf`).
     nextYield: price.expectedNew === undefined || !Number.isFinite(price.expectedNew) ? null : price.expectedNew,
     nextUsd: price.usd === undefined || !Number.isFinite(price.usd) ? null : price.usd,
     openingUsd: rule.openingUsd ?? null,
@@ -86,11 +86,22 @@ export const ledgerSummaryOf = (cfg, id, ledger, registered = () => new Map(), r
       seenAt: [...d.sightings],
       firstOccasion: d.firstOccasion ?? null,
       sources: Object.keys(d.sources ?? {}).filter((s) => d.sources[s].length),
+      ...modelsOf(d, ledger),
       onlyBy: d.sightings.length + inheritedOf(d, ledger) ? null : d.source ?? null,
       ...(d.carried?.area ? { carried: { area: d.carried.area, id: d.carried.id, ...(d.carried.sightings?.length ? { firstSeen: Math.min(...d.carried.sightings) } : {}) } } : {}),
       registry: inRegistry.get(d.id) ?? null,
     })),
   };
+};
+
+/** `{ models }`, the models whose passes reported `d`, by source; nothing where none of those passes recorded one, as
+ *  none did before 2026-12-24. */
+const modelsOf = (d, ledger) => {
+  const models = {};
+  for (const o of ledger.occasions) {
+    if (o.model && d.sightings.includes(o.n) && !models[o.source]?.includes(o.model)) models[o.source] = [...(models[o.source] ?? []), o.model];
+  }
+  return Object.keys(models).length ? { models } : {};
 };
 
 /** The sightings a part's defect carries from its parent's passes (`withInherited`): none for one carried from another

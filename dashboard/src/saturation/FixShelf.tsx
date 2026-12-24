@@ -32,6 +32,11 @@ const CLASS: Readonly<Record<ShelfStatus, string>> = {
 /** The class that sets a status's tile color as `--tile`, for anything else that wears it. */
 export const tileClassOf = (status: ShelfStatus): string => CLASS[status];
 
+/** The class that sets a tile's color as `--tile`, and whether it is drawn a pastel of it: `status`'s, or for a duplicate
+ *  whose original is known, `original`'s. */
+export const tileColorOf = (status: ShelfStatus, original: ShelfStatus | null): { className: string; pastel: boolean } =>
+  ({ className: CLASS[original ?? status], pastel: original !== null });
+
 /** The classes of a tile or swatch at `status`: a duplicate's a pastel of `original`, its original's status, where known. */
 const colorOf = (status: ShelfStatus, original: ShelfStatus | null = null): string => (original ? `${CLASS[original]} ${s.pastel}` : CLASS[status]);
 
@@ -76,6 +81,13 @@ export const shelfLayoutOf = (shelf: FixShelfData, states: DefectStates, batchNa
     ...(reopened.length ? [{ key: 'open', label: 'open', tiles: reopened }] : []),
     ...(doneTiles.length ? [{ key: 'done', label: 'done', tiles: doneTiles }] : []),
   ];
+  return laidAlong(sets, labelWidth);
+};
+
+type ShelfTile = { id: string; size: string | null; recurrent: boolean; batch: number | null; status: ShelfStatus };
+
+/** `sets` of tiles laid along a shelf in turn, each under its label: their places, and the shelf's width. */
+const laidAlong = (sets: readonly { key: string; label: string; tiles: readonly ShelfTile[] }[], labelWidth: (label: string) => number) => {
   let x = 0;
   const groups = sets.map((set) => {
     const run = set.tiles.length * (BOOK_W + GAP) - GAP + DEPTH;
@@ -90,9 +102,24 @@ export const shelfLayoutOf = (shelf: FixShelfData, states: DefectStates, batchNa
   return { groups, width: Math.max(0, x - GROUP_GAP) };
 };
 
+/** The shelf with nothing planned on it, for a ledger with no fix plan. */
+const BARE: FixShelfData = { batches: [], ask: [], statuses: {} };
+
+/** `ids` as a shelf group's tiles, each at its served state. */
+const namedTiles = (ids: readonly string[], states: DefectStates): ShelfTile[] =>
+  ids.map((id) => ({ id, size: null, recurrent: false, batch: null, status: stateAt(states, id).tile }));
+
+/** What a live triage job was handed, as tiles on the shelf a fix run's stand on: the questions, then the queued defects it
+ *  reads. It answers for them all as it ends, so a tile keeps its color until then. */
+export function TriageShelf({ ids, shelf, ...rest }: { ids: { readonly awaiting: readonly string[]; readonly unread: readonly string[] }; shelf: FixShelfData | null } & Omit<Parameters<typeof FixShelf>[0], 'shelf' | 'named' | 'batchName'>) {
+  return <FixShelf shelf={shelf ?? BARE} named={[{ label: 'questions', ids: ids.awaiting }, { label: 'queued', ids: ids.unread }]} {...rest} />;
+}
+
 /** The defects of a ledger's fix plan as tiles stood on end along a shelf, one group per batch, each colored by its fix status. */
-export function FixShelf({ shelf, states, batchName, onPickDefect, traced = null, onTrace }: {
+export function FixShelf({ shelf, named, states, batchName, onPickDefect, traced = null, onTrace }: {
   shelf: FixShelfData; onPickDefect?: (id: string) => void;
+  /** The groups to draw in place of the plan's, each a label and its defects; an empty one is left out. */
+  named?: readonly { readonly label: string; readonly ids: readonly string[] }[];
   /** Each batch's label in place of `b<n>`: a guided group member's area name. */
   batchName?: string;
   /** The ledger's defects' served states (`statesOf`), the one answer every view of them reads. */
@@ -101,7 +128,10 @@ export function FixShelf({ shelf, states, batchName, onPickDefect, traced = null
   traced?: string | null; onTrace?: (id: string | null) => void;
 }) {
   const numeric = rootFontOf('--wzl-font-numeric');
-  const { groups, width } = shelfLayoutOf(shelf, states, batchName, (label) => textWidth(label, numeric, LABEL_PX));
+  const measure = (label: string) => textWidth(label, numeric, LABEL_PX);
+  const { groups, width } = named
+    ? laidAlong(named.filter((g) => g.ids.length > 0).map((g) => ({ key: g.label, label: g.label, tiles: namedTiles(g.ids, states) })), measure)
+    : shelfLayoutOf(shelf, states, batchName, measure);
   const base = DOT + DEPTH + BOOK_H;
   const total = groups.reduce((n, g) => n + g.books.length, 0);
   const tracing = traced !== null && groups.some((g) => g.books.some((b) => b.id === traced));
@@ -109,14 +139,14 @@ export function FixShelf({ shelf, states, batchName, onPickDefect, traced = null
   useSharedBreath(svg);
   return (
     <svg ref={svg} className={tracing ? `${s.shelf} ${s.tracing}` : s.shelf} viewBox={`0 0 ${width} ${base + LABEL}`} width={width} role="img"
-      aria-label={`${total} defects in ${groups.length} fix groups`}>
+      aria-label={`${total} defects in ${groups.length} ${named ? 'groups' : 'fix groups'}`}>
       <line className={s.board} x1={0} x2={width} y1={base} y2={base} />
       {groups.map((g) => (
         <g key={g.key} className={g.books.some((b) => b.id === traced) ? s.tracedGroup : undefined}>
           {g.books.map((b) => {
             const top = base - b.h;
             const run = shelf.statuses[b.id];
-            const title = `${b.id} · ${b.batch === null ? 'outside the plan' : `batch ${b.batch}`} · ${b.status}${run?.verdict ? ` (fix run said ${run.verdict})` : ''}${run?.run ? ` (${run.spot ? 'spot fix round' : 'fix run'} ${run.run}${run.branch ? `, ${run.branch}` : ''})` : ''}${b.recurrent ? ' · recurrent' : ''}`;
+            const title = `${b.id} · ${named ? g.label : b.batch === null ? 'outside the plan' : `batch ${b.batch}`} · ${b.status}${run?.verdict ? ` (fix run said ${run.verdict})` : ''}${run?.run ? ` (${run.spot ? 'spot fix round' : 'fix run'} ${run.run}${run.branch ? `, ${run.branch}` : ''})` : ''}${b.recurrent ? ' · recurrent' : ''}`;
             return (
               <g
                 key={b.id} data-tile={b.id} className={[s.tile, colorOf(b.status, originalTileOf(shelf.statuses, states, b.id)), b.status in STAGE ? s.out : '', b.id === traced ? s.traced : '', onPickDefect ? s.pickable : ''].filter(Boolean).join(' ')}
@@ -169,7 +199,7 @@ export function SymptomChip({ id, entry }: { id: string; entry: FixStatusEntry }
   return (
     <TooltipTrigger>
       <Focusable>
-        <span className={s.tipped} role="button" tabIndex={0}>
+        <span className={s.tipped} data-tip="" role="button" tabIndex={0}>
           <span className={s.chip}><FixSwatch status="symptom" />symptom, with {entry.symptoms!.filter((x) => x !== id).join(', ')}</span>
         </span>
       </Focusable>
@@ -185,7 +215,7 @@ export function FixStatusChip({ status, branch = null, original = null }: { stat
   if (!branch) return chip;
   return (
     <TooltipTrigger>
-      <Focusable><span className={s.tipped} role="button" tabIndex={0}>{chip}</span></Focusable>
+      <Focusable><span className={s.tipped} data-tip="" role="button" tabIndex={0}>{chip}</span></Focusable>
       <Tooltip placement="top"><code>{branch}</code></Tooltip>
     </TooltipTrigger>
   );

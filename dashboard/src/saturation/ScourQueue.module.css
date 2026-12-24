@@ -11,15 +11,16 @@
 }
 
 /* A dragged queue row's ghost portals to the theme root, out of reach of QueueCut's `.list` row sizes: its rows stood a
-   control tall, taller than the rows they stand for. The ghost (the inert box holding a queue row) sizes them as `.list` does. */
-:global([inert]):has(.scope) {
+   control tall, taller than the rows they stand for. The ghost (the inert box holding a queue row) sizes them as `.list` does.
+   `aria-hidden` tells it from a page a modal leaves inert, which holds queue rows too and is not to be resized. */
+:global([inert][aria-hidden='true']):has(.scope) {
   --wzl-control-h: calc(1.45 * var(--queue-size));
   font-size: var(--queue-size);
   /* ItemList's list sets its rows' line height; the ghost is outside it. */
   line-height: var(--wzl-leading-snug);
 }
 
-:global([inert]):has(.scope) > * {
+:global([inert][aria-hidden='true']):has(.scope) > * {
   height: auto;
   min-height: var(--wzl-control-h);
 }

@@ -219,6 +219,7 @@ export const passRowsOf = (ledger, prior = PRIOR_FALLBACK) => yieldRows(ledger).
   return {
     n: r.n,
     source: r.source,
+    ...(r.model ? { model: r.model } : {}),
     findings: r.findings,
     new: r.new,
     distinct: r.stats.S,

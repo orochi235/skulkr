@@ -34,10 +34,11 @@ import { AppTitle } from '@dash/AppTitle';
 import { TenantTitle } from '@dash/tenants/TenantTitle';
 import { titleFor } from '@dash/title';
 import { PageSwitch } from '@dash/pageView';
+import { useRepoSettings } from '@dash/tenants/useRepoSettings';
 import { useTenantChoice, useTenants } from '@dash/tenants/useTenants';
 import { readSize, useViewerPref } from './viewerPref';
 import { useDashPref } from './dashPrefs';
-import { heatStopsOf } from './heatSchemes';
+import { useSchemeStops } from './projectRamp';
 import { LoupeButton } from './PrefsButton';
 import type { SkulkrMap } from './skulkrMap.types';
 import palette from './palette.module.css';
@@ -104,10 +105,8 @@ function Chart({ map, stamp, areaUrl, eventsUrl = null, tailUrl = null, logUrl =
   const [lit, setLit] = useState<string | null>(null);
   const { probes, palette: themed } = useAuditPalette();
   const [scheme] = useDashPref('map.scheme');
-  const colors = useMemo(() => {
-    const depth = heatStopsOf(scheme);
-    return depth ? { ...themed, depth } : themed;
-  }, [themed, scheme]);
+  const depth = useSchemeStops(scheme);
+  const colors = useMemo(() => (depth ? { ...themed, depth } : themed), [themed, depth]);
   const [asideWidth, setAsideWidth, keepAside] = usePaneSize(ASIDE);
   const [topHeight, setTopHeight, keepTop] = usePaneSize(TOP);
   const [tabsWidth, setTabsWidth, keepTabs] = usePaneSize(TABS);
@@ -236,19 +235,20 @@ export function AuditsPage({ source = {} }: { source?: AuditsSource } = {}) {
   // A heat scheme other than the theme's sets the ramp's stops where the CSS reads them: the legend's bar and the charts.
   const paletteRoot = useRef<HTMLDivElement>(null);
   const [scheme] = useDashPref('map.scheme');
+  const stops = useSchemeStops(scheme);
   useLayoutEffect(() => {
     const root = paletteRoot.current;
     if (!root) return;
-    const stops = heatStopsOf(scheme);
     for (let i = 0; i < 5; i++) {
       if (stops) root.style.setProperty(`--audit-depth-${i}`, stops[i]!);
       else root.style.removeProperty(`--audit-depth-${i}`);
     }
-  }, [scheme]);
+  }, [stops]);
   const { base = import.meta.env.BASE_URL, everyMs, dev = true } = source;
   const tenants = useTenants({ url: tenantsUrl(base), dev });
   const names = tenants.status === 'ready' ? tenants.names : [];
   const [tenant, choose] = useTenantChoice(names);
+  useRepoSettings(tenants, tenant);
   const [asOfRound, chooseAsOf] = useAsOfRound(tenant);
   const [asked, setAsked] = useState(0);
   const eventsUrl = tenant === null || !dev ? null : eventsUrlFor(base, tenant);

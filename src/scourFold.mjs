@@ -36,14 +36,14 @@ const unfoldedFileOf = (key) => `reviews/unfolded-${key.replace(/[^\w.-]+/g, '-'
 
 /**
  * Keeps a finished report beside the ledger and lists it in the ledger's `unfolded`, where it waits to be folded;
- * clears the job outputs it came from. Answers the new ledger.
+ * clears the job outputs it came from. `model` is what wrote it, where that is known. Answers the new ledger.
  */
-export const stageReport = (cfg, ledger, { key, source, kind, text, findings, costUsd, minutes, reviewed, empty = false }) => {
+export const stageReport = (cfg, ledger, { key, source, model, kind, text, findings, costUsd, minutes, reviewed, empty = false }) => {
   const file = unfoldedFileOf(key);
   const path = join(ledgerDirOf(cfg, ledger.area), file);
   mkdirSync(join(path, '..'), { recursive: true });
   writeFileSync(path, text);
-  const next = { ...ledger, unfolded: [...(ledger.unfolded ?? []), { key, source, kind, file, findings, costUsd, minutes, ...(reviewed ? { reviewed } : {}), ...(empty ? { empty } : {}) }] };
+  const next = { ...ledger, unfolded: [...(ledger.unfolded ?? []), { key, source, ...(model ? { model } : {}), kind, file, findings, costUsd, minutes, ...(reviewed ? { reviewed } : {}), ...(empty ? { empty } : {}) }] };
   writeLedger(cfg, next);
   rmSync(occasionJobsOf(cfg, ledger.area, key), { recursive: true, force: true });
   return next;
@@ -66,13 +66,13 @@ export const unfoldedTextOf = (cfg, ledger) => readFileSync(join(ledgerDirOf(cfg
  */
 export const foldWith = (cfg, ledger, matched) => {
   const [entry, ...rest] = ledger.unfolded;
-  const { key, source, kind, file, costUsd, minutes, reviewed } = entry;
+  const { key, source, model, kind, file, costUsd, minutes, reviewed } = entry;
   const dir = ledgerDirOf(cfg, ledger.area);
   const n = ledger.occasions.length + 1;
   const kept = keepReview(cfg, ledger.area, n, source, readFileSync(join(dir, file), 'utf8'));
   const { unfolded: _, ...folded } = ledger;
   const next = withOccasion(rest.length ? { ...folded, unfolded: rest } : folded, {
-    n, source, kind, file: kept, costUsd: costUsd + matched.costUsd, minutes: minutes + matched.minutes, at: new Date().toISOString(),
+    n, source, ...(model ? { model } : {}), kind, file: kept, costUsd: costUsd + matched.costUsd, minutes: minutes + matched.minutes, at: new Date().toISOString(),
     ...(matched.matcher ? { matcher: matched.matcher } : {}), ...(reviewed ? { reviewed } : {}),
   }, matched.match);
   writeLedger(cfg, next);

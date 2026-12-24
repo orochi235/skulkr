@@ -1,6 +1,6 @@
 import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { asideLedgersOf, columnsFor, defectGroupsOf, liftColumns, resolvedAtOf, tableGroupsOf, tableRowsOf } from './LedgerDetail';
+import { asideLedgersOf, columnsFor, defectGroupsOf, finderText, liftColumns, resolvedAtOf, tableGroupsOf, tableRowsOf } from './LedgerDetail';
 import { leftStatOf, limitStatOf, nextDefectStatOf, nextNewFigureClassOf, nextNewStatOf, passStatOf } from './LedgerHero';
 import { heroCountsOf, statesOf } from './fixStatus';
 import type { DefectState, SaturationLedger } from './saturation.types';
@@ -70,6 +70,11 @@ describe("the defects table's groups", () => {
 
   it('reads a ledger served no states as all unresolved', () => {
     expect(defectGroupsOf({ ...ledgerWith([defect('D1')]), states: null } as SaturationLedger).map((g) => g.label)).toEqual(['Unresolved']);
+  });
+
+  it("names who found a defect by model, or by source where no pass recorded one", () => {
+    expect(finderText({ sources: ['claude', 'codex'], models: { codex: ['gpt-6.2-sol'] } })).toBe('claude, gpt-6.2-sol');
+    expect(finderText({ sources: ['codex'] })).toBe('codex');
   });
 
   it('shows one group while nothing is resolved', () => {

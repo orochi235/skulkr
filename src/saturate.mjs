@@ -263,7 +263,7 @@ export const saturateArea = async (cfg, runner, root, id, args, tell) => {
             say(`saturate ${id}: the ${batch[i]} review ${keys[i]} never finished; not counted`);
             continue;
           }
-          ledger = stageReport(cfg, ledger, { key: keys[i], source: batch[i], kind: 'review', text: r.text, findings: r.findings, costUsd: r.costUsd, minutes: r.minutes });
+          ledger = stageReport(cfg, ledger, { key: keys[i], source: batch[i], model: r.model, kind: 'review', text: r.text, findings: r.findings, costUsd: r.costUsd, minutes: r.minutes });
           finished += 1;
         }
         ledger = await fold(ledger);

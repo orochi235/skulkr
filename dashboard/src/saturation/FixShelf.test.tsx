@@ -1,6 +1,6 @@
 import { fireEvent, render } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { causeOf, FixShelf, shelfLayoutOf } from './FixShelf';
+import { causeOf, FixShelf, shelfLayoutOf, TriageShelf } from './FixShelf';
 import { statesOf } from './fixStatus';
 import type { DefectState, FixShelf as FixShelfData } from './saturation.types';
 
@@ -15,6 +15,17 @@ const shelf: FixShelfData = {
 const closed = (reason: DefectState['reason'], tile: DefectState['tile']): DefectState => ({ state: 'closed', reason, run: 1, tile });
 const fixing = (tile: DefectState['tile']): DefectState => ({ state: 'fixing', reason: null, run: 2, tile });
 const states = statesOf({ states: { D1: closed('landed', 'fixed'), D3: fixing('fixing') } });
+
+describe('TriageShelf', () => {
+  it('stands the questions, then the queued defects, on one shelf, with no plan needed', () => {
+    const { container, getByRole, queryByText, rerender } = render(<TriageShelf ids={{ awaiting: ['D3'], unread: ['D1', 'D2'] }} shelf={null} states={states} />);
+    expect([...container.querySelectorAll('[data-tile]')].map((t) => t.getAttribute('data-tile'))).toEqual(['D3', 'D1', 'D2']);
+    expect(getByRole('img')).toHaveAccessibleName('3 defects in 2 groups');
+    rerender(<TriageShelf ids={{ awaiting: [], unread: ['D1'] }} shelf={shelf} states={states} />);
+    expect(queryByText('questions')).toBeNull();
+    expect(queryByText('queued')).not.toBeNull();
+  });
+});
 
 describe('causeOf', () => {
   it("reads the cause off a ruling's first sentence, past a file name's dots", () => {

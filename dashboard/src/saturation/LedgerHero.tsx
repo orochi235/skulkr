@@ -77,7 +77,7 @@ export const nextNewStatOf = (ledger: SaturationLedger, tone: string): Stat => {
 /** The new defects the next pass should find, to one decimal, in tone `tone`. */
 export const nextYieldStatOf = (ledger: SaturationLedger, tone: string): Stat => [
   'next yield', estimate(ledger.nextYield ?? null), tone,
-  'The estimated number of new defects the next pass finds: next new times the findings a pass makes, calibrated on past passes.',
+  "The new defects the next pass should find: the average of the last three passes', with the project's usual start counted as one pass more. It can be over Left, which is worked out from how much the passes overlap and tends to run low.",
 ];
 
 /** The pass under way in a live delve, amber at the last one its `max` allows. */

@@ -4,6 +4,8 @@ import { DelveChart, DelveKey, spanOf, stacksOf } from './DelveChart';
 import { TALL_RESOLVED } from './StackFold';
 import { unsettledFoundOf } from './fixStatus';
 import type { SaturationLedger } from './saturation.types';
+import { tileClassOf } from './FixShelf';
+import s from './DelveChart.module.css';
 
 const defect = (id: string, seenAt: number[]) => ({
   id, claim: `claim ${id}`, where: 'x.ts:1', severity: '', sightings: seenAt.length, seenAt, firstOccasion: seenAt[0] ?? null, sources: ['claude'], onlyBy: null, registry: null,
@@ -28,6 +30,22 @@ describe('DelveChart', () => {
     expect(held).toHaveLength(5);
     render(<DelveKey held />);
     expect(screen.getByText('needs a decision')).toBeInTheDocument();
+  });
+
+  it("colors a tile by its defect's fix status where asked, a duplicate as its original, a repeat dimmed, and by novelty with no fix plan", () => {
+    const hot = { ...defect('D1', [1, 2, 3]), sightings: 9 };
+    const planned = {
+      ...ledger, defects: [hot, defect('D2', [3]), defect('D3', [2])],
+      fix: { batches: [], ask: [], statuses: { D3: { status: 'duplicate', of: 'D2' } } },
+      states: { D1: { state: 'open', reason: null, run: null, tile: 'to fix' }, D2: { state: 'open', reason: null, run: 1, tile: 'not fixed' }, D3: { state: 'closed', reason: 'duplicate', run: 1, tile: 'duplicate' } },
+    } as unknown as SaturationLedger;
+    const classesAt = (root: HTMLElement, tile: string) => root.querySelector(`[data-tile="${tile}"]`)!.getAttribute('class')!.split(' ');
+    const { container } = render(<DelveChart ledger={planned} byStatus />);
+    expect(classesAt(container, '1:D1')).toEqual([tileClassOf('to fix')]);
+    expect(classesAt(container, '2:D1')).toEqual([tileClassOf('to fix'), s.repeat]);
+    expect(classesAt(container, '3:D2')).toEqual([tileClassOf('not fixed')]);
+    expect(classesAt(container, '2:D3')).toEqual([tileClassOf('not fixed'), s.pastelled, s.settled]);
+    expect(classesAt(render(<DelveChart ledger={{ ...planned, fix: null } as SaturationLedger} byStatus />).container, '1:D1')).toEqual([s.new, s.hot]);
   });
 
   it("stacks each pass's own findings, the ones seen before at the bottom, by whether each was new", () => {

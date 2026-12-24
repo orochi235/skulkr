@@ -38,6 +38,22 @@ describe('skulkr saturate ls', () => {
     expect(only.states).toEqual({ D1: waiting, D2: waiting });
   });
 
+  it('names the models whose passes reported a defect, by source, and none for passes that recorded none', () => {
+    const state = mkdtempSync(join(tmpdir(), 'skulkr-satls-'));
+    dirs.push(state);
+    const cfg = resolveConfig({ name: 'proj', state });
+    const occ = (n: number, source: string, model?: string) => ({ n, source, ...(model ? { model } : {}), kind: 'review', file: '', costUsd: 0.5, minutes: 1, at: `2026-12-24T0${n}:00:00Z` });
+    const again = { findings: [{}], sightings: [{ finding: 0, defect: 'D1' }], new: [] };
+    let ledger = withOccasion(emptyLedger('src', 'c0ffee', ['src/x.ts']), occ(1, 'claude'), allNew([{ claim: 'A', where: 'src/x.ts:1', body: '' }]));
+    ledger = withOccasion(ledger, occ(2, 'codex', 'gpt-a'), again);
+    ledger = withOccasion(ledger, occ(3, 'codex', 'gpt-b'), again);
+    ledger = withOccasion(ledger, occ(4, 'codex', 'gpt-c'), { findings: [], sightings: [], new: [] });
+    writeLedger(cfg, ledger);
+    const [only] = ledgerListOf(cfg);
+    expect(only.defects[0]).toMatchObject({ sources: ['claude', 'codex'], models: { codex: ['gpt-a', 'gpt-b'] } });
+    expect(only.passes.map((p: { model?: string }) => p.model)).toEqual([undefined, 'gpt-a', 'gpt-b', 'gpt-c']);
+  });
+
   it("serves a set-aside ledger's defect states from the fix runs on its own commit, and no tally", () => {
     const state = mkdtempSync(join(tmpdir(), 'skulkr-satls-'));
     dirs.push(state);

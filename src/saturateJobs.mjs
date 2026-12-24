@@ -96,7 +96,7 @@ const taskOf = (cfg, area, key, step) => `${cfg.name}-saturate-${area}-${key}-${
 
 /**
  * One blind review of `area` (`{ id, files }`) by `source`, a round's reviewer job exactly: the config's reviewer brief,
- * then `notes`, what it is told of the area's rulings (`notedSectionOf`), its files preloaded where `review.preload` and the agent allow. Answers `{ text, findings, finished, costUsd, minutes, usage }`, `usage` the job's raw usage record.
+ * then `notes`, what it is told of the area's rulings (`notedSectionOf`), its files preloaded where `review.preload` and the agent allow. Answers `{ text, findings, finished, costUsd, minutes, model, usage }`, `model` the one it ran on ('' where its record names none) and `usage` the job's raw usage record.
  */
 export const runReview = async (ctx, area, key, source, notes = '') => {
   const cfg = sourceConfigOf(ctx.cfg, source);
@@ -114,7 +114,7 @@ export const runReview = async (ctx, area, key, source, notes = '') => {
     about: `Blind ${source} review ${key} of area ${area.id} for saturation: lists defects without fixing.`,
   });
   const text = reviewText(readIf(join(to, 'findings.md')), run.reply);
-  return { text, findings: parseFindings(text), finished: run.launched && isFinished(text), held: run.held === true, costUsd: run.usage?.costUsd ?? 0, minutes: run.minutes ?? 0, usage: run.usage };
+  return { text, findings: parseFindings(text), finished: run.launched && isFinished(text), held: run.held === true, costUsd: run.usage?.costUsd ?? 0, minutes: run.minutes ?? 0, model: (run.usage?.models ?? []).join(','), usage: run.usage };
 };
 
 /** What a job that ended while its account was held throws, where its caller has no answer to go on with. */

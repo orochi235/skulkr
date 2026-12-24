@@ -15,6 +15,9 @@ export interface SaturationDefect {
   readonly firstOccasion: number | null;
   /** The sources whose occasions reported it. */
   readonly sources: readonly string[];
+  /** The models those occasions ran on, by source; a source is absent where none of its occasions recorded one, as none
+   *  did before 2026-12-24. */
+  readonly models?: Readonly<Record<string, readonly string[]>>;
   /** The source that found it outside any occasion, for a defect no occasion reported; else null. */
   readonly onlyBy: string | null;
   /** The area and id it was carried from, by a split or a carry (absent from older servers), and the pass of that
@@ -30,6 +33,8 @@ export interface SaturationDefect {
 export interface SaturationPass {
   readonly n: number;
   readonly source: string;
+  /** The model it ran on; absent where it was not recorded. */
+  readonly model?: string;
   readonly findings: number;
   readonly new: number;
   readonly distinct: number;
@@ -290,8 +295,8 @@ export interface ScourLive {
   readonly landingRepairs?: ScourLanding['repairs'];
   /** A fix run's batches, each its plan number and the defects it sends (null for a delve, or a run from before them). */
   readonly batches?: readonly { readonly n: number; readonly ids: readonly string[]; /** A pooled batch's: the area whose log and job it runs through. */ readonly pool?: { readonly lead: string } }[] | null;
-  /** A triage job's work: the defects awaiting a ruling, and those it reads for a shared cause (none from an older service). */
-  readonly triage?: { readonly awaiting: number; readonly unread: number };
+  /** A triage job's work: how many defects await a ruling and how many it reads for a shared cause, and which (none from an older service). */
+  readonly triage?: { readonly awaiting: number; readonly unread: number; readonly ids?: { readonly awaiting: readonly string[]; readonly unread: readonly string[] } };
   /** A fix run's spend on its batches back so far; null for a delve, none from an older service. */
   readonly spentUsd?: number | null;
   /** Its kind is paused (`skulkr scour pause`): it holds once its current pass or batch ends (none from an older service). */

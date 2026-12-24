@@ -2,12 +2,16 @@ import { useEffect, useState } from 'react';
 import { after } from '@weasel-js/registry';
 import { useViewerPref } from '@dash/audits/viewerPref';
 import { hashFor, readHash } from '@dash/hash';
+import type { ProjectColors } from '@shared/projectColors';
 import { STALE_HEADER } from '@shared/routes';
+
+interface Tenant { readonly name: string; readonly colors?: ProjectColors }
 
 export type TenantsState =
   | { readonly status: 'loading' }
-  /** `error`: why the list could not be read again, so a project registered since is missing from it. */
-  | { readonly status: 'ready'; readonly names: readonly string[]; readonly error?: string }
+  /** `error`: why the list could not be read again, so a project registered since is missing from it; `colors`: each
+   *  repository's own, by its name, for those that name any. */
+  | { readonly status: 'ready'; readonly names: readonly string[]; readonly colors?: Readonly<Record<string, ProjectColors>>; readonly error?: string }
   | { readonly status: 'failed'; readonly error: string }
   /** No dev server answers the route: a build, or a server without the plugin. */
   | { readonly status: 'no-server' };
@@ -17,31 +21,36 @@ export const TENANTS_POLL_MS = 60_000;
 
 const KEPT = 'skulkr-tenants:';
 
-/** The tenant names this viewer last read from `url`, so a reload names its tenant, and draws its kept map, at once. */
-function keptNamesOf(url: string): readonly string[] | null {
+/** The tenants this viewer last read from `url`, so a reload names its tenant, and draws its kept map, at once. */
+function keptTenantsOf(url: string): readonly Tenant[] | null {
   try {
-    const names: unknown = JSON.parse(localStorage.getItem(KEPT + url) ?? 'null');
-    return Array.isArray(names) && names.length && names.every((n) => typeof n === 'string') ? names : null;
+    const list: unknown = JSON.parse(localStorage.getItem(KEPT + url) ?? 'null');
+    return Array.isArray(list) && list.length && list.every((t) => typeof t?.name === 'string') ? list : null;
   } catch {
     return null;
   }
 }
 
-function keepNames(url: string, names: readonly string[]): void {
+function keepTenants(url: string, list: readonly Tenant[]): void {
   try {
-    localStorage.setItem(KEPT + url, JSON.stringify(names));
+    localStorage.setItem(KEPT + url, JSON.stringify(list));
   } catch {
     // Full or refused storage costs only the instant first draw on the next load.
   }
 }
+
+const readyFrom = (list: readonly Tenant[], error?: string): TenantsState => {
+  const colored = list.flatMap((t) => (t.colors ? [[t.name, t.colors] as const] : []));
+  return { status: 'ready', names: list.map((t) => t.name), ...(colored.length ? { colors: Object.fromEntries(colored) } : {}), ...(error ? { error } : {}) };
+};
 
 /** The tenants the dashboard's dev server reads, from `url`, asked for again every `everyMs`. It starts from the list
  *  this viewer last read, kept in local storage, and the first answer replaces it. */
 export function useTenants({ url, dev, everyMs = TENANTS_POLL_MS }: { url: string; dev: boolean; everyMs?: number }): TenantsState {
   const [state, setState] = useState<TenantsState>(() => {
     if (!dev) return { status: 'no-server' };
-    const kept = keptNamesOf(url);
-    return kept ? { status: 'ready', names: kept } : { status: 'loading' };
+    const kept = keptTenantsOf(url);
+    return kept ? readyFrom(kept) : { status: 'loading' };
   });
   useEffect(() => {
     if (!dev) return;
@@ -57,12 +66,12 @@ export function useTenants({ url, dev, everyMs = TENANTS_POLL_MS }: { url: strin
           return;
         }
         if (!res.ok) throw new Error(`${res.status} ${(await res.text()).slice(0, 200)}`);
-        const list = (await res.json()) as { name: string }[];
-        const names = list.map((t) => t.name);
-        keepNames(url, names);
+        const list = (await res.json()) as Tenant[];
+        keepTenants(url, list);
         const stale = res.headers.get(STALE_HEADER);
         const error = stale ? decodeURIComponent(stale) : undefined;
-        if (live) setState((was) => (was.status === 'ready' && was.names.join('\n') === names.join('\n') && was.error === error ? was : { status: 'ready', names, ...(error ? { error } : {}) }));
+        const next = readyFrom(list, error);
+        if (live) setState((was) => (JSON.stringify(was) === JSON.stringify(next) ? was : next));
       } catch (e) {
         if (live) setState((was) => (was.status === 'ready' ? { ...was, error: (e as Error).message } : { status: 'failed', error: (e as Error).message }));
       }

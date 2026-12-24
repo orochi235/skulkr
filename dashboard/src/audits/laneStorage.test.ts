@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DASH_PREFS } from './dashPrefs';
-import { PREFS_PREFIX, bindGates, createTenantStorage } from './laneStorage';
+import { bindGates, createTenantStorage } from './laneStorage';
+import { PREFS_PREFIX } from './repoStorage';
 
 describe('createTenantStorage', () => {
   afterEach(() => { vi.unstubAllGlobals(); void bindGates(null); });

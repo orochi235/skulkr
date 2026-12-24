@@ -29,6 +29,7 @@ describe('the clock span', () => {
     expect(clockWordsOf('step', 'fix')[0]).toBe('batch');
     expect(clockWordsOf('run', 'delve')[0]).toBe('delve');
     expect(clockWordsOf('step', 'delve')[0]).toBe('pass');
+    expect(clockWordsOf('run', 'triage')[0]).toBe('triage');
     expect(clockWordsOf('step', 'land')[0]).toBe('step');
     expect(['delve', 'fix', 'spot', 'guided', 'land', null].map(clockPrefFor)).toEqual(['saturation.clockDelve', 'saturation.clockFix', 'saturation.clockFix', 'saturation.clockFix', 'saturation.clockLand', 'saturation.clockDelve']);
   });

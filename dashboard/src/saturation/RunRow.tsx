@@ -11,7 +11,7 @@ import { DelveAbout, DelveChart } from './DelveChart';
 import { liveDelveNumbersFor } from './delveNumbers';
 import { AreaName } from './areaNames';
 import { RunTag } from './RunTag';
-import { FixShelf, shelfCountsOf } from './FixShelf';
+import { FixShelf, TriageShelf, shelfCountsOf } from './FixShelf';
 import { isWhole, statesOf, tileDefectOf, unsettledFoundOf } from './fixStatus';
 import { PassPill } from './PassPill';
 import { mostCommonOf } from './mostCommon';
@@ -72,9 +72,9 @@ export const stepSinceOf = (r: ScourLive, landing = false): string => {
 };
 
 /** The clock's word, what it counts, and tooltip for `span` on a run whose pill (`pillOf`) is a delve, a fix or a
- *  landing: `run` or `batch` for a fix, `run` or `step` for a landing, `delve` or `pass` for a delve. */
+ *  landing: `run` or `batch` for a fix, `run` or `step` for a landing, `triage` or `step` for a triage job, `delve` or `pass` for a delve. */
 export const clockWordsOf = (span: ClockSpan, pill: string | null): readonly [string, string] => {
-  const [whole, step] = isFixingPill(pill) ? ['run', 'batch'] : pill === 'land' ? ['run', 'step'] : ['delve', 'pass'];
+  const [whole, step] = isFixingPill(pill) ? ['run', 'batch'] : pill === 'land' ? ['run', 'step'] : pill === 'triage' ? ['triage', 'step'] : ['delve', 'pass'];
   return span === 'run'
     ? [whole, `Since the ${whole} took the area. Click for this ${step}.`]
     : [step, `Since the newest ${step} out started. Click for the whole ${whole}.`];
@@ -224,8 +224,8 @@ export const pillOf = (l: Pick<SaturationLedger, 'running'>): string => {
 /** One live scour process's ledger: what it does, for how long (counting on from `stamp`), its jobs out, its last log
  *  lines, and its figures and chart, a hovered tile's defect called out over it and a clicked one picked in the ledger's
  *  own pane; a landing fix run (`pillOf`'s `land`) shows no job pills, figures or chart, its job lines and the Landing
- *  panel standing in for them, and opens only as the Landing panel's callout. A triage job draws no chart: the area's
- *  passes are a delve's. */
+ *  panel standing in for them, and opens only as the Landing panel's callout. A triage job's chart is the defects it was
+ *  handed (`TriageShelf`): the area's passes are a delve's. */
 export function LiveRun({ ledger: l, delve, start = null, riders: landingRiders = [], group, onPick, onPickDefect, stamp }: {
   ledger: SaturationLedger; delve?: number;
   /** A fix run's live ledgers over several areas, this one first (`runGroupsIn`): the card stands for them all. */
@@ -249,7 +249,7 @@ export function LiveRun({ ledger: l, delve, start = null, riders: landingRiders 
   const members = new Set(group?.map((m) => m.id));
   return (
     <RunCard
-      host={hostEvents} pill={pill} title={<AreaName id={l.id} lit={shared} leadMark />} onTitle={(e) => press(l.id, e)}
+      host={hostEvents} pill={pill} title={<AreaName id={l.id} lit={shared} titled />} onTitle={(e) => press(l.id, e)}
       marks={pill !== 'land' ? <PauseBadge run={r} /> : r.landing && <StageBadge stage={r.landing} repairs={r.landingRepairs} />}
       facts={<><AreaSize ledger={l} /><FixedEver ledgers={group ?? [l]} />{r.run != null && <RunTag run={r.run} lead />}{delve != null && <RunTag run={delve} delve lead />}pid {r.pid}</>}
       step={<><AccountBadge account={r.account} />{pill !== 'land' && r.jobs.map((j) => <PassPill key={j.key} jobKey={j.key} />)}</>}
@@ -275,7 +275,8 @@ export function LiveRun({ ledger: l, delve, start = null, riders: landingRiders 
         ? <GroupShelves members={group} onPickDefect={onPickDefect} traced={traced} onTrace={setTraced} />
         : r.does === 'fix'
         ? run.fix && <FixShelf shelf={run.fix} states={states} onPickDefect={pickDefect} traced={traced} onTrace={setTraced} />
-        : r.does !== 'triage' && <DelveChart ledger={l} max={r.max} live={delvingOf(r)} onPickDefect={pickDefect} traced={traced} onTrace={setTraced} fold={fold}
+        : r.does === 'triage' ? r.triage?.ids && <TriageShelf ids={r.triage.ids} shelf={run.fix ?? null} states={states} onPickDefect={pickDefect} traced={traced} onTrace={setTraced} />
+        : <DelveChart ledger={l} max={r.max} live={delvingOf(r)} onPickDefect={pickDefect} traced={traced} onTrace={setTraced} fold={fold}
           from={start ?? 1} />}
       jobs={r.jobs.length > 0 && <ul className={s.jobs}>{r.jobs.map((j) => <JobLine key={j.key} job={j} />)}</ul>}
       pulse={<Pulse at={lastMovedOf(r)} stamp={stamp} />}

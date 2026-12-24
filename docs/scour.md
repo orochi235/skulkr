@@ -860,6 +860,8 @@ question-answering step and call it triage"; spec `docs/superpowers/specs/2026-1
   fix runs share (`claimRunIn`, which counts `fix-<N>` and `triage-<N>` in the scour state directory), so one number
   names one job of either kind; History shows it as a teal tag. The ask list and read marks are rewritten under a lock (`updateJson`), so two
   lanes ending together keep each other's.
+- **While it runs**, its card shows the defects it was handed as tiles, the area's files it has opened, and what the model says
+  and reads, from `scour.log` and `jobs/triage/reading.log` in the area's ledger directory; the job directory goes as it ends.
 - **The queue** (`src/scourTriageQueue.mjs`): every area not off with something to triage, those on the fix queue first
   in its order, then by priority. `scour triage run <areas…>` sets the cut and starts the drain, `ls` lists it, `drain
   [--lanes N]` is the drain, as many jobs at once as `lanes`' `triage` (`saturate.triageLanes`, 1; `scour lanes --triage
