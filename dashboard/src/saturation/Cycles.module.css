@@ -57,6 +57,41 @@
 /* A cycle's fix runs, side by side. */
 .runs { display: inline-flex; gap: var(--wzl-space-1); }
 
+/* Opens the callout of every run, where a row shows only the newest. */
+.more {
+  padding: 0 0.3em;
+  border: 0;
+  border-radius: var(--wzl-radius-sm);
+  background: color-mix(in srgb, currentColor 12%, transparent);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.more[data-hovered] { background: color-mix(in srgb, currentColor 22%, transparent); }
+.more[data-focus-visible] { outline: 2px solid var(--wzl-focus-ring, var(--wzl-accent)); outline-offset: 1px; }
+
+.callout {
+  max-block-size: 50vh;
+  overflow: auto;
+  padding: var(--wzl-space-3);
+}
+
+.runList {
+  composes: numeric from '@weasel-js/theme/numeric.module.css';
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+  gap: var(--wzl-space-1) var(--wzl-space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--wzl-font-size-sm);
+  text-align: end;
+}
+
+.runList > li { display: contents; }
+.runList .when { color: var(--wzl-fg-muted); }
+
 /* A date reads as a label, not a figure. */
 .grid .when { color: var(--wzl-fg-muted); }
 

@@ -1,9 +1,11 @@
-import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cycleLabelsOf, cycleOptionsOf, Cycles, cyclesOf, fixesShareOf, fixShareOf, newOf } from './Cycles';
 import type { ScourHistoryRow } from './saturation.types';
 
 const row = (r: Partial<ScourHistoryRow>): ScourHistoryRow => ({ kind: 'delve', ledger: 'a', area: null, started: null, ended: null, usd: 1, ...r });
+
+afterEach(cleanup);
 
 describe('an area\'s cycles', () => {
   it('gathers delves until a fix run closes them, oldest first, leaving other areas out', () => {
@@ -34,6 +36,31 @@ describe('an area\'s cycles', () => {
 
   it('makes a fix run with no delve before it a cycle of its own', () => {
     expect(cyclesOf([row({ kind: 'fix', ledger: null, areas: ['a'], run: 3 })], 'a')).toEqual([{ delves: [], fixes: [expect.objectContaining({ run: 3 })] }]);
+  });
+});
+
+describe("a cycle's fix runs", () => {
+  const cycleOf = (n: number) => [row({ started: '2026-11-01T00:00:00Z', from: 1, to: 4 }), ...Array.from({ length: n }, (_, i) =>
+    row({ started: `2026-11-0${i + 2}T00:00:00Z`, kind: 'fix', ledger: null, areas: ['a'], run: 20 + i, fixed: i, defects: 9 }))];
+
+  it('are all shown up to three', () => {
+    render(<Cycles rows={cycleOf(3)} area="a" />);
+    expect(screen.getAllByLabelText(/^fix run/).map((t) => t.textContent)).toEqual(['20', '21', '22']);
+    expect(screen.queryByRole('button', { name: /^All/ })).toBeNull();
+  });
+
+  it('past three show the newest two, a button opening every one without picking the cycle', () => {
+    const onPick = vi.fn();
+    render(<Cycles rows={cycleOf(6)} area="a" onPick={onPick} />);
+    expect(screen.getAllByLabelText(/^fix run/).map((t) => t.textContent)).toEqual(['24', '25']);
+    const more = screen.getByRole('button', { name: 'All 6 fix runs of cycle 1' });
+    expect(more.textContent).toBe('+4');
+    fireEvent.click(more);
+    const dialog = screen.getByRole('dialog', { name: "Cycle 1's fix runs" });
+    expect([...dialog.querySelectorAll('li')].map((li) => li.firstElementChild!.textContent)).toEqual(['25', '24', '23', '22', '21', '20']);
+    expect(dialog.textContent).toContain('5/9 fixed');
+    fireEvent.click(dialog.querySelector('li')!);
+    expect(onPick).not.toHaveBeenCalled();
   });
 });
 

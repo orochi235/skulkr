@@ -1,3 +1,5 @@
+import { Button, DialogTrigger } from 'react-aria-components';
+import { Popover, PopoverDialog } from '@weasel-js/ui/components/Popover';
 import { useLayoutEffect, useRef } from 'react';
 import { whenText } from './HistoryList';
 import { usd } from './format';
@@ -125,6 +127,45 @@ export const reviewedBefore = (c: Cycle, reviewed: readonly string[]): string | 
   const before = first ? reviewed.filter((t) => t <= first) : [];
   return before.length ? before.reduce((a, b) => (a > b ? a : b)) : null;
 };
+/** The most run tags a cycle's row shows; a row with more shows its newest `KEPT_RUNS` and a count opening them all. */
+const MAX_RUNS = 3;
+const KEPT_RUNS = 2;
+
+/** A cycle's fix runs as tags, oldest first. Past `MAX_RUNS`, the newest after a `+N` button whose callout lists every
+ *  run, newest first: when it ended, what it closed of this area's defects, and what it spent on them. */
+function CycleRuns({ fixes, area, share, label, now }: { fixes: readonly ScourHistoryRow[]; area: string; share: CycleShare; label: string; now: Date }) {
+  const runs = fixes.filter((f) => f.run != null);
+  if (!runs.length) return <>–</>;
+  const kept = runs.length > MAX_RUNS ? runs.slice(-KEPT_RUNS) : runs;
+  return (
+    <span className={s.runs}>
+      {kept.length < runs.length && (
+        <DialogTrigger>
+          <Button className={s.more!} aria-label={`All ${runs.length} fix runs of cycle ${label}`}>+{runs.length - kept.length}</Button>
+          <Popover placement="bottom end" offset={6}>
+            <PopoverDialog aria-label={`Cycle ${label}'s fix runs`} className={s.callout!}>
+              <ul className={s.runList}>
+                {runs.toReversed().map((f) => {
+                  const own = fixShareOf(f, area, share);
+                  return (
+                    <li key={f.run}>
+                      <RunTag run={f.run!} />
+                      <span className={s.when}>{f.running ? 'now' : whenText(f.ended ?? f.started, now)}</span>
+                      <span>{own ? `${own.closed}/${own.total} fixed` : '–'}</span>
+                      <span>{own?.spent != null ? usd(own.spent) : '–'}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </PopoverDialog>
+          </Popover>
+        </DialogTrigger>
+      )}
+      {kept.map((f) => <RunTag key={f.run} run={f.run!} />)}
+    </span>
+  );
+}
+
 const passesOf = (r: ScourHistoryRow) => (r.to ?? 0) - (r.from ?? 0) + 1;
 
 /** The area's cycles as a table, newest first, set as the yield grid is: each delve's passes, new defects and spend, then its fix runs'
@@ -185,7 +226,7 @@ export function Cycles({ rows, area, from = null, share = {}, reviewed = [], pic
                 <td title={carried ? `This area's defects first sighted in these passes of ${from}` : undefined}>{c.delves.length ? (news.some((n) => n === null) ? '–' : news.reduce((a: number, n) => a + (n ?? 0), 0)) : '–'}</td>
                 <td title={carried ? `What ${from}'s delves spent, over all its files` : undefined}>{c.delves.length ? usd(sum(c.delves, (d) => d.usd ?? 0)) : '–'}</td>
                 <td className={s.when}>{lastFix ? (c.fixes.some((f) => f.running) ? 'now' : whenText(lastFix.ended ?? lastFix.started, now)) : '–'}</td>
-                <td><span className={s.runs}>{c.fixes.length ? c.fixes.map((f) => f.run != null && <RunTag key={f.run} run={f.run} />) : '–'}</span></td>
+                <td><CycleRuns fixes={c.fixes} area={area} share={share} label={labels[i]!} now={now} /></td>
                 <td title={c.fixes.map((f) => (ownRow(f, area) ? `${c.fixes.length > 1 ? `Run ${f.run}: ` : ''}${fixResultOf(f, area)}` : `Of this area's defects, those fix run ${f.run} on ${from} closed`)).join('\n') || undefined}>{fixed ? `${fixed.closed}/${fixed.total}` : '–'}</td>
                 <td title={c.fixes.filter((f) => !ownRow(f, area)).map((f) => `This area's share of fix run ${f.run}'s spend, by its defects`).join('\n') || undefined}>{fixed?.spent != null ? usd(fixed.spent) : '–'}</td>
               </tr>
