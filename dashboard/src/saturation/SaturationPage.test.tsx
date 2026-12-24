@@ -226,7 +226,7 @@ describe('SaturationPage', () => {
     expect(window.location.hash).toBe('#weasel/scour/core.animation');
   });
 
-  it("keeps the keys to an area's passes and fix colors in its about callout, with no panel for either or for the fix plan", async () => {
+  it("keeps the key to its stacks' fix colors in its about callout, with no panel for the passes, the fixes or the fix plan", async () => {
     const fix = { batches: [{ n: 1, defects: [{ id: 'D1', size: 'line', recurrent: false }, { id: 'D2', size: 'line', recurrent: false }] }], ask: [], statuses: {} };
     serve([{ ...LEDGERS[0]!, fix }, LEDGERS[1]!]);
     window.location.hash = '#weasel/scour/core.animation';
@@ -237,9 +237,8 @@ describe('SaturationPage', () => {
     expect(within(detail).queryByRole('group', { name: 'Fixes' })).toBeNull();
     fireEvent.click(within(detail).getByRole('button', { name: 'What the delve chart shows' }));
     const about = await screen.findByRole('dialog', { name: 'What the delve chart shows' });
-    expect(within(about).getByText('new, not seen again')).toBeInTheDocument();
-    expect(await within(about).findByRole('heading', { name: 'Fixes' })).toBeInTheDocument();
     expect(within(about).getByText('not fixed')).toBeInTheDocument();
+    expect(within(about).queryByText('new, not seen again')).toBeNull();
   });
 
   it("scrolls to a chart tile's defect when it is clicked, and marks its row", async () => {

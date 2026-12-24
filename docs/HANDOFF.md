@@ -49,7 +49,9 @@ tasks. The number it moves: metered dollars on a Claude account, which must stay
 Find what shipped with `git log --grep='^scour page' --since=2026-12-23`. Mike has not said yet whether the look is right:
 small priority icons before area names (full size on the top cards), a triage card's shelf and log (`TriageShelf`), outlined run tags that take the row's text color
 on a selected or hovered row, one selection of areas over every panel (`dashboard/src/saturation/areaSelection.tsx`), and
-the files list beside the whole bottom panel.
+the files list beside the whole bottom panel. From 2026-12-24, on his asks, also to be looked at: the bottom panel's stacks in
+fix-status colors (its red "found over five times" and Codex tint went with that; the live cards keep both), the severity colors, and
+the hover card on table rows. Each scour pass records its `model` from that day. Older passes name only `claude` or `codex`.
 
 **1. Claude account switching in the Agents prefs tab (kouhai t-1425 #agents-tab-accounts).** Mike, 2026-12-23: "also can we
 have the agents prefs tab support switching between different claude accounts". A leaning, not approved by Mike:
