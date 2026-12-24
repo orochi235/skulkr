@@ -123,9 +123,17 @@ export const DEFAULTS = {
      * run, one a line; `command` then runs in a job of its own on a GUI node. `timeoutMin` bounds each run.
      * `baseline`, `{ command }`, runs in place of `command` when skulkr asks whether a failing test file fails without
      * the commits too (`{files}` the failing files alone): give one that runs only those tests, not the checks or
-     * builds `command` runs after them.
+     * builds `command` runs after them. `env`, `{ NAME: value }`, is exported before each of those commands and the
+     * probe, so they all run under one environment.
      */
     verify: null,
+    /**
+     * Patterns (regex sources or RegExps, matched per line) that mark a failing verify's log as environmental: it ran
+     * on something other than the branch, so its failures are not laid at it, no repair is paid for, and a landing runs
+     * it again in a fresh job (README "Verify and repair"). The default catches alpo serving a library from the node's
+     * own checkout, whose staleness failed every verify of weasel's fix 1693 (2026-12-24).
+     */
+    environmental: [String.raw`^alpo: serving \S+ source from `],
     /**
      * A command that fixes what it can in the files a fixer's or repair's commits changed (`{files}`), run before
      * they are handed back; what it changes is committed as one commit with `message`. Null for none.

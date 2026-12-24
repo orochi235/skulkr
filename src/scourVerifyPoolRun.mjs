@@ -151,7 +151,7 @@ export const runPool = async (ctx, members, { gui, runDir, say }) => {
       timeoutMin: timeoutOf(cfg, { model: false }) + (gui ? 0 : pooled.length * 5),
       about: `Runs the verify step once over the pooled fixes of ${pooled.map((m) => m.area).join(', ')}.`,
     });
-    const verdict = verdictIn(to);
+    const verdict = verdictIn(to, cfg);
     const workspaces = workspacesIn(tree, (d) => (existsSync(join(tree, d)) ? readdirSync(join(tree, d)) : []));
     const results = dealVerdict(verdict, merged, to, { reach: (file) => reachOf(tree, file, workspaces) });
     const solo = merged.filter((m) => results[m.id].solo).map((m) => m.area);

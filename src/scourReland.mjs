@@ -77,7 +77,7 @@ export const repairRedLanding = async (ctx, { root, id, branch, red, attempt }) 
     const verdict = await checkedIn(at, area, run.to, run.mbox, label, files);
     const verify = summaryOf(verdict);
     ctx.say(`reland ${attempt}: repair on ${run.node}, ${run.added} commits, ${run.minutes.toFixed(1)} min; verify ${verdict.ok ? 'passed' : verdictText(verdict)}`);
-    if (!verdict.ok) return { attempt, failures, ok: false, why: `its repair's verify ${verdict.timedOut ? 'timed out' : verdict.unrun ? 'never ran' : 'failed'}`, verify, costUsd };
+    if (!verdict.ok) return { attempt, failures, ok: false, why: `its repair's verify ${verdict.timedOut ? 'timed out' : verdict.environmental ? 'was environmental' : verdict.unrun ? 'never ran' : 'failed'}`, verify, costUsd };
     // A passing verify with no commit says the failures are not the branch's alone (flaky, or a rider's): land it again as it is.
     if (!run.added) return { attempt, failures, ok: true, commits: 0, verify, costUsd };
     const rebuilt = rebuild(root, branch, base, run.mbox);

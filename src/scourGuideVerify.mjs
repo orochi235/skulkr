@@ -88,6 +88,8 @@ export const verifyGuidedBatchRetried = async (ctx, record, runDir, id) => {
 };
 
 /** What a refused landing says, by why its verify refused it. */
-export const refusalText = (verdict, id) => (verdict.unrun || verdict.timedOut
+export const refusalText = (verdict, id) => (verdict.environmental
+  ? `land: not started, the guided commits' verify was environmental twice (${verdict.why}), so its failures are not the branch's; \`skulkr scour drive ${id} --land\` again once the node's environment is fixed`
+  : verdict.unrun || verdict.timedOut
   ? `land: not started, the guided commits' verify ${verdict.timedOut ? 'timed out' : 'never ran, twice'} (${verdict.why ?? 'see its job log'}); \`skulkr scour drive ${id} --land\` again once its cause is cleared`
   : `land: not started, the guided commits fail their verify; fix them, then \`skulkr scour drive ${id}\` and \`--land\` again`);

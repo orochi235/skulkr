@@ -495,6 +495,10 @@ weasel cutover.
   - a triage job waiting half a minute for a locked git index before its model runs, ending there at no cost if it is still
     locked, and as long again as its rulings are committed; the triage drain held while such a lock is over 30 seconds
     old, and a job a lock failed not counted against its area (docs/scour.md "Triage", 2026-12-24).
+  - a failing verify whose log matches `checks.environmental` (by default alpo serving a library from the node's own
+    checkout) read as environmental and unrun, its failures not laid at the branch and no repair paid for, and
+    `checks.verify.env` exported before every verify command and the probe (README "Verify and repair", fix 1693,
+    2026-12-24). weasel's config sets neither, so only a log naming alpo's `serving` line reads differently.
   Everything else stays at parity.
 - Never run a real round from here against a project without being asked: a run spends money and fast-forwards
   that project's `main`.

@@ -17,8 +17,29 @@ export const TIMED_OUT = 142;
 /** How long the GUI probe may take before it counts as saying a GUI job is needed. */
 const PROBE_SECONDS = 600;
 
-/** The config's verify step, or undefined when it names none. */
-export const verifyOf = (cfg) => (cfg.checks?.verify?.command ? cfg.checks.verify : undefined);
+/** `command` with `env` (`{ NAME: value }`) exported first, so every part of a compound command sees it. */
+const withEnv = (command, env) => {
+  const names = Object.entries(env ?? {});
+  if (!command || !names.length) return command;
+  const bad = names.find(([k]) => !/^[A-Za-z_]\w*$/.test(k));
+  if (bad) throw new Error(`checks.verify.env: ${JSON.stringify(bad[0])} is no variable name`);
+  return `${names.map(([k, v]) => `export ${k}=${q(String(v))}`).join('; ')}; ${command}`;
+};
+
+/**
+ * The config's verify step, or undefined when it names none. Its `env` (`{ NAME: value }`) is exported before every
+ * command it runs: `command`, `repair.command`, `baseline.command`, `gui.command` and `gui.probe`, so a probe cannot run
+ * under another environment than the verify it decides on (fix 1693, 2026-12-24: weasel's verify set `CI=1` and its
+ * probe did not).
+ */
+export const verifyOf = (cfg) => {
+  const verify = cfg.checks?.verify;
+  if (!verify?.command) return undefined;
+  const env = verify.env;
+  if (!env || !Object.keys(env).length) return verify;
+  const part = (o, keys) => (o ? { ...o, ...Object.fromEntries(keys.filter((k) => o[k]).map((k) => [k, withEnv(o[k], env)])) } : o);
+  return { ...part(verify, ['command']), repair: part(verify.repair, ['command']), baseline: part(verify.baseline, ['command']), gui: part(verify.gui, ['command', 'probe']) };
+};
 
 /** `template` with `{files}` as the changed files, `{related}` as one `--related=<file>` each, and `{base}` as the
  *  commit they changed since. */
@@ -253,11 +274,37 @@ export const unhandledIn = (text) => /Unhandled Errors?\b|^\s*Errors\s+\d+ error
 /** The steps a verify command says failed beside its tests, each on a line `skulkr: failed step: <name>`. */
 export const failedStepsIn = (text) => [...stripAnsi(text).matchAll(/^skulkr: failed step: (.+)$/gm)].map((m) => m[1].trim());
 
+/** The config's `checks.environmental` patterns, each a RegExp matching per line. */
+export const environmentalOf = (cfg) => (cfg?.checks?.environmental ?? [])
+  .map((p) => (p instanceof RegExp ? new RegExp(p.source, p.flags.includes('m') ? p.flags : `${p.flags}m`) : new RegExp(p, 'm')));
+
+/** The first line of `log` one of `patterns` matches, trimmed; null for none. */
+const environmentalLineIn = (log, patterns) => {
+  if (!patterns.length) return null;
+  const text = stripAnsi(log);
+  for (const re of patterns) {
+    const m = re.exec(text);
+    if (m) {
+      const start = text.lastIndexOf('\n', m.index) + 1;
+      const end = text.indexOf('\n', m.index);
+      return text.slice(start, end < 0 ? undefined : end).trim();
+    }
+  }
+  return null;
+};
+
 /**
  * The verdict of one verify run from its exit status and log: `{ ok, exit, counts, failedFiles, why, timedOut? }`. It
  * passes only on exit 0 with no failed file counted; a run that left no exit status, or the fleet would not take, is `{ ok: false, unrun: true }`.
+ * A failing run whose log matches one of `cfg`'s `checks.environmental` patterns ran on something other than the
+ * branch (a node's own checkout of a library, say), so its failures are not the branch's: `{ ok: false, unrun: true,
+ * environmental: true }`, its counts and failing files dropped and `why` naming the line, so no repair is paid for and a
+ * landing runs it again in a fresh job rather than laying the failures at the branch (fix 1693, 2026-12-24).
+ * @param {string} exitText
+ * @param {string} log
+ * @param {any} [cfg]
  */
-export const verdictOf = (exitText, log) => {
+export const verdictOf = (exitText, log, cfg = null) => {
   const exit = Number.parseInt(String(exitText).trim(), 10);
   if (!Number.isInteger(exit)) return { ok: false, unrun: true, exit: undefined, counts: undefined, failedFiles: [], why: 'no verdict came home' };
   if (exit === FLEET_REFUSED && /^skulkr: the fleet did not take /m.test(log)) {
@@ -271,6 +318,12 @@ export const verdictOf = (exitText, log) => {
   const why = ok ? '' : exit === TIMED_OUT ? 'timed out'
     : counts?.failed ? (tests?.failed ? `${tests.failed} of ${tests.total} tests failed, in ${counts.failed} of ${counts.total} test files` : `${counts.failed} of ${counts.total} test files failed`)
       : `exited ${exit}`;
+  const env = ok || exit === TIMED_OUT ? null : environmentalLineIn(log, environmentalOf(cfg));
+  if (env !== null) {
+    const some = (n, what) => `${n} failing ${what}${n === 1 ? '' : 's'}`;
+    const failed = tests?.failed ? some(tests.failed, 'test') : counts?.failed ? some(counts.failed, 'test file') : 'its failure';
+    return { ok: false, unrun: true, environmental: true, exit, counts: undefined, failedFiles: [], why: `environmental (${env}); ${failed} not laid at the branch` };
+  }
   return { ok, exit, counts, tests, affected, failedFiles, why, ...(exit === TIMED_OUT ? { timedOut: true } : {}), ...(unhandledIn(log) || failedStepsIn(log).length ? { unhandled: true } : {}) };
 };
 
@@ -286,10 +339,14 @@ export const gateVerdictOf = (exitText, log, gate) => {
   return { ...verdict, failedWhere: failedWhere ?? [], crashed };
 };
 
-/** The verdict a job left in `dir`, with its log and the files it checked. */
-export const verdictIn = (dir) => {
+/**
+ * The verdict a job left in `dir`, with its log and the files it checked; `cfg` for {@link verdictOf}'s environmental patterns.
+ * @param {string} dir
+ * @param {any} [cfg]
+ */
+export const verdictIn = (dir, cfg = null) => {
   const log = readIf(join(dir, 'verify.log'));
-  return { ...verdictOf(readIf(join(dir, 'verify.exit')), log), log, files: readIf(join(dir, 'verify.files')).split(/\s+/).filter(Boolean) };
+  return { ...verdictOf(readIf(join(dir, 'verify.exit')), log, cfg), log, files: readIf(join(dir, 'verify.files')).split(/\s+/).filter(Boolean) };
 };
 
 /**

@@ -3,7 +3,8 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { TIMED_OUT, affectedOf, failedFilesIn, failedTestsIn, failureExcerpt, fileCountsOf, gateVerdictOf, isTestPath, needsGui, testCountsOf, verdictOf, verdictText, verifyLine, verifyLines } from './verify.mjs';
+import { TIMED_OUT, affectedOf, failedFilesIn, failedTestsIn, failureExcerpt, fileCountsOf, gateVerdictOf, isTestPath, needsGui, testCountsOf, verdictIn, verdictOf, verdictText, verifyLine, verifyLines, verifyOf } from './verify.mjs';
+import { DEFAULTS } from './config.mjs';
 
 const dirs: string[] = [];
 afterEach(() => {
@@ -53,6 +54,58 @@ describe('verdictOf', () => {
   it('marks a run its alarm stopped as timed out, and one that left no exit as unrun', () => {
     expect(verdictOf(String(TIMED_OUT), '')).toMatchObject({ ok: false, timedOut: true, why: 'timed out' });
     expect(verdictOf('', '')).toMatchObject({ ok: false, unrun: true });
+  });
+});
+
+// Fix 1693's land verify (2026-12-24): alpo served blits, weasel and windease from the node's stale checkouts, and 28
+// tests failed that the branch never touched.
+const ALPO_LOG = [
+  "alpo: @weasel-js/core wants @msb235/blits ^1.1.0, and the app has 3.1.0",
+  "\x1b[2malpo: serving blits's source from ~/src/blits\x1b[22m",
+  ' FAIL  core packages/core/src/core/scene/poseOverrides.test.ts > createPoseOverrides > read',
+  ' Test Files  8 failed | 4983 passed (4991)',
+  '      Tests  28 failed | 46895 passed | 2 skipped (46925)',
+].join('\n');
+
+describe('an environmental verify', () => {
+  const cfg = { checks: DEFAULTS.checks };
+
+  it("reads a failing run whose log matches checks.environmental as environmental, its failures not the branch's", () => {
+    const v = verdictOf('1', ALPO_LOG, cfg);
+    expect(v).toMatchObject({ ok: false, unrun: true, environmental: true, failedFiles: [], counts: undefined });
+    expect(v.why).toBe("environmental (alpo: serving blits's source from ~/src/blits); 28 failing tests not laid at the branch");
+    expect(verdictText(v)).toBe(`failed: ${v.why}`);
+  });
+
+  it('leaves a passing run, a timed-out one, and a config with no patterns as they were', () => {
+    expect(verdictOf('0', ALPO_LOG.replace(/8 failed \| |28 failed \| /g, ''), cfg)).toMatchObject({ ok: true });
+    expect(verdictOf(String(TIMED_OUT), ALPO_LOG, cfg)).toMatchObject({ timedOut: true });
+    expect(verdictOf('1', ALPO_LOG, { checks: { environmental: [] } })).toMatchObject({ ok: false, failedFiles: ['packages/core/src/core/scene/poseOverrides.test.ts'] });
+    expect(verdictOf('1', ALPO_LOG).environmental).toBeUndefined();
+  });
+
+  it("takes a project's own patterns, as sources or RegExps, and verdictIn reads them from the config", () => {
+    const own = { checks: { environmental: [/^node: stale checkout/] } };
+    expect(verdictOf('1', 'x\nnode: stale checkout of y\n Test Files  1 failed (1)', own)).toMatchObject({ environmental: true, why: 'environmental (node: stale checkout of y); 1 failing test file not laid at the branch' });
+    const dir = jobOut({ 'verify.log': ALPO_LOG, 'verify.exit': '1\n', 'verify.files': 'a.ts' });
+    expect(verdictIn(dir, cfg)).toMatchObject({ environmental: true, files: ['a.ts'] });
+    expect(verdictIn(dir).environmental).toBeUndefined();
+  });
+});
+
+describe("verify's env", () => {
+  it('exports it before every command and the probe, and leaves a verify without one as it is', () => {
+    const verify = { command: 'npx vitest related {files}; echo done', repair: { command: 'r' }, baseline: { command: 'b' }, gui: { command: 'g', probe: 'npx vitest list' }, timeoutMin: 9 };
+    const v = verifyOf({ checks: { verify: { ...verify, env: { CI: '1', NOTE: "it's" } } } });
+    const pre = "export CI='1'; export NOTE='it'\\''s'; ";
+    expect(v).toMatchObject({ command: `${pre}${verify.command}`, repair: { command: `${pre}r` }, baseline: { command: `${pre}b` }, gui: { command: `${pre}g`, probe: `${pre}npx vitest list` }, timeoutMin: 9 });
+    expect(verifyOf({ checks: { verify } })).toBe(verify);
+    expect(() => verifyOf({ checks: { verify: { ...verify, env: { 'A B': '1' } } } })).toThrow(/no variable name/);
+  });
+
+  it('is set for the command bash runs', () => {
+    const out = execFileSync('bash', ['-c', verifyOf({ checks: { verify: { command: 'true && echo "$CI"', env: { CI: '1' } } } }).command], { encoding: 'utf8' });
+    expect(out.trim()).toBe('1');
   });
 });
 

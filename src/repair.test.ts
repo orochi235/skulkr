@@ -84,6 +84,17 @@ describe('verifyAndRepair', () => {
     expect(h.said.at(-1)).toBe('verify a: did not run (no verdict came home); left out of the batch, no repair tried');
   });
 
+  it("pays for no repair when the verify ran on the node's own checkouts, runs it once more, and lays no failure at the area", async () => {
+    const env = { 'verify.exit': '1', 'verify.log': `alpo: serving blits's source from ~/src/blits\n${FAILING['verify.log']}`, 'verify.files': 'a/store.ts' };
+    const h = harness({ command: 'run {files}' }, { verify: [env], repair: [] });
+    write(h.fixDir, { ...env, 'fix.mbox': mbox(2) });
+    const got = await verifyAndRepair(h.ctx, h.area, { mbox: join(h.fixDir, 'fix.mbox') }, h.fixDir);
+    expect(got).toMatchObject({ ok: false, repairs: [], verify: { ok: false, unrun: true, environmental: true } });
+    expect(got.verify.failedFiles).toBeUndefined();
+    expect(h.jobs.map((j) => j.task.split('-').at(-1))).toEqual(['verify']);
+    expect(h.said.at(-1)).toBe("verify a: environmental (alpo: serving blits's source from ~/src/blits); 1 failing test file not laid at the branch; left out of the batch, no repair tried");
+  });
+
   it('takes the GUI verdict the fixer job ran beside its own, dispatching no GUI job', async () => {
     const verify = { command: 'run {files}', gui: { probe: 'list {related}', command: 'run-gui {files}' } };
     const h = harness(verify, { verify: [] });

@@ -187,7 +187,7 @@ export const createVerifyPool = ({ hold = 600, lanes = 2 } = {}, { solo, pollMs 
     }
     if (result.dir) {
       log(`skulkr: the pool's verdict is in ${result.dir}`);
-      return { ...verdictIn(result.dir), dir: result.dir, gui };
+      return { ...verdictIn(result.dir, ctx.cfg), dir: result.dir, gui };
     }
     log(`skulkr: verifying alone: ${result.solo}`);
     ctx.say(`verify ${area.id}: alone, ${result.solo}`);

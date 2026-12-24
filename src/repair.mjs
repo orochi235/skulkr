@@ -48,7 +48,7 @@ export const soloVerify = async (ctx, area, mbox, { gui, label, extra, scope = n
     timeoutMin: timeoutOf(ctx.cfg, { model: false }),
     about: `Runs ${gui ? 'the browser part of ' : ''}the verify step on ${ctx.cfg.names.roundWords(ctx.round)}'s fixes to area ${area.id}.`,
   });
-  return { ...verdictIn(to), dir: to, gui };
+  return { ...verdictIn(to, ctx.cfg), dir: to, gui };
 };
 
 /** A short name for a frozen-tree check of `files` (in any order), `gui` or not. */
@@ -86,7 +86,7 @@ export const baselineFailures = async (ctx, area, verdict) => {
       env: nodeEnv(ctx, unknown), task: ctx.cfg.names.task(ctx.round, area.id, 'verify'), logPath: `${to}.log`,
       timeoutMin: timeoutOf(ctx.cfg, { model: false }),
       about: `Checks whether the tests that failed on ${ctx.cfg.names.roundWords(ctx.round)}'s fixes to ${area.id} fail on the frozen tree without them.`,
-    }).then(() => verdictIn(to), (error) => {
+    }).then(() => verdictIn(to, ctx.cfg), (error) => {
       ctx.say(`verify ${area.id}: the frozen-tree check failed (${error.message ?? error}); its files stay the area's`);
       return { unrun: true };
     });
@@ -175,13 +175,13 @@ export const checkedIn = async (ctx, area, dir, mbox, label, extra = [], scope =
   const verify = verifyOf(ctx.cfg);
   // A scour fix run's verify waits in the verify pool (`scourVerifyPool.mjs`), which may run it with others'.
   const verifyJob = (opts) => (ctx.verifyPool ? ctx.verifyPool.verify(ctx, area, mbox, opts) : soloVerify(ctx, area, mbox, opts));
-  let plain = { ...verdictIn(dir), dir };
+  let plain = { ...verdictIn(dir, ctx.cfg), dir };
   if (plain.unrun) plain = await verifyJob({ gui: false, label, extra });
   plain = await judged(ctx, area, plain);
   if (!plain.ok || !needsGui(verify, plain.dir)) return plain;
   // The model job may have run the GUI part beside its own (`verifyLines`' `alongside`); a job of its own otherwise.
   const beside = join(plain.dir, GUI_OUT);
-  let ran = { ...verdictIn(beside), dir: beside, gui: true };
+  let ran = { ...verdictIn(beside, ctx.cfg), dir: beside, gui: true };
   if (ran.unrun) ran = await verifyJob({ gui: true, label, extra });
   if (!ran.files?.length) ran = { ...ran, files: plain.files };
   return withGui(plain, await judged(ctx, area, ran));
@@ -341,6 +341,7 @@ export const verifyAndRepair = async (ctx, area, fixed, dir) => {
     ctx.say(`repair ${area.id} ${attempt}/${MAX_REPAIRS} on ${run.node}: ${run.added} commits, ${run.minutes.toFixed(1)} min; verify ${verdict.ok ? 'passed' : verdictText(verdict)}`);
   }
   if (verdict.timedOut) ctx.say(`verify ${area.id}: timed out unverified; kept for the capstone to check`);
+  else if (verdict.environmental) ctx.say(`verify ${area.id}: ${verdict.why}; left out of the batch, no repair tried`);
   else if (verdict.unrun) ctx.say(`verify ${area.id}: did not run (${verdict.why}); left out of the batch, no repair tried`);
   else if (!verdict.ok) ctx.say(`verify ${area.id}: still failing after ${repairs.length} repairs; left out of the batch`);
   return { ok: verdict.ok, mbox, verify: summaryOf(verdict), repairs, usage };
@@ -348,7 +349,7 @@ export const verifyAndRepair = async (ctx, area, fixed, dir) => {
 
 /** A verdict as the area's record keeps it. */
 export const summaryOf = (v) => ({
-  ok: v.ok, ...(v.ok ? {} : { why: v.why }), ...(v.timedOut ? { timedOut: true } : {}), ...(v.unrun ? { unrun: true } : {}), files: v.files?.length ?? 0, ...(v.counts ? { testFiles: v.counts } : {}),
+  ok: v.ok, ...(v.ok ? {} : { why: v.why }), ...(v.timedOut ? { timedOut: true } : {}), ...(v.unrun ? { unrun: true } : {}), ...(v.environmental ? { environmental: true } : {}), files: v.files?.length ?? 0, ...(v.counts ? { testFiles: v.counts } : {}),
   ...(v.failedFiles?.length ? { failedFiles: v.failedFiles.slice(0, 20) } : {}), ...(v.guiRan ? { gui: true } : {}),
   ...(v.baseline?.length ? { baseline: v.baseline.slice(0, 20) } : {}), ...(v.flaky?.length ? { flaky: v.flaky.slice(0, 20) } : {}),
 });
