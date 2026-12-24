@@ -13,7 +13,7 @@ edits in a file you change, commit only your own hunks through the index (`git h
 The rulings form is https://claude.ai/artifact/LPoD5q9KPHGmNDNksDoVAd. q01, q10, q35, and q37 still hold answers there
 though each is decided and in the code: leave them.
 
-## Account quota (2026-12-23): Tasks 1 to 6 built on a branch, Task 7 left
+## Account quota (2026-12-23): built, reviewed and fixed; the merge waits on Mike
 
 Mike's requests, 2026-12-23, evening, in order:
 
@@ -30,11 +30,17 @@ tasks. The number it moves: metered dollars on a Claude account, which must stay
 - **Where:** branch `account-quota`, worktree `~/src/skulkr/.worktrees/account-quota`. Live drains load `~/src/skulkr` at each start,
   so never build in that checkout. The ledger, with every ruling made so far, is
   `.superpowers/sdd/2026-12-23-account-quota/progress.md` in the worktree (git-ignored: do not clean it before the final report).
-- **Done:** Tasks 1 to 6, with `main` merged in partway (2026-12-24). The whole suite and both typechecks passed on the fleet at
-  the end of Task 6; only one CSS rule came after (`.app-theme`'s color in `dashboard/src/app.css`, for popovers in light mode).
-- **Next:** Task 7, with superpowers:executing-plans. First merge `main` again: it has since taken the gates table (`skulkr`'s stop
-  gates as a machine table), which changes the same docs, routes, and prefs files. Then the suite, the real Haiku job and the held delve
-  in a scratch `SKULKR_QUOTA`, and the review of the whole branch by one fresh reviewer.
+- **Done:** all seven tasks but the merge, at `860e1ef5` with `main` merged in (2026-12-24). The whole suite and the typecheck
+  pass on the fleet. A fresh reviewer found six faults (three critical: a five-minute-cache fix read as overage, a stopped run
+  refusing unheld jobs, an endless relaunch with quota off); each has a test that failed first.
+- **Checked for real on MSB:** a Haiku job recorded 79% weekly beside the status line's 78%, and a delve under `--week 1` held,
+  started nothing, and ended on `scour halt`. MSB reports no 5-hour window, so that figure waits for a job on PW.
+- **Next:** ask Mike to merge. PW was at 96 to 100% of its 5-hour limit on 2026-12-24 until 3:30pm, with overage allowed: run no job
+  there before it resets. After it, one Haiku `match` job on PW, in a scratch `SKULKR_QUOTA`, proves the 5-hour figure.
+- **Once merged:** stop onto's `watch-delves.sh` if it runs, after `skulkr quota` shows PW; update the memory note
+  `no-metered-usage`; remove the worktree and this section.
+- `skulkr init` in a scratch repository grants it in the real `~/.codex/config.toml` and its chezmoi source: write the config by
+  hand there instead.
 - Playwright's browser tool hung on this machine under load. A script on weasel's `playwright` with its headless shell took every
   view in under two minutes, against `npx vite --port <free>` in the worktree's `dashboard/` with `SKULKR_QUOTA` at a seeded directory.
 - **Ask Mike before merging to `main`** (Task 7). His "ok to all" on 2026-12-24 covered finishing the branch, not the merge.
