@@ -56,6 +56,8 @@ const stageFlags = (cfg, stage) => {
  * path; without them it counts nothing), reports the account's limits, and writes the envelope `--output-format json` would.
  * Unless the run allows metered usage (`quota.guard` false), the filter also stops it in overage: its own stream's, or
  * one another job here recorded in `holdFile`. `perl` leaves its pid, which `exec` keeps, for that.
+ * @param {any} cfg @param {string} role
+ * @param {{ promptFile: string, budgetUsd: number, progress?: string, stdin?: boolean, holdFile?: string }} job
  */
 const line = (cfg, role, { promptFile, budgetUsd, progress, stdin = false, holdFile }) => {
   const c = cfg.claude;

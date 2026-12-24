@@ -10,7 +10,8 @@ import { requireUnsandboxed } from './agentSandbox.mjs';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fixInto } from './area.mjs';
-import { stageIn } from './jobs.mjs';
+import { agentFor } from './agent/index.mjs';
+import { localCfg, stageIn } from './jobs.mjs';
 import { addWorktree, gitIn, removeWorktree } from './batch.mjs';
 import { onStopSignal } from './scourTeardown.mjs';
 import { JOB_IN } from './config.mjs';
@@ -37,6 +38,8 @@ import { holdsChanges, landed, landingOf } from './scourCycles.mjs';
 import { releaseFinished } from './scourRelease.mjs';
 import { HALTED, isHalted } from './scourHalt.mjs';
 import { waitWhilePaused } from './scourPause.mjs';
+import { quotaNodeOf, waitForQuota } from './quotaGate.mjs';
+import { LOCAL } from './quotaStore.mjs';
 import { BATCH_MAX, SIZE_LIMIT, fixPlanFor, fixPlanLines, filesOf } from './scourFixPlan.mjs';
 import { requireAreaFilesAt } from './scourAreas.mjs';
 import { pruneFixRunsQuietly } from './scourPrune.mjs';
@@ -334,6 +337,8 @@ const fixBatches = async (cfg, runner, root, id, ledger, batches, n, runDir, arg
       })),
       localFix: localFixOf(cfg, { localFix: Boolean(args.localFix) }),
       total: { fix: batches.length },
+      halted: () => isHalted(cfg, id),
+      haltWatches: [{ dir: ledgerDirOf(cfg, id), names: ['halt.json'] }],
       progress: (kind, msg, total) => say(`${kind} ${msg}${total ? ` (of ${total})` : ''}`),
       layRepair: createRepairLayer(cfg, frozen),
       setStage,
@@ -346,11 +351,16 @@ const fixBatches = async (cfg, runner, root, id, ledger, batches, n, runDir, arg
     for (const b of batches) {
       // Paused (`scourPause.mjs`), it holds before its next batch; a halt meanwhile ends it.
       await waitWhilePaused(cfg, 'fix', { say, label: `scour fix ${n}`, until: () => isHalted(cfg, id), watches: [{ dir: ledgerDirOf(cfg, id), names: ['halt.json'] }] });
+      const spends = localCfg(cfg, ctx.localFix);
+      await waitForQuota(spends, agentFor(cfg, 'fix'), { node: ctx.localFix ? LOCAL : quotaNodeOf(cfg, runner), say, label: `scour fix ${n}`, until: ctx.halted, watches: ctx.haltWatches, probing: false });
       // Asked to end after its current batch: what is fixed still lands, and the rest stay open.
-      if (isHalted(cfg, id)) {
+      const halt = () => {
         record.halted = true;
         keep();
         say(`scour fix ${n}: ${HALTED}; ${batches.length - areaOf(record, id).batches.length} of its ${batches.length} batches not started`);
+      };
+      if (isHalted(cfg, id)) {
+        halt();
         break;
       }
       const stacked = git('rev-parse', `${at}^{commit}`);
@@ -369,6 +379,11 @@ const fixBatches = async (cfg, runner, root, id, ledger, batches, n, runDir, arg
       say(`batch ${b.n}: ${b.defects.length} defects (${b.defects.map((d) => d.id).join(' ')}) over ${b.files.length} files, on ${tipOf(at)}`);
       const source = pool ? poolSource(area.id, ctx.commit, tipOf(at), pool.map((m) => m.id), b.defects.length) : scourSource(area.id, ctx.commit, tipOf(at), ledger.commit, b.defects.length);
       const fixed = await fixInto(ctx, area, dir, b.defects.length, source);
+      // Halted while its account was held: it never started, and its defects stay as they were.
+      if (fixed.held) {
+        halt();
+        break;
+      }
       // A fixer that never launched read nothing: its defects stay as they were, not `unread`, and the run stops.
       if (!fixed.launched) {
         record.notLaunched = b.n;

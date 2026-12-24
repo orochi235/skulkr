@@ -146,7 +146,7 @@ describe('local mode', () => {
     expect(localScourConfigOf(own, { account: '/b' }, { CLAUDE_CONFIG_DIR: '/a' }).claude.configDir).toBe('/b');
   });
 
-  it('stops a delve once a job wrote only five-minute cache, unless --metered', async () => {
+  it('with quota off, stops a delve once a job wrote only five-minute cache, unless --metered', async () => {
     const { root, cfg } = project();
     const metered = { cache_creation_input_tokens: 900, cache_creation: { ephemeral_5m_input_tokens: 900, ephemeral_1h_input_tokens: 0 } };
     await expect(saturateCommand(cfg, fakeRunner([['A'], ['B']], { usage: metered }), root, ['src', '--max', '2'], () => {}, { fleet: false, env: {} }))

@@ -10,7 +10,7 @@ import { q, readIf } from './text.mjs';
 import { FLEET_QUEUE_MIN, checksOnFleet as verifiesOnFleet, onFleetLines, repairVerifyLines, verifyLines, verifyOf } from './verify.mjs';
 import { agentFor, requireAgents } from './agent/index.mjs';
 import { OVERAGE } from './progress.mjs';
-import { quotaLines } from './quotaGate.mjs';
+import { quotaLines, quotaNodeOf } from './quotaGate.mjs';
 import { LOCAL, holdPathOf } from './quotaStore.mjs';
 
 export const BUSY_WAIT_MS = 30_000;
@@ -33,7 +33,7 @@ export const STARTED = 'started';
 
 /** The agent the config names for `role`, run on `promptFile` after writing {@link STARTED}. On this machine (`here`) it
  *  also watches for a hold another job places on its account. */
-const agentLine = (cfg, role, promptFile, budgetUsd, progress, stdin = false, here = cfg.runner === 'local') =>
+const agentLine = (cfg, role, promptFile, budgetUsd, progress, stdin = false, here = quotaNodeOf(cfg) === LOCAL) =>
   `date -u +%FT%TZ > ${JOB_OUT}/${STARTED} && ${agentFor(cfg, role).line(cfg, role, { promptFile, budgetUsd, progress, stdin, holdFile: (here && holdPathOf(cfg)) || undefined })}`;
 
 /** The progress filter's arguments for a job that commits: its `units` to count, its checks, and its proof. */
@@ -148,7 +148,7 @@ const handBackLines = (cfg, local, verifyHere = true) => {
 export const fixShell = (cfg, area, budgetUsd, findings, local = null, { verify = true } = {}) =>
   [
     'set -e', ...prelude(cfg), fresh, ...treeLines(cfg), ...(verifiesOnFleet(cfg) ? onFleetLines(verifiesOnFleet(cfg)) : []), 'set +e',
-    agentLine(localCfg(cfg, local), 'fix', `${JOB_IN}/${area}/fix.md`, budgetUsd, commitProgress(findings), false, Boolean(local) || cfg.runner === 'local'),
+    agentLine(localCfg(cfg, local), 'fix', `${JOB_IN}/${area}/fix.md`, budgetUsd, commitProgress(findings), false, Boolean(local) || quotaNodeOf(cfg) === LOCAL),
     ...handBackLines(cfg, local, verify),
   ].join('\n');
 
@@ -172,7 +172,7 @@ export const proveShell = (cfg, area, budgetUsd, leads) =>
 export const repairShell = (cfg, area, budgetUsd, local = null, { verify = true, stage = 'repair' } = {}) =>
   [
     'set -e', ...prelude(cfg), fresh, ...treeLines(cfg), ...(verifiesOnFleet(cfg) ? onFleetLines(verifiesOnFleet(cfg)) : []), ...applyLines(area), 'set +e',
-    agentLine(localCfg(cfg, local), stage, `${JOB_IN}/${area}/repair.md`, budgetUsd, commitProgress(1), false, Boolean(local) || cfg.runner === 'local'),
+    agentLine(localCfg(cfg, local), stage, `${JOB_IN}/${area}/repair.md`, budgetUsd, commitProgress(1), false, Boolean(local) || quotaNodeOf(cfg) === LOCAL),
     ...handBackLines(cfg, local, verify),
   ].join('\n');
 

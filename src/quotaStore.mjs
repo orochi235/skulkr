@@ -11,7 +11,7 @@
  * @typedef {{ key: string, label: string, configDir: string, node: string }} Account
  */
 import { randomUUID } from 'node:crypto';
-import { readdirSync, rmSync } from 'node:fs';
+import { mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
 import { accountLabelFor, configDir } from './account.mjs';
@@ -31,6 +31,13 @@ export const quotaDir = (env = process.env) =>
 const limitsPath = (env = process.env) => (env.SKULKR_QUOTA ? join(env.SKULKR_QUOTA, 'limits.json') : join(homedir(), '.config', 'skulkr', 'quota.json'));
 
 const fileOf = (account, name) => join(/** @type {string} */ (quotaDir()), encodeURIComponent(account.key), name);
+
+/** The directory `account`'s files are in, made if it is not there, for a waiter to watch. */
+export const accountDirOf = (account) => {
+  const dir = fileOf(account, '.');
+  mkdirSync(dir, { recursive: true });
+  return dir;
+};
 
 /** Where a hold on `cfg`'s account on this machine appears, or null with quota off. */
 export const holdPathOf = (cfg) => (quotaDir() ? fileOf(accountOf(cfg), 'hold.json') : null);

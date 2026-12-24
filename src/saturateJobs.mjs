@@ -114,10 +114,13 @@ export const runReview = async (ctx, area, key, source, notes = '') => {
     about: `Blind ${source} review ${key} of area ${area.id} for saturation: lists defects without fixing.`,
   });
   const text = reviewText(readIf(join(to, 'findings.md')), run.reply);
-  return { text, findings: parseFindings(text), finished: run.launched && isFinished(text), costUsd: run.usage?.costUsd ?? 0, minutes: run.minutes ?? 0, usage: run.usage };
+  return { text, findings: parseFindings(text), finished: run.launched && isFinished(text), held: run.held === true, costUsd: run.usage?.costUsd ?? 0, minutes: run.minutes ?? 0, usage: run.usage };
 };
 
-/** One ledger matcher job, its reply unchecked. */
+/** What a job that ended while its account was held throws, where its caller has no answer to go on with. */
+export class QuotaHeld extends Error {}
+
+/** One ledger matcher job, its reply unchecked; throws {@link QuotaHeld} where a halt ended its wait. */
 const runLedgerMatch = async (ctx, area, key, attempt, prompt) => {
   const cfg = ledgerMatchConfigOf(ctx.cfg);
   writeFileSync(join(stageIn({ ...ctx, cfg }, area), 'ledger-match.md'), prompt);
@@ -131,6 +134,7 @@ const runLedgerMatch = async (ctx, area, key, attempt, prompt) => {
     task: taskOf(cfg, area.id, key, `match${attempt}`), logPath: join(to, '..', `match${attempt}.log`),
     about: `Matches saturation occasion ${key} of area ${area.id} against its ledger of defects.`,
   });
+  if (run.held) throw new QuotaHeld(`ledger match ${key}: ended while held on its account's limits`);
   return { reply: run.reply ?? '', costUsd: run.usage?.costUsd ?? 0, minutes: run.minutes ?? 0, models: run.usage?.models ?? [], usage: run.usage };
 };
 

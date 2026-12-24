@@ -5,9 +5,9 @@
  */
 import { Transform } from 'node:stream';
 import { StringDecoder } from 'node:string_decoder';
-import { sleep as realSleep } from './after.mjs';
 import { QUOTA_LINE } from './progress.mjs';
-import { LOCAL, accountOf, knownAccounts, noteNoReading, quotaDir, readAccount, takeProbe } from './quotaStore.mjs';
+import { createWaker } from './scourCut.mjs';
+import { LOCAL, accountDirOf, accountOf, knownAccounts, noteNoReading, quotaDir, readAccount, takeProbe } from './quotaStore.mjs';
 
 /** The node a job's account is kept under while its runner has yet to choose one. */
 const ANY_NODE = 'fleet';
@@ -39,24 +39,28 @@ const standingOf = (cfg, node, now) => {
 
 /** Why `cfg`'s jobs on `agent` are held at `now`, for people, or null. `node` as {@link waitForQuota}'s.
  *  @returns {string | null} */
-export const quotaHoldOf = (cfg, agent, { node = undefined, now = Date.now() } = {}) =>
+export const quotaHoldOf = (cfg, agent, { node = undefined, now = Date.now() } = /** @type {{ node?: string, now?: number }} */ ({})) =>
   (isGated(cfg, agent) ? standingOf(cfg, node, now).hold?.text ?? null : null);
 
-/** The node a runner's jobs spend the account of: this machine for one that keeps them here, else not known yet. */
-export const quotaNodeOf = (cfg, runner = undefined) => (runner?.onThisMachine || cfg?.runner === 'local' ? LOCAL : undefined);
+/** The node `cfg`'s jobs spend the account of: this machine where they run here (scour's own, `localScourConfigOf`, whatever
+ *  the project's runner), else undefined, not known until the runner chooses.
+ *  @returns {string | undefined} */
+export const quotaNodeOf = (cfg, runner = undefined) => (runner?.onThisMachine || cfg?.runner === 'local' ? LOCAL : cfg?.quota?.node);
 
 /**
  * Waits until the account a job of `cfg` on `agent` would spend may run it, or until `until()` says to give up. `node` is
  * the job's, or undefined where the runner has yet to choose. It compares clocks at each poll, so a machine that slept
- * through a reset goes on at once. With no recent reading, one job goes and the others wait for what it reports.
+ * through a reset goes on at once. With no recent reading, one job goes and the others wait for what it reports; with
+ * `probing` false it waits for holds alone, for a loop whose jobs ask for themselves. It polls every `pollMs`, and sooner
+ * once the account's files or one of `watches` (`createWaker`'s) change.
  *
  * Answers `{ go, release }`: `go` false once `until()` did, and `release(ran)` for when the job is over, `ran` false
  * where it never started.
  * @param {any} cfg @param {any} agent
- * @param {{ node?: string, say: (line: string) => void, label: string, until?: () => boolean, now?: () => number, sleep?: (ms: number) => Promise<unknown>, pollMs?: number }} opts
+ * @param {{ node?: string, say: (line: string) => void, label: string, until?: () => boolean, now?: () => number, sleep?: (ms: number) => Promise<unknown>, pollMs?: number, probing?: boolean, watches?: { dir: string, names: string[] }[] }} opts
  * @returns {Promise<{ go: boolean, release: (ran?: boolean) => void }>}
  */
-export const waitForQuota = async (cfg, agent, { node, say, label, until = () => false, now = Date.now, sleep = realSleep, pollMs = 30_000 }) => {
+export const waitForQuota = async (cfg, agent, { node, say, label, until = () => false, now = Date.now, sleep, pollMs = 30_000, probing = true, watches = [] }) => {
   const nothing = () => {};
   if (!isGated(cfg, agent)) return { go: true, release: nothing };
   /** What the last line said it waits for. */
@@ -65,15 +69,24 @@ export const waitForQuota = async (cfg, agent, { node, say, label, until = () =>
     if (waiting !== what) say(`${label}: ${line}`);
     waiting = what;
   };
-  for (;;) {
+  /** @type {ReturnType<typeof createWaker> | null} */
+  let waker = null;
+  const nap = () => {
+    if (sleep) return sleep(pollMs);
+    if (waker) return waker.sleepFor(pollMs);
+    // Watching from now on, it looks once more before it sleeps: what changed since it last looked would ring nothing.
+    waker = createWaker([{ dir: accountDirOf(accountOf(cfg, node ?? ANY_NODE)), names: ['hold.json', 'reading.json', 'probe.lease'] }, ...watches]);
+    return undefined;
+  };
+  try { for (;;) {
     if (until()) return { go: false, release: nothing };
     const { account, hold, recent } = standingOf(cfg, node, now());
     if (hold) waitFor(hold.kind, `held, ${hold.text}`);
     else {
-      const release = recent ? nothing : takeProbe(account, now());
+      const release = recent || !probing ? nothing : takeProbe(account, now());
       if (release) {
         if (waiting && waiting !== 'reading') say(`${label}: resumed, ${account.label.replace(` @${ANY_NODE}`, '')} is under its limits`);
-        if (recent) return { go: true, release: nothing };
+        if (release === nothing) return { go: true, release: nothing };
         return {
           go: true,
           release: (ran = true) => {
@@ -84,7 +97,9 @@ export const waitForQuota = async (cfg, agent, { node, say, label, until = () =>
       }
       waitFor('reading', `waiting for another job to report ${account.label.replace(` @${ANY_NODE}`, '')}'s limits`);
     }
-    await sleep(pollMs);
+    await nap();
+  } } finally {
+    waker?.close();
   }
 };
 

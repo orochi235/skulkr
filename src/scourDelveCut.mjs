@@ -15,7 +15,9 @@ import { scourRuleOf } from './scourPrice.mjs';
 import { bump, bumpsOf } from './scourBumps.mjs';
 import { aboveCutOf } from './scourAbove.mjs';
 import { cutOf, drainCut, liveDrainOf, spawnScour, startDrainOf, writeCut, writeJson } from './scourCut.mjs';
-import { requireSources } from './saturateJobs.mjs';
+import { requireSources, sourceConfigOf } from './saturateJobs.mjs';
+import { agentFor } from './agent/index.mjs';
+import { quotaHoldOf, quotaNodeOf } from './quotaGate.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
 import { splitPendingIn } from './scourSplit.mjs';
 import { carryPendingIn } from './scourCarry.mjs';
@@ -73,6 +75,15 @@ export const drainDelveCut = async (cfg, { root, say, lanes = () => lanesOf(cfg)
     live: liveDelves,
     pick: (ids, busy) => ids.find((id) => !busy.includes(id) && holderOf(cfg, id) === null),
     paused: () => isPaused(cfg, 'delve'),
+    // An area is held by its own sources' account: one reviewed on Codex alone starts all the same.
+    heldBy: () => {
+      const bySource = new Map();
+      const whyOf = (source) => {
+        if (!bySource.has(source)) bySource.set(source, quotaHoldOf(cfg, agentFor(sourceConfigOf(cfg, source), 'delve'), { node: quotaNodeOf(cfg) }));
+        return bySource.get(source);
+      };
+      return (area) => delveSourcesFor(cfg, area).map(whyOf).find(Boolean) ?? null;
+    },
     above: () => aboveCutOf(cfg, 'delve'),
     putBack: (area) => writeCut(cfg, 'delve', [area, ...cutOf(cfg, 'delve')]),
     // Once per burst of starts, not per start (each scan took 25–65 s): a parent whose fix run held it at the last split

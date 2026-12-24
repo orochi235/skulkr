@@ -142,7 +142,7 @@ export const dispatch = async (ctx, area, role, spec) => {
   const quotaNode = fixesHere ? LOCAL : quotaNodeOf(ctx.cfg, ctx.runner);
   const over = () => Boolean(ctx.stopped?.() || ctx.halted?.() || (ctx.deadline && new Date() >= ctx.deadline));
   for (let launches = 1; ; launches++) {
-    const quota = model ? await waitForQuota(spends, agentOf(), { node: quotaNode, say: ctx.say, label: `${role} ${area.id}`, until: over, sleep: ctx.sleep }) : null;
+    const quota = model ? await waitForQuota(spends, agentOf(), { node: quotaNode, say: ctx.say, label: `${role} ${area.id}`, until: over, sleep: ctx.sleep, watches: ctx.haltWatches }) : null;
     if (quota && !quota.go) {
       const { record } = agentOf().resultOf('', { cfg: ctx.cfg, role });
       return { status: 1, launched: false, held: true, node: 'none', minutes: 0, reply: '', usage: { area: area.id, role, node: 'none', ...record, exit: '' } };

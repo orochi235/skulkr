@@ -217,7 +217,7 @@ export const triageArea = async (cfg, root, area, say, { run = runStage, onStop 
     try {
       at = git('rev-parse', '--verify', `${cfg.git.main}^{commit}`).trim();
       git('worktree', 'add', '--quiet', '--detach', tree, at);
-      answer = await run(cfg, 'triage', triagePromptOf(cfg, work), { cwd: tree, budgetUsd: cfg.budget.triage, onChild: (c) => { model = c; } });
+      answer = await run(cfg, 'triage', triagePromptOf(cfg, work), { cwd: tree, budgetUsd: cfg.budget.triage, onChild: (c) => { model = c; }, say });
     } catch (e) {
       throw failed(e);
     } finally {

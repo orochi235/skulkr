@@ -9,7 +9,9 @@
  */
 import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { agentFor } from './agent/index.mjs';
 import { holderOf } from './delveLive.mjs';
+import { quotaHoldOf, quotaNodeOf } from './quotaGate.mjs';
 import { lanesOf, liveScoursIn, setLanes } from './lanes.mjs';
 import { leaseAt } from './lease.mjs';
 import { ledgerDirOf, ledgerOf } from './ledger.mjs';
@@ -136,6 +138,10 @@ export const drainTriageCut = async (cfg, { root, say, lanes = () => lanesOf(cfg
   return drainCut(cfg, 'triage', {
     label: 'triage cut', logOf, lanes, refill: () => true, say, pollMs,
     live: () => liveScoursIn(cfg, 'triage'),
+    heldBy: () => {
+      const why = quotaHoldOf(cfg, agentFor(cfg, 'triage'), { node: quotaNodeOf(cfg) });
+      return () => why;
+    },
     above: () => triageAboveOf(cfg, root),
     pick: (ids, busy) => ids.find((id) => !busy.includes(id) && holderOf(cfg, id) === null),
     putBack: (area) => writeCut(cfg, 'triage', [area, ...cutOf(cfg, 'triage')]),

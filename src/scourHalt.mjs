@@ -3,6 +3,8 @@
  * area's ledger to end once its current pass or batch is done. The ask names that process's lease, so it reaches no
  * later run of the area and needs no clearing after one that died.
  */
+import { quotaHoldOf } from './quotaGate.mjs';
+import { LOCAL } from './quotaStore.mjs';
 import { rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { readJson, writeJson } from './json.mjs';
@@ -32,7 +34,9 @@ export const haltCommand = (cfg, ids, args, say) => {
     const lease = leaseAt(lockOf(cfg, id));
     if (!heldAlive(lease) || (lease.does !== 'delve' && lease.does !== 'fix')) throw new Error(`${id} has no live delve or fix run to cancel`);
     if (lease.landing) throw new Error(`${id}'s run is only landing; it has no batch left to cancel`);
-    if (lease.does === 'fix' && lease.max === 1) throw new Error(`${id}'s fix run has one batch; there is none after it to cancel`);
+    // A held run has its batch yet to start, so there is something to cancel.
+    const held = quotaHoldOf({ claude: { configDir: lease.configDir } }, { quota: true }, { node: LOCAL });
+    if (lease.does === 'fix' && lease.max === 1 && !held) throw new Error(`${id}'s fix run has one batch; there is none after it to cancel`);
     return lease;
   });
   for (const [i, id] of ids.entries()) {

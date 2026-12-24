@@ -165,18 +165,20 @@ const endedOf = (child) => child.exitCode !== null || (child.signalCode ?? null)
  * row stops the drain. It ends once nothing is above
  * the cut and its own jobs are done. With `refill()` false it starts none past its first `lanes()`, and ends with its last.
  * While `paused()` it starts none (`scourPause.mjs`) and does not end with its cut still full.
+ * It passes over an item `heldBy()` gives a reason for, its account being near a limit (`quotaGate.mjs`), leaving it in the cut.
  * Before each burst of starts (the first start after a wait) it awaits `prepare()` once, then picks again.
  * It checks every `pollMs`, and sooner once its cut, the queue, the bumps, the pause or the lanes change, or one of its jobs ends.
  * @param {{ above: () => string[], live: () => string[], start: (id: string) => Promise<{ exitCode: number | null }>,
  *   putBack: (id: string) => void, pick?: (above: string[], live: string[]) => string | undefined,
- *   busy?: (live: string[]) => number, paused?: () => boolean, reap?: (id: string, child: { exitCode: number | null }) => void, tick?: () => void, prepare?: () => Promise<unknown>,
+ *   busy?: (live: string[]) => number, paused?: () => boolean, heldBy?: () => (id: string) => string | null, reap?: (id: string, child: { exitCode: number | null }) => void, tick?: () => void, prepare?: () => Promise<unknown>,
  *   lanes: () => number, refill: () => boolean, say: (line: string) => void, label: string, logOf: (id: string) => string,
  *   pollMs?: number, waker?: { sleepFor: (ms: number) => Promise<void>, wake: () => void, close: () => void } }} opts
  */
-export const drainCut = async (cfg, kind, { above, live, start, putBack, pick = (ids, busyIds) => ids.find((id) => !busyIds.includes(id)), busy = (ids) => ids.length, paused = () => false, reap = () => {}, tick = () => {}, prepare = async () => {}, lanes, refill, say, label, logOf, pollMs = 30_000, waker = createWaker(wakesOf(cfg, kind)) }) => {
+export const drainCut = async (cfg, kind, { above, live, start, putBack, pick = (ids, busyIds) => ids.find((id) => !busyIds.includes(id)), busy = (ids) => ids.length, paused = () => false, heldBy = () => () => null, reap = () => {}, tick = () => {}, prepare = async () => {}, lanes, refill, say, label, logOf, pollMs = 30_000, waker = createWaker(wakesOf(cfg, kind)) }) => {
   const mine = new Map();
   let started = 0;
   let held = false;
+  let quotaHeld = false;
   let deaths = 0;
   const release = holdDrain(cfg, kind);
   // `prepare` runs once before each burst of starts, not before every start: the delve drain's split and carry scans
@@ -204,7 +206,14 @@ export const drainCut = async (cfg, kind, { above, live, start, putBack, pick = 
         held = !held;
         say(`${label}: ${held ? 'paused; starting none until `skulkr scour pause --clear`' : 'resumed'}`);
       }
-      const id = !held && busy(now) < lanes() ? pick(ids, now) : undefined;
+      const why = heldBy();
+      const free = ids.filter((x) => !why(x));
+      const id = !held && busy(now) < lanes() ? pick(free, now) : undefined;
+      // Said once it is what keeps the drain from starting any, and once nothing is held any longer.
+      if (free.length === ids.length ? quotaHeld : id === undefined && !held && !quotaHeld && busy(now) < lanes()) {
+        quotaHeld = !quotaHeld;
+        say(`${label}: ${quotaHeld ? `held, ${ids.map(why).find(Boolean)}` : 'resumed'}`);
+      }
       if (id === undefined) {
         await nap(pollMs);
         continue;

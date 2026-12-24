@@ -329,6 +329,9 @@ export const DEFAULTS = {
    * `continuous` keeps rounds coming between them, under `budget.nightUsd` (README "Continuous rounds").
    */
   schedule: { startAt: '23:00', stopAt: '07:00', continuous: false },
+  /** `guard`: hold Claude jobs near their account's limits and stop them in usage overage (README "Quota"); `--metered`
+   *  turns it off for one run. */
+  quota: { guard: true },
 
   /**
    * An early landing (README "Early landings"): once per round, while areas are still fixing, the ready half is batched,

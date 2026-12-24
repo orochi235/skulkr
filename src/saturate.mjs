@@ -71,6 +71,8 @@ import { estimateOf, isSeenOut, spotDefectOf, stopReason } from './saturation.mj
 import { pauseForSpot, queueStoppedToFix, settleRuledSpots } from './scourSpot.mjs';
 import { bumpsOf } from './scourBumps.mjs';
 import { releaseFinished } from './scourRelease.mjs';
+import { quotaNodeOf, waitForQuota } from './quotaGate.mjs';
+import { LOCAL, quotaDir } from './quotaStore.mjs';
 import { HALTED, haltCommand, isHalted } from './scourHalt.mjs';
 import { pauseCommand, waitWhilePaused } from './scourPause.mjs';
 import { handFixesIn, withBatchSizes } from './handFixes.mjs';
@@ -93,7 +95,8 @@ import { queueArgvOf, queueSpellingOf } from './scourQueueWords.mjs';
 import { drainFixQueue, dropFromFixQueue, setFixHold, fixQueueIn, fixQueueLines, fixQueueOf, requireFixable, withQueued, writeFixQueue } from './scourFixQueue.mjs';
 import { landTogether } from './scourLandTogether.mjs';
 import { writeReport } from './saturationReport.mjs';
-import { createSaturateContext, occasionJobsOf, requireLedgerMatcher, requireSources, runReview, sourcesAgentOf, withMatcher } from './saturateJobs.mjs';
+import { agentFor } from './agent/index.mjs';
+import { QuotaHeld, createSaturateContext, occasionJobsOf, requireLedgerMatcher, requireSources, runReview, sourceConfigOf, sourcesAgentOf, withMatcher } from './saturateJobs.mjs';
 import { foldPending, stageReport } from './scourFold.mjs';
 import { notedSectionOf, withNoted } from './scourNoted.mjs';
 import { scourScan } from './scourScan.mjs';
@@ -201,14 +204,27 @@ export const saturateArea = async (cfg, runner, root, id, args, tell) => {
     writeLedger(cfg, ledger);
     if (args.experiment) tagExperiment(cfg, id, args.experiment, { kind: 'delve', fromPass: ledger.occasions.length + 1 });
     say(`saturate ${id} at ${commit.slice(0, 10)}: ${ledger.files.length} files, ${ledger.occasions.length} occasions so far, sources ${args.sources.join(', ')}`);
-    const ctx = createSaturateContext({ cfg, runner, frozen, base, commit, area: id, say });
+    const haltWatches = [{ dir: ledgerDirOf(cfg, id), names: ['halt.json'] }];
+    const ctx = { ...createSaturateContext({ cfg, runner, frozen, base, commit, area: id, say }), halted: () => isHalted(cfg, id), haltWatches };
     const area = { id, files: ledger.files };
-    ledger = await foldPending(ctx, ledger, ruleNow);
+    // A halt while a match is held leaves its report unfolded, for the next delve; the loop below then ends.
+    const fold = async (from) => {
+      try {
+        return await foldPending(ctx, from, ruleNow);
+      } catch (e) {
+        if (!(e instanceof QuotaHeld)) throw e;
+        return ledgerOf(cfg, id) ?? from;
+      }
+    };
+    // The agent whose account a pass would spend: Claude's where any source is, since a pass runs them all.
+    const passAgent = args.sources.map((s) => agentFor(sourceConfigOf(cfg, s), 'delve')).find((a) => a.quota);
+    ledger = await fold(ledger);
     const startUsd = spentOn(ledger);
     const began = { started: new Date().toISOString(), from: ledger.occasions.length, why: null };
     try {
       for (let pass = 0; ; pass++) {
-        await waitWhilePaused(cfg, 'delve', { say, label: `saturate ${id}`, until: () => isHalted(cfg, id), watches: [{ dir: ledgerDirOf(cfg, id), names: ['halt.json'] }] });
+        await waitWhilePaused(cfg, 'delve', { say, label: `saturate ${id}`, until: () => isHalted(cfg, id), watches: haltWatches });
+        await waitForQuota(cfg, passAgent, { node: quotaNodeOf(cfg, runner), say, label: `saturate ${id}`, until: () => isHalted(cfg, id), watches: haltWatches, probing: false });
         // A ruling made since the last pass counts from this one.
         ledger = withNoted(cfg, ledger);
         const rule = ruleNow();
@@ -239,6 +255,7 @@ export const saturateArea = async (cfg, runner, root, id, args, tell) => {
         const reviews = await Promise.all(batch.map((source, i) => runReview(ctx, area, keys[i], source, notedSectionOf(ledger))));
         let finished = 0;
         for (const [i, r] of reviews.entries()) {
+          if (r.held) continue;
           if (!r.finished) {
             keepReview(cfg, id, `unfinished-${keys[i]}-${Date.now()}`, batch[i], r.text);
             rmSync(occasionJobsOf(cfg, id, keys[i]), { recursive: true, force: true });
@@ -248,11 +265,12 @@ export const saturateArea = async (cfg, runner, root, id, args, tell) => {
           ledger = stageReport(cfg, ledger, { key: keys[i], source: batch[i], kind: 'review', text: r.text, findings: r.findings, costUsd: r.costUsd, minutes: r.minutes });
           finished += 1;
         }
-        ledger = await foldPending(ctx, ledger, ruleNow);
-        if (ctx.metered) {
+        ledger = await fold(ledger);
+        // Where accounts are kept, its hold is placed and the next pass waits on it; with quota off, nothing else would stop it.
+        if (ctx.metered && !quotaDir()) {
           throw new Error(`saturate ${id}: a job wrote only five-minute cache, the sign of usage overage, which is metered; stopping (--metered runs anyway)`);
         }
-        if (finished === 0) throw new Error(`saturate ${id}: no review of this iteration finished; stopping`);
+        if (finished === 0 && !reviews.some((r) => r.held)) throw new Error(`saturate ${id}: no review of this iteration finished; stopping`);
       }
     } catch (e) {
       began.why = `failed: ${e.message.replace(/^saturate \S+: /, '')}`;
@@ -272,13 +290,14 @@ export const saturateArea = async (cfg, runner, root, id, args, tell) => {
  * `cfg` as scour runs its jobs on this machine: each `claude -p` as `account`, else as whichever account started the
  * run (its `CLAUDE_CONFIG_DIR`, else Claude Code's default), never the config's own `claude.configDir`; on Claude Code's
  * own cache lifetime, so a job's cache writes show whether it ran on plan usage; and watched for metered usage
- * unless `metered` allows it (README "Local mode", 2026-11-26).
+ * unless `metered` allows it (README "Local mode", 2026-11-26), which also turns off holding near a limit ("Quota").
  * @param {any} cfg @param {{ account?: string, metered?: boolean }} [opts] @param {Record<string, string | undefined>} [env]
  */
 export const localScourConfigOf = (cfg, { account, metered = false } = {}, env = process.env) => ({
   ...cfg,
   claude: { ...cfg.claude, configDir: account ?? env.CLAUDE_CONFIG_DIR, cacheTtl: { ...cfg.claude.cacheTtl, review: undefined, match: undefined } },
   saturate: saturateWith(cfg.saturate, { guardMetered: !metered }),
+  quota: { ...cfg.quota, guard: !metered, node: LOCAL },
 });
 
 /** Each running task's progress as `runner` answers it; none where it cannot. */
@@ -296,7 +315,7 @@ export const saturateCommand = async (cfgIn, runner, root, argv, say = (line) =>
   const former = queueSpellingOf(argv, SATURATE_FLAGS.values);
   if (former) console.error(`skulkr: this is now \`skulkr ${former}\``);
   const args = saturateArgsOf(cfg0, queueArgvOf(argv, SATURATE_FLAGS.values));
-  const placed = fleet ? cfg0 : localScourConfigOf(cfg0, args, env);
+  const placed = !fleet ? localScourConfigOf(cfg0, args, env) : args.metered ? { ...cfg0, quota: { ...cfg0.quota, guard: false } } : cfg0;
   const cfg = args.matcher ? withMatcher(placed, args.matcher) : placed;
   requireLedgerMatcher(cfg);
   if (!args.words[0]) throw new Error(SATURATE_USAGE);

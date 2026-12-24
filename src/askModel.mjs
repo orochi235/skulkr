@@ -5,6 +5,10 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { JOB_IN, JOB_OUT } from './config.mjs';
 import { agentFor } from './agent/index.mjs';
+import { readJson } from './json.mjs';
+import { OVERAGE } from './progress.mjs';
+import { quotaHoldOf, waitForQuota } from './quotaGate.mjs';
+import { LOCAL, accountOf, holdPathOf, recordReading } from './quotaStore.mjs';
 
 /**
  * Runs `stage`'s agent on `prompt` in `cwd`, spending `budgetUsd` at most, its prompt and output under `cwd`'s
@@ -22,33 +26,51 @@ const stageShellIn = (cfg, stage, prompt, { cwd, budgetUsd }) => {
   mkdirSync(join(cwd, JOB_IN), { recursive: true });
   writeFileSync(join(cwd, promptFile), prompt);
   const resultOf = () => {
+    if (agent.quota) recordReading(accountOf(cfg), readJson(join(cwd, JOB_OUT, 'quota.json')), Date.now());
     const raw = existsSync(join(cwd, JOB_OUT, agent.resultFile)) ? readFileSync(join(cwd, JOB_OUT, agent.resultFile), 'utf8') : '';
     const { reply, record } = agent.resultOf(raw, { cfg, role: stage });
     return { reply, record, costUsd: record?.costUsd ?? 0 };
   };
-  return { shell: agent.line(cfg, stage, { promptFile, budgetUsd, stdin: true }), resultOf };
+  return { shell: agent.line(cfg, stage, { promptFile, budgetUsd, stdin: true, holdFile: holdPathOf(cfg) ?? undefined }), resultOf };
 };
 
-/** `runStage` blocking, for a question asked with no tools (`askModel`). */
+/** `runStage` blocking, for a question asked with no tools (`askModel`). It cannot wait, so near its account's limit it throws why. */
 const runStageSync = (cfg, stage, prompt, { cwd, budgetUsd = 1 }) => {
+  const held = quotaHoldOf(cfg, agentFor(cfg, stage), { node: LOCAL });
+  if (held) throw new Error(`${stage}: ${held}`);
   const { shell, resultOf } = stageShellIn(cfg, stage, prompt, { cwd, budgetUsd });
   spawnSync('bash', ['-c', shell], { cwd, stdio: 'ignore' });
-  return resultOf();
+  const got = resultOf();
+  if (got.record?.subtype === OVERAGE) throw new Error(`${stage}: stopped, since its account went into usage overage, which is billed`);
+  return got;
 };
 
 /** Runs `stage`'s agent as `runStageSync` does, in a process group of its own handed to `onChild` (a `{ kill() }` that
- *  ends the whole group), so a stop signal can end the model with the job; resolves once it exits.
+ *  ends the whole group), so a stop signal can end the model with the job; resolves once it exits. Near its account's
+ *  limit it waits first, saying so to `say`, and one stopped in overage waits and runs again.
  *  @param {any} cfg @param {string} stage @param {string} prompt
- *  @param {{ cwd: string, budgetUsd?: number, onChild?: (child: { kill: () => void }) => void }} opts
- *  @returns {Promise<{ reply: string, record: any, costUsd: number }> | { reply: string, record: any, costUsd: number }} */
-export const runStage = (cfg, stage, prompt, { cwd, budgetUsd = 1, onChild = () => {} }) => {
-  const { shell, resultOf } = stageShellIn(cfg, stage, prompt, { cwd, budgetUsd });
-  return new Promise((resolve, reject) => {
-    const child = spawn('bash', ['-c', shell], { cwd, stdio: 'ignore', detached: true });
-    onChild({ kill: () => { try { process.kill(-child.pid, 'SIGTERM'); } catch { /* already gone */ } } });
-    child.once('error', reject);
-    child.once('exit', () => resolve(resultOf()));
-  });
+ *  @param {{ cwd: string, budgetUsd?: number, onChild?: (child: { kill: () => void }) => void, say?: (line: string) => void }} opts
+ *  @returns {Promise<{ reply: string, record: any, costUsd: number }>} */
+export const runStage = async (cfg, stage, prompt, { cwd, budgetUsd = 1, onChild = () => {}, say = () => {} }) => {
+  for (;;) {
+    const quota = await waitForQuota(cfg, agentFor(cfg, stage), { node: LOCAL, say, label: stage });
+    let ran = false;
+    try {
+      const { shell, resultOf } = stageShellIn(cfg, stage, prompt, { cwd, budgetUsd });
+      await new Promise((resolve, reject) => {
+        const child = spawn('bash', ['-c', shell], { cwd, stdio: 'ignore', detached: true });
+        ran = true;
+        onChild({ kill: () => { try { process.kill(-child.pid, 'SIGTERM'); } catch { /* already gone */ } } });
+        child.once('error', reject);
+        child.once('exit', resolve);
+      });
+      const got = resultOf();
+      if (got.record?.subtype !== OVERAGE) return got;
+      say(`${stage}: stopped, since its account went into usage overage, which is billed; it runs again once that is cleared`);
+    } finally {
+      quota.release(ran);
+    }
+  }
 };
 
 /** Runs `stage`'s agent (`match`, `causes`, `categorize`) on `prompt` in a scratch directory, spending `budgetUsd` at

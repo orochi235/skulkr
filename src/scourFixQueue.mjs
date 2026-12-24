@@ -18,6 +18,8 @@ import { fixRunsIn, openTestFor, registryLinesIn } from './scourFixStatus.mjs';
 import { registeredIn, registryLinesOf } from './saturationList.mjs';
 import { fixPlanFor } from './scourFixPlan.mjs';
 import { aboveCutOf } from './scourAbove.mjs';
+import { agentFor } from './agent/index.mjs';
+import { quotaHoldOf, quotaNodeOf } from './quotaGate.mjs';
 import { cutOf, drainCut, spawnScour, withRunFirst, writeCut } from './scourCut.mjs';
 import { clearedIn, ruledOutIn, rulingsOn, rulingsUnder } from './scourRulings.mjs';
 import { holdsFilesAt } from './scourAreas.mjs';
@@ -283,6 +285,10 @@ export const drainFixQueue = async (cfg, { lanes = () => 1, refill = () => true,
     tick: settle,
     live: liveFixes,
     paused: () => isPaused(cfg, 'fix'),
+    heldBy: () => {
+      const why = quotaHoldOf(cfg, agentFor(cfg, 'fix'), { node: quotaNodeOf(cfg) });
+      return () => why;
+    },
     // A run past fixing gives up its lane: its landing waits on the merge lock, and runs finishing meanwhile land with it.
     // A pooled run holds several areas and takes one lane.
     busy: (live) => new Set(live.filter((area) => !landing(area)).map((area) => runOf(area) ?? area)).size,

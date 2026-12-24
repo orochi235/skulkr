@@ -330,6 +330,8 @@ export const verifyAndRepair = async (ctx, area, fixed, dir) => {
     }
     const narrow = scopable(ctx.cfg, verdict);
     const run = await repairJob(ctx, area, { mbox, log: verdict.log, label: String(attempt), attempt, baseline: verdict.baseline, verify: !narrow });
+    // Its run ended while its account was held: there is no repair to check.
+    if (run.held) break;
     if (run.usage) usage.push(run.usage);
     const scope = narrow ? repairScope({ had: mbox, mbox: run.mbox, verdict, seen }) : null;
     mbox = run.mbox;
