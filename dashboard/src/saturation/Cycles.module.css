@@ -71,7 +71,9 @@
 .more[data-hovered] { background: color-mix(in srgb, currentColor 22%, transparent); }
 .more[data-focus-visible] { outline: 2px solid var(--wzl-focus-ring, var(--wzl-accent)); outline-offset: 1px; }
 
+/* Its text named: a popover sits outside the page's root and inherits the body's color, not the theme's. */
 .callout {
+  color: var(--wzl-fg);
   max-block-size: 50vh;
   overflow: auto;
   padding: var(--wzl-space-3);
