@@ -13,6 +13,27 @@ edits in a file you change, commit only your own hunks through the index (`git h
 The rulings form is https://claude.ai/artifact/LPoD5q9KPHGmNDNksDoVAd. q01, q10, q35, and q37 still hold answers there
 though each is decided and in the code: leave them.
 
+## Account quota (2026-12-23): approved, not started
+
+Mike's requests, 2026-12-23, evening, in order:
+
+- "we're fine for now. i mainly want to prevent metered usage"
+- "can we wire it into the skulkr server? so that it keeps track for any agents it's connected to?"
+- "wait and resume for 5-hour limits; stay paused for weekly"
+- "yes, stop jobs in overage, write it up"
+- "can we show the basic percentages as small items in the center of the topbar?"
+- "ok go", to the plan and to building it natively: one session does every task, then one fresh reviewer reads the branch.
+
+Spec: `docs/superpowers/specs/2026-12-23-account-quota-design.md`. Plan: `docs/superpowers/plans/2026-12-23-account-quota.md`, seven
+tasks, all open; start at Task 1 with superpowers:executing-plans.
+
+- Build it in a worktree on a branch `account-quota`. Live drains load `~/src/skulkr` at each start, so an edit there reaches
+  them at once. Ask Mike before merging to `main` (Task 7).
+- The dashboard's bar shows percentages alone. Mike asked for the time to the 5-hour reset (`34% 3h2m`) in Claude Code's status line,
+  and was asked, without an answer yet, whether the dashboard should have it too.
+- A missing limit is left out along with its separator, in Mike's words "omitted entirely, as is the separator".
+- PW has overage allowed (`overageStatus: allowed`), so passing a limit there bills. Never try to produce overage.
+
 ## Dashboard asks (2026-12-23): two not started, and a question on onto
 
 Find what shipped with `git log --grep='^scour page' --since=2026-12-23`. Mike has not said yet whether the look is right:
