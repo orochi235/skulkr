@@ -246,15 +246,21 @@ const writeTable = (raw, path) => {
   renameSync(tmp, path);
 };
 
-/** Sets `stage`'s row in the file to `next`, its harness and the fields it sets (checked by the caller), keeping its others. */
+/**
+ * Sets `stage`'s row in the file to `next`, its harness and the fields it sets (checked by the caller), keeping its others.
+ * @param {string} stage @param {{ harness: string, model?: string | null, effort?: string | null }} next @param {string} [path]
+ */
 export const writeAgentRow = (stage, next, path = agentsPath()) => {
   const good = fieldsOf(next);
   if (!good?.harness || stage === 'delve') throw new Error(`not a row of ${stage}: ${JSON.stringify(next)}`);
   writeTable({ ...readToWrite(path), [stage]: good }, path);
 };
 
-/** Sets delve's sources in the file to `sources`, each its harness and the fields it sets (checked by the caller),
- *  keeping its other stages. */
+/**
+ * Sets delve's sources in the file to `sources`, each its harness and the fields it sets (checked by the caller),
+ * keeping its other stages.
+ * @param {{ harness: string, model?: string | null, effort?: string | null }[]} sources @param {string} [path]
+ */
 export const writeDelveSources = (sources, path = agentsPath()) => {
   const good = sourceFieldsOf({ sources });
   if (!good) throw new Error(`not a list of delve sources: ${JSON.stringify(sources)}`);
