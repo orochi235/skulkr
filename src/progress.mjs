@@ -83,7 +83,7 @@ export const createFindingsEcho = () => {
   return { see };
 };
 
-/** A reviewer's `skulkr:` line for each file it reads or searches in the event, its findings file left to the echo;
+/** A reviewer's `skulkr:` line for each file it reads or searches and each command it runs in the event, its findings file left to the echo;
  *  a preloaded reviewer reads few listed files, so these, not the counter, show it working. */
 const lookNotesOf = (event, root) => {
   if (event?.type !== 'assistant' || !Array.isArray(event.message?.content)) return [];
@@ -91,6 +91,7 @@ const lookNotesOf = (event, root) => {
   return event.message.content.flatMap((c) => {
     if (c?.type !== 'tool_use' || /(^|\/)findings\.md$/.test(c.input?.file_path ?? '')) return [];
     if (c.name === 'Read') return [`skulkr: reads ${rel(c.input?.file_path)}`];
+    if (c.name === 'Bash' && typeof c.input?.command === 'string') return [`skulkr: runs ${clip(c.input.command.replace(/\s+/g, ' '), 100)}`];
     if (c.name === 'Grep') return [`skulkr: searches ${clip(c.input?.pattern ?? '', 60)}${c.input?.path ? ` in ${rel(c.input.path)}` : ''}`];
     if (c.name === 'Glob') return [`skulkr: lists ${clip(c.input?.pattern ?? '', 60)}`];
     return [`skulkr: uses ${c.name}`];

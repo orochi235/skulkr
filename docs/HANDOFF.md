@@ -37,7 +37,7 @@ tasks, all open; start at Task 1 with superpowers:executing-plans.
 ## Dashboard asks (2026-12-23): two not started, and a question on onto
 
 Find what shipped with `git log --grep='^scour page' --since=2026-12-23`. Mike has not said yet whether the look is right:
-small priority icons after area names (before the name on the top cards), outlined run tags that take the row's text color
+small priority icons before area names (full size on the top cards), a triage card's shelf and log (`TriageShelf`), outlined run tags that take the row's text color
 on a selected or hovered row, one selection of areas over every panel (`dashboard/src/saturation/areaSelection.tsx`), and
 the files list beside the whole bottom panel.
 
@@ -68,7 +68,7 @@ have the agents prefs tab support switching between different claude accounts". 
 - Where it is read: `localScourConfigOf` (`src/saturate.mjs`), `startingAccountOf` (`src/config.mjs`), `localCfg`
   (`src/jobs.mjs`), and `line()` (`src/agent/claude.mjs`). Where it is set: `src/agentTable.mjs`, `src/agentsCommand.mjs`,
   `agentsArgsOf` (`dashboard/server/plugin.ts`), and `dashboard/src/audits/AgentsTab.tsx`.
-- It overlaps the P1 in `docs/TODO.md`, "A drain runs on the dashboard's Claude account, always": settle both together. It
+- It overlaps "Account quota" above, and the P1 in `docs/TODO.md`, "A drain runs on the dashboard's Claude account, always": settle both together. It
   needs README "Agents" text, tests, and a dated line in `CLAUDE.md`'s Rules list.
 
 **3. Asked of Mike, unanswered:** should skulkr push onto's `main` after each landing? The default is yes, and onto's `main`

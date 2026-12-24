@@ -72,9 +72,9 @@ export const stepSinceOf = (r: ScourLive, landing = false): string => {
 };
 
 /** The clock's word, what it counts, and tooltip for `span` on a run whose pill (`pillOf`) is a delve, a fix or a
- *  landing: `run` or `batch` for a fix, `run` or `step` for a landing, `delve` or `pass` for a delve. */
+ *  landing: `run` or `batch` for a fix, `run` or `step` for a landing, `triage` or `step` for a triage job, `delve` or `pass` for a delve. */
 export const clockWordsOf = (span: ClockSpan, pill: string | null): readonly [string, string] => {
-  const [whole, step] = isFixingPill(pill) ? ['run', 'batch'] : pill === 'land' ? ['run', 'step'] : ['delve', 'pass'];
+  const [whole, step] = isFixingPill(pill) ? ['run', 'batch'] : pill === 'land' ? ['run', 'step'] : pill === 'triage' ? ['triage', 'step'] : ['delve', 'pass'];
   return span === 'run'
     ? [whole, `Since the ${whole} took the area. Click for this ${step}.`]
     : [step, `Since the newest ${step} out started. Click for the whole ${whole}.`];
