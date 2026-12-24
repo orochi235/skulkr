@@ -70,8 +70,13 @@ const holdFileOf = (account) => {
   return raw && typeof raw === 'object' ? raw : {};
 };
 
+/** Whether a person turned `account`'s holds off (`skulkr quota holds <account> off`), on every node: its work starts
+ *  whatever its limits say, and none is stopped in overage. */
+export const holdsOff = (account) => readJson(limitsPath())?.[account.label.split(' @')[0]]?.holds === false;
+
 /** Stores the weekly and overage holds `reading` calls for that `hold.json` does not have. */
 const placeHolds = (account, reading, limits, now) => {
+  if (holdsOff(account)) return;
   const calledFor = (h) => ({
     ...(!h.weekly && !(now < (h.clearedUntil ?? 0)) && isOver(reading.weekly, limits.weekly, now) ? { weekly: now } : {}),
     // The reading that placed a hold a person has since cleared does not place it again.
@@ -90,6 +95,7 @@ export const readAccount = (account, now) => {
   const stored = readingFrom(readJson(fileOf(account, 'reading.json')));
   const reading = mergeReadings(stored, statusLineOf(account), now);
   if (reading) placeHolds(account, { ...reading, overage: undefined }, limits, now);
+  if (holdsOff(account)) return { reading, hold: {}, clearedUntil: null, limits, holds: [], recent: true };
   const { clearedUntil = null, overageClearedAt = 0, blindAt = -Infinity, weekly, overage } = holdFileOf(account);
   const hold = { ...(weekly ? { weekly } : {}), ...(overage ? { overage } : {}) };
   const fresh = overageClearedAt ? mergeReadings(stored && stored.at > overageClearedAt ? stored : null, null, now) : reading;
@@ -142,6 +148,19 @@ export const setLimits = (account, next) => {
   updateJson(limitsPath(), (all) => ({ ...all, [account.label]: { ...all[account.label], ...set } }), { space: 2 });
   const { reading, hold, limits } = readAccount(account, Date.now());
   if (hold.weekly && reading?.weekly && reading.weekly.used < limits.weekly) updateJson(fileOf(account, 'hold.json'), ({ weekly: _, ...h }) => h);
+};
+
+/** Turns `account`'s holds off, on every node, or back on. Holds already standing go with either. */
+export const setHolds = (account, on) => {
+  if (!quotaDir()) throw new Error('quota is off (SKULKR_QUOTA=off)');
+  const [label] = account.label.split(' @');
+  for (const a of knownAccounts(Date.now()).filter((k) => k.label.split(' @')[0] === label)) {
+    updateJson(fileOf(a, 'hold.json'), ({ weekly: _w, overage: _o, ...h }) => h);
+  }
+  updateJson(limitsPath(), (all) => {
+    const { holds: _, ...own } = all[label] ?? {};
+    return { ...all, [label]: on ? own : { ...own, holds: false } };
+  }, { space: 2 });
 };
 
 /** The Claude config directories in the home directory whose status line keeps its limits. */

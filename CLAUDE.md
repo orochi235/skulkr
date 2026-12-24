@@ -483,6 +483,8 @@ weasel cutover.
     account turns to overage stopped and its work dropped, and a delve that ran metered waiting where it used to stop;
     every Claude job streamed through the progress filter (README "Quota", Mike, 2026-12-23). With no limit near, jobs
     start as before, except that with no reading in the last 15 minutes they wait for the first one's.
+  - an account whose holds are turned off (`skulkr quota holds <account> off`) never held or stopped (README "Quota", Mike,
+    2026-12-24). With none off, nothing changes.
   - a landing lending the merge lock while its capstone repairs run to a landing that comes to wait at any time, not only one
     waiting as they start, and refusing a conflict repair it needs under the lock while its account is held (2026-12-24).
   Everything else stays at parity.

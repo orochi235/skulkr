@@ -5,12 +5,13 @@
  *   skulkr quota [--json]
  *   skulkr quota resume <account> [--json]
  *   skulkr quota limit <account> [--5h N] [--week N] [--json]
+ *   skulkr quota holds <account> on|off [--json]
  */
 import { agentTable } from './agentTable.mjs';
 import { clockOf } from './quotaGate.mjs';
-import { LOCAL, clearHold, knownAccounts, quotaDir, readAccount, setLimits } from './quotaStore.mjs';
+import { LOCAL, clearHold, holdsOff, knownAccounts, quotaDir, readAccount, setHolds, setLimits } from './quotaStore.mjs';
 
-export const QUOTA_USAGE = 'usage: skulkr quota [--json] | resume <account> [--json] | limit <account> [--5h <percent>] [--week <percent>] [--json]';
+export const QUOTA_USAGE = 'usage: skulkr quota [--json] | resume <account> [--json] | limit <account> [--5h <percent>] [--week <percent>] [--json] | holds <account> on|off [--json]';
 
 /** Each flag `quota limit` takes, by the window it sets. */
 const LIMIT_FLAGS = { '--5h': 'fiveHour', '--week': 'weekly' };
@@ -27,17 +28,17 @@ const listOf = (now) => {
     const { reading, limits, holds } = readAccount(account, now);
     return {
       label: account.label, node: account.node, at: reading?.at ?? null,
-      fiveHour: windowOf(reading?.fiveHour), weekly: windowOf(reading?.weekly), overage: reading?.overage ?? null, limits, holds,
+      fiveHour: windowOf(reading?.fiveHour), weekly: windowOf(reading?.weekly), overage: reading?.overage ?? null, limits, holds, holdsOff: holdsOff(account),
     };
   });
-  const gpt = { label: 'GPT', node: LOCAL, at: null, fiveHour: null, weekly: null, overage: null, limits: null, holds: [] };
+  const gpt = { label: 'GPT', node: LOCAL, at: null, fiveHour: null, weekly: null, overage: null, limits: null, holds: [], holdsOff: false };
   return { accounts: usesCodex() ? [...accounts, gpt] : accounts };
 };
 
 const percent = (w) => (w ? `${Math.floor(w.used)}%` : '–');
 
 /** An account's cells: its label, each window with its hold, its overage, and how to clear what a person must. */
-const cellsOf = ({ label, at, fiveHour, weekly, holds }) => {
+const cellsOf = ({ label, at, fiveHour, weekly, holds, holdsOff: off }) => {
   if (at === null && !holds.length) return [label, 'unknown'];
   const held = (kind) => holds.find((h) => h.kind === kind);
   const five = held('fiveHour');
@@ -46,7 +47,7 @@ const cellsOf = ({ label, at, fiveHour, weekly, holds }) => {
     `5h ${percent(fiveHour)}${five ? `  held, resumes ${clockOf(five.until)}` : ''}`,
     `week ${percent(weekly)}${held('weekly') ? '  held' : ''}`,
     held('overage') ? 'in overage, held' : '',
-    held('weekly') || held('overage') ? `clear with \`skulkr quota resume ${label}\`` : '',
+    held('weekly') || held('overage') ? `clear with \`skulkr quota resume ${label}\`` : off ? 'never held' : '',
   ];
 };
 
@@ -94,13 +95,18 @@ export const quotaCommand = (args, out = (l) => console.log(l), { now = Date.now
   }
   const [verb = 'ls', ...rest] = words;
   // A fleet node's account has a space in its label (`PW @studio`), and its hold line names it unquoted.
+  const turned = verb === 'holds' ? rest.pop() : null;
   const label = rest.join(' ');
   const setsLimits = Object.keys(limits).length > 0;
-  if (!(verb === 'ls' ? !label && !setsLimits : label && (verb === 'limit' ? setsLimits : verb === 'resume' && !setsLimits))) throw new Error(QUOTA_USAGE);
+  if (!(verb === 'ls' ? !label && !setsLimits : label && (verb === 'limit' ? setsLimits : !setsLimits && (verb === 'resume' || (verb === 'holds' && ['on', 'off'].includes(turned ?? '')))))) throw new Error(QUOTA_USAGE);
   let done = null;
   if (verb !== 'ls') {
     const account = accountNamed(label, now);
     if (verb === 'resume') done = resume(account, now);
+    else if (verb === 'holds') {
+      setHolds(account, turned === 'on');
+      done = `${account.label}: ${turned === 'on' ? 'held near its limits again' : 'never held, nor stopped in overage'}`;
+    }
     else {
       setLimits(account, limits);
       const at = readAccount(account, now).limits;

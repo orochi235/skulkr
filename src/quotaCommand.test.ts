@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { quotaCommand } from './quotaCommand.mjs';
 import { clockOf } from './quotaGate.mjs';
-import { accountOf, readAccount, recordReading } from './quotaStore.mjs';
+import { accountOf, holdsOff, readAccount, recordReading } from './quotaStore.mjs';
 
 const NOW = Date.now();
 const HOUR = 3_600_000;
@@ -62,8 +62,8 @@ describe('skulkr quota', () => {
   it('prints the shape the dashboard reads', () => {
     recordReading(PW, { at: NOW, ...five(82), overage: false }, NOW);
     expect(json()).toEqual({ accounts: [
-      { label: 'PW', node: 'local', at: NOW, fiveHour: { used: 82, resetsAt: NOW + HOUR }, weekly: null, overage: false, limits: { fiveHour: 80, weekly: 80 }, holds: [{ kind: 'fiveHour', until: NOW + HOUR }] },
-      { label: 'GPT', node: 'local', at: null, fiveHour: null, weekly: null, overage: null, limits: null, holds: [] },
+      { label: 'PW', node: 'local', at: NOW, fiveHour: { used: 82, resetsAt: NOW + HOUR }, weekly: null, overage: false, limits: { fiveHour: 80, weekly: 80 }, holds: [{ kind: 'fiveHour', until: NOW + HOUR }], holdsOff: false },
+      { label: 'GPT', node: 'local', at: null, fiveHour: null, weekly: null, overage: null, limits: null, holds: [], holdsOff: false },
     ] });
   });
 
@@ -128,4 +128,19 @@ describe('skulkr quota', () => {
     const out = execFileSync('node', [join(process.cwd(), 'bin/skulkr.mjs'), 'quota', '--json'], { cwd: dir, encoding: 'utf8', timeout: 15_000, env: { ...process.env, SKULKR_CONFIG: '' } });
     expect(JSON.parse(out).accounts[0]).toMatchObject({ label: 'PW', weekly: { used: 5 } });
   }, 20_000);
+
+  it('never holds an account whose holds are off, on any node, until they are turned on', () => {
+    onClaudeAlone();
+    const studio = accountOf({ claude: { configDir: '/x/.claude-pw' } }, 'studio');
+    for (const a of [PW, studio]) recordReading(a, { at: NOW, ...five(100), ...week(100), overage: true }, NOW);
+    expect(run('holds', 'PW', 'off')).toEqual(['PW: never held, nor stopped in overage']);
+    recordReading(PW, { at: NOW + 1, ...five(100), ...week(100), overage: true }, NOW + 1);
+    for (const a of [PW, studio]) expect(readAccount(a, NOW + DAY / 2)).toMatchObject({ holds: [], recent: true });
+    expect(run()[0]).toMatch(/^PW .*never held$/);
+    const cfg = { claude: { configDir: '/x/.claude-pw' } };
+    expect(holdsOff(accountOf(cfg))).toBe(true);
+    run('holds', 'PW', 'on');
+    expect(kinds()).toContain('fiveHour');
+    expect(() => run('holds', 'PW', 'maybe')).toThrow('usage');
+  });
 });

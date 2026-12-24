@@ -15,6 +15,8 @@ export interface QuotaAccount {
   readonly overage: boolean | null;
   readonly limits: { readonly fiveHour: number; readonly weekly: number } | null;
   readonly holds: readonly QuotaHold[];
+  /** Never held, a person having turned its holds off; absent from an older server. */
+  readonly holdsOff?: boolean;
 }
 
 const POLL_MS = 30_000;
