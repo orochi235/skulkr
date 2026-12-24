@@ -13,6 +13,47 @@ edits in a file you change, commit only your own hunks through the index (`git h
 The rulings form is https://claude.ai/artifact/LPoD5q9KPHGmNDNksDoVAd. q01, q10, q35, and q37 still hold answers there
 though each is decided and in the code: leave them.
 
+## Dashboard asks (2026-12-23): two not started, and a question on onto
+
+Find what shipped with `git log --grep='^scour page' --since=2026-12-23`. Mike has not said yet whether the look is right:
+small priority icons after area names (before the name on the top cards), outlined run tags that take the row's text color
+on a selected or hovered row, one selection of areas over every panel (`dashboard/src/saturation/areaSelection.tsx`), and
+the files list beside the whole bottom panel.
+
+**1. A ramp from the project's colors (kouhai t-1427 #repo-color-ramp).** Mike, 2026-12-23, evening: "also can we add a
+color ramp that's built on project colors a changes per repo? and make that the default for the map? (each repo should have
+sticky settings)". Read, not built:
+
+- The colors are each repository's `.hued`: `background` in all seven looked at, `accent` in weasel's and skulkr's only,
+  `foreground` and `accent2` in fewer. Some backgrounds are light or vivid (onto `#7fff00`, blits `#fa8072`), so a ramp has
+  to set its own lightness from dark to light and take only hue and chroma from them. The page is not served these yet.
+- Ramps are `HEAT_RAMPS` in `dashboard/src/audits/heatSchemes.ts`; `thermal` is the one the page's theme fills in, as a
+  repository's would be. A map's ramp is the pref `map.scheme`, or `map.schemes.<metric>`, with a default per metric in
+  `heatMetrics.ts`; `queueMetric.tsx` reads it too, so the queue's figures follow the map.
+- Dashboard prefs are one store per browser, not per repository (`useDashPrefs`, `dashPrefs.ts`), though its storage is
+  `createTenantStorage` (`laneStorage.ts`): read that first. Not settled: which settings stick per repository. The map's
+  own (ramp, invert, color by, size by, height by) is the least the request covers.
+
+**2. Claude account switching in the Agents prefs tab (kouhai t-1425 #agents-tab-accounts).** Mike, 2026-12-23: "also can we
+have the agents prefs tab support switching between different claude accounts". A leaning, not approved by Mike:
+
+- One account per scope (all repos, or one repository's own over it) at the top of the tab, not one per stage. Its default
+  is the account the run was started under. Order: `--account`, the repository's, the machine's, the starting environment.
+- Read at each job, so a live drain takes a change at its next job. Local jobs only: a fleet node uses its own sign-in.
+- Leases and badges show the account a job used: they record `configDir()` of the process now (`src/account.mjs`, from
+  `ledger.mjs`, `scourSession.mjs`, and `scourGuideRun.mjs`).
+- The choices are the `~/.claude*` directories holding a real account (`~/.claude`, `-msb`, `-pw`, `-pwe`; `.claude-empty-*`
+  are not), labeled by `accountLabelFor`.
+- Where it is read: `localScourConfigOf` (`src/saturate.mjs`), `startingAccountOf` (`src/config.mjs`), `localCfg`
+  (`src/jobs.mjs`), and `line()` (`src/agent/claude.mjs`). Where it is set: `src/agentTable.mjs`, `src/agentsCommand.mjs`,
+  `agentsArgsOf` (`dashboard/server/plugin.ts`), and `dashboard/src/audits/AgentsTab.tsx`.
+- It overlaps the P1 in `docs/TODO.md`, "A drain runs on the dashboard's Claude account, always": settle both together. It
+  needs README "Agents" text, tests, and a dated line in `CLAUDE.md`'s Rules list.
+
+**3. Asked of Mike, unanswered:** should skulkr push onto's `main` after each landing? The default is yes, and onto's `main`
+is far ahead of its origin (`git -C ~/src/onto log --oneline @{u}..HEAD | wc -l`). `git: { push: false }` in onto's
+`.skulkr/config.mjs` would hold it. No round has been started on onto; its areas are ranked, on Mike's "approved".
+
 ## Scour page fixes (2026-12-22): pushed, to be looked at
 
 - Mike: "i see "not fixed" in shelf views a lot when that turns out not to be the right answer. that's too alarming of a

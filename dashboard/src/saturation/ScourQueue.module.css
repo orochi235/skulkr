@@ -57,9 +57,10 @@
 }
 
 /* The shown queue's drain, after the count: a dot, lit while it runs. */
+/* Its dot stands on the baseline, which the head lines its texts up by. */
 .drain {
   display: inline-flex;
-  align-items: center;
+  align-items: baseline;
   gap: 4px;
   font-size: var(--wzl-font-size-sm);
   color: var(--wzl-fg-muted);
@@ -106,6 +107,12 @@
 
 .picked,
 .picked:hover { background: color-mix(in srgb, var(--wzl-accent) 18%, transparent); }
+
+/* A highlighted row's run tags drop their color (`RunTag`). */
+.row:hover,
+.picked,
+.list [aria-selected='true'],
+.list [role='row']:hover { --sk-tag-ink: currentColor; }
 
 /* One line per row, so the button never wraps. */
 .pick {

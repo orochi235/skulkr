@@ -231,6 +231,8 @@ export function LedgerDetail({ ledger, picked: pick, onPickDefect, places = null
   const pickDefect = useCallback((id: string) => onPickDefect(ledger.id, id), [onPickDefect, ledger.id]);
   return (
     <section className={s.detail} aria-label={`${ledger.area}'s defects`}>
+      <FilesSplit id={ledger.area}>
+      <div className={s.main}>
       <header className={s.head} {...hostEvents}>
         <div className={`${s.headRow} ${s.summaryTitle}`}>
           <span className={s.titleRow}><h2 className={s.title}><AreaName id={ledger.id} /></h2>{tag}{places}<DelveAbout ledger={ledger} picks /></span>
@@ -246,13 +248,13 @@ export function LedgerDetail({ ledger, picked: pick, onPickDefect, places = null
         </div>
         <DefectCallout ledger={ledger} states={states} id={traced} at={pointer} />
       </header>
-      <FilesSplit id={ledger.area}>
       <div ref={scroll} className={s.scroll}>
         <DataGrid
           rows={rows} columns={columns} defaultSort={{ columnId: 'sightings', direction: 'desc' }} empty="No defects."
           {...grouping}
           rowClassName={(r) => [r.of === ledger && r.d.id === picked?.id ? s.picked : '', r.closed ? s.closed : ''].filter(Boolean).join(' ') || undefined}
         />
+      </div>
       </div>
       </FilesSplit>
     </section>

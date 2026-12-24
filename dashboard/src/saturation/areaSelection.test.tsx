@@ -56,6 +56,7 @@ it('is one for every panel: a Cmd-click in any adds to what another selected', (
   expect(on()).toEqual(['fix a', 'fix b', 'delve b']);
   fireEvent.click(screen.getByText('landing c'), { metaKey: true });
   expect(on()).toEqual(['fix a', 'fix b', 'delve b', 'delve c']);
+  expect(screen.getByRole('listitem').className).toMatch(/picked/);
   fireEvent.click(screen.getByText('landing c'));
   expect(on()).toEqual(['delve c']);
 });

@@ -68,7 +68,11 @@
 
 .pickable { cursor: pointer; }
 
-.pickable:hover { background: color-mix(in srgb, var(--wzl-fg) 6%, transparent); }
+.pickable:hover { background: color-mix(in srgb, var(--wzl-fg) 6%, transparent); --sk-tag-ink: currentColor; }
+
+/* Its area is among those selected on the page. */
+.picked,
+.picked:hover { background: color-mix(in srgb, var(--wzl-accent) 18%, transparent); --sk-tag-ink: currentColor; }
 
 /* The row's cells, on the `li`'s child so the list item keeps its role. */
 .fill,
