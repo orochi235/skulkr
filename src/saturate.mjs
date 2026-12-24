@@ -41,7 +41,7 @@ import { bumpCommand } from './scourBumpCommand.mjs';
 import { areaIdsFor, dropGuide, openGuidedRunOf, scourGuide } from './scourGuide.mjs';
 import { flagDefects } from './scourFlags.mjs';
 import { TRIAGE_POINTER, symptomsCommand, unreadSymptomsIn, unreadSymptomsLine } from './scourSymptoms.mjs';
-import { liveTriageDrainOf, scourTriageCommand, startTriageWhenDue, triageQueueIn, triageQueueWorksIn } from './scourTriageQueue.mjs';
+import { heldForTriageIn, liveTriageDrainOf, scourTriageCommand, startTriageWhenDue, triageQueueIn, triageQueueWorksIn } from './scourTriageQueue.mjs';
 import { askListIn } from './scourTriageWork.mjs';
 import { questionLines, questionsIn } from './scourQuestions.mjs';
 import { triageSpendOf } from './scourTriageStage.mjs';
@@ -358,7 +358,13 @@ export const saturateCommand = async (cfgIn, runner, root, argv, say = (line) =>
     const refill = () => lanesOf(cfg).fixRefill;
     const next = () => fixQueueIn(cfg, ledgerListOf(cfg, root), undefined, rulingsUnder(cfg, root)).find((r) => !r.running)?.area;
     const stamped = withStamps(say);
-    return drainFixQueue(cfg, { lanes, refill, ready: args.ready, next, settle: () => { settleRuledSpots(cfg, root, stamped); dropSpentFromFixQueue(cfg, root, stamped); queueRuledToFix(cfg, root, stamped); }, root, say: stamped });
+    // An area triage has yet to read waits for it, and the triage drain is started for it where none is live.
+    const untriaged = (ids) => {
+      const held = heldForTriageIn(cfg, root, ids);
+      if (held.size) startTriageWhenDue(cfg, root, stamped);
+      return held;
+    };
+    return drainFixQueue(cfg, { lanes, refill, ready: args.ready, next, untriaged, settle: () => { settleRuledSpots(cfg, root, stamped); dropSpentFromFixQueue(cfg, root, stamped); queueRuledToFix(cfg, root, stamped); }, root, say: stamped });
   }
   if (first === 'queue') {
     const [verb, ...ids] = rest;

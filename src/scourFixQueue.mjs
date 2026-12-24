@@ -21,7 +21,7 @@ import { aboveCutOf } from './scourAbove.mjs';
 import { agentFor } from './agent/index.mjs';
 import { quotaHoldOf, quotaNodeOf } from './quotaGate.mjs';
 import { cutOf, drainCut, spawnScour, withRunFirst, writeCut } from './scourCut.mjs';
-import { clearedIn, ruledOutIn, rulingsOn, rulingsUnder } from './scourRulings.mjs';
+import { clearedAndCausesIn, ruledOutIn, rulingsOn, rulingsUnder } from './scourRulings.mjs';
 import { holdsFilesAt } from './scourAreas.mjs';
 import { createStatesLookup } from './fixRunTally.mjs';
 import { tallyOf } from './defectState.mjs';
@@ -122,7 +122,7 @@ export const fixWorkOf = (cfg, id, runs = fixRunsIn(cfg), registry = new Map(), 
   const ledger = ledgerOf(cfg, id);
   if (!ledger) return null;
   const open = openTestFor(ledger, runs, registry, rulings);
-  const plan = fixPlanFor(ledger, { open, recurrent: cfg.saturate.recurrent, cleared: clearedIn(rulingsOn(ledger, rulings)) });
+  const plan = fixPlanFor(ledger, { open, recurrent: cfg.saturate.recurrent, ...clearedAndCausesIn(rulingsOn(ledger, rulings)) });
   return { open: plan.batches.reduce((n, b) => n + b.defects.length, 0) + plan.ask.length, batches: plan.batches.length };
 };
 
@@ -268,17 +268,21 @@ export const fixQueueLines = (rows) => {
  * `fix ls` shows the order it takes them in), else the first above the cut, off the queue and the cut's list, and starts
  * `skulkr scour fix <area>` as its own process, detached, its output in `<state>/scour/fix-<area>.log`; a small area is
  * widened by `pool` to the areas a guided drive on it would pool (`drivePickIn`), all fixed in one run
- * (`scourFixPool.mjs`), which takes one lane. It starts no
+ * (`scourFixPool.mjs`), which takes one lane. It passes over each area `untriaged` names, of those above the cut, until
+ * triage has read it, and pools none. It starts no
  * delve: a settled spot fix leaves its area's delve for someone to start. Ends once nothing above the cut
  * is queued and the runs it started have ended, so the cut is back at the top. With `refill()` false it starts none past
  * its first `lanes()`, and ends with its last.
- * @param {{ lanes?: () => number, refill?: () => boolean, ready?: boolean, liveFixes?: () => string[], landing?: (area: string) => boolean, next?: () => string | undefined, holds?: (area: string) => boolean, pool?: (area: string) => string[], runOf?: (area: string) => string | null, root: string, say: (line: string) => void, pollMs?: number }} opts
+ * @param {{ lanes?: () => number, refill?: () => boolean, ready?: boolean, liveFixes?: () => string[], landing?: (area: string) => boolean, untriaged?: (ids: string[]) => Set<string>, next?: () => string | undefined, holds?: (area: string) => boolean, pool?: (area: string) => string[], runOf?: (area: string) => string | null, root: string, say: (line: string) => void, pollMs?: number }} opts
  */
-export const drainFixQueue = async (cfg, { lanes = () => 1, refill = () => true, ready = false, liveFixes = () => liveFixesIn(cfg), landing = (area) => isLanding(cfg, area), next = () => undefined, settle = () => undefined, holds = (area) => holdsFilesAt(cfg, root, area), pool = (area) => drivePickIn(cfg, root, area).ids, runOf = (area) => leaseAt(join(ledgerDirOf(cfg, area), 'lock'))?.jobs ?? null, root, say, pollMs = 30_000 }) => {
+export const drainFixQueue = async (cfg, { lanes = () => 1, refill = () => true, ready = false, liveFixes = () => liveFixesIn(cfg), landing = (area) => isLanding(cfg, area), untriaged = () => new Set(), next = () => undefined, settle = () => undefined, holds = (area) => holdsFilesAt(cfg, root, area), pool = (area) => drivePickIn(cfg, root, area).ids, runOf = (area) => leaseAt(join(ledgerDirOf(cfg, area), 'lock'))?.jobs ?? null, root, say, pollMs = 30_000 }) => {
   if (!cfg.file) throw new Error('the fix queue starts its runs with --config, and this config has no file');
   const logOf = (area) => join(scourStateDirOf(cfg), `fix-${area}.log`);
   // The areas each started run pooled, by the one it was started for, so a fixer that never launched puts them all back.
   const pooledWith = new Map();
+  // A run past fixing gives up its lane: its landing waits on the merge lock, and runs finishing meanwhile land with it.
+  // A pooled run holds several areas and takes one lane.
+  const busyIn = (live) => new Set(live.filter((area) => !landing(area)).map((area) => runOf(area) ?? area)).size;
   return drainCut(cfg, 'fix', {
     label: 'fix queue', logOf, lanes, refill, say, pollMs,
     // A ruling made since the last check, a fix by hand among them, settles its area's spot defect first.
@@ -287,11 +291,11 @@ export const drainFixQueue = async (cfg, { lanes = () => 1, refill = () => true,
     paused: () => isPaused(cfg, 'fix'),
     heldBy: () => {
       const why = quotaHoldOf(cfg, agentFor(cfg, 'fix'), { node: quotaNodeOf(cfg) });
-      return () => why;
+      // Read only where a run could start: it takes every area's ledger, fix runs and rulings.
+      const unread = why || busyIn(liveFixes()) >= lanes() ? new Set() : untriaged(aboveCutOf(cfg, 'fix'));
+      return (id) => why ?? (unread.has(id) ? `${id} waits for triage to read it` : null);
     },
-    // A run past fixing gives up its lane: its landing waits on the merge lock, and runs finishing meanwhile land with it.
-    // A pooled run holds several areas and takes one lane.
-    busy: (live) => new Set(live.filter((area) => !landing(area)).map((area) => runOf(area) ?? area)).size,
+    busy: busyIn,
     // Areas no longer queued, taken by hand or dropped, leave the cut's list.
     above: () => aboveCutOf(cfg, 'fix', { prune: true }),
     // An area a delve or other scour holds stays in the cut until it lets go; one a fix run holds is dropped at start.
@@ -319,7 +323,9 @@ export const drainFixQueue = async (cfg, { lanes = () => 1, refill = () => true,
       const spot = hand ? null : spotDefectFor(cfg, area, openToFixOf(cfg, area, root));
       if (hand) setFixHold(cfg, area, null);
       // A spot fix stays one defect; any other run takes the small areas a guided drive on this one would pool.
-      const pooled = spot ? [area] : [area, ...pool(area).filter((id) => id !== area && !live.includes(id))];
+      const others = spot ? [] : pool(area).filter((id) => id !== area && !live.includes(id));
+      const waiting = untriaged(others);
+      const pooled = [area, ...others.filter((id) => !waiting.has(id))];
       if (pooled.length > 1) writeCut(cfg, 'fix', cutOf(cfg, 'fix').filter((id) => !pooled.includes(id)));
       pooledWith.set(area, pooled);
       const child = spawnScour(cfg, root, ['fix', ...pooled, ...(spot ? ['--defects', spot, '--spot'] : []), ...(ready ? ['--ready'] : [])], logOf(area));

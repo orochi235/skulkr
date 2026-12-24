@@ -28,7 +28,7 @@ export const poolHeadOf = (areas) => [
 export const poolFindingsMarkdown = (parts, findings) => poolHeadOf(parts.map((p) => p.area)) + parts.map(({ area, defects }) => [
   `# ${area}`,
   '',
-  findings(defects).replace(/\[(D\d+)\]/g, (_, id) => `[${pooledIdOf(area, id)}]`),
+  findings(defects).replace(/\[([DF]\d+)\]/g, (_, id) => `[${pooledIdOf(area, id)}]`),
 ].join('\n')).join('\n');
 
 /** What a pooled fixer's brief says its findings are. */

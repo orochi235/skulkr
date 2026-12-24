@@ -24,7 +24,7 @@ import { createSaturateContext } from './saturateJobs.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
 import { stackBranchFor } from './scourFixBase.mjs';
 import { createRepairLayer } from './scourFixLay.mjs';
-import { clearedIn, rulingsOn, rulingsUnder } from './scourRulings.mjs';
+import { clearedAndCausesIn, rulingsOn, rulingsUnder } from './scourRulings.mjs';
 import { VERDICTS, fixRunsIn, scourVerdictsOf } from './scourFixStatus.mjs';
 import { registeredIn, registryLinesOf } from './saturationList.mjs';
 import { landFixBranch } from './scourLand.mjs';
@@ -51,16 +51,17 @@ import { isPooled, ownOf, poolFindingsMarkdown, poolHooksOf, poolSource, poolSha
 /** Claims the next fix run (`claimRunIn`'s): its number and directory. */
 export const claimFixRunIn = (cfg) => claimRunIn(cfg, 'fix');
 
-/** The defects a batch's fixer is handed, as a findings file, each headed by its ledger id. */
-export const scourFindingsMarkdown = (defects) => defects.map((d) => [
-  `## [${d.id}] ${d.claim}`,
+/** One defect as a findings file has it, headed at `level` by its ledger id; a symptom under its cause leaves the
+ *  direction to the cause's own entry. */
+const findingLines = (d, level) => [
+  `${level} [${d.id}] ${d.claim}`,
   `- where: ${d.where}`,
   ...(d.severity ? [`- severity: ${d.severity}`] : []),
   ...(d.scenario ? [`- scenario: ${d.scenario}`] : []),
   ...(d.cause ? [`- cause: ${d.cause}`] : []),
   ...(d.fix?.length ? [`- a fix would touch: ${d.fix.join(', ')}`] : []),
   ...(d.size ? [`- size: ${d.size}`] : []),
-  ...(d.direction ? [`- cleared to fix, the ruling's direction: ${d.direction}`] : []),
+  ...(d.direction && level === '##' ? [`- cleared to fix, the ruling's direction: ${d.direction}`] : []),
   ...(d.confidence ? [`- confidence: ${d.confidence}`] : []),
   `- seen in ${d.sightings.length} review${d.sightings.length === 1 ? '' : 's'}${d.recurrent ? ' (recurrent: most reviews find it)' : ''}`,
   ...(d.recurred?.length ? [
@@ -68,7 +69,26 @@ export const scourFindingsMarkdown = (defects) => defects.map((d) => [
     ...d.recurred.map((r) => `  - [${r.id}] ${r.claim} (${r.where})`),
   ] : []),
   '',
-].join('\n')).join('\n');
+];
+
+/** A cause's entry: its symptoms in this batch, the ruling's direction, and that it is one change. */
+const causeLines = (cause, symptoms) => {
+  const elsewhere = cause.ids.filter((id) => !symptoms.some((d) => d.id === id));
+  return [
+    `## [${cause.id}] one fix for ${symptoms.length} symptoms of one cause: ${symptoms.map((d) => `[${d.id}]`).join(' ')}`,
+    `- cleared to fix, the ruling's direction: ${cause.why}`,
+    ...(elsewhere.length ? [`- other symptoms of it, not to fix here (closed, or out with another fixer): ${elsewhere.join(', ')}`] : []),
+    '- Make the one change at the cause, not one per symptom. Then check it against every symptom below, each on its own: the grouping is a judgment, and one of them may have a cause of its own, to be fixed separately.',
+    '- Commit it once, its trailer naming every symptom it fixes. Report a verdict line for each symptom, led by that symptom\'s own id; none for the cause. N counts the symptoms.',
+    '',
+    ...symptoms.flatMap((d) => findingLines(d, '###')),
+  ];
+};
+
+/** The defects a batch's fixer is handed, as a findings file, each headed by its ledger id: the symptoms of one cause
+ *  (`oneFix`) under one entry for it, where at least two of them are here. */
+export const scourFindingsMarkdown = (defects) => [...Map.groupBy(defects, (d) => d.oneFix?.id ?? d.id).values()]
+  .flatMap((ds) => [(ds.length > 1 ? causeLines(ds[0].oneFix, ds) : findingLines(ds[0], '##')).join('\n')]).join('\n');
 
 /** What the fixer's brief says its findings are. */
 export const scourSource = (id, commit, at, ledgerCommit, n) => [
@@ -199,7 +219,7 @@ export const fixBatchesFor = (cfg, root, id, ledger, args) => {
   // With `--size`, `--defects` names what to plan rather than one batch to send: half an area at one size.
   const named = args.size !== undefined && args.defects !== undefined ? defectIdsOf(args.defects) : null;
   const open = (d) => isOpen(d) && (!named || named.includes(d.id));
-  const plan = fixPlanFor(ledger, { open, recurrent: cfg.saturate.recurrent, size, cleared: clearedIn(rulingsOn(ledger, rulings)) });
+  const plan = fixPlanFor(ledger, { open, recurrent: cfg.saturate.recurrent, size, ...clearedAndCausesIn(rulingsOn(ledger, rulings)) });
   if (named) {
     const planned = new Set(plan.batches.flatMap((b) => b.defects.map((d) => d.id)));
     const missing = named.filter((d) => !planned.has(d));

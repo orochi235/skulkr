@@ -54,25 +54,27 @@ export const recurredIn = (ledger, d) => {
  * The fix plan for a ledger's open defects: `design`-sized ones set aside to ask unless `cleared` (`clearedIn`'s, ids a
  * `fix` ruling sends back, each to its ruling's `why`, carried as `direction` at any size), the rest in batches of defects
  * that share a file a fix would touch or a stated cause, so one fixer reads each file once. A group larger than
- * `size` (`BATCH_MAX` unless given) is split in file and line order, keeping neighbors together. Each defect carries `recurrent`,
+ * `size` (`BATCH_MAX` unless given) is split in file and line order, keeping neighbors together. The symptoms of one
+ * cause (`causes`, `causesIn`'s) are one fix: they stand together, each with it as `oneFix`, and are never split, even
+ * past `size`, so no two fixers are told to make the same change. Each defect carries `recurrent`,
  * and one that `recurs` the fixed defects before it as `recurred` (`recurredIn`'s).
  */
-export const fixPlanFor = (ledger, { open = /** @type {(d: any) => boolean} */ (() => true), recurrent, size = BATCH_MAX, cleared = new Map() } = {}) => {
+export const fixPlanFor = (ledger, { open = /** @type {(d: any) => boolean} */ (() => true), recurrent, size = BATCH_MAX, cleared = new Map(), causes = /** @type {Map<string, { id: string, ids: string[], why: string }>} */ (new Map()) } = {}) => {
   const occasions = ledger.occasions.length;
   // The ledger's files, and the full paths reviewers named outside them, which a shorter mention may be the tail of.
   const named = ledger.defects.flatMap((d) => (d.fix ?? []).map(fileOf)).filter((f) => (f.match(/\//g) ?? []).length >= 2);
   const known = [...new Set([...(ledger.files ?? []), ...named])];
   const defects = ledger.defects.filter(open).map((d) => ({ ...d, files: filesOf(d, known), recurrent: isRecurrent(d.sightings.length, occasions, recurrent),
-    ...(cleared.get(d.id) ? { direction: cleared.get(d.id) } : {}), ...(d.recurs ? { recurred: recurredIn(ledger, d) } : {}) }));
+    ...(cleared.get(d.id) ? { direction: cleared.get(d.id) } : {}), ...(causes.has(d.id) ? { oneFix: causes.get(d.id) } : {}), ...(d.recurs ? { recurred: recurredIn(ledger, d) } : {}) }));
   const ask = defects.filter((d) => d.size === 'design' && !cleared.has(d.id));
   const toFix = defects.filter((d) => d.size !== 'design' || cleared.has(d.id));
-  // Union-find over the defects, joined by shared files and shared causes.
+  // Union-find over the defects, joined by shared files, shared causes, and one ruling's cause.
   const parent = toFix.map((_, i) => i);
   const find = (i) => (parent[i] === i ? i : (parent[i] = find(parent[i])));
   const join = (a, b) => { parent[find(a)] = find(b); };
   const firstBy = new Map();
   toFix.forEach((d, i) => {
-    const keys = [...d.files.map((f) => `file:${f}`), ...(d.cause ? [`cause:${d.cause.trim().toLowerCase()}`] : [])];
+    const keys = [...d.files.map((f) => `file:${f}`), ...(d.cause ? [`cause:${d.cause.trim().toLowerCase()}`] : []), ...(d.oneFix ? [`fix:${d.oneFix.id}`] : [])];
     for (const k of keys) {
       if (firstBy.has(k)) join(i, firstBy.get(k));
       else firstBy.set(k, i);
@@ -83,10 +85,15 @@ export const fixPlanFor = (ledger, { open = /** @type {(d: any) => boolean} */ (
   const inOrder = (a, b) => fileOf(a.where).localeCompare(fileOf(b.where)) || lineOf(a.where) - lineOf(b.where);
   const batches = [...groups.values()]
     .flatMap((g) => {
-      const sorted = [...g].sort(inOrder);
-      const parts = Math.ceil(sorted.length / size);
-      const each = Math.ceil(sorted.length / parts);
-      return Array.from({ length: parts }, (_, k) => sorted.slice(k * each, (k + 1) * each));
+      const each = Math.ceil(g.length / Math.ceil(g.length / size));
+      // Each cause's symptoms as one unit, where the first of them stands.
+      const units = [...Map.groupBy([...g].sort(inOrder), (d) => d.oneFix?.id ?? d.id).values()];
+      return units.reduce((parts, unit) => {
+        const last = parts.at(-1);
+        if (last && last.length + unit.length <= each) last.push(...unit);
+        else parts.push([...unit]);
+        return parts;
+      }, /** @type {(typeof g)[]} */ ([]));
     })
     // Groups that share nothing fill a batch to the cap, largest first, each kept whole: one fixer for many defects
     // costs less per defect and fixes no smaller a share (docs/scour.md "Batching saves").
@@ -108,7 +115,7 @@ export const fixPlanLines = (area, plan) => [
   `${area}: ${plan.batches.reduce((n, b) => n + b.defects.length, 0)} defects in ${plan.batches.length} batches${plan.ask.length ? `, ${plan.ask.length} to ask` : ''}`,
   ...plan.batches.flatMap((b) => [
     `batch ${b.n} · ${b.defects.length} · ${b.files.join(', ')}`,
-    ...b.defects.map((d) => `  ${d.id.padEnd(4)} ${d.recurrent ? '↻' : ' '} ${(d.size ?? '?').padEnd(8)} ${d.claim.slice(0, 96)}`),
+    ...b.defects.map((d) => `  ${d.id.padEnd(4)} ${d.recurrent ? '↻' : ' '} ${(d.size ?? '?').padEnd(8)} ${d.oneFix ? `${d.oneFix.id}: ` : ''}${d.claim.slice(0, 96)}`),
   ]),
   ...(plan.ask.length ? ['ask (design-sized)', ...plan.ask.map((d) => `  ${d.id.padEnd(4)}   ${d.claim.slice(0, 96)}`)] : []),
 ];

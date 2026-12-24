@@ -47,8 +47,8 @@ describe('scour rule', () => {
     ruleDefects(cfg, root, ledger, ['D1', 'D3'], 'fix', { why: 'reject at the parser', where: undefined }, () => {});
     ruleDefects(cfg, root, ledger, ['D2'], 'fix', { why: 'on its own', where: undefined }, () => {});
     const shelf = () => fixShelfOf(cfg, ledger, [], {}, new Map(), null, rulingsOn(ledger, rulingsUnder(cfg, root)));
-    expect(shelf()?.statuses.D1).toMatchObject({ status: 'symptom', symptoms: ['D1', 'D3'], why: 'reject at the parser' });
-    expect(shelf()?.statuses.D3).toMatchObject({ status: 'symptom', symptoms: ['D1', 'D3'] });
+    expect(shelf()?.statuses.D1).toMatchObject({ status: 'symptom', cause: { id: 'F1', ids: ['D1', 'D3'] }, why: 'reject at the parser' });
+    expect(shelf()?.statuses.D3).toMatchObject({ status: 'symptom', cause: { id: 'F1', ids: ['D1', 'D3'] } });
     expect(shelf()?.statuses.D2).toMatchObject({ status: 'to fix' });
     // Ruled again on its own, D3 leaves the cause, and D1 is no longer one of several.
     ruleDefects(cfg, root, ledger, ['D3'], 'dismiss', { why: 'by design', where: undefined }, () => {});

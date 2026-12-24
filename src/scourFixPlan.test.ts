@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { fixPlanFor, resolvedFile } from './scourFixPlan.mjs';
 import { defectsBatchOf, fixSizeOf, scourFindingsMarkdown } from './scourFix.mjs';
 import { scourVerdictsOf } from './scourFixStatus.mjs';
-import { clearedIn } from './scourRulings.mjs';
+import { clearedAndCausesIn, clearedIn } from './scourRulings.mjs';
+import { poolFindingsMarkdown } from './scourFixPool.mjs';
 import { fixStatusesFor, lastFixRunOf, whyOf } from './scourFixStatus.mjs';
 import { withFlags } from './scourFlags.mjs';
 import { isRecurrent } from './triageFields.mjs';
@@ -41,6 +42,32 @@ describe('scour fix triage', () => {
     const fixed = plan.batches.flatMap((b: { defects: { id: string }[] }) => b.defects);
     expect(fixed).toEqual([expect.objectContaining({ id: 'D1', direction: 'clamp, do not throw' })]);
     expect(scourFindingsMarkdown(fixed)).toMatch(/- cleared to fix, the ruling's direction: clamp, do not throw/);
+  });
+
+  /** A `fix` ruling over `ids`, as `rulingsOn` answers it: one line each, one date and why. */
+  const ruledTogether = (ids: string[], why: string) => Object.fromEntries(ids.map((id) => [id, { id, ruling: 'fix', why, date: `2026-12-24 ${why}` }]));
+
+  it('keeps the symptoms of one cause in one batch, whatever files they cite, and past the batch size', () => {
+    const many = Array.from({ length: 20 }, (_, i) => d(`D${i + 1}`, `src/a.ts:${i + 1}`));
+    const split = clearedAndCausesIn(ruledTogether(['D2', 'D19'], 'one owner'));
+    const batchesOf = (plan: { batches: { defects: { id: string }[] }[] }) => plan.batches.map((b) => b.defects.map((x) => x.id));
+    expect(batchesOf(fixPlanFor(ledgerOf(many))).some((b) => b.includes('D2') && b.includes('D19'))).toBe(false);
+    const plan = batchesOf(fixPlanFor(ledgerOf(many), split));
+    expect(plan.find((b) => b.includes('D2'))).toContain('D19');
+    expect(plan.flat()).toHaveLength(20);
+    expect(plan.every((b) => b.length <= 16)).toBe(true);
+    const apart = ['D1', 'D2', 'D3'].map((id, i) => d(id, `src/${'abc'[i]}.ts:1`));
+    expect(batchesOf(fixPlanFor(ledgerOf(apart), { size: 2, ...clearedAndCausesIn(ruledTogether(['D1', 'D2', 'D3'], 'one owner')) }))).toEqual([['D1', 'D2', 'D3']]);
+  });
+
+  it('hands a fixer one entry for a cause, its symptoms beneath, saying which are not here', () => {
+    const plan = fixPlanFor(ledgerOf([d('D4', 'src/a.ts:1'), d('D2', 'src/b.ts:1'), d('D9', 'src/c.ts:1'), d('D5', 'src/a.ts:9')]),
+      { open: (x: { id: string }) => x.id !== 'D9', ...clearedAndCausesIn(ruledTogether(['D4', 'D2', 'D9'], 'record it per paint')) });
+    const text = scourFindingsMarkdown(plan.batches[0]!.defects);
+    expect(text.match(/^##+ .*/gm)).toEqual(expect.arrayContaining([expect.stringMatching(/^## \[F2\] one fix for 2 symptoms of one cause: \[D4\] \[D2\]$/), '### [D4] claim D4', '### [D2] claim D2', '## [D5] claim D5']));
+    expect(text.match(/record it per paint/g)).toHaveLength(1);
+    expect(text).toContain('not to fix here (closed, or out with another fixer): D9');
+    expect(poolFindingsMarkdown([{ area: 'ui.x', defects: plan.batches[0]!.defects }], scourFindingsMarkdown)).toContain('## [ui.x F2] one fix for 2 symptoms of one cause: [ui.x D4] [ui.x D2]');
   });
 
   it('hands any defect a fix ruling sent back its ruling\'s direction, whatever its size', () => {

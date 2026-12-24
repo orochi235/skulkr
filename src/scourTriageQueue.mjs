@@ -12,6 +12,7 @@ import { join } from 'node:path';
 import { agentFor } from './agent/index.mjs';
 import { indexLockOf, lockText } from './batch.mjs';
 import { holderOf } from './delveLive.mjs';
+import { aboveCutOf } from './scourAbove.mjs';
 import { quotaHoldOf, quotaNodeOf } from './quotaGate.mjs';
 import { lanesOf, liveScoursIn, setLanes } from './lanes.mjs';
 import { leaseAt } from './lease.mjs';
@@ -20,7 +21,7 @@ import { cutOf, drainCut, liveDrainOf, spawnScour, startDrainOf, withRunFirst, w
 import { fixQueueOf } from './scourFixQueue.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
 import { triageArea } from './scourTriageStage.mjs';
-import { askLines, askListIn, awaitsTriage, triageStateOf, triageWorksIn } from './scourTriageWork.mjs';
+import { askLines, askListIn, awaitsTriage, holdsFix, triageStateOf, triageWorksIn } from './scourTriageWork.mjs';
 import { byLevel, tierFor } from './tiers.mjs';
 
 /** Every area with a ledger of its own, by id. */
@@ -40,12 +41,22 @@ export const triageQueueWorksIn = (cfg, root, opts = {}) => {
 /** Whether the drain takes every area with a defect awaiting a ruling without being asked (`saturate.triageAuto`). */
 export const triageAutoOf = (cfg) => cfg.saturate?.triageAuto !== false;
 
+/** The areas of `ids` the fix drain passes over until triage has read them (`holdsFix`), so one cause reaches its fixer
+ *  as one fix; none with `triageAuto` off, where nothing would read them unasked. */
+export const heldForTriageIn = (cfg, root, ids) => {
+  if (!triageAutoOf(cfg) || ids.length === 0) return new Set();
+  const state = triageStateOf(cfg);
+  return new Set([...triageWorksIn(cfg, root, ids)].filter(([, w]) => holdsFix(w, state)).map(([area]) => area));
+};
+
 /** The areas of `works` (`triageQueueWorksIn`'s) the drain takes without being asked, in the queue's order: each with
- *  a defect awaiting a ruling that fewer than `TRIAGE_TRIES` failed jobs were handed; none with `triageAuto` off. */
+ *  a defect awaiting a ruling that fewer than `TRIAGE_TRIES` failed jobs were handed, and each above the fix queue's cut
+ *  that triage holds from its fixer (`holdsFix`); none with `triageAuto` off. */
 const dueAreasOf = (cfg, works) => {
   if (!triageAutoOf(cfg)) return [];
   const state = triageStateOf(cfg);
-  const due = new Set([...works.values()].filter((w) => awaitsTriage(w, state)).map((w) => w.ledger.area));
+  const toFix = new Set(aboveCutOf(cfg, 'fix'));
+  const due = new Set([...works.values()].filter((w) => awaitsTriage(w, state) || (toFix.has(w.ledger.area) && holdsFix(w, state))).map((w) => w.ledger.area));
   return queueOrderOf(cfg, [...due]);
 };
 
@@ -116,7 +127,7 @@ export const startTriageWhenDue = (cfg, root, say, { start = startDrainOf } = {}
     if (above.length === 0) return null;
     const drain = start(cfg, root, 'triage', ['triage', 'drain']);
     if (!drain.started) return null;
-    say(`triage drain started (pid ${drain.pid}) for ${above.join(', ')}: ${above.length === 1 ? 'it holds' : 'they hold'} defects awaiting a ruling`);
+    say(`triage drain started (pid ${drain.pid}) for ${above.join(', ')}: ${above.length === 1 ? 'it holds' : 'they hold'} defects to rule on or read`);
     return drain.pid;
   } catch (e) {
     say(`triage drain: not started: ${e?.message ?? e}`);

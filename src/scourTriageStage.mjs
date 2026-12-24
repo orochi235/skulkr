@@ -211,9 +211,9 @@ export const triageArea = async (cfg, root, area, sayOut, { run = /** @type {(cf
     say(`skulkr: triage #${number} ${area}: ${work.awaiting.length} awaiting a ruling, ${work.unread.length} unread`);
     // A job that fails still leaves its History line, saying why, so its spend is not only on `usage.jsonl`.
     const failed = (e, usd = 0) => {
-      // Counted against what awaited a ruling, so the drain does not start the area by itself again and again; but not
+      // Counted against what it was handed, so the drain does not start the area by itself again and again; but not
       // for a locked index, which says nothing of the area and holds the drain itself.
-      if (!/\bindex\.lock\b/.test(String(e?.message ?? e))) noteTriageFailed(cfg, ledger, work.awaiting.map((a) => a.defect.id));
+      if (!/\bindex\.lock\b/.test(String(e?.message ?? e))) noteTriageFailed(cfg, ledger, [...work.awaiting.map((a) => a.defect.id), ...work.unread.map((d) => d.id)]);
       appendHistory(cfg, { kind: 'triage', run: number, area, commit: ledger.commit, started, ended: new Date().toISOString(), rulings: 0, fix: 0, dismiss: 0, fixed: 0, filed: 0, read: 0, ask: 0, left: 0, usd, failed: String(e?.message ?? e) });
       return e;
     };

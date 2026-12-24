@@ -65,7 +65,7 @@ export const askLines = (asks) => (asks.length === 0 ? [] : ['triage asks a pers
   ...(a.unsettled ? [`    no rule settles it: ${a.unsettled}`] : []),
 ])]);
 
-/** How many triage jobs that recorded nothing an awaiting id may be handed before the drain stops starting its area
+/** How many triage jobs that recorded nothing an id may be handed before the drain stops starting its area
  *  by itself (`triage run` still takes it). */
 export const TRIAGE_TRIES = 2;
 
@@ -79,6 +79,13 @@ export const noteTriageFailed = (cfg, ledger, ids) => {
     for (const id of ids) failed[id] = (failed[id] ?? 0) + 1;
     return { ...state, [key]: { ...was, failed } };
   });
+};
+
+/** Whether `work` (`triageWorksIn`'s) keeps its area from a fixer until triage has read it: it holds an id, awaiting or
+ *  unread, that fewer than {@link TRIAGE_TRIES} triage jobs failed on. */
+export const holdsFix = (work, state) => {
+  const failed = state[keyOf(work.ledger)]?.failed ?? {};
+  return [...work.awaiting.map((a) => a.defect), ...work.unread].some((d) => (failed[d.id] ?? 0) < TRIAGE_TRIES);
 };
 
 /** Whether `work` (`triageWorksIn`'s) holds an id awaiting a ruling that the drain takes without being asked: one fewer

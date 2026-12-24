@@ -53,26 +53,37 @@ export const rulingsOn = (ledger, rulings) => {
  *  fixed, not asked (`fixPlanFor`'s `cleared`). */
 export const clearedIn = (rulings) => new Map(Object.values(rulings).filter((r) => r.ruling === 'fix').map((r) => [r.id, r.why ?? '']));
 
+/** What a fix plan takes of `rulings` (`rulingsOn`'s): `clearedIn`'s ids and `causesIn`'s causes. */
+export const clearedAndCausesIn = (rulings) => ({ cleared: clearedIn(rulings), causes: causesIn(rulings) });
+
 /** The ids `rulings` (`rulingsOn`'s) take out of the fix plan: dismissed, filed or fixed. */
 export const ruledOutIn = (rulings) => new Set(Object.values(rulings).filter((r) => r.ruling !== 'fix').map((r) => r.id));
 
-/** The ids of `ruled` (`rulingsOn`'s) sent to one fix of a cause they share, by id: those one `fix` ruling named
- *  together. Each has a line of its own, with the `why` and `date` it was written with. */
-const symptomsIn = (ruled) => {
+/**
+ * The causes among `ruled` (`rulingsOn`'s), by each symptom's id: a `fix` ruling over several defects makes them one fix,
+ * `{ id, ids, why }`, its `ids` in number order and `why` the ruling's direction. Its id is its lowest symptom's number,
+ * D252 and D255 making F252, so it needs no record of its own and a ruling made before causes had ids has one too.
+ * @param {Record<string, any>} ruled @returns {Map<string, { id: string, ids: string[], why: string }>}
+ */
+export const causesIn = (ruled) => {
   const groups = Map.groupBy(Object.values(ruled).filter((r) => r.ruling === 'fix'), (r) => `${r.date}\n${r.why}`);
-  return new Map([...groups.values()].filter((g) => g.length > 1).flatMap((g) => g.map((r) => [r.id, g.map((x) => x.id)])));
+  return new Map([...groups.values()].filter((g) => g.length > 1).flatMap((g) => {
+    const ids = g.map((r) => r.id).sort((a, b) => Number(a.slice(1)) - Number(b.slice(1)));
+    const cause = { id: `F${ids[0].slice(1)}`, ids, why: g[0].why ?? '' };
+    return ids.map((id) => [id, cause]);
+  }));
 };
 
 /** A ruling as a shelf status: `fix` reads as `to fix` (waiting for a fixer), or `symptom` where it named several
- *  (`symptoms`, all of them) as one cause's, `dismiss` as a verified `not a defect`,
+ *  (`cause`, `causesIn`'s) as one cause's, `dismiss` as a verified `not a defect`,
  *  `filed` as `filed`, `fixed` as a verified `fixed`; `verdict` the fix run's it overrides. */
-export const rulingStatusOf = (r, was, symptoms = null) => ({
-  status: r.ruling === 'fix' ? (symptoms ? 'symptom' : 'to fix') : r.ruling === 'dismiss' ? 'not a defect' : r.ruling,
+export const rulingStatusOf = (r, was, cause = null) => ({
+  status: r.ruling === 'fix' ? (cause ? 'symptom' : 'to fix') : r.ruling === 'dismiss' ? 'not a defect' : r.ruling,
   run: was?.run ?? null,
   branch: was?.branch ?? null,
   verdict: was?.status ?? null,
   ...(r.ruling === 'dismiss' || r.ruling === 'fixed' ? { verified: true } : {}),
-  ...(symptoms ? { symptoms } : {}),
+  ...(cause ? { cause: { id: cause.id, ids: cause.ids } } : {}),
   why: r.in ? `${r.why} (${r.ruling === 'fixed' ? 'fixed' : 'filed'} in ${r.in})` : r.why,
   ruled: { ruling: r.ruling, date: r.date, ...(r.in ? { in: r.in } : {}) },
 });
@@ -81,11 +92,11 @@ export const rulingStatusOf = (r, was, symptoms = null) => ({
  *  batch is out, it moved, or the run that gave its verdict started after the ruling (`startedOf`, a run number's start). */
 export const withRulings = (statuses, ruled, startedOf) => {
   const out = { ...statuses };
-  const symptoms = symptomsIn(ruled);
+  const causes = causesIn(ruled);
   for (const r of Object.values(ruled)) {
     const was = out[r.id];
     if (was?.status === 'fixing' || was?.status === 'moved' || (was?.run != null && (startedOf(was.run) ?? '') > r.date)) continue;
-    out[r.id] = rulingStatusOf(r, was, symptoms.get(r.id));
+    out[r.id] = rulingStatusOf(r, was, causes.get(r.id));
   }
   return out;
 };

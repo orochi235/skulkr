@@ -3,8 +3,8 @@ import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { writeLedger } from './ledger.mjs';
 import { cutOf, writeCut } from './scourCut.mjs';
-import { writeFixQueue } from './scourFixQueue.mjs';
-import { scourTriageCommand, startTriageWhenDue, triageAboveOf, triageHoldOf, triageQueueIn, triageQueueLines } from './scourTriageQueue.mjs';
+import { drainFixQueue, writeFixQueue } from './scourFixQueue.mjs';
+import { scourTriageCommand, heldForTriageIn, startTriageWhenDue, triageAboveOf, triageHoldOf, triageQueueIn, triageQueueLines } from './scourTriageQueue.mjs';
 import { noteTriageFailed, settleTriage, TRIAGE_TRIES } from './scourTriageWork.mjs';
 import { project } from './scourTestKit.ts';
 import { setTier } from './tiers.mjs';
@@ -81,6 +81,36 @@ describe('triage by default', () => {
     expect(triageQueueIn(cfg, root).filter((r) => r.run).map((r) => r.area)).toEqual(['d', 'c']);
     // Only unread defects wait for a cut: reading for shared causes costs a job an area.
     expect(triageAboveOf(cfg, root)).not.toContain('a');
+  });
+
+  it('takes an area above the fix cut to read its defects, holding it from its fixer until read or given up on', () => {
+    const { cfg, root, ledgers } = setUp();
+    writeFixQueue(cfg, ['a', 'b']);
+    expect(triageAboveOf(cfg, root)).toEqual([]);
+    writeCut(cfg, 'fix', ['a', 'b']);
+    expect(triageAboveOf(cfg, root)).toEqual(['a', 'b']);
+    expect([...heldForTriageIn(cfg, root, ['a', 'b'])]).toEqual(['a', 'b']);
+    settleTriage(cfg, ledgers.a!, { attempted: ['D1'] });
+    for (let i = 0; i < TRIAGE_TRIES; i++) noteTriageFailed(cfg, ledgers.b!, ['D1', 'D2']);
+    expect(heldForTriageIn(cfg, root, ['a', 'b']).size).toBe(0);
+    expect(triageAboveOf(cfg, root)).toEqual([]);
+    const off = { ...cfg, saturate: { ...cfg.saturate, triageAuto: false } };
+    expect(heldForTriageIn(off, root, ['c']).size).toBe(0);
+    expect(heldForTriageIn(cfg, root, ['c']).size).toBe(1);
+  });
+
+  it('has the fix drain pass over an area triage has yet to read, and say so', async () => {
+    const { cfg, root } = setUp();
+    writeFixQueue(cfg, ['a', 'b']);
+    writeCut(cfg, 'fix', ['a', 'b']);
+    const said: string[] = [];
+    const polls = { n: 0 };
+    // Both wait at first; then `b` is read and starts, dying at once as a config that is not there makes it.
+    const untriaged = () => new Set(polls.n++ === 0 ? ['a', 'b'] : ['a']);
+    await expect(drainFixQueue({ ...cfg, file: '/nonexistent/config.mjs' }, { liveFixes: () => [], landing: () => false, holds: () => true, pool: () => [], untriaged, root, say: (l: string) => said.push(l), pollMs: 1 }))
+      .rejects.toThrow(/fix job of b died before it started/);
+    expect(said[0]).toBe('fix queue: held, a waits for triage to read it');
+    expect(said.some((l) => l.includes('started a'))).toBe(false);
   });
 
   it('takes none by itself with saturate.triageAuto off', () => {

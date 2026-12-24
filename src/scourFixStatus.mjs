@@ -12,7 +12,7 @@ import { scourStateDirOf } from './scourPaths.mjs';
 import { TO_FIX, scourFlagsOf } from './scourFlags.mjs';
 import { fixStagesIn } from './scourFixStage.mjs';
 import { fixPlanFor } from './scourFixPlan.mjs';
-import { clearedIn, withRulings } from './scourRulings.mjs';
+import { clearedAndCausesIn, withRulings } from './scourRulings.mjs';
 import { areaReportOf, ownOf } from './scourFixPool.mjs';
 import { VERDICTS, batchVerifiedOf, fixStatusesFor, ownAreasOf, scourVerdictsOf, verdictIn, whyOf } from './fixVerdicts.mjs';
 
@@ -66,7 +66,7 @@ const readOr = (path) => {
 export const fixShelfOf = (cfg, ledger, runs = fixRunsIn(cfg), flags = scourFlagsOf(cfg), registry = new Map(), live = null, rulings = {}) => {
   if (ledger.defects.length === 0) return null;
   const statuses = fixStatusesFor(ledger, runs);
-  const planWith = (ruled) => fixPlanFor(ledger, { open: openTestOn(ledger, statuses, ruled, registry, runs), recurrent: cfg.saturate.recurrent, cleared: clearedIn(ruled) });
+  const planWith = (ruled) => fixPlanFor(ledger, { open: openTestOn(ledger, statuses, ruled, registry, runs), recurrent: cfg.saturate.recurrent, ...clearedAndCausesIn(ruled) });
   const plan = planWith(rulings);
   const startedOf = (n) => runStartIn(runs, n);
   // A batch out with no record yet names no ids; the plan as it stood when its run started, before any ruling made
