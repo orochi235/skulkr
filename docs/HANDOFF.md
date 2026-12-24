@@ -13,50 +13,6 @@ edits in a file you change, commit only your own hunks through the index (`git h
 The rulings form is https://claude.ai/artifact/LPoD5q9KPHGmNDNksDoVAd. q01, q10, q35, and q37 still hold answers there
 though each is decided and in the code: leave them.
 
-## Account quota (2026-12-23): merged to `main`; what follows the merge is left
-
-Mike's requests, 2026-12-23, evening, in order:
-
-- "we're fine for now. i mainly want to prevent metered usage"
-- "can we wire it into the skulkr server? so that it keeps track for any agents it's connected to?"
-- "wait and resume for 5-hour limits; stay paused for weekly"
-- "yes, stop jobs in overage, write it up"
-- "can we show the basic percentages as small items in the center of the topbar?"
-- "ok go", to the plan and to building it natively: one session does every task, then one fresh reviewer reads the branch.
-
-Spec: `docs/superpowers/specs/2026-12-23-account-quota-design.md`. Plan: `docs/superpowers/plans/2026-12-23-account-quota.md`, seven
-tasks. The number it moves: metered dollars on a Claude account, which must stay at zero; once merged, `skulkr quota` shows any overage.
-
-- **Where:** branch `account-quota`, worktree `~/src/skulkr/.worktrees/account-quota`. Live drains load `~/src/skulkr` at each start,
-  so never build in that checkout. The ledger, with every ruling made so far, is
-  `.superpowers/sdd/2026-12-23-account-quota/progress.md` in the worktree (git-ignored: do not clean it before the final report).
-- **Done:** all seven tasks but the merge, at `860e1ef5` with `main` merged in (2026-12-24). The whole suite and the typecheck
-  pass on the fleet. A fresh reviewer found six faults (three critical: a five-minute-cache fix read as overage, a stopped run
-  refusing unheld jobs, an endless relaunch with quota off); each has a test that failed first.
-- **Checked for real on MSB:** a Haiku job recorded 79% weekly beside the status line's 78%, and a delve under `--week 1` held,
-  started nothing, and ended on `scour halt`. MSB reports no 5-hour window, so that figure waits for a job on PW.
-- **Merged** to local `main` 2026-12-24, 2:51pm, on Mike's "yes"; not pushed. `skulkr quota` from `main` shows PW held at its 5-hour limit.
-- **Overage happened** (Mike, 2026-12-24: "we need to stop that if so"): PW billed at 12:28am, 2:18am, and probably from about 2:53pm, its
-  credits at $17.72 for the month at 2:59pm. Weasel's fix run 1690 on `text.layout` was stopped at 2:59pm on his word; its ten commits and
-  uncommitted edits are `rescue.bundle` and `rescue-uncommitted.patch` in weasel's `<state>/scour/fix-1690/`, unused so far.
-- **Trap: processes started before 2:51pm run the old code, with no hold, on PW** (`ps`, then `CLAUDE_CONFIG_DIR` in `ps eww`): onto's drains
-  and three Claude delves, which `scour pause` holds. Do not clear onto's pause while its old delves live, and ask Mike before stopping
-  or restarting any drain. Interactive sessions on PW are never held.
-- **MSB is never held** (Mike, 2026-12-24: "there should be NO holds on the msb account in general"): `skulkr quota holds MSB off`.
-- **Next:** after PW's reset at 3:30pm, one Haiku `match` job on PW in a scratch `SKULKR_QUOTA` proves the 5-hour figure.
-- **Threshold to ask about:** onto's memory note `no-metered-usage` (PW account) has Mike at 11:02pm on 2026-12-23 saying "change the cap to
-  95%" for onto's fix runs; skulkr's default is 80 for both windows (`skulkr quota limit PW --5h 95 --week 95` would set it).
-- **Then:** onto's `watch-delves.sh` was not running on 2026-12-24, so there is nothing to stop; update that memory note to say quota landed;
-  give Mike the ledger's `Ruling:` lines; and remove the worktree, its branch, and this section.
-- `skulkr init` in a scratch repository grants it in the real `~/.codex/config.toml` and its chezmoi source: write the config by
-  hand there instead.
-- Playwright's browser tool hung on this machine under load. A script on weasel's `playwright` with its headless shell took every
-  view in under two minutes, against `npx vite --port <free>` in the worktree's `dashboard/` with `SKULKR_QUOTA` at a seeded directory.
-- The dashboard's bar shows percentages alone. Mike asked for the time to the 5-hour reset (`34% 3h2m`) in Claude Code's status line,
-  and was asked, without an answer yet, whether the dashboard should have it too.
-- A missing limit is left out along with its separator, in Mike's words "omitted entirely, as is the separator".
-- PW has overage allowed (`overageStatus: allowed`), so passing a limit there bills. Never try to produce overage.
-
 ## Dashboard asks (2026-12-23): two not started
 
 Find what shipped with `git log --grep='^scour page' --since=2026-12-23`. Mike has not said yet whether the look is right:
@@ -81,7 +37,7 @@ after the quota branch, which changes how a job gets its account:
 - Where it is read: `localScourConfigOf` (`src/saturate.mjs`), `startingAccountOf` (`src/config.mjs`), `localCfg`
   (`src/jobs.mjs`), and `line()` (`src/agent/claude.mjs`). Where it is set: `src/agentTable.mjs`, `src/agentsCommand.mjs`,
   `agentsArgsOf` (`dashboard/server/plugin.ts`), and `dashboard/src/audits/AgentsTab.tsx`.
-- It overlaps "Account quota" above, and the P1 in `docs/TODO.md`, "A drain runs on the dashboard's Claude account, always": settle both together. It
+- It overlaps README "Quota", and the P1 in `docs/TODO.md`, "A drain runs on the dashboard's Claude account, always": settle both together. It
   needs README "Agents" text, tests, and a dated line in `CLAUDE.md`'s Rules list.
 
 **2. Zoom and pan on the map (kouhai t-1444 #zoom-pan-map-toggle).** Mike, 2026-12-24: "also i want to be able to toggle a mode where i

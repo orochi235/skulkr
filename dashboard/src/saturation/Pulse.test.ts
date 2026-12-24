@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { freshnessOf, lastLineAtOf, lastMovedOf } from './Pulse';
+import { freshnessOf, lastLineAtOf, lastMovedOf, staleLast } from './Pulse';
 
 const stamp = (iso: string) => ({ asOf: Date.parse(iso) }) as Parameters<typeof freshnessOf>[1];
 const job = (at: string | null) => ({ key: 'b1', step: 'fix', at, line: null, progress: null });
@@ -30,5 +30,15 @@ describe('freshnessOf', () => {
     expect(freshnessOf(at, stamp('2026-12-06T10:01:59.000Z'))).toBe('fresh');
     expect(freshnessOf(at, stamp('2026-12-06T10:09:59.000Z'))).toBe('quiet');
     expect(freshnessOf(at, stamp('2026-12-06T10:10:00.000Z'))).toBe('stale');
+  });
+});
+
+describe('staleLast', () => {
+  it('drops cards not updated in over 30 minutes below the rest, the longest quiet last', () => {
+    const at: Record<string, string | null> = {
+      hung: '2026-12-24T09:00:00.000Z', live: '2026-12-24T11:59:00.000Z', quiet: '2026-12-24T11:20:00.000Z',
+      half: '2026-12-24T11:30:00.000Z', unknown: null,
+    };
+    expect(staleLast(Object.keys(at), (c) => at[c]!, Date.parse('2026-12-24T12:00:00.000Z'))).toEqual(['live', 'half', 'unknown', 'quiet', 'hung']);
   });
 });

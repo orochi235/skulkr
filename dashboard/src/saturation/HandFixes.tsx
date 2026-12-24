@@ -96,6 +96,9 @@ export const spotLandingOf = (data: HandFixesData | null | undefined): HandFixBa
 /** A batch's line in the Landing panel: `headTextOf` at the page's now. */
 export const spotNowOf = (b: HandFixBatch, stamp: Stamp): string => headTextOf(b, b.size ?? null, nowOf(stamp));
 
+/** When a batch last moved: its log's last line, else its start; null before either. */
+export const spotMovedOf = (b: HandFixBatch): string | null => lastLineAtOf(handLogOf(b)) ?? b.start ?? null;
+
 /** An unlanded spot fix round's card, drawn as a live run's (docs/scour.md "Spot fix rounds"): its pill, branch, phase
  *  and clock, its hero figures, its fix shelf of one batch, and its commits. A tile's hover shows its defect's callout,
  *  as a fix run's card does, and a click picks it. */
@@ -116,7 +119,7 @@ export function SpotCard({ batch, ledgers, onPickDefect, stamp }: {
       clock={<RunClock word="batch" tip="Since the batch branch was made." reading={elapsedReading(batch.start, null, true, stamp)} />}
       stats={{ label: 'This batch', stats: handStatsOf(batch, per, shelf) }}
       chart={<FixShelf shelf={shelf} states={handStatesOf(shelf)} onPickDefect={pick} traced={traced} onTrace={setTraced} />}
-      pulse={batch.start && <Pulse at={lastLineAtOf(handLogOf(batch)) ?? batch.start} stamp={stamp} />}
+      pulse={batch.start && <Pulse at={spotMovedOf(batch)} stamp={stamp} />}
       log={batch.start ? timedLines(handLogOf(batch)) : []}
     >
       {hovered && <DefectCallout ledger={hovered.ledger} states={statesOf(hovered.ledger)} id={hovered.id} at={at} />}

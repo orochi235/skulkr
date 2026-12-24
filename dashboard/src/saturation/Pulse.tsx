@@ -33,6 +33,20 @@ export const lastLineAtOf = (log: readonly string[]): string | null => {
   return times.length ? new Date(Math.max(...times)).toISOString() : null;
 };
 
+/** How long a live card may go without an update before it drops below the rest (Mike, 2026-12-24). */
+const SUNK_MS = 30 * 60_000;
+
+/** `cards` with those last updated (`atOf`) over 30 minutes before `asOf` after the rest, the longest quiet last; the rest,
+ *  and any with no time, keep their order. */
+export const staleLast = <T,>(cards: readonly T[], atOf: (card: T) => string | null, asOf: number): T[] => {
+  const quiet = new Map(cards.map((c) => {
+    const at = atOf(c);
+    const ms = at ? asOf - Date.parse(at) : 0;
+    return [c, ms > SUNK_MS ? ms : 0];
+  }));
+  return [...cards].sort((a, b) => quiet.get(a)! - quiet.get(b)!);
+};
+
 /** A live card's pulse: a dot by how long since it moved (`freshnessOf`), "updated … ago", then `end` at the line's end. */
 export function Pulse({ at, stamp, end }: { at: string | null; stamp: Stamp; end?: ReactNode }) {
   if (!at) return null;

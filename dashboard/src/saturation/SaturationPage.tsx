@@ -22,7 +22,7 @@ import { PrioritySlider } from './PrioritySlider';
 import { CUTOFF_KEY, cutoffOf, cutoffText, type TierLevel } from './priority';
 import { LedgerDetail, type DefectPick } from './LedgerDetail';
 import { LandingPanel } from './LandingPanel';
-import { HandFixes, SpotCard, spotAreasOf, spotLandingOf } from './HandFixes';
+import { HandFixes, SpotCard, spotAreasOf, spotLandingOf, spotMovedOf } from './HandFixes';
 import { LedgerList } from './LedgerList';
 import { SaturationMap, fixMarkOf, queueFlagsOf, spotRoundPillsOf } from './SaturationMap';
 import { useAskedTiers } from './askedTiers';
@@ -248,6 +248,8 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
   const totals = useMemo(() => headerTotalsOf(ledgers, listed?.totals ?? null, servedQuestions, { untriaged, ejected: ejectedCount }), [ledgers, listed?.totals, servedQuestions, untriaged, ejectedCount]);
   const handFixes = state.status === 'ready' && state.handFixes?.batches.length ? state.handFixes : null;
   const spotFixing = handFixes?.batches.at(-1)?.phase === 'fixing';
+  const newestSpot = handFixes?.batches.at(-1);
+  const spotMoved = newestSpot ? spotMovedOf(newestSpot) : null;
   const spotLanding = spotLandingOf(handFixes);
   const landing = state.status === 'ready' && (state.landings.length > 0 || state.waiting.length > 0 || spotLanding !== null);
   const header = state.status === 'ready' ? (
@@ -268,7 +270,7 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
         {state.status === 'loading' && <p className={s.note}>Reading the saturation ledgers…</p>}
         {state.status === 'failed' && <p className={s.note}>Couldn&apos;t read the saturation ledgers: {state.error}</p>}
         {state.status === 'ready' && state.error && <p className={`${s.note} ${s.stale}`}>The last refresh failed ({state.error}); showing the ledgers before it.</p>}
-        {state.status === 'ready' && <RunRow ledgers={ledgers} history={state.history} landings={state.landings} stamp={state.stamp} onPick={pick} onPickDefect={pickDefect} lead={handFixes && spotFixing && <HandFixes data={handFixes} ledgers={spotLedgers} onPickDefect={pickDefect} stamp={state.stamp} />} />}
+        {state.status === 'ready' && <RunRow ledgers={ledgers} history={state.history} landings={state.landings} stamp={state.stamp} onPick={pick} onPickDefect={pickDefect} leadAt={spotMoved} lead={handFixes && spotFixing && <HandFixes data={handFixes} ledgers={spotLedgers} onPickDefect={pickDefect} stamp={state.stamp} />} />}
         {state.status === 'ready' && (cardedIn(ledgers, state.landings).length > 0 || spotFixing) && (
           <ResizeHandle
             orientation="horizontal" value={nowHeight} min={NOW.min} max={NOW.max}

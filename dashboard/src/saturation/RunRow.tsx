@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import { useDashPref } from '@dash/audits/dashPrefs';
 import { minutesText } from '@dash/audits/runData';
 import { elapsedReading, type Stamp } from '@dash/audits/liveTime';
@@ -23,7 +23,7 @@ import type { ListedLedger, ScourHistoryRow, ScourJob, ScourLanding, ScourLive, 
 import { StageBadge } from './StageBadge';
 import { PauseBadge } from './PauseBadge';
 import { HeldLine } from './HeldLine';
-import { Pulse, lastMovedOf } from './Pulse';
+import { Pulse, lastMovedOf, staleLast } from './Pulse';
 import { RunCard, RunClock } from './RunCard';
 import { AreaFilesHover } from '@dash/areaFiles/AreaFilesHover';
 import s from './RunRow.module.css';
@@ -315,11 +315,12 @@ export const cardedIn = (ledgers: readonly ListedLedger[], landings: readonly Sc
 
 /** Each ledger a live scour process holds, as a `LiveRun`, one card per fix run over several areas (`runGroupsIn`), but
  *  for one riding another's landing (`landings`), listed on its leader's card, and a landing run, which the Landing panel
- *  holds: `onPick` picks its area, `onPickDefect` one of its defects. */
-export function RunRow({ ledgers, history = [], landings = [], stamp, onPick, onPickDefect, lead }: {
+ *  holds: `onPick` picks its area, `onPickDefect` one of its defects. Those not updated in 30 minutes go last (`staleLast`),
+ *  a run that has logged nothing timed from its start. */
+export function RunRow({ ledgers, history = [], landings = [], stamp, onPick, onPickDefect, lead, leadAt = null }: {
   ledgers: readonly ListedLedger[]; history?: readonly ScourHistoryRow[]; landings?: readonly ScourLanding[]; stamp: Stamp; onPick: (id: string) => void; onPickDefect: (area: string, id: string) => void;
-  /** A card drawn ahead of the runs': the hand-fix batches'. */
-  lead?: ReactNode;
+  /** A card drawn ahead of the runs', the hand-fix batches', and when it last moved. */
+  lead?: ReactNode; leadAt?: string | null;
 }) {
   const riders = ridersOf(landings);
   const carded = cardedIn(ledgers, landings);
@@ -327,11 +328,11 @@ export function RunRow({ ledgers, history = [], landings = [], stamp, onPick, on
   const away = groupedAwayIn(groups);
   const live = carded.filter((l) => !away.has(l.id));
   if (!live.length && !lead) return null;
+  const cards = staleLast([...(lead ? [null] : []), ...live], (l) => (l === null ? leadAt : lastMovedOf(l.running!) ?? l.running!.since), stamp.asOf);
   const delves = liveDelveNumbersFor(history, live.filter((l) => delvingOf(l.running)).map((l) => ({ area: l.area, since: l.running!.since })));
   return (
     <section className={s.now} aria-label="Scouring now">
-      {lead}
-      {live.map((l) => <LiveRun key={l.id} ledger={l} delve={delves.get(l.area)} start={liveDelveStartOf(l, history)} riders={riders.get(l.id)} group={groups.get(l.id)} onPick={onPick} onPickDefect={onPickDefect} stamp={stamp} />)}
+      {cards.map((l) => (l === null ? <Fragment key="lead">{lead}</Fragment> : <LiveRun key={l.id} ledger={l} delve={delves.get(l.area)} start={liveDelveStartOf(l, history)} riders={riders.get(l.id)} group={groups.get(l.id)} onPick={onPick} onPickDefect={onPickDefect} stamp={stamp} />))}
     </section>
   );
 }
