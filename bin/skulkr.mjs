@@ -30,6 +30,7 @@
  *   skulkr tenants rm <name>
  *   skulkr agents [set <stage> … | sources <harness…> | unset <stage…>] [--json]  the agents table: which harness runs each stage, on
  *                              which model and effort, for every project on this machine
+ *   skulkr quota [resume <account> | limit <account> [--5h N] [--week N]] [--json]  each Claude account's limits and what is held
  */
 import { existsSync } from 'node:fs';
 import { gitIn, mainCheckout } from '../src/batch.mjs';
@@ -174,7 +175,7 @@ const pinCommand = (cfg, root, verb, id) => {
   setLevel(cfg, root, partitionAt(cfg, root, cfg.git.main).map((a) => a.id), tierRulesOf(cfg), ruleKeyFor(cfg, root, id), verb === 'pin' ? PINNED : DEFAULT_LEVEL);
 };
 
-const COMMAND_NAMES = Object.fromEntries(['init', 'grant', 'night', 'partition', 'map', 'fetch', 'defects', 'registry', 'q', 'tier', 'pin', 'unpin', 'scour', 'saturate', 'sat', 'trial', 'service', 'config', 'tenants', 'agents', 'menu', 'jams', 'loc', 'categorize', 'causes'].map((c) => [c, true]));
+const COMMAND_NAMES = Object.fromEntries(['init', 'grant', 'night', 'partition', 'map', 'fetch', 'defects', 'registry', 'q', 'tier', 'pin', 'unpin', 'scour', 'saturate', 'sat', 'trial', 'service', 'config', 'tenants', 'agents', 'quota', 'menu', 'jams', 'loc', 'categorize', 'causes'].map((c) => [c, true]));
 
 /** Whether `skulkr service` hosts the registry: no config named and at least one tenant registered. */
 const hostsRegistry = (opts) => opts.config === undefined && opts.root === undefined && !process.env.SKULKR_CONFIG && readTenants().length > 0;
@@ -198,6 +199,11 @@ const main = async () => {
     const { agentsCommand } = await import('../src/agentsCommand.mjs');
     const named = opts.config !== undefined || opts.root !== undefined || process.env.SKULKR_CONFIG;
     agentsCommand(named || existsSync(configPath(opts)) ? await loadConfig(opts) : resolveConfig({}), rest, undefined, { tenant: opts.tenant ?? null, tenants: opts.tenant ? [] : await tenantConfigs() });
+    return 0;
+  }
+  if (command === 'quota') {
+    const { quotaCommand } = await import('../src/quotaCommand.mjs');
+    quotaCommand(rest);
     return 0;
   }
   if (command === 'menu') {

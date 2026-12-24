@@ -8,7 +8,7 @@ weasel cutover.
 ## Layout
 
 - `bin/skulkr.mjs` — the one command (`init`, `night`, `partition`, `map`, `defects`, `tier`, `pin`, `unpin`, `jams`, `saturate` or
-  `sat`, `service`, `config`, `causes`, `tenants`, `agents`).
+  `sat`, `service`, `config`, `causes`, `tenants`, `agents`, `quota`).
 - `src/defectGraph.mjs` — which findings are one defect, over rounds and landed saturation ledgers; `registry.mjs`
   writes it as `.skulkr/defects/`, `recordIndex.mjs` builds the SQLite index `skulkr q` reads.
 - `src/defectCauses.mjs` — `skulkr causes`, what keeps making a project's defects (README "Recurring causes"): its command in
@@ -25,6 +25,9 @@ weasel cutover.
   project, `~/.config/skulkr/agents.json` (`SKULKR_AGENTS` in tests, which `test/agentsSetup.ts` points at no file);
   a repository's own rows over it in its state directory's `agents.json` (`SKULKR_TENANT_AGENTS` in tests);
   `skulkr agents` in `agentsCommand.mjs`, the dashboard's Agents prefs tab over it.
+- `src/quota.mjs` — holding work before a Claude account turns metered (README "Quota"): the rules there, the machine-wide
+  files in `quotaStore.mjs`, the wait every launch and loop takes in `quotaGate.mjs`, `skulkr quota` in `quotaCommand.mjs`.
+  `SKULKR_QUOTA` moves its files; tests run with it `off` (`test/agentsSetup.ts`) or at a directory of their own.
 - `src/agent/` — the agent interface (documented in `index.mjs`): what a model job runs, chosen per stage by the agents
   table. `claude.mjs`, the default, owns every `claude -p` flag and how its `claude.json` reads; `codex.mjs` runs
   reviewers, matchers and fixers on the Codex CLI, through `src/codexProgress.mjs`.
@@ -467,6 +470,10 @@ weasel cutover.
     they stood as before the run; its lease's batch carries `pool` (docs/scour.md "Pooled fix runs", Mike, 2026-12-22).
   - `scour ls --json`'s `formerIds`, every id scour's areas gave up, by the id each has now (docs/scour.md "Names", Mike,
     2026-12-23).
+  - a Claude job held while its account is at 80% of its 5-hour or weekly limit or in overage, one running when its
+    account turns to overage stopped and its work dropped, and a delve that ran metered waiting where it used to stop;
+    every Claude job streamed through the progress filter (README "Quota", Mike, 2026-12-23). With no limit near, jobs
+    start as before, except that with no reading in the last 15 minutes they wait for the first one's.
   Everything else stays at parity.
 - Never run a real round from here against a project without being asked: a run spends money and fast-forwards
   that project's `main`.

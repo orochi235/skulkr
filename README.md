@@ -734,6 +734,42 @@ needs none: its sandbox refuses signals to processes outside it.
 
 Running one reviewer of each pair on each harness is not built yet.
 
+### Quota
+
+A Claude account on plan usage can run past its 5-hour or weekly limit into overage, which is billed. skulkr holds an
+account's work before that (Mike, 2026-12-23: "i mainly want to prevent metered usage"), with no service or dashboard
+running: each job, delve, fix run, and drain asks for itself (`src/quotaGate.mjs`).
+
+| On an account | What skulkr does |
+|---|---|
+| 5-hour limit at 80% or more | Holds its work, which goes on by itself once that window resets |
+| Weekly limit at 80% or more | Holds it until `skulkr quota resume`, even past the reset |
+| In overage | Stops its running jobs, dropping what each had done, and holds until `skulkr quota resume` |
+| No reading in the last 15 minutes | Starts one job; the rest wait for the reading it brings |
+
+    $ skulkr quota
+    MSB  5h –                            week 39%
+    PW   5h 82%  held, resumes 11:30pm   week 14%
+    GPT  unknown
+
+- `skulkr quota resume <account>` clears a weekly hold until that window resets, and an overage hold for one job, whose
+  reading decides the rest: until that job reports, an older reading or the status line's does not count as recent.
+- `skulkr quota limit <account> [--5h N] [--week N]` sets the percentages it is held at. `--json` prints the listing.
+- A held run waits in place, keeping its lease, worktree, and place, and its log says why and until when. A halt, a
+  stop, or a round's deadline ends the wait. Jobs already running when a limit nears 80% finish.
+- An account is a config directory on a node, so work on another account goes on. A fleet job spends its node's
+  sign-in (`PW @studio`); before the runner picks a node, a hold or a recent reading on any node under that directory counts.
+- `--metered` turns holds off for its run, with `--fleet` too. Codex is never held: skulkr does not read its limits.
+
+Readings come from each job's own stream (`rate_limit_event`), taken out of its kept log, and from the status line's
+`rate-limits.json` in the account's config directory, the newer counting for each window. A field either leaves out is
+unknown, never zero. Where a job brings no reading, others go on without one for 15 minutes, and a finished job that
+looks metered by its cache writes ("Local mode") still holds the account.
+
+Readings and holds are kept in `~/.local/state/skulkr/quota/`, a directory per account, and thresholds in
+`~/.config/skulkr/quota.json`, by label. `SKULKR_QUOTA=<dir>` moves all of it there, thresholds to `<dir>/limits.json`,
+and `SKULKR_QUOTA=off` turns quota off.
+
 ## Scour
 
 A round's two reviews estimate what an area holds from one overlap. `skulkr scour` (aliases `saturate`, `sat`) asks the
@@ -828,8 +864,8 @@ dir>` where given, else as the account that started the run (its `CLAUDE_CONFIG_
 never the config's own `claude.configDir`: weasel's names the account its fleet nodes run as, which a local run must not spend
 (2026-11-26). Reviews and matches run on Claude Code's own cache
 lifetime rather than `claude.cacheTtl`'s, an hour on plan usage, so each job's cache writes show which it ran on: a
-job that wrote only the five-minute tier ran in usage overage, which is metered, and the delve stops after that
-iteration, `run` with it, unless `--metered` approves metered usage for the run.
+job that wrote only the five-minute tier ran in usage overage, which is metered, and the account is held after that
+iteration ("Quota"), the delve and `run` waiting in place, unless `--metered` approves metered usage for the run.
 
 **Session mode.** `skulkr scour next <area>` keeps the books between subagents. It freezes the area's worktree and
 holds its ledger for the session (its lease names the session's Claude Code process, `$CLAUDE_PID`, so it lasts
@@ -849,8 +885,9 @@ out once more, then left unfolded for `scour fold`. The per-job dollar ceilings 
 session's own transcript: a session on plan usage writes the prompt cache's hour tier, and one in usage overage drops to
 five minutes (an inference from observed sessions, 2026-11-26; Claude Code reports nothing more direct). Any
 other answer, a five-minute write or a transcript it cannot find, prints `pause <area>: <why>` and starts nothing; the
-task waits recorded, and the next call once the session is back on plan usage hands it out. `--metered` starts passes
-regardless, for a run approved to spend metered usage (2026-11-26).
+task waits recorded, and the next call once the session is back on plan usage hands it out. It prints the same while
+the session's account is held near a limit ("Quota", 2026-12-24). `--metered` starts passes regardless, for a run
+approved to spend metered usage (2026-11-26).
 
 **Fleet mode.** `skulkr scour delve <area> --fleet` (or `skulkr scour <area> --fleet`) sends its jobs through the
 configured runner, so each spends the account signed in on the node that takes it. In local and fleet mode alike, a
@@ -1348,6 +1385,7 @@ LaunchAgent, so install from a shell where `node` and `onto` resolve, and set ei
 | The local runner's job records, for the dashboard | `<state>/local-jobs/`, a file per job | deleted after 7 days, as each job starts and as `jobs()` reads them |
 | Locks | `<state>/plan.lock`, `<state>/merge.lock` | one file each, deleted on release |
 | The fleet queue | `~/.local/state/skulkr/fleet/`: `gate.lease` and a ticket per waiting run in `waiting/` | the lease deleted on release, a ticket when its run takes the gate; a dead pid's of either is cleared |
+| Each Claude account's limits and holds | `~/.local/state/skulkr/quota/<account>/` ("Quota") | a few small files per account, each overwritten in place |
 | Continuous mode asked for | `<state>/continuous.json` | one file, rewritten by each request |
 | Continuous chain ended for the night | `<state>/continuous-idle.json` | one file, rewritten when a continuous round claims nothing, fails or cannot start, removed when a request turns the mode on |
 | Worktrees | `.worktrees/audit<N>-frozen-night`, `audit<N>-am-<area>`, `batch-<date>-audit<N>`, and `batch-<date>-audit<N>-conflict` while a conflict repair runs, in the project checkout | removed when the run ends, except a red batch's, which the report names |
