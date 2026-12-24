@@ -13,7 +13,7 @@ edits in a file you change, commit only your own hunks through the index (`git h
 The rulings form is https://claude.ai/artifact/LPoD5q9KPHGmNDNksDoVAd. q01, q10, q35, and q37 still hold answers there
 though each is decided and in the code: leave them.
 
-## Account quota (2026-12-23): Tasks 1 to 4 built on a branch
+## Account quota (2026-12-23): Tasks 1 to 6 built on a branch, Task 7 left
 
 Mike's requests, 2026-12-23, evening, in order:
 
@@ -30,21 +30,20 @@ tasks. The number it moves: metered dollars on a Claude account, which must stay
 - **Where:** branch `account-quota`, worktree `~/src/skulkr/.worktrees/account-quota`. Live drains load `~/src/skulkr` at each start,
   so never build in that checkout. The ledger, with every ruling made so far, is
   `.superpowers/sdd/2026-12-23-account-quota/progress.md` in the worktree (git-ignored: do not clean it before the final report).
-- **Done:** Tasks 1 to 4 (rules and store, the overage stop, the hold before each launch, the queues and loops). The whole suite,
-  dashboard included, and the typecheck passed on the fleet at the end of Task 4 (`onto test` from the worktree).
-- **Next:** Task 5 (`skulkr quota` and the docs), then 6 (the dashboard) and 7, with superpowers:executing-plans: run its `task-start`
-  for each brief. `main` has moved since the branch began, in the dashboard and `CLAUDE.md` too: merge it into the branch before Task 6.
-  The worktree's `dashboard/` has no `node_modules`, so install there before running its tests here.
-- **For the docs in Task 5,** what the code does beyond the plan: quota lines are taken out of the kept log; a hold or halt wakes a waiter at
-  once; `scour halt` takes a one-batch fix run while it is held; `--metered` with `--fleet` turns holds off too; with `SKULKR_QUOTA` set,
-  thresholds live in `<that dir>/limits.json`; and after an overage hold is cleared, only a job's own reading counts as recent.
-- **Ask Mike before merging to `main`** (Task 7). The final review is by one fresh reviewer, over the whole branch.
+- **Done:** Tasks 1 to 6, with `main` merged in partway (2026-12-24). The whole suite and both typechecks passed on the fleet at
+  the end of Task 6; only one CSS rule came after (`.app-theme`'s color in `dashboard/src/app.css`, for popovers in light mode).
+- **Next:** Task 7, with superpowers:executing-plans. First merge `main` again: it has since taken the gates table (`skulkr`'s stop
+  gates as a machine table), which changes the same docs, routes, and prefs files. Then the suite, the real Haiku job and the held delve
+  in a scratch `SKULKR_QUOTA`, and the review of the whole branch by one fresh reviewer.
+- Playwright's browser tool hung on this machine under load. A script on weasel's `playwright` with its headless shell took every
+  view in under two minutes, against `npx vite --port <free>` in the worktree's `dashboard/` with `SKULKR_QUOTA` at a seeded directory.
+- **Ask Mike before merging to `main`** (Task 7). His "ok to all" on 2026-12-24 covered finishing the branch, not the merge.
 - The dashboard's bar shows percentages alone. Mike asked for the time to the 5-hour reset (`34% 3h2m`) in Claude Code's status line,
   and was asked, without an answer yet, whether the dashboard should have it too.
 - A missing limit is left out along with its separator, in Mike's words "omitted entirely, as is the separator".
 - PW has overage allowed (`overageStatus: allowed`), so passing a limit there bills. Never try to produce overage.
 
-## Dashboard asks (2026-12-23): one not started, and a question on onto
+## Dashboard asks (2026-12-23): two not started
 
 Find what shipped with `git log --grep='^scour page' --since=2026-12-23`. Mike has not said yet whether the look is right:
 small priority icons before area names (full size on the top cards), a triage card's shelf and log (`TriageShelf`), outlined run tags that take the row's text color
@@ -54,7 +53,8 @@ fix-status colors (its red "found over five times" and Codex tint went with that
 the hover card on table rows. Each scour pass records its `model` from that day. Older passes name only `claude` or `codex`.
 
 **1. Claude account switching in the Agents prefs tab (kouhai t-1425 #agents-tab-accounts).** Mike, 2026-12-23: "also can we
-have the agents prefs tab support switching between different claude accounts". A leaning, not approved by Mike:
+have the agents prefs tab support switching between different claude accounts". Approved 2026-12-24 ("ok to all"), to be built
+after the quota branch, which changes how a job gets its account:
 
 - One account per scope (all repos, or one repository's own over it) at the top of the tab, not one per stage. Its default
   is the account the run was started under. Order: `--account`, the repository's, the machine's, the starting environment.
@@ -69,9 +69,12 @@ have the agents prefs tab support switching between different claude accounts". 
 - It overlaps "Account quota" above, and the P1 in `docs/TODO.md`, "A drain runs on the dashboard's Claude account, always": settle both together. It
   needs README "Agents" text, tests, and a dated line in `CLAUDE.md`'s Rules list.
 
-**2. Asked of Mike, unanswered:** should skulkr push onto's `main` after each landing? The default is yes, and onto's `main`
-is far ahead of its origin (`git -C ~/src/onto log --oneline @{u}..HEAD | wc -l`). `git: { push: false }` in onto's
-`.skulkr/config.mjs` would hold it. No round has been started on onto; its areas are ranked, on Mike's "approved".
+**2. Zoom and pan on the map (kouhai t-1444 #zoom-pan-map-toggle).** Mike, 2026-12-24: "also i want to be able to toggle a mode where i
+can zoom and pan the map. finish the other stuff first". So it comes after item 1. No design yet. The Scour page's map is
+`dashboard/src/saturation/SaturationMap.tsx`, and the header's loupe toggle (`LoupeButton`, `map.loupe` pref) is the nearest thing to copy.
+
+Onto's landings do not push: `git: { push: false }` is in its `.skulkr/config.mjs`, confirmed by Mike 2026-12-24. No round has been
+started on onto; its areas are ranked, on Mike's "approved".
 
 ## Scour page fixes (2026-12-22): pushed, to be looked at
 
