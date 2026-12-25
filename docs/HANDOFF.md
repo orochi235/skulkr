@@ -46,7 +46,10 @@ beside the live dashboard, run vite on another port with a `cacheDir` of its own
 rewrote the live one's, whose fresh loads were blank until Mike restarted it. Restarting it stops no drain or delve.
 
 The top bar shows the ChatGPT account Codex is signed in to, `GPT` (README "Quota", `src/codexQuota.mjs`), on Mike's ask 2026-12-25.
-Shown only: he was asked whether to hold Codex jobs near its limit too, and has not answered.
+Shown only, here. Mike, 2026-12-25: "we need to generalize the hold on quota behavior. ideally as its own library because i think we'll
+use it everywhere", then "let's call it guvna" and "make a new repo. pick a language". Built that day in `~/src/guvna`, which holds
+Codex too. skulkr still runs its own copy: moving it over waits on guvna's first npm release, his to approve, and is the skulkr
+entry in guvna's `docs/TODO.md`. Until then `skulkr quota` and `guvna` keep separate holds and settings.
 
 Onto's landings do not push: `git: { push: false }` is in its `.skulkr/config.mjs`, confirmed by Mike 2026-12-24. No round has been
 started on onto; its areas are ranked, on Mike's "approved". Kouhai and transom set `push: false` too, my choice (blits' rule), which he has
