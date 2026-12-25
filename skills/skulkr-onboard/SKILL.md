@@ -79,7 +79,8 @@ Swift) are worked examples. Check:
 - `partition`: `maxLines: 1000`, `tolerance: 1.25`, and a `maxFiles` the topic directories fit in. `minFiles` is the
   smallest directory that stays an area of its own; a smaller one is read with its parent.
 - `chunkBy: 'imports'` cuts a directory over the caps into parts that import each other, each named for its hub file. It
-  reads only relative JavaScript and TypeScript imports; in any other language such a directory is cut in filename order.
+  reads JavaScript and TypeScript imports, relative or under a prefix `aliases` names (`{ '@/': 'src/' }`): copy each alias in
+  the project's `tsconfig.json` or vite config that points inside the repository. In any other language such a directory is cut in filename order.
 - Leave `saturate.subareas.arms` unset. It cuts areas in path order.
 - `gate.command` is the full suite, `['onto', 'test']` where the repository has `.onto/tests`.
 - `checks.verify` is a fast check; without one, only the gate tests a fix.

@@ -136,12 +136,15 @@ describe("chunkBy: 'imports'", () => {
     ]);
   });
 
-  it('reads the imports from the commit', () => {
+  it.each([
+    ['relative', byImports, './c.js', './d'],
+    ['aliased', resolveConfig({ partition: { maxFiles: 2, minFiles: 3, chunkBy: 'imports', aliases: { '@/': 'src/' } } }), '@/c.ts', '@/d'],
+  ])('reads %s imports from the commit', (_kind, byImports, c, d) => {
     const root = mkdtempSync(join(tmpdir(), 'skulkr-imports-'));
     try {
       mkdirSync(join(root, 'src'), { recursive: true });
-      writeFileSync(join(root, 'src/a.ts'), "import { c } from './c.js';\n");
-      writeFileSync(join(root, 'src/b.ts'), "export * from './d';\n");
+      writeFileSync(join(root, 'src/a.ts'), `import { c } from '${c}';\n`);
+      writeFileSync(join(root, 'src/b.ts'), `export * from '${d}';\n`);
       writeFileSync(join(root, 'src/c.ts'), 'export const c = 1;\n');
       writeFileSync(join(root, 'src/d.ts'), 'export const d = 1;\n');
       const git = (...args: string[]) => execFileSync('git', ['-C', root, ...args], { stdio: 'ignore' });

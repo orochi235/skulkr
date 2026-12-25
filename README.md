@@ -48,6 +48,7 @@ export default {
     maxFiles: 50,                     // an area holds at most this many files
     maxLines: undefined,              // and, when set, at most this many lines (a longer file is an area alone)
     chunkBy: 'path',                  // a directory over the caps is cut in path order; 'imports' keeps files that import each other together
+    aliases: {},                      // import prefixes 'imports' follows besides relative paths: { '@/': 'src/' }
     minFiles: 10,                     // a smaller subdirectory is read with its parent's own files
     tolerance: 1,                     // how far over the caps a directory may go and stay whole (1.25: a quarter)
     areaId: (dir) => dir.replace(/\//g, '.'), // an area's id from its directory
@@ -175,8 +176,9 @@ about 1,000 lines ("Subareas").
    from them (Mike, 2026-12-18, from adopting perch).
 3. **Cap both:** `maxFiles: 10`, `maxLines: 1000`, `minFiles: 3`.
 4. **Set `chunkBy: 'imports'`**, so a directory still over the caps splits into parts of files that import each
-   other, each named for its hub file (`core.history.seek.restored`) rather than numbered. It reads only relative
-   JavaScript and TypeScript imports. In another language, split the directory if it does more than one job; one that
+   other, each named for its hub file (`core.history.seek.restored`) rather than numbered. It reads
+   JavaScript and TypeScript imports: relative ones, and those under a prefix `partition.aliases` names
+   (`{ '@/': 'src/' }`), without which a project that imports by alias is cut as if nothing called anything. In another language, split the directory if it does more than one job; one that
    does a single job stays whole and is cut in filename order.
 5. **Keep ids short.** An `areaId` that drops grouping levels (blits: `src/engine/lanes` → `core.lanes`) reads
    better; skulkr refuses one that gives two directories the same id.

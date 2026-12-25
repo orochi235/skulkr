@@ -5,11 +5,19 @@
 import { execFileSync } from 'node:child_process';
 import { posix } from 'node:path';
 
-const SPEC = /\b(?:from|import)\s*\(?\s*['"](\.{1,2}\/[^'"?]+)/g;
+const SPEC = /\b(?:from|import)\s*\(?\s*['"]([^'"?]+)/g;
 
-/** Each source file's relative imports at `ref` that name another of `paths`, as a map of path → set of paths. */
-export const importsAt = (root, ref, paths) => {
+/**
+ * Each source file's imports at `ref` that name another of `paths`, as a map of path → set of paths: the relative ones,
+ * and those opening with a prefix in `aliases`, which maps it to a repository path (`{ '@/': 'src/' }`).
+ */
+export const importsAt = (root, ref, paths, aliases = {}) => {
   const known = new Set(paths);
+  const baseOf = (path, spec) => {
+    if (/^\.{1,2}\//.test(spec)) return posix.join(posix.dirname(path), spec);
+    const prefix = Object.keys(aliases).find((a) => spec.startsWith(a));
+    return prefix === undefined ? undefined : posix.join(aliases[prefix], spec.slice(prefix.length));
+  };
   const out = execFileSync('git', ['cat-file', '--batch'], {
     cwd: root,
     input: paths.map((p) => `${ref}:${p}`).join('\n') + '\n',
@@ -24,7 +32,8 @@ export const importsAt = (root, ref, paths) => {
     at = nl + 1 + size + 1;
     const to = new Set();
     for (const [, spec] of text.matchAll(SPEC)) {
-      const base = posix.join(posix.dirname(path), spec);
+      const base = baseOf(path, spec);
+      if (base === undefined) continue;
       const stem = base.replace(/\.(js|mjs|cjs|jsx)$/, '');
       const hit = [base, `${stem}.ts`, `${stem}.tsx`, `${stem}.mts`, `${base}.ts`, `${base}.tsx`, `${base}/index.ts`].find((c) => known.has(c));
       if (hit && hit !== path) to.add(hit);

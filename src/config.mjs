@@ -50,6 +50,8 @@ export const DEFAULTS = {
     maxLines: undefined,
     /** How a directory over the caps is cut into parts: `'path'`, runs in path order; `'imports'`, files that import each other together. */
     chunkBy: 'path',
+    /** Import prefixes `chunkBy: 'imports'` follows besides relative paths, each to its repository path: `{ '@/': 'src/' }`. */
+    aliases: {},
     minFiles: 10,
     /** How far over the caps a directory or a run of files may go and stay one area (1.25: a quarter over). */
     tolerance: 1,

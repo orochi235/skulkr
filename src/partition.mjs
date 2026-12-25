@@ -104,7 +104,7 @@ export const partitionAt = (cfg, root, ref = 'HEAD') => {
   const out = execFileSync('git', ['ls-tree', '-r', '--name-only', '-z', ref, ...(spec.length ? ['--', ...spec] : [])], { cwd: root, encoding: 'utf8', maxBuffer: 1 << 28 });
   const paths = out.split('\0').filter(Boolean);
   const sources = cfg.partition.chunkBy === 'imports' ? paths.filter(cfg.partition.isSource) : [];
-  return partition(cfg, paths, cfg.partition.maxLines ? linesAt(root, ref, spec) : undefined, sources.length ? importsAt(root, ref, sources) : undefined);
+  return partition(cfg, paths, cfg.partition.maxLines ? linesAt(root, ref, spec) : undefined, sources.length ? importsAt(root, ref, sources, cfg.partition.aliases) : undefined);
 };
 
 /** Each file's line count at `ref`, from `git grep -c` (which leaves out empty files). */

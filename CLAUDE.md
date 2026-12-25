@@ -511,6 +511,8 @@ weasel cutover.
     job starts, a held or parked job going on once moved to another; a lease's badge following each job; and a job on plain
     `~/.claude` run with `CLAUDE_CONFIG_DIR` unset (README "Agents", "The account", Mike, 2026-12-24). With none set, jobs
     keep the account their run was started under.
+  - `partition.aliases`, import prefixes `chunkBy: 'imports'` follows besides relative paths (README "Cutting the areas",
+    2026-12-24). weasel's config sets neither, so its partition is unchanged.
   Everything else stays at parity.
 - Never run a real round from here against a project without being asked: a run spends money and fast-forwards
   that project's `main`.
