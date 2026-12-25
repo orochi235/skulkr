@@ -24,11 +24,9 @@
   border-radius: var(--wzl-radius-sm);
 }
 
-/* The account every stage's Claude jobs share, above the stages and outside their columns. */
-.account { display: flex; align-items: center; gap: var(--wzl-space-2); padding: 3px var(--wzl-space-2) 3px var(--wzl-space-3); border: 1px solid transparent; }
-.account .note { flex: 1; }
-.account[data-own='true'] { border-color: var(--wzl-accent); border-radius: var(--wzl-radius-sm); box-shadow: inset 4px 0 0 var(--wzl-accent); }
-.account[data-own='true'] .name { font-weight: var(--wzl-font-weight-bold); }
+/* The account every stage's Claude jobs share: a row of the table whose one field takes the harness, model, and effort
+   columns without widening them. */
+.account { grid-column: 2 / span 3; contain: inline-size; }
 
 .name { grid-column: 1; font-size: var(--wzl-font-size-sm); white-space: nowrap; }
 .harness { grid-column: 2; }
@@ -52,12 +50,12 @@
 
 /* A cell that follows the table behind it: its value alone in the field, gray, and its name with the value in the list. */
 .followed { color: var(--wzl-fg-muted); }
-:is(.harness, .effort) .word { display: none; }
+:is(.harness, .effort, .account) .word { display: none; }
 .follows input { color: var(--wzl-fg-muted); }
 
 /* A row the repository inherits is dashed and gray; one of its own is solid, with an accent edge. */
 .row[data-inherited='true'] { border-style: dashed; }
-.row[data-inherited='true'] :is(.name, .harness, .model, .effort) { color: var(--wzl-fg-muted); opacity: 0.8; }
+.row[data-inherited='true'] :is(.name, .harness, .model, .effort, .account) { color: var(--wzl-fg-muted); opacity: 0.8; }
 .row[data-own='true'] { border-color: var(--wzl-accent); box-shadow: inset 4px 0 0 var(--wzl-accent); }
 .row[data-own='true'] .name { font-weight: var(--wzl-font-weight-bold); }
 

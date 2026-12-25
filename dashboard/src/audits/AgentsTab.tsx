@@ -124,9 +124,9 @@ function AccountRow({ accounts: { choices, set, machine }, scope, differ, readOn
     ...choices.map((a) => ({ value: a.dir, label: a.label })),
   ];
   return (
-    <div role="group" aria-label="Claude account" className={s.account} data-own={scope !== null && set !== null}>
+    <div role="group" aria-label="Claude account" className={s.row} data-own={scope !== null && set !== null} data-inherited={scope !== null && set === null}>
       <span className={s.name} title="Which Claude account jobs on this machine run under, from each one's next start. A fleet node uses its own sign-in, and a command's --account goes ahead of this.">Claude account</span>
-      <Select className={s.harness} size="sm" aria-label="Claude account" options={options} disabled={readOnly} selectedKey={set ?? INHERIT}
+      <Select className={s.account} size="sm" aria-label="Claude account" options={options} disabled={readOnly} selectedKey={set ?? INHERIT}
         onSelectionChange={(to: string) => { if (to !== INHERIT) pick(to); else if (set !== null) unset(ACCOUNT); }} />
       <span className={s.note}>
         {scope !== null && set !== null && <span className={s.machine}>all: {behind}</span>}
@@ -159,12 +159,12 @@ export function AgentsTab({ resets = 0 }: { resets?: number }) {
         <ScopeSwitch label="Whose agents" names={names} scope={scope} onScope={setScope} />
       </div>
       {error && <p role="alert" className={s.error}>{error}</p>}
-      {accounts && (
-        <AccountRow accounts={accounts} scope={scope} readOnly={readOnly} pick={setAccount} unset={unset} go={setScope}
-          differ={scope === null ? tenants.flatMap(({ name, account }) => (account ? [{ name, account }] : [])) : []} />
-      )}
       {rows && (
         <div className={s.table}>
+          {accounts && (
+            <AccountRow accounts={accounts} scope={scope} readOnly={readOnly} pick={setAccount} unset={unset} go={setScope}
+              differ={scope === null ? tenants.flatMap(({ name, account }) => (account ? [{ name, account }] : [])) : []} />
+          )}
           {rows.map((row) => (
             <AgentRow key={row.stage} row={row} scope={scope} readOnly={readOnly} edit={edit} unset={unset} go={setScope}
               differ={scope === null ? tenants.filter((t) => t.stages.includes(row.stage)).map((t) => t.name) : []} />
