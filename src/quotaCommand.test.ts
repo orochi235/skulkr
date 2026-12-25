@@ -67,6 +67,15 @@ describe('skulkr quota', () => {
     ] });
   });
 
+  it("shows the ChatGPT account's limits once Codex has given them, whatever the agents table runs", () => {
+    onClaudeAlone();
+    recordReading(PW, { at: NOW, ...week(14) }, NOW);
+    expect(run()).toEqual(['PW  5h –   week 14%']);
+    writeFileSync(join(dir, 'quota', 'codex.json'), JSON.stringify({ askedAt: NOW, reading: { at: NOW, ...week(100) } }));
+    expect(run()).toEqual(['PW   5h –   week 14%', 'GPT  5h –   week 100%']);
+    expect(json().accounts[1]).toEqual({ label: 'GPT', node: 'local', at: NOW, fiveHour: null, weekly: { used: 100, resetsAt: NOW + DAY }, overage: null, limits: null, holds: [], holdsOff: false });
+  });
+
   it('clears a weekly and an overage hold, in any case', () => {
     recordReading(PW, { at: NOW, ...week(85) }, NOW);
     expect(run('resume', 'pw')).toEqual(['PW: weekly hold cleared']);

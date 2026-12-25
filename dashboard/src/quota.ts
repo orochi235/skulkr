@@ -5,7 +5,7 @@ import { quotaUrlFor } from './dataSource';
 export interface QuotaWindow { readonly used: number; readonly resetsAt: number }
 /** What holds an account's work; `until` null for one only a person ends. */
 export interface QuotaHold { readonly kind: 'fiveHour' | 'weekly' | 'overage'; readonly until: number | null }
-/** A Claude account as `skulkr quota --json` lists it, null where a figure is unknown (Codex's `GPT`, all of them). */
+/** An account as `skulkr quota --json` lists it, null where a figure is unknown; Codex's `GPT` has no limits or holds. */
 export interface QuotaAccount {
   readonly label: string;
   readonly node: string;

@@ -206,8 +206,8 @@ const main = async () => {
     return 0;
   }
   if (command === 'quota') {
-    const { quotaCommand } = await import('../src/quotaCommand.mjs');
-    quotaCommand(rest);
+    const { quotaCommandFresh } = await import('../src/quotaCommand.mjs');
+    await quotaCommandFresh(rest);
     return 0;
   }
   if (command === 'gates') {

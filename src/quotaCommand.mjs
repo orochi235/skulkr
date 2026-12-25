@@ -1,6 +1,6 @@
 /**
- * `skulkr quota` (README "Quota"): each Claude account's limits and what is held near one, for every project on this
- * machine, or clears a hold or sets the percentages work is held at. It needs no project.
+ * `skulkr quota` (README "Quota"): each account's limits and what is held near one, for every project on this machine,
+ * or clears a hold or sets the percentages work is held at. It needs no project.
  *
  *   skulkr quota [--json]
  *   skulkr quota resume <account> [--json]
@@ -8,6 +8,7 @@
  *   skulkr quota holds <account> on|off [--json]
  */
 import { agentTable } from './agentTable.mjs';
+import { codexReading, refreshCodex } from './codexQuota.mjs';
 import { clockOf } from './quotaGate.mjs';
 import { LOCAL, clearHold, holdsOff, knownAccounts, quotaDir, readAccount, setHolds, setLimits } from './quotaStore.mjs';
 
@@ -16,12 +17,13 @@ export const QUOTA_USAGE = 'usage: skulkr quota [--json] | resume <account> [--j
 /** Each flag `quota limit` takes, by the window it sets. */
 const LIMIT_FLAGS = { '--5h': 'fiveHour', '--week': 'weekly' };
 
-/** Whether any stage of the machine's agents table runs on Codex, whose limits skulkr does not read. */
+/** Whether any stage of the machine's agents table runs on Codex. */
 const usesCodex = () => Object.values(agentTable()).some((row) => (row.sources ?? [row]).some((s) => s.harness === 'codex'));
 
 const windowOf = (w) => (w ? { used: w.used, resetsAt: w.resetsAt } : null);
 
-/** The listing `--json` prints: every known account, then `GPT`, unknown, where the agents table uses Codex. */
+/** The listing `--json` prints: every known Claude account, then `GPT`, the ChatGPT account Codex last read, or unknown where
+ *  the agents table uses Codex and it has not. */
 const listOf = (now) => {
   if (!quotaDir()) return { accounts: [] };
   const accounts = knownAccounts(now).map((account) => {
@@ -31,8 +33,9 @@ const listOf = (now) => {
       fiveHour: windowOf(reading?.fiveHour), weekly: windowOf(reading?.weekly), overage: reading?.overage ?? null, limits, holds, holdsOff: holdsOff(account),
     };
   });
-  const gpt = { label: 'GPT', node: LOCAL, at: null, fiveHour: null, weekly: null, overage: null, limits: null, holds: [], holdsOff: false };
-  return { accounts: usesCodex() ? [...accounts, gpt] : accounts };
+  const codex = codexReading(now);
+  const gpt = { label: 'GPT', node: LOCAL, at: codex?.at ?? null, fiveHour: windowOf(codex?.fiveHour), weekly: windowOf(codex?.weekly), overage: null, limits: null, holds: [], holdsOff: false };
+  return { accounts: codex || usesCodex() ? [...accounts, gpt] : accounts };
 };
 
 const percent = (w) => (w ? `${Math.floor(w.used)}%` : '–');
@@ -77,6 +80,12 @@ const resume = (account, now) => {
   }
   const [hold] = readAccount(account, now).holds;
   return `${account.label}: ${hold?.until ? `held by its 5-hour limit alone, which ends by itself at ${clockOf(hold.until)}` : 'nothing is held'}`;
+};
+
+/** `quotaCommand` with Codex's reading brought up to date first. @param {string[]} args */
+export const quotaCommandFresh = async (args) => {
+  await refreshCodex();
+  quotaCommand(args);
 };
 
 /** `skulkr quota …` with `args` after the command. @param {string[]} args @param {(line: string) => void} [out] */

@@ -777,7 +777,7 @@ running: each job, delve, fix run, and drain asks for itself (`src/quotaGate.mjs
     $ skulkr quota
     MSB  5h –                            week 39%
     PW   5h 82%  held, resumes 11:30pm   week 14%
-    GPT  unknown
+    GPT  5h –                            week 24%
 
 - `skulkr quota resume <account>` clears a weekly hold until that window resets, and an overage hold for one job, whose
   reading decides the rest: until that job reports, an older reading or the status line's does not count as recent.
@@ -794,7 +794,10 @@ running: each job, delve, fix run, and drain asks for itself (`src/quotaGate.mjs
 - An account is a config directory on a node, so work on another account goes on, and setting another in the Agents prefs tab
   ("Agents", "The account") moves held work to it. A fleet job spends its node's
   sign-in (`PW @studio`); before the runner picks a node, a hold or a recent reading on any node under that directory counts.
-- `--metered` turns holds off for its run, with `--fleet` too. Codex is never held: skulkr does not read its limits.
+- `--metered` turns holds off for its run, with `--fleet` too. Codex is never held.
+- `GPT` is the ChatGPT account Codex is signed in to on this machine, shown and never held (Mike, 2026-12-25). Listing the
+  accounts asks Codex's app server for it, at most every 2 minutes, which runs no model (`src/codexQuota.mjs`). It reads
+  `unknown` where the agents table uses Codex and Codex has not answered.
 
 Readings come from each job's own stream (`rate_limit_event`), taken out of its kept log, and from the status line's
 `rate-limits.json` in the account's config directory, the newer counting for each window. A field either leaves out is
