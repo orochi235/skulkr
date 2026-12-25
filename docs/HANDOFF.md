@@ -5,8 +5,6 @@ file only points at it. Check each claim against the tree, and cut a section onc
 
 ## State
 
-`origin/main` was merged into `main` on 2026-12-24, on Mike's word; `main` is not pushed.
-
 On `main`. Other sessions work in this checkout: stage by file, never a directory. Where another session has uncommitted
 edits in a file you change, commit only your own hunks through the index (`git hash-object -w`, `git update-index
 --cacheinfo`). Open guided runs: `skulkr scour drive ls --tenant weasel`, from `~/src/weasel`. Live jobs: `pgrep -fl
@@ -77,39 +75,6 @@ not confirmed; their areas are ranked, on his "yes" 2026-12-25, and no pass has 
   (`! npx -y @google/gemini-cli` in the prompt), record the fixtures, and build Task 4 from the plan. Gemini's harness
   must also take the `read` kind, which the triage stage uses (Claude: reviewer tools without writes; Codex:
   `--sandbox read-only`).
-- The weasel-c7 session was not reachable on 2026-12-20, so nobody has checked the triage stage against its work.
-
-## Weasel's transport ledger collision (2026-12-19): rename the four clashes, then move and carry
-
-Mike, 2026-12-19 22:3x, on the Delve queue: "while queuing delves, their state spazzes out in the queue: at one point
-there are two copies … ui.components.transport was doing it". Cause: `ui.components.part10_2` was named
-`ui.components.transport` on 2026-12-02 while `ui.components.Transport` (the `components/Transport/` partition area) was
-an area too; on this case-insensitive disk both ids share one ledger directory, so every Transport delve since 12-05
-used part10_2's ledger. Done: skulkr `2ff83c3` (ids differing only in case clash); the state ledger rolled back to pass
-9 and its 23 files (tonight's passes 10–13, D44–D50 and their sightings of D39/D40 dropped; backup and reviews in
-`/private/tmp/claude-501/s/804776346704/scratchpad/transport-backup`); both ids off the fix queue; weasel `5748f3436b`
-names `ui.components.part10_2` → `ui.components.tooltip-zoom` (Mike chose it). Since then the state directory and
-`.skulkr/scour/` each hold both `ui.components.tooltip-zoom` and `ui.components.transport` (seen 2026-12-22), and drains run again,
-so steps 2 and 3 below look done: check that before doing either. The four names were not in `names.json` on 2026-12-22.
-
-`scour rename --apply` refuses on four older clashes (a recut made the name another area's computed id). Mike, 2026-12-19,
-"rename", then "yes" to these names:
-
-    diagram-formats_1 diagram-formats.document
-    gestures_1        gestures.grammar.routes
-    labkit.loupe_2    labkit.loupe.source-lens
-    plot.part1_1      plot.view
-
-Next, from `~/src/weasel` with `--config .skulkr/config.mjs`:
-1. `skulkr scour name --file <that list>`.
-2. Put `{ "ui.components.transport": "ui.components.tooltip-zoom" }` in `.skulkr/scour/former-ids.json`, check
-   `skulkr scour rename` lists the transport moves (state dir, `delve-…log`, fix-332/426/428 job dirs, landed
-   `.skulkr/scour/ui.components.transport` → `…tooltip-zoom`), then `--apply` (it also freezes three default names,
-   `ui.part1_1 → ui_1`, `ui.part2_1 → ui_4`, `ui.part2_2 → ui_5`: routine). While former-ids is edited and not applied,
-   every weasel scour command refuses: apply or revert it, never leave it.
-3. `skulkr scour carry ui.components.Transport`, so Transport gets its own ledger with the defects on its files.
-4. skulkr fix: `scour name` on an area whose old name a clash set aside records no former id, so step 2's hand edit was
-   needed; make `nameCommand` record it (src/scourNames.mjs), with a test.
 
 ## Recurring causes (2026-12-19): windease read whole
 

@@ -499,9 +499,15 @@ confirm both sites before fixing. Each closes when one definition serves every s
 - [ ] (P3) The areas tree's group rows (`dashboard/src/saturation/ledgerTree.ts`) sum their areas' closed defects, so one
   carried between two areas of a group counts in each, and so do Dredge's counts (`corpusRowsOf`). The header counts each
   once (`src/scourTotals.mjs`, 2026-12-18).
-- [ ] (P2) Scour renames stop on name clashes: weasel's `diagram-formats_1`, `gestures_1`, `labkit.loupe_2`, and
-  `plot.part1_1`, and blits's `core.deep`. Each needs a new name or `--clear`, Mike's call. `scour rename` lists them, and
-  the areas whose names drifted off their files.
+- [ ] (P2) Scour renames stop on name clashes: a recut made a name another area's computed id. `scour rename` lists ten on weasel
+  (2026-12-25), and blits had `core.deep`. Mike approved names for four on 2026-12-19, not applied yet: `diagram-formats_1`
+  `diagram-formats.document`, `gestures_1` `gestures.grammar.routes`, `labkit.loupe_2` `labkit.loupe.source-lens`, and
+  `plot.part1_1` `plot.view`. Set them with `skulkr scour name --file <list>` from `~/src/weasel`. The other six there, and
+  blits's, each need a new name or `--clear`, his call. `scour rename` lists the areas whose names drifted off their files too.
+  Closes when it lists no clash on either.
+- [ ] (P2) `skulkr scour name` on an area whose old name a clash set aside records no former id (2026-12-19, weasel's
+  `ui.components.part10_2`): `withRename` (`src/scourNames.mjs`) sees the area under its computed id, so what scour keeps under
+  the old name is never listed to move. Closes when `nameCommand` records it, with a test.
 - [ ] (P3) The dashboard has no Pause button for `skulkr scour pause` (2026-12-13).
 - [ ] (P3) `DelveList` has no test for its locked rows, drawn last and kept out of the cut, drag and selection (e66f586).
 - [ ] (P3) The unseen gate still stops delves beside the recent-rate price (2026-12-19). The replay's recommendation
