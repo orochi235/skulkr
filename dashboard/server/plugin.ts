@@ -32,7 +32,7 @@ import { jobTailOf, nightLogTailOf } from './jobTail.ts';
 import { listedLedgerOf } from '../src/saturation/fixStatus.ts';
 import type { SaturationLedger } from '../src/saturation/saturation.types.ts';
 import { nodeBin } from '../../src/nodeBin.mjs';
-import { recordDashboardAccount } from '../../src/account.mjs';
+import { recordDashboardAccount } from '../../src/dashboardAccount.mjs';
 
 /** The levels the tier route takes: a priority (1 highest, 3 the default), `off` or `on` (ignoring an area or taking
  *  that back, keeping its priority), and `normal`, the CLI's word for 3. */

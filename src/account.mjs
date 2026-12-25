@@ -7,7 +7,6 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, join } from 'node:path';
 import { accountSetFor, storedAccountOf } from './agentTable.mjs';
-import { writeJson } from './json.mjs';
 
 /** The Claude config directory this process's jobs run under: `CLAUDE_CONFIG_DIR`, else `~/.claude`. */
 export const configDir = (env = process.env) => env.CLAUDE_CONFIG_DIR || join(homedir(), '.claude');
@@ -57,12 +56,9 @@ export const accountsHere = (home = homedir()) => {
     .map((n) => ({ dir: join(home, n), label: accountNameOf(join(home, n)) }));
 };
 
-/** Where the dashboard's server keeps the account it runs as: `SKULKR_DASHBOARD_ACCOUNT`, else
+/** Where the dashboard's server keeps the account it runs as (`dashboardAccount.mjs`): `SKULKR_DASHBOARD_ACCOUNT`, else
  *  `~/.local/state/skulkr/dashboard.json`. */
 export const dashboardAccountPath = (env = process.env) => env.SKULKR_DASHBOARD_ACCOUNT ?? join(homedir(), '.local', 'state', 'skulkr', 'dashboard.json');
-
-/** Records this process's account as the dashboard's, for the drains to follow. */
-export const recordDashboardAccount = (env = process.env) => writeJson(dashboardAccountPath(env), { account: configDir(env) });
 
 /** The account the dashboard last started as, or null where none is recorded. */
 export const dashboardAccountOf = () => storedAccountOf(dashboardAccountPath());
