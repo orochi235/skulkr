@@ -15,6 +15,20 @@ edits in a file you change, commit only your own hunks through the index (`git h
 The rulings form is https://claude.ai/artifact/LPoD5q9KPHGmNDNksDoVAd. q01, q10, q35, and q37 still hold answers there
 though each is decided and in the code: leave them.
 
+## Kouhai and transom onboarded (2026-12-24): a ranking waits on Mike
+
+Mike: "let's onboard kouhai and transom", then "yes" to restructuring transom first and to a proposed ranking. Both are
+registered read-only and on the dashboard; no pass has run. Transom's files were moved into topic directories and its
+running wall restarted. Neither project's `main` is pushed, and both configs set `git.push: false`, my choice (blits' rule).
+
+**Set no priority until he agrees to this table or changes it.** Then, from each repository, `skulkr tier <prefix> <1-5>`
+in the order shown (a shorter prefix clears those under it), and cut this section. Everything else stays at 3.
+
+| Repository | Set, in order |
+|---|---|
+| kouhai | `engine.store` 1, `capture` 1, `engine.transcript` 2, `server` 2, `web.page.main` 2, `menubar` 4, `scripts` 4, `web.demo` 5, `site` 5 |
+| transom | `server` 2, `server.ingest` 1, `server.store` 1, `server.posters` 3, `server.zones` 3, `cli` 2, `hooks` 2, `schema` 4, `backdrops` 4, `dev` 4, `tools` 4, `demo` 5, `site` 5 |
+
 ## Dashboard asks (2026-12-23): two not started
 
 Find what shipped with `git log --grep='^scour page' --since=2026-12-23`. Mike has not said yet whether the look is right:
