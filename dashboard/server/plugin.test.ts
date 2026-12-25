@@ -5,7 +5,8 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { FRESH_MS, SKULKR_BIN, createKeptMap, createSharedRun, createRoutes, createSkulkrRunner, isWholeJson, listTenants, tenantArgs } from './plugin';
+import { createServer, type AddressInfo } from 'node:net';
+import { FRESH_MS, SKULKR_BIN, createKeptMap, createSharedRun, createRoutes, createSkulkrRunner, isWholeJson, listTenants, recordAccountOn, tenantArgs } from './plugin';
 import { STALE_HEADER, parseTenantPath, tenantMapPath } from '../shared/routes';
 import { nodeBin } from '../../src/nodeBin.mjs';
 
@@ -26,6 +27,29 @@ describe('createSharedRun', () => {
     expect(await second).toBe('{"a":1}');
     void build();
     expect(run).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('recordAccountOn', () => {
+  it("records the account once the server listens on the dashboard's port, and on no other", async () => {
+    const portOf = async (server: ReturnType<typeof createServer>, port = 0) => {
+      await new Promise<void>((done) => server.listen(port, '127.0.0.1', done));
+      return (server.address() as AddressInfo).port;
+    };
+    const record = vi.fn();
+    const elsewhere = createServer();
+    const free = await portOf(elsewhere);
+    await new Promise((done) => elsewhere.close(done));
+    recordAccountOn(elsewhere, free + 1, record);
+    recordAccountOn(elsewhere, undefined, record);
+    await portOf(elsewhere, free);
+    await new Promise((done) => elsewhere.close(done));
+    expect(record).not.toHaveBeenCalled();
+    const own = createServer();
+    recordAccountOn(own, free, record);
+    await portOf(own, free);
+    await new Promise((done) => own.close(done));
+    expect(record).toHaveBeenCalledTimes(1);
   });
 });
 

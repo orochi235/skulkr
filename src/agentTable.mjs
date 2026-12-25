@@ -12,7 +12,7 @@
  * overrides, in its state directory's `agents.json`.
  *
  * Either file may also hold `account`, the Claude config directory jobs on this machine run under, a repository's over the
- * machine's (`accountSetFor`); with neither, each run keeps the account it was started under.
+ * machine's (`accountSetFor`); with neither, a queue's drain runs as the dashboard does and any other run keeps the account it was started under.
  *
  * A row in either file holds its harness and the fields it sets; a model or effort it leaves out follows what lies behind
  * it (`behindFor`): the machine's table for a repository's, the built-in one for the machine's.
@@ -196,7 +196,7 @@ const tenantFieldsOf = (cfg) => {
 };
 
 /** The Claude config directory `cfg`'s jobs on this machine are set to run under: its repository's, else the machine's,
- *  else null, for the account each run was started under. */
+ *  else null, for the dashboard's (a drain's) or the one each run was started under. */
 export const accountSetFor = (cfg) => {
   const path = cfg?.[MACHINE] ? null : tenantAgentsPath(cfg);
   return (path ? storedAccountOf(path) : null) ?? storedAccountOf();

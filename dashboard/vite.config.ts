@@ -12,7 +12,7 @@ export const DEV_PORT = 5214;
 const wake = await import('vite-plugin-wake').then((m) => m.wake({ fullReload: true }), () => null);
 
 export default defineConfig({
-  plugins: [react(), alpo({ from: at('.') }), skulkrMapPlugin(), ...(wake ? [wake] : [])],
+  plugins: [react(), alpo({ from: at('.') }), skulkrMapPlugin({ port: DEV_PORT }), ...(wake ? [wake] : [])],
   resolve: {
     alias: { '@dash': at('./src'), '@shared': at('./shared') },
     // Linked from a weasel checkout, its own React would otherwise load twice, and its own React Aria too: a trigger

@@ -6,7 +6,8 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, join } from 'node:path';
-import { accountSetFor } from './agentTable.mjs';
+import { accountSetFor, storedAccountOf } from './agentTable.mjs';
+import { writeJson } from './json.mjs';
 
 /** The Claude config directory this process's jobs run under: `CLAUDE_CONFIG_DIR`, else `~/.claude`. */
 export const configDir = (env = process.env) => env.CLAUDE_CONFIG_DIR || join(homedir(), '.claude');
@@ -56,17 +57,38 @@ export const accountsHere = (home = homedir()) => {
     .map((n) => ({ dir: join(home, n), label: accountNameOf(join(home, n)) }));
 };
 
+/** Where the dashboard's server keeps the account it runs as: `SKULKR_DASHBOARD_ACCOUNT`, else
+ *  `~/.local/state/skulkr/dashboard.json`. */
+export const dashboardAccountPath = (env = process.env) => env.SKULKR_DASHBOARD_ACCOUNT ?? join(homedir(), '.local', 'state', 'skulkr', 'dashboard.json');
+
+/** Records this process's account as the dashboard's, for the drains to follow. */
+export const recordDashboardAccount = (env = process.env) => writeJson(dashboardAccountPath(env), { account: configDir(env) });
+
+/** The account the dashboard last started as, or null where none is recorded. */
+export const dashboardAccountOf = () => storedAccountOf(dashboardAccountPath());
+
+/** Set in the environment of each job a queue's drain starts, which takes its account as the drain does. */
+export const DRAIN_ENV = 'SKULKR_DRAIN';
+
 /**
  * The Claude config directory `cfg`'s jobs run under. On this machine (`here`) that is the agents table's account
- * (`accountSetFor`), read at each call, unless `cfg`'s is fixed ({@link withAccount}); else, and on a fleet node, which
- * uses its own sign-in, `claude.configDir`. Undefined for whatever Claude Code finds by itself.
+ * (`accountSetFor`), else for a drain and the jobs it starts (`claude.drain`) the dashboard's, both read at each call, unless
+ * `cfg`'s is fixed ({@link withAccount}); else, and on a fleet node, which uses its own sign-in, `claude.configDir`.
+ * Undefined for whatever Claude Code finds by itself.
  * @returns {string | undefined}
  */
-export const claudeDirOf = (cfg, here = true) => (here && !cfg?.claude?.fixed ? accountSetFor(cfg) : null) ?? cfg?.claude?.configDir;
+export const claudeDirOf = (cfg, here = true) => {
+  const { fixed, drain, configDir: own } = cfg?.claude ?? {};
+  if (!here || fixed) return own;
+  return accountSetFor(cfg) ?? (drain ? dashboardAccountOf() : null) ?? own;
+};
 
 /** `cfg` with its Claude jobs on the account at `dir` whatever the agents table says: a command's `--account`, a session's
  *  own, or a job's from its launch until it ends. */
 export const withAccount = (cfg, dir) => ({ ...cfg, claude: { ...cfg?.claude, configDir: dir, fixed: true } });
+
+/** The words that start another scour command on the account `cfg` is fixed on, its command's `--account`; none otherwise. */
+export const accountArgsOf = (cfg) => (cfg?.claude?.fixed && cfg.claude.configDir ? ['--account', cfg.claude.configDir] : []);
 
 /** `cfg` fixed on the account its Claude jobs would run under now. */
 export const pinAccount = (cfg, here = true) => withAccount(cfg, claudeDirOf(cfg, here));

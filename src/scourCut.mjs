@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { heldAlive } from './lease.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
 import { nodeBin } from './nodeBin.mjs';
+import { DRAIN_ENV, accountArgsOf } from './account.mjs';
 
 export const BIN = fileURLToPath(new URL('../bin/skulkr.mjs', import.meta.url));
 
@@ -82,10 +83,11 @@ export const startDrainOf = (cfg, root, kind, argv) => {
   return { pid: child.pid, started: true };
 };
 
-/** Starts `skulkr scour <argv…> --config <file>` detached for one item, its output in `log`; answers the child. */
+/** Starts `skulkr scour <argv…> --config <file>` detached for one of a drain's items, its output in `log`, on the drain's
+ *  `--account` where it has one; answers the child. */
 export const spawnScour = (cfg, root, argv, log) => {
   const out = openSync(log, 'w');
-  const child = spawn(nodeBin(), [BIN, 'scour', ...argv, '--config', cfg.file], { cwd: root, detached: true, stdio: ['ignore', out, out] });
+  const child = spawn(nodeBin(), [BIN, 'scour', ...argv, ...accountArgsOf(cfg), '--config', cfg.file], { cwd: root, detached: true, stdio: ['ignore', out, out], env: { ...process.env, [DRAIN_ENV]: '1' } });
   child.unref();
   return child;
 };

@@ -511,6 +511,9 @@ weasel cutover.
     job starts, a held or parked job going on once moved to another; a lease's badge following each job; and a job on plain
     `~/.claude` run with `CLAUDE_CONFIG_DIR` unset (README "Agents", "The account", Mike, 2026-12-24). With none set, jobs
     keep the account their run was started under.
+  - with none set, a queue's drain and the jobs it starts run under the account the dashboard was last started on, read as
+    each job starts; and `--account` on a drain, a landing of several areas, or a delve that pauses for a spot fix reaching the
+    commands it starts (README "Agents", "The account", Mike, 2026-12-24). With no dashboard recorded, nothing changes.
   - `partition.aliases`, import prefixes `chunkBy: 'imports'` follows besides relative paths (README "Cutting the areas",
     2026-12-24). weasel's config sets neither, so its partition is unchanged.
   Everything else stays at parity.

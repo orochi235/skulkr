@@ -28,6 +28,7 @@ function serve(machine: Stored = {}, own: Record<string, Stored> = { weasel: {},
     return {
       accounts: [{ dir: '/u/.claude-msb', label: 'MSB' }, { dir: '/u/.claude-pw', label: 'PW' }],
       account: accounts[tenant ?? 'all'] ?? null,
+      drainAccount: accounts.dashboard ?? null,
       rows: TABLE_STAGES.map((stage) => ({ stage, stored: stage in stored, ...table[stage], ...(tenant ? { machine: base()[stage] } : {}) })),
       ...(tenant ? { tenant, machineAccount: accounts.all ?? null } : { tenants: Object.entries(own).map(([name, rows]) => ({ name, stages: Object.keys(rows), account: accounts[name] ?? null })) }),
     };
@@ -235,6 +236,12 @@ describe('the Agents tab', () => {
     await waitFor(() => expect(accounts.all).toBeNull());
     expect(posts).toEqual(['all?account=%2Fu%2F.claude-pw', 'all?unset=account']);
   }, 20_000);
+
+  it("names the dashboard's account as the drains' where none is set", async () => {
+    serve({}, { weasel: {} }, { dashboard: '/u/.claude-msb' });
+    render(<AgentsTab />);
+    await waitFor(() => expect(row('Claude account')).toHaveTextContent('Drains on MSB, other runs as started'));
+  });
 
   it("sets a repository's own account over the machine's, which it follows until then", async () => {
     const { posts, accounts } = serve({}, { weasel: {} }, { all: '/u/.claude-msb' });

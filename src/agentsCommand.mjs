@@ -11,14 +11,14 @@
  *   skulkr agents unset <stage…|account> [--json]
  *
  * `account` sets which of this machine's Claude accounts (`accountsHere`) jobs here run under, by label or directory; with
- * none set, each run keeps the one it was started under.
+ * none set, a queue's drain runs as the dashboard does, and any other run keeps the one it was started under.
  *
  * A row keeps its harness and the model and effort set in it; one never set, or set to `inherit`, follows the table behind
  * it, a repository's the machine's and the machine's the built-in one.
  */
 import { homedir } from 'node:os';
 import { basename } from 'node:path';
-import { accountNameOf, accountsHere } from './account.mjs';
+import { accountNameOf, accountsHere, dashboardAccountOf } from './account.mjs';
 import { ACCOUNT, DEFAULT_ROWS, TABLE_STAGES, agentTable, agentsPath, behindFor, machineScope, removeAgentRows, rowWith, storedAccountOf, storedFieldsOf, tableFor, tenantAgentsPath, tenantRowsOf, withAgentRows, writeAccount, writeAgentRow, writeDelveSources } from './agentTable.mjs';
 import { HARNESSES, agentFor, kindOf } from './agent/index.mjs';
 
@@ -52,7 +52,8 @@ const accountNamed = (name) => {
  * lists the fields its file sets as `set`, and what its model and effort would follow otherwise as `inherits`. A repository's names it as `tenant` and
  * gives each row the machine's as `machine`; the machine's lists `tenants`, each with the stages it overrides. `account` is
  * the config directory the scope's own file sets, or null, a repository's with the machine's as `machineAccount`, and
- * `accounts` those there are to pick, with any set that is no longer signed in.
+ * `accounts` those there are to pick, with any set that is no longer signed in, and `drainAccount` the one drains run under
+ * where none is set: the dashboard's, or null.
  */
 const listOf = (scope, tenants) => {
   const table = tableFor(scope.cfg);
@@ -69,9 +70,10 @@ const listOf = (scope, tenants) => {
   });
   const account = storedAccountOf(scope.path);
   const machineAccount = storedAccountOf();
+  const drainAccount = dashboardAccountOf();
   const here = accountsHere();
-  const accounts = [...here, ...[...new Set([account, machineAccount])].flatMap((dir) => (dir && !here.some((a) => a.dir === dir) ? [{ dir, label: accountNameOf(dir) }] : []))];
-  return { path: scope.path, harnesses: HARNESSES, rows, defaults: DEFAULT_ROWS, account, accounts, ...(scope.tenant ? { tenant: scope.tenant, machineAccount } : { tenants: overridesOf(tenants) }) };
+  const accounts = [...here, ...[...new Set([account, machineAccount, drainAccount])].flatMap((dir) => (dir && !here.some((a) => a.dir === dir) ? [{ dir, label: accountNameOf(dir) }] : []))];
+  return { path: scope.path, harnesses: HARNESSES, rows, defaults: DEFAULT_ROWS, account, drainAccount, accounts, ...(scope.tenant ? { tenant: scope.tenant, machineAccount } : { tenants: overridesOf(tenants) }) };
 };
 
 /** Throws unless `stage` is one the table holds. */
@@ -144,7 +146,8 @@ const noteOn = (list, row) => {
 /** The listing's line on the account. */
 const accountLine = (list) => {
   const named = (dir) => `${accountNameOf(dir)} (${dir})`;
-  const behind = list.machineAccount ? named(list.machineAccount) : 'the account each run was started under';
+  const unset = `the account each run was started under${list.drainAccount ? `, a drain's as the dashboard's, ${named(list.drainAccount)}` : ''}`;
+  const behind = list.machineAccount ? named(list.machineAccount) : unset;
   const differ = (list.tenants ?? []).filter((t) => t.account).map((t) => `${t.name}: ${accountNameOf(t.account)}`);
   const own = list.account ? `${named(list.account)}${list.tenant ? `, ${list.tenant}'s own (all repos: ${behind})` : ''}` : behind;
   return `Claude jobs on this machine run as ${own}${differ.length ? ` (${differ.join(', ')})` : ''}`;

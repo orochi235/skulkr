@@ -30,6 +30,8 @@ interface Listing {
   readonly accounts?: readonly Account[];
   readonly account?: string | null;
   readonly machineAccount?: string | null;
+  /** The account drains run under where none is set, the dashboard's; none from a server older than it. */
+  readonly drainAccount?: string | null;
 }
 
 /** What hands a model or effort back to the table behind it, as `skulkr agents set` takes it. */
@@ -218,7 +220,7 @@ export function useAgentsTable(scope: Scope, resets = 0) {
   const account = mine.reduce<string | null>((was, { edit: e }) => ('account' in e ? e.account : 'unset' in e && e.unset === ACCOUNT ? null : was), listing?.account ?? null);
   return {
     /** Null where the server lists none. */
-    accounts: listing?.accounts ? { choices: listing.accounts, set: account, machine: listing.machineAccount ?? null } : null,
+    accounts: listing?.accounts ? { choices: listing.accounts, set: account, machine: listing.machineAccount ?? null, drains: listing.drainAccount ?? null } : null,
     setAccount,
     rows: listing ? listing.rows.map((r) => mine.reduce(edited, r)) : null,
     tenants: listings['']?.tenants ?? [],

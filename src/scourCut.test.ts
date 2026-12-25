@@ -1,10 +1,10 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { drainFixQueue, fixHoldsOf, fixQueueLines, fixQueueOf, requireFixable, setFixHold, writeFixQueue } from './scourFixQueue.mjs';
 import { scourStateDirOf } from './scourPaths.mjs';
-import { cutOf, drainCut, holdDrain, liveDrainOf as liveDrainOfKind, withRunFirst, writeCut } from './scourCut.mjs';
+import { cutOf, drainCut, holdDrain, liveDrainOf as liveDrainOfKind, spawnScour, withRunFirst, writeCut } from './scourCut.mjs';
 
 const fixRunOf = (cfg: object) => cutOf(cfg, 'fix');
 const writeFixRun = (cfg: object, ids: string[]) => writeCut(cfg, 'fix', ids);
@@ -89,6 +89,19 @@ describe("the fix queue's cut", () => {
     await expect(done).resolves.toBeUndefined();
     expect(events).toEqual(['prepare', 'a', 'b', 'c']);
   });
+
+  it("marks each job a drain starts as a drain's, and hands it the drain's --account", async () => {
+    const cfg = cfgIn();
+    const seen = join(cfg.state, 'seen.json');
+    writeFileSync(cfg.file, `import { writeFileSync } from 'node:fs';\nwriteFileSync(${JSON.stringify(seen)}, JSON.stringify({ drain: process.env.SKULKR_DRAIN, argv: process.argv.slice(2) }));\nprocess.exit(0);\n`);
+    const started = async (claude: object) => {
+      const child = spawnScour({ ...cfg, claude }, cfg.state, ['fix', 'a'], join(cfg.state, 'log'));
+      await new Promise((done) => child.on('exit', done));
+      return JSON.parse(readFileSync(seen, 'utf8'));
+    };
+    expect(await started({ configDir: '/u/.claude-start', fixed: false })).toEqual({ drain: '1', argv: ['scour', 'fix', 'a', '--config', cfg.file] });
+    expect((await started({ configDir: '/u/.claude-pw', fixed: true })).argv).toEqual(['scour', 'fix', 'a', '--account', '/u/.claude-pw', '--config', cfg.file]);
+  }, 20_000);
 
   it('records the live drain and lets it go', () => {
     const cfg = cfgIn();

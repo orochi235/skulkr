@@ -102,7 +102,7 @@ function AgentRow({ row, scope, differ, readOnly, edit, unset, go }: RowProps) {
 }
 
 interface AccountProps {
-  readonly accounts: { readonly choices: readonly Account[]; readonly set: string | null; readonly machine: string | null };
+  readonly accounts: { readonly choices: readonly Account[]; readonly set: string | null; readonly machine: string | null; readonly drains: string | null };
   readonly scope: Scope;
   /** The repositories with an account of their own, and its directory. */
   readonly differ: readonly { readonly name: string; readonly account: string }[];
@@ -112,20 +112,21 @@ interface AccountProps {
   readonly go: (tenant: string) => void;
 }
 
-/** What stands where no table sets an account: a job runs under the one its drain or run was started on. */
-const STARTED_ON = "Each run's starting account";
+/** What stands where no table sets an account: a drain runs as the dashboard does, `drains`, any other run as it was started. */
+const unsetText = (drains: string | null) => (drains === null ? "Each run's starting account" : `Drains on ${drains}, other runs as started`);
 
 /** Which Claude account jobs on this machine run under, over every stage's row. */
-function AccountRow({ accounts: { choices, set, machine }, scope, differ, readOnly, pick, unset, go }: AccountProps) {
+function AccountRow({ accounts: { choices, set, machine, drains }, scope, differ, readOnly, pick, unset, go }: AccountProps) {
   const labelOf = (dir: string) => choices.find((a) => a.dir === dir)?.label ?? dir;
-  const behind = scope !== null && machine ? labelOf(machine) : STARTED_ON;
+  const unsetLabel = unsetText(drains && labelOf(drains));
+  const behind = scope !== null && machine ? labelOf(machine) : unsetLabel;
   const options = [
-    scope === null ? { value: INHERIT, textValue: STARTED_ON, label: STARTED_ON } : followOption(scope, behind),
+    scope === null ? { value: INHERIT, textValue: unsetLabel, label: unsetLabel } : followOption(scope, behind),
     ...choices.map((a) => ({ value: a.dir, label: a.label })),
   ];
   return (
     <div role="group" aria-label="Claude account" className={s.row} data-own={scope !== null && set !== null} data-inherited={scope !== null && set === null}>
-      <span className={s.name} title="Which Claude account jobs on this machine run under, from each one's next start. A fleet node uses its own sign-in, and a command's --account goes ahead of this.">Claude account</span>
+      <span className={s.name} title="Which Claude account jobs on this machine run under, from each one's next start. A fleet node uses its own sign-in, and a command's --account goes ahead of this. With none set, a queue's drain runs as the dashboard does.">Claude account</span>
       <Select className={s.account} size="sm" aria-label="Claude account" options={options} disabled={readOnly} selectedKey={set ?? INHERIT}
         onSelectionChange={(to: string) => { if (to !== INHERIT) pick(to); else if (set !== null) unset(ACCOUNT); }} />
       <span className={s.note}>

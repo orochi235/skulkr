@@ -33,7 +33,7 @@
 import { commitUrlIn } from './commitUrl.mjs';
 import { requireUnsandboxed } from './agentSandbox.mjs';
 import { experimentCommand, requireExperimentJob, tagExperiment, tagFixRunFor } from './scourExperiment.mjs';
-import { accountLabelFor } from './account.mjs';
+import { DRAIN_ENV, accountLabelFor } from './account.mjs';
 import { unknownFlagError } from './cliFlags.mjs';
 import { ejectedListedIn } from './scourEject.mjs';
 import { defectBucketsOf, defectTotalsOf, withFixedEver } from './scourTotals.mjs';
@@ -289,18 +289,21 @@ export const saturateArea = async (cfg, runner, root, id, args, tell) => {
 
 /**
  * `cfg` as scour runs its jobs on this machine: each `claude -p` as `account`, else the agents table's (`claudeDirOf`),
- * else whichever started the run (its `CLAUDE_CONFIG_DIR`, else Claude Code's default), never the config's own
- * `claude.configDir`; on Claude Code's
+ * else, for a queue's `drain` or a job one started, the dashboard's, else whichever started the run (its
+ * `CLAUDE_CONFIG_DIR`, else Claude Code's default), never the config's own `claude.configDir`; on Claude Code's
  * own cache lifetime, so a job's cache writes show whether it ran on plan usage; and watched for metered usage
  * unless `metered` allows it (README "Local mode", 2026-11-26), which also turns off holding near a limit ("Quota").
- * @param {any} cfg @param {{ account?: string, metered?: boolean }} [opts] @param {Record<string, string | undefined>} [env]
+ * @param {any} cfg @param {{ account?: string, metered?: boolean, drain?: boolean }} [opts] @param {Record<string, string | undefined>} [env]
  */
-export const localScourConfigOf = (cfg, { account, metered = false } = {}, env = process.env) => ({
+export const localScourConfigOf = (cfg, { account, metered = false, drain = false } = {}, env = process.env) => ({
   ...cfg,
-  claude: { ...cfg.claude, configDir: account ?? env.CLAUDE_CONFIG_DIR, fixed: account !== undefined, cacheTtl: { ...cfg.claude.cacheTtl, review: undefined, match: undefined } },
+  claude: { ...cfg.claude, configDir: account ?? env.CLAUDE_CONFIG_DIR, fixed: account !== undefined, drain: drain || Boolean(env[DRAIN_ENV]), cacheTtl: { ...cfg.claude.cacheTtl, review: undefined, match: undefined } },
   saturate: saturateWith(cfg.saturate, { guardMetered: !metered }),
   quota: { ...cfg.quota, guard: !metered, node: LOCAL },
 });
+
+/** Whether `args` run a queue's drain (`queueArgvOf`'s forms of them). */
+const isDrain = ({ words: [first, second], queue, cut }) => queue || (first === 'run' && cut) || (first === 'triage' && second === 'drain');
 
 /** Each running task's progress as `runner` answers it; none where it cannot. */
 const progressNow = (runner) => {
@@ -317,7 +320,7 @@ export const saturateCommand = async (cfgIn, runner, root, argv, say = (line) =>
   const former = queueSpellingOf(argv, SATURATE_FLAGS.values);
   if (former) console.error(`skulkr: this is now \`skulkr ${former}\``);
   const args = saturateArgsOf(cfg0, queueArgvOf(argv, SATURATE_FLAGS.values));
-  const placed = !fleet ? localScourConfigOf(cfg0, args, env) : args.metered ? { ...cfg0, quota: { ...cfg0.quota, guard: false } } : cfg0;
+  const placed = !fleet ? localScourConfigOf(cfg0, { ...args, drain: isDrain(args) }, env) : args.metered ? { ...cfg0, quota: { ...cfg0.quota, guard: false } } : cfg0;
   const cfg = args.matcher ? withMatcher(placed, args.matcher) : placed;
   requireLedgerMatcher(cfg);
   if (!args.words[0]) throw new Error(SATURATE_USAGE);

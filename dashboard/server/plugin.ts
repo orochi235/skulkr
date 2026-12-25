@@ -15,6 +15,7 @@
  */
 import { execFile, spawn, type ExecFileException } from 'node:child_process';
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import type { Server } from 'node:net';
 import { mkdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -31,6 +32,7 @@ import { jobTailOf, nightLogTailOf } from './jobTail.ts';
 import { listedLedgerOf } from '../src/saturation/fixStatus.ts';
 import type { SaturationLedger } from '../src/saturation/saturation.types.ts';
 import { nodeBin } from '../../src/nodeBin.mjs';
+import { recordDashboardAccount } from '../../src/account.mjs';
 
 /** The levels the tier route takes: a priority (1 highest, 3 the default), `off` or `on` (ignoring an area or taking
  *  that back, keeping its priority), and `normal`, the CLI's word for 3. */
@@ -671,7 +673,18 @@ export function createRoutes(options: SkulkrRunnerOptions, cli: SkulkrRunner = c
   };
 }
 
-export function skulkrMapPlugin(options: SkulkrRunnerOptions = {}): Plugin {
+/** Records the account `server` runs as once it listens on `port`, the dashboard's own, for the drains to follow (README
+ *  "The account"). A server on any other port, as a test or another session may start, records nothing. */
+export function recordAccountOn(server: Pick<Server, 'on' | 'address'> | null, port: number | undefined, record: () => void = () => recordDashboardAccount()): void {
+  if (port === undefined) return;
+  server?.on('listening', () => {
+    const at = server.address();
+    if (!at || typeof at === 'string' || at.port !== port) return;
+    try { record(); } catch (e) { console.warn(`skulkr: the dashboard's account is not recorded, so drains keep the last one: ${e instanceof Error ? e.message : e}`); }
+  });
+}
+
+export function skulkrMapPlugin({ port, ...options }: SkulkrRunnerOptions & { /** The dashboard's own port. */ readonly port?: number } = {}): Plugin {
   let made: ReturnType<typeof createRoutes> | null = null;
   const routes = () => (made ??= createRoutes(options));
   return {
@@ -679,9 +692,11 @@ export function skulkrMapPlugin(options: SkulkrRunnerOptions = {}): Plugin {
     // The preview server too: a built page loads its few bundles in a fraction of the time the dev server's
     // unbundled modules take, so a dashboard left open to watch runs as a build.
     configureServer(server) {
+      recordAccountOn(server.httpServer as Server | null, port);
       server.middlewares.use(routes());
     },
     configurePreviewServer(server) {
+      recordAccountOn(server.httpServer as Server | null, port);
       server.middlewares.use(routes());
     },
   };

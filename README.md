@@ -738,7 +738,11 @@ all** clears the machine's table alone.
 machine run under. `skulkr agents account <account>` sets it, by label (`PW`) or directory, from the accounts signed in here
 (each `~/.claude` or `~/.claude-<name>` whose Claude Code state names one), `--tenant` for one repository, and `skulkr agents
 unset account` clears it; the Agents prefs tab has it above the stages, one for every stage. First comes a command's
-`--account`, then the repository's, the machine's, and last the account the run was started under. It is read as each job
+`--account`, then the repository's, then the machine's. Where neither file sets one, a queue's drain and the jobs it starts run
+as the dashboard does (Mike, 2026-12-24), and any other run keeps the account it was started under. The dashboard's server
+records its account as it starts listening on its own port, 5214, in `~/.local/state/skulkr/dashboard.json`
+(`SKULKR_DASHBOARD_ACCOUNT`), which stands until the next start: restarting it on another account moves every drain. The
+account is read as each job
 starts, so a drain or run already going takes a change at its next job, a job running keeps its account to the end, and one
 held near a limit or parked by one goes on once it is moved to an account that may run. A live run's badge follows each
 job it starts. A fleet job uses its node's sign-in, and a session's guided fix or `scour next` its own account, whatever is set.
@@ -889,11 +893,11 @@ Each **occasion** is one report. Claude's occasions come one of three ways:
 |---|---|---|---|
 | Who reviews | `claude -p` jobs, as a round's reviewers | Subagents of a Claude Code session | `claude -p` jobs, as a round's reviewers |
 | Driven by | `skulkr scour delve` or `scour run` | The `skulkr-scour` skill, calling `skulkr scour next` | `skulkr scour delve` or `scour run` |
-| Runs on | This machine, as `--account`, the agents table's account, or the one that started the run | This machine, as the session's account | The configured runner, as each node's signed-in account |
+| Runs on | This machine, as `--account`, the agents table's account, for a drain the dashboard's, or the one that started the run | This machine, as the session's account | The configured runner, as each node's signed-in account |
 | Measured cost of a review (Opus, 2026-11-26) | $1.21–1.57 | $1.72 with files preloaded, $2.48–4.37 before | as local |
 
 **Local mode.** `delve` and `run` without `--fleet` run every job on this machine, each `claude -p` as `--account <config
-dir>` where given, else as the agents table's account ("Agents"), else as the one that started the run (its `CLAUDE_CONFIG_DIR`, else Claude Code's default),
+dir>` where given, else as the agents table's account ("Agents"), else, from a queue's drain, as the dashboard's, else as the one that started the run (its `CLAUDE_CONFIG_DIR`, else Claude Code's default),
 never the config's own `claude.configDir`: weasel's names the account its fleet nodes run as, which a local run must not spend
 (2026-11-26). Reviews and matches run on Claude Code's own cache
 lifetime rather than `claude.cacheTtl`'s, an hour on plan usage, so each job's cache writes show which it ran on: a
@@ -1436,6 +1440,7 @@ LaunchAgent, so install from a shell where `node` and `onto` resolve, and set ei
 | Locks | `<state>/plan.lock`, `<state>/merge.lock` | one file each, deleted on release |
 | The fleet queue | `~/.local/state/skulkr/fleet/`: `gate.lease` and a ticket per waiting run in `waiting/` | the lease deleted on release, a ticket when its run takes the gate; a dead pid's of either is cleared |
 | Each Claude account's limits and holds | `~/.local/state/skulkr/quota/<account>/` ("Quota") | a few small files per account, each overwritten in place |
+| The account the dashboard runs as | `~/.local/state/skulkr/dashboard.json` ("Agents") | one file, rewritten as the dashboard starts |
 | Continuous mode asked for | `<state>/continuous.json` | one file, rewritten by each request |
 | Continuous chain ended for the night | `<state>/continuous-idle.json` | one file, rewritten when a continuous round claims nothing, fails or cannot start, removed when a request turns the mode on |
 | Worktrees | `.worktrees/audit<N>-frozen-night`, `audit<N>-am-<area>`, `batch-<date>-audit<N>`, and `batch-<date>-audit<N>-conflict` while a conflict repair runs, in the project checkout | removed when the run ends, except a red batch's, which the report names |

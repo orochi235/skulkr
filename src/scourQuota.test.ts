@@ -52,6 +52,25 @@ describe('the drains', () => {
     expect(cutOf(cfg, 'delve')).toEqual(['a', 'b']);
   });
 
+  it("a drain is held by the dashboard's account, not the one it was started under", async () => {
+    holdWeekly();
+    const { cfg, root } = project();
+    const before = process.env.SKULKR_DASHBOARD_ACCOUNT;
+    process.env.SKULKR_DASHBOARD_ACCOUNT = join(dir, 'dashboard.json');
+    /** Runs the drain until it first says something, and fails with that. */
+    const drain = () => {
+      writeCut(cfg, 'delve', ['src']);
+      return saturateCommand({ ...cfg, file: '/nonexistent/config.mjs' }, fakeRunner([]), root, ['delve', 'drain'], (l: string) => { throw new Error(l); }, { fleet: false, env: { CLAUDE_CONFIG_DIR: '/x/.claude-msb' } });
+    };
+    try {
+      await expect(drain()).rejects.toThrow('delve cut: started src');
+      writeFileSync(join(dir, 'dashboard.json'), JSON.stringify({ account: ACCOUNT }));
+      await expect(drain()).rejects.toThrow('delve cut: held, PW is at 85%');
+    } finally {
+      process.env.SKULKR_DASHBOARD_ACCOUNT = before;
+    }
+  }, 20_000);
+
   it('a Codex delve starts while the Claude account is held', async () => {
     holdWeekly();
     const cfg = withAgentRows(cfgIn(), { delveSources: [{ harness: 'claude', model: 'opus', effort: null }] });

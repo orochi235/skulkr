@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { accountLabelFor, claudeDirOf, configDir, leaseBadgeOf, localCfg, pinAccount, withAccount } from './account.mjs';
+import { accountLabelFor, claudeDirOf, configDir, leaseBadgeOf, localCfg, pinAccount, recordDashboardAccount, withAccount } from './account.mjs';
 import { withState } from './agentTable.mjs';
 import { resolveConfig } from './config.mjs';
 import { ledgerDirOf, showAccount, withLedgerHeld } from './ledger.mjs';
@@ -50,7 +50,7 @@ describe('sourcesAgentOf', () => {
 });
 
 describe('the account the agents table sets', () => {
-  const was = { agents: process.env.SKULKR_AGENTS, tenants: process.env.SKULKR_TENANT_AGENTS };
+  const was = { agents: process.env.SKULKR_AGENTS, tenants: process.env.SKULKR_TENANT_AGENTS, dashboard: process.env.SKULKR_DASHBOARD_ACCOUNT };
   let dir: string;
   let cfg: any;
   const set = (account: unknown, who = 'machine') => {
@@ -61,11 +61,13 @@ describe('the account the agents table sets', () => {
     dir = mkdtempSync(join(tmpdir(), 'skulkr-account-table-'));
     process.env.SKULKR_AGENTS = join(dir, 'agents.json');
     process.env.SKULKR_TENANT_AGENTS = join(dir, 'tenants');
+    process.env.SKULKR_DASHBOARD_ACCOUNT = join(dir, 'dash', 'dashboard.json');
     cfg = localScourConfigOf(resolveConfig({ name: 'proj', state: join(dir, 'state'), claude: { configDir: '/u/.claude-fleet' } }), {}, { CLAUDE_CONFIG_DIR: '/u/.claude-start' });
   });
   afterEach(() => {
     process.env.SKULKR_AGENTS = was.agents;
     process.env.SKULKR_TENANT_AGENTS = was.tenants;
+    process.env.SKULKR_DASHBOARD_ACCOUNT = was.dashboard;
     rmSync(dir, { recursive: true, force: true });
   });
 
@@ -80,6 +82,23 @@ describe('the account the agents table sets', () => {
     expect(claudeDirOf(named)).toBe('/u/.claude-named');
     expect(claudeDirOf(localCfg(named, { account: '/u/.claude-start' }))).toBe('/u/.claude-named');
     expect(claudeDirOf(localCfg(cfg, { account: '/u/.claude-start' }))).toBe('/u/.claude-own');
+  });
+
+  it("follows the dashboard's in a drain and its jobs alone, where no table sets one", () => {
+    const base = resolveConfig({ name: 'proj', state: join(dir, 'state') });
+    const env = { CLAUDE_CONFIG_DIR: '/u/.claude-start' };
+    const drain = localScourConfigOf(base, { drain: true }, env);
+    const itsJob = localScourConfigOf(base, {}, { ...env, SKULKR_DRAIN: '1' });
+    expect(claudeDirOf(drain)).toBe('/u/.claude-start');
+    recordDashboardAccount({ CLAUDE_CONFIG_DIR: '/u/.claude-dash', SKULKR_DASHBOARD_ACCOUNT: process.env.SKULKR_DASHBOARD_ACCOUNT });
+    expect(claudeDirOf(drain)).toBe('/u/.claude-dash');
+    expect(claudeDirOf(itsJob)).toBe('/u/.claude-dash');
+    expect(claudeDirOf(localCfg(itsJob, { account: '/u/.claude-start' }))).toBe('/u/.claude-dash');
+    expect(claudeDirOf(drain, false)).toBe('/u/.claude-start');
+    expect(claudeDirOf(cfg)).toBe('/u/.claude-start');
+    expect(claudeDirOf(localScourConfigOf(base, { drain: true, account: '/u/.claude-named' }, env))).toBe('/u/.claude-named');
+    set('/u/.claude-machine');
+    expect(claudeDirOf(drain)).toBe('/u/.claude-machine');
   });
 
   it('leaves a fleet job on its own sign-in, and a pinned one where it was', () => {

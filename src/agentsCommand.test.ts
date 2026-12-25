@@ -266,6 +266,20 @@ describe('skulkr agents account', () => {
     expect(run('account', 'PW').at(-1)).toBe(`Claude jobs on this machine run as PW (${join(dir, '.claude-pw')})`);
   });
 
+  it("names the dashboard's as the drains' where none is set", () => {
+    const before = process.env.SKULKR_DASHBOARD_ACCOUNT;
+    process.env.SKULKR_DASHBOARD_ACCOUNT = join(dir, 'dashboard.json');
+    try {
+      const dash = join(dir, '.claude-pw');
+      writeFileSync(join(dir, 'dashboard.json'), JSON.stringify({ account: dash }));
+      expect(JSON.parse(run('--json')[0]!)).toMatchObject({ account: null, drainAccount: dash });
+      expect(run().at(-1)).toBe(`Claude jobs on this machine run as the account each run was started under, a drain's as the dashboard's, PW (${dash})`);
+      expect(run('account', 'claude').at(-1)).toBe(`Claude jobs on this machine run as CLAUDE (${join(dir, '.claude')})`);
+    } finally {
+      process.env.SKULKR_DASHBOARD_ACCOUNT = before;
+    }
+  });
+
   it('refuses an account not signed in here, naming those that are', () => {
     expect(() => run('account', 'new')).toThrow(/no Claude account new .*CLAUDE .*PW/);
     expect(() => run('account')).toThrow(/usage/);
