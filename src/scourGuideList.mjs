@@ -3,7 +3,7 @@
  * doing and who holds it, so a session picking up after a handoff finds the runs it inherited; and the area locks whose
  * holder has died.
  */
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, readdirSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { clearDeadLease, heldAlive, leaseAt } from './lease.mjs';
 import { gitIn } from './batch.mjs';
@@ -67,12 +67,32 @@ export const openGuidedRunsIn = (runs) => runs
     return guidedLandedOf(r.record, guide) ? [] : [{ run: r, guide }];
   });
 
-/** Removes each area lock under the scour state whose holder is dead, so none waits for the next command on its area
- *  (Mike, 2026-12-06: "get rid of the fucking stale locks"). `scour ls` and `scour drive ls` run it before listing. */
+/** Whether `lease` is a guided run's whose run has landed. A session holds its run's areas for as long as it lives, and
+ *  a landing by hand is made in another, so the lock outlasts the run. A lease `--land` holds is that landing's own. */
+const outlivesRun = (dir, lease) => {
+  if (!lease?.guided || lease.landing || !lease.jobs) return false;
+  const run = join(dir, lease.jobs);
+  const record = readJson(join(run, 'record.json'));
+  if (!record) return false;
+  const [first] = areasOfRun({ record, dir: run });
+  const guide = first && readJson(join(jobDirOf(first, first.area, record.guide?.n ?? 1), GUIDED));
+  return guidedLandedOf(record, guide);
+};
+
+/** Removes each area lock under the scour state whose holder is dead, or whose guided run has landed (`outlivesRun`),
+ *  so none waits for the next command on its area (Mike, 2026-12-06: "get rid of the fucking stale locks"). `scour ls`,
+ *  `scour drive ls`, and `scour land --hand` run it. Answers how many it removed. */
 export const clearStaleLocks = (cfg) => {
   const dir = scourStateDirOf(cfg);
   if (!existsSync(dir)) return 0;
-  return readdirSync(dir).filter((area) => existsSync(join(dir, area, 'lock')) && clearDeadLease(join(dir, area, 'lock'))).length;
+  return readdirSync(dir).filter((area) => {
+    const lock = join(dir, area, 'lock');
+    if (!existsSync(lock)) return false;
+    if (clearDeadLease(lock)) return true;
+    if (!outlivesRun(dir, leaseAt(lock))) return false;
+    rmSync(lock, { force: true });
+    return true;
+  }).length;
 };
 
 /** Each area lock under the scour state whose holder is dead: `{ area, does, run, holder }`, a fix run's `run` its

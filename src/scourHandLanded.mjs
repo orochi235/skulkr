@@ -14,6 +14,7 @@ import { writeJson } from './json.mjs';
 import { waitForMerge } from './runs.mjs';
 import { landed } from './scourCycles.mjs';
 import { fixRunsIn } from './scourFixStatus.mjs';
+import { clearStaleLocks } from './scourGuideList.mjs';
 import { commitFixRecord } from './scourLand.mjs';
 
 /** The runs of `runs` whose branch `main` holds and whose landing does not read as landed: `{ run, sha }` each. */
@@ -41,7 +42,10 @@ const lineOf = ({ run, sha }) => `fix-${run.n} ${run.branch} landed at ${sha}`;
 export const recordHandLandings = async (cfg, root, { dry = false } = {}, say = () => {}) => {
   const found = handLandedRunsOf(cfg, root);
   for (const f of found) say(`land --hand: ${lineOf(f)}`);
-  if (found.length === 0) return 'no hand-landed fix run is unrecorded';
+  if (found.length === 0) {
+    if (!dry) clearStaleLocks(cfg);
+    return 'no hand-landed fix run is unrecorded';
+  }
   if (dry) return `${found.length} hand-landed fix run(s) to record`;
   const release = await waitForMerge(cfg.state, { saturate: 'hand landings' }, { say, prefix: 'land --hand' });
   const branch = `${cfg.naming.prefix}-scour-hand`;
@@ -66,6 +70,8 @@ export const recordHandLandings = async (cfg, root, { dry = false } = {}, say = 
       keep = true;
       return `recorded ${what} on ${branch}, ${result}`;
     }
+    // The session that opened a guided run may hold its areas still.
+    clearStaleLocks(cfg);
     return `recorded ${what}; ${result}`;
   } finally {
     removeWorktree(root, tree);

@@ -436,7 +436,9 @@ lands nothing and records the branch as `ready`, for the repository's own batchi
   landing does not read as landed, sets its landing to `main merged <sha> by hand` (the first commit on `main`'s
   first-parent line holding the branch), and commits the runs' records, their areas' ledgers, and the registry as a
   landing's `record` does, on `<prefix>-scour-hand`, fast-forwarding `main` under the merge lock. It never pushes,
-  whatever `git.push` says: whoever landed the fixes pushes them. `--dry` lists the runs. Weasel's 45 hand-landed runs
+  whatever `git.push` says: whoever landed the fixes pushes them. It then frees the runs' areas (`clearStaleLocks`,
+  which `scour ls` and `scour drive ls` run too): a guided run's session holds them while it lives, and weasel's nine
+  runs of 2026-12-25 read as fixing after they landed. `--dry` lists the runs. Weasel's 45 hand-landed runs
   of 2026-12-23 read as open before it.
 - **Left-out lanes** (2026-12-06): `record(tree, merged)` hears which branches the batch merged and commits only
   their lanes' records (`recordMerged`), so a lane the batch or the capstone left out lands no record and its defects

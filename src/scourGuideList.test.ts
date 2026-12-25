@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { liveScourOf } from './delveLive.mjs';
 import { writeLedger } from './ledger.mjs';
 import { saturateCommand } from './saturate.mjs';
 import { openGuidedRunOf } from './scourGuide.mjs';
@@ -60,6 +61,27 @@ describe('skulkr scour drive ls', () => {
     // Listing clears a lock whose holder is dead.
     expect(after.stale).toEqual([]);
     expect(existsSync(lockOf(cfg, 'src'))).toBe(false);
+  });
+
+  it("frees a landed run's area though the session that opened it lives on, and never a landing's own lock", async () => {
+    const { cfg, guide } = guidable();
+    await guide('src', '--defects', 'D1');
+    const lock = lockOf(cfg, 'src');
+    await guide('ls');
+    expect(existsSync(lock)).toBe(true);
+
+    const record = join(openGuidedRunOf(cfg, 'src')!.dir, 'record.json');
+    writeFileSync(record, JSON.stringify({ ...JSON.parse(readFileSync(record, 'utf8')), landing: 'main merged abc by hand', stage: 'landed' }));
+    const held = readFileSync(lock, 'utf8');
+    writeFileSync(lock, JSON.stringify({ ...JSON.parse(held), landing: true }));
+    await guide('ls');
+    expect(existsSync(lock)).toBe(true);
+
+    writeFileSync(lock, held);
+    expect(liveScourOf(cfg, 'src')?.run).toBe(1);
+    await guide('ls');
+    expect(existsSync(lock)).toBe(false);
+    expect(liveScourOf(cfg, 'src')).toBe(null);
   });
 
   it('says when nothing is open', () => {
