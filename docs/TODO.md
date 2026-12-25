@@ -255,10 +255,11 @@ confirm both sites before fixing. Each closes when one definition serves every s
   `4c075326`, 1 of 6 just after it, 2026-12-24) and passes on Mike's machine: the file is written and no wake comes within
   2 s. Either studio's file events are late or dropped, which would leave a drain there to its poll, or the watch is not ready
   when `createWaker` answers. Closes when the cause is known and the test passes 20 times running on studio.
-- [ ] (P3) With no account set in the Agents tab, a drain keeps the account it was started under, whatever the dashboard
+- [ ] (P1) With no account set in the Agents tab, a drain keeps the account it was started under, whatever the dashboard
   is restarted on (Mike, 2026-12-02: "we should always put the drain and the dashboard on the same account"). Setting one
-  there moves every drain at its next job (2026-12-24), so this is only about the unset case. Closes when Mike rules that
-  enough, or a dashboard restarted on another account brings its drains over by itself.
+  there moves every drain at its next job (2026-12-24), so this is only about the unset case. Mike ruled 2026-12-24 that
+  drains follow the dashboard there too; the design is in `docs/HANDOFF.md`. Closes when a dashboard restarted on another
+  account brings its drains over by itself.
 - [ ] (P1) A hero stat with a color band draws it across only part of the stat (Mike, 2026-11-30): the figure sits
   in two columns (its hung `$`/`%` apart from the digits, `StatRow` in `dashboard/src/saturation/LedgerHero.tsx`), and
   the band's tone covers only the area before the figure. Closes when the band spans the whole stat, label and figure,

@@ -5,8 +5,7 @@ file only points at it. Check each claim against the tree, and cut a section onc
 
 ## State
 
-`main` and `origin/main` have diverged (`git log --oneline main..origin/main`): the remote's commits include the onboarding
-work below, a file beside a folder of its name, so that section goes once they are merged. Merging and pushing are Mike's call.
+`origin/main` was merged into `main` on 2026-12-24, on Mike's word; `main` is not pushed.
 
 On `main`. Other sessions work in this checkout: stage by file, never a directory. Where another session has uncommitted
 edits in a file you change, commit only your own hunks through the index (`git hash-object -w`, `git update-index
@@ -16,7 +15,7 @@ edits in a file you change, commit only your own hunks through the index (`git h
 The rulings form is https://claude.ai/artifact/LPoD5q9KPHGmNDNksDoVAd. q01, q10, q35, and q37 still hold answers there
 though each is decided and in the code: leave them.
 
-## Dashboard asks (2026-12-23): one not started
+## Dashboard asks (2026-12-23): two not started
 
 Find what shipped with `git log --grep='^scour page' --since=2026-12-23`. Mike has not said yet whether the look is right:
 small priority icons before area names (full size on the top cards), a triage card's shelf and log (`TriageShelf`), outlined run tags that take the row's text color
@@ -32,8 +31,21 @@ color under the page's own text color; and a carry's pill reading `split`. Two r
 keeps the row's harness with it, and a parked delve keeps its lease and lane. A limit that lifts early goes unnoticed until its
 named reset; `scour halt` and queuing the area again is the way round.
 
-**Zoom and pan on the map (kouhai t-1444 #zoom-pan-map-toggle).** Mike, 2026-12-24: "also i want to be able to toggle a mode where i
-can zoom and pan the map. finish the other stuff first". The other stuff is done. No design yet. The Scour page's map is
+**1. With no account set, a drain follows the dashboard's (kouhai #drains-follow-dashboard-account).** Asked 2026-12-24 "Should
+drains follow the dashboard's account when none is set?", Mike: "yes". On 2026-12-02 he had said "we should always put the drain
+and the dashboard on the same account". Not started. A design to check first, not one he has seen:
+
+- The account a job runs under is already read as it starts (`claudeDirOf`, `src/account.mjs`; README "Agents", "The account").
+  So no drain needs restarting: the dashboard's server writes its own config directory (`configDir()`) to a small file under
+  `~/.config/skulkr/` as it starts (`configureServer` and `configurePreviewServer`, `dashboard/server/plugin.ts`), and
+  `claudeDirOf` reads that after the repository's and the machine's account, before the starting one.
+- Only a drain and the jobs it starts take it: a delve or fix run by hand in a session keeps that session's account. Mark them
+  through the environment `startDrainOf` and `spawnScour` (`src/scourCut.mjs`) spawn with, which `localScourConfigOf` reads.
+- `--account` still goes first. Tests must point the file elsewhere (`test/agentsSetup.ts`), and no dashboard test may write the real one.
+- Finish with README "The account", the P1 in `docs/TODO.md` ("With no account set in the Agents tab"), and a line in `CLAUDE.md`'s Rules list.
+
+**2. Zoom and pan on the map (kouhai t-1444 #zoom-pan-map-toggle).** Mike, 2026-12-24: "also i want to be able to toggle a mode where i
+can zoom and pan the map. finish the other stuff first". So after item 1. No design yet. The Scour page's map is
 `dashboard/src/saturation/SaturationMap.tsx`, and the header's loupe toggle (`LoupeButton`, `map.loupe` pref) is the nearest thing to copy.
 
 Onto's landings do not push: `git: { push: false }` is in its `.skulkr/config.mjs`, confirmed by Mike 2026-12-24. No round has been
