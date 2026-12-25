@@ -41,11 +41,9 @@ My choices, none of which he has seen: drag or scroll pans and ⌘-scroll or pin
 turning it off shows the whole map again; it stops at 12 times. Names, marks, and
 pass dots are fitted to the zoom, on his "yes" 2026-12-25: they keep their size on screen while the cells grow, so small cells gain names,
 and a package's title cut short is set smaller until it fits. Checked in a headless
-browser. The dashboard on port 5214 had stopped noticing file changes on 2026-12-25 (it served a file as first loaded), so it needs
-`emilia restart dev` to show this and to record its account for the drains; Mike was told, and it was not restarted. To check a page
-without it, run vite on another port with a `cacheDir` of its own: a server sharing `node_modules/.vite` on 2026-12-25 rewrote the
-live one's, which has since answered a fresh load with a blank page (504 on `@msb235_blits.js`) until restarted. The restart stops
-no drain or delve: each runs in a process group of its own.
+browser. To check a page
+beside the live dashboard, run vite on another port with a `cacheDir` of its own: a server sharing `node_modules/.vite` on 2026-12-25
+rewrote the live one's, whose fresh loads were blank until Mike restarted it. Restarting it stops no drain or delve.
 
 The top bar shows the ChatGPT account Codex is signed in to, `GPT` (README "Quota", `src/codexQuota.mjs`), on Mike's ask 2026-12-25.
 Shown only: he was asked whether to hold Codex jobs near its limit too, and has not answered.
