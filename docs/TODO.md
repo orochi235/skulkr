@@ -246,6 +246,10 @@ confirm both sites before fixing. Each closes when one definition serves every s
   Closes when the failure is reproduced and fixed, or `addGuideTree` puts the setup's stderr in the throw so the next
   one says why.
 
+- [ ] (P2) `src/scourWaker.test.ts`, "ends a long sleep once a watched file changes", often fails on studio (4 of 6 runs at
+  `4c075326`, 1 of 6 just after it, 2026-12-24) and passes on Mike's machine: the file is written and no wake comes within
+  2 s. Either studio's file events are late or dropped, which would leave a drain there to its poll, or the watch is not ready
+  when `createWaker` answers. Closes when the cause is known and the test passes 20 times running on studio.
 - [ ] (P3) With no account set in the Agents tab, a drain keeps the account it was started under, whatever the dashboard
   is restarted on (Mike, 2026-12-02: "we should always put the drain and the dashboard on the same account"). Setting one
   there moves every drain at its next job (2026-12-24), so this is only about the unset case. Closes when Mike rules that

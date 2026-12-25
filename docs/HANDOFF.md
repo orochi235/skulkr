@@ -5,6 +5,9 @@ file only points at it. Check each claim against the tree, and cut a section onc
 
 ## State
 
+`main` and `origin/main` have diverged (`git log --oneline main..origin/main`): the remote's commits include the onboarding
+work below, a file beside a folder of its name, so that section goes once they are merged. Merging and pushing are Mike's call.
+
 On `main`. Other sessions work in this checkout: stage by file, never a directory. Where another session has uncommitted
 edits in a file you change, commit only your own hunks through the index (`git hash-object -w`, `git update-index
 --cacheinfo`). Open guided runs: `skulkr scour drive ls --tenant weasel`, from `~/src/weasel`. Live jobs: `pgrep -fl
