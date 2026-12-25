@@ -54,6 +54,16 @@ Open work on skulkr. Each entry says when it closes.
   the newest code each cause was found on, and have `--file` leave out one not found since a date given. Closes when
   `--file --dry` on windease lists only causes found in code that holds its 2026-12-18 fixes.
 
+- [ ] (P2) Should the partition join a file to the folder of its name (`gpu.ts` with `gpu/`)? The maintainer's call
+  (2026-12-24). `build` (`src/partition.mjs`) puts the file in its own directory's node and the folder in a child node,
+  and `split` makes a folder of `minFiles` or more an area of its own, so once their directory is over the caps the two
+  are read apart. Filing such a file under the folder's node joins them in a few lines, but moves files between areas in
+  projects already onboarded, whose ledgers would each need `scour carry`: a trial on their heads changed 13 area ids in
+  blits, 20 in weasel, and 4 in windease (0 in perch and onto; astv's config no longer loads on this skulkr, so it was not
+  tried). Instead `skulkr beside` lists the pairs, and the onboarding skill offers to move each file. Left as it is, a
+  pair whose owner declines the move stays split. The other way is a `partition` setting, off by default and written on by
+  `skulkr init`, so only new projects join them. Closes when one is picked.
+
 ### Landings and drags (2026-12-15)
 
 - [ ] weasel's `DragGhost` (or `ItemList`'s `GhostRows`) should draw rows in the dragged list's own row metrics
@@ -87,8 +97,8 @@ confirm both sites before fixing. Each closes when one definition serves every s
   which `markLandings` sets only on a landing's leader, never a rider. Serve `stage` for every run.
 - [ ] (P3) Set aside: `l.id === l.area` inline at 12 dashboard sites, `ledger.tally === null` in `LedgerHero`, and
   `isSetAsideOf`'s copy of the server's name regex. Serve a `setAside` flag.
-- [ ] (P3) Scour's command words: the dispatch in `saturate.mjs`, `RESERVED` (`scourNames.mjs`, lacks `pause`, `why`,
-  `local`, `experiment`), `NOT_JOBS` (`scourExperiment.mjs`), and `QUEUE_KINDS` in both `scourCut.mjs` and
+- [ ] (P3) Scour's command words: the dispatch in `saturate.mjs`, `RESERVED` (`scourNames.mjs`, which a test holds to
+  the dispatch), `NOT_JOBS` (`scourExperiment.mjs`), and `QUEUE_KINDS` in both `scourCut.mjs` and
   `scourQueueWords.mjs`. One table of words.
 - [ ] (P3) `fix-<N>` lease names: the regex at seven sites, each folding a guided group its own way. One
   `fixRunNumberIn` and an exported `runOfLease`.
@@ -240,11 +250,6 @@ confirm both sites before fixing. Each closes when one definition serves every s
 - [ ] (P3) A spot fix round's size counts every blocking defect in the fix queue, so areas the round skips on purpose
   (stroke.outline, defects waiting on a ruling) hold it below its cap: round 16 read 11/12 with nothing left to fix
   (`withBatchSizes` in `src/handFixes.mjs`). Closes when the size leaves out what the round cannot take.
-- [ ] (P3) Taking a red guided run back up (`scour drive core.core.ops` after 163's red preflight, 2026-12-03) threw
-  once from `addGuideTree`'s `setup.worktree` (weasel's `node scripts/link-workspaces.mjs`) and worked on the next
-  call; the error went to stderr and was lost. The worktree had been removed by `--land` and was being re-added.
-  Closes when the failure is reproduced and fixed, or `addGuideTree` puts the setup's stderr in the throw so the next
-  one says why.
 
 - [ ] (P2) `src/scourWaker.test.ts`, "ends a long sleep once a watched file changes", often fails on studio (4 of 6 runs at
   `4c075326`, 1 of 6 just after it, 2026-12-24) and passes on Mike's machine: the file is written and no wake comes within

@@ -5,6 +5,7 @@
  * directory). README.md says what each does.
  *
  *   skulkr init                 writes a starter .skulkr/config.mjs for the repository here, and grants its Codex permissions
+ *   skulkr beside               lists each source file beside a folder of its name (`x.ts` beside `x/`); needs no config
  *   skulkr grant                grants the project's Codex permissions in Codex's config
  *   skulkr registry             writes the defect registry, .skulkr/defects/, from the record, uncommitted
  *   skulkr q <sql> [--json]     queries the index of the record, built first when stale
@@ -36,6 +37,7 @@
  */
 import { existsSync } from 'node:fs';
 import { gitIn, mainCheckout } from '../src/batch.mjs';
+import { besideLines } from '../src/besideFolder.mjs';
 import { USAGE, asksHelp, helpFor, requireKnownFlags } from '../src/cliHelp.mjs';
 import { exitAfterFlush, tolerateClosedOutput } from '../src/exit.mjs';
 import { configPath, loadConfig, resolveConfig } from '../src/config.mjs';
@@ -177,7 +179,7 @@ const pinCommand = (cfg, root, verb, id) => {
   setLevel(cfg, root, partitionAt(cfg, root, cfg.git.main).map((a) => a.id), tierRulesOf(cfg), ruleKeyFor(cfg, root, id), verb === 'pin' ? PINNED : DEFAULT_LEVEL);
 };
 
-const COMMAND_NAMES = Object.fromEntries(['init', 'grant', 'night', 'partition', 'map', 'fetch', 'defects', 'registry', 'q', 'tier', 'pin', 'unpin', 'scour', 'saturate', 'sat', 'trial', 'service', 'config', 'tenants', 'agents', 'gates', 'quota', 'menu', 'jams', 'loc', 'categorize', 'causes'].map((c) => [c, true]));
+const COMMAND_NAMES = Object.fromEntries(['init', 'beside', 'grant', 'night', 'partition', 'map', 'fetch', 'defects', 'registry', 'q', 'tier', 'pin', 'unpin', 'scour', 'saturate', 'sat', 'trial', 'service', 'config', 'tenants', 'agents', 'gates', 'quota', 'menu', 'jams', 'loc', 'categorize', 'causes'].map((c) => [c, true]));
 
 /** Whether `skulkr service` hosts the registry: no config named and at least one tenant registered. */
 const hostsRegistry = (opts) => opts.config === undefined && opts.root === undefined && !process.env.SKULKR_CONFIG && readTenants().length > 0;
@@ -225,6 +227,11 @@ const main = async () => {
     console.log(`wrote ${path}; check its guesses, then run \`skulkr partition\` and \`skulkr night --dry\``);
     grantFor(await loadConfig({ config: path }));
     console.log('For guided drives in managed Codex, see docs/scour.md#managed-codex-sessions in the Skulkr checkout.');
+    return 0;
+  }
+  if (command === 'beside') {
+    const cfg = existsSync(configPath(opts)) ? await loadConfig(opts) : null;
+    console.log(besideLines(cfg ? mainCheckout(cfg) : opts.root, cfg).join('\n'));
     return 0;
   }
   if (command === 'service' && hostsRegistry(opts)) {

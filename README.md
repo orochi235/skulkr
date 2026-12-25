@@ -169,6 +169,8 @@ about 1,000 lines ("Subareas").
 2. **Fix the project's directories first.** Areas follow directories, so a flat tree cuts into arbitrary runs of
    names. Where one directory holds dozens of unrelated files, propose reorganizing the project by topic (the
    owner's call, and a change to their repository) before tuning the cut: folders give the areas their names. The
+   `skulkr beside` lists each source file beside a folder of its own name (`gpu.ts` beside `gpu/`), one module the
+   partition can read in two areas; move the file into its folder, the owner agreeing. The
    config has no setting that assigns files to areas, on purpose: a second layout beside the directories would drift
    from them (Mike, 2026-12-18, from adopting perch).
 3. **Cap both:** `maxFiles: 10`, `maxLines: 1000`, `minFiles: 3`.

@@ -8,7 +8,7 @@ import { basename, join } from 'node:path';
 import { CONFIG_FILE, DIR_CONFIG_FILE } from './config.mjs';
 
 /** Source extensions worth auditing, in the order a config lists them. */
-const SOURCE = ['ts', 'tsx', 'mts', 'js', 'jsx', 'mjs', 'py', 'go', 'rs', 'rb', 'java', 'kt', 'swift', 'c', 'cc', 'cpp', 'h', 'cs', 'php', 'css'];
+export const SOURCE = ['ts', 'tsx', 'mts', 'js', 'jsx', 'mjs', 'py', 'go', 'rs', 'rb', 'java', 'kt', 'swift', 'c', 'cc', 'cpp', 'h', 'cs', 'php', 'css'];
 /** Directories that usually hold a project's source, tried in this order. */
 const ROOTS = ['src', 'lib', 'app', 'packages/*/src', 'apps/*/src', 'crates/*/src', 'cmd', 'internal', 'pkg'];
 

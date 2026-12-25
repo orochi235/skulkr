@@ -90,6 +90,13 @@ describe('skulkr scour drive', () => {
     expect(readFileSync(join(r.guide.tree, 'readied'), 'utf8')).toBe('ready\n');
   });
 
+  it('says why a worktree it could not ready failed, in the words of its `setup.worktree`', async () => {
+    const { cfg, guide } = guidable();
+    // A `setup` of its own: every test's project shares one.
+    cfg.setup = { ...cfg.setup, worktree: 'echo "no package.json in packages/x" >&2; exit 3' };
+    await expect(guide('src')).rejects.toThrow(/setup\.worktree.*exit 3.*no package\.json in packages\/x/s);
+  });
+
   it('takes the run back up in a later call, and refuses another batch while it is open', async () => {
     const { guide } = guidable();
     const first = await guide('src', '--defects', 'D1');
