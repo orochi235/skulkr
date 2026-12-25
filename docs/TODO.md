@@ -267,9 +267,9 @@ confirm both sites before fixing. Each closes when one definition serves every s
     separately. This needs nothing new from weasel. Then a sort, a filter or a label can use the class, and its colors can
     come from any heat scheme.
   - Heat: a scheme is cut to five oklch strings (`heatStopsOf`), and `heat.ts` and `heatSchemes.ts` hold their own oklch
-    parsing, conversion, and mixing. Once weasel ships its shared ramp (weasel's
-    `docs/superpowers/plans/2026-12-24-ramps.md`), store each scheme as a `ColorRamp` with all its colors, sample it with
-    `colorSampler`, and pair it with `heatScaleFor`'s scale through `rampScale`.
+    parsing, conversion, and mixing. weasel's first release after 2.1.0 has a shared ramp:
+    store each scheme as a `ColorRamp` with all its colors, sample it with `colorSampler` (both in `@weasel-js/paint`), and
+    pair it with `heatScaleFor`'s scale through `rampScale` (`@weasel-js/scale`).
   Closes when no size cutoff names a color, and `rampAt`, `lchOf`, and the five-stop resample are gone.
 - [ ] (P2) A real job and progress manager in the dashboard (Mike, 2026-12-01): today a drain, a fix run or a delve is
   stopped by killing its pid by hand, its fleet verifies run on after it, and what holds a lane shows only in
