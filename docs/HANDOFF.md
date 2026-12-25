@@ -15,20 +15,6 @@ edits in a file you change, commit only your own hunks through the index (`git h
 The rulings form is https://claude.ai/artifact/LPoD5q9KPHGmNDNksDoVAd. q01, q10, q35, and q37 still hold answers there
 though each is decided and in the code: leave them.
 
-## Kouhai and transom onboarded (2026-12-24): a ranking waits on Mike
-
-Mike: "let's onboard kouhai and transom", then "yes" to restructuring transom first and to a proposed ranking. Both are
-registered read-only and on the dashboard; no pass has run. Transom's files were moved into topic directories and its
-running wall restarted. Neither project's `main` is pushed, and both configs set `git.push: false`, my choice (blits' rule).
-
-**Set no priority until he agrees to this table or changes it.** Then, from each repository, `skulkr tier <prefix> <1-5>`
-in the order shown (a shorter prefix clears those under it), and cut this section. Everything else stays at 3.
-
-| Repository | Set, in order |
-|---|---|
-| kouhai | `engine.store` 1, `capture` 1, `engine.transcript` 2, `server` 2, `web.page.main` 2, `menubar` 4, `scripts` 4, `web.demo` 5, `site` 5 |
-| transom | `server` 2, `server.ingest` 1, `server.store` 1, `server.posters` 3, `server.zones` 3, `cli` 2, `hooks` 2, `schema` 4, `backdrops` 4, `dev` 4, `tools` 4, `demo` 5, `site` 5 |
-
 ## Dashboard asks (2026-12-23): built, to be looked at
 
 Find what shipped with `git log --grep='^scour page' --since=2026-12-23`. Mike has not said yet whether the look is right:
@@ -52,14 +38,16 @@ before then does not: it takes hold once each is next started.
 can zoom and pan the map. finish the other stuff first". Built 2026-12-25, for him to look at (`dashboard/README.md`): a hand button in
 the Scour and Audits headers, or F3 (`map.zoom` pref, `ZoomButton`), puts weasel's own camera on the map (`Treemap.tsx`, `mapView.ts`).
 My choices, none of which he has seen: drag or scroll pans and ⌘-scroll or pinch zooms (weasel's convention, not a plain-wheel zoom);
-turning it off shows the whole map again; it stops at 12 times. A cell too small for its name on the whole map gets none when
-zoomed, since the camera magnifies the map as laid out. Refitting names to the zoomed size is the next step if he wants it. Checked in a headless
+turning it off shows the whole map again; it stops at 12 times. Names, marks, and
+pass dots are fitted to the zoom, on his "yes" 2026-12-25: they keep their size on screen while the cells grow, so small cells gain names,
+and a package's title cut short is set smaller until it fits. Checked in a headless
 browser. The dashboard on port 5214 had stopped noticing file changes on 2026-12-25 (it served a file as first loaded), so it needs
 `emilia restart dev` to show this and to record its account for the drains; Mike was told, and it was not restarted. To check a page
 without it, run vite on another port with a `cacheDir` of its own: sharing `node_modules/.vite` rebuilds the live server's.
 
 Onto's landings do not push: `git: { push: false }` is in its `.skulkr/config.mjs`, confirmed by Mike 2026-12-24. No round has been
-started on onto; its areas are ranked, on Mike's "approved".
+started on onto; its areas are ranked, on Mike's "approved". Kouhai and transom set `push: false` too, my choice (blits' rule), which he has
+not confirmed; their areas are ranked, on his "yes" 2026-12-25, and no pass has run on either.
 
 ## Scour page fixes (2026-12-22): pushed, to be looked at
 

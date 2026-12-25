@@ -70,6 +70,9 @@ export interface AuditCellData {
   /** How high the cell stands off the map, in pixels: its lid drawn up and to the right of its footprint (`riseOffsetOf`),
    *  joined to it by its left and bottom walls. */
   readonly rise?: number;
+  /** How many times over the map is zoomed, absent at 1: the cell's name, marks and lines are laid out in the room it has
+   *  on screen, at their own size, while the cell itself grows. */
+  readonly zoom?: number;
   /** The faces its words and its numbers are set in. */
   readonly font: string;
   readonly numericFont: string;
@@ -83,7 +86,7 @@ export interface AuditFrameData {
   readonly ink: string;
   readonly title?: string;
   readonly font: string;
-  /** The title's size, smaller for a frame inside another. */
+  /** The title's size: `titleSizeOf` its depth, or less on a zoomed map where a long title would be cut. */
   readonly size: number;
   /** 0 for a top-level package, which draws a firmer edge than the frames inside it. */
   readonly depth: number;
@@ -200,6 +203,13 @@ const breathingFill = (d: AuditCellData): AuditCellData['fill'] => {
 };
 
 function paintFlat(d: AuditCellData, p: RectPose): DrawCommand[] {
+  if (d.zoom === undefined || d.zoom === 1) return paintAtSize(d, p);
+  const z = d.zoom;
+  const onScreen = { ...p, x: 0, y: 0, width: p.width * z, height: p.height * z };
+  return [{ kind: 'group', transform: new Float32Array([1 / z, 0, 0, 0, 1 / z, 0, p.x, p.y, 1]), children: paintAtSize(d, onScreen) }];
+}
+
+function paintAtSize(d: AuditCellData, p: RectPose): DrawCommand[] {
   const out: DrawCommand[] = [
     ...filled(rect(p), breathingFill(d)),
     ...(d.over ? filled(rect(p), d.over) : []),
@@ -256,6 +266,9 @@ function paintFlat(d: AuditCellData, p: RectPose): DrawCommand[] {
   return out;
 }
 
+/** A frame's title size: a top-level package's, and a smaller one inside it. */
+export const titleSizeOf = (depth: number) => (depth === 0 ? 12.5 : 11);
+
 function paintFrame(d: AuditFrameData, p: RectPose): DrawCommand[] {
   // Top and bottom edges only: side edges would stand between areas the layout lines up across frames.
   const edges = pathFromD(`M ${p.x} ${p.y + 0.5} H ${p.x + p.width} M ${p.x} ${p.y + p.height - 0.5} H ${p.x + p.width}`);
@@ -263,7 +276,7 @@ function paintFrame(d: AuditFrameData, p: RectPose): DrawCommand[] {
   if (d.title) {
     const room = framePadOf(d.depth).title;
     out.push(...filled(rect({ ...p, height: Math.min(p.height, room) }, 0.5), { color: d.band }));
-    out.push({ kind: 'group', clip: rect({ ...p, height: Math.min(p.height, room) }, 1), children: [text(p.x + 4, p.y + 2, d.title, d.ink, d.font, d.size, d.depth === 0 ? 700 : 500)] });
+    out.push({ kind: 'group', clip: rect({ ...p, height: Math.min(p.height, room) }, 1), children: [text(p.x + 4, p.y + 2 + (titleSizeOf(d.depth) - d.size) * 0.6, d.title, d.ink, d.font, d.size, d.depth === 0 ? 700 : 500)] });
   }
   return out;
 }

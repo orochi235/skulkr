@@ -4,6 +4,10 @@ import type { Box } from './mapLayout';
 /** The closest the map zooms in, in times its whole view. */
 export const MAX_ZOOM = 12;
 
+/** The zoom the map's names and marks are fitted at under `view`: its scale, down to a quarter octave, so they are laid out
+ *  again a few times on the way in rather than every frame, and stand at most a fifth over their size between. */
+export const fittedZoomOf = (view: View): number => Math.max(1, 2 ** (Math.floor(Math.log2(view.scale.x) * 4 + 1e-6) / 4));
+
 /** Whether `view` shows the whole map. */
 export const isHome = (view: View): boolean => view.x === 0 && view.y === 0 && view.scale.x === 1 && view.scale.y === 1;
 

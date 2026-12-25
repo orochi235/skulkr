@@ -9,7 +9,7 @@ import { watchResize } from '@weasel-js/react';
 import * as presets from '@weasel-js/editing/presets';
 import { auditNodeSpecs, flashRecut, syncAuditScene, type AuditPalette, type AuditScene } from './auditScene';
 import { layoutClearing, mapScaleOf } from './mapLayout';
-import { MAX_ZOOM, boxInView, isHome } from './mapView';
+import { MAX_ZOOM, boxInView, fittedZoomOf, isHome } from './mapView';
 import { riseOffsetOf } from './auditPainter';
 import { MapArrow, pointedBoxIn } from './MapArrow';
 import { useSharedBreath } from './breath';
@@ -36,6 +36,8 @@ const NO_HAND = { hand: false as const };
 const DRAG_PANS = createDragPanContribution();
 const ZOOM_RANGE = { min: 1, max: MAX_ZOOM };
 const VIEWPORT = { zoom: ZOOM_RANGE, touchZoom: ZOOM_RANGE };
+/** The largest scale swatch, in pixels, a zoomed map's legend shows: what its line holds without growing. */
+const MAX_ZOOMED_SWATCH = 24;
 /** How far, in pixels, a press may move and still be a click. */
 const CLICK_SLOP = 4;
 // The selection traces each cell's silhouette, so a raised one is outlined as the block it is drawn as; cells drawn over
@@ -234,15 +236,20 @@ export function Treemap({ scene, selection, areas, palette, phases, estimates, o
   }, [palette.font.ui, palette.font.numeric]);
   const layout = useMemo(() => layoutClearing(areas, size.width, size.height, leanRight, (id) => -riseOffsetOf(rises?.get(id) ?? 0).dy), [areas, size, leanRight, rises]);
   const bounds = useMemo(() => ({ x: 0, y: 0, width: size.width, height: size.height }), [size]);
-  const scale = useMemo(() => mapScaleOf(layout.cells, areas, view.scale.x), [layout, areas, view.scale.x]);
+  const scale = useMemo(() => {
+    const drawn = mapScaleOf(layout.cells, areas, view.scale.x);
+    // Zoomed past where one file fills a swatch of a legend line's height, it would grow the legend and squeeze the map.
+    return drawn && view.scale.x > 1 && drawn.side > MAX_ZOOMED_SWATCH ? null : drawn;
+  }, [layout, areas, view.scale.x]);
+  const fittedZoom = fittedZoomOf(view);
   const pointedBox = useMemo(() => {
     const box = pointedBoxIn(layout, rises, pointAt?.id ?? null);
     return box && boxInView(box, view, size);
   }, [layout, rises, pointAt, view, size]);
   useLayoutEffect(() => {
     // The area an arrow points at glows in the arrow's color, not the live one.
-    syncAuditScene(scene, auditNodeSpecs(areas, layout, shades, phases, lit, places, estimates, glyphs, inColor, gray / 100, heat, values, bare, rises, liveColors, framesPickable, pointAt?.id === lit ? pointer : undefined));
-  }, [scene, areas, layout, shades, phases, lit, places, estimates, glyphs, inColor, gray, heat, values, bare, rises, liveColors, framesPickable, pointAt, pointer, fontsLoaded]);
+    syncAuditScene(scene, auditNodeSpecs(areas, layout, shades, phases, lit, places, estimates, glyphs, inColor, gray / 100, heat, values, bare, rises, liveColors, framesPickable, pointAt?.id === lit ? pointer : undefined, fittedZoom));
+  }, [scene, areas, layout, shades, phases, lit, places, estimates, glyphs, inColor, gray, heat, values, bare, rises, liveColors, framesPickable, pointAt, pointer, fontsLoaded, fittedZoom]);
 
   // Keyed by the ids themselves, so a map refresh that leaves the same cells live does not restart the breath.
   const anyLive = areas.some((a) => a.status === 'tonight');

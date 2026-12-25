@@ -2,7 +2,7 @@
 import { textWidth } from '@dash/textWidth';
 import { asNodeId, contrastRatio, createScene, nodeShapesOf, type NodeId, type RectPose, type Scene } from '@weasel-js/core';
 import { deepEqual } from '@weasel-js/registry';
-import { AUDIT_PAINTER, pipCountOf, pipsPerRowIn, riseOffsetOf, type AuditCellData, type AuditFrameData, type AuditNodeData } from './auditPainter';
+import { AUDIT_PAINTER, pipCountOf, pipsPerRowIn, riseOffsetOf, titleSizeOf, type AuditCellData, type AuditFrameData, type AuditNodeData } from './auditPainter';
 import { glyphPathsOf } from './glyph';
 import { changedSincePass, heatScaleOf, roundCountOf, labelIn, toneOf, wrapAtDots, type HeatScale } from './areaData';
 import { grayOf, heatColorOf, rampAt } from './heat';
@@ -66,20 +66,22 @@ type Box = { x: number; y: number; width: number; height: number };
 const poseIn = (b: Box, parent: Box | undefined): RectPose =>
   ({ x: b.x - (parent?.x ?? 0), y: b.y - (parent?.y ?? 0), width: b.width, height: b.height });
 
-/** A frame's title size: a top-level package's, and a smaller one inside it. */
-const titleSizeOf = (depth: number) => (depth === 0 ? 12.5 : 11);
-
-function frameTitle(f: MapFrame, font: string): string | undefined {
+/** A frame's title and the size it is set at: on a map zoomed `zoom` times, one too long is set smaller, down to its
+ *  usual size on screen, before it is cut. */
+function frameTitle(f: MapFrame, font: string, zoom: number): { readonly title: string; readonly size: number } | undefined {
   if (!f.titled) return undefined;
   const own = f.parent ? labelIn(f.name, f.parent) : f.name.toUpperCase();
   const full = `${own} · ${f.files}`;
-  const size = titleSizeOf(f.depth);
+  const usual = titleSizeOf(f.depth);
   const weight = f.depth === 0 ? 700 : 500;
   const room = f.width - 8;
-  if (textWidth(full, font, size, weight) <= room) return full;
+  const wide = textWidth(full, font, usual, weight);
+  if (wide <= room) return { title: full, size: usual };
+  const size = Math.max(usual / zoom, Math.min(usual, (usual * room) / wide));
+  if (zoom > 1 && size > usual / zoom) return { title: full, size };
   let cut = own.length;
   while (cut > 1 && textWidth(own.slice(0, cut), font, size, weight) > room) cut -= 1;
-  return own.slice(0, cut);
+  return { title: own.slice(0, cut), size };
 }
 
 /** Whichever of the two inks reads better on `fill`. */
@@ -185,6 +187,8 @@ export function auditNodeSpecs(
   framesPickable = false,
   /** The `lit` area's glow, in place of the live color. */
   litColor?: string,
+  /** How many times over the map is zoomed: each cell's name and marks are fitted to the room it has on screen. */
+  zoom = 1,
 ): AuditNodeSpec[] {
   const byId = new Map(areas.map((a) => [a.id, a]));
   const frameBox = new Map(layout.frames.map((f) => [f.name, f]));
@@ -193,10 +197,10 @@ export function auditNodeSpecs(
   // Frames come in the order the layout made them, each after its parent; cells after every frame.
   for (const f of layout.frames) {
     const parent = f.parent === null ? undefined : frameBox.get(f.parent);
-    const title = frameTitle(f, palette.font.ui);
+    const titled = frameTitle(f, palette.font.ui, zoom);
     const band = f.depth === 0 ? palette.panel : palette.band;
     const data: AuditFrameData = {
-      kind: 'audit-frame', edge: palette.ink, band, ink: inkOn(band, palette), font: palette.font.ui, size: titleSizeOf(f.depth), depth: f.depth, ...(title ? { title } : {}),
+      kind: 'audit-frame', edge: palette.ink, band, ink: inkOn(band, palette), font: palette.font.ui, size: titleSizeOf(f.depth), depth: f.depth, ...titled,
     };
     out.push({ id: frameIdOf(f.name), parent: f.parent === null ? null : frameIdOf(f.parent), pickable: framesPickable, pose: poseIn(f, parent), data });
   }
@@ -204,11 +208,12 @@ export function auditNodeSpecs(
     const area = byId.get(c.id);
     if (!area) continue;
     const parent = rises || c.parent === null ? undefined : frameBox.get(c.parent);
-    const data = cellData(area, c, palette, heat, phases.get(area.id), area.id === lit, upcoming, estimates.get(area.id),
+    const onScreen = zoom === 1 ? c : { ...c, width: c.width * zoom, height: c.height * zoom };
+    const data = cellData(area, onScreen, palette, heat, phases.get(area.id), area.id === lit, upcoming, estimates.get(area.id),
       area.icon !== undefined && Object.hasOwn(glyphs, area.icon) ? glyphs[area.icon] : undefined, Math.max(inColor !== null && !inColor.has(area.id) ? grayAmount : 0, grayOfTier(area)),
       values ? values.get(area.id) ?? null : undefined, bare, liveColors?.get(area.id), litColor);
     const rise = rises?.get(area.id) ?? 0;
-    const shown = area.tier === 'off' ? { ...data, ignored: palette.hatch } : data;
+    const shown = { ...data, ...(area.tier === 'off' ? { ignored: palette.hatch } : {}), ...(zoom === 1 ? {} : { zoom }) };
     out.push({
       id: asNodeId(c.id), parent: rises || c.parent === null ? null : frameIdOf(c.parent), pickable: true,
       pose: poseIn(c, parent), data: rise > 0 ? { ...shown, rise } : shown,

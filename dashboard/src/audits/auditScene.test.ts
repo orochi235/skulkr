@@ -31,6 +31,19 @@ describe('the audit scene', () => {
     expect(scene.history.canUndo()).toBe(false);
   });
 
+  it('names cells and whole frames as a zoomed map gives them room, and leaves the whole map as it was', () => {
+    const layout = layoutMap(map.areas, 300, 130);
+    const specsAt = (zoom?: number) => auditNodeSpecs(map.areas, layout, PALETTE, new Map(), null, Infinity, new Map(), {}, null, 1, undefined, null, false, null, null, false, undefined, zoom);
+    const namedIn = (zoom?: number) => specsAt(zoom).filter((s) => s.data.kind === 'audit-cell' && s.data.label?.length).length;
+    expect(specsAt(1)).toEqual(specsAt());
+    expect(namedIn(8)).toBeGreaterThan(namedIn());
+    for (const s of specsAt(8)) if (s.data.kind === 'audit-frame' && s.data.title) expect(s.data.title).toContain(' · ');
+    const cell = specsAt(8).find((s) => s.data.kind === 'audit-cell' && s.data.label?.length)!;
+    const [drawn] = AUDIT_PAINTER.paint({ data: cell.data } as never, cell.pose, undefined as never) as { kind: string; transform: Float32Array }[];
+    expect(drawn).toMatchObject({ kind: 'group' });
+    expect(drawn!.transform[0]).toBe(1 / 8);
+  });
+
   it('lets a page pick a titled frame, by its title band alone', () => {
     const scene = createAuditScene();
     const layout = layoutMap(map.areas, 900, 400);

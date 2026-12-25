@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { HOME_VIEW } from '@weasel-js/core';
-import { boxInView, isHome } from './mapView';
+import { boxInView, fittedZoomOf, isHome } from './mapView';
 import { mapScaleOf } from './mapLayout';
 
 const size = { width: 400, height: 200 };
@@ -19,6 +19,15 @@ describe("the map's zoom", () => {
     expect(boxInView(box, view, size)).toEqual({ x: 40, y: 20, width: 60, height: 20 });
     expect(boxInView({ x: 90, y: 60, width: 20, height: 10 }, view, size)).toEqual({ x: 0, y: 20, width: 20, height: 20 });
     expect(boxInView({ x: 0, y: 60, width: 20, height: 10 }, view, size)).toEqual({ x: 0, y: 20, width: 0, height: 20 });
+  });
+
+  it('fits names at the zoom, a quarter octave at a time, never past it', () => {
+    const at = (x: number) => fittedZoomOf({ x: 0, y: 0, scale: { x, y: x } });
+    expect([at(1), at(1.1), at(2), at(4)]).toEqual([1, 1, 2, 4]);
+    for (const x of [1.3, 3.14, 7, 12]) {
+      expect(at(x)).toBeLessThanOrEqual(x);
+      expect(x / at(x)).toBeLessThan(1.2);
+    }
   });
 
   it('counts fewer files to a cell of a size the closer it is drawn', () => {
