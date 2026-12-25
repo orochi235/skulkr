@@ -29,7 +29,7 @@ in the order shown (a shorter prefix clears those under it), and cut this sectio
 | kouhai | `engine.store` 1, `capture` 1, `engine.transcript` 2, `server` 2, `web.page.main` 2, `menubar` 4, `scripts` 4, `web.demo` 5, `site` 5 |
 | transom | `server` 2, `server.ingest` 1, `server.store` 1, `server.posters` 3, `server.zones` 3, `cli` 2, `hooks` 2, `schema` 4, `backdrops` 4, `dev` 4, `tools` 4, `demo` 5, `site` 5 |
 
-## Dashboard asks (2026-12-23): one not started
+## Dashboard asks (2026-12-23): built, to be looked at
 
 Find what shipped with `git log --grep='^scour page' --since=2026-12-23`. Mike has not said yet whether the look is right:
 small priority icons before area names (full size on the top cards), a triage card's shelf and log (`TriageShelf`), outlined run tags that take the row's text color
@@ -49,8 +49,14 @@ Drains follow the dashboard's account where none is set, from 2026-12-25 (README
 before then does not: it takes hold once each is next started.
 
 **Zoom and pan on the map (kouhai t-1444 #zoom-pan-map-toggle).** Mike, 2026-12-24: "also i want to be able to toggle a mode where i
-can zoom and pan the map. finish the other stuff first". No design yet. The Scour page's map is
-`dashboard/src/saturation/SaturationMap.tsx`, and the header's loupe toggle (`LoupeButton`, `map.loupe` pref) is the nearest thing to copy.
+can zoom and pan the map. finish the other stuff first". Built 2026-12-25, for him to look at (`dashboard/README.md`): a hand button in
+the Scour and Audits headers, or F3 (`map.zoom` pref, `ZoomButton`), puts weasel's own camera on the map (`Treemap.tsx`, `mapView.ts`).
+My choices, none of which he has seen: drag or scroll pans and ⌘-scroll or pinch zooms (weasel's convention, not a plain-wheel zoom);
+turning it off shows the whole map again; it stops at 12 times. A cell too small for its name on the whole map gets none when
+zoomed, since the camera magnifies the map as laid out. Refitting names to the zoomed size is the next step if he wants it. Checked in a headless
+browser. The dashboard on port 5214 had stopped noticing file changes on 2026-12-25 (it served a file as first loaded), so it needs
+`emilia restart dev` to show this and to record its account for the drains; Mike was told, and it was not restarted. To check a page
+without it, run vite on another port with a `cacheDir` of its own: sharing `node_modules/.vite` rebuilds the live server's.
 
 Onto's landings do not push: `git: { push: false }` is in its `.skulkr/config.mjs`, confirmed by Mike 2026-12-24. No round has been
 started on onto; its areas are ranked, on Mike's "approved".

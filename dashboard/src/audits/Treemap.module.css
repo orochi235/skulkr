@@ -21,6 +21,13 @@
   height: 100%;
 }
 
+/* Back to the whole map, over its corner while it is zoomed. */
+.whole {
+  position: absolute;
+  right: var(--wzl-space-2);
+  bottom: var(--wzl-space-2);
+}
+
 /* The live cells' breathing copies, over the map: faded on the shared clock (`useSharedBreath`), full at its start. */
 .breath {
   position: absolute;

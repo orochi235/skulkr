@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from 'react';
-import { SceneCanvas, asNodeId, registerCanvasFont, type SceneCanvasApi, type SelectionApi } from '@weasel-js/core';
+import { HOME_VIEW, SceneCanvas, asNodeId, createDragPanContribution, registerCanvasFont, type SceneCanvasApi, type SelectionApi, type View } from '@weasel-js/core';
+import { view as viewPreset } from '@weasel-js/core/presets';
 import { useHud, useHudContribution, useLoupe } from '@weasel-js/hud/react';
 import type { Hud } from '@weasel-js/hud';
 import { isContextPress } from '@weasel-js/gestures';
@@ -8,6 +9,7 @@ import { watchResize } from '@weasel-js/react';
 import * as presets from '@weasel-js/editing/presets';
 import { auditNodeSpecs, flashRecut, syncAuditScene, type AuditPalette, type AuditScene } from './auditScene';
 import { layoutClearing, mapScaleOf } from './mapLayout';
+import { MAX_ZOOM, boxInView, isHome } from './mapView';
 import { riseOffsetOf } from './auditPainter';
 import { MapArrow, pointedBoxIn } from './MapArrow';
 import { useSharedBreath } from './breath';
@@ -19,6 +21,7 @@ import { HEAT_METRICS, HEAT_METRIC_SPECS, metricScaleOf, type HeatMetric } from 
 import { metricStopsFor, type HeatScheme } from './heatSchemes';
 import { useSchemeStops } from './projectRamp';
 import { OFF_PIPELINE, PHASE_LABEL, SWEEP, phaseClass, type AuditPhase } from './phases';
+import { Button } from '@weasel-js/ui/components/Button';
 import { Checkbox } from '@weasel-js/ui/components/Checkbox';
 import { Slider } from '@weasel-js/ui/components/Slider';
 import { MAX_COUNTED, MAX_HALVES, RISE_REFERENCE_PX, useDashPref } from './dashPrefs';
@@ -26,6 +29,15 @@ import type { AuditArea } from './skulkrMap.types';
 import s from './Treemap.module.css';
 
 const FEATURES = [presets.pick];
+/** The map's features while it zooms and pans (`map.zoom`): any drag pans. The select tool is left out, since it picks on
+ *  the press a pan starts with, so `click` picks instead; and the hand tool, whose `H` nothing here needs. */
+const ZOOM_FEATURES = [presets.outline, viewPreset];
+const NO_HAND = { hand: false as const };
+const DRAG_PANS = createDragPanContribution();
+const ZOOM_RANGE = { min: 1, max: MAX_ZOOM };
+const VIEWPORT = { zoom: ZOOM_RANGE, touchZoom: ZOOM_RANGE };
+/** How far, in pixels, a press may move and still be a click. */
+const CLICK_SLOP = 4;
 // The selection traces each cell's silhouette, so a raised one is outlined as the block it is drawn as; cells drawn over
 // it cover it, the covered part still showing faintly through them. The map's painter reads only its nodes, so each
 // scene layer is kept while nothing on it changes: the map holds still while the live cells breathe over it.
@@ -119,7 +131,12 @@ export function Treemap({ scene, selection, areas, palette, phases, estimates, o
   const canvasRef = useRef<SceneCanvasApi>(null);
   const hud = useHud();
   const hudEntry = useHudContribution(hud);
-  const ambient = useMemo(() => [hudEntry], [hudEntry]);
+  const [zooming, setZooming] = useDashPref('map.zoom');
+  const [zoomed, setZoomed] = useState<View>(HOME_VIEW);
+  // Turned off, the map shows whole again, and turned back on, it starts there.
+  useEffect(() => { if (!zooming) setZoomed(HOME_VIEW); }, [zooming]);
+  const view = zooming ? zoomed : HOME_VIEW;
+  const ambient = useMemo(() => (zooming ? [hudEntry, DRAG_PANS] : [hudEntry]), [hudEntry, zooming]);
   const [loupe, setLoupe] = useDashPref('map.loupe');
   const [pointer] = useDashPref('map.pointer');
   const closeLoupe = useCallback(() => setLoupe(false), [setLoupe]);
@@ -128,13 +145,14 @@ export function Treemap({ scene, selection, areas, palette, phases, estimates, o
   useEffect(() => setCanvasReady(true), []);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'F2' || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
+      if ((e.key !== 'F2' && e.key !== 'F3') || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
       e.preventDefault();
-      setLoupe(!loupe);
+      if (e.key === 'F2') setLoupe(!loupe);
+      else setZooming(!zooming);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [loupe, setLoupe]);
+  }, [loupe, setLoupe, zooming, setZooming]);
   const [size, setSize] = useState({ width: 0, height: 0 });
   useLayoutEffect(() => {
     const host = hostRef.current;
@@ -152,7 +170,9 @@ export function Treemap({ scene, selection, areas, palette, phases, estimates, o
   const hovered = useRef<string | null>(null);
   const noteHover = useCallback((id: string | null) => { hovered.current = id; onHover(id); }, [onHover]);
   const pressedMore = useRef(false);
+  const pressedAt = useRef({ x: 0, y: 0 });
   const notePress = (e: ReactPointerEvent) => {
+    pressedAt.current = { x: e.clientX, y: e.clientY };
     if (onMenu && isContextPress(e)) {
       pressedMore.current = true;
       e.stopPropagation();
@@ -166,9 +186,16 @@ export function Treemap({ scene, selection, areas, palette, phases, estimates, o
     }
     pickedAtPress.current = selection.get().length === 1 ? selection.get()[0]! : null;
   };
-  const unpickRepeat = () => {
-    if (pressedMore.current) return;
+  const click = (e: ReactMouseEvent) => {
+    // A drag that panned the map ends in a click too.
+    if (pressedMore.current || Math.hypot(e.clientX - pressedAt.current.x, e.clientY - pressedAt.current.y) > CLICK_SLOP) return;
     const was = pickedAtPress.current;
+    if (zooming) {
+      const at = hovered.current;
+      if (at === null || at === was) selection.clear();
+      else selection.set([asNodeId(at)]);
+      return;
+    }
     const now = selection.get();
     if (was !== null && now.length === 1 && now[0] === was) selection.clear();
   };
@@ -206,8 +233,12 @@ export function Treemap({ scene, selection, areas, palette, phases, estimates, o
     };
   }, [palette.font.ui, palette.font.numeric]);
   const layout = useMemo(() => layoutClearing(areas, size.width, size.height, leanRight, (id) => -riseOffsetOf(rises?.get(id) ?? 0).dy), [areas, size, leanRight, rises]);
-  const scale = useMemo(() => mapScaleOf(layout.cells, areas), [layout, areas]);
-  const pointedBox = useMemo(() => pointedBoxIn(layout, rises, pointAt?.id ?? null), [layout, rises, pointAt]);
+  const bounds = useMemo(() => ({ x: 0, y: 0, width: size.width, height: size.height }), [size]);
+  const scale = useMemo(() => mapScaleOf(layout.cells, areas, view.scale.x), [layout, areas, view.scale.x]);
+  const pointedBox = useMemo(() => {
+    const box = pointedBoxIn(layout, rises, pointAt?.id ?? null);
+    return box && boxInView(box, view, size);
+  }, [layout, rises, pointAt, view, size]);
   useLayoutEffect(() => {
     // The area an arrow points at glows in the arrow's color, not the live one.
     syncAuditScene(scene, auditNodeSpecs(areas, layout, shades, phases, lit, places, estimates, glyphs, inColor, gray / 100, heat, values, bare, rises, liveColors, framesPickable, pointAt?.id === lit ? pointer : undefined));
@@ -238,14 +269,18 @@ export function Treemap({ scene, selection, areas, palette, phases, estimates, o
       {header}
       <div
         ref={hostRef} className={s.host} role="img" aria-label="Treemap of every audit area, sized by source files"
-        onPointerDownCapture={notePress} onClick={unpickRepeat}
+        onPointerDownCapture={notePress} onClick={click}
         {...(onMenu ? { onContextMenu: (e: ReactMouseEvent) => onMenu(e, hovered.current) } : {})}
       >
         <SceneCanvas
           ref={canvasRef}
           className={s.canvas}
           scene={scene}
-          features={FEATURES}
+          features={zooming ? ZOOM_FEATURES : FEATURES}
+          {...(zooming ? { viewport: VIEWPORT, tools: NO_HAND } : {})}
+          view={view}
+          onViewChange={setZoomed}
+          viewBounds={bounds}
           selection={selection}
           layers={LAYERS}
           backgroundFill={{ color: palette.panel }}
@@ -257,10 +292,17 @@ export function Treemap({ scene, selection, areas, palette, phases, estimates, o
         {/* The loupe paints on the canvas it aims from, under the breath, so the breath stops while it is open. */}
         {anyLive && !loupe && (
           <div ref={breathRef} className={s.breath} aria-hidden>
-            <SceneCanvas className={s.canvas} scene={scene} features={NO_FEATURES} layers={BREATH_LAYERS} layerVisibility={BREATH_ONLY} />
+            <SceneCanvas className={s.canvas} scene={scene} features={NO_FEATURES} view={view} onViewChange={setZoomed} layers={BREATH_LAYERS} layerVisibility={BREATH_ONLY} />
           </div>
         )}
         {pointedBox && pointAt && <MapArrow box={pointedBox} from={pointAt.from} host={hostRef} color={pointer} />}
+        {zooming && !isHome(view) && (
+          <div className={s.whole} onPointerDownCapture={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
+            <Button size="sm" onClick={() => setZoomed(HOME_VIEW)} title="Show the whole map again">
+              {Math.round(view.scale.x * 100)}% · whole map
+            </Button>
+          </div>
+        )}
         {canvasReady && <MapLoupe canvasRef={canvasRef} hud={hud} visible={loupe} onClose={closeLoupe} />}
       </div>
       <div className={s.legend}>

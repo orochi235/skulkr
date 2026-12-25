@@ -25,6 +25,7 @@ import { LedgerDetail, type DefectPick } from './LedgerDetail';
 import { LandingPanel } from './LandingPanel';
 import { HandFixes, SpotCard, spotAreasOf, spotLandingOf, spotMovedOf } from './HandFixes';
 import { LedgerList } from './LedgerList';
+import { ZoomButton } from '@dash/audits/PrefsButton';
 import { SaturationMap, fixMarkOf, queueFlagsOf, spotRoundPillsOf } from './SaturationMap';
 import { useAskedTiers } from './askedTiers';
 import { withScourIds, withSubareas, withListedTiers } from './subareaMap';
@@ -271,6 +272,7 @@ export function SaturationPage({ base = import.meta.env.BASE_URL, dev = true }: 
       <HeaderStats stats={headerStatsOf({ ...totals, questionsHref: tenant !== null ? hashFor({ tenant, round: null, view: 'questions' }) : undefined, spots, lines: state.codeLines, going: going || null })} tail={<SpendTally ledgers={ledgers} triage={state.status === 'ready' ? state.triageUsd : 0} />} />
       {tierArea && <PrioritySlider label="Run up to" value={cutoffOf(listedTiers)} textOf={cutoffText} onChange={(p) => { tierArea(CUTOFF_KEY, String(p) as TierLevel).catch(() => {}); }} />}
       <AccountBadge account={state.account} />
+      <ZoomButton />
     </span>
   ) : null;
   return (

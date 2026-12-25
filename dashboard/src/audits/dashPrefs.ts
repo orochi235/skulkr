@@ -71,6 +71,9 @@ export const DASH_PREFS = pref.group('Dashboard', {
     loupe: pref.boolean('Loupe', false, {
       description: 'A magnifier over the map, following the pointer; F2 toggles it.',
     }),
+    zoom: pref.boolean('Zoom and pan', false, {
+      description: 'Drag or scroll to pan the map, and pinch or ⌘-scroll to zoom it; F3 toggles it. Off, the map shows whole.',
+    }),
     scheme: pref.ramp('Heat colors: defects left', 'project', SCHEME_RAMPS, {
       description: `The ramp the maps shade estimated defects left along, and the rounds and calibration charts with it${OWN}`,
     }),

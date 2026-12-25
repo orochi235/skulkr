@@ -183,10 +183,11 @@ const niceNear = (n: number) => {
 
 /** The map's scale: a square of `side` pixels and the round `count` of size units (files or lines) a cell that big
  *  holds, from the room the laid-out cells give each unit; null while nothing is laid out. Measured from the cells as
- *  drawn, so the frames' padding is already taken out. */
+ *  drawn, `zoom` times over, so the frames' padding is already taken out. */
 export function mapScaleOf(
   cells: readonly (Box & { readonly id: string })[],
   areas: readonly { readonly id: string; readonly files: number; readonly size?: number }[],
+  zoom = 1,
 ): { side: number; count: number } | null {
   const sizeOf = new Map(areas.map((a) => [a.id, a.size ?? a.files]));
   let px = 0, units = 0;
@@ -197,7 +198,7 @@ export function mapScaleOf(
     units += n;
   }
   if (px <= 0 || units <= 0) return null;
-  const perUnit = px / units;
+  const perUnit = (px * zoom * zoom) / units;
   const count = niceNear((TARGET_SIDE * TARGET_SIDE) / perUnit);
   return { side: Math.sqrt(count * perUnit), count };
 }

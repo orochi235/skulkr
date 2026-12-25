@@ -80,6 +80,10 @@ the file in the editor on the server's machine: VS Code by default, at the line,
 
 ## weasel
 
+The map zooms and pans while the hand button in the header is on (F3, or the **Zoom and pan** pref): drag or scroll to pan,
+⌘-scroll or pinch to zoom, up to 12 times, and click to pick as ever. **whole map**, in its corner while it is zoomed, puts it
+back, as turning the mode off does (Mike, 2026-12-24).
+
 The page is built on weasel (`@weasel-js/*`), pinned to 2.0.0 from npm. The map's loupe (F2, or the loupe button in
 the header) is `@weasel-js/hud`'s round lens, over the map's canvas; the round lens is unreleased (weasel 7d11e12034), so
 it needs the alpo link below until a release carries it. So do the hover cards on the Scour page's charts and the

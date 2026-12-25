@@ -57,3 +57,13 @@ export function LoupeButton() {
     </Button>
   );
 }
+
+/** The header's toggle for zooming and panning the map, which F3 toggles too. */
+export function ZoomButton() {
+  const [zoom, setZoom] = useDashPref('map.zoom');
+  return (
+    <Button size="sm" variant="ghost" pressed={zoom} onClick={() => setZoom(!zoom)} title="Zoom and pan the map: drag or scroll to pan, pinch or ⌘-scroll to zoom (F3)" aria-label="Zoom and pan the map" aria-keyshortcuts="F3">
+      <Icon name={icon('ui:pan')} size={16} />
+    </Button>
+  );
+}
